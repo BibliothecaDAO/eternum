@@ -15,6 +15,7 @@ realms_vrf_verifier.workspace = true
 
 [dependencies.world_test_support]
 path = "../../support"
+features = ["blitz"]
 
 [lib]
 

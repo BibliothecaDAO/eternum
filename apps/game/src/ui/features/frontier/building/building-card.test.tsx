@@ -6,6 +6,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { troopTraits } from "../deploy/troop-figures";
 import { MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
@@ -26,6 +27,7 @@ afterEach(() => {
 });
 
 const nodeOf = (realm: RealmResearchFacts, row: number) => readResearchTree(realm).find((node) => node.row === row)!;
+const outputPercent = (realm: RealmResearchFacts, tier: number) => `${100 + (tier * realm.board.outputStepBps) / 100}%`;
 
 /** The card as a building's tap opens it, on the lab's realm some days in (a City; Farm rare, Barracks rare). */
 const draw = (
@@ -98,7 +100,7 @@ it("says what all the Farms make as one number, and their research only as gems"
 
 it("reads the Farm's output now against the next tier, and researches it", () => {
   const { onResearch } = draw(research.ROW_FARM);
-  expect(rows()).toEqual([["Fields", "Farm wheat", "120%", "→", "140%"]]);
+  expect(rows()).toEqual([["Fields", "Farm wheat", outputPercent(MID_REALM, 1), "→", outputPercent(MID_REALM, 2)]]);
   act(() => button(/^Upgrade$/)!.click());
   expect(onResearch).toHaveBeenCalledWith();
   // The tier is its gem, never its word: a Rare Farm holds II, its next tier III.
@@ -115,7 +117,9 @@ it("keeps Research, dimmed, when the labor storage cannot hold the tier's price,
   });
   const verb = button(/^Upgrade$/)!;
   expect(verb.disabled).toBe(true);
-  expect(verb.textContent).toBe(RESEARCH_TREE.store("15,000", "25,000", "Kingdom"));
+  const storeCap = MID_REALM.laborStore(MID_REALM.castleLevel).toLocaleString("en-US");
+  const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
+  expect(verb.textContent).toBe(RESEARCH_TREE.store(storeCap, tierLabor, "Kingdom"));
   act(() => verb.click());
   expect(onResearch).not.toHaveBeenCalled();
   act(() => button(/^Upgrade the Castle$/)!.click());
@@ -153,7 +157,7 @@ it("shows a training building's one figure, what every new army starts with, now
   draw(research.ROW_SUPPLY_YARD, { standing: 1 });
   expect(card().textContent).toContain("1 building");
   expect(card().textContent).not.toContain("1 buildings");
-  expect(rows()).toEqual([["Logistics", RESEARCH_TREE.everyNewArmy, "216 max stamina", "→", "252 max stamina"]]);
+  expect(rows()).toEqual([["Logistics", RESEARCH_TREE.everyNewArmy, "210 max stamina", "→", "240 max stamina"]]);
   expect(button(/^Upgrade$/)).toBeDefined();
   // Common is I on the card and current column; the next tier is II.
   expect(gems()).toEqual(["I", "I", "II"]);
@@ -165,7 +169,7 @@ it("at Legendary shows what research gave, with no next column and no Research",
     learned: { ...MID_REALM.learned, [research.ROW_FARM]: { tier: 5 } },
   };
   draw(research.ROW_FARM, { realm: legendary });
-  expect(rows()).toEqual([["Fields", "Farm wheat", "200%"]]);
+  expect(rows()).toEqual([["Fields", "Farm wheat", outputPercent(MID_REALM, 5)]]);
   expect(button(/^Upgrade/)).toBeUndefined();
   expect(gems()).toEqual(["V", "V"]);
 });
@@ -174,7 +178,7 @@ it("reads a viewer's building as it stands: what it makes and its tier, with not
   draw(research.ROW_FARM, { viewer: true, makes: { icon: "wheat", rate: "+25/min" } });
   expect(card().textContent).toContain("+25/min");
   expect(card().textContent).toContain("4 buildings");
-  expect(rows()).toEqual([["Fields", "Farm wheat", "120%"]]);
+  expect(rows()).toEqual([["Fields", "Farm wheat", outputPercent(MID_REALM, 1)]]);
   expect(gems()).toEqual(["I", "I"]);
   // The sheet's close is its one control.
   expect([...host.querySelectorAll("button")].map((each) => each.getAttribute("aria-label"))).toEqual(["Close"]);
@@ -200,7 +204,7 @@ it("says under every research figure, on every building's card, what the figure 
   }
 });
 
-for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_CROSSBOW_OATHS]) {
+for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research.ROW_ARCHER_OATHS]) {
   it(`shows the two free Oath slots and lets its building research a third on row ${row}`, () => {
     const { onResearch } = draw(row, { realm: { ...RICH, standing: { ...RICH.standing, [row]: 1 } } });
     expect(card().textContent).toContain("2 Oath slots");
@@ -212,14 +216,14 @@ for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research
 }
 
 it("renders clean plain troop traits on troop building cards with zero dot-minus separators or em-dashes", () => {
-  for (const category of [TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin]) {
+  for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
     act(() =>
       root.render(
         <BuildingCardView
           name="Barracks"
           icon="barracks"
           standing={1}
-          makes={{ icon: "troops", rate: "+10/min" }}
+          makes={{ icon: troopTypeMeaning(category), rate: "+10/min" }}
           troop={{ category, figures: PRESET_TROOP_FIGURES }}
           node={undefined}
           orders={undefined}
@@ -233,8 +237,8 @@ it("renders clean plain troop traits on troop building cards with zero dot-minus
     for (const line of TROOP_TRAIT_WORDS.lines(traits, PRESET_TROOP_FIGURES)) {
       expect(traitCard.textContent).toContain(line);
     }
-    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.beastHeadline.bow);
-    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule[traits.mark]);
+    expect(traitCard.textContent).not.toContain(UNIT_DETAILS_WORDS.strikeRule.blade);
+    expect(traitCard.textContent).not.toMatch(/full damage|hits together/i);
     expect(traitCard.textContent).not.toContain("· -");
     expect(traitCard.textContent).not.toContain("—");
   }

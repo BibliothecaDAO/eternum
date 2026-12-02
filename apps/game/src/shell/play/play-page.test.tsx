@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { aspects, ordersOfAspect, questCatalog, questObjective } from "@bibliothecadao/types";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
+import { DAY_BANNER_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 
@@ -27,7 +27,7 @@ const failed = <T,>(): Read<T> => ({
 
 const reads = vi.hoisted(() => ({
   signedIn: true,
-  identity: null as null | { status: string; session: unknown; settled?: boolean; error?: unknown; retry?: () => void },
+  identity: null as null | { status: string; session: unknown; error?: unknown; retry?: () => void },
   directory: null as unknown as Read<{ games: DirectoryGame[] }>,
   calendar: {
     data: { phases: [] },
@@ -41,7 +41,6 @@ const reads = vi.hoisted(() => ({
   chosen: [] as number[],
   sealHeld: false,
   redeemed: [] as string[],
-  shared: [] as unknown[],
   joined: null as unknown,
 }));
 
@@ -62,16 +61,6 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
       reads.intent = { order, members: nextMembers };
       return reads.intent;
     },
-    createInvite: async () => {
-      const { orders } = await import("@bibliothecadao/types");
-      const { seasonPlayerAspect } = await import("../season");
-      const picked = orders.find(({ orderId }) => orderId === reads.intent.order)?.aspect ?? null;
-      const aspect =
-        picked ?? reads.directory.data?.games.map(seasonPlayerAspect).find((each) => each !== null) ?? null;
-      if (aspect === null) return null;
-      reads.shared.push(aspect);
-      return { code: "MRGHT234", aspect, chainId: null, gameId: null };
-    },
     getSealCode: async () => ({ held: reads.sealHeld }),
     redeemSealCode: async (code: string) => {
       const { IdentityRequestError } = await import("@realms-world/identity");
@@ -79,14 +68,14 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
       if (code.trim().toUpperCase() !== "SEAL2345")
         throw new IdentityRequestError(410, "code_unavailable" satisfies SealCodeRefusal);
       reads.sealHeld = true;
-      return { held: true };
+      return { held: true, granted: "seal" };
     },
   },
   useIdentitySession: () =>
     reads.identity ??
     (reads.signedIn
-      ? { status: "signed-in", session: { user: { id: "u", realmsId: "0x7" } }, settled: true, error: null }
-      : { status: "anonymous", session: null, settled: true, error: null }),
+      ? { status: "signed-in", session: { user: { id: "u", realmsId: "0x7" } }, error: null }
+      : { status: "anonymous", session: null, error: null }),
 }));
 vi.mock("../herald", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../herald")>()),
@@ -112,10 +101,9 @@ import {
   COUNTDOWN_WORDS,
   PLAY_WORDS,
   PRESEASON_WORDS,
-  PROFILE_WORDS,
+  REFERRALS_WORDS,
   SEAL_CODE_WORDS,
   SEASON_ERROR,
-  SEASON_INVITE_WORDS,
   tomorrowLasts,
 } from "@/ui/design-system/kit/words";
 
@@ -134,6 +122,7 @@ const REALM = {
   resources_packed: "0",
   aspect: null,
   has_wonder: false,
+  realm_skin: 0,
 };
 const game = (over: Partial<DirectoryGame>): DirectoryGame =>
   ({
@@ -188,7 +177,6 @@ afterEach(async () => {
   reads.chosen = [];
   reads.sealHeld = false;
   reads.redeemed = [];
-  reads.shared = [];
   reads.joined = null;
   gameEntryPreload.primeGameEntry.mockClear();
   useConnectStore.setState({ request: null });
@@ -320,20 +308,20 @@ it.each([1440, 390])(
     expect(known.container.querySelectorAll(".hyper-art__svg")).toHaveLength(0);
     const tiles = [...known.container.querySelectorAll(".hyper-tile")];
     expect(tiles.map((node) => node.getAttribute("data-stage"))).toEqual(["3", "1", "0", "0"]);
-    expect(tiles.map((node) => node.querySelectorAll(".hyper-tile__pip[data-filled]").length)).toEqual([3, 1, 0, 0]);
-    expect(tiles.map((node) => node.querySelector(".hyper-tile__count")?.textContent)).toEqual([
+    expect(tiles.map((node) => node.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([3, 1, 0, 0]);
+    expect(tiles.map((node) => node.querySelector(".aspect-card__count")?.textContent)).toEqual([
       "7,500",
       "2,500",
       "0",
       "0",
     ]);
-    expect(tiles.map((node) => node.querySelector(".hyper-tile__goal")?.textContent)).toEqual([
+    expect(tiles.map((node) => node.querySelector(".aspect-card__goal")?.textContent)).toEqual([
       "of 10,000",
       "of 10,000",
       "of 10,000",
       "of 10,000",
     ]);
-    expect(tiles.map((node) => node.querySelector(".hyper-tile__members")?.textContent)).toEqual([
+    expect(tiles.map((node) => node.querySelector(".aspect-card__members")?.textContent)).toEqual([
       "42",
       "31",
       "18",
@@ -437,17 +425,6 @@ it.each(["Registration", "Live"] as const)("offers no entry for a retired Eternu
   expect(page.container.querySelector('[data-play-verb="resume"]')?.textContent).toBe("Enter Realm");
 });
 
-it("names Frontier by its lockup and omits Blitz", async () => {
-  const lockups = (page: { container: HTMLElement }) =>
-    [...page.container.querySelectorAll<HTMLImageElement>("[data-age] h2 img, [data-age] h3 img")].map(
-      (img) => `${img.closest("[data-age]")!.getAttribute("data-age")} ${img.alt} ${img.getAttribute("src")}`,
-    );
-  reads.directory = answered({ games: [ownSeason] });
-  reads.history = answered({ games: [], next: null, failures: [] });
-  const season = await mount();
-  expect(lockups(season)).toEqual(["frontier Frontier /images/logos/frontier-lockup.webp"]);
-});
-
 it("says the season calendar did not answer when it fails", async () => {
   reads.directory = answered({ games: [ownSeason] });
   reads.history = answered({ games: [], next: null, failures: [] });
@@ -530,7 +507,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     );
     expect(countdown.querySelector("[data-preseason-testnet]")).toBeNull();
     expect(countdown.textContent).toContain(COUNTDOWN_WORDS.free);
-    expect(countdown.textContent).toContain(PROFILE_WORDS.friendReward);
+    expect(countdown.textContent).toContain(REFERRALS_WORDS.reward);
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
 
     await act(async () => countdown.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
@@ -612,7 +589,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(countdown.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");
     expect(countdown.querySelectorAll('button[data-kind="primary"]')).toHaveLength(1);
     expect(countdown.textContent).toContain(PRESEASON_WORDS.optionalLine);
-    expect(countdown.textContent).toContain(PRESEASON_WORDS.invitePickPrompt);
+    expect(countdown.querySelector("[data-season-invite]")?.textContent).toContain(REFERRALS_WORDS.invite);
     expect(countdown.querySelector('[data-aspect="Prowess"]')?.textContent).toContain("39");
     expect(countdown.querySelector("[data-aspect-shared]")).toBeNull();
     expect(countdown.textContent).not.toContain("100,000 LORDS");
@@ -627,18 +604,13 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(resumable.container.querySelector('button[data-kind="primary"]')?.textContent).toBe("Resume Final testnet");
   });
 
-  it("lets a signed-in player pick an Aspect and Order, then switch to another Aspect and Order while updating the inline invite link", async () => {
+  it("lets a signed-in player pick an Aspect and Order, then switch to another Aspect and Order", async () => {
     reads.directory = answered({ games: [liveTestnet(false)] });
     reads.calendar = answered(seasonOne(startsAt));
     const [giants] = ordersOfAspect(1);
     const [perfection] = ordersOfAspect(2);
     reads.intent = { order: giants!.orderId, members: { [giants!.orderId]: 30 } };
     quietPlay();
-    const written: string[] = [];
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: { writeText: async (text: string) => void written.push(text) },
-    });
     const page = await mount();
     await settle();
     await settle();
@@ -647,14 +619,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(prowessCard.getAttribute("aria-pressed")).toBe("true");
     expect(prowessCard.querySelector("[data-aspect-joined]")?.textContent).toBe("Joined");
     expect(prowessCard.querySelector("[data-chosen-order]")?.textContent).toContain(giants!.fullOrderName);
-    expect(reads.shared).toEqual([1]);
-    expect(page.container.querySelector("[data-season-invite]")?.textContent).toContain(
-      SEASON_INVITE_WORDS.line("Prowess"),
-    );
-    await press(page.container, SEASON_INVITE_WORDS.copy);
-    await settle();
-    expect(written).toEqual([`${window.location.origin}/s/MRGHT234?via=system`]);
-    expect(page.text()).toContain("Link copied");
 
     await act(async () => page.container.querySelector<HTMLButtonElement>('[data-aspect="Luminary"]')!.click());
     expect([...document.body.querySelectorAll("[data-order]")].map((row) => row.getAttribute("data-order"))).toEqual(
@@ -673,11 +637,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(luminaryCard.getAttribute("aria-pressed")).toBe("true");
     expect(luminaryCard.querySelector("[data-aspect-joined]")?.textContent).toBe("Joined");
     expect(luminaryCard.querySelector("[data-chosen-order]")?.textContent).toContain(perfection!.fullOrderName);
-    expect(reads.shared).toEqual([1, 2]);
-    expect(page.container.querySelector("[data-season-invite]")?.textContent).toContain(
-      SEASON_INVITE_WORDS.line("Luminary"),
-    );
-    expect(page.text()).not.toContain("Link copied");
   });
 
   it("puts the Aspect a friend invited the account to first with who invited it; a game invite is ignored", async () => {
@@ -738,8 +697,8 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     await settle();
     expect(reads.redeemed).toEqual(["TAKEN234", "seal2345"]);
     expect(card().getAttribute("data-seal-code")).toBe("held");
-    expect(card().textContent).toContain("Your Ancient Seal is held");
-    expect(card().querySelector("input")).toBeNull();
+    expect(card().textContent).toContain(SEAL_CODE_WORDS.held);
+    expect(card().querySelector("input")!.value).toBe("");
   });
 
   it("says a choice that was not kept did not go through, and keeps it on Try again", async () => {
@@ -852,7 +811,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
   });
 });
 
-it("omits a dash on an unnumbered season, hides static LORDS claims, and renders Bring friends below Hyperstructures when signed out", async () => {
+it("omits a dash on an unnumbered season, hides static LORDS claims, and renders Invite friends below Hyperstructures when signed out", async () => {
   reads.signedIn = false;
   const activeSeason = game({
     season_number: null,
@@ -878,11 +837,10 @@ it("omits a dash on an unnumbered season, hides static LORDS claims, and renders
   expect(sidePanels).toHaveLength(2);
   expect(sidePanels[0]!.querySelectorAll(".hyper-tile")).toHaveLength(4);
   expect(sidePanels[1]!.querySelector("[data-play-invite]")).not.toBeNull();
-  const signInBtn = sidePanels[1]!.querySelector<HTMLButtonElement>("button")!;
-  expect(signInBtn.textContent).toBe("Sign in");
-  expect(signInBtn.dataset.kind).toBe("secondary");
-  await act(async () => signInBtn.click());
-  expect(useConnectStore.getState().request).not.toBeNull();
+  expect(sidePanels[1]!.textContent).toContain(REFERRALS_WORDS.reward);
+  const inviteButton = sidePanels[1]!.querySelector<HTMLButtonElement>("button")!;
+  expect(inviteButton.textContent).toBe(REFERRALS_WORDS.invite);
+  expect(inviteButton.dataset.kind).toBe("secondary");
 });
 
 it("renders a real-speed Final testnet card without a speed chip and with Play/Resume Final testnet CTAs", async () => {
@@ -929,29 +887,27 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   });
   const retry = vi.fn();
   reads.identity = {
-    status: "anonymous",
+    status: "loading",
     session: null,
-    settled: false,
     error: null,
     retry,
   };
   reads.directory = answered({ games: [openSeason] });
   reads.history = answered({ games: [], next: null, failures: [] });
   const pending = await mount();
-  expect(pending.text()).toContain("Play free");
+  expect(pending.container.querySelector('[data-state="unknown"][aria-busy="true"]')).not.toBeNull();
+  expect(pending.text()).not.toContain(WORDS.playFree);
   expect(pending.text()).not.toContain("Sign-in unavailable.");
-  expect(pending.container.querySelector("[data-play-invite]")?.textContent).toContain("Sign in");
   await cleanup?.();
 
   reads.identity = {
-    status: "anonymous",
+    status: "loading",
     session: null,
-    settled: false,
     error: new DOMException("The app's service did not answer in time", "TimeoutError"),
     retry,
   };
   const errored = await mount();
-  expect(errored.text()).toContain("Play free");
+  expect(errored.text()).not.toContain(WORDS.playFree);
   expect(errored.text()).toContain("Sign-in unavailable.");
   await press(errored.container, "Try again");
   expect(retry).toHaveBeenCalledTimes(1);
@@ -960,7 +916,6 @@ it("draws the signed-out Play board immediately while identity is pending or fai
   reads.identity = {
     status: "signed-in",
     session: { user: { id: "u", realmsId: "0x7" } },
-    settled: true,
     error: null,
     retry,
   };

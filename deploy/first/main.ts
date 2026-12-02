@@ -30,7 +30,7 @@ import {
   verifyLedgerAccounts,
   type Assets,
 } from "./ledger";
-import { Platform, generateSecrets, workerSecrets, workers, type Secrets } from "./platform";
+import { Platform, currentSecrets, generateSecrets, workerSecrets, workers, type Secrets } from "./platform";
 import {
   ADMIN_ACCESS,
   ADMIN_ACCESS_LIST,
@@ -73,6 +73,7 @@ function reload(context: Deployment) {
   context.secrets = context.store.read<Secrets>("secrets.json");
   if (context.inputs) {
     validateInputs(context.inputs, context.target);
+    context.secrets = currentSecrets(context.store, context.inputs);
     context.provider = new RpcProvider({ nodeUrl: context.inputs.rpc, blockIdentifier: "latest" });
     context.platform = new Platform(context.target, context.inputs, context.store, context.apply);
   }
@@ -384,7 +385,14 @@ export function preparationSteps(context: Deployment): Step[] {
           }
           complete &&= await context.platform.secretsPresent(
             worker,
-            workerSecrets(worker, context.inputs, context.secrets, context.keys, context.store.read(ADMIN_ACCESS)),
+            workerSecrets(
+              worker,
+              context.inputs,
+              context.secrets,
+              context.keys,
+              context.store.read(ADMIN_ACCESS),
+              context.target,
+            ),
           );
           if (worker.id === "guardian")
             complete &&= (await context.platform.secretNames(worker)).includes("GUARDIAN_PRIVATE_KEY");
@@ -400,7 +408,14 @@ export function preparationSteps(context: Deployment): Step[] {
         for (const worker of workers)
           await context.platform!.installSecrets(
             worker,
-            workerSecrets(worker, context.inputs!, context.secrets!, context.keys!, context.store.read(ADMIN_ACCESS)),
+            workerSecrets(
+              worker,
+              context.inputs!,
+              context.secrets!,
+              context.keys!,
+              context.store.read(ADMIN_ACCESS),
+              context.target,
+            ),
           );
       },
     },

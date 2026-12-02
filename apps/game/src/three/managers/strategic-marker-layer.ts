@@ -7,7 +7,6 @@ import {
   CanvasTexture,
   Color,
   DoubleSide,
-  DynamicDrawUsage,
   Group,
   InstancedMesh,
   Matrix4,
@@ -93,7 +92,6 @@ export class StrategicMarkerLayer {
   private readonly scratchMatrix = new Matrix4();
   private readonly scratchPosition = new Vector3();
   private readonly scratchScale = new Vector3();
-  private readonly scratchColor = new Color();
   private disposed = false;
 
   constructor(options: StrategicMarkerLayerOptions = {}) {
@@ -221,7 +219,7 @@ export class StrategicMarkerLayer {
   private createPool(name: string, size: number, spec: MarkerPoolSpec): MarkerPool {
     const material = new MeshBasicMaterial({ transparent: true, alphaTest: 0.2, depthWrite: false, side: DoubleSide });
     material.name = name;
-    const mesh = createInstancedMesh(new PlaneGeometry(size, size), material, spec.capacity);
+    const mesh = createInstancedMesh(new PlaneGeometry(size, size), material, spec.capacity, { coloured: true });
     mesh.name = name;
     mesh.count = 0;
     mesh.frustumCulled = false;
@@ -229,9 +227,6 @@ export class StrategicMarkerLayer {
     mesh.receiveShadow = false;
     // Marker icons render above the terrain and biome surface, under labels.
     mesh.renderOrder = 900;
-    // Creating instanceColor through setColorAt here, before any draw, keeps the buffer immutable afterwards.
-    mesh.setColorAt(0, this.scratchColor.set(0xffffff));
-    requireInstanceColors(mesh).setUsage(DynamicDrawUsage);
     mesh.visible = false;
     void spec.loadTexture().then((texture) => {
       if (this.disposed) return;

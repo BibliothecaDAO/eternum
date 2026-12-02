@@ -10,11 +10,11 @@ fn locked_lore_does_not_advance_spire_odds() {
     assert!(world_native::logic::spires::read(key).is_none());
 }
 #[test]
-fn each_reveal_adds_one_tenth_and_the_tenth_cannot_miss() {
+fn each_reveal_adds_one_fortieth_and_the_fortieth_cannot_miss() {
     // Exercise every bucket of the draw, not a statistical sample.
-    for draw in 0_u128..10 {
+    for draw in 0_u128..40 {
         let seed = seed_for(draw);
-        for previous_reveals in 0_u8..10 {
+        for previous_reveals in 0_u8..40 {
             let result = world_native::spires::discover(
                 ExpeditionSpire { reveals: previous_reveals, location: None }, HERE, seed,
             );
@@ -37,9 +37,9 @@ fn a_found_spire_is_not_rerolled_or_counted_again() {
 #[test]
 fn reveals_share_one_spire_only_within_the_same_home_day_and_layer() {
     let key = ExpeditionSpireKey { game_id: 1, structure_id: 17, epoch: 2, depth: 0 };
-    let seed = seed_for(9);
-    for reveal in 1_u8..11 {
-        assert_eq!(world_native::logic::spires::discover(key, HERE, seed), reveal == 10);
+    let seed = seed_for(39);
+    for reveal in 1_u8..41 {
+        assert_eq!(world_native::logic::spires::discover(key, HERE, seed), reveal == 40);
         assert_eq!(world_native::logic::spires::read(key).unwrap().reveals, reveal);
     }
     assert!(!world_native::logic::spires::discover(key, Coord { x: 51, ..HERE }, 0));
@@ -89,7 +89,7 @@ fn the_deep_has_no_spire_roll() {
 fn seed_for(draw: u128) -> u256 {
     for value in 0_u32..1000 {
         let seed: u256 = value.into();
-        if world_native::random::range(seed, 0x5350495245, 10000) / 1000 == draw {
+        if world_native::random::range(seed, 0x5350495245, 10000) / 250 == draw {
             return seed;
         }
     }

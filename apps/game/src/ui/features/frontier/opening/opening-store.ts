@@ -1,4 +1,5 @@
 import { identityClient } from "@/hooks/context/identity-session";
+import { gameKey, getActiveGame } from "@/runtime/world/store";
 import { OPENING_MOMENT_KEY_PATTERN } from "@realms-world/identity";
 import { create } from "zustand";
 import type { OpeningMoment } from "./opening";
@@ -8,6 +9,7 @@ type Sets = { reached: ReadonlySet<string>; seen: ReadonlySet<string> };
 
 interface OpeningStore extends Sets {
   owner: string | null;
+  season: string | null;
   loaded: boolean;
   status: "signed-out" | "loading" | "ready" | "error";
   unsent: Sets;
@@ -20,6 +22,7 @@ const none = (): Sets => ({ reached: new Set(), seen: new Set() });
 
 export const useOpeningStore = create<OpeningStore>(() => ({
   owner: null,
+  season: null,
   loaded: false,
   status: "signed-out",
   ...none(),
@@ -29,7 +32,13 @@ export const useOpeningStore = create<OpeningStore>(() => ({
   onDevice: false,
 }));
 
-export const openingCacheKey = (owner: string) => `eternum:opening:${owner}`;
+export const openingCacheKey = (owner: string, season: string | null) =>
+  `eternum:opening:${owner}:${season ?? "account"}`;
+
+const activeSeason = (): string | null => {
+  const game = getActiveGame();
+  return game ? gameKey(game) : null;
+};
 
 const storageOwnerOf = (owner: string | null) => owner || "guest";
 
@@ -50,9 +59,9 @@ const sanitizeKeys = (items: Iterable<string>): ReadonlySet<string> => {
   return cleaned;
 };
 
-const kept = (owner: string | null): { sets: Sets; unsent: Sets; onDevice: boolean } => {
+const kept = (owner: string | null, season: string | null): { sets: Sets; unsent: Sets; onDevice: boolean } => {
   try {
-    const stored = JSON.parse(localStorage.getItem(openingCacheKey(storageOwnerOf(owner))) ?? "null") as {
+    const stored = JSON.parse(localStorage.getItem(openingCacheKey(storageOwnerOf(owner), season)) ?? "null") as {
       reached: string[];
       seen: string[];
       unsent: { reached: string[]; seen: string[] };
@@ -70,10 +79,10 @@ const kept = (owner: string | null): { sets: Sets; unsent: Sets; onDevice: boole
 };
 
 const keep = (): void => {
-  const { owner, reached, seen, unsent, status, onDevice } = useOpeningStore.getState();
+  const { owner, season, reached, seen, unsent, status, onDevice } = useOpeningStore.getState();
   try {
     localStorage.setItem(
-      openingCacheKey(storageOwnerOf(owner)),
+      openingCacheKey(storageOwnerOf(owner), season),
       JSON.stringify({
         reached: [...reached],
         seen: [...seen],
@@ -92,12 +101,14 @@ const without = (left: ReadonlySet<string>, right: Iterable<string>): ReadonlySe
 
 export const loadOpening = (rawOwner: string | null): Promise<void> => {
   const owner = rawOwner || null;
+  const season = activeSeason();
   const current = useOpeningStore.getState();
-  if (current.owner === owner && current.loaded) return Promise.resolve();
-  const device = kept(owner);
+  if (current.owner === owner && current.season === season && current.loaded) return Promise.resolve();
+  const device = kept(owner, season);
   if (!owner) {
     useOpeningStore.setState({
       owner,
+      season,
       loaded: true,
       status: "signed-out",
       ...device.sets,
@@ -110,6 +121,7 @@ export const loadOpening = (rawOwner: string | null): Promise<void> => {
   }
   useOpeningStore.setState({
     owner,
+    season,
     loaded: true,
     status: "loading",
     ...device.sets,
@@ -189,18 +201,19 @@ let sending: Promise<void> | null = null;
 let again = false;
 
 export const flush = (): Promise<void> => {
+  const current = useOpeningStore.getState();
+  if (!current.owner || (current.status === "ready" && !hasUnsent())) return Promise.resolve();
   if (sending) {
     again = true;
     return sending;
   }
-  if (!useOpeningStore.getState().owner) return Promise.resolve();
   sending = (async () => {
     try {
       do {
         again = false;
-        const owner = useOpeningStore.getState().owner;
+        const { owner, season } = useOpeningStore.getState();
         if (!owner) return;
-        const sent = await sendOnce(owner);
+        const sent = await sendOnce(owner, season);
         if (sent === "failed") return;
         if (sent === "stale") again = true;
       } while (again || hasUnsent());
@@ -216,7 +229,7 @@ const hasUnsent = (): boolean => {
   return unsent.reached.size > 0 || unsent.seen.size > 0;
 };
 
-const sendOnce = async (owner: string): Promise<"sent" | "failed" | "stale"> => {
+const sendOnce = async (owner: string, season: string | null): Promise<"sent" | "failed" | "stale"> => {
   const store = useOpeningStore;
   const currentUnsent = store.getState().unsent;
   const snapshot = {
@@ -224,9 +237,9 @@ const sendOnce = async (owner: string): Promise<"sent" | "failed" | "stale"> => 
     seen: [...sanitizeKeys(currentUnsent.seen)],
   };
   try {
-    const held = await identityClient.addOpeningProgress(snapshot);
+    const held = await identityClient.addOpeningProgress(snapshot, season);
     const state = store.getState();
-    if (state.owner !== owner) return "stale";
+    if (state.owner !== owner || state.season !== season) return "stale";
     store.setState({
       status: "ready",
       reached: union(state.reached, held.reached),

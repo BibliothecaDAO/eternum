@@ -44,6 +44,7 @@ import { TARGET_MARKS } from "../sites/site-marks";
 import { SizeRow } from "../size-row";
 import { dayClock } from "../hud/day-clock";
 import { reinforcementSource, readReinforcePlan, type ReinforcePlan, reinforceRange } from "./reinforce-plan";
+import { playOnApplied } from "@/audio/sound-cues";
 
 const REINFORCE_MODELS = [
   "ExplorerTroops",
@@ -132,7 +133,7 @@ export const ReinforceSheet = ({
           amount: multiplyByPrecision(shown),
           supply_post: source.supplyPost,
         }),
-      );
+      ).then(playOnApplied("unit.drum"));
     } catch (error) {
       toast.failed(error, REINFORCE.failed);
     }
@@ -160,7 +161,7 @@ export const ReinforceSheet = ({
         </>
       )}
       {plan && march && <ReinforceLimit plan={plan} march={march} wheatStop={wheatStop} />}
-      {plan && <ReinforceSource stock={plan.stock} post={post !== undefined} />}
+      {plan && <ReinforceSource icon={army.art} stock={plan.stock} post={post !== undefined} />}
       {plan && range.wheatMax > 0 && (
         <HudWindowFoot note={<HudPrice prices={[{ of: "wheat", amount: plan.raise.wheatFor(shown) }]} />}>
           <HudButton
@@ -178,9 +179,9 @@ export const ReinforceSheet = ({
   );
 };
 
-const ReinforceSource = ({ stock, post }: { stock: number; post: boolean }) => (
+const ReinforceSource = ({ icon, stock, post }: { icon: DockArmy["art"]; stock: number; post: boolean }) => (
   <div className="reinforce-source">
-    <HudLine icon="troops" line={REINFORCE.stockReady(formatExact(stock))} />
+    <HudLine icon={icon} line={REINFORCE.stockReady(formatExact(stock))} />
     {post && <SupplyPostEnds />}
   </div>
 );

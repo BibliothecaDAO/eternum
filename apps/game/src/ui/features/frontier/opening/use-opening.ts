@@ -6,10 +6,10 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
   type ExpeditionRules,
-  configManager,
   DAILY_QUEST_MODELS,
   entityHomeNamespace,
   expeditionRealmSite,
+  fragmentCommandSold,
   fragmentsSold,
   getBuildingQuantity,
   readDailyQuest,
@@ -18,7 +18,6 @@ import {
 import {
   isDeepTile,
   nativeFragmentConstants,
-  nativeOathConstants,
   nativeResearchConstants as research,
   nativeRuleConstants,
   previewRuinGuardBounds,
@@ -28,7 +27,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds, TroopTier } from "@bibliothecadao/types";
+import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
 import { useEffect } from "react";
 
 import type { OpeningRules } from "@/ui/design-system/kit/words";
@@ -44,6 +43,8 @@ import { buildingRate } from "../production/store-makers";
 import { useRealmStores } from "../realm-stores";
 import { useResearchTree } from "../research/research-facts";
 import { canResearchNow } from "../research/research-tree";
+import { ARMY_RELIC_MODELS, canFillArmyRelics, hasArmyRelics, readArmyRelics } from "../relics/army-relics";
+import { ACCOUNT_ITEM_MODELS, readAccountItems } from "../value/shop-items";
 import { type Opened, type OpeningContext } from "./opening";
 import {
   accountProgress,
@@ -65,8 +66,16 @@ import {
   skipTutorial,
   useOpeningStore,
 } from "./opening-store";
+import { playSound } from "@/audio/sound-cues";
 
-const CONTEXT_MODELS = ["RealmKnowledge", "ArmyRelics", "ArmyProgress", "HomeAspect", "TileOpt"] as const;
+const CONTEXT_MODELS = [
+  "RealmKnowledge",
+  ...ARMY_RELIC_MODELS,
+  ...ACCOUNT_ITEM_MODELS,
+  "ArmyProgress",
+  "HomeAspect",
+  "TileOpt",
+] as const;
 const RETRY_MS = 15_000;
 
 export function useOpening(
@@ -80,10 +89,12 @@ export function useOpening(
   skipAll: () => void;
   offerDue: boolean;
 } {
-  const owner = notificationOwnerOf(useIdentitySession().session) || null;
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) || null : null;
   useEffect(() => {
+    if (identity.status === "loading") return;
     void loadOpening(owner);
-  }, [owner]);
+  }, [identity.status, owner]);
   useEffect(() => {
     const retry = () => void flush();
     const timer = setInterval(retry, RETRY_MS);
@@ -122,6 +133,7 @@ export function useOpening(
   const completedKey = transition.newlyCompleted.join();
   useEffect(() => {
     if (!canEvaluate) return;
+    if (completedKey.length > 0) playSound("tutorial.step");
     void commitTutorialStep({
       completed: completedKey.length > 0 ? completedKey.split(",") : [],
       showing: transition.nextShowing,
@@ -179,10 +191,9 @@ function useOpeningRules(rules: ExpeditionRules, realm: NativeRows["Structure"] 
     troopsAtHome: stores?.troops.amount ?? 0,
     deepTickSeconds: tickSeconds,
     deepLossPerTick: pickBase.deepLossPerTick,
-    oathPassStamina: nativeOathConstants.PASS_STAMINA,
     spireDepthFactor: previewRuinGuardBounds(2, 1)[0] / previewRuinGuardBounds(1, 0)[0],
     staminaPerSecond: pickBase.staminaPerSecond,
-    staminaPerFragment: nativeFragmentConstants.STAMINA_PER_FRAGMENT,
+    staminaRefillFragments: nativeFragmentConstants.ITEM_PRICE_STAMINA_REFILL,
     relicMinutesPerTier: slice.relic_seconds_per_rank / 60,
     scoutExploreStamina: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
     exploreStamina: pickBase.revealStamina,
@@ -224,14 +235,26 @@ function useOpeningContext(
     const progress = setup.store.get("ArmyProgress", { game_id: realm.game_id, explorer_id: army.explorerId });
     return progress !== undefined && progress.oaths !== 0;
   });
-  const hasRelic = armies.some((army) =>
-    carriesRelic(setup.store.get("ArmyRelics", { game_id: realm.game_id, explorer_id: army.explorerId })),
+  const armyRelics = armies.map((army) => ({
+    army,
+    relics: readArmyRelics(setup.store, realm.game_id, army.explorerId, now),
+  }));
+  const hasRelic = armyRelics.some(({ relics }) => hasArmyRelics(relics));
+  const canUseItem = fragmentCommandSold(setup.store, realm.game_id, "UseItem");
+  const fillRelicsHeld = readAccountItems(setup.store, realm.game_id, BigInt(realm.owner)).FillRelics;
+  const canFillRelics = armyRelics.some(({ army, relics }) =>
+    canFillArmyRelics(relics, canUseItem, army.ethereal, fillRelicsHeld),
   );
+  const inVeil = armies.some((army) => army.ethereal === 1);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
-  const inDeep = armies.some((army) => {
-    const tile = setup.store.entityOccupancy(realm.game_id, army.explorerId);
-    return tile !== undefined && isDeepTile(spacing, tile);
-  });
+  const deep = setup.store.get("DeepRules", { game_id: realm.game_id });
+  const inDeep = Boolean(
+    deep &&
+    armies.some((army) => {
+      const tile = setup.store.entityOccupancy(realm.game_id, army.explorerId);
+      return tile !== undefined && isDeepTile(spacing, deep, tile);
+    }),
+  );
   const questReading = readDailyQuest(setup.store, realm.game_id, home, now)?.reading.known;
   const bane = questReading?.bane;
   const hasBaneQuorum = bane !== undefined && bane !== null && bane.required > 0;
@@ -251,7 +274,6 @@ function useOpeningContext(
     hasRealm: true,
     hasBarracks: getBuildingQuantity(home, FIRST_BUILD, setup.store) > 0,
     troopsAtHome: stores?.troops.amount ?? 0,
-    fullArmy: configManager.getMaxArmySize(realm.base.level, TroopTier.T1),
     deployedArmies: armies.length,
     hasExplored,
     hasOpenOathPick,
@@ -266,6 +288,7 @@ function useOpeningContext(
     hasWellLore: researchTier(learned, research.ROW_LORE) >= research.LORE_WELLS,
     hasShrineLore: researchTier(learned, research.ROW_LORE) >= research.LORE_SHRINES,
     isCity: realm.base.level >= RealmLevels.City,
+    inVeil,
     inEthereal,
     inDeep,
     hasActiveBane,
@@ -276,6 +299,7 @@ function useOpeningContext(
     fragmentsSold: fragmentsSold(setup.store, realm.game_id),
     outOfStamina,
     hasRelic,
+    canFillRelics,
     openedToday: openedSurface === "today",
     openedQuest: questOpen,
     openedResearch: openedSurface === "research",
@@ -302,14 +326,12 @@ function countExploredBeyondHomeRing(
     `${homeTile.col},${homeTile.row}`,
     ...getNeighborHexes(homeTile.col, homeTile.row).map((hex) => `${hex.col},${hex.row}`),
   ]);
+  const deep = store.get("DeepRules", { game_id: realm.game_id });
   let count = 0;
   for (const tile of store.inGame("TileOpt", realm.game_id)) {
-    if (tile.alt || isDeepTile(spacing, tile)) continue;
+    if (tile.alt || (deep && isDeepTile(spacing, deep, tile))) continue;
     if (Math.floor(tile.col / spacing) !== homeRegionCol || Math.floor(tile.row / spacing) !== homeRegionRow) continue;
     if (!ring.has(`${tile.col},${tile.row}`)) count += 1;
   }
   return count;
 }
-
-const carriesRelic = (relics: Pick<NativeRows["ArmyRelics"], "first" | "second" | "third"> | undefined): boolean =>
-  relics !== undefined && [relics.first, relics.second, relics.third].some((slot) => slot !== null);

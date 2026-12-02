@@ -30,6 +30,8 @@ pub enum Story {
     SitePayout: crate::expeditions::SitePayout,
     SpireDiscovered: crate::exploration_rewards::ExtractedReward,
     SiteUsed: crate::relics::SiteUsed,
+    RelicCollected: crate::army_relics::RelicCollected,
+    GiftSealBought: crate::fragments::GiftSealBought,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]

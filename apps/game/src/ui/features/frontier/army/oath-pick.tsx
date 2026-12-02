@@ -1,13 +1,20 @@
 import "./oath-pick.css";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, useEffect } from "react";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { configManager } from "@bibliothecadao/eternum";
 import { useDockArmies, type DockArmy } from "../hud/dock-armies";
 import type { Account } from "starknet";
-import { DEEP_DEPTH, heldOaths, oathCards, oathPassStamina, oathRerollIndex } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, nativeOathConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  DEEP_DEPTH,
+  heldOaths,
+  isOathCardSwapped,
+  isOathSlotRerolled,
+  oathCards,
+  oathRerollIndex,
+} from "@bibliothecadao/eternum";
+import { nativeFragmentConstants, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -15,6 +22,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { aspectVariables } from "@/tokens";
 import { HudButton, HudChip, HudModalLayer, HudPortrait } from "@/ui/design-system/kit/hud-elements";
 import { OATH_PICK } from "@/ui/design-system/kit/words";
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { orderMeaning } from "@/ui/design-system/icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -28,12 +36,16 @@ import {
   orderAspect,
   type TroopType,
 } from "@bibliothecadao/types";
-import { useFragmentsHeld } from "../value/fragments";
+import { useFragmentCommandEnabled, useFragmentsHeld } from "../value/fragments";
+import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
-import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { useVictoryBurstPlaying } from "../sites/victory-burst";
+import { heroText, oathEffectDescription, oathName, oathStatBadge, type OathHero } from "./oath-details";
+import { OathHeroFigure } from "./oath-hero-figure";
+import { playOnApplied, playSound } from "@/audio/sound-cues";
 
-const REDRAW_COST = nativeFragmentConstants.OATH_REROLL_FRAGMENTS;
+const REDRAW_COST = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
 const REDRAW_PRICE = formatCount(REDRAW_COST, FRAGMENT, FRAGMENTS);
 
 const useWaitingPick = (explorerId: number) => {
@@ -48,17 +60,41 @@ export function FrontierOathPick({ realm }: { realm: NativeRows["Structure"] | n
   const allowed = useUIStore(canIssueOrders);
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const army = useDockArmies(realm).find(({ explorerId }) => explorerId === selectedId);
+  const canReroll = useFragmentCommandEnabled("RerollOath");
   const fragments = useFragmentsHeld();
-  if (!allowed || !army) return null;
-  return <WaitingOathPick army={army} fragments={army.ethereal === DEEP_DEPTH ? null : fragments} />;
+  const rerollsHeld = useAccountItemCount("OathReroll");
+  const victoryPlaying = useVictoryBurstPlaying();
+  if (!allowed || !army || victoryPlaying) return null;
+  const rerollAllowed = army.ethereal !== DEEP_DEPTH && canReroll;
+  return (
+    <WaitingOathPick
+      army={army}
+      fragments={rerollAllowed ? fragments : null}
+      rerollsHeld={rerollAllowed ? rerollsHeld : 0}
+    />
+  );
 }
 
-const WaitingOathPick = ({ army, fragments }: { army: DockArmy; fragments: number | null }) => {
+const WaitingOathPick = ({
+  army,
+  fragments,
+  rerollsHeld,
+}: {
+  army: DockArmy;
+  fragments: number | null;
+  rerollsHeld: number;
+}) => {
   const progress = useWaitingPick(army.explorerId);
   if (!progress) return null;
   return (
     <HudModalLayer>
-      <ArmyOathPick key={army.explorerId} army={army} progress={progress} fragments={fragments} />
+      <ArmyOathPick
+        key={army.explorerId}
+        army={army}
+        progress={progress}
+        fragments={fragments}
+        rerollsHeld={rerollsHeld}
+      />
     </HudModalLayer>
   );
 };
@@ -79,10 +115,46 @@ function OathChoice({
   fresh: boolean;
   disabled: boolean;
   onChoose: () => void;
-  swap?: { index: number; disabled: boolean; onSwap: () => void };
+  swap?: { index: number; disabled: boolean; rerollsHeld: number; onSwap: () => void };
   spread: boolean;
 }) {
   const name = oathName(id);
+  const selectedBadge = chosen ? (
+    <span className="oath-choice__selected" aria-hidden="true">
+      {OATH_PICK.selected}
+    </span>
+  ) : null;
+  const swapAction = fresh ? (
+    <span className="oath-choice__new">
+      <HudChip tone="good">{OATH_PICK.fresh}</HudChip>
+    </span>
+  ) : swap ? (
+    <button
+      type="button"
+      className="oath-choice__swap"
+      disabled={swap.disabled}
+      onClick={swap.onSwap}
+      data-reroll-oath={swap.index}
+      data-use-oath-reroll={swap.rerollsHeld > 0 ? "" : undefined}
+      aria-label={
+        swap.rerollsHeld > 0 ? OATH_PICK.swapWithItem(name, swap.rerollsHeld) : OATH_PICK.swapFor(name, REDRAW_PRICE)
+      }
+    >
+      {swap.rerollsHeld > 0 ? (
+        <>
+          <Icon name={shopItemMeaning("OathReroll")} size={16} />
+          <b>{OATH_PICK.rerollItem(swap.rerollsHeld)}</b>
+        </>
+      ) : (
+        <>
+          <Icon name="refresh" size={16} />
+          {spread && <i>{OATH_PICK.swap} ·</i>}
+          <Icon name="fragment" size={16} />
+          <b>{formatShort(REDRAW_COST)}</b>
+        </>
+      )}
+    </button>
+  ) : null;
   return (
     <div
       className="ui-pick oath-choice"
@@ -90,10 +162,13 @@ function OathChoice({
       data-fresh={fresh || undefined}
       style={aspectOf(id)}
     >
-      {chosen && (
-        <span className="oath-choice__selected" aria-hidden="true">
-          {OATH_PICK.selected}
-        </span>
+      {spread ? (
+        <div className="oath-choice__bar">
+          {selectedBadge}
+          {swapAction}
+        </div>
+      ) : (
+        selectedBadge
       )}
       <button
         type="button"
@@ -106,27 +181,7 @@ function OathChoice({
       >
         <OathFace id={id} pickBase={pickBase} />
       </button>
-      {fresh ? (
-        <span className="oath-choice__new">
-          <HudChip tone="good">{OATH_PICK.fresh}</HudChip>
-        </span>
-      ) : (
-        swap && (
-          <button
-            type="button"
-            className="oath-choice__swap"
-            disabled={swap.disabled}
-            onClick={swap.onSwap}
-            data-reroll-oath={swap.index}
-            aria-label={OATH_PICK.swapFor(name, REDRAW_PRICE)}
-          >
-            <Icon name="refresh" size={16} />
-            {spread && <i>{OATH_PICK.swap} ·</i>}
-            <Icon name="fragment" size={16} />
-            <b>{formatShort(REDRAW_COST)}</b>
-          </button>
-        )
-      )}
+      {!spread && swapAction}
     </div>
   );
 }
@@ -134,8 +189,10 @@ function OathChoice({
 const LONG_HERO = 10;
 const COMPACT_LONG_HERO = 7;
 
-const heroLengthBand = (hero: string) =>
-  hero.length >= LONG_HERO ? "wide" : hero.length >= COMPACT_LONG_HERO ? "compact" : undefined;
+const heroLengthBand = (hero: OathHero) => {
+  const length = heroText(hero).length;
+  return length >= LONG_HERO ? "wide" : length >= COMPACT_LONG_HERO ? "compact" : undefined;
+};
 
 const OathFace = ({ id, pickBase }: { id: number; pickBase: PickEffectBase }) => {
   const badge = oathStatBadge(id, pickBase);
@@ -148,7 +205,7 @@ const OathFace = ({ id, pickBase }: { id: number; pickBase: PickEffectBase }) =>
       <span className="oath-choice__well">
         <span className="oath-choice__effect" data-long={heroLengthBand(badge.hero)}>
           <Icon name={badge.icon} size={28} />
-          {badge.hero}
+          <OathHeroFigure hero={badge.hero} />
         </span>
         <span className="oath-choice__unit">{badge.unit}</span>
       </span>
@@ -165,26 +222,32 @@ function ArmyOathPick({
   army,
   progress,
   fragments,
+  rerollsHeld,
 }: {
   army: DockArmy;
   progress: NativeRows["ArmyProgress"];
   fragments: number | null;
+  rerollsHeld: number;
 }) {
   const { setup, account } = useGame();
   const baseFor = usePickEffectBase(army.explorerId);
   const allowed = useUIStore(canIssueOrders);
   const sending = useInFlight("army", army.explorerId) !== undefined;
   const [chosenAt, setChosenAt] = useState(0);
-  const [swappedAt, setSwappedAt] = useState<number | null>(null);
   const [replacing, setReplacing] = useState(false);
   const held = heldOaths(progress.oaths);
   const full = held.length === progress.oath_slots;
   const cards = oathCards(progress.oath_pick);
   const chosen = cards[Math.min(chosenAt, cards.length - 1)];
-  const redrawn = progress.oath_pick >= nativeOathConstants.REROLLED;
+  const allRedrawn = cards.every((_, index) => isOathSlotRerolled(progress.oath_pick, index));
+  const anyRerollable = cards.some((id) => oathRerollIndex(progress.oath_pick, progress.oaths, id) !== null);
+  const canSwap = rerollsHeld > 0 || fragments !== null;
   const busy = !allowed || sending;
   const troopLabel = FRONTIER_TROOP_NAMES[army.troopsFact.category as TroopType].many;
   const spread = useHudLayout() === "desktop";
+  useEffect(() => {
+    playSound("oath.deal");
+  }, [progress.oath_pick]);
 
   const choose = (oath: number | null, replace: number | null = null) =>
     sendOnce("army", army.explorerId, { order: "use" }, () =>
@@ -195,19 +258,21 @@ function ArmyOathPick({
         oath,
         replace,
       }),
-    ).catch((error: unknown) => toast.failed(error, OATH_PICK.notChosen));
+    )
+      .then(playOnApplied(oath === null ? "oath.discard" : "oath.sworn"))
+      .catch((error: unknown) => toast.failed(error, OATH_PICK.notChosen));
 
-  const reroll = (index: number) => {
-    setSwappedAt(index);
-    return sendOnce("army", army.explorerId, { order: "use" }, () =>
+  const reroll = (index: number) =>
+    sendOnce("army", army.explorerId, { order: "use" }, () =>
       setup.systemCalls.reroll_oath({
         signer: account.account as unknown as Account,
         explorerId: army.explorerId,
         expectedPick: progress.oath_pick,
         index,
       }),
-    ).catch((error: unknown) => toast.failed(error, OATH_PICK.notRedrawn));
-  };
+    )
+      .then(playOnApplied("oath.reroll"))
+      .catch((error: unknown) => toast.failed(error, OATH_PICK.notRedrawn));
 
   return (
     <section
@@ -232,12 +297,12 @@ function ArmyOathPick({
             )}
           </span>
         </span>
-        {fragments !== null &&
-          (redrawn ? (
-            <HudChip tone="good">{OATH_PICK.rerollUsed}</HudChip>
-          ) : (
-            <HudChip>{spread ? OATH_PICK.swapsPerPick : OATH_PICK.swapsShort}</HudChip>
-          ))}
+        {canSwap &&
+          (allRedrawn ? (
+            <HudChip tone="good">{OATH_PICK.rerollsUsed}</HudChip>
+          ) : anyRerollable ? (
+            <HudChip>{spread ? OATH_PICK.swapsPerSlot : OATH_PICK.swapsPerSlotShort}</HudChip>
+          ) : null)}
       </header>
       <div className="oath-pick__body">
         {replacing ? (
@@ -270,15 +335,19 @@ function ArmyOathPick({
                   id={id}
                   pickBase={baseFor(id)}
                   chosen={id === chosen}
-                  fresh={redrawn && swappedAt === index}
+                  fresh={isOathCardSwapped(progress.oath_pick, index)}
                   disabled={busy}
-                  onChoose={() => setChosenAt(index)}
+                  onChoose={() => {
+                    playSound("oath.choose");
+                    setChosenAt(index);
+                  }}
                   spread={spread}
                   swap={
-                    rerollIndex !== null && fragments !== null
+                    rerollIndex !== null && canSwap
                       ? {
                           index: rerollIndex,
-                          disabled: busy || fragments < REDRAW_COST,
+                          rerollsHeld,
+                          disabled: busy || (rerollsHeld < 1 && (fragments ?? 0) < REDRAW_COST),
                           onSwap: () => void reroll(rerollIndex),
                         }
                       : undefined
@@ -296,7 +365,9 @@ function ArmyOathPick({
           </HudButton>
         ) : (
           <>
-            <PassRow stamina={army.stamina} disabled={busy} onPass={() => void choose(null)} />
+            <HudButton kind="secondary" disabled={busy} data-oath-discard="" onClick={() => choose(null)}>
+              {OATH_PICK.discard}
+            </HudButton>
             {chosen !== undefined && (
               <HudButton
                 kind="primary"
@@ -305,7 +376,7 @@ function ArmyOathPick({
                 data-oath-swear={chosen}
                 onClick={() => (full ? setReplacing(true) : choose(chosen))}
               >
-                {OATH_PICK.swear(oathName(chosen))}
+                <span className="oath-pick__swear-label">{OATH_PICK.swear(oathName(chosen))}</span>
               </HudButton>
             )}
           </>
@@ -314,33 +385,3 @@ function ArmyOathPick({
     </section>
   );
 }
-
-const PassRow = ({
-  stamina,
-  disabled,
-  onPass,
-}: {
-  stamina: DockArmy["stamina"];
-  disabled: boolean;
-  onPass: () => void;
-}) => {
-  const result = stamina && oathPassStamina(stamina.current, stamina.max);
-  return (
-    <button
-      type="button"
-      className="oath-pick__pass"
-      disabled={disabled || !stamina}
-      onClick={onPass}
-      data-oath-pass=""
-      data-oath-pass-current={stamina?.current}
-      data-oath-pass-maximum={stamina?.max}
-      data-oath-pass-result={result}
-    >
-      {OATH_PICK.pass} · <Icon name="stamina" size={17} />
-      <b className="oath-pick__gain">+{nativeOathConstants.PASS_STAMINA}</b>
-      {stamina && (
-        <span className="oath-pick__bar">{` · ${formatAmount(stamina.current)} → ${formatAmount(result)}`}</span>
-      )}
-    </button>
-  );
-};

@@ -21,6 +21,8 @@ pub trait ILedgerOperator<T> {
 pub trait IHomeGrants<T> {
     fn grant_seal(ref self: T, game_id: u32, account: ContractAddress);
     fn credit_fragments(ref self: T, game_id: u32, credit: crate::fragments::FragmentCredit);
+    fn credit_pack(ref self: T, game_id: u32, credit: crate::fragments::PackCredit);
+    fn credit_seal(ref self: T, game_id: u32, credit: crate::fragments::SealCredit);
 }
 
 #[starknet::interface]

@@ -10,7 +10,7 @@ import { questCatalog } from "@bibliothecadao/types";
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
 import { TodaySheet } from "./today-sheet";
-import { SITES_CLEARED, TODAY_WORDS } from "@/ui/design-system/kit/words";
+import { DAY_BANNER_WORDS, SITES_CLEARED, TODAY_WORDS } from "@/ui/design-system/kit/words";
 
 const DAY = 16 * 3_600;
 const HOUR = 3_600;
@@ -137,5 +137,23 @@ describe("Today", () => {
     const first = render({});
     expect(first.host.textContent).not.toContain(TODAY_WORDS.yesterdaysRecap);
     first.unmount();
+  });
+
+  it("shows daily quest Fragments drip when active and hides it at zero", () => {
+    const withWeek = render({ week: WEEK, questFragments: { min: 40, max: 40 } });
+    expect(withWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
+      DAY_BANNER_WORDS.questFragmentDrip({ min: 40, max: 40 }),
+    );
+    withWeek.unmount();
+
+    const withoutWeek = render({ questFragments: { min: 20, max: 40 } });
+    expect(withoutWeek.host.querySelector("[data-today-quest-fragments]")?.textContent).toBe(
+      DAY_BANNER_WORDS.questFragmentDrip({ min: 20, max: 40 }),
+    );
+    withoutWeek.unmount();
+
+    const none = render({ week: WEEK, questFragments: { min: 0, max: 0 } });
+    expect(none.host.querySelector("[data-today-quest-fragments]")).toBeNull();
+    none.unmount();
   });
 });

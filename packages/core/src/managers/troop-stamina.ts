@@ -18,7 +18,7 @@ export type TroopStaminaRules = NativeRows["SliceRules"]["troop_stamina_config"]
 export const troopStaminaLimits = (rules: TroopStaminaRules, troopType: TroopType, troopTier: TroopTier) => {
   const maxima: Record<TroopType, TroopStaminaRules["stamina_knight_max"]> = {
     [TroopType.Knight]: rules.stamina_knight_max,
-    [TroopType.Crossbowman]: rules.stamina_crossbowman_max,
+    [TroopType.Archer]: rules.stamina_archer_max,
     [TroopType.Paladin]: rules.stamina_paladin_max,
   };
   const maximum = maxima[troopType];
@@ -33,13 +33,13 @@ export const armyStaminaMax = (
   progress: Pick<NativeRows["ArmyProgress"], "logistics" | "oaths">,
 ): number => {
   const base = troopStaminaLimits(rules, category, TroopTier.T1).staminaMax;
-  return base + logisticsStamina(base, progress.logistics) + oathStaminaBonus(progress.oaths);
+  return base + logisticsStamina(progress.logistics) + oathStaminaBonus(progress.oaths);
 };
 
-/** Historical effect windows and boost expiry share one fractional stamina scale. */
 export function staminaAt(troops: Troops, timestamp: number, rules: TroopStaminaRules, tickSeconds: number) {
   const { staminaInitial, staminaMax } = troopStaminaLimits(rules, troops.category, troops.tier);
   const maximum = BigInt(troops.staminaMax ?? staminaMax);
+  const bonusPerHour = troops.staminaEffects?.bonusPerHour ?? 0;
   const until = Math.max(
     troops.stamina.settled_at,
     Math.min(Math.floor(timestamp), troops.staminaEffects?.until ?? Infinity),
@@ -55,6 +55,7 @@ export function staminaAt(troops: Troops, timestamp: number, rules: TroopStamina
       rules.stamina_gain_per_tick,
       tickSeconds,
       rateBps,
+      bonusPerHour,
     );
   };
   if (bar.settled_at !== 0) {
@@ -70,6 +71,15 @@ export function staminaAt(troops: Troops, timestamp: number, rules: TroopStamina
   return bar;
 }
 
+function gcd(a: bigint, b: bigint): bigint {
+  while (b !== 0n) {
+    const remainder = a % b;
+    a = b;
+    b = remainder;
+  }
+  return a;
+}
+
 function refillStamina(
   bar: Troops["stamina"] & { boostSecondsLeft: number },
   boostBps: number,
@@ -79,14 +89,20 @@ function refillStamina(
   gain: number,
   tickSeconds: number,
   rateBps: number,
+  bonusPerHour: number,
 ) {
   const elapsed = bar.settled_at === 0 ? 0 : now - bar.settled_at;
   const boosted = Math.min(elapsed, bar.boostSecondsLeft);
-  const denominator = BigInt(tickSeconds) * 10_000n;
+  const tick = BigInt(tickSeconds);
+  const divisor = gcd(tick, 3600n);
+  const tickScale = 3600n / divisor;
+  const hourScale = tick / divisor;
+  const denominator = tick * tickScale * 10_000n;
+  const gainPerPeriod = BigInt(gain) * tickScale + BigInt(bonusPerHour) * hourScale;
   const rate = BigInt(rateBps);
   const boostedRate = (rate * BigInt(10_000 + boostBps)) / 10_000n;
   const numerator =
-    BigInt(bar.remainder) + BigInt(gain) * (BigInt(elapsed - boosted) * rate + BigInt(boosted) * boostedRate);
+    BigInt(bar.remainder) + gainPerPeriod * (BigInt(elapsed - boosted) * rate + BigInt(boosted) * boostedRate);
   const total = bar.settled_at === 0 ? BigInt(initial) : bar.amount + numerator / denominator;
   return {
     amount: total >= maximum ? maximum : total,
@@ -96,7 +112,6 @@ function refillStamina(
   };
 }
 
-/** The first second an army can afford a cost, or null if it exceeds the cap or regeneration is disabled. */
 export function affordableAt(
   troops: Troops,
   timestamp: number,
@@ -110,12 +125,16 @@ export function affordableAt(
   const canAfford = (second: number) => staminaAt(troops, second, rules, tickSeconds).amount >= BigInt(cost);
   if (canAfford(now)) return now;
   const gain = Number(rules.stamina_gain_per_tick);
-  if (cost > maximum || gain <= 0) return null;
+  const bonusPerHour = troops.staminaEffects?.bonusPerHour ?? 0;
+  if (cost > maximum || (gain <= 0 && bonusPerHour <= 0)) return null;
   let low = now;
+  const uncappedSpan =
+    gain > 0 ? Math.ceil((cost * tickSeconds) / gain) + 1 : Math.ceil((cost * 3600) / bonusPerHour) + 1;
+  const lastWindowEnd = (troops.staminaEffects?.windows ?? []).reduce((end, window) => Math.max(end, window.end), 0);
   let high =
     troops.staminaEffects && Number.isFinite(troops.staminaEffects.until)
       ? troops.staminaEffects.until - 1
-      : Math.max(now, troops.stamina.settled_at) + Math.ceil((cost * tickSeconds) / gain) + 1;
+      : Math.max(now, troops.stamina.settled_at, lastWindowEnd) + uncappedSpan;
   if (!canAfford(high)) return null;
   while (high - low > 1) {
     const middle = Math.floor((low + high) / 2);
@@ -123,6 +142,70 @@ export function affordableAt(
     else low = middle;
   }
   return high;
+}
+
+const withoutDayLimit = (troops: Troops): Troops =>
+  troops.staminaEffects ? { ...troops, staminaEffects: { ...troops.staminaEffects, until: Infinity } } : troops;
+
+export type StaminaWaitStatus =
+  | { kind: "ready"; readyAt: number; waitSeconds: number }
+  | { kind: "day-ends-first"; waitSeconds: number }
+  | { kind: "unreachable" };
+
+export function staminaWaitStatus(
+  troops: Troops,
+  timestamp: number,
+  rules: TroopStaminaRules,
+  tickSeconds: number,
+  cost: number,
+): StaminaWaitStatus {
+  const now = Math.floor(timestamp);
+  const readyAt = affordableAt(troops, now, rules, tickSeconds, cost);
+  if (readyAt !== null) {
+    return { kind: "ready", readyAt, waitSeconds: Math.max(0, readyAt - now) };
+  }
+  const until = troops.staminaEffects?.until;
+  if (until !== undefined && Number.isFinite(until) && until > now) {
+    const unconstrained = affordableAt(withoutDayLimit(troops), now, rules, tickSeconds, cost);
+    if (unconstrained !== null) {
+      return {
+        kind: "day-ends-first",
+        waitSeconds: Math.max(0, unconstrained - now),
+      };
+    }
+  }
+  return { kind: "unreachable" };
+}
+
+export function projectedFullAt(
+  troops: Troops,
+  timestamp: number,
+  rules: TroopStaminaRules,
+  tickSeconds: number,
+  maximum?: number,
+): number | null {
+  const target = maximum ?? troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+  const now = Math.floor(timestamp);
+  const effects = troops.staminaEffects;
+  if (!effects || !Number.isFinite(effects.until)) {
+    return affordableAt(troops, now, rules, tickSeconds, target);
+  }
+  if (now < effects.until) {
+    return affordableAt(withoutDayLimit(troops), now, rules, tickSeconds, target);
+  }
+  const frozen = staminaAt(troops, now, rules, tickSeconds);
+  if (frozen.amount >= BigInt(target)) return now;
+  const projected: Troops = {
+    ...troops,
+    stamina: { amount: frozen.amount, settled_at: Math.max(now, frozen.settled_at), remainder: frozen.remainder },
+    boosts: { ...troops.boosts, incr_stamina_regen_seconds_left: frozen.boostSecondsLeft },
+    staminaEffects: {
+      until: Infinity,
+      windows: [],
+      ...(effects.bonusPerHour ? { bonusPerHour: effects.bonusPerHour } : {}),
+    },
+  };
+  return affordableAt(projected, now, rules, tickSeconds, target);
 }
 
 /** Guard and non-expedition arithmetic accepts only the inline variant. */
@@ -231,6 +314,7 @@ export interface OpenArmySlot {
 export function openArmySlots(
   store: NativeFactStore,
   home: { game_id: number; entity_id: number | bigint; allowedSlots: number },
+  floorSeconds?: number,
 ): OpenArmySlot[] | undefined {
   const epoch = slotEpoch(store);
   if (epoch === undefined) return undefined;
@@ -245,8 +329,15 @@ export function openArmySlots(
       slot,
     });
     if (result.unknown) return undefined;
-    if (!result.known) open.push({ slot, inherited: null });
-    else if (result.known.explorer_id === 0n) {
+    if (!result.known) {
+      open.push({ slot, inherited: null });
+      continue;
+    }
+    const vacant =
+      result.known.explorer_id === 0n ||
+      isPoisonedDeadDeepArmy(store, home.game_id, result.known.explorer_id, floorSeconds);
+    if (vacant === undefined) return undefined;
+    if (vacant) {
       const effects = readStaminaEffects(
         store,
         home.game_id,
@@ -261,6 +352,27 @@ export function openArmySlots(
     }
   }
   return open;
+}
+
+function isPoisonedDeadDeepArmy(
+  store: NativeFactStore,
+  gameId: number,
+  explorerId: bigint,
+  floorSeconds?: number,
+): boolean | undefined {
+  const key = { game_id: gameId, explorer_id: explorerId };
+  if (!store.get("DeepArmy", key)) return false;
+  const army = store.get("ExplorerTroops", key);
+  if (
+    !army ||
+    !store.get("DeepRules", { game_id: gameId }) ||
+    !store.get("SliceRules", { game_id: gameId }) ||
+    !store.get("ArmyDay", key) ||
+    !store.get("ArmyProgress", key)
+  ) {
+    return undefined;
+  }
+  return currentArmy(store, army, floorSeconds).troops.count === 0n;
 }
 
 /**
@@ -284,7 +396,7 @@ export function musterStamina(
   }
   // A new slot occupant starts at its realm's trained Logistics, regardless of its troop tier.
   const base = troopStaminaLimits(rules, troop.category, TroopTier.T1).staminaMax;
-  const staminaMax = base + logisticsStamina(base, trainedLogistics);
+  const staminaMax = base + logisticsStamina(trainedLogistics);
   // A slot's first army of the day starts full at its own maximum.
   if (!slot.inherited) return { amount: staminaMax, max: staminaMax };
   const newArmy: Troops = {

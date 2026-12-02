@@ -15,6 +15,7 @@ import {
   createWorldFxRingMaterial,
   createWorldFxSmokeMaterial,
   WORLD_FX_PARTICLE_ATTRIBUTE,
+  type WorldFxPalette,
 } from "./world-fx-materials";
 
 type WorldFxParticleKind = "flame" | "smoke" | "spark";
@@ -87,8 +88,9 @@ export class WorldFxParticlePool {
   constructor(
     readonly family: "additive" | "smoke",
     readonly capacity: number,
+    palette?: WorldFxPalette,
   ) {
-    const material = family === "additive" ? createWorldFxAdditiveMaterial() : createWorldFxSmokeMaterial();
+    const material = family === "additive" ? createWorldFxAdditiveMaterial(palette) : createWorldFxSmokeMaterial();
     this.mesh = createInstancedMesh(this.geometry, material, capacity);
     this.mesh.name = `world-fx-${family}-particles`;
     this.mesh.count = 0;
@@ -131,9 +133,11 @@ export class WorldFxParticlePool {
       this.writeParticle(slot, renderIndex);
       renderIndex += 1;
     }
+    const wasEmpty = this.activeCount === 0;
     this.activeCount = renderIndex;
     this.mesh.count = renderIndex;
     this.mesh.visible = renderIndex > 0;
+    if (wasEmpty && renderIndex === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.particleAttribute.needsUpdate = true;
   }
@@ -265,9 +269,11 @@ export class WorldFxRingPool {
       this.writeRing(slot, renderIndex);
       renderIndex += 1;
     }
+    const wasEmpty = this.activeCount === 0;
     this.activeCount = renderIndex;
     this.mesh.count = renderIndex;
     this.mesh.visible = renderIndex > 0;
+    if (wasEmpty && renderIndex === 0) return;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.particleAttribute.needsUpdate = true;
   }

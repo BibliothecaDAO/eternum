@@ -97,6 +97,7 @@ pub mod EntryAdministration {
     > of crate::entry::IHomeGrants<ComponentState<TContractState>> {
         fn grant_seal(ref self: ComponentState<TContractState>, game_id: u32, account: ContractAddress) {
             super::assert_ledger_operator();
+            crate::logic::deep_ticks::assert_settled_for_credit(game_id, starknet::get_block_timestamp());
             super::grant_seal(game_id, account)
         }
         fn credit_fragments(
@@ -104,6 +105,14 @@ pub mod EntryAdministration {
         ) {
             super::assert_ledger_operator();
             crate::logic::fragments::credit(game_id, credit)
+        }
+        fn credit_pack(ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::PackCredit) {
+            super::assert_ledger_operator();
+            crate::logic::fragments::credit_pack(game_id, credit)
+        }
+        fn credit_seal(ref self: ComponentState<TContractState>, game_id: u32, credit: crate::fragments::SealCredit) {
+            super::assert_ledger_operator();
+            crate::logic::fragments::credit_seal(game_id, credit)
         }
     }
     #[embeddable_as(ResourceContextImpl)]
@@ -120,7 +129,7 @@ pub fn grant_seal(game_id: u32, account: starknet::ContractAddress) {
     assert!(account != 0.try_into().unwrap(), "invalid seal account");
     let game = crate::logic::game::game(game_id);
     let timestamp = starknet::get_block_timestamp();
-    assert!(game.end_at == 0 || timestamp < game.end_at, "game ended");
+    crate::game::assert_not_ended(game, timestamp);
     if crate::state::read().entry.seals.read((game_id, account)).is_some() {
         return;
     }
@@ -135,6 +144,27 @@ pub fn grant_seal(game_id: u32, account: starknet::ContractAddress) {
             },
         ),
     );
+    let home = crate::state::read().games.open_homes.read((game_id, account));
+    crate::logic::structures::auto_equip_season_one_skin(game_id, home, account);
+    catch_up_seal_drip(game_id, account, home, game, timestamp);
+}
+
+fn catch_up_seal_drip(
+    game_id: u32, account: starknet::ContractAddress, home: u64, game: crate::game::GameRegistry, timestamp: u64,
+) {
+    if !crate::rules::DAYS_IN_PLAY || home == 0 || game.end_at == 0 || timestamp < game.start_main_at {
+        return;
+    }
+    let owns_home = crate::logic::structures::structure(crate::resources::ResourceKey { game_id, entity_id: home })
+        .map(|record| record.owner == account)
+        .unwrap_or(false);
+    if !owns_home {
+        return;
+    }
+    let day = crate::days::day_of(game, crate::clock::day_unit_seconds(game), timestamp).index;
+    if crate::state::read().entry.home_labor_grants.read((game_id, home, day)).is_some() {
+        crate::logic::quests::grant_daily_fragment_drip(game_id, account, day, timestamp);
+    }
 }
 
 pub fn record_labor_grant(day: u64, grant: crate::entry::LaborGrant) {

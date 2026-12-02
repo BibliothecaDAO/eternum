@@ -82,7 +82,7 @@ afterEach(() => useTooltipStore.setState({ tooltip: null }));
 
 it.each([
   [ResourcesIds.Wood, "Wood"],
-  [ResourcesIds.Crossbowman, "Crossbowman · T1"],
+  [ResourcesIds.Archer, "Archer · T1"],
 ])("names resource %s on the one tooltip as %s, outside its clipping panel", (resource, name) => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const host = document.createElement("div");

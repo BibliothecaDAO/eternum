@@ -9,6 +9,7 @@ import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
 
 import { createAllBiomesTerrainRequest } from "./verification/terrain-verification-fixtures";
+import { RIFT_DEPTH } from "./terrain-rift";
 
 describe("prepareTerrainPage", () => {
   it("builds deterministic indexed terrain buffers", () => {
@@ -130,6 +131,41 @@ describe("prepareTerrainPage", () => {
     expect(plain.buffers.indices.length).toBe(
       prepareTerrainPage({ ...request, roadSegments: [], settlementAnchors: [] }).buffers.indices.length,
     );
+  });
+
+  it("carves a rift into its own tile, lights its neighbours, and leaves no crack along its edge", () => {
+    const cells: TerrainCellInput[] = [];
+    for (let col = 0; col < 3; col += 1)
+      for (let row = 0; row < 3; row += 1) cells.push(cell(col, row, BiomeType.Grassland));
+    const rifted: TerrainPageRequest = {
+      ...createRequest(cells),
+      settlementAnchors: [{ col: 1, row: 1, level: 1, structureId: "rift", structureType: StructureType.Rift }],
+    };
+    const after = prepareTerrainPage(rifted).buffers;
+    const rift = terrainHexToWorld(1, 1);
+    let groundHeight = -Infinity;
+
+    const heightsAt = new Map<string, number[]>();
+    let deepest = Infinity;
+    let litNeighbourVertices = 0;
+    for (let vertex = 0; vertex < after.positions.length / 3; vertex += 1) {
+      const [x, y, z] = readAttribute(after.positions, vertex, 3);
+      const [depth, glow] = readAttribute(after.rift!, vertex, 3);
+      const fromRift = Math.hypot(x - rift.x, z - rift.z);
+      if (fromRift < 0.5) deepest = Math.min(deepest, y);
+      if (fromRift > 0.9 && fromRift < 1) groundHeight = Math.max(groundHeight, y);
+      if (fromRift > 1.05 && glow > 0) {
+        litNeighbourVertices += 1;
+        expect(depth).toBe(0);
+      }
+      const key = `${x.toFixed(5)}:${z.toFixed(5)}`;
+      heightsAt.set(key, [...(heightsAt.get(key) ?? []), y]);
+    }
+    expect(groundHeight - deepest).toBeGreaterThan(RIFT_DEPTH * 0.8);
+    expect(litNeighbourVertices).toBeGreaterThan(0);
+    for (const heights of heightsAt.values()) {
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1e-5);
+    }
   });
 
   it("reads a cell whose exploration and biome disagree by its biome, so an explored tile has ground", () => {

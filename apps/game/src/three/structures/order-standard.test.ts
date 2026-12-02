@@ -1,30 +1,20 @@
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { aspects, catalogOrder, orders } from "@bibliothecadao/types";
 import {
-  Box3,
   BoxGeometry,
   Color,
   Group,
-  HalfFloatType,
   ImageLoader,
-  InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  NoToneMapping,
-  PCFShadowMap,
-  PerspectiveCamera,
   PlaneGeometry,
-  Sphere,
-  SRGBColorSpace,
   Vector3,
-  WebGLCoordinateSystem,
 } from "three";
-import { context } from "three/tsl";
-import * as ThreeWebGPU from "three/webgpu";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { ORDER_STANDARD_NAME, OrderStandard, resolveOrderSignumCell } from "./order-standard";
 import { SettlementModel } from "./settlement-model";
 
@@ -67,20 +57,18 @@ function triangleCount(mesh: InstancedMesh): number {
 }
 
 describe("order stone signum", () => {
-  it("stays under the 600-triangle budget, shares Realm placement, and paints Order cloth, Aspect finial and full-colour Facet cells", async () => {
+  it("stays under the 600-triangle budget and paints Order cloth, Aspect finial and full-colour Facet cells", async () => {
     const { context, ops } = stubCanvas();
     const load = vi
       .spyOn(ImageLoader.prototype, "loadAsync")
       .mockResolvedValue({ width: 512, height: 512 } as HTMLImageElement);
-    const host = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), 4);
-    host.count = 2;
-    const signum = new OrderStandard(host);
+    const signum = OrderStandard.standalone(4);
+    signum.setCount(2);
     const totalTriangles = triangleCount(signum.body) + triangleCount(signum.cloth) + triangleCount(signum.emblem);
     expect(totalTriangles).toBeLessThanOrEqual(600);
     expect(signum.body.castShadow).toBe(false);
-    expect(signum.body.instanceMatrix).toBe(host.instanceMatrix);
-    expect(signum.cloth.instanceMatrix).toBe(host.instanceMatrix);
-    expect(signum.emblem.instanceMatrix).toBe(host.instanceMatrix);
+    expect(signum.cloth.instanceMatrix).toBe(signum.body.instanceMatrix);
+    expect(signum.emblem.instanceMatrix).toBe(signum.body.instanceMatrix);
     expect(signum.body.count).toBe(2);
     const finialAspect = signum.body.geometry.getAttribute("finialAspect");
     const presentFinials = new Set(Array.from({ length: finialAspect.count }, (_, index) => finialAspect.getX(index)));
@@ -120,12 +108,9 @@ describe("order stone signum", () => {
     signum.dispose();
     signum.dispose();
     expect(disposeBody).toHaveBeenCalledOnce();
-    host.geometry.dispose();
-    (host.material as MeshStandardMaterial).dispose();
-    host.dispose();
   });
 
-  it("mounts beside Realms in SettlementModel and stays absent on Villages", () => {
+  it("stays absent on both Realms and Villages in SettlementModel", () => {
     stubCanvas();
     const build = (kind: "realm" | "village") => {
       const scene = new Group();
@@ -134,11 +119,8 @@ describe("order stone signum", () => {
     };
     const realm = build("realm");
     const village = build("village");
-    expect(realm.group.getObjectByName(ORDER_STANDARD_NAME)).toBeDefined();
+    expect(realm.group.getObjectByName(ORDER_STANDARD_NAME)).toBeUndefined();
     expect(village.group.getObjectByName(ORDER_STANDARD_NAME)).toBeUndefined();
-    realm.setCount(2);
-    const signum = realm.group.getObjectByName(ORDER_STANDARD_NAME)!;
-    expect((signum.getObjectByName("Order signum stone") as InstancedMesh).count).toBe(2);
     realm.dispose();
     village.dispose();
   });
@@ -287,51 +269,8 @@ describe("order stone signum", () => {
       [0, 0, 0],
     );
     standalone.dispose();
-
-    const scene = new Group();
-    scene.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
-    const realm = new SettlementModel({ scene, animations: [] } as unknown as GLTF, 3, "realm");
-    const signum = realm.group.getObjectByName(ORDER_STANDARD_NAME)!;
-    const meshes = ["Order signum stone", "Order signum cloth", "Order signum emblem"].map(
-      (name) => signum.getObjectByName(name) as InstancedMesh,
-    );
-    for (const mesh of meshes) expect(mesh.frustumCulled).toBe(false);
-
-    const bounds = {
-      box: new Box3(new Vector3(10, -2, 20), new Vector3(40, 8, 50)),
-      sphere: new Sphere(new Vector3(25, 3, 35), 25),
-    };
-    realm.setWorldBounds(bounds);
-    const realmMesh = realm.instancedMeshes[0]!;
-    for (const mesh of meshes) {
-      expect(mesh.frustumCulled).toBe(realmMesh.frustumCulled);
-      expect(mesh.boundingBox?.equals(realmMesh.boundingBox!)).toBe(true);
-      expect(mesh.boundingSphere?.equals(realmMesh.boundingSphere!)).toBe(true);
-    }
-
-    realm.setWorldBounds(undefined);
-    for (const mesh of meshes) expect(mesh.frustumCulled).toBe(realmMesh.frustumCulled);
-
-    const restored = new InstancedBufferAttribute(new Float32Array(16 * 3), 16);
-    realm.setMatricesAndCount(restored, 2);
-    for (const mesh of meshes) expect(mesh.count).toBe(2);
-    realm.setMatricesAndCount(restored, 0);
-    for (const mesh of meshes) expect(mesh.count).toBe(0);
-
-    realm.dispose();
   });
 });
-
-type WebGLNodeBuilder = {
-  camera: PerspectiveCamera;
-  build: () => void;
-  vertexShader: string;
-};
-
-type WebGLBackendConstructor = new () => {
-  capabilities: unknown;
-  createNodeBuilder: (object: Mesh, renderer: unknown) => WebGLNodeBuilder;
-};
 
 type GlslMatrix = { readonly size: 3 | 4; readonly elements: number[] };
 type GlslValue = number | number[] | GlslMatrix | GlslMatrix[];
@@ -346,47 +285,7 @@ type GlslStatement =
     };
 
 function compileWebGLVertexShader(mesh: InstancedMesh): string {
-  const WebGLBackend = (ThreeWebGPU as unknown as { WebGLBackend: WebGLBackendConstructor }).WebGLBackend;
-  const backend = new WebGLBackend();
-  backend.capabilities = {
-    getUniformBufferLimit: () => 65536,
-    getMaxAnisotropy: () => 1,
-    isWebGL2: () => true,
-  };
-  const renderer = {
-    contextNode: context(),
-    lighting: { enabled: false },
-    debug: { diagnostics: { keywords: false } },
-    backend,
-    coordinateSystem: WebGLCoordinateSystem,
-    outputColorSpace: SRGBColorSpace,
-    currentColorSpace: SRGBColorSpace,
-    toneMapping: NoToneMapping,
-    shadowMap: { enabled: false, type: PCFShadowMap },
-    nodes: { getForRenderCacheKey: () => "" },
-    isWebGPURenderer: true,
-    hasFeature: () => false,
-    getMaxAnisotropy: () => 1,
-    getRenderTarget: () => null,
-    getCurrentRenderTarget: () => null,
-    getMRT: () => null,
-    getDrawingBufferSize: (out: { set: (w: number, h: number) => unknown }) => out.set(1, 1),
-    getPixelRatio: () => 1,
-    getClearColor: (color: unknown) => color,
-    getClearAlpha: () => 1,
-    getOutputBufferType: () => HalfFloatType,
-    library: {
-      fromMaterial: (candidate: unknown) => candidate,
-      getLightNode: () => null,
-      getLightsNode: () => null,
-      getFogNode: () => null,
-      getToneMappingFunction: () => null,
-    },
-  };
-  const builder = backend.createNodeBuilder(mesh, renderer);
-  builder.camera = new PerspectiveCamera();
-  builder.build();
-  return builder.vertexShader;
+  return compileWebGLShaders(mesh).vertexShader;
 }
 
 function readVertexVec3(mesh: InstancedMesh, index: number): [number, number, number] {

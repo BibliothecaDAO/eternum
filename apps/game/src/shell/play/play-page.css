@@ -401,18 +401,9 @@
 }
 
 .preseason-aspects {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: grid;
   width: 100%;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.625rem;
-}
-
-.preseason-aspects > li {
-  display: flex;
-  min-width: 0;
 }
 
 .preseason-aspect-tile {
@@ -564,12 +555,15 @@
   padding-top: 0.75rem;
 }
 
-.seal-disclosure--held {
-  flex-direction: row;
-  align-items: center;
-  border: 1.5px solid rgb(var(--app-gold));
+.seal-disclosure[data-seal-code="held"] {
   border-radius: var(--app-radius-control);
   padding: 0.65rem 0.8rem;
+}
+
+.seal-disclosure__held {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
 }
 
 .seal-disclosure__held-text {

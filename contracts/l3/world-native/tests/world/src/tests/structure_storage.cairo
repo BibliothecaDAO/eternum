@@ -91,7 +91,7 @@ fn troop_storage_preserves_counts_stamina_and_combat(
     let category = match category % 3 {
         0 => TroopType::Knight,
         1 => TroopType::Paladin,
-        _ => TroopType::Crossbowman,
+        _ => TroopType::Archer,
     };
     let tier = match tier % 3 {
         0 => TroopTier::T1,
@@ -138,7 +138,7 @@ fn slot_stamina_packing_preserves_every_slot_and_the_full_inline_bar() {
 
 #[test]
 fn troop_storage_keeps_maximum_counts_separate_from_every_combat_flag() {
-    for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Crossbowman] {
+    for category in array![TroopType::Knight, TroopType::Paladin, TroopType::Archer] {
         for tier in array![TroopTier::T1, TroopTier::T2, TroopTier::T3] {
             for count in array![0_u128, 0xffffffffffffffffffffffffffffffff] {
                 for cooldown in array![0_u32, 0xffffffff] {

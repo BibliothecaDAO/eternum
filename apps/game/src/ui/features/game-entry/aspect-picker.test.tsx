@@ -19,7 +19,7 @@ const draw = (props: Partial<Parameters<typeof AspectPicker>[0]> = {}) => {
   document.body.append(host);
   root = createRoot(host);
   const onChoose = props.onChoose ?? vi.fn();
-  const onFound = props.onFound ?? vi.fn();
+  const onSelectOrder = props.onSelectOrder ?? vi.fn();
   act(() =>
     root!.render(
       <AspectPicker
@@ -27,17 +27,18 @@ const draw = (props: Partial<Parameters<typeof AspectPicker>[0]> = {}) => {
         realmOrder={null}
         keptOrder={null}
         chosen={null}
+        selectedOrder={null}
         joining={null}
         offered={null}
         onChoose={onChoose}
-        onFound={onFound}
+        onSelectOrder={onSelectOrder}
         {...props}
       />,
     ),
   );
   return {
     onChoose,
-    onFound,
+    onSelectOrder,
     cards: [...host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")],
     orders: [...host.querySelectorAll<HTMLButtonElement>(".aspect-picker__order")],
   };
@@ -69,29 +70,35 @@ describe("AspectPicker", () => {
     expect(cards[0]!.querySelectorAll('[data-icon^="order-"]')).toHaveLength(4);
   });
 
-  it("chooses the Aspect tapped and founds nothing until an Order is tapped", () => {
-    const { onChoose, onFound, cards, orders } = draw();
+  it("chooses the Aspect tapped and selects no Order until an Order is tapped", () => {
+    const { onChoose, onSelectOrder, cards, orders } = draw();
     expect(orders).toHaveLength(0);
     act(() => cards[2]!.click());
     expect(onChoose).toHaveBeenCalledWith(3);
-    expect(onFound).not.toHaveBeenCalled();
+    expect(onSelectOrder).not.toHaveBeenCalled();
   });
 
-  it("offers the chosen Aspect's four Orders and founds in the Order tapped", () => {
+  it("offers the chosen Aspect's four Orders, highlights the selected Order, and selects without founding", () => {
     const havoc = ordersOfAspect(3);
-    const { onFound, cards, orders } = draw({ chosen: 3 });
+    const { onSelectOrder, cards, orders } = draw({ chosen: 3, selectedOrder: havoc[2]!.orderId });
     expect(cards.map((card) => card.getAttribute("aria-pressed") === "true")).toEqual([false, false, true, false]);
     expect(orders.map((order) => order.getAttribute("aria-label"))).toEqual(
       havoc.map(({ fullOrderName }) => `Play as ${fullOrderName}`),
     );
+    expect(orders.map((order) => order.getAttribute("aria-pressed") === "true")).toEqual([false, false, true, false]);
+    expect(orders[2]!.hasAttribute("data-chosen")).toBe(true);
     act(() => orders[1]!.click());
-    expect(onFound).toHaveBeenCalledTimes(1);
-    expect(onFound).toHaveBeenCalledWith(havoc[1]!.orderId);
+    expect(onSelectOrder).toHaveBeenCalledTimes(1);
+    expect(onSelectOrder).toHaveBeenCalledWith(havoc[1]!.orderId);
   });
 
   it("spins the Order being founded in and lets nothing else be tapped", () => {
     const luminary = ordersOfAspect(2)[0]!;
-    const { onChoose, onFound, cards, orders } = draw({ chosen: 2, joining: luminary.orderId });
+    const { onChoose, onSelectOrder, cards, orders } = draw({
+      chosen: 2,
+      selectedOrder: luminary.orderId,
+      joining: luminary.orderId,
+    });
     expect(cards[1]!.getAttribute("aria-label")).toBe("Joining Luminary…");
     expect(cards[1]!.getAttribute("aria-busy")).toBe("true");
     expect(orders[0]!.getAttribute("aria-label")).toBe(`Creating Realm as ${luminary.fullOrderName}…`);
@@ -99,7 +106,7 @@ describe("AspectPicker", () => {
     act(() => cards[3]!.click());
     act(() => orders[1]!.click());
     expect(onChoose).not.toHaveBeenCalled();
-    expect(onFound).not.toHaveBeenCalled();
+    expect(onSelectOrder).not.toHaveBeenCalled();
   });
 
   it("shows a held Realm's home the Aspect of its Order, chosen, and asks nothing", () => {

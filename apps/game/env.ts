@@ -36,8 +36,6 @@ export const envSchema = Schema.Struct({
   // Version
   VITE_PUBLIC_GAME_VERSION: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
 
-  VITE_PUBLIC_CONSTRUCTION_FLAG: Schema.optional(booleanFromString),
-
   // Social
   VITE_SOCIAL_LINK: optionalUrlOrEmpty.pipe(Schema.withDecodingDefault(Effect.succeed(""))),
 
@@ -71,19 +69,6 @@ export const envSchema = Schema.Struct({
 
   // Debug monitoring must be opt-in.
   VITE_PUBLIC_ENABLE_MEMORY_MONITORING: booleanFromString.pipe(Schema.withDecodingDefault(Effect.succeed("false"))),
-
-  VITE_PUBLIC_WORLDMAP_CHUNK_PHASE_TIMEOUT_MS: numberFromString
-    .pipe(Schema.withDecodingDefault(Effect.succeed("12000")))
-    .check(
-      Schema.makeFilter((value) => Number.isFinite(value) && value >= 0, {
-        message: "VITE_PUBLIC_WORLDMAP_CHUNK_PHASE_TIMEOUT_MS",
-      }),
-    ),
-  VITE_PUBLIC_WORLDMAP_STREAMING_STAGED: booleanFromString.pipe(Schema.withDecodingDefault(Effect.succeed("true"))),
-  VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING: booleanFromString.pipe(Schema.withDecodingDefault(Effect.succeed("true"))),
-  VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING_TELEMETRY: booleanFromString.pipe(
-    Schema.withDecodingDefault(Effect.succeed("true")),
-  ),
 });
 
 type PublicEnv = typeof envSchema.Type;
@@ -95,7 +80,6 @@ type PublicEnv = typeof envSchema.Type;
  * to the schema's fields, and another fails the build on any bare `import.meta.env` in the app.
  */
 export const suppliedPublicEnv: Record<string, string | boolean | undefined> = {
-  VITE_PUBLIC_CONSTRUCTION_FLAG: import.meta.env.VITE_PUBLIC_CONSTRUCTION_FLAG,
   VITE_PUBLIC_ENABLE_MEMORY_MONITORING: import.meta.env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING,
   VITE_PUBLIC_GAME_VERSION: import.meta.env.VITE_PUBLIC_GAME_VERSION,
   VITE_PUBLIC_RENDERER_BUILD_MODE: import.meta.env.VITE_PUBLIC_RENDERER_BUILD_MODE,
@@ -111,10 +95,6 @@ export const suppliedPublicEnv: Record<string, string | boolean | undefined> = {
   VITE_PUBLIC_SENTRY_TX_FAILURE_SAMPLE_RATE: import.meta.env.VITE_PUBLIC_SENTRY_TX_FAILURE_SAMPLE_RATE,
   VITE_PUBLIC_SENTRY_TX_FAILURES_ENABLED: import.meta.env.VITE_PUBLIC_SENTRY_TX_FAILURES_ENABLED,
   VITE_PUBLIC_SENTRY_TX_WALLET_IDENTITY: import.meta.env.VITE_PUBLIC_SENTRY_TX_WALLET_IDENTITY,
-  VITE_PUBLIC_WORLDMAP_CHUNK_PHASE_TIMEOUT_MS: import.meta.env.VITE_PUBLIC_WORLDMAP_CHUNK_PHASE_TIMEOUT_MS,
-  VITE_PUBLIC_WORLDMAP_STREAMING_STAGED: import.meta.env.VITE_PUBLIC_WORLDMAP_STREAMING_STAGED,
-  VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING: import.meta.env.VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING,
-  VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING_TELEMETRY: import.meta.env.VITE_PUBLIC_WORLDMAP_ZOOM_HARDENING_TELEMETRY,
   VITE_SOCIAL_LINK: import.meta.env.VITE_SOCIAL_LINK,
 };
 

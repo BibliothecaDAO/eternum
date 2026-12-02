@@ -12,6 +12,7 @@ import { useLayout } from "./layout";
 import { Lockup } from "./lockup";
 import { DesktopBar, TabBar, TopBarEnd, useIsPlace } from "./tabs";
 import { AppChatDock } from "../chat/app-chat";
+import { RewardWaitingBar } from "../value/season-reward-surfaces";
 
 type PageFrameProps = {
   /**
@@ -82,7 +83,7 @@ const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false
       )}
       <header
         data-band="top"
-        className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-gutter pt-[env(safe-area-inset-top)]"
+        className="flex min-h-12 shrink-0 items-center justify-between gap-2 px-gutter py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]"
       >
         <PhoneHead title={title} />
         <TopBarEnd />
@@ -108,6 +109,9 @@ const PhoneFrame = ({ title, notice, foot, fill = false, painting, stage = false
           {foot}
         </div>
       ) : null}
+      <div className="shrink-0 px-gutter pb-2 empty:hidden">
+        <RewardWaitingBar />
+      </div>
       <div data-band="tabs" data-keyboard-hides className="shrink-0">
         <TabBar />
       </div>
@@ -141,7 +145,7 @@ const DesktopFrame = ({
             <AppPageHead title={title} aside={aside} />
           </div>
         ) : null}
-        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-14rem))] min-w-0" : "min-w-0"}>
+        <main data-band="body" className={fill ? "h-[min(48rem,calc(100dvh-18rem))] min-w-0" : "min-w-0"}>
           {children}
         </main>
         {foot ? <div data-band="foot">{foot}</div> : null}
@@ -155,5 +159,9 @@ const DesktopFrame = ({
 /** The phone's top row: a place's lockup, or another page's title. */
 const PhoneHead = ({ title }: { title?: string }) => {
   const place = useIsPlace();
-  return place || !title ? <Lockup /> : <h1 className="truncate text-app-title text-app-ink">{title}</h1>;
+  return place || !title ? (
+    <Lockup />
+  ) : (
+    <h1 className="min-w-0 break-words text-app-heading leading-tight text-app-ink sm:text-app-title">{title}</h1>
+  );
 };

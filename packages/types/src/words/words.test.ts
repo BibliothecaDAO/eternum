@@ -54,6 +54,7 @@ import {
   formatLongDate,
   formatMoment,
   formatShortDuration,
+  validUnixSeconds,
 } from "./time";
 import { BANNED_WORDS, PLAIN_WORDS, VOICE_RULES } from "./voice";
 
@@ -306,7 +307,7 @@ describe("nouns", () => {
     expect(buildingName(BuildingType.ResourceKnightT1, false)).toBe("Knight T1");
     for (const type of [BuildingType.RationsDepot, BuildingType.ConscriptionCamp])
       expect(buildingName(type, true)).toBe(BuildingTypeToString[type]);
-    expect(buildingName(BuildingType.ResourceCrossbowmanT1, true)).toBe("Range");
+    expect(buildingName(BuildingType.ResourceArcherT1, true)).toBe("Range");
     expect([true, false].map((frontier) => buildingName(BuildingType.WorkersHut, frontier))).toEqual([
       "Workers Hut",
       "Workers Hut",
@@ -533,6 +534,28 @@ describe("time", () => {
     expect(formatMoment(new Date(2026, 9, 11, 14, 32).getTime() / 1000, now)).toBe("11 Oct 14:32");
     expect(formatMoment(undefined, now)).toBe("—");
   });
+
+  it("rejects zero, negative, non-finite, null, and undefined timestamps across every formatter so 1970 never renders", () => {
+    const now = new Date(2026, 9, 10, 15, 0).getTime() / 1000;
+    for (const bad of [
+      undefined,
+      null,
+      0,
+      -1,
+      -86_400,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+    ]) {
+      expect(validUnixSeconds(bad)).toBeNull();
+      expect(formatClockTime(bad)).toBe("—");
+      expect(formatDate(bad, now)).toBe("—");
+      expect(formatLongDate(bad, now)).toBe("—");
+      expect(formatMoment(bad, now)).toBe("—");
+      expect(formatAgo(bad, now)).toBe("—");
+    }
+    expect(validUnixSeconds(now)).toBe(now);
+  });
 });
 
 describe("troops", () => {
@@ -540,16 +563,16 @@ describe("troops", () => {
     expect(Object.fromEntries(TROOP_TYPES.map((troop) => [troop, troopPlural(troop)]))).toEqual({
       [TroopType.Knight]: "Knights",
       [TroopType.Paladin]: "Paladins",
-      [TroopType.Crossbowman]: "Crossbowmen",
+      [TroopType.Archer]: "Archers",
     });
     expect(troopPlural("Dragon")).toBeUndefined();
     expect(Object.fromEntries(TROOP_TYPES.map((troop) => [troop, frontierTroopName(troop)]))).toEqual({
       [TroopType.Knight]: "Knights",
       [TroopType.Paladin]: "Scouts",
-      [TroopType.Crossbowman]: "Crossbows",
+      [TroopType.Archer]: "Archers",
     });
     expect(frontierTroopName("Dragon")).toBeUndefined();
-    expect(resourceName(ResourcesIds.CrossbowmanT2, false)).toBe("Crossbowman T2");
+    expect(resourceName(ResourcesIds.ArcherT2, false)).toBe("Archer T2");
   });
 
   it("numbers every tier by its place in the catalog, and refuses one it does not hold", () => {

@@ -13,6 +13,8 @@ import {
   type TerrainWorldCoordinate,
 } from "./terrain-coordinates";
 import { TerrainField, type TerrainVisualSample } from "./terrain-field";
+import { hexCellKey } from "./hex-cell-key";
+import { RIFT_GLOW_RADIUS, RIFT_SUBDIVISIONS, riftCells, sampleRiftGround, type RiftGround } from "./terrain-rift";
 import { PRODUCTION_TERRAIN_PROP_DENSITY_MULTIPLIER, prepareTerrainPropInstances } from "./terrain-props";
 import { prepareTerrainShroudInstances } from "./terrain-shroud";
 import { applySettlementIslands } from "./terrain-settlement-ground";
@@ -39,6 +41,7 @@ import {
 
 interface GeometryAccumulator {
   basaltWeights: number[];
+  rift: number[];
   climate: number[];
   colors: number[];
   tints: number[];
@@ -50,6 +53,11 @@ interface GeometryAccumulator {
   uvs: number[];
   waterDepth: number[];
 }
+
+type VertexLook = Pick<
+  TerrainVisualSample,
+  "height" | "uvOffset" | "normal" | "color" | "roughness" | "shore" | "climate" | "tint"
+>;
 
 interface SampledWaterVertex {
   point: TerrainWorldCoordinate;
@@ -112,6 +120,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const water = createGeometryAccumulator();
   const basalt: number[] = [];
   const borders = createBorderAccumulator();
+  const rifts = riftCells(request.settlementAnchors);
   let fogTerrainCells = 0;
 
   for (const cell of canonicalCells(request.cells)) {
@@ -123,7 +132,9 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
           appendBorderCell(borders, buildEtherealBorderCell(cell.col, cell.row));
         continue;
       }
-      appendCellPatch(land, vertexSampler, cell, subdivisions, spireStoneAt(field.basaltTransition, cell));
+      const stoneAt = spireStoneAt(field.basaltTransition, cell);
+      if (isRiftCell(rifts, cell)) appendRiftCellPatch(land, vertexSampler, cell, subdivisions, stoneAt);
+      else appendCellPatch(land, vertexSampler, cell, subdivisions, stoneAt, riftGlowNear(rifts, cell));
       if (shouldAppendWaterCellPatch(field, cell)) appendWaterCellPatch(water, vertexSampler, cell, subdivisions);
       continue;
     }
@@ -290,6 +301,7 @@ function appendWaterVertex(target: GeometryAccumulator, vertex: SampledWaterVert
 type StoneAt = (point: TerrainWorldCoordinate) => number;
 
 const NO_STONE = (): number => 0;
+const NO_RIFT_AT = (): null => null;
 
 const isLayerSurface = (surface: EtherealSurface | undefined): boolean =>
   typeof surface === "number" || surface === "deep";
@@ -304,6 +316,7 @@ function appendCellPatch(
   cell: TerrainCellInput,
   subdivisions: number,
   stoneAt: StoneAt,
+  riftAt: (point: TerrainWorldCoordinate) => RiftGround | null = NO_RIFT_AT,
 ): void {
   const center = terrainHexToWorld(cell.col, cell.row);
   const corners = terrainHexCorners(cell.col, cell.row);
@@ -316,8 +329,141 @@ function appendCellPatch(
       subdivisions,
       (point) => vertexSampler.sample(cell, point),
       stoneAt,
+      riftAt,
     );
   }
+}
+
+function isRiftCell(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput): boolean {
+  return rifts.has(hexCellKey(cell.col, cell.row)) && !isTerrainWaterBiome(cell.biome);
+}
+
+function riftGlowNear(
+  rifts: ReadonlyMap<number, { col: number; row: number }>,
+  cell: TerrainCellInput,
+): (point: TerrainWorldCoordinate) => RiftGround | null {
+  const center = terrainHexToWorld(cell.col, cell.row);
+  const near = [...rifts.values()]
+    .map(({ col, row }) => terrainHexToWorld(col, row))
+    .filter((rift) => Math.hypot(rift.x - center.x, rift.z - center.z) < RIFT_GLOW_RADIUS);
+  if (near.length === 0) return NO_RIFT_AT;
+  return (point) => {
+    let brightest: RiftGround | null = null;
+    for (const rift of near) {
+      const ground = sampleRiftGround(point.x - rift.x, point.z - rift.z);
+      if (ground.glow > (brightest?.glow ?? 0)) brightest = { ...ground, offset: 0, depth: 0 };
+    }
+    return brightest;
+  };
+}
+
+function appendRiftCellPatch(
+  target: GeometryAccumulator,
+  vertexSampler: TerrainVertexSampler,
+  cell: TerrainCellInput,
+  subdivisions: number,
+  stoneAt: StoneAt,
+): void {
+  const center = terrainHexToWorld(cell.col, cell.row);
+  const corners = terrainHexCorners(cell.col, cell.row);
+  const riftAt = (point: TerrainWorldCoordinate) => sampleRiftGround(point.x - center.x, point.z - center.z);
+  for (let wedge = 0; wedge < 6; wedge += 1) {
+    const cornerA = corners[wedge];
+    const cornerB = corners[(wedge + 1) % 6];
+    const coarse = sampleWedgeGrid(center, cornerA, cornerB, subdivisions, (point) =>
+      vertexSampler.sample(cell, point),
+    );
+    const carvedAt = (point: TerrainWorldCoordinate): VertexLook =>
+      carveRiftVertex(point, center, coarse.lookAt(point, cornerA, cornerB));
+    appendSubdividedTriangle(target, center, cornerA, cornerB, RIFT_SUBDIVISIONS, carvedAt, stoneAt, riftAt);
+  }
+}
+
+function carveRiftVertex(point: TerrainWorldCoordinate, center: TerrainWorldCoordinate, base: VertexLook): VertexLook {
+  const x = point.x - center.x;
+  const z = point.z - center.z;
+  const offset = sampleRiftGround(x, z).offset;
+  const slopeX = (sampleRiftGround(x + RIFT_SLOPE_STEP, z).offset - offset) / RIFT_SLOPE_STEP;
+  const slopeZ = (sampleRiftGround(x, z + RIFT_SLOPE_STEP).offset - offset) / RIFT_SLOPE_STEP;
+  const [nx, ny, nz] = base.normal;
+  const length = Math.hypot(nx - slopeX * ny, ny, nz - slopeZ * ny);
+  return {
+    ...base,
+    height: base.height + offset,
+    normal: [(nx - slopeX * ny) / length, ny / length, (nz - slopeZ * ny) / length],
+  };
+}
+
+const RIFT_SLOPE_STEP = 0.01;
+
+interface WedgeGrid {
+  lookAt(point: TerrainWorldCoordinate, cornerA: TerrainWorldCoordinate, cornerB: TerrainWorldCoordinate): VertexLook;
+}
+
+function sampleWedgeGrid(
+  center: TerrainWorldCoordinate,
+  cornerA: TerrainWorldCoordinate,
+  cornerB: TerrainWorldCoordinate,
+  subdivisions: number,
+  samplePoint: (point: TerrainWorldCoordinate) => TerrainVisualSample,
+): WedgeGrid {
+  const grid: TerrainVisualSample[][] = [];
+  for (let row = 0; row <= subdivisions; row += 1) {
+    grid.push([]);
+    for (let column = 0; column <= subdivisions - row; column += 1) {
+      const weightA = row / subdivisions;
+      const weightB = column / subdivisions;
+      grid[row].push(
+        samplePoint({
+          x: snapTerrainCoordinate(center.x + (cornerA.x - center.x) * weightA + (cornerB.x - center.x) * weightB),
+          z: snapTerrainCoordinate(center.z + (cornerA.z - center.z) * weightA + (cornerB.z - center.z) * weightB),
+        }),
+      );
+    }
+  }
+  return {
+    lookAt(point) {
+      const ax = cornerA.x - center.x;
+      const az = cornerA.z - center.z;
+      const bx = cornerB.x - center.x;
+      const bz = cornerB.z - center.z;
+      const px = point.x - center.x;
+      const pz = point.z - center.z;
+      const determinant = ax * bz - az * bx;
+      const u = Math.max(0, ((px * bz - pz * bx) / determinant) * subdivisions);
+      const v = Math.max(0, ((ax * pz - az * px) / determinant) * subdivisions);
+      const row = Math.min(Math.floor(u), subdivisions - 1);
+      const column = Math.min(Math.floor(v), subdivisions - 1 - row);
+      const fu = u - row;
+      const fv = v - column;
+      if (fu + fv <= 1 || row + column >= subdivisions - 1) {
+        return blendLooks([grid[row][column], grid[row + 1][column], grid[row][column + 1]], [1 - fu - fv, fu, fv]);
+      }
+      return blendLooks(
+        [grid[row + 1][column + 1], grid[row][column + 1], grid[row + 1][column]],
+        [fu + fv - 1, 1 - fu, 1 - fv],
+      );
+    },
+  };
+}
+
+function blendLooks(looks: readonly VertexLook[], weights: readonly number[]): VertexLook {
+  const mix = (read: (look: VertexLook) => number) =>
+    looks.reduce((sum, look, index) => sum + read(look) * weights[index], 0);
+  const triple = (read: (look: VertexLook) => readonly [number, number, number]) =>
+    [mix((look) => read(look)[0]), mix((look) => read(look)[1]), mix((look) => read(look)[2])] as const;
+  const normal = triple((look) => look.normal);
+  const length = Math.hypot(...normal) || 1;
+  return {
+    height: mix((look) => look.height),
+    uvOffset: [mix((look) => look.uvOffset[0]), mix((look) => look.uvOffset[1])],
+    normal: [normal[0] / length, normal[1] / length, normal[2] / length],
+    color: triple((look) => look.color),
+    roughness: mix((look) => look.roughness),
+    shore: mix((look) => look.shore),
+    climate: triple((look) => look.climate),
+    tint: triple((look) => look.tint),
+  };
 }
 
 function appendSubdividedTriangle(
@@ -326,8 +472,9 @@ function appendSubdividedTriangle(
   cornerA: TerrainWorldCoordinate,
   cornerB: TerrainWorldCoordinate,
   subdivisions: number,
-  samplePoint: (point: TerrainWorldCoordinate) => TerrainVisualSample,
+  samplePoint: (point: TerrainWorldCoordinate) => VertexLook,
   stoneAt: StoneAt,
+  riftAt: (point: TerrainWorldCoordinate) => RiftGround | null = NO_RIFT_AT,
 ): void {
   const rowStarts: number[] = [];
   for (let row = 0; row <= subdivisions; row += 1) {
@@ -339,7 +486,7 @@ function appendSubdividedTriangle(
         x: snapTerrainCoordinate(center.x + (cornerA.x - center.x) * weightA + (cornerB.x - center.x) * weightB),
         z: snapTerrainCoordinate(center.z + (cornerA.z - center.z) * weightA + (cornerB.z - center.z) * weightB),
       };
-      appendVertex(target, point, samplePoint(point), 0, stoneAt(point));
+      appendVertex(target, point, samplePoint(point), 0, stoneAt(point), riftAt(point));
     }
   }
 
@@ -388,12 +535,14 @@ function forEachSubdividedTriangle(
 function appendVertex(
   target: GeometryAccumulator,
   point: TerrainWorldCoordinate,
-  sample: TerrainVisualSample,
+  sample: VertexLook,
   waterDepth = 0,
   basaltWeight = 0,
+  rift: RiftGround | null = null,
 ): number {
   const index = target.positions.length / 3;
   target.basaltWeights.push(basaltWeight);
+  target.rift.push(rift?.depth ?? 0, rift?.glow ?? 0, rift?.along ?? 0);
   target.positions.push(point.x, sample.height, point.z);
   target.uvs.push(point.x + sample.uvOffset[0], point.z + sample.uvOffset[1]);
   target.normals.push(...sample.normal);
@@ -409,6 +558,7 @@ function appendVertex(
 function createGeometryAccumulator(): GeometryAccumulator {
   return {
     basaltWeights: [],
+    rift: [],
     climate: [],
     colors: [],
     tints: [],
@@ -426,6 +576,7 @@ function finalizeGeometry(source: GeometryAccumulator): TerrainGeometryBuffers {
   const positions = new Float32Array(source.positions);
   return {
     basaltWeights: new Float32Array(source.basaltWeights),
+    rift: new Float32Array(source.rift),
     bounds: resolveGeometryBounds(positions),
     climate: new Float32Array(source.climate),
     colors: new Float32Array(source.colors),

@@ -1,0 +1,930 @@
+import { afterEach, expect, it } from "vitest";
+import { EVM_NATIVE_TOKEN, evmPaymentRail, SOLANA_NATIVE_TOKEN, solanaPaymentRail } from "@realms-world/chain";
+
+import type { IdentityAuth } from "./auth";
+import type { FragmentCredit } from "./fragment-credit";
+import {
+  handleExternalPay,
+  handleExternalPayment,
+  handleExternalQuote,
+  settleExternalPayments,
+  type ExternalPaymentWorld,
+} from "./external-payments";
+import { EVM_MIN_CONFIRMATIONS, evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-payments";
+import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
+import type { SolanaTransferVerification } from "./solana-payments";
+import { createTestD1, seedSettledFragments } from "./test-d1";
+import { migrationStatements } from "./workerd-harness";
+
+const OWNER = "0xa1";
+const OTHER = "0xb2";
+const NOW = 1_000_000;
+const deliveredFragments = (fragments: number) => ({
+  state: "delivered",
+  fragments,
+  stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
+});
+const EVM_RAIL = { ...evmPaymentRail("production"), rpcUrl: "https://eth.example" };
+const SOL_RAIL = { ...solanaPaymentRail("production"), rpcUrl: "https://sol.example" };
+const EVM_HASH = `0x${"cd".repeat(32)}`;
+const SOL_SIG = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
+const SOL_BLOCKHASH = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
+
+const databases: { close(): Promise<void> }[] = [];
+afterEach(async () => {
+  for (const database of databases.splice(0)) await database.close();
+});
+
+const signedIn = (realmsId: string) =>
+  ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
+
+const harness = async (
+  options: { evmEnabled?: boolean; solanaEnabled?: boolean; environment?: "staging" | "production" } = {},
+) => {
+  const environment = options.environment ?? "production";
+  const evmRail = { ...evmPaymentRail(environment), rpcUrl: "https://eth.example" };
+  const solRail = { ...solanaPaymentRail(environment), rpcUrl: "https://sol.example" };
+  const database = createTestD1();
+  databases.push(database);
+  const { db } = database;
+  await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
+  for (const realmsId of [OWNER, OTHER]) {
+    await db
+      .prepare(
+        `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId")
+         VALUES (?1, ?1, ?1 || '@realms.test', 1, 1, 1, ?1)`,
+      )
+      .bind(realmsId)
+      .run();
+  }
+  const prices = { ethUsd: 2_000n * 10n ** 8n, solUsd: { price: 100n * 10n ** 8n, exponent: -8 } };
+  const evmAnswers = new Map<string, EvmTransferVerification>();
+  const solAnswers = new Map<string, SolanaTransferVerification>();
+  const credits: FragmentCredit[] = [];
+  let relayUp = true;
+  const world: ExternalPaymentWorld = {
+    db,
+    access: async () => true,
+    evm: options.evmEnabled === false ? null : evmRail,
+    solana: options.solanaEnabled === false ? null : solRail,
+    verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },
+    verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
+    readSolanaBlockhash: async () => SOL_BLOCKHASH,
+    isEvmClaimable: async () => true,
+    readEthUsd: async () => prices.ethUsd,
+    readSolUsd: async () => prices.solUsd,
+    drawEthTag: () => 123_456_789n,
+    creditFragments: async (credit) => {
+      if (!relayUp) return new Response(null, { status: 503 });
+      credits.push(credit);
+      return Response.json({ id: "0x1" });
+    },
+    now: () => NOW,
+  };
+  const quote = async (body: Record<string, unknown>, realmsId = OWNER) => {
+    const response = await handleExternalQuote(
+      new Request("https://realms.test/api/shop/external/quote", {
+        method: "POST",
+        body: JSON.stringify({ token: "usdc", ...body }),
+      }),
+      signedIn(realmsId),
+      world,
+    );
+    return [response.status, await response.json()] as [number, Record<string, unknown>];
+  };
+  const pay = async (quoteId: string, txHash: string, realmsId = OWNER) => {
+    const response = await handleExternalPay(
+      new Request("https://realms.test/api/shop/external/pay", {
+        method: "POST",
+        body: JSON.stringify({ quoteId, txHash }),
+      }),
+      signedIn(realmsId),
+      world,
+    );
+    return [response.status, await response.json()] as [number, Record<string, unknown>];
+  };
+  const status = async (txHash: string, realmsId = OWNER) => {
+    const response = await handleExternalPayment(
+      new Request(`https://realms.test/api/shop/external/pay/${encodeURIComponent(txHash)}`),
+      signedIn(realmsId),
+      world,
+    );
+    return [response.status, await response.json()] as [number, Record<string, unknown>];
+  };
+  return {
+    world,
+    prices,
+    credits,
+    evmAnswers,
+    solAnswers,
+    quote,
+    pay,
+    status,
+    relay: (up: boolean) => {
+      relayUp = up;
+    },
+  };
+};
+
+it("refuses Base (8453), Arbitrum (42161), and cross-environment chains on external EVM quote and disables unconfigured rails", async () => {
+  const { quote } = await harness({ environment: "production" });
+  expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 8453 })).toEqual([
+    400,
+    { error: "unsupported_chain" },
+  ]);
+  expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 42161 })).toEqual([
+    400,
+    { error: "unsupported_chain" },
+  ]);
+  expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 11155111 })).toEqual([
+    400,
+    { error: "unsupported_chain" },
+  ]);
+
+  const staging = await harness({ environment: "staging" });
+  expect(await staging.quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", networkChainId: 1 })).toEqual([
+    400,
+    { error: "unsupported_chain" },
+  ]);
+  const [sepoliaStatus, sepoliaBody] = await staging.quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 500,
+    rail: "evm",
+    networkChainId: 11155111,
+  });
+  expect(sepoliaStatus).toBe(200);
+  const sepoliaOffer = sepoliaBody.quote as { id: string; chainId: number; token: string; treasury: string };
+  expect(sepoliaOffer).toMatchObject({
+    chainId: 11155111,
+    token: evmPaymentRail("staging").usdc,
+    treasury: evmPaymentRail("staging").treasury,
+  });
+  staging.evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect(await staging.pay(sepoliaOffer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(staging.credits[0]?.id).toBe(`evm:11155111:${EVM_HASH}`);
+
+  const [devnetStatus, devnetBody] = await staging.quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 500,
+    rail: "solana",
+  });
+  expect(devnetStatus).toBe(200);
+  expect(devnetBody.quote).toMatchObject({
+    rail: "solana",
+    token: solanaPaymentRail("staging").usdc,
+    treasury: solanaPaymentRail("staging").treasury,
+  });
+
+  const disabled = await harness({ evmEnabled: false, solanaEnabled: false });
+  expect(await disabled.quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" })).toEqual([
+    503,
+    { error: "rail_disabled" },
+  ]);
+  expect(await disabled.quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" })).toEqual([
+    503,
+    { error: "rail_disabled" },
+  ]);
+});
+
+it("quotes, settles, and idempotently credits EVM mainnet USDC with receipt evm:1:<txHash> and no 5% split", async () => {
+  const { quote, pay, status, evmAnswers, credits, relay, world } = await harness();
+  const [qStatus, qBody] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
+  expect(qStatus).toBe(200);
+  const offer = qBody.quote as { id: string; units: string; treasury: string; token: string; chainId: number };
+  expect(offer).toMatchObject({
+    rail: "evm",
+    chainId: 1,
+    token: EVM_RAIL.usdc,
+    treasury: EVM_RAIL.treasury,
+    units: "10000000",
+    memo: evmQuoteCalldataSuffix(offer.id),
+    recentBlockhash: null,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 10,
+  });
+  relay(false);
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([202, { state: "delivering", fragments: 1_000 }]);
+  relay(true);
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(offer.id, EVM_HASH.toUpperCase().replace("0X", "0x"))).toEqual([200, deliveredFragments(1_000)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
+});
+
+it("quotes, settles, and idempotently credits Solana mainnet USDC with memo quoteId and receipt sol:<sig>", async () => {
+  const { quote, pay, status, solAnswers, credits } = await harness();
+  const [qStatus, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  expect(qStatus).toBe(200);
+  const offer = qBody.quote as { id: string; memo: string; units: string; treasury: string; token: string };
+  expect(offer).toMatchObject({
+    rail: "solana",
+    chainId: null,
+    token: SOL_RAIL.usdc,
+    treasury: SOL_RAIL.treasury,
+    units: "5000000",
+    memo: offer.id,
+    recentBlockhash: SOL_BLOCKHASH,
+  });
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 5,
+  });
+  expect(await pay(offer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(await status(SOL_SIG, OTHER)).toEqual([404, { error: "unknown_payment" }]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+});
+
+it("lists unfulfilled external USDC payments in operator refunds and clears them once refunded", async () => {
+  const { world, quote, pay, solAnswers } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  const offer = qBody.quote as { id: string; expiresAt: number };
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 4_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect(await pay(offer.id, SOL_SIG)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: SOL_RAIL.usdc, wei: "4000000" } },
+  ]);
+  const listed = (await (await handleShopRefunds(world.db)).json()) as {
+    refunds: { rail: string; transactionHash: string; reason: string; wei: string }[];
+  };
+  expect(listed.refunds).toEqual([
+    expect.objectContaining({
+      rail: "solana",
+      transactionHash: SOL_SIG,
+      reason: "unfulfilled_underpaid",
+      wei: "4000000",
+    }),
+  ]);
+  const refundSig = "4VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
+  const recorded = await handleShopRefunded(
+    new Request("https://realms.test/api/operator/shop/refunds", {
+      method: "POST",
+      body: JSON.stringify({ transactionHash: SOL_SIG, refundTransaction: refundSig }),
+    }),
+    world.db,
+  );
+  expect(recorded.status).toBe(200);
+  expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
+});
+
+it("rejects custom Fragment amounts outside the catalog bundles", async () => {
+  const { quote } = await harness();
+  expect(await quote({ chain: "0x1", game: 7, fragments: 250, rail: "evm" })).toEqual([
+    400,
+    { error: "invalid_fragments" },
+  ]);
+});
+
+it("excludes unfulfilled external receipts and abandoned Stripe intents from daily-cap settlement", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  await seedSettledFragments(world.db, OWNER, 9_000, NOW);
+  const [, underpaidQuote] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
+  const underpaidHash = `0x${"11".repeat(32)}`;
+  evmAnswers.set(underpaidHash, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 1_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect((await pay((underpaidQuote.quote as { id: string }).id, underpaidHash))[0]).toBe(409);
+
+  const [, validQuote] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
+  await world.db
+    .prepare(
+      `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "cents", "status", "created_at")
+       VALUES ('pi_abandoned', ?1, '0x1', 7, 1_000, 1_000, 'created', ?2)`,
+    )
+    .bind(OWNER, NOW + 30)
+    .run();
+  expect((await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" }))[0]).toBe(429);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 60,
+  });
+  expect(await pay((validQuote.quote as { id: string }).id, EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
+});
+
+it("accepts a mined EVM transfer with fewer than 12 confirmations after quote expiry instead of returning 410", async () => {
+  const { world, quote, pay, status, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string; expiresAt: number };
+  world.now = () => offer.expiresAt + 60;
+  evmAnswers.set(EVM_HASH, { status: "confirming" });
+
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt - 10,
+  });
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+});
+
+it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping tx_hash or crediting", async () => {
+  const { world, quote, pay, status, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string };
+  const safeAddress = "0x3333333333333333333333333333333333333333";
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: safeAddress,
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 15,
+  });
+
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(await status(EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+  const listed = (await (await handleShopRefunds(world.db)).json()) as {
+    refunds: unknown[];
+    reviews: { rail: string; transactionHash: string; reason: string; payer: string; wei: string }[];
+  };
+  expect(listed.refunds).toEqual([]);
+  expect(listed.reviews).toEqual([
+    expect.objectContaining({
+      rail: "evm",
+      transactionHash: EVM_HASH,
+      reason: "unfulfilled_unquoted",
+      payer: safeAddress,
+      wei: "5000000",
+    }),
+  ]);
+});
+
+it("keeps for review an unquoted transfer a multisig landed after its quote expired, within the hour", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string; expiresAt: number };
+  world.now = () => offer.expiresAt + 300;
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: "0x3333333333333333333333333333333333333333",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt + 120,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+  const listed = (await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[]; reviews: unknown[] };
+  expect([listed.refunds.length, listed.reviews.length]).toEqual([0, 1]);
+});
+
+it("refuses an unquoted transfer made outside its quote's window, keeps it for review, and takes the right one", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = qBody.quote as { id: string };
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: "0x3333333333333333333333333333333333333333",
+    paidUnits: 5_000_000n,
+    timestamp: NOW - 86_400,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([409, { error: "payment_refused" }]);
+  expect(credits).toEqual([]);
+  const kept = { payer: null, token: null, wei: null, owner: OWNER, receivedAt: NOW, reason: "refused" };
+  expect(await (await handleShopRefunds(world.db)).json()).toEqual({
+    refunds: [],
+    reviews: [{ ...kept, rail: "evm", transactionHash: EVM_HASH }],
+  });
+  const right = `0x${"c".repeat(64)}`;
+  evmAnswers.set(right, {
+    status: "confirmed",
+    payer: "0x3333333333333333333333333333333333333333",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect(await pay(offer.id, right)).toEqual([200, deliveredFragments(500)]);
+  expect(credits.map(({ id }) => id)).toEqual([`evm:1:${right}`]);
+});
+
+it("keeps a succeeded transaction it cannot match to its quote for review, and nothing of one that reverted or has nothing to do with the treasury", async () => {
+  const { world, quote, pay, evmAnswers, solAnswers, credits } = await harness();
+  const offerOn = async (rail: string) =>
+    (await quote({ chain: "0x1", game: 7, fragments: 500, rail }))[1].quote as { id: string };
+  const [evm, reverted, unrelated, sol] = [
+    await offerOn("evm"),
+    await offerOn("evm"),
+    await offerOn("evm"),
+    await offerOn("solana"),
+  ];
+  const unrelatedHash = `0x${"e".repeat(64)}`;
+  const revertedHash = `0x${"d".repeat(64)}`;
+  evmAnswers.set(EVM_HASH, { status: "unmatched" });
+  evmAnswers.set(revertedHash, { status: "reverted" });
+  evmAnswers.set(unrelatedHash, { status: "unrelated" });
+  solAnswers.set(SOL_SIG, { status: "unmatched" });
+  for (const [offer, hash] of [
+    [evm, EVM_HASH],
+    [reverted, revertedHash],
+    [unrelated, unrelatedHash],
+    [sol, SOL_SIG],
+  ] as const)
+    expect(await pay(offer.id, hash)).toEqual([409, { error: "payment_refused" }]);
+  const { reviews } = (await (await handleShopRefunds(world.db)).json()) as { reviews: Record<string, unknown>[] };
+  expect(reviews.map(({ rail, transactionHash }) => [rail, transactionHash])).toEqual([
+    ["evm", EVM_HASH],
+    ["solana", SOL_SIG],
+  ]);
+  const operatorPost = async (body: Record<string, string>) =>
+    (
+      await handleShopRefunded(
+        new Request("https://realms.test/api/operator/shop/refunds", { method: "POST", body: JSON.stringify(body) }),
+        world.db,
+      )
+    ).status;
+  const refund = { transactionHash: SOL_SIG, refundTransaction: SOL_SIG };
+  expect(await operatorPost(refund)).toBe(409);
+  expect(await operatorPost({ close: SOL_SIG })).toBe(200);
+  expect(await operatorPost(refund)).toBe(200);
+  solAnswers.set(SOL_SIG, { status: "confirmed", payer: "payer", paidUnits: 5_000_000n, timestamp: NOW + 10 });
+  expect(await pay(sol.id, SOL_SIG)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: SOL_RAIL.usdc, wei: null } },
+  ]);
+  expect(await operatorPost({ close: EVM_HASH })).toBe(200);
+  const evmRefund = `0x00${"f".repeat(62)}`;
+  expect(await operatorPost({ transactionHash: EVM_HASH, refundTransaction: "0xf" })).toBe(400);
+  expect(await operatorPost({ transactionHash: EVM_HASH, refundTransaction: evmRefund })).toBe(200);
+  expect(
+    (
+      await world.db
+        .prepare(`SELECT "receipt", "refund_transaction" AS "refund" FROM "store_receipts" ORDER BY "receipt"`)
+        .all()
+    ).results,
+  ).toEqual([
+    { receipt: `evm:1:${EVM_HASH}`, refund: evmRefund },
+    { receipt: `sol:${SOL_SIG}`, refund: SOL_SIG },
+  ]);
+  evmAnswers.set(EVM_HASH, { status: "confirmed", payer: "payer", paidUnits: 5_000_000n, timestamp: NOW + 10 });
+  expect(await pay(evm.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: null } },
+  ]);
+  expect(credits).toEqual([]);
+});
+
+it("refuses to close or refund a kept payment its own quote claimed first, on EVM and Solana", async () => {
+  const { world, quote, pay, evmAnswers, solAnswers, credits } = await harness();
+  const operatorPost = async (body: Record<string, string>) => {
+    const response = await handleShopRefunded(
+      new Request("https://realms.test/api/operator/shop/refunds", { method: "POST", body: JSON.stringify(body) }),
+      world.db,
+    );
+    return [response.status, await response.json()];
+  };
+  for (const { rail, hash, answers, game } of [
+    { rail: "evm", hash: EVM_HASH, answers: evmAnswers, game: 7 },
+    { rail: "solana", hash: SOL_SIG, answers: solAnswers, game: 8 },
+  ]) {
+    const [, body] = await quote({ chain: "0x1", game, fragments: 500, rail });
+    const offer = body.quote as { id: string };
+    answers.set(hash, { status: "unmatched" });
+    expect(await pay(offer.id, hash)).toEqual([409, { error: "payment_refused" }]);
+    answers.set(hash, { status: "confirmed", payer: "payer", paidUnits: 5_000_000n, timestamp: NOW + 10 });
+    expect(await pay(offer.id, hash)).toEqual([200, deliveredFragments(500)]);
+    const delivered = [409, { error: "payment_settled", outcome: "fragments" }];
+    expect(await operatorPost({ close: hash })).toEqual(delivered);
+    expect(await operatorPost({ transactionHash: hash, refundTransaction: hash })).toEqual(delivered);
+  }
+  expect(credits).toHaveLength(2);
+  expect(await (await handleShopRefunds(world.db)).json()).toEqual({ refunds: [], reviews: [] });
+});
+
+it("lists only the refused payment when a stale read of it frees a quote of the later payment it delivered", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string };
+  const later = `0x${"c".repeat(64)}`;
+  evmAnswers.set(EVM_HASH, { status: "confirming" });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  const verify = world.verifyEvm!;
+  world.verifyEvm = async (options) => {
+    world.verifyEvm = verify;
+    evmAnswers.set(EVM_HASH, { status: "unmatched" });
+    evmAnswers.set(later, { status: "confirmed", payer: "payer", paidUnits: 5_000_000n, timestamp: NOW + 10 });
+    expect(await pay(offer.id, EVM_HASH)).toEqual([409, { error: "payment_refused" }]);
+    expect(await pay(offer.id, later)).toEqual([200, deliveredFragments(500)]);
+    return verify(options);
+  };
+  await settleExternalPayments(world);
+  expect(credits.map(({ id }) => id)).toEqual([`evm:1:${later}`]);
+  const { refunds, reviews } = (await (await handleShopRefunds(world.db)).json()) as Record<
+    "refunds" | "reviews",
+    Record<string, unknown>[]
+  >;
+  expect([refunds, reviews.map(({ transactionHash }) => transactionHash)]).toEqual([[], [EVM_HASH]]);
+});
+
+it("never drops a claimed payment its chain is still confirming, however late", async () => {
+  const { world, quote, pay, evmAnswers } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string; expiresAt: number };
+  evmAnswers.set(EVM_HASH, { status: "confirming" });
+  world.now = () => offer.expiresAt + 3_601;
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  await settleExternalPayments(world);
+  evmAnswers.set(EVM_HASH, {
+    status: "unquoted",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt + 3_601,
+  });
+  await settleExternalPayments(world);
+  const { reviews } = (await (await handleShopRefunds(world.db)).json()) as { reviews: Record<string, unknown>[] };
+  expect(reviews.map(({ rail, transactionHash }) => [rail, transactionHash])).toEqual([["evm", EVM_HASH]]);
+});
+
+it("claims no transaction the chain has not shown for the quote, and says the quote expired once it has", async () => {
+  const { world, quote, pay, status } = await harness();
+  const [, evmBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const evmOffer = evmBody.quote as { id: string; expiresAt: number };
+  world.isEvmClaimable = async () => false;
+  expect(await pay(evmOffer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  expect(await status(EVM_HASH)).toEqual([404, { error: "unknown_payment" }]);
+  const [, solBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  expect(await pay((solBody.quote as { id: string }).id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  expect(await status(SOL_SIG)).toEqual([404, { error: "unknown_payment" }]);
+  world.now = () => evmOffer.expiresAt + 1;
+  expect(await pay(evmOffer.id, EVM_HASH)).toEqual([410, { error: "quote_expired" }]);
+});
+
+it("never says a quote expired while its chain cannot be read, and takes the payment once it can", async () => {
+  const { world, quote, pay, evmAnswers, solAnswers, credits } = await harness();
+  const offerOn = async (rail: string) =>
+    (await quote({ chain: "0x1", game: 7, fragments: 500, rail }))[1].quote as { id: string; expiresAt: number };
+  const [evm, sol] = [await offerOn("evm"), await offerOn("solana")];
+  const evmRail = world.evm;
+  const verifySolana = world.verifySolana!;
+  const down = async () => {
+    throw new Error("evm_rpc_http_503");
+  };
+  world.now = () => evm.expiresAt + 1;
+  world.isEvmClaimable = down;
+  world.verifySolana = down;
+  expect(await pay(evm.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  expect(await pay(sol.id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  world.evm = null;
+  expect(await pay(evm.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+
+  world.evm = evmRail;
+  world.isEvmClaimable = async () => true;
+  world.verifySolana = verifySolana;
+  const paid = {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+  } as const;
+  evmAnswers.set(EVM_HASH, { ...paid, timestamp: evm.expiresAt });
+  solAnswers.set(SOL_SIG, { ...paid, timestamp: sol.expiresAt });
+  expect(await pay(evm.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(await pay(sol.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(credits.map(({ id }) => id)).toEqual([`evm:1:${EVM_HASH}`, `sol:${SOL_SIG}`]);
+});
+
+it("keeps for review a claimed payment its chain never showed within the hour, and still credits it if it lands in time", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string; expiresAt: number };
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  const reviewed = async () =>
+    ((await (await handleShopRefunds(world.db)).json()) as { reviews: Record<string, unknown>[] }).reviews.map(
+      ({ rail, transactionHash, reason }) => [rail, transactionHash, reason],
+    );
+  world.now = () => offer.expiresAt + 3_600;
+  await settleExternalPayments(world);
+  expect(await reviewed()).toEqual([]);
+  world.now = () => offer.expiresAt + 3_601;
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(await reviewed()).toEqual([["evm", EVM_HASH, "refused"]]);
+  expect(credits).toEqual([]);
+
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(await reviewed()).toEqual([]);
+});
+
+it("enforces the daily Fragment cap atomically when two external settlements race", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  await seedSettledFragments(world.db, OWNER, 9_000, NOW);
+  const [, q1] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm" });
+  const [, q2] = await quote({ chain: "0x1", game: 8, fragments: 1_000, rail: "evm" });
+  const hash1 = `0x${"aa".repeat(32)}`;
+  const hash2 = `0x${"bb".repeat(32)}`;
+  evmAnswers.set(hash1, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 5,
+  });
+  evmAnswers.set(hash2, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 6,
+  });
+  const results = await Promise.all([
+    pay((q1.quote as { id: string }).id, hash1),
+    pay((q2.quote as { id: string }).id, hash2),
+  ]);
+  expect(results.map(([code]) => code).sort()).toEqual([200, 409]);
+  expect(credits).toHaveLength(1);
+});
+
+it("lets the real quote owner reclaim their tx hash if another account front-ran it into unfulfilled_unquoted", async () => {
+  const { world, quote, pay, credits } = await harness();
+  const [, ownerQuoteBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" }, OWNER);
+  const [, attackerQuoteBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" }, OTHER);
+  const ownerQuote = ownerQuoteBody.quote as { id: string };
+  const attackerQuote = attackerQuoteBody.quote as { id: string };
+
+  world.verifyEvm = async ({ quoteId }) =>
+    quoteId === ownerQuote.id
+      ? {
+          status: "confirmed",
+          payer: "0x1111111111111111111111111111111111111111",
+          paidUnits: 5_000_000n,
+          timestamp: NOW + 10,
+        }
+      : {
+          status: "unquoted",
+          payer: "0x1111111111111111111111111111111111111111",
+          paidUnits: 5_000_000n,
+          timestamp: NOW + 10,
+        };
+
+  expect(await pay(attackerQuote.id, EVM_HASH, OTHER)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+
+  expect(await pay(ownerQuote.id, EVM_HASH, OWNER)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+  expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
+});
+
+it("accepts a confirmed-not-finalized Solana transfer past quote expiry and judges it by the price when it lands", async () => {
+  const { world, prices, quote, pay, status, solAnswers, credits } = await harness();
+  const [, inTimeBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana", token: "sol" });
+  const inTimeOffer = inTimeBody.quote as { id: string; expiresAt: number; units: string };
+  const [, lateBody] = await quote({ chain: "0x1", game: 8, fragments: 500, rail: "solana", token: "sol" });
+  const lateOffer = lateBody.quote as { id: string; expiresAt: number; units: string };
+  const lateSig = "3VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
+
+  world.now = () => inTimeOffer.expiresAt + 10;
+  solAnswers.set(SOL_SIG, { status: "confirming" });
+  solAnswers.set(lateSig, { status: "confirming" });
+
+  expect(await pay(inTimeOffer.id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  expect(await pay(lateOffer.id, lateSig)).toEqual([202, { state: "delivering" }]);
+
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: BigInt(inTimeOffer.units),
+    timestamp: inTimeOffer.expiresAt - 2,
+  });
+  solAnswers.set(lateSig, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: BigInt(lateOffer.units),
+    timestamp: lateOffer.expiresAt + 5,
+  });
+  prices.solUsd = { price: 94n * 10n ** 8n, exponent: -8 };
+  await settleExternalPayments(world);
+
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+  expect(await status(lateSig)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: SOLANA_NATIVE_TOKEN, wei: lateOffer.units } },
+  ]);
+  const refunds = (await (await handleShopRefunds(world.db)).json()) as {
+    refunds: { rail: string; transactionHash: string; reason: string; wei: string }[];
+  };
+  expect(refunds.refunds).toEqual([
+    expect.objectContaining({
+      rail: "solana",
+      transactionHash: lateSig,
+      reason: "unfulfilled_expired",
+      wei: lateOffer.units,
+    }),
+  ]);
+});
+
+it("credits a late payment whose token moved no more than 5% since its quote", async () => {
+  const { world, prices, quote, pay, evmAnswers, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" });
+  const offer = qBody.quote as { id: string; expiresAt: number; units: string };
+  prices.ethUsd = 1_910n * 10n ** 8n;
+  world.now = () => offer.expiresAt + 600;
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: BigInt(offer.units),
+    timestamp: offer.expiresAt + 300,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+});
+
+it("quotes native ETH from the feed's price, tied to its quote by the amount's last 9 digits, with no calldata memo", async () => {
+  const { quote } = await harness();
+  const [status, body] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", token: "eth" });
+  expect(status).toBe(200);
+  expect(body.quote).toMatchObject({
+    rail: "evm",
+    chainId: 1,
+    token: EVM_NATIVE_TOKEN,
+    symbol: "ETH",
+    decimals: 18,
+    treasury: EVM_RAIL.treasury,
+    units: "5000001123456789",
+    memo: null,
+  });
+});
+
+it("quotes native SOL from the feed's price in lamports, with the quote id as its memo", async () => {
+  const { quote, pay, solAnswers, credits, world } = await harness();
+  const [status, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana", token: "sol" });
+  const offer = body.quote as { id: string; units: string };
+  expect(status).toBe(200);
+  expect(offer).toMatchObject({
+    token: SOLANA_NATIVE_TOKEN,
+    symbol: "SOL",
+    decimals: 9,
+    units: "50000000",
+    memo: offer.id,
+  });
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 50_000_000n,
+    timestamp: NOW + 5,
+  });
+  expect(await pay(offer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+  const product = await world.db
+    .prepare(`SELECT "product" FROM "store_receipts" WHERE "receipt" = ?`)
+    .bind(`sol:${SOL_SIG}`)
+    .first<string>("product");
+  expect(product).toBe("solana_sol");
+});
+
+it("ends a Solana quote with its blockhash, a minute after it is asked, and an Ethereum quote after three", async () => {
+  const { quote } = await harness();
+  const expiryOf = async (rail: "evm" | "solana") =>
+    ((await quote({ chain: "0x1", game: 7, fragments: 500, rail }))[1].quote as { expiresAt: number }).expiresAt;
+  expect([await expiryOf("solana"), await expiryOf("evm")]).toEqual([NOW + 60, NOW + 180]);
+});
+
+it("gives every checkout its own quote, so two checkouts paid for the same purchase are both credited", async () => {
+  const { quote, pay, evmAnswers, credits } = await harness();
+  const ask = async () =>
+    (await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" }))[1].quote as {
+      id: string;
+      units: string;
+      expiresAt: number;
+    };
+  const phone = await ask();
+  const desktop = await ask();
+  expect([phone.id === desktop.id, phone.expiresAt]).toEqual([false, NOW + 180]);
+  const second = `0x${"ef".repeat(32)}`;
+  for (const [hash, offer] of [
+    [EVM_HASH, phone],
+    [second, desktop],
+  ] as const) {
+    evmAnswers.set(hash, {
+      status: "confirmed",
+      payer: "0x1111111111111111111111111111111111111111",
+      paidUnits: BigInt(offer.units),
+      timestamp: NOW + 10,
+    });
+    expect(await pay(offer.id, hash)).toEqual([200, deliveredFragments(500)]);
+  }
+  expect(credits).toHaveLength(2);
+});
+
+it("refuses a token the rail does not take and answers no quote while the price cannot be read", async () => {
+  const { world, quote } = await harness();
+  expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "sol" })).toEqual([
+    400,
+    { error: "unsupported_token" },
+  ]);
+  world.readEthUsd = () => Promise.reject(new Error("eth_usd_feed_stale"));
+  const quiet = console.error;
+  console.error = () => undefined;
+  try {
+    expect(await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "eth" })).toEqual([
+      503,
+      { error: "price_unavailable" },
+    ]);
+  } finally {
+    console.error = quiet;
+  }
+});
+
+it("answers a late payment as delivering while its price cannot be read, and credits it on a later minute", async () => {
+  const { world, quote, pay, status, solAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana", token: "sol" });
+  const offer = body.quote as { id: string; expiresAt: number; units: string };
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: BigInt(offer.units),
+    timestamp: offer.expiresAt + 30,
+  });
+  const readSolUsd = world.readSolUsd!;
+  world.readSolUsd = () => Promise.reject(new Error("sol_usd_feed_stale"));
+  const quiet = console.warn;
+  console.warn = () => undefined;
+  try {
+    expect(await pay(offer.id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  } finally {
+    console.warn = quiet;
+  }
+  world.readSolUsd = readSolUsd;
+  await settleExternalPayments(world);
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
+});
+
+it("refunds a payment landed more than an hour past its quote's expiry, whatever the price", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string; expiresAt: number };
+  world.now = () => offer.expiresAt + 7_200;
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt + 3_601,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+  ]);
+  expect(credits).toEqual([]);
+});
+
+it("confirms a payment when its status is read, and says how many blocks an Ethereum payment has waited", async () => {
+  const { quote, pay, status, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string };
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  evmAnswers.set(EVM_HASH, { status: "confirming", quoteMatched: true, confirmations: 1 });
+  expect(await status(EVM_HASH)).toEqual([
+    202,
+    { state: "delivering", progress: { confirmations: 1, needed: EVM_MIN_CONFIRMATIONS } },
+  ]);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 10,
+  });
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toHaveLength(1);
+});

@@ -42,7 +42,7 @@ afterEach(() => {
 it("waits for identity session to settle before reconciling push or loading preferences", async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false, error: null });
+  useIdentitySessionStore.setState({ status: "loading", session: null, error: null });
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(<LocalNotificationLifecycle />));

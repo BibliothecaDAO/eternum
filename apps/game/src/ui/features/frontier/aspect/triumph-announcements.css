@@ -1,0 +1,66 @@
+.triumph-banner {
+  position: fixed;
+  top: 7.5rem;
+  left: 50%;
+  z-index: 60;
+  display: inline-flex;
+  max-width: min(92vw, 28rem);
+  align-items: center;
+  gap: 0.75rem;
+  transform: translateX(-50%);
+  border: 1px solid rgb(var(--hud-aspect, var(--hud-gold)) / 0.65);
+  border-radius: var(--hud-radius-panel);
+  background: var(--hud-surface);
+  padding: 0.7rem 1rem;
+  box-shadow: var(--hud-shadow-panel);
+  text-align: left;
+  cursor: pointer;
+}
+
+.triumph-banner__crest {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  border-radius: var(--hud-radius-round);
+  border: 1px solid rgb(var(--hud-aspect, var(--hud-gold)) / 0.65);
+  background: rgb(var(--hud-aspect, var(--hud-gold)) / 0.14);
+}
+
+.triumph-banner__body {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.triumph-banner__kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: rgb(var(--hud-aspect, var(--hud-gold)));
+  font-size: var(--hud-text-badge);
+  font-weight: var(--hud-weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.triumph-banner__title {
+  color: rgb(var(--hud-ink));
+  font-family: var(--hud-font-title);
+  font-size: var(--hud-text-title);
+  line-height: 1.2;
+}
+
+.triumph-banner__detail {
+  color: var(--hud-muted);
+  font-size: var(--hud-text-label);
+  line-height: 1.35;
+}
+
+.triumph-banner__detail span {
+  color: var(--hud-good);
+  font-weight: var(--hud-weight-strong);
+}

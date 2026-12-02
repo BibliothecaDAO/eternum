@@ -1,8 +1,13 @@
 .oath-sockets {
   position: relative;
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   gap: theme(spacing.1);
+}
+.ui-frame__body > .oath-sockets {
+  border-top: 1px solid var(--hud-divider);
+  padding-top: theme(spacing.2);
 }
 .oath-socket {
   display: inline-flex;
@@ -25,6 +30,8 @@
   border-color: rgb(var(--hud-gold));
   color: rgb(var(--hud-gold));
   font-size: var(--hud-text-title);
+}
+button.oath-socket[data-open] {
   cursor: pointer;
 }
 .oath-socket[data-locked] > * {
@@ -53,6 +60,10 @@
   border-top: 1px solid var(--hud-divider);
   padding: theme(spacing.2) 0 0;
   list-style: none;
+}
+.oath-sockets + .oath-effects {
+  border-top: 0;
+  padding-top: 0;
 }
 .oath-effects__row {
   display: flex;

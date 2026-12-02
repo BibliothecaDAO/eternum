@@ -2,7 +2,6 @@ import { pageNavigation } from "@/utils/page-navigation";
 import { lazy, Suspense, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
-import { env } from "../env";
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
 import { resolveEntryContextFromEntryRoute } from "./game-entry/context";
 import { usePlayRouteReadinessStore } from "./game-entry/play-route-readiness-store";
@@ -10,10 +9,10 @@ import { GameplayAccountSync } from "./hooks/context/gameplay-account-sync";
 import { useUIStore } from "./hooks/store/use-ui-store";
 import { normalizePlayBootLocation } from "./play/navigation/play-route-boot-normalization";
 import { LocalNotificationLifecycle } from "./pwa/local-notification-lifecycle";
+import { InGameShopCheckoutHost } from "./shell/shop/shop-checkout-drawer";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
 import { GameEntryModal } from "./ui/features/game-entry/game-entry-modal";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
-import { ConstructionGate } from "./ui/modules/construction-gate";
 import { getRandomBackgroundImage } from "./ui/utils/utils";
 import { resolveSpectateIntent } from "./utils/spectator-session";
 
@@ -21,14 +20,7 @@ const LazyGameRoute = lazy(loadGameRouteForPlayEntry);
 
 /** Everything under `/g/:chain/:game`: the entry into a game, then its scenes. */
 export const GameClientApp = () => {
-  const isConstructionMode = env.VITE_PUBLIC_CONSTRUCTION_FLAG == true;
   const [backgroundImage] = useState(() => getRandomBackgroundImage());
-
-  useBootDocumentState(isConstructionMode ? "app-ready" : null);
-
-  if (isConstructionMode) {
-    return <ConstructionGate />;
-  }
 
   return (
     <GameplayAccountSync>
@@ -93,6 +85,7 @@ const GameRouteShell = ({ backgroundImage }: { backgroundImage: string }) => {
       }
     >
       <LazyGameRoute backgroundImage={backgroundImage} />
+      <InGameShopCheckoutHost />
     </Suspense>
   );
 };

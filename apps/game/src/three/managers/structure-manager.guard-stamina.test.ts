@@ -2,27 +2,32 @@
 // @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { StructureType, TileOccupier, orderAspect } from "@bibliothecadao/types";
-import { Matrix4, Object3D, Vector3 } from "three";
+import { Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { getGameModeConfig } from "@/config/game-modes";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import type { StructurePlate } from "../map-plates/map-plate-model";
 import { CameraView } from "../scenes/camera-view";
+import { worldYawBetween } from "../utils/unit-facing";
 import {
   SITE_LANDMARK_MODEL_INDEX,
+  STATIC_FRONTIER_BEAST_SPECIES,
   SUPPLY_POST_MODEL_INDEX,
-  SUPPLY_POST_STANDARD,
   frontierBeastModelIndex,
   frontierSiteComposition,
+  ruinVariantModelIndex,
 } from "../structures/frontier-beast";
+import { ruinVariantForHex } from "../structures/ruin-kit";
 import { SettlementModel } from "../structures/settlement-model";
+import { createAsyncPassFence, createCoalescedAsyncUpdateRunner } from "./manager-update-convergence";
 import { StructureManager } from "./structure-manager";
-import { campBeside, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
+import { campBeside, placeSite, SITE, SITE_TILE } from "@/ui/features/frontier/sites/site-fixture";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import type { SiteKind } from "@bibliothecadao/eternum";
 
@@ -30,17 +35,14 @@ const REALM = 7;
 
 afterEach(() => {
   setBlockTimestampSource(null);
-  useChainTimeStore.setState({ anchorTimestampMs: null, anchorPerfMs: null, nowMs: null });
+  useAccountStore.getState().setGameplayAccount(null, null);
+  useChainTimeStore.setState({ nowMs: null });
 });
 
 /** The chain's time at a second, as a confirmed head binds it: the stamina clock and the app's clock agree. */
 const chainAt = (seconds: number) => {
   setBlockTimestampSource(() => seconds);
-  useChainTimeStore.setState({
-    anchorTimestampMs: seconds * 1000,
-    anchorPerfMs: performance.now(),
-    nowMs: seconds * 1000,
-  });
+  useChainTimeStore.setState({ nowMs: seconds * 1000 });
 };
 
 const realmWithGuard = (tier: "T2" | "T3", stamina: { amount: number; settledAt: number }) => {
@@ -61,6 +63,7 @@ const realmWithGuard = (tier: "T2" | "T3", stamina: { amount: number; settledAt:
           stamina: { Inline: { amount: String(stamina.amount), settled_at: String(stamina.settledAt), remainder: 0 } },
         },
         destroyed_tick: 0,
+        oaths: 0,
       },
     },
   ] as never);
@@ -163,6 +166,7 @@ it("presents a cleared camp's supply post, its clearing player's, from its occup
     ownerAddress: 0x111n,
     structureType: StructureType.Camp,
     hasWonder: false,
+    aspect: null,
   });
   projection.dispose();
 });
@@ -173,14 +177,14 @@ describe("Frontier camp and supply post models", () => {
   const makeModel = (settlement = false) => {
     const matrices: Matrix4[] = [];
     return Object.assign(settlement ? Object.create(SettlementModel.prototype) : {}, {
-      kind: "village",
+      kind: settlement ? "realm" : "village",
       height: settlement ? 0.9 : 0.73,
       matrices,
       setMatrixAt: vi.fn((_index: number, matrix: Matrix4) => {
         matrices.push(matrix.clone());
       }),
       setCount: vi.fn(),
-      setAspectAt: vi.fn(),
+      setOrderAt: vi.fn(),
       setRelationshipAt: vi.fn(),
       setWonderEntityAt: vi.fn(),
     });
@@ -207,6 +211,8 @@ describe("Frontier camp and supply post models", () => {
       structureInstanceSlots: new Map(),
       structureInstanceFreeSlots: new Map(),
       structureModelDrawCounts: new Map(),
+      staticBeasts: new Map(),
+      staticBeastCombatYaw: new Map(),
       dummy,
       scratchPosition: new Vector3(),
       resolveVisibleStructureRotationY: () => 0,
@@ -222,7 +228,7 @@ describe("Frontier camp and supply post models", () => {
 
   it("composes a guarded camp with both its camp model and its beast guard at the composed offset", () => {
     const campModel = makeModel();
-    const trollModel = makeModel();
+    const ettinModel = makeModel();
     const composition = frontierSiteComposition(StructureType.Camp);
     const manager = bindManager(
       new Map([
@@ -230,7 +236,7 @@ describe("Frontier camp and supply post models", () => {
           StructureType.Camp,
           new Map([
             [SITE_LANDMARK_MODEL_INDEX, campModel],
-            [frontierBeastModelIndex("troll"), trollModel],
+            [frontierBeastModelIndex("ettin"), ettinModel],
           ]),
         ],
       ]),
@@ -246,22 +252,22 @@ describe("Frontier camp and supply post models", () => {
       owner: { address: 0n, ownerName: "", guildName: "" },
       structureType: StructureType.Camp,
       hasWonder: false,
-      frontierBeast: { beast: "troll" as const, name: "Troll", scale: 0.85, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 0.85 },
     };
     expect(manager.getStructureModelIndices(structure)).toEqual([
       SITE_LANDMARK_MODEL_INDEX,
-      frontierBeastModelIndex("troll"),
+      frontierBeastModelIndex("ettin"),
     ]);
     manager.addVisibleStructureInstance(structure, new Set(), new Set());
     expect(campModel.matrices).toHaveLength(1);
-    expect(trollModel.matrices).toHaveLength(1);
+    expect(ettinModel.matrices).toHaveLength(1);
     expect(placementOf(campModel.matrices[0])).toEqual({
       x: 0,
       y: 0,
       z: composition.baseZ,
       scale: composition.baseScale,
     });
-    expect(placementOf(trollModel.matrices[0])).toEqual({
+    expect(placementOf(ettinModel.matrices[0])).toEqual({
       x: 0,
       y: composition.beastY,
       z: composition.beastZ,
@@ -271,8 +277,346 @@ describe("Frontier camp and supply post models", () => {
     expect(manager.dummy.scale.toArray()).toEqual([1, 1, 1]);
   });
 
-  it("draws a supply post from its tile's occupier with the clearing Aspect's standard beside it", () => {
+  it("selects a deterministic seeded ruin variant per hex and preserves it after clearing", () => {
+    const manager = bindManager(new Map());
+    const coords = { col: 14, row: -9 };
+    const expectedIndex = ruinVariantModelIndex(ruinVariantForHex(coords.col, coords.row));
+    const guardedRigged = {
+      entityId: SITE,
+      structureName: "Fallen Hold",
+      hexCoords: coords,
+      stage: 0,
+      level: 0,
+      isMine: false,
+      isAlly: false,
+      owner: { address: 0n, ownerName: "", guildName: "" },
+      structureType: StructureType.Ruin,
+      hasWonder: false,
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
+    };
+    const guardedStatic = {
+      ...guardedRigged,
+      frontierBeast: { beast: "ammit" as const, name: "Ammit", scale: 1.2 },
+    };
+    const cleared = { ...guardedRigged, frontierBeast: undefined };
+    expect(manager.getStructureModelIndices(guardedRigged)).toEqual([expectedIndex]);
+    expect(manager.getStructureModelIndices(guardedStatic)).toEqual([expectedIndex, frontierBeastModelIndex("ammit")]);
+    expect(manager.getStructureModelIndices(cleared)).toEqual([expectedIndex]);
+  });
+
+  it("prewarms both static Beasts FrontierModel and rigged beasts through prewarmExploreModels", async () => {
+    const ensured: Array<[StructureType, number]> = [];
+    const prewarmAll = vi.fn(async () => {});
+    const manager = Object.assign(Object.create(StructureManager.prototype), {
+      isDestroyed: false,
+      structureModelPaths: mode.assets.structureModelPaths,
+      structureModels: new Map(),
+      ensureStructureModel: vi.fn(async (type: StructureType, index: number) => {
+        ensured.push([type, index]);
+      }),
+      riggedBeasts: { prewarmAll },
+    }) as { prewarmExploreModels(): Promise<void> };
+
+    await manager.prewarmExploreModels();
+
+    expect(ensured).toContainEqual([StructureType.Camp, SITE_LANDMARK_MODEL_INDEX]);
+    expect(ensured).toContainEqual([StructureType.Camp, SUPPLY_POST_MODEL_INDEX]);
+    expect(ensured).toContainEqual([StructureType.Beasts, frontierBeastModelIndex(STATIC_FRONTIER_BEAST_SPECIES[0])]);
+    expect(prewarmAll).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a rigged beast mounted across a guard-row refresh so an active attack is not cut off", () => {
+    const ruinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const expectedIndex = ruinVariantModelIndex(ruinVariantForHex(0, 0));
+    const mount = vi.fn();
+    const unmount = vi.fn();
+    const triggerCombat = vi.fn();
+    const manager = Object.assign(bindManager(new Map([[StructureType.Ruin, new Map([[expectedIndex, ruinModel]])]])), {
+      shouldDiscardVisibleStructurePass: () => false,
+      hasCosmeticSkin: () => false,
+      beastLayerOf: () => 0,
+      applyPendingModelBounds: vi.fn(),
+      finalizeVisibleStructurePass: vi.fn(),
+      riggedBeasts: { mount, unmount, triggerCombat },
+    }) as unknown as {
+      commitVisibleStructureDiff(
+        snapshot: Record<string, never>,
+        diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
+      ): boolean;
+      triggerBeastCombat(entityId: number, options: { targetPosition: Vector3; defeated: boolean }): void;
+    };
+
+    const guardedWyvern = {
+      entityId: SITE,
+      structureName: "Sunken Keep",
+      hexCoords: { col: 0, row: 0 },
+      stage: 0,
+      level: 0,
+      isMine: false,
+      isAlly: false,
+      owner: { address: 0n, ownerName: "", guildName: "" },
+      structureType: StructureType.Ruin,
+      hasWonder: false,
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
+    };
+
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [], entering: [guardedWyvern] });
+    manager.triggerBeastCombat(SITE, { targetPosition: new Vector3(2, 0, 1), defeated: false });
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [guardedWyvern] });
+
+    expect(unmount).not.toHaveBeenCalled();
+    expect(mount).toHaveBeenCalledTimes(2);
+    expect(triggerCombat).toHaveBeenCalledWith(SITE, { targetPosition: new Vector3(2, 0, 1), defeated: false });
+
+    const clearedRuin = { ...guardedWyvern, frontierBeast: undefined };
+    manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [clearedRuin] });
+
+    expect(unmount).toHaveBeenCalledTimes(1);
+    expect(unmount).toHaveBeenCalledWith(SITE);
+  });
+
+  it("faces resting beasts on non-camp and camp sites toward the camera, turns static beasts toward attackers during combat, and returns them to camera-facing once the fight ends", () => {
+    const campModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const ruinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const ettinModel = Object.assign(makeModel(), { removeInstance: vi.fn() });
+    const riggedMount = vi.fn();
+    const base = bindManager(
+      new Map([
+        [
+          StructureType.Camp,
+          new Map([
+            [SITE_LANDMARK_MODEL_INDEX, campModel],
+            [frontierBeastModelIndex("ettin"), ettinModel],
+          ]),
+        ],
+        [
+          StructureType.Ruin,
+          new Map([
+            [ruinVariantModelIndex(ruinVariantForHex(23, 29)), ruinModel],
+            [frontierBeastModelIndex("ettin"), ettinModel],
+          ]),
+        ],
+      ]),
+    );
+    const manager = Object.assign(base, {
+      resolveVisibleStructureRotationY: StructureManager.prototype["resolveVisibleStructureRotationY"],
+      syncVisibleStructurePresentation: (_structure: unknown, rotationY: number) => {
+        base.dummy.position.set(0, 0, 0);
+        base.dummy.rotation.set(0, rotationY, 0);
+        base.dummy.scale.set(1, 1, 1);
+        base.dummy.updateMatrix();
+      },
+      shouldDiscardVisibleStructurePass: () => false,
+      hasCosmeticSkin: () => false,
+      beastLayerOf: () => 0,
+      applyPendingModelBounds: vi.fn(),
+      finalizeVisibleStructurePass: vi.fn(),
+      isChunkVisible: () => false,
+      riggedBeasts: { mount: riggedMount, unmount: vi.fn(), triggerCombat: () => false },
+    }) as unknown as {
+      commitVisibleStructureDiff(
+        snapshot: Record<string, never>,
+        diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
+      ): boolean;
+      triggerBeastCombat(entityId: number, options: { targetPosition: Vector3; defeated: boolean }): void;
+      updateAnimations(deltaTime: number, visibility?: unknown, animationsPaused?: boolean): void;
+    };
+
+    const guardedCamp = {
+      entityId: SITE,
+      structureName: "Ettin Camp",
+      hexCoords: { col: 7, row: 11 },
+      stage: 0,
+      level: 0,
+      isMine: false,
+      isAlly: false,
+      owner: { address: 0n, ownerName: "", guildName: "" },
+      structureType: StructureType.Camp,
+      hasWonder: false,
+      frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 1.25 },
+    };
+    const guardedRuinRigged = {
+      ...guardedCamp,
+      entityId: SITE + 1,
+      structureName: "Wyvern Ruin",
+      hexCoords: { col: 13, row: 19 },
+      structureType: StructureType.Ruin,
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
+    };
+    const guardedRuinStatic = {
+      ...guardedCamp,
+      entityId: SITE + 2,
+      structureName: "Ettin Ruin",
+      hexCoords: { col: 23, row: 29 },
+      structureType: StructureType.Ruin,
+    };
+
+    const yawOf = (matrix: Matrix4) => {
+      const rotation = new Quaternion();
+      matrix.decompose(new Vector3(), rotation, new Vector3());
+      const forward = new Vector3(0, 0, 1).applyQuaternion(rotation);
+      return Math.atan2(forward.x, forward.z);
+    };
+
+    const attackerPos = new Vector3(-3, 0, 0);
+    manager.commitVisibleStructureDiff(
+      {},
+      {
+        visibleIds: [SITE, SITE + 1, SITE + 2],
+        leaving: [],
+        entering: [guardedCamp, guardedRuinRigged, guardedRuinStatic],
+      },
+    );
+    expect(yawOf(ettinModel.matrices[0]!)).toBeCloseTo(0, 3);
+    expect(yawOf(ettinModel.matrices[1]!)).toBeCloseTo(0, 3);
+    expect(riggedMount).toHaveBeenCalledWith(SITE + 1, expect.objectContaining({ rotationY: 0 }));
+
+    const beastPos = new Vector3().setFromMatrixPosition(ettinModel.matrices[0]!);
+    manager.triggerBeastCombat(SITE, { targetPosition: attackerPos, defeated: false });
+
+    const expectedYaw = worldYawBetween(beastPos, attackerPos);
+    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
+
+    manager.updateAnimations(0.5);
+    manager.commitVisibleStructureDiff(
+      {},
+      { visibleIds: [SITE, SITE + 1, SITE + 2], leaving: [SITE], entering: [guardedCamp] },
+    );
+    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
+    expect(yawOf(campModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
+
+    manager.updateAnimations(1.5);
+    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
+
+    manager.commitVisibleStructureDiff(
+      {},
+      { visibleIds: [SITE, SITE + 1, SITE + 2], leaving: [SITE], entering: [guardedCamp] },
+    );
+    expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(0, 3);
+  });
+
+  it("swaps an occupied camp and standing beast guard live to the freed camp flying its holder's Order banner in their Aspect to every viewer", async () => {
     const { store } = campBeside();
+    placeSite(store);
+    const projection = new WorldSpatialProjection({ store });
+    projection.start();
+    const baseHome = store.require("Structure", { game_id: 1, entity_id: REALM });
+    store.applyFacts([
+      { model: "Structure", key: "0x7", value: { ...baseHome, metadata: { ...baseHome.metadata, order: 1 } } },
+    ] as never);
+    const home = store.require("Structure", { game_id: 1, entity_id: REALM });
+    useAccountStore.getState().setGameplayAccount({ address: `0x${home.owner.toString(16)}` } as never, null);
+
+    const makeTrackedModel = (settlement = false) => {
+      const model = makeModel(settlement);
+      let count = 0;
+      const removeInstance = vi.fn();
+      model.setCount = vi.fn((next: number) => {
+        count = next;
+      });
+      return Object.assign(model, {
+        removeInstance,
+        getCount: () => count,
+      });
+    };
+
+    const occupiedCamp = makeTrackedModel();
+    const freedCamp = makeTrackedModel(true);
+    const mountedBeasts = new Set<number>();
+    const mount = vi.fn((entityId: number) => mountedBeasts.add(entityId));
+    const unmount = vi.fn((entityId: number) => mountedBeasts.delete(entityId));
+    const initialRenderable = projection.getStructure(SITE)!;
+    const manager = Object.assign(
+      bindManager(
+        new Map([
+          [
+            StructureType.Camp,
+            new Map([
+              [SITE_LANDMARK_MODEL_INDEX, occupiedCamp],
+              [SUPPLY_POST_MODEL_INDEX, freedCamp],
+            ]),
+          ],
+        ]),
+      ),
+      {
+        store,
+        isDestroyed: false,
+        currentChunk: "0,0",
+        worldSpatialProjection: projection,
+        storeUnsubscribes: [] as (() => void)[],
+        cosmeticStructureModels: new Map(),
+        structureInfoCache: new Map(),
+        unpresentableStructures: new Set(),
+        battleDirectionsByStructure: new Map(),
+        incomingTroopArrivalsByStructure: new Map(),
+        previousVisibleIds: new Set<number>(),
+        visibleStructureCount: 0,
+        visibleStructurePassFence: createAsyncPassFence(),
+        pendingVisibleStructureWorkLane: "visible",
+        shouldRefreshExistingStructures: false,
+        pendingVisibleStructureRefreshIds: new Set<number>(),
+        isUpdatingVisibleStructures: false,
+        visibleStructureWindow: {
+          chunkKey: "0,0",
+          bounds: {
+            alt: false,
+            minCol: SITE_TILE.col - 2,
+            maxCol: SITE_TILE.col + 2,
+            minRow: SITE_TILE.row - 2,
+            maxRow: SITE_TILE.row + 2,
+          },
+          structures: new Map([[SITE, initialRenderable]]),
+        },
+        metrics: {
+          structureInfoCacheHits: 0,
+          structureInfoCacheMisses: 0,
+          compactLabelsShown: 0,
+          visibleStructureChangeSetUpdates: 0,
+        },
+        updateTimedLabelTracking: vi.fn(),
+        compactLabelIds: new Set<number>(),
+        beastLayerOf: () => 0,
+        applyPendingModelBounds: vi.fn(),
+        finalizeVisibleStructurePass: vi.fn(),
+        refreshStructurePlate: vi.fn(),
+        removeStructurePresentation: vi.fn(),
+        riggedBeasts: {
+          hasSpecies: () => true,
+          ensureSpecies: vi.fn(async () => {}),
+          forEachMountedEntityId: (cb: (entityId: number) => void) => mountedBeasts.forEach(cb),
+          mount,
+          unmount,
+          triggerCombat: vi.fn(),
+        },
+      },
+    );
+    const liveManager = manager as unknown as {
+      runVisibleStructuresUpdate: () => Promise<void>;
+      flushPendingVisibleStructureRefresh(): Promise<boolean>;
+      handleStructureProjectionChanges(changes: unknown): void;
+      subscribeToStructurePresentationComponents(): void;
+      requestVisibleStructuresRefresh(options?: { refreshExisting?: boolean }): Promise<void>;
+      resolveStructureInfoByEntityId(id: number): Record<string, unknown> | undefined;
+      getStructureModelIndices(structure: unknown): number[];
+      storeUnsubscribes: (() => void)[];
+      structureInfoCache: Map<number, unknown>;
+    };
+    liveManager.runVisibleStructuresUpdate = createCoalescedAsyncUpdateRunner(() =>
+      liveManager.flushPendingVisibleStructureRefresh(),
+    );
+    const refreshSpy = vi.spyOn(liveManager, "requestVisibleStructuresRefresh");
+    const unsubscribeProjection = projection.subscribeStructures((changes) =>
+      liveManager.handleStructureProjectionChanges(changes),
+    );
+    liveManager.subscribeToStructurePresentationComponents();
+
+    await liveManager.requestVisibleStructuresRefresh();
+    expect(occupiedCamp.getCount()).toBe(1);
+    expect(mount).toHaveBeenCalledTimes(1);
+    expect(mount.mock.calls[0][0]).toBe(SITE);
+    expect(freedCamp.getCount()).toBe(0);
+
+    refreshSpy.mockClear();
     store.applyFacts([
       {
         model: "ExpeditionSite",
@@ -286,55 +630,44 @@ describe("Frontier camp and supply post models", () => {
       { model: "Guard", key: "0x73", value: null },
       {
         model: "TileOccupancy",
-        key: "0x7710",
+        key: "0x7101",
         value: { game_id: 1, ...SITE_TILE, entity_id: SITE, category: TileOccupier.SupplyPost, is_structure: true },
       },
     ] as never);
-    const projection = new WorldSpatialProjection({ store });
-    projection.start();
-    const home = store.require("Structure", { game_id: 1, entity_id: REALM });
+    projection.flush();
 
-    const supplyPost = makeModel();
-    const campStandard = makeModel(true);
-    const campStandardIndex = mode.assets.structureModelPaths[StructureType.Camp].length - 1;
-    const manager = bindManager(
-      new Map([
-        [
-          StructureType.Camp,
-          new Map([
-            [SUPPLY_POST_MODEL_INDEX, supplyPost],
-            [campStandardIndex, campStandard],
-          ]),
-        ],
-      ]),
-    );
-    const builder = Object.assign(manager, { store }) as unknown as {
-      buildStructureInfo(renderable: unknown): Record<string, unknown>;
-    };
+    expect(refreshSpy).toHaveBeenCalled();
+    await Promise.all(refreshSpy.mock.results.map((result) => result.value));
 
-    const [renderable] = projection.getStructuresAtHex(SITE_TILE);
-    const post = builder.buildStructureInfo(renderable);
+    const post = liveManager.resolveStructureInfoByEntityId(SITE)!;
     expect(post).toMatchObject({
       entityId: SITE,
       structureType: StructureType.Camp,
       supplyPost: true,
+      isMine: true,
       realmOrder: home.metadata.order,
       owner: { address: home.owner },
     });
+    expect(liveManager.getStructureModelIndices(post)).toEqual([SUPPLY_POST_MODEL_INDEX]);
+    expect(occupiedCamp.removeInstance).toHaveBeenCalledTimes(1);
+    expect(occupiedCamp.getCount()).toBe(0);
+    expect(unmount).toHaveBeenCalledWith(SITE);
+    expect(mountedBeasts.size).toBe(0);
+    expect(freedCamp.getCount()).toBe(1);
+    expect(placementOf(freedCamp.matrices[0])).toEqual(placementOf(occupiedCamp.matrices[0]));
+    expect(placementOf(freedCamp.matrices[0]).scale).toBe(1);
+    expect(freedCamp.setOrderAt).toHaveBeenLastCalledWith(0, 1, orderAspect(1));
+    expect(freedCamp.setRelationshipAt).not.toHaveBeenCalled();
+
+    useAccountStore.getState().setGameplayAccount({ address: "0x9999" } as never, null);
+    liveManager.structureInfoCache.clear();
+    await liveManager.requestVisibleStructuresRefresh({ refreshExisting: true });
+    expect(freedCamp.setOrderAt).toHaveBeenLastCalledWith(0, 1, orderAspect(1));
+    expect(freedCamp.setRelationshipAt).not.toHaveBeenCalled();
+
+    unsubscribeProjection();
+    for (const unsubscribe of liveManager.storeUnsubscribes) unsubscribe();
     projection.dispose();
-
-    const friendlyPost = { ...post, isMine: true, realmOrder: 1 };
-    expect(manager.getStructureModelIndices(friendlyPost)).toEqual([SUPPLY_POST_MODEL_INDEX, campStandardIndex]);
-    manager.addVisibleStructureInstance(friendlyPost, new Set(), new Set());
-    expect(supplyPost.matrices).toHaveLength(1);
-    expect(campStandard.matrices).toHaveLength(1);
-    expect(placementOf(supplyPost.matrices[0])).toEqual({ x: 0, y: 0, z: 0, scale: 1 });
-    expect(placementOf(campStandard.matrices[0])).toEqual(SUPPLY_POST_STANDARD);
-    expect(campStandard.setAspectAt).toHaveBeenCalledWith(0, orderAspect(1));
-    expect(campStandard.setRelationshipAt).not.toHaveBeenCalled();
-
-    manager.addVisibleStructureInstance({ ...post, entityId: SITE + 2, isMine: false }, new Set(), new Set());
-    expect(campStandard.setRelationshipAt).toHaveBeenCalledWith(1, "enemy");
   });
 });
 
@@ -364,9 +697,6 @@ it("draws nothing on a cleared site: no model and no plate, and takes away the p
     resolveStructureCompactLabelPosition: () => new Vector3(),
     requestVisibleStructuresRefreshForEntities: vi.fn(),
     plates,
-    attachmentManager: { removeAttachments: vi.fn() },
-    activeStructureAttachmentEntities: new Set(),
-    structureAttachmentSignatures: new Map(),
     structuresWithActiveTimedLabels: new Set(),
     incomingTroopArrivalsByStructure: new Map(),
     battleDirectionsByStructure: new Map(),
@@ -432,7 +762,7 @@ describe("a Frontier site's guards on its map plate", () => {
     "tells no stamina on a standing %s's guard, only its count",
     (kind) => {
       expect(guardOnPlate(kind, kind)).toEqual({
-        type: kind === "Rift" ? "crossbowman" : "knight",
+        type: kind === "Rift" ? "archer" : "knight",
         tier: null,
         count: kind === "Beasts" ? 1_000 : 1_100,
       });
@@ -444,5 +774,25 @@ describe("a Frontier site's guards on its map plate", () => {
       current: 0,
       max: release.definition.rules.troop_stamina_config.stamina_knight_max,
     });
+  });
+
+  it("refreshes a Ruin plate when RuinRelic or RuinCache facts arrive", () => {
+    const { store } = campBeside("Ruin");
+    const refreshed: number[] = [];
+    const manager = Object.assign(Object.create(StructureManager.prototype), {
+      store,
+      storeUnsubscribes: [] as (() => void)[],
+      compactLabelIds: new Set<number>(),
+      refreshStructurePresentation: vi.fn((entityId: number) => refreshed.push(entityId)),
+    }) as { subscribeToStructurePresentationComponents(): void; storeUnsubscribes: (() => void)[] };
+    manager.subscribeToStructurePresentationComponents();
+    store.applyFacts([
+      { model: "RuinRelic", key: "0x912", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 3 } },
+    ] as never);
+    store.applyFacts([
+      { model: "RuinCache", key: "0x913", value: { game_id: 1, entity_id: SITE, fragments: "100" } },
+    ] as never);
+    manager.storeUnsubscribes.forEach((unsubscribe) => unsubscribe());
+    expect(refreshed).toEqual([SITE, SITE]);
   });
 });

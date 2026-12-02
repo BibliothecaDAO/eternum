@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, InstancedMesh, Mesh, type BufferGeometry, type Material } from "three";
+import { InstancedBufferAttribute, InstancedMesh, Mesh, type BufferGeometry, type Material } from "three";
 import { StorageInstancedBufferAttribute } from "three/webgpu";
 
 /**
@@ -12,8 +12,10 @@ export function createInstancedMesh<G extends BufferGeometry, M extends Material
   geometry: G,
   material: M,
   capacity: number,
+  { coloured = false }: { coloured?: boolean } = {},
 ): InstancedMesh<G, M> {
   const mesh = new InstancedMesh(geometry, material, capacity);
+  if (coloured) giveInstanceColours(mesh);
   // Three's instanced constructor skips these weights, but its node morph path
   // requires them when compiling an empty pool or drawing a single instance.
   Mesh.prototype.updateMorphTargets.call(mesh);
@@ -27,15 +29,15 @@ export function createInstancedMesh<G extends BufferGeometry, M extends Material
       const matrices = new StorageInstancedBufferAttribute(mesh.instanceMatrix.array, 16);
       matrices.name = mesh.instanceMatrix.name;
       mesh.instanceMatrix = matrices;
-    } else {
-      // The WebGL matrix wrapper synchronizes its version after attribute
-      // uploads. Dynamic usage makes a changed transform visible this frame.
-      mesh.instanceMatrix.setUsage(DynamicDrawUsage);
     }
     mesh.onBeforeRender = beforeRender;
     beforeRender.call(this, renderer, ...args);
   };
   return mesh;
+}
+
+export function giveInstanceColours(mesh: InstancedMesh): void {
+  mesh.instanceColor = new InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count * 3).fill(1), 3);
 }
 
 /** Bind followers to the source's final backend attribute before either mesh first draws. */

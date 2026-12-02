@@ -7,7 +7,7 @@ import {
   structureValue,
   explorerValue,
   raw,
-  seedDerivedRows,
+  chainRowsAfterSeeding,
   receipt,
   rowEvent,
   rulesEvent,
@@ -59,7 +59,7 @@ describe("native ownership projections", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           rulesEvent(),
           structure("7", "0xaaa"),
           structure("8", "0xbbb"),

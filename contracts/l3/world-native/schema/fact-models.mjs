@@ -39,6 +39,9 @@ export const factWireTypes = [
     name: "world_native::expeditions::DepthRules",
     members: [
       { name: "reveal_percent", type: "core::integer::u16" },
+      { name: "reveal_cap", type: "core::integer::u32" },
+      { name: "camp_labor_bps", type: "core::integer::u16" },
+      { name: "rift_essence_bps", type: "core::integer::u16" },
       { name: "site_guard_lower", type: "core::integer::u16" },
       { name: "site_guard_upper", type: "core::integer::u16" },
       { name: "rift_guard_lower", type: "core::integer::u16" },
@@ -168,7 +171,8 @@ export const factWireTypes = [
     type: "struct",
     name: "world_native::expeditions::FrontierDiscoveryRules",
     members: [
-      { name: "beasts_bps", type: "core::integer::u16" },
+      { name: "herd_bps", type: "core::integer::u16" },
+      { name: "band_bps", type: "core::integer::u16" },
       { name: "camp_bps", type: "core::integer::u16" },
       { name: "rift_bps", type: "core::integer::u16" },
       { name: "ruin_bps", type: "core::integer::u16" },
@@ -222,14 +226,6 @@ export const factWireTypes = [
   },
   {
     type: "struct",
-    name: "world_native::deep::DeepRing",
-    members: [
-      { name: "radius", type: "core::integer::u32" },
-      { name: "realms", type: "core::integer::u32" },
-    ],
-  },
-  {
-    type: "struct",
     name: "world_native::deep::DeepBeast",
     members: [
       { name: "count", type: "core::integer::u128" },
@@ -240,23 +236,31 @@ export const factWireTypes = [
     type: "struct",
     name: "world_native::deep::DeepPay",
     members: [
-      { name: "alone", type: "core::integer::u32" },
-      { name: "pair", type: "core::integer::u32" },
-      { name: "crowd", type: "core::integer::u32" },
+      { name: "center", type: "core::integer::u32" },
+      { name: "ring", type: "core::integer::u32" },
     ],
   },
   {
     type: "struct",
     name: "world_native::deep::DeepRules",
     members: [
-      { name: "gate_distance", type: "core::integer::u32" },
-      { name: "rings", type: "core::array::Span::<world_native::deep::DeepRing>" },
+      { name: "ring_spacing", type: "core::integer::u32" },
+      { name: "growth", type: "core::array::Span::<core::integer::u32>" },
+      { name: "edge_rings", type: "core::integer::u8" },
       { name: "beasts", type: "core::array::Span::<world_native::deep::DeepBeast>" },
       { name: "loss_per_tick", type: "core::integer::u128" },
       { name: "core_per_tick", type: "core::integer::u128" },
       { name: "mine_per_tick", type: "core::integer::u128" },
       { name: "building_pay", type: "world_native::deep::DeepPay" },
       { name: "altar_threshold", type: "core::integer::u32" },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::deep::DeepDay",
+    members: [
+      { name: "size", type: "core::integer::u8" },
+      { name: "points", type: "core::array::Span::<core::integer::u8>" },
     ],
   },
   {
@@ -404,6 +408,10 @@ export const factWireTypes = [
         name: "StaminaRegen",
         type: "()",
       },
+      {
+        name: "Antidote",
+        type: "()",
+      },
     ],
   },
   {
@@ -439,16 +447,24 @@ export const factWireTypes = [
     name: "world_native::army_relics::ArmyRelics",
     members: [
       {
-        name: "first",
-        type: "core::option::Option::<world_native::army_relics::ArmyRelic>",
+        name: "blade",
+        type: "core::integer::u8",
       },
       {
-        name: "second",
-        type: "core::option::Option::<world_native::army_relics::ArmyRelic>",
+        name: "ward",
+        type: "core::integer::u8",
       },
       {
-        name: "third",
-        type: "core::option::Option::<world_native::army_relics::ArmyRelic>",
+        name: "plunder",
+        type: "core::integer::u8",
+      },
+      {
+        name: "stamina_regen",
+        type: "core::integer::u8",
+      },
+      {
+        name: "antidote",
+        type: "core::integer::u8",
       },
     ],
   },
@@ -514,11 +530,8 @@ export const factWireTypes = [
   },
   {
     type: "struct",
-    name: "world_native::deep::DeepGuard",
-    members: [
-      { name: "site_id", type: "core::integer::u64" },
-      { name: "slot", type: "core::integer::u8" },
-    ],
+    name: "world_native::deep::GarrisonSlot",
+    members: [{ name: "home", type: "core::integer::u64" }],
   },
   {
     type: "struct",
@@ -527,6 +540,7 @@ export const factWireTypes = [
       { name: "kind", type: "core::integer::u8" },
       { name: "ring", type: "core::integer::u8" },
       { name: "day", type: "core::integer::u64" },
+      { name: "aspect", type: "core::integer::u8" },
     ],
   },
   {
@@ -806,6 +820,16 @@ export const factWireTypes = [
       {
         name: "name",
         type: "core::felt252",
+      },
+    ],
+  },
+  {
+    type: "struct",
+    name: "world_native::names::RealmSkin",
+    members: [
+      {
+        name: "family",
+        type: "core::integer::u8",
       },
     ],
   },
@@ -1112,7 +1136,13 @@ export function defineFactModels({ struct, model: declare }) {
         meaning:
           row.name === "ExpeditionSpire"
             ? "No eligible Spire reveals on this home, day and layer yet."
-            : "No empty player reveals in this expedition yet.",
+            : "No cleared ruin is recorded for this home and day.",
+      };
+    if (row.name === "ArmyDiscovery")
+      row.absence = {
+        parent: "ExplorerTroops",
+        value: "zero",
+        meaning: "This army has no published discovery streak.",
       };
     if (row.name === "ArmyRelics" || row.name === "ArmyRelicEffect")
       row.absence = {
@@ -1146,8 +1176,6 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "No member of this Aspect has completed the bane quest on this day.",
       };
-    if (row.name === "DeepEntries")
-      row.absence = { parent: "DeepRules", value: "zero", meaning: "No Realm has entered the Deep on this day." };
     if (row.name === "AltarBar")
       row.absence = {
         parent: "DeepRules",
@@ -1215,6 +1243,15 @@ export function defineFactModels({ struct, model: declare }) {
       struct("fragments::FragmentCredit").filter(({ name }) => name !== "id"),
     ),
     model(
+      "PackCredit",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "id", type: "core::felt252" },
+      ],
+      struct("fragments::PackCredit").filter(({ name }) => name !== "id"),
+    ),
+    model(
       "Fragments",
       "game",
       [
@@ -1231,6 +1268,44 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "account", type: "core::starknet::contract_address::ContractAddress" },
       ],
       [{ name: "granted_at", type: "core::integer::u64" }],
+    ),
+    model(
+      "AccountItem",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "item_kind", type: "world_native::fragments::ShopItemKind" },
+      ],
+      [{ name: "count", type: "core::integer::u16" }],
+    ),
+    model(
+      "PackClaimed",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+        { name: "pack_id", type: "world_native::fragments::ShopPackId" },
+      ],
+      [{ name: "claimed", type: "core::bool" }],
+    ),
+    model(
+      "QuestBoost",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "account", type: "core::starknet::contract_address::ContractAddress" },
+      ],
+      [{ name: "expires_at", type: "core::integer::u64" }],
+    ),
+    model(
+      "GiftSealPurchase",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "id", type: "core::integer::u64" },
+      ],
+      [{ name: "buyer", type: "core::starknet::contract_address::ContractAddress" }],
     ),
     model(
       "SpendLords",
@@ -1429,6 +1504,9 @@ export function defineFactModels({ struct, model: declare }) {
     model("RuinCache", "game", struct("resources::ResourceKey"), [{ name: "fragments", type: "core::integer::u128" }]),
     model("ArmyCombat", "game", struct("troops::ExplorerKey"), struct("combat::ArmyCombat")),
     model("ArmyProgress", "game", struct("troops::ExplorerKey"), struct("progression::ArmyProgress")),
+    model("ArmyDiscovery", "game", struct("troops::ExplorerKey"), [
+      { name: "empty_reveals", type: "core::integer::u8" },
+    ]),
     model("ArmyDay", "game", struct("troops::ExplorerKey"), [{ name: "day", type: "core::integer::u64" }]),
     model(
       "DeepTick",
@@ -1438,15 +1516,15 @@ export function defineFactModels({ struct, model: declare }) {
     ),
     model("DeepSite", "game", struct("resources::ResourceKey"), struct("deep::DeepSite")),
     model(
-      "DeepEntries",
+      "DeepDay",
       "game",
       [
         { name: "game_id", type: "core::integer::u32" },
         { name: "day", type: "core::integer::u64" },
       ],
-      [{ name: "count", type: "core::integer::u32" }],
+      struct("deep::DeepDay"),
     ),
-    model("DeepGuard", "game", struct("troops::ExplorerKey"), struct("deep::DeepGuard")),
+    model("GarrisonSlot", "game", struct("guards::GuardKey"), struct("deep::GarrisonSlot")),
     model("DeepArmy", "game", struct("troops::ExplorerKey"), struct("deep::DeepArmy")),
     model(
       "AspectActivity",
@@ -1490,6 +1568,7 @@ export function defineFactModels({ struct, model: declare }) {
     model("Building", "game", struct("buildings::BuildingKey"), struct("buildings::Building")),
     model("StructureBuildings", "game", struct("resources::ResourceKey"), struct("buildings::StructureBuildings")),
     model("EntityName", "game", struct("resources::ResourceKey"), struct("names::EntityName")),
+    model("RealmSkin", "game", struct("resources::ResourceKey"), struct("names::RealmSkin")),
 
     model(
       "ResourceRule",
@@ -1538,7 +1617,10 @@ export function defineFactModels({ struct, model: declare }) {
 
 // Paths describe observable values, not serialized row positions.
 const behaviouralFacts = {
-  Guard: { domain: "troops", fields: { troops: "troops", destroyedAt: "destroyed_tick" } },
+  Guard: {
+    domain: "troops",
+    fields: { troops: "troops", destroyedAt: "destroyed_tick", oaths: "oaths", antidote: "antidote" },
+  },
   RealmTraits: { domain: "realm/season", fields: { wonder: "wonder", order: "order", resources: "resources" } },
   ResourceBalance: { domain: "resources", fields: { balance: "balance" } },
   ResourceProduction: {
@@ -1591,6 +1673,9 @@ const behaviouralFacts = {
     domain: "expedition",
     fields: {
       revealPercent: "reveal_percent",
+      revealCap: "reveal_cap",
+      campLaborBps: "camp_labor_bps",
+      riftEssenceBps: "rift_essence_bps",
       siteGuardLower: "site_guard_lower",
       siteGuardUpper: "site_guard_upper",
       riftGuardLower: "rift_guard_lower",
@@ -1735,8 +1820,13 @@ export const syncScopes = {
   LordsWithdrawal: { owners: ["account"] },
   LaborGrant: { owners: ["account"] },
   FragmentCredit: { owners: ["account"] },
+  PackCredit: { owners: ["account"] },
   Fragments: { owners: ["account"] },
-  Seal: { owners: ["account"] },
+  Seal: "shared",
+  AccountItem: { owners: ["account"] },
+  PackClaimed: { owners: ["account"] },
+  QuestBoost: { owners: ["account"] },
+  GiftSealPurchase: { owners: ["buyer"] },
   SpendLords: { owners: ["account"] },
   PrincipalWithdrawal: { owners: ["account"] },
   DepositReceipt: { owners: ["account"] },
@@ -1753,22 +1843,24 @@ export const syncScopes = {
   RuinCache: { entities: ["entity_id"] },
   ExpeditionDiscovery: { realms: ["structure_id"], epoch: "epoch" },
   ExpeditionSpire: { realms: ["structure_id"], epoch: "epoch" },
+  ArmyDiscovery: { entities: ["explorer_id"] },
   ArmyDay: { entities: ["explorer_id"] },
   AspectActivity: shared,
   DeepTick: shared,
   DeepSite: shared,
-  DeepEntries: shared,
-  DeepGuard: shared,
+  DeepDay: shared,
+  GarrisonSlot: shared,
   DeepArmy: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
   ExplorerTroops: { entities: ["explorer_id"] },
   Guard: { entities: ["structure_id"] },
   BattleEvent: { entities: ["attacker_id", "defender_id"] },
   ResourceProduction: { entities: ["entity_id"] },
-  Structure: byEntity,
+  Structure: { ...byEntity, homes: ["entity_id"] },
   ResourceBalance: byEntity,
   ResourceWeight: byEntity,
   ResourceArrival: byEntity,
   StructureBuildings: byEntity,
   EntityName: byEntity,
+  RealmSkin: byEntity,
 };

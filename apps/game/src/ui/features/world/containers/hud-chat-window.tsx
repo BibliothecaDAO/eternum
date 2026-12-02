@@ -54,7 +54,7 @@ const useGameChatRoom = () => {
     () => (signedIn ? { baseUrl: window.location.origin, rooms: rooms.map((room) => room.zoneId) } : null),
     [signedIn, rooms],
   );
-  return { rooms, zoneId, initializer };
+  return { status, rooms, zoneId, initializer };
 };
 
 /**
@@ -66,7 +66,8 @@ const useGameChatRoom = () => {
 export function GameChatConnection() {
   const { initializer } = useGameChatRoom();
   useRealtimeChatInitializer(initializer);
-  useSeenRoom(usePushDeviceId(notificationOwnerOf(useIdentitySession().session)));
+  const identity = useIdentitySession();
+  useSeenRoom(usePushDeviceId(identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null));
   // A chat alert pressed brings this game forward: chat opens on what it is about, the game left as it is.
   const openAlert = useRealtimeChatSelector((state) => state.actions.openAlert);
   useChatAlertPresses((press) => {
@@ -77,7 +78,7 @@ export function GameChatConnection() {
 }
 
 export function useGameChat(open: boolean) {
-  const { rooms, zoneId, initializer } = useGameChatRoom();
+  const { status, rooms, zoneId, initializer } = useGameChatRoom();
   const requestSignIn = useRequestSignIn();
   const setShellOpen = useRealtimeChatSelector((state) => state.actions.setShellOpen);
   useEffect(() => {
@@ -88,11 +89,11 @@ export function useGameChat(open: boolean) {
   const aspectOf = useGamePlayerAspect();
   const { stripLine, unread } = useChatStrip({
     zoneId,
-    signedIn: initializer !== null,
+    identityStatus: status,
     readPlace: (place) => readPlace(place).name,
     aspectOf,
   });
-  return { initializer, requestSignIn, rooms, unread, stripLine };
+  return { status, initializer, requestSignIn, rooms, unread, stripLine };
 }
 
 export function HudChatWindow({
@@ -104,7 +105,7 @@ export function HudChatWindow({
   onOpenChange: (open: boolean) => void;
   foldToIcon?: boolean;
 }) {
-  const { initializer, requestSignIn, rooms, unread, stripLine } = useGameChat(open);
+  const { status, initializer, requestSignIn, rooms, unread, stripLine } = useGameChat(open);
   useChatRevealed(() => onOpenChange(true));
 
   useEffect(() => {
@@ -151,7 +152,7 @@ export function HudChatWindow({
     <ChatDock
       open={open}
       onOpenChange={onOpenChange}
-      signedIn={initializer !== null}
+      identityStatus={status}
       onSignIn={() => requestSignIn()}
       stripLine={stripLine}
       unread={unread}

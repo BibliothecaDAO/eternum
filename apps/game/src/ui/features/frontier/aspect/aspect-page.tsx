@@ -1,7 +1,9 @@
 import { useEffect } from "react";
 import { useGame } from "@/hooks/context/game-context";
+import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
+import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
 import { useAllAspectRosters } from "@/shell/herald";
 import {
@@ -14,30 +16,39 @@ import {
 import { requireActiveGame } from "@/runtime/world";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import { HudNotice, HudPage, HudSkeleton } from "@/ui/design-system/kit/hud-elements";
-import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
-import { configManager, getStructureName, Position } from "@bibliothecadao/eternum";
+import { ASPECT_PAGE_WORDS, dayLeftCompact, SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
+import { configManager, dayOf, getStructureName, Position } from "@bibliothecadao/eternum";
 import {
   deepViewFor,
-  gloryAmount,
+  ownRaceGlory,
   RACE_MODELS,
+  readAspectBaneDay,
   readRaceBoard,
   nativeRaceConstants,
+  triumphPercentsOf,
+  type BaneDay,
   type NativeFactStore,
   type NativeRows,
   type RaceBoard,
+  type TriumphStage,
 } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import {
   aspectLordsWorth,
+  raceFinishers,
   aspectRewardShare,
   aspects,
   catalogAspectId,
   catalogOrder,
   sharesAspectReward,
+  type AspectId,
 } from "@bibliothecadao/types";
-import { useFrontierRealm } from "../frontier-home";
+import { useExpeditionRules, useFrontierRealm } from "../frontier-home";
+import { dayClock } from "../hud/day-clock";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
-import { AspectInvite } from "../invite/aspect-invite";
+import { InviteFriends } from "../invite/invite-friends";
+import { stageTriumphsOf } from "@/shell/season";
+import { boonBadgesFromTriumphs, buildAspectTriumphs, nativeBaneBadge } from "./aspect-status-model";
 import { SeasonLeaderboard, type SeasonLeaderboardProps, type SeasonStanding } from "./season-leaderboard";
 
 export function useAspectBoard() {
@@ -88,22 +99,46 @@ function SeasonBoardPage({
   const { setup } = useGame();
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
+  const rules = useExpeditionRules();
+  const now = useNowSeconds();
   const served = useAllAspectRosters(game);
-  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules"]);
+  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal"]);
   const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
   const identityOf = (realm: bigint) => {
     const held = setup.store.get("Structure", { game_id: game.gameId, entity_id: realm });
     return held
-      ? { owner: `0x${held.owner.toString(16)}`, realm_id: Number(held.metadata.realm_id) }
+      ? {
+          owner: `0x${held.owner.toString(16)}`,
+          realm_id: Number(held.metadata.realm_id),
+          ancient_seal: readSealHolder(setup.store, game.gameId, held.owner),
+        }
       : (named.get(realm.toString()) ?? null);
   };
   const canEnterDeep = home !== null && realmLayers(setup.store, home).includes("deep");
+  const clock = rules ? dayClock(rules, now) : null;
+  const activeDay = rules ? dayOf(rules, now) : undefined;
+  const banes = new Map<AspectId, { known: boolean; bane: BaneDay | null }>();
+  for (const { id } of aspects) {
+    if (!activeDay) {
+      banes.set(id, { known: false, bane: null });
+      continue;
+    }
+    const read = readAspectBaneDay(setup.store, game.gameId, id, activeDay);
+    banes.set(id, read.known ? { known: true, bane: read.known.bane } : { known: false, bane: null });
+  }
   return (
     <SeasonLeaderboard
-      {...seasonBoard(board, home, (realm) => getStructureName(realm, setup.store).name, canEnterDeep, identityOf)}
+      {...seasonBoard(board, home, (realm) => getStructureName(realm, setup.store).name, canEnterDeep, identityOf, {
+        todayIndex: activeDay?.index ?? (day ? day.day - 1 : null),
+        secondsLeft: clock?.secondsLeft,
+        banes,
+        store: setup.store,
+        gameId: game.gameId,
+        now,
+      })}
       names={namesOf(served)}
       day={day}
-      invite={home && <AspectInvite realm={home} />}
+      invite={home && <InviteFriends />}
       goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
       onClose={onClose}
     />
@@ -144,29 +179,68 @@ function goToDeepOf(
   return lock ? { refused: { reason: { kind: "failed", line: ASPECT_PAGE_WORDS.deepOpensAt(lock) } } } : undefined;
 }
 
+export interface SeasonBoardContext {
+  todayIndex?: number | null;
+  secondsLeft?: number;
+  banes?: ReadonlyMap<AspectId, { known: boolean; bane: BaneDay | null }>;
+  store?: NativeFactStore;
+  gameId?: number;
+  now?: number;
+}
+
 export function seasonBoard(
   board: RaceBoard,
   home: NativeRows["Structure"] | null,
   name: (realm: NativeRows["Structure"]) => string,
   deepOpen: boolean,
   identityOf: (home: bigint) => GloryIdentity | null,
+  context: SeasonBoardContext = {},
 ): Omit<SeasonLeaderboardProps, "onClose" | "day" | "invite" | "goToDeep" | "names"> {
+  const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
   const pools = new Map(
-    board.standings.map((row) => [row.aspect, aspectLordsWorth(row.height, board.result?.winner === row.aspect)]),
+    board.standings.map((row) => [
+      row.aspect,
+      aspectLordsWorth(row.height, finishers.includes(row.aspect) ? finishers.length : 0),
+    ]),
   );
   const places = globalPlaces(board.aspects);
+  const finishHeight = board.rules.stage_height * nativeRaceConstants.STAGE_COUNT;
+  const specs = stageTriumphsOf({ finish_height: finishHeight, triumph_percents: triumphPercentsOf(board.rules) });
+  const todayIndex = context.todayIndex ?? null;
+  const timeLeft = dayLeftCompact(context.secondsLeft);
+  const now = context.now ?? 0;
+
   return {
     players: board.aspects.reduce((sum, { members }) => sum + members.length, 0),
-    race: board.standings.map((row) => ({
-      aspectId: catalogAspectId(row.aspect),
-      rank: row.rank,
-      height: row.height,
-      stage: row.stage,
-      pool: pools.get(row.aspect)!,
-      members: board.aspects.find(({ aspect }) => aspect === row.aspect)?.members.length ?? 0,
-      own: row.aspect === board.own?.aspect,
-    })),
-    finishHeight: board.rules.stage_height * nativeRaceConstants.STAGE_COUNT,
+    race: board.standings.map((row) => {
+      const aspectId = catalogAspectId(row.aspect);
+      const rawTriumphs = board.triumphsByAspect?.[aspectId] ?? [];
+      const daysMap = new Map<TriumphStage, number>();
+      for (const item of rawTriumphs) {
+        if (item.day !== null) daysMap.set(item.stage, Number(item.day));
+      }
+      const triumphs = buildAspectTriumphs(specs, daysMap, todayIndex, timeLeft);
+      const baneReading = context.banes?.get(aspectId);
+      const baneState: "known" | "unknown" | undefined =
+        baneReading === undefined ? undefined : baneReading.known ? "known" : "unknown";
+      const baneBadge = baneReading?.known
+        ? nativeBaneBadge(baneReading.bane, context.store, context.gameId, now, timeLeft)
+        : null;
+      return {
+        aspectId,
+        rank: row.rank,
+        height: row.height,
+        stage: row.stage,
+        pool: pools.get(row.aspect)!,
+        members: board.aspects.find(({ aspect }) => aspect === row.aspect)?.members.length ?? 0,
+        own: row.aspect === board.own?.aspect,
+        altar: board.altars?.[aspectId] ?? null,
+        baneState,
+        badges: [...boonBadgesFromTriumphs(triumphs), ...(baneBadge ? [baneBadge] : [])],
+        triumphs,
+      };
+    }),
+    finishHeight,
     stages: nativeRaceConstants.STAGE_COUNT,
     result: board.result && { winner: board.result.winner === null ? null : aspectName(board.result.winner) },
     rosters: board.aspects.map(({ aspect, members }) => ({
@@ -174,7 +248,10 @@ export function seasonBoard(
       roster: nativeAspectRoster(members, identityOf, places),
     })),
     own: board.own && ownRowOf(board.own, identityOf, places),
-    standing: home && board.own ? standingOf(board, board.own, home, name(home), pools, places, deepOpen) : null,
+    standing:
+      home && board.own
+        ? standingOf(board, board.own, home, name(home), pools, places, deepOpen, specs, todayIndex, timeLeft)
+        : null,
   };
 }
 
@@ -198,6 +275,9 @@ function standingOf(
   pools: ReadonlyMap<number, number>,
   places: ReadonlyMap<bigint, number>,
   deepOpen: boolean,
+  specs: ReturnType<typeof stageTriumphsOf>,
+  todayIndex: number | null,
+  timeLeft: string | undefined,
 ): SeasonStanding {
   const mine = own.members.find((member) => member.mine);
   const glory = mine?.glory ?? 0n;
@@ -206,12 +286,17 @@ function standingOf(
   const shares = sharesAspectReward(glory);
   const standing = board.standings.find((row) => row.aspect === own.aspect);
   const order = home.metadata.order !== 0 ? catalogOrder(home.metadata.order) : null;
+  const daysMap = new Map<TriumphStage, number>();
+  for (const item of own.triumphs) {
+    if (item.day !== null) daysMap.set(triumphStage(item.stage), Number(item.day));
+  }
+  const enriched = buildAspectTriumphs(specs, daysMap, todayIndex, timeLeft);
   return {
     realm,
     aspectId: catalogAspectId(own.aspect),
     aspectRank: standing?.rank ?? 0,
     order: order && { orderId: order.orderId, orderName: order.orderName },
-    glory: gloryAmount(glory),
+    glory: ownRaceGlory(board) ?? 0,
     gloryRank: (mine && places.get(mine.home)) ?? null,
     shares,
     pool,
@@ -229,6 +314,7 @@ function standingOf(
       stage: triumphStage(stage),
       day: day === null ? null : Number(day) + 1,
     })),
+    triumphDetails: enriched,
     altar: deepOpen ? own.bar : null,
   };
 }

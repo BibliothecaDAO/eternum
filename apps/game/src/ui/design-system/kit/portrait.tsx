@@ -10,7 +10,7 @@ type KnownSize = keyof typeof SIZES;
 const WEIGHTS = { 1.5: "border-[1.5px]", 2: "border-2", 3: "border-[3px]" } as const;
 
 /** Peach for the player's own or the current place; the line for anyone else. */
-const RINGS = { lit: "border-kit-peach", line: "border-kit-line2" } as const;
+const RINGS = { lit: "border-kit-peach", line: "border-kit-line2", seal: "border-kit-gold" } as const;
 
 const isKnownSize = (size: number | string): size is KnownSize => size in SIZES;
 

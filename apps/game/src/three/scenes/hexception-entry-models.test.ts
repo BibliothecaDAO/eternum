@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { configManager } from "@bibliothecadao/eternum";
-import { BUILDINGS_CENTER, BuildingType, StructureType } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, BuildingType, RealmLevels, StructureType } from "@bibliothecadao/types";
 import { Box3, Group, Mesh, MeshStandardMaterial, BoxGeometry } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import { baseRealmKitPath } from "@/three/structures/base-realm-kit";
+import { realmBuildingKitPath } from "@/three/structures/realm-building-kit";
+import { realmCastleKitPath, realmWallKitPath } from "@/three/structures/realm-view-kit";
 
 // A model as the loader hands it over: one mesh, standing for a building's file.
 const loaded = vi.hoisted(() => ({ scene: null as unknown }));
@@ -41,7 +44,7 @@ const realmBoard = (buildings: Array<{ col: number; row: number; category: Build
     mode: getGameModeConfig(GAME_FAMILIES.frontier),
     state: { structureEntityId: 7 },
     structureStage: 0,
-    tileManager: { getWonder: () => undefined },
+    tileManager: { showsWonder: () => false },
     buildings,
     models: {
       request: (path: string) => {
@@ -64,12 +67,15 @@ it("loads the models a realm's keep and buildings draw, each once and at its tie
 
   await board.scene.loadLaidOutModels(StructureType.Realm);
 
-  expect(board.requested.toSorted()).toEqual([
-    "/models/frontier/painted/barracks-1.glb",
-    "/models/frontier/painted/farm-1.glb",
-    "/models/frontier/painted/farm-3.glb",
-    "/models/realms/settlement.glb",
-  ]);
+  expect(board.requested.toSorted()).toEqual(
+    [
+      realmCastleKitPath(baseRealmKitPath(RealmLevels.Settlement)),
+      realmWallKitPath(baseRealmKitPath(RealmLevels.Settlement), 1),
+      realmBuildingKitPath("barracks", 1),
+      realmBuildingKitPath("farm", 1),
+      realmBuildingKitPath("farm", 3),
+    ].toSorted(),
+  );
 });
 
 it("compiles a loaded model's pipelines against the realm scene before it hands the model to the board", async () => {
@@ -88,10 +94,12 @@ it("compiles a loaded model's pipelines against the realm scene before it hands 
   });
 
   let handedToBoard = false;
-  const loading = scene.loadBuildingModel("/models/frontier/painted/farm-1.glb").then((building: { model: Group }) => {
-    handedToBoard = true;
-    return building;
-  });
+  const loading = scene
+    .loadBuildingModel("/models/frontier/buildings/storeroom.glb")
+    .then((building: { model: Group }) => {
+      handedToBoard = true;
+      return building;
+    });
   await vi.waitFor(() => expect(compilePipelines).toHaveBeenCalledTimes(1));
   expect(handedToBoard).toBe(false);
   finishCompile();
@@ -112,7 +120,7 @@ it("asks for the route realm's models while the camera flies to it, the same one
     existingBuildings: () => buildings.map((building) => ({ ...building })),
     structureType: () => StructureType.Realm,
     getRealmLevel: () => 0,
-    getWonder: () => undefined,
+    showsWonder: () => false,
   };
   const board = realmBoard(buildings);
   board.scene.readRouteRealm = () => ({ tiles: route.tiles, realmId: 7, center: { col: 3, row: 4 }, stage: 0 });
@@ -120,11 +128,14 @@ it("asks for the route realm's models while the camera flies to it, the same one
 
   board.scene.prepareWhileFlying();
 
-  expect(board.requested.toSorted()).toEqual([
-    "/models/frontier/painted/barracks-1.glb",
-    "/models/frontier/painted/farm-3.glb",
-    "/models/realms/settlement.glb",
-  ]);
+  expect(board.requested.toSorted()).toEqual(
+    [
+      realmCastleKitPath(baseRealmKitPath(RealmLevels.Settlement)),
+      realmWallKitPath(baseRealmKitPath(RealmLevels.Settlement), 1),
+      realmBuildingKitPath("barracks", 1),
+      realmBuildingKitPath("farm", 3),
+    ].toSorted(),
+  );
 });
 
 const realmAt = (center: { col: number; row: number }, realmId: number, buildingCol: number) => ({
@@ -190,6 +201,22 @@ it("builds setup's own page when it shows another realm than the one flown to, n
   expect(shown).not.toBe(flown);
   expect(preparePageAsync).toHaveBeenCalledTimes(2);
   expect(await shown).toEqual({ pageKey: "hexception:3,4" });
+});
+
+it("builds a Kingdom realm's page ahead at the Kingdom's own stage, the page its setup then shows", async () => {
+  const kingdom = {
+    ...realmB,
+    stage: RealmLevels.Kingdom,
+    tiles: { ...realmB.tiles, getRealmLevel: () => RealmLevels.Kingdom },
+  };
+  const { scene, preparePageAsync, setUpGrid } = sceneShowing(realmA);
+
+  scene.preparePageAhead(kingdom);
+  const flown = preparePageAsync.mock.results[0].value;
+  const shown = setUpGrid(kingdom);
+
+  expect(shown).toBe(flown);
+  expect(preparePageAsync).toHaveBeenCalledTimes(1);
 });
 
 it("asks for no page ahead when the realm shown is the one the camera flies to", () => {

@@ -12,7 +12,7 @@ export interface ArmyView {
   category?: TroopType;
   figures?: TroopFigures;
   staminaCosts?: ArmyStaminaCosts;
-  stamina: StaminaBar;
+  stamina?: StaminaBar;
   secondsToFull: number | undefined;
   ethereal?: EtherealLayer;
   drain?: DeepArmyLife;

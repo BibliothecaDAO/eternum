@@ -8,15 +8,15 @@ import { labArtwork } from "./lab-artwork";
 
 async function fixture(enabled: boolean) {
   const root = await mkdtemp(join(tmpdir(), "lab-artwork-"));
-  const original = await readFile(new URL("../asset-sources/lab/rss-icons/history/stone.png", import.meta.url));
-  const model = await readFile(new URL("../public/models/frontier/beast-wyvern.glb", import.meta.url));
-  await mkdir(join(root, "asset-sources/lab/rss-icons/history"), { recursive: true });
-  await mkdir(join(root, "asset-sources/lab/frontier-beasts"), { recursive: true });
+  const original = await readFile(new URL("../asset-sources/rss-icons/history/stone.png", import.meta.url));
+  const model = await readFile(new URL("../public/models/frontier/beast-hydra.glb", import.meta.url));
+  await mkdir(join(root, "asset-sources/rss-icons/history"), { recursive: true });
+  await mkdir(join(root, "asset-sources/beasts"), { recursive: true });
   await mkdir(join(root, "public"));
-  await writeFile(join(root, "asset-sources/lab/rss-icons/history/stone.png"), original);
-  await writeFile(join(root, "asset-sources/lab/frontier-beasts/beast-wyvern.glb"), model);
-  await writeFile(join(root, "asset-sources/lab/frontier-beasts/wyvern.blend"), "editable source");
-  await writeFile(join(root, "asset-sources/private.png"), "private master");
+  await writeFile(join(root, "asset-sources/rss-icons/history/stone.png"), original);
+  await writeFile(join(root, "asset-sources/beasts/beast-wyvern.glb"), model);
+  await writeFile(join(root, "asset-sources/beasts/wyvern.blend"), "editable source");
+  await writeFile(join(root, "private.png"), "private master");
   await writeFile(join(root, "public/shipped.png"), original);
   await writeFile(join(root, "index.html"), "<h1>Lab artwork</h1>");
   const config: InlineConfig = {
@@ -45,13 +45,12 @@ it.each(["dev", "preview"])("serves lab pages and exact archived bytes in local 
     const head = await fetch(url, { method: "HEAD" });
     expect(head.headers.get("Content-Length")).toBe(String(original.length));
     expect(await head.text()).toBe("");
-    const glb = await fetch(`${origin}lab/frontier-beasts/beast-wyvern.glb`);
+    const glb = await fetch(`${origin}lab/beasts/beast-wyvern.glb`);
     expect(glb.status).toBe(200);
     expect(glb.headers.get("Content-Type")).toBe("model/gltf-binary");
     expect(Buffer.from(await glb.arrayBuffer())).toEqual(model);
     expect(
-      (await fetch(`${origin}lab/frontier-beasts/wyvern.blend`, { headers: { Accept: "application/octet-stream" } }))
-        .status,
+      (await fetch(`${origin}lab/beasts/wyvern.blend`, { headers: { Accept: "application/octet-stream" } })).status,
     ).toBe(404);
     expect((await fetch(`${origin}lab/%2e%2e%2Fprivate.png`)).status).toBe(403);
     expect((await fetch(`${origin}lab/%invalid.png`)).status).toBe(400);
@@ -84,12 +83,12 @@ it("builds only shipped files and never serves the archive in a production previ
       headers: { Accept: "image/png" },
     });
     expect(response.status).toBe(404);
-    await expect(readFile(join(root, "dist/lab/frontier-beasts/beast-wyvern.glb"))).rejects.toMatchObject({
+    await expect(readFile(join(root, "dist/lab/beasts/beast-wyvern.glb"))).rejects.toMatchObject({
       code: "ENOENT",
     });
     expect(
       (
-        await fetch(`${server.resolvedUrls!.local[0]}lab/frontier-beasts/beast-wyvern.glb`, {
+        await fetch(`${server.resolvedUrls!.local[0]}lab/beasts/beast-wyvern.glb`, {
           headers: { Accept: "model/gltf-binary" },
         })
       ).status,
@@ -105,7 +104,7 @@ it("refuses a new public lab archive before it can be copied into a build", asyn
   try {
     await mkdir(join(root, "public/lab"));
     await writeFile(join(root, "public/lab/master.png"), "misplaced master");
-    await expect(build(config)).rejects.toThrow("Move lab artwork to asset-sources/lab");
+    await expect(build(config)).rejects.toThrow("Move lab artwork to asset-sources;");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

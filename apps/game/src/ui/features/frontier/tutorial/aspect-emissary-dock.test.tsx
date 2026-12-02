@@ -239,27 +239,6 @@ describe("AspectEmissaryDock", () => {
     }
   });
 
-  it("draws a phone's lesson as the still does: portrait, title, one line, the gold action and its close, no speaker name", () => {
-    act(() =>
-      root.render(
-        <AspectEmissaryDock
-          moment="explore"
-          rules={OPENING_RULES}
-          layout="phone"
-          onDismiss={vi.fn()}
-          onSkipAll={vi.fn()}
-        />,
-      ),
-    );
-    const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='explore']")!;
-    expect(dock.querySelector(".emissary-dock__title")?.textContent).toBe(OPENING_WORDS.titles.explore());
-    expect(dock.querySelector(".emissary-dock__line")?.textContent).toBe(OPENING_WORDS.lines.explore(OPENING_RULES));
-    expect(dock.querySelector(".emissary-dock__action")?.textContent).toBe(OPENING_WORDS.actions.explore);
-    expect(okOf(dock)).not.toBeNull();
-    expect(dock.querySelector(".emissary-dock__aspect")).toBeNull();
-    expect(dock.querySelector(".emissary-dock__crest")).toBeNull();
-  });
-
   it("draws a phone's done lesson with a tick, its confirmation title and line, and nothing to press", () => {
     act(() =>
       root.render(

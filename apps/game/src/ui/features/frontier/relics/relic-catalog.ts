@@ -1,14 +1,22 @@
+import { antidoteTroopsPerTick, deepLossForArmy } from "@bibliothecadao/eternum";
 import { nativeRuleConstants as rule, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { TIER_WORDS } from "@bibliothecadao/types";
+import {
+  formatDuration,
+  formatExact,
+  formatPercent,
+  RESOURCE_PRECISION,
+  TIER_WORDS,
+  type RankedWords,
+} from "@bibliothecadao/types";
 
-import { RELIC_KINDS, type RelicKind } from "../../../design-system/domain-icon-meaning";
+import { type RelicKind } from "../../../design-system/domain-icon-meaning";
 import { PICK_EFFECT_WORDS, RELIC_WORDS } from "../../../design-system/kit/words";
 
 import {
   damageDealtEffect,
   damageTakenEffect,
   percentFromTo,
-  staminaRecoveryEffect,
+  staminaRegenEffect,
   type PickEffectBase,
 } from "../pick-effect-format";
 
@@ -22,22 +30,63 @@ const RELICS = {
   Plunder: (rank) =>
     percentFromTo(PICK_EFFECT_WORDS.clearedSiteRewards, 100, 100 + percentStep(rule.RELIC_PLUNDER_BPS, rank)),
   StaminaRegen: (rank, base) =>
-    staminaRecoveryEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
+    staminaRegenEffect(base.staminaPerSecond, 10_000 + rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank * 100),
+  Antidote: (rank, base) => {
+    if (base.deepLossPerTick === undefined) {
+      return PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank));
+    }
+    const rawBase = base.deepBaseLossPerTick ?? base.deepLossPerTick;
+    const precision = BigInt(RESOURCE_PRECISION);
+    const next =
+      Number(deepLossForArmy(base.oaths ?? 0, BigInt(Math.round(rawBase)) * precision, rank)) / RESOURCE_PRECISION;
+    return `${PICK_EFFECT_WORDS.deepPoisonTitle}: ${formatExact(base.deepLossPerTick)} → ${formatExact(next)} (${PICK_EFFECT_WORDS.less})`;
+  },
 } satisfies Record<RelicKind, (rank: number, base: PickEffectBase) => string>;
+
+export type GuardRelicKind = Extract<RelicKind, "Blade" | "Ward">;
+
+const compactBlade = (bps: number) =>
+  `${formatPercent(bps / 10_000, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageDealt}`;
+const compactWard = (bps: number) =>
+  `${formatPercent(-bps / 10_000, { signed: true })} ${PICK_EFFECT_WORDS.battleDamageTaken}`;
+
+const COMPACT_STATS = {
+  Blade: (rank) => compactBlade(rule.RELIC_BLADE_BPS * rank),
+  Ward: (rank) => compactWard(rule.RELIC_WARD_BPS * rank),
+  Plunder: (rank) =>
+    `${formatPercent(percentStep(rule.RELIC_PLUNDER_BPS, rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewards}`,
+  StaminaRegen: (rank) =>
+    `${formatPercent((rule.STAMINA_REGEN_RELIC_STEP_PERCENT * rank) / 100, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRegen}`,
+  Antidote: (rank) => PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank)),
+} satisfies Record<RelicKind, (rank: number) => string>;
+
+const COMPACT_GUARD_BOOSTS = {
+  Blade: compactBlade,
+  Ward: compactWard,
+} satisfies Record<GuardRelicKind, (bps: number) => string>;
+
+export const relicBoostCompactStat = (kind: GuardRelicKind, percentBps: number): string =>
+  COMPACT_GUARD_BOOSTS[kind](percentBps);
 
 const KIND_WORDS: Record<RelicKind, string> = RELIC_WORDS.kinds;
 
 export const relicName = ({ kind, rank }: ArmyRelic): string => `${tierWord(rank)} ${KIND_WORDS[kind]}`;
 
+export const relicRankedName = (relic: ArmyRelic): RankedWords => [`${relicName(relic)} `, { rank: relic.rank }];
+
 export const relicEffect = ({ kind, rank }: ArmyRelic, base: PickEffectBase): string => RELICS[kind](rank, base);
+
+export const relicCompactStat = ({ kind, rank }: ArmyRelic): string => COMPACT_STATS[kind](rank);
 
 export const relicSeconds = (
   { rank }: ArmyRelic,
   rules: Pick<NativeRows["SliceRules"], "relic_seconds_per_rank">,
 ): number => rules.relic_seconds_per_rank * rank;
 
-/** The relic's id in ApplyRelic: its kind's index in the contract's order × 5 + its tier. */
-export const relicId = ({ kind, rank }: ArmyRelic): number => RELIC_KINDS.indexOf(kind) * 5 + rank;
+export const relicDuration = (
+  relic: ArmyRelic,
+  rules: Pick<NativeRows["SliceRules"], "relic_seconds_per_rank">,
+): string => formatDuration(relicSeconds(relic, rules), { days: false });
 
 const tierWord = (rank: number): string => {
   const word = TIER_WORDS[rank - 1];

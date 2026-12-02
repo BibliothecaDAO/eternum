@@ -1,14 +1,5 @@
-import { resolveExplorerTroops, staminaAt } from "@bibliothecadao/eternum/troop-stamina";
-import { seasonOneResearchPrices } from "./season-one-research";
-import {
-  armyEtherealLayer,
-  chooseOath,
-  DEEP_DEPTH,
-  heldOaths,
-  oathCards,
-  oathPassStamina,
-  rerollOath,
-} from "@bibliothecadao/eternum";
+import { seasonOneResearchPrices } from "../../testing/frontier/season-one-research";
+import { armyEtherealLayer, chooseOath, DEEP_DEPTH, heldOaths, oathCards, rerollOath } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
   nativeOathConstants as oaths,
@@ -19,9 +10,9 @@ import type { TroopType } from "@bibliothecadao/types";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { currentArmy, currentResourceWeight, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { spireScenario } from "./spire-scenario";
-import { wire, type LabCommand, type LabFact, type LabScenario } from "./lab-chain";
-import { fragmentsSpent, holdFragments } from "./shop-scenario";
+import { spireScenario } from "../../testing/frontier/spire-scenario";
+import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { fragmentsSpent, holdFragments } from "../../testing/frontier/shop-scenario";
 
 const FRAGMENTS_HELD = 100n;
 
@@ -41,29 +32,6 @@ export function oathPickScenario(
       answerReroll(command, chain, game.player) ??
       game.answer(command, chain, now),
   };
-}
-
-export function oathPassCappedScenario(): LabScenario {
-  const game = oathPickScenario(true);
-  const army = game.store.require("ExplorerTroops", { game_id: 1, explorer_id: SPIRE_ARMY });
-  const troops = resolveExplorerTroops(game.store, army, game.startsAt);
-  if (!troops || troops.staminaMax === undefined || !("Slot" in army.troops.stamina))
-    throw new Error("Missing pass fixture stamina");
-  const day = game.store.require("ArmyDay", army);
-  const slot = game.store.require("ArmySlot", {
-    game_id: 1,
-    structure_id: army.owner,
-    epoch: day.day,
-    slot: army.troops.stamina.Slot,
-  });
-  game.store.applyFacts([
-    {
-      model: "ArmySlot",
-      key: game.store.wireKeyOf("ArmySlot", slot)!,
-      value: wire({ ...slot, stamina: { ...slot.stamina, amount: troops.staminaMax - oaths.PASS_STAMINA / 2 } }),
-    },
-  ]);
-  return game;
 }
 
 function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: number, category?: TroopType) {
@@ -104,11 +72,14 @@ function prepareOathArmy(store: NativeFactStore, full: boolean, fightOath: numbe
         ...progress,
         oath_slots: research.OATH_SLOTS_BASE,
         oaths: full ? heldSet(research.OATH_SLOTS_BASE) : 0,
-        oath_pick: fightOath - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8),
+        oath_pick: offeredPick(fightOath),
       }),
     },
   ]);
 }
+
+export const offeredPick = (fightOath: number): number =>
+  fightOath - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
 
 function heldSet(count: number): number {
   return [oaths.GIANTS, oaths.SKILL, oaths.PERFECTION]
@@ -128,7 +99,6 @@ function answerChoice(command: LabCommand, chain: NativeFactStore, now: number):
   const chosen = chooseOath(current, expected, oath, replace);
   return [
     ...settleDeepChoice(chain, explorer_id, now),
-    ...(oath === null ? passStamina(chain, explorer_id, now) : []),
     {
       model: "ArmyProgress",
       key: chain.wireKeyOf("ArmyProgress", current)!,
@@ -152,35 +122,7 @@ function answerReroll(command: LabCommand, chain: NativeFactStore, player: strin
       key: chain.wireKeyOf("ArmyProgress", current)!,
       value: wire(rerollOath(current, expected!, index!, oath)),
     },
-    fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.OATH_REROLL_FRAGMENTS)),
-  ];
-}
-
-function passStamina(chain: NativeFactStore, explorer_id: number, now: number): LabFact[] {
-  const key = { game_id: 1, explorer_id };
-  const army = chain.require("ExplorerTroops", key);
-  if (!("Slot" in army.troops.stamina)) throw new Error("Oath army must have a slot");
-  const troops = resolveExplorerTroops(chain, army, now);
-  if (!troops || troops.staminaMax === undefined) throw new Error("Missing Oath army stamina");
-  const rules = chain.require("SliceRules", { game_id: key.game_id });
-  const bar = staminaAt(troops, now, rules.troop_stamina_config, Number(rules.tick_config.armies_tick_in_seconds));
-  const amount = oathPassStamina(Number(bar.amount), troops.staminaMax);
-  const day = chain.require("ArmyDay", key);
-  const slot = chain.require("ArmySlot", {
-    game_id: key.game_id,
-    structure_id: army.owner,
-    epoch: day.day,
-    slot: army.troops.stamina.Slot,
-  });
-  return [
-    {
-      model: "ArmySlot",
-      key: chain.wireKeyOf("ArmySlot", slot)!,
-      value: wire({
-        ...slot,
-        stamina: { amount, settled_at: now, remainder: amount === troops.staminaMax ? 0 : bar.remainder },
-      }),
-    },
+    fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL)),
   ];
 }
 

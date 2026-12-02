@@ -21,8 +21,16 @@ pub fn active_explorer(
 
 pub fn owned_structure(game_id: u32, entity_id: u64, actor: ContractAddress) -> Structure {
     let home = crate::logic::structures::structure(ResourceKey { game_id, entity_id }).expect('missing home structure');
+    assert!(home.base.category != crate::taxonomy::DEEP_SITE_CATEGORY, "a Deep site is garrisoned by Transfer");
     assert!(home.owner == actor, "actor does not own structure");
     home
+}
+
+pub fn guarded_structure(game_id: u32, entity_id: u64, actor: ContractAddress) -> Structure {
+    if crate::logic::deep_garrisons::is_site(game_id, entity_id) {
+        return crate::logic::structures::structure(ResourceKey { game_id, entity_id }).expect('missing Deep site');
+    }
+    owned_structure(game_id, entity_id, actor)
 }
 
 pub fn authorized_explorer(
@@ -31,12 +39,6 @@ pub fn authorized_explorer(
     let explorer = active_explorer(key, timestamp, game_context);
     owned_structure(key.game_id, explorer.owner, actor);
     explorer
-}
-pub fn field_explorer(
-    key: ExplorerKey, actor: ContractAddress, timestamp: u64, context: crate::commands::ExecutionContext,
-) -> ExplorerTroops {
-    crate::logic::deep_guards::assert_field(key);
-    command_explorer(key, Some(actor), timestamp, context)
 }
 use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::troops::{ExplorerKey, ExplorerTroops};
@@ -102,6 +104,7 @@ pub mod TroopState {
         let mut values = array![];
         explorer.serialize(ref values);
         emit(Event::RowSet(RowSet { version: 1, model: 'ExplorerTroops', keys: keys.span(), values: values.span() }));
+        crate::logic::army_discovery::create(key);
     }
     pub fn save(key: ExplorerKey, mut explorer: ExplorerRecord) {
         let state = crate::state::write();
@@ -145,10 +148,10 @@ pub mod TroopState {
         let previous = state.troops.explorers.entry((key.game_id, key.explorer_id)).owner.read();
         assert!(previous != 0, "missing explorer");
         write_home_membership(key, previous, 0);
-        crate::logic::deep_guards::remove(key);
         crate::logic::deep_armies::remove(key);
         crate::logic::army_days::remove(key);
         crate::logic::army_combat::remove(key);
+        crate::logic::army_discovery::remove(key);
 
         // Owner zero marks absence; recreation overwrites the complete explorer.
         state.troops.explorers.entry((key.game_id, key.explorer_id)).owner.write(0);
@@ -468,7 +471,7 @@ pub mod TroopsLogic {
                     }
                 },
                 crate::troop_management::Army::Guard(slot) => {
-                    let home = crate::logic::troops::owned_structure(game_id, slot.structure_id, actor);
+                    let home = crate::logic::troops::guarded_structure(game_id, slot.structure_id, actor);
                     assert!(slot.slot < home.base.troop_max_guard_count, "invalid guard slot");
                     let guard = crate::logic::guards::guard(
                         crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot },
@@ -488,7 +491,7 @@ pub mod TroopsLogic {
             ref self: ContractState,
             game_id: u32,
             actor: ContractAddress,
-            command: crate::troop_management::TransferTroops,
+            command: crate::troop_management::TransferTroopsCommand,
             rules: SliceRules,
             timestamp: u64,
             game_context: crate::commands::ExecutionContext,
@@ -497,6 +500,7 @@ pub mod TroopsLogic {
             let mut source = self.read_managed_army(game_id, actor, command.source, timestamp, game_context);
             let mut target = self.read_managed_army(game_id, actor, command.target, timestamp, game_context);
             assert!(crate::geometry::adjacent(source.coord, target.coord), "armies are not adjacent");
+            assert!(source.troops.count != 0, "transfer source has no troops");
             assert!(command.amount <= source.troops.count, "insufficient source troops");
             let target_is_explorer = match command.target {
                 crate::troop_management::Army::Explorer(_) => {
@@ -514,9 +518,46 @@ pub mod TroopsLogic {
                     false
                 },
             };
-            if target.troops.count != 0 {
+            let target_is_site = match command.target {
+                crate::troop_management::Army::Guard(slot) => {
+                    crate::logic::deep_garrisons::is_site(game_id, slot.structure_id)
+                },
+                _ => false,
+            };
+            let source_ends = source.troops.count == command.amount;
+            let target_empty = target.troops.count == 0;
+            self.assert_deep_transfer(game_id, command, source.home, source.troops, target.home, game_context);
+            if source_ends != command.expected_source_ends {
+                if source_ends {
+                    panic!("transfer source now ends");
+                }
+                panic!("transfer source no longer ends");
+            }
+            if target_empty != command.expected_target_empty {
+                if target_empty {
+                    panic!("transfer slot is now empty");
+                }
+                panic!("transfer slot now holds troops");
+            }
+            if !target_empty {
                 crate::troop_management::assert_matching(source.troops, target.troops);
             }
+            assert!(
+                command.expected_loadout == crate::logic::transfer_loadout::commitment(game_id, command, timestamp),
+                "transfer loadout changed",
+            );
+            let seat_loadout = target_is_site && target_empty && source_ends;
+            let copy_loadout = !target_is_explorer && (!target_is_site || seat_loadout);
+            let (source_oaths, source_blade, source_ward) = if copy_loadout {
+                guard_loadout(game_id, command.source, timestamp, game_context)
+            } else {
+                (0, (0, 0), (0, 0))
+            };
+            let antidote = if seat_loadout {
+                guard_antidote(game_id, command.source, timestamp)
+            } else {
+                Default::default()
+            };
             source.troops.count -= command.amount;
             crate::troop_management::merge_timers(ref source.troops, ref target.troops, rules, timestamp);
             self
@@ -542,10 +583,63 @@ pub mod TroopsLogic {
                 crate::troop_management::Army::Guard(slot) => {
                     let key = crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot };
                     let mut guard = crate::guards::Guard { troops: target.troops, ..crate::logic::guards::guard(key) };
-                    let home = crate::logic::troops::owned_structure(game_id, slot.structure_id, actor);
+                    let empty = guard.troops.count == 0;
+                    let mut home = crate::logic::troops::guarded_structure(game_id, slot.structure_id, actor);
+                    if target_is_site {
+                        home.base.level = source.level;
+                        guard.destroyed_tick = 0;
+                    }
                     self.add_guard_troops(key, ref guard, source.troops, command.amount, home, rules, timestamp, false);
+                    if empty {
+                        guard.oaths = source_oaths;
+                        guard.antidote = antidote;
+                        guard.troops.boosts = Default::default();
+                    }
+                    if copy_loadout {
+                        merge_guard_boosts(ref guard.troops.boosts, source_blade, source_ward, timestamp);
+                    }
                     crate::logic::guards::GuardState::save(key, guard);
+                    if target_is_site {
+                        crate::logic::deep_garrisons::record(key, source.home);
+                    }
                 },
+            }
+            if let crate::troop_management::Army::Guard(slot) = command.source {
+                if crate::logic::deep_garrisons::is_site(game_id, slot.structure_id) {
+                    crate::logic::deep_garrisons::record(
+                        crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot },
+                        target.home,
+                    );
+                }
+            }
+        }
+        fn assert_deep_transfer(
+            self: @ContractState,
+            game_id: u32,
+            command: crate::troop_management::TransferTroopsCommand,
+            source_home: u64,
+            source_troops: Troops,
+            target_home: u64,
+            game_context: crate::commands::ExecutionContext,
+        ) {
+            if let crate::troop_management::Army::Guard(slot) = command.target {
+                if crate::logic::deep_garrisons::is_site(game_id, slot.structure_id) {
+                    crate::logic::deep_garrisons::assert_garrison(
+                        crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot },
+                        source_home,
+                        source_troops,
+                        game_context,
+                    );
+                }
+            }
+            if let crate::troop_management::Army::Guard(slot) = command.source {
+                if crate::logic::deep_garrisons::is_site(game_id, slot.structure_id) {
+                    crate::logic::deep_garrisons::assert_withdraw(
+                        crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot },
+                        target_home,
+                        game_context,
+                    );
+                }
             }
         }
         fn apply_transfer_source(
@@ -580,12 +674,13 @@ pub mod TroopsLogic {
                 },
                 crate::troop_management::Army::Guard(slot) => {
                     let key = crate::guards::GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot };
-                    if troops.count == 0 {
-                        troops.stamina.reset();
+                    let mut guard = crate::guards::Guard { troops, ..crate::logic::guards::guard(key) };
+                    if guard.troops.count == 0 {
+                        guard.troops.stamina.reset();
+                        guard.troops.boosts = Default::default();
+                        guard.oaths = 0;
                     }
-                    crate::logic::guards::GuardState::save(
-                        key, crate::guards::Guard { troops, ..crate::logic::guards::guard(key) },
-                    );
+                    crate::logic::guards::GuardState::save(key, guard);
                 },
             }
         }
@@ -628,6 +723,68 @@ pub mod TroopsLogic {
             }
             guard.troops.count += amount;
             crate::troop_management::assert_size(guard.troops, home.base.level, rules);
+        }
+    }
+
+    fn guard_loadout(
+        game_id: u32, source: crate::troop_management::Army, timestamp: u64, context: crate::commands::ExecutionContext,
+    ) -> (u16, (u16, u32), (u16, u32)) {
+        let crate::troop_management::Army::Explorer(explorer_id) = source else {
+            panic!("guard transfer requires a field army");
+        };
+        let key = ExplorerKey { game_id, explorer_id };
+        (
+            crate::logic::progression::held_oaths(key, context),
+            crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Blade, timestamp),
+            crate::logic::army_relics::active_boost(key, crate::army_relics::RelicKind::Ward, timestamp),
+        )
+    }
+
+    fn guard_antidote(
+        game_id: u32, source: crate::troop_management::Army, timestamp: u64,
+    ) -> crate::army_relics::ArmyRelicEffect {
+        let crate::troop_management::Army::Explorer(explorer_id) = source else {
+            panic!("guard transfer requires a field army");
+        };
+        let key = crate::army_relics::ArmyRelicEffectKey {
+            game_id, explorer_id, kind: crate::army_relics::RelicKind::Antidote,
+        };
+        match crate::logic::army_relics::effect(key) {
+            Some(active) => if timestamp < active.expires_at {
+                active
+            } else {
+                Default::default()
+            },
+            None => Default::default(),
+        }
+    }
+
+    fn merge_guard_boosts(ref boosts: crate::troops::TroopBoosts, blade: (u16, u32), ward: (u16, u32), timestamp: u64) {
+        let (blade_bps, blade_end) = blade;
+        let (ward_bps, ward_end) = ward;
+        if boosts.incr_damage_dealt_end_at != 0
+            && !crate::relics::bonus_active(boosts.incr_damage_dealt_end_at, timestamp) {
+            boosts.incr_damage_dealt_percent_num = 0;
+            boosts.incr_damage_dealt_end_at = 0;
+        }
+        if blade_bps > boosts.incr_damage_dealt_percent_num
+            || (blade_bps != 0
+                && blade_bps == boosts.incr_damage_dealt_percent_num
+                && blade_end > boosts.incr_damage_dealt_end_at) {
+            boosts.incr_damage_dealt_percent_num = blade_bps;
+            boosts.incr_damage_dealt_end_at = blade_end;
+        }
+        if boosts.decr_damage_gotten_end_at != 0
+            && !crate::relics::bonus_active(boosts.decr_damage_gotten_end_at, timestamp) {
+            boosts.decr_damage_gotten_percent_num = 0;
+            boosts.decr_damage_gotten_end_at = 0;
+        }
+        if ward_bps > boosts.decr_damage_gotten_percent_num
+            || (ward_bps != 0
+                && ward_bps == boosts.decr_damage_gotten_percent_num
+                && ward_end > boosts.decr_damage_gotten_end_at) {
+            boosts.decr_damage_gotten_percent_num = ward_bps;
+            boosts.decr_damage_gotten_end_at = ward_end;
         }
     }
 
@@ -713,7 +870,7 @@ pub mod TroopsLogic {
         match value {
             0 => TroopType::Knight,
             1 => TroopType::Paladin,
-            2 => TroopType::Crossbowman,
+            2 => TroopType::Archer,
             _ => panic!("invalid troop type"),
         }
     }
@@ -876,6 +1033,8 @@ pub mod troop_helpers {
                 let explorer = crate::logic::troops::explorer(key).expect('missing home army');
                 if crate::logic::army_days::require(key) != today {
                     super::expire_explorer(key, explorer, game_context);
+                } else if crate::logic::deep_armies::is_dead(key, explorer, game_context) {
+                    super::reap_deep_explorer(key, explorer, game_context);
                 }
             }
         }
@@ -1062,6 +1221,11 @@ fn expire_explorer(key: ExplorerKey, mut explorer: ExplorerTroops, context: crat
     destroy_explorer(key, explorer);
 }
 
+fn reap_deep_explorer(key: ExplorerKey, explorer: ExplorerTroops, context: crate::commands::ExecutionContext) {
+    let resolved = crate::logic::army_slots::resolve(key, explorer, None);
+    let settled = crate::logic::deep_armies::settle(key, resolved, context);
+    assert!(settled.troops.count == 0, "living army cannot be reaped");
+}
 
 fn destroy_explorer(key: ExplorerKey, explorer: ExplorerTroops) {
     crate::logic::army_slots::release(key, explorer);
@@ -1069,9 +1233,7 @@ fn destroy_explorer(key: ExplorerKey, explorer: ExplorerTroops) {
         class_hash: crate::logic::release::class_of(key.game_id, crate::slots::RESOURCES),
     }
         .destroy_resources(ResourceKey { game_id: key.game_id, entity_id: key.explorer_id });
-    if crate::logic::deep_guards::entry(key).is_none() {
-        crate::logic::map::MapState::vacate(crate::geometry::tile_key(key.game_id, explorer.coord), key.explorer_id);
-    }
+    crate::logic::map::MapState::vacate(crate::geometry::tile_key(key.game_id, explorer.coord), key.explorer_id);
     crate::logic::troops::TroopState::destroy(key);
 }
 

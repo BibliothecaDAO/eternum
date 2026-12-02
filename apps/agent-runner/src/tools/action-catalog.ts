@@ -29,7 +29,7 @@ const BuildingSlot = Type.Object(
   { col: Type.Integer(), row: Type.Integer() },
   { description: "A slot on the structure's local building grid." },
 );
-const TroopTypeSchema = Type.Enum(TroopType, { description: "Knight, Paladin, or Crossbowman." });
+const TroopTypeSchema = Type.Enum(TroopType, { description: "Knight, Paladin, or Archer." });
 const TroopTierSchema = Type.Enum(TroopTier, { description: "T1, T2, or T3." });
 const BuildingTypeSchema = Type.Enum(BuildingType, {
   description: `Building category id; names: ${describeBuildingTypes()}.`,

@@ -324,7 +324,7 @@ export async function proveIcons(b, out, records, baseUrl, onlyLayout, onlyPages
       await b.run("select", "select[aria-label='Icon family']", "Troops");
       await check(
         "Nine soldiers cover all types and tiers",
-        "document.querySelectorAll('.icon-card').length===9 && ['knight','crossbowman','paladin'].every(k=>[1,2,3].every(t=>document.querySelector('[data-meaning='+k+'-t'+t+']'))) ",
+        "document.querySelectorAll('.icon-card').length===9 && ['knight','archer','paladin'].every(k=>[1,2,3].every(t=>document.querySelector('[data-meaning='+k+'-t'+t+']'))) ",
       );
       await b.run("scrollintoview", ".icon-cards");
       await b.run("screenshot", join(out, `${layout}-troops.png`));

@@ -12,9 +12,9 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
  * The answers come from a worker thread on a DevTools connection of its own: the runner drives agent-browser with
  * synchronous commands, and a page load waiting on requests the runner's own thread must answer would never finish.
  */
-export async function serveClientAtOrigin({ cdpUrl, targetId, distDir, origin }) {
+export async function serveClientAtOrigin({ cdpUrl, targetId, distDir, origin, codeOnly = false }) {
   const worker = new Worker(new URL(import.meta.url), {
-    workerData: { role: WORKER_ROLE, cdpUrl, targetId, distDir, origin: new URL(origin).origin },
+    workerData: { role: WORKER_ROLE, cdpUrl, targetId, distDir, origin: new URL(origin).origin, codeOnly },
   });
   await new Promise((resolveReady, reject) => {
     worker.once("message", (message) =>
@@ -82,8 +82,16 @@ const CONTENT_TYPES = {
 
 const WORKER_ROLE = "client-at-origin";
 
+const interceptedRequests = (origin, codeOnly) =>
+  codeOnly
+    ? [
+        { urlPattern: `${origin}/*`, resourceType: "Document", requestStage: "Request" },
+        { urlPattern: `${origin}/assets/*`, requestStage: "Request" },
+      ]
+    : [{ urlPattern: `${origin}/*`, requestStage: "Request" }];
+
 /** The worker: attaches to the run's page, intercepts its origin, and answers until the runner stops it. */
-async function runWorker({ cdpUrl, targetId, distDir, origin }) {
+async function runWorker({ cdpUrl, targetId, distDir, origin, codeOnly }) {
   const socket = new WebSocket(cdpUrl);
   await new Promise((resolveOpen, reject) => {
     socket.onopen = resolveOpen;
@@ -112,7 +120,7 @@ async function runWorker({ cdpUrl, targetId, distDir, origin }) {
   // itself, from the network, where this page's interception never sees it.
   await send("Network.enable");
   await send("Network.setBypassServiceWorker", { bypass: true });
-  await send("Fetch.enable", { patterns: [{ urlPattern: `${origin}/*`, requestStage: "Request" }] });
+  await send("Fetch.enable", { patterns: interceptedRequests(origin, codeOnly) });
   parentPort.on("message", () => parentPort.postMessage([...served]));
   parentPort.postMessage("ready");
 }

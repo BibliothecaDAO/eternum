@@ -14,6 +14,8 @@
   position: fixed;
   z-index: theme(zIndex.hud-popover);
   width: min(304px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   border: 1px solid var(--hud-line-strong);
   border-radius: var(--hud-radius-panel);
   background: var(--hud-surface-to);
@@ -39,14 +41,9 @@
   height: 44px;
   flex: none;
 }
-.unit-details-popover__portrait-frame {
-  display: inline-flex;
+.unit-details-popover__portrait > .ui-portrait {
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  border: 1.5px solid var(--hud-line-strong);
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-well);
 }
 .unit-details-popover__title-wrap {
   display: flex;
@@ -157,4 +154,62 @@
 }
 .unit-details-popover__value[data-tone="bad"] {
   color: var(--hud-bad);
+}
+.unit-details-popover__section {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing.1);
+  margin-top: theme(spacing[2.5]);
+  border-top: 1px solid var(--hud-divider);
+  padding-top: theme(spacing.2);
+}
+.unit-details-popover__section-head {
+  font-size: var(--hud-text-badge);
+  font-weight: var(--hud-weight-strong);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hud-muted);
+}
+.unit-details-popover__empty {
+  font-size: var(--hud-text-label);
+  color: var(--hud-muted);
+}
+.unit-details-popover__list {
+  display: flex;
+  flex-direction: column;
+  gap: theme(spacing[1.5]);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.unit-details-popover__item {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing[1.5]);
+  font-size: var(--hud-text-label);
+  line-height: var(--hud-leading-label);
+}
+.unit-details-popover__item-name {
+  flex: none;
+  font-weight: var(--hud-weight-strong);
+  color: rgb(var(--hud-ink));
+}
+.unit-details-popover__item-effect {
+  min-width: 0;
+  flex: 1;
+  text-align: right;
+  color: var(--hud-muted);
+  font-variant-numeric: tabular-nums;
+}
+.unit-details-popover__actions {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.2);
+  margin-top: theme(spacing[2.5]);
+  border-top: 1px solid var(--hud-divider);
+  padding-top: theme(spacing.2);
+}
+.unit-details-popover__actions > * {
+  flex: 1;
+  min-width: 0;
 }

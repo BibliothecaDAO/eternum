@@ -1,4 +1,14 @@
-import { type RankedWords, rankedText } from "@bibliothecadao/types";
+import {
+  ANCIENT_SEAL,
+  aspectName,
+  DEEP_BEASTS,
+  DEEP_CAPTURE_LINES,
+  deepSites,
+  type RankedWords,
+  rankedText,
+} from "@bibliothecadao/types";
+import { accountAspect } from "../utils/army-opponents";
+import { armyRelicKindName } from "../utils/army-relics";
 import {
   SHRINE_USED,
   SHRINE_USED_LINE,
@@ -19,6 +29,7 @@ import {
   RealmLevels,
   resourceName,
   scaledToUnits,
+  StructureType,
   troopName,
   troopPlural,
   TroopTier,
@@ -209,19 +220,25 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     ]),
     icon: "prize",
   }),
-  StructureCapturedStory: (event, payload, components, resolvePlayerName) => ({
-    title: [
-      `${nameOwner(payload.new_owner, components, resolvePlayerName) ?? "Someone"} took ${subjectOf(event.entityId, components)} from ${
-        isViewer(payload.previous_owner, event.viewerAddress)
-          ? "you"
-          : (nameOwner(payload.previous_owner, components, resolvePlayerName) ?? "its holder")
-      }`,
-      toBigIntSafe(payload.previous_owner) ? CAPTURE_AFTERMATH : null,
-    ]
-      .filter(Boolean)
-      .join(". "),
-    icon: "battle",
-  }),
+  StructureCapturedStory: (event, payload, components, resolvePlayerName) => {
+    const category = readStructure(event.entityId, components)?.base.category;
+    const carriesAssets = category !== undefined && category !== StructureType.DeepSite;
+    return {
+      title:
+        deepCaptureLine(event.entityId, payload, components, resolvePlayerName) ??
+        [
+          `${nameOwner(payload.new_owner, components, resolvePlayerName) ?? "Someone"} took ${subjectOf(event.entityId, components)} from ${
+            isViewer(payload.previous_owner, event.viewerAddress)
+              ? "you"
+              : (nameOwner(payload.previous_owner, components, resolvePlayerName) ?? "its holder")
+          }`,
+          carriesAssets && toBigIntSafe(payload.previous_owner) ? CAPTURE_AFTERMATH : null,
+        ]
+          .filter(Boolean)
+          .join(". "),
+      icon: "battle",
+    };
+  },
   BlitzFinalized: () => ({ title: "Blitz finalized", icon: "scroll" }),
   SitePayout: (event, payload, components, resolvePlayerName) => {
     const category = toNumber(payload.category);
@@ -258,6 +275,54 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
       title,
       description: describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName)),
       icon: "scroll",
+    };
+  },
+  RelicCollected: (event, payload, components, resolvePlayerName) => {
+    const kind = formatEnum(payload.kind);
+    const outcome = formatEnum(payload.outcome);
+    const found = rankOf(toNumber(payload.found_rank));
+    const previous = rankOf(toNumber(payload.previous_rank));
+    const result = rankOf(toNumber(payload.result_rank));
+    const kindLabel = kind ? armyRelicKindName(kind) : undefined;
+    if (!kindLabel || !outcome || !found || !result) throw new Error("Incomplete relic story");
+    const army = describeExplorer(payload.explorer_id, components, playerOf(event, components, resolvePlayerName));
+    if (outcome === "ExtendedActive") {
+      return rankedStory([`${kindLabel} `, result, " extended"], [`${army} · time added to the active relic`], "prize");
+    }
+    if (outcome === "ReplacedActive" && previous) {
+      return rankedStory(
+        ["Active ", `${kindLabel} `, previous, " ended"],
+        [`${army} · `, result, " carried unused"],
+        "scroll",
+      );
+    }
+    if (outcome === "DiscardedActive") {
+      return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · active `, result, " continues"], "scroll");
+    }
+    if (outcome === "Merged" && previous) {
+      return rankedStory(
+        [`${kindLabel} `, result, " forged"],
+        [`${army} · `, previous, " + ", found, " → ", result],
+        "prize",
+      );
+    }
+    if (outcome === "Replaced" && previous) {
+      return rankedStory([`${kindLabel} `, result, " replaced"], [`${army} · `, previous, " → ", result], "prize");
+    }
+    if (outcome === "Discarded") {
+      return rankedStory([`${kindLabel} `, found, " lost"], [`${army} · kept `, result], "scroll");
+    }
+    return rankedStory([`${kindLabel} `, result, " collected"], [army], "prize");
+  },
+  GiftSealBought: (event, payload, components, resolvePlayerName) => {
+    const id = toNumber(payload.id);
+    if (id === null) throw new Error("Incomplete gift seal story");
+    return {
+      title: isViewer(event.ownerAddress, event.viewerAddress ?? null)
+        ? `${ANCIENT_SEAL} gift bought`
+        : `${playerOf(event, components, resolvePlayerName)} bought an ${ANCIENT_SEAL} gift`,
+      description: `${ANCIENT_SEAL} gift ready to share`,
+      icon: "prize",
     };
   },
   LordsWithdrawn: (event, payload, components, resolvePlayerName) => {
@@ -926,6 +991,29 @@ function nameOwner(
   if (owner === undefined || owner === null) return undefined;
   if (typeof owner === "string" && owner.startsWith("0x")) return displayPlayerName(owner, resolvePlayerName?.(owner));
   return components ? (describeStructureName(owner, components) ?? undefined) : undefined;
+}
+
+function deepCaptureLine(
+  siteId: unknown,
+  payload: Record<string, unknown>,
+  components?: NativeFactStore,
+  resolvePlayerName?: PlayerNameResolver,
+): string | undefined {
+  const id = toBigIntSafe(siteId);
+  const game_id = configManager.getActiveGameId();
+  const site = components && id !== null ? components.get("DeepSite", { game_id, entity_id: id }) : undefined;
+  const kind = site && deepSites.find((candidate) => candidate.id === site.kind);
+  if (!components || !kind) return undefined;
+  const taker = accountAspect(components, game_id, toBigIntSafe(payload.new_owner));
+  const fromBeast = !toBigIntSafe(payload.previous_owner);
+  const holder = fromBeast ? undefined : accountAspect(components, game_id, toBigIntSafe(payload.previous_owner));
+  if (taker === undefined || (!fromBeast && holder === undefined)) return undefined;
+  const player = nameOwner(payload.new_owner, components, resolvePlayerName) ?? "";
+  const line =
+    holder === undefined
+      ? DEEP_CAPTURE_LINES.slew(aspectName(taker), DEEP_BEASTS[kind.key].name, kind.name)
+      : DEEP_CAPTURE_LINES.seized(aspectName(taker), kind.name, aspectName(holder));
+  return `${player} ${line}`;
 }
 
 /** Encounter identity survives cleared guards and removed occupancy. */

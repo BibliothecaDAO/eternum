@@ -11,7 +11,6 @@ import {
   BUILDINGS_GROUPS,
   buildingModelPaths,
   CAMP_MODEL_PATH,
-  SUPPLY_POST_STANDARD_MODEL_PATH,
   getStructureModelPaths,
   REALM_MODEL_PATHS,
   RiftModelPath,
@@ -43,18 +42,23 @@ describe("orientation follows the models drawn", () => {
     }
   });
 
-  it("faces the supply post's standard to the camera at every tile rotation", () => {
-    const standard = catalog[StructureType.Camp].at(-1)!;
-    expect(standard).toBe(SUPPLY_POST_STANDARD_MODEL_PATH);
+  it("faces the freed camp supply post to the camera at every tile rotation", () => {
+    const freedCamp = catalog[StructureType.Camp].at(-1)!;
+    expect(freedCamp).toBe(SUPPLY_POST_MODEL_PATH);
     for (let direction = 0; direction < 6; direction++) {
-      expect(resolveStructureRotationY([standard], (direction * Math.PI) / 3)).toBe(0);
+      expect(resolveStructureRotationY([freedCamp], (direction * Math.PI) / 3)).toBe(0);
     }
   });
 
   it.each(Object.entries(FRONTIER_BEASTS))(
-    "faces %s toward the camera alone or with either landmark at every tile rotation",
+    "faces resting %s toward the camera alone or paired with a ruin, camp, or rift at every tile rotation",
     (_, { path }) => {
-      for (const paths of [[path], [FALLEN_REALM_RUIN_PATH, path], [RiftModelPath, path]]) {
+      for (const paths of [
+        [path],
+        [FALLEN_REALM_RUIN_PATH, path],
+        [FRONTIER_CAMP_MODEL_PATH, path],
+        [RiftModelPath, path],
+      ]) {
         for (let direction = 0; direction < 6; direction++) {
           expect(resolveStructureRotationY(paths, (direction * Math.PI) / 3)).toBe(0);
         }
@@ -65,11 +69,16 @@ describe("orientation follows the models drawn", () => {
   it.each([
     catalog[StructureType.Bank][0],
     catalog[StructureType.Hyperstructure][0],
-    catalog[StructureType.Mine][0],
+    catalog[StructureType.Mine][1],
     FALLEN_REALM_RUIN_PATH,
-    RiftModelPath,
   ])("preserves the existing rotation for %s without a facing model", (path) => {
     expect(resolveStructureRotationY([path], 1.25)).toBe(1.25);
+  });
+
+  it("keeps a rift standing alone unturned, so its sparks and rocks stay on the breach its tile carves", () => {
+    for (let direction = 0; direction < 6; direction++) {
+      expect(resolveStructureRotationY([RiftModelPath], (direction * Math.PI) / 3)).toBe(0);
+    }
   });
 });
 
@@ -86,16 +95,6 @@ describe("cosmetic skins inherit the facing of their model family", () => {
       for (const path of Object.values(paths[group])) {
         expect(resolveStructureRotationY([path], 1.25)).toBe(0);
       }
-    }
-  });
-
-  it("does not give standalone attachments the facing of the realm they attach to", () => {
-    const attachments = getCosmeticRegistry().filter(
-      (entry) => entry.category === "attachment" && entry.appliesTo.includes(realmTarget),
-    );
-    expect(attachments.length).toBeGreaterThan(0);
-    for (const attachment of attachments) {
-      expect(resolveStructureRotationY(attachment.assetPaths, 1.25)).toBe(1.25);
     }
   });
 });

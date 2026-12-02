@@ -17,6 +17,7 @@ import type {
 import { normalizeFelt, toJsonValue } from "./model-registry";
 import type { DecodedRecord, DecodedWorldEvent } from "./types";
 import { FRONTIER_REWARD_STORIES } from "./native/frontier-rewards";
+import { normalizeArchivedTroopValues } from "./native/release-definition";
 
 export interface HistoryCodec {
   storyModels: readonly string[];
@@ -44,7 +45,6 @@ export interface HistoryQuery {
   model?: string;
   story?: string;
   offset: number;
-  /** One player, or several: a story matches when any of them took part. */
   owner?: string | readonly string[];
 }
 
@@ -287,7 +287,8 @@ export class HistoryStore {
        WHERE chain = $1 AND world_address = $2 AND game_id = $3 AND finalized`,
       [this.chain, this.worldAddress, gameId],
     );
-    return result.rows[0]?.snapshot ?? null;
+    const snapshot = result.rows[0]?.snapshot ?? null;
+    return snapshot ? normalizeArchivedTroopValues(snapshot) : null;
   }
 
   public async historyProgress(requireFrontierRanks = false): Promise<number | null> {
@@ -329,7 +330,7 @@ export class HistoryStore {
        ORDER BY block_number, transaction_index, event_index`,
       [this.chain, this.worldAddress, gameId, confirmedBlock, FRONTIER_REWARD_STORIES],
     );
-    return result.rows;
+    return result.rows.map((row) => ({ ...row, value: normalizeArchivedTroopValues(row.value) }));
   }
 
   public async gameTransactions(gameId: string): Promise<HeraldGameTransactions> {
@@ -380,7 +381,7 @@ export class HistoryStore {
         this.codec.storyModels,
       ],
     );
-    page.items = result.rows.slice(0, limit);
+    page.items = result.rows.slice(0, limit).map((row) => ({ ...row, value: normalizeArchivedTroopValues(row.value) }));
     if (result.rows.length > limit) {
       const last = page.items.at(-1)!;
       page.next_cursor = { block: last.block_number, transaction: last.transaction_index, event: last.event_index };
@@ -397,7 +398,7 @@ export class HistoryStore {
     };
     if (query.model) addFilter("model = $value", query.model);
     if (query.story) addFilter("value->'story' ? $value", query.story);
-    if (query.owner?.length) {
+    if (query.owner !== undefined) {
       const owners = [query.owner].flat().map(normalizeFelt);
       addFilter("(owner = ANY($value::text[]) OR participants && $value::text[])", owners);
     }
@@ -440,7 +441,7 @@ export class HistoryStore {
         ...row,
         block_number: Number(row.block_number),
         game_id: row.game_id,
-        value: row.value,
+        value: normalizeArchivedTroopValues(row.value),
       })),
       limit: query.limit,
       offset: query.offset,

@@ -17,7 +17,7 @@ import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRowDefinitions } from "../client/native-row";
 import { ClientConfigManager } from "../managers/config-manager";
-import { forecastAttack, type AttackForecast } from "./attack-forecast";
+import { forecastAttack, projectedFightOf, type AttackForecast } from "./attack-forecast";
 import { deepCenter } from "./deep-geometry";
 import { dayAtIndex } from "./days";
 import { logisticsStamina } from "./attribute-tiers";
@@ -44,7 +44,7 @@ const NO_BOOSTS = {
 };
 
 type Tile = { col: number; row: number; alt?: boolean };
-type Category = "Knight" | "Crossbowman" | "Paladin";
+type Category = "Knight" | "Archer" | "Paladin";
 
 function frontier() {
   ClientConfigManager.instance().setActiveGame(GAME_ID);
@@ -69,6 +69,8 @@ function frontier() {
       stamina_defense_req: 0,
     },
   });
+  const tickSeconds = Number(release.definition.rules.tick_config.armies_tick_in_seconds);
+  write("DeepTick", { game_id: GAME_ID, paid_tick: Math.floor(NOW / tickSeconds) });
   ClientConfigManager.instance().setStore(store);
   write("SettlementRules", {
     game_id: GAME_ID,
@@ -91,11 +93,9 @@ function frontier() {
   );
   write("DeepRules", {
     game_id: GAME_ID,
-    gate_distance: 4,
-    rings: [
-      { radius: 5, realms: 0 },
-      { radius: 8, realms: 30 },
-    ],
+    ring_spacing: 6,
+    growth: [12, 24],
+    edge_rings: 1,
     beasts: [
       { count: troops(10_000), bow: false },
       { count: troops(10_000), bow: true },
@@ -105,7 +105,7 @@ function frontier() {
     loss_per_tick: troops(100),
     core_per_tick: troops(500),
     mine_per_tick: troops(500),
-    building_pay: { alone: 6, pair: 3, crowd: 2 },
+    building_pay: { center: 6, ring: 2 },
     altar_threshold: 1500,
   });
 
@@ -143,11 +143,12 @@ function frontier() {
       cooldownEnd = 0,
       bladeRank = 0,
       logistics = 0,
+      slotted = logistics > 0,
       stamina = 100n,
+      settledAt = NOW,
       oaths = 0,
     } = {},
   ) => {
-    const slotted = logistics > 0;
     write("ExplorerTroops", {
       game_id: GAME_ID,
       explorer_id,
@@ -156,7 +157,7 @@ function frontier() {
         category,
         tier: "T1",
         count: troops(count),
-        stamina: slotted ? { Slot: 0 } : { Inline: { amount: stamina, settled_at: NOW, remainder: 0 } },
+        stamina: slotted ? { Slot: 0 } : { Inline: { amount: stamina, settled_at: settledAt, remainder: 0 } },
         boosts: NO_BOOSTS,
         battle_cooldown_end: cooldownEnd,
       },
@@ -168,7 +169,7 @@ function frontier() {
         epoch: BigInt(day),
         slot: 0,
         explorer_id,
-        stamina: { amount: stamina, settled_at: NOW, remainder: 0 },
+        stamina: { amount: stamina, settled_at: settledAt, remainder: 0 },
       });
     occupy(explorer_id, tile, TileOccupier.ExplorerKnightT1, false);
     write("ArmyProgress", {
@@ -199,18 +200,23 @@ function frontier() {
       battle_cooldown_end: 0,
     },
     destroyed_tick: 0,
+    oaths: 0,
   });
 
-  const deepSite = (entity_id: number, tile: Tile, beast: number, ring = 0) => {
-    write("DeepSite", { game_id: GAME_ID, entity_id, kind: nativeRuleConstants.DEEP_MINE, ring, day: 0n });
-    occupy(entity_id, tile, TileOccupier.DeepSite, false);
-    write("Guard", guardRow(entity_id, 0, beast));
+  const deepSite = (entity_id: number, tile: Tile, beast: number, ring = 0, aspect = 0) => {
+    write("Structure", structureRow(entity_id, 0n, StructureType.DeepSite));
+    write("DeepSite", { game_id: GAME_ID, entity_id, kind: nativeRuleConstants.DEEP_MINE, ring, day: 0n, aspect });
+    occupy(entity_id, tile, TileOccupier.DeepSite, true);
+    if (aspect === 0) write("Guard", guardRow(entity_id, 0, beast));
   };
 
-  const holdDeepSite = (explorer_id: number, site_id: number, slot = 0) =>
-    write("DeepGuard", { game_id: GAME_ID, explorer_id, site_id, slot });
-
-  const enterDeep = (count: number) => write("DeepEntries", { game_id: GAME_ID, day: 0n, count });
+  const holdDeepSite = (site_id: number, tile: Tile, aspect: number, home: number, count: number, slot = 1) => {
+    deepSite(site_id, tile, 0, 0, aspect);
+    const owner = store.require("Structure", { game_id: GAME_ID, entity_id: home }).owner;
+    write("Structure", structureRow(site_id, owner, StructureType.DeepSite));
+    write("GarrisonSlot", { game_id: GAME_ID, structure_id: site_id, slot, home });
+    write("Guard", guardRow(site_id, slot, count));
+  };
 
   const camp = (entity_id: number, tile: Tile, guards: [number, Category][]) => {
     write("Structure", structureRow(entity_id, 0n, StructureType.Camp));
@@ -262,7 +268,16 @@ function frontier() {
       options,
     );
 
-  return { home, army, deepSite, holdDeepSite, enterDeep, camp, guardedPost, forecast };
+  const terrain = (tile: Tile, biome: BiomeType = BiomeType.Grassland) =>
+    write("TileOpt", {
+      game_id: GAME_ID,
+      alt: tile.alt ?? false,
+      col: tile.col,
+      row: tile.row,
+      data: BigInt(BiomeTypeToId[biome]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
+    });
+
+  return { home, army, deepSite, holdDeepSite, camp, guardedPost, terrain, write, forecast };
 }
 
 const structureRow = (entity_id: number, owner: bigint, category: number) => ({
@@ -296,37 +311,38 @@ describe("one attack forecast for every combat surface", () => {
     const game = frontier();
     game.home(1, PLAYER, 1);
     game.deepSite(50, DEEP, 300);
-    game.army(10, 1, beside(DEEP, 2), { category: "Crossbowman" });
+    game.army(10, 1, beside(DEEP, 2), { category: "Archer" });
     expect(refusalOf(game.forecast(10, 50))).toBe("out-of-range");
-    game.army(10, 1, beside(DEEP), { category: "Crossbowman" });
+    game.army(10, 1, beside(DEEP), { category: "Archer" });
     expect(refusalOf(game.forecast(10, 50))).toBe("fights");
   });
 
-  it("refuses a site of a ring not yet opened by today's Realms entered, then fights it once it opens", () => {
+  it("refuses to fight a Deep site its own Aspect holds, and fights a rival Aspect's garrison (c3fd60)", () => {
     const game = frontier();
     game.home(1, PLAYER, 1);
-    game.deepSite(50, DEEP, 300, 1);
-    game.army(10, 1, beside(DEEP));
-    expect(refusalOf(game.forecast(10, 50))).toBe("deep-ring-closed");
-    game.enterDeep(29);
-    expect(refusalOf(game.forecast(10, 50))).toBe("deep-ring-closed");
-    game.enterDeep(30);
-    expect(refusalOf(game.forecast(10, 50))).toBe("fights");
-  });
-
-  it("refuses to fight a Deep guard of the attacker's own Aspect, and fights a rival's (c3fd60)", () => {
-    const game = frontier();
-    game.home(1, PLAYER, 1);
-    game.home(2, RIVAL, 1);
-    game.deepSite(50, DEEP, 0);
-    game.army(10, 1, beside(DEEP));
-    game.army(20, 2, beside(DEEP, 6));
-    game.holdDeepSite(20, 50);
-    expect(refusalOf(game.forecast(10, 50))).toBe("allied");
     game.home(2, RIVAL, 2);
+    game.army(10, 1, beside(DEEP));
+    game.holdDeepSite(50, DEEP, 1, 1, 500);
+    expect(refusalOf(game.forecast(10, 50))).toBe("allied");
+    game.holdDeepSite(50, DEEP, 2, 2, 500);
     const forecast = game.forecast(10, 50);
     expect(forecast?.outcome).toBe("fights");
-    expect(forecast?.sides?.defender?.guarding).toBe(true);
+    expect(forecast?.sides?.defender).toMatchObject({ guarding: true, home: 2n });
+    expect(forecast?.sides?.defender?.troops.count).toBe(troops(500));
+  });
+
+  it("does not offer a free claim while the next day's beast is awaiting settlement", () => {
+    const game = frontier();
+    const tomorrow = dayAtIndex(
+      { seed: 0n, startMainAt: START, scheduledEndAt: START + DAY * 50, endAt: START + DAY * 50, dayUnitSeconds: DAY },
+      0,
+    ).end;
+    game.home(1, PLAYER, 1);
+    game.deepSite(50, DEEP, 0);
+    game.army(10, 1, beside(DEEP));
+    expect(game.forecast(10, 50)?.outcome).toBe("claims");
+    game.army(10, 1, beside(DEEP), { day: 1 });
+    expect(game.forecast(10, 50, tomorrow)).toBeUndefined();
   });
 
   it("faces a structure's highest occupied guard slot, with the slots below it queued (c00cf4)", () => {
@@ -335,12 +351,12 @@ describe("one attack forecast for every combat surface", () => {
     const site = { col: 100, row: 100 };
     game.camp(60, site, [
       [1_000, "Knight"],
-      [100, "Crossbowman"],
+      [100, "Archer"],
     ]);
     game.army(10, 1, beside(site));
     const forecast = game.forecast(10, 60);
     expect(forecast?.outcome).toBe("fights");
-    expect(forecast?.sides?.defender?.troops).toMatchObject({ category: "Crossbowman", count: troops(100) });
+    expect(forecast?.sides?.defender?.troops).toMatchObject({ category: "Archer", count: troops(100) });
     expect(forecast?.sides?.queued.map((guard) => guard.troops.count)).toEqual([troops(1_000)]);
   });
 
@@ -359,16 +375,56 @@ describe("one attack forecast for every combat surface", () => {
     expect(refusalOf(game.forecast(10, 50, tomorrow))).toBe("expired-army");
   });
 
-  it("refuses an army in the open, on a personal map or in the Deep (984d6e)", () => {
+  it("fights rival armies without guard protection and refuses allies, own armies, and out-of-range targets", () => {
     const game = frontier();
     game.home(1, PLAYER, 1);
     game.home(2, RIVAL, 2);
+    game.home(3, 0x999n, 1);
     const field = { col: 100, row: 100 };
-    game.army(10, 1, field);
-    game.army(20, 2, beside(field));
-    expect(refusalOf(game.forecast(10, 20))).toBe("no-attack");
-    game.army(10, 1, beside(DEEP, 3));
-    game.army(20, 2, beside(DEEP, 4));
+    const besideField = beside(field);
+    game.terrain(besideField);
+    game.army(10, 1, field, { category: "Archer" });
+    game.army(20, 2, besideField, { category: "Knight" });
+    game.army(30, 3, beside(field, 2));
+    game.army(11, 1, beside(field, 3));
+
+    const surfaceFight = game.forecast(10, 20);
+    expect(surfaceFight?.outcome).toBe("fights");
+    expect(refusalOf(game.forecast(10, 30))).toBe("allied");
+    expect(refusalOf(game.forecast(10, 11))).toBe("own-target");
+
+    const deepAttacker = beside(DEEP, 3);
+    const deepDefender = { col: deepAttacker.col + 1, row: deepAttacker.row };
+    const deepAlly = { col: deepAttacker.col - 1, row: deepAttacker.row };
+    game.army(10, 1, deepAttacker, { category: "Archer" });
+    game.army(20, 2, deepDefender, { category: "Knight" });
+    game.army(30, 3, deepAlly);
+    const deepFight = game.forecast(10, 20);
+    expect(deepFight?.outcome).toBe("fights");
+    expect(deepFight?.outcome === "fights" ? deepFight.sides.defender.guarding : true).toBe(false);
+    expect(refusalOf(game.forecast(10, 30))).toBe("allied");
+
+    game.army(20, 2, { col: deepAttacker.col + 3, row: deepAttacker.row });
+    expect(refusalOf(game.forecast(10, 20))).toBe("out-of-range");
+
+    game.write("Structure", structureRow(4, 0x444n, StructureType.Realm));
+    game.army(40, 4, { col: deepAttacker.col, row: deepAttacker.row + 1 });
+    expect(() => game.forecast(10, 40)).toThrow("HomeAspect");
+
+    game.write("SliceRules", {
+      ...release.definition.rules,
+      game_id: GAME_ID,
+      day_unit_seconds: DAY,
+      command_mask: "0",
+      battle_config: { ...release.definition.rules.battle_config, regular_immunity_ticks: 0 },
+      troop_stamina_config: {
+        ...release.definition.rules.troop_stamina_config,
+        stamina_attack_req: 10,
+        stamina_defense_req: 0,
+      },
+    });
+    game.army(10, 1, deepAttacker);
+    game.army(20, 2, deepDefender);
     expect(refusalOf(game.forecast(10, 20))).toBe("no-attack");
   });
 
@@ -386,7 +442,7 @@ describe("one attack forecast for every combat surface", () => {
     game.home(1, PLAYER, 1);
     const site = { col: 100, row: 100 };
     game.camp(60, site, []);
-    game.army(10, 1, beside(site), { category: "Crossbowman" });
+    game.army(10, 1, beside(site), { category: "Archer" });
     expect(refusalOf(game.forecast(10, 60))).toBe("unguarded-site");
   });
 
@@ -405,7 +461,7 @@ describe("one attack forecast for every combat surface", () => {
     game.home(2, RIVAL, 2);
     game.guardedPost(70, DEEP, PLAYER, 1, [
       [500, "Knight"],
-      [400, "Crossbowman"],
+      [400, "Archer"],
     ]);
     game.army(20, 2, beside(DEEP, 2));
     expect(refusalOf(game.forecast(70, 20))).toBe("out-of-range");
@@ -458,10 +514,78 @@ describe("one attack forecast for every combat surface", () => {
     game.home(1, PLAYER, 1);
     game.deepSite(50, DEEP, 300);
     const base = release.definition.rules.troop_stamina_config.stamina_knight_max;
-    const maximum = base + logisticsStamina(base, 5);
+    const maximum = base + logisticsStamina(5);
     game.army(10, 1, beside(DEEP), { logistics: 5, stamina: BigInt(maximum) });
     const forecast = game.forecast(10, 50);
     expect(forecast?.sides?.attacker.troops.staminaMax).toBe(maximum);
     expect(forecast?.outcome === "fights" && forecast.exchange.attacker.stamina.amount).toBeGreaterThan(base);
+  });
+
+  it("projects insufficient-stamina fights at readyAt before day end, and at Refill max when day ends first", () => {
+    const site = { col: 100, row: 100 };
+    const campWorld = () => {
+      const game = frontier();
+      game.home(1, PLAYER, 1);
+      game.camp(40, site, [[5_000, "Knight"]]);
+      return game;
+    };
+    const skill = 1 << (nativeOathConstants.SKILL - 1);
+    const maxKnight = release.definition.rules.troop_stamina_config.stamina_knight_max;
+
+    const shortGame = campWorld();
+    shortGame.army(10, 1, beside(site), { stamina: 2n, oaths: skill });
+    const short = shortGame.forecast(10, 40);
+    expect(short?.outcome).toBe("refused");
+    if (short?.outcome !== "refused") throw new Error("expected refused");
+    expect(short.refusal).toBe("insufficient-stamina");
+    const shortProjected = projectedFightOf(short);
+    expect(shortProjected).toBeDefined();
+    expect(shortProjected!.assumesRefill).toBe(false);
+    expect(shortProjected!.exchange.defenderLoss).toBeGreaterThan(0n);
+
+    const readyGame = campWorld();
+    readyGame.army(10, 1, beside(site), { stamina: 10n, oaths: skill });
+    const readyWithSkill = readyGame.forecast(10, 40);
+    expect(readyWithSkill?.outcome).toBe("fights");
+    if (readyWithSkill?.outcome === "fights") {
+      expect(projectedFightOf(readyWithSkill)?.assumesRefill).toBe(false);
+      expect(projectedFightOf(readyWithSkill)?.exchange.attackerLoss).toBe(readyWithSkill.exchange.attackerLoss);
+      expect(shortProjected!.exchange.attackerLoss).toBe(readyWithSkill.exchange.attackerLoss);
+      expect(shortProjected!.exchange.defenderLoss).toBe(readyWithSkill.exchange.defenderLoss);
+    }
+
+    const dayEnd = dayAtIndex(
+      { seed: 0n, startMainAt: START, scheduledEndAt: START + DAY * 50, endAt: START + DAY * 50, dayUnitSeconds: DAY },
+      0,
+    ).end;
+    const nearDayEnd = dayEnd - 60;
+    const endingGame = campWorld();
+    endingGame.army(10, 1, beside(site), { slotted: true, stamina: 2n, settledAt: nearDayEnd, oaths: skill });
+    const endingSoon = endingGame.forecast(10, 40, nearDayEnd);
+    expect(endingSoon?.outcome).toBe("refused");
+    if (endingSoon?.outcome !== "refused") throw new Error("expected refused");
+    expect(endingSoon.refusal).toBe("insufficient-stamina");
+    const endingProjected = projectedFightOf(endingSoon);
+    expect(endingProjected).toBeDefined();
+    expect(endingProjected!.assumesRefill).toBe(true);
+
+    const refilledGame = campWorld();
+    refilledGame.army(10, 1, beside(site), {
+      slotted: true,
+      stamina: BigInt(maxKnight),
+      settledAt: nearDayEnd,
+      oaths: skill,
+    });
+    const refilled = refilledGame.forecast(10, 40, nearDayEnd);
+    expect(refilled?.outcome).toBe("fights");
+    if (refilled?.outcome === "fights" && readyWithSkill?.outcome === "fights") {
+      expect(endingProjected!.exchange.attackerLoss).toBe(refilled.exchange.attackerLoss);
+      expect(endingProjected!.exchange.defenderLoss).toBe(refilled.exchange.defenderLoss);
+      expect(endingProjected!.exchange.defenderLoss).toBeLessThan(readyWithSkill.exchange.defenderLoss);
+    }
+
+    const distantGame = campWorld();
+    distantGame.army(10, 1, beside(site, 3), { stamina: 2n });
+    expect(projectedFightOf(distantGame.forecast(10, 40))).toBeUndefined();
   });
 });

@@ -1,6 +1,5 @@
 import { StructureType } from "@bibliothecadao/types";
-import { Euler, Object3D, Vector3 } from "three";
-import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { Object3D, Vector3 } from "three";
 
 /** Structures sit just above the terrain sample; the plate floats above the roofline. */
 export const STRUCTURE_SURFACE_LIFT = 0.05;
@@ -10,7 +9,7 @@ export const STRUCTURE_SURFACE_LIFT = 0.05;
  */
 export const PLATE_CLEARANCE = 0.45;
 
-export function sitsDirectlyOnTerrain(structureType: unknown): boolean {
+function sitsDirectlyOnTerrain(structureType: unknown): boolean {
   return structureType === StructureType.Realm;
 }
 
@@ -21,36 +20,16 @@ interface ApplyVisibleStructurePresentationInput<
     structureType: unknown;
   },
   TEntityId extends string | number | bigint,
-  TAttachmentTemplate,
-  TMountTransforms,
 > {
   structure: TStructure;
   rotationY: number;
   dummy: Object3D;
   scratchPosition: Vector3;
   scratchCompactLabelPosition: Vector3;
-  tempCosmeticPosition: Vector3;
-  tempCosmeticRotation: Euler;
   getWorldPositionForHexCoordsInto: (col: number, row: number, target: Vector3) => void;
   /** How high the structure's model stands over its tile; its plate sits just over that. */
   resolveModelHeight: (structure: TStructure) => number;
   syncCompactLabel?: (structure: TStructure, position: Vector3) => void;
-  resolveAttachments: (structure: TStructure) => TAttachmentTemplate[];
-  getAttachmentSignature: (templates: TAttachmentTemplate[]) => string;
-  activeAttachmentEntities: Set<number>;
-  attachmentSignatures: Map<number, string>;
-  spawnAttachments: (entityId: number, templates: TAttachmentTemplate[]) => void;
-  removeAttachments: (entityId: number) => void;
-  resolveMountTransforms: (
-    structure: TStructure,
-    baseTransform: { position: Vector3; rotation: Euler; scale: Vector3 },
-  ) => TMountTransforms;
-  updateAttachmentTransforms: (
-    entityId: number,
-    baseTransform: { position: Vector3; rotation: Euler; scale: Vector3 },
-    mountTransforms: TMountTransforms,
-  ) => void;
-  attachmentRetain?: Set<number>;
 }
 
 export function applyVisibleStructurePresentation<
@@ -60,9 +39,7 @@ export function applyVisibleStructurePresentation<
     structureType: unknown;
   },
   TEntityId extends string | number | bigint,
-  TAttachmentTemplate,
-  TMountTransforms,
->(input: ApplyVisibleStructurePresentationInput<TStructure, TEntityId, TAttachmentTemplate, TMountTransforms>): void {
+>(input: ApplyVisibleStructurePresentationInput<TStructure, TEntityId>): void {
   const { col, row } = input.structure.hexCoords;
   input.getWorldPositionForHexCoordsInto(col, row, input.scratchPosition);
   input.scratchPosition.y += sitsDirectlyOnTerrain(input.structure.structureType) ? 0 : STRUCTURE_SURFACE_LIFT;
@@ -73,35 +50,4 @@ export function applyVisibleStructurePresentation<
   input.scratchCompactLabelPosition.copy(input.scratchPosition);
   input.scratchCompactLabelPosition.y += input.resolveModelHeight(input.structure) + PLATE_CLEARANCE;
   input.syncCompactLabel?.(input.structure, input.scratchCompactLabelPosition);
-
-  const entityNumericId = safeInteger(input.structure.entityId);
-  const templates = input.resolveAttachments(input.structure);
-  if (templates.length > 0) {
-    input.attachmentRetain?.add(entityNumericId);
-    const signature = input.getAttachmentSignature(templates);
-    const isActive = input.activeAttachmentEntities.has(entityNumericId);
-    if (!isActive || input.attachmentSignatures.get(entityNumericId) !== signature) {
-      input.spawnAttachments(entityNumericId, templates);
-      input.attachmentSignatures.set(entityNumericId, signature);
-      input.activeAttachmentEntities.add(entityNumericId);
-    }
-
-    input.tempCosmeticPosition.copy(input.scratchPosition);
-    input.tempCosmeticRotation.copy(input.dummy.rotation);
-
-    const baseTransform = {
-      position: input.tempCosmeticPosition,
-      rotation: input.tempCosmeticRotation,
-      scale: input.dummy.scale,
-    };
-    const mountTransforms = input.resolveMountTransforms(input.structure, baseTransform);
-    input.updateAttachmentTransforms(entityNumericId, baseTransform, mountTransforms);
-    return;
-  }
-
-  if (input.activeAttachmentEntities.has(entityNumericId)) {
-    input.removeAttachments(entityNumericId);
-    input.activeAttachmentEntities.delete(entityNumericId);
-    input.attachmentSignatures.delete(entityNumericId);
-  }
 }

@@ -1,5 +1,7 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
-import { type ArmyPace, ModelType } from "../types/army";
+import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import { isProceduralShipPath, proceduralShipPath } from "../characters/ships/ship-kit";
+import { ModelType } from "../types/army";
 import { modelPath } from "../utils/model-url";
 
 /** The scale every army model is drawn at on the world map (and in the lab's studio, which draws them the same way). */
@@ -13,9 +15,12 @@ export const ARMY_MODEL_SCALE = 0.3;
 export const ARMY_PLATE_HEIGHT = 1.45;
 /** The tallest army as drawn over its tile, a T3 ship (army-plate-height.test.ts measures it). */
 export const ARMY_MODEL_TOP = 1.28;
-/** The shipped T1 knight's articulated model: authored 0.6135 tall, drawn at the old T1 model's 1.02 height. */
-export const T1_KNIGHT_WORLD_SCALE = 1.67;
-export const ARMY_PACE_SPEED: Record<ArmyPace, number> = { walk: 1, run: 1.5 };
+export const ARMY_MOVEMENT_SPEED = 3.75;
+export const ARMY_MARCH_PACE = 1.5;
+export const STRIDE_CADENCE = 1.6;
+
+export const armyGroundSpeed = (runStride?: number): number =>
+  runStride ? runStride * STRIDE_CADENCE : ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE;
 
 export const TROOP_TO_MODEL: Record<TroopType, Record<TroopTier, ModelType>> = {
   [TroopType.Knight]: {
@@ -23,10 +28,10 @@ export const TROOP_TO_MODEL: Record<TroopType, Record<TroopTier, ModelType>> = {
     [TroopTier.T2]: ModelType.Knight2,
     [TroopTier.T3]: ModelType.Knight3,
   },
-  [TroopType.Crossbowman]: {
-    [TroopTier.T1]: ModelType.Crossbowman1,
-    [TroopTier.T2]: ModelType.Crossbowman2,
-    [TroopTier.T3]: ModelType.Crossbowman3,
+  [TroopType.Archer]: {
+    [TroopTier.T1]: ModelType.Archer1,
+    [TroopTier.T2]: ModelType.Archer2,
+    [TroopTier.T3]: ModelType.Archer3,
   },
   [TroopType.Paladin]: {
     [TroopTier.T1]: ModelType.Paladin1,
@@ -42,10 +47,10 @@ export const TROOP_TO_SHIP_MODEL: Record<TroopType, Record<TroopTier, ModelType>
     [TroopTier.T2]: ModelType.ShipKnight2,
     [TroopTier.T3]: ModelType.ShipKnight3,
   },
-  [TroopType.Crossbowman]: {
-    [TroopTier.T1]: ModelType.ShipCrossbowman1,
-    [TroopTier.T2]: ModelType.ShipCrossbowman2,
-    [TroopTier.T3]: ModelType.ShipCrossbowman3,
+  [TroopType.Archer]: {
+    [TroopTier.T1]: ModelType.ShipArcher1,
+    [TroopTier.T2]: ModelType.ShipArcher2,
+    [TroopTier.T3]: ModelType.ShipArcher3,
   },
   [TroopType.Paladin]: {
     [TroopTier.T1]: ModelType.ShipPaladin1,
@@ -61,27 +66,35 @@ const SHIP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(
 export const isShipModel = (modelType: ModelType | undefined): boolean =>
   modelType !== undefined && SHIP_MODEL_TYPES.has(modelType);
 
+const CLIP_TROOP_MODEL_TYPES: ReadonlySet<ModelType> = new Set(
+  Object.values(TROOP_TO_MODEL).map((byTier) => byTier[TroopTier.T1]),
+);
+
+export const isClipTroopModelType = (modelType: ModelType | undefined): boolean =>
+  modelType !== undefined && CLIP_TROOP_MODEL_TYPES.has(modelType);
+
 export const MODEL_TYPE_TO_FILE: Record<ModelType, string> = {
-  [ModelType.Knight1]: "units/default_knight_lvl1.glb",
+  [ModelType.Knight1]: T1_CLIP_TROOP_MODELS[TroopType.Knight].file,
   [ModelType.Knight2]: "units/default_knight_lvl2.glb",
   [ModelType.Knight3]: "units/default_knight_lvl3.glb",
-  [ModelType.Crossbowman1]: "units/default_crossbowman_lvl1.glb",
-  [ModelType.Crossbowman2]: "units/default_crossbowman_lvl2.glb",
-  [ModelType.Crossbowman3]: "units/default_crossbowman_lvl3.glb",
-  [ModelType.Paladin1]: "units/default_paladin_lvl1.glb",
+  [ModelType.Archer1]: T1_CLIP_TROOP_MODELS[TroopType.Archer].file,
+  [ModelType.Archer2]: "units/default_archer_lvl2.glb",
+  [ModelType.Archer3]: "units/default_archer_lvl3.glb",
+  [ModelType.Paladin1]: T1_CLIP_TROOP_MODELS[TroopType.Paladin].file,
   [ModelType.Paladin2]: "units/default_paladin_lvl2.glb",
   [ModelType.Paladin3]: "units/default_paladin_lvl3.glb",
-  [ModelType.ShipKnight1]: "ships/knight-t1.glb",
-  [ModelType.ShipKnight2]: "ships/knight-t2.glb",
-  [ModelType.ShipKnight3]: "ships/knight-t3.glb",
-  [ModelType.ShipCrossbowman1]: "ships/crossbowman-t1.glb",
-  [ModelType.ShipCrossbowman2]: "ships/crossbowman-t2.glb",
-  [ModelType.ShipCrossbowman3]: "ships/crossbowman-t3.glb",
-  [ModelType.ShipPaladin1]: "ships/paladin-t1.glb",
-  [ModelType.ShipPaladin2]: "ships/paladin-t2.glb",
-  [ModelType.ShipPaladin3]: "ships/paladin-t3.glb",
+  [ModelType.ShipKnight1]: proceduralShipPath("knight", 1),
+  [ModelType.ShipKnight2]: proceduralShipPath("knight", 2),
+  [ModelType.ShipKnight3]: proceduralShipPath("knight", 3),
+  [ModelType.ShipArcher1]: proceduralShipPath("archer", 1),
+  [ModelType.ShipArcher2]: proceduralShipPath("archer", 2),
+  [ModelType.ShipArcher3]: proceduralShipPath("archer", 3),
+  [ModelType.ShipPaladin1]: proceduralShipPath("paladin", 1),
+  [ModelType.ShipPaladin2]: proceduralShipPath("paladin", 2),
+  [ModelType.ShipPaladin3]: proceduralShipPath("paladin", 3),
 };
 
 export const buildArmyModelAssetPath = (modelType: ModelType): string => {
-  return modelPath(MODEL_TYPE_TO_FILE[modelType]);
+  const file = MODEL_TYPE_TO_FILE[modelType];
+  return isProceduralShipPath(file) ? file : modelPath(file);
 };

@@ -1,55 +1,49 @@
 import { describe, expect, it } from "vitest";
 import { REALM_ASSETS, REALM_PATHS, realmModelIndex, isWonderModelPath } from "./realm-design";
+import { SEASON_ONE_REALM_KIT_LEVELS, aspectWonderKitPath } from "./realm-kit";
 import { getStructureModelPaths, isRealmModelPath, isSettlementModelPath } from "../constants/scene-constants";
-import { aspects, StructureType } from "@bibliothecadao/types";
+import { aspects, rankName, RealmLevels, StructureType } from "@bibliothecadao/types";
 
 describe("picked realm series", () => {
-  it("keeps the chain's zero-based level mapping and gives every wonder its own realm body", () => {
+  it("keeps the chain's zero-based level mapping and falls back to base realms when a wonder has no Aspect", () => {
     expect(getStructureModelPaths()[StructureType.Realm]).toEqual(REALM_PATHS);
     for (const level of [0, 1, 2, 3]) {
-      expect(realmModelIndex(level, false, 1003)).toBe(level);
-      const picked = new Set<string>();
-      for (let id = 1; id <= 1000; id++) {
-        const asset = REALM_ASSETS[realmModelIndex(level, true, id)];
-        expect(asset.level).toBe(level);
-        expect(asset.wonder).toBe(true);
-        expect(isWonderModelPath(asset.path)).toBe(true);
-        expect(isRealmModelPath(asset.path) && isSettlementModelPath(asset.path)).toBe(true);
-        picked.add(asset.id);
-      }
-      expect(picked.size).toBe([1, 2, 2, 7][level]);
+      expect(realmModelIndex(level, false)).toBe(level);
+      expect(realmModelIndex(level, true)).toBe(level);
+      expect(realmModelIndex(level, true, null)).toBe(level);
+      const base = REALM_ASSETS[level];
+      expect(base.level).toBe(level);
+      expect(base.wonder).toBe(false);
+      expect(isWonderModelPath(base.path)).toBe(false);
+      expect(isRealmModelPath(base.path) && isSettlementModelPath(base.path)).toBe(true);
     }
-    expect(REALM_ASSETS[realmModelIndex(2, true, 1003)].id).toBe("twin-guardians");
-    expect(REALM_ASSETS[realmModelIndex(3, true, 1003)].id).toBe("sanctum-aureole");
-  });
-  it("preserves every entity ID digit and rejects invalid levels and IDs", () => {
-    for (const level of [0, 1, 2, 3]) {
-      expect(realmModelIndex(level, true, "18446744073709551615")).toBe(
-        realmModelIndex(level, true, 18446744073709551615n),
-      );
-    }
-    for (const id of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "01", "18446744073709551616"]) {
-      expect(() => realmModelIndex(1, true, id)).toThrow();
-    }
-    for (const level of [-1, 4, 1.5, NaN]) expect(() => realmModelIndex(level, false, 1)).toThrow();
+    for (const level of [-1, 4, 1.5, NaN]) expect(() => realmModelIndex(level, false)).toThrow();
   });
 
-  it("maps every catalog Aspect to its own Aspect Wonder model across all realm levels", () => {
+  it("maps every catalog Aspect to its procedural Wonder kit across all four realm levels with no unaligned Wonder", () => {
     const seenIds = new Set<string>();
     for (const { id: aspect, name } of aspects) {
-      const index = realmModelIndex(0, true, 1003, aspect);
-      const asset = REALM_ASSETS[index];
-      expect(asset.wonder).toBe(true);
-      expect(asset.aspect).toBe(aspect);
-      expect(asset.id).toBe(`wonder-${name.toLowerCase()}`);
-      expect(asset.label).toBe(`Aspect Wonder · ${name}`);
-      expect(isWonderModelPath(asset.path)).toBe(true);
-      expect(isRealmModelPath(asset.path) && isSettlementModelPath(asset.path)).toBe(true);
-      for (const level of [1, 2, 3]) {
-        expect(realmModelIndex(level, true, 1003, aspect)).toBe(index);
+      for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
+        const kitIndex = realmModelIndex(level, true, aspect);
+        const kitAsset = REALM_ASSETS[kitIndex];
+        expect(kitAsset.wonder).toBe(true);
+        expect(kitAsset.aspect).toBe(aspect);
+        expect(kitAsset.level).toBe(level);
+        expect(kitAsset.id).toBe(`wonder-${name.toLowerCase()}-${level}`);
+        expect(kitAsset.label).toBe(`Aspect Wonder · ${name} · ${rankName(level)}`);
+        expect(kitAsset.path).toBe(aspectWonderKitPath(aspect, level));
+        expect(isWonderModelPath(kitAsset.path)).toBe(true);
+        expect(isRealmModelPath(kitAsset.path) && isSettlementModelPath(kitAsset.path)).toBe(true);
+        seenIds.add(kitAsset.id);
       }
-      seenIds.add(asset.id);
     }
-    expect(seenIds.size).toBe(aspects.length);
+    expect(seenIds.size).toBe(aspects.length * SEASON_ONE_REALM_KIT_LEVELS.length);
+    expect(REALM_ASSETS.filter((asset) => asset.wonder && asset.aspect === undefined)).toEqual([]);
+
+    for (const level of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire]) {
+      const unaligned = REALM_ASSETS[realmModelIndex(level, true, null)];
+      expect(unaligned.wonder).toBe(false);
+      expect(unaligned.level).toBe(level);
+    }
   });
 });

@@ -1,6 +1,6 @@
-import { SIDE_HEX } from "@/tokens";
-import { DEEP_SITE_FACES } from "@/ui/features/frontier/deep/deep-site-faces";
-import { DEEP_WORDS } from "@/ui/design-system/kit/words";
+import { SIDE_HEX, type Side } from "@/tokens";
+import { DEEP_SITE_FACES, deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
+import { DEEP_WORDS, ownerAndAspect } from "@/ui/design-system/kit/words";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import {
   DEEP_DEPTH,
@@ -11,13 +11,9 @@ import {
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import {
-  IncompleteDeepSyncError,
   deepGateTiles,
-  isAspectAlly,
   nativeRuleConstants,
-  readDeepBeastTroops,
-  readDeepRingOpening,
-  readDeepSites,
+  readDeepMap,
   safeInteger,
   viewerAspects,
   type DeepSiteView,
@@ -34,10 +30,14 @@ import {
   type AspectId,
   deepSites,
   TileOccupier,
+  RESOURCE_PRECISION,
   type BeastModel,
 } from "@bibliothecadao/types";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
-import type { MapPlate } from "../map-plates/map-plate-model";
+import { plateTroopType, plateWatched, type MapPlate, type PlateWatched } from "../map-plates/map-plate-model";
+import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { getPlayerDisplayName } from "@/services/identity/player-profiles";
+import { watchPlayerNames } from "@/hooks/use-player-profile";
 import { PLATE_CLEARANCE } from "./structure-visible-presentation";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { presentResult } from "@/three/presented-results";
@@ -49,7 +49,7 @@ import { FRONTIER_BEASTS } from "../structures/frontier-beast";
 import { FrontierModel } from "../structures/frontier-model";
 import InstancedModel from "@/three/managers/instanced-model";
 import { MAP_SITES, type MapSiteKind, mapSiteOf } from "@/config/map-sites";
-import { frontierPaintedPath } from "../structures/frontier-painted-buildings";
+import { WELL_SHRINE_PATHS } from "../structures/well-shrine-kit";
 import { FELT_CENTER } from "@/ui/config";
 import {
   projectionChangesForLayer,
@@ -87,9 +87,12 @@ export class MapSiteManager {
   private readonly unsubscribeRewards: () => void;
   private readonly unsubscribeChainTime: () => void;
   private readonly unsubscribeSides: () => void;
+  private readonly unsubscribeNames: () => void;
+  private drawnGates: ReturnType<typeof deepGateTiles> = [];
+  private drawnSites = new Map<number, DeepSiteView>();
   private drawnDay: number | undefined;
   private drawnTick: number | undefined;
-  private readonly guardingExplorers = new Set<bigint>();
+  private garrisoned = false;
   private standards?: OrderStandard;
   private readonly heights = new Map<DrawnSite["key"], number>();
   private modelVisible = true;
@@ -99,25 +102,15 @@ export class MapSiteManager {
       key: site.kind,
       name: site.kind,
       stands: (tile: TileSpatialRenderable) => tile.occupierType === site.occupier,
-      model: () => paintedSiteModel(site.kind),
+      model: () => wellShrineSiteModel(site.kind),
       scale: 1,
     })),
     ...deepSites.map((kind) => ({
       key: `deep:${kind.key}`,
       name: kind.name,
       stands: (tile: TileSpatialRenderable) =>
-        this.isDeepSiteOf(tile, kind.id) &&
-        this.closedRing(tile.occupierId) === undefined &&
-        !this.beastGuards(tile.occupierId),
+        this.isDeepSiteOf(tile, kind.id) && this.beastTroops(tile.occupierId) === 0n,
       model: () => landmarkModel(kind.key, kind.name, ACTIVE),
-      scale: 1,
-    })),
-    ...deepSites.map((kind) => ({
-      key: `deep-dormant:${kind.key}`,
-      name: kind.name,
-      stands: (tile: TileSpatialRenderable) =>
-        this.isDeepSiteOf(tile, kind.id) && this.closedRing(tile.occupierId) !== undefined,
-      model: () => landmarkModel(kind.key, kind.name, DORMANT),
       scale: 1,
     })),
     ...deepSites.map((kind) => {
@@ -158,22 +151,26 @@ export class MapSiteManager {
       const touched = changes.some(
         (change) =>
           change.model === "DeepSite" ||
-          change.model === "DeepGuard" ||
-          change.model === "DeepEntries" ||
+          change.model === "GarrisonSlot" ||
+          change.model === "DeepTick" ||
+          change.model === "DeepDay" ||
           change.model === "DeepRules" ||
+          change.model === "RaceRules" ||
+          change.model === "BaneRules" ||
           change.model === "HomeAspect" ||
           change.model === "SliceRules" ||
           (change.model === "Guard" && this.guardsDeepSite(change.current ?? change.previous)) ||
-          this.touchesGuardingArmy(change),
+          (change.model === "Structure" && (this.garrisoned || this.isDeepSite(change.current ?? change.previous))),
       );
-      if (touched) this.refresh();
+      if (!changes.length || touched) this.refresh();
     });
     this.unsubscribeChainTime = useChainTimeStore.subscribe(() => {
-      if (this.deepDay() !== this.drawnDay || (this.guardingExplorers.size > 0 && this.deepTick() !== this.drawnTick)) {
+      if (this.deepDay() !== this.drawnDay || (this.garrisoned && this.deepTick() !== this.drawnTick)) {
         this.refresh();
       }
     });
     this.unsubscribeSides = onSidesChanged(() => this.refresh());
+    this.unsubscribeNames = watchPlayerNames(() => this.refresh());
     try {
       this.refresh();
     } catch (error) {
@@ -217,6 +214,7 @@ export class MapSiteManager {
     this.unsubscribeRewards();
     this.unsubscribeChainTime();
     this.unsubscribeSides();
+    this.unsubscribeNames();
     this.plates.dispose();
     this.gates.dispose();
     this.models.forEach((model) => model.dispose());
@@ -229,11 +227,20 @@ export class MapSiteManager {
     if (this.destroyed) return;
     this.drawnDay = this.deepDay();
     this.drawnTick = this.deepTick();
-    const sitesById = this.readSitesById();
-    this.guardingExplorers.clear();
-    for (const view of sitesById.values()) {
-      for (const guard of view.guards) this.guardingExplorers.add(guard.army.explorer_id);
-    }
+    const reading = readDeepMap(this.store, readDefaultTick(), configManager.getActiveGameId());
+    if (reading.status === "syncing") return;
+    const sitesById = new Map("sites" in reading ? reading.sites.map((site) => [safeInteger(site.id), site]) : []);
+    this.drawnSites = sitesById;
+    const game_id = configManager.getActiveGameId();
+    this.drawnGates =
+      reading.status === "settling" || reading.status === "ready"
+        ? deepGateTiles(
+            this.store.require("DeepRules", { game_id }),
+            reading.day,
+            this.store.require("SettlementRules", { game_id }).spacing,
+          )
+        : [];
+    this.garrisoned = [...sitesById.values()].some((view) => view.garrisons.length > 0);
     this.refreshPlates();
     const heldSites: Array<{ hex: PlacedSite; site: DeepSiteView }> = [];
     for (const site of this.sites) {
@@ -241,7 +248,7 @@ export class MapSiteManager {
       if (site.key.startsWith("deep:")) {
         for (const hex of hexes) {
           const view = sitesById.get(hex.entityId);
-          if (view && view.guards.length > 0) heldSites.push({ hex, site: view });
+          if (view && view.garrisons.length > 0) heldSites.push({ hex, site: view });
         }
       }
       const model = this.models.get(site.key);
@@ -264,27 +271,31 @@ export class MapSiteManager {
       model.needsUpdate();
     }
     this.refreshStandards(heldSites);
-    publishMapSelection({ drawnSites: this.drawnKinds(), siteHexes: this.kindHexes() });
+    publishMapSelection({
+      drawnSites: this.drawnKinds(),
+      siteHexes: this.kindHexes(),
+      drawnDeepRings: [...sitesById.values()].map(({ ring, kind }) => ({ ring, kind })),
+    });
   }
 
   private drawnKinds(): Record<string, number> {
     const drawn = (key: string) => this.models.get(key)?.getCount() ?? 0;
     return Object.fromEntries(
-      deepSites.map(({ key }) => [
-        `deep:${key}`,
-        drawn(`deep:${key}`) + drawn(`deep-beast:${key}`) + drawn(`deep-dormant:${key}`),
-      ]),
+      deepSites.map(({ key }) => [`deep:${key}`, drawn(`deep:${key}`) + drawn(`deep-beast:${key}`)]),
     );
   }
 
-  private kindHexes(): Record<string, { col: number; row: number }> {
-    const tiles = this.projection.getTiles(activeMapLayer());
+  private kindHexes(): Record<string, { col: number; row: number; entity: number }> {
+    const drawn = [...this.drawnSites.values()];
     return Object.fromEntries(
       deepSites.flatMap((kind) => {
-        const tile = tiles.find(
-          (each) => each.occupierType === TileOccupier.DeepSite && this.deepKindOf(each.occupierId) === kind.id,
-        );
-        return tile ? [[`deep:${kind.key}`, { col: tile.hexCoords.col, row: tile.hexCoords.row }]] : [];
+        const site =
+          drawn.find((each) => each.kind === kind.id && each.holder !== 0n) ??
+          drawn.find((each) => each.kind === kind.id);
+        if (!site) return [];
+        const entity = safeInteger(site.id);
+        const tile = this.projection.getTiles(activeMapLayer()).find((tile) => tile.occupierId === entity);
+        return tile ? [[`deep:${kind.key}`, { col: tile.hexCoords.col, row: tile.hexCoords.row, entity }]] : [];
       }),
     );
   }
@@ -299,7 +310,9 @@ export class MapSiteManager {
       : [];
     const placed: number[] = [];
     for (const tile of sites) {
-      const plate = this.deepPlate(tile);
+      const view = this.drawnSites.get(tile.occupierId);
+      if (!view) continue;
+      const plate = this.deepPlate(tile, view);
       if (!plate) continue;
       this.plates.setLabel(plate);
       placed.push(safeInteger(plate.entityId));
@@ -321,38 +334,71 @@ export class MapSiteManager {
   }
 
   private gateTiles(): ReturnType<typeof deepGateTiles> {
-    const game_id = configManager.getActiveGameId();
-    const rules = this.store.get("DeepRules", { game_id });
-    if (!rules || activeMapLayer()) return [];
-    return deepGateTiles(rules.gate_distance, this.store.require("SettlementRules", { game_id }).spacing);
+    return activeMapLayer() ? [] : this.drawnGates;
   }
 
-  private deepPlate(tile: TileSpatialRenderable): MapPlateInput {
-    const site = this.store.require("DeepSite", {
-      game_id: configManager.getActiveGameId(),
-      entity_id: tile.occupierId,
-    });
-    const kind = deepSites.find((candidate) => candidate.id === site.kind);
+  private deepPlate(tile: TileSpatialRenderable, view: DeepSiteView): MapPlateInput {
+    const kind = deepSites.find((candidate) => candidate.id === view.kind);
     if (!kind) throw new Error("Unknown Deep site kind");
     const position = getWorldPositionForHex({
       col: tile.hexCoords.col - FELT_CENTER(),
       row: tile.hexCoords.row - FELT_CENTER(),
     });
     placePositionOnTerrain(position, this.terrain, this.plateHeight(tile.occupierId, kind.key) + PLATE_CLEARANCE);
+    return { entityId: tile.occupierId, position, plate: this.sitePlate(kind, view) };
+  }
+
+  private sitePlate(kind: DeepKind, view: DeepSiteView): MapPlate {
+    if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, DEEP_WORDS.siteSettling);
+    if (view.holder !== 0n) return this.claimedPlate(kind, view);
+    if (view.beastTroops > 0n)
+      return beastPlate(
+        kind,
+        view.beastTroops,
+        view,
+        this.ownerSide(0n, 0, ""),
+        deepSitePlatePay(this.store, configManager.getActiveGameId(), view),
+      );
+    return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon);
+  }
+
+  private claimedPlate(kind: DeepKind, site: DeepSiteView): MapPlate {
+    const game_id = configManager.getActiveGameId();
+    const owner = site.holder;
+    const realm = [...this.store.structuresOwnedBy(game_id, owner)].find(
+      (structure) => this.store.get("HomeAspect", { game_id, home: structure.entity_id })?.aspect === site.aspect,
+    );
+    const name = getPlayerDisplayName(owner);
     return {
-      entityId: tile.occupierId,
-      position,
-      plate: {
-        kind: "structure",
-        relation: "neutral",
-        name: kind.name,
-        named: false,
-        owner: "",
-        guards: null,
-        arrivals: [],
-        ...this.closedOrOpenLook(tile.occupierId, DEEP_SITE_FACES[kind.key].icon),
-      },
+      kind: "structure",
+      ...this.ownerSide(owner, site.aspect, name),
+      name: kind.name,
+      named: true,
+      owner: site.aspect ? ownerAndAspect(name, aspectName(site.aspect)) : name,
+      icon: DEEP_SITE_FACES[kind.key].icon,
+      crest: realm?.metadata.order,
+      guards: site.garrisons
+        .toSorted((left, right) => left.slot - right.slot)
+        .map(({ troops }) => ({ type: plateTroopType(troops.category), tier: null, count: troopsOf(troops) })),
+      arrivals: [],
     };
+  }
+
+  private ownerSide(owner: bigint, aspect: number, name: string): { relation: Side; watched?: PlateWatched } {
+    const watched = plateWatched(watchedSide(owner), name);
+    const viewer = accountAddress() ?? null;
+    if (watched.watched || viewer === null) return { relation: "neutral", ...watched };
+    return {
+      relation: sideOf({
+        isMine: isViewerOwner(owner, viewer),
+        isAlly: aspect !== 0 && viewerAspects(this.store, configManager.getActiveGameId(), viewer).has(aspect),
+        owner: { address: owner },
+      }),
+    };
+  }
+
+  private isDeepSite(row: { entity_id: bigint } | undefined): boolean {
+    return row !== undefined && this.deepKindOf(safeInteger(row.entity_id)) !== undefined;
   }
 
   public async prewarmExploreSites(): Promise<void> {
@@ -367,6 +413,7 @@ export class MapSiteManager {
     }
     await Promise.all(pending);
   }
+
   private load(site: DrawnSite): void {
     if (this.loading.has(site.key)) return;
     const loading = site
@@ -396,7 +443,7 @@ export class MapSiteManager {
 
   private plateHeight(entityId: number, key: (typeof deepSites)[number]["key"]): number {
     if (this.beastStands(entityId)) return this.heights.get(`deep-beast:${key}`) ?? 0;
-    return this.heights.get(this.closedRing(entityId) ? `deep-dormant:${key}` : `deep:${key}`) ?? 0;
+    return this.heights.get(`deep:${key}`) ?? 0;
   }
 
   private isDeepSiteOf(tile: TileSpatialRenderable, kind: number): boolean {
@@ -405,7 +452,7 @@ export class MapSiteManager {
 
   /** A Deep site's kind, from its DeepSite row; none while that row is on its way. */
   private deepKindOf(entityId: number): number | undefined {
-    return this.store.get("DeepSite", { game_id: configManager.getActiveGameId(), entity_id: entityId })?.kind;
+    return this.drawnSites.get(entityId)?.kind;
   }
 
   private deepDay(): number | undefined {
@@ -414,29 +461,12 @@ export class MapSiteManager {
     return calendar && now !== undefined ? dayOf(calendar, now)?.index : undefined;
   }
 
-  private beastGuards(entityId: number): boolean {
-    const now = readDefaultTick();
-    if (now === undefined) return false;
-    const troops = readDeepBeastTroops(this.store, now, BigInt(entityId), configManager.getActiveGameId());
-    return (troops ?? 0n) > 0n;
+  private beastTroops(entityId: number): bigint {
+    return this.drawnSites.get(entityId)?.beastTroops ?? 0n;
   }
 
   private beastStands(entityId: number): boolean {
-    return this.beastGuards(entityId) && this.closedRing(entityId) === undefined;
-  }
-
-  private closedOrOpenLook(entityId: number, icon: IconMeaning): { icon: IconMeaning; reward?: string } {
-    const closed = this.closedRing(entityId);
-    return closed ? { icon: "lock", reward: DEEP_WORDS.opensAt(closed.realms) } : { icon };
-  }
-
-  private closedRing(entityId: number): { realms: number } | undefined {
-    const now = readDefaultTick();
-    const opening =
-      now === undefined
-        ? undefined
-        : readDeepRingOpening(this.store, now, BigInt(entityId), configManager.getActiveGameId());
-    return opening && "known" in opening && !opening.known.open ? opening.known : undefined;
+    return this.beastTroops(entityId) > 0n;
   }
 
   private deepTick(): number | undefined {
@@ -447,52 +477,18 @@ export class MapSiteManager {
     return interval > 0 ? Math.floor(now / interval) : undefined;
   }
 
-  private readSitesById(): Map<number, DeepSiteView> {
-    const now = readDefaultTick();
-    if (now === undefined) return new Map();
-    try {
-      const sites = readDeepSites(this.store, now, configManager.getActiveGameId());
-      return new Map(sites.map((site) => [safeInteger(site.id), site]));
-    } catch (error) {
-      if (error instanceof IncompleteDeepSyncError) return new Map();
-      throw error;
-    }
-  }
-
-  private touchesGuardingArmy(change: { model: string; current?: unknown; previous?: unknown }): boolean {
-    if (this.guardingExplorers.size === 0) return false;
-    if (change.model === "Structure") return true;
-    if (
-      change.model !== "ExplorerTroops" &&
-      change.model !== "DeepArmy" &&
-      change.model !== "ArmyDay" &&
-      change.model !== "ArmyProgress"
-    ) {
-      return false;
-    }
-    const row = (change.current ?? change.previous) as { explorer_id?: bigint } | undefined;
-    return row?.explorer_id !== undefined && this.guardingExplorers.has(row.explorer_id);
-  }
-
   private guardsDeepSite(guard: { structure_id: bigint } | undefined): boolean {
-    return guard !== undefined && this.deepKindOf(safeInteger(guard.structure_id)) !== undefined;
+    return (
+      guard !== undefined &&
+      this.store.get("DeepSite", { game_id: configManager.getActiveGameId(), entity_id: guard.structure_id }) !==
+        undefined
+    );
   }
 
   private holderColor(site: DeepSiteView | undefined): string | null {
-    const holder = site?.guards[0]?.army;
-    if (!holder) return null;
-    const home = this.store.get("Structure", { game_id: holder.game_id, entity_id: holder.owner });
-    const owner = home?.owner ?? 0n;
-    const watched = watchedSide(owner);
-    if (watched) return watched.colour;
-    const viewer = accountAddress() ?? null;
-    return SIDE_HEX[
-      sideOf({
-        isMine: isViewerOwner(owner, viewer),
-        isAlly: isAspectAlly(this.store, holder.game_id, viewer, holder.owner),
-        owner: { address: owner },
-      })
-    ];
+    if (!site || site.holder === 0n) return null;
+    const side = this.ownerSide(site.holder, site.aspect, "");
+    return side.watched?.colour ?? SIDE_HEX[side.relation];
   }
 
   private refreshStandards(heldSites: readonly { hex: PlacedSite; site: DeepSiteView }[]): void {
@@ -514,10 +510,13 @@ export class MapSiteManager {
     let slot = 0;
     const limit = SITE_CAPACITY * nativeRuleConstants.DEEP_GUARD_SLOTS;
     for (const { hex, site } of heldSites) {
-      const count = site.guards.length;
+      const count = site.garrisons.length;
       for (let index = 0; index < count && slot < limit; index += 1) {
-        const guard = site.guards[index]!;
-        const home = this.store.get("Structure", { game_id: guard.army.game_id, entity_id: guard.army.owner });
+        const garrison = site.garrisons[index]!;
+        const home = this.store.get("Structure", {
+          game_id: configManager.getActiveGameId(),
+          entity_id: garrison.home,
+        });
         const orderId = home?.metadata.order;
         this.standards.setMatrixAt(slot, this.standardPlacement(hex, index, count));
         this.standards.setOrderAt(slot, orderId);
@@ -552,9 +551,8 @@ export class MapSiteManager {
 const SITE_CAPACITY = 64;
 
 const ACTIVE = 1;
-const DORMANT = 0;
 
-const landmarkModel = async (key: (typeof deepSites)[number]["key"], name: string, activation: number) => {
+export const landmarkModel = async (key: (typeof deepSites)[number]["key"], name: string, activation: number) => {
   const landmark = await loadDeepLandmark(key, activation);
   const model = new DeepLandmarkModel(landmark, SITE_CAPACITY, name, activation);
   return { model, height: model.landmarkHeight };
@@ -565,8 +563,8 @@ const beastModelOf = async (species: BeastModel) => {
   return { model: new FrontierModel(gltf, SITE_CAPACITY, species), height: new Box3().setFromObject(gltf.scene).max.y };
 };
 
-const paintedSiteModel = async (kind: MapSiteKind) => {
-  const gltf = await gltfLoader.loadAsync(frontierPaintedPath(kind.toLowerCase()));
+export const wellShrineSiteModel = async (kind: MapSiteKind) => {
+  const gltf = await gltfLoader.loadAsync(WELL_SHRINE_PATHS[kind]);
   return {
     model: new InstancedModel(gltf, SITE_CAPACITY, false, kind),
     height: new Box3().setFromObject(gltf.scene).max.y,
@@ -575,6 +573,52 @@ const paintedSiteModel = async (kind: MapSiteKind) => {
 
 const isMapSite = (occupier: number | undefined): boolean =>
   mapSiteOf(occupier) !== null || occupier === TileOccupier.DeepSite;
+
+type DeepKind = (typeof deepSites)[number];
+
+const troopsOf = (troops: { count: bigint }): number => Math.floor(Number(troops.count) / RESOURCE_PRECISION);
+
+const plainPlate = (kind: DeepKind, icon: IconMeaning, reward?: string): MapPlate => ({
+  kind: "structure",
+  relation: "neutral",
+  name: kind.name,
+  named: false,
+  owner: "",
+  guards: null,
+  arrivals: [],
+  icon,
+  ...(reward ? { reward } : {}),
+});
+
+const beastPlate = (
+  kind: DeepKind,
+  troops: bigint,
+  view: DeepSiteView | undefined,
+  side: { relation: Side; watched?: PlateWatched },
+  reward: string | undefined,
+): MapPlate => {
+  const beast = DEEP_BEASTS[kind.key];
+  const species = beastModel(beast);
+  return {
+    kind: "structure",
+    ...side,
+    name: kind.name,
+    named: false,
+    owner: "",
+    place: kind.name,
+    icon: beastMeaning(species),
+    guards: [
+      {
+        type: plateTroopType(view?.guard?.troops.category),
+        tier: null,
+        count: troopsOf({ count: troops }),
+        beast: species,
+      },
+    ],
+    ...(reward ? { reward } : {}),
+    arrivals: [],
+  };
+};
 
 const gatePlate = (aspect: AspectId, own: boolean): MapPlate => ({
   kind: "structure",

@@ -1,4 +1,5 @@
-import type { AspectId } from "@bibliothecadao/types";
+import { TroopType, type AspectId } from "@bibliothecadao/types";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { BUILD, DEPLOY, OPENING_WORDS, type OpeningRules } from "@/ui/design-system/kit/words";
 
@@ -6,7 +7,6 @@ export interface OpeningContext {
   readonly hasRealm: boolean;
   readonly hasBarracks: boolean;
   readonly troopsAtHome: number;
-  readonly fullArmy: number;
   readonly deployedArmies: number;
   readonly hasExplored: boolean;
   readonly hasOpenOathPick: boolean;
@@ -21,6 +21,7 @@ export interface OpeningContext {
   readonly hasWellLore: boolean;
   readonly hasShrineLore: boolean;
   readonly isCity: boolean;
+  readonly inVeil: boolean;
   readonly inEthereal: boolean;
   readonly inDeep: boolean;
   readonly hasActiveBane: boolean;
@@ -31,6 +32,7 @@ export interface OpeningContext {
   readonly fragmentsSold: boolean;
   readonly outOfStamina: boolean;
   readonly hasRelic: boolean;
+  readonly canFillRelics: boolean;
   readonly openedToday: boolean;
   readonly openedQuest: boolean;
   readonly openedResearch: boolean;
@@ -41,8 +43,6 @@ export interface OpeningContext {
 }
 
 type OpeningTeacher = AspectId | "own";
-
-const canFieldAnArmy = (ctx: OpeningContext): boolean => ctx.troopsAtHome > 0 && ctx.troopsAtHome * 2 >= ctx.fullArmy;
 
 interface OpeningEntry {
   readonly icon: IconMeaning;
@@ -78,13 +78,13 @@ export const OPENING = {
     completesWhen: (ctx) => ctx.hasBarracks,
   },
   deploy: {
-    icon: "knight-t1",
+    icon: troopTypeMeaning(TroopType.Knight),
     teacher: 1,
     parts: [],
     asks: { sheet: DEPLOY, line: OPENING_WORDS.inSheet.deploy },
     skipForVeteran: true,
     reachedWhen: (ctx) => ctx.deployedArmies > 0,
-    showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && canFieldAnArmy(ctx) && ctx.deployedArmies === 0,
+    showsWhen: (ctx) => ctx.hasRealm && ctx.hasBarracks && ctx.troopsAtHome > 0 && ctx.deployedArmies === 0,
     completesWhen: (ctx) => ctx.deployedArmies > 0,
   },
   explore: {
@@ -170,8 +170,8 @@ export const OPENING = {
     icon: "spire",
     teacher: 4,
     parts: [],
-    reachedWhen: (ctx) => ctx.inEthereal,
-    showsWhen: (ctx) => ctx.inEthereal,
+    reachedWhen: (ctx) => ctx.inVeil,
+    showsWhen: (ctx) => ctx.inVeil,
   },
   shop: {
     icon: "fragment",
@@ -184,9 +184,9 @@ export const OPENING = {
   relic: {
     icon: "relics",
     teacher: 4,
-    parts: ["relic-slots"],
-    reachedWhen: (ctx) => ctx.hasRelic,
-    showsWhen: (ctx) => ctx.hasRelic,
+    parts: [],
+    reachedWhen: (ctx) => ctx.hasRelic || ctx.canFillRelics,
+    showsWhen: (ctx) => ctx.hasRelic || ctx.canFillRelics,
     completesWhileShowing: (ctx) => ctx.openedArmy,
   },
   "well-lore": {

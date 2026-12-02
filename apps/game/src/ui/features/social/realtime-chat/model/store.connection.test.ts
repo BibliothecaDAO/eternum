@@ -61,6 +61,7 @@ it("waits for the server handshake, and takes a room as joined when that room sa
   // The room's own close leaves it.
   mock.options!.onMessage!({ type: "left:zone", zoneId: "game:7" }, {} as MessageEvent);
   expect(useRealtimeChatStore.getState().joinedZoneIds).toEqual([]);
+  expect(useRealtimeChatStore.getState().leftZoneIds).toEqual(["game:7"]);
 });
 
 it("ignores delayed connection events from a replaced client", () => {
@@ -89,10 +90,12 @@ it("reads as reconnecting while a dropped socket is coming back, and as connecte
   mock.options!.onReconnecting!();
   expect(useRealtimeChatStore.getState().connectionStatus).toBe("reconnecting");
   expect(useRealtimeChatStore.getState().joinedZoneIds).toEqual([]);
+  expect(useRealtimeChatStore.getState().leftZoneIds).toEqual(["world:global"]);
 
   mock.options!.onMessage!({ type: "joined:zone", zoneId: "world:global" }, {} as MessageEvent);
   expect(useRealtimeChatStore.getState().connectionStatus).toBe("connected");
   expect(useRealtimeChatStore.getState().joinedZoneIds).toEqual(["world:global"]);
+  expect(useRealtimeChatStore.getState().leftZoneIds).toEqual([]);
 
   // The inbox drops: its close is told first, then the reconnecting, which is what the player reads.
   mock.options!.onClose!({ wasClean: false } as CloseEvent);

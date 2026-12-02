@@ -40,7 +40,7 @@ fn terrain(game_id: u32) -> crate::settlement::ITerrainDerivationLibraryDispatch
         class_hash: crate::logic::release::release_class(release, crate::slots::SETTLEMENT),
     }
 }
-use starknet::storage::{StorageMapReadAccess, StoragePointerReadAccess};
+use starknet::storage::StorageMapReadAccess;
 use crate::map::{TileKey, TileOpt};
 
 pub fn occupancy(key: TileKey) -> Option<crate::map::TileOccupancy> {
@@ -50,14 +50,7 @@ pub fn occupancy(key: TileKey) -> Option<crate::map::TileOccupancy> {
 
 pub fn entity_coord(key: crate::resources::ResourceKey) -> Option<crate::troops::Coord> {
     let state = crate::state::read();
-    let entity_id =
-        match crate::logic::deep_guards::entry(
-            crate::troops::ExplorerKey { game_id: key.game_id, explorer_id: key.entity_id },
-        ) {
-        Some(guard) => guard.site_id.read(),
-        None => key.entity_id,
-    };
-    crate::map::position_from_bits(state.map.entity_tiles.read((key.game_id, entity_id)))
+    crate::map::position_from_bits(state.map.entity_tiles.read((key.game_id, key.entity_id)))
 }
 
 pub fn tile(key: TileKey) -> Option<TileOpt> {
@@ -268,9 +261,9 @@ pub mod MapState {
 pub mod MapLogic {
     use crate::logic::deep_sites::DeepSites;
     component!(path: DeepSites, storage: deep_sites, event: DeepSiteEvent);
+    #[cfg(feature: "blitz")]
     #[abi(embed_v0)]
     impl DiscoveryGuards of crate::guards::IGuardInitialization<ContractState> {
-        #[cfg(feature: "blitz")]
         fn initialize_structure_guards(
             ref self: ContractState,
             key: crate::resources::ResourceKey,
@@ -294,17 +287,21 @@ pub mod MapLogic {
                 };
                 assert!(crate::logic::guards::guard(guard_key) == Default::default(), "guards already initialized");
                 crate::logic::guards::GuardState::save(
-                    guard_key, crate::guards::Guard { troops: *guards.at(slot), destroyed_tick: 0 },
+                    guard_key, crate::guards::Guard { troops: *guards.at(slot), ..Default::default() },
                 );
             }
         }
-        #[cfg(not(feature: "blitz"))]
+    }
+    #[cfg(not(feature: "blitz"))]
+    #[abi(embed_v0)]
+    impl DiscoveryGuards of crate::guards::IFrontierGuardInitialization<ContractState> {
         fn initialize_structure_guards(
             ref self: ContractState,
             key: crate::resources::ResourceKey,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
+            band: bool,
         ) {
             let base = crate::logic::structures::record(key).base;
             let category = base.category;
@@ -321,7 +318,7 @@ pub mod MapLogic {
                     );
                     crate::troops::ruin_guard(relic, layer, seed, rules, timestamp)
                 } else {
-                    crate::troops::frontier_guard(category, depth, seed, rules, timestamp)
+                    crate::troops::frontier_guard(category, depth, seed, rules, timestamp, band)
                 };
                 array![guard].span()
             };
@@ -332,7 +329,9 @@ pub mod MapLogic {
                 let slot: u8 = slot.try_into().unwrap();
                 let guard_key = crate::guards::GuardKey { game_id: key.game_id, structure_id: key.entity_id, slot };
                 assert!(crate::logic::guards::guard(guard_key) == Default::default(), "guards already initialized");
-                crate::logic::guards::GuardState::save(guard_key, crate::guards::Guard { troops, destroyed_tick: 0 });
+                crate::logic::guards::GuardState::save(
+                    guard_key, crate::guards::Guard { troops, ..Default::default() },
+                );
             }
             crate::logic::expeditions::create_site(key, guards);
         }

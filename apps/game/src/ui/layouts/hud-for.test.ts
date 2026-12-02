@@ -6,12 +6,10 @@ describe("a game's HUD", () => {
     expect(hudFor("frontier", true)).toBe("frontier");
     expect(hudFor("frontier", false)).toBe("none");
     expect(hudFor("blitz", false)).toBe("shared");
-    expect(hudFor("eternum", true)).toBe("shared");
   });
 
-  it("wears its game's age: Frontier's and Eternum's own, Blitz's for a Blitz game", () => {
+  it("wears its game's age: Frontier's own, Blitz's for a Blitz game", () => {
     expect(hudModeOf("frontier")).toBe("frontier");
-    expect(hudModeOf("eternum")).toBe("eternum");
     expect(hudModeOf("blitz")).toBe("blitz");
   });
 });

@@ -1,3 +1,4 @@
+import { createPipelineCompiler } from "@/three/pipeline-compiler";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import { getWorldPositionForHex } from "../utils/utils";
@@ -54,5 +55,39 @@ describe("OwnershipRingLayer", () => {
     }
     layer.dispose();
     expect(ringObjects(scene)).toHaveLength(0);
+  });
+
+  it("keeps its vertex layout at boot, stays skipped during precompile, and populates rings on show", async () => {
+    const scene = new THREE.Scene();
+    const layer = new OwnershipRingLayer(scene, {
+      sampleSurface: () => ({ biome: null, height: 0, normal: [0, 1, 0] }),
+      sampleHeight: () => 0,
+    });
+    const objects = ringObjects(scene);
+    for (const object of objects) {
+      expect(object.geometry.hasAttribute("position")).toBe(true);
+      expect(object.geometry.getAttribute("position").count).toBe(0);
+    }
+
+    let visibleDuringBootCompile: boolean[] = [];
+    const compile = createPipelineCompiler({
+      getRenderer: () => ({
+        compileAsync: async () => {
+          visibleDuringBootCompile = objects.map((object) => object.visible);
+        },
+      }),
+      getCamera: () => new THREE.PerspectiveCamera(),
+    });
+
+    await compile(scene, scene);
+    expect(visibleDuringBootCompile).toEqual([false, false, false]);
+
+    layer.show([{ col: 2, row: 3 }]);
+    for (const object of objects) {
+      expect(object.visible).toBe(true);
+      expect(object.geometry.getAttribute("position").count).toBeGreaterThan(0);
+    }
+
+    layer.dispose();
   });
 });

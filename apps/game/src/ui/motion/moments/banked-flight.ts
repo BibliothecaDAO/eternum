@@ -15,18 +15,13 @@ export const findBankedCounter = (resourceId: ResourcesIds): Element | null =>
 
 export const resourceIcon = (resourceId: ResourcesIds): string => iconUrl(resourceMeaning(resourceId));
 
-/**
- * Earned resources flying home: `count` icons arc from a point into the resource's banked counter, which keeps the
- * number it showed until the first one lands, then rolls to its balance fact. The hold starts at once, so a balance
- * that arrives with the news waits for its icons even when the flight leaves `delayMs` later. `onLanded` runs once.
- */
 export const flyToBankedCounter = ({
   resourceId,
   counter,
   from,
   count,
   popMs = 0,
-  delayMs = 0,
+  leaves,
   announce,
   onLanded,
 }: {
@@ -35,8 +30,7 @@ export const flyToBankedCounter = ({
   from: { x: number; y: number };
   count: number;
   popMs?: number;
-  /** How long the counter holds before the icons leave, while the moment's earlier beats play. */
-  delayMs?: number;
+  leaves?: Promise<void>;
   /** An amount for the counter to show as its "+N" when the first icon lands. */
   announce?: number;
   onLanded?: () => void;
@@ -51,7 +45,10 @@ export const flyToBankedCounter = ({
     onLanded?.();
   };
   const fly = () => flySprites({ from, to: counter, icon: resourceIcon(resourceId), count, popMs, onArrive: land });
-  if (delayMs > 0) setTimeout(fly, delayMs);
-  else fly();
-  setTimeout(land, delayMs + RELEASE_AFTER_MS);
+  const leave = () => {
+    fly();
+    setTimeout(land, RELEASE_AFTER_MS);
+  };
+  if (leaves) void leaves.then(leave);
+  else leave();
 };

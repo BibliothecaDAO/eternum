@@ -1,11 +1,11 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { expeditionSpireTile, readExpeditionRules } from "@bibliothecadao/eternum";
+import { expeditionSpires } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getHexDistance, getHexesWithinRadius } from "@bibliothecadao/types";
 
-import { clearedCampAt } from "./after-battle-scenario";
-import { type LabScenario, wire } from "./lab-chain";
-import { armyDay, armyProgress, spireScenario } from "./spire-scenario";
+import { clearedCampAt } from "../../testing/frontier/after-battle-scenario";
+import { type LabScenario, wire } from "@/testing/frontier/facts";
+import { armyDay, armyProgress, spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** The realm's second army, standing on a camp it cleared. */
 const SECOND_ARMY = 203;
@@ -34,8 +34,7 @@ export const clearedCampScenario = (): LabScenario => {
  * not at its spire, whose card would stand for it.
  */
 const campTiles = (store: NativeFactStore, site: { col: number; row: number }, now: number) => {
-  const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
-  const spireTile = expeditionSpireTile(readExpeditionRules(store, 1)!, realm, now)!;
+  const spireTile = expeditionSpires(store, 1, now)[0]!;
   const taken = [...store.entries("TileOccupancy")].map(([, row]) => ({ col: row.col, row: row.row }));
   const open = getHexesWithinRadius(site.col, site.row, 4).filter(
     (hex) =>

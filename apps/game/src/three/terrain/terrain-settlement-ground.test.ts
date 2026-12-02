@@ -3,8 +3,8 @@ import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { createHexceptionTerrainRequest, getLocalHexDisk } from "../scenes/hexception-terrain";
-import { createLocalTerrainLabRequest } from "../debug/local-terrain-lab";
-import { buildTerrainLabRequest, DEFAULT_TERRAIN_LAB_PREVIEW } from "../debug/terrain-lab-preview";
+import { createLocalTerrainLabRequest } from "../../testing/terrain/local-terrain-lab";
+import { buildTerrainLabRequest, DEFAULT_TERRAIN_LAB_PREVIEW } from "../../testing/terrain/terrain-lab-preview";
 import { TerrainField } from "./terrain-field";
 import { prepareTerrainPage } from "./terrain-page-builder";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
@@ -89,7 +89,6 @@ describe("settlement ground", () => {
         createLocalTerrainLabRequest(1),
         { ...DEFAULT_TERRAIN_LAB_PREVIEW, biome },
         { col: 0, row: 0 },
-        [],
         true,
       );
       expect(preview.cells.every((cell) => cell.biome === BiomeType.Beach)).toBe(true);

@@ -1,5 +1,6 @@
-import { readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { getBalance, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_PRECISION, ResourcesIds, TileOccupier } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { frontierDay } from "./deploy/deploy-fixture";
@@ -34,5 +35,194 @@ describe("the realm's stores", () => {
     ] as never);
     const full = readRealmStore(store, row, rules, "troops", clock);
     expect(full).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
+  });
+
+  it("raises a held Essence Core's home Essence and Ethereal Mine's home Labor each tick without a command and caps Labor at its store limit", () => {
+    const { store, row } = frontierDay();
+    const rules = readExpeditionRules(store, 1)!;
+    const precision = BigInt(RESOURCE_PRECISION);
+    const guardAt = (siteId: number, slot: number, count: bigint) => ({
+      game_id: 1,
+      structure_id: siteId,
+      slot,
+      troops: {
+        category: "Knight",
+        tier: "T1",
+        count: String(count),
+        stamina: { Inline: { amount: "0", settled_at: 0, remainder: 0 } },
+        boosts: {
+          incr_damage_dealt_percent_num: 0,
+          incr_damage_dealt_end_at: 0,
+          decr_damage_gotten_percent_num: 0,
+          decr_damage_gotten_end_at: 0,
+          incr_stamina_regen_percent_num: 0,
+          incr_stamina_regen_seconds_left: 0,
+          incr_explore_reward_percent_num: 0,
+          incr_explore_reward_end_at: 0,
+        },
+        battle_cooldown_end: 0,
+      },
+      destroyed_tick: 0,
+      oaths: 0,
+    });
+
+    store.applyFacts([
+      {
+        model: "DeepRules",
+        key: "0xdee0",
+        value: {
+          game_id: 1,
+          ring_spacing: 6,
+          growth: [100, 200],
+          edge_rings: 1,
+          beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * precision), bow: kind % 2 === 1 })),
+          loss_per_tick: String(200n * precision),
+          core_per_tick: String(300n * precision),
+          mine_per_tick: String(300n * precision),
+          building_pay: { center: 2, ring: 1 },
+          altar_threshold: 1500,
+        },
+      },
+      { model: "DeepTick", key: "0xdee1", value: { game_id: 1, paid_tick: 1 } },
+      {
+        model: "ResourceBalance",
+        key: "0xdee2",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: String(100n * precision) },
+      },
+      {
+        model: "ResourceBalance",
+        key: "0xdee3",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: String(4800n * precision) },
+      },
+      {
+        model: "TileOccupancy",
+        key: "0xdeea",
+        value: {
+          game_id: 1,
+          entity_id: "800",
+          col: 5,
+          row: 35,
+          alt: false,
+          category: TileOccupier.DeepSite,
+          is_structure: true,
+        },
+      },
+      {
+        model: "TileOccupancy",
+        key: "0xdeeb",
+        value: {
+          game_id: 1,
+          entity_id: "801",
+          col: 6,
+          row: 35,
+          alt: false,
+          category: TileOccupier.DeepSite,
+          is_structure: true,
+        },
+      },
+      {
+        model: "DeepSite",
+        key: "0xdee4",
+        value: { game_id: 1, entity_id: 800, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0, aspect: 1 },
+      },
+      {
+        model: "DeepSite",
+        key: "0xdee5",
+        value: { game_id: 1, entity_id: 801, kind: nativeRuleConstants.DEEP_MINE, ring: 0, day: 0, aspect: 1 },
+      },
+    ] as never);
+
+    expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(100);
+    expect(readRealmStore(store, row, rules, "labor", { now: 360 }).amount).toBe(4800);
+
+    store.applyFacts([
+      { model: "GarrisonSlot", key: "0xdee6", value: { game_id: 1, structure_id: 800, slot: 0, home: 7 } },
+      { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 2000n * precision) },
+      { model: "GarrisonSlot", key: "0xdee8", value: { game_id: 1, structure_id: 801, slot: 0, home: 7 } },
+      { model: "Guard", key: "0xdee9", value: guardAt(801, 0, 2000n * precision) },
+    ] as never);
+
+    expect(readRealmStore(store, row, rules, "essence", { now: 239 }).amount).toBe(100);
+    expect(readRealmStore(store, row, rules, "essence", { now: 240 }).amount).toBe(400);
+    expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(700);
+    expect(Math.floor((getBalance(7, ResourcesIds.Essence, 360, store, 1).balance ?? 0) / RESOURCE_PRECISION)).toBe(
+      700,
+    );
+
+    const laborAtTick2 = readRealmStore(store, row, rules, "labor", { now: 240 });
+    expect(laborAtTick2).toMatchObject({ amount: 5000, limit: 5000, fullIn: 0, tone: "ember" });
+
+    store.applyFacts([
+      { model: "DeepTick", key: "0xdee1", value: { game_id: 1, paid_tick: 2 } },
+      {
+        model: "ResourceBalance",
+        key: "0xdee2",
+        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: String(400n * precision) },
+      },
+      { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 1800n * precision) },
+    ] as never);
+
+    expect(readRealmStore(store, row, rules, "essence", { now: 240 }).amount).toBe(400);
+    expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(700);
+    expect(readRealmStore(store, row, rules, "essence", { now: 480 }).amount).toBe(700);
+  });
+
+  it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ while filling, and ember at 100%", () => {
+    const { store, row } = frontierDay();
+    const rules = readExpeditionRules(store, 1)!;
+    const precision = BigInt(RESOURCE_PRECISION);
+    const clock = { now: 350 };
+    const setWheat = (amount: bigint, ratePerSecond: bigint) => {
+      store.applyFacts([
+        {
+          model: "ResourceBalance",
+          key: "0xc",
+          value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Wheat, balance: String(amount * precision) },
+        },
+        {
+          model: "ResourceProduction",
+          key: "0xc1",
+          value: {
+            game_id: 1,
+            entity_id: 7,
+            resource_type: ResourcesIds.Wheat,
+            building_count: ratePerSecond > 0n ? 5 : 0,
+            production_rate: String(ratePerSecond * precision),
+            output_amount_left: "0",
+            last_settled_at: clock.now,
+            remainder: 0,
+          },
+        },
+      ] as never);
+    };
+
+    const limit = readRealmStore(store, row, rules, "wheat", clock).limit!;
+    const thirtySixPercent = BigInt(Math.round(limit * 0.36));
+    const seventyNinePercent = BigInt(Math.floor(limit * 0.79));
+    const eightyPercent = BigInt(Math.ceil(limit * 0.8));
+    const ninetyPercent = BigInt(Math.ceil(limit * 0.9));
+
+    setWheat(thirtySixPercent, 2n);
+    const fillingMid = readRealmStore(store, row, rules, "wheat", clock);
+    expect(fillingMid.fullIn).toBeGreaterThan(0);
+    expect(fillingMid.fullIn).toBeLessThan(3_600);
+    expect(fillingMid.tone).toBe("calm");
+
+    setWheat(seventyNinePercent, 2n);
+    expect(readRealmStore(store, row, rules, "wheat", clock).tone).toBe("calm");
+
+    setWheat(eightyPercent, 2n);
+    const fillingNearCap = readRealmStore(store, row, rules, "wheat", clock);
+    expect(fillingNearCap.fullIn).toBeGreaterThan(0);
+    expect(fillingNearCap.tone).toBe("amber");
+
+    setWheat(ninetyPercent, 0n);
+    const pausedNearCap = readRealmStore(store, row, rules, "wheat", clock);
+    expect(pausedNearCap.fullIn).toBeUndefined();
+    expect(pausedNearCap.tone).toBe("calm");
+
+    setWheat(BigInt(limit), 2n);
+    const capped = readRealmStore(store, row, rules, "wheat", clock);
+    expect(capped).toMatchObject({ amount: limit, fullIn: 0, tone: "ember" });
   });
 });

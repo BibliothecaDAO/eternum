@@ -1,19 +1,17 @@
-import { fetchModel } from "@/three/utils/model-url";
-import { gltfLoader } from "@/three/utils/utils";
-import { Group, type Object3D } from "three";
+import { Mesh, type Group } from "three";
 
+import { gltfLoader } from "../utils/gltf-loader";
+import { buildProceduralTerrainPropCatalog } from "./flora-kit";
 import {
-  TERRAIN_FLORA_MANIFEST_PATH,
+  PROCEDURAL_FLORA_IDS,
+  SHIPPED_FLORA_IDS,
+  SHIPPED_FLORA_SPECIES,
   TERRAIN_PROP_ARCHETYPE_IDS,
-  type TerrainPropArchetypeId,
+  type ShippedFloraId,
 } from "./terrain-prop-catalog";
 
 export interface TerrainPropCatalog {
   scene: Group;
-}
-
-interface FloraManifest {
-  species: { id: string; file: string }[];
 }
 
 let catalogPromise: Promise<TerrainPropCatalog> | null = null;
@@ -21,7 +19,7 @@ let catalogPromise: Promise<TerrainPropCatalog> | null = null;
 export function loadTerrainPropCatalog(): Promise<TerrainPropCatalog> {
   if (catalogPromise) return catalogPromise;
 
-  catalogPromise = loadFloraCatalog().then((catalog) => {
+  catalogPromise = loadHybridTerrainPropCatalog().then((catalog) => {
     requireCompleteTerrainPropCatalog(catalog);
     return catalog;
   });
@@ -38,28 +36,22 @@ export function requireCompleteTerrainPropCatalog(catalog: TerrainPropCatalog): 
   }
 }
 
-async function loadFloraCatalog(): Promise<TerrainPropCatalog> {
-  const response = await fetchModel(TERRAIN_FLORA_MANIFEST_PATH);
-  if (!response.ok) throw new Error(`${TERRAIN_FLORA_MANIFEST_PATH} answered ${response.status}`);
-  const manifest = (await response.json()) as FloraManifest;
-  const scene = new Group();
-  scene.name = "terrain-flora-catalog";
-  const species = manifest.species.filter((row): row is { id: TerrainPropArchetypeId; file: string } =>
-    (TERRAIN_PROP_ARCHETYPE_IDS as readonly string[]).includes(row.id),
-  );
-  const variants = await Promise.all(
-    species.map(async ({ id, file }) => [id, await loadFloraVariant(id, file)] as const),
-  );
-  for (const [id, variant] of variants) {
-    variant.name = id;
-    scene.add(variant);
+async function loadHybridTerrainPropCatalog(): Promise<TerrainPropCatalog> {
+  const { scene } = buildProceduralTerrainPropCatalog(PROCEDURAL_FLORA_IDS);
+  const shipped = await Promise.all(SHIPPED_FLORA_IDS.map(async (id) => [id, await loadShippedFloraMesh(id)] as const));
+  for (const [id, mesh] of shipped) {
+    mesh.name = id;
+    scene.add(mesh);
   }
   return { scene };
 }
 
-async function loadFloraVariant(id: TerrainPropArchetypeId, file: string): Promise<Object3D> {
-  const { scene } = await gltfLoader.loadAsync(TERRAIN_FLORA_MANIFEST_PATH.replace("manifest.json", file));
+async function loadShippedFloraMesh(id: ShippedFloraId): Promise<Mesh> {
+  const spec = SHIPPED_FLORA_SPECIES[id];
+  const { scene } = await gltfLoader.loadAsync(spec.path);
   const variant = scene.getObjectByName(`${id}-a`);
-  if (!variant) throw new Error(`Procedural flora ${file} has no first variant`);
+  if (!(variant instanceof Mesh)) {
+    throw new Error(`Shipped terrain flora ${spec.path} is missing mesh ${id}-a`);
+  }
   return variant;
 }

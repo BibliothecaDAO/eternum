@@ -3,11 +3,20 @@ import { RpcProvider } from "starknet";
 import {
   identityL2Configuration,
   identityProvider,
+  isPaymentPendingOnL2,
   verifyIdentityChain,
   fetchIdentityRpc,
   readPaymentReceipt,
 } from "./l2";
-import { apnsCredentialsOf, decodeIdentityEnv, socialProvidersOf, vapidKeysOf } from "./env";
+import {
+  apnsCredentialsOf,
+  decodeIdentityEnv,
+  evmRpcUrlOf,
+  socialProvidersOf,
+  solanaRpcUrlOf,
+  stripeCredentialsOf,
+  vapidKeysOf,
+} from "./env";
 import { verifyWalletOnL2 } from "./wallet-signature";
 
 const env = {
@@ -191,6 +200,52 @@ it("requires the generated push pair but no sign-in provider or duplicated const
   });
   for (const name of Object.keys(apns))
     expect(() => decodeIdentityEnv({ ...settings, ...apns, [name]: undefined })).toThrow("APNS_TEAM_ID, APNS_KEY_ID");
+  expect(stripeCredentialsOf(decoded)).toBeNull();
+  const stripe = {
+    STRIPE_SECRET_KEY: "sk_test_123",
+    STRIPE_WEBHOOK_SECRET: "whsec_123",
+    STRIPE_PUBLISHABLE_KEY: "pk_test_123",
+  };
+  expect(stripeCredentialsOf(decodeIdentityEnv({ ...settings, ...stripe }))).toEqual({
+    secretKey: "sk_test_123",
+    webhookSecret: "whsec_123",
+    publishableKey: "pk_test_123",
+  });
+  for (const name of Object.keys(stripe)) {
+    expect(() => decodeIdentityEnv({ ...settings, ...stripe, [name]: undefined })).toThrow(
+      "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PUBLISHABLE_KEY",
+    );
+  }
+  const liveStripe = {
+    STRIPE_SECRET_KEY: "sk_live_123",
+    STRIPE_WEBHOOK_SECRET: "whsec_live_123",
+    STRIPE_PUBLISHABLE_KEY: "pk_live_123",
+  };
+  expect(() => decodeIdentityEnv({ ...settings, ...liveStripe })).toThrow("non-production refuses live Stripe keys");
+  expect(() => decodeIdentityEnv({ ...settings, ...stripe, STRIPE_PUBLISHABLE_KEY: "pk_live_123" })).toThrow(
+    "non-production refuses live Stripe keys",
+  );
+  expect(stripeCredentialsOf(decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe }))).toEqual({
+    secretKey: "sk_live_123",
+    webhookSecret: "whsec_live_123",
+    publishableKey: "pk_live_123",
+  });
+  expect(() => decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...stripe })).toThrow(
+    "production requires live Stripe keys",
+  );
+  expect(() =>
+    decodeIdentityEnv({ ...settings, ENVIRONMENT: "production", ...liveStripe, STRIPE_PUBLISHABLE_KEY: "pk_test_123" }),
+  ).toThrow("production requires live Stripe keys");
+  expect(evmRpcUrlOf(decoded)).toBeNull();
+  expect(solanaRpcUrlOf(decoded)).toBeNull();
+  expect(evmRpcUrlOf(decodeIdentityEnv({ ...settings, EVM_RPC_URL: "https://eth.example" }))).toBe(
+    "https://eth.example",
+  );
+  expect(solanaRpcUrlOf(decodeIdentityEnv({ ...settings, SOLANA_RPC_URL: "https://sol.example" }))).toBe(
+    "https://sol.example",
+  );
+  expect(() => decodeIdentityEnv({ ...settings, EVM_RPC_URL: "http://eth.example" })).toThrow("EVM_RPC_URL");
+  expect(() => decodeIdentityEnv({ ...settings, SOLANA_RPC_URL: "http://sol.example" })).toThrow("SOLANA_RPC_URL");
 });
 
 it("reads a payment once its block is closed, with the block's time, and an unknown or unclosed one as not yet there", async () => {
@@ -208,4 +263,22 @@ it("reads a payment once its block is closed, with the block's time, and an unkn
   expect(await readPaymentReceipt(env, "0x1")).toEqual({ receipt: { ...receipt, block_number: 7 }, timestamp: 1_234 });
   expect(await readPaymentReceipt(env, "0x2")).toBeNull();
   expect(await readPaymentReceipt(env, "0x3")).toBeNull();
+});
+
+it("detects received and pre-confirmed L2 transactions via starknet_getTransactionStatus while rejecting unseen or rejected ones", async () => {
+  const answers: Record<string, unknown> = {
+    "0x1": { result: { finality_status: "RECEIVED" } },
+    "0x2": { result: { finality_status: "PRE_CONFIRMED", execution_status: "SUCCEEDED" } },
+    "0x3": { result: { finality_status: "REJECTED" } },
+    "0x4": { error: { code: 29, message: "Transaction hash not found" } },
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+    const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: Record<string, unknown> };
+    expect(method).toBe("starknet_getTransactionStatus");
+    return Response.json(answers[params.transaction_hash as string]);
+  });
+  expect(await isPaymentPendingOnL2(env, "0x1")).toBe(true);
+  expect(await isPaymentPendingOnL2(env, "0x2")).toBe(true);
+  expect(await isPaymentPendingOnL2(env, "0x3")).toBe(false);
+  expect(await isPaymentPendingOnL2(env, "0x4")).toBe(false);
 });

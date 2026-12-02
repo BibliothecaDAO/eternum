@@ -1,15 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { BuildingType, ResourcesIds, StructureType, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { getTroopResourceId, REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
+import {
+  aspectName,
+  aspects,
+  BuildingType,
+  deepSites,
+  ordersOfAspect,
+  ResourcesIds,
+  StructureType,
+  RESOURCE_PRECISION,
+  TroopTier,
+  TroopType,
+} from "@bibliothecadao/types";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import {
   beastMeaning,
   buildingMeaning,
+  DEEP_SITE_MEANINGS,
+  deepSiteMeaning,
   readStructureMeaning,
+  realmMarkerMeaning,
+  RELIC_KINDS,
+  relicMeaning,
   storyMeaning,
   structureMeaning,
+  troopMeaning,
+  troopTypeMeaning,
+  type RelicKind,
 } from "./domain-icon-meaning";
+import { realmSkinPainting } from "./home-icons";
 import { iconDefinition, resourceMeaning } from "./icon-meaning";
 
 describe("story icon meanings", () => {
@@ -56,7 +77,10 @@ describe("guard and site icon meanings", () => {
       rift_guard_lower: 1000,
       rift_guard_upper: 1600,
       reveal_site_neighbors: false,
-      reveal_percent: 10,
+      reveal_percent: 5,
+      reveal_cap: 500,
+      camp_labor_bps: 6250,
+      rift_essence_bps: 15000,
       chest: { common: 5000, uncommon: 2700, rare: 1400, epic: 600, legendary: 300 },
       guard_step: 100,
     };
@@ -101,19 +125,133 @@ it("keeps the research painting for historical tier purchases and current skill-
   expect(storyMeaning("SkillPointSpent")).toBe("research");
 });
 
-it("reads native Wonder identity at each level, keeping free and ordinary held Realms in the Realm family", () => {
+it("reads native Aspect Wonder identity at each level, falling back to base realms when unaligned", () => {
   const { store, structure } = campBeside();
   for (const level of [0, 1, 2, 3]) {
     for (const realm_id of [0, 711]) {
       const home = {
         ...structure,
         base: { ...structure.base, category: StructureType.Realm, level },
-        metadata: { ...structure.metadata, realm_id, has_wonder: false },
+        metadata: { ...structure.metadata, realm_id, order: 0, has_wonder: false },
       };
       expect(readStructureMeaning(store, home)).toBe(`realm-${level}`);
       expect(readStructureMeaning(store, { ...home, metadata: { ...home.metadata, has_wonder: true } })).toBe(
-        `wonder-realm-${level}`,
+        `realm-${level}`,
       );
+      for (const aspect of aspects) {
+        const slug = aspectName(aspect.id).toLowerCase();
+        const order = ordersOfAspect(aspect.id)[0]!.orderId;
+        const wonderHome = { ...home, metadata: { ...home.metadata, order, has_wonder: true } };
+        const expected = `wonder-${slug}-realm-${level}`;
+        expect(readStructureMeaning(store, wonderHome)).toBe(expected);
+        expect(realmMarkerMeaning(level, true, realmSkinPainting(store, wonderHome))).toBe(expected);
+      }
     }
   }
+  store.applyFacts([
+    { model: "HomeAspect", key: "0xa5c3", value: { game_id: structure.game_id, home: structure.entity_id, aspect: 3 } },
+  ]);
+  const homeAspectWonder = {
+    ...structure,
+    base: { ...structure.base, category: StructureType.Realm, level: 0 },
+    metadata: { ...structure.metadata, order: 0, has_wonder: true },
+  };
+  expect(readStructureMeaning(store, homeAspectWonder)).toBe("wonder-havoc-realm-0");
+  expect(realmMarkerMeaning(0, true, realmSkinPainting(store, homeAspectWonder))).toBe("wonder-havoc-realm-0");
+});
+
+it("reads Season 1 Aspect paintings at each rank when the owner holds a Seal and respects Base equip overrides", () => {
+  const { store, structure } = campBeside();
+  store.applyFacts([
+    {
+      model: "Seal",
+      key: "0x5ea1",
+      value: { game_id: structure.game_id, account: structure.owner, granted_at: 1n },
+    },
+  ]);
+  for (const aspect of aspects) {
+    const slug = aspectName(aspect.id).toLowerCase();
+    const order = ordersOfAspect(aspect.id)[0]!.orderId;
+    for (const level of [0, 1, 2, 3]) {
+      const home = {
+        ...structure,
+        base: { ...structure.base, category: StructureType.Realm, level },
+        metadata: { ...structure.metadata, order, has_wonder: false },
+      };
+      const expected = `season-1-${slug}-realm-${level}`;
+      expect(readStructureMeaning(store, home)).toBe(expected);
+      expect(realmMarkerMeaning(level, false, realmSkinPainting(store, home))).toBe(expected);
+    }
+  }
+  store.applyFacts([
+    {
+      model: "RealmSkin",
+      key: "0x5a10",
+      value: {
+        game_id: structure.game_id,
+        entity_id: structure.entity_id,
+        family: REALM_SKIN_FAMILIES.BASE_REALM_SKIN,
+      },
+    },
+  ]);
+  const overridden = {
+    ...structure,
+    base: { ...structure.base, category: StructureType.Realm, level: 2 },
+    metadata: { ...structure.metadata, order: ordersOfAspect(aspects[0].id)[0]!.orderId, has_wonder: false },
+  };
+  expect(readStructureMeaning(store, overridden)).toBe("realm-2");
+  expect(realmMarkerMeaning(2, false, realmSkinPainting(store, overridden))).toBe("map-realm-2");
+});
+
+describe("Deep site icon meanings", () => {
+  it("maps every catalog Deep site kind to its single-source icon and rejects unknown kinds", () => {
+    const { store, structure } = campBeside();
+    for (const site of deepSites) {
+      expect(deepSiteMeaning(site.id)).toBe(DEEP_SITE_MEANINGS[site.key]);
+      expect(iconDefinition(deepSiteMeaning(site.id)).label).toBeTruthy();
+      store.applyFacts([
+        {
+          model: "DeepSite",
+          key: `0xd5${site.id}`,
+          value: { game_id: 1, entity_id: BigInt(900 + site.id), kind: site.id, ring: 0, day: 0n, aspect: 0 },
+        },
+      ]);
+      expect(
+        readStructureMeaning(store, {
+          ...structure,
+          entity_id: BigInt(900 + site.id),
+          base: { ...structure.base, category: StructureType.DeepSite },
+        }),
+      ).toBe(DEEP_SITE_MEANINGS[site.key]);
+    }
+    expect(() => deepSiteMeaning(99)).toThrow("Unknown Deep site kind 99");
+  });
+});
+
+describe("Season 1 relic and item icon meanings", () => {
+  it("maps every army relic kind to a distinct Relics painting and places Ancient Seal beside Ancient Fragment in Resources", () => {
+    expect(RELIC_KINDS.length).toBeGreaterThan(0);
+    const resolved = RELIC_KINDS.map((kind) => relicMeaning(kind));
+    expect(new Set(resolved).size).toBe(RELIC_KINDS.length);
+    for (const meaning of resolved) expect(iconDefinition(meaning).family).toBe("Relics");
+    expect(() => relicMeaning("Invalid" as RelicKind)).toThrow("Unknown icon meaning");
+    expect(iconDefinition("final-seal")).toMatchObject({ art: "final-seal", family: "Resources" });
+    expect(iconDefinition(resourceMeaning(ResourcesIds.AncientFragment))).toMatchObject({
+      art: "fragment",
+      family: "Resources",
+    });
+  });
+
+  it("maps every TroopType through one canonical unit-icon table aligned with troopMeaning and resources", () => {
+    const types = Object.values(TroopType);
+    const resolved = types.map((type) => troopTypeMeaning(type));
+    expect(new Set(resolved).size).toBe(types.length);
+    for (const type of types) {
+      const meaning = troopTypeMeaning(type);
+      expect(meaning).not.toBe("troops");
+      expect(meaning).toBe(troopMeaning({ category: type, tier: TroopTier.T1 }));
+      expect(meaning).toBe(resourceMeaning(getTroopResourceId(type, TroopTier.T1)));
+      expect(iconDefinition(meaning)).toBeDefined();
+    }
+  });
 });

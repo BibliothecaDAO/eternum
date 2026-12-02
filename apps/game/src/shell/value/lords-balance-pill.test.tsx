@@ -50,7 +50,7 @@ import { PageFrame } from "../frame/page-frame";
 import { setViewportWidth } from "../frame/test-viewport";
 import type { DirectoryGame } from "../herald";
 import { useRedeemSealCode } from "../play/seal-code";
-import { ANCIENT_SEAL } from "@bibliothecadao/types";
+import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 const directoryGame = (fragments: number | null, ancient_seal: boolean): DirectoryGame =>
   ({
@@ -144,7 +144,7 @@ describe.each([
     expect(bar.querySelector("[data-topbar-holdings]")).toBeNull();
     expect(bar.querySelector("[data-lords-balance]")).toBeNull();
     expect(bar.querySelector("[data-fragments-balance]")).toBeNull();
-    expect(bar.querySelector("[data-seal-held]")).toBeNull();
+    expect(rootEl.querySelector("[data-seal-holder]")).toBeNull();
     expect(state.getSealCode).not.toHaveBeenCalled();
   });
 
@@ -157,22 +157,22 @@ describe.each([
     expect(bar.querySelector("[data-lords-balance]")?.textContent).toBe("40");
     expect(bar.querySelector("[data-lords-balance]")?.getAttribute("aria-label")).toBe("40 LORDS");
     expect(bar.querySelector("[data-fragments-balance]")).toBeNull();
-    expect(bar.querySelector("[data-seal-held]")).toBeNull();
+    expect(rootEl.querySelector("[data-seal-holder]")).toBeNull();
   });
 
-  it("shows the Ancient Seal pill independently even without a linked wallet", async () => {
+  it("marks the player's portrait with the Ancient Seal from a redeemed code, even without a linked wallet", async () => {
     state.payer = null;
     state.lords = null;
     state.sealHeld = true;
     const { container: rootEl } = await mountFrame(width);
     const bar = topBand(rootEl);
-    expect(bar.querySelector("[data-lords-balance]")).toBeNull();
-    expect(bar.querySelector("[data-fragments-balance]")).toBeNull();
-    const seal = bar.querySelector("[data-seal-held]")!;
-    expect(seal).not.toBeNull();
-    expect(seal.getAttribute("aria-label")).toBe("Your Ancient Seal is held");
-    expect(seal.getAttribute("title")).toBe("Your Ancient Seal is held");
-    expect(seal.textContent).toBe(ANCIENT_SEAL);
+    expect(bar.querySelector("[data-topbar-holdings]")).toBeNull();
+    const seals = rootEl.querySelectorAll("[data-seal-holder]");
+    expect(seals).toHaveLength(1);
+    expect(seals[0]!.getAttribute("aria-label")).toBe(SHOP_WORDS.sealHolder);
+    const portraitHost = seals[0]!.closest(".relative")!;
+    if (bandName === "bar") expect(portraitHost.querySelector(".app-portrait[data-sealed]")).not.toBeNull();
+    else expect(portraitHost.querySelector("img")?.className).toContain("border-kit-gold");
   });
 
   it("shows LORDS, Fragments, and exactly one Ancient Seal when both a redeemed code and an on-chain seal are held", async () => {
@@ -186,21 +186,19 @@ describe.each([
     expect(holdings).not.toBeNull();
     expect(
       Array.from(holdings.children).map((el) => el.getAttributeNames().find((a) => a.startsWith("data-"))),
-    ).toEqual(["data-lords-balance", "data-fragments-balance", "data-seal-held"]);
+    ).toEqual(["data-lords-balance", "data-fragments-balance"]);
     expect(holdings.querySelector("[data-lords-balance]")?.textContent).toBe("2.5K");
     const fragments = holdings.querySelector("[data-fragments-balance]")!;
     expect(fragments.textContent).toBe("1.5K");
     expect(fragments.getAttribute("aria-label")).toBe("1.5K Fragments");
     expect(fragments.querySelector('[data-icon="final-seal"]')).toBeNull();
-    expect(bar.querySelectorAll("[data-seal-held]")).toHaveLength(1);
-    expect(bar.querySelectorAll('[data-icon="final-seal"]')).toHaveLength(1);
-    expect(holdings.querySelector("[data-seal-held]")?.getAttribute("aria-label")).toBe("Your Ancient Seal is held");
+    expect(rootEl.querySelectorAll("[data-seal-holder]")).toHaveLength(1);
     if (bandName === "top") {
       expect(bar.querySelectorAll("a[href], button, input, select, textarea")).toHaveLength(0);
     }
   });
 
-  it("shows an on-chain Ancient Seal and hides Fragments when the game sells no Fragments", async () => {
+  it("marks an on-chain Ancient Seal and hides Fragments when the game sells no Fragments", async () => {
     state.payer = null;
     state.lords = null;
     state.sealHeld = false;
@@ -209,9 +207,7 @@ describe.each([
     const bar = topBand(rootEl);
     expect(bar.querySelector("[data-lords-balance]")).toBeNull();
     expect(bar.querySelector("[data-fragments-balance]")).toBeNull();
-    expect(bar.querySelectorAll("[data-seal-held]")).toHaveLength(1);
-    expect(bar.querySelectorAll('[data-icon="final-seal"]')).toHaveLength(1);
-    expect(bar.querySelector("[data-seal-held]")?.getAttribute("aria-label")).toBe("Your Ancient Seal is held");
+    expect(rootEl.querySelectorAll("[data-seal-holder]")).toHaveLength(1);
   });
 
   it("updates immediately when useRedeemSealCode saves a held seal into the shared query cache", async () => {
@@ -219,8 +215,7 @@ describe.each([
     state.lords = null;
     state.sealHeld = false;
     const { container: rootEl } = await mountFrame(width, true);
-    const bar = topBand(rootEl);
-    expect(bar.querySelector("[data-topbar-holdings]")).toBeNull();
+    expect(rootEl.querySelector("[data-seal-holder]")).toBeNull();
     expect(state.getSealCode).toHaveBeenCalledTimes(1);
 
     await act(async () => {
@@ -230,7 +225,7 @@ describe.each([
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
     });
     expect(state.redeemSealCode).toHaveBeenCalledWith("SEAL2345");
-    expect(bar.querySelector("[data-seal-held]")?.getAttribute("aria-label")).toBe("Your Ancient Seal is held");
+    expect(rootEl.querySelector("[data-seal-holder]")?.getAttribute("aria-label")).toBe(SHOP_WORDS.sealHolder);
     expect(state.getSealCode).toHaveBeenCalledTimes(1);
   });
 });

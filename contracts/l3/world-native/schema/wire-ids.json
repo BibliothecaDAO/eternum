@@ -378,7 +378,7 @@
     {
       "id": 75,
       "name": "BuyStamina",
-      "retired": false
+      "retired": true
     },
     {
       "id": 76,
@@ -396,6 +396,36 @@
       "name": "RaiseHyperstructure",
       "retired": false,
       "family": "blitz"
+    },
+    {
+      "id": 79,
+      "name": "SetRealmSkin",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 80,
+      "name": "BuyItem",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 81,
+      "name": "BuyPack",
+      "retired": true,
+      "family": "frontier"
+    },
+    {
+      "id": 82,
+      "name": "UseItem",
+      "retired": false,
+      "family": "frontier"
+    },
+    {
+      "id": 83,
+      "name": "BuyGiftSeal",
+      "retired": false,
+      "family": "frontier"
     }
   ],
   "stories": [
@@ -582,6 +612,16 @@
     {
       "id": 36,
       "name": "SiteUsed",
+      "retired": false
+    },
+    {
+      "id": 37,
+      "name": "RelicCollected",
+      "retired": false
+    },
+    {
+      "id": 38,
+      "name": "GiftSealBought",
       "retired": false
     }
   ]

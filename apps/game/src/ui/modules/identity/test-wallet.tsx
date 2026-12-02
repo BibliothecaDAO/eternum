@@ -48,7 +48,7 @@ type Asked = { type: string; params?: { silent_mode?: boolean; calls?: object[] 
  */
 export const installWallet = (
   extension: "argentX" | "braavos",
-  wallet: { account: string; locked?: boolean; approves?: boolean; answers?: boolean },
+  wallet: { account: string; locked?: boolean; approves?: boolean; signs?: boolean; answers?: boolean },
 ) => {
   const asked: Asked[] = [];
   let locked = (wallet.locked ?? false) || wallet.answers === false;
@@ -60,6 +60,7 @@ export const installWallet = (
       asked.push(call);
       if (call.type === "wallet_requestChainId") return SN_MAIN;
       if (call.type === "wallet_addInvokeTransaction") {
+        if (wallet.signs === false) return new Promise<never>(() => {});
         if (wallet.approves === false) throw new Error("User abort");
         return { transaction_hash: "0xtx" };
       }

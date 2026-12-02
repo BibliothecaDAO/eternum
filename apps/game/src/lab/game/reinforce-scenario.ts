@@ -1,11 +1,6 @@
 import { reinforcementSource } from "@/ui/features/frontier/army/reinforce-plan";
-import { SPIRE_ARMY, SPIRE_ARMY_TILE_KEY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
-import {
-  expeditionSpireTile,
-  getTroopResourceId,
-  readExpeditionRules,
-  readTroopRaiseCost,
-} from "@bibliothecadao/eternum";
+import { SPIRE_ARMY, SPIRE_DAY_NOW } from "@/ui/features/frontier/spire-fixture";
+import { expeditionSpires, getTroopResourceId, readTroopRaiseCost } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   getNeighborHexes,
@@ -15,9 +10,9 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import { type LabCommand, type LabFact, type LabScenario, wire } from "./lab-chain";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { raisedArmyLimit } from "./merge-scenario";
-import { balancesPaid, spireScenario } from "./spire-scenario";
+import { balancesPaid, spireScenario } from "../../testing/frontier/spire-scenario";
 
 /**
  * The spire's game with realm 7's 1,498 knights standing beside the realm's home today, under a raised army limit
@@ -29,19 +24,14 @@ export const reinforceScenario = (): LabScenario => {
   const game = spireScenario();
   const { store, opensOn: home } = game;
   const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
-  // Beside home and off the spire's tile, which the home ring also holds.
-  const spire = expeditionSpireTile(
-    readExpeditionRules(store, 1)!,
-    store.require("Structure", { game_id: 1, entity_id: 7 }),
-    SPIRE_DAY_NOW,
-  )!;
+  const spire = expeditionSpires(store, 1, SPIRE_DAY_NOW)[0]!;
   const beside = getNeighborHexes(home.col, home.row).find(
     (hex) =>
       (hex.col !== spire.col || hex.row !== spire.row) &&
       !store.get("TileOccupancy", { game_id: 1, alt: false, col: hex.col, row: hex.row }),
   )!;
   store.applyFacts([
-    { model: "TileOccupancy", key: SPIRE_ARMY_TILE_KEY, value: null },
+    { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", occupancy)!, value: null },
     {
       model: "TileOccupancy",
       key: "0x1ac01",

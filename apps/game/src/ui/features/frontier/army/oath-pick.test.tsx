@@ -1,8 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { HUD_QUERIES } from "@/tokens";
+import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
 import { formatShort } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { oathName } from "./oath-details";
 
 import { nativeFragmentConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import type { DockArmy } from "../hud/dock-armies";
@@ -11,7 +16,10 @@ const state = vi.hoisted(() => ({
   chooseOath: vi.fn(() => Promise.resolve({ transaction_hash: "0x8" })),
   rerollOath: vi.fn(() => Promise.resolve({ transaction_hash: "0x9" })),
   fragments: 100 as number | null,
+  rerollsHeld: 0,
+  canReroll: true,
   signer: { address: "0x111" },
+  gameStore: undefined as { get: () => undefined } | undefined,
   progress: {
     game_id: 1,
     explorer_id: 12n,
@@ -44,6 +52,7 @@ vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({
     setup: {
       systemCalls: { choose_oath: state.chooseOath, reroll_oath: state.rerollOath },
+      store: state.gameStore,
     },
     account: { account: state.signer },
   }),
@@ -55,7 +64,13 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
 vi.mock("../hud/dock-armies", () => ({ useDockArmies: () => [army] }));
-vi.mock("../value/fragments", () => ({ useFragmentsHeld: () => state.fragments }));
+vi.mock("../value/fragments", () => ({
+  useFragmentsHeld: () => state.fragments,
+  useFragmentCommandEnabled: (command: string) => command === "RerollOath" && state.canReroll,
+}));
+vi.mock("../value/shop-items", () => ({
+  useAccountItemCount: (kind: string) => (kind === "OathReroll" ? state.rerollsHeld : 0),
+}));
 vi.mock("../pick-effect-text", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../pick-effect-text")>()),
   usePickEffectBase: () => () => state.pickBase,
@@ -63,6 +78,8 @@ vi.mock("../pick-effect-text", async (importOriginal) => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierOathPick } from "./oath-pick";
+import { showVictoryBurst, victoryBurstDue, VictoryBurst } from "../sites/victory-burst";
+import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -80,6 +97,10 @@ beforeEach(() => {
   root = createRoot(host);
   vi.clearAllMocks();
   state.fragments = 100;
+  state.pickBase.deepLossPerTick = 200;
+  state.gameStore = undefined;
+  state.rerollsHeld = 0;
+  state.canReroll = true;
   state.progress.oath_slots = 2;
   state.progress.oaths = 0;
   state.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
@@ -90,6 +111,31 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   pickArmy(null);
+  vi.unstubAllGlobals();
+});
+
+it("waits while the clear's Victory burst is due at the blow and while it plays, and opens the moment a tap ends it", () => {
+  state.gameStore = { get: () => undefined };
+  setBlockTimestampSource(() => 1_000);
+  const tick = vi.spyOn(configManager, "getTick").mockReturnValue(60);
+  act(() =>
+    root.render(
+      <>
+        <VictoryBurst />
+        <FrontierOathPick realm={{ game_id: 1 } as never} />
+      </>,
+    ),
+  );
+  act(() => victoryBurstDue());
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  act(() => window.dispatchEvent(new Event("pointerdown")));
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  act(() => showVictoryBurst({ siteId: 1, kind: "Camp", reward: null, troopsLost: 0 }, { x: 200, y: 300 }));
+  expect(host.querySelector("[data-oath-pick]")).toBeNull();
+  act(() => window.dispatchEvent(new Event("pointerdown")));
+  expect(host.querySelector("[data-oath-pick]")).not.toBeNull();
+  setBlockTimestampSource(null);
+  tick.mockRestore();
 });
 
 it("waits on its army until the army is picked, then offers three compact cards and swears the one chosen by name", async () => {
@@ -115,9 +161,9 @@ it("waits on its army until the army is picked, then offers three compact cards 
     PICK_EFFECT_WORDS.siteRewards,
   ]);
   expect([...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")].map((swap) => swap.textContent)).toEqual(
-    Array(3).fill(formatShort(nativeFragmentConstants.OATH_REROLL_FRAGMENTS)),
+    Array(3).fill(formatShort(nativeFragmentConstants.ITEM_PRICE_OATH_REROLL)),
   );
-  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsShort);
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsPerSlotShort);
   expect(host.querySelector(".oath-pick__title span")?.textContent).toBe("Slot 1 of 2 · 1,498 Knights");
   expect(swear().textContent).toBe("Swear Power");
   await act(async () => host.querySelector<HTMLButtonElement>(`[data-oath-id="${oaths.FOX}"]`)!.click());
@@ -150,32 +196,117 @@ it("asks which held Oath the card replaces when every slot is held, and swears i
   });
 });
 
-it("marks the swapped card New and its head Used once the pick's one reroll is spent, with no Swap left", async () => {
+it("reads an offer rerolled under Release 33 as spent: no Swap and the head Used, with no card marked New", () => {
+  state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED;
+  draw();
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollsUsed);
+  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
+  expect(cards().map((card) => card.querySelector(".oath-choice__new"))).toEqual([null, null, null]);
+  expect(swear().textContent).toBe("Swear Giants");
+});
+
+it("marks each rerolled card New on its own while the others keep their Swap, and the head Used once all 3 are rerolled", async () => {
+  const flag = (index: number) => oaths.REROLLED << (index + 1);
   draw();
   await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="0"]')!.click());
   expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 0 }));
-  state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8) + oaths.REROLLED;
+  state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8) + flag(0);
   draw();
-  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollUsed);
-  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsPerSlotShort);
+  expect([...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")].map((b) => b.dataset.rerollOath)).toEqual([
+    "1",
+    "2",
+  ]);
   expect(cards().map((card) => card.querySelector(".oath-choice__new")?.textContent ?? null)).toEqual([
-    "New",
+    OATH_PICK.fresh,
     null,
     null,
   ]);
   expect(swear().textContent).toBe("Swear Giants");
+
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="2"]')!.click());
+  expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 2 }));
+  state.progress.oath_pick = oaths.GIANTS - 1 + ((oaths.FOX - 1) << 4) + ((oaths.TITANS - 1) << 8) + flag(0) + flag(2);
+  draw();
+  expect([...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")].map((b) => b.dataset.rerollOath)).toEqual([
+    "1",
+  ]);
+  expect(cards().map((card) => card.querySelector(".oath-choice__new")?.textContent ?? null)).toEqual([
+    OATH_PICK.fresh,
+    null,
+    OATH_PICK.fresh,
+  ]);
+
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="1"]')!.click());
+  expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
+  state.progress.oath_pick =
+    oaths.GIANTS - 1 + ((oaths.SKILL - 1) << 4) + ((oaths.TITANS - 1) << 8) + flag(0) + flag(1) + flag(2);
+  draw();
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.rerollsUsed);
+  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
+  expect(cards().map((card) => card.querySelector(".oath-choice__new")?.textContent ?? null)).toEqual(
+    Array(3).fill(OATH_PICK.fresh),
+  );
 });
 
-it("passes for the stamina it gives, capped at the bar's maximum", async () => {
+it("discards the pick with no stamina gain or preview", async () => {
   draw();
-  const pass = host.querySelector<HTMLButtonElement>("[data-oath-pass]")!;
-  expect(pass.dataset.oathPassResult).toBe(String(100 + oaths.PASS_STAMINA));
-  await act(async () => pass.click());
+  const foot = host.querySelector<HTMLElement>(".oath-pick__foot")!;
+  const buttons = [...foot.querySelectorAll<HTMLButtonElement>(":scope > .ui-button")];
+  const discard = host.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+  expect(buttons).toEqual([discard, swear()]);
+  expect(discard.getAttribute("data-kind")).toBe("secondary");
+  expect(swear().getAttribute("data-kind")).toBe("primary");
+  expect(discard.textContent).toBe(OATH_PICK.discard);
+  expect(discard.disabled).toBe(false);
+  expect(discard.querySelector("img")).toBeNull();
+  await act(async () => discard.click());
   expect(state.chooseOath).toHaveBeenCalledWith(expect.objectContaining({ oath: null, replace: null }));
 });
 
+it("pairs compact Discard with a single-line truncatable Swear button across hud-sheet and oath-pick styles, then swaps to Choose another in replace mode", async () => {
+  const hudSheet = installHudSheet();
+  const oathSheet = document.createElement("style");
+  oathSheet.textContent = readFileSync(join(__dirname, "oath-pick.css"), "utf8").replace(/theme\([^)]+\)/g, "8px");
+  document.head.append(oathSheet);
+  try {
+    state.progress.oath_slots = 1;
+    state.progress.oaths = 1 << (oaths.GIANTS - 1);
+    state.progress.oath_pick = oaths.ENLIGHTENMENT - 1 + ((oaths.REFLECTION - 1) << 4) + ((oaths.FOX - 1) << 8);
+    draw();
+    const foot = host.querySelector<HTMLElement>(".oath-pick__foot")!;
+    const discard = foot.querySelector<HTMLButtonElement>("[data-oath-discard]")!;
+    const swearButton = swear();
+    const swearIcon = swearButton.querySelector<HTMLImageElement>("img")!;
+    const swearLabel = swearButton.querySelector<HTMLElement>(".oath-pick__swear-label")!;
+
+    expect(getComputedStyle(foot).flexDirection).toBe("row");
+    expect(getComputedStyle(discard).flexGrow).toBe("0");
+    expect(getComputedStyle(discard).flexShrink).toBe("0");
+    expect(getComputedStyle(discard).minHeight).toBe("44px");
+    expect(getComputedStyle(discard).whiteSpace).toBe("nowrap");
+    expect(getComputedStyle(swearButton).flexGrow).toBe("1");
+    expect(getComputedStyle(swearButton).minWidth).toBe("0px");
+    expect(getComputedStyle(swearButton).whiteSpace).toBe("nowrap");
+    expect(getComputedStyle(swearIcon).flexShrink).toBe("0");
+    expect(getComputedStyle(swearLabel).overflow).toBe("hidden");
+    expect(getComputedStyle(swearLabel).textOverflow).toBe("ellipsis");
+    expect(swearLabel.textContent).toBe(OATH_PICK.swear(oathName(oaths.ENLIGHTENMENT)));
+
+    await act(async () => swearButton.click());
+    const replaceButton = host.querySelector<HTMLButtonElement>(`[data-replace-oath="${oaths.GIANTS}"]`)!;
+    expect(replaceButton.getAttribute("aria-label")).toBe(OATH_PICK.replace(oathName(oaths.GIANTS)));
+    expect(foot.querySelector("[data-oath-discard]")).toBeNull();
+    expect(foot.querySelector("button")?.textContent).toBe(OATH_PICK.another);
+  } finally {
+    oathSheet.remove();
+    hudSheet.remove();
+  }
+});
+
 it("tags 7 to 9 character arrow and word hero badges as compact long while keeping Selected on the chosen card", () => {
-  state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.ENLIGHTENMENT - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
+  state.pickBase.deepLossPerTick = 2_000;
+  state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.VITRIOL - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
   draw();
   expect(cards().map((card) => card.querySelector(".oath-choice__selected")?.textContent ?? null)).toEqual([
     OATH_PICK.selected,
@@ -184,8 +315,64 @@ it("tags 7 to 9 character arrow and word hero badges as compact long while keepi
   ]);
   expect(cards().map((card) => card.querySelector(".oath-choice__effect")?.getAttribute("data-long"))).toEqual([
     "compact",
-    null,
+    "wide",
     "compact",
   ]);
   expect(cards().every((card) => card.querySelector(".oath-choice__well") !== null)).toBe(true);
+});
+
+it("enables Swap using held Oath Reroll items even with zero Fragments", async () => {
+  state.fragments = 0;
+  state.rerollsHeld = 3;
+  draw();
+  const swaps = [...host.querySelectorAll<HTMLButtonElement>("[data-use-oath-reroll]")];
+  expect(swaps).toHaveLength(3);
+  expect(swaps.every((button) => !button.disabled)).toBe(true);
+  expect(swaps[0]?.textContent).toBe(OATH_PICK.rerollItem(3));
+  expect(swaps[0]?.getAttribute("aria-label")).toBe(OATH_PICK.swapWithItem("Power", 3));
+  await act(async () => swaps[0]!.click());
+  expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 0 }));
+});
+
+it("hides Swap when RerollOath is disabled in SliceRules.command_mask even with Fragments and held rerolls", () => {
+  state.fragments = 1_000;
+  state.rerollsHeld = 3;
+  state.canReroll = false;
+  draw();
+  expect(host.querySelectorAll("[data-reroll-oath]")).toHaveLength(0);
+  expect(host.querySelector(".oath-pick__head .ui-chip")).toBeNull();
+});
+
+it("places Selected and Swap in a dedicated top bar above the card pick button on desktop spread, and keeps New there after reroll", async () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query === HUD_QUERIES.desktop,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  draw();
+  expect(host.querySelector("[data-oath-pick]")?.hasAttribute("data-spread")).toBe(true);
+  expect(host.querySelector(".oath-pick__head .ui-chip")?.textContent).toBe(OATH_PICK.swapsPerSlot);
+  for (const card of cards()) {
+    const [bar, pick] = [...card.children];
+    expect(bar?.className).toBe("oath-choice__bar");
+    expect(pick?.className).toBe("oath-choice__pick");
+    expect(bar?.querySelector("[data-reroll-oath]")).not.toBeNull();
+    expect(pick?.querySelector("[data-reroll-oath]")).toBeNull();
+  }
+  expect(cards()[0]?.querySelector(".oath-choice__bar .oath-choice__selected")?.textContent).toBe(OATH_PICK.selected);
+  expect(cards()[0]?.querySelector(".oath-choice__pick .oath-choice__selected")).toBeNull();
+
+  await act(async () => host.querySelector<HTMLButtonElement>('[data-reroll-oath="1"]')!.click());
+  expect(state.rerollOath).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
+  expect(swear().textContent).toBe(OATH_PICK.swear(oathName(oaths.POWER)));
+
+  state.progress.oath_pick =
+    oaths.POWER - 1 + ((oaths.GIANTS - 1) << 4) + ((oaths.RAGE - 1) << 8) + (oaths.REROLLED << 2);
+  draw();
+  expect(cards().every((card) => card.firstElementChild?.className === "oath-choice__bar")).toBe(true);
+  expect(cards()[1]?.querySelector(".oath-choice__bar .oath-choice__new")?.textContent).toBe(OATH_PICK.fresh);
+  expect([...host.querySelectorAll<HTMLButtonElement>("[data-reroll-oath]")].map((b) => b.dataset.rerollOath)).toEqual([
+    "0",
+    "2",
+  ]);
 });

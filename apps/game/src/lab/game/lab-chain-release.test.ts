@@ -3,7 +3,8 @@ import { expect, it, vi } from "vitest";
 import { refreshShardRelease } from "@bibliothecadao/eternum/game-client";
 import { nativeFactSchemaIdentity } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
-import { installLabChain, LAB_GAME } from "./lab-chain";
+import { LAB_GAME } from "@/testing/frontier/facts";
+import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
 import { ruinFightScenario } from "./ruin-fight-scenario";
 

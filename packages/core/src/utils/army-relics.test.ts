@@ -1,7 +1,8 @@
+import pickupVectors from "../../../../contracts/l3/world-native/tests/fixtures/relic-pickup.json";
 import { describe, expect, it } from "vitest";
 import { NativeFactStore } from "../client/native-fact-store";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
-import { armyRelicsEnabled, staminaRegenBoost } from "./army-relics";
+import { armyRelicsEnabled, collectArmyRelic, staminaRegenBoost, type RelicCollectOutcome } from "./army-relics";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const sliceRules = (day_unit_seconds: number) => ({
@@ -57,5 +58,32 @@ describe("the stamina relic's regeneration boost", () => {
 
   it("is not known until the army's relic effect is", () => {
     expect(staminaRegenBoost(facts(43_200, { unknown: "INCOMPLETE_SNAPSHOT" }), army, 400)).toBeUndefined();
+  });
+});
+
+describe("collectArmyRelic", () => {
+  it("matches all 760 shared cases including the retained or removed effect row", () => {
+    const outcomes: Record<string, RelicCollectOutcome> = {
+      carried: "Collected",
+      merged_carried: "Merged",
+      replaced_carried: "Replaced",
+      extended_active: "ExtendedActive",
+      replaced_active: "ReplacedActive",
+    };
+    expect(pickupVectors.cases).toHaveLength(760);
+    for (const [index, row] of pickupVectors.cases.entries()) {
+      const effect =
+        row.effect_expires_at === null ? null : { rank: row.effect_rank, expires_at: BigInt(row.effect_expires_at) };
+      const active = effect !== null && effect.expires_at > BigInt(row.now);
+      const result = collectArmyRelic(row.carried, row.found, effect, BigInt(row.now), row.seconds_per_rank);
+      expect(result, `case ${index}`).toMatchObject({
+        carriedRank: row.carried_after,
+        effect:
+          row.effect_expires_at_after === null
+            ? null
+            : { rank: row.effect_rank_after, expires_at: BigInt(row.effect_expires_at_after) },
+        outcome: row.step === "lost" ? (active ? "DiscardedActive" : "Discarded") : outcomes[row.step],
+      });
+    }
   });
 });

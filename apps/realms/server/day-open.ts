@@ -55,21 +55,17 @@ const calendarOf = (game: DayOpenGame) => {
   };
 };
 
-/** The ids of the Frontier games in a day at `now`; a game between days, or not running, is left out. */
-export function runningFrontierGameIds(games: readonly DayOpenGame[], now: number): number[] {
+type NamedGameEntry = DayOpenGame & Pick<HeraldGameDirectoryEntry, "name">;
+
+export const openSeasonGameIds = (games: readonly NamedGameEntry[], now: number): number[] =>
+  openFrontierGameIds(
+    games.filter((game) => isSeasonGame(game.name)),
+    now,
+  );
+
+export function openFrontierGameIds(games: readonly DayOpenGame[], now: number): number[] {
   return games
     .filter((game) => game.mode === "frontier" && game.status !== "Ended" && game.status !== "Settled")
-    .filter((game) => dayOf(calendarOf(game), now) !== null)
-    .map((game) => game.game_id);
-}
-
-export function openSeasonGameIds(
-  games: readonly (DayOpenGame & Pick<HeraldGameDirectoryEntry, "name">)[],
-  now: number,
-): number[] {
-  return games
-    .filter((game) => game.mode === "frontier" && isSeasonGame(game.name))
-    .filter((game) => game.status !== "Ended" && game.status !== "Settled")
     .filter((game) => game.clock.end_at === 0 || now < game.clock.end_at)
     .map((game) => game.game_id);
 }
@@ -98,11 +94,31 @@ function nextOpening(game: DayOpenGame, now: number): DayOpening | null {
 
 /** Confirmed enrollment includes idle players, not merely actors in the recent story page. */
 export async function readEnrolledAccounts(shardUrl: string, gameId: number): Promise<string[]> {
-  const snapshot = await fetchHeraldGameSnapshot({ url: shardUrl }, gameId, ["PlayerEntry"]);
-  if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error(`Game ${gameId} snapshot named another game`);
-  const enrollment = snapshot.models.find(({ model }) => model === "PlayerEntry");
-  if (!enrollment) throw new Error(`Game ${gameId} snapshot omitted PlayerEntry`);
-  const store = new NativeFactStore();
-  store.applyFacts(enrollment.rows.map((row) => ({ model: "PlayerEntry", key: row.key, value: row.value })));
+  const store = await readGameRows(shardUrl, gameId, ["PlayerEntry"]);
   return [...new Set([...store.inGame("PlayerEntry", gameId)].map((entry) => `0x${entry.owner.toString(16)}`))];
+}
+
+export interface SealStanding {
+  entered: ReadonlySet<bigint>;
+  sealed: ReadonlySet<bigint>;
+}
+
+export async function readSealStanding(shardUrl: string, gameId: number): Promise<SealStanding> {
+  const store = await readGameRows(shardUrl, gameId, ["PlayerEntry", "Seal"]);
+  return {
+    entered: new Set([...store.inGame("PlayerEntry", gameId)].map((entry) => entry.owner)),
+    sealed: new Set([...store.inGame("Seal", gameId)].map((seal) => seal.account)),
+  };
+}
+
+async function readGameRows(shardUrl: string, gameId: number, models: readonly ("PlayerEntry" | "Seal")[]) {
+  const snapshot = await fetchHeraldGameSnapshot({ url: shardUrl }, gameId, models);
+  if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error(`Game ${gameId} snapshot named another game`);
+  const store = new NativeFactStore();
+  for (const name of models) {
+    const rows = snapshot.models.find(({ model }) => model === name);
+    if (!rows) throw new Error(`Game ${gameId} snapshot omitted ${name}`);
+    store.applyFacts(rows.rows.map((row) => ({ model: name, key: row.key, value: row.value })));
+  }
+  return store;
 }

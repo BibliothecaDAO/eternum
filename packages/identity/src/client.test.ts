@@ -145,18 +145,21 @@ it("bounds a stalled push request with an abort signal", async () => {
   }
 });
 
-it("reads an invite identity cannot make for the account as none, and still throws any other refusal", async () => {
-  const invite = { code: "INVT2345", aspect: 2, chainId: "0x1", gameId: 1 };
+it("reads the account's invite with its Aspect, with none, or with one not known now, and throws a refusal", async () => {
+  const before = { code: "INVT2345", aspect: null };
+  const invite = { code: "INVT2345", aspect: 2 };
   const fetch = vi
     .fn<typeof globalThis.fetch>()
-    .mockResolvedValueOnce(Response.json({ error: "no_aspect" }, { status: 409 }))
+    .mockResolvedValueOnce(Response.json(before))
     .mockResolvedValueOnce(Response.json(invite))
-    .mockResolvedValueOnce(Response.json({ error: "aspect_unavailable" }, { status: 503 }));
+    .mockResolvedValueOnce(Response.json({ code: "INVT2345" }))
+    .mockResolvedValueOnce(Response.json({ error: "unauthorized" }, { status: 401 }));
   const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
 
-  await expect(client.createInvite()).resolves.toBeNull();
+  await expect(client.createInvite()).resolves.toEqual(before);
   await expect(client.createInvite()).resolves.toEqual(invite);
-  await expect(client.createInvite()).rejects.toMatchObject({ status: 503, code: "aspect_unavailable" });
+  await expect(client.createInvite()).resolves.toEqual({ code: "INVT2345" });
+  await expect(client.createInvite()).rejects.toMatchObject({ status: 401, code: "unauthorized" });
   expect(fetch).toHaveBeenCalledWith(
     "https://realms.test/api/shares/invite",
     expect.objectContaining({ method: "POST" }),
@@ -298,8 +301,8 @@ describe("decoded identity boundary", () => {
     const answering = (providers: string[]) =>
       createIdentityClient({ apiUrl: "/api", fetch: async () => Response.json({ providers }) });
     expect(await answering(["twitter", "discord", "google"]).availableSignInProviders()).toEqual([
-      "google",
       "discord",
+      "google",
       "twitter",
     ]);
     expect(await answering([]).availableSignInProviders()).toEqual([]);
@@ -320,8 +323,152 @@ describe("decoded identity boundary", () => {
     "getNotificationPreferences",
     "availableSignInProviders",
     "listSignInProviders",
+    "shopPaymentMethods",
   ] as const)("rejects invalid %s data", async (method) => {
     const client = createIdentityClient({ apiUrl: "/api", fetch: async () => Response.json({}) });
     await expect(client[method]()).rejects.toBeInstanceOf(IdentityInvalidResponse);
+  });
+
+  it("reads payment methods, external USDC quotes/payments, and Stripe payment intents", async () => {
+    const methods = {
+      starknet: true,
+      evm: {
+        chainId: 1 as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "eth" as const, symbol: "ETH", decimals: 18 },
+        ],
+        privyAppId: "privy-app",
+      },
+      solana: {
+        cluster: "mainnet-beta" as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "sol" as const, symbol: "SOL", decimals: 9 },
+        ],
+        privyAppId: "privy-app",
+      },
+      stripe: { publishableKey: "pk_test_123" },
+    };
+    const externalQuote = {
+      fragments: 500,
+      cents: 500,
+      quote: {
+        id: "q-ext",
+        rail: "evm" as const,
+        chainId: 1,
+        token: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        symbol: "USDC",
+        decimals: 6,
+        treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
+        units: "5000000",
+        memo: "11111111222243338444555555555555",
+        recentBlockhash: null,
+        expiresAt: 1_600,
+      },
+    };
+    const stripeIntent = {
+      intentId: "pi_123",
+      clientSecret: "pi_123_secret_abc",
+      fragments: 500,
+      cents: 500,
+    };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json(methods))
+      .mockResolvedValueOnce(Response.json(externalQuote))
+      .mockResolvedValueOnce(Response.json({ state: "delivering" }))
+      .mockResolvedValueOnce(Response.json({ state: "delivered", fragments: 500 }))
+      .mockResolvedValueOnce(Response.json(stripeIntent))
+      .mockResolvedValueOnce(Response.json({ state: "delivered", fragments: 500 }));
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    expect(await client.shopPaymentMethods()).toEqual(methods);
+    expect(
+      await client.quoteExternalPayment({
+        chainId: "0x1",
+        gameId: 7,
+        fragments: 500,
+        rail: "evm",
+        token: "usdc",
+        networkChainId: 1,
+      }),
+    ).toEqual(externalQuote);
+    expect(await client.payExternalPayment("q-ext", "0x" + "aa".repeat(32))).toEqual({ state: "delivering" });
+    expect(await client.externalPayment("0x" + "aa".repeat(32))).toEqual({ state: "delivered", fragments: 500 });
+    expect(await client.createStripeIntent({ chainId: "0x1", gameId: 7, fragments: 500 })).toEqual(stripeIntent);
+    expect(await client.stripePayment("pi_123")).toEqual({ state: "delivered", fragments: 500 });
+  });
+
+  it("decodes staging testnet payment methods and rejects unsupported EVM chains or Solana clusters", async () => {
+    const stagingMethods = {
+      starknet: true,
+      evm: {
+        chainId: 11155111 as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "eth" as const, symbol: "ETH", decimals: 18 },
+        ],
+        privyAppId: "privy-app",
+      },
+      solana: {
+        cluster: "devnet" as const,
+        tokens: [
+          { key: "usdc" as const, symbol: "USDC", decimals: 6 },
+          { key: "sol" as const, symbol: "SOL", decimals: 9 },
+        ],
+        privyAppId: "privy-app",
+      },
+      stripe: null,
+    };
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json(stagingMethods))
+      .mockResolvedValueOnce(Response.json({ starknet: true, evm: { chainId: 8453 }, solana: null, stripe: null }))
+      .mockResolvedValueOnce(
+        Response.json({ starknet: true, evm: null, solana: { cluster: "testnet" }, stripe: null }),
+      );
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    expect(await client.shopPaymentMethods()).toEqual(stagingMethods);
+    await expect(client.shopPaymentMethods()).rejects.toBeInstanceOf(IdentityInvalidResponse);
+    await expect(client.shopPaymentMethods()).rejects.toBeInstanceOf(IdentityInvalidResponse);
+  });
+
+  it("reads the signed-in buyer's gifted Seal codes with optional game filtering and no-store caching", async () => {
+    const gifts = {
+      gifts: [
+        {
+          eventId: "gift:0x1:7:1",
+          chainId: "0x1",
+          gameId: 7,
+          purchaseId: "1",
+          redeemed: false,
+          redeemedAt: null,
+          code: "CHAR-M234",
+        },
+        {
+          eventId: "gift:0x1:7:2",
+          chainId: "0x1",
+          gameId: 7,
+          purchaseId: "2",
+          redeemed: true,
+          redeemedAt: 1_795_856_000,
+          code: null,
+        },
+      ],
+    };
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json(gifts));
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+
+    expect(await client.giftedSealCodes()).toEqual(gifts);
+    expect(fetch.mock.calls[0]).toEqual([
+      "https://realms.test/api/seal-code/gifted",
+      expect.objectContaining({ credentials: "include", cache: "no-store", method: "GET" }),
+    ]);
+
+    expect(await client.giftedSealCodes({ chainId: "0x1", gameId: 7 })).toEqual(gifts);
+    expect(fetch.mock.calls[1]).toEqual([
+      "https://realms.test/api/seal-code/gifted?chain=0x1&game=7",
+      expect.objectContaining({ credentials: "include", cache: "no-store", method: "GET" }),
+    ]);
   });
 });

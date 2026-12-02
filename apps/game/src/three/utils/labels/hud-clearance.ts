@@ -21,7 +21,7 @@ const HUD_TOP_ATTRIBUTE = "data-hud-top";
 export const HUD_TOP_MARK = { [HUD_TOP_ATTRIBUTE]: "" };
 
 /** A rectangle on screen, in CSS pixels. */
-interface ScreenArea {
+export interface ScreenArea {
   left: number;
   top: number;
   right: number;
@@ -30,6 +30,10 @@ interface ScreenArea {
 
 /** An open sheet (the HUD kit's HudSheet and the app kit's Sheet) marks itself with this attribute. */
 const SHEET_ATTRIBUTE = "data-kit-sheet";
+
+const HUD_HUNG_ATTRIBUTE = "data-hud-hung";
+
+export const HUD_HUNG_MARK = { [HUD_HUNG_ATTRIBUTE]: "" };
 
 /**
  * The map's open area on screen, where what the HUD sends the camera to stays in sight: between the side columns, below
@@ -43,6 +47,7 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     column.getBoundingClientRect(),
   );
   const sheets = [...root.querySelectorAll(`[${SHEET_ATTRIBUTE}]`)]
+    .filter((sheet) => !sheet.closest(`[${HUD_TOP_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}]`))
     .map((sheet) => sheet.getBoundingClientRect())
     .filter((sheet) => sheet.height > 0 && sheet.left < middle && sheet.right > middle);
   const feet = [
@@ -50,21 +55,27 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     ...sheets,
   ];
   const tops = [...root.querySelectorAll(`[${HUD_TOP_ATTRIBUTE}]`)].map((top) => top.getBoundingClientRect().bottom);
+  const columnsTop = columns.length > 0 ? Math.max(0, Math.min(...columns.map((column) => column.top))) : 0;
+  const top = Math.max(columnsTop, ...tops);
   return {
     left: Math.max(0, ...columns.filter((column) => column.right <= middle).map((column) => column.right)),
     right: Math.min(viewport.width, ...columns.filter((column) => column.left >= middle).map((column) => column.left)),
-    top: Math.max(columns.length > 0 ? Math.max(0, Math.min(...columns.map((column) => column.top))) : 0, ...tops),
-    bottom: Math.min(viewport.height, ...feet.map((foot) => foot.top)),
+    top,
+    bottom: Math.max(top, Math.min(viewport.height, ...feet.map((foot) => foot.top))),
   };
 }
 
-/** Whether a point on screen stands in the map's open area: what the HUD sends the camera to is already in sight there. */
-export const inOpenMapArea = (
-  point: { x: number; y: number },
-  viewport: { width: number; height: number },
-): boolean => {
-  const area = openMapArea(viewport);
-  return point.x >= area.left && point.x <= area.right && point.y >= area.top && point.y <= area.bottom;
+export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => void) => {
+  const read = () => follow(openMapArea({ width: window.innerWidth, height: window.innerHeight }));
+  const observer = new ResizeObserver(read);
+  const edges = [HUD_COLUMN_ATTRIBUTE, HUD_FOOT_ATTRIBUTE, HUD_TOP_ATTRIBUTE, SHEET_ATTRIBUTE];
+  for (const edge of document.querySelectorAll(edges.map((name) => `[${name}]`).join())) observer.observe(edge);
+  window.addEventListener("resize", read);
+  read();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", read);
+  };
 };
 
 /** The HUD's side columns on screen. */
@@ -73,6 +84,37 @@ export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
 
 /** No label is wider than twice this, so one anchored farther from a column never reaches under it. */
 const WIDEST_HALF_LABEL_PX = 240;
+const LABEL_VIEWPORT_INSET_PX = 8;
+
+const labelLayerWidth = (labels: HTMLElement): number => {
+  if (labels.clientWidth > 0) return labels.clientWidth;
+  const styled = Number.parseFloat(labels.style.width);
+  return Number.isFinite(styled) && styled > 0 ? styled : 0;
+};
+
+const isAnchoredInsideColumn = (anchor: { x: number; y: number }, columns: DOMRect[]): boolean =>
+  columns.some(
+    (column) =>
+      anchor.y >= column.top && anchor.y <= column.bottom && anchor.x >= column.left && anchor.x <= column.right,
+  );
+
+const isViewportClampedTip = (label: HTMLElement): boolean => label.dataset.labelType === "hex-hover";
+
+const clampHorizontalShiftToViewport = (
+  anchorX: number,
+  shift: number,
+  halfWidth: number,
+  viewportWidth: number,
+): number => {
+  if (viewportWidth <= 0 || halfWidth <= 0) return shift;
+  const left = anchorX + shift - halfWidth;
+  const right = anchorX + shift + halfWidth;
+  if (right <= 0 || left >= viewportWidth) return shift;
+  const minCenter = Math.min(viewportWidth / 2, halfWidth + LABEL_VIEWPORT_INSET_PX);
+  const maxCenter = Math.max(viewportWidth / 2, viewportWidth - halfWidth - LABEL_VIEWPORT_INSET_PX);
+  const clampedCenter = Math.min(Math.max(anchorX + shift, minCenter), maxCenter);
+  return clampedCenter - anchorX;
+};
 
 /**
  * Shifts each world label that reaches under a HUD column back beside it; called after the labels are placed. Every
@@ -81,11 +123,21 @@ const WIDEST_HALF_LABEL_PX = 240;
  */
 export function keepLabelsBesideHudColumns(labels: HTMLElement, root: ParentNode = document): void {
   const columns = hudColumnRects(root);
+  const viewportWidth = labelLayerWidth(labels);
   const shifts: Array<[HTMLElement, string]> = [];
   for (const label of labels.children) {
     if (!(label instanceof HTMLElement)) continue;
     const anchor = labelAnchor(label);
-    const shift = anchor ? clearance(anchor, columns, () => label.offsetWidth / 2) : 0;
+    let measuredHalfWidth: number | undefined;
+    const halfWidth = () => {
+      measuredHalfWidth ??= label.offsetWidth / 2;
+      return measuredHalfWidth;
+    };
+    const columnShift = anchor ? clearance(anchor, columns, halfWidth) : 0;
+    const shift =
+      anchor && viewportWidth > 0 && isViewportClampedTip(label) && !isAnchoredInsideColumn(anchor, columns)
+        ? clampHorizontalShiftToViewport(anchor.x, columnShift, halfWidth(), viewportWidth)
+        : columnShift;
     shifts.push([label, shift ? `${shift}px 0` : ""]);
   }
   for (const [label, translate] of shifts) if (label.style.translate !== translate) label.style.translate = translate;

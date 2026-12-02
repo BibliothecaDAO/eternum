@@ -25,7 +25,7 @@ pub struct FactWire {
     pub expedition_spire_key: crate::spires::ExpeditionSpireKey,
     pub expedition_spire: crate::spires::ExpeditionSpire,
     pub deep_site: crate::deep::DeepSite,
-    pub deep_guard: crate::deep::DeepGuard,
+    pub garrison_slot: crate::deep::GarrisonSlot,
     pub deep_army: crate::deep::DeepArmy,
     pub army_slot: crate::troops::ArmySlot,
     pub army_progress: crate::progression::ArmyProgress,
@@ -52,7 +52,7 @@ pub struct FactWire {
     pub resource_slot: crate::resources::ResourceSlot,
     pub upgrade_limits: crate::upgrades::UpgradeLimits,
     pub upgrade_recipe: crate::upgrades::UpgradeRecipe,
-    pub deep_ring: crate::deep::DeepRing,
+    pub deep_day: crate::deep::DeepDay,
     pub deep_beast: crate::deep::DeepBeast,
     pub deep_pay: crate::deep::DeepPay,
 }

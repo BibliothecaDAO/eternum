@@ -79,7 +79,7 @@ const spendCode = async (auth: IdentityAuth, db: D1Database, user: User, otp: st
   }
 };
 
-const DELETED_BY_REALMS_ID = [
+export const DELETED_BY_REALMS_ID = [
   ["notification_preferences", "owner"],
   ["notification_push_subscriptions", "owner"],
   ["realms_accounts", "realmsId"],
@@ -90,11 +90,16 @@ const DELETED_BY_REALMS_ID = [
   ["order_intents", "owner"],
   ["seal_grants", "owner"],
   ["fragment_credits", "owner"],
+  ["direct_shop_fulfillments", "owner"],
   ["news_email_sends", "realmsId"],
   ["share_payouts", "sharer"],
   ["default_wallets", "realms_id"],
   ["wallet_recoveries", "realms_id"],
   ["sponsored_executions", "realms_id"],
+  ["operator_credits", "realms_id"],
+  ["referral_leaders", "realms_id"],
+  ["referral_friends", "leader"],
+  ["referral_bank", "leader"],
 ] as const;
 
 /**
@@ -105,9 +110,17 @@ export const accountDeletion = (db: D1Database, user: User, realmsId: string, no
   ...DELETED_BY_REALMS_ID.map(([table, column]) =>
     db.prepare(`DELETE FROM "${table}" WHERE "${column}" = ?`).bind(realmsId),
   ),
+  db
+    .prepare(`UPDATE "referral_friends" SET "friend" = NULL, "freed_at" = ? WHERE "friend" = ?`)
+    .bind(Math.floor(now / 1000), realmsId),
+  db.prepare(`UPDATE "referral_bank" SET "friend" = NULL WHERE "friend" = ?`).bind(realmsId),
   db.prepare(`UPDATE "store_receipts" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
   db.prepare(`DELETE FROM "fragment_quotes" WHERE "owner" = ? AND "transaction_hash" IS NULL`).bind(realmsId),
   db.prepare(`UPDATE "fragment_quotes" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
+  db.prepare(`DELETE FROM "external_payment_quotes" WHERE "owner" = ? AND "tx_hash" IS NULL`).bind(realmsId),
+  db.prepare(`UPDATE "external_payment_quotes" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
+  db.prepare(`UPDATE "refused_payments" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
+  db.prepare(`UPDATE "stripe_payment_intents" SET "owner" = NULL WHERE "owner" = ?`).bind(realmsId),
   db.prepare(`DELETE FROM "session" WHERE "userId" = ?`).bind(user.id),
   db.prepare(`DELETE FROM "account" WHERE "userId" = ?`).bind(user.id),
   db.prepare(`DELETE FROM "verification" WHERE "identifier" = ?`).bind(`sign-in-otp-${user.email.toLowerCase()}`),

@@ -55,9 +55,15 @@
   border: 1.5px solid var(--hud-line-strong);
   box-shadow: var(--hud-shadow-panel);
 }
+.frontier-quest-orb__badges {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: -8px;
+}
 .frontier-quest-orb__count {
   position: relative;
-  margin-top: -8px;
   border: 1px solid var(--hud-line-strong);
   border-radius: var(--hud-radius-round);
   background: var(--hud-surface-to);
@@ -68,16 +74,69 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.frontier-quest-orb__quorum {
+  display: none;
+}
+.frontier-quest-orb__share {
+  display: block;
+  width: 38px;
+  height: 3px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: var(--hud-radius-round);
+  background: var(--hud-line);
+}
+.frontier-quest-orb__share > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(var(--hud-accent));
+}
+.frontier-quest-orb__share[data-share-tone="bane"] > i {
+  background: var(--hud-bane);
+}
+.frontier-quest-orb__share[data-share-tone="good"] > i {
+  background: var(--hud-good);
+}
+.frontier-quest-orb__share[data-share-tone="both"] > i {
+  background: linear-gradient(
+    90deg,
+    var(--hud-good) 0%,
+    var(--hud-good) 50%,
+    rgb(var(--hud-gold)) 50%,
+    rgb(var(--hud-gold)) 100%
+  );
+}
 .frontier-quest-orb:hover .frontier-progress-ring--lg,
 .frontier-quest-orb[aria-expanded="true"] .frontier-progress-ring--lg {
   border-color: rgb(var(--hud-gold));
 }
-.frontier-quest-orb[data-ready="true"] .frontier-progress-ring--lg,
 .frontier-quest-orb[data-cleared] .frontier-progress-ring--lg {
+  border-color: var(--hud-good);
+}
+.frontier-quest-orb[data-cleared]:not([data-tone="bane"]) .frontier-progress-ring__fill {
+  stroke: var(--hud-good);
+}
+.frontier-quest-orb[data-lifted] .frontier-progress-ring--lg {
   border-color: rgb(var(--hud-gold));
-  box-shadow: 0 0 14px rgb(var(--hud-gold) / 0.55);
+}
+.frontier-quest-orb[data-ready="true"] .frontier-progress-ring--lg,
+.frontier-quest-orb[data-ready="true"] .frontier-quest-orb__count[data-cleared] {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--hud-good) 75%, transparent);
+}
+.frontier-quest-orb[data-ready="true"][data-lifted] .frontier-progress-ring--lg,
+.frontier-quest-orb[data-ready="true"][data-lifted] .frontier-quest-orb__count[data-lifted] {
+  box-shadow: 0 0 14px rgb(var(--hud-gold) / 0.8);
 }
 .frontier-quest-orb__count[data-cleared] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-color: var(--hud-good);
+  background: var(--hud-good);
+  color: rgb(var(--hud-dark));
+}
+.frontier-quest-orb__count[data-lifted] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,37 +147,19 @@
 .frontier-quest-orb__words {
   display: none;
 }
-.frontier-quest-orb[data-tone="bane"] .frontier-progress-ring--lg {
+.frontier-quest-orb[data-tone="bane"]:not([data-lifted]) .frontier-progress-ring--lg {
   border-color: var(--hud-bane);
   box-shadow: 0 0 12px color-mix(in srgb, var(--hud-bane) 55%, transparent);
 }
-.frontier-quest-orb[data-tone="bane"] .frontier-quest-orb__count {
+.frontier-quest-orb[data-tone="bane"] .frontier-quest-orb__count:not([data-cleared]):not([data-lifted]) {
   border-color: var(--hud-bane);
   color: var(--hud-bane);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 .frontier-quest-orb:not(.ui-popover):focus-visible {
   outline: none;
 }
 .frontier-quest-orb:not(.ui-popover):focus-visible .frontier-progress-ring--lg {
   box-shadow: var(--hud-focus);
-}
-.frontier-quest-orb__alert {
-  position: absolute;
-  top: -3px;
-  right: -3px;
-  display: inline-flex;
-  width: 16px;
-  height: 16px;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--hud-radius-round);
-  background: var(--hud-good);
-  color: rgb(var(--hud-dark));
-  font-size: var(--hud-text-badge);
-  line-height: 1;
-  font-weight: var(--hud-weight-badge);
 }
 .frontier-popover {
   --popover-edge: theme(spacing.4);
@@ -143,6 +184,11 @@
   --popover-edge: theme(spacing.2);
   left: auto;
   right: var(--popover-edge);
+}
+.frontier-popover[data-placement="above"] {
+  top: auto;
+  bottom: var(--popover-bottom, 0px);
+  max-height: calc(100dvh - var(--popover-bottom, 0px) - var(--popover-edge));
 }
 
 .frontier-day-wrap {
@@ -229,35 +275,39 @@
 }
 .frontier-day-pill[data-compact] {
   height: 36px;
-  gap: theme(spacing[1.5]);
-  padding: 0 theme(spacing.2) 0 theme(spacing.1);
+  gap: 5px;
+  padding: 0 theme(spacing.2) 0 9px;
+  transition: background var(--hud-fast) var(--hud-ease);
+}
+.frontier-day-trigger:hover .frontier-day-pill[data-compact] {
+  background: var(--hud-hover);
+}
+.frontier-day-trigger:is(:active, [aria-expanded="true"]) .frontier-day-pill[data-compact] {
+  background: var(--hud-chosen);
 }
 .frontier-day-pill[data-compact] .frontier-day-pill__ring.frontier-progress-ring {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
 }
 .frontier-day-pill[data-compact] .frontier-day-pill__day {
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
 }
 .frontier-day-pill[data-compact] .frontier-day-pill__left {
-  padding-left: theme(spacing[1.5]);
+  padding-left: 5px;
   font-size: var(--hud-text-label);
-}
-.frontier-day-pill[data-compact] .frontier-day-pill__share {
-  height: 2px;
 }
 @media (max-width: 440px) {
   .frontier-day-pill[data-compact] {
-    gap: 3px;
-    padding: 0 5px 0 3px;
+    gap: 4px;
+    padding: 0 7px 0 8px;
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__ring.frontier-progress-ring {
     width: 17px;
     height: 17px;
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__ring img {
-    width: 11px;
-    height: 11px;
+    width: 10px;
+    height: 10px;
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__day {
     letter-spacing: 0.04em;
@@ -268,7 +318,7 @@
     font-size: var(--hud-text-badge);
   }
   .frontier-day-pill[data-compact] .frontier-day-pill__left {
-    padding-left: 3px;
+    padding-left: 4px;
   }
 }
 

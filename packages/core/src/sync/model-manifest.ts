@@ -18,11 +18,12 @@ export interface GameSyncScope {
     realms: ReadonlySet<string>;
     entities: ReadonlySet<string>;
     realmTraits: ReadonlySet<string>;
+    homes: ReadonlySet<string>;
     regions: ReadonlySet<string>;
   };
 }
 
-type SyncSet = "owners" | "entities" | "realms" | "realmTraits";
+type SyncSet = "owners" | "entities" | "realms" | "realmTraits" | "homes";
 type SyncRule =
   | "shared"
   | "actor"
@@ -72,7 +73,7 @@ export function gameSyncRegion(coord: Record<string, unknown>, spacing: number):
   return `${Math.floor(Number(coord.x) / spacing)}:${Math.floor(Number(coord.y) / spacing)}`;
 }
 
-const SYNC_SETS = ["owners", "entities", "realms", "realmTraits"] as const;
+const SYNC_SETS = ["owners", "entities", "realms", "realmTraits", "homes"] as const;
 
 /** Chest receipts reach the whole game; other stories keep the schema's owner scope. */
 export function isSharedChestStory(row: Record<string, unknown>): boolean {
@@ -154,7 +155,7 @@ export const SCOPE_INPUT_MODELS = [
   "DeepSite",
   "AspectHyperstructure",
   "HomeAspect",
-  "DeepGuard",
+  "GarrisonSlot",
   "ArmyDay",
   "PlayerEntry",
   "Structure",
@@ -164,4 +165,4 @@ export const SCOPE_INPUT_MODELS = [
   "ExpeditionSite",
 ] as const;
 
-export { deriveGameSyncScope, scopeInputKeys, scopeLookup } from "./subscription-scope";
+export { deriveGameSyncScope, everyAspectsHomes, scopeInputKeys, scopeLookup } from "./subscription-scope";

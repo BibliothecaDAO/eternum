@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-const TUNABLE = /_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES)$/;
+const TUNABLE =
+  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|BOOST_SECONDS|QTY)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
@@ -14,11 +15,28 @@ export function identifierConstants(balance) {
   );
 }
 
-export function balanceIdentity(balance) {
+export function balanceIdentity(balance, discovery) {
   const numbers = Object.entries(balance)
     .flatMap(([, constants]) => Object.entries(constants).filter(([name]) => TUNABLE.test(name)))
     .map(([, value]) => value);
+  if (discovery) {
+    const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"];
+    const discoveryNumbers = [
+      discovery.empty_reveal_limit,
+      ...discovery.layers.flatMap((layer) => weights.map((name) => layer[name])),
+    ];
+    if (discoveryNumbers.some((number) => !Number.isSafeInteger(number)))
+      throw new Error("Frontier discovery balance must contain integer weights and an empty-reveal limit");
+    numbers.push(...discoveryNumbers);
+  }
   return createHash("sha256").update(JSON.stringify(numbers)).digest("hex");
+}
+
+export async function readDiscoveryBalance(root) {
+  const release = JSON.parse(await readFile(new URL("schema/release-definition.json", root), "utf8"));
+  const discovery = release.definition.economy.discovery.Some;
+  if (!discovery) throw new Error("The Frontier release definition is missing its discovery balance");
+  return discovery;
 }
 
 export async function readBalanceConstants(root) {
@@ -33,6 +51,7 @@ export async function readBalanceConstants(root) {
     nativeFragmentConstants: await readFragmentConstants(root),
     nativeFamilyConstants: await readFamilyConstants(root),
     nativeStructureConstants: await readStructureConstants(root),
+    nativeRealmSkinConstants: await readRealmSkinConstants(root),
   };
 }
 
@@ -68,6 +87,37 @@ export async function readStructureConstants(root) {
   return unsignedLists(await readFile(new URL("src/balance/structures.cairo", root), "utf8"));
 }
 
+export async function readDevconHolders(root) {
+  const source = await readFile(new URL("src/devcon_holders.cairo", root), "utf8");
+  const lists = Object.fromEntries(
+    [...source.matchAll(/^pub const ([A-Z][A-Z0-9_]*): \[felt252; ([0-9]+)\] = \[([0-9a-fx,\s]*)\];$/gm)].map(
+      ([, name, length, body]) => {
+        const values = body
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean);
+        if (values.length !== Number(length))
+          throw new Error(`${name} declares ${length} values and lists ${values.length}`);
+        for (let index = 0; index < values.length; index++) {
+          if (!/^0x[1-9a-f][0-9a-f]*$/.test(values[index]))
+            throw new Error(`${name}[${index}] must be canonical lowercase hex`);
+          if (index > 0 && BigInt(values[index]) <= BigInt(values[index - 1]))
+            throw new Error(`${name} must be strictly sorted ascending`);
+        }
+        return [name, values];
+      },
+    ),
+  );
+  const golden = lists.GOLDEN_DEVCON_HOLDERS;
+  const regular = lists.REGULAR_DEVCON_HOLDERS;
+  if (!golden || !regular) throw new Error("Missing GOLDEN_DEVCON_HOLDERS or REGULAR_DEVCON_HOLDERS");
+  const goldenSet = new Set(golden);
+  for (const holder of regular) {
+    if (goldenSet.has(holder)) throw new Error("Devcon golden and regular holder sets overlap");
+  }
+  return { GOLDEN_DEVCON_HOLDERS: golden, REGULAR_DEVCON_HOLDERS: regular };
+}
+
 function unsignedLists(source) {
   return Object.fromEntries(
     [...source.matchAll(/^pub const ([A-Z][A-Z0-9_]*): \[u(?:8|16|32); ([0-9]+)\] = \[([0-9,\s]*)\];$/gm)].map(
@@ -97,8 +147,12 @@ async function readFamilyConstants(root) {
   return unsignedConstants(await readFile(new URL("src/game.cairo", root), "utf8"), "8");
 }
 
+async function readRealmSkinConstants(root) {
+  return unsignedConstants(await readFile(new URL("src/names.cairo", root), "utf8"), "8");
+}
+
 async function readFragmentConstants(root) {
-  return unsignedConstants(await readFile(new URL("src/fragments.cairo", root), "utf8"), "8|16");
+  return unsignedConstants(await readFile(new URL("src/fragments.cairo", root), "utf8"), "8|16|32");
 }
 
 async function readArrivalConstants(root) {

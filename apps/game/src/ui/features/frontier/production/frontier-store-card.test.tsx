@@ -5,6 +5,7 @@ import { readExpeditionRules, setBlockTimestampSource, setChainProvenTimestampSo
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
+import { bindChainTime } from "@/sync/chain-time-binding";
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { FrontierStoreCard } from "./frontier-store-card";
@@ -25,7 +26,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("keeps an open barracks figure fixed until the chain-proven floor advances", () => {
+it("keeps an open barracks figure fixed while local time passes, and moves it at the chain's newest head", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, row } = frontierDay();
   context.store = store;
@@ -48,8 +49,7 @@ it("keeps an open barracks figure fixed until the chain-proven floor advances", 
     },
   ]);
   useChainTimeStore.getState().anchor({ timestamp: 350_000 });
-  setBlockTimestampSource(() => useChainTimeStore.getState().getNowSeconds());
-  setChainProvenTimestampSource(() => useChainTimeStore.getState().executionFloorMs! / 1_000);
+  bindChainTime();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -68,9 +68,7 @@ it("keeps an open barracks figure fixed until the chain-proven floor advances", 
     expect(troopRow()).toContain("420");
     act(() => vi.advanceTimersByTime(1000));
     expect(troopRow()).toContain("420");
-    act(() => useChainTimeStore.getState().setHeartbeat({ timestamp: 352_000, preconfirmed: true }));
-    expect(troopRow()).toContain("420");
-    act(() => useChainTimeStore.getState().setHeartbeat({ timestamp: 352_000 }));
+    act(() => useChainTimeStore.getState().setHeartbeat({ timestamp: 352_000, source: "herald-clock" }));
     expect(troopRow()).toContain("424");
     expect(
       store.require("ResourceBalance", { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Knight }).balance,

@@ -30,7 +30,7 @@ import { ContractAddress } from "@bibliothecadao/types";
 
 import { useState } from "react";
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { HowToPlayRow, useHowToPlay } from "../how-to-play";
+import { LeaveGameRows, useHowToPlay } from "../leave-game-links";
 import { AppSettings } from "./app-settings";
 import { SettingsSection } from "./settings-section";
 import { KeyboardShortcuts } from "./keyboard-shortcuts";
@@ -55,7 +55,7 @@ export const SettingsPanel = () => {
           <NotificationSettings />
         </SettingsSection>
         <AppSettings onShowKeys={() => setKeys(true)} />
-        <HowToPlayRow guide={guide} />
+        <LeaveGameRows guide={guide} />
         <AddressRow />
       </div>
       <footer className="ui-settings__foot">
@@ -69,7 +69,7 @@ export const SettingsPanel = () => {
 };
 
 function ProfileHeader() {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const address = useAccountStore((state) => state.account?.address ?? null);
   const profile = usePlayerProfile(address);
   const {
@@ -81,9 +81,15 @@ function ProfileHeader() {
   const name = profile.name;
   const guild = owner === null ? null : (getGuildFromPlayerAddress(owner, store)?.name ?? null);
   const spectating = isExplicitSpectateSession();
-  const canRename = Boolean(session) && !spectating;
+  const canRename = identity.status === "signed-in" && !spectating;
   const facts = [guild, spectating && name && `as ${name}`].filter(Boolean);
-  const shownName = canRename ? (name ?? "Choose a username") : spectating ? "Spectating" : (name ?? "Not signed in");
+  const shownName = canRename
+    ? (name ?? "Choose a username")
+    : spectating
+      ? "Spectating"
+      : identity.status === "loading"
+        ? (name ?? "")
+        : (name ?? "Not signed in");
 
   return (
     <header className="ui-settings__profile">
@@ -249,10 +255,10 @@ function MuteSwitch() {
 }
 
 function SignOut() {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  if (!session || isExplicitSpectateSession()) return null;
+  if (identity.status !== "signed-in" || isExplicitSpectateSession()) return null;
   const signOut = async () => {
     setPending(true);
     setError(null);

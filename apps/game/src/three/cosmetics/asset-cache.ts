@@ -19,7 +19,7 @@ const materialPool = MaterialPool.getInstance();
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 350;
 
-export type CosmeticAssetStatus = "idle" | "loading" | "ready" | "failed";
+type CosmeticAssetStatus = "idle" | "loading" | "ready" | "failed";
 
 export interface CosmeticAssetPayload {
   gltfs: GLTF[];
@@ -175,10 +175,6 @@ export function ensureCosmeticAsset(entry: CosmeticRegistryEntry): CosmeticAsset
 export function loadCosmeticAsset(entry: CosmeticRegistryEntry): Promise<CosmeticAssetPayload> {
   const handle = ensureCosmeticAsset(entry);
   return startAssetLoad(handle);
-}
-
-export function getCosmeticAsset(id: string): CosmeticAssetHandle | undefined {
-  return assetCache.get(id);
 }
 
 export function clearCosmeticAssetCache() {

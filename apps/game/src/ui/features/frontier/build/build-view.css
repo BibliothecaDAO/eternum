@@ -59,9 +59,6 @@
   border-radius: 9999px;
   background: rgb(var(--hud-dark));
 }
-.build-badge[data-standing="built"] {
-  border-color: var(--hud-good);
-}
 .build-badge[data-standing="unique"] {
   width: auto;
   min-width: 18px;
@@ -137,7 +134,7 @@
     gap: 8px;
   }
   [data-build-sheet] .ui-card[data-size="sm"] .ui-card__picture,
-  [data-build-sheet] .ui-card[data-size="sm"] .ui-card__picture img {
+  [data-build-sheet] .ui-card[data-size="sm"] .ui-card__picture img:not(.ui-painting-mark img) {
     height: 40px;
     max-height: 40px;
   }

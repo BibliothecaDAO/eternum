@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { Account } from "starknet";
 import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
@@ -7,45 +6,44 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { REFILL_FAILED } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
-import { useFragmentsHeld } from "../value/fragments";
-import { fragmentsToFill, RefillButton, RefillConfirm, RefillPrice } from "./refill";
+import { useFragmentCommandEnabled } from "../value/fragments";
+import { useAccountItemCount } from "../value/shop-items";
+import { RefillButton } from "./refill";
+import { playOnApplied } from "@/audio/sound-cues";
 
-export const sellsStamina = (army: Pick<DockArmy, "stamina" | "ethereal">, held: number | null): boolean =>
-  held !== null && army.stamina !== undefined && army.ethereal !== DEEP_DEPTH && fragmentsToFill(army.stamina) > 0;
+export const canUseStaminaRefill = (
+  army: Pick<DockArmy, "stamina" | "ethereal">,
+  canUseItem: boolean,
+  held: number | undefined,
+): boolean =>
+  canUseItem &&
+  held !== undefined &&
+  held > 0 &&
+  army.stamina !== undefined &&
+  army.ethereal !== DEEP_DEPTH &&
+  army.stamina.current < army.stamina.max;
 
-export const ArmyRefill = ({ army, look }: { army: DockArmy; look: "price" | "button" }) => {
+export const useArmyRefillAvailable = (army: Pick<DockArmy, "stamina" | "ethereal">): boolean => {
+  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const held = useAccountItemCount("StaminaRefill");
+  return canUseStaminaRefill(army, canUseItem, held);
+};
+
+export const ArmyRefill = ({ army }: { army: DockArmy }) => {
   const { setup, account } = useGame();
-  const held = useFragmentsHeld();
+  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const held = useAccountItemCount("StaminaRefill");
   const sending = useInFlight("refill", army.explorerId) !== undefined;
-  const [confirming, setConfirming] = useState(false);
-  if (!army.stamina || held === null || !sellsStamina(army, held)) return null;
-  const stamina = army.stamina;
-  const open = () => setConfirming(true);
-  const buy = (fragments: number) =>
+  if (!canUseStaminaRefill(army, canUseItem, held)) return null;
+  const useRefill = () =>
     sendOnce("refill", army.explorerId, true, () =>
-      setup.systemCalls.buy_stamina({
+      setup.systemCalls.use_item({
         signer: account.account as unknown as Account,
+        itemKind: "StaminaRefill",
         explorerId: army.explorerId,
-        fragments,
       }),
     )
-      .then(() => setConfirming(false))
+      .then(playOnApplied("army.refill"))
       .catch((error: unknown) => toast.failed(error, REFILL_FAILED));
-  return (
-    <>
-      {look === "price" && (
-        <RefillPrice price={fragmentsToFill(stamina)} held={held} refilling={sending} onRefill={open} />
-      )}
-      {look === "button" && <RefillButton held={held} refilling={sending} onRefill={open} />}
-      {confirming && (
-        <RefillConfirm
-          stamina={stamina}
-          held={held}
-          sending={sending}
-          onRefill={(fragments) => void buy(fragments)}
-          onCancel={() => setConfirming(false)}
-        />
-      )}
-    </>
-  );
+  return <RefillButton held={held} refilling={sending} onRefill={useRefill} />;
 };

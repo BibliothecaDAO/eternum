@@ -4,6 +4,7 @@ import {
   armyRelicReward,
   configManager,
   forecastAttack,
+  projectedFightOf,
   getBlockTimestamp,
   ResourceManager,
   hasCastleLimit,
@@ -16,6 +17,7 @@ import {
   siteKindOf,
   type AttackForecast,
   type AttackRefusal,
+  type SiteKind,
 } from "@bibliothecadao/eternum";
 import {
   readSiteReward,
@@ -35,7 +37,7 @@ import {
   type TroopType,
 } from "@bibliothecadao/types";
 
-import { attackTargetName, type AttackTargetKind } from "./site-marks";
+import { attackTargetName } from "./site-marks";
 
 const PRECISION = BigInt(RESOURCE_PRECISION);
 
@@ -54,7 +56,7 @@ export interface SiteCardPlan {
   name: string;
   beast?: FrontierBeast;
   guard: { type: TroopType; tier: TroopTier; count: number } | null | undefined;
-  kind: AttackTargetKind;
+  kind: SiteKind;
 
   ruinDepth?: string;
 
@@ -68,12 +70,7 @@ export interface SiteCardPlan {
   opensPost: boolean;
 }
 
-/**
- * The one attack the Attack button sends, as the contract resolves it now: what it costs the army and leaves the guard,
- * the figures its result will show; or refused, as the contract refuses it now (an army short of the attack's stamina),
- * where the card says why instead. Nothing on the card speaks of later attacks.
- */
-export type SiteFight = { refused: true } | { troopsLost: number; guardLeft: number };
+export type SiteFight = { refused: true } | { troopsLost: number; guardLeft: number; assumesRefill?: boolean };
 
 export const readSiteCard = (
   store: NativeFactStore,
@@ -129,23 +126,16 @@ const attackerReward = (
   return armyRelicReward(store, attack.army, paid, attack.timestamp);
 };
 
-/**
- * The same card for another player's army, where the game lets armies fight: its troops stand where a site's guard
- * does, the forecast is the same exact exchange without a guard's bonus, and it pays nothing the card can promise.
- */
+type ArmyAttackPlan = Pick<SiteCardPlan, "guard" | "attackStamina" | "inReach" | "fight" | "blocked">;
+
 export const readArmyCard = (
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   attack: SiteAttack | null,
-): SiteCardPlan => {
+): ArmyAttackPlan => {
   const troops = resolveExplorerCombatTroops(store, army, attack?.timestamp ?? getBlockTimestamp().currentDefaultTick);
   return {
-    name: "Army",
     guard: troops === undefined ? undefined : troops.count > 0n ? troopsOf(troops) : null,
-    kind: "Army",
-    payout: null,
-    holdsOath: false,
-    opensPost: false,
     attackStamina: attackStaminaOf(store, attack),
     ...planAttack(attack ? forecastFrom(store, attack, army.explorer_id) : undefined),
   };
@@ -236,17 +226,23 @@ const forecastFrom = (store: NativeFactStore, attack: SiteAttack, targetId: bigi
   return { inReach, forecast: inReach ? now : forecastAt(true) };
 };
 
-const clearsCleanly = (forecast: AttackForecast | undefined, guardsLeft: number): boolean =>
-  forecast?.outcome === "fights" &&
-  guardsLeft <= 1 &&
-  forecast.exchange.defender.count === 0n &&
-  isCleanWin(forecast.exchange.attacker.count + forecast.exchange.attackerLoss, forecast.exchange.attacker.count);
+const clearsCleanly = (forecast: AttackForecast | undefined, guardsLeft: number): boolean => {
+  const exchange = projectedFightOf(forecast)?.exchange;
+  return (
+    exchange !== undefined &&
+    guardsLeft <= 1 &&
+    exchange.defender.count === 0n &&
+    isCleanWin(exchange.attacker.count + exchange.attackerLoss, exchange.attacker.count)
+  );
+};
 
 const siteFight = (forecast: AttackForecast | undefined): SiteFight | undefined => {
-  if (forecast?.outcome === "fights") {
+  const projected = projectedFightOf(forecast);
+  if (projected) {
     return {
-      troopsLost: Number(forecast.exchange.attackerLoss / PRECISION),
-      guardLeft: Number(forecast.exchange.defender.count / PRECISION),
+      troopsLost: Number(projected.exchange.attackerLoss / PRECISION),
+      guardLeft: Number(projected.exchange.defender.count / PRECISION),
+      ...(projected.assumesRefill ? { assumesRefill: true } : {}),
     };
   }
   return forecast?.outcome === "refused" && forecast.sides?.defender ? { refused: true } : undefined;

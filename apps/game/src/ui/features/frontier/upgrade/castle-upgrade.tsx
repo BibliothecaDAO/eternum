@@ -1,4 +1,6 @@
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { FRONTIER_TROOP_TIER } from "../deploy/frontier-troops";
+import { realmSkinPainting, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { type RealmLevelUp, useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
@@ -10,7 +12,7 @@ import type { PriceKind } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { knownAmount } from "@/ui/utils/utils";
 import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
-import { BUILDINGS_CENTER, RESOURCE_PRECISION, ResourcesIds, TroopTier, formatRate } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, RESOURCE_PRECISION, ResourcesIds, formatRate } from "@bibliothecadao/types";
 
 import { realmPerHour, secondsUntilHeld } from "../hud/army-order";
 import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
@@ -52,7 +54,7 @@ export const CastleUpgrade = ({
   if (!levelUp) return null;
   return (
     <CastleView
-      now={castleSide(setup.store, realm.game_id, levelUp.currentLevel, realm.metadata.has_wonder)}
+      now={castleSide(setup.store, realm.game_id, levelUp.currentLevel, realmSkinPainting(setup.store, realm))}
       laborRate={formatRate(castleLabor(setup.store, realm, tick))}
       research={
         ordersAllowed &&
@@ -74,7 +76,7 @@ const upgradeOrder = (
   tick: number,
 ): CastleUpgradeOrder => {
   return {
-    next: castleSide(store, realm.game_id, levelUp.nextLevel, realm.metadata.has_wonder),
+    next: castleSide(store, realm.game_id, levelUp.nextLevel, realmSkinPainting(store, realm)),
     prices: levelUp.requirements.map(({ resource, amount }) => ({ of: castlePriceKind(resource), amount })),
     refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
     sending: levelUp.loading,
@@ -89,7 +91,7 @@ export const castleUpgradeRefusal = (
   tick: number,
 ): Refusal | undefined => {
   const realmId = safeInteger(realm.entity_id);
-  const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store).balance);
+  const held = (resource: number) => knownAmount(getBalance(realmId, resource, tick, store, realm.game_id).balance);
   const short = levelUp.requirements.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   if (short)
     return {
@@ -104,8 +106,8 @@ export const castleUpgradeRefusal = (
   return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
 };
 
-const castleSide = (store: NativeFactStore, gameId: number, level: number, hasWonder = false): CastleSide => {
-  const art = realmMeaning(level, hasWonder);
+const castleSide = (store: NativeFactStore, gameId: number, level: number, painting: HomePaintingKind): CastleSide => {
+  const art = realmMeaning(level, false, painting);
   if (!art) throw new Error(`No castle art for level ${level}`);
   return {
     level,
@@ -114,7 +116,7 @@ const castleSide = (store: NativeFactStore, gameId: number, level: number, hasWo
     slots: configManager.getArmySlots(level),
     wheatStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Wheat)),
     laborStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Labor)),
-    maxArmySize: configManager.getMaxArmySize(level, TroopTier.T1),
+    maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),
   };
 };
 

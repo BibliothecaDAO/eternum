@@ -1,14 +1,21 @@
 import {
   BoxGeometry,
+  BufferAttribute,
+  BufferGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
   HalfFloatType,
+  InstancedMesh,
+  LineBasicMaterial,
+  LineSegments,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
   PointLight,
+  Points,
+  PointsMaterial,
   RenderTarget,
   Scene,
   Sprite,
@@ -58,6 +65,18 @@ describe("createPipelineCompiler", () => {
     await compile(object, scene);
 
     expect(compileAsync).toHaveBeenCalledWith(object, camera, scene);
+  });
+
+  it("says a compile blocks frames only on a WebGL backend without parallel shader compile", () => {
+    const blocksFramesOn = (backend: { isWebGPUBackend?: boolean; parallel?: unknown }) =>
+      createPipelineCompiler({
+        getRenderer: () => ({ compileAsync: async () => undefined, backend }),
+        getCamera: () => new PerspectiveCamera(),
+      }).blocksFrames?.();
+
+    expect(blocksFramesOn({ isWebGPUBackend: false, parallel: null })).toBe(true);
+    expect(blocksFramesOn({ isWebGPUBackend: false, parallel: { COMPLETION_STATUS_KHR: 0x91b1 } })).toBe(false);
+    expect(blocksFramesOn({ isWebGPUBackend: true })).toBe(false);
   });
 
   it("resolves without a renderer that cannot precompile", async () => {
@@ -147,6 +166,72 @@ describe("createPipelineCompiler", () => {
     expect(meshA.frustumCulled).toBe(true);
     expect(meshB.frustumCulled).toBe(true);
     expect(meshB.visible).toBe(false);
+  });
+
+  it("keeps empty placeholder geometries hidden during scene precompile while still compiling populated hidden meshes", async () => {
+    const emptyHiddenMesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ vertexColors: true }));
+    emptyHiddenMesh.visible = false;
+    const emptyVisibleMesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
+    emptyVisibleMesh.visible = true;
+    const zeroCountGeometry = new BufferGeometry();
+    zeroCountGeometry.setAttribute("position", new BufferAttribute(new Float32Array(0), 3));
+    const zeroCountLine = new LineSegments(zeroCountGeometry, new LineBasicMaterial());
+    zeroCountLine.visible = false;
+
+    const populatedHiddenMesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+    populatedHiddenMesh.visible = false;
+    const populatedInstanced = new InstancedMesh(new BoxGeometry(), new MeshStandardMaterial(), 2);
+    populatedInstanced.count = 0;
+    populatedInstanced.visible = false;
+    const pointGeometry = new BufferGeometry();
+    pointGeometry.setAttribute("position", new BufferAttribute(new Float32Array(6), 3));
+    pointGeometry.setDrawRange(0, 0);
+    const populatedPoints = new Points(pointGeometry, new PointsMaterial());
+    populatedPoints.visible = false;
+
+    const scene = new Scene();
+    scene.add(
+      emptyHiddenMesh,
+      emptyVisibleMesh,
+      zeroCountLine,
+      populatedHiddenMesh,
+      populatedInstanced,
+      populatedPoints,
+    );
+
+    let duringCompile: Record<string, boolean> = {};
+    const compile = createPipelineCompiler({
+      getRenderer: () => ({
+        compileAsync: async () => {
+          duringCompile = {
+            emptyHiddenMesh: emptyHiddenMesh.visible,
+            emptyVisibleMesh: emptyVisibleMesh.visible,
+            zeroCountLine: zeroCountLine.visible,
+            populatedHiddenMesh: populatedHiddenMesh.visible,
+            populatedInstanced: populatedInstanced.visible,
+            populatedPoints: populatedPoints.visible,
+          };
+        },
+      }),
+      getCamera: () => new PerspectiveCamera(),
+    });
+
+    await compile(scene, scene);
+
+    expect(duringCompile).toEqual({
+      emptyHiddenMesh: false,
+      emptyVisibleMesh: false,
+      zeroCountLine: false,
+      populatedHiddenMesh: true,
+      populatedInstanced: true,
+      populatedPoints: true,
+    });
+    expect(emptyHiddenMesh.visible).toBe(false);
+    expect(emptyVisibleMesh.visible).toBe(true);
+    expect(zeroCountLine.visible).toBe(false);
+    expect(populatedHiddenMesh.visible).toBe(false);
+    expect(populatedInstanced.visible).toBe(false);
+    expect(populatedPoints.visible).toBe(false);
   });
 
   it("compiles against MapFinish MRT renderTarget and shadow pass for shadow casters then restores state", async () => {
@@ -274,7 +359,6 @@ describe("createPipelineCompiler", () => {
       },
     });
     await billboardBackend.warmIconTexture?.(texture, compile);
-    await billboardBackend.warmIconTexture?.(texture, compile, "ground");
 
     const legacyBackend = createWorldFxBackend({
       scene,
@@ -287,7 +371,7 @@ describe("createPipelineCompiler", () => {
     });
     await legacyBackend.warmIconTexture?.(texture, compile);
 
-    expect(compiledObjects).toHaveLength(3);
+    expect(compiledObjects).toHaveLength(2);
     const billboardMesh = compiledObjects[0] as Mesh;
     expect(billboardMesh).toBeInstanceOf(Mesh);
     expect(billboardMesh.material).toBeInstanceOf(MeshBasicMaterial);
@@ -299,17 +383,7 @@ describe("createPipelineCompiler", () => {
       depthWrite: false,
     });
 
-    const decalMesh = compiledObjects[1] as Mesh;
-    expect(decalMesh).toBeInstanceOf(Mesh);
-    expect(decalMesh.material).toMatchObject({
-      map: texture,
-      transparent: true,
-      side: DoubleSide,
-      depthTest: true,
-      depthWrite: false,
-    });
-
-    const legacySprite = compiledObjects[2] as Sprite;
+    const legacySprite = compiledObjects[1] as Sprite;
     expect(legacySprite).toBeInstanceOf(Sprite);
     expect(legacySprite.material).toBeInstanceOf(SpriteMaterial);
     expect(legacySprite.material).toMatchObject({

@@ -1,0 +1,142 @@
+import {
+  nativeFragmentConstants,
+  SHOP_ITEM_PRICE,
+  type NativeFactStore,
+  type ShopItemKind,
+} from "@bibliothecadao/eternum/game-client";
+import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
+import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
+import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
+import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+
+import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { seedArmyRelics } from "./relics-scenario";
+import { armySpent, spireScenario } from "./spire-scenario";
+
+const FRAGMENTS_HELD = 1_500n;
+const STAMINA_LEFT = 20n;
+const INITIAL_REFILLS = 2;
+const FRAGMENTS_KEY = "0xf7a1";
+const SEAL_KEY = "0x5ea1";
+const ITEM_KEY_BASE = 0x17e0;
+
+const ITEM_INDEX: Record<ShopItemKind, number> = {
+  StaminaRefill: 0,
+  OathReroll: 1,
+  FillRelics: 2,
+};
+
+export const shopScenario = (): LabScenario => {
+  const spire = spireScenario();
+  const { store } = spire;
+  const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+  holdFragments(store, spire.player, FRAGMENTS_HELD);
+  store.applyFacts([
+    accountItemHeld(spire.player, "StaminaRefill", INITIAL_REFILLS),
+    ...seedArmyRelics(spire.startsAt),
+    {
+      model: "ExplorerTroops",
+      key: store.wireKeyOf("ExplorerTroops", army)!,
+      value: wire({
+        ...army,
+        troops: {
+          ...army.troops,
+          stamina: { Inline: { amount: STAMINA_LEFT, settled_at: spire.startsAt, remainder: 0 } },
+        },
+      }),
+    },
+  ] as never);
+  return {
+    ...spire,
+    answer: (command, chain, now) => {
+      if (command.kind === "UseItem") return itemUsed(command, chain, spire.player, now);
+      if (command.kind === "BuyItem") return itemBought(command, chain, spire.player);
+      if (command.kind === "BuySeal") return sealBought(chain, spire.player, now);
+      if (command.kind === "BuyGiftSeal")
+        return [fragmentsSpent(chain, spire.player, BigInt(nativeFragmentConstants.SEAL_FRAGMENTS))];
+      return spire.answer(command, chain, now);
+    },
+  };
+};
+
+export const bagScenario = (): LabScenario => {
+  const shop = shopScenario();
+  const player = BigInt(shop.player);
+  shop.store.applyFacts([
+    accountItemHeld(shop.player, "StaminaRefill", 2),
+    accountItemHeld(shop.player, "OathReroll", 3),
+    accountItemHeld(shop.player, "FillRelics", 1),
+    { model: "Seal", key: SEAL_KEY, value: wire({ game_id: 1, account: player, granted_at: BigInt(shop.startsAt) }) },
+  ] as never);
+  return shop;
+};
+
+const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, now: number): LabFact[] => {
+  const kind = command.fields.item_kind as ShopItemKind;
+  const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
+  if (current < 1) throw new Error("item not held");
+  const consumed = accountItemHeld(player, kind, current - 1);
+  if (kind === "StaminaRefill") {
+    const rules = chain.require("SliceRules", { game_id: 1 });
+    const max = BigInt(rules.troop_stamina_config.stamina_knight_max);
+    return [consumed, armySpent(chain, BigInt(command.fields.explorer_id), -max, now)];
+  }
+  return [consumed];
+};
+
+const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {
+  const kind = command.fields.item_kind as ShopItemKind;
+  const quantity = Number(command.fields.quantity ?? 1);
+  const cost = BigInt(SHOP_ITEM_PRICE[kind] * quantity);
+  const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
+  return [fragmentsSpent(chain, player, cost), accountItemHeld(player, kind, current + quantity)];
+};
+
+const accountItemHeld = (player: string, kind: ShopItemKind, count: number): LabFact => ({
+  model: "AccountItem",
+  key: `0x${(ITEM_KEY_BASE + ITEM_INDEX[kind]).toString(16)}`,
+  value: wire({ game_id: 1, account: BigInt(player), item_kind: kind, count }),
+});
+
+const sealBought = (chain: NativeFactStore, player: string, now: number): LabFact[] => {
+  const seal = { game_id: 1, account: BigInt(player), granted_at: BigInt(now) };
+  return [
+    { model: "Seal", key: SEAL_KEY, value: wire(seal) },
+    fragmentsSpent(chain, player, BigInt(nativeFragmentConstants.SEAL_FRAGMENTS)),
+  ];
+};
+
+export const holdFragments = (store: NativeFactStore, player: string, balance: bigint) => {
+  store.applyFacts([fragmentSpendsOpen(store), fragmentsHeld(player, balance)] as never);
+};
+
+const ALL_FRAGMENT_SPEND_BITS = FRAGMENT_SPEND_COMMANDS.reduce(
+  (mask, command) => mask | BigInt(nativeCommandBits[command]),
+  0n,
+);
+
+export const fragmentSpendsOpen = (
+  store: NativeFactStore,
+  commands: readonly FragmentSpendCommand[] = FRAGMENT_SPEND_COMMANDS,
+): LabFact => {
+  const rules = store.require("SliceRules", { game_id: 1 });
+  const spends = commands.reduce((mask, command) => mask | BigInt(nativeCommandBits[command]), 0n);
+  return {
+    model: "SliceRules",
+    key: store.wireKeyOf("SliceRules", rules)!,
+    value: wire({ ...rules, command_mask: (BigInt(rules.command_mask) & ~ALL_FRAGMENT_SPEND_BITS) | spends }),
+  };
+};
+
+export const fragmentSpendsClosed = (store: NativeFactStore): LabFact => fragmentSpendsOpen(store, []);
+
+export const fragmentsSpent = (chain: NativeFactStore, player: string, fragments: bigint): LabFact => {
+  const held = chain.require("Fragments", { game_id: 1, account: BigInt(player) }).balance;
+  if (held < fragments) throw new Error("not enough fragments");
+  return fragmentsHeld(player, held - fragments);
+};
+
+const fragmentsHeld = (player: string, balance: bigint): LabFact => {
+  const row = { game_id: 1, account: BigInt(player), balance };
+  return { model: "Fragments", key: FRAGMENTS_KEY, value: wire(row) };
+};

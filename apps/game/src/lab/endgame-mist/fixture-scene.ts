@@ -1,26 +1,25 @@
 import { gameRegistryRow } from "../../../../../packages/core/src/test-support/game-registry";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
-import { Euler, Group, Matrix4, Vector3, type Camera, type Scene } from "three";
+import { Euler, Matrix4, Vector3, type Camera, type Scene } from "three";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
-import { BiomeTypeToId, TileOccupier, TroopTier, TroopType } from "@bibliothecadao/types";
+import { BiomeTypeToId, RealmLevels, TileOccupier, TroopType } from "@bibliothecadao/types";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { FELT_CENTER } from "@/ui/config";
 import {
-  ProceduralArmyCharacterLayer,
-  type ProceduralArmyCharacterPresentation,
-} from "@/three/characters/procedural-army-character-layer";
+  ClipTroopArmyLayer,
+  type ClipTroopArmyPresentation,
+} from "@/three/characters/clip-troops/clip-troop-army-layer";
+import { createBaseRealmKit } from "@/three/structures/base-realm-kit";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { SpireManager } from "@/three/managers/spire-manager";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
-import { modelPath } from "@/three/utils/model-url";
-import { gltfLoader } from "@/three/utils/utils";
-import { advanceGameEnd, resetGameEnd, skipGameEnd } from "@/three/effects/endgame/state";
+import { advanceGameEnd, resetGameEnd } from "@/three/effects/endgame/state";
 import { setEndgameView } from "@/three/effects/endgame/field";
 import { endgameFrame } from "@/three/effects/endgame/sequence";
 import { installLabGameRules } from "../lab-game-rules";
-import { createEndgameFixture, type EndgameLabSettings } from "./fixture";
+import { createEndgameFixture } from "./fixture";
 
 /** Offline native facts and actors; the SpireManager and end sequence are the production implementation. */
 export class EndgameFixtureScene {
@@ -28,20 +27,19 @@ export class EndgameFixtureScene {
   private readonly projection = new WorldSpatialProjection({ store: this.store });
   private readonly fixture;
   private realms: SettlementModel | null = null;
-  private armies: ProceduralArmyCharacterLayer | null = null;
+  private armies: ClipTroopArmyLayer | null = null;
   private spires: SpireManager | null = null;
-  private actors: ProceduralArmyCharacterPresentation[] = [];
+  private actors: ClipTroopArmyPresentation[] = [];
   private frame = endgameFrame(null);
   private terrain: ProceduralTerrain | null = null;
   private ownRealmOnly = false;
-  constructor(private readonly settings: EndgameLabSettings) {
-    this.fixture = createEndgameFixture(settings);
+  constructor() {
+    this.fixture = createEndgameFixture();
     installLabGameRules(this.store);
     const offset = FELT_CENTER();
     const facts = this.fixture.request.cells.flatMap((cell, i) => {
       const hex = { game_id: 1, alt: false, col: cell.col + offset, row: cell.row + offset };
-      const nativeSpire =
-        settings.spires === "awaken" && this.fixture.spires.some((p) => p.col === cell.col && p.row === cell.row);
+      const nativeSpire = this.fixture.spires.some((p) => p.col === cell.col && p.row === cell.row);
       const army = this.fixture.realms.some(
         (p) => cell.row === p.row + 1 && (cell.col === p.col - 1 || cell.col === p.col + 1),
       );
@@ -94,35 +92,36 @@ export class EndgameFixtureScene {
   async prepare(scene: Scene, terrain: ProceduralTerrain, camera: Camera, compile: PipelineCompiler): Promise<void> {
     resetGameEnd();
     advanceGameEnd(1, false, 0);
-    const asset = await gltfLoader.loadAsync(modelPath("realms/settlement.glb"));
+    const asset = createBaseRealmKit(RealmLevels.Settlement);
     this.realms = new SettlementModel(asset, this.fixture.realms.length, "realm");
     await this.realms.prepare();
+    await compile(this.realms.group, scene);
     scene.add(this.realms.group);
     this.terrain = terrain;
     this.placeRealms(this.fixture.realms);
-    this.armies = new ProceduralArmyCharacterLayer(scene);
+    this.armies = new ClipTroopArmyLayer(scene, compile);
     this.actors = this.fixture.realms.flatMap((p, i) =>
       [0, 1].map((j) => {
         const w = terrainHexToWorld(p.col + (j ? 1 : -1), p.row + 1);
         return {
           category: TroopType.Knight,
-          tier: TroopTier.T1,
           entityId: i * 2 + j + 1,
-          isNaval: false,
+          motion: "idle" as const,
+          groundSpeed: 0,
           position: new Vector3(w.x, terrain.sampleHeight(w.x, w.z), w.z),
           rotation: new Euler(0, i, 0),
-          primaryColor: i % 2 ? "#a33b39" : "#e1b955",
+          color: i % 2 ? "#a33b39" : "#e1b955",
         };
       }),
     );
+    await this.armies.prewarmTemplates([TroopType.Knight]);
     const start = performance.now();
-    while (this.armies.getStats().actorCount !== this.actors.length) {
-      if (this.armies.getStats().loadState === "failed" || performance.now() - start > 20000)
-        throw new Error("Fixture armies did not load");
+    while (this.armies.actorCount !== this.actors.length) {
+      if (performance.now() - start > 20000) throw new Error("Fixture armies did not load");
       this.armies.sync(this.actors);
       await new Promise((resolve) => setTimeout(resolve, 30));
     }
-    this.spires = new SpireManager(scene, this.projection, new Group(), terrain, undefined, compile);
+    this.spires = new SpireManager(scene, this.projection, undefined, terrain, compile);
     // The lab plays the end on demand, as a game in its last minutes: the veil is ready before it is asked for.
     this.spires.prepareGameEnd();
     await this.spires.prepare();
@@ -145,7 +144,6 @@ export class EndgameFixtureScene {
       const w = terrainHexToWorld(p.col, p.row);
       matrix.makeRotationY(i * 0.6).setPosition(w.x, terrain.sampleHeight(w.x, w.z) + 0.025, w.z);
       realms.setMatrixAt(i, matrix);
-      realms.setRelationshipAt(i, p === this.fixture.realm ? "owned" : "enemy");
       realms.setOrderAt(i, (i % 16) + 1);
     });
     realms.setCount(sites.length);
@@ -159,18 +157,15 @@ export class EndgameFixtureScene {
     resetGameEnd();
     advanceGameEnd(1, false, 0);
   }
-  skip(): void {
-    skipGameEnd();
-  }
   update(delta: number, _terrain: ProceduralTerrain, camera: Camera): void {
     const ended = this.store.require("GameRegistry", { game_id: 1 }).settled;
     this.frame = advanceGameEnd(1, ended, delta);
-    const spared = this.settings.spared === "realm" ? this.fixture.realm : null;
-    this.spires?.advanceGameEnd(this.frame, delta, camera, spared);
+    this.spires?.advanceGameEnd(this.frame, delta, camera, this.fixture.realm);
     this.spires?.update(this.frame.finished ? 0 : delta, camera);
-    setEndgameView(true, this.settings.spared === "realm", this.frame.spread);
+    setEndgameView(true, true, this.frame.spread);
     if (!this.frame.finished) {
       this.armies?.sync(this.ownRealmOnly ? [] : this.actors);
+      this.armies?.update(delta);
       this.realms?.updateAnimations(delta);
     }
   }
@@ -179,11 +174,9 @@ export class EndgameFixtureScene {
       ...this.frame,
       sequence: "Fractured veil",
       duration: 9,
-      spires: this.settings.spires,
-      spared: this.settings.spared,
       realmSites: this.fixture.realms,
       realmCount: this.fixture.realms.length,
-      armyCount: this.armies?.getStats().actorCount ?? 0,
+      armyCount: this.armies?.actorCount ?? 0,
       mistDraws: 0,
       ...this.spires?.getEndgameSnapshot(),
     };

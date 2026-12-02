@@ -1,6 +1,7 @@
 import { StructureType, TileOccupier } from "@bibliothecadao/types";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
+import { readExpeditionRules, viewInLayer } from "../utils/expeditions";
 import { setBlockTimestampSource } from "../utils/timestamp";
 import explorerFixture from "../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import type { GameSyncFact } from "./game-sync-types";
@@ -63,8 +64,7 @@ const createHarness = () => {
       | "DeepRules"
       | "DeepArmy"
       | "ArmyDay"
-      | "ArmyProgress"
-      | "DeepGuard",
+      | "ArmyProgress",
     alias: string,
     keys: (number | boolean)[],
     row: object,
@@ -241,8 +241,9 @@ const createHarness = () => {
         [13],
         {
           game_id: 13,
-          gate_distance: 4,
-          rings: [{ radius: 5, realms: 0 }],
+          ring_spacing: 6,
+          growth: [12, 24],
+          edge_rings: 1,
           beasts: [
             { count: 100n, bow: false },
             { count: 100n, bow: true },
@@ -252,11 +253,12 @@ const createHarness = () => {
           loss_per_tick: 1n,
           core_per_tick: 100n,
           mine_per_tick: 100n,
-          building_pay: { alone: 1, pair: 1, crowd: 1 },
+          building_pay: { center: 1, ring: 1 },
           altar_threshold: 10,
         },
         false,
       );
+      write("DeepDay", "deep-day", [13, 0], { game_id: 13, day: 0n, size: 1, points: [0, 1, 2, 3] }, false);
     },
     writeDeepArmy: (explorer: number) =>
       atomic(() => {
@@ -273,17 +275,6 @@ const createHarness = () => {
           `deep-${explorer}`,
           [13, explorer],
           { game_id: 13, explorer_id: explorer, last_tick: 6n },
-          false,
-        );
-      }),
-    joinDeep: (alias: string, explorer: number, site: number) =>
-      atomic(() => {
-        remove("TileOccupancy", `army-${alias}`);
-        write(
-          "DeepGuard",
-          `guard-${explorer}`,
-          [13, explorer],
-          { game_id: 13, explorer_id: explorer, site_id: site, slot: 0 },
           false,
         );
       }),
@@ -741,7 +732,7 @@ describe("WorldSpatialProjection", () => {
 
     writeArmy("army", { explorerId: 7, col: 10, row: 11 });
     projection.flush();
-    writeArmy("army", { explorerId: 7, col: 20, row: 21, category: "Crossbowman", tier: "T3" });
+    writeArmy("army", { explorerId: 7, col: 20, row: 21, category: "Archer", tier: "T3" });
     projection.flush();
     removeArmy("army");
     projection.flush();
@@ -764,7 +755,7 @@ describe("WorldSpatialProjection", () => {
         previous: expect.objectContaining({ hexCoords: { alt: false, col: 10, row: 11 } }),
         current: expect.objectContaining({
           hexCoords: { alt: false, col: 20, row: 21 },
-          troopCategory: "Crossbowman",
+          troopCategory: "Archer",
           troopTier: "T3",
         }),
       },
@@ -1074,6 +1065,46 @@ describe("WorldSpatialProjection", () => {
     ]);
   });
 
+  it("serves explored Veil and Hollow tiles without any armies in those layers", () => {
+    const { projection, source, writeExpeditionRules, writeTile } = createHarness();
+    writeExpeditionRules(100, 100, 100);
+    const rules = readExpeditionRules(source, 13)!;
+    const surface = { col: 50, row: 50 };
+    const veil = viewInLayer(rules, surface, 1);
+    const hollow = viewInLayer(rules, surface, 2);
+
+    writeTile("veil-tile", { col: veil.col, row: veil.row, occupierId: 0, occupierType: 0 });
+    writeTile("hollow-tile", { col: hollow.col, row: hollow.row, occupierId: 0, occupierType: 0 });
+    projection.start();
+    try {
+      expect(projection.getArmies(false)).toEqual([]);
+      expect(
+        projection
+          .getTilesInBounds({
+            alt: false,
+            minCol: veil.col - 1,
+            maxCol: veil.col + 1,
+            minRow: veil.row - 1,
+            maxRow: veil.row + 1,
+          })
+          .map(({ hexCoords }) => hexCoords),
+      ).toEqual([{ alt: false, ...veil }]);
+      expect(
+        projection
+          .getTilesInBounds({
+            alt: false,
+            minCol: hollow.col - 1,
+            maxCol: hollow.col + 1,
+            minRow: hollow.row - 1,
+            maxRow: hollow.row + 1,
+          })
+          .map(({ hexCoords }) => hexCoords),
+      ).toEqual([{ alt: false, ...hollow }]);
+    } finally {
+      projection.dispose();
+    }
+  });
+
   it("drops pending changes on dispose", () => {
     const { projection, writeTile } = createHarness();
     projection.start();
@@ -1089,7 +1120,7 @@ describe("WorldSpatialProjection", () => {
 });
 
 describe("shared Deep spatial projection", () => {
-  it("removes an exhausted army and stale occupancy on a clock-only head, retaining fixed terrain", () => {
+  it("removes an exhausted army and stale occupancy on a clock-only head, retaining the current Deep terrain", () => {
     let now = 360;
     setBlockTimestampSource(() => now);
     const harness = createHarness();
@@ -1098,7 +1129,7 @@ describe("shared Deep spatial projection", () => {
       harness.writeArmy("field", { explorerId: 11, col: 512, row: 3584, count: 2n });
       harness.writeDeepArmy(11);
       harness.projection.start();
-      expect(harness.projection.getTiles(false)).toHaveLength(2500);
+      expect(harness.projection.getTiles(false)).toHaveLength(1801);
       expect(harness.projection.getArmies(false).map((army) => army.entityId)).toEqual([11]);
       now = 420;
       harness.projection.refreshTime();
@@ -1106,44 +1137,12 @@ describe("shared Deep spatial projection", () => {
       now = 480;
       harness.projection.refreshTime();
       expect(harness.projection.getArmy(11)).toBeUndefined();
-      expect(harness.projection.getTiles(false)).toHaveLength(2500);
+      expect(harness.projection.getTiles(false)).toHaveLength(1801);
       const tile = harness.projection
         .getTiles(false)
         .find((tile) => tile.hexCoords.col === 512 && tile.hexCoords.row === 3584)!;
       expect(tile.occupierId).toBe(0);
       expect(harness.source.require("ExplorerTroops", { game_id: 13, explorer_id: 11 }).troops.count).toBe(2n);
-    } finally {
-      harness.projection.dispose();
-      setBlockTimestampSource(null);
-    }
-  });
-
-  it("folds guard membership and field departure atomically, including after rebuild", () => {
-    setBlockTimestampSource(() => 360);
-    const harness = createHarness();
-    try {
-      harness.writeDeep();
-      harness.writeArmy("field", { explorerId: 11, col: 512, row: 3584, count: 10n });
-      harness.writeDeepArmy(11);
-      harness.writeTile("site", { col: 513, row: 3584, occupierId: 20, occupierType: TileOccupier.DeepSite });
-      harness.projection.start();
-      const changes: ArmySpatialProjectionChange[][] = [];
-      harness.projection.subscribeArmies((batch) => changes.push([...batch]));
-      harness.joinDeep("field", 11, 20);
-      harness.projection.flush();
-      expect(harness.projection.getArmy(11)).toBeUndefined();
-      expect(changes).toHaveLength(1);
-      expect(changes[0]).toHaveLength(1);
-      expect(changes[0]![0]!.previous?.entityId).toBe(11);
-      expect(changes[0]![0]!.current).toBeUndefined();
-      harness.projection.rebuild();
-      expect(harness.projection.getArmies(false)).toEqual([]);
-      expect(harness.projection.getTiles(false)).toHaveLength(2500);
-      expect(harness.projection.getTiles(false).find((tile) => tile.occupierId === 20)?.hexCoords).toEqual({
-        col: 513,
-        row: 3584,
-        alt: false,
-      });
     } finally {
       harness.projection.dispose();
       setBlockTimestampSource(null);

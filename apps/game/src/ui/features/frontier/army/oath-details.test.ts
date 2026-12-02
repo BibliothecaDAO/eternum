@@ -11,10 +11,10 @@ import release from "../../../../../../../contracts/l3/world-native/schema/relea
 
 import { readPickEffectBase } from "../pick-effect-text";
 import { combatMarkOf } from "../sites/combat-mark";
-import { oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { heroText, oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
 
 const RULES = release.definition.rules;
-const TROOPS = [TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin] as const;
+const TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 
 const store = new NativeFactStore();
 store.applyFacts([
@@ -29,6 +29,10 @@ const knightMax = RULES.troop_stamina_config.stamina_knight_max;
 const reveal = RULES.troop_stamina_config.stamina_explore_stamina_cost;
 const attack = RULES.troop_stamina_config.stamina_attack_req;
 const deepLoss = Number(release.definition.economy.deep.Some.loss_per_tick) / RESOURCE_PRECISION;
+const vitriolReduced = Math.max(0, deepLoss - oaths.VITRIOL_TROOPS_PER_TICK);
+const baseStaminaPerSecond =
+  RULES.troop_stamina_config.stamina_gain_per_tick / RULES.tick_config.armies_tick_in_seconds;
+const enlightenmentPercent = Math.round((oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / baseStaminaPerSecond) * 100);
 
 const percent = (value: number) => formatPercent(value / 100);
 const signed = (value: number) => formatPercent(value / 100, { signed: true });
@@ -53,7 +57,7 @@ const CONDITIONS: Record<number, readonly string[]> = {
   [oaths.RAGE]: [],
   [oaths.ANGER]: [],
   [oaths.TITANS]: [WORDS.titansMaxGain],
-  [oaths.ENLIGHTENMENT]: [WORDS.oathStaminaRecovery],
+  [oaths.ENLIGHTENMENT]: [WORDS.oathStaminaRegen],
   [oaths.FOX]: [],
   [oaths.SKILL]: [String(oaths.SKILL_BELOW_STAMINA)],
   [oaths.FURY]: [WORDS.furyRefund],
@@ -62,7 +66,7 @@ const CONDITIONS: Record<number, readonly string[]> = {
 };
 
 const FIGURES: Record<number, readonly string[]> = {
-  [oaths.VITRIOL]: [String(deepLoss), String(oaths.VITRIOL_LOSS_PER_TICK)],
+  [oaths.VITRIOL]: [String(deepLoss), String(vitriolReduced)],
   [oaths.POWER]: [signed(oaths.POWER_DAMAGE_PERCENT)],
   [oaths.GIANTS]: [signed(-oaths.GIANTS_REDUCTION_PERCENT)],
   [oaths.PROTECTION]: [signed(-oaths.PROTECTION_REDUCTION_PERCENT)],
@@ -72,7 +76,7 @@ const FIGURES: Record<number, readonly string[]> = {
   [oaths.RAGE]: [signed(oaths.RAGE_PAY_PERCENT - 100)],
   [oaths.ANGER]: [String(attack), String(oaths.ANGER_ATTACK_STAMINA)],
   [oaths.TITANS]: [formatGain(oaths.TITANS_STAMINA), String(knightMax), String(knightMax + oaths.TITANS_STAMINA)],
-  [oaths.ENLIGHTENMENT]: [signed((oaths.ENLIGHTENMENT_REGEN_BPS - 10_000) / 100)],
+  [oaths.ENLIGHTENMENT]: [signed(enlightenmentPercent)],
   [oaths.FOX]: [String(reveal), String(Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100))],
   [oaths.SKILL]: [signed(oaths.SKILL_DAMAGE_PERCENT)],
   [oaths.FURY]: [formatGain(Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100))],
@@ -98,7 +102,7 @@ describe("an Oath's card", () => {
     for (const oath of named) {
       const badge = card(oath, TroopType.Knight);
       const description = oathEffectDescription(oath, baseOf(TroopType.Knight));
-      expect(badge.hero.length, oathName(oath)).toBeGreaterThan(0);
+      expect(heroText(badge.hero).length, oathName(oath)).toBeGreaterThan(0);
       expect(FIGURES[oath], oathName(oath)).not.toBeUndefined();
       expect(inReadingOrder(description, FIGURES[oath]!), oathName(oath)).toBe(true);
       expect(description).not.toContain("\u2014");
@@ -109,40 +113,43 @@ describe("an Oath's card", () => {
   });
 
   it("reads this army's own figures: a Scout's reveal, the Knight's maximum, the cost Anger leaves Fury", () => {
-    expect(card(oaths.FOX, TroopType.Knight).hero).toBe(
+    expect(heroText(card(oaths.FOX, TroopType.Knight).hero)).toBe(
       `${reveal} → ${Math.floor((reveal * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100)}`,
     );
-    expect(card(oaths.FOX, TroopType.Paladin).hero).toBe(
+    expect(heroText(card(oaths.FOX, TroopType.Paladin).hero)).toBe(
       `${rules.SCOUT_EXPLORE_STAMINA} → ${Math.floor((rules.SCOUT_EXPLORE_STAMINA * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100)}`,
     );
     const titans = card(oaths.TITANS, TroopType.Knight).unit;
     for (const figure of [knightMax, knightMax + oaths.TITANS_STAMINA]) expect(titans).toContain(String(figure));
-    expect(card(oaths.ANGER, TroopType.Knight).hero).toBe(`${attack} → ${oaths.ANGER_ATTACK_STAMINA}`);
-    expect(card(oaths.FURY, TroopType.Knight).hero).toBe(`+${Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100)}`);
-    expect(card(oaths.FURY, TroopType.Knight, oathBit(oaths.ANGER)).hero).toBe(
+    expect(heroText(card(oaths.ANGER, TroopType.Knight).hero)).toBe(`${attack} → ${oaths.ANGER_ATTACK_STAMINA}`);
+    expect(heroText(card(oaths.FURY, TroopType.Knight).hero)).toBe(
+      `+${Math.floor((attack * oaths.FURY_REFUND_PERCENT) / 100)}`,
+    );
+    expect(heroText(card(oaths.FURY, TroopType.Knight, oathBit(oaths.ANGER)).hero)).toBe(
       `+${Math.floor((oaths.ANGER_ATTACK_STAMINA * oaths.FURY_REFUND_PERCENT) / 100)}`,
     );
-    expect(card(oaths.VITRIOL, TroopType.Knight).hero).toBe(`${deepLoss} → ${oaths.VITRIOL_LOSS_PER_TICK}`);
-    expect(card(oaths.ENLIGHTENMENT, TroopType.Knight).unit).toBe(WORDS.oathStaminaRecovery);
-    expect(card(oaths.DETECTION, TroopType.Knight).hero).toBe(
+    expect(heroText(card(oaths.VITRIOL, TroopType.Knight).hero)).toBe(`${deepLoss} → ${vitriolReduced}`);
+    expect(heroText(card(oaths.ENLIGHTENMENT, TroopType.Knight).hero)).toBe(signed(enlightenmentPercent));
+    expect(card(oaths.ENLIGHTENMENT, TroopType.Knight).unit).toBe(WORDS.oathStaminaRegen);
+    expect(heroText(card(oaths.DETECTION, TroopType.Knight).hero)).toBe(
       WORDS.detectionHero(String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)),
     );
   });
 
-  it("marks a combat Oath with the army's own class: Blade for Knights and Scouts, Bow for Crossbows", () => {
+  it("marks a combat Oath with the army's own class: Blade for Knights and Scouts, Bow for Archers", () => {
     for (const oath of [oaths.POWER, oaths.SKILL, oaths.TWINS])
       expect(TROOPS.map((category) => card(oath, category).icon)).toEqual(
         TROOPS.map((category) => combatMarkOf(category).icon),
       );
-    expect(combatMarkOf(TroopType.Crossbowman).icon).not.toBe(combatMarkOf(TroopType.Knight).icon);
+    expect(combatMarkOf(TroopType.Archer).icon).not.toBe(combatMarkOf(TroopType.Knight).icon);
   });
 
   it("says in its tooltip exactly what the card says", () => {
     const { hero, unit } = card(oaths.SKILL, TroopType.Knight);
-    expect(oathEffectDescription(oaths.SKILL, baseOf(TroopType.Knight))).toBe(`${hero} ${unit}`);
+    expect(oathEffectDescription(oaths.SKILL, baseOf(TroopType.Knight))).toBe(`${heroText(hero)} ${unit}`);
     const detection = card(oaths.DETECTION, TroopType.Knight);
     expect(oathEffectDescription(oaths.DETECTION, baseOf(TroopType.Knight))).toBe(
-      `${detection.hero} ${detection.unit}`,
+      `${heroText(detection.hero)} ${detection.unit}`,
     );
     expect(() => oathStatBadge(17, baseOf(TroopType.Knight))).toThrow();
   });

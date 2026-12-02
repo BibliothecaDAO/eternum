@@ -1,4 +1,5 @@
-import { HOME_KINDS, homeIcon, type HomeKind } from "@/ui/design-system/home-icons";
+import { HOME_KINDS, homeIcon, wonderPainting, type HomeKind } from "@/ui/design-system/home-icons";
+import { aspects } from "@bibliothecadao/types";
 // @vitest-environment jsdom
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -12,12 +13,16 @@ const profiles: Record<string, { name: string | null; portrait: string | null }>
 vi.mock("@/hooks/use-player-profile", async () => {
   const { readKnownPlayerName } = await import("@/services/identity/player-profiles");
   return {
-    usePlayerProfile: (account: string) => profiles[account],
-    usePlayerName: (account: string) => readKnownPlayerName(account, profiles[account].name),
+    usePlayerProfile: (account: string) => profiles[account] ?? { name: null, portrait: null },
+    usePlayerName: (account: string) =>
+      account === "0xdead"
+        ? { state: "unavailable" as const, text: "—" }
+        : readKnownPlayerName(account, profiles[account].name),
   };
 });
 
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
+import { aspectVariables } from "@/tokens";
 import { LordName, RealmBadge } from "./realm-marks";
 
 const render = (node: ReactNode) => {
@@ -40,9 +45,23 @@ describe("a lord and a realm's Order on the HUD", () => {
   it("names an unclaimed lord by the account's last four, muted, and the player's own row You", () => {
     const unclaimed = render(<LordName account="0x1234" />);
     expect(unclaimed.textContent).toMatch(/1234/);
-    expect(unclaimed.querySelector(".text-hud-muted")).not.toBeNull();
+    expect(unclaimed.querySelector(".ui-aspect-name")?.hasAttribute("data-aspect")).toBe(false);
     expect(unclaimed.querySelector("img")).toBeNull();
     expect(render(<LordName account="0xabc" you />).textContent).toBe("You");
+  });
+
+  it("colours a lord's name by their Aspect through aspectVariables for every catalog Aspect", () => {
+    for (const { id } of aspects) {
+      const host = render(<LordName account="0xabc" aspect={id} />);
+      const node = host.querySelector<HTMLElement>(".ui-aspect-name")!;
+      expect(node.textContent).toBe("Aldric");
+      expect(node.getAttribute("data-aspect")).toBe(String(id));
+      expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(id)["--hud-aspect"]);
+    }
+    const unavailable = render(<LordName account="0xdead" aspect={2} />);
+    const placeholder = unavailable.querySelector<HTMLElement>(".ui-aspect-name")!;
+    expect(placeholder.textContent).toBe("—");
+    expect(placeholder.hasAttribute("data-aspect")).toBe(false);
   });
 
   it("shows a realm's rank by its castle, with its depth's painting as a badge, no numeral, and none before the first", () => {
@@ -61,18 +80,20 @@ describe("a lord and a realm's Order on the HUD", () => {
   });
 });
 
-it.each([0, 1, 2, 3])("shows a jade Wonder at level %s, including its depth", (level) => {
-  const badge = render(<RealmBadge level={level} depth={2} hasWonder />);
-  expect(badge.querySelector(`img[src$="/${homeIcon("wonder", level)}.webp"]`)).not.toBeNull();
-  expect(badge.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Wonder");
-  expect(badge.querySelector('[data-icon="depth-2"]')).not.toBeNull();
+it.each([0, 1, 2, 3])("shows each Aspect Wonder at level %s, including its depth", (level) => {
+  for (const { id: aspect } of aspects) {
+    const painting = wonderPainting(aspect);
+    const badge = render(<RealmBadge level={level} depth={2} hasWonder painting={painting} />);
+    expect(badge.querySelector(`img[src$="/${homeIcon(painting, level)}.webp"]`)).not.toBeNull();
+    expect(badge.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("Wonder");
+    expect(badge.querySelector('[data-icon="depth-2"]')).not.toBeNull();
+  }
 });
 
-it("draws every home kind at every level with eight distinct paintings", () => {
-  const drawn = Object.keys(HOME_KINDS).flatMap((kind) =>
-    [0, 1, 2, 3].map((level) => homeIcon(kind as HomeKind, level)),
-  );
-  expect(new Set(drawn).size).toBe(8);
-  expect(() => homeIcon("wonder", 4)).toThrow("Unknown realm level");
+it("draws every home kind at every level with distinct paintings", () => {
+  const kinds = Object.keys(HOME_KINDS) as HomeKind[];
+  const drawn = kinds.flatMap((kind) => [0, 1, 2, 3].map((level) => homeIcon(kind, level)));
+  expect(new Set(drawn).size).toBe(kinds.length * 4);
+  expect(() => homeIcon("wonder-prowess", 4)).toThrow("Unknown realm level");
   expect(() => homeIcon("realm", 1.5)).toThrow("Unknown realm level");
 });

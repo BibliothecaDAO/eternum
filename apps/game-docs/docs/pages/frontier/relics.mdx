@@ -14,15 +14,24 @@ tier, and exact effect before you attack.
 
 ## How relics work
 
-- **Slots:** an army carries up to {FRONTIER.relics.slots} relics at once. When full, winning another relic lets you
-  pick which slot to replace.
-- **Activation:** activating a relic is free and works anywhere, including inside [the Deep](/frontier/deep). An army
-  can have one active effect per relic kind at a time.
-- **Duration:** an active relic lasts {FRONTIER.relics.minutesPerTier} minutes per tier, from
-  {FRONTIER.relics.minutesPerTier} minutes for {FRONTIER.relics.firstTier} (I) up to {FRONTIER.relics.maxMinutes}
-  minutes for {FRONTIER.relics.lastTier} (V).
+- **One of each kind:** an army can carry a relic unused or have it active. Each kind has room for just one.
+- **Match an active tier:** the find adds its full duration to the running timer. The active relic stays at the same
+  tier.
+- **Beat an active tier:** the old effect ends at once and loses its remaining time. The army carries the higher tier
+  unused until you activate it.
+- **Find a lower tier:** the find is lost, whether the stronger relic is carried or active.
+- **Match or beat a carried tier:** a matching find merges the two into the next tier. At the top tier, the extra relic
+  is lost. A higher tier replaces the carried relic.
+- **Activation:** activate a carried relic when you need it, including inside [the Deep](/frontier/deep).
+- **Duration on activation:** {FRONTIER.relics.minutesPerTier} minutes per tier, from {FRONTIER.relics.minutesPerTier}
+  minutes for {FRONTIER.relics.firstTier} (I) to {FRONTIER.relics.maxMinutes} minutes for {FRONTIER.relics.lastTier}
+  (V). Matching finds can extend that timer.
 - **Bound to the army:** relics cannot be sold, traded, or passed to another army (even when merging), and expire when
   the day ends.
+- **Oaths and relics in a guard slot:** troops fight under the Oaths and relics of the army or guard slot they join. A
+  slot gains Oaths and active Blade, Ward and Antidote only from a whole army that guards it while it is empty. An army
+  that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate relics,
+  gains nothing more while it holds troops, and loses everything when it empties.
 
 ## Relic tiers by layer
 
@@ -43,3 +52,4 @@ These are the only {FRONTIER.relics.count} relic kinds in Season 1. No relic or 
 | <GameIcon name={FRONTIER.relics.rows[1].icon} /> **{FRONTIER.relics.rows[1].name}** | {FRONTIER.relics.rows[1].common} | {FRONTIER.relics.rows[1].legendary} |
 | <GameIcon name={FRONTIER.relics.rows[2].icon} /> **{FRONTIER.relics.rows[2].name}** | {FRONTIER.relics.rows[2].common} | {FRONTIER.relics.rows[2].legendary} |
 | <GameIcon name={FRONTIER.relics.rows[3].icon} /> **{FRONTIER.relics.rows[3].name}** | {FRONTIER.relics.rows[3].common} | {FRONTIER.relics.rows[3].legendary} |
+| <GameIcon name={FRONTIER.relics.rows[4].icon} /> **{FRONTIER.relics.rows[4].name}** | {FRONTIER.relics.rows[4].common} | {FRONTIER.relics.rows[4].legendary} |

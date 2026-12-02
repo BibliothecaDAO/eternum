@@ -1,0 +1,209 @@
+import {
+  AnimationMixer,
+  Color,
+  LoopOnce,
+  LoopRepeat,
+  Mesh,
+  MeshStandardMaterial,
+  type AnimationAction,
+  type AnimationClip,
+  type ColorRepresentation,
+  type Group,
+  type Material,
+  type Object3D,
+} from "three";
+import { clone as cloneSkinnedScene } from "three/addons/utils/SkeletonUtils.js";
+import { OWNER_CLOTH_COLOR, createTripoModelMaterial } from "../../materials/tripo-model-material";
+import { disposeSkinnedSceneTemplates } from "../skinned-asset-resources";
+import { gltfLoader } from "../../utils/gltf-loader";
+import { modelPath } from "../../utils/model-url";
+import { releaseDrawnObject } from "../../utils/release-drawn-object";
+import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
+import { findShieldLogo, type ShieldLogo } from "./shield-logo";
+import { strikeHitTime } from "../../utils/clip-moments";
+import { clipVariantsOf } from "../clip-variants";
+
+export const RESTING_CLIP = TROOP_CLIPS.rest;
+export const LOOPING_TROOP_CLIPS: ReadonlySet<string> = new Set([TROOP_CLIPS.rest, TROOP_CLIPS.run]);
+const FINAL_CLIP = TROOP_CLIPS.fall;
+const CROSSFADE_SECONDS = 0.2;
+
+const HEADGEARS = ["helmet", "hood"] as const;
+export type Headgear = (typeof HEADGEARS)[number];
+const DEFAULT_HEADGEAR: Headgear = "hood";
+
+export interface ClipTroopTemplate {
+  scene: Group;
+  clips: readonly AnimationClip[];
+  model: ClipTroopModel;
+  dispose(): void;
+}
+
+export async function loadClipTroopTemplate(model: ClipTroopModel): Promise<ClipTroopTemplate> {
+  const gltf = await gltfLoader.loadAsync(modelPath(model.file));
+  gltf.scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    object.frustumCulled = false;
+    object.material = dressAsMapModel(object.material);
+    object.userData[OWNER_CLOTH_COLOR] = new Color(0xffffff);
+  });
+  const scene = gltf.scene;
+  return { scene, clips: gltf.animations, model, dispose: () => disposeSkinnedSceneTemplates([scene]) };
+}
+
+function dressAsMapModel(source: Material): Material {
+  if (!(source instanceof MeshStandardMaterial) || source.transparent) return source;
+  source.userData.ownershipCloth = true;
+  const dressed = createTripoModelMaterial(source);
+  source.dispose();
+  return dressed;
+}
+
+export class ClipTroopActor {
+  readonly object: Group;
+  readonly strikeClips: readonly string[];
+  private readonly shots: Readonly<Record<string, number>> | undefined;
+  private readonly mixer: AnimationMixer;
+  private readonly actions: Map<string, AnimationAction>;
+  private readonly headgear: Map<Headgear, Object3D>;
+  private readonly shieldLogo: ShieldLogo | null;
+  private readonly clothColor = new Color(0xffffff);
+  private playing: AnimationAction | null = null;
+  private fallen = false;
+  private hit: { action: AnimationAction; at: number; land: () => void } | null = null;
+
+  constructor(
+    template: ClipTroopTemplate,
+    private readonly onRest?: () => void,
+  ) {
+    this.object = cloneSkinnedScene(template.scene) as Group;
+    this.object.scale.setScalar(template.model.worldScale);
+    this.object.traverse((object) => {
+      if (object instanceof Mesh) object.userData[OWNER_CLOTH_COLOR] = this.clothColor;
+    });
+    this.mixer = new AnimationMixer(this.object);
+    this.actions = new Map(template.clips.map((clip) => [clip.name, createClipAction(this.mixer, clip)]));
+    this.shots = template.model.shots;
+    this.strikeClips = this.shots
+      ? Object.keys(this.shots)
+      : clipVariantsOf([...this.actions.keys()], TROOP_CLIPS.strike);
+    this.headgear = findHeadgear(this.object);
+    this.shieldLogo = findShieldLogo(this.object);
+    this.mixer.addEventListener("finished", ({ action }) => this.returnToRest(action));
+    this.wear(DEFAULT_HEADGEAR);
+    this.play(RESTING_CLIP);
+  }
+
+  get isResting(): boolean {
+    return this.playing === this.actions.get(RESTING_CLIP);
+  }
+
+  get isLocomoting(): boolean {
+    return this.playing !== null && LOOPING_TROOP_CLIPS.has(this.playing.getClip().name);
+  }
+
+  get hasFallen(): boolean {
+    return this.fallen;
+  }
+
+  get playingClip(): string | null {
+    return this.playing?.getClip().name ?? null;
+  }
+
+  playOnce(clip: string, onHit?: () => void): void {
+    const action = this.actions.get(clip);
+    if (!action || LOOPING_TROOP_CLIPS.has(clip)) return onHit?.();
+    this.landHit();
+    if (action === this.playing) action.reset().play();
+    else this.play(clip);
+    if (onHit) this.hit = { action, at: this.shots?.[clip] ?? strikeHitTime(action.getClip()), land: onHit };
+  }
+
+  play(clip: string): void {
+    const next = this.actions.get(clip) ?? this.actions.get(RESTING_CLIP);
+    if (!next || next === this.playing) return;
+    this.landHit();
+    next.timeScale = 1;
+    next.reset().play();
+    if (this.playing) this.playing.crossFadeTo(next, CROSSFADE_SECONDS, false);
+    this.playing = next;
+  }
+
+  setPlaybackRate(rate: number): void {
+    if (this.playing) this.playing.timeScale = rate;
+  }
+
+  fall(): void {
+    if (this.actions.has(FINAL_CLIP)) this.play(FINAL_CLIP);
+    else this.fallen = true;
+  }
+
+  update(deltaSeconds: number): void {
+    this.mixer.update(deltaSeconds);
+    if (this.hit && this.hit.action.time >= this.hit.at) this.landHit();
+  }
+
+  wear(headgear: Headgear): void {
+    if (this.headgear.size < 2) return;
+    this.headgear.forEach((piece, name) => {
+      piece.visible = name === headgear;
+    });
+  }
+
+  emblazon(artwork: CanvasImageSource | null): void {
+    this.shieldLogo?.show(artwork);
+  }
+
+  dye(color: ColorRepresentation): void {
+    this.clothColor.set(color);
+  }
+
+  setCastShadow(enabled: boolean): void {
+    this.object.traverse((object) => {
+      if (object instanceof Mesh) object.castShadow = enabled;
+    });
+  }
+
+  dispose(): void {
+    this.landHit();
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.object);
+    this.shieldLogo?.dispose();
+    this.object.removeFromParent();
+    releaseDrawnObject(this.object);
+  }
+
+  private landHit(): void {
+    const hit = this.hit;
+    this.hit = null;
+    hit?.land();
+  }
+
+  private returnToRest(finished: AnimationAction): void {
+    if (finished !== this.playing) return;
+    this.landHit();
+    if (finished.getClip().name === FINAL_CLIP) {
+      this.fallen = true;
+      return;
+    }
+    this.play(RESTING_CLIP);
+    this.onRest?.();
+  }
+}
+
+function createClipAction(mixer: AnimationMixer, clip: AnimationClip): AnimationAction {
+  const action = mixer.clipAction(clip);
+  if (LOOPING_TROOP_CLIPS.has(clip.name)) return action.setLoop(LoopRepeat, Infinity);
+  action.setLoop(LoopOnce, 1);
+  action.clampWhenFinished = true;
+  return action;
+}
+
+function findHeadgear(troop: Object3D): Map<Headgear, Object3D> {
+  const found = new Map<Headgear, Object3D>();
+  troop.traverse((object) => {
+    const headgear = HEADGEARS.find((name) => name === object.name.toLowerCase());
+    if (headgear) found.set(headgear, object);
+  });
+  return found;
+}

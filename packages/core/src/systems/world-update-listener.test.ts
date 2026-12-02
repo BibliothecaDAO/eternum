@@ -93,6 +93,37 @@ describe("native scene updates", () => {
     stop();
   });
 
+  it("tells which side of a battle fell from the troops each kept, whoever its winner_id names", () => {
+    const { store, listener } = fixture();
+    const updates = vi.fn();
+    const stop = listener.BattleEvent.onBattleUpdate(updates);
+    const fight = (key: string, attackerAfter: string, defenderAfter: string) =>
+      store.applyEvent({
+        model: "BattleEvent",
+        key,
+        value: {
+          game_id: 1,
+          attacker_id: 201,
+          defender_id: 710,
+          attacker_owner: 7,
+          defender_owner: 0,
+          winner_id: 7,
+          max_reward: [],
+          timestamp: 100,
+          attacker: { before: "4015000000000", after: attackerAfter },
+          defender: { before: "999000000000", after: defenderAfter },
+          event_position: { block_number: 9, transaction_hash: key, transaction_index: 0, event_index: 0 },
+        },
+      });
+    fight("cleared", "4011000000000", "0");
+    fight("held", "0", "12000000000");
+    expect(updates.mock.calls.map(([update]) => update.battleData)).toEqual([
+      expect.objectContaining({ attackerId: 201, defenderId: 710, attackerFell: false, defenderFell: true }),
+      expect.objectContaining({ attackerId: 201, defenderId: 710, attackerFell: true, defenderFell: false }),
+    ]);
+    stop();
+  });
+
   it("carries a cleared site's payout with the tile and losses of the battle the contract emits after it", () => {
     const { store, listener } = fixture();
     const payout = vi.fn();

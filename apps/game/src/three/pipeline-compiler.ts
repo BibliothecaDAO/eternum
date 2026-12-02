@@ -1,8 +1,10 @@
 import {
   InstancedMesh,
   Light,
+  Line,
   Mesh,
   NoBlending,
+  Points,
   Scene,
   SkinnedMesh,
   type Camera,
@@ -16,7 +18,9 @@ import { MeshBasicNodeMaterial } from "three/webgpu";
 import { beginModelPreparation } from "./model-preparation";
 import { incrementWorldmapRenderCounter, recordWorldmapRenderDuration } from "./perf/worldmap-render-diagnostics";
 
-export type PipelineCompiler = (object: Object3D, targetScene: Scene) => Promise<void>;
+export type PipelineCompiler = ((object: Object3D, targetScene: Scene) => Promise<void>) & {
+  blocksFrames?: () => boolean;
+};
 
 export interface PipelineCompilingRenderer {
   compileAsync?(object: Object3D, camera: Camera, targetScene?: Scene | null): Promise<unknown>;
@@ -26,6 +30,7 @@ export interface PipelineCompilingRenderer {
   getMRT?(): unknown;
   setMRT?(mrt: unknown): void;
   shadowMap?: { enabled: boolean };
+  backend?: { isWebGPUBackend?: boolean; parallel?: unknown; [property: string]: unknown };
 }
 
 type CompileObjectAsync = (object: Object3D, camera: Camera, targetScene: Scene) => Promise<void>;
@@ -41,7 +46,7 @@ export function createPipelineCompiler(input: {
   compileObjectAsync?: CompileObjectAsync;
 }): PipelineCompiler {
   let warnedMissingCompile = false;
-  return async (object, targetScene) => {
+  const compile = async (object: Object3D, targetScene: Scene): Promise<void> => {
     const renderer = input.getRenderer();
     if (!renderer?.compileAsync && !input.compileObjectAsync) {
       if (!warnedMissingCompile && import.meta.env?.DEV) {
@@ -68,7 +73,11 @@ export function createPipelineCompiler(input: {
       endPreparation();
     }
   };
+  return Object.assign(compile, { blocksFrames: () => compileBlocksFrames(input.getRenderer()) });
 }
+
+const compileBlocksFrames = (renderer: PipelineCompilingRenderer | undefined): boolean =>
+  Boolean(renderer?.backend) && !renderer?.backend?.isWebGPUBackend && !renderer?.backend?.parallel;
 
 async function compileMainPass(
   renderer: PipelineCompilingRenderer | undefined,
@@ -133,10 +142,16 @@ function isReadyShadowLight(child: Object3D): child is ReadyShadowLight {
   return Boolean(shadow?.map && shadow?.camera);
 }
 
+const hasCompilableGeometry = (object: Object3D): boolean => {
+  if (!(object instanceof Mesh || object instanceof Line || object instanceof Points)) return true;
+  const position = object.geometry?.getAttribute("position");
+  return position !== undefined && position.count > 0;
+};
+
 function hasShadowCaster(object: Object3D): boolean {
   let found = false;
   object.traverse((child) => {
-    if (child instanceof Mesh && child.castShadow) found = true;
+    if (child instanceof Mesh && child.castShadow && hasCompilableGeometry(child)) found = true;
   });
   return found;
 }
@@ -178,6 +193,13 @@ async function withFrustumCullingDisabled(object: Object3D, run: () => Promise<v
   const savedCulling: Array<[Object3D, boolean]> = [];
   const savedVisibility: Array<[Object3D, boolean]> = [];
   object.traverse((child) => {
+    if (!hasCompilableGeometry(child)) {
+      if (child.visible) {
+        savedVisibility.push([child, child.visible]);
+        child.visible = false;
+      }
+      return;
+    }
     if (child.frustumCulled) {
       savedCulling.push([child, child.frustumCulled]);
       child.frustumCulled = false;

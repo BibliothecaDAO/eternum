@@ -36,10 +36,6 @@ import { mapAnimationTime as time } from "../effects/endgame/state";
 import { createInstancedMesh, createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
 import { loadOrderArtwork } from "./settlement-appearance";
 
-type SignumOffset = { readonly x: number; readonly y: number; readonly z: number };
-
-const SIGNUM_OFFSET: SignumOffset = { x: 0.58, y: 0, z: 0.42 };
-const ZERO_OFFSET: SignumOffset = { x: 0, y: 0, z: 0 };
 const POLE_HEIGHT = 0.62;
 const CROSSBAR_Y = 0.41;
 const PLAQUE_Y = 0.66;
@@ -111,36 +107,27 @@ export class OrderStandard {
   private readonly sharedAtlas: SharedSignumAtlas;
   private disposed = false;
 
-  constructor(
-    placement: InstancedMesh | number,
-    offset: SignumOffset = typeof placement === "number" ? ZERO_OFFSET : SIGNUM_OFFSET,
-  ) {
+  private constructor(capacity: number) {
     this.group.name = ORDER_STANDARD_NAME;
-    const slots = typeof placement === "number" ? placement : placement.instanceMatrix.count;
-    this.aspectAttr = new InstancedBufferAttribute(new Float32Array(slots), 1);
-    this.clothColorAttr = new InstancedBufferAttribute(new Float32Array(slots * 3), 3);
-    this.orderCellAttr = new InstancedBufferAttribute(new Float32Array(slots).fill(BLANK_CELL), 1);
-    for (let index = 0; index < slots; index++) {
+    this.aspectAttr = new InstancedBufferAttribute(new Float32Array(capacity), 1);
+    this.clothColorAttr = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
+    this.orderCellAttr = new InstancedBufferAttribute(new Float32Array(capacity).fill(BLANK_CELL), 1);
+    for (let index = 0; index < capacity; index++) {
       this.clothColorAttr.setXYZ(index, NEUTRAL_CLOTH.r, NEUTRAL_CLOTH.g, NEUTRAL_CLOTH.b);
     }
 
-    const bodyGeometry = signumBodyGeometry(offset);
+    const bodyGeometry = signumBodyGeometry();
     bodyGeometry.setAttribute("signumAspect", this.aspectAttr);
-    if (typeof placement === "number") {
-      this.body = createInstancedMesh(bodyGeometry, signumBodyMaterial(), slots);
-      this.body.count = 0;
-      this.placement = this.body;
-    } else {
-      this.placement = placement;
-      this.body = createInstancedMeshWithSharedMatrices(bodyGeometry, signumBodyMaterial(), placement);
-    }
+    this.body = createInstancedMesh(bodyGeometry, signumBodyMaterial(), capacity);
+    this.body.count = 0;
+    this.placement = this.body;
     this.body.name = "Order signum stone";
     this.body.castShadow = false;
     this.body.receiveShadow = true;
     this.body.frustumCulled = false;
     this.body.raycast = () => {};
 
-    const clothGeometry = signumClothGeometry(offset);
+    const clothGeometry = signumClothGeometry();
     clothGeometry.setAttribute("signumClothColor", this.clothColorAttr);
     this.cloth = createInstancedMeshWithSharedMatrices(clothGeometry, signumClothMaterial(), this.placement);
     this.cloth.name = "Order signum cloth";
@@ -150,7 +137,7 @@ export class OrderStandard {
     this.cloth.raycast = () => {};
 
     this.sharedAtlas = acquireSignumAtlas();
-    const emblemGeometry = signumEmblemGeometry(offset);
+    const emblemGeometry = signumEmblemGeometry();
     emblemGeometry.setAttribute("signumOrderCell", this.orderCellAttr);
     this.emblem = createInstancedMeshWithSharedMatrices(
       emblemGeometry,
@@ -168,7 +155,7 @@ export class OrderStandard {
   }
 
   static standalone(capacity: number): OrderStandard {
-    return new OrderStandard(capacity, ZERO_OFFSET);
+    return new OrderStandard(capacity);
   }
 
   setMatrixAt(index: number, matrix: Matrix4): void {
@@ -254,7 +241,7 @@ function paintGeometry(geometry: BufferGeometry, hex: string, finialAspect: numb
   return nonIndexed;
 }
 
-function signumBodyGeometry(offset: SignumOffset): BufferGeometry {
+function signumBodyGeometry(): BufferGeometry {
   const parts: BufferGeometry[] = [
     paintGeometry(new CylinderGeometry(0.055, 0.072, 0.05, 6).translate(0, 0.025, 0), IRON_HEX, 0),
     paintGeometry(new CylinderGeometry(0.02, 0.028, POLE_HEIGHT, 6).translate(0, POLE_HEIGHT / 2, 0), IRON_HEX, 0),
@@ -274,7 +261,6 @@ function signumBodyGeometry(offset: SignumOffset): BufferGeometry {
   const merged = mergeGeometries(parts, false);
   parts.forEach((part) => part.dispose());
   if (!merged) throw new Error("Order signum geometry did not merge");
-  merged.translate(offset.x, offset.y, offset.z);
   return merged;
 }
 
@@ -340,7 +326,7 @@ function signumBodyMaterial(): MeshStandardNodeMaterial {
   return material;
 }
 
-function signumClothGeometry(offset: SignumOffset): BufferGeometry {
+function signumClothGeometry(): BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -353,17 +339,7 @@ function signumClothGeometry(offset: SignumOffset): BufferGeometry {
       const y = CLOTH_TOP_Y - t * CLOTH_LENGTH;
       const half = (width / 2) * (1 - t * 0.12);
       const notch = row === segments ? 0.032 : 0;
-      positions.push(
-        offset.x + centerX - half,
-        offset.y + y,
-        offset.z - 0.008,
-        offset.x + centerX,
-        offset.y + y + notch,
-        offset.z - 0.008,
-        offset.x + centerX + half,
-        offset.y + y,
-        offset.z - 0.008,
-      );
+      positions.push(centerX - half, y, -0.008, centerX, y + notch, -0.008, centerX + half, y, -0.008);
       uvs.push(0, t, 0.5, t, 1, t);
     }
     for (let row = 0; row < segments; row++) {
@@ -393,7 +369,7 @@ function signumClothMaterial(): MeshStandardNodeMaterial {
   return material;
 }
 
-function signumEmblemGeometry(offset: SignumOffset): BufferGeometry {
+function signumEmblemGeometry(): BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
@@ -402,13 +378,13 @@ function signumEmblemGeometry(offset: SignumOffset): BufferGeometry {
     [-1, -(PLAQUE_DEPTH / 2 + 0.004)],
   ] as const) {
     const center = positions.length / 3;
-    positions.push(offset.x, offset.y + PLAQUE_Y, offset.z + zOffset);
+    positions.push(0, PLAQUE_Y, zOffset);
     uvs.push(0.5, 0.5);
     for (let corner = 0; corner < 6; corner++) {
       const angle = Math.PI / 2 - (corner * Math.PI) / 3;
       const x = Math.cos(angle);
       const y = Math.sin(angle);
-      positions.push(offset.x + x * EMBLEM_RADIUS, offset.y + PLAQUE_Y + y * EMBLEM_RADIUS, offset.z + zOffset);
+      positions.push(x * EMBLEM_RADIUS, PLAQUE_Y + y * EMBLEM_RADIUS, zOffset);
       uvs.push(0.5 + x * facing * 0.44, 0.5 - y * 0.44);
     }
     for (let corner = 0; corner < 6; corner++) {

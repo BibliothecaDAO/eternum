@@ -9,7 +9,7 @@ vi.hoisted(() => vi.stubGlobal("fetch", () => new Promise<Response>(() => {})));
 
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 import { useSocialStore } from "./use-social-store";
-import { StandingsLab } from "@/ui/features/debug/kit-lab/standings-lab";
+import { StandingsLab } from "@/testing/frontier/standings-lab";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -25,7 +25,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   window.history.replaceState(null, "", "/");
-  useSocialStore.setState({ selectedTab: 0, isExpanded: false, selectedPlayer: 0n, selectedGuild: 0n } as never);
+  useSocialStore.setState({ isExpanded: false, selectedPlayer: 0n });
 });
 
 const press = async (words: string) => {

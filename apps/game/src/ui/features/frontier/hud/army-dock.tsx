@@ -68,7 +68,6 @@ export const ArmyDock = ({
         realm={realm}
         slot={entry.slot}
         pulse={entry.slot === next && armies.length === 0}
-        primary={entry.slot === next}
         wide={desktop}
       />
     );
@@ -76,7 +75,7 @@ export const ArmyDock = ({
   const pending =
     openSlots === undefined &&
     Array.from({ length: openCount }, (_, index) => (
-      <DeploySlot realm={realm} slot={undefined} key={`open-${index}`} pulse={false} primary={false} wide={desktop} />
+      <DeploySlot realm={realm} slot={undefined} key={`open-${index}`} pulse={false} wide={desktop} />
     ));
   if (desktop) {
     const slotRule = limits && readArmySlots(limits, armies.length, realm.base.troop_max_explorer_count);
@@ -206,14 +205,12 @@ const DeploySlot = ({
   realm,
   slot,
   pulse,
-  primary,
   wide = false,
 }: {
   realm: NativeRows["Structure"];
   /** The slot and its start, as the deploy plan reads it; unknown while the plan is. */
   slot: SlotStart | undefined;
   pulse: boolean;
-  primary: boolean;
   wide?: boolean;
 }) => {
   const deploying = useInFlight("deploy", safeInteger(realm.entity_id));
@@ -222,7 +219,7 @@ const DeploySlot = ({
   const onDeploy = () =>
     openArmyDeployment({ structureId: safeInteger(realm.entity_id), isExplorer: true, slot: slot?.slot });
   return wide ? (
-    <OpenSlotCard number={slot?.number} primary={primary} filling={filling} start={start} onDeploy={onDeploy} />
+    <OpenSlotCard number={slot?.number} filling={filling} start={start} onDeploy={onDeploy} />
   ) : (
     <OpenSlot label={DEPLOY} filling={filling} pulse={pulse} tip={start?.words} bar={start?.bar} onDeploy={onDeploy} />
   );

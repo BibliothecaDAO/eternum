@@ -14,6 +14,7 @@ import { REALM_ASSETS } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { PreparedTerrainPage } from "@/three/terrain/terrain-types";
+import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
 
 import { installLabGameRules } from "../lab-game-rules";
@@ -52,7 +53,7 @@ export class StudioStage implements LabStage {
   private combatBridge: WorldmapCombatPresentation | null = null;
   private troops: Record<"attacker" | "defender", StudioTroop> = {
     attacker: { category: TroopType.Knight, tier: TroopTier.T1 },
-    defender: { category: TroopType.Crossbowman, tier: TroopTier.T1 },
+    defender: { category: TroopType.Archer, tier: TroopTier.T1 },
   };
   private cast = new Set<StudioSubject>(STUDIO_SUBJECTS);
   private realmLevel = 0;
@@ -80,11 +81,13 @@ export class StudioStage implements LabStage {
         terrain.preparePageAsync(createStudioTerrainRequest(revealed)),
       ),
     );
-    for (const asset of REALM_ASSETS.filter((entry) => !entry.wonder).toSorted((a, b) => a.level - b.level)) {
-      const realm = new SettlementModel(await gltfLoader.loadAsync(asset.path), 1, "realm");
+    for (const asset of REALM_ASSETS.filter((entry) => !entry.wonder && !entry.skin).toSorted(
+      (a, b) => a.level - b.level,
+    )) {
+      const gltf = await gltfLoader.loadAsync(asset.path);
+      const realm = new SettlementModel(gltf, 1, "realm");
       realm.setCount(1);
       realm.setMatrixAt(0, this.placementMatrix("realm", facingTheMapCamera(asset.path)));
-      realm.setRelationshipAt(0, "owned");
       realm.setOrderAt(0, 5);
       realm.setWonderEntityAt(0, 1001);
       await realm.prepare();
@@ -97,7 +100,7 @@ export class StudioStage implements LabStage {
     scene.add(this.hyperstructure.group);
     this.armies = new StudioArmies(scene, terrain, compile);
     await this.armies.prepare();
-    this.combat = new CombatPresentationCoordinator(scene, { projectileHitQuery: this.armies.projectileTargets() });
+    this.combat = new CombatPresentationCoordinator(scene);
     this.combatBridge = new WorldmapCombatPresentation({
       armyManager: this.armies.roster(),
       getCombatPresentation: () => this.combat ?? undefined,
@@ -252,7 +255,8 @@ export class StudioStage implements LabStage {
         defenderId: DEFENDER,
         attackerOwner: 1,
         defenderOwner: 2,
-        winnerId: ATTACKER,
+        attackerFell: false,
+        defenderFell: false,
         maxReward: [],
         timestamp: 0,
       },
@@ -382,7 +386,7 @@ function facingTheMapCamera(modelPath: string): number {
 function facing(from: { col: number; row: number }, to: { col: number; row: number }): number {
   const a = terrainHexToWorld(from.col, from.row);
   const b = terrainHexToWorld(to.col, to.row);
-  return Math.atan2(b.x - a.x, b.z - a.z);
+  return worldYawBetween(a, b);
 }
 
 /** Puts the camera at a pose and points the controls at its target. */

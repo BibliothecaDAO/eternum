@@ -288,6 +288,16 @@ describe("an order settled gives the panel back to its army (owner, 30 October 2
     expect(open()).toEqual(["army"]);
   });
 
+  it("keeps a card open on refusal when the order opts in, and still returns to the army when applied", async () => {
+    const settleRefused = orderGiven({ order: "move", keepCardOnFailure: true });
+    await settleRefused(REFUSED);
+    expect(open()).toEqual(["card@4,5"]);
+
+    const settleApplied = orderGiven({ order: "move", keepCardOnFailure: true });
+    await settleApplied(APPLIED);
+    expect(open()).toEqual(["army"]);
+  });
+
   it("keeps the card after a move toward its target (the card's own Move beside a guard): Attack is its next step", async () => {
     const settle = orderGiven({ order: "move", to: TARGET });
     await settle(APPLIED);

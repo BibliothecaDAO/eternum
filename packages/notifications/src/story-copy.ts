@@ -1,3 +1,5 @@
+import { ARMY_RELIC_KIND_NAMES, tierNumeral } from "@bibliothecadao/types";
+
 /** What a story's alert says: its title, and its line after the game's name ("Blitz: your army beat the enemy."). */
 export interface NotificationCopy {
   title: string;
@@ -22,6 +24,49 @@ export const battleCopy: StoryCopy = ({ payload, recipient }) => nativeBattleCop
 export const raidStoryCopy: StoryCopy = ({ payload, recipient }) => raidCopy(payload, recipient);
 export const captureStoryCopy: StoryCopy = ({ payload, recipient }) => captureCopy(payload, recipient);
 export const transferStoryCopy: StoryCopy = ({ payload }) => transferCopy(payload);
+
+const enumVariant = (value: unknown): string | undefined =>
+  typeof value === "string" ? value : Object.keys(record(value))[0];
+
+export const relicCollectionCopy: StoryCopy = ({ payload }) => {
+  const kind = enumVariant(payload.kind);
+  const outcome = enumVariant(payload.outcome);
+  if (!kind || !Object.hasOwn(ARMY_RELIC_KIND_NAMES, kind)) throw new Error("Incomplete relic story");
+
+  const label = ARMY_RELIC_KIND_NAMES[kind as keyof typeof ARMY_RELIC_KIND_NAMES];
+  const relic = (rank: unknown) => `${label} ${tierNumeral(Number(integer(rank)))}`;
+  const result = relic(payload.result_rank);
+  switch (outcome) {
+    case "ExtendedActive":
+      return { title: "Relic extended", body: `your active ${result} gained time.` };
+    case "ReplacedActive":
+      return {
+        title: "Active relic ended",
+        body: `your active ${relic(payload.previous_rank)} ended; the ${result} found is carried unused.`,
+      };
+    case "DiscardedActive":
+      return {
+        title: "Relic lost",
+        body: `the ${relic(payload.found_rank)} found was lost; your active ${result} continues.`,
+      };
+    case "Merged":
+      return { title: "Relics merged", body: `your army now carries ${result}.` };
+    case "Replaced":
+      return {
+        title: "Relic replaced",
+        body: `your army now carries ${result}, replacing ${relic(payload.previous_rank)}.`,
+      };
+    case "Discarded":
+      return {
+        title: "Relic lost",
+        body: `the ${relic(payload.found_rank)} found was lost; your army keeps ${result}.`,
+      };
+    case "Collected":
+      return { title: "Relic collected", body: `your army now carries ${result}.` };
+    default:
+      throw new Error("Unknown relic collection outcome");
+  }
+};
 
 /** A native battle names each side's player; the recipient's side tells victory from defeat. */
 function nativeBattleCopy(payload: Record<string, unknown>, recipient: string | undefined): NotificationCopy {

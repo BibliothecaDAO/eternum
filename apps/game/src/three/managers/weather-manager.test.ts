@@ -67,13 +67,10 @@ describe("weather fronts", () => {
     late.update(25);
     expect(late.getState().type).toBe(WeatherType.CLOUDY);
   });
-  it("holds forced weather for phase comparisons until evolution is resumed", () => {
+  it("holds forced weather for phase comparisons", () => {
     const { manager } = fixture();
     manager.setWeather(WeatherType.RAIN);
     manager.update(1000);
     expect(manager.getState()).toMatchObject({ type: WeatherType.RAIN, isTransitioning: false });
-    manager.setEvolving(true);
-    manager.update(1000);
-    expect(manager.getState().isTransitioning).toBe(true);
   });
 });

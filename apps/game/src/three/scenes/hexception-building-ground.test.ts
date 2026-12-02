@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 import gsap from "gsap";
 import { Box3, BoxGeometry, Group, Matrix4, Mesh, Scene } from "three";
-import { expect, it } from "vitest";
-import { BuildingType, StructureType } from "@bibliothecadao/types";
+import { expect, it, vi } from "vitest";
+import { BUILDINGS_CENTER, BuildingType, RealmLevels, StructureType } from "@bibliothecadao/types";
 import { BUILDINGS_GROUPS } from "../constants/scene-constants";
 import { prepareBuildingModel } from "./hexception-models";
+import type { TerrainVillage } from "../terrain/terrain-types";
+import { localHexPosition } from "./hexception-layout";
 
 const { default: HexceptionScene } = await import("./hexception");
 
@@ -34,7 +36,13 @@ function boardAt(base: number) {
     pendingBuildingKeys: new Set<string>(),
     labels: [],
     models: { get: () => ({ model: template, animations: [] }) },
-    proceduralTerrain: { sampleSurface: () => ({ height: floor }), sampleHeight: () => floor, present: () => {} },
+    structureStage: RealmLevels.Settlement,
+    proceduralTerrain: {
+      sampleSurface: () => ({ height: floor }),
+      sampleHeight: () => floor,
+      present: () => {},
+      writeVillage: () => {},
+    },
     interactiveHexManager: { renderAllHexes: () => {} },
     selectBuildingModel: () => ({ group: BUILDINGS_GROUPS.BUILDINGS, type: building.category }),
     modelPath: () => "building.glb",
@@ -79,4 +87,67 @@ it("places a targeted new building from the current terrain rather than its prov
   expect(new Box3().setFromObject(model, true).min.y).toBeCloseTo(0.32, 6);
   expect(model.position.x).toBe(2);
   expect(model.position.z).toBe(3);
+});
+
+const CASTLE = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+const PLOT = { col: CASTLE.col + 1, row: CASTLE.row };
+
+const buildingOn = (plot: { col: number; row: number }, category: BuildingType) => {
+  const at = localHexPosition(plot);
+  return { ...plot, category, tier: 1, paused: false, matrix: new Matrix4().setPosition(at.x, 0, at.z) };
+};
+
+const realmGroundView = () => {
+  const writeVillage = vi.fn<(village: TerrainVillage) => void>();
+  const board = Object.assign(Object.create(HexceptionScene.prototype), {
+    buildings: [buildingOn(CASTLE, BuildingType.ResourceLabor)],
+    structureStage: RealmLevels.City,
+    activeRealmGeneration: 0,
+    proceduralTerrain: { writeVillage },
+    tileManager: { structureType: () => StructureType.Realm },
+    ownsRealmGeneration: () => true,
+    updateBuildingHighlight: () => {},
+    reconcileBuildingInstance: () => "create",
+    playBuildingCompleteBurst: () => {},
+  });
+  const land = (category: BuildingType) =>
+    board.applyTargetedBuildingReconciliation(
+      { position: PLOT, buildings: [...board.buildings, buildingOn(PLOT, category)] },
+      0,
+    );
+  const pavedPlots = () =>
+    writeVillage.mock.lastCall![0].cells.filter((cell) => cell.paved).map(({ col, row }) => `${col}:${row}`);
+  return { board, land, pavedPlots, writeVillage };
+};
+
+it("paves a new building's plot on the shown ground the moment it lands, without a page rebuild", () => {
+  const view = realmGroundView();
+
+  view.land(BuildingType.WorkersHut);
+
+  expect(view.writeVillage).toHaveBeenCalledTimes(1);
+  expect(view.pavedPlots()).toContain(`${PLOT.col}:${PLOT.row}`);
+});
+
+it("leaves a new farm's plot on the biome", () => {
+  const view = realmGroundView();
+
+  view.land(BuildingType.ResourceWheat);
+
+  expect(view.pavedPlots()).not.toContain(`${PLOT.col}:${PLOT.row}`);
+});
+
+it("lays the ground from the buildings standing when a page is shown, so one that landed while it was built is paved", () => {
+  const view = realmGroundView();
+  view.board.buildings = [...view.board.buildings, buildingOn(PLOT, BuildingType.WorkersHut)];
+  Object.assign(view.board, {
+    proceduralTerrain: { ...view.board.proceduralTerrain, present: () => {} },
+    reconcileAllBuildingInstances: () => {},
+    interactiveHexManager: { renderAllHexes: () => {} },
+    renderRestingOrNewRing: () => {},
+  });
+
+  view.board.presentGrid({}, StructureType.Realm);
+
+  expect(view.pavedPlots()).toContain(`${PLOT.col}:${PLOT.row}`);
 });

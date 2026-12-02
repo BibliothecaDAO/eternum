@@ -1,5 +1,5 @@
 import type { NodeHealth } from "./node-health";
-import { buildFrontierLeaderboard } from "./native/frontier-leaderboard";
+import { prepareFrontierLeaderboard } from "./native/frontier-leaderboard";
 import type {
   HeraldAspectRoster,
   HeraldAspectRosterMember,
@@ -90,17 +90,23 @@ const requestedModels = (url: URL): string[] =>
     .map((model) => model.trim())
     .filter(Boolean);
 
-const requestedPlayer = (url: URL): string | undefined => {
-  const player = url.searchParams.get("player");
-  if (!player) return undefined;
+const requestedAddress = (url: URL, name: "player" | "buyer"): string | undefined => {
+  const value = url.searchParams.get(name);
+  if (!value) return undefined;
   try {
-    const address = BigInt(player);
+    const address = BigInt(value);
     if (address > 0n) return `0x${address.toString(16)}`;
   } catch {
     // The stable field error below is more useful than BigInt's parser error.
   }
-  throw new Error("Herald directory player must be a positive address");
+  throw new Error(
+    name === "player"
+      ? "Herald directory player must be a positive address"
+      : "Herald gift seal buyer must be a positive address",
+  );
 };
+
+const requestedPlayer = (url: URL): string | undefined => requestedAddress(url, "player");
 
 const paginationValue = (
   url: URL,
@@ -118,15 +124,21 @@ const paginationValue = (
   return value;
 };
 
-const historyQuery = (url: URL, gameId: string): HistoryQuery => ({
+const historyQuery = (url: URL, gameId: string, aspectOwners: string[] | undefined): HistoryQuery => ({
   entityId: url.searchParams.get("entity_id") ?? undefined,
   gameId,
   limit: paginationValue(url, "limit", HISTORY_PAGE_DEFAULT),
   model: url.searchParams.get("model") ?? undefined,
   story: url.searchParams.get("story") ?? undefined,
   offset: paginationValue(url, "offset", 0),
-  owner: url.searchParams.has("owner") ? url.searchParams.getAll("owner") : undefined,
+  owner: aspectOwners ?? (url.searchParams.has("owner") ? url.searchParams.getAll("owner") : undefined),
 });
+
+const historyAspect = (url: URL): number => {
+  const aspect = Number(url.searchParams.get("aspect"));
+  if (!aspects.some(({ id }) => id === aspect)) throw new Error(`Herald history aspect must be one of the Aspects`);
+  return aspect;
+};
 
 export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: Request) => Promise<Response>) => {
   const readModels = state.readModels ?? { directory: buildNativeDirectory };
@@ -167,6 +179,41 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     };
     const response = jsonResponse(body);
     response.headers.set("X-Confirmed-Block", String(state.confirmedBlock()));
+    return response;
+  };
+
+  const answerGiftSeals = (url: URL, requestedGame: string): Response => {
+    let buyer: string | undefined;
+    try {
+      buyer = requestedAddress(url, "buyer");
+    } catch {
+      return jsonResponse({ error: "invalid_buyer" }, 400);
+    }
+    const targetGame = BigInt(requestedGame);
+    const targetBuyer = buyer ? BigInt(buyer) : null;
+    const purchases = state.fold
+      .modelRows("GiftSealPurchase")
+      .filter((row) => {
+        if (BigInt(String(row.value.game_id)) !== targetGame) return false;
+        if (targetBuyer !== null && BigInt(String(row.value.buyer)) !== targetBuyer) return false;
+        return true;
+      })
+      .map((row) => ({
+        id: BigInt(String(row.value.id)).toString(),
+        buyer: `0x${BigInt(String(row.value.buyer)).toString(16)}`,
+      }))
+      .sort((left, right) => {
+        const a = BigInt(left.id);
+        const b = BigInt(right.id);
+        return a < b ? -1 : a > b ? 1 : 0;
+      });
+    const confirmedBlock = state.confirmedBlock();
+    const response = jsonResponse({
+      confirmed_block: confirmedBlock,
+      game_id: targetGame.toString(),
+      purchases,
+    });
+    response.headers.set("X-Confirmed-Block", String(confirmedBlock));
     return response;
   };
 
@@ -278,6 +325,8 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
 
     if (route.name === "roster") return answerAspectRoster(url, route.params[0], Number(route.params[1]));
 
+    if (route.name === "giftSeals") return answerGiftSeals(url, route.params[0]);
+
     if (route.name === "storyEvents") {
       if (!state.history || state.undecodableEventCount() > 0)
         return jsonResponse({ error: "story_history_unavailable" }, 503);
@@ -299,7 +348,12 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     if (route.name === "history") {
       if (!state.history) return jsonResponse({ error: "history_unavailable" }, 503);
       try {
-        return jsonResponse(await state.history.queryEvents(historyQuery(url, route.params[0])));
+        const gameId = route.params[0];
+        const owners = url.searchParams.has("aspect")
+          ? (roster(gameId, historyAspect(url)) ?? []).map((member) => member.owner)
+          : undefined;
+        const page = await state.history.queryEvents(historyQuery(url, gameId, owners));
+        return jsonResponse(owners === undefined ? page : { ...page, owners });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         return jsonResponse({ error: message }, 400);
@@ -372,15 +426,9 @@ function cachedLeaderboard(state: HeraldHttpState) {
     let response: HeraldFrontierLeaderboard;
     if (number(rules.day_unit_seconds) > 0) {
       if (!state.history || state.undecodableEventCount() > 0) throw new Error("Frontier history unavailable");
-      // Capture current facts before awaiting SQL, so a newer head cannot mix into this board.
-      const facts = new Map(
-        ["GameRegistry", "Structure", "FrontierPrize", "ChestRules", "LordsWithdrawal"].map((model) => [
-          model,
-          state.fold.modelRows(model),
-        ]),
-      );
+      const rank = prepareFrontierLeaderboard(state.fold.modelRows, gameId);
       const history = await state.history.frontierHistory(gameId, head);
-      response = buildFrontierLeaderboard((model) => facts.get(model) ?? [], gameId, history);
+      response = rank(history);
     } else {
       throw new Error(`Game ${gameId} has no Frontier leaderboard`);
     }

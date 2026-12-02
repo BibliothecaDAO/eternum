@@ -5,8 +5,7 @@
  * `moment` is the day a `frontier-day` link shares, or the Aspect (its id) an `aspect` link invites a friend to.
  */
 export const DAY_SHARE_KINDS = ["frontier-day"] as const;
-export const SHARE_KINDS = [...DAY_SHARE_KINDS, "aspect"] as const;
-export type ShareKind = (typeof SHARE_KINDS)[number];
+export type ShareKind = (typeof DAY_SHARE_KINDS)[number] | "aspect";
 
 export const INVITED_FRIEND_STATES = ["joined", "reached", "paid"] as const;
 export type InvitedFriendState = (typeof INVITED_FRIEND_STATES)[number];
@@ -37,20 +36,10 @@ export const sharePathVia = (code: string, via: ShareChannel) => `${sharePath(co
 export const SHARE_CARD = { width: 1200, height: 675, type: "image/jpeg", bytes: 1_000_000 } as const;
 export const shareCardPath = (code: string) => `/api/shares/${code}/card`;
 
-/** A shared link as its words name it: what it shares, and the name of the Aspect an invite names (its catalog's). */
-export type SharedMoment = { kind: "frontier-day"; day: number } | { kind: "aspect"; aspect: string };
+export type SharedMoment = { kind: "frontier-day"; day: number } | { kind: "aspect" };
 
-/**
- * A link's kind and moment as its words name them. The Aspect catalog lives in @bibliothecadao/types, which this
- * package does not reach: its reader hands the name in.
- */
-export const sharedMomentOf = (
-  link: { kind: ShareKind; moment: number },
-  aspectName: (aspect: number) => string,
-): SharedMoment =>
-  link.kind === "aspect"
-    ? { kind: "aspect", aspect: aspectName(link.moment) }
-    : { kind: "frontier-day", day: link.moment };
+export const sharedMomentOf = (link: { kind: ShareKind; moment: number }): SharedMoment =>
+  link.kind === "aspect" ? { kind: "aspect" } : { kind: "frontier-day", day: link.moment };
 
 /**
  * What a shared link says before it is opened, on its landing and in its unfurl: who shared which day, or invites a
@@ -62,6 +51,11 @@ export const SHARED_MOMENT_WORDS = {
   title: (name: string | null, moment: SharedMoment) =>
     moment.kind === "frontier-day"
       ? `${sharerName(name)} shared Day ${moment.day} of Frontier`
-      : `${sharerName(name)} invites you to ${moment.aspect} in Frontier`,
+      : `${sharerName(name)} invites you to Frontier`,
   pitch: "A new map every day. Send your armies into the fog and bring home what they find. Your realm is free.",
+} as const;
+
+export const REFERRAL_LABELS = {
+  gift: (leader: string | null) => `Gift from ${sharerName(leader)}`,
+  leaderCodes: "Referral leader",
 } as const;

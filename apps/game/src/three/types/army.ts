@@ -12,8 +12,6 @@ export interface MovementData {
   targetRotation: number;
 }
 
-export type ArmyPace = "walk" | "run";
-
 export interface SplineMovementData {
   spline: CatmullRomCurve3;
   totalLength: number;
@@ -29,7 +27,8 @@ export interface SplineMovementData {
   endpointCache: Vector3;
   // Terrain speed
   currentSpeedMultiplier: number;
-  pace: ArmyPace;
+  category: TroopType;
+  tier: TroopTier;
   // Rhythmic bob + arrival slam
   elapsedTime: number;
   arrivalSlamTimer: number;
@@ -53,18 +52,18 @@ export enum ModelType {
   Knight1 = "knight1",
   Knight2 = "knight2",
   Knight3 = "knight3",
-  Crossbowman1 = "crossbowman1",
-  Crossbowman2 = "crossbowman2",
-  Crossbowman3 = "crossbowman3",
+  Archer1 = "archer1",
+  Archer2 = "archer2",
+  Archer3 = "archer3",
   Paladin1 = "paladin1",
   Paladin2 = "paladin2",
   Paladin3 = "paladin3",
   ShipKnight1 = "ship-knight1",
   ShipKnight2 = "ship-knight2",
   ShipKnight3 = "ship-knight3",
-  ShipCrossbowman1 = "ship-crossbowman1",
-  ShipCrossbowman2 = "ship-crossbowman2",
-  ShipCrossbowman3 = "ship-crossbowman3",
+  ShipArcher1 = "ship-archer1",
+  ShipArcher2 = "ship-archer2",
+  ShipArcher3 = "ship-archer3",
   ShipPaladin1 = "ship-paladin1",
   ShipPaladin2 = "ship-paladin2",
   ShipPaladin3 = "ship-paladin3",

@@ -2,6 +2,7 @@ import "./phone-hud.css";
 
 import { Icon } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
+import { MENU, SEASON } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -11,13 +12,16 @@ import type { ReactNode } from "react";
 import { FRONTIER_STORES, type StoreKind } from "../stores";
 import { FrontierDayClock } from "./day-pill";
 import { pickStores } from "./header-stores";
+import { hudGloryTip, type HudGloryState } from "./hud-glory";
 import { LandingDelta, STORE_TONES, storeLine, type StoreReading } from "./status-strip";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 const BAR_STORE_KINDS: readonly StoreKind[] = ["essence", "labor", "wheat"];
 
 type Stocks = {
   stores: readonly StoreReading[];
   realmName?: string | null;
+  realmOwner?: bigint;
   realmOpen?: boolean;
   onOpenRealm?: () => void;
 };
@@ -27,13 +31,29 @@ export const FrontierTopBar = ({
   onOpenToday,
   ...view
 }: Omit<TopBarViewProps, "clock"> & { rules: ExpeditionRules; onOpenToday: () => void }) => (
-  <TopBarView {...view} clock={<FrontierDayClock rules={rules} compact onOpenToday={onOpenToday} />} />
+  <TopBarView
+    {...view}
+    clock={<FrontierDayClock rules={rules} compact open={Boolean(view.todayCard)} onOpenToday={onOpenToday} />}
+  />
 );
+
+type SeasonGlory = {
+  glory: HudGloryState;
+  open?: boolean;
+  onOpen: () => void;
+};
+
+type TopBarMenu = {
+  open?: boolean;
+  dot?: string;
+  onOpen: () => void;
+};
 
 type TopBarViewProps = {
   stocks: Stocks;
   clock: ReactNode;
-  placeSwitch?: ReactNode;
+  season?: SeasonGlory;
+  menu?: TopBarMenu;
   quest?: ReactNode;
   questCard?: ReactNode;
   notice?: ReactNode;
@@ -45,7 +65,8 @@ type TopBarViewProps = {
 export const TopBarView = ({
   stocks,
   clock,
-  placeSwitch,
+  season,
+  menu,
   quest,
   questCard,
   notice,
@@ -54,10 +75,13 @@ export const TopBarView = ({
   todayCard,
 }: TopBarViewProps) => (
   <div className="frontier-phone-top">
-    <div className="ui-popover frontier-bar pointer-events-auto">
-      {placeSwitch}
-      <StockChips {...stocks} />
-      <div className="frontier-bar__day">{clock}</div>
+    <div className="frontier-phone-top__row">
+      <div className="ui-popover frontier-bar pointer-events-auto" data-has-glory={season ? "" : undefined}>
+        <StockChips {...stocks} />
+        {season && <SeasonGloryButton {...season} />}
+        <div className="frontier-bar__day">{clock}</div>
+        {menu && <PhoneMenuButton {...menu} />}
+      </div>
     </div>
     {realmCard ?? (todayCard && <TodayUnderBar card={todayCard} />) ?? (
       <div data-map-cluster className="frontier-phone-float">
@@ -76,14 +100,51 @@ export const TopBarView = ({
   </div>
 );
 
+const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
+  <button
+    type="button"
+    aria-label={MENU}
+    aria-current={open ? "page" : undefined}
+    aria-expanded={open}
+    data-hud-menu=""
+    data-hud-part=""
+    className="frontier-menu-btn"
+    onClick={onOpen}
+  >
+    <Icon name={open ? "close" : "menu"} size={18} loading="eager" decoding="sync" />
+    {dot && <span className="frontier-menu-btn__dot" data-dot="" aria-label={dot} />}
+  </button>
+);
+
+const SeasonGloryButton = ({ glory, open = false, onOpen }: SeasonGlory) => (
+  <button
+    type="button"
+    aria-label={SEASON}
+    aria-expanded={open}
+    data-tip={hudGloryTip(glory)}
+    data-glory="true"
+    className="frontier-bar__glory"
+    onClick={onOpen}
+  >
+    <Icon name="crown" size={14} />
+    <span className="frontier-bar__glory-value" data-glory-value="">
+      {formatShort(glory.glory)}
+    </span>
+    {glory.active && <span className="frontier-bar__glory-live" data-glory-live="" aria-hidden="true" />}
+  </button>
+);
+
 const TodayUnderBar = ({ card }: { card: ReactNode }) => (
   <div className="frontier-phone-today">
     <SheetDock.Provider value={null}>{card}</SheetDock.Provider>
   </div>
 );
 
-const StockChips = ({ stores, realmName, realmOpen = false, onOpenRealm }: Stocks) => {
-  const chips = pickStores(stores, BAR_STORE_KINDS).map((store) => <StockChip key={store.kind} store={store} />);
+const StockChips = ({ stores, realmName, realmOwner, realmOpen = false, onOpenRealm }: Stocks) => {
+  const chips = [
+    <SealHolderMark key="seal" account={realmOwner} size={20} />,
+    ...pickStores(stores, BAR_STORE_KINDS).map((store) => <StockChip key={store.kind} store={store} />),
+  ];
   return onOpenRealm && realmName ? (
     <button
       type="button"

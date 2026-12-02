@@ -109,7 +109,7 @@ export interface TileView {
 }
 
 export const EXPLORER_TROOP_COUNT = 10;
-const T1_TROOP_TYPES: readonly TroopType[] = [TroopType.Knight, TroopType.Paladin, TroopType.Crossbowman];
+const T1_TROOP_TYPES: readonly TroopType[] = [TroopType.Knight, TroopType.Paladin, TroopType.Archer];
 
 /**
  * Without actor clients, the game one client sees and acts on, as one bot. With them, reads come from `client` and
@@ -173,7 +173,7 @@ function createClientGame(client: GameClient, heraldConfirmations?: HeraldConfir
     startingTroopType: (structureId) => {
       const resource = new ResourceManager(store, structureId);
       const required = BigInt(multiplyByPrecision(EXPLORER_TROOP_COUNT));
-      const balances = [ResourcesIds.Knight, ResourcesIds.Paladin, ResourcesIds.Crossbowman].map((id) =>
+      const balances = [ResourcesIds.Knight, ResourcesIds.Paladin, ResourcesIds.Archer].map((id) =>
         resource.balance(id),
       );
       const funded = balances.findIndex((balance) => balance !== undefined && balance >= required);

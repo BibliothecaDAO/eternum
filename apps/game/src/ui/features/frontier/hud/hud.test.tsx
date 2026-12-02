@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { Sheet } from "@/ui/design-system/kit/sheet";
 import { dayOf } from "@bibliothecadao/eternum";
 import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
 
@@ -18,7 +17,6 @@ import { ArmyToken, OpenSlot } from "./army-token";
 import { useChatKey } from "./chat-key";
 import { dayClock, dayBounds, endedDay, seasonDay } from "./day-clock";
 import { armyName } from "./dock-armies";
-import { HudBands } from "./hud-bands";
 import { useOnePanel } from "./one-panel";
 import { MenuPage } from "./menu-page";
 import { OrderBar } from "./order-bar";
@@ -26,8 +24,10 @@ import { PickedArmy } from "./picked-army";
 import { DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
-import { PhoneTabBar } from "./frontier-nav";
-import { HUD_PLACES } from "./hud-places";
+import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
+import { SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
+import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
 import { type StoreReading, storeLine, storeRateText } from "./status-strip";
 import { tomorrowLasts } from "@/ui/design-system/kit/words";
@@ -90,6 +90,12 @@ describe("the status strip", () => {
     expect(storeLine({ ...wheat, perHour: 302, fullIn: 14 * 3_600 })).toBe(
       "Wheat 1,771 of 6,000 · +5/min · Full in 14h",
     );
+    expect(storeLine({ ...wheat, amount: 4_800, tone: "amber", perHour: 302, fullIn: 1_800 })).toBe(
+      "Wheat 4,800 of 6,000 (80%) · +5/min · Full in 30m",
+    );
+    expect(storeLine({ ...wheat, amount: 5_975, tone: "amber", perHour: 302, fullIn: 300 })).toBe(
+      "Wheat 5,975 of 6,000 (99%) · +5/min · Full in 5m",
+    );
     expect(storeLine({ ...wheat, amount: 6_000, perHour: 302, fullIn: 0 })).toBe("Wheat 6,000 of 6,000 · Full");
     // No building makes it: no rate to say, and no moment it fills.
     expect(storeLine(wheat)).toBe("Wheat 1,771 of 6,000");
@@ -151,29 +157,6 @@ describe("the status strip", () => {
     expect(lastHour).toContain('data-tone="ember"');
   });
 
-  it("draws the phone and tablet day pill inline with the sun progress ring, Day numeral, time left, and ember tone in the last hour", () => {
-    const day = dayClock(
-      {
-        dayUnitSeconds: 4 * 3_600,
-        seed: 1n,
-        startMainAt: 0,
-        scheduledEndAt: 21 * 20 * 14_400,
-        endAt: 21 * 20 * 14_400,
-      },
-      3_600,
-    );
-    act(() => root.render(<DayPill clock={{ ...day, secondsLeft: 900, shareLeft: -0.2, tone: "ember" }} compact />));
-    const timer = host.querySelector('[role="timer"]')!;
-    expect(timer.getAttribute("data-tone")).toBe("ember");
-    expect(timer.getAttribute("data-compact")).toBe("true");
-    expect(timer.querySelector(".frontier-day-pill__day")?.textContent).toBe(`Day ${day.day}`);
-    expect(timer.querySelector(".frontier-day-pill__left")?.textContent).toBe("15m");
-    expect(timer.querySelector(".frontier-progress-ring")).not.toBeNull();
-    expect(timer.querySelector<HTMLElement>(".frontier-day-pill__share")?.style.width).toBe("100%");
-    expect(timer.getAttribute("aria-label")).toContain(`Day ${day.day} · 15m left`);
-    expect(timer.getAttribute("data-tip")).toContain("15m left");
-  });
-
   it("lays a phone's and a tablet's one bar: the place switch, Essence, Labor and Wheat opening the realm, the day; the lesson and the quest under it", () => {
     const day = dayClock(
       {
@@ -186,10 +169,12 @@ describe("the status strip", () => {
       3_600,
     );
     const onOpenRealm = vi.fn();
+    const onOpenMenu = vi.fn();
     act(() =>
       root.render(
         <TopBarView
           clock={<DayPill clock={day} compact />}
+          menu={{ open: false, dot: "2 unread feed events", onOpen: onOpenMenu }}
           stocks={{
             realmName: "Duskbite",
             onOpenRealm,
@@ -200,14 +185,24 @@ describe("the status strip", () => {
               store("troops", 1_500, 3_000),
             ],
           }}
-          placeSwitch={<button type="button">Places</button>}
           notice={<aside aria-label="Lesson" />}
           quest={<button type="button">Quest</button>}
         />,
       ),
     );
     const bar = host.querySelector(".frontier-bar")!;
-    expect([...bar.children].map((part) => part.textContent)).toEqual(["Places", "125K9K3K", "Day 111h"]);
+    expect([...bar.children].map((part) => part.getAttribute("aria-label") || part.textContent)).toEqual([
+      "Duskbite",
+      "Day 111h",
+      "Menu",
+    ]);
+    const menu = bar.querySelector<HTMLButtonElement>(':scope > button[aria-label="Menu"]')!;
+    expect(menu.hasAttribute("data-hud-menu")).toBe(true);
+    expect(menu.classList.contains("ui-popover")).toBe(false);
+    expect(menu.querySelector('[data-icon="menu"]')).not.toBeNull();
+    expect(menu.querySelector("[data-dot]")).not.toBeNull();
+    act(() => menu.click());
+    expect(onOpenMenu).toHaveBeenCalledTimes(1);
     const realm = bar.querySelector<HTMLButtonElement>('button[aria-label="Duskbite"]')!;
     expect([...realm.querySelectorAll(".frontier-stock-chip")].map((chip) => chip.getAttribute("data-store"))).toEqual([
       "essence",
@@ -218,45 +213,6 @@ describe("the status strip", () => {
     expect(onOpenRealm).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
     expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
-  });
-
-  it("opens a phone's quest on its bubble's own row and leaves the lesson showing on the row under it", () => {
-    act(() =>
-      root.render(
-        <TopBarView
-          clock={<span>Day</span>}
-          stocks={{ stores: [store("essence", 125_000)] }}
-          notice={<aside aria-label="Lesson" />}
-          quest={<button type="button" data-daily-quest-chip="" />}
-          questCard={<section data-daily-quest="" />}
-        />,
-      ),
-    );
-    const float = host.querySelector(".frontier-phone-float")!;
-    expect([...float.querySelector(".frontier-phone-float__quest")!.children].map((part) => part.outerHTML)).toEqual([
-      '<section data-daily-quest=""></section>',
-      '<button type="button" data-daily-quest-chip=""></button>',
-    ]);
-    expect(float.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
-  });
-
-  it("puts the open realm card right under the bar, in the lesson's and the quest's place", () => {
-    act(() =>
-      root.render(
-        <TopBarView
-          clock={<span>Day</span>}
-          stocks={{ stores: [store("essence", 125_000)] }}
-          notice={<aside aria-label="Lesson" />}
-          quest={<button type="button">Quest</button>}
-          realmCard={<section aria-label="Duskbite" />}
-        />,
-      ),
-    );
-    const top = host.querySelector(".frontier-phone-top")!;
-    expect([...top.children].map((part) => part.className || part.getAttribute("aria-label"))).toEqual([
-      "ui-popover frontier-bar pointer-events-auto",
-      "Duskbite",
-    ]);
   });
 
   it("shows the realm card's stores in order with rates, exact accessible labels and the Fragments tile", () => {
@@ -300,6 +256,60 @@ describe("the status strip", () => {
     expect(fragments?.getAttribute("aria-label")).toBe("Fragments 250");
     act(() => fragments!.click());
     expect(onShop).toHaveBeenCalledTimes(1);
+  });
+
+  it("lays the player's bag under the troops as the troops lie: each item's icon and count, the Seal when held, no labels, and a tap opens the Shop", () => {
+    const onShop = vi.fn();
+    const store = new NativeFactStore();
+    const account = 0x111n;
+    store.applyFacts([
+      { model: "AccountItem", key: "0x17e0", value: { game_id: 1, account, item_kind: "StaminaRefill", count: 2 } },
+      { model: "AccountItem", key: "0x17e1", value: { game_id: 1, account, item_kind: "OathReroll", count: 3 } },
+      { model: "Seal", key: "0x5ea1", value: { game_id: 1, account, granted_at: "1" } },
+    ] as never);
+    const bag = readRealmBag(store, 1, account);
+    act(() =>
+      root.render(
+        <RealmCard
+          name="Duskbite"
+          kind="realm"
+          level={1}
+          fragments={0}
+          lords={null}
+          bag={bag}
+          onShop={onShop}
+          stores={[]}
+        />,
+      ),
+    );
+    const cells = [...host.querySelectorAll("[data-realm-bag] > li")];
+    expect(cells.map((cell) => cell.getAttribute("data-bag-item") ?? "seal")).toEqual([...SHOP_ITEM_KINDS, "seal"]);
+    expect(cells.map((cell) => cell.querySelector("[aria-label]")?.getAttribute("aria-label"))).toEqual([
+      SHOP_WORDS.itemCount("StaminaRefill", 2),
+      SHOP_WORDS.itemCount("OathReroll", 3),
+      SHOP_WORDS.itemCount("FillRelics", 0),
+      SHOP_WORDS.sealHolder,
+    ]);
+    expect(host.querySelectorAll("[data-realm-bag] .frontier-realm-card__caption")).toHaveLength(0);
+    act(() => cells[1]!.querySelector("button")!.click());
+    expect(onShop).toHaveBeenCalledTimes(1);
+
+    act(() =>
+      root.render(
+        <RealmCard
+          name="Duskbite"
+          kind="realm"
+          level={1}
+          fragments={0}
+          lords={null}
+          bag={readRealmBag(new NativeFactStore(), 1, account)}
+          stores={[]}
+        />,
+      ),
+    );
+    expect(host.querySelector("[data-bag-seal]")).toBeNull();
+    act(() => root.render(<RealmCard name="Duskbite" kind="realm" level={1} fragments={0} lords={null} stores={[]} />));
+    expect(host.querySelector("[data-realm-bag]")).toBeNull();
   });
 
   it("formats store rates through one helper", () => {
@@ -383,10 +393,11 @@ describe("the army token", () => {
 describe("an open slot whose army is being deployed", () => {
   it("says Deploying… on its Deploy and cannot be pressed until the deploy's outcome", () => {
     const onDeploy = vi.fn();
-    act(() => root.render(<OpenSlotCard number={2} primary filling="Deploying…" onDeploy={onDeploy} />));
+    act(() => root.render(<OpenSlotCard number={2} filling="Deploying…" onDeploy={onDeploy} />));
     const deploy = host.querySelector("button")!;
     expect(host.textContent).toContain("Slot 2 · Open");
     expect(deploy.getAttribute("aria-label")).toBe("Deploy");
+    expect(deploy.dataset.kind).toBe("secondary");
     expect(deploy.getAttribute("aria-busy")).toBe("true");
     expect(deploy.textContent).toBe("Deploying…");
     act(() => deploy.click());
@@ -395,35 +406,77 @@ describe("an open slot whose army is being deployed", () => {
 });
 
 describe("the phone tab bar", () => {
-  it("lays Research, Season, Chat and Menu, each with its count, and lights the open page", () => {
+  it("lays Realm, Surface, Research, Season and Chat in one 5-tab bar without Menu, each with its count", () => {
     const onSurface = vi.fn();
+    const placeTabs = (
+      <>
+        <button type="button" aria-label="Realm">
+          Realm
+        </button>
+        <button type="button" aria-label="Map view, Surface">
+          Surface
+        </button>
+      </>
+    );
     act(() =>
-      root.render(<PhoneTabBar surface={null} onSurface={onSurface} researchReady feedUnread={2} chatUnread={3} />),
+      root.render(
+        <PhoneTabBar
+          surface={null}
+          onSurface={onSurface}
+          researchReady
+          feedUnread={2}
+          chatUnread={3}
+          placeTabs={placeTabs}
+        />,
+      ),
     );
     const buttons = [...host.querySelectorAll("button")];
-    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(["Research", "Season", "Chat", "Menu"]);
-    expect(buttons.map((button) => button.getAttribute("aria-current"))).toEqual([null, null, null, null]);
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Realm",
+      "Map view, Surface",
+      "Research",
+      "Season",
+      "Chat",
+    ]);
+    expect(buttons.map((button) => button.getAttribute("aria-current"))).toEqual([null, null, null, null, null]);
     expect(buttons.map((button) => button.querySelector(".frontier-tab__badge")?.textContent ?? null)).toEqual([
+      null,
+      null,
       "1",
       null,
       "3",
-      null,
     ]);
-    expect(buttons[3]!.querySelector("[data-dot]")).not.toBeNull();
-    act(() => buttons[1]!.click());
+    act(() => buttons[3]!.click());
     expect(onSurface).toHaveBeenLastCalledWith("season");
     act(() =>
       root.render(
-        <PhoneTabBar surface="today" onSurface={onSurface} researchReady={false} feedUnread={0} chatUnread={0} />,
+        <PhoneTabBar
+          surface="season"
+          onSurface={onSurface}
+          researchReady={false}
+          feedUnread={0}
+          chatUnread={0}
+          placeTabs={placeTabs}
+        />,
       ),
     );
-    expect(barButtons()).toEqual(["Research", "Season", "Chat", "Menu"]);
-    expect(host.querySelector('button[aria-label="Menu"]')!.getAttribute("aria-current")).toBe("page");
-    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Menu"]')!.click());
+    expect(barButtons()).toEqual(["Realm", "Map view, Surface", "Research", "Season", "Chat"]);
+    expect(host.querySelector('button[aria-label="Season"]')!.getAttribute("aria-current")).toBe("page");
+    expect(host.querySelector('button[aria-label="Menu"]')).toBeNull();
+    const menuState = phoneMenuProps({ surface: "today", onSurface, feedUnread: 2, form: "phone" });
+    expect([menuState.open, menuState.dot]).toEqual([true, unreadFeedEvents(2)]);
+    expect(phoneMenuProps({ surface: null, onSurface, feedUnread: 0, form: "phone" }).dot).toBeUndefined();
+    act(() => root.render(<TopBarView clock={<span>Day</span>} stocks={{ stores: [] }} menu={menuState} />));
+    const menuButton = host.querySelector<HTMLButtonElement>('[data-hud-menu][aria-label="Menu"]')!;
+    expect(menuButton.getAttribute("aria-current")).toBe("page");
+    expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    expect(menuButton.querySelector('[data-icon="close"]')).not.toBeNull();
+    expect(menuButton.querySelector("[data-dot]")?.getAttribute("aria-label")).toBe(unreadFeedEvents(2));
+    act(() => menuButton.click());
     expect(onSurface).toHaveBeenLastCalledWith("menu");
   });
 
-  it("keeps Season on the tab bar from the first minute while Research waits on its moment", () => {
+  it("keeps Season and Chat on the tab bar from the first minute while Research waits on its moment", () => {
     act(() =>
       root.render(
         <OpeningProvider opened={new Set()}>
@@ -431,12 +484,12 @@ describe("the phone tab bar", () => {
         </OpeningProvider>,
       ),
     );
-    expect(barButtons()).toEqual(["Season", "Chat", "Menu"]);
+    expect(barButtons()).toEqual(["Season", "Chat"]);
   });
 
   it("names an army by its troops, and the picked army by that name alone, with no chip for the count", () => {
     expect(armyName(TroopType.Paladin, 6_938)).toBe(`6,938 ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}`);
-    expect(armyName(TroopType.Crossbowman, 1)).toBe(`1 ${FRONTIER_TROOP_NAMES[TroopType.Crossbowman].one}`);
+    expect(armyName(TroopType.Archer, 1)).toBe(`1 ${FRONTIER_TROOP_NAMES[TroopType.Archer].one}`);
     act(() =>
       root.render(
         <PickedArmy
@@ -458,10 +511,6 @@ describe("the phone tab bar", () => {
     expect(host.querySelector(".ui-chip")).toBeNull();
   });
 
-  it("orders HUD_PLACES as the cornice does", () => {
-    expect(HUD_PLACES.map((place) => place.key)).toEqual(["research", "season", "feed", "chat"]);
-  });
-
   it("dots Research only while a node can be researched now", () => {
     expect(canResearchNow(readResearchTree(EARLY_REALM))).toBe(false);
     expect(canResearchNow(readResearchTree(MID_REALM))).toBe(true);
@@ -470,7 +519,7 @@ describe("the phone tab bar", () => {
 });
 
 describe("the Menu", () => {
-  it("holds what the tab bar does not: the Feed with its unread count, Today, Shop, Settings and the Guide, then Exit", () => {
+  it("holds what the tab bar does not: the Feed with its unread count, Today, Shop, Settings, the Guide and What's new, then Exit", () => {
     const handlers = {
       onFeed: vi.fn(),
       onShop: vi.fn(),
@@ -483,7 +532,7 @@ describe("the Menu", () => {
     const words = [...document.querySelectorAll("section[aria-label='Menu'] nav .menu-tile")].map(
       (tile) => tile.textContent,
     );
-    expect(words).toEqual(["Feed2", "Today", "Shop", "Settings", "Guide", "Exit"]);
+    expect(words).toEqual(["Feed2", "Today", "Shop", "Settings", "Guide", "What's new", "Exit"]);
     const button = (word: string) =>
       [...document.querySelectorAll<HTMLButtonElement>("section[aria-label='Menu'] button")].find((candidate) =>
         candidate.textContent?.startsWith(word),
@@ -721,27 +770,6 @@ describe("the chat key", () => {
     act(() => void document.body.dispatchEvent(taken));
     act(() => void host.querySelector("input")!.dispatchEvent(enter()));
     expect(onOpen).not.toHaveBeenCalled();
-  });
-});
-
-describe("the HUD's panels", () => {
-  it("closes every sheet on its cross, one opened from a nav page as one opened anywhere else", () => {
-    const sheet = (label: string) => (
-      <Sheet label={label} onClose={() => undefined}>
-        <p>rows</p>
-      </Sheet>
-    );
-    act(() =>
-      root.render(
-        <HudBands strip={null} page={sheet("Farm")}>
-          {sheet("Camp")}
-        </HudBands>,
-      ),
-    );
-    const mark = (label: string) =>
-      host.querySelector(`[aria-label="${label}"][data-kit-sheet]`)!.querySelectorAll("button[aria-label]");
-    expect([...mark("Farm")].map((button) => button.getAttribute("aria-label"))).toEqual(["Close", "Close"]);
-    expect([...mark("Camp")].map((button) => button.getAttribute("aria-label"))).toEqual(["Close", "Close"]);
   });
 });
 

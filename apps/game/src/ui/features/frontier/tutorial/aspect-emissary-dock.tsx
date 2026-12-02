@@ -188,6 +188,7 @@ export const EmissaryOk = ({ onClose }: { onClose: () => void }) => (
 
 export const EmissaryCard = ({
   aspectId,
+  kicker,
   layout,
   label,
   title,
@@ -199,7 +200,8 @@ export const EmissaryCard = ({
   dockRef,
   children,
 }: {
-  aspectId: AspectId;
+  aspectId?: AspectId;
+  kicker?: string;
   picture?: IconMeaning;
   layout: "desktop" | "phone";
   label: string;
@@ -211,29 +213,34 @@ export const EmissaryCard = ({
   dockRef?: Ref<HTMLElement>;
   children: ReactNode;
 }) => {
-  const emissary = resolveAspectEmissary(aspectId);
+  const emissary = aspectId === undefined ? null : resolveAspectEmissary(aspectId);
+  const headKicker = kicker ?? emissary?.name;
+  const portraitIcon = picture ?? emissary?.portrait;
   const phone = layout === "phone";
-  const portrait = (size: number) => (
-    <Icon
-      name={picture ?? emissary.portrait}
-      size={size}
-      alt={picture ? label : emissary.name}
-      className="emissary-dock__portrait"
-    />
-  );
-  const medallion = (size: number) => (
-    <span className="emissary-dock__medallion">
-      <AspectMark aspect={aspectId} size={size} decorative />
-    </span>
-  );
+  const portrait = (size: number) =>
+    portraitIcon ? (
+      <Icon
+        name={portraitIcon}
+        size={size}
+        alt={picture ? label : (emissary?.name ?? label)}
+        className="emissary-dock__portrait"
+      />
+    ) : null;
+  const medallion = (size: number) =>
+    aspectId === undefined ? null : (
+      <span className="emissary-dock__medallion">
+        <AspectMark aspect={aspectId} size={size} decorative />
+      </span>
+    );
+  const ariaLabel = headKicker ? `${headKicker}: ${label}` : label;
   return (
     <aside
       ref={dockRef}
       {...attributes}
       data-tone={tone}
-      aria-label={`${emissary.name}: ${label}`}
+      aria-label={ariaLabel}
       className={`emissary-dock emissary-dock--card pointer-events-auto${phone ? " emissary-dock--phone" : ""}${className ? ` ${className}` : ""}`}
-      style={emissary.style}
+      style={emissary?.style}
     >
       {phone ? (
         <>
@@ -268,8 +275,11 @@ export const EmissaryCard = ({
             <div className="emissary-dock__head">
               <span className="emissary-dock__speaker">
                 <span className="emissary-dock__gem" aria-hidden="true" />
-                <span className="emissary-dock__aspect">{emissary.name}</span>
-                <span className="emissary-dock__title">· {title}</span>
+                {headKicker && <span className="emissary-dock__aspect">{headKicker}</span>}
+                <span className="emissary-dock__title">
+                  {headKicker && "· "}
+                  {title}
+                </span>
               </span>
               {controls && <span className="emissary-dock__controls">{controls}</span>}
             </div>

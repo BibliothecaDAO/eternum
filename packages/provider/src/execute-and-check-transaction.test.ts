@@ -24,7 +24,7 @@ describe("provider submission boundary", () => {
     vi.useFakeTimers();
     const provider = makeProvider();
     const submit = vi.fn(async () => ({ transaction_hash: "0x1" }));
-    provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+    provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
     provider.setTransactionStreamWaiter(() => new Promise(() => {}));
     const sent = provider.explorer_travel({
       signer: { address: "0x111" } as AccountInterface,
@@ -42,7 +42,7 @@ describe("provider submission boundary", () => {
     const outcomes = new Map<string, (value: Awaited<ReturnType<TransactionStreamWaiter>>) => void>();
     let sent = 0;
     const submit = vi.fn(async () => ({ transaction_hash: `0x${(sent += 1)}` }));
-    provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+    provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
     provider.setTransactionStreamWaiter((hash) => new Promise((resolve) => outcomes.set(hash, resolve)));
     const complete = vi.fn(),
       failed = vi.fn();
@@ -52,7 +52,8 @@ describe("provider submission boundary", () => {
     const first = provider.upgrade_realm({ signer, realm_entity_id: 1 }).catch(() => undefined);
     const next = provider.upgrade_realm({ signer, realm_entity_id: 2 });
     const other = provider.upgrade_realm({ signer: { address: "0x222" } as AccountInterface, realm_entity_id: 3 });
-    await vi.waitFor(() => expect(submit).toHaveBeenCalledTimes(3));
+    await vi.waitFor(() => expect(outcomes.size).toBe(3));
+    expect(submit).toHaveBeenCalledTimes(3);
     expect(submit.mock.calls.map(([actor]) => (actor as AccountInterface).address)).toEqual([
       "0x111",
       "0x111",
@@ -76,11 +77,7 @@ describe("provider submission boundary", () => {
 
   it("fails an action the game refused with the game's own reason for the player", async () => {
     const provider = makeProvider();
-    provider.setNativeSubmission(
-      async () => ({ transaction_hash: "0x9" }),
-      bindings.commandAbi as Abi,
-      () => 9,
-    );
+    provider.setNativeSubmission(async () => ({ transaction_hash: "0x9" }), bindings.commandAbi as Abi);
     provider.setTransactionStreamWaiter(async (hash) => ({
       hash,
       block: 4,
@@ -108,7 +105,7 @@ describe("provider submission boundary", () => {
       transaction_hash: `0x${++sent}`,
       inBlock: new Promise<void>((resolve) => setTimeout(resolve, 19_000)),
     }));
-    provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+    provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
     provider.setTransactionStreamWaiter(
       (hash) =>
         new Promise((resolve) => setTimeout(() => resolve({ hash, block: null, status: "PRE_CONFIRMED" }), 300)),
@@ -135,7 +132,7 @@ describe("provider submission boundary", () => {
       .fn()
       .mockResolvedValueOnce({ transaction_hash: "0x7" })
       .mockResolvedValue({ transaction_hash: "0x8" });
-    provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+    provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
     // In a block already, but neither the receipt nor Herald has answered yet.
     provider.setTransactionStreamWaiter((hash) =>
       hash === "0x7"
@@ -168,7 +165,6 @@ describe("provider submission boundary", () => {
         inBlock: Promise.reject(new TransactionNotSentError("0x9")),
       }),
       bindings.commandAbi as Abi,
-      () => 9,
     );
     provider.setTransactionStreamWaiter(async (hash, inBlock) => {
       await inBlock;
@@ -190,7 +186,7 @@ describe("provider submission boundary", () => {
       admit = resolve;
     });
     const submit = vi.fn().mockReturnValueOnce(admission).mockResolvedValue({ transaction_hash: "0xdef" });
-    provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+    provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
     let apply!: (value: Awaited<ReturnType<TransactionStreamWaiter>>) => void;
     provider.setTransactionStreamWaiter(async (hash) =>
       hash === "0xabc"
@@ -222,13 +218,9 @@ describe("provider submission boundary", () => {
 it("records the submit classification once and keeps the original cause", async () => {
   const provider = makeProvider();
   const cause = Object.assign(new Error("wallet refused"), { code: 4001 });
-  provider.setNativeSubmission(
-    async () => {
-      throw cause;
-    },
-    bindings.commandAbi as Abi,
-    () => 9,
-  );
+  provider.setNativeSubmission(async () => {
+    throw cause;
+  }, bindings.commandAbi as Abi);
   const failed = vi.fn();
   provider.on("transactionFailed", failed);
   await expect(

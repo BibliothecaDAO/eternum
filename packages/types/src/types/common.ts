@@ -109,6 +109,7 @@ export enum EntityType {
 export type StaminaEffects = {
   readonly until: number;
   readonly windows: readonly { start: number; end: number; rateBps: number }[];
+  readonly bonusPerHour?: number;
 };
 
 export type Troops = Omit<NativeRows["ExplorerTroops"]["troops"], "stamina"> & {
@@ -320,7 +321,7 @@ export interface Config {
       staminaBonusValue: number;
       staminaKnightMax: number;
       staminaPaladinMax: number;
-      staminaCrossbowmanMax: number;
+      staminaArcherMax: number;
       staminaAttackReq: number;
       staminaDefenseReq: number;
       staminaExploreWheatCost: number;
@@ -344,8 +345,6 @@ export interface Config {
       empireGuardSlots: number;
       startingGuard: number;
       campArmies: number;
-      /** The most army strength an exploration reward pays on; a preset without it pays on the whole army. */
-      exploreRewardStrengthCap?: number;
 
       /** Inclusive discovery guard bounds, in whole troops. */
       lightGuardLowerBound: number;
@@ -565,14 +564,6 @@ export type GuildInfo = {
   memberCount: number;
   isPublic?: boolean;
   isMember?: boolean;
-};
-
-export type GuildMemberInfo = {
-  guildEntityId: ContractAddress;
-  name: string;
-  address: ContractAddress;
-  isUser: boolean;
-  isGuildMaster: boolean;
 };
 
 export enum ResourceMiningTypes {

@@ -16,7 +16,7 @@ import { placeMetadata, placeOf } from "../../model/place";
 import { replyMetadata, replyOf } from "../../model/reply";
 import { PlaceChip } from "../shared/chat-map";
 import { PlayerCard } from "../shared/player-card";
-import { useChatPlayerAspect } from "../shared/use-chat-map";
+import { useChatPlayerAspect, useChatPlayerSeal } from "../shared/use-chat-map";
 import { nextHistoryCursor } from "../../model/store";
 import { useStickToLatest } from "@/hooks/use-stick-to-latest";
 import { JumpToLatest } from "../shared/jump-to-latest";
@@ -70,6 +70,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
   // A sender's name is read as the list draws, and the list draws again when one lands.
   const people = useChatPeople();
   const aspectOf = useChatPlayerAspect();
+  const sealOf = useChatPlayerSeal();
   const mentionable = useChatMentions(resolvedZoneId);
   const links = useLinkOpener();
   const section = useRef<HTMLElement>(null);
@@ -167,6 +168,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
                             ? {
                                 name: senderName,
                                 aspect: aspectOf(senderId),
+                                sealed: sealOf(senderId),
                                 time: formatWorldMessageTime(message),
                                 onName:
                                   senderId === self
@@ -200,6 +202,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
                                 content={message.content}
                                 names={mentionable.names}
                                 me={mentionable.me}
+                                aspectOfName={(name) => mentionable.aspectByName?.get(name.toLowerCase()) ?? null}
                                 onLink={links.open}
                               />
                             )}

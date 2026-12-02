@@ -11,7 +11,7 @@ import { Pill } from "@/ui/design-system/kit/pill";
 import { doorwayRealmFromId } from "@/ui/features/game-entry/doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "@/ui/features/game-entry/doorway/doorway-screen";
 import { FoundButton } from "@/ui/features/game-entry/game-entry-modal";
-import { EntryModeSwitch, HomeSourcePicker } from "@/ui/features/game-entry/home-source-picker";
+import { EntryModeSwitch, HomeSourcePicker, useChosenRealm } from "@/ui/features/game-entry/home-source-picker";
 import { RealmSideWarning } from "@/ui/features/game-entry/realm-side-warning";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
 
@@ -31,7 +31,7 @@ import {
   LAB_INVITE,
   LAB_NEW_ACCOUNTS,
   LAB_PLAYER,
-  LAB_QUEST_BONUS_PERCENT,
+  LAB_QUEST_BONUS,
   LAB_SIGN_IN_EMAIL,
   LAB_SEASON_WAIT,
   labCodeExpiry,
@@ -152,7 +152,14 @@ export const LabDoorway = () => {
     <DoorwayScreen
       view={doorway.view}
       realm={doorway.realm}
-      game={state === "waiting" ? { ...LAB_FRONTIER, clock: { start_main_at: now + LAB_SEASON_WAIT } } : LAB_FRONTIER}
+      game={
+        state === "waiting"
+          ? {
+              ...LAB_FRONTIER,
+              clock: { start_settling_at: now + LAB_SEASON_WAIT, start_main_at: now + LAB_SEASON_WAIT },
+            }
+          : LAB_FRONTIER
+      }
       onRetry={noop}
       onOpenRealm={noop}
       onSignIn={noop}
@@ -177,23 +184,28 @@ export const LabDoorway = () => {
           realmOrder={4}
           keptOrder={null}
           chosen={null}
+          selectedOrder={null}
           joining={null}
           offered={null}
           onChoose={noop}
-          onFound={noop}
+          onSelectOrder={noop}
         />
       )}
       {state === "aspect-kept" && (
-        <AspectPicker
-          members={LAB_ASPECT_MEMBERS}
-          realmOrder={null}
-          keptOrder={LAB_INVITE.order}
-          chosen={null}
-          joining={null}
-          offered={null}
-          onChoose={noop}
-          onFound={noop}
-        />
+        <>
+          <AspectPicker
+            members={LAB_ASPECT_MEMBERS}
+            realmOrder={null}
+            keptOrder={LAB_INVITE.order}
+            chosen={null}
+            selectedOrder={LAB_INVITE.order}
+            joining={null}
+            offered={null}
+            onChoose={noop}
+            onSelectOrder={noop}
+          />
+          <FoundButton founding={false} ready onFound={noop} />
+        </>
       )}
       {state === "realm-side" && (
         <RealmSideWarning
@@ -212,13 +224,15 @@ const LabHomeStep = () => {
   const [playingFree, setPlayingFree] = useState(false);
   const { held } = useHeldRealms();
   const heldCount = held.data?.length ?? 0;
-  const realm = !playingFree && value !== "" ? doorwayRealmFromId(Number(value)) : null;
+  const chosenRealm = useChosenRealm(value, []);
+  const chosen = playingFree ? "" : chosenRealm;
+  const realm = chosen !== "" ? doorwayRealmFromId(Number(chosen)) : null;
   return (
     <>
       <EntryModeSwitch
         heldCount={heldCount}
         playingFree={playingFree}
-        questBonusPercent={LAB_QUEST_BONUS_PERCENT}
+        questBonus={LAB_QUEST_BONUS}
         onChange={(mode) => setPlayingFree(mode === "free")}
       />
       {realm && <RealmRising realm={realm} />}
@@ -227,8 +241,8 @@ const LabHomeStep = () => {
       ) : (
         <HomeSourcePicker
           registered={null}
-          questBonusPercent={LAB_QUEST_BONUS_PERCENT}
-          value={value}
+          questBonus={LAB_QUEST_BONUS}
+          value={chosen}
           onChange={setValue}
           onSettled={noop}
           disabled={false}
@@ -263,17 +277,31 @@ const LAB_ASPECT_MEMBERS = { 1: 38, 2: 21, 3: 1, 4: 0 };
 const LAB_HARMONY_REALM = 2;
 const LabAspectStep = () => {
   const [chosen, setChosen] = useState<AspectId | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<number | null>(null);
   const [joining, setJoining] = useState<number | null>(null);
   return (
-    <AspectPicker
-      members={LAB_ASPECT_MEMBERS}
-      realmOrder={null}
-      keptOrder={null}
-      chosen={chosen}
-      joining={joining}
-      offered={null}
-      onChoose={setChosen}
-      onFound={setJoining}
-    />
+    <>
+      <AspectPicker
+        members={LAB_ASPECT_MEMBERS}
+        realmOrder={null}
+        keptOrder={null}
+        chosen={chosen}
+        selectedOrder={selectedOrder}
+        joining={joining}
+        offered={null}
+        onChoose={(next) => {
+          setChosen(next);
+          setSelectedOrder(null);
+        }}
+        onSelectOrder={setSelectedOrder}
+      />
+      <FoundButton
+        founding={joining !== null}
+        ready={selectedOrder !== null}
+        onFound={() => {
+          if (selectedOrder !== null) setJoining(selectedOrder);
+        }}
+      />
+    </>
   );
 };

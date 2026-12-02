@@ -23,13 +23,17 @@ vi.mock("@bibliothecadao/eternum", async () => {
   joinRealmsAccount.mockImplementation(account.joinRealmsAccount);
   return { ...account, getOrCreateDeviceKey: () => ({ privateKey: "0x1", publicKey: "0x2" }), joinRealmsAccount };
 });
-vi.mock("@bibliothecadao/eternum/game-client", () => ({
+vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
   configureGameplayAccountSubmits: (account: unknown) => account,
 }));
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   identityClient: { approveDeviceChange },
-  useIdentitySession: () => identity,
+  useIdentitySession: () =>
+    identity.session
+      ? { status: "signed-in", session: identity.session, error: null, retry: vi.fn() }
+      : { status: "anonymous", session: null, error: null, retry: vi.fn() },
 }));
 vi.mock("@/runtime/world/shards", () => ({
   requireOpenShard: async (chainId: string) => ({

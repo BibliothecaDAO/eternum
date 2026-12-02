@@ -9,6 +9,11 @@ export const FRONTIER_PRESET_ID = 5;
 const FRONTIER_DEVCON_PRESET_ID = 6;
 export const FRONTIER_S1_PRESET_ID = 7;
 export const FRONTIER_REHEARSAL_PRESET_ID = 8;
+export const FRONTIER_REHEARSAL_12X_PRESET_ID = 9;
+export const FRONTIER_REHEARSAL_SCALES = [
+  { id: FRONTIER_REHEARSAL_PRESET_ID, clockScale: 4 },
+  { id: FRONTIER_REHEARSAL_12X_PRESET_ID, clockScale: 12 },
+] as const;
 /** Immutable Frontier preset used by the committed contract fixtures. */
 export const FRONTIER_FIXTURE_PRESET_ID = 104;
 /**
@@ -26,7 +31,7 @@ const NATIVE_PRESET_MODES: Readonly<Record<number, GameType>> = {
   [FRONTIER_PRESET_ID]: "frontier",
   [FRONTIER_DEVCON_PRESET_ID]: "frontier",
   [FRONTIER_S1_PRESET_ID]: "frontier",
-  [FRONTIER_REHEARSAL_PRESET_ID]: "frontier",
+  ...Object.fromEntries(FRONTIER_REHEARSAL_SCALES.map(({ id }) => [id, "frontier" as const])),
   [FRONTIER_ACCELERATED_PRESET_ID]: "frontier",
   102: "frontier",
   [FRONTIER_FIXTURE_PRESET_ID]: "frontier",

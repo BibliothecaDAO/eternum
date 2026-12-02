@@ -7,6 +7,9 @@ cmd = "bash contracts/l3/check-native.sh build"
 [kind.build-blitz]
 cmd = "bash contracts/l3/check-native.sh build-blitz"
 
+[kind.check-native]
+cmd = "bash contracts/l3/check-native.sh"
+
 [kind.sizes]
 cmd = "bash contracts/l3/check-native.sh sizes"
 paths = "contracts/ .tool-versions"
@@ -67,25 +70,9 @@ paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/capture/ !co
 cmd = "bash contracts/l3/check-native.sh test-blitz"
 paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/capture/ !contracts/l3/world-native/tests/combat/ !contracts/l3/world-native/tests/discovery/ !contracts/l3/world-native/tests/discovery-roots/ !contracts/l3/world-native/tests/economy/ !contracts/l3/world-native/tests/lifecycle/ !contracts/l3/world-native/tests/registration/ !contracts/l3/world-native/tests/resources/ !contracts/l3/world-native/tests/world/"
 
-[kind.prove-season-one]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-season-one.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/scripts/prove-season-one.mjs"
-
-[kind.prove-beast-motion]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-beast-motion.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/three/structures/beast-motion.ts apps/game/src/three/utils/instanced-motion.ts apps/game/src/lab/beast-motion/ apps/game/scripts/prove-beast-motion.mjs"
-
-[kind.prove-troop-motion]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-troop-motion.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/lab/troop-motion/ apps/game/src/three/characters/ apps/game/src/three/managers/troop-motion.ts apps/game/src/three/managers/army-model.ts apps/game/src/three/utils/instanced-motion.ts apps/game/scripts/prove-troop-motion.mjs"
-
-[kind.prove-beast-families]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-beast-families.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/three/structures/beast-motion.ts apps/game/src/three/structures/frontier-model.ts apps/game/src/three/utils/instanced-motion.ts apps/game/src/lab/beast-motion/ apps/game/scripts/prove-beast-families.mjs"
-
-[kind.prove-beast-roster]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-beast-roster.mjs --out "$FLOW_TMP/proof"'
-paths = "apps/game/src/three/structures/beast-motion.ts apps/game/src/three/structures/frontier-model.ts apps/game/src/three/utils/instanced-motion.ts apps/game/src/lab/beast-motion/ apps/game/scripts/prove-beast-roster.mjs"
+[kind.prove-motion]
+cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-motion.mjs --out "$FLOW_TMP/proof"'
+paths = "apps/game/scripts/prove-motion.mjs apps/game/src/lab/motion/ apps/game/src/three/debug/motion-lab-renderer.ts apps/game/src/three/debug/lab-world.ts apps/game/src/three/structures/rigged-beasts.ts apps/game/src/three/characters/clip-troops/clip-troop-actor.ts"
 
 [kind.prove-docs-layout]
 cmd = "pnpm run build:docs && pnpm --dir apps/game-docs test:layout"
@@ -98,8 +85,20 @@ kinds = "gate-prelude gate-vrf gate-world gate-drift gate-events test-capture te
 [kind.playtest-landing]
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$FLOW_TMP/playtest"'
 
+[kind.playtest-cosmetics]
+cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing lab-cosmetics --port 4203 --width 1 --out "$FLOW_TMP/playtest"'
+
 [kind.playtest-perf]
 cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && perf() { pnpm --dir apps/game playtest --port 4196 --steps lab-realm-load --renderer-modes webgpu-auto --out "$FLOW_TMP/playtest/$1" "${@:2}"; } && perf desktop --iterations 5 && perf phone --iterations 3 --viewport 390x844 --network 20,60 --cpu-throttle 4 && perf laptop --iterations 1 --viewport 1440x900 && perf profiled --iterations 1 --profile-steps boot,first-realm && perf owner-laptop --iterations 1 --viewport 1829x1016 --device-scale 1.4 && perf zoomed-out --iterations 1 --viewport 9146x5081 --device-scale 0.3125'
+
+[kind.playtest-perf-bench]
+cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && pnpm --dir apps/game playtest:perf --plan ${PERF_LOCAL_PLAN:-local} --port 4196 ${PERF_LOCAL_ARGS:-} --out "$FLOW_TMP/bench"'
+
+[kind.playtest-perf-bench-dev]
+cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && mkdir -p .context && { [ -L .context/playtest-profiles ] || { rm -rf .context/playtest-profiles && ln -s "$scratch/playtest-profiles" .context/playtest-profiles; }; } && failed=0 && for plan in ${PERF_PLANS:-dev}; do pnpm --dir apps/game playtest:perf --plan "$plan" --base-url https://play.dev-realms.party ${PERF_PLAYER:+--player "$PERF_PLAYER" --signed-in-only} ${PERF_ARGS:-} --out "$FLOW_TMP/bench" || failed=1; done && exit $failed'
+
+[kind.playtest-pay-proof-dev]
+cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && . "$scratch/s1-pay-proof.env" && export PAY_PROOF_WALLETS=${PAY_PROOF_WALLETS:-${XDG_DATA_HOME:-$HOME/.local/share}/s1-payments-wallets} && pnpm run build:packages && rm -rf .context/playtest-profiles && mkdir -p .context/playtest-profiles && cp -r "$scratch/playtest-profiles/$PAY_PLAYER" .context/playtest-profiles/ && rm -f .context/playtest-profiles/"$PAY_PLAYER"/Singleton* && failed=0 && for steps in ${PAY_STEPS:-s1-pay-evm s1-pay-sol}; do pnpm --dir apps/game playtest --steps "$steps" --player "$PAY_PLAYER" --base-url https://play.dev-realms.party --iterations 1 --renderer-modes webgpu-force-webgl ${PAY_VIEWPORT:+--viewport "$PAY_VIEWPORT"} ${PAY_DEVICE_SCALE:+--device-scale "$PAY_DEVICE_SCALE"} --out "$FLOW_TMP/playtest/$steps" || failed=1; done && exit $failed'
 
 [kind.playtest-perf-quality]
 cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && run() { pnpm --dir apps/game playtest --port 4196 --steps lab-realm-load --renderer-modes webgpu-auto --device-scale 2 --storage-state "$FLOW_TMP/$1.json" --out "$FLOW_TMP/playtest/$1-$2" "${@:3}"; } && q() { echo "{\"cookies\":[],\"origins\":[{\"origin\":\"https://127.0.0.1:4196\",\"localStorage\":[{\"name\":\"eternum-graphics\",\"value\":\"{\\\"quality\\\":\\\"$1\\\",\\\"shadows\\\":true}\"}]}]}" > "$FLOW_TMP/$1.json" && run $1 desktop --iterations 3 && run $1 phone --iterations 3 --viewport 390x844 --gpu low-power && run $1 laptop --iterations 1 --viewport 1440x900; } && q low && q balanced && q high'
@@ -150,6 +149,9 @@ cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/fron
 
 [kind.test-native-wire]
 cmd = "pnpm run build:packages && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/herald exec vitest run src/native && bun test config/deployer/clean/tests/native-preset.test.ts"
+
+[kind.test-perf-bench]
+cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/perf-report.test.mjs scripts/client-playtest/evidence.test.mjs scripts/client-playtest/steps.test.mjs scripts/client-playtest/player-entry.test.mjs scripts/run-perf-benchmark.test.mjs && pnpm --dir apps/game test src/shell/cosmetics src/three/characters/ships src/three/combat/melee-impact-system.test.ts src/three/fx src/shell/herald-directory-catch-up.test.tsx src/shell/herald-directory.test.tsx src/utils/page-navigation.test.ts src/ui/features/frontier/hud/reopened-notice.test.tsx src/pwa"
 
 [kind.test-deep-stamina]
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-card.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
@@ -225,6 +227,9 @@ cmd = '''set -o pipefail && (cd contracts/l3/world-native/tests && RAYON_NUM_THR
 
 [kind.test-deep-catch-up]
 cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::deep_catch_up::"
+
+[kind.test-payments]
+cmd = "pnpm run build:packages && pnpm --dir packages/chain test && pnpm --dir packages/identity typecheck && pnpm --dir packages/identity test && pnpm --dir apps/realms typecheck && pnpm --dir apps/realms test server/evm-payments.test.ts server/solana-payments.test.ts server/external-payments.test.ts server/fragment-price.test.ts server/fragment-payments.test.ts server/direct-shop-purchases.test.ts server/payment-methods.test.ts server/lords-price.test.ts server/stripe-payments.test.ts && pnpm --dir apps/game typecheck && pnpm --dir apps/game test src/shell/shop"
 
 # Validation jobs generated by bun scripts/ci/flow.ts --write
 [kind.ci-static-knip]
@@ -304,4 +309,4 @@ paths = ".github/actions/checkout-without-media/ .github/workflows/test-contract
 
 [kind.ci-docs-docs]
 cmd = "bun scripts/ci/run.ts docs/docs"
-paths = ".github/actions/checkout-without-media/ .github/workflows/test-docs.yml .npmrc apps/android/twa-manifest.json apps/game-docs/ apps/game/asset-sources/facets/ apps/game/asset-sources/festival/ apps/game/build/app-identity-html.ts apps/game/build/asset-links.ts apps/game/build/hashed-models.ts apps/game/build/lab-artwork.ts apps/game/build/pwa-assets.mjs apps/game/build/pwa-release.ts apps/game/build/retired-env.ts apps/game/public/ apps/game/src/brand/link-preview.ts apps/game/src/brand/palette.json apps/game/src/config/app-address.ts apps/game/src/config/game-modes/resolved-mode.ts apps/game/src/services/home-claim-rules.ts apps/game/src/shell/frame/environment.ts apps/game/src/shell/generated/patch-notes.ts apps/game/src/shell/news/patch-note.ts apps/game/src/three/renderer-vite-config.ts apps/game/src/tokens.ts apps/game/src/ui/design-system/domain-icon-meaning.ts apps/game/src/ui/design-system/home-icons.json apps/game/src/ui/design-system/home-icons.ts apps/game/src/ui/design-system/icon-meaning.ts apps/game/src/ui/design-system/kit/paintings.ts apps/game/src/ui/design-system/kit/words.ts apps/game/src/ui/features/frontier/army/oath-details.ts apps/game/src/ui/features/frontier/day/day-bane-face.ts apps/game/src/ui/features/frontier/pick-effect-format.ts apps/game/src/ui/features/frontier/relics/relic-catalog.ts apps/game/vite.config.ts apps/herald/src/http-limits.ts apps/herald/src/http-routes.ts apps/herald/src/native/aspect-roster.ts apps/herald/src/native/release-definition.ts apps/herald/src/native/release-definitions.json apps/herald/src/native/schema.ts apps/herald/src/native/season-one.ts apps/herald/src/native/values.ts apps/herald/src/shard-manifest.ts apps/herald/src/types.ts apps/launch-service/src/release.ts config/ contracts/common/addresses/ contracts/l2/ledger/schema/ contracts/l2/ledger/scripts/chest-preset.js contracts/l3/world-native/schema/ contracts/l3/world-native/scripts/balance-modules.ts contracts/l3/world-native/src/ contracts/l3/world-native/src/combat.cairo contracts/l3/world-native/src/logic/quests.cairo contracts/l3/world-native/src/research.cairo contracts/l3/world-native/tests/fixtures/ contracts/utils/ deploy/first/environments.json deploy/release/ deploy/release/native-release.ts package.json packages/ pnpm-lock.yaml pnpm-workspace.yaml scripts/ci/"
+paths = ".github/actions/checkout-without-media/ .github/workflows/test-docs.yml .npmrc apps/android/twa-manifest.json apps/game-docs/ apps/game/asset-sources/facets/ apps/game/asset-sources/festival/ apps/game/build/app-identity-html.ts apps/game/build/asset-links.ts apps/game/build/hashed-models.ts apps/game/build/lab-artwork.ts apps/game/build/pwa-assets.mjs apps/game/build/pwa-release.ts apps/game/build/retired-env.ts apps/game/public/ apps/game/src/brand/link-preview.ts apps/game/src/brand/palette.json apps/game/src/config/app-address.ts apps/game/src/config/game-modes/resolved-mode.ts apps/game/src/services/home-claim-rules.ts apps/game/src/shell/frame/environment.ts apps/game/src/shell/generated/patch-notes.ts apps/game/src/shell/news/patch-note.ts apps/game/src/three/renderer-vite-config.ts apps/game/src/tokens.ts apps/game/src/ui/design-system/domain-icon-meaning.ts apps/game/src/ui/design-system/home-icons.json apps/game/src/ui/design-system/home-icons.ts apps/game/src/ui/design-system/icon-meaning.ts apps/game/src/ui/design-system/kit/paintings.ts apps/game/src/ui/design-system/kit/words.ts apps/game/src/ui/features/frontier/army/oath-details.ts apps/game/src/ui/features/frontier/day/day-bane-face.ts apps/game/src/ui/features/frontier/pick-effect-format.ts apps/game/src/ui/features/frontier/relics/relic-catalog.ts apps/game/vite.config.ts apps/herald/src/http-limits.ts apps/herald/src/http-routes.ts apps/herald/src/native/aspect-roster.ts apps/herald/src/native/release-definition.ts apps/herald/src/native/release-definitions.json apps/herald/src/native/schema.ts apps/herald/src/native/seal-holders.ts apps/herald/src/native/season-one.ts apps/herald/src/native/values.ts apps/herald/src/shard-manifest.ts apps/herald/src/types.ts apps/launch-service/src/release.ts config/ contracts/common/addresses/ contracts/l2/ledger/schema/ contracts/l2/ledger/scripts/chest-preset.js contracts/l3/world-native/schema/ contracts/l3/world-native/scripts/balance-modules.ts contracts/l3/world-native/src/ contracts/l3/world-native/src/combat.cairo contracts/l3/world-native/src/logic/quests.cairo contracts/l3/world-native/src/research.cairo contracts/l3/world-native/tests/fixtures/ contracts/utils/ deploy/first/environments.json deploy/release/ deploy/release/native-release.ts package.json packages/ pnpm-lock.yaml pnpm-workspace.yaml scripts/ci/"

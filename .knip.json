@@ -4,7 +4,6 @@
     "**/*.js",
     "apps/game-docs/docs/**",
     "apps/game-docs/env.ts",
-    "scripts/codemod-lucide-imports.mjs",
     "config/generated/**",
     "contracts/**",
     "**/global.d.ts"
@@ -196,7 +195,7 @@
       "entry": [
         "src/main.tsx",
         "src/ui/features/debug/kit-lab/render-model.ts",
-        "scripts/frontier-painted/stamp-source.mjs",
+        "scripts/optimize-structure-models.mjs",
         "scripts/lib/page-touch-worker.mjs"
       ]
     },
@@ -226,7 +225,6 @@
     },
     "config": {
       "entry": [
-        "deployer/clean/cli/create.ts",
         "deployer/clean/cli/deploy-world.ts",
         "utils/utils.ts"
       ]
@@ -255,10 +253,6 @@
     ],
     "apps/web/src/gql/snapshot/graphql.ts": [
       "exports",
-      "types"
-    ],
-    "apps/game/src/three/three-webgpu-type-guard.ts": [
-      "files",
       "types"
     ],
     "!(packages)/**": [

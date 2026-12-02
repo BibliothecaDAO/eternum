@@ -69,6 +69,7 @@ export class HexHoverLabel {
       "inline-flex",
       "items-start",
       "gap-2",
+      "max-w-[calc(100vw-16px)]",
       "px-2",
       "py-1",
       "rounded-md",
@@ -79,7 +80,6 @@ export class HexHoverLabel {
       "text-xs",
       "shadow-md",
       "backdrop-blur-sm",
-      "-translate-x-1/2",
     );
     container.style.pointerEvents = "none";
     container.setAttribute("data-label-type", "hex-hover");

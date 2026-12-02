@@ -4,7 +4,9 @@ import { type PlayerNames, usePlayerDisplayName, usePlayerNames } from "@/hooks/
 import { startRealmVisit } from "@/sync/active-game-client";
 import { PlayerSeatMark } from "@/hooks/use-watched-side";
 import { LordName } from "./realm-marks";
-import { configManager, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { entryRealmPainting } from "@/ui/design-system/home-icons";
+import { configManager, devCosmeticsUnlocked, type ExpeditionRules } from "@bibliothecadao/eternum";
+import { orderAspect, validUnixSeconds } from "@bibliothecadao/types";
 import { fetchHeraldLeaderboard, requireShard, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard, HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +15,7 @@ import { useState } from "react";
 import { seasonDay } from "../hud/day-clock";
 import { type SeasonDetail, SeasonDetailSheet } from "./season-detail";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "./season-list";
-import { seasonPodium } from "./season-pool";
+import { boardEntryAspect, seasonPodium } from "./season-pool";
 import { findOwnEntry, ownRank, wholeLords, earnedResource } from "./standings";
 import { FrontierAspectPage, useAspectBoard } from "../aspect/aspect-page";
 import { useRacesAspects } from "../aspect/races-aspects";
@@ -59,7 +61,15 @@ const useSeasonPodium = (own: string | undefined): SeasonPodiumPlace[] | null | 
       holder:
         typeof holder === "string"
           ? holder
-          : { name: <LordName account={holder.address} you={holder.address === own} /> },
+          : {
+              name: (
+                <LordName
+                  account={holder.address}
+                  aspect={boardEntryAspect(board.data.entries, holder.address)}
+                  you={holder.address === own}
+                />
+              ),
+            },
     }))
   );
 };
@@ -139,7 +149,7 @@ const LegacyFrontierSeason = ({
       onRetry={() => void board.refetch()}
       onOpen={setOpened}
       onClose={onClose}
-      ends={{ at: rules.endAt, ...seasonDay(rules, now) }}
+      ends={validUnixSeconds(rules.endAt) !== null ? { at: rules.endAt, ...seasonDay(rules, now) } : undefined}
     />
   );
 };
@@ -149,22 +159,23 @@ const useSeasonListRows = (entries: readonly Entry[] | undefined): SeasonListRow
   const own = findOwnEntry(entries ?? [], useSeasonViewer());
   // Each row's label is the one name rule's, read as the rows are built: built again when a name lands.
   const names = usePlayerNames();
-  return (entries ?? []).map((entry) => listRow(entry, entry === own, names));
+  const devUnlocked = devCosmeticsUnlocked(configManager.getDevModeConfig());
+  return (entries ?? []).map((entry) => listRow(entry, entry === own, names, devUnlocked));
 };
 
-const listRow = (entry: Entry, own: boolean, names: PlayerNames): SeasonListRow => ({
+const listRow = (entry: Entry, own: boolean, names: PlayerNames, devUnlocked: boolean): SeasonListRow => ({
   key: entry.address,
   rank: entry.rank,
   order: entry.order,
   realm: {
     level: entry.level,
     depth: entry.deepest_depth,
-    hasWonder: entry.has_wonder,
+    ...entryRealmPainting(entry, devUnlocked),
   },
   name: (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
       <PlayerSeatMark account={entry.address} name={names.text(entry.address)} />
-      <LordName account={entry.address} you={own} />
+      <LordName account={entry.address} aspect={orderAspect(entry.order)} you={own} sealed={entry.ancient_seal} />
     </span>
   ),
   label: names.text(entry.address),

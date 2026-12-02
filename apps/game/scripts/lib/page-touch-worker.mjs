@@ -1,7 +1,7 @@
 import { parentPort, workerData } from "node:worker_threads";
 
 import { openPageDevTools, touchAtPhoneWidth } from "../client-playtest/browser-session.mjs";
-import { runAgentBrowser } from "../run-renderer-scene-smoke.mjs";
+import { runAgentBrowser } from "./agent-browser.mjs";
 
 /** page-touch.mjs's connection: opened once, then one touch change per width posted, each answered on `replies`. */
 const { session, signal, replies } = workerData;

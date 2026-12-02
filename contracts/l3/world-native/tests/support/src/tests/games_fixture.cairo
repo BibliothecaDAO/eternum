@@ -139,22 +139,24 @@ pub mod GamesFixture {
     #[starknet::embeddable]
     pub impl GuardInitializationFixture<
         TContractState, +Drop<TContractState>,
-    > of crate::guards::IGuardInitialization<TContractState> {
+    > of crate::guards::IFrontierGuardInitialization<TContractState> {
         fn initialize_structure_guards(
             ref self: TContractState,
             key: crate::resources::ResourceKey,
             seed: u256,
             timestamp: u64,
             rules: crate::rules::SliceRules,
+            band: bool,
         ) {
-            crate::guards::IGuardInitializationDispatcherTrait::initialize_structure_guards(
-                crate::guards::IGuardInitializationLibraryDispatcher {
+            crate::guards::IFrontierGuardInitializationDispatcherTrait::initialize_structure_guards(
+                crate::guards::IFrontierGuardInitializationLibraryDispatcher {
                     class_hash: fixture_class(key.game_id, crate::slots::MAP),
                 },
                 key,
                 seed,
                 timestamp,
                 rules,
+                band,
             )
         }
     }
@@ -429,6 +431,29 @@ pub mod GamesFixture {
             context: crate::commands::ActionContext,
         ) {
             crate::names::INamesDispatcherTrait::set_entity_name(
+                crate::names::INamesLibraryDispatcher { class_hash: fixture_class(game_id, crate::slots::STRUCTURES) },
+                game_id,
+                actor,
+                command,
+                context,
+            )
+        }
+        fn realm_skin(self: @TContractState, key: crate::resources::ResourceKey) -> crate::names::RealmSkin {
+            crate::names::INamesDispatcherTrait::realm_skin(
+                crate::names::INamesLibraryDispatcher {
+                    class_hash: fixture_class(key.game_id, crate::slots::STRUCTURES),
+                },
+                key,
+            )
+        }
+        fn set_realm_skin(
+            ref self: TContractState,
+            game_id: u32,
+            actor: starknet::ContractAddress,
+            command: crate::names::SetRealmSkin,
+            context: crate::commands::ActionContext,
+        ) {
+            crate::names::INamesDispatcherTrait::set_realm_skin(
                 crate::names::INamesLibraryDispatcher { class_hash: fixture_class(game_id, crate::slots::STRUCTURES) },
                 game_id,
                 actor,
@@ -1313,6 +1338,24 @@ pub mod GamesFixture {
         }
         fn credit_fragments(ref self: TContractState, game_id: u32, credit: crate::fragments::FragmentCredit) {
             crate::entry::IHomeGrantsDispatcherTrait::credit_fragments(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+            )
+        }
+        fn credit_pack(ref self: TContractState, game_id: u32, credit: crate::fragments::PackCredit) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_pack(
+                crate::entry::IHomeGrantsLibraryDispatcher {
+                    class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
+                },
+                game_id,
+                credit,
+            )
+        }
+        fn credit_seal(ref self: TContractState, game_id: u32, credit: crate::fragments::SealCredit) {
+            crate::entry::IHomeGrantsDispatcherTrait::credit_seal(
                 crate::entry::IHomeGrantsLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::BRIDGE),
                 },

@@ -3,7 +3,7 @@ import type { ShipArmyClass } from "./ship-design";
 
 export const SAIL_STRIPE_U = { start: 150 / 512, end: 362 / 512 } as const;
 
-export type SailPrint = "army" | "crown" | "chevron" | "sun";
+type SailPrint = "army" | "crown" | "chevron" | "sun";
 export interface SailIdentity {
   army: ShipArmyClass;
   color: string;
@@ -88,7 +88,7 @@ function paintEmblem(
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   if (emblem === "paladin" || emblem === "sun") paintSun(ctx);
-  else if (emblem === "crossbowman") paintCrossbow(ctx);
+  else if (emblem === "archer") paintBow(ctx);
   else if (emblem === "crown") paintCrown(ctx);
   else if (emblem === "chevron") paintChevron(ctx);
   else paintKnight(ctx);
@@ -112,7 +112,7 @@ function paintSun(ctx: CanvasRenderingContext2D) {
     ]);
   }
 }
-function paintCrossbow(ctx: CanvasRenderingContext2D) {
+function paintBow(ctx: CanvasRenderingContext2D) {
   stroke(ctx, [
     [0, -95],
     [0, 90],

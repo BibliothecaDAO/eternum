@@ -59,10 +59,6 @@ type ArmyGroup = {
   bonus?: number;
 };
 
-// Blitz-flavored resource ordering. T1 base resources come first, then the
-// T2 troop resources in Paladin/Knight/Crossbow order, then T3 in the same
-// order. Each entry carries the troop hint we render on the card so the
-// player sees "this resource feeds Paladin T2" at a glance.
 type ResourceTroopHint = { tier: 2 | 3; troopResource: ResourcesIds; troopLabel: string };
 type ResourceTierSlot = {
   resourceId: ResourcesIds;
@@ -94,7 +90,7 @@ const RESOURCE_TIER_GROUPS: ResourceTierGroup[] = [
       },
       {
         resourceId: ResourcesIds.Ironwood,
-        troopHint: { tier: 2, troopResource: ResourcesIds.Crossbowman, troopLabel: "Crossbowman" },
+        troopHint: { tier: 2, troopResource: ResourcesIds.Archer, troopLabel: "Archer" },
       },
     ],
   },
@@ -112,7 +108,7 @@ const RESOURCE_TIER_GROUPS: ResourceTierGroup[] = [
       },
       {
         resourceId: ResourcesIds.Adamantine,
-        troopHint: { tier: 3, troopResource: ResourcesIds.Crossbowman, troopLabel: "Crossbowman" },
+        troopHint: { tier: 3, troopResource: ResourcesIds.Archer, troopLabel: "Archer" },
       },
     ],
   },
@@ -355,9 +351,9 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
     }> = [
       {
         armyType: "Archery",
-        troopType: TroopType.Crossbowman,
-        troopLabel: TROOP_WORDS[TroopType.Crossbowman].many,
-        resourceName: TROOP_WORDS[TroopType.Crossbowman].one,
+        troopType: TroopType.Archer,
+        troopLabel: TROOP_WORDS[TroopType.Archer].many,
+        resourceName: TROOP_WORDS[TroopType.Archer].one,
       },
       {
         armyType: "Stable",

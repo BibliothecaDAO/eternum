@@ -72,6 +72,10 @@ pub fn learn_spire_lore(d: super::Deployment, home: crate::resources::ResourceKe
         },
     );
     super::resource_commands::grant(d, home, crate::resources::ESSENCE, budget);
+    let kingdom = crate::research::SPIRE_LORE_LEVEL;
+    while super::building_commands::realm_level(d, home) < kingdom {
+        super::building_commands::level_up(d, home, timestamp);
+    }
     for _ in learned..crate::research::LORE_SPIRES {
         let buy = Command::Research(
             crate::research::Research { structure_id: home.entity_id, row: crate::research::ROW_LORE },
@@ -112,15 +116,14 @@ pub fn expedition_armies(d: super::Deployment, home: ResourceKey) -> (ExplorerKe
     let game_id = home.game_id;
     (ExplorerKey { game_id, explorer_id: *explorers.at(0) }, ExplorerKey { game_id, explorer_id: *explorers.at(1) })
 }
-pub fn transfer(source: ExplorerKey, target: ExplorerKey, troops: u128) -> Command {
-    Command::ManageTroops(
-        crate::troop_management::ManageTroops::Transfer(
-            crate::troop_management::TransferTroops {
-                source: crate::troop_management::Army::Explorer(source.explorer_id),
-                target: crate::troop_management::Army::Explorer(target.explorer_id),
-                amount: troops * RESOURCE_PRECISION,
-            },
-        ),
+pub fn transfer(d: super::Deployment, source: ExplorerKey, target: ExplorerKey, troops: u128) -> Command {
+    super::troop_management::reviewed_transfer(
+        d,
+        source.game_id,
+        crate::troop_management::Army::Explorer(source.explorer_id),
+        crate::troop_management::Army::Explorer(target.explorer_id),
+        troops * RESOURCE_PRECISION,
+        super::play_fixture::FIXTURE_START,
     )
 }
 // A free home-ring neighbour and the direction to it.
@@ -170,18 +173,19 @@ pub fn stamina_after_attack(bar: u64, settled_at: u64, attack_at: u64) -> u64 {
     let ready = core::cmp::min(stamina.stamina_knight_max.into(), bar + regained);
     ready - stamina.stamina_attack_req.into() + stamina.capture_stamina_refund.into()
 }
+#[cfg(not(feature: "blitz"))]
 pub fn assert_expedition_capture(depth: u8) {
-    assert_capture_with_reveal(
-        depth,
-        1000 * RESOURCE_PRECISION,
-        crate::troops::TroopTier::T1,
-        (100 + Into::<u8, u128>::into(depth) * 50) * RESOURCE_PRECISION,
+    let reveal_amount = crate::expeditions::depth_reward(
+        1000 * RESOURCE_PRECISION * crate::logic::expeditions::depth_rules(depth).reveal_percent.into() / 100, depth,
     );
+    assert_capture_with_reveal(depth, 1000 * RESOURCE_PRECISION, crate::troops::TroopTier::T1, reveal_amount);
 }
+#[cfg(not(feature: "blitz"))]
 pub fn assert_capture_with_reveal(depth: u8, count: u128, tier: crate::troops::TroopTier, reveal_amount: u128) {
     assert_capture_at(depth, count, tier, reveal_amount, false, None);
 }
 // Search roll inputs, never the gameplay clock. Every chosen input is passed to the action unchanged.
+#[cfg(not(feature: "blitz"))]
 pub fn discovery_root(
     game_id: u32,
     rules: crate::expeditions::FrontierDiscoveryRules,
@@ -194,7 +198,7 @@ pub fn discovery_root(
         let raw_root: u256 = sample.into();
         let mut root = raw_root;
         let seed = crate::random::game_root(ref root, game_id);
-        if crate::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
+        if crate::logic::discovery::frontier(rules, find_percent, empty_reveals, relic, seed) == expected {
             return raw_root;
         }
     }
@@ -239,6 +243,7 @@ pub fn use_site(
     )
 }
 // Settles on day 1's first second and captures in its first minute, or with `late` in its last.
+#[cfg(not(feature: "blitz"))]
 pub fn assert_capture_at(
     depth: u8, count: u128, tier: crate::troops::TroopTier, reveal_amount: u128, late: bool, labor_room: Option<u128>,
 ) {
@@ -294,7 +299,7 @@ pub fn assert_capture_at(
     }
     let before_supplies = resources.resource_balance(labor_supply) + resources.resource_balance(essence_supply);
     let root = discovery_root(
-        game_id, home_discovery(d, home), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
+        game_id, home_discovery(d, home, depth), 100, 0, Some(any_relic()), crate::discovery::Discovery::Camp,
     );
     assert!(reveal_at < capture_at, "camp draw must precede the fixture capture");
     assert!(explore_with_root(d, game_id, explorer_id, root, reveal_at));
@@ -349,14 +354,19 @@ pub fn assert_capture_at(
     let store_room = labor_limit - resources.resource_balance(labor_supply);
     let camp_credit = labor_room
         .unwrap_or(
-            core::cmp::min(site_before.initial_guard_count / 2 * (2 + Into::<u8, u128>::into(depth)) / 2, store_room),
+            core::cmp::min(
+                site_before.initial_guard_count
+                    * crate::logic::expeditions::depth_rules(depth).camp_labor_bps.into()
+                    / 10000
+                    * (2 + Into::<u8, u128>::into(depth))
+                    / 2,
+                store_room,
+            ),
         );
     let camp_reward = Some(
         crate::resources::ResourceAmount { resource_type: crate::resources::LABOR, amount: camp_credit },
     );
-    let attack = Command::BattleGuard(
-        crate::commands::Battle { attacker_id: explorer_id, defender_id: camp_id, relic_slot: None },
-    );
+    let attack = Command::BattleGuard(crate::commands::Battle { attacker_id: explorer_id, defender_id: camp_id });
     let mut payout_events = snforge_std::spy_events();
     super::resource_commands::assert_executes(d, game_id, attack, capture_at);
     assert_site_removed(d, camp);
@@ -440,9 +450,7 @@ pub fn assert_capture_at(
     super::resource_commands::assert_executes(
         d,
         game_id,
-        Command::BattleGuard(
-            crate::commands::Battle { attacker_id: explorer_id, defender_id: mine_id, relic_slot: None },
-        ),
+        Command::BattleGuard(crate::commands::Battle { attacker_id: explorer_id, defender_id: mine_id }),
         capture_at + 1,
     );
     assert_eq!(
@@ -457,7 +465,11 @@ pub fn assert_capture_at(
     assert_eq!(total_relics, 0);
     assert_eq!(
         resources.resource_balance(essence) - before_rift,
-        rift.initial_guard_count * 3 * (2 + Into::<u8, u128>::into(depth)) / 2,
+        rift.initial_guard_count
+            * crate::logic::expeditions::depth_rules(depth).rift_essence_bps.into()
+            / 10000
+            * (2 + Into::<u8, u128>::into(depth))
+            / 2,
     );
     let baseline = resources.resource_balance(essence);
     for time in array![capture_at + 4, capture_at + 29, capture_at + 89, capture_at + 139] {
@@ -507,7 +519,9 @@ pub fn assert_capture_at(
                     if payout.site_id == camp_id {
                         camp_reward
                     } else {
-                        crate::expeditions::site_reward(category, expected, depth, false)
+                        crate::expeditions::site_reward(
+                            category, expected, depth, false, crate::logic::expeditions::depth_rules(depth),
+                        )
                     },
                 );
             }
@@ -562,9 +576,12 @@ pub fn strong_frontier_army(d: super::Deployment, game_id: u32, key: ExplorerKey
     stop_cheat_caller_address(d.games);
     army
 }
-pub fn home_discovery(d: super::Deployment, home: ResourceKey) -> crate::expeditions::FrontierDiscoveryRules {
+#[cfg(not(feature: "blitz"))]
+pub fn home_discovery(
+    d: super::Deployment, home: ResourceKey, depth: u8,
+) -> crate::expeditions::FrontierDiscoveryRules {
     snforge_std::interact_with_state(
-        d.games, || crate::logic::discovery::lore_rules(crate::logic::research::require(home).learned),
+        d.games, || crate::logic::discovery::lore_rules(depth, crate::logic::research::require(home).learned),
     )
 }
 pub fn assert_on_site_guard_grid(depth: u8, guard: u128) {

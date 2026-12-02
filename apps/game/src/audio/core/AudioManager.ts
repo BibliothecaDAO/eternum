@@ -1,7 +1,23 @@
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
-import { AudioAsset, AudioCategory, AudioMetrics, AudioPlayOptions, AudioState } from "../types";
+import {
+  AudioAsset,
+  AudioCategory,
+  AudioMetrics,
+  AudioPlayOptions,
+  AudioState,
+  MusicStream,
+  MusicStreamOptions,
+} from "../types";
 import { AudioPlaybackPolicy, PlaybackRejectionReason } from "./AudioPlaybackPolicy";
 import { AudioPoolManager } from "./AudioPoolManager";
+import { whenPageActsAgain } from "./page-activity";
+import type { SoundId } from "../config/registry";
+
+const STINGER_DUCK_GAIN = 0.5;
+const STINGER_DUCK_DOWN_SECONDS = 0.15;
+const STINGER_DUCK_UP_SECONDS = 1;
+
+const isAutoplayRefusal = (error: unknown) => error instanceof DOMException && error.name === "NotAllowedError";
 
 export class AudioManager {
   private static instance: AudioManager;
@@ -11,8 +27,8 @@ export class AudioManager {
   private audioAssets: Map<string, AudioAsset> = new Map();
   private loadedAudio: Map<string, AudioBuffer> = new Map();
   private activeSources: Set<AudioBufferSourceNode> = new Set();
-  private musicSources: Set<AudioBufferSourceNode> = new Set(); // Track music sources separately
-  private musicGainNodes: Map<AudioBufferSourceNode, GainNode> = new Map();
+  private musicStreams: Set<() => void> = new Set();
+  private musicElements: Set<HTMLAudioElement> = new Set();
   private sourceGainNodes: Map<AudioBufferSourceNode, GainNode> = new Map(); // Track ALL per-play gain nodes for cleanup
   private sourceMetadata: Map<AudioBufferSourceNode, { assetId: string; category: AudioCategory }> = new Map();
   private poolManager: AudioPoolManager | null = null;
@@ -83,6 +99,7 @@ export class AudioManager {
       this.audioContext = new AudioContext();
       this.poolManager = new AudioPoolManager(this.audioContext);
       this.setupAudioGraph();
+      document.addEventListener("visibilitychange", this.applyQuiet);
       await this.resumeContext();
     } catch (error) {
       console.error("Failed to initialize AudioManager:", error);
@@ -105,7 +122,25 @@ export class AudioManager {
     });
   }
 
+  private isQuiet(): boolean {
+    return this.state.muted || document.hidden;
+  }
+
+  private readonly applyQuiet = (): void => {
+    if (!this.audioContext) return;
+    if (this.isQuiet()) {
+      void this.audioContext.suspend();
+      this.musicElements.forEach((element) => element.pause());
+      return;
+    }
+    void this.audioContext.resume();
+    this.musicElements.forEach((element) => {
+      element.play().catch((error: unknown) => console.warn("Music could not resume", error));
+    });
+  };
+
   private async resumeContext(): Promise<void> {
+    if (this.isQuiet()) return;
     if (this.audioContext?.state === "suspended") {
       await this.audioContext.resume();
     }
@@ -252,6 +287,9 @@ export class AudioManager {
       console.warn(`Audio asset ${assetId} not found`);
       return null;
     }
+    if (asset.category === AudioCategory.MUSIC) {
+      throw new Error(`${assetId} is music: stream it with streamMusic`);
+    }
 
     const playbackDecision = this.playbackPolicy.registerStart({
       assetId,
@@ -270,11 +308,6 @@ export class AudioManager {
 
     // Load the audio buffer
     const buffer = hasVariations ? await this.loadAudioByUrl(selectedUrl) : await this.loadAsset(assetId);
-
-    // NOTE: Music exclusivity is now managed by MusicRouterProvider, not here.
-    // This allows proper crossfade transitions where the provider fades out
-    // the previous track before starting the new one. Previously, stopAllMusic()
-    // was called here which killed sources mid-fade.
 
     // Try to get a pooled node first, fallback to creating new one
     // Note: Pooling is only used for assets without variations (pooled by assetId)
@@ -339,19 +372,11 @@ export class AudioManager {
         this.sourceGainNodes.delete(source);
       }
 
-      if (asset.category === AudioCategory.MUSIC) {
-        this.musicSources.delete(source);
-        this.musicGainNodes.delete(source);
-      }
       this.releasePlayback(source);
       options.onComplete?.();
     };
 
     this.activeSources.add(source);
-    if (asset.category === AudioCategory.MUSIC) {
-      this.musicSources.add(source);
-      this.musicGainNodes.set(source, gainNode);
-    }
 
     source.start();
 
@@ -366,7 +391,6 @@ export class AudioManager {
         console.warn("Failed to stop audio source", error);
       }
       this.activeSources.delete(source);
-      this.musicSources.delete(source);
 
       // Disconnect the per-play gain node (all sounds, not just music)
       const perPlayGain = this.sourceGainNodes.get(source);
@@ -377,12 +401,6 @@ export class AudioManager {
           // Already disconnected, ignore
         }
         this.sourceGainNodes.delete(source);
-      }
-
-      // Also cleanup music-specific tracking
-      const musicGain = this.musicGainNodes.get(source);
-      if (musicGain) {
-        this.musicGainNodes.delete(source);
       }
       this.releasePlayback(source);
     }
@@ -399,30 +417,6 @@ export class AudioManager {
     }
   }
 
-  stopAllMusic(): void {
-    this.musicSources.forEach((source) => {
-      try {
-        source.stop();
-      } catch {
-        // Ignore errors if source already stopped
-      }
-      this.activeSources.delete(source);
-
-      // Cleanup per-play gain node
-      const perPlayGain = this.sourceGainNodes.get(source);
-      if (perPlayGain) {
-        try {
-          perPlayGain.disconnect();
-        } catch {
-          // Already disconnected, ignore
-        }
-        this.sourceGainNodes.delete(source);
-      }
-    });
-    this.musicSources.clear();
-    this.musicGainNodes.clear();
-  }
-
   stopAll(): void {
     this.activeSources.forEach((source) => {
       try {
@@ -432,7 +426,7 @@ export class AudioManager {
       }
     });
     this.activeSources.clear();
-    this.musicSources.clear();
+    this.musicStreams.forEach((release) => release());
 
     // Disconnect ALL per-play gain nodes (not just music)
     this.sourceGainNodes.forEach((gainNode) => {
@@ -443,36 +437,98 @@ export class AudioManager {
       }
     });
     this.sourceGainNodes.clear();
-    this.musicGainNodes.clear();
   }
 
-  async fadeOutAndStopMusic(source: AudioBufferSourceNode, durationMs = 500): Promise<void> {
-    const gainNode = this.musicGainNodes.get(source);
+  async playStinger(assetId: SoundId): Promise<void> {
+    const source = await this.play(assetId);
+    const musicGain = this.categoryGainNodes.get(AudioCategory.MUSIC);
+    if (!source?.buffer || !musicGain || !this.audioContext) return;
+    const now = this.audioContext.currentTime;
+    const volume = this.state.categoryVolumes[AudioCategory.MUSIC];
+    const ducked = volume * STINGER_DUCK_GAIN;
+    musicGain.gain.cancelScheduledValues(now);
+    musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+    musicGain.gain.linearRampToValueAtTime(ducked, now + STINGER_DUCK_DOWN_SECONDS);
+    musicGain.gain.setValueAtTime(ducked, now + source.buffer.duration);
+    musicGain.gain.linearRampToValueAtTime(volume, now + source.buffer.duration + STINGER_DUCK_UP_SECONDS);
+  }
 
-    if (!this.audioContext || !gainNode) {
-      this.stop(source);
-      return;
+  streamMusic(assetId: string, { fadeInMs, endingMs, onEnded, onFailed }: MusicStreamOptions): MusicStream | null {
+    const asset = this.audioAssets.get(assetId);
+    const musicGain = this.categoryGainNodes.get(AudioCategory.MUSIC);
+    if (!this.audioContext || !musicGain) return null;
+    if (asset?.category !== AudioCategory.MUSIC) {
+      throw new Error(`${assetId} is not a registered music track`);
     }
 
-    const durationSeconds = Math.max(durationMs, 0) / 1000;
-    const now = this.audioContext.currentTime;
+    const context = this.audioContext;
+    const element = new Audio(asset.url);
+    const source = context.createMediaElementSource(element);
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0, context.currentTime);
+    gain.gain.linearRampToValueAtTime(asset.volume, context.currentTime + fadeInMs / 1000);
+    source.connect(gain);
+    gain.connect(musicGain);
 
-    gainNode.gain.cancelScheduledValues(now);
-    gainNode.gain.setValueAtTime(gainNode.gain.value, now);
-    gainNode.gain.linearRampToValueAtTime(0, now + durationSeconds);
-
-    await new Promise<void>((resolve) => {
-      const timeout = setTimeout(() => {
-        resolve();
-      }, durationMs + 60);
-
-      source.onended = () => {
-        clearTimeout(timeout);
-        resolve();
-      };
+    let released = false;
+    const release = () => {
+      if (released) return;
+      released = true;
+      this.musicStreams.delete(release);
+      this.musicElements.delete(element);
+      element.pause();
+      element.removeAttribute("src");
+      element.load();
+      source.disconnect();
+      gain.disconnect();
+    };
+    this.musicStreams.add(release);
+    this.musicElements.add(element);
+    let ending = false;
+    const signalEnding = () => {
+      if (ending) return;
+      ending = true;
+      onEnded();
+    };
+    element.addEventListener("timeupdate", () => {
+      if (element.duration - element.currentTime <= endingMs / 1000) signalEnding();
     });
+    element.addEventListener(
+      "ended",
+      () => {
+        release();
+        signalEnding();
+      },
+      { once: true },
+    );
+    const fail = (error: unknown) => {
+      if (released) return;
+      release();
+      console.error(`Music ${assetId} could not play`, error);
+      onFailed();
+    };
+    element.addEventListener("error", () => fail(element.error), { once: true });
+    const start = () => {
+      element.play().catch((error: unknown) => {
+        if (isAutoplayRefusal(error)) {
+          whenPageActsAgain(start);
+          return;
+        }
+        fail(error);
+      });
+    };
+    start();
 
-    this.stop(source);
+    return {
+      fadeOut: async (durationMs) => {
+        const now = context.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(gain.gain.value, now);
+        gain.gain.linearRampToValueAtTime(0, now + durationMs / 1000);
+        await new Promise((resolve) => setTimeout(resolve, durationMs));
+        release();
+      },
+    };
   }
 
   setMasterVolume(volume: number): void {
@@ -498,6 +554,7 @@ export class AudioManager {
       this.rampGain(this.masterGainNode, muted ? 0 : this.state.masterVolume);
     }
     this.saveState();
+    this.applyQuiet();
   }
 
   getState(): Readonly<AudioState> {
@@ -536,6 +593,7 @@ export class AudioManager {
   }
 
   dispose(): void {
+    document.removeEventListener("visibilitychange", this.applyQuiet);
     this.stopAll();
     this.poolManager?.dispose();
     this.audioContext?.close();
@@ -543,8 +601,6 @@ export class AudioManager {
     this.poolManager = null;
     this.loadedAudio.clear();
     this.audioAssets.clear();
-    this.musicSources.clear();
-    this.musicGainNodes.clear();
     this.sourceGainNodes.clear();
     this.sourceMetadata.clear();
     AudioManager.instance = null as unknown as AudioManager;

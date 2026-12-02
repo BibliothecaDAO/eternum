@@ -1,3 +1,5 @@
+import type { GameClient } from "@bibliothecadao/eternum";
+import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 import { TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { requireActiveGameClient } from "./active-game-client";
@@ -30,6 +32,51 @@ export const sentTransactionHash = (sent: SentCommand): string => {
 export const untilApplied = async (sent: Promise<SentCommand>): Promise<string> => {
   const transactionHash = sentTransactionHash(await sent);
   const outcome = await requireActiveGameClient().waitForAction(transactionHash);
+  if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
+  return transactionHash;
+};
+
+type ActionReceipt = Awaited<ReturnType<typeof waitForConfirmedActionReceipt>>;
+
+const RECEIPT_RETRY_MS = 3_000;
+
+export const untilAnswered = async <T>(
+  answer: Promise<T>,
+  askReceipt: (transactionHash: string) => Promise<ActionReceipt>,
+): Promise<T | ActionReceipt> => {
+  try {
+    return await answer;
+  } catch (error) {
+    if (!(error instanceof TransactionNoAnswerError)) throw error;
+    const receipt = await receiptOnceGiven(error.transactionHash, askReceipt);
+    if (receipt.status !== "SUCCEEDED") throw new ActionNotAppliedError(receipt.revertReason);
+    return receipt;
+  }
+};
+
+const receiptOnceGiven = async (
+  transactionHash: string,
+  askReceipt: (transactionHash: string) => Promise<ActionReceipt>,
+): Promise<ActionReceipt> => {
+  for (;;) {
+    const receipt = await askReceipt(transactionHash).catch(() => null);
+    if (receipt) return receipt;
+    await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
+  }
+};
+
+export const receiptOf = (client: GameClient) => (transactionHash: string) =>
+  waitForConfirmedActionReceipt(client.setup.network.provider.provider, client.shard.worldAddress, transactionHash);
+
+export const outcomeOrNoAnswer = (client: GameClient, transactionHash: string) =>
+  client.waitForAction(transactionHash).catch(() => {
+    throw new TransactionNoAnswerError(transactionHash);
+  });
+
+export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> => {
+  const transactionHash = sentTransactionHash(await sent);
+  const client = requireActiveGameClient();
+  const outcome = await untilAnswered(outcomeOrNoAnswer(client, transactionHash), receiptOf(client));
   if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
   return transactionHash;
 };

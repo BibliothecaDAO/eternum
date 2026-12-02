@@ -15,6 +15,7 @@ const HERALD_GET_ROUTES = [
   { name: "leaderboard", pattern: /^\/games\/([0-9]+)\/leaderboard$/, publicFrontierDoc: false },
   { name: "stats", pattern: /^\/games\/([0-9]+)\/stats$/, publicFrontierDoc: true },
   { name: "roster", pattern: /^\/games\/([0-9]+)\/aspects\/([0-9]+)\/members$/, publicFrontierDoc: true },
+  { name: "giftSeals", pattern: /^\/games\/([0-9]+)\/gift-seals$/, publicFrontierDoc: false },
   { name: "storyEvents", pattern: "/history/story-events", publicFrontierDoc: false },
   { name: "history", pattern: /^\/games\/([0-9]+)\/history$/, publicFrontierDoc: true },
   { name: "reviewSnapshot", pattern: /^\/games\/([0-9]+)\/review\/snapshot$/, publicFrontierDoc: true },

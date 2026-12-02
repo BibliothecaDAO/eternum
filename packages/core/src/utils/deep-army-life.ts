@@ -1,34 +1,60 @@
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { dayOf } from "./days";
-import { armyDeepLossPerTick, currentArmy } from "./deep";
+import { armyDeepPoisonBreakdown, currentArmy, type DeepPoisonBreakdown } from "./deep";
 import { readExpeditionRules } from "./expeditions";
 
-/** What a Deep guard's troops can still do: how long they last at the army tick's loss, and how much of the day is left. */
 export interface DeepArmyLife {
   lossPerTick: bigint;
-  /** Ticks until the last troop falls, however long the day. */
   ticksToEmpty: number;
-  /** Ticks left in the game day: the guard leaves with the day's end. */
   ticksInDay: number;
-  /** Ticks the guard holds: the smaller of the two. */
   ticksLeft: number;
   secondsLeft: number;
   tickSeconds: number;
+  breakdown?: DeepPoisonBreakdown;
 }
 
 export function deepArmyLife(store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): DeepArmyLife {
-  const { game_id } = army;
-  const troops = army.troops.count;
-  const lossPerTick = armyDeepLossPerTick(store, army);
+  const breakdown = armyDeepPoisonBreakdown(store, army, now);
+  const life = deepTroopsLife(
+    store,
+    army.game_id,
+    army.troops.count,
+    breakdown.afterVitriolPerTick,
+    now,
+    breakdown.antidoteRank > 0
+      ? {
+          reducedLoss: breakdown.lossPerTick,
+          expiresAt: breakdown.antidoteExpiresAt,
+        }
+      : undefined,
+  );
+  return { ...life, lossPerTick: breakdown.lossPerTick, breakdown };
+}
+
+export function deepTroopsLife(
+  store: NativeFactStore,
+  game_id: number,
+  troops: bigint,
+  lossPerTick: bigint,
+  now: number,
+  antidote?: { reducedLoss: bigint; expiresAt: number },
+): DeepArmyLife {
   const interval = Number(store.require("SliceRules", { game_id }).tick_config.armies_tick_in_seconds);
   const calendar = readExpeditionRules(store, game_id);
   if (!calendar) throw new Error("Deep guards require expedition days");
   const day = dayOf(calendar, now);
   if (!day) throw new Error("Deep site is outside its season");
-  const ticksToEmpty = Number((troops + lossPerTick - 1n) / lossPerTick);
-  const ticksInDay = Math.floor(day.end / interval) - Math.floor(now / interval);
-  const emptiesAt = (Math.floor(now / interval) + ticksToEmpty) * interval;
+  const currentTick = Math.floor(now / interval);
+  const covered = antidote ? Math.max(0, Math.floor(antidote.expiresAt / interval) - currentTick) : 0;
+  const coveredLoss = antidote?.reducedLoss ?? lossPerTick;
+  const coveredTotal = BigInt(covered) * coveredLoss;
+  const ticksToEmpty =
+    troops <= coveredTotal
+      ? ticksAtLoss(troops, coveredLoss)
+      : covered + ticksAtLoss(troops - coveredTotal, lossPerTick);
+  const ticksInDay = Math.floor(day.end / interval) - currentTick;
+  const emptiesAt = (currentTick + ticksToEmpty) * interval;
   return {
     lossPerTick,
     ticksToEmpty,
@@ -39,16 +65,18 @@ export function deepArmyLife(store: NativeFactStore, army: NativeRows["ExplorerT
   };
 }
 
-/**
- * What an army's place in the Deep costs it: its life at the tick's loss, from the troops it has now. Every army in the
- * Deep drains, whether it holds a site (DeepGuard) or waits in the field (DeepArmy); an army above the Deep has none.
- */
+function ticksAtLoss(troops: bigint, lossPerTick: bigint): number {
+  if (troops === 0n) return 0;
+  if (lossPerTick === 0n) return Infinity;
+  return Number((troops + lossPerTick - 1n) / lossPerTick);
+}
+
 export function armyDrain(
   store: NativeFactStore,
   army: NativeRows["ExplorerTroops"],
   now: number,
 ): DeepArmyLife | undefined {
   const key = { game_id: army.game_id, explorer_id: army.explorer_id };
-  if (!store.get("DeepArmy", key) && !store.get("DeepGuard", key)) return undefined;
+  if (!store.get("DeepArmy", key)) return undefined;
   return deepArmyLife(store, currentArmy(store, army, now), now);
 }

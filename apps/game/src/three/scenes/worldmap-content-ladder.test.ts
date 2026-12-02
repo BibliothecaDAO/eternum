@@ -8,22 +8,21 @@ describe("resolveWorldmapContentLadder", () => {
     expect(resolveWorldmapContentLadder(CameraView.Close)).toMatchObject({
       structureModels: true,
       armyModels: true,
-      // Legacy army models are the one representation while the procedural characters are iterated on.
-      proceduralCharacters: false,
+      clipTroops: true,
       fx: true,
       labels: true,
       entityIcons: false,
     });
     expect(resolveWorldmapContentLadder(CameraView.Medium)).toMatchObject({
       structureModels: true,
-      proceduralCharacters: false,
+      clipTroops: true,
       labels: true,
       entityIcons: false,
     });
     expect(resolveWorldmapContentLadder(CameraView.Far)).toMatchObject({
       structureModels: false,
       armyModels: false,
-      proceduralCharacters: false,
+      clipTroops: false,
       fx: false,
       labels: false,
       entityIcons: true,

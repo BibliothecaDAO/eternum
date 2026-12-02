@@ -7,7 +7,7 @@
  * The accounts a player can sign in with besides an emailed code, by better-auth's provider ids, in the order the
  * sign-in sheet offers them. The identity service offers one only while its OAuth client is configured.
  */
-export const SOCIAL_PROVIDERS = ["google", "apple", "discord", "twitter"] as const;
+export const SOCIAL_PROVIDERS = ["discord", "google", "apple", "twitter"] as const;
 export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
 
 /** A sign-in code's digits, and how long it signs in after it is sent. */

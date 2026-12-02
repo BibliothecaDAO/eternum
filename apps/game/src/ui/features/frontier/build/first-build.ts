@@ -1,14 +1,20 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { getBuildingQuantity } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { configManager, getBuildingQuantity } from "@bibliothecadao/eternum";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType } from "@bibliothecadao/types";
 import { useEffect } from "react";
 
 /** The building a realm raises first: the Barracks. */
 export const FIRST_BUILD = BuildingType.ResourceKnightT1;
-const BUILDING_MODELS = ["StructureBuildings"] as const;
+export const FIRST_BUILD_MODELS = ["StructureBuildings"] as const;
+
+export const lacksFirstBuild = (store: NativeFactStore, realmId: number): boolean | undefined => {
+  const keys = { game_id: configManager.getActiveGameId(), entity_id: realmId };
+  if (store.get("StructureBuildings", keys)) return getBuildingQuantity(realmId, FIRST_BUILD, store) === 0;
+  return store.absenceKnown("StructureBuildings", keys).known ? true : undefined;
+};
 
 /**
  * A Frontier realm's first build (the owner's pick F3, 4 November 2026): the Barracks, which trains its armies, while the
@@ -16,9 +22,9 @@ const BUILDING_MODELS = ["StructureBuildings"] as const;
  */
 export const useFirstBuild = (realm: NativeRows["Structure"] | null): BuildingType | null => {
   const { setup } = useGame();
-  useNativeRevision(BUILDING_MODELS);
+  useNativeRevision(FIRST_BUILD_MODELS);
   if (!realm) return null;
-  return getBuildingQuantity(safeInteger(realm.entity_id), FIRST_BUILD, setup.store) > 0 ? null : FIRST_BUILD;
+  return lacksFirstBuild(setup.store, safeInteger(realm.entity_id)) ? FIRST_BUILD : null;
 };
 
 /** Names the first build to the realm's board and the build sheet; none once the HUD leaves. */

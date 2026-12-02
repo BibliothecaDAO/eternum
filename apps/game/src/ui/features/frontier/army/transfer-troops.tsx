@@ -1,5 +1,4 @@
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { explorerTransferPlan } from "./army-merge";
 import { useGame } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -7,17 +6,48 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { canIssueOrders } from "@/utils/can-issue-orders";
 import { Icon } from "@/ui/design-system/icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
-import { AmountInput, HudButton, HudNotice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
-import { toast } from "@/ui/features/event-feed/notify";
-import { configManager, multiplyByPrecision } from "@bibliothecadao/eternum";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
-import { formatAmount, getDirectionBetweenAdjacentHexes, type TroopTier } from "@bibliothecadao/types";
-import { useState } from "react";
+import {
+  AmountInput,
+  HudButton,
+  HudConfirm,
+  HudNotice,
+  HudSheet,
+  HudWindowFoot,
+} from "@/ui/design-system/kit/hud-elements";
+import { CANCEL, CLOSE, OATH_PICK, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import {
+  configManager,
+  getBlockTimestamp,
+  hasTransferLoadout,
+  multiplyByPrecision,
+  troopTransferOutcome,
+} from "@bibliothecadao/eternum";
+import { currentArmy, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  formatAmount,
+  getDirectionBetweenAdjacentHexes,
+  RESOURCE_PRECISION,
+  type TroopTier,
+} from "@bibliothecadao/types";
+import { useEffect, useRef, useState } from "react";
 import type { Account } from "starknet";
 
 import { AmountRange } from "../amount-range";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
+import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
+import { usePickArmy } from "./army-opens";
+import {
+  plainTransferBody,
+  readArmyTransferLoadout,
+  TransferLoadoutRow,
+  transferRefusal,
+  transferChange,
+  type TransferReview,
+  useTransferVerbFocus,
+  handleTransferFailure,
+  isTransferOutcomeRefusal,
+} from "../troop-transfer-review";
+import { playOnApplied } from "@/audio/sound-cues";
 
 /** Two of the realm's armies standing side by side: the one picked, the one tapped, and where the tapped one stands. */
 type TransferPair = {
@@ -36,7 +66,12 @@ export const useSelectedTransfer = (realm: NativeRows["Structure"] | null): Tran
   const armies = useDockArmies(realm);
   const selection = useUIStore((state) => state.mapSelection);
   const ordersAllowed = useUIStore(canIssueOrders);
-  if (!ordersAllowed || selection?.kind !== "army" || !selection.tile || selection.tile === "own") return null;
+  const last = useRef<{ selection: typeof selection; pair: TransferPair } | null>(null);
+  if (!ordersAllowed || selection?.kind !== "army" || !selection.tile || selection.tile === "own") {
+    last.current = null;
+    return null;
+  }
+  const previous = last.current?.selection === selection ? (last.current?.pair ?? null) : null;
   const tile = selection.tile;
   const gameId = configManager.getActiveGameId();
   const at = (army: DockArmy) => {
@@ -50,9 +85,11 @@ export const useSelectedTransfer = (realm: NativeRows["Structure"] | null): Tran
   });
   const pickedAt = picked && at(picked);
   const tappedAt = tapped && at(tapped);
-  if (!picked || !tapped || !pickedAt || !tappedAt) return null;
-  if (getDirectionBetweenAdjacentHexes(pickedAt, tappedAt) === null) return null;
-  return { picked, tapped, pickedAt, tappedAt };
+  if (!picked || !tapped || !pickedAt || !tappedAt) return previous;
+  if (getDirectionBetweenAdjacentHexes(pickedAt, tappedAt) === null) return previous;
+  const pair = { picked, tapped, pickedAt, tappedAt };
+  last.current = { selection, pair };
+  return pair;
 };
 
 /**
@@ -71,32 +108,37 @@ export const TransferTroopsSheet = ({
   realm: NativeRows["Structure"];
   pair: TransferPair;
   onClose: () => void;
-}) => {
-  // The amount is a choice over the troops the armies hold when it is made: when either count changes (a fight, an
-  // order landing) it starts again over the new counts, and says so, so no old choice turns into an impossible move.
-  const counts = `${pair.picked.explorerId}:${pair.picked.troops}:${pair.tapped.explorerId}:${pair.tapped.troops}`;
-  const [first] = useState(counts);
-  return (
-    <HudSheet label={TRANSFER_TROOPS.title} onClose={onClose}>
-      {counts !== first && <HudNotice tone="warn" line={TRANSFER_TROOPS.changed} />}
-      <TransferAmount key={counts} realm={realm} pair={pair} />
-    </HudSheet>
-  );
-};
+}) => (
+  <HudSheet label={TRANSFER_TROOPS.title} onClose={onClose}>
+    <TransferAmount
+      key={`${pair.picked.explorerId}:${pair.tapped.explorerId}`}
+      realm={realm}
+      pair={pair}
+      onClose={onClose}
+    />
+  </HudSheet>
+);
 
 const TransferAmount = ({
   realm,
-  pair: { picked, tapped, pickedAt, tappedAt },
+  pair: { picked, tapped },
+  onClose,
 }: {
   realm: NativeRows["Structure"];
   pair: TransferPair;
+  onClose: () => void;
 }) => {
   const {
     setup: { systemCalls, store },
   } = useGame();
+  const now = useCurrentDefaultTick();
+  const pickArmy = usePickArmy();
   useNativeRevision([
     "ExplorerTroops",
     "ArmyProgress",
+    "ArmyRelics",
+    "ArmyRelicEffect",
+    "DeepArmy",
     "ArmySlot",
     "TileOccupancy",
     "Structure",
@@ -104,20 +146,17 @@ const TransferAmount = ({
     "GameRegistry",
   ]);
   const game_id = configManager.getActiveGameId();
-  const progress = (id: number) => store.get("ArmyProgress", { game_id, explorer_id: id });
-  // Immutable facts behind the rendered choice, read again synchronously before signing.
-  const readChoice = () => [
-    store.subscriptionScope().known?.expedition?.day,
-    store.get("SliceRules", { game_id }),
-    store.get("GameRegistry", { game_id }),
-    ...[picked, tapped].flatMap((army) => {
-      const row = store.get("ExplorerTroops", { game_id, explorer_id: army.explorerId });
+  const account = useAccountStore((state) => state.account);
+  const sending = useInFlight("army", picked.explorerId) !== undefined;
+  const cap = configManager.getMaxArmySize(realm.base.level, tapped.troopsFact.tier as TroopTier);
+
+  const read = (clock = now) => {
+    const body = (id: number) => {
+      const row = store.get("ExplorerTroops", { game_id, explorer_id: id });
+      const count = row ? Number(currentArmy(store, row, clock).troops.count) / RESOURCE_PRECISION : 0;
+      const loadout = count > 0 ? readArmyTransferLoadout(store, game_id, id, clock) : null;
       const epoch = store.subscriptionScope().known?.expedition?.day;
-      return [
-        row,
-        progress(army.explorerId),
-        store.entityOccupancy(game_id, army.explorerId),
-        row && store.get("Structure", { game_id, entity_id: row.owner }),
+      const slot =
         row && "Slot" in row.troops.stamina && epoch !== undefined && epoch >= 0
           ? store.get("ArmySlot", {
               game_id,
@@ -125,126 +164,184 @@ const TransferAmount = ({
               epoch: BigInt(epoch),
               slot: row.troops.stamina.Slot,
             })
-          : undefined,
-      ];
-    }),
-  ];
-  const choice = readChoice();
-  const account = useAccountStore((state) => state.account);
-  const sending = useInFlight("army", picked.explorerId) !== undefined;
-  const capOf = (army: DockArmy) => configManager.getMaxArmySize(realm.base.level, army.troopsFact.tier as TroopTier);
-  // The tapped army takes what fits under its realm's limit; the picked army can send no more than it holds.
-  const room = Math.max(0, capOf(tapped) - tapped.troops);
-  const most = Math.min(picked.troops, room);
-  const [sent, setSent] = useState(most);
-  const [confirmation, setConfirmation] = useState<{ sent: number; facts: unknown[] } | null>(null);
-  const confirmed = confirmation?.sent === sent && confirmation.facts.every((fact, index) => fact === choice[index]);
-  const chooseAmount = (value: number) => {
-    setConfirmation(null);
-    setSent(value);
+          : undefined;
+      const tile = store.entityOccupancy(game_id, id);
+      return { ...plainTransferBody("army", count), ...loadout, known: loadout !== null, tile, slot };
+    };
+    const source = body(picked.explorerId);
+    const target = body(tapped.explorerId);
+    const most = Math.min(source.count, Math.max(0, cap - target.count));
+    return { source, target, most, armyLabel: tapped.label };
   };
-  const alike =
-    picked.troopsFact.category === tapped.troopsFact.category && picked.troopsFact.tier === tapped.troopsFact.tier;
-
-  const plan = explorerTransferPlan({
-    sourceCount: picked.troops,
-    targetCount: tapped.troops,
-    targetCap: capOf(tapped),
-    sourceProgress: progress(picked.explorerId),
-    targetProgress: progress(tapped.explorerId),
-  });
-  const fullMerge = sent > 0 && sent === picked.troops;
-  const mergedStamina =
+  const state = read();
+  const { source, target, most } = state;
+  const [amount, setAmount] = useState(most);
+  const [confirmed, setConfirmed] = useState<TransferReview | null>(null);
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const sent = Math.min(amount, most);
+  const outcome = troopTransferOutcome(source, target, sent);
+  const snapshotOf = (readState: ReturnType<typeof read>) =>
+    JSON.stringify({ sent, ...readState }, (key, value) =>
+      key === "secondsLeft" ? undefined : typeof value === "bigint" ? String(value) : value,
+    );
+  const snapshot = snapshotOf(state);
+  const sourceEmpty = source.count === 0;
+  const missingBody = sourceEmpty ? TRANSFER_TROOPS.army : target.count === 0 ? tapped.label : null;
+  const fullMerge = outcome.expectation.expected_source_ends;
+  const staminaAfter =
     fullMerge && tapped.stamina && picked.stamina
       ? Math.min(tapped.stamina.current, picked.stamina.current, tapped.stamina.max)
       : undefined;
-  const valid = plan.known && (fullMerge ? plan.fullFits && mergedStamina !== undefined : sent <= plan.partialMax);
-  const after = (army: DockArmy) => (army === picked ? picked.troops - sent : tapped.troops + sent);
+  const waitingArmy = source.waiting ? picked : target.waiting ? tapped : null;
+  const valid = source.known && target.known && !waitingArmy && sent > 0 && (!fullMerge || staminaAfter !== undefined);
+  const question = TRANSFER_TROOPS.mergeQuestion(sent, tapped.label);
+  const verb = fullMerge ? TRANSFER_TROOPS.merge(tapped.label) : TRANSFER_TROOPS.move(sent, tapped.label);
+  const isConfirming = confirmed !== null && (confirmed.signature === snapshot || sending);
+  const verbRef = useTransferVerbFocus(isConfirming);
+  useEffect(() => {
+    bodyRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [snapshot, isConfirming, refusal]);
+  useEffect(() => {
+    if (amount > most) setAmount(most);
+    if (confirmed !== null && confirmed.signature !== snapshot && !sending) {
+      setConfirmed(null);
+      setRefusal(transferChange(confirmed.outcome, state, confirmed.sent, false));
+    }
+  }, [amount, confirmed, most, sending, snapshot, state]);
 
-  const send = async () => {
-    const direction = getDirectionBetweenAdjacentHexes(pickedAt, tappedAt);
-    // What goes leaves the picked army, which holds it, and fits the tapped army's limit.
-    if (!account || direction === null || sent <= 0 || sent > most || !valid) return;
+  const press = async () => {
+    if (!account || !valid || sending) return;
+    const fresh = read(getBlockTimestamp().currentDefaultTick);
+    if (fresh.most < sent || snapshotOf(fresh) !== snapshot) {
+      setConfirmed(null);
+      setRefusal(transferChange(outcome, fresh, sent, false));
+      return;
+    }
+    if (hasTransferLoadout(outcome.ends) && !isConfirming) {
+      setConfirmed({ signature: snapshot, outcome, sent });
+      return;
+    }
+    const { tile: from } = fresh.source;
+    const { tile: to } = fresh.target;
+    const direction = from && to ? getDirectionBetweenAdjacentHexes(from, to) : null;
+    if (direction === null) {
+      setConfirmed(null);
+      setRefusal(TRANSFER_TROOPS.changed);
+      return;
+    }
     try {
-      if (readChoice().some((fact, index) => fact !== choice[index])) {
-        throw new Error(TRANSFER_TROOPS.stale);
-      }
-      if (fullMerge && plan.confirmLoss && !confirmed) {
-        setConfirmation({ sent, facts: choice });
-        return;
-      }
-      await sendOnce("army", picked.explorerId, { order: "move" }, () =>
+      const applied = await sendOnce("army", picked.explorerId, { order: "move", keepCardOnFailure: true }, () =>
         systemCalls.explorer_explorer_swap({
           signer: account as unknown as Account,
           from_explorer_id: picked.explorerId,
           to_explorer_id: tapped.explorerId,
           to_explorer_direction: direction,
           count: multiplyByPrecision(sent),
+          ...outcome.expectation,
         }),
-      );
+      ).then(playOnApplied("army.transfer"));
+      if (applied !== null) onClose();
     } catch (error) {
-      toast.failed(error, TRANSFER_TROOPS.failed);
+      setConfirmed(null);
+      const notice = isTransferOutcomeRefusal(error) ? transferRefusal(error, sent, false, tapped.label) : undefined;
+      const latest = notice ? read(getBlockTimestamp().currentDefaultTick) : undefined;
+      setRefusal(
+        latest && snapshotOf(latest) !== snapshot ? transferChange(outcome, latest, sent, false) : (notice ?? null),
+      );
+      if (!notice) handleTransferFailure(error, TRANSFER_TROOPS.failed, onClose);
     }
   };
 
-  if (!alike) return <HudNotice tone="warn" line={TRANSFER_TROOPS.unalike(picked.label, tapped.label)} />;
-  // A full merge whose progress is known: the army that stays and the one that leaves.
-  const merge = fullMerge && plan.known ? { survivor: tapped, loser: picked } : null;
-  const side = (army: DockArmy) => {
+  if (missingBody && !sending)
     return (
-      <ArmySide
-        army={army}
-        after={after(army)}
-        leaves={army === merge?.loser}
-        staminaAfter={army === merge?.survivor ? mergedStamina : undefined}
-      />
+      <>
+        <HudNotice tone="warn" line={TRANSFER_TROOPS.noTroops(missingBody, refusal !== null)} />
+        <HudWindowFoot>
+          <HudButton kind="quiet" onClick={onClose}>
+            {CLOSE}
+          </HudButton>
+        </HudWindowFoot>
+      </>
     );
-  };
+  const alike =
+    picked.troopsFact.category === tapped.troopsFact.category && picked.troopsFact.tier === tapped.troopsFact.tier;
+  if (!alike) return <HudNotice tone="warn" line={TRANSFER_TROOPS.unalike(picked.label, tapped.label)} />;
+
+  if (isConfirming)
+    return (
+      <div ref={bodyRef}>
+        <HudConfirm
+          question={question}
+          verb={verb}
+          tone="bad"
+          busy={sending ? TRANSFER_TROOPS.sending : undefined}
+          onConfirm={press}
+          onCancel={() => setConfirmed(null)}
+        >
+          <TransferLoadoutRow tone="bad" loadout={outcome.ends} />
+        </HudConfirm>
+      </div>
+    );
 
   return (
-    <div className="flex flex-col gap-3">
-      {!plan.known && <HudNotice tone="warn" line={TRANSFER_TROOPS.waiting} />}
+    <div ref={bodyRef} className="flex flex-col gap-3">
+      {refusal && <HudNotice tone="warn" line={refusal} />}
+      {(!source.known || !target.known) && <HudNotice tone="warn" line={TRANSFER_TROOPS.waiting} />}
       <div className="ui-transfer__preview">
-        {side(picked)}
+        <ArmySide army={picked} after={source.count - sent} leaves={fullMerge} staminaAfter={undefined} />
         <Icon name="transfer" size={28} />
-        {side(tapped)}
+        <ArmySide army={tapped} after={target.count + sent} leaves={false} staminaAfter={staminaAfter} />
       </div>
-      {merge && plan.confirmLoss && <HudNotice tone="warn" line={TRANSFER_TROOPS.losesProgress(merge.loser.label)} />}
-      {/* How many the picked army sends: typed, or dragged between none and all it holds, each end labelled. */}
-      <div className="flex items-center gap-2">
-        <AmountInput
-          label={TRANSFER_TROOPS.amount(picked.label, tapped.label)}
-          value={sent}
-          max={most}
-          onChange={chooseAmount}
+      {waitingArmy ? (
+        <HudNotice
+          tone="warn"
+          line={TRANSFER_TROOPS.oathReady}
+          fix={{ label: OATH_PICK.title, onClick: () => pickArmy(waitingArmy.explorerId) }}
         />
-        <span className="flex-1">
-          <AmountRange
-            label={TRANSFER_TROOPS.amount(picked.label, tapped.label)}
-            icon={picked.art}
-            value={sent}
-            min={0}
-            max={picked.troops}
-            stop={most}
-            onChange={chooseAmount}
-          />
-        </span>
-      </div>
-      <HudWindowFoot note={room < picked.troops ? TRANSFER_TROOPS.cap(capOf(tapped)) : undefined}>
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <AmountInput
+              label={TRANSFER_TROOPS.amount(picked.label, tapped.label)}
+              value={sent}
+              max={most}
+              onChange={(n) => {
+                setAmount(n);
+                setRefusal(null);
+              }}
+            />
+            <span className="flex-1">
+              <AmountRange
+                label={TRANSFER_TROOPS.amount(picked.label, tapped.label)}
+                icon={picked.art}
+                value={sent}
+                min={0}
+                max={source.count}
+                stop={most}
+                onChange={(n) => {
+                  setAmount(n);
+                  setRefusal(null);
+                }}
+              />
+            </span>
+          </div>
+          <TransferLoadoutRow tone="bad" loadout={outcome.ends} />
+        </>
+      )}
+      <HudWindowFoot note={most < source.count ? TRANSFER_TROOPS.cap(cap) : undefined}>
+        <HudButton kind="quiet" onClick={onClose}>
+          {CANCEL}
+        </HudButton>
         <HudButton
-          kind={confirmed && merge ? "danger" : "primary"}
+          ref={verbRef}
+          kind="primary"
           icon="transfer"
-          disabled={sent === 0 || !valid}
+          disabled={!valid}
           busy={sending ? TRANSFER_TROOPS.sending : undefined}
-          onClick={send}
+          onClick={press}
         >
-          {sent === 0
-            ? TRANSFER_TROOPS.pick
-            : merge
-              ? confirmed
-                ? TRANSFER_TROOPS.confirmMerge(merge.survivor.label)
-                : TRANSFER_TROOPS.merge(merge.survivor.label)
-              : TRANSFER_TROOPS.move(sent, tapped.label)}
+          {sent > 0 ? verb : TRANSFER_TROOPS.pick}
         </HudButton>
       </HudWindowFoot>
     </div>

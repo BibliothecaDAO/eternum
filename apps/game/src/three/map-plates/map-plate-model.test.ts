@@ -1,9 +1,12 @@
 import { plateRows } from "./map-plate-rows";
-import { StructureType, siteName } from "@bibliothecadao/types";
+import { ordersOfAspect, StructureType, siteName } from "@bibliothecadao/types";
 import { frontierBeast } from "@/three/structures/frontier-beast";
 import { describe, expect, it } from "vitest";
 
 import { HUD_SHEET, SEAT_COLOURS, seatSide } from "@/tokens";
+import { homeIcon } from "@/ui/design-system/home-icons";
+import { SITE_OATH } from "@/ui/design-system/kit/words";
+import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 
 import { attackOrder, buildArmyPlate, buildStructurePlate, guardsToTell } from "./map-plate-model";
 
@@ -28,7 +31,7 @@ describe("a map plate's facts", () => {
       structure({
         guardArmies: [
           { slot: 2, category: "Paladin", tier: 3, count: 638 },
-          { slot: 0, category: "Crossbowman", tier: 1, count: 516 },
+          { slot: 0, category: "Archer", tier: 1, count: 516 },
           { slot: 1, category: "Knight", tier: 2, count: 0 },
         ],
       }),
@@ -40,7 +43,7 @@ describe("a map plate's facts", () => {
       owner: "Tamsin",
     });
     expect(plate.guards).toEqual([
-      { type: "crossbowman", tier: 1, count: 516 },
+      { type: "archer", tier: 1, count: 516 },
       { type: "paladin", tier: 3, count: 638 },
     ]);
   });
@@ -169,7 +172,7 @@ describe("a map plate's facts", () => {
   });
 
   it("lists guard slots as an attacker meets them, highest slot first", () => {
-    const slot0 = { type: "crossbowman", tier: 1, count: 516 } as const;
+    const slot0 = { type: "archer", tier: 1, count: 516 } as const;
     const slot2 = { type: "paladin", tier: 3, count: 638 } as const;
     expect(attackOrder([slot0, slot2])).toEqual([slot2, slot0]);
   });
@@ -196,6 +199,53 @@ it("names a Frontier guard by its beast while retaining its combat stack and sit
   expect(plate.guards).toEqual([{ type: "knight", tier: 1, count: 2800, beast: "wyvern" }]);
 });
 
+it("carries ranked relic and Oath labels on guarded site plates without a numeric holding", () => {
+  const ranked = relicRankedName({ kind: "Antidote", rank: 2 });
+  const ruin = buildStructurePlate(
+    structure({
+      frontier: true,
+      structureName: siteName(29),
+      structureType: StructureType.Ruin,
+      frontierBeast: frontierBeast(0),
+      guardArmies: [{ slot: 0, category: "Knight", tier: 1, count: 9_050 }],
+      owner: { address: 0n, ownerName: "", guildName: "" },
+    }),
+    0,
+    { label: ranked },
+  );
+  expect(ruin.reward).toEqual(ranked);
+  expect(ruin.holding).toBeUndefined();
+  expect(plateRows(ruin)).toEqual([
+    [{ kind: "owner", text: `${siteName(29)} Ruin` }],
+    [{ kind: "title", text: ruin.beast }],
+    [
+      { kind: "troops", troops: { type: "knight", tier: null, count: 9_050, beast: ruin.guards![0]!.beast } },
+      { kind: "divider" },
+      { kind: "ranked", words: ranked },
+    ],
+  ]);
+
+  const wraith = buildStructurePlate(
+    structure({
+      frontier: true,
+      structureName: siteName(31),
+      structureType: StructureType.Beasts,
+      frontierBeast: frontierBeast(1),
+      guardArmies: [{ slot: 0, category: "Archer", tier: 1, count: 5_930 }],
+      owner: { address: 0n, ownerName: "", guildName: "" },
+    }),
+    0,
+    { label: SITE_OATH.label },
+  );
+  expect(wraith.reward).toBe(SITE_OATH.label);
+  expect(wraith.holding).toBeUndefined();
+  expect(plateRows(wraith).at(-1)).toEqual([
+    { kind: "troops", troops: { type: "archer", tier: null, count: 5_930, beast: wraith.guards![0]!.beast } },
+    { kind: "divider" },
+    { kind: "label", text: SITE_OATH.label },
+  ]);
+});
+
 describe("a watched plate (side-colours-4: a watching viewer sees each player's seat)", () => {
   it("carries the player's seat colour and initial, nobody's grey with none, and nothing while the viewer plays", () => {
     const seat = seatSide(3);
@@ -212,5 +262,21 @@ describe("a watched plate (side-colours-4: a watching viewer sees each player's 
     });
     expect(buildStructurePlate({ ...structure(), watched: null }).watched).toBeUndefined();
     expect(buildStructurePlate(structure()).watched).toBeUndefined();
+  });
+
+  it("resolves aspect wonder icons identically across modes and falls back to base when unaligned", () => {
+    const order = ordersOfAspect(1)[0]!.orderId;
+    expect(buildStructurePlate(structure({ frontier: true, hasWonder: true, realmOrder: order })).icon).toBe(
+      homeIcon("wonder-prowess", 0),
+    );
+    expect(buildStructurePlate(structure({ frontier: false, hasWonder: true, realmOrder: order })).icon).toBe(
+      homeIcon("wonder-prowess", 0),
+    );
+    expect(
+      buildStructurePlate(structure({ frontier: true, hasWonder: true, realmOrder: 0, realmAspect: 3 })).icon,
+    ).toBe(homeIcon("wonder-havoc", 0));
+    expect(buildStructurePlate(structure({ frontier: true, hasWonder: true, realmOrder: 0 })).icon).toBe(
+      homeIcon("realm", 0),
+    );
   });
 });

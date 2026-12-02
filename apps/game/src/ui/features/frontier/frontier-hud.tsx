@@ -1,7 +1,8 @@
 import { useGame } from "@/hooks/context/game-context";
+import { ACCOUNT_ITEM_MODELS, readRealmBag, type RealmBag } from "./value/shop-items";
 import { identityUsername, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { reasonLine } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -16,10 +17,9 @@ import { IdentityChip } from "@/ui/features/world/containers/top-header/identity
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
-import { configManager } from "@bibliothecadao/eternum";
+import { configManager, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { catalogAspectId, rankName } from "@bibliothecadao/types";
-import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -31,7 +31,10 @@ import { ArmyLostSheet } from "./army/army-lost";
 import { useArmyPanelOpens, usePickArmy } from "./army/army-opens";
 import { FrontierArmy } from "./army/frontier-army";
 import { FrontierOathPick } from "./army/oath-pick";
-import { FightBanner } from "./sites/fight-banner";
+import { preloadTroopPortraits } from "./sites/fight-side";
+import { VictoryBurst } from "./sites/victory-burst";
+import { TriumphAnnouncements } from "./aspect/triumph-announcements";
+import { TriumphHudPill } from "./aspect/triumph-hud-pill";
 import { useSelectionCard } from "./frontier-selection-sheet";
 import { FrontierSurfaces } from "./frontier-surfaces";
 import { type ArmyOrder, useArmyOrder } from "./hud/army-order";
@@ -43,15 +46,17 @@ import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
 import { FrontierDesktop, FrontierPlaces } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
+import { showHudGlory, useHudGlory } from "./hud/hud-glory";
 import { RealmCard } from "./hud/realm-card";
 import { useResearchTree } from "./research/research-facts";
 import { canResearchNow } from "./research/research-tree";
 import { ChatPage } from "./hud/chat-page";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
-import { PhoneTabBar, type HudSurface } from "./hud/frontier-nav";
+import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "./hud/frontier-nav";
+import { useHudNavForm } from "./hud/hud-places";
 import { selectLayer, useMapLayers } from "./hud/map-layers";
 import { FrontierTopBar } from "./hud/phone-top-bar";
-import { PlaceSwitch, placeLines } from "./hud/surface-deep-switch";
+import { PhonePlaceTabs, PlaceSwitch, placeLines } from "./hud/surface-deep-switch";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "./hud/one-panel";
 import { FrontierDayClock } from "./hud/day-pill";
 import { useFirstBuild, useMarkFirstBuild } from "./build/first-build";
@@ -60,15 +65,16 @@ import type { RealmRankUp } from "./hud/realm-card";
 import { castleUpgradeRefusal } from "./upgrade/castle-upgrade";
 import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
-import { useHowToPlay } from "@/ui/modules/how-to-play";
+import { useHowToPlay } from "@/ui/modules/leave-game-links";
 import { useFragmentsHeld } from "./value/fragments";
 import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
-import { homeIcon, homeKind } from "@/ui/design-system/home-icons";
+import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
+import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
 import { PickedArmy } from "./hud/picked-army";
 import { ArmyOathSockets } from "./army/oath-slots";
-import { ArmyRefill, sellsStamina } from "./army/army-refill";
+import { ArmyRefill, useArmyRefillAvailable } from "./army/army-refill";
 import { useArmySpireStatus } from "./spire-card";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningOffer } from "./opening/opening-offer";
@@ -126,10 +132,13 @@ const FrontierHudBody = ({
 }) => {
   // Parts shared with the Blitz and Eternum HUD read upright, untracked and in sentence case here (index.css).
   useDocumentClass("frontier-hud");
+  useEffect(() => {
+    preloadTroopPortraits();
+  }, []);
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   const { isMapView } = useQuery();
   const spectating = useUIStore(isWatching);
-  const { status: identityStatus, session: identitySession } = useIdentitySession();
+  const identity = useIdentitySession();
   const realm = useFrontierRealm();
   // The realm on the board: on a visit (a spectator's watch is one too) the visited realm, whose strip, panel and
   // armies the HUD shows; no order renders for a realm the player does not own.
@@ -153,8 +162,9 @@ const FrontierHudBody = ({
       setSurface("research");
     },
   });
-  const desktop = useHudLayout() === "desktop";
-  const noticeAtFoot = useHudTablet() || desktop;
+  const navForm = useHudNavForm();
+  const desktop = navForm === "desktop";
+  const noticeAtFoot = navForm !== "phone";
   const { surface, openSurface: setSurface, showsCard } = useOnePanel(card?.key ?? null, !desktop);
   useEffect(() => {
     onSurfaceChange(surface);
@@ -179,6 +189,7 @@ const FrontierHudBody = ({
   const openArmy = armyPanel.pick;
   const pickArmy = usePickArmy();
   const seasonRank = useSeasonRank();
+  const hudGlory = useHudGlory();
   const fragmentsHeld = useFragmentsHeld();
   const layers = useMapLayers(rules, shown, visit ? null : realm);
   const [openStore, setOpenStore] = useState<CardStore | null>(null);
@@ -200,6 +211,7 @@ const FrontierHudBody = ({
   const feedUnread = useUnreadImportantCount(surface === "feed");
   const shownName = shown ? modeConfig.structure.getName(shown).name : null;
   const questOpen = useQuestDockOpen();
+  const phoneMenu = usePhoneMenuProps({ surface, onSurface: setSurface, feedUnread });
   useEffect(() => {
     return closeQuestDock;
   }, []);
@@ -211,6 +223,7 @@ const FrontierHudBody = ({
   };
   const storeCards = own
     ? {
+        open: openStore ?? undefined,
         onToggle: (kind: string) => {
           if (isCardStore(kind)) setOpenStore((open) => (open === kind ? null : kind));
         },
@@ -235,12 +248,13 @@ const FrontierHudBody = ({
     },
     onSwitch: close,
   };
-  const placeSwitch = (
-    <PlaceSwitch
-      {...placeChoices}
-      realm={shown ? { mark: homeIcon(homeKind(shown.metadata.has_wonder), shown.base.level) } : undefined}
-      lines={own ? placeLines(ownArmies) : undefined}
-    />
+  const realmMark = shown
+    ? { mark: homeIcon(realmSkinPainting(headerFacts.store, shown), shown.base.level) }
+    : undefined;
+  const armyLines = own ? placeLines(ownArmies) : undefined;
+  const placeSwitch = <PlaceSwitch {...placeChoices} realm={realmMark} lines={armyLines} />;
+  const phonePlaceTabs = (
+    <PhonePlaceTabs {...placeChoices} realm={realmMark} lines={armyLines} surfaceOpen={surface !== null} />
   );
   const page =
     surface === "research" && realm ? (
@@ -309,8 +323,8 @@ const FrontierHudBody = ({
   const isPlayingVisitor = Boolean(
     realm &&
     visit &&
-    identityStatus === "signed-in" &&
-    identityUsername(identitySession) !== null &&
+    identity.status === "signed-in" &&
+    identityUsername(identity.session) !== null &&
     !isExplicitSpectateSession(),
   );
   const spectatorVisit =
@@ -341,11 +355,28 @@ const FrontierHudBody = ({
       stocks={{
         stores: headerStores,
         realmName: shownName,
+        realmOwner: shown?.owner,
         realmOpen: realmVisible,
         onOpenRealm: () => setSurface(surface === "realm" ? null : "realm"),
       }}
-      placeSwitch={placeSwitch}
-      quest={own ? <DailyQuestChip realm={own} /> : undefined}
+      season={
+        showHudGlory(hudGlory)
+          ? {
+              glory: hudGlory,
+              open: surface === "season",
+              onOpen: () => setSurface(surface === "season" ? null : "season"),
+            }
+          : undefined
+      }
+      menu={phoneMenu}
+      quest={
+        own ? (
+          <>
+            <DailyQuestChip realm={own} />
+            <TriumphHudPill realm={own} rules={rules} compact />
+          </>
+        ) : undefined
+      }
       questCard={noticeAtFoot ? undefined : questDock || undefined}
       notice={noticeAtFoot ? undefined : openingNotice}
       spectatorChip={phoneSpectatorChip}
@@ -358,6 +389,7 @@ const FrontierHudBody = ({
     <>
       {noticeAtFoot && openingNotice}
       <SceneFailureNotice />
+      <ReopenedNotice />
     </>
   );
   const action = (
@@ -392,7 +424,8 @@ const FrontierHudBody = ({
       {realm && <DayDone rules={rules} realm={realm} visiting={Boolean(visit)} />}
       <BuildingsInFlight />
       <FrontierOathPick realm={realm} />
-      <FightBanner />
+      <VictoryBurst />
+      <TriumphAnnouncements realm={own} rules={rules} />
     </>
   );
 
@@ -405,7 +438,14 @@ const FrontierHudBody = ({
           onOpenToday={() => setSurface(surface === "today" ? null : "today")}
         />
       }
-      quest={own ? <DailyQuestChip realm={own} /> : undefined}
+      quest={
+        own ? (
+          <>
+            <DailyQuestChip realm={own} />
+            <TriumphHudPill realm={own} rules={rules} />
+          </>
+        ) : undefined
+      }
       placeSwitch={placeSwitch}
       chat={<HudChatWindow open={surface === "chat"} onOpenChange={(open) => setSurface(open ? "chat" : null)} />}
       realm={realmCard}
@@ -423,6 +463,7 @@ const FrontierHudBody = ({
           surface={surface}
           onSurface={setSurface}
           research={own ? canResearchNow(research?.nodes) : undefined}
+          glory={hudGlory}
           lead={spectatorLead}
         />
       }
@@ -440,7 +481,7 @@ const FrontierHudBody = ({
           <div className="min-w-0 flex-1">{armyDock}</div>
         </div>
       }
-      nav={<PhoneTabBar {...placesState} />}
+      nav={<PhoneTabBar {...placesState} placeTabs={phonePlaceTabs} />}
     >
       {sheets}
     </HudBands>
@@ -448,7 +489,9 @@ const FrontierHudBody = ({
   return <BaneDayProvider realm={shown}>{layout}</BaneDayProvider>;
 };
 
-const REALM_HEADER_MODELS = ["RaceRules"] as const;
+export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
+
+const REALM_HEADER_MODELS = ["RaceRules", ...REALM_SKIN_MODELS] as const;
 
 /**
  * A phone's action row, the one row over the place bar that says what the pick lets the player do now (owner, 22 October
@@ -481,12 +524,12 @@ const ArmyAction = ({
 /** The picked army in a phone's action row, with Spire while it stands at its spire. */
 const ActingArmy = ({ army, onOpenArmy }: { army: DockArmy; onOpenArmy: (explorerId: number) => void }) => {
   const spire = useArmySpireStatus(army.explorerId);
-  const held = useFragmentsHeld();
+  const canRefill = useArmyRefillAvailable(army);
   return (
     <PickedArmy
       army={army}
       oaths={<ArmyOathSockets explorerId={army.explorerId} />}
-      refill={sellsStamina(army, held) ? <ArmyRefill army={army} look="price" /> : undefined}
+      refill={canRefill ? <ArmyRefill army={army} /> : undefined}
       spire={spire}
       onDetails={() => onOpenArmy(army.explorerId)}
       onClose={() => useUIStore.getState().deselectEntity()}
@@ -507,13 +550,13 @@ const DockFor = ({
 };
 
 const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => {
-  const held = useFragmentsHeld();
+  const canRefill = useArmyRefillAvailable(army);
   return (
     <OrderBar
       kind={order.kind}
       stamina={order.stamina}
       wheat={order.wheat}
-      refill={sellsStamina(army, held) ? <ArmyRefill army={army} look="button" /> : undefined}
+      refill={canRefill ? <ArmyRefill army={army} /> : undefined}
       onCancel={() => useUIStore.getState().updateEntityActionHoveredHex(null)}
       onGo={() => requestOrderAt(order.target)}
     />
@@ -548,19 +591,21 @@ const HudMenu = ({
   );
 };
 
-const REALM_PANEL_MODELS = ["HomeAspect"] as const;
-
 const useRealmFace = (realm: NativeRows["Structure"]) => {
-  const facts = useNativeFacts(REALM_PANEL_MODELS);
+  const facts = useNativeFacts(REALM_SKIN_MODELS);
   const aspectId = facts.store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
+  const painting = realmSkinPainting(facts.store, realm);
+  const kind: HomeKind = isWonderPainting(painting) ? painting : "realm";
   return {
     name: useGameModeConfig().structure.getName(realm).name,
-    kind: homeKind(realm.metadata.has_wonder),
+    kind,
+    painting,
     aspect: aspectId !== undefined ? catalogAspectId(aspectId) : undefined,
   };
 };
 
 type StoreCards = {
+  open: CardStore | undefined;
   onToggle: (kind: string) => void;
   card: ReactNode;
 };
@@ -584,15 +629,18 @@ const FrontierRealmCard = ({
   onShop?: () => void;
   onClose?: () => void;
 }) => {
-  const { name, kind, aspect } = useRealmFace(realm);
+  const { name, kind, painting, aspect } = useRealmFace(realm);
   const stores = useStoreReadings(realm, rules, STORE_KINDS);
   const goToPlace = useGoToFrontierPlace(realm);
   const lords = useWalletLords();
   const rankUp = useRankUp(own);
+  const bag = useRealmBag(own);
   return (
     <RealmCard
       name={name}
+      owner={realm.owner}
       kind={kind}
+      painting={painting}
       level={realm.base.level}
       rankUp={rankUp}
       aspect={aspect}
@@ -600,6 +648,8 @@ const FrontierRealmCard = ({
       stores={stores}
       fragments={fragments}
       lords={own ? lords : null}
+      bag={bag}
+      openStore={storeCards?.open}
       storeCard={storeCards?.card}
       onStore={storeCards?.onToggle}
       onShop={onShop}
@@ -624,8 +674,18 @@ const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined
   };
 };
 
-const useWalletLords = (): LordsReading => {
+const REALM_BAG_MODELS = [...ACCOUNT_ITEM_MODELS, "Seal"] as const;
+
+const useRealmBag = (own: NativeRows["Structure"] | null): RealmBag | undefined => {
+  const { setup } = useGame();
+  useNativeRevision(REALM_BAG_MODELS);
+  return own ? readRealmBag(setup.store, configManager.getActiveGameId(), own.owner) : undefined;
+};
+
+const useWalletLords = (): LordsReading | null => {
   const { payer, failed } = usePayer();
   const { reading } = useLordsBalance(payer ?? null);
-  return failed ? "failed" : reading;
+  if (failed) return "failed";
+  if (payer === undefined) return "reading";
+  return reading;
 };

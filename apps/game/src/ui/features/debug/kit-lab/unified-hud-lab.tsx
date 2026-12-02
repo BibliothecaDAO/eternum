@@ -19,8 +19,8 @@ import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
 import ROW_SET from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
-import { PLAYER } from "./fixture-game";
-import { LabGame } from "./lab-game";
+import { PLAYER } from "../../../../testing/frontier/fixture-game";
+import { LabGame } from "../../../../testing/frontier/lab-game";
 
 const VIEWS = {
   blitz: { mode: "blitz", spectating: false, finished: false, army: false, attack: false },

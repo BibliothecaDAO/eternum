@@ -839,6 +839,10 @@ export abstract class HexagonScene {
     return { col, row, x, z };
   }
 
+  public isCrossLayerFlightTarget(): boolean {
+    return false;
+  }
+
   cameraAnimate(
     newPosition: Vector3,
     newTarget: Vector3,
@@ -1312,6 +1316,7 @@ export abstract class HexagonScene {
 
   public abstract setup(context?: SceneSetupContext): void | Promise<void>;
   public prepareWhileFlying(): void {}
+  public prepareWhileIdle(): void {}
   /** Resolves once the scene has something worth showing; a flight holds the outgoing frame until then. */
   public whenPresentable(): Promise<void> {
     return Promise.resolve();

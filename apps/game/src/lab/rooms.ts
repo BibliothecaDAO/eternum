@@ -1,4 +1,3 @@
-import { layerName } from "@bibliothecadao/types";
 import { type ComponentType, lazy, type LazyExoticComponent } from "react";
 
 /** The games a page can draw; the lab's Game switch writes one into the address as `mode`. */
@@ -97,7 +96,7 @@ const HUD_INSIDE = {
     "Standings",
     "/lab/kit/standings",
     "kit/standings",
-    load(() => import("../ui/features/debug/kit-lab/standings-lab"), "StandingsLab"),
+    load(() => import("../testing/frontier/standings-lab"), "StandingsLab"),
   ),
   areaD: view(
     "Area D",
@@ -221,17 +220,6 @@ export const ROOMS: LabRoom[] = [
           ),
         ],
       },
-      {
-        title: "Motion",
-        views: [
-          view(
-            "Motion",
-            "/lab/motion",
-            "motion",
-            load(() => import("../ui/features/debug/motion-lab/motion-lab-view"), "MotionLabView"),
-          ),
-        ],
-      },
     ],
   },
   {
@@ -323,199 +311,30 @@ export const ROOMS: LabRoom[] = [
           ),
         ],
       },
-      {
-        title: "Season 1",
-        modes: FRONTIER,
-        views: [
-          view(
-            `${layerName(3)} site`,
-            "/lab/season-one/deep-site",
-            "season-one/deep-site",
-            load(() => import("./season-one/deep-site-lab"), "DeepSiteLab"),
-          ),
-          view(
-            "Quest dock",
-            "/lab/season-one/quest-dock",
-            "season-one/quest-dock",
-            load(() => import("./season-one/quest-dock-lab"), "QuestDockLab"),
-          ),
-          view(
-            "Opening",
-            "/lab/season-one/opening",
-            "season-one/opening",
-            load(() => import("./season-one/opening-lab"), "OpeningLab"),
-          ),
-          view(
-            "Race",
-            "/lab/season-one/race",
-            "season-one/race",
-            load(() => import("./season-one/aspect-page-lab"), "AspectPageLab"),
-          ),
-        ],
-      },
-      {
-        title: "Game end",
-        modes: BOTH,
-        views: [
-          view(
-            "Game end",
-            "/lab/endgame",
-            "endgame",
-            load(() => import("./endgame-mist/view"), "EndgameMistLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Map labels & sites",
-        modes: BOTH,
-        views: [
-          view(
-            "Map labels",
-            "/lab/map-labels",
-            "map-labels",
-            load(() => import("../ui/features/debug/map-label-lab/map-label-lab-view"), "MapLabelLabView"),
-          ),
-        ],
-      },
     ],
   },
   {
     title: "Art",
     pages: [
       {
-        title: "Terrain",
-        modes: BOTH,
+        title: "Biomes",
         views: [
           view(
-            "Terrain & buildings",
-            "/lab/terrain",
-            "terrain",
-            load(() => import("../ui/features/debug/procedural-terrain-debug-view"), "ProceduralTerrainDebugView"),
-          ),
-          view(
-            "Life",
-            "/lab/life",
-            "life",
-            load(() => import("../ui/features/debug/map-life-lab-view"), "MapLifeLabView"),
+            "Biomes",
+            "/lab/biomes",
+            "biomes",
+            load(() => import("./biomes/biomes-lab-view"), "BiomesLabView"),
           ),
         ],
       },
       {
-        title: "Models",
+        title: "Motion",
         views: [
           view(
-            "Models",
-            "/lab/models",
-            "models",
-            load(() => import("../ui/features/debug/model-lab-view"), "ModelLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Beast motion",
-        views: [
-          view(
-            "Beast motion",
-            "/lab/beast-motion",
-            "beast-motion",
-            load(() => import("./beast-motion/beast-motion-view"), "BeastMotionView"),
-          ),
-        ],
-      },
-      {
-        title: "Troop motion",
-        views: [
-          view(
-            "Troop motion",
-            "/lab/troop-motion",
-            "troop-motion",
-            load(() => import("./troop-motion/troop-motion-view"), "TroopMotionView"),
-          ),
-        ],
-      },
-      {
-        title: "Characters",
-        views: [
-          view(
-            "Characters",
-            "/lab/characters",
-            "characters",
-            load(() => import("../ui/features/debug/procedural-character-gym-view"), "ProceduralCharacterGymView"),
-          ),
-        ],
-      },
-      {
-        title: "Effects",
-        views: [
-          view(
-            "Effects",
-            "/lab/world-fx",
-            "world-fx",
-            load(() => import("../ui/features/debug/world-fx-gym-view"), "WorldFxGymView"),
-          ),
-        ],
-      },
-      {
-        title: "Bench",
-        views: [
-          view(
-            "Characters",
-            "/lab/character-benchmark",
-            "character-benchmark",
-            load(
-              () => import("../ui/features/debug/procedural-character-benchmark-view"),
-              "ProceduralCharacterBenchmarkView",
-            ),
-          ),
-          view(
-            "World",
-            "/lab/world",
-            "world",
-            load(() => import("../ui/features/debug/procedural-character-benchmark-view"), "ProceduralWorldGymView"),
-          ),
-          view(
-            "Chunks",
-            "/lab/chunks",
-            "chunks",
-            load(() => import("../ui/features/debug/three-chunk-debug-view"), "ThreeChunkDebugView"),
-          ),
-          view(
-            "Terrain",
-            "/lab/terrain-benchmark",
-            "terrain-benchmark",
-            load(
-              () => import("../ui/features/debug/procedural-terrain-benchmark-view"),
-              "ProceduralTerrainBenchmarkView",
-            ),
-          ),
-        ],
-      },
-    ],
-  },
-  {
-    title: "Data",
-    pages: [
-      {
-        title: "Balance & data",
-        modes: ["frontier", "blitz"],
-        views: [
-          view(
-            "Balance & data",
-            "/lab/data",
-            "data",
-            load(() => import("./data/view"), "DataRoomView"),
-          ),
-        ],
-      },
-      {
-        title: "UI usage",
-        modes: ["frontier", "blitz"],
-        views: [
-          view(
-            "UI usage",
-            "/lab/data/usage",
-            "data/usage",
-            load(() => import("./data/ui-usage"), "UiUsageView"),
+            "Motion",
+            "/lab/motion",
+            "motion",
+            load(() => import("./motion/motion-view"), "MotionView"),
           ),
         ],
       },
@@ -533,17 +352,6 @@ export const ROOMS: LabRoom[] = [
             "/lab/studio",
             "studio",
             load(() => import("./studio/view"), "StudioLabView"),
-          ),
-        ],
-      },
-      {
-        title: "Footage",
-        views: [
-          view(
-            "Footage",
-            "/lab/footage",
-            "footage",
-            load(() => import("./footage/view"), "FootageView"),
           ),
         ],
       },

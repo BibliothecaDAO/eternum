@@ -1,4 +1,4 @@
-import { RpcProvider, shortString } from "starknet";
+import { byteArray, RpcProvider, shortString } from "starknet";
 import { SHARD_RPC_MAX_BATCH_CALLS } from "./shard-rpc-limits";
 
 /**
@@ -43,15 +43,89 @@ export const rpcBatch = async <A>(rpcUrl: string, method: string, calls: readonl
   });
 };
 
+const HEX_FELT_PATTERN = /\b0x[0-9a-f]{1,64}\b/gi;
+const MAX_BYTE_ARRAY_WORDS = 32n;
+
+function findContractRevertPayloads(error: unknown, visited = new Set<object>()): unknown[] {
+  if (!error || typeof error !== "object" || visited.has(error)) return [];
+  visited.add(error);
+  if (error instanceof Error && error.message === "shard_invoke_reverted") {
+    const cause = (error as Error & { cause?: unknown }).cause;
+    return cause === undefined ? [] : [cause];
+  }
+  const rpc = error as { code?: unknown; baseError?: unknown; cause?: unknown };
+  if (rpc.code === 40) return [error];
+  const nested: unknown[] = [];
+  if (rpc.baseError !== undefined) nested.push(...findContractRevertPayloads(rpc.baseError, visited));
+  if (rpc.cause !== undefined) nested.push(...findContractRevertPayloads(rpc.cause, visited));
+  return nested;
+}
+
+function collectRevertDetail(payloads: readonly unknown[]): { texts: string[]; felts: bigint[] } {
+  const texts: string[] = [];
+  const felts: bigint[] = [];
+  const queue: unknown[] = [...payloads];
+  const visited = new Set<object>();
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (typeof current === "string") {
+      texts.push(current);
+      for (const match of current.matchAll(HEX_FELT_PATTERN)) felts.push(BigInt(match[0]));
+      continue;
+    }
+    if (!current || typeof current !== "object" || visited.has(current)) continue;
+    visited.add(current);
+    if (current instanceof Error) {
+      queue.push(current.message);
+      const cause = (current as Error & { cause?: unknown }).cause;
+      if (cause !== undefined) queue.push(cause);
+    }
+    for (const value of Object.values(current as Record<string, unknown>)) {
+      if (value !== undefined && value !== null) queue.push(value);
+    }
+  }
+  return { texts, felts };
+}
+
+function decodeByteArrayAt(felts: readonly bigint[], start: number): string | null {
+  const wordCount = felts[start]!;
+  if (wordCount < 0n || wordCount > MAX_BYTE_ARRAY_WORDS) return null;
+  const count = Number(wordCount);
+  const pendingLenIndex = start + count + 2;
+  if (pendingLenIndex >= felts.length) return null;
+  const pendingLen = felts[pendingLenIndex]!;
+  if (pendingLen < 0n || pendingLen >= 31n) return null;
+  const data = felts.slice(start + 1, start + 1 + count);
+  const pending = felts[start + 1 + count]!;
+  if (data.some((word) => word < 0n || word >= 1n << 248n)) return null;
+  if (pending < 0n || pending >= 1n << (8n * pendingLen)) return null;
+  if (count === 0 && pendingLen === 0n) return null;
+  try {
+    const decoded = byteArray.stringFromByteArray({
+      data: data.map((word) => `0x${word.toString(16)}`),
+      pending_word: `0x${pending.toString(16)}`,
+      pending_word_len: Number(pendingLen),
+    });
+    return decoded.length > 0 ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 /** RPC nodes return Cairo contract refusals as text or a felt in a serialized ByteArray. */
 export function isContractRevert(error: unknown, reason: string): boolean {
-  if (!error || typeof error !== "object") return false;
-  const rpc = error as { code?: number; baseError?: unknown; cause?: unknown };
-  if (rpc.code !== 40) return isContractRevert(rpc.baseError, reason) || isContractRevert(rpc.cause, reason);
-  const detail = JSON.stringify(error);
-  if (detail.includes(reason)) return true;
-  const felts: string[] = detail.match(/0x[0-9a-f]+/gi) ?? [];
-  return reason.length <= 31 && felts.includes(shortString.encodeShortString(reason));
+  if (!reason) return false;
+  const payloads = findContractRevertPayloads(error);
+  if (payloads.length === 0) return false;
+  const { texts, felts } = collectRevertDetail(payloads);
+  const needle = reason.toLowerCase();
+  if (texts.some((text) => text.toLowerCase().includes(needle))) return true;
+  if (reason.length <= 31 && felts.includes(BigInt(shortString.encodeShortString(reason)))) return true;
+  for (let start = 0; start < felts.length; start += 1) {
+    const decoded = decodeByteArrayAt(felts, start);
+    if (decoded?.toLowerCase().includes(needle)) return true;
+  }
+  return false;
 }
 
 /** Starknet's CONTRACT_NOT_FOUND, here or in a wrapped cause. */

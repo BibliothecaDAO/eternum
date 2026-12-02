@@ -13,6 +13,7 @@ import {
 } from "@bibliothecadao/eternum/game-sync-models";
 import { toJsonValue, type ModelRegistry } from "./model-registry";
 import { directoryFact, FINALIZED_GAME_MODELS } from "./native/read-models";
+import { normalizeArchivedTroopValues } from "./native/release-definition";
 import { rowStreamKeys } from "./subscription-keys";
 import type {
   DecodedRecord,
@@ -225,7 +226,7 @@ export class WorldFold {
     for (const model of checkpoint.models) {
       const rows = fold.rowsByModel.get(model.model)!;
       for (const row of model.rows) {
-        const stored = { key: row.key, value: row.value };
+        const stored = { key: row.key, value: normalizeArchivedTroopValues(row.value) };
         rows.set(row.entity_id, stored);
         fold.addEntityToGameIndex(model.model, row.entity_id, stored);
         fold.updateDirectoryIndex(model.model, row.entity_id, undefined, stored);

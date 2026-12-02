@@ -6,10 +6,17 @@ import { CairoCustomEnum, CairoOption, CairoOptionVariant } from "starknet";
 import { createHeraldRequestHandler } from "../http";
 import { WorldFold } from "../world-fold";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DAILY_QUEST_MODELS, dayAtIndex, readDailyQuest } from "@bibliothecadao/eternum";
+import {
+  DAILY_QUEST_MODELS,
+  dayAtIndex,
+  readDailyQuest,
+  REALM_SKIN_FAMILIES,
+  totalSeasonDays,
+} from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
 import { NativeFactStore, questWeek } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, worldBanes } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, seasonGameName, worldBanes } from "@bibliothecadao/types";
+import { buildAspectRoster } from "./aspect-roster";
 import { buildNativeDirectory, directoryFact } from "./read-models";
 import type { FoldRow } from "../types";
 import { gameRegistryRow } from "../../../../packages/core/src/test-support/game-registry";
@@ -19,6 +26,7 @@ import {
   structureValue,
   explorerValue,
   manifest,
+  chainRowsAfterSeeding,
   seedDerivedRows,
   gameRegistryEvent,
   receipt,
@@ -48,7 +56,7 @@ function world() {
   state.native.applyReceipt(
     state.fold,
     receipt(
-      seedDerivedRows(state.fold, state.decoder, [
+      chainRowsAfterSeeding(state.fold, state.decoder, [
         gameEvent(),
         gameEvent("2"),
         rulesEvent(),
@@ -106,7 +114,7 @@ it("never lists deployment check games or counts them as Frontier seasons", () =
   expect(directory.games.map(({ game_id }) => game_id)).toEqual([2]);
 });
 
-it("serves the player's Fragments and Ancient Seal per game, and no balance where the game sells no Fragments", () => {
+it("serves the player's Fragments and Ancient Seal per game, keeping positive balances visible when the shop is closed", () => {
   const release = nativeReleaseConstants.SEAL_RELEASE;
   const rows: Record<string, Record<string, unknown>[]> = {
     GameRegistry: [1, 2].map((game_id) =>
@@ -124,8 +132,16 @@ it("serves the player's Fragments and Ancient Seal per game, and no balance wher
       spacing: 8,
     })),
     GameRelease: [1, 2].map((game_id) => ({ game_id, release_id: release, created_release_id: release })),
-    Fragments: [{ game_id: 1, account: "0x111", balance: 1_500n }],
+    Fragments: [
+      { game_id: 1, account: "0x111", balance: 1_500n },
+      { game_id: 2, account: "0x333", balance: 15n },
+      { game_id: 2, account: "0x444", balance: 0n },
+    ],
     Seal: [{ game_id: 1, account: "0x111", granted_at: 25n }],
+    PackClaimed: [
+      { game_id: 1, account: "0x222", pack_id: new CairoCustomEnum({ Welcome: {} }), claimed: true },
+      { game_id: 1, account: "0x111", pack_id: new CairoCustomEnum({ Expedition: {} }), claimed: true },
+    ],
   };
   const fold = {
     modelRows: (model: string) =>
@@ -140,8 +156,18 @@ it("serves the player's Fragments and Ancient Seal per game, and no balance wher
   expect([state(1, "0x111").fragments, state(1, "0x111").ancient_seal]).toEqual([1_500, true]);
   expect([state(1, "0x222").fragments, state(1, "0x222").ancient_seal]).toEqual([0, false]);
   expect([state(2, "0x111").fragments, state(2, "0x111").ancient_seal]).toEqual([null, false]);
+  expect([state(2, "0x333").fragments, state(2, "0x333").ancient_seal]).toEqual([15, false]);
+  expect([state(2, "0x444").fragments, state(2, "0x444").ancient_seal]).toEqual([null, false]);
+  expect([state(1, "0x222").welcome_pack, state(1, "0x111").welcome_pack, state(2, "0x222").welcome_pack]).toEqual([
+    true,
+    false,
+    false,
+  ]);
+  expect([state(1, "0x222").fragment_spends, state(2, "0x333").fragment_spends]).toEqual([["BuySeal"], []]);
   rows.GameRelease = [];
-  expect(state(1, "0x111").fragments).toBeNull();
+  expect(state(1, "0x111").fragment_spends).toEqual([]);
+  expect(state(1, "0x111").fragments).toBe(1_500);
+  expect(state(1, "0x222").fragments).toBeNull();
 });
 
 it("restores a player's held Realm registration before a settlement exists", () => {
@@ -209,8 +235,9 @@ it("projects a late campaign source without marking any NFT as taken", () => {
 });
 
 describe("native directory", () => {
-  it("names each held realm's Aspect and whether it holds a Wonder, as the facts record them", () => {
+  it("names each held realm's Aspect, whether it holds a Wonder and the skin family its owner equipped, as the facts record them", () => {
     const { fold, native } = world();
+    const { BASE_REALM_SKIN, DEFAULT_REALM_SKIN } = REALM_SKIN_FAMILIES;
     native.applyReceipt(
       fold,
       receipt([
@@ -222,16 +249,81 @@ describe("native directory", () => {
         }),
         structure("8", "1", "0x111"),
         rowEvent("HomeAspect", ["1", "7"], { aspect: 3n }),
+        rowEvent("RealmSkin", ["1", "8"], { family: BASE_REALM_SKIN }),
       ]),
       11,
       0,
     );
     const input = { chain: "madara", confirmedBlock: 11, timestamp: 30, fold, playerAddress: "0x111" };
     const held = buildNativeDirectory(input).games.find((game) => game.game_id === 1)!.player_state!.structures;
-    expect(held.map(({ entity_id, aspect, has_wonder }) => ({ entity_id, aspect, has_wonder }))).toEqual([
-      { entity_id: 7, aspect: 3, has_wonder: true },
-      { entity_id: 8, aspect: null, has_wonder: false },
+    expect(
+      held.map(({ entity_id, aspect, has_wonder, realm_skin }) => ({ entity_id, aspect, has_wonder, realm_skin })),
+    ).toEqual([
+      { entity_id: 7, aspect: 3, has_wonder: true, realm_skin: DEFAULT_REALM_SKIN },
+      { entity_id: 8, aspect: null, has_wonder: false, realm_skin: BASE_REALM_SKIN },
     ]);
+
+    const revision = fold.directoryRevision();
+    native.applyReceipt(fold, receipt([rowEvent("RealmSkin", ["1", "7"], { family: BASE_REALM_SKIN })]), 12, 0);
+    expect(fold.directoryRevision()).toBe(revision + 1);
+
+    native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 13, 0);
+    expect(fold.finalizedGameIds()).toContain("1");
+    fold.evictFinalizedGames();
+    const closed = buildNativeDirectory({ ...input, confirmedBlock: 13 }).games.find((game) => game.game_id === 1)!;
+    expect(closed.player_state!.structures.map(({ realm_skin }) => realm_skin)).toEqual([
+      BASE_REALM_SKIN,
+      BASE_REALM_SKIN,
+    ]);
+  });
+
+  it("keeps a finalized game's gift Seal purchases, so a code nobody listed before the end can still be minted", () => {
+    const { fold, native } = world();
+    native.applyReceipt(fold, receipt([rowEvent("GiftSealPurchase", ["1", "1"], { buyer: "0xa1" })]), 11, 0);
+    native.applyReceipt(fold, receipt([gameEvent("1", "1")]), 13, 0);
+    expect(fold.finalizedGameIds()).toContain("1");
+    fold.evictFinalizedGames();
+    expect(fold.modelRows("GiftSealPurchase").map(({ value }) => BigInt(value.buyer as string))).toEqual([0xa1n]);
+  });
+
+  it("keeps a finalized Season 1's Seal holders on its Aspect roster", () => {
+    const { fold, native, decoder } = world();
+    native.applyReceipt(
+      fold,
+      receipt(
+        chainRowsAfterSeeding(fold, decoder, [
+          rowEvent("RaceRules", ["1"], {
+            season_days: 30n,
+            stage_height: 2000n,
+            clear_mist_percent: 120n,
+            second_wind_percent: 120n,
+            pale_moon_percent: 80n,
+            spoils_percent: 120n,
+          }),
+          structure("7", "1", "0x111"),
+          structure("8", "1", "0x222"),
+          rowEvent("HomeAspect", ["1", "7"], { aspect: 2 }),
+          rowEvent("HomeAspect", ["1", "8"], { aspect: 2 }),
+          rowEvent("Seal", ["1", "0x111"], { granted_at: 25n }),
+          gameEvent("1", "1", "0", "frontier", seasonGameName(1_900_000_000)),
+        ]),
+      ),
+      11,
+      0,
+    );
+    expect(fold.finalizedGameIds()).toContain("1");
+    const roster = () =>
+      buildAspectRoster((model) => fold.modelRows(model), "1", 2)!.map(({ owner, ancient_seal }) => [
+        owner,
+        ancient_seal,
+      ]);
+    const holders = [
+      ["0x111", true],
+      ["0x222", false],
+    ];
+    expect(roster()).toEqual(holders);
+    fold.evictFinalizedGames();
+    expect(roster()).toEqual(holders);
   });
 
   it("reads native entries, structures and the clock without mirrored configuration rows", () => {
@@ -289,7 +381,7 @@ describe("native directory", () => {
 
   it("publishes each expedition's day unit and seed, and null for Blitz", () => {
     const { fold, native, decoder } = world();
-    const derived = seedDerivedRows(fold, decoder, [
+    const derived = chainRowsAfterSeeding(fold, decoder, [
       gameEvent("1", "0", "0", "frontier"),
       gameEvent("2", "0", "0", "frontier"),
       gameEvent("3", "0", "0", "blitz"),
@@ -333,13 +425,15 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt([
-        ...seedDerivedRows(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")]),
+        ...chainRowsAfterSeeding(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")]),
         structure("7", "1", "0x111"),
         structure("6", "9", "0x0"),
         rowEvent("ExpeditionSite", ["1", "6"], site),
         rowEvent("Guard", ["1", "6", "0"], {
           troops: explorerValue("6", site.initial_guard_count).troops,
           destroyed_tick: 0,
+          oaths: 0,
+          antidote: { rank: 0, expires_at: 0 },
         }),
         rowEvent("TileOccupancy", ["1", "0", "1764", "50"], { entity_id: "6", category: "42", is_structure: true }),
       ]),
@@ -434,7 +528,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           rowEvent("AspectRules", ["1"], { orders }),
           rowEvent("AspectMembers", ["1", "1"], { members: 3n }),
           rowEvent("AspectMembers", ["1", "3"], { members: 1n }),
@@ -460,7 +554,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           rowEvent("RaceRules", ["1"], {
             season_days: 30n,
             stage_height: 2000n,
@@ -484,6 +578,7 @@ describe("native directory", () => {
       season_days: 30,
       heights: { 1: 6400, 2: 7850, 3: 0, 4: 0 },
       triumph_percents: { 1: 120, 2: 120, 3: 80, 4: 120 },
+      winner: null,
     });
     expect(race(2)).toBeNull();
 
@@ -495,7 +590,24 @@ describe("native directory", () => {
       season_days: 30,
       heights: { 1: 6400, 2: 7850, 3: 4100, 4: 0 },
       triumph_percents: { 1: 120, 2: 120, 3: 80, 4: 120 },
+      winner: null,
     });
+
+    const resultRevision = fold.directoryRevision();
+    native.applyReceipt(
+      fold,
+      receipt([
+        rowEvent("RaceResult", ["1"], {
+          winner: new CairoOption(CairoOptionVariant.Some, 2n),
+          ended_at: 200n,
+          scheduled_end_at: 500n,
+        }),
+      ]),
+      13,
+      0,
+    );
+    expect(fold.directoryRevision()).not.toBe(resultRevision);
+    expect(race(1)?.winner).toBe(2);
 
     const raceRevision = fold.directoryRevision();
     seedDerivedRows(fold, decoder, [
@@ -511,6 +623,93 @@ describe("native directory", () => {
     expect(fold.directoryRevision()).not.toBe(raceRevision);
     expect(race(1)?.season_days).toBe(28);
     expect(buildNativeDirectory(input).games.find(({ game_id }) => game_id === 2)!.quest_bonus_percent).toBeNull();
+
+    const altarRevision = fold.directoryRevision();
+    native.applyReceipt(
+      fold,
+      receipt(
+        chainRowsAfterSeeding(fold, decoder, [
+          rowEvent("DeepRules", ["1"], {
+            ring_spacing: 5n,
+            growth: [1n, 2n],
+            edge_rings: 1n,
+            beasts: [{ count: 100n, bow: false }],
+            loss_per_tick: 10n,
+            core_per_tick: 10n,
+            mine_per_tick: 10n,
+            building_pay: { center: 10n, ring: 5n },
+            altar_threshold: 1000n,
+          }),
+          rowEvent("AltarBar", ["1", "1"], { charge: 320n }),
+          rowEvent("TriumphDay", ["1", "1", "2"], { day: 0n }),
+        ]),
+      ),
+      14,
+      0,
+    );
+    expect(fold.directoryRevision()).not.toBe(altarRevision);
+    expect(race(1)?.altar_threshold).toBe(1000);
+    expect(race(1)?.altars).toEqual({ 1: 320, 2: 0, 3: 0, 4: 0 });
+    expect(race(1)?.triumph_days?.[1]).toEqual([{ stage: 2, day: 0 }]);
+  });
+
+  it("derives Frontier aspect_race.season_days from the game's actual calendar rather than static RaceRules.season_days", () => {
+    const { fold, native, decoder } = setup();
+    const startMainAt = 1_795_971_480;
+    const dayUnitSeconds = 3_600;
+    const seed = 42n;
+    const endAt = dayAtIndex(
+      {
+        seed,
+        startMainAt,
+        scheduledEndAt: startMainAt + 200 * dayUnitSeconds,
+        endAt: startMainAt + 200 * dayUnitSeconds,
+        dayUnitSeconds,
+      },
+      13,
+    ).end;
+    const calendar = { seed, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds };
+    native.applyReceipt(
+      fold,
+      receipt(
+        chainRowsAfterSeeding(fold, decoder, [
+          gameRegistryEvent({
+            game_id: 1,
+            name: "0x" + Buffer.from("testnet-1795971480").toString("hex"),
+            family: GAME_FAMILIES.frontier,
+            settled: false,
+            dev_mode_on: true,
+            clock_scale: 4,
+            start_settling_at: String(startMainAt - 60),
+            start_main_at: String(startMainAt),
+            scheduled_end_at: String(endAt),
+            end_at: String(endAt),
+            seed: String(seed),
+          }),
+          rulesEvent("1", String(dayUnitSeconds)),
+          rowEvent("SettlementRules", ["1"], {
+            registration_start: 5n,
+            registration_limit: 96n,
+            mode: new CairoCustomEnum({ Single: {} }),
+            spacing: 8n,
+          }),
+          rowEvent("RaceRules", ["1"], {
+            season_days: 50n,
+            stage_height: 2000n,
+            clear_mist_percent: 120n,
+            second_wind_percent: 120n,
+            pale_moon_percent: 80n,
+            spoils_percent: 120n,
+          }),
+        ]),
+      ),
+      11,
+      0,
+    );
+    const entry = buildNativeDirectory({ chain: "madara", confirmedBlock: 11, timestamp: startMainAt + 60, fold })
+      .games[0]!;
+    expect(totalSeasonDays(calendar)).toBe(14);
+    expect(entry.aspect_race?.season_days).toBe(14);
   });
 
   it("publishes the player's current quest from core's readDailyQuest, including storage-clipped LaborGrant amounts", () => {
@@ -521,7 +720,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           gameEvent("1", "0", "0", "frontier", "Frontier"),
           rulesEvent("1", "3600"),
           rowEvent("QuestRules", ["1"], {
@@ -530,7 +729,12 @@ describe("native directory", () => {
             essence: 1500n,
             bonus_percent: 150,
           }),
-          structure("7", "1", "0x111", "0"),
+          rowEvent("Structure", ["1", "7"], {
+            ...structureValue,
+            owner: "0x111",
+            base: { ...structureValue.base, category: "1", level: "0" },
+            metadata: { ...structureValue.metadata, realm_id: 538 },
+          }),
           rowEvent("EntryEntitlement", ["1", "0x111"], {
             realm_id: 538n,
             pass_kind: 2n,
@@ -559,7 +763,7 @@ describe("native directory", () => {
       quest_id: expectedQuest,
       progress: 1,
       target: expectedTarget,
-      labor: 1500,
+      labor: 1250,
     });
 
     native.applyReceipt(
@@ -594,7 +798,7 @@ describe("native directory", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           gameEvent("1", "0", "0", "frontier", "Frontier"),
           rulesEvent("1", "5"),
           rowEvent("QuestRules", ["1"], {
@@ -656,7 +860,7 @@ describe("native directory", () => {
     const { fold, native, decoder } = world();
     native.applyReceipt(
       fold,
-      receipt(seedDerivedRows(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
+      receipt(chainRowsAfterSeeding(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
       11,
       0,
     );
@@ -812,7 +1016,7 @@ it.each(["Frontier", "check-frontier-abc"])(
     state.native.applyReceipt(
       state.fold,
       receipt(
-        seedDerivedRows(state.fold, state.decoder, [
+        chainRowsAfterSeeding(state.fold, state.decoder, [
           rowEvent(
             "SliceRules",
             ["1"],
@@ -880,7 +1084,7 @@ describe("the player directory over HTTP", () => {
     const { fold, native, decoder } = world();
     native.applyReceipt(
       fold,
-      receipt(seedDerivedRows(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
+      receipt(chainRowsAfterSeeding(fold, decoder, [gameEvent("1", "0", "0", "frontier"), rulesEvent("1", "120")])),
       11,
       0,
     );

@@ -29,14 +29,6 @@ export interface TransactionFailedPayload extends TransactionLifecycleMeta {
   revertReason?: string;
 }
 
-export interface TransactionSubmitGuardContext extends TransactionLifecycleMeta {
-  transactionType?: TransactionType;
-  signerAddress?: string;
-  providerState?: TransactionProviderState;
-}
-
-export type TransactionSubmitGuard = (context: TransactionSubmitGuardContext) => Promise<void> | void;
-
 interface TransactionStreamStatus {
   block: number | null;
   hash: string;
@@ -55,12 +47,13 @@ export enum TransactionType {
   // Exploration & Movement
   EXPLORE = "explore",
   TRAVEL_HEX = "travel_hex",
-  TOGGLE_ALTERNATE = "toggle_alternate",
   ENTER_DEPTH = "enter_depth",
   RESEARCH = "research",
   CHOOSE_OATH = "choose_oath",
-  BUY_STAMINA = "buy_stamina",
+  BUY_ITEM = "buy_item",
+  USE_ITEM = "use_item",
   BUY_SEAL = "buy_seal",
+  BUY_GIFT_SEAL = "buy_gift_seal",
   REROLL_OATH = "reroll_oath",
   EXPLORER_CREATE = "explorer_create",
   EXPLORER_ADD = "explorer_add",
@@ -76,13 +69,11 @@ export enum TransactionType {
   // Troops & Transfers
   TROOP_TROOP_ADJACENT_TRANSFER = "troop_troop_adjacent_transfer",
   TROOP_STRUCTURE_ADJACENT_TRANSFER = "troop_structure_adjacent_transfer",
-  STRUCTURE_TROOP_ADJACENT_TRANSFER = "structure_troop_adjacent_transfer",
 
   // Combat
   ATTACK_EXPLORER_VS_EXPLORER = "attack_explorer_vs_explorer",
   ATTACK_EXPLORER_VS_GUARD = "attack_explorer_vs_guard",
   ATTACK_GUARD_VS_EXPLORER = "attack_guard_vs_explorer",
-  RAID_EXPLORER_VS_GUARD = "raid_explorer_vs_guard",
 
   // Legacy Army (kept for compatibility)
 
@@ -97,36 +88,9 @@ export enum TransactionType {
   SEND = "send",
   ARRIVALS_OFFLOAD = "arrivals_offload",
   BURN_RESOURCE_FOR_RESOURCE_PRODUCTION = "burn_resource_for_resource_production",
-  BURN_LABOR_FOR_RESOURCE_PRODUCTION = "burn_labor_for_resource_production",
-
-  // Banking & Trading
-  BUY = "buy",
-  SELL = "sell",
-  REMOVE = "remove",
-  ADD_LIQUIDITY = "add_liquidity",
-
-  // Orders & Marketplace
-  CREATE_ORDER = "create_order",
-  ACCEPT_ORDER = "accept_order",
-  CANCEL_ORDER = "cancel_order",
-  CREATE = "create",
-
-  // Guilds
-  CREATE_GUILD = "create_guild",
-  JOIN_GUILD = "join_guild",
-  LEAVE_GUILD = "leave_guild",
-  UPDATE_WHITELIST = "update_whitelist",
-  REMOVE_GUILD_MEMBER = "remove_guild_member",
 
   // Structures & Ownership
-  SET_ENTITY_NAME = "set_entity_name",
-  TRANSFER_STRUCTURE_OWNERSHIP = "transfer_structure_ownership",
-  CLAIM_WONDER_POINTS = "claim_wonder_points",
-  CLAIM_PLAYER_FAITH_POINTS = "claim_player_faith_points",
-  PLEDGE_FAITH = "pledge_faith",
-  REMOVE_FAITH = "remove_faith",
-  UPDATE_WONDER_OWNERSHIP = "update_wonder_ownership",
-  UPDATE_STRUCTURE_OWNERSHIP = "update_structure_ownership",
+  SET_REALM_SKIN = "set_realm_skin",
 
   // Realms & Settlement
   SETTLE = "settle",

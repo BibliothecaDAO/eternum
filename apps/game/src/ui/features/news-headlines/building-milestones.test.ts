@@ -19,6 +19,6 @@ it("marks snapshot and replay buildings seen without firing", () => {
 it("ignores T2 and names each T3 building", () => {
   const observe = createBuildingMilestones([]);
   expect(observe({ structure_id: 1n, category: BuildingType.ResourceKnightT2 }, true)).toBeNull();
-  expect(observe({ structure_id: 1n, category: BuildingType.ResourceCrossbowmanT3 }, true)).toBe("Archery Range");
+  expect(observe({ structure_id: 1n, category: BuildingType.ResourceArcherT3 }, true)).toBe("Archery Range");
   expect(observe({ structure_id: 2n, category: BuildingType.ResourcePaladinT3 }, true)).toBe("Stables");
 });

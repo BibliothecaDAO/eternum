@@ -3,6 +3,7 @@ use starknet::storage::Map;
 #[starknet::storage_node]
 pub struct TroopStateStorage<TExplorerTroops, TArmySlot, TArmyProgress, TArmyCombat> {
     pub explorers: Map<(u32, u64), TExplorerTroops>,
+    pub army_empty_reveals: Map<(u32, u64), Option<u8>>,
     pub army_days: Map<(u32, u64), Option<u64>>,
     pub aspect_activity: Map<(u32, u8, u64), u32>,
     pub slots: Map<(u32, u64, u64, u8), TArmySlot>,

@@ -123,7 +123,8 @@ class CurrentSnapshot(unittest.TestCase):
         for line in (
             "| Ada | 17 | 7 | Knight | T1 | 420 | 2 | 33 | 0 |",
             "| Ada | 7 | 0 | 0 | 17 | 90 | 360 |",
-            "| Ada | 7 | 0 | 2 | False |",
+            "| Ada | 17 | 2 |",
+            "| Ada | 7 | 0 | False |",
             "| Ada | camp | False | 1 |",
             "| Ada | 7 | Labor | 1500.0 |",
             "Battles: 1 — guard holds 1.",

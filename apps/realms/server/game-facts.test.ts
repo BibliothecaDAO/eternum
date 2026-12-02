@@ -98,7 +98,7 @@ describe("the notification snapshot readers", () => {
         { gameId: GAME_ID, actor: PLAYER_ACCOUNT, owner: PLAYER_ACCOUNT },
         Date.now(),
         await caught(),
-      ).then(({ sites }) => sites),
+      ),
     ).resolves.toBeInstanceOf(Array);
   });
 });

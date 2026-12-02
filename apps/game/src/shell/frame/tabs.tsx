@@ -20,17 +20,18 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import { AppLink, AppTopBar } from "@/ui/design-system/kit/app-elements";
 import { Portrait } from "@/ui/design-system/kit/portrait";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 import { Lockup } from "./lockup";
 import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useRequestSignIn } from "../sign-in/connect";
 import { LordsBalancePill } from "../value/lords-balance-pill";
+import { useOwnSealHeld } from "../value/own-seal";
+import { RewardWaitingDot, RewardWaitingPill } from "../value/season-reward-surfaces";
 import { usePageAddress } from "./page-address";
 
 type Place = { to: string; word: string; icon: IconMeaning; matches: readonly string[] };
-
-export const WHATS_NEW_PATH = "/scroll";
 
 const YOU_TAB: Place = {
   to: PROFILE_PATH,
@@ -51,7 +52,7 @@ const SEASON_TAB: Place = {
 const SHOP_TAB: Place = {
   to: FRAGMENTS_PATH,
   word: DESKTOP_APP_PLACE_WORDS.shop,
-  icon: "fragment",
+  icon: "shop",
   matches: [FRAGMENTS_PATH],
 };
 const COSMETICS_TAB: Place = {
@@ -80,9 +81,9 @@ const matchesPath = (pathname: string, match: string) =>
  * place, so it is the one lit on You's own pages.
  */
 const useConnect = (): (() => void) | undefined => {
-  const { session } = useIdentitySession();
+  const { status } = useIdentitySession();
   const requestSignIn = useRequestSignIn();
-  return !session ? () => requestSignIn() : undefined;
+  return status === "anonymous" ? () => requestSignIn() : undefined;
 };
 
 /** Whether the page is one of the four places itself, which its phone head names by the lockup, not a title. */
@@ -103,29 +104,49 @@ const useActiveTab = (places: readonly Place[]): string | undefined => {
 const useSignedInPlayer = ():
   | { account: string | undefined; portrait: string | null | undefined; url: string; name: string }
   | undefined => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const account = useAccountStore((state) => state.account?.address);
-  const url = session ? playerPortraitUrl(account, session.user.image) : undefined;
-  return session && url !== undefined
-    ? { account, portrait: session.user.image, url, name: session.user.name || WORDS.you }
+  if (identity.status !== "signed-in") return undefined;
+  const url = playerPortraitUrl(account, identity.session.user.image);
+  return url !== undefined
+    ? { account, portrait: identity.session.user.image, url, name: identity.session.user.name || WORDS.you }
     : undefined;
 };
 
 /** A place's mark: its icon, or on You the signed-in player's portrait. */
 const TabIcon = ({ tab, current, size }: { tab: Place; current: boolean; size: number }) => {
   const portrait = useSignedInPlayer();
-  if (tab === YOU_TAB && portrait)
-    return (
+  if (tab === YOU_TAB && portrait) return <YouTabPortrait portrait={portrait} current={current} size={size} />;
+  const Icon = tab.icon;
+  return <SemanticIcon name={Icon} size={size} className={current ? undefined : "brightness-[.8] grayscale-[.6]"} />;
+};
+
+const YouTabPortrait = ({
+  portrait,
+  current,
+  size,
+}: {
+  portrait: NonNullable<ReturnType<typeof useSignedInPlayer>>;
+  current: boolean;
+  size: number;
+}) => {
+  const sealed = useOwnSealHeld();
+  return (
+    <span className="relative inline-flex">
       <Portrait
         account={portrait.account}
         portrait={portrait.portrait}
         size={size}
         weight={2}
-        ring={current ? "lit" : "line"}
+        ring={sealed ? "seal" : current ? "lit" : "line"}
       />
-    );
-  const Icon = tab.icon;
-  return <SemanticIcon name={Icon} size={size} className={current ? undefined : "brightness-[.8] grayscale-[.6]"} />;
+      {sealed && (
+        <span className="absolute -bottom-1 -right-1">
+          <SealHolderMark held size={Math.round(size * 0.55)} />
+        </span>
+      )}
+    </span>
+  );
 };
 
 const PHONE_TAB =
@@ -133,6 +154,7 @@ const PHONE_TAB =
 
 export const TabBar = () => {
   const active = useActiveTab(TABS);
+  const { status } = useIdentitySession();
   const connect = useConnect();
   const player = useSignedInPlayer();
   const unread = useRealtimeChatSelector(chatUnread);
@@ -144,6 +166,14 @@ export const TabBar = () => {
       {TABS.map((tab) => {
         const current = active === tab.to;
         const look = cn(PHONE_TAB, current ? "text-kit-peach" : "text-kit-muted");
+        if (tab === YOU_TAB && status === "loading")
+          return (
+            <span key={tab.to} data-role="tab" data-state="unknown" aria-busy="true" className={look}>
+              <span className="app-skeleton w-10" aria-hidden="true">
+                <i />
+              </span>
+            </span>
+          );
         if (tab === YOU_TAB && connect)
           return (
             <button
@@ -178,6 +208,7 @@ export const TabBar = () => {
                   {unread}
                 </span>
               )}
+              {tab === YOU_TAB && <RewardWaitingDot className="absolute -right-1 -top-0.5" />}
             </span>
             {tab.word}
           </AppLink>
@@ -187,16 +218,40 @@ export const TabBar = () => {
   );
 };
 
-export const TopBarEnd = () => (
+export const TopBarEnd = ({ showRewardPill = false }: { showRewardPill?: boolean }) => (
   <span className="flex shrink-0 items-center gap-2 empty:hidden">
+    {showRewardPill && <RewardWaitingPill />}
     <InstallButton />
     <LordsBalancePill />
   </span>
 );
 
 export const DesktopBar = ({ notice }: { notice: ReactNode }) => {
-  const active = useActiveTab([...DESKTOP_PLACES, YOU_TAB]);
   const player = useSignedInPlayer();
+  return player ? (
+    <PlayerDesktopBar notice={notice} player={player} />
+  ) : (
+    <DesktopBarView notice={notice} player={undefined} sealed={false} />
+  );
+};
+
+type SignedInPlayer = NonNullable<ReturnType<typeof useSignedInPlayer>>;
+
+const PlayerDesktopBar = ({ notice, player }: { notice: ReactNode; player: SignedInPlayer }) => (
+  <DesktopBarView notice={notice} player={player} sealed={useOwnSealHeld()} />
+);
+
+const DesktopBarView = ({
+  notice,
+  player,
+  sealed,
+}: {
+  notice: ReactNode;
+  player: SignedInPlayer | undefined;
+  sealed: boolean;
+}) => {
+  const active = useActiveTab([...DESKTOP_PLACES, YOU_TAB]);
+  const { status } = useIdentitySession();
   const connect = useConnect();
   const placeOf = (tab: Place) => ({
     to: tab.to,
@@ -208,11 +263,18 @@ export const DesktopBar = ({ notice }: { notice: ReactNode }) => {
     <AppTopBar
       mark={<Lockup />}
       places={DESKTOP_PLACES.map(placeOf)}
-      end={<TopBarEnd />}
+      end={<TopBarEnd showRewardPill />}
       player={{
         ...placeOf(YOU_TAB),
+        ...(status === "loading" && { pending: true }),
         ...(connect && { label: WORDS.connect, onSelect: connect, action: "connect" as const }),
-        ...(player && { label: player.name, portrait: player.url, place: YOU_TAB.word }),
+        ...(player && {
+          label: player.name,
+          portrait: player.url,
+          sealed,
+          place: YOU_TAB.word,
+          badge: <RewardWaitingDot className="absolute -right-0.5 -top-0.5" />,
+        }),
       }}
       notice={notice}
     />

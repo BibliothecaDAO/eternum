@@ -1,16 +1,18 @@
-import { TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
+import { useState } from "react";
+import { deepDayAt, deepGateTiles, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
-import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
+import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
-import { sendOnce } from "@/hooks/store/use-actions-in-flight";
+import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudPrice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { ARMY, dayLeft, MOVE, SPIRE_WORDS, STAMINA } from "@/ui/design-system/kit/words";
-import { toast } from "@/ui/features/event-feed/notify";
+import { ARMY, dayLeft, DEEP_WORDS, MOVE, ON_ITS_WAY, SPIRE_WORDS, STAMINA } from "@/ui/design-system/kit/words";
+import { ActionFailureNotice } from "@/ui/features/event-feed/action-failure-notice";
+import { type ActionFailure, actionFailure } from "@/ui/features/event-feed/notify";
 import {
   armyAtItsSpire,
   DEEP_DEPTH,
@@ -24,13 +26,15 @@ import {
   isViewerOwner,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
-import { formatHeldAgainst, layerName } from "@bibliothecadao/types";
+import { aspectName, formatHeldAgainst, layerName } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 
+import { readDeepOrderBlock } from "./deep/deep-order-block";
 import { reachMark } from "./depth-art";
 import { useOrderAt } from "./hud/army-order";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
 import { useApproachTile } from "./sites/approach";
+import { playOnApplied } from "@/audio/sound-cues";
 
 const SPIRE_MODELS = [
   ...TRIUMPH_MODELS,
@@ -44,6 +48,11 @@ const SPIRE_MODELS = [
   "RealmKnowledge",
   "TileOccupancy",
   "DeepRules",
+  "DeepDay",
+  "DeepSite",
+  "Guard",
+  "GarrisonSlot",
+  "HomeAspect",
   "ExpeditionSpire",
 ] as const;
 
@@ -112,6 +121,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const { store, systemCalls } = setup;
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const now = useCurrentBlockTimestamp();
+  const proven = useCurrentDefaultTick();
   useNativeRevision(SPIRE_MODELS);
   const armies = useDockArmies(spire.realm);
   const gameId = configManager.getActiveGameId();
@@ -131,26 +141,57 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
   const sharedDeep = hasSharedDeep(store, gameId);
   const offered = spire.targetDepth === undefined ? ([1, 2, 3] as const) : [spire.targetDepth];
   const depths = offered.filter((depth) => depth <= spire.deepest);
+  const deepOffered = sharedDeep && depths.includes(DEEP_DEPTH);
+  const day =
+    deepOffered && store.absenceKnown("DeepRules", { game_id: gameId }).known
+      ? deepDayAt(store, gameId, proven)
+      : undefined;
+  const aspect = day && store.get("HomeAspect", { game_id: gameId, home: spire.realm.entity_id })?.aspect;
+  const gate =
+    day && aspect
+      ? deepGateTiles(store.require("DeepRules", { game_id: gameId }), day, rules.spacing).find(
+          (each) => each.aspect === aspect,
+        )
+      : undefined;
   const choice = (depth: 1 | 2 | 3) => {
     if (!actor || !position || !beside) return { why: null, open: false };
-    if (spire.targetDepth !== undefined || (depth === DEEP_DEPTH && sharedDeep)) return { why: null, open: true };
+    if (depth === DEEP_DEPTH && sharedDeep) {
+      const block = readDeepOrderBlock(store, gameId, proven);
+      return {
+        why: block === "syncing" ? DEEP_WORDS.syncing : block === "settling" ? DEEP_WORDS.spireSettling : null,
+        open: block !== "syncing",
+      };
+    }
+    if (spire.targetDepth !== undefined) return { why: null, open: true };
     const landing = { game_id: gameId, alt: false, col: position.x, row: position.y + depth * rules.spacing };
     if (store.get("TileOccupancy", landing)) return { why: SPIRE_WORDS.landingTaken, open: false };
     return { why: null, open: true };
   };
 
-  const enter = (army: DockArmy, depth: number) =>
-    sendOnce("army", army.explorerId, { order: "move" }, () =>
+  const [failed, setFailed] = useState<{ context: string; failure: ActionFailure } | null>(null);
+  const failureContext = `${actor?.explorerId ?? ""}:${spire.col},${spire.row}:${spire.targetDepth ?? ""}`;
+  const failure = failed?.context === failureContext ? failed.failure : null;
+  const entering = useInFlight("army", actor?.explorerId ?? null) !== undefined;
+
+  const enter = (army: DockArmy, depth: number) => {
+    setFailed(null);
+    return sendOnce("army", army.explorerId, { order: "move", keepCardOnFailure: true }, () =>
       systemCalls.enter_depth({
         signer: account.account as unknown as Account,
         explorerId: army.explorerId,
         depth,
       }),
-    ).catch((error: unknown) => toast.failed(error, "The army could not enter the Spire."));
+    )
+      .then(playOnApplied("spire.enter"))
+      .catch((error: unknown) => {
+        setFailed({ context: failureContext, failure: actionFailure(error, SPIRE_WORDS.enterFailed) });
+      });
+  };
 
   const stamina = actor?.stamina && formatHeldAgainst(actor.stamina.current, actor.stamina.max);
   return (
     <div className="flex flex-col gap-2">
+      {gate && <p className="text-hud-body text-hud-ink">{DEEP_WORDS.todayGate(aspectName(gate.aspect))}</p>}
       {actor ? (
         <div className="flex flex-wrap items-center gap-2">
           <HudChip icons={[actor.art]} label={ARMY}>
@@ -202,6 +243,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
                     kind="secondary"
                     size="sm"
                     disabled={!open}
+                    busy={entering ? ON_ITS_WAY : undefined}
                     aria-label={`${SPIRE_WORDS.enter} ${layerName(depth)}`}
                     onClick={() => actor && enter(actor, depth)}
                   >
@@ -213,6 +255,7 @@ const OwnSpire = ({ spire }: { spire: Spire }) => {
           })}
         </div>
       )}
+      {failure && <ActionFailureNotice failure={failure} />}
       {actor && beside && (
         <p className="text-hud-body text-hud-ink" data-spire-commitment>
           {SPIRE_WORDS.commits(actor.label, dayLeft(expeditionDayEndsAt(rules, now) - now).reading)}

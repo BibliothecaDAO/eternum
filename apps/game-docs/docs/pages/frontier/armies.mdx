@@ -18,11 +18,11 @@ home, and your realm keeps the Oath slots it has researched.
 
 Each army holds one of these troop kinds:
 
-| Troop                                                            | Trained at                                                 | Mark   | Role                                                                                                                                                                                       |
-| ---------------------------------------------------------------- | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| <GameIcon name="knight-t1" /> {FRONTIER.troops.knight}           | {FRONTIER.names.barracks}                                  | Melee  | Full damage. Built for holding Deep sites (takes {FRONTIER.attributes.knightGuardReduction} less damage while guarding); takes first-strike damage if sent into ranged enemies.            |
-| <GameIcon name="crossbowman-t1" /> {FRONTIER.troops.crossbowman} | {FRONTIER.names.range} ({FRONTIER.rangeOpens})             | Ranged | Strikes first against melee enemies and trades evenly with ranged enemies. Deals {FRONTIER.attributes.lightDamageReduction} less damage than {FRONTIER.troops.knight}.                     |
-| <GameIcon name="paladin-t1" /> {FRONTIER.troops.scout}           | {FRONTIER.names.scoutsLodge} ({FRONTIER.scoutsLodgeOpens}) | Melee  | Reveals tiles for {FRONTIER.stamina.scoutReveal} stamina instead of {FRONTIER.stamina.reveal}. Deals {FRONTIER.attributes.lightDamageReduction} less damage than {FRONTIER.troops.knight}. |
+| Troop                                                  | Trained at                                                 | Mark   | Role                                                                                                                                                                                       |
+| ------------------------------------------------------ | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <GameIcon name="knight-t1" /> {FRONTIER.troops.knight} | {FRONTIER.names.barracks}                                  | Melee  | Full damage. Built for holding Deep sites (takes {FRONTIER.attributes.knightGuardReduction} less damage while guarding); takes first-strike damage if sent into ranged enemies.            |
+| <GameIcon name="archer-t1" /> {FRONTIER.troops.archer} | {FRONTIER.names.range} ({FRONTIER.rangeOpens})             | Ranged | Strikes first against melee enemies and trades evenly with ranged enemies. Deals {FRONTIER.attributes.archerDamageReduction} less damage than {FRONTIER.troops.knight}.                    |
+| <GameIcon name="paladin-t1" /> {FRONTIER.troops.scout} | {FRONTIER.names.scoutsLodge} ({FRONTIER.scoutsLodgeOpens}) | Melee  | Reveals tiles for {FRONTIER.stamina.scoutReveal} stamina instead of {FRONTIER.stamina.reveal}. Deals {FRONTIER.attributes.scoutDamageReduction} less damage than {FRONTIER.troops.knight}. |
 
 ## Deploying
 
@@ -44,9 +44,9 @@ next army will start with. In **Deploy**, type an exact troop count, drag the sl
 An army holds {FRONTIER.stamina.max} stamina and recovers {FRONTIER.stamina.perTick} every
 {FRONTIER.stamina.tickMinutes} minutes ({FRONTIER.stamina.perMinute}), so an empty bar fills in
 {FRONTIER.stamina.fullHours} hours. Revealing a tile costs {FRONTIER.stamina.reveal} for {FRONTIER.troops.knight} and
-{FRONTIER.troops.crossbowman}, and {FRONTIER.stamina.scoutReveal} for {FRONTIER.troops.scout}. A step on an explored
-tile costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Every step and every reveal also
-costs {FRONTIER.stamina.wheatPerTroop} wheat per troop, so a large army needs many farms.
+{FRONTIER.troops.archer}, and {FRONTIER.stamina.scoutReveal} for {FRONTIER.troops.scout}. A step on an explored tile
+costs {FRONTIER.stamina.step}, and an attack needs {FRONTIER.stamina.attack}. Every step and every reveal also costs
+{FRONTIER.stamina.wheatPerTroop} wheat per troop, so a large army needs many farms.
 
 <Shot
   name="frontier/army"
@@ -54,9 +54,8 @@ costs {FRONTIER.stamina.wheatPerTroop} wheat per troop, so a large army needs ma
 />
 
 - <GameIcon name={FRONTIER.buildingIcons.supplyYard} /> A {FRONTIER.names.supplyYard} gives new armies Logistics rank I,
-  and research raises it to rank V. Each rank adds {FRONTIER.stamina.logisticsStep} (
-  {FRONTIER.stamina.logisticsStepAmount}) to the base {FRONTIER.stamina.max} bar, adding
-  {FRONTIER.stamina.logisticsBonus} bonus stamina at rank V for
+  and research raises it to rank V. Each rank adds {FRONTIER.stamina.logisticsStepAmount} to the base
+  {FRONTIER.stamina.max} bar, adding {FRONTIER.stamina.logisticsBonus} bonus stamina at rank V for
   {FRONTIER.stamina.logisticsMax} max stamina total. The Titans Oath adds a flat {FRONTIER.oaths.titansBonus} on top of
   Logistics ({FRONTIER.oaths.titansBaseMax} max stamina at Logistics 0 up to {FRONTIER.oaths.titansLogisticsMax} at
   Logistics V; [Oaths](/frontier/oaths#how-key-oaths-work)).
@@ -88,11 +87,17 @@ another before deploying.
 
 Two adjacent armies of the same troop kind can merge, moving **troops only**. The receiving army keeps its own Oaths,
 relics, and Logistics rank and takes the lower of the two stamina values. Nothing transfers from the sending army except
-troops, even into empty slots; if the sending army reaches 0 troops, it is deleted along with its Oaths and relics.
+troops, even into the receiving army's empty Oath slots; if the sending army reaches 0 troops, it is deleted along with
+its Oaths and relics.
 
 You can also reinforce an army beside your realm or beside any camp your realm cleared today (supply post) on the
 {FRONTIER.layers.personalOr} using troops and wheat from home. Select your realm or supply post, then pick an adjacent
 army (or right-click it on desktop, or hold it on a phone) to enter or slide how many troops to add. Deleting an army
 removes its troops permanently after you confirm.
+
+**Oaths and relics in a guard slot:** troops fight under the Oaths and relics of the army or guard slot they join. A
+slot gains Oaths and active Blade, Ward and Antidote only from a whole army that guards it while it is empty. An army
+that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate relics, gains
+nothing more while it holds troops, and loses everything when it empties.
 
 Next: [Combat](/frontier/combat), [Oaths](/frontier/oaths), and [Relics](/frontier/relics).

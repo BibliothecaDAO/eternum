@@ -86,7 +86,8 @@ const render = async (node: React.ReactNode) => {
 };
 const press = (container: HTMLElement, word: string) =>
   act(async () => [...container.querySelectorAll("button")].find((button) => button.textContent === word)!.click());
-const signedIn = (realmsId: string) =>
+const signedIn = (realmsId: string) => {
+  vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
   useIdentitySessionStore.setState({
     status: "signed-in",
     session: {
@@ -94,6 +95,7 @@ const signedIn = (realmsId: string) =>
       user: { id: "u", realmsId, name: "Ysolde", email: "you@mail.test", address: WALLET.address },
     },
   });
+};
 
 it("offers the way in for a lost passkey while no recovery stands", async () => {
   chain.answers = [NO_ESCAPE];

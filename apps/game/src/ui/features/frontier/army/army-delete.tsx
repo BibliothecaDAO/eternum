@@ -9,6 +9,7 @@ import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import type { DockArmy } from "../hud/dock-armies";
+import { playOnApplied } from "@/audio/sound-cues";
 
 export const ArmyDeleteButton = ({ army, onPress }: { army: DockArmy; onPress: () => void }) => {
   const ordersAllowed = useUIStore(canIssueOrders);
@@ -49,7 +50,7 @@ export const ArmyDeleteConfirm = ({
     try {
       const sent = await sendOnce("army", army.explorerId, { order: "use" }, () =>
         setup.systemCalls.explorer_delete({ signer, explorer_id: army.explorerId }),
-      );
+      ).then(playOnApplied("army.delete"));
       if (sent) onDeleted();
     } catch (error) {
       toast.failed(error, ARMY_MANAGEMENT.deleteFailed);

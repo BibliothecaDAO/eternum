@@ -3,20 +3,25 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { plays, flights, toasts, game } = vi.hoisted(() => ({
   plays: [] as string[],
-  flights: [] as Array<{ count: number; announce?: number; delayMs?: number }>,
+  flights: [] as Array<{ count: number; announce?: number; leaves?: Promise<void> }>,
   toasts: [] as string[],
   game: { setup: {} as GameClientSetup },
 }));
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => game }));
 vi.mock("@/audio/core/AudioManager", () => ({
-  AudioManager: { getInstance: () => ({ play: (id: string) => (plays.push(id), Promise.resolve(null)) }) },
+  AudioManager: {
+    getInstance: () => ({
+      play: (id: string) => (plays.push(id), Promise.resolve(null)),
+      playStinger: (id: string) => (plays.push(`stinger:${id}`), Promise.resolve()),
+    }),
+  },
 }));
 vi.mock("@/ui/motion/motion-settings", () => ({ playHaptic: () => {}, useReducedMotion: () => true }));
 vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { success: (text: string) => toasts.push(text) } }));
 vi.mock("@/three/sound/utils", () => ({ getResourceSoundId: (id: number) => `collect.${id}` }));
 vi.mock("@/ui/motion/moments/banked-flight", () => ({
   findBankedCounter: (id: number) => document.querySelector(`[data-fly-target="resource-${id}"]`),
-  flyToBankedCounter: (flight: { count: number; announce?: number; delayMs?: number }) => flights.push(flight),
+  flyToBankedCounter: (flight: { count: number; announce?: number; leaves?: Promise<void> }) => flights.push(flight),
 }));
 
 import { ResourceManager, WorldUpdateListener } from "@bibliothecadao/eternum";
@@ -54,7 +59,7 @@ describe("a cleared site", () => {
 describe("the site-cleared moment", () => {
   it.each([137, 80, 0])(
     "applies a Beasts receipt of %s Labor to the live moment and keeps the confirmed stores",
-    (amount) => {
+    async (amount) => {
       const { store, site } = campBeside("Beasts");
       const precision = BigInt(RESOURCE_PRECISION);
       const reward = { resource_type: ResourcesIds.Labor, amount: BigInt(amount) * precision };
@@ -65,7 +70,9 @@ describe("the site-cleared moment", () => {
       const errors = vi.spyOn(console, "error").mockImplementation(() => {});
       const burst = vi.fn();
       const listener = new WorldUpdateListener({ store } as GameClientSetup);
-      const stop = listener.SitePayouts.onSitePayout((clear) => playSiteClear({ clear, at: { x: 1, y: 1 }, burst }));
+      const stop = listener.SitePayouts.onSitePayout((clear) =>
+        playSiteClear({ clear, at: { x: 1, y: 1 }, blow: Promise.resolve(), burst }),
+      );
       const position = (event_index: number) => ({
         block_number: 9,
         transaction_hash: "0xab",
@@ -115,12 +122,10 @@ describe("the site-cleared moment", () => {
           },
         });
         expect(errors).not.toHaveBeenCalled();
+        expect(flights).toEqual([expect.objectContaining({ resourceId: ResourcesIds.Labor, announce: amount })]);
+        await flights[0]!.leaves;
         expect(burst).toHaveBeenCalledTimes(1);
-        expect(flights).toEqual([
-          expect.objectContaining({ resourceId: ResourcesIds.Labor, announce: amount, delayMs: 300 }),
-        ]);
-        vi.advanceTimersByTime(300);
-        expect(plays).toEqual(["combat.victory", "site.clear"]);
+        expect(plays).toEqual([]);
         expect(toasts).toEqual([]);
         const restored = reloadSiteFacts(store);
         restored.setSnapshot({ gameId: 1, complete: true, actor: "0x111", timestamp: 350 });
@@ -139,7 +144,7 @@ describe("the site-cleared moment", () => {
     },
   );
 
-  it("keeps a cleared ruin's receipt without a LORDS flight or cash chest", () => {
+  it("keeps a cleared ruin's receipt without a LORDS flight or cash chest", async () => {
     const { store, site } = campBeside("Ruin");
     store.applyFacts([
       {
@@ -156,10 +161,16 @@ describe("the site-cleared moment", () => {
     const onRequest = (event: Event) => requested.push(event);
     window.addEventListener("rewardChestRequest", onRequest);
     try {
-      playSiteClear({ clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 }, at: { x: 1, y: 1 }, burst });
-      vi.advanceTimersByTime(300);
+      const blow = Promise.resolve();
+      playSiteClear({
+        clear: { siteId: SITE, kind: "Ruin", reward: null, troopsLost: 0 },
+        at: { x: 1, y: 1 },
+        blow,
+        burst,
+      });
+      await blow;
       expect(burst).toHaveBeenCalledOnce();
-      expect(plays).toEqual(["combat.victory", "site.clear"]);
+      expect(plays).toEqual([]);
       expect(flights).toEqual([]);
       expect(toasts).toEqual([]);
       expect(requested).toEqual([]);
@@ -176,24 +187,33 @@ describe("the site-cleared moment", () => {
     }
   });
 
-  it("fells the guard and flies the payout home with its +N", () => {
+  it("holds the payout's counter as the clear arrives, and fells the guard and flies the payout home at the blow", async () => {
     const counter = document.createElement("span");
     counter.dataset.flyTarget = `resource-${ResourcesIds.Labor}`;
     document.body.append(counter);
     const burst = vi.fn();
-    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, burst });
-    expect(plays).toEqual(["combat.victory"]);
+    let land = () => {};
+    const blow = new Promise<void>((landed) => (land = landed));
+    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, blow, burst });
+    expect(flights).toEqual([expect.objectContaining({ count: 11, announce: 550, leaves: blow })]);
+    await Promise.resolve();
+    expect(burst).not.toHaveBeenCalled();
+    land();
+    await blow;
     expect(burst).toHaveBeenCalledTimes(1);
-    // The counter holds from the story's arrival.
-    expect(flights).toEqual([expect.objectContaining({ count: 11, announce: 550, delayMs: 300 })]);
-    vi.advanceTimersByTime(300);
-    expect(plays).toEqual(["combat.victory", "site.clear"]);
+    expect(plays).toEqual([]);
     expect(toasts).toEqual([]);
   });
 
-  it("says it in a toast only when no counter is on screen", () => {
-    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, burst: () => {} });
-    vi.advanceTimersByTime(300);
+  it("says it in a toast at the blow only when no counter is on screen", async () => {
+    let land = () => {};
+    const blow = new Promise<void>((landed) => (land = landed));
+    playSiteClear({ clear: CAMP, at: { x: 1, y: 1 }, blow, burst: () => {} });
+    await Promise.resolve();
+    expect(toasts).toEqual([]);
+    land();
+    await blow;
+    await Promise.resolve();
     expect(flights).toEqual([]);
     expect(toasts).toEqual(["+550 Labor"]);
   });

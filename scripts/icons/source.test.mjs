@@ -24,7 +24,7 @@ test("Farm, Workers Hut and Workshop icons follow their construction models and 
     assert.ok(study.changes.some((entry) => entry.meaning === id && entry.group === "Models"));
     assert.ok(!study.kept.includes(id));
     for (const size of [64, 128]) {
-      const before = await readFile(`${game}/asset-sources/lab/rss-icons/before/${size}/${id}.webp`);
+      const before = await readFile(`${game}/asset-sources/rss-icons/before/${size}/${id}.webp`);
       assert.equal(hash(before), study.beforeHashes[id][size]);
     }
   }
@@ -38,26 +38,54 @@ test("lab comparisons and historical masters stay outside the deployable public 
     assert.ok(icon.source.committedPath.startsWith("apps/game/asset-sources/"), icon.source.committedPath);
 });
 
-test("all 18 production relics use the approved Facets masters through their semantic meanings", async () => {
+test("all 18 production relics and Season 1 item paintings use their pinned approved Facets masters", async () => {
   const repo = fileURLToPath(new URL("../../", import.meta.url));
   const source = `${repo}/apps/game/asset-sources`;
   const { icons } = JSON.parse(await readFile(`${source}/facets/catalog.json`, "utf8"));
   const meanings = JSON.parse(await readFile(`${source}/facets/semantic-map.json`, "utf8"));
   const history = JSON.parse(await readFile(`${source}/rss-icons/history.json`, "utf8"));
+  const relicMeanings = JSON.parse(await readFile(`${source}/facets/relic-meanings.json`, "utf8"));
+  const seasonOneRelicIds = new Set(Object.values(relicMeanings));
   const relics = icons.filter(({ id }) => id.includes("-relic-"));
   assert.equal(relics.length, 18);
   for (const icon of relics) {
     assert.equal(meanings[icon.id].art, icon.id);
-    assert.equal(icon.source.revision, "d79d9985eea0d6fe63990a3f8be8f4c93ecb2c89");
-    assert.equal(icon.source.path, `apps/game/asset-sources/rss-icons/relics/masters/${icon.id}.png`);
+    if (seasonOneRelicIds.has(icon.id)) {
+      assert.equal(icon.source.revision, undefined);
+      assert.equal(icon.source.path, undefined);
+    } else {
+      assert.equal(icon.source.revision, "d79d9985eea0d6fe63990a3f8be8f4c93ecb2c89");
+      assert.equal(icon.source.path, `apps/game/asset-sources/rss-icons/relics/masters/${icon.id}.png`);
+    }
     assert.equal(icon.source.committedPath, undefined, "Do not restore the retired relic selection");
     const master = await readFile(`${source}/facets/masters/${icon.id}.png`);
     assert.equal(hash(master), icon.source.sha256);
     assert.notEqual(hash(master), history.entries[icon.id].sha256);
     for (const size of [64, 128, 256])
-      await assert.rejects(readFile(`${repo}/apps/game/asset-sources/lab/rss-icons/relics/${size}/${icon.id}.webp`), {
+      await assert.rejects(readFile(`${repo}/apps/game/asset-sources/rss-icons/relics/${size}/${icon.id}.webp`), {
         code: "ENOENT",
       });
+  }
+  for (const id of seasonOneRelicIds) {
+    if (id.includes("-relic-")) continue;
+    const icon = icons.find((entry) => entry.id === id);
+    assert.ok(icon, `Missing Season 1 relic Facets entry: ${id}`);
+    assert.equal(meanings[id].art, id);
+    assert.equal(meanings[id].family, "Relics");
+    assert.equal(icon.source.kind, undefined);
+    assert.equal(icon.source.committedPath, undefined);
+    const master = await readFile(`${source}/facets/masters/${id}.png`);
+    assert.equal(hash(master), icon.source.sha256);
+  }
+  for (const id of ["final-seal", "fragment"]) {
+    const icon = icons.find((entry) => entry.id === id);
+    assert.ok(icon, `Missing Season 1 Facets entry: ${id}`);
+    assert.equal(meanings[id].art, id);
+    assert.equal(meanings[id].family, "Resources");
+    assert.equal(icon.source.kind, undefined);
+    assert.equal(icon.source.committedPath, undefined);
+    const master = await readFile(`${source}/facets/masters/${id}.png`);
+    assert.equal(hash(master), icon.source.sha256);
   }
 });
 
@@ -120,11 +148,11 @@ test("production validation rejects a changed model, master or stale delivery", 
 test("historical source validation rejects changed committed bytes", async () => {
   const root = await mkdtemp(join(tmpdir(), "icon-history-"));
   try {
-    await mkdir(`${root}/asset-sources/lab`, { recursive: true });
-    const entry = { url: "/lab/relic.png", sha256: hash(Buffer.from("pinned original")) };
-    await writeFile(`${root}/asset-sources/lab/relic.png`, "pinned original");
+    await mkdir(`${root}/asset-sources/rss-icons/history`, { recursive: true });
+    const entry = { url: "/rss-icons/history/relic.png", sha256: hash(Buffer.from("pinned original")) };
+    await writeFile(`${root}/asset-sources/rss-icons/history/relic.png`, "pinned original");
     assert.deepEqual(await readHistoricalArtwork(entry, root), Buffer.from("pinned original"));
-    await writeFile(`${root}/asset-sources/lab/relic.png`, "wrong artwork");
+    await writeFile(`${root}/asset-sources/rss-icons/history/relic.png`, "wrong artwork");
     await assert.rejects(readHistoricalArtwork(entry, root), /Historical artwork hash differs/);
   } finally {
     await rm(root, { recursive: true, force: true });

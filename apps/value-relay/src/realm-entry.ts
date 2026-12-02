@@ -1,8 +1,9 @@
-import { nativeIdentifiers, nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
+import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { Schema } from "effect";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { ShardReader, sameFelt, type ShardConnection } from "./shard-rpc";
+import { mapOperatorChainError, REALM_REGISTRATION_REFUSALS } from "./chain-refusal";
 import { readConfirmedSnapshot, singleRow, type ConfirmedSnapshot } from "./shard-snapshot";
 import { playerRequest, readPlayerBody, PlayerRequestError, type PlayerIdentity } from "./player-request";
 
@@ -16,7 +17,6 @@ export interface RealmEntryClaim {
   realmId: number | null;
   realmsId: string;
   account: string;
-  sealOnly?: true;
 }
 export type HomeSource = { realmId: number } | Record<string, never>;
 interface RealmEntryRoute extends PlayerIdentity {
@@ -65,7 +65,6 @@ interface RealmEntryTarget {
     accountForRealmsId(id: string): Promise<string | null>;
     linkedWallet(id: string): Promise<string | null>;
     holdsRealm(wallet: string, realmId: number): Promise<boolean>;
-    holdsSeal(realmsId: string): Promise<boolean>;
   };
 }
 type Entitlement = { realm_id: bigint; metadata_1: bigint; metadata_2: bigint; metadata_3: bigint; pass_kind: bigint };
@@ -74,8 +73,6 @@ const HELD_REALM_KIND = 2;
 
 export async function registerHomeSource(target: RealmEntryTarget, claim: RealmEntryClaim): Promise<HomeSource> {
   const entry = await openEntry(target, claim);
-  await grantHeldSeal(target, claim, entry);
-  if (claim.sealOnly) return {};
   const previous = readEntitlement(entry.snapshot, claim.account);
   const { realmId } = claim;
   if (realmId !== null)
@@ -94,7 +91,6 @@ async function openEntry(target: RealmEntryTarget, claim: RealmEntryClaim) {
     "GameRelease",
     "EntryEntitlement",
     "SettledRealm",
-    "Seal",
   ]);
   await requireOpenFrontier(target.connection, snapshot);
   const operator = new ShardOperator({
@@ -105,23 +101,6 @@ async function openEntry(target: RealmEntryTarget, claim: RealmEntryClaim) {
   return { snapshot, operator };
 }
 type OpenEntry = Awaited<ReturnType<typeof openEntry>>;
-
-async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, entry: OpenEntry) {
-  if (Number(singleRow(entry.snapshot, "GameRelease").release_id) < nativeReleaseConstants.SEAL_RELEASE) return;
-  const granted = entry.snapshot.models
-    .find((model) => model.model === "Seal")!
-    .rows.some(({ value }) => sameFelt(String(value.account), claim.account));
-  if (granted) return;
-  const held = await target.identity.holdsSeal(claim.realmsId).catch(() => {
-    throw new PlayerRequestError(503, "seal_check_unavailable");
-  });
-  if (!held) return;
-  try {
-    await entry.operator.admin("grant_seal", { game_id: claim.gameId, account: claim.account });
-  } catch {
-    throw new PlayerRequestError(503, "seal_grant_unavailable");
-  }
-}
 
 async function registerHeldRealm(
   target: RealmEntryTarget,
@@ -149,8 +128,12 @@ async function writeEntry(
       key: { game_id: claim.gameId, owner: claim.account },
       entitlement,
     });
-  } catch {
-    throw new PlayerRequestError(409, "realm_registration_refused");
+  } catch (error) {
+    throw mapOperatorChainError(error, {
+      unavailable: "realm_registration_unavailable",
+      invalid: "invalid_realm_entry",
+      rules: REALM_REGISTRATION_REFUSALS,
+    });
   }
   return sourceOf({
     realm_id: BigInt(entitlement.realm_id),
@@ -176,6 +159,9 @@ function readEntitlement(snapshot: ConfirmedSnapshot, account: string): Entitlem
     : undefined;
 }
 
+const isSnapshotFlag = (value: unknown): boolean =>
+  value === true || value === 1 || value === "1" || value === "0x1" || value === "true";
+
 async function requireOpenFrontier(connection: ShardConnection, snapshot: ConfirmedSnapshot) {
   const game = singleRow(snapshot, "GameRegistry");
   const rules = singleRow(snapshot, "SliceRules");
@@ -186,12 +172,10 @@ async function requireOpenFrontier(connection: ShardConnection, snapshot: Confir
     Number(singleRow(snapshot, "GameRelease").release_id) < 3
   )
     throw new PlayerRequestError(409, "held_realm_requires_frontier");
-  if (
-    game.settled ||
-    head.timestamp < Number(game.start_settling_at) ||
-    (Number(game.end_at) !== 0 && head.timestamp >= Number(game.end_at))
-  )
+  if (isSnapshotFlag(game.settled) || (Number(game.end_at) !== 0 && head.timestamp >= Number(game.end_at)))
     throw new PlayerRequestError(409, "settlement_closed");
+  if (!isSnapshotFlag(game.dev_mode_on) && head.timestamp < Number(game.start_settling_at))
+    throw new PlayerRequestError(409, "settlement_not_open");
 }
 
 /** The linked wallet holds the Realm; an unanswerable check asks the player to retry rather than refusing them. */

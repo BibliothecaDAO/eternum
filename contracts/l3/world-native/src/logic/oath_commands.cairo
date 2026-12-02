@@ -10,7 +10,9 @@ pub fn requires_answer(_game_id: u32, _command: Command) -> bool {
 pub fn requires_answer(game_id: u32, command: Command) -> bool {
     match command {
         Command::BuySeal(_) => false,
-        Command::BuyStamina(value) => waiting(game_id, value.explorer_id),
+        Command::BuyGiftSeal(_) => false,
+        Command::BuyItem(_) => false,
+        Command::UseItem(value) => waiting(game_id, value.explorer_id),
         Command::ChooseOath(_) => false,
         Command::RerollOath(_) => false,
         Command::ClaimDailyQuest(_) => false,
@@ -54,6 +56,7 @@ pub fn requires_answer(game_id: u32, command: Command) -> bool {
         Command::GuardAttack(_) => false,
         Command::ProvisionAndUpgradeRealm(_) => false,
         Command::SetEntityName(value) => waiting(game_id, value.entity_id),
+        Command::SetRealmSkin(_) => false,
         Command::EnterDepth(value) => waiting(game_id, value.explorer_id),
         Command::Research(_) => false,
         Command::InteractSite(value) => waiting(game_id, value.explorer_id),

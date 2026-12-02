@@ -6,7 +6,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { HudPlaceMedal } from "@/ui/design-system/kit/hud-elements";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { POOL_NOT_PUBLISHED, PRIZE_UNHELD, SEASON_PRIZES } from "@/ui/design-system/kit/words";
-import { type PodiumPlace, seasonPodium } from "@/ui/features/frontier/board/season-pool";
+import { boardEntryAspect, type PodiumPlace, seasonPodium } from "@/ui/features/frontier/board/season-pool";
 
 /**
  * A Frontier season's top prizes over its board, on the app's Season tab and on a finished season's Results (the
@@ -56,7 +56,11 @@ export const SeasonPodium = ({
                   {typeof place.holder === "string" ? (
                     PRIZE_UNHELD[place.holder]
                   ) : (
-                    <PlayerName account={place.holder.address} you={place.holder.address === own} />
+                    <PlayerName
+                      account={place.holder.address}
+                      aspect={boardEntryAspect(board.entries, place.holder.address)}
+                      you={place.holder.address === own}
+                    />
                   )}
                 </span>
               )}

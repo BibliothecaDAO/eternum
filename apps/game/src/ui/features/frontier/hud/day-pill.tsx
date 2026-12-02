@@ -2,6 +2,7 @@ import { UNKNOWN } from "@bibliothecadao/types";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { Icon } from "@/ui/design-system/icon";
+import { HUD_HUNG_MARK } from "@/three/utils/labels/hud-clearance";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 import type { ReactNode } from "react";
 import { DAY, dayEnds, dayLeft, dayLeftCompact, phraseText, TODAY, tomorrowLasts } from "@/ui/design-system/kit/words";
@@ -27,11 +28,13 @@ const dayTip = (clock: DayClock): string => {
 export const FrontierDayClock = ({
   rules,
   compact = false,
+  open,
   card,
   onOpenToday,
 }: {
   rules: ExpeditionRules;
   compact?: boolean;
+  open?: boolean;
   card?: ReactNode;
   onOpenToday: () => void;
 }) => {
@@ -39,11 +42,11 @@ export const FrontierDayClock = ({
   const finished = useGameFinished();
   if (finished) return <GameFinishedPill />;
   return (
-    <div className="frontier-day-wrap pointer-events-auto">
+    <div {...HUD_HUNG_MARK} className="frontier-day-wrap pointer-events-auto">
       <button
         type="button"
         aria-label={TODAY}
-        aria-expanded={Boolean(card)}
+        aria-expanded={open ?? Boolean(card)}
         data-hud-part=""
         onClick={onOpenToday}
         className="frontier-day-trigger"
@@ -66,7 +69,7 @@ export const DayPill = ({ clock, compact = false }: { clock: DayClock; compact?:
       data-tip={dayTip(clock)}
       data-tone={clock.tone}
       data-compact={compact || undefined}
-      className={cn("ui-popover frontier-day-pill tabular-nums", STORE_TONES[clock.tone].text)}
+      className={cn(!compact && "ui-popover", "frontier-day-pill tabular-nums", STORE_TONES[clock.tone].text)}
     >
       <ProgressRing size="sm" share={elapsed} tone={clock.tone} className="frontier-day-pill__ring">
         <Icon name="sun" size={12} />
@@ -75,7 +78,7 @@ export const DayPill = ({ clock, compact = false }: { clock: DayClock; compact?:
         {DAY} <span className="frontier-day-pill__numeral">{day}</span>
       </span>
       {left && <span className="frontier-day-pill__left">{left}</span>}
-      {elapsed !== undefined && (
+      {!compact && elapsed !== undefined && (
         <span
           aria-hidden="true"
           className="frontier-day-pill__share"

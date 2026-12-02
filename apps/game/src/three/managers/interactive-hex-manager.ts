@@ -67,7 +67,10 @@ export class InteractiveHexManager {
     this.hoverAura = new Aura();
     this.hoverHexManager = new HoverHexManager(scene, terrain);
     this.instanceMaterial = interactiveHexMaterial.clone();
-    this.band = new THREE.Mesh(new THREE.BufferGeometry(), this.instanceMaterial);
+    this.band = new THREE.Mesh(
+      layOnGround(this.bandShape, [], terrain, INTERACTIVE_HEX_SURFACE_OFFSET),
+      this.instanceMaterial,
+    );
     this.band.visible = false;
     this.band.frustumCulled = false;
     this.band.raycast = () => {};
@@ -363,10 +366,6 @@ export class InteractiveHexManager {
       : [];
     this.band.visible = open.length > 0;
     this.band.geometry.dispose();
-    if (open.length === 0) {
-      this.band.geometry = new THREE.BufferGeometry();
-      return;
-    }
     this.band.geometry = layOnGround(this.bandShape, open, this.terrain, INTERACTIVE_HEX_SURFACE_OFFSET);
   }
 

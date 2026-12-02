@@ -46,8 +46,8 @@ fn assert_ratio(scaled: u128, base: u128, numerator: u128, denominator: u128) {
 }
 
 #[test]
-fn a_crossbow_army_cannot_strike_an_army_two_tiles_away() {
-    let (d, home, mine, theirs) = face_off(TroopType::Crossbowman, 4);
+fn a_archer_army_cannot_strike_an_army_two_tiles_away() {
+    let (d, home, mine, theirs) = face_off(TroopType::Archer, 4);
     assert_eq!(army(d, home.game_id, theirs).coord, step_east(REALM_COORD, 3));
     assert!(!execute_in_game(d, home.game_id, battle(mine, theirs), RESTED_AT));
     assert_eq!(army(d, home.game_id, theirs).troops.count, UNITS * RESOURCE_PRECISION);
@@ -63,13 +63,13 @@ fn armies_side_by_side_outside_any_deep_both_lose_troops() {
 }
 
 #[test]
-fn a_crossbow_guard_cannot_strike_a_rival_army_two_tiles_from_its_realm() {
+fn a_archer_guard_cannot_strike_a_rival_army_two_tiles_from_its_realm() {
     let (d, home) = blitz_realm();
-    let crossbows = crate::troops::troop_resource(TroopType::Crossbowman, 0);
-    grant(d, home, crossbows, UNITS * RESOURCE_PRECISION);
+    let archers = crate::troops::troop_resource(TroopType::Archer, 0);
+    grant(d, home, archers, UNITS * RESOURCE_PRECISION);
     let guard = GuardSlot { structure_id: home.entity_id, slot: 0 };
     let recruit = RecruitGuard {
-        guard, category: TroopType::Crossbowman, tier: TroopTier::T1, amount: UNITS * RESOURCE_PRECISION,
+        guard, category: TroopType::Archer, tier: TroopTier::T1, amount: UNITS * RESOURCE_PRECISION,
     };
     assert_executes(d, home.game_id, Command::ManageTroops(ManageTroops::RecruitGuard(recruit)), RAISED_AT);
     let (rival, realm) = rival_realm_at(d, home, step_east(REALM_COORD, 3));
@@ -90,11 +90,11 @@ fn a_knight_storming_a_structure_guard_deals_more_than_against_an_army() {
 }
 
 #[test]
-fn a_ranged_crossbow_takes_no_damage_back_and_hits_a_guard_less_than_an_army() {
+fn a_ranged_archer_takes_no_damage_back_and_hits_a_guard_less_than_an_army() {
     let ranged = CombatContext { attack_distance: 2, ..context(Biome::Grassland) };
-    let (open, open_back) = stormed(ranged, TroopType::Crossbowman, TroopType::Paladin);
+    let (open, open_back) = stormed(ranged, TroopType::Archer, TroopType::Paladin);
     let (walls, walls_back) = stormed(
-        CombatContext { defender_is_structure_guard: true, ..ranged }, TroopType::Crossbowman, TroopType::Paladin,
+        CombatContext { defender_is_structure_guard: true, ..ranged }, TroopType::Archer, TroopType::Paladin,
     );
     assert_eq!((open_back, walls_back), (0, 0));
     assert_ratio(walls, open, 30, 70);

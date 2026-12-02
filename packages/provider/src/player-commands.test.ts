@@ -9,7 +9,7 @@ function setup() {
     gameId: 7,
   });
   const submit = vi.fn(async (_signer: AccountInterface, _call: Call | Call[]) => ({ transaction_hash: "0x55" }));
-  provider.setNativeSubmission(submit, bindings.commandAbi as Abi, () => 9);
+  provider.setNativeSubmission(submit, bindings.commandAbi as Abi);
   const signer = {
     address: "0x123",
     execute: vi.fn().mockResolvedValue({ transaction_hash: "0x44" }),
@@ -77,17 +77,15 @@ describe("player command callers", () => {
     expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "ClaimDailyQuest" });
     expect(decoded()).toEqual({ home: 7n, day: 3n });
   });
-  it("encodes a clearing attack's replacement slot and free army relic activation", async () => {
+  it("encodes a clearing attack and army relic activation", async () => {
     const { calls, signer, decoded } = setup();
-    await calls.attack_explorer_vs_guard({ signer, explorer_id: 90, structure_id: 12, relic_slot: 2 });
-    expect(decoded().relic_slot.unwrap()).toBe(2n);
     await calls.attack_explorer_vs_guard({ signer, explorer_id: 90, structure_id: 12 });
-    expect(decoded().relic_slot.isNone()).toBe(true);
-    await calls.apply_relic({ signer, entity_id: 90, relic_resource_id: 25, relic_slot: 2 });
+    expect(decoded()).toEqual({ attacker_id: 90n, defender_id: 12n });
+    await calls.apply_relic({ signer, entity_id: 90, kind: "Antidote", expected_rank: 3 });
     const activation = decoded();
     expect(activation.entity_id).toBe(90n);
-    expect(activation.relic_id).toBe(25n);
-    expect(activation.slot).toBe(2n);
+    expect(activation.kind.activeVariant()).toBe("Antidote");
+    expect(activation.expected_rank).toBe(3n);
   });
   it("carries the chosen army slot through system calls and the provider into CreateExplorer", async () => {
     const { calls, signer, submit, decoded } = setup();
@@ -102,5 +100,24 @@ describe("player command callers", () => {
     });
     expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "CreateExplorer" });
     expect(decoded()).toEqual({ structure_id: 12n, category: 0n, tier: 0n, amount: 100n, direction: 4n, slot: 2n });
+  });
+
+  it("encodes BuyItem, UseItem and BuyGiftSeal through the compiled command ABI", async () => {
+    const { calls, signer, submit, decoded } = setup();
+    await calls.buy_item({ signer, itemKind: "StaminaRefill", quantity: 3 });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "BuyItem" });
+    const boughtItem = decoded();
+    expect(boughtItem.item_kind.activeVariant()).toBe("StaminaRefill");
+    expect(boughtItem.quantity).toBe(3n);
+
+    await calls.use_item({ signer, itemKind: "FillRelics", explorerId: 90 });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "UseItem" });
+    const fillRelics = decoded();
+    expect(fillRelics.item_kind.activeVariant()).toBe("FillRelics");
+    expect(fillRelics.explorer_id).toBe(90n);
+
+    await calls.buy_gift_seal({ signer });
+    expect(submit.mock.calls.at(-1)![1]).toMatchObject({ entrypoint: "BuyGiftSeal" });
+    expect(decoded()).toEqual({});
   });
 });

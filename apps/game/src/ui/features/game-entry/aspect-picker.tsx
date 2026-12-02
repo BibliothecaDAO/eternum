@@ -12,6 +12,7 @@ import {
 import type { JoinedShare } from "@realms-world/identity";
 
 import { AppAspectCard, AppAspectGrid } from "@/ui/design-system/kit/aspect-card";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { ASPECT_STEP_WORDS, PRESEASON_WORDS } from "@/ui/design-system/kit/words";
 
@@ -25,7 +26,7 @@ export const aspectOffer = (
   joined: JoinedShare,
   game: { chainId: string; gameId: number } | null,
 ): AspectOffer | null => {
-  if (joined === null || joined.kind !== "aspect") return null;
+  if (joined === null || joined.kind !== "aspect" || joined.moment === null) return null;
   if (joined.chainId !== null && (joined.chainId !== game?.chainId || joined.gameId !== game.gameId)) return null;
   return { aspect: catalogAspectId(joined.moment), sender: joined.name };
 };
@@ -35,21 +36,23 @@ export function AspectPicker({
   realmOrder,
   keptOrder,
   chosen,
+  selectedOrder,
   joining,
   waiting = false,
   offered,
   onChoose,
-  onFound,
+  onSelectOrder,
 }: {
   members: AspectMembers;
   realmOrder: number | null;
   keptOrder: number | null;
   chosen: AspectId | null;
+  selectedOrder: number | null;
   joining: number | null;
   waiting?: boolean;
   offered: AspectOffer | null;
   onChoose: (aspect: AspectId) => void;
-  onFound: (order: number) => void;
+  onSelectOrder: (order: number) => void;
 }) {
   const realm = realmOrder === null ? null : catalogOrder(realmOrder);
   const kept = realm === null && keptOrder !== null ? catalogOrder(keptOrder) : null;
@@ -101,7 +104,13 @@ export function AspectPicker({
         })}
       </AppAspectGrid>
       {ordersOf !== null && (
-        <OrderChoices aspect={ordersOf} joining={joining} disabled={waiting || joining !== null} onFound={onFound} />
+        <OrderChoices
+          aspect={ordersOf}
+          selectedOrder={selectedOrder}
+          joining={joining}
+          disabled={waiting || joining !== null}
+          onSelectOrder={onSelectOrder}
+        />
       )}
     </section>
   );
@@ -109,42 +118,50 @@ export function AspectPicker({
 
 const OrderChoices = ({
   aspect,
+  selectedOrder,
   joining,
   disabled,
-  onFound,
+  onSelectOrder,
 }: {
   aspect: AspectId;
+  selectedOrder: number | null;
   joining: number | null;
   disabled: boolean;
-  onFound: (order: number) => void;
+  onSelectOrder: (order: number) => void;
 }) => (
   <section className="aspect-picker__orders" aria-label={PRESEASON_WORDS.orderTitle}>
     <header className="aspect-picker__head">
       <h2>{PRESEASON_WORDS.orderTitle}</h2>
       <p>{PRESEASON_WORDS.orderLine(aspectName(aspect))}</p>
     </header>
-    <ul className="aspect-picker__cards">
-      {ordersOfAspect(aspect).map(({ orderId, fullOrderName }) => (
-        <li key={orderId}>
-          <button
-            type="button"
-            className="aspect-picker__order"
-            data-order={orderId}
-            data-chosen={joining === orderId || undefined}
-            aria-busy={joining === orderId || undefined}
-            aria-label={
-              joining === orderId ? ASPECT_STEP_WORDS.foundingAs(fullOrderName) : PRESEASON_WORDS.playAs(fullOrderName)
-            }
-            disabled={disabled}
-            onClick={() => onFound(orderId)}
-          >
-            <OrderEmblem order={orderId} size={48} />
-            <span className="aspect-picker__members">{fullOrderName}</span>
-            {joining === orderId && <span className="ui-spinner" aria-hidden="true" />}
-          </button>
-        </li>
-      ))}
-    </ul>
+    <CardGrid className="aspect-picker__cards">
+      {ordersOfAspect(aspect).map(({ orderId, fullOrderName }) => {
+        const isSelected = selectedOrder === orderId || joining === orderId;
+        return (
+          <li key={orderId}>
+            <button
+              type="button"
+              className="app-choice aspect-picker__order"
+              data-order={orderId}
+              data-chosen={isSelected || undefined}
+              aria-pressed={isSelected}
+              aria-busy={joining === orderId || undefined}
+              aria-label={
+                joining === orderId
+                  ? ASPECT_STEP_WORDS.foundingAs(fullOrderName)
+                  : PRESEASON_WORDS.playAs(fullOrderName)
+              }
+              disabled={disabled}
+              onClick={() => onSelectOrder(orderId)}
+            >
+              <OrderEmblem order={orderId} size={48} />
+              <span className="aspect-picker__members">{fullOrderName}</span>
+              {joining === orderId && <span className="ui-spinner" aria-hidden="true" />}
+            </button>
+          </li>
+        );
+      })}
+    </CardGrid>
   </section>
 );
 

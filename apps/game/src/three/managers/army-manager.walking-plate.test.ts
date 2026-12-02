@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { configManager } from "@bibliothecadao/eternum";
 import { Vector3 } from "three";
-import { deepScenario } from "@/lab/game/deep-scenario";
+import { deepScenario } from "@/testing/frontier/deep-scenario";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ArmyPlate } from "../map-plates/map-plate-model";
 import { ArmyManager } from "./army-manager";
@@ -37,8 +37,6 @@ const managerWithVisibleArmy = (stamina: number) => {
     visibleArmyIndices: new Map([[ARMY, 0]]),
     movingArmySourceBuckets: new Map(),
     movementStartListeners: new Map(),
-    activeArmyAttachmentEntities: new Set(),
-    armyAttachmentSignatures: new Map(),
     staminaUnresolved: new Set(),
     contentLadder: { labels: true },
     labelPriorityContext: {},

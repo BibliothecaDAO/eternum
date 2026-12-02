@@ -57,6 +57,7 @@ const KEEP_NAMES: Record<StructureType, string> = {
   [StructureType.Rift]: "Rift",
   [StructureType.Ruin]: "Ruin",
   [StructureType.Beasts]: "Beasts",
+  [StructureType.DeepSite]: "Hyperstructure",
 };
 
 export function getBuildingDisplayName(
@@ -91,14 +92,14 @@ export function resolveBuildingModelSelection(
   building: BoardBuilding,
   context: {
     stage: RealmLevels | StructureProgress;
-    structureId: number;
     mainStructureType?: StructureType;
     wonder: boolean;
     aspect?: AspectId | null;
     frontier?: boolean;
+    realmSkin?: number | null;
   },
 ): BuildingModelSelection {
-  const { stage, structureId, mainStructureType, wonder } = context;
+  const { stage, mainStructureType, wonder } = context;
   let group: BUILDINGS_GROUPS;
   let type: BUILDINGS_CATEGORIES_TYPES;
 
@@ -126,9 +127,11 @@ export function resolveBuildingModelSelection(
     type = hyperstructureStageToModel[stage as StructureProgress];
   }
 
+  const resolvedRealmIndex =
+    group === BUILDINGS_GROUPS.REALMS ? realmModelIndex(stage, wonder, context.aspect, context.realmSkin) : -1;
   const tierPath =
-    group === BUILDINGS_GROUPS.REALMS && wonder
-      ? REALM_PATHS[realmModelIndex(stage, true, structureId, context.frontier ? context.aspect : null)]
+    group === BUILDINGS_GROUPS.REALMS && resolvedRealmIndex !== stage
+      ? REALM_PATHS[resolvedRealmIndex]
       : group === BUILDINGS_GROUPS.BUILDINGS
         ? context.frontier
           ? (building.tier ?? 1) > 1

@@ -7,11 +7,10 @@ import { signOutIdentitySession, useIdentitySessionStore } from "./identity-sess
 
 beforeEach(() => vi.resetAllMocks());
 
-it("starts anonymous and unsettled so pages draw signed-out immediately", () => {
+it("starts loading with no session so pages render neutral placeholders until getSession answers", () => {
   expect(useIdentitySessionStore.getState()).toMatchObject({
-    status: "anonymous",
+    status: "loading",
     session: null,
-    settled: false,
     error: null,
   });
 });
@@ -19,7 +18,7 @@ it("starts anonymous and unsettled so pages draw signed-out immediately", () => 
 it("sign-out clears the signer even without a mounted gameplay sync", async () => {
   useAccountStore.setState({ account: { address: "0xabc" } as never, owner: "0x1" });
   await signOutIdentitySession();
-  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "anonymous", settled: true });
+  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "anonymous" });
   expect(useAccountStore.getState()).toMatchObject({ account: null, owner: null });
 });
 
@@ -28,18 +27,17 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("keeps a failed initial read unsettled and retries without another subscriber", async () => {
+it("keeps a failed initial read loading and retries without another subscriber", async () => {
   vi.useFakeTimers();
-  useIdentitySessionStore.setState({ session: null, status: "anonymous", settled: false, error: null });
+  useIdentitySessionStore.setState({ session: null, status: "loading", error: null });
   const session = { user: { realmsId: "0x123" } };
   client.getSession.mockRejectedValueOnce(new Error("503")).mockResolvedValueOnce(session);
   await useIdentitySessionStore.getState().refresh();
-  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "anonymous", settled: false });
+  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "loading" });
   expect(useIdentitySessionStore.getState().error).toBeInstanceOf(Error);
   await vi.advanceTimersByTimeAsync(5_000);
   expect(useIdentitySessionStore.getState()).toMatchObject({
     status: "signed-in",
-    settled: true,
     session,
     error: null,
   });
@@ -47,23 +45,22 @@ it("keeps a failed initial read unsettled and retries without another subscriber
 
 it("exposes a TimeoutError immediately, backs off retries without clearing error, and recovers when the service answers", async () => {
   vi.useFakeTimers();
-  useIdentitySessionStore.setState({ session: null, status: "anonymous", settled: false, error: null });
+  useIdentitySessionStore.setState({ session: null, status: "loading", error: null });
   const timeout = Object.assign(new Error("timed out"), {
     cause: new DOMException("The app's service did not answer in time", "TimeoutError"),
   });
   client.getSession.mockRejectedValueOnce(timeout).mockRejectedValueOnce(timeout).mockResolvedValueOnce(null);
   await useIdentitySessionStore.getState().refresh();
-  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "anonymous", settled: false, error: timeout });
+  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "loading", error: timeout });
   await vi.advanceTimersByTimeAsync(5_000);
   expect(client.getSession).toHaveBeenCalledTimes(2);
-  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "anonymous", settled: false, error: timeout });
+  expect(useIdentitySessionStore.getState()).toMatchObject({ status: "loading", error: timeout });
   await vi.advanceTimersByTimeAsync(9_999);
   expect(client.getSession).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(1);
   expect(client.getSession).toHaveBeenCalledTimes(3);
   expect(useIdentitySessionStore.getState()).toMatchObject({
     status: "anonymous",
-    settled: true,
     session: null,
     error: null,
   });
@@ -71,7 +68,7 @@ it("exposes a TimeoutError immediately, backs off retries without clearing error
 
 it("cancels pending backoff and clears error on an explicit refresh", async () => {
   vi.useFakeTimers();
-  useIdentitySessionStore.setState({ session: null, status: "anonymous", settled: false, error: null });
+  useIdentitySessionStore.setState({ session: null, status: "loading", error: null });
   const session = { user: { realmsId: "0x456" } };
   let finish!: (value: unknown) => void;
   client.getSession.mockRejectedValueOnce(new Error("503")).mockReturnValueOnce(

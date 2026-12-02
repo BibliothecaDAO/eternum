@@ -3,7 +3,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { iconDefinition, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { HudRelic } from "@/ui/design-system/kit/hud-elements";
 import { relicShortName } from "@/ui/design-system/kit/words";
-import { RELIC_KIND } from "@/ui/features/world/components/entities/relic-kind";
+import { RELIC_CHIP_KINDS } from "@/ui/design-system/domain-icon-meaning";
 import { getRelicInfo, type ResourcesIds } from "@bibliothecadao/types";
 import resources from "../../../../../asset-sources/facets/resources.json";
 import study from "../../../../../asset-sources/rss-icons/catalog.json";
@@ -14,7 +14,10 @@ type Version = "old" | "before" | "current";
 function Artwork({ meaning, version, size }: { meaning: string; version: Version; size: number }) {
   if (version === "current") return <Icon name={meaning as IconMeaning} size={size} />;
   const previous = history.entries[meaning as keyof typeof history.entries];
-  const url = version === "before" ? `/lab/rss-icons/before/${size > 32 ? 128 : 64}/${meaning}.webp` : previous.url;
+  const url =
+    version === "before"
+      ? `/lab/rss-icons/before/${size > 32 ? 128 : 64}/${meaning}.webp`
+      : previous.url && `/lab${previous.url}`;
   return url ? (
     <img
       src={url}
@@ -34,7 +37,7 @@ function RelicChipSample({ meaning, version }: { meaning: string; version: Versi
   const id = history.entries[meaning as keyof typeof history.entries].id as ResourcesIds;
   const relic = getRelicInfo(id);
   if (!relic) throw new Error(`Missing relic for comparison: ${meaning}`);
-  const kind = RELIC_KIND[relic.type];
+  const kind = RELIC_CHIP_KINDS[relic.type];
   const gives = relicShortName(id);
   return (
     <div className="rss-chip">

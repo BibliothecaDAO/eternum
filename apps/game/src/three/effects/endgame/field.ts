@@ -64,8 +64,15 @@ export function resetEndgameField(): void {
   hasSparedHex.value = 0;
 }
 
+const frostedNodes = new WeakSet<object>();
+
+export function isEndgameFrosted(node: unknown): boolean {
+  return Boolean(node && typeof node === "object" && frostedNodes.has(node));
+}
+
 /** One spatial coating follows the approved mist front, including terrain streamed after the event. */
 export function applyEndgameFrost(surface: Node<"vec3">): Node<"vec3"> {
+  if (isEndgameFrosted(surface)) return surface;
   const grain = mx_noise_float(positionWorld.mul(22)).mul(0.5).add(0.5);
   const brightness = surface.dot(vec3(0.2126, 0.7152, 0.0722));
   const ice = color("#aed9ed").mul(
@@ -75,5 +82,7 @@ export function applyEndgameFrost(surface: Node<"vec3">): Node<"vec3"> {
       .add(smoothstep(0.5, 0.7, grain).mul(0.08)),
   );
   const coverage = spatialView.select(endgameCovered, localCoverage);
-  return mix(surface, ice, coverage.mul(endgameSettle.mul(0.6).add(0.4)).mul(0.82));
+  const frosted = mix(surface, ice, coverage.mul(endgameSettle.mul(0.6).add(0.4)).mul(0.82));
+  frostedNodes.add(frosted);
+  return frosted;
 }

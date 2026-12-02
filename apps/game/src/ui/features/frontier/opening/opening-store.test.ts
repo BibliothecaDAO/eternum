@@ -2,11 +2,17 @@ import { readOpeningAdditions } from "@realms-world/identity";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const identity = vi.hoisted(() => ({
-  add: vi.fn<(additions: { reached: string[]; seen: string[] }) => Promise<{ reached: string[]; seen: string[] }>>(),
+  add: vi.fn<
+    (
+      additions: { reached: string[]; seen: string[] },
+      season?: string | null,
+    ) => Promise<{ reached: string[]; seen: string[] }>
+  >(),
 }));
 vi.mock("@/hooks/context/identity-session", () => ({ identityClient: { addOpeningProgress: identity.add } }));
 
-import { STANDING_PROMPTS } from "@/shell/standing-prompts";
+import { ACCOUNT_OPENING_MOMENTS } from "@realms-world/identity";
+import { setActiveGame } from "@/runtime/world/store";
 import { OPENING_MOMENTS } from "./opening";
 import { accountProgress, TUTORIAL_SKIPPED } from "./opening-state";
 import {
@@ -55,6 +61,7 @@ beforeEach(async () => {
   identity.add.mockReset();
   useOpeningStore.setState({
     owner: null,
+    season: null,
     loaded: false,
     status: "signed-out",
     reached: new Set(),
@@ -251,7 +258,7 @@ it("follows the account, not the device: a second device shows no lesson until t
 
 it("never lets a device's stale cache take away a lesson the server holds", async () => {
   localStorage.setItem(
-    openingCacheKey("a"),
+    openingCacheKey("a", null),
     JSON.stringify({ reached: [], seen: [], unsent: { reached: [], seen: [] }, complete: true }),
   );
   const calls = deferred();
@@ -288,7 +295,7 @@ it("sends only bodies the identity service's own validator takes, through every 
     return { reached: [...held.reached], seen: [...held.seen] };
   });
   localStorage.setItem(
-    openingCacheKey("a"),
+    openingCacheKey("a", null),
     JSON.stringify({ reached: [], seen: ["tutorial:skipped"], unsent: { reached: [], seen: ["tutorial:skipped"] } }),
   );
 
@@ -297,7 +304,7 @@ it("sends only bodies the identity service's own validator takes, through every 
   for (const moment of OPENING_MOMENTS) await seeLine(moment);
   await skipTutorial();
   await commitTutorialStep({ completed: OPENING_MOMENTS, showing: null, confirmed: "barracks" });
-  for (const prompt of [SITE_ALERT_OFFER, ...STANDING_PROMPTS]) await seeLine(prompt);
+  for (const prompt of [SITE_ALERT_OFFER, ...ACCOUNT_OPENING_MOMENTS]) await seeLine(prompt);
   await flush();
 
   expect(sent.length).toBeGreaterThan(0);
@@ -306,6 +313,22 @@ it("sends only bodies the identity service's own validator takes, through every 
   expect(unsent()).toEqual({ reached: [], seen: [] });
   expect([...held.reached].sort()).toEqual([...OPENING_MOMENTS].sort());
   expect([...held.seen].sort()).toEqual(
-    [...OPENING_MOMENTS, TUTORIAL_SKIPPED, SITE_ALERT_OFFER, ...STANDING_PROMPTS].sort(),
+    [...OPENING_MOMENTS, TUTORIAL_SKIPPED, SITE_ALERT_OFFER, ...ACCOUNT_OPENING_MOMENTS].sort(),
   );
+});
+
+it("reads and sends each season's progress under that season, so a new season starts with none of the last one's lessons", async () => {
+  identity.add.mockImplementation(async (_sent, season) =>
+    season === "0x1:1" ? { reached: ["barracks"], seen: ["barracks"] } : { reached: [], seen: [] },
+  );
+  setActiveGame({ chainId: "0x1", gameId: 1, name: "Season one" });
+  await loadOpening("a");
+  await settle();
+  expect([...useOpeningStore.getState().seen]).toEqual(["barracks"]);
+
+  setActiveGame({ chainId: "0x1", gameId: 2, name: "Season two" });
+  await loadOpening("a");
+  await settle();
+  expect([...useOpeningStore.getState().seen]).toEqual([]);
+  expect(identity.add.mock.calls.map(([, season]) => season)).toEqual(["0x1:1", "0x1:2"]);
 });

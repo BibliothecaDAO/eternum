@@ -45,27 +45,3 @@ export const TroopTraitCard = ({ category, figures }: { category: TroopType; fig
     </div>
   );
 };
-
-export const TroopTraitStrip = ({ category, figures }: { category: TroopType; figures: TroopFigures }) => {
-  const traits = troopTraits(category);
-  const mark = combatMarkOf(category);
-  const pills = TROOP_TRAIT_WORDS.pills(traits, figures);
-  return (
-    <div data-troop-trait-strip={category} className="troop-trait-strip">
-      <span className="troop-trait-pill" data-combat-mark={mark.label}>
-        <Icon name={mark.icon} size={13} />
-        {mark.label}
-      </span>
-      {pills.map((line, index) => (
-        <span
-          key={line}
-          className="troop-trait-pill"
-          data-tone={index === 0 && traits.scout ? "good" : index > 0 || traits.light ? "muted" : undefined}
-        >
-          {index === 0 && traits.scout && <Icon name="stamina" size={12} />}
-          {line}
-        </span>
-      ))}
-    </div>
-  );
-};

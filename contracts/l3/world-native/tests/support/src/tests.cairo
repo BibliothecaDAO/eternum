@@ -31,6 +31,7 @@ pub mod entry;
 pub mod fact_wire;
 pub mod fixtures;
 pub mod frontier_combat_vectors;
+#[cfg(not(feature: "blitz"))]
 pub mod frontier_discovery;
 pub mod frontier_economy;
 pub mod frontier_guards;

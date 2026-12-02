@@ -7,8 +7,8 @@ import {
 } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
 import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
-import { LAB_GAME, type LabFact, wire } from "./lab-chain";
-import { spireScenario } from "./spire-scenario";
+import { LAB_GAME, type LabFact, wire } from "@/testing/frontier/facts";
+import { spireScenario } from "../../testing/frontier/spire-scenario";
 
 /** Every building kind on a snowy Empire board: low roofs expose placement below the raised terrain. */
 export function realmHeightScenario() {
@@ -48,7 +48,7 @@ export function realmHeightScenario() {
 function hasRealmModel(category: BuildingType): boolean {
   const { group, type } = resolveBuildingModelSelection(
     { category, col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1], resource: getProducedResource(category) },
-    { stage: 0, structureId: 7, wonder: false, frontier: true },
+    { stage: 0, wonder: false, frontier: true },
   );
   const paths: Readonly<Record<string, string>> = getGameModeConfig(LAB_GAME.family).assets.buildingModelPaths[group];
   return Boolean(paths[type]);

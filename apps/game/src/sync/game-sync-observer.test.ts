@@ -50,14 +50,14 @@ describe("createGameSyncObserver", () => {
     });
   });
 
-  it("a pre-confirmed clock advances the heartbeat without moving the confirmed head", () => {
+  it("a pre-confirmed clock advances chain time without moving the confirmed head", () => {
     const observer = createGameSyncObserver();
     withStoreSnapshot(() => {
       useConnectionStore.setState({ lastConfirmedBlock: 13 });
-      useChainTimeStore.setState({ lastHeartbeat: { timestamp: 100_000, source: "herald-head" } });
+      useChainTimeStore.setState({ nowMs: 100_000 });
       observer.onHead?.({ block: 14, preconfirmed: true, timestamp: 103 });
       expect(useConnectionStore.getState().lastConfirmedBlock).toBe(13);
-      expect(useChainTimeStore.getState().lastHeartbeat?.timestamp).toBe(103_000);
+      expect(useChainTimeStore.getState().nowMs).toBe(103_000);
     });
   });
 

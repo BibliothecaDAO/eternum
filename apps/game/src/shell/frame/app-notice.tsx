@@ -51,10 +51,10 @@ export const useAppNotice = () => {
             </AppButton>
             <AppButton
               kind="secondary"
-              busy={updating || update.waiting ? APP_STATE_WORDS.updating : undefined}
+              busy={updating ? APP_STATE_WORDS.updating : undefined}
               onClick={() => {
                 setUpdating(true);
-                void update.update().finally(() => setUpdating(false));
+                update.update();
               }}
             >
               {APP_STATE_WORDS.update}

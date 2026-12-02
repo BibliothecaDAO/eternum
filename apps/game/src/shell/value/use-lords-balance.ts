@@ -50,6 +50,7 @@ export type LordsReading = number | "reading" | "failed";
 
 export const useLordsBalance = (owner: string | null) => {
   const funds = useWalletFunds(owner);
+  if (owner === null) return { owner, lords: null, reading: null as LordsReading | null };
   const lords = funds.data ? lordsOf(funds.data.balance) : null;
   const unreadable = funds.isError || environmentLedger() === null;
   const reading: LordsReading = lords ?? (unreadable ? "failed" : "reading");

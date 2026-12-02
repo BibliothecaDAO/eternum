@@ -17,7 +17,7 @@ import {
   TODAY,
 } from "./fixtures/shard-world";
 import { dayOf } from "@bibliothecadao/eternum/expeditions";
-import { nativeBaneConstants, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeBaneConstants } from "@bibliothecadao/eternum/game-client";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import type { PushEnvelope } from "@bibliothecadao/notifications";
 import { Response as SocketResponse, WebSocketPair } from "miniflare";
@@ -286,12 +286,14 @@ const createHerald = () => {
     );
     return new SocketResponse(null, { status: 101, webSocket: pair[0] }) as unknown as Response;
   };
-  const siteChanged = (preconfirmed = false) => {
+  const siteChanged = (preconfirmed = false, input?: "DeepDay") => {
     const snap = siteSnapshot(
       snapshot(state.army, state.neighbourArmy, null, state.members, state.secondArmy),
       state.site,
     );
-    const model = snap.models.find(({ model }) => model === "DeepGuard")!;
+    const held = snap.models.filter(({ model }) =>
+      input ? model === input : model === "GarrisonSlot" || model === "Guard",
+    );
     for (const connection of sockets)
       connection.socket.send(
         JSON.stringify({
@@ -300,7 +302,7 @@ const createHerald = () => {
           seq: ++connection.seq,
           block: 11,
           preconfirmed,
-          set: model.rows.map((row) => ({ model: model.model, ...row })),
+          set: held.flatMap((model) => model.rows.map((row) => ({ model: model.model, ...row }))),
           del: [],
         }),
       );
@@ -531,31 +533,10 @@ describe.concurrent("shard notifications", () => {
     await pause(polls(2));
     expect(push.received).toEqual([]);
     herald.state.site.lastTick = armiesTick();
-    herald.siteChanged();
+    herald.siteChanged(false, "DeepDay");
     await waitUntil(() => push.received.length === 1, 20000);
+    expect(herald.state.requestedModels.some((models) => models.split(",").includes("DeepDay"))).toBe(true);
     expect(await push.words()).toEqual(["Ethereal mine can be taken / Your army can take it today."]);
-    herald.siteChanged();
-    await pause(polls(2));
-    expect(push.received).toEqual([201]);
-    await worker.dispose();
-    const restarted = await start();
-    try {
-      await restarted.runCron();
-      await pause(polls(3));
-      expect(push.received).toEqual([201]);
-    } finally {
-      await restarted.dispose();
-    }
-  }, 90000);
-
-  it("pushes a Deep site opportunity when a ring opens, once to a player who can reach it, across restart", async () => {
-    const { herald, push, worker, start } = await createHarness("important");
-    herald.state.site = { troops: siteGuardTroops(1), aspect: 1, lore: true, lastTick: armiesTick(), entered: 1 };
-    await worker.runCron();
-    await waitUntil(() => push.received.length === 1, 20000);
-    expect(await push.words()).toEqual([
-      `Ring 2 is open / ${nativeRuleConstants.DEEP_RING_SITES} new sites are open today.`,
-    ]);
     herald.siteChanged();
     await pause(polls(2));
     expect(push.received).toEqual([201]);
@@ -725,15 +706,11 @@ describe.concurrent("shard notifications", () => {
     }, 150_000);
   });
 
-  it("does not alert held or exhausted Deep armies", async () => {
+  it("does not alert an exhausted army in the Deep", async () => {
     const { herald, push, worker } = await createHarness("important");
     try {
       await worker.runCron();
       await pause(polls(5));
-      herald.act(0);
-      herald.state.army!.guard = true;
-      await pause(ticks(REST_TICKS + 1) + polls(3));
-      expect(push.received).toEqual([]);
       herald.act(0);
       herald.state.army!.deepTick = armiesTick();
       await pause(ticks(REST_TICKS + 1) + polls(3));

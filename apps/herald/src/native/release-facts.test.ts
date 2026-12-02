@@ -9,10 +9,12 @@ import {
   BuildingType,
   RESOURCE_PRECISION,
   ResourcesIds,
+  StructureType,
   TroopTier,
   TroopType,
   type Troops,
 } from "@bibliothecadao/types";
+import { siteReward } from "../../../../packages/core/src/utils/expeditions";
 import { ClientConfigManager } from "../../../../packages/core/src/managers/config-manager";
 import { affordableAt, musterStamina, staminaAt } from "../../../../packages/core/src/managers/troop-stamina";
 import { readFileSync } from "node:fs";
@@ -29,7 +31,12 @@ import { NativeIngestion } from "./ingestion";
 import { loadNativeWorld } from "./load";
 import { releaseLine } from "../../../../packages/core/src/test-support/releases";
 import { presetRelease } from "./preset-fixtures";
-import { RELEASE_DEFINITIONS, readReleaseDefinitions, releaseDefinitionText } from "./release-definition";
+import {
+  RELEASE_DEFINITIONS,
+  archiveOutgoingRelease,
+  readReleaseDefinitions,
+  releaseDefinitionText,
+} from "./release-definition";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 
 const registration = (presetId = 5, amend?: (definition: ReturnType<typeof buildNativePreset>) => void) =>
@@ -156,11 +163,11 @@ describe("a release's rule rows", () => {
     expect(affordableAt(empty, 100, stamina, tick, manager.getCombatConfig().stamina_attack_req)).toBe(3700);
     for (const [trained, maximum, explores, attacks] of [
       [0, 120, 6, 4],
-      [1, 144, 7, 4],
-      [2, 168, 8, 5],
-      [3, 192, 9, 6],
-      [4, 216, 10, 7],
-      [5, 240, 12, 8],
+      [1, 150, 7, 5],
+      [2, 180, 9, 6],
+      [3, 210, 10, 7],
+      [4, 240, 12, 8],
+      [5, 270, 13, 9],
     ] as const) {
       const bar = musterStamina({ slot: 0, inherited: null }, troop, 100, stamina, trained, tick);
       expect(bar).toEqual({ amount: maximum, max: maximum });
@@ -192,6 +199,11 @@ describe("a release's rule rows", () => {
     const expectedDepths = preset.definition.settlement.depths;
     expect(depths.map((row) => Number(row.guard_step))).toEqual(expectedDepths.map((row) => row.guard_step));
     expect(depths.map((row) => Number(row.reveal_percent))).toEqual(expectedDepths.map((row) => row.reveal_percent));
+    expect(depths.map((row) => Number(row.reveal_cap))).toEqual(expectedDepths.map((row) => row.reveal_cap));
+    expect(depths.map((row) => Number(row.camp_labor_bps))).toEqual(expectedDepths.map((row) => row.camp_labor_bps));
+    expect(depths.map((row) => Number(row.rift_essence_bps))).toEqual(
+      expectedDepths.map((row) => row.rift_essence_bps),
+    );
     expect(depths.every((row) => !Object.hasOwn(row, "supply_multiplier"))).toBe(true);
     expect(world.fold.gameRows("GameOverrides", "1")).toHaveLength(1);
     for (const scope of [undefined, {}, world.fold.subscriptionScope("1", "0x123", 1234)]) {
@@ -307,8 +319,9 @@ describe("a release's rule rows", () => {
 
 it("projects optional Deep rules from verified registration and publishes no row for None", () => {
   const deep = {
-    gate_distance: 4,
-    rings: [{ radius: 5, realms: 0 }],
+    ring_spacing: 6,
+    growth: [100, 200],
+    edge_rings: 1,
     beasts: [
       { count: 10_000_000_000_000n, bow: false },
       { count: 10_000_000_000_000n, bow: true },
@@ -318,7 +331,7 @@ it("projects optional Deep rules from verified registration and publishes no row
     loss_per_tick: BigInt(frontierSeasonOnePreset.deep.lossPerTick) * BigInt(RESOURCE_PRECISION),
     core_per_tick: 500_000_000_000n,
     mine_per_tick: 500_000_000_000n,
-    building_pay: { alone: 6, pair: 3, crowd: 2 },
+    building_pay: { center: 2, ring: 1 },
     altar_threshold: 1_500,
   };
   for (const enabled of [false, true]) {
@@ -405,8 +418,9 @@ it("projects optional race rules from verified registration into the native fact
       if (enabled) {
         definition.economy.race = new CairoOption(CairoOptionVariant.Some, rules);
         definition.economy.deep = new CairoOption(CairoOptionVariant.Some, {
-          gate_distance: 4,
-          rings: [{ radius: 5, realms: 0 }],
+          ring_spacing: 6,
+          growth: [100, 200],
+          edge_rings: 1,
           beasts: [
             { count: 10000_000000000n, bow: false },
             { count: 10000_000000000n, bow: true },
@@ -416,7 +430,7 @@ it("projects optional race rules from verified registration into the native fact
           loss_per_tick: BigInt(frontierSeasonOnePreset.deep.lossPerTick) * BigInt(RESOURCE_PRECISION),
           core_per_tick: 500_000000000n,
           mine_per_tick: 500_000000000n,
-          building_pay: { alone: 6, pair: 3, crowd: 2 },
+          building_pay: { center: 2, ring: 1 },
           altar_threshold: 1500,
         });
       } else {
@@ -491,6 +505,12 @@ function clientBarracksPrice(fold: WorldFold) {
   return manager.getBuildingCosts(BuildingType.ResourceKnightT1, true);
 }
 
+const clockRules = {
+  tick_config: { armies_tick_in_seconds: 120, delivery_tick_in_seconds: 180 },
+  day_unit_seconds: 14400,
+  mode_rules: 262305,
+};
+
 const ruleRows = (fold: WorldFold) =>
   ["BuildingRule", "ResearchPrice", "UpgradeRecipe", "SliceRules"].map((model) => fold.gameRows(model, "1"));
 
@@ -520,6 +540,51 @@ describe("a game's rule rows follow its release", () => {
     expect(clientBarracksPrice(replayed.fold)).toEqual([{ resource: ResourcesIds.Labor, amount: 500 }]);
   });
 
+  it("archives the outgoing release once when a new one is cut, and refuses a release older than the archive's", () => {
+    const file = (release: number) => ({ release, definition: { rules: clockRules } });
+    const archive = [21, 22].map(file);
+    const outgoing = file(23);
+    const cut = archiveOutgoingRelease(archive, outgoing, file(24));
+    expect(cut.map(({ release }) => release)).toEqual([21, 22, 23]);
+    expect(archiveOutgoingRelease(cut, outgoing, file(24))).toBe(cut);
+    expect(archiveOutgoingRelease(archive, outgoing, file(23))).toBe(archive);
+    expect(() => archiveOutgoingRelease(archive, outgoing, file(22))).toThrow("Release 22 cannot follow release 23");
+  });
+
+  it("refuses a release that changes the game clock a live game runs on", () => {
+    const rules = clockRules;
+    const outgoing = { release: 33, definition: { rules } };
+    const changed = [
+      { ...rules, tick_config: { ...rules.tick_config, armies_tick_in_seconds: 60 } },
+      { ...rules, day_unit_seconds: 7200 },
+      { ...rules, mode_rules: rules.mode_rules + 1 },
+    ];
+    for (const next of changed)
+      expect(() => archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: next } })).toThrow(
+        "Release 34 changes the game clock of release 33",
+      );
+    expect(
+      archiveOutgoingRelease([], outgoing, { release: 34, definition: { rules: { ...rules, extra: 1 } } }),
+    ).toEqual([outgoing]);
+  });
+
+  it("refuses a release that changes the race terms a live game's heights and altar bars were built on", () => {
+    const economy = { race: { Some: { stage_height: 2000 } }, deep: { Some: { altar_threshold: 1000 } } };
+    const outgoing = { release: 36, definition: { rules: clockRules, economy } };
+    const changed = [
+      { ...economy, race: { Some: { stage_height: 1500 } } },
+      { ...economy, deep: { Some: { altar_threshold: 800 } } },
+    ];
+    for (const next of changed)
+      expect(() =>
+        archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: next } }),
+      ).toThrow("Release 37 changes the race terms of release 36");
+    const retuned = { ...economy, quests: { Some: { essence: 1000 } } };
+    expect(
+      archiveOutgoingRelease([], outgoing, { release: 37, definition: { rules: clockRules, economy: retuned } }),
+    ).toEqual([outgoing]);
+  });
+
   it("holds a rule definition for every release from the oldest archived one through the current release", () => {
     const releases = [...RELEASE_DEFINITIONS.keys()].sort((left, right) => left - right);
     const oldest = releases[0]!;
@@ -546,7 +611,103 @@ describe("a game's rule rows follow its release", () => {
     }
     const direct = world();
     direct.native.applyReceipt(direct.fold, receipt(launch(on(24))), 11, 0);
+    expect(walked.fold.gameRows("DeepRules", "1")).toEqual([]);
     expect(ruleRows(walked.fold)).toEqual(ruleRows(direct.fold));
+  });
+
+  it("derives release 24 and release 25 depth reveal caps and rift essence ratios into client site rewards", () => {
+    const current = NATIVE_RELEASES.frontier.release;
+    const released = structuredClone(manifest);
+    released.native.releases = releaseLine(schema.identity, [24, current]);
+    const foldStore = (release: number) => {
+      const decoder = new NativeDecoder(released);
+      const fold = new WorldFold(decoder.registry);
+      const native = new NativeIngestion(decoder, RELEASE_DEFINITIONS);
+      native.applyReceipt(fold, receipt(launch({ ...registration(), release })), 11, 0);
+      const store = new NativeFactStore();
+      for (const model of ["SettlementRules", "DepthRules"] as const) {
+        store.applyFacts(fold.gameRows(model, "1").map(({ key, value }) => ({ model, key, value })));
+      }
+      return store;
+    };
+    const surfaceRift = {
+      game_id: 1,
+      row: 1,
+      category: StructureType.Rift,
+      initial_guard_count: 1_100n * BigInt(RESOURCE_PRECISION),
+      clear: null,
+    };
+    const r24 = foldStore(24);
+    expect([0, 1, 2].map((depth) => r24.require("DepthRules", { game_id: 1, depth }))).toMatchObject([
+      { reveal_percent: 10, reveal_cap: 1000, camp_labor_bps: 5000, rift_essence_bps: 30000 },
+      { reveal_percent: 15, reveal_cap: 1500, camp_labor_bps: 5000, rift_essence_bps: 30000 },
+      { reveal_percent: 20, reveal_cap: 2000, camp_labor_bps: 5000, rift_essence_bps: 30000 },
+    ]);
+    expect(siteReward(r24, surfaceRift)).toEqual({
+      resourceType: ResourcesIds.Essence,
+      amount: 3_300n * BigInt(RESOURCE_PRECISION),
+    });
+    const surfaceCamp = { ...surfaceRift, category: StructureType.Camp };
+    expect(siteReward(r24, surfaceCamp)).toEqual({
+      resourceType: ResourcesIds.Labor,
+      amount: 550n * BigInt(RESOURCE_PRECISION),
+    });
+    const r25 = foldStore(current);
+    const expectedCurrentDepths = frontierSeasonOnePreset.depths.map((depth) => ({
+      reveal_percent: depth.revealPercent,
+      reveal_cap: depth.revealCap,
+      camp_labor_bps: depth.campLaborBps,
+      rift_essence_bps: depth.riftEssenceBps,
+    }));
+    expect(expectedCurrentDepths.map((_, depth) => r25.require("DepthRules", { game_id: 1, depth }))).toMatchObject(
+      expectedCurrentDepths,
+    );
+    expect(siteReward(r25, surfaceRift)).toEqual({
+      resourceType: ResourcesIds.Essence,
+      amount: (surfaceRift.initial_guard_count * BigInt(frontierSeasonOnePreset.depths[0]!.riftEssenceBps)) / 10_000n,
+    });
+    expect(siteReward(r25, surfaceCamp)).toEqual({
+      resourceType: ResourcesIds.Labor,
+      amount: (surfaceCamp.initial_guard_count * BigInt(frontierSeasonOnePreset.depths[0]!.campLaborBps)) / 10_000n,
+    });
+  });
+
+  it("maps archived release 20..29 ranged stamina into stamina_archer_max for Archer armies", () => {
+    const released = structuredClone(manifest);
+    released.native.releases = releaseLine(schema.identity, [24, 29]);
+    for (const release of [24, 29] as const) {
+      const decoder = new NativeDecoder(released);
+      const fold = new WorldFold(decoder.registry);
+      const native = new NativeIngestion(decoder, RELEASE_DEFINITIONS);
+      native.applyReceipt(fold, receipt(launch({ ...registration(), release })), 11, 0);
+      const store = new NativeFactStore();
+      store.applyFacts(fold.gameRows("SliceRules", "1").map(({ key, value }) => ({ model: "SliceRules", key, value })));
+      const rules = store.require("SliceRules", { game_id: 1 });
+      expect(rules.troop_stamina_config.stamina_archer_max).toBe(180);
+      const archer: Troops = {
+        category: TroopType.Archer,
+        tier: TroopTier.T1,
+        count: 100n * BigInt(RESOURCE_PRECISION),
+        stamina: { amount: 0n, settled_at: 100, remainder: 0 },
+        boosts: {
+          incr_damage_dealt_percent_num: 0,
+          incr_damage_dealt_end_at: 0,
+          decr_damage_gotten_percent_num: 0,
+          decr_damage_gotten_end_at: 0,
+          incr_stamina_regen_percent_num: 0,
+          incr_stamina_regen_seconds_left: 0,
+          incr_explore_reward_percent_num: 0,
+          incr_explore_reward_end_at: 0,
+        },
+        battle_cooldown_end: 0,
+      };
+      const tick = Number(rules.tick_config.armies_tick_in_seconds);
+      expect(staminaAt(archer, 100_000, rules.troop_stamina_config, tick).amount).toBe(180n);
+      expect(musterStamina({ slot: 0, inherited: null }, archer, 100, rules.troop_stamina_config, 0, tick)).toEqual({
+        amount: 180,
+        max: 180,
+      });
+    }
   });
 
   it("takes a restored checkpoint's rule rows from each game's current release", async () => {

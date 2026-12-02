@@ -1,4 +1,7 @@
-import { aspectVariables, MEDAL_COLORS } from "@/tokens";
+import "./card-grid.css";
+
+import type { RelicChipKind } from "../domain-icon-meaning";
+import { aspectVariables, MEDAL_COLORS, SIDE_COLOURS, type Side } from "@/tokens";
 import {
   type AspectId,
   formatTypedNumber,
@@ -42,7 +45,20 @@ import { PRICE_FACES, type Price } from "./price-faces";
 import { useMarkFrameOpen } from "./open-frames";
 import { revealOwnPlace } from "./own-place";
 import { useDragDownCloses, useSheetCloses } from "./sheet-closes";
-import { CLOSE, FREE, type RankedWords, rankedText, STAMINA, type Rank, tierNumeral, TRY_AGAIN } from "./words";
+import {
+  CLOSE,
+  FREE,
+  type RankedWords,
+  rankedText,
+  SHOP_WORDS,
+  STAMINA,
+  type Rank,
+  tierNumeral,
+  TRY_AGAIN,
+  UNLOCKED,
+} from "./words";
+import type { SoundId } from "@/audio/config/registry";
+import { playSound } from "@/audio/sound-cues";
 
 /**
  * The HUD's elements: everything the game draws over the map, each built only from the HUD scope of the token file
@@ -61,22 +77,29 @@ export const HudAspectName = ({
   className,
   children,
 }: {
-  aspect: AspectId | null;
+  aspect: AspectId | null | undefined;
   as?: "span" | "strong";
   className?: string;
   children: ReactNode;
 }) => {
   const Tag = as;
+  const resolved = aspect ?? null;
   return (
     <Tag
       className={cn("ui-aspect-name", className)}
-      data-aspect={aspect ?? undefined}
-      style={aspect !== null ? (aspectVariables(aspect) as CSSProperties) : undefined}
+      data-aspect={resolved ?? undefined}
+      style={resolved !== null ? (aspectVariables(resolved) as CSSProperties) : undefined}
     >
       {children}
     </Tag>
   );
 };
+
+export const HudSealMark = ({ size = 16 }: { size?: number }) => (
+  <span role="img" aria-label={SHOP_WORDS.sealHolder} data-seal-holder="" className="inline-flex shrink-0">
+    <Icon name="final-seal" size={size} />
+  </span>
+);
 
 export const HudPlaceMedal = ({ place, size = 22, below }: { place: number; size?: number; below: ReactNode }) =>
   place >= 1 && place <= 3 ? (
@@ -170,7 +193,10 @@ export const HudButton = forwardRef<
       data-kind={kind}
       data-size={size}
       data-tone={tone}
-      onClick={(event) => sending.press(() => onClick?.(event))}
+      onClick={(event) => {
+        playSound("ui.click");
+        sending.press(() => onClick?.(event));
+      }}
     >
       {/* Busy, the sheet's one spinner stands in its icon's place: the order is under way, not refused. */}
       {waits ? (
@@ -833,9 +859,13 @@ export const HudTabs = <K extends string | number>({
           disabled={tab.disabled}
           title={tab.title}
           aria-label={tab.ariaLabel}
+          data-tab={String(tab.key)}
           data-state={states[tab.key]}
           data-shape={tab.icon && !tab.label ? "mark" : undefined}
-          onClick={() => onChange(tab.key)}
+          onClick={() => {
+            playSound("ui.tab");
+            onChange(tab.key);
+          }}
         >
           <TabFace tab={tab} />
         </button>
@@ -909,6 +939,7 @@ const MenuTab = <K,>({
 
 export const HudChip = ({
   tone,
+  side,
   icons,
   label,
   tip,
@@ -917,6 +948,7 @@ export const HudChip = ({
   children,
 }: {
   tone?: Tone | "gold";
+  side?: Side;
   /** The paintings of what it counts, one or two overlapping (stamina; a returning army's troops). */
   icons?: readonly IconMeaning[];
   /** What it counts, for assistive technology, which reads it with the chip's own words ("Stamina 120"). */
@@ -929,6 +961,7 @@ export const HudChip = ({
   children: ReactNode;
 }) => {
   const name = label === undefined ? undefined : `${label} ${textOf(children)}`;
+  const sideStyle = side ? ({ "--ui-chip-side": SIDE_COLOURS[side] } as CSSProperties) : undefined;
   const inside = (
     <>
       {icons && icons.length > 0 && (
@@ -946,6 +979,8 @@ export const HudChip = ({
       type="button"
       className="ui-chip"
       data-tone={tone}
+      data-side={side}
+      style={sideStyle}
       data-tip={tip}
       aria-label={name}
       disabled={disabled}
@@ -957,6 +992,8 @@ export const HudChip = ({
     <span
       className="ui-chip"
       data-tone={tone}
+      data-side={side}
+      style={sideStyle}
       data-tip={tip}
       role={name === undefined ? undefined : "img"}
       aria-label={name}
@@ -1389,6 +1426,7 @@ export const HudCard = ({
   disabled = false,
   refusal,
   tone,
+  done = false,
   onClick,
   ...rest
 }: {
@@ -1403,6 +1441,7 @@ export const HudCard = ({
   disabled?: boolean;
   refusal?: string;
   tone?: "bad";
+  done?: boolean;
   onClick?: () => void;
 } & Omit<HTMLAttributes<HTMLDivElement>, "title" | "onClick">) => {
   const refusalId = useId();
@@ -1410,7 +1449,14 @@ export const HudCard = ({
   const face = (
     <>
       <span className="ui-card__picture" aria-hidden="true">
-        {picture}
+        {done ? (
+          <span className="ui-card__painting">
+            {picture}
+            <HudPaintingMark tone="done" />
+          </span>
+        ) : (
+          picture
+        )}
       </span>
       <span className="ui-card__foot">
         {refusal !== undefined && (
@@ -1431,6 +1477,7 @@ export const HudCard = ({
       data-selected={selected || undefined}
       data-disabled={disabled || undefined}
       data-tone={tone}
+      data-done={done || undefined}
     >
       {onClick ? (
         <button
@@ -1559,22 +1606,33 @@ export const HudBanner = ({
   eyebrow,
   title,
   line,
+  ceremony,
 }: {
   tone?: Tone;
   icon: IconMeaning;
   eyebrow: string;
   title: string;
   line?: ReactNode;
+  ceremony?: { pip?: ReactNode; lastsMs: number };
 }) => (
-  <section className="ui ui-banner" data-tone={tone} role="status" aria-label={title}>
+  <section
+    className="ui ui-banner"
+    data-tone={tone}
+    data-size={ceremony ? "ceremony" : undefined}
+    role="status"
+    aria-label={title}
+    style={ceremony ? ({ "--banner-lasts": `${ceremony.lastsMs}ms` } as React.CSSProperties) : undefined}
+  >
     <span className="ui-banner__mark" aria-hidden="true">
-      <Icon name={icon} size={20} />
+      <Icon name={icon} size={ceremony ? 30 : 20} />
+      {ceremony?.pip && <span className="ui-banner__pip">{ceremony.pip}</span>}
     </span>
     <span className="ui-banner__words">
       <span className="ui-banner__eyebrow">{eyebrow}</span>
       <span className="ui-banner__title">{title}</span>
       {line && <span className="ui-banner__line">{line}</span>}
     </span>
+    {ceremony && <span className="ui-banner__timer" aria-hidden="true" />}
   </section>
 );
 
@@ -1641,6 +1699,7 @@ type FrameParts = {
   beside?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  openSound?: SoundId;
 };
 
 /**
@@ -1651,40 +1710,65 @@ type FrameParts = {
  * cost in view while the body scrolls. Escape and system back close it. It keeps nothing for the screen's safe area:
  * what it stands on (the place bar, or a sheet's place above the screen's foot) keeps that.
  */
+const useSheetSounds = (openSound: SoundId) => {
+  useEffect(() => {
+    playSound(openSound);
+    return () => playSound("ui.modal_close");
+  }, [openSound]);
+};
+
 const SurfaceFrame = forwardRef<
   HTMLElement,
   FrameParts & { bodyClassName?: string } & Omit<HTMLAttributes<HTMLElement>, "children" | "title">
->(({ label, title, icon, cue, beside, onClose, bodyClassName, className, children, ...rest }, ref) => {
-  const [foot, setFoot] = useState<HTMLElement | null>(null);
-  const body = useMarksMoreBelow();
-  useMarkFrameOpen(label);
-  useSheetCloses(onClose);
-  const drag = useDragDownCloses(onClose);
-  return (
-    <section ref={ref} {...rest} aria-label={label} data-kit-frame className={cn("ui ui-panel ui-frame", className)}>
-      <div className="ui-frame__head" {...drag.handlers}>
-        <PanelHead
-          title={title ?? label}
-          icon={icon}
-          beside={beside}
-          cue={
-            <span className="flex items-center gap-1">
-              {cue}
-              <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />
-            </span>
-          }
-          press={null}
-        />
-      </div>
-      <WindowFootContext.Provider value={foot}>
-        <div ref={body} className={cn("ui-frame__body", bodyClassName)}>
-          {children}
+>(
+  (
+    {
+      label,
+      title,
+      icon,
+      cue,
+      beside,
+      onClose,
+      bodyClassName,
+      className,
+      children,
+      openSound = "ui.modal_open",
+      ...rest
+    },
+    ref,
+  ) => {
+    const [foot, setFoot] = useState<HTMLElement | null>(null);
+    const body = useMarksMoreBelow();
+    useMarkFrameOpen(label);
+    useSheetSounds(openSound);
+    useSheetCloses(onClose);
+    const drag = useDragDownCloses(onClose);
+    return (
+      <section ref={ref} {...rest} aria-label={label} data-kit-frame className={cn("ui ui-panel ui-frame", className)}>
+        <div className="ui-frame__head" {...drag.handlers}>
+          <PanelHead
+            title={title ?? label}
+            icon={icon}
+            beside={beside}
+            cue={
+              <span className="flex items-center gap-1">
+                {cue}
+                <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />
+              </span>
+            }
+            press={null}
+          />
         </div>
-      </WindowFootContext.Provider>
-      <footer ref={setFoot} className="ui-window__foot ui-actions" />
-    </section>
-  );
-});
+        <WindowFootContext.Provider value={foot}>
+          <div ref={body} className={cn("ui-frame__body", bodyClassName)}>
+            {children}
+          </div>
+        </WindowFootContext.Provider>
+        <footer ref={setFoot} className="ui-window__foot ui-actions" />
+      </section>
+    );
+  },
+);
 SurfaceFrame.displayName = "SurfaceFrame";
 
 const useMarksMoreBelow = () => {
@@ -1726,6 +1810,7 @@ export const HudSheet = ({
   cue,
   onClose,
   children,
+  openSound,
 }: {
   label: string;
   title?: ReactNode;
@@ -1735,6 +1820,7 @@ export const HudSheet = ({
   cue?: ReactNode;
   onClose: () => void;
   children: ReactNode;
+  openSound?: SoundId;
 }) => {
   const dock = useContext(SheetDock);
   const sheet = (
@@ -1746,6 +1832,7 @@ export const HudSheet = ({
       beside={beside}
       cue={cue}
       onClose={onClose}
+      openSound={openSound}
       data-kit-sheet=""
       data-docked={dock ? "" : undefined}
       className="ui-sheet"
@@ -1800,6 +1887,8 @@ export const HudConfirm = ({
   verb,
   cancel = "Cancel",
   tone,
+  busy,
+  disabled,
   onConfirm,
   onCancel,
 }: {
@@ -1808,25 +1897,33 @@ export const HudConfirm = ({
   verb: string;
   cancel?: string;
   tone?: "bad";
+  busy?: string;
+  disabled?: boolean;
   /** The send; one that returns its promise holds the verb until it settles, as every HudButton does. */
   onConfirm: () => unknown;
   onCancel: () => void;
-}) => (
-  <section className="ui ui-confirm" role="alertdialog" aria-label={question} data-tone={tone}>
-    <div className="ui-confirm__body">
-      <span className="ui-confirm__question">{question}</span>
-      {children}
-    </div>
-    <footer className="ui-window__foot ui-actions">
-      <HudButton kind="quiet" onClick={onCancel}>
-        {cancel}
-      </HudButton>
-      <HudButton kind={tone === "bad" ? "danger" : "primary"} onClick={onConfirm}>
-        {verb}
-      </HudButton>
-    </footer>
-  </section>
-);
+}) => {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    cancelRef.current?.focus({ preventScroll: true });
+  }, []);
+  return (
+    <section className="ui ui-confirm" role="alertdialog" aria-label={question} data-tone={tone}>
+      <div className="ui-confirm__body">
+        <span className="ui-confirm__question">{question}</span>
+        {children}
+      </div>
+      <footer className="ui-window__foot ui-actions">
+        <HudButton ref={cancelRef} kind="quiet" onClick={onCancel}>
+          {cancel}
+        </HudButton>
+        <HudButton kind={tone === "bad" ? "danger" : "primary"} busy={busy} disabled={disabled} onClick={onConfirm}>
+          {verb}
+        </HudButton>
+      </footer>
+    </section>
+  );
+};
 
 /**
  * A layer over the HUD and the map for one card the player must answer (the alerts popup): the screen dimmed behind it
@@ -1851,7 +1948,7 @@ type MenuItem =
   | { kind: "rule" }
   | {
       kind?: "item";
-      label: string;
+      label: ReactNode;
       icon?: IconMeaning;
       /** A painting the item brings itself (a building's art), in the icon's place. */
       lead?: ReactNode;
@@ -2122,7 +2219,10 @@ export const HudSwitch = ({
     disabled={disabled}
     data-state={state}
     className="ui-switch"
-    onClick={() => onChange(!on)}
+    onClick={() => {
+      playSound(on ? "ui.toggle_off" : "ui.toggle_on");
+      onChange(!on);
+    }}
   />
 );
 
@@ -2281,7 +2381,6 @@ const staminaSegment = (stamina: StaminaBar | undefined): string | undefined =>
   stamina && stamina.max > STAMINA_SEGMENT ? `${(STAMINA_SEGMENT / stamina.max) * 100}%` : undefined;
 
 /** What a relic works on: its chip takes that kind's colour. */
-type RelicKind = "stamina" | "damage" | "damage-reduction" | "exploration" | "production";
 
 /**
  * A relic: its painting, what it gives (its name, its bonus) in its kind's colour, then how long it still works or how
@@ -2302,7 +2401,7 @@ export const HudRelic = ({
   tip,
 }: {
   icon: IconMeaning;
-  kind: RelicKind;
+  kind: RelicChipKind;
   gives: ReactNode;
   trail?: ReactNode;
   trailTone?: Tone;
@@ -2355,9 +2454,9 @@ export const HudLoading = ({ line }: { line: string }) => (
 
 /** Rows standing in for a list that is coming. */
 export const HudSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <span className="flex flex-col gap-2" aria-hidden="true">
+  <span className="flex flex-col gap-2" data-state="unknown" aria-busy="true">
     {Array.from({ length: rows }, (_, index) => (
-      <span key={index} className="ui-skeleton block" style={{ width: `${90 - index * 15}%` }} />
+      <span key={index} className="ui-skeleton block" aria-hidden="true" style={{ width: `${90 - index * 15}%` }} />
     ))}
   </span>
 );
@@ -2377,6 +2476,28 @@ export const HudEmpty = ({ icon, line, action }: { icon: IconMeaning; line: stri
  * (never its look), and the rest are the strip's own attributes (a group's role, a title, whether what it opens is
  * open).
  */
+export const HudStateChip = ({ word, tone }: { word: string; tone: "ready" | "done" | "calm" }) => (
+  <span className="ui-state-chip" data-badge-tone={tone}>
+    {word}
+  </span>
+);
+
+export const HudPaintingMark = ({ tone }: { tone: "done" | "locked" }) => (
+  <span className="ui-painting-mark" data-tone={tone} aria-hidden="true">
+    <Icon name={tone === "done" ? "check" : "lock"} size={11} />
+  </span>
+);
+
+export const HudDoneFoot = ({ state }: { state: string }) => (
+  <span data-done-foot className="ui-done-foot">
+    <span className="ui-done-line">
+      <Icon name="check" size={11} />
+      <span>{UNLOCKED}</span>
+    </span>
+    <HudStateChip word={state} tone="done" />
+  </span>
+);
+
 export const HudSegment = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement>>(
   ({ className, ...rest }, ref) => <button ref={ref} type="button" {...rest} className={cn("ui-segment", className)} />,
 );
@@ -2428,7 +2549,7 @@ export const HudPortrait = ({
     }
 )) => (
   <span className="ui-portrait" role="img" aria-label={label}>
-    {icon && <Icon name={icon} size={30} />}
+    {icon && <Icon name={icon} size={52} className="ui-portrait__image" />}
     {src && <img className="ui-portrait__image" src={src} alt="" />}
     {initial && <span className="ui-portrait__initial">{initial}</span>}
   </span>
@@ -2453,3 +2574,9 @@ export const HudMinimapFrame = ({
     </div>
   </section>
 );
+
+export const CardGrid = ({
+  as: Tag = "ul",
+  className,
+  ...props
+}: { as?: "ul" | "div" } & HTMLAttributes<HTMLElement>) => <Tag {...props} className={cn("card-grid", className)} />;

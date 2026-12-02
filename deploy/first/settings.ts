@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import type { SocialProvider } from "../../packages/identity/src/account-rules";
 import environments from "./environments.json";
 import type { SeasonDates } from "./dates";
+import { appleSignInKeyOf, type AppleSignInInputs } from "./apple-sign-in";
 import { PublicError } from "./errors";
 
 export type Environment = "dev" | "production";
@@ -29,26 +30,35 @@ export const WEI = 10n ** 18n;
 export const ledgerAdmin = (target: Target, inputs: Pick<Inputs, "admin">, deployer: string) =>
   target.coldAdmin ? inputs.admin! : deployer;
 
-/**
- * Each sign-in provider's OAuth client in inputs.json (`googleClientId` and `googleClientSecret`, and so on), which
- * setup's apply installs as the identity Worker's `<PROVIDER>_CLIENT_ID` and `<PROVIDER>_CLIENT_SECRET`. Setup asks only
- * for Discord's; the owner adds the others once their OAuth apps exist, and a provider without its pair is not offered.
- */
-type SignInClients = { [P in SocialProvider as `${P}ClientId` | `${P}ClientSecret`]?: string };
+const SIGN_IN_CLIENT_SHAPES: Record<SocialProvider, "pair" | "signed"> = {
+  google: "pair",
+  apple: "signed",
+  discord: "pair",
+  twitter: "pair",
+};
+type PairProvider = Exclude<SocialProvider, "apple">;
+type SignInClients = { [P in PairProvider as `${P}ClientId` | `${P}ClientSecret`]?: string } & AppleSignInInputs;
 
 /** A provider's half of a pair in inputs.json: `googleClientId` names `google`. */
 const SIGN_IN_CLIENT_KEY = /^([a-z]+)Client(?:Id|Secret)$/;
 
-/** The providers inputs.json configures, each with its client; a pair half set or blank is refused, never skipped. */
+const isSignInProvider = (name: string): name is SocialProvider => Object.hasOwn(SIGN_IN_CLIENT_SHAPES, name);
+
 export const signInClientsOf = (inputs: SignInClients) => {
   const named: Record<string, string | undefined> = inputs;
+  appleSignInKeyOf(inputs);
   const providers = new Set(Object.keys(named).flatMap((key) => SIGN_IN_CLIENT_KEY.exec(key)?.[1] ?? []));
-  return [...providers].map((provider) => {
+  return [...providers].flatMap((provider) => {
+    if (!isSignInProvider(provider))
+      throw new PublicError(
+        `inputs.json names no sign-in provider "${provider}": use ${Object.keys(SIGN_IN_CLIENT_SHAPES).join(", ")}`,
+      );
+    if (SIGN_IN_CLIENT_SHAPES[provider] === "signed") return [];
     const clientId = named[`${provider}ClientId`];
     const clientSecret = named[`${provider}ClientSecret`];
     if (!clientId?.trim() || !clientSecret?.trim())
       throw new PublicError(`Set both ${provider}ClientId and ${provider}ClientSecret in inputs.json, or neither`);
-    return { provider, clientId, clientSecret };
+    return [{ provider, clientId, clientSecret }];
   });
 };
 
@@ -83,6 +93,8 @@ export interface Inputs extends SeasonDates, SignInClients, ApnsKeyInputs {
    * receive, and recovery is refused. Setup never asks for it; the owner adds it to inputs.json.
    */
   avnuPaymasterApiKey?: string;
+  evmRpcUrl?: string;
+  solanaRpcUrl?: string;
   /** Where the status monitor emails incidents: production's only, required there and refused on dev. */
   alertEmail?: string;
   admin?: string;

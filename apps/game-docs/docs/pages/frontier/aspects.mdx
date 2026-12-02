@@ -35,8 +35,8 @@ directly.
 
 - Each hyperstructure has {FRONTIER.race.stages} stages of {FRONTIER.race.stageHeight} height each, so
   {FRONTIER.race.finishHeight} height wins the season immediately.
-- Reaching stages 1 through 4 activates a **Stage Triumph** for your whole Aspect on the next game day
-  ([Banes and Triumphs](/frontier/banes#stage-triumphs)).
+- Reaching stages 1 through {FRONTIER.race.lastTriumphStage} activates a **Stage Triumph** for your whole Aspect on the
+  next game day ([Banes and Triumphs](/frontier/banes#stage-triumphs)).
 - The season lasts {FRONTIER.day.seasonDays} game days at most. If no Aspect finishes by day {FRONTIER.day.seasonDays},
   nobody receives the finish bonus, and every Aspect still earns LORDS for the height it built.
 - While a rival Team Bane is active on your Aspect, your hyperstructure stops gaining height until your Aspect ends the
@@ -59,12 +59,14 @@ on its own hyperstructure height when the season ends:
 - Every Aspect earns {FRONTIER.race.lordsPerHeight} LORDS per height point reached, regardless of what other Aspects
   built.
 - The first Aspect to reach {FRONTIER.race.finishHeight} height wins a +{FRONTIER.race.finishBonus} LORDS finish bonus
-  (up to {FRONTIER.race.maxFinishLords} LORDS for that Aspect).
+  (up to {FRONTIER.race.maxFinishLords} LORDS for that Aspect). Aspects that reach it on the same tick split the bonus
+  equally.
 - LORDS for unbuilt height and any unearned finish bonus return to the treasury when the season closes.
 - Inside each Aspect, the pool splits by **Glory** share among members who earned at least {FRONTIER.race.gloryToShare}
   Glory during the season, with no Realm NFT, ticket, Seal, or per-player cap required.
 - You earn Glory only by holding **Hyperstructure archives** and **Bane altars** in [the Deep](/frontier/deep). Archive
-  Glory goes only to the guards holding that Archive (split by troop count), while the whole Aspect gains the
-  hyperstructure height. Essence cores, Ethereal mines, and beaten troops give no Glory.
+  guards split {FRONTIER.deep.payCenter} Glory at the Heart or {FRONTIER.deep.payRing} in a ring per tick by troop
+  count. The whole Aspect gains the same hyperstructure height. Essence cores, Ethereal mines, and beaten troops give no
+  Glory.
 
 Your linked [Payout wallet](/account/payout-wallet) receives your LORDS after the season ends.

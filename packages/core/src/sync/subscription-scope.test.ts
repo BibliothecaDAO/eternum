@@ -35,7 +35,7 @@ describe("visited realm scope", () => {
     const scope = visit();
     expect(scope.expedition?.owners).toEqual(new Set(["10", "11", "3003"]));
     expect(scope.expedition?.realms).toEqual(new Set(["1", "2"]));
-    expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1"]));
+    expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
     expect(scope.expedition?.entities).toEqual(new Set(["1", "2", "101", "102"]));
     for (const model of ["Building", "RealmKnowledge", "ArmySlot"])
       expect(rowInGameSyncScope(model, { structure_id: "2", epoch: 0 }, scope)).toBe(true);
@@ -49,7 +49,7 @@ describe("visited realm scope", () => {
     const withoutActingArmy: ScopeRowReader = (model, spacing, keys) =>
       read(model, spacing, keys).filter(({ value }) => model !== "ExplorerTroops" || value.owner !== "1");
     const scope = deriveGameSyncScope("0xa", 350, expedition, withoutActingArmy, "0xbbb");
-    expect(scope.expedition?.regions).toEqual(new Set(["0:0"]));
+    expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
   });
 
   it("drops visit-only rows on leaving and retains overlapping ownership", () => {
@@ -62,13 +62,13 @@ describe("visited realm scope", () => {
   it("gives a spectator the watched realm's tiles without its actor-only events", () => {
     const scope = deriveGameSyncScope(undefined, 350, expedition, read, "0xbbb");
     expect(scope.actor).toBeUndefined();
-    expect(scope.expedition?.regions).toEqual(new Set(["1:0", "1:2"]));
+    expect(scope.expedition?.regions).toEqual(new Set(["1:0", "1:1", "1:2", "1:3"]));
     expect(rowInGameSyncScope("TileOpt", { alt: false, col: 1600, row: 2700 }, scope)).toBe(true);
     expect(rowInGameSyncScope("TileOpt", { alt: false, col: 512, row: 1600 }, scope)).toBe(false);
     expect(rowInGameSyncScope("GameplayRejected", { actor: "11" }, scope)).toBe(false);
     expect(deriveGameSyncScope(undefined, 350, expedition, read).expedition?.regions).toEqual(new Set());
     expect(deriveGameSyncScope(undefined, 350, expedition, read, "0xa").expedition?.regions).toEqual(
-      new Set(["0:0", "0:1"]),
+      new Set(["0:0", "0:1", "0:2", "0:3"]),
     );
   });
 
@@ -82,7 +82,7 @@ it("keeps the home's surface and its ring while every army stands in an Ethereal
   // Realm 1's only army stands at row 1600, Ethereal I (band 1) below day 0's surface region 0:0, where the realm stands
   // at (512, 512); the owner's production stream lost exactly that surface (reports: prod deploy bug, 4 November).
   const scope = deriveGameSyncScope("0xa", 350, expedition, read);
-  expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1"]));
+  expect(scope.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
   const ring = [
     [513, 512],
     [511, 512],
@@ -95,9 +95,28 @@ it("keeps the home's surface and its ring while every army stands in an Ethereal
       true,
     );
   }
-  // Day 1's surface is four bands down; yesterday's home region leaves the scope with the day.
   const tomorrow = deriveGameSyncScope("0xa", dayOf(expedition, 350)!.end, expedition, read);
-  expect(tomorrow.expedition?.regions).toEqual(new Set(["0:4"]));
+  expect(tomorrow.expedition?.regions).toEqual(new Set(["0:4", "0:5", "0:6", "0:7"]));
+});
+
+it("keeps Veil, Hollow, and depth-3 regions in scope with zero armies while preserving visited-realm privacy", () => {
+  const withoutArmies: ScopeRowReader = (model, spacing, keys) =>
+    model === "ExplorerTroops" ? [] : read(model, spacing, keys);
+  const own = deriveGameSyncScope("0xa", 350, expedition, withoutArmies);
+  expect(own.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
+  for (const row of [512, 1536, 2560, 3584]) {
+    expect(rowInGameSyncScope("TileOpt", { alt: false, col: 512, row }, own)).toBe(true);
+    expect(rowInGameSyncScope("TileOccupancy", { entity_id: "0", category: "0", alt: false, col: 512, row }, own)).toBe(
+      true,
+    );
+    expect(rowInGameSyncScope("ExpeditionSite", { entity_id: "50", alt: false, col: 512, row }, own)).toBe(true);
+  }
+  const visiting = deriveGameSyncScope("0xa", 350, expedition, withoutArmies, "0xbbb");
+  expect(visiting.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
+  for (const row of [512, 1536, 2560, 3584]) {
+    expect(rowInGameSyncScope("TileOpt", { alt: false, col: 1536, row }, visiting)).toBe(false);
+    expect(rowInGameSyncScope("ExpeditionSite", { entity_id: "51", alt: false, col: 1536, row }, visiting)).toBe(false);
+  }
 });
 
 it("retains the cleared site's facts by its own coordinate, then drops yesterday's region", () => {
@@ -132,14 +151,13 @@ it("drops expired armies before reading positions on the shared map", () => {
   expect(scope.expedition!.day).toBe(1);
 });
 
-it("includes shared Deep field armies and all held guards with their home facts", () => {
+it("includes shared Deep field armies and every garrison home with its home facts", () => {
   const extra: typeof rows = [
     { model: "DeepSite", value: { entity_id: "200", kind: 0, day: "0" } },
     { model: "TileOccupancy", value: { entity_id: "200", category: "46", alt: false, col: 512, row: 3584 } },
     { model: "TileOccupancy", value: { entity_id: "301", category: "26", alt: false, col: 511, row: 3584 } },
-    { model: "DeepGuard", value: { explorer_id: "302", site_id: "200", slot: 3 } },
+    { model: "GarrisonSlot", value: { structure_id: "200", slot: 3, home: "9" } },
     { model: "ExplorerTroops", value: { explorer_id: "301", owner: "8", troops: { count: "1000000000" } } },
-    { model: "ExplorerTroops", value: { explorer_id: "302", owner: "9", troops: { count: "1000000000" } } },
   ];
   const shared: ScopeRowReader = (model, spacing, keys) =>
     [...rows, ...extra].filter(
@@ -147,9 +165,12 @@ it("includes shared Deep field armies and all held guards with their home facts"
     );
   const scope = deriveGameSyncScope("0xa", 350, expedition, shared);
   expect(scope.expedition?.regions).toContain("0:3");
-  for (const id of ["200", "301", "302", "8", "9"]) expect(scope.expedition?.entities).toContain(id);
-  expect(rowInGameSyncScope("ExplorerTroops", { explorer_id: "302", owner: "9" }, scope)).toBe(true);
-  expect(rowInGameSyncScope("DeepArmy", { explorer_id: "302" }, scope)).toBe(true);
+  for (const id of ["200", "301", "8", "9"]) expect(scope.expedition?.entities).toContain(id);
+  const otherRealm = deriveGameSyncScope("0xb", 350, expedition, shared);
+  expect(otherRealm.expedition?.regions).toContain("0:3");
+  for (const id of ["200", "301", "8", "9"]) expect(otherRealm.expedition?.entities).toContain(id);
+  expect(rowInGameSyncScope("ExplorerTroops", { explorer_id: "301", owner: "8" }, scope)).toBe(true);
+  expect(rowInGameSyncScope("DeepArmy", { explorer_id: "301" }, scope)).toBe(true);
   expect(rowInGameSyncScope("Structure", { entity_id: "9" }, scope)).toBe(true);
   expect(rowInGameSyncScope("ArmySlot", { structure_id: "9", epoch: 0 }, scope)).toBe(true);
   expect(rowInGameSyncScope("ArmySlot", { structure_id: "9", epoch: 1 }, scope)).toBe(false);
@@ -157,7 +178,7 @@ it("includes shared Deep field armies and all held guards with their home facts"
   expect(rowInGameSyncScope("RealmKnowledge", { structure_id: "9" }, scope)).toBe(false);
 });
 
-it("includes the own Aspect's member identities and shared race heights without adding their private map regions", () => {
+it("includes the own Aspect's member identities, every Aspect member's home alone, and shared race heights without adding their private map regions", () => {
   const teamRows = [
     ...rows,
     { model: "Structure", value: { entity_id: "3", owner: "12", base: { category: 1 }, metadata: { realm_id: 3 } } },
@@ -173,11 +194,14 @@ it("includes the own Aspect's member identities and shared race heights without 
     );
   const own = deriveGameSyncScope("0xa", 350, expedition, teamRead);
   expect(own.expedition?.entities).toEqual(new Set(["1", "101", "3"]));
-  expect(own.expedition?.regions).toEqual(new Set(["0:0", "0:1"]));
+  expect(own.expedition?.regions).toEqual(new Set(["0:0", "0:1", "0:2", "0:3"]));
   expect(rowInGameSyncScope("Structure", { entity_id: "3" }, own)).toBe(true);
   expect(rowInGameSyncScope("EntityName", { entity_id: "3" }, own)).toBe(true);
   expect(rowInGameSyncScope("Building", { structure_id: "3" }, own)).toBe(false);
-  expect(rowInGameSyncScope("Structure", { entity_id: "4" }, own)).toBe(false);
+  expect(rowInGameSyncScope("Structure", { entity_id: "4" }, own)).toBe(true);
+  for (const model of ["ResourceBalance", "EntityName"])
+    expect(rowInGameSyncScope(model, { entity_id: "4" }, own)).toBe(false);
+  expect(rowInGameSyncScope("Building", { structure_id: "4" }, own)).toBe(false);
   const visitingFellow = deriveGameSyncScope("0xa", 350, expedition, teamRead, "0xc");
   expect(visitingFellow.expedition?.realms).toEqual(new Set(["1", "3"]));
   expect(rowInGameSyncScope("Building", { structure_id: "3" }, visitingFellow)).toBe(true);
@@ -186,6 +210,7 @@ it("includes the own Aspect's member identities and shared race heights without 
   expect(visiting.expedition?.regions).toEqual(own.expedition?.regions);
   const watching = deriveGameSyncScope(undefined, 350, expedition, teamRead, "0xbbb");
   expect(rowInGameSyncScope("Structure", { entity_id: "4" }, watching)).toBe(true);
-  expect(rowInGameSyncScope("Structure", { entity_id: "3" }, watching)).toBe(false);
+  expect(rowInGameSyncScope("Structure", { entity_id: "3" }, watching)).toBe(true);
+  expect(rowInGameSyncScope("ResourceBalance", { entity_id: "3" }, watching)).toBe(false);
   expect(rowInGameSyncScope("AspectHyperstructure", { aspect: 1, height: 2000 }, watching)).toBe(true);
 });

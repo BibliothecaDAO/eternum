@@ -1,6 +1,7 @@
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { safeInteger, type GameClientSetup, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { Account, AccountInterface } from "starknet";
+import { playOnApplied } from "@/audio/sound-cues";
 
 /** A realm's research row, as the actions in flight name it. */
 export const researchKey = (realm: NativeRows["Structure"], row: number): string =>
@@ -26,4 +27,4 @@ export const sendResearch = (
     });
     onSent();
     return sent;
-  });
+  }).then(playOnApplied("research.unlock"));

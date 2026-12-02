@@ -194,7 +194,8 @@ pub fn discovered_structure(
         Discovery::Ruin(_) => (
             crate::taxonomy::RUIN_CATEGORY, crate::taxonomy::RUIN_OCCUPIER, 0, capacities.camp_capacity,
         ),
-        Discovery::Beasts => (
+        Discovery::Beasts |
+        Discovery::BeastBand => (
             crate::taxonomy::BEASTS_CATEGORY, crate::taxonomy::BEASTS_OCCUPIER, 0, capacities.camp_capacity,
         ),
         Discovery::None | Discovery::Shrine | Discovery::Well |

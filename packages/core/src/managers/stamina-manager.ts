@@ -1,7 +1,14 @@
 import { ID, TickIds, Troops, TroopTier, TroopType } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { configManager } from "./config-manager";
-import { affordableAt, staminaAt, troopStaminaLimits, resolveExplorerTroops } from "./troop-stamina";
+import {
+  projectedFullAt,
+  staminaAt,
+  staminaWaitStatus,
+  troopStaminaLimits,
+  resolveExplorerTroops,
+  type StaminaWaitStatus,
+} from "./troop-stamina";
 
 export class StaminaManager {
   constructor(
@@ -30,14 +37,23 @@ export class StaminaManager {
     );
   }
 
-  /** The first second this army can pay the requested stamina cost. */
-  public static getAffordableAt(troops: Troops, cost: number, timestamp: number): number | null {
-    return affordableAt(
+  public static getStaminaWait(troops: Troops, cost: number, timestamp: number): StaminaWaitStatus {
+    return staminaWaitStatus(
       troops,
       timestamp,
       configManager.getTroopStaminaRules(),
       Number(configManager.getTick(TickIds.Armies)),
       cost,
+    );
+  }
+
+  public static getProjectedFullAt(troops: Troops, maximum: number, timestamp: number): number | null {
+    return projectedFullAt(
+      troops,
+      timestamp,
+      configManager.getTroopStaminaRules(),
+      Number(configManager.getTick(TickIds.Armies)),
+      maximum,
     );
   }
 

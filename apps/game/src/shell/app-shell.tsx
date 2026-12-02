@@ -4,11 +4,13 @@ import { Outlet } from "react-router-dom";
 import { resetLoadingProgress } from "@/game-entry/loading-progress";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 
+import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { useBootDocumentState } from "@/ui/modules/boot-loader";
 import { useOutsidePlaySession } from "@/utils/spectator-session";
 
 import { AppMusic } from "./app-music";
 import { AppChatConnection } from "./chat/app-chat";
+import { SeasonRewardProvider } from "./value/season-reward-popup";
 
 /**
  * Every screen outside a game, in the player app's one visual system. Each page composes itself with PageFrame; this
@@ -18,24 +20,26 @@ import { AppChatConnection } from "./chat/app-chat";
  */
 export const AppShell = () => {
   useBootDocumentState("app-ready");
+  useRaceSceneHeld();
   useEffect(() => {
     resetLoadingProgress();
   }, []);
   // Back from a spectated game, the signed-in player is no spectator here.
   useOutsidePlaySession();
-  const { session } = useIdentitySession();
+  const { status } = useIdentitySession();
+  const signedIn = status === "signed-in";
   return (
-    <>
+    <SeasonRewardProvider>
       <Outlet />
       <AppMusic />
-      {session && (
+      {signedIn && (
         <Suspense fallback={null}>
           <AccountRuntime />
         </Suspense>
       )}
       {/* The app's one chat connection: its pane, its page and a lobby's chat read it. */}
-      {session && <AppChatConnection />}
-    </>
+      {signedIn && <AppChatConnection />}
+    </SeasonRewardProvider>
   );
 };
 

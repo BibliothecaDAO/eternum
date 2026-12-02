@@ -1,7 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Matrix4, InstancedMesh, Texture } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { FRONTIER_BEASTS } from "./frontier-beast";
+import { DEEP_BEASTS } from "@bibliothecadao/types";
+import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
 import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { FrontierModel, frontierModelKind } from "./frontier-model";
 
@@ -14,7 +15,7 @@ function source() {
 }
 
 describe("Frontier effects on real instance placements", () => {
-  it("shares a hundred ruin transforms with one six-triangle mist batch and hides it when cleared", () => {
+  it("shares a hundred ruin transforms with one layered volumetric mist batch and hides it when cleared", () => {
     const { gltf } = source();
     const model = new FrontierModel(gltf, 100, "ruin");
     const mist = model.group.getObjectByName("Ruin ground mist") as InstancedMesh;
@@ -26,7 +27,7 @@ describe("Frontier effects on real instance placements", () => {
     const actual = new Matrix4();
     mist.getMatrixAt(9, actual);
     expect(actual.elements).toEqual(placement.elements);
-    expect(mist.geometry.index!.count / 3).toBe(6);
+    expect(mist.geometry.index!.count / 3).toBe(36);
     model.setCount(0);
     expect(mist.count).toBe(0);
     const dispose = vi.fn();
@@ -35,7 +36,16 @@ describe("Frontier effects on real instance placements", () => {
     model.dispose();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
-  it.each(Object.entries(FRONTIER_BEASTS))(
+  it("repaints every Deep beast in its own colours and leaves every other beast's own paint", () => {
+    const deepModels = new Set<string>(Object.values(DEEP_BEASTS).map((row) => row.model));
+    const repainted = STATIC_FRONTIER_BEAST_SPECIES.filter((species) => {
+      const material = new FrontierModel(source().gltf, 1, species).instancedMeshes[0]
+        .material as FrostedStandardNodeMaterial;
+      return material.colorNode !== null;
+    });
+    expect(new Set(repainted)).toEqual(deepModels);
+  });
+  it.each(STATIC_FRONTIER_BEAST_SPECIES.map((species) => [species, FRONTIER_BEASTS[species]] as const))(
     "renders %s in its rest pose with phoenix glow and embers, retaining paint, placements and cached geometry",
     (species, { path }) => {
       const { gltf, geometry } = source();
@@ -78,4 +88,7 @@ describe("Frontier effects on real instance placements", () => {
       expect(dispose).not.toHaveBeenCalled();
     },
   );
+  it.each(RIGGED_FRONTIER_BEAST_SPECIES)("does not classify rigged species %s as a static FrontierModel", (species) => {
+    expect(frontierModelKind(FRONTIER_BEASTS[species].path)).toBeUndefined();
+  });
 });

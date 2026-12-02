@@ -13,10 +13,11 @@ export const StructureTypeToNameMapping: Record<StructureType, string> = {
   [StructureType.Rift]: "Rift",
   [StructureType.Ruin]: "Ruin",
   [StructureType.Beasts]: "Beasts",
+  [StructureType.DeepSite]: "Deep Site",
 };
 
 export const MineKinds = {
-  1: { name: "Rift", model: "/models/reward-tiles/rift.glb" },
+  1: { name: "Rift", model: "procedural:reward-tile:rift" },
   2: { name: "Fragment Mine", model: "/models/new-buildings-opt/mine.glb" },
 } as const;
 
@@ -63,9 +64,9 @@ export enum BuildingType {
   ResourceKnightT1 = 28,
   ResourceKnightT2 = 29,
   ResourceKnightT3 = 30,
-  ResourceCrossbowmanT1 = 31,
-  ResourceCrossbowmanT2 = 32,
-  ResourceCrossbowmanT3 = 33,
+  ResourceArcherT1 = 31,
+  ResourceArcherT2 = 32,
+  ResourceArcherT3 = 33,
   ResourcePaladinT1 = 34,
   ResourcePaladinT2 = 35,
   ResourcePaladinT3 = 36,
@@ -111,9 +112,9 @@ export const BuildingTypeToString: Record<BuildingType, string> = {
   [BuildingType.ResourceKnightT1]: "Knight T1",
   [BuildingType.ResourceKnightT2]: "Knight T2",
   [BuildingType.ResourceKnightT3]: "Knight T3",
-  [BuildingType.ResourceCrossbowmanT1]: "Crossbowman T1",
-  [BuildingType.ResourceCrossbowmanT2]: "Crossbowman T2",
-  [BuildingType.ResourceCrossbowmanT3]: "Crossbowman T3",
+  [BuildingType.ResourceArcherT1]: "Archer T1",
+  [BuildingType.ResourceArcherT2]: "Archer T2",
+  [BuildingType.ResourceArcherT3]: "Archer T3",
   [BuildingType.ResourcePaladinT1]: "Paladin T1",
   [BuildingType.ResourcePaladinT2]: "Paladin T2",
   [BuildingType.ResourcePaladinT3]: "Paladin T3",
@@ -189,12 +190,12 @@ export function getBuildingFromResource(resourceId: ResourcesIds): BuildingType 
       return BuildingType.ResourceKnightT2;
     case ResourcesIds.KnightT3:
       return BuildingType.ResourceKnightT3;
-    case ResourcesIds.Crossbowman:
-      return BuildingType.ResourceCrossbowmanT1;
-    case ResourcesIds.CrossbowmanT2:
-      return BuildingType.ResourceCrossbowmanT2;
-    case ResourcesIds.CrossbowmanT3:
-      return BuildingType.ResourceCrossbowmanT3;
+    case ResourcesIds.Archer:
+      return BuildingType.ResourceArcherT1;
+    case ResourcesIds.ArcherT2:
+      return BuildingType.ResourceArcherT2;
+    case ResourcesIds.ArcherT3:
+      return BuildingType.ResourceArcherT3;
     case ResourcesIds.Paladin:
       return BuildingType.ResourcePaladinT1;
     case ResourcesIds.PaladinT2:
@@ -265,12 +266,12 @@ export function getProducedResource(category: BuildingType): ResourcesIds | unde
       return ResourcesIds.KnightT2;
     case BuildingType.ResourceKnightT3:
       return ResourcesIds.KnightT3;
-    case BuildingType.ResourceCrossbowmanT1:
-      return ResourcesIds.Crossbowman;
-    case BuildingType.ResourceCrossbowmanT2:
-      return ResourcesIds.CrossbowmanT2;
-    case BuildingType.ResourceCrossbowmanT3:
-      return ResourcesIds.CrossbowmanT3;
+    case BuildingType.ResourceArcherT1:
+      return ResourcesIds.Archer;
+    case BuildingType.ResourceArcherT2:
+      return ResourcesIds.ArcherT2;
+    case BuildingType.ResourceArcherT3:
+      return ResourcesIds.ArcherT3;
     case BuildingType.ResourcePaladinT1:
     case BuildingType.ScoutsLodge:
       return ResourcesIds.Paladin;

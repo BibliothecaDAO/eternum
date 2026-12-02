@@ -1,4 +1,4 @@
-import { aspectName, type AspectId, type deepSites } from "@bibliothecadao/types";
+import { type deepSites } from "@bibliothecadao/types";
 import {
   Box3,
   BufferGeometry,
@@ -10,31 +10,24 @@ import {
   MeshStandardMaterial,
   type Object3D,
 } from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { attribute, varying } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
 import InstancedModel from "../managers/instanced-model";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
 import { MaterialPool } from "../utils/material-pool";
-import { modelPath } from "../utils/model-url";
-import { gltfLoader } from "../utils/utils";
+import { createDeepAltarKit, createDeepArchiveKit, createDeepCoreKit, createDeepMineKit } from "./deep-site-kit";
+import { isGroundLight } from "./procgen-ground-light";
 
 type DeepSiteKey = (typeof deepSites)[number]["key"];
+type DeepSiteKitBuilder = () => Pick<GLTF, "scene" | "animations">;
 
-export const DEEP_SITE_MODELS = {
-  foundation: modelPath("frontier/deep/archive.glb"),
-  core: modelPath("frontier/deep/core.glb"),
-  mine: modelPath("frontier/deep/mine.glb"),
-  altar: modelPath("frontier/deep/altar.glb"),
-} as const satisfies Record<DeepSiteKey, string>;
-
-const deepGateModel = (aspect: AspectId) => modelPath(`frontier/deep/gate-${aspectName(aspect).toLowerCase()}.glb`);
-
-export const DEEP_GATE_MODELS = {
-  1: deepGateModel(1),
-  2: deepGateModel(2),
-  3: deepGateModel(3),
-  4: deepGateModel(4),
-} satisfies Record<AspectId, string>;
+const DEEP_SITE_KITS = {
+  foundation: createDeepArchiveKit,
+  core: createDeepCoreKit,
+  mine: createDeepMineKit,
+  altar: createDeepAltarKit,
+} as const satisfies Record<DeepSiteKey, DeepSiteKitBuilder>;
 
 export const DEEP_EMPTY_GEM = "#121828";
 const ACTIVE_GEM_INTENSITY = 1.6;
@@ -44,12 +37,11 @@ export async function loadDeepLandmark(
   key: DeepSiteKey,
   activation: number,
 ): Promise<{ scene: Group; animations: [] }> {
-  const gltf = await gltfLoader.loadAsync(DEEP_SITE_MODELS[key]);
   const root = new Group();
   root.name = activation < 1 ? `deep-landmark-${key}-dormant` : `deep-landmark-${key}`;
-  const clone = gltf.scene.clone(true);
-  applyLandmarkActivation(clone, activation);
-  root.add(clone);
+  const procedural = DEEP_SITE_KITS[key]();
+  applyLandmarkActivation(procedural.scene, activation);
+  root.add(procedural.scene);
   return { scene: root, animations: [] };
 }
 
@@ -123,41 +115,50 @@ function holderGlowMaterial(source: MeshStandardMaterial): MeshStandardNodeMater
 
 function applyLandmarkActivation(root: Object3D, activation: number): void {
   const active = activation >= 1;
+  if (!active) removeGroundLights(root);
   root.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     if (Array.isArray(object.material)) {
       if (active && object.material.some((material) => isSocketGem(object.name, material.name))) {
         object.userData.holderGlow = true;
       }
-      object.material = object.material.map((material) => cloneForActivation(object.name, material, active));
+      object.material = object.material.map((material) => prepareForActivation(object.name, material, active));
     } else if (object.material) {
       if (active && isSocketGem(object.name, object.material.name)) {
         object.userData.holderGlow = true;
       }
-      object.material = cloneForActivation(object.name, object.material, active);
+      object.material = prepareForActivation(object.name, object.material, active);
     }
   });
 }
 
-function cloneForActivation(meshName: string, material: Material, active: boolean): Material {
-  const cloned = material.clone();
-  if (!(cloned instanceof MeshStandardMaterial)) return cloned;
-  if (isSocketGem(meshName, cloned.name)) {
-    if (active) {
-      cloned.color.set(DEEP_PALETTE.gold);
-      cloned.emissive.set(DEEP_PALETTE.gold);
-      cloned.emissiveIntensity = ACTIVE_GEM_INTENSITY;
-    } else {
-      cloned.color.set(DEEP_EMPTY_GEM);
-      cloned.emissive.setHex(0x000000);
-      cloned.emissiveIntensity = 0;
-    }
-    return cloned;
+function prepareForActivation(meshName: string, material: Material, active: boolean): Material {
+  if (material instanceof MeshStandardMaterial && isSocketGem(meshName, material.name)) {
+    paintSocketGem(material, active);
+  } else if (!active) {
+    dimForDormancy(material);
   }
-  if (!active) {
-    cloned.color.multiply(new Color().setScalar(DORMANT_TINT_FACTOR));
-  }
-  return cloned;
+  return material;
+}
+
+function paintSocketGem(gem: MeshStandardMaterial, active: boolean): void {
+  gem.color.set(active ? DEEP_PALETTE.gold : DEEP_EMPTY_GEM);
+  gem.emissive.set(active ? DEEP_PALETTE.gold : "#000000");
+  gem.emissiveIntensity = active ? ACTIVE_GEM_INTENSITY : 0;
+}
+
+function dimForDormancy(material: Material): void {
+  const lit = material as Material & { color?: Color; emissiveIntensity?: number };
+  lit.color?.multiplyScalar(DORMANT_TINT_FACTOR);
+  if (lit.emissiveIntensity) lit.emissiveIntensity *= DORMANT_TINT_FACTOR * 0.4;
+}
+
+function removeGroundLights(root: Object3D): void {
+  const lights: Mesh[] = [];
+  root.traverse((object) => {
+    if (object instanceof Mesh && isGroundLight(object)) lights.push(object);
+  });
+  for (const light of lights) light.removeFromParent();
 }
 
 function isSocketGem(meshName: string, materialName: string): boolean {

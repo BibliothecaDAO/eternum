@@ -12,14 +12,14 @@ pub enum TroopType {
     #[default]
     Knight,
     Paladin,
-    Crossbowman,
+    Archer,
 }
 impl TroopTypeIntoU8 of Into<TroopType, u8> {
     fn into(self: TroopType) -> u8 {
         match self {
             TroopType::Knight => 0,
             TroopType::Paladin => 1,
-            TroopType::Crossbowman => 2,
+            TroopType::Archer => 2,
         }
     }
 }
@@ -177,7 +177,7 @@ pub impl TroopsPacking of starknet::storage_access::StorePacking<Troops, PackedT
         let category = match combat % TIER_SCALE {
             0 => TroopType::Knight,
             1 => TroopType::Paladin,
-            2 => TroopType::Crossbowman,
+            2 => TroopType::Archer,
             _ => panic!("invalid stored troop type"),
         };
         let tier = match combat / TIER_SCALE % TIER_SCALE {
@@ -255,7 +255,7 @@ pub fn troop_resource(category: TroopType, tier: u8) -> u8 {
     (match category {
         TroopType::Knight => 26,
         TroopType::Paladin => 32,
-        TroopType::Crossbowman => 29,
+        TroopType::Archer => 29,
     }) + tier
 }
 /// The realm resource that stocks troops of this category and tier.
@@ -274,7 +274,7 @@ pub fn troop_occupier(troops: Troops) -> u8 {
     let category = match troops.category {
         TroopType::Knight => crate::taxonomy::EXPLORER_KNIGHT_T1_OCCUPIER,
         TroopType::Paladin => crate::taxonomy::EXPLORER_PALADIN_T1_OCCUPIER,
-        TroopType::Crossbowman => crate::taxonomy::EXPLORER_CROSSBOWMAN_T1_OCCUPIER,
+        TroopType::Archer => crate::taxonomy::EXPLORER_ARCHER_T1_OCCUPIER,
     };
     let tier = match troops.tier {
         TroopTier::T1 => 0,
@@ -354,16 +354,19 @@ pub fn spend_stamina(
         );
 }
 
-// A family determines its mark; the same draw determines a roaming family and its size.
 pub fn frontier_guard(
-    category: u8, depth: crate::expeditions::DepthRules, seed: u256, rules: crate::rules::SliceRules, timestamp: u64,
+    category: u8,
+    depth: crate::expeditions::DepthRules,
+    seed: u256,
+    rules: crate::rules::SliceRules,
+    timestamp: u64,
+    band: bool,
 ) -> Troops {
     let (lower, upper): (u128, u128) = if category == crate::taxonomy::RIFT_CATEGORY {
         (depth.rift_guard_lower.into(), depth.rift_guard_upper.into())
     } else {
         (depth.site_guard_lower.into(), depth.site_guard_upper.into())
     };
-    let band = category == crate::taxonomy::BEASTS_CATEGORY && beast_draw_is_band(seed);
     let count = if category == crate::taxonomy::BEASTS_CATEGORY {
         let (lower, upper) = if !band {
             (depth.beast_weak_lower, depth.beast_weak_upper)
@@ -377,16 +380,11 @@ pub fn frontier_guard(
         lower + step * crate::random::range(seed, 1, (upper - lower) / step + 1)
     };
     let troop = if band || category == crate::taxonomy::RIFT_CATEGORY {
-        TroopType::Crossbowman
+        TroopType::Archer
     } else {
         TroopType::Knight
     };
     discovered_guard(troop, TroopTier::T1, count, rules, timestamp)
-}
-
-pub fn beast_draw_is_band(seed: u256) -> bool {
-    let shares: u128 = (crate::rules::BEAST_HERD_SHARE + crate::rules::BEAST_BAND_SHARE).into();
-    crate::random::range(seed, 2, shares) >= crate::rules::BEAST_HERD_SHARE.into()
 }
 
 pub fn ruin_guard(

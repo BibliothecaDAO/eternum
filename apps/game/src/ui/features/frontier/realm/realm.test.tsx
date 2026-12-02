@@ -23,28 +23,6 @@ afterEach(() => {
 const buttons = () => [...host.querySelectorAll<HTMLButtonElement>("button")];
 
 describe("the castle", () => {
-  it("shows the labor the castle makes a minute in its table's corner, never the labor held the top bar shows", () => {
-    act(() =>
-      root.render(
-        <CastleView
-          laborRate="+1.7/min"
-          now={side(0)}
-          upgrade={{
-            next: side(1),
-            prices: [{ of: "labor", amount: 4_000 }],
-            refusal: undefined,
-            sending: false,
-            onUpgrade: () => {},
-          }}
-          onClose={() => {}}
-        />,
-      ),
-    );
-    const head = host.querySelector("[data-castle-card] [data-compare] > :first-child")!;
-    expect(head.textContent).toBe("+1.7/minSettlementCity");
-    expect(host.querySelector('[role="meter"]')).toBeNull();
-  });
-
   const side = (level: number) => ({
     level,
     art: "realm-1" as const,

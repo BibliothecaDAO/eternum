@@ -302,6 +302,7 @@ AREAS = {
         "apps/herald/src/native/release-definition.ts",
         "apps/herald/src/native/release-definitions.json",
         "apps/herald/src/native/schema.ts",
+        "apps/herald/src/native/seal-holders.ts",
         "apps/herald/src/native/season-one.ts",
         "apps/herald/src/native/values.ts",
         "apps/herald/src/shard-manifest.ts",

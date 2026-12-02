@@ -25,7 +25,7 @@ import { BuildTag } from "@/ui/layouts/build-tag";
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 import { type ReactNode, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { labGameProfile } from "./fixture-game";
+import { labGameProfile } from "../../../../testing/frontier/fixture-game";
 import { TileGame } from "./panels-lab";
 
 /**

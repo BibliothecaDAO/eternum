@@ -6,6 +6,7 @@
  * drifted) fails the build. The text export (llm.txt) must state the same numbers, with no expression left as code.
  * Run after `vocs build`: node scripts/check-rendered-balance.mjs <dist>
  */
+import { deepGateRadius, deepMapRadius, deepMapTileCount, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import fg from "fast-glob";
 import { remark } from "remark";
 import remarkGfm from "remark-gfm";
@@ -25,7 +26,8 @@ import {
   FRONTIER_BUILDING_TYPES,
   FRONTIER_TROOP_NAMES,
   LAYER_NAMES,
-  MIN_FRAGMENTS,
+  RESOURCE_PRECISION,
+  SEAL_PRICE_CENTS,
   TIER_WORDS,
   TroopType,
   aspects,
@@ -97,6 +99,7 @@ export const frontierPhrases = (
     desktopAppPlaceWords,
     relicWords,
     settingsWords,
+    shopWords,
     relicKinds,
     commandBits,
     calendar,
@@ -110,6 +113,7 @@ export const frontierPhrases = (
     buildingCopyMultiplier,
     isOnePerRealm,
     oathAttackStamina,
+    oathDeepLossPerTick,
     oathFuryRefund,
     oathSitePay,
     relicsPerLayer,
@@ -147,7 +151,7 @@ export const frontierPhrases = (
   ).join(", ");
   const commandOn = (name) => (preset.commandMask & BigInt(commandBits[name])) !== 0n;
   const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandOn(name));
-  const logisticsBonus = logisticsStamina(stamina.staminaKnightMax, nativeRules.ATTRIBUTE_CAP);
+  const logisticsBonus = logisticsStamina(nativeRules.ATTRIBUTE_CAP);
   const listAnd = (items) =>
     items.length > 1 ? `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}` : (items[0] ?? "");
   const listOr = (items) =>
@@ -161,7 +165,8 @@ export const frontierPhrases = (
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
-  const staminaRule = `Refills ${n(nativeFragments.STAMINA_PER_FRAGMENT)} stamina per Fragment on the ${personalLayersAnd}`;
+  const staminaRule = `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
+  const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
   const oathSlotPrices = preset.research
     .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)
     .sort((a, b) => a.tier - b.tier)
@@ -176,9 +181,13 @@ export const frontierPhrases = (
       .filter(([key]) => key !== "lords")
       .map(([, token]) => token.symbol),
   );
-  const rerollRule = `Spend ${n(nativeFragments.OATH_REROLL_FRAGMENTS)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
+  const rerollRule = `Spend a held Oath Reroll item or ${n(nativeFragments.ITEM_PRICE_OATH_REROLL)} Fragments to reroll one offered Oath once per pick on the ${personalLayersAnd}.`;
   const staminaPerMinute = `+${Number(((stamina.staminaGainPerTick * 60) / tick).toFixed(2))}/min`;
   const bit = (id) => 1 << (id - 1);
+  const precision = BigInt(RESOURCE_PRECISION);
+  const vitriolLoss = Number(
+    oathDeepLossPerTick(bit(nativeOaths.VITRIOL), BigInt(preset.deep.lossPerTick) * precision) / precision,
+  );
   const angerAttack = oathAttackStamina(bit(nativeOaths.ANGER), stamina.staminaAttackReq);
   const furyBase = oathFuryRefund(bit(nativeOaths.FURY), stamina.staminaAttackReq);
   const furyAnger = oathFuryRefund(bit(nativeOaths.FURY) | bit(nativeOaths.ANGER), angerAttack);
@@ -221,10 +230,13 @@ export const frontierPhrases = (
       page: "frontier/armies",
       phrases: [
         `${FRONTIER_TROOP_NAMES[TroopType.Knight].many} ${buildingName(nativeResearch.BARRACKS, true)} ${COMBAT_CLASS_WORDS.blade}`,
-        `${FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many} ${buildingName(nativeResearch.RANGE, true)} (castle level ${nativeResearch.RANGE_LEVEL + 1} (${rankName(nativeResearch.RANGE_LEVEL)})) ${COMBAT_CLASS_WORDS.bow}`,
+        `takes ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage while guarding`,
+        `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} ${buildingName(nativeResearch.RANGE, true)} (castle level ${nativeResearch.RANGE_LEVEL + 1} (${rankName(nativeResearch.RANGE_LEVEL)})) ${COMBAT_CLASS_WORDS.bow}`,
+        `Deals ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}.`,
         `${FRONTIER_TROOP_NAMES[TroopType.Paladin].many} ${buildingName(nativeResearch.SCOUTS_LODGE, true)} (castle level ${nativeResearch.SCOUTS_LODGE_LEVEL + 1} (${rankName(nativeResearch.SCOUTS_LODGE_LEVEL)})) ${COMBAT_CLASS_WORDS.blade}`,
+        `Deals ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}.`,
         `An army holds ${n(stamina.staminaKnightMax)} stamina and recovers ${stamina.staminaGainPerTick} every ${tick / 60} minutes (${staminaPerMinute}), so an empty bar fills in ${((stamina.staminaKnightMax / stamina.staminaGainPerTick) * tick) / 3600} hours.`,
-        `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} and ${FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
+        `Revealing a tile costs ${stamina.staminaExploreStaminaCost} for ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} and ${FRONTIER_TROOP_NAMES[TroopType.Archer].many}, and ${nativeRules.SCOUT_EXPLORE_STAMINA} for ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many}. A step on an explored tile costs ${stamina.staminaTravelStaminaCost}, and an attack needs ${stamina.staminaAttackReq}.`,
         `adding +${n(logisticsBonus)} bonus stamina at rank V for ${n(stamina.staminaKnightMax + logisticsBonus)} max stamina total.`,
         `The Titans Oath adds a flat +${n(nativeOaths.TITANS_STAMINA)} on top of Logistics (${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
         `A slot's first army of the day starts with a full bar (${n(stamina.staminaKnightMax)} stamina, plus your Logistics bonus).`,
@@ -239,6 +251,8 @@ export const frontierPhrases = (
       phrases: [
         `Each attack costs ${stamina.staminaAttackReq} stamina (${angerAttack} with the Anger Oath). Extra stamina above ${stamina.staminaAttackReq} adds no damage; defenders need ${stamina.staminaDefenseReq} stamina and take no low-stamina penalty.`,
         `round(${n(Number(BigInt(config.troop.damage.damageScalingFactor) / 2n ** 64n))} × troops ÷ (both sides' troops)^${(contract.combatBetaTenths / 10).toFixed(1)})`,
+        `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} deal ${100 - nativeRules.FRONTIER_ARCHER_DAMAGE_PERCENT}% less damage and ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many} deal ${100 - nativeRules.FRONTIER_SCOUT_DAMAGE_PERCENT}% less damage than ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}.`,
+        `${FRONTIER_TROOP_NAMES[TroopType.Knight].many} holding a Deep site slot take ${100 - nativeRules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT}% less damage.`,
         deepSites
           .filter((site) => !preset.deep.beasts[site.key].bow)
           .map((site) => DEEP_BEASTS[site.key].name)
@@ -251,19 +265,30 @@ export const frontierPhrases = (
     },
     {
       page: "frontier/expedition",
-      phrases: [
-        ...preset.depths.map((depth, index) => `${LAYER_NAMES[index]} ${depth.revealPercent}%`),
-        `${n(contract.herdGuardMultiplier)}x its starting guard on the ${LAYER_NAMES[0]}`,
-        `${n(100 / contract.campGuardDivisor)}% of its starting guard on the ${LAYER_NAMES[0]}, ${n(depthRewardPercent(1))}% of that in the ${LAYER_NAMES[1]}, ${n(depthRewardPercent(2))}% in the ${LAYER_NAMES[2]}`,
-        `${n(100 * contract.riftGuardMultiplier)}% of its starting guard on the ${LAYER_NAMES[0]}`,
-        `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths (or pass for +${n(nativeOaths.PASS_STAMINA)} stamina) and removing the Shrine.`,
-        `Each ruin holds either a relic or a Fragment cache, never both.`,
-        `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${LAYER_NAMES[0]}`,
-      ],
+      phrases: (() => {
+        const campBps = preset.depths[0].campLaborBps;
+        if (preset.depths.some((depth) => depth.campLaborBps !== campBps)) {
+          throw new Error("Camp Labor ratio differs across layers; update expedition balance check");
+        }
+        const riftBps = preset.depths[0].riftEssenceBps;
+        if (preset.depths.some((depth) => depth.riftEssenceBps !== riftBps)) {
+          throw new Error("Rift Essence ratio differs across layers; update expedition balance check");
+        }
+        return [
+          ...preset.depths.map((depth, index) => `${LAYER_NAMES[index]} ${depth.revealPercent}% ${n(depth.revealCap)}`),
+          `${n(contract.herdGuardMultiplier)}x its starting guard on the ${LAYER_NAMES[0]}`,
+          `${n(campBps / 100)}% of its starting guard on the ${LAYER_NAMES[0]}, ${n(depthRewardPercent(1))}% of that in the ${LAYER_NAMES[1]}, ${n(depthRewardPercent(2))}% in the ${LAYER_NAMES[2]}`,
+          `${n(riftBps / 100)}% of its starting guard on the ${LAYER_NAMES[0]}`,
+          `Appears on the tile until any adjacent army presses Use, opening a pick of ${n(contract.oathDrawCount)} Oaths and removing the Shrine.`,
+          `Each ruin holds either a relic or a Fragment cache, never both.`,
+          `${nativeFragments.SURFACE_CACHE_PERCENT}% on the ${LAYER_NAMES[0]}`,
+        ];
+      })(),
     },
     {
       page: "frontier/beasts",
       phrases: [
+        `Labor (${n(preset.depths[0].campLaborBps / 100)}% starting guard) + supply post`,
         ...frontierGuardPhrases(preset),
         ...[0, 1, 2].map((depth) => {
           const low = previewRuinGuardBounds(depth + 1, depth);
@@ -277,6 +302,7 @@ export const frontierPhrases = (
       phrases: [
         `A new realm starts with ${start(26)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
         `receive ${n(preset.dailyQuest.labor)} labor and ${n(preset.dailyQuest.essence)} Essence at castle level 1 (${rankName(0)}), multiplying by ${n(contract.questLevelStep)} at each higher castle level.`,
+        `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the Ancient Seal, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...armies.map(
           (count, index) =>
             `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(count)} ${n(caps[index])} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])} ${n(preset.board.laborStoreCaps[index])}`,
@@ -313,7 +339,7 @@ export const frontierPhrases = (
         ),
         `Farm Wheat (${rateOf(BuildingType.ResourceWheat)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceWheat)}`,
         `${buildingName(BuildingType.ResourceKnightT1, true)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} (${rateOf(BuildingType.ResourceKnightT1)}/h) Level 1 (${rankName(0)}) ${buildingPrice(config, BuildingType.ResourceKnightT1)}`,
-        `${buildingName(BuildingType.ResourceCrossbowmanT1, true)} ${FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many} (${rateOf(BuildingType.ResourceCrossbowmanT1)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceCrossbowmanT1)}`,
+        `${buildingName(BuildingType.ResourceArcherT1, true)} ${FRONTIER_TROOP_NAMES[TroopType.Archer].many} (${rateOf(BuildingType.ResourceArcherT1)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ResourceArcherT1)}`,
         `${buildingName(BuildingType.ScoutsLodge, true)} ${FRONTIER_TROOP_NAMES[TroopType.Paladin].many} (${rateOf(BuildingType.ScoutsLodge)}/h) Level 2 (${rankName(1)}) ${buildingPrice(config, BuildingType.ScoutsLodge)}`,
         `Supply yard Max stamina (Logistics) Level 3 (${rankName(2)}) ${buildingPrice(config, BuildingType.SupplyYard)}`,
       ],
@@ -334,16 +360,24 @@ export const frontierPhrases = (
     {
       page: "frontier/deep",
       phrases: [
-        `The Deep has ${preset.deep.rings.length} concentric rings`,
-        `once enough realms have sent an army into the Deep that day:`,
-        ...preset.deep.rings.map((ring, index) => `Ring ${index + 1} ${n(ring.radius)} tiles ${n(ring.realms)}`),
+        "The Deep is a shared hexagon",
+        "Your army arrives at your Aspect's gate for the day.",
+        ...Array.from({ length: preset.deep.growth.length + 1 }, (_, index) => {
+          const size = index + 1;
+          const geometry = {
+            ring_spacing: preset.deep.ringSpacing,
+            growth: preset.deep.growth,
+            edge_rings: preset.deep.edgeRings,
+          };
+          return `${size} ${index === 0 ? "Start" : n(preset.deep.growth[index - 1])} ${n(deepSiteCount(size))} ${n(deepGateRadius(geometry, size))} ${n(deepMapRadius(geometry, size))} ${n(deepMapTileCount(geometry, size))}`;
+        }),
         `The ${deepSites.length} site kinds and their beasts`,
-        `The army that clears a Deep site's beast or last rival guard moves onto the site and becomes its guard`,
+        `Clearing the last defender claims the site for your player. Your army stays beside the site`,
         ...deepSites.map((site) => site.name),
-        `has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots for up to ${n(nativeRules.DEEP_GUARD_SLOTS)} different players of the same Aspect (1 army per player).`,
+        `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
         `including an Essence core's ${n(preset.deep.corePerTick)} Essence and an Ethereal mine's ${n(preset.deep.minePerTick)} labor — is one pool for the whole site, split among its surviving guards by troop count.`,
-        `counting open Archives across the Deep, not rings unlocked. That Glory goes only to the guards holding that Archive (split by troop count), while the whole Aspect gains the same amount of hyperstructure height.`,
-        `loses ${n(preset.deep.lossPerTick)} troops`,
+        `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
+        `armies and garrison slots lose ${n(preset.deep.lossPerTick)} troops each, or ${n(vitriolLoss)} with Vitriol`,
         `${n(preset.deep.corePerTick)} Essence per tick (no Glory)`,
         `${n(preset.deep.minePerTick)} labor per tick (no Glory)`,
         `reaches ${n(preset.deep.altarThreshold)}`,
@@ -363,9 +397,10 @@ export const frontierPhrases = (
         `refunds ${n(nativeOaths.FURY_REFUND_PERCENT)}% of the winning attack's cost only — ${n(furyBase)} stamina on a normal attack, or ${n(furyAnger)} stamina with Anger.`,
         `An army attacking from ${n(stamina.staminaAttackReq + skillAfter)} stamina drops to ${n(skillAfter)} (below ${n(nativeOaths.SKILL_BELOW_STAMINA)}), gains Skill's +${n(nativeOaths.SKILL_DAMAGE_PERCENT)}% damage, and if that attack clears the target, Fury refunds ${n(furyBase)} stamina so the army ends on ${n(skillAfter + furyBase)}.`,
         `so an army with Titans holds ${n(stamina.staminaKnightMax + nativeOaths.TITANS_STAMINA)} max stamina at Logistics 0 up to ${n(stamina.staminaKnightMax + logisticsBonus + nativeOaths.TITANS_STAMINA)} at Logistics V`,
-        `gives that army +${n(nativeOaths.PASS_STAMINA)} stamina`,
+        `discarding skips the offered Oaths with no reward.`,
         rerollRule,
         `Strong Oath pairs`,
+        `Vitriol cuts poison by ${n(nativeOaths.VITRIOL_TROOPS_PER_TICK)} troops per tick in the field and in a guard slot`,
         (() => {
           const net = (mask) => {
             const cost = oathAttackStamina(mask, stamina.staminaAttackReq);
@@ -416,8 +451,11 @@ export const frontierPhrases = (
         `up to ${n(config.realmMaxLevel)}x at castle level ${n(config.realmMaxLevel)} (${rankName(config.realmMaxLevel - 1)})`,
         `multiply by ${n(contract.questLevelStep)} at each castle level (${questLevelScale}).`,
         `${n(preset.dailyQuest.labor)} labor and ${n(preset.dailyQuest.essence)} Essence`,
-        `to ${n(preset.dailyQuest.bonusPercent)}%.`,
-        `+${n(nativeFragments.WONDER_QUEST_FRAGMENTS)} Fragments`,
+        `boosts daily quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%. A home settled on a Wonder Realm NFT, an Ancient Seal, or an active Welcome Pack`,
+        `boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}%. They do not stack: the highest applies.`,
+        `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,
+        shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
+        `+${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest for ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days`,
       ],
     },
     {
@@ -427,7 +465,7 @@ export const frontierPhrases = (
         `adds +${n(preset.banes.chanceStep)}% to the chance of one on the next day.`,
         `${worldBaneHead(nativeBane.ASH_FALL, baneRules).name} applies to all realm building production (wheat, labor, and troop training).`,
         `Once ${n(preset.banes.quorumPercent)}% of your Aspect's members who deployed at least one army on the previous game day finish theirs, the World Bane ends for your Aspect`,
-        `Archive guards still earn their full Glory (${n(preset.deep.buildingPay.alone)} / ${n(preset.deep.buildingPay.pair)} / ${n(preset.deep.buildingPay.crowd)} per tick, split by troop count) during a Team Bane.`,
+        `Archive guards still earn their full Glory (${n(preset.deep.buildingPay.center)} at the Heart or ${n(preset.deep.buildingPay.ring)} in a ring per tick, split by troop count) during a Team Bane.`,
         `World Banes stop for the rest of the season.`,
         ...worldBanes.map((entry) => {
           const head = worldBaneHead(entry.id, baneRules);
@@ -459,20 +497,32 @@ export const frontierPhrases = (
         anySpendEnabled
           ? `Spending Fragments is on.`
           : `Spending Fragments is turned off during the final testnet (${calendar.testnetDates} UTC).`,
-        `Custom amounts cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, from ${n(MIN_FRAGMENTS)} up to ${n(FRAGMENTS_A_DAY)} Fragments per day.`,
-        `You pay with ${allPayTokens} from your linked`,
-        `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments`,
-        `Lasts the whole season.`,
+        `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
+        `or ${allPayTokens} from your linked`,
+        `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
+        `Lasts the whole season. Gives +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence, +${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
+        `Realm NFT (your home settled on it) +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%`,
+        `Wonder Realm NFT (your home settled on it) +${n(preset.dailyQuest.bonusPercent - 100)}%`,
+        shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
+        shopWords.giftPass,
         staminaRule,
         rerollRule,
+        fillRelicsRule,
+        `Welcome Pack $${(nativeFragments.PACK_PRICE_WELCOME / 100).toFixed(2)}`,
+        `Once per account. Grants ${n(nativeFragments.WELCOME_PACK_FRAGMENTS)} Fragments, ${n(nativeFragments.WELCOME_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.WELCOME_PACK_REROLLS)}× Oath Reroll, ${n(Math.round(nativeFragments.WELCOME_PACK_BOOST_SECONDS / 86_400))} days of +${n(preset.dailyQuest.bonusPercent - 100)}% daily quest labor and Essence (does not stack with the Ancient Seal or a Realm NFT; the highest applies), and +${n(nativeFragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest`,
+        `Expedition Pack $${(nativeFragments.PACK_PRICE_EXPEDITION / 100).toFixed(2)}`,
+        `${n(nativeFragments.EXPEDITION_PACK_REFILLS)}× Stamina Refill, ${n(nativeFragments.EXPEDITION_PACK_REROLLS)}× Oath Reroll, and ${n(nativeFragments.EXPEDITION_PACK_FILL_RELICS)}× Fill Relics.`,
+        `${n(nativeFragments.REFILL_PACK_QTY)}× Stamina Refills $${(nativeFragments.PACK_PRICE_REFILLS_10 / 100).toFixed(2)}`,
+        `${n(nativeFragments.REROLL_PACK_QTY)}× Oath Rerolls $${(nativeFragments.PACK_PRICE_REROLLS_10 / 100).toFixed(2)}`,
+        `${n(nativeFragments.FILL_RELICS_PACK_QTY)}× Fill Relics $${(nativeFragments.PACK_PRICE_FILL_RELICS_10 / 100).toFixed(2)}`,
         `Nothing sold adds Glory:`,
-        `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, with no cap per season.`,
+        `reaches ${n(FRIEND_GLORY)} Glory in the Deep pays you ${n(FRIEND_FRAGMENTS)} Fragments, once per friend, with no cap per season.`,
       ],
     },
     {
       page: "account/lords",
       phrases: [
-        `The Shop takes ${mainnetTokens.lords.symbol} (or swaps ${swapPayTokens} into ${mainnetTokens.lords.symbol} through AVNU) for Fragments.`,
+        `The Shop takes ${mainnetTokens.lords.symbol} (or swaps ${swapPayTokens} into ${mainnetTokens.lords.symbol} through Ekubo) for Fragments.`,
       ],
     },
   ];
@@ -481,7 +531,10 @@ export const frontierPhrases = (
 export const payoutWalletPhrases = (changeHoldSeconds, claimWindowSeconds) => [
   {
     page: "account/payout-wallet",
-    phrases: [`the first Frontier payout to the new wallet waits ${changeHoldSeconds / 3600} hours`],
+    phrases: [
+      `A wallet is paid once it has been linked for ${changeHoldSeconds / 3600} hours, your first wallet too.`,
+      `the first Frontier payout to the new wallet also waits ${changeHoldSeconds / 3600} hours from when it is requested`,
+    ],
   },
   {
     page: "account/lords",
@@ -632,6 +685,7 @@ export const loadBalanceSources = async () => {
       DESKTOP_APP_PLACE_WORDS: desktopAppPlaceWords,
       RELIC_WORDS: relicWords,
       SETTINGS_WORDS: settingsWords,
+      SHOP_WORDS: shopWords,
       WORDS: appWords,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/kit/words.ts"));
     const { aspectMeaning, iconUrl } = await server.ssrLoadModule(
@@ -660,7 +714,7 @@ export const loadBalanceSources = async () => {
     const { isOnePerRealm } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/realm-research.ts"),
     );
-    const { oathAttackStamina, oathFuryRefund, oathSitePay } = await server.ssrLoadModule(
+    const { oathAttackStamina, oathDeepLossPerTick, oathFuryRefund, oathSitePay } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/oaths.ts"),
     );
     const { logisticsStamina } = await server.ssrLoadModule(
@@ -719,6 +773,7 @@ export const loadBalanceSources = async () => {
       desktopAppPlaceWords,
       relicWords,
       settingsWords,
+      shopWords,
       relicKinds,
       commandBits,
       aspectMeaning,
@@ -733,6 +788,7 @@ export const loadBalanceSources = async () => {
       buildingCopyMultiplier,
       isOnePerRealm,
       oathAttackStamina,
+      oathDeepLossPerTick,
       oathFuryRefund,
       oathSitePay,
       relicsPerLayer,
@@ -840,10 +896,10 @@ export const exportProblems = (llm, pages) => {
  * Values no page may show: NaN or Infinity (a key read wrong), and the u64 maximum in any scale (a limit the game sets to
  * "none", which a page states in words). A zero from a missing key fails earlier, at prerender (`ETERNUM_CONFIG`).
  */
-const FORBIDDEN_VALUES = [/\bNaN\b/, /\bInfinity\b/, /18,?446,?744,?073/];
+const FORBIDDEN_VALUES = [/\bNaN\b/, /\bInfinity\b/, /18,?446,?744,?073/, /\bquest\s+labor\b(?!\s+and\s+Essence)/i];
 
 /** Each forbidden value a text shows, with a little of what surrounds it. */
-const forbiddenIn = (text) =>
+export const forbiddenIn = (text) =>
   FORBIDDEN_VALUES.flatMap((pattern) => {
     const match = text.match(pattern);
     return match ? [`forbidden value: …${text.slice(Math.max(0, match.index - 60), match.index + 30)}…`] : [];

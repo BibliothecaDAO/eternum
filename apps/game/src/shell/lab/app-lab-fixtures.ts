@@ -1,9 +1,15 @@
-import { questBonusPercent, triumphPercentsOf } from "@bibliothecadao/eternum/game-client";
+import {
+  questBonusPercent,
+  questBonusPercents,
+  SEAL_PRICE_CENTS,
+  SHOP_PACK_PRICE_CENTS,
+  triumphPercentsOf,
+} from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
-import { orderAspect, StructureType } from "@bibliothecadao/types";
-import { LORDS_ADDRESS } from "@realms-world/chain";
+import { orderAspect, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
+import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import type { Session, ShareTally } from "@realms-world/identity";
+import type { AccountHistory, Session, ShareTally } from "@realms-world/identity";
 
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 import type { DoorwayRealm } from "@/ui/features/game-entry/doorway/doorway-screen";
@@ -51,6 +57,7 @@ const REALM = {
   resources_packed: "0",
   aspect: null,
   has_wonder: false,
+  realm_skin: 0,
 };
 
 const game = (over: Partial<DirectoryGame>): DirectoryGame => ({
@@ -98,7 +105,8 @@ const owned = {
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
 };
 
-export const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
+const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
+export const LAB_QUEST_BONUS = questBonusPercents(LAB_QUEST_BONUS_PERCENT);
 
 /** Frontier's season on Day 12, the player's realm in it or not. */
 const frontier = (withRealm: boolean) =>
@@ -124,6 +132,31 @@ const frontier = (withRealm: boolean) =>
       season_days: 50,
       heights: { 1: 6_400, 2: 7_850, 3: 4_100, 4: 2_900 },
       triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
+      altar_threshold: 1_000,
+      altars: { 1: 680, 2: 420, 3: 890, 4: 180 },
+      triumph_days: {
+        1: [
+          { stage: 1, day: 8 },
+          { stage: 2, day: 11 },
+          { stage: 3, day: 12 },
+        ],
+        2: [
+          { stage: 1, day: 6 },
+          { stage: 2, day: 9 },
+          { stage: 3, day: 10 },
+        ],
+        3: [
+          { stage: 1, day: 7 },
+          { stage: 2, day: 12 },
+        ],
+        4: [{ stage: 1, day: 9 }],
+      },
+      active_banes: {
+        1: null,
+        2: { kind: "team", source: 1, lifted: false },
+        3: null,
+        4: null,
+      },
     },
     quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
     player_state: withRealm ? owned : null,
@@ -147,6 +180,7 @@ const endedFrontier = game({
     season_days: 50,
     heights: { 1: 10_000, 2: 8_420, 3: 6_180, 4: 4_910 },
     triumph_percents: triumphPercentsOf(release.definition.economy.race.Some),
+    winner: 1,
   },
   quest_bonus_percent: LAB_QUEST_BONUS_PERCENT,
   player_state: owned,
@@ -232,7 +266,7 @@ export const LAB_SCREENS = {
   "preseason-invited-pick": { signedIn: true, games: [] },
   "preseason-testnet": { signedIn: false, games: [liveTestnet] },
   "preseason-testnet-chosen": { signedIn: true, games: [liveTestnet] },
-  fragments: { signedIn: true, games: [] },
+  fragments: { signedIn: true, games: [frontier(true)] },
   home: { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   // Play for a player with the longest name an account takes (packages/identity account-rules), with the install
   // notice: the desktop bar must hold both at its narrowest width.
@@ -266,6 +300,10 @@ export const LAB_SCREENS = {
   "realm-vault": { signedIn: true, games: [frontier(false), eternum] },
   // Your shared days on You (/profile): what a player's posted Frontier days brought.
   "shared-days": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "reward-waiting": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
+  "reward-urgent": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
+  "reward-sending": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
+  "reward-paid": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
 } as const;
 
 /** What a screen's account's shared days brought; a screen this names none of has shared no day. */
@@ -324,6 +362,8 @@ export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string
   "season-running": LAB_WALLET,
   "realm-held": LAB_WALLET,
   "realm-vault": LAB_WALLET,
+  "reward-sending": LAB_WALLET,
+  "reward-paid": LAB_WALLET,
 };
 
 /** The lab's emailed code: this one is right, any other is refused as the identity service refuses it. */
@@ -372,11 +412,104 @@ export const labJoinedShare = (screen: LabScreen) =>
     ? ({ kind: "aspect", chainId: null, gameId: null, moment: LAB_INVITE.moment, name: LAB_INVITE.name } as const)
     : null;
 export const labSealCode = (screen: LabScreen) => ({ held: screen === "preseason-sealed" });
+
+export const labAccountHistory = (screen: LabScreen): AccountHistory =>
+  screen === "season-running"
+    ? {
+        purchases: [
+          {
+            id: "lab-quote-2",
+            rail: "starknet",
+            target: { kind: "pack", packId: "Welcome", gift: true },
+            cents: SHOP_PACK_PRICE_CENTS.Welcome,
+            paidAt: NOW - 3_600,
+            refunded: false,
+          },
+          {
+            id: "lab-intent-1",
+            rail: "stripe",
+            target: { kind: "seal", gift: false },
+            cents: SEAL_PRICE_CENTS,
+            paidAt: NOW - 86_400,
+            refunded: false,
+          },
+          {
+            id: "lab-quote-1",
+            rail: "evm",
+            target: { kind: "fragments", fragments: STORE_PRODUCTS["fragments-500"].fragments },
+            cents: STORE_PRODUCTS["fragments-500"].cents,
+            paidAt: NOW - 2 * 86_400,
+            refunded: true,
+          },
+        ],
+        credits: [
+          {
+            id: "s1-playtest:fragments:lab",
+            chainId: LAB_CHAIN,
+            gameId: 1,
+            kind: "fragments",
+            amount: 420,
+            packId: null,
+            codeKind: null,
+            label: "S1 playtest",
+            createdAt: NOW - 7_200,
+          },
+          {
+            id: "s1-playtest:seal:lab",
+            chainId: LAB_CHAIN,
+            gameId: 1,
+            kind: "code",
+            amount: null,
+            packId: null,
+            codeKind: "seal",
+            label: "S1 playtest",
+            createdAt: NOW - 7_100,
+          },
+        ],
+        redeemed: [{ kind: "welcome-pack", redeemedAt: NOW - 3 * 86_400 }],
+      }
+    : { purchases: [], credits: [], redeemed: [] };
+
+export const labLeaderEvent = (_code: string, index: number) => `award:0x1ab9:1:${index + 1}`;
+
+export const LAB_LEADER_CODES = ["K7QM4RXT", "P2WD8HLN", "T5CV9KJB", "X3GF6MZR", "D8NS2QHW"];
+
+export const labGiftedCodes = (screen: LabScreen) =>
+  screen === "shared-days"
+    ? LAB_LEADER_CODES.map((code, index) => ({
+        eventId: labLeaderEvent(code, index),
+        chainId: "0x1ab9",
+        gameId: 1,
+        purchaseId: String(index + 1),
+        kind: "seal" as const,
+        redeemed: false,
+        redeemedAt: null,
+        code,
+      }))
+    : screen === "preseason-sealed" || screen === "season-running"
+      ? [
+          {
+            eventId: "bought:0x1ab9:1:42",
+            chainId: "0x1ab9",
+            gameId: 1,
+            purchaseId: "42",
+            kind: "seal" as const,
+            redeemed: false,
+            redeemedAt: null,
+            code: "K7QM4RXT",
+          },
+        ]
+      : [];
+const LAB_FRAGMENT_LORDS_WEI = 2_750n * 10n ** 18n;
+const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_FRAGMENT_LORDS_WEI);
 export const LAB_FRAGMENT_QUOTE = {
   id: "lab-quote",
-  lordsWei: String(2_750n * 10n ** 18n),
+  lordsWei: String(LAB_FRAGMENT_LORDS_WEI),
   token: LORDS_ADDRESS,
   treasury: "0x7a",
+  treasuryWei: String(LAB_FRAGMENT_SPLIT.treasuryWei),
+  veLords: "0x91b",
+  veLordsWei: String(LAB_FRAGMENT_SPLIT.veLordsWei),
   expiresAt: NOW + 600,
 };
 

@@ -1,23 +1,10 @@
 #!/usr/bin/env node
-// The patch notes' checklist: everything that changed since a release, read from the code, each item with a stable
-// id, so a release's note can prove it missed nothing (content/patch-notes/AGENTS.md). Run from the repository root:
-//
-//   node apps/game/scripts/patch-notes-checklist.mjs --since <live commit> [--head <ref>]
-//     [--base-preset <mode>=<composed JSON>] [--coverage <coverage JSON>] > checklist.md
-//
-// Five sources: each mode's composed preset (config/generated/<mode>.madara.json) setting by setting, old → new (a
-// mode whose live games ran another preset is compared with that one, `--base-preset`); the world contracts' rule
-// constants and each preset's mode rules; the client's feature map; the retired change list's entries since the
-// release; and every commit since the release, one by one, with the area its files touch.
-//
-// With `--coverage`, every item must be mapped to a line of the release's note (or to each line it sources, when one
-// change moved several things the note tells apart), or left out for a stated reason, and every line of the note must
-// be mapped from an item: the run prints the table and fails on any gap.
-
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import process from "node:process";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const CONTRACTS_NOW = "contracts/l3/world-native/src";
 /** Where the contracts lived before the native rewrite, read when the release predates it. */
@@ -179,27 +166,43 @@ export function checkCoverage(items, coverage, entries) {
   };
 }
 
+const PRESET_TREE = ["config", "contracts/l3/world-native/schema", "packages/types/src"];
+const COMPOSER = fileURLToPath(new URL("./compose-native-presets.ts", import.meta.url));
+
+function composedPresetsAt(ref, chosen) {
+  const root = git("rev-parse", "--show-toplevel").trim();
+  const tree = mkdtempSync(join(tmpdir(), "patch-notes-presets-"));
+  try {
+    const archive = execFileSync("git", ["archive", "--format=tar", ref, ...PRESET_TREE], { maxBuffer: 1 << 28 });
+    execFileSync("tar", ["-x", "-C", tree], { input: archive });
+    symlinkSync(join(root, "node_modules"), join(tree, "node_modules"));
+    symlinkSync(join(root, "packages/types/node_modules"), join(tree, "packages/types/node_modules"));
+    const args = [
+      "--import",
+      import.meta.resolve("tsx"),
+      COMPOSER,
+      ...[...chosen].map(([mode, id]) => `${mode}=${id}`),
+    ];
+    return JSON.parse(execFileSync(process.execPath, args, { cwd: tree, encoding: "utf8", maxBuffer: 1 << 28 }));
+  } catch (error) {
+    throw new Error(`Composing the native presets at ${ref} failed: ${error.stderr || error.message}`);
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
+}
+
 function presetItems(since, head, basePresets) {
-  const modes = git("ls-tree", "--name-only", head, "config/generated/")
-    .split("\n")
-    .filter((file) => file.endsWith(".madara.json"));
-  return modes.map((file) => {
-    const mode = file.split("/").pop().replace(".madara.json", "");
-    const before = basePresets.has(mode)
-      ? readFileSync(basePresets.get(mode), "utf8")
-      : gitOr(null, "show", `${since}:${file}`);
-    if (before === null)
+  const before = composedPresetsAt(since, basePresets);
+  return Object.entries(composedPresetsAt(head, new Map())).map(([mode, now]) => {
+    const then = before[mode];
+    if (!then)
       return {
         title: `Preset ${mode}`,
         items: [{ id: `preset:${mode}:new`, text: `${mode} is new: no preset at ${since}` }],
       };
-    const settings = diffPresets(
-      JSON.parse(before).configuration,
-      JSON.parse(git("show", `${head}:${file}`)).configuration,
-    );
-    const base = basePresets.get(mode) ?? `${since}:${file}`;
+    const settings = diffPresets({ rules: then.rules, config: then.config }, { rules: now.rules, config: now.config });
     return {
-      title: `Preset ${mode} (${base} → ${head}:${file})`,
+      title: `Preset ${mode} (preset ${then.id} at ${since} → preset ${now.id} at ${head})`,
       items: settings.map(([setting, details]) => ({ id: `preset:${mode}:${setting}`, text: setting, details })),
     };
   });
@@ -326,7 +329,10 @@ const argument = (name) => {
 
 function main() {
   const since = argument("--since");
-  if (!since) throw new Error("usage: patch-notes-checklist.mjs --since <commit> [--head <ref>] [--coverage <file>]");
+  if (!since)
+    throw new Error(
+      "usage: patch-notes-checklist.mjs --since <commit> [--head <ref>] [--base-preset <mode>=<preset id>] [--coverage <file>]",
+    );
   const head = argument("--head") ?? "HEAD";
   const basePresets = new Map(
     process.argv.flatMap((arg, index) => (process.argv[index - 1] === "--base-preset" ? [arg.split("=")] : [])),

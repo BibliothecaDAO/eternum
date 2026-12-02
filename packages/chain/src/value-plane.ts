@@ -1,7 +1,9 @@
+import type { ExternalPayTokenKey } from "./tokens";
 import devAddresses from "../../../contracts/common/addresses/dev.json";
 import productionAddresses from "../../../contracts/common/addresses/production.json";
 import { ChainId } from "./chains";
 import { LORDS } from "./contracts";
+import { EXTERNAL_PAY_TOKENS, RAIL_PAY_TOKENS } from "./tokens";
 
 export type ValuePlaneContract =
   | "ledger"
@@ -14,14 +16,98 @@ export type ValuePlaneContract =
   | "villagePass"
   | "lootChests"
   | "cosmetics"
-  | "treasury";
+  | "treasury"
+  | "veLords";
 
 export type ValueEnvironment = "staging" | "production";
+
+const EVM_PAYMENT_CHAINS = {
+  production: 1,
+  staging: 11155111,
+} as const satisfies Record<ValueEnvironment, number>;
+
+export type AllowedEvmPaymentChainId =
+  (typeof EVM_PAYMENT_CHAINS)[ValueEnvironment];
+
+export const ALLOWED_EVM_PAYMENT_CHAINS: readonly AllowedEvmPaymentChainId[] =
+  Object.values(EVM_PAYMENT_CHAINS);
+
+const SOLANA_PAYMENT_CLUSTERS = {
+  production: "mainnet-beta",
+  staging: "devnet",
+} as const satisfies Record<ValueEnvironment, string>;
+
+export type AllowedSolanaPaymentCluster =
+  (typeof SOLANA_PAYMENT_CLUSTERS)[ValueEnvironment];
+
+export const ALLOWED_SOLANA_PAYMENT_CLUSTERS: readonly AllowedSolanaPaymentCluster[] =
+  Object.values(SOLANA_PAYMENT_CLUSTERS);
+
+export const SPL_TOKEN_PROGRAM_ID =
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+export const SPL_ASSOCIATED_TOKEN_PROGRAM_ID =
+  "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
+export const SPL_MEMO_PROGRAM_ID =
+  "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
+export const SOLANA_MEMO_PROGRAM_IDS = [
+  SPL_MEMO_PROGRAM_ID,
+  "Memo1UhkJRfHyvLMcVucJwxXeuD728EqVDDwQDxFMNo",
+] as const;
+
+export const EVM_NATIVE_TOKEN = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
+export const SOLANA_NATIVE_TOKEN =
+  "So11111111111111111111111111111111111111112";
+
+export interface ExternalPayToken {
+  readonly key: ExternalPayTokenKey;
+  readonly symbol: string;
+  readonly decimals: number;
+  readonly address: string;
+}
+
+export interface EvmPaymentRail {
+  readonly chainId: AllowedEvmPaymentChainId;
+  readonly usdc: string;
+  readonly treasury: string;
+  readonly ethUsdFeed: string;
+  readonly tokens: readonly ExternalPayToken[];
+}
+
+export interface SolanaPaymentRail {
+  readonly cluster: AllowedSolanaPaymentCluster;
+  readonly usdc: string;
+  readonly treasury: string;
+  readonly solUsdFeed: string;
+  readonly tokens: readonly ExternalPayToken[];
+}
+
+const payTokensOf = (
+  rail: keyof typeof RAIL_PAY_TOKENS,
+  usdc: string,
+  native: string,
+): ExternalPayToken[] =>
+  RAIL_PAY_TOKENS[rail].map((key) => ({
+    key,
+    ...EXTERNAL_PAY_TOKENS[key],
+    address: key === "usdc" ? usdc : native,
+  }));
 
 type AddressBook = Partial<Record<ValuePlaneContract, string>> & {
   l2Chain: string;
   /** The block the ledger was deployed in, written with its address by setup. */
   ledgerDeploymentBlock?: number;
+  evm?: {
+    chainId?: number;
+    usdc?: string;
+    treasury?: string;
+    ethUsdFeed?: string;
+  };
+  solana?: {
+    cluster?: string;
+    usdc?: string;
+    treasury?: string;
+    solUsdFeed?: string;
+  };
 };
 
 /** Dev and production share mainnet, but never select contracts by network. */
@@ -99,10 +185,14 @@ export const environmentL2 = (environment: ValueEnvironment) => {
     throw new Error(
       `contracts/common/addresses/${path} must name SN_MAIN (l2Chain)`,
     );
+  const ledger = deployedOrNull("ledger", environment);
   return {
     network: "mainnet",
     chain: addresses.l2Chain,
-    ledger: deployedOrNull("ledger", environment),
+    ledger,
+    raceRewards: deployedOrNull("raceRewards", environment),
+    ledgerDeploymentBlock:
+      ledger === null ? null : ledgerDeploymentBlock(environment),
   } as const;
 };
 
@@ -118,4 +208,123 @@ const deployedOrNull = (
 ): string | null => {
   const value = addressBook(environment).addresses[contract];
   return value && BigInt(value) !== BigInt(0) ? value : null;
+};
+
+const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
+const SOLANA_ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+const ALLOWED_EVM_CHAIN_SET = new Set<number>(ALLOWED_EVM_PAYMENT_CHAINS);
+const ALLOWED_SOLANA_CLUSTER_SET = new Set<string>(
+  ALLOWED_SOLANA_PAYMENT_CLUSTERS,
+);
+
+export const isAllowedEvmPaymentChain = (
+  chainId: number,
+): chainId is AllowedEvmPaymentChainId => ALLOWED_EVM_CHAIN_SET.has(chainId);
+
+export const isTestnetEvmPaymentChain = (
+  chainId: AllowedEvmPaymentChainId,
+): boolean => chainId !== EVM_PAYMENT_CHAINS.production;
+
+export const isAllowedSolanaPaymentCluster = (
+  cluster: string,
+): cluster is AllowedSolanaPaymentCluster =>
+  ALLOWED_SOLANA_CLUSTER_SET.has(cluster);
+
+export const isTestnetSolanaPaymentCluster = (
+  cluster: AllowedSolanaPaymentCluster,
+): boolean => cluster !== SOLANA_PAYMENT_CLUSTERS.production;
+
+export function assertAllowedEvmPaymentChain(
+  chainId: number,
+  expectedChainId: AllowedEvmPaymentChainId,
+): asserts chainId is AllowedEvmPaymentChainId {
+  if (!isAllowedEvmPaymentChain(chainId) || chainId !== expectedChainId) {
+    throw new Error(
+      `Unsupported EVM payment chainId ${chainId}: expected ${expectedChainId}`,
+    );
+  }
+}
+
+export const evmPaymentRail = (
+  environment: ValueEnvironment,
+): EvmPaymentRail => {
+  const { addresses, path } = addressBook(environment);
+  const expectedChainId = EVM_PAYMENT_CHAINS[environment];
+  const rail = addresses.evm;
+  if (!rail || typeof rail.chainId !== "number") {
+    throw new Error(
+      `contracts/common/addresses/${path} is missing evm payment configuration`,
+    );
+  }
+  assertAllowedEvmPaymentChain(rail.chainId, expectedChainId);
+  if (
+    !rail.usdc ||
+    !EVM_ADDRESS_PATTERN.test(rail.usdc) ||
+    BigInt(rail.usdc) === 0n
+  ) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid evm.usdc address`,
+    );
+  }
+  if (
+    !rail.treasury ||
+    !EVM_ADDRESS_PATTERN.test(rail.treasury) ||
+    BigInt(rail.treasury) === 0n
+  ) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid evm.treasury address`,
+    );
+  }
+  if (
+    !rail.ethUsdFeed ||
+    !EVM_ADDRESS_PATTERN.test(rail.ethUsdFeed) ||
+    BigInt(rail.ethUsdFeed) === 0n
+  ) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid evm.ethUsdFeed address`,
+    );
+  }
+  return {
+    chainId: expectedChainId,
+    usdc: rail.usdc,
+    treasury: rail.treasury,
+    ethUsdFeed: rail.ethUsdFeed,
+    tokens: payTokensOf("evm", rail.usdc, EVM_NATIVE_TOKEN),
+  };
+};
+
+export const solanaPaymentRail = (
+  environment: ValueEnvironment,
+): SolanaPaymentRail => {
+  const { addresses, path } = addressBook(environment);
+  const expectedCluster = SOLANA_PAYMENT_CLUSTERS[environment];
+  const rail = addresses.solana;
+  if (!rail || rail.cluster !== expectedCluster) {
+    throw new Error(
+      `contracts/common/addresses/${path} must configure solana cluster ${expectedCluster}`,
+    );
+  }
+  if (!rail.usdc || !SOLANA_ADDRESS_PATTERN.test(rail.usdc)) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid solana.usdc address`,
+    );
+  }
+  if (!rail.treasury || !SOLANA_ADDRESS_PATTERN.test(rail.treasury)) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid solana.treasury address`,
+    );
+  }
+  if (!rail.solUsdFeed || !SOLANA_ADDRESS_PATTERN.test(rail.solUsdFeed)) {
+    throw new Error(
+      `contracts/common/addresses/${path} has an invalid solana.solUsdFeed address`,
+    );
+  }
+  return {
+    cluster: expectedCluster,
+    usdc: rail.usdc,
+    treasury: rail.treasury,
+    solUsdFeed: rail.solUsdFeed,
+    tokens: payTokensOf("solana", rail.usdc, SOLANA_NATIVE_TOKEN),
+  };
 };

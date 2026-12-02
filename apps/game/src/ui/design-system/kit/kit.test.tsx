@@ -1,7 +1,7 @@
+import { formatDuration } from "@bibliothecadao/types";
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ClockLine } from "./clock-line";
@@ -12,7 +12,7 @@ import { Portrait } from "./portrait";
 import { shortfallLine, staminaShortfall } from "./reasons";
 import { Sheet } from "./sheet";
 import { StoreBar } from "./store-bar";
-import { dayEnds, dayLeft, needsOverLimit, phraseText, tomorrowLasts } from "./words";
+import { dayEnds, dayLeft, needsOverLimit, OPENING_WORDS, phraseText, tomorrowLasts, type OpeningRules } from "./words";
 
 const text = (markup: string) => new DOMParser().parseFromString(markup, "text/html").body.textContent ?? "";
 
@@ -75,7 +75,28 @@ describe("a shortfall's line", () => {
   it("says an army's stamina shortfall in the same line, its short wait to the second", () => {
     expect(staminaShortfall(13, 50, 111)).toBe("Needs 50 stamina, have 13 · in 1m 51s");
     expect(staminaShortfall(13, 50, 47)).toBe("Needs 50 stamina, have 13 · in 47s");
+    expect(staminaShortfall(2, 30, 28 * 120)).toBe("Needs 30 stamina, have 2 · in 56m");
     expect(staminaShortfall(5, 20)).toBe("Needs 20 stamina, have 5");
+  });
+
+  it("formats Deep tutorial tick duration with formatDuration instead of raw seconds", () => {
+    const rules: OpeningRules = {
+      ownAspect: 1,
+      knightsPerSecond: 1,
+      troopsAtHome: 500,
+      deepTickSeconds: 3_600,
+      deepLossPerTick: 200,
+      spireDepthFactor: 2,
+      staminaPerSecond: 1 / 120,
+      staminaRefillFragments: 10,
+      relicMinutesPerTier: 15,
+      scoutExploreStamina: 15,
+      exploreStamina: 30,
+    };
+    const deepLine = OPENING_WORDS.lines.deep(rules);
+    expect(deepLine).toContain(formatDuration(3_600));
+    expect(deepLine).not.toContain("3,600");
+    expect(deepLine).not.toContain("seconds");
   });
 
   it("counts a store's own limit in the same line", () => {
@@ -96,15 +117,6 @@ describe("a shortfall's line", () => {
 });
 
 describe("Pill", () => {
-  it("says one fact with its icon, or leads with the sage dot for a game under way", () => {
-    const closed = renderToStaticMarkup(<Pill icon="lock">Closed</Pill>);
-    expect(text(closed)).toBe("Closed");
-    expect(closed).toContain('data-icon="lock"');
-    const live = renderToStaticMarkup(<Pill tone="live">Live</Pill>);
-    expect(live).toContain("bg-kit-sage");
-    expect(live).not.toContain("data-icon");
-  });
-
   it("runs its step when it is a button, and crosses out the icon of a prize that does not come", () => {
     const onClick = vi.fn();
     act(() =>
@@ -152,19 +164,6 @@ describe("ListRow", () => {
     expect(shown).toMatch(/^<div /);
   });
 
-  it("in a list, the item holds the row's hook and the link inside it the tap", () => {
-    const item = renderToStaticMarkup(
-      <MemoryRouter>
-        <ul>
-          <ListRow as="li" to="/results/1" title="Blitz 15:00" line={<span>7 Oct</span>} />
-          <ListRow as="li" data-play-item="blitz-1" title="Blitz 1630" />
-        </ul>
-      </MemoryRouter>,
-    );
-    expect(item).toMatch(/<li [^>]*><a [^>]*href="\/results\/1"/);
-    expect(item).toMatch(/<li [^>]*data-play-item="blitz-1"/);
-  });
-
   it("opens another site in a new tab, and says the reader's own row", () => {
     const link = renderToStaticMarkup(<ListRow href="https://realms.world" current title="Guide" />);
     expect(link).toContain('target="_blank"');
@@ -199,6 +198,36 @@ describe("Sheet", () => {
     act(() => void document.body.dispatchEvent(escape));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(escape.defaultPrevented).toBe(true);
+  });
+
+  it("closes only the topmost stacked sheet on Escape", () => {
+    const closeLower = vi.fn();
+    const closeUpper = vi.fn();
+    act(() =>
+      root.render(
+        <>
+          <Sheet label="Lower" onClose={closeLower}>
+            <p>lower</p>
+          </Sheet>
+          <Sheet label="Upper" onClose={closeUpper}>
+            <p>upper</p>
+          </Sheet>
+        </>,
+      ),
+    );
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(closeUpper).toHaveBeenCalledTimes(1);
+    expect(closeLower).not.toHaveBeenCalled();
+
+    act(() =>
+      root.render(
+        <Sheet label="Lower" onClose={closeLower}>
+          <p>lower</p>
+        </Sheet>,
+      ),
+    );
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(closeLower).toHaveBeenCalledTimes(1);
   });
 
   it("on a desktop closes from its own cross, never a back arrow", () => {

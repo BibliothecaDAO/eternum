@@ -49,7 +49,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line([step(ActionType.Move), step(ActionType.Move, 1), step(ActionType.Move, 1)])).toBe("Move");
     expect(line([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("Attack");
     expect(line([step(ActionType.Move), step(ActionType.Help)])).toBe(TRANSFER_TROOPS.title);
-    expect(line([step(ActionType.Move), step(ActionType.SpireTravel)])).toBe(SPIRE_WORDS.order);
+    expect(line([step(ActionType.Move), step(ActionType.EnterDepth)])).toBe(SPIRE_WORDS.order);
   });
 
   it("names the realm's Help on its army beside it a reinforcement, priced on its sheet", () => {
@@ -81,7 +81,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     const short = { refusal: { reason: "stamina", need: 21 } as const, staminaHeld: 9 };
     expect(line(undefined, { ...short, staminaWait: 130 })).toBe(staminaShortfall(9, 21, 130));
     expect(line(undefined, { refusal: { reason: "stamina", need: 21 } })).toBe(staminaShortfall(undefined, 21));
-    const reasons = ["food", "off-limits", "no-attack", "no-transfer", "occupied", "too-far"] as const;
+    const reasons = ["food", "off-limits", "no-attack", "allied", "no-transfer", "occupied", "too-far"] as const;
     const lines = reasons.map((reason) => line(undefined, { refusal: { reason } }));
     expect(lines).toEqual(reasons.map((reason) => ORDER_REFUSAL_WORDS[reason]));
     expect(lines[0]).toContain(WHEAT);

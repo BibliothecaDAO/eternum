@@ -1,13 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { TROOP_TIERS, TroopTier, TroopType, type Troops } from "@bibliothecadao/types";
-import { affordableAt, musterStamina, staminaAt, type TroopStaminaRules } from "./troop-stamina";
+import {
+  affordableAt,
+  musterStamina,
+  projectedFullAt,
+  staminaAt,
+  staminaWaitStatus,
+  type TroopStaminaRules,
+} from "./troop-stamina";
 
 /** One game's rules, as its SliceRules carries them: knights hold 120 at T1 and regain 20 a tick. */
 const rules = {
   stamina_initial: 35,
   stamina_knight_max: 120,
   stamina_paladin_max: 140,
-  stamina_crossbowman_max: 100,
+  stamina_archer_max: 100,
   stamina_gain_per_tick: 20,
 } as unknown as TroopStaminaRules;
 
@@ -112,7 +119,7 @@ describe("stamina under one game's rules", () => {
     for (const tier of TROOP_TIERS) {
       const troop = { category: TroopType.Knight, tier };
       expect(musterStamina({ slot: 0, inherited: null }, troop, 101, rules, 0, 60)).toEqual({ amount: 120, max: 120 });
-      expect(musterStamina({ slot: 0, inherited: null }, troop, 101, rules, 2, 60)).toEqual({ amount: 168, max: 168 });
+      expect(musterStamina({ slot: 0, inherited: null }, troop, 101, rules, 2, 60)).toEqual({ amount: 180, max: 180 });
       expect(musterStamina({ slot: 0, inherited: knight(180, 101).stamina }, troop, 102, rules, 0, 60)).toEqual({
         amount: 120,
         max: 120,
@@ -136,7 +143,7 @@ describe("stamina under one game's rules", () => {
     expect(
       musterStamina(
         null,
-        { category: TroopType.Crossbowman, tier: TroopTier.T1 },
+        { category: TroopType.Archer, tier: TroopTier.T1 },
         101,
         { ...rules, stamina_initial: 150 },
         0,
@@ -193,7 +200,17 @@ describe("stamina under one game's rules", () => {
     for (let now = 102; now <= 150; now++) repeated = settle(repeated, now);
     expect(repeated.stamina).toEqual(once.stamina);
     expect(repeated.boosts).toEqual(once.boosts);
-    expect(once.stamina).toEqual({ amount: 6n, settled_at: 150, remainder: 459937 });
+    expect(once.stamina).toEqual({ amount: 6n, settled_at: 150, remainder: 27_596_220 });
+  });
+
+  it("multiplies Enlightenment flat hourly bonus with Stamina Regen relic boosts", () => {
+    const seasonRules = { ...rules, stamina_gain_per_tick: 1, stamina_knight_max: 180 };
+    const boosted: Troops = {
+      ...knight(0, 1_000, { percent: 2_000, seconds: 3_600 }),
+      staminaMax: 180,
+      staminaEffects: { until: Infinity, windows: [], bonusPerHour: 10 },
+    };
+    expect(staminaAt(boosted, 4_600, seasonRules, 120).amount).toBe(48n);
   });
 
   it("inherits a vacated slot's effect-adjusted bar without minting stamina", () => {
@@ -206,5 +223,72 @@ describe("stamina under one game's rules", () => {
       amount: 10,
       max: 120,
     });
+  });
+
+  it("projects time to full stamina across day.end with Titans, Enlightenment, and Mist Tide while keeping affordableAt bounded", () => {
+    const seasonRules = { ...rules, stamina_gain_per_tick: 1, stamina_knight_max: 150 };
+    const now = 10_000;
+    const dayEnd = now + 3_600;
+    const troops: Troops = {
+      ...knight(169, now),
+      staminaMax: 348,
+      staminaEffects: { until: dayEnd, windows: [], bonusPerHour: 10 },
+    };
+    expect(affordableAt(troops, now, seasonRules, 120, 348)).toBeNull();
+    const expectedSeconds = Math.ceil((179 * 3_600) / 40);
+    expect(projectedFullAt(troops, now, seasonRules, 120)).toBe(now + expectedSeconds);
+
+    const mistTroops: Troops = {
+      ...troops,
+      staminaEffects: {
+        until: dayEnd,
+        windows: [{ start: now, end: dayEnd, rateBps: 5_000 }],
+        bonusPerHour: 10,
+      },
+    };
+    expect(affordableAt(mistTroops, now, seasonRules, 120, 348)).toBeNull();
+    expect(projectedFullAt(mistTroops, now, seasonRules, 120)).toBe(dayEnd + Math.ceil(((179 - 20) * 3_600) / 40));
+
+    const alreadyFull: Troops = { ...troops, stamina: { amount: 348n, settled_at: now, remainder: 0 } };
+    expect(projectedFullAt(alreadyFull, now, seasonRules, 120)).toBe(now);
+
+    const afterDayEnd = dayEnd + 500;
+    expect(affordableAt(troops, afterDayEnd, seasonRules, 120, 348)).toBeNull();
+    expect(projectedFullAt(troops, afterDayEnd, seasonRules, 120)).toBe(
+      afterDayEnd + Math.ceil(((348 - 209) * 3_600) / 40),
+    );
+  });
+
+  it("classifies stamina readiness as ready before day.end, day-ends-first when day.end arrives earlier, or unreachable", () => {
+    const seasonRules = { ...rules, stamina_gain_per_tick: 1, stamina_knight_max: 180 };
+    const now = 10_000;
+    const shortDayEnd = now + 360;
+    const longDayEnd = now + 7_200;
+    const endingSoon: Troops = {
+      ...knight(2, now),
+      staminaMax: 180,
+      staminaEffects: { until: shortDayEnd, windows: [] },
+    };
+    expect(affordableAt(endingSoon, now, seasonRules, 120, 30)).toBeNull();
+    expect(staminaWaitStatus(endingSoon, now, seasonRules, 120, 30)).toEqual({
+      kind: "day-ends-first",
+      waitSeconds: 28 * 120,
+    });
+
+    const midDay: Troops = {
+      ...endingSoon,
+      staminaEffects: { until: longDayEnd, windows: [] },
+    };
+    expect(staminaWaitStatus(midDay, now, seasonRules, 120, 30)).toEqual({
+      kind: "ready",
+      readyAt: now + 28 * 120,
+      waitSeconds: 28 * 120,
+    });
+
+    expect(staminaWaitStatus(endingSoon, now, seasonRules, 120, 181)).toEqual({ kind: "unreachable" });
+    expect(staminaWaitStatus(endingSoon, now, { ...seasonRules, stamina_gain_per_tick: 0 }, 120, 30)).toEqual({
+      kind: "unreachable",
+    });
+    expect(staminaWaitStatus(endingSoon, shortDayEnd, seasonRules, 120, 30)).toEqual({ kind: "unreachable" });
   });
 });

@@ -1,4 +1,5 @@
 import type { GroundLights } from "./ground-lights";
+import type { TerrainVillageMap } from "./terrain-village-map";
 import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { Vector4, type Texture } from "three";
@@ -29,10 +30,13 @@ import {
 import { MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 
 import { MAP_MARKS } from "../map-marks";
-import { spireStone } from "./layer-floor-material";
+import { LAYER_BIOME_LOOKS } from "./layer-biomes";
+import { cellHash } from "./terrain-cell-hash";
+import { layerFloorAir } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
-import { terrainDetailTile, terrainWaveTile } from "./terrain-detail-tile";
-import { groundSurface } from "./terrain-ground-node";
+import { terrainWaveTile } from "./terrain-detail-tile";
+import { groundSurface, pavedVillageGround } from "./terrain-ground-node";
+import { riftGroundLook } from "./terrain-rift-node";
 import {
   TERRAIN_DEEP_WATER_DEPTH,
   TERRAIN_MIN_RENDERED_WATER_DEPTH,
@@ -49,12 +53,17 @@ export const TERRAIN_GRID_NO_FOCUS = 1e6;
 export interface TerrainMaterials {
   grid: TerrainGrid;
   land: MeshStandardNodeMaterial;
+  layer: MeshStandardNodeMaterial;
   water: MeshStandardNodeMaterial;
   waterMotion: UniformNode<"float", number>;
   groundMotion: UniformNode<"float", number>;
 }
 
-export function createTerrainMaterials(biomeMap: Texture, groundLights: GroundLights): TerrainMaterials {
+export function createTerrainMaterials(
+  biomeMap: Texture,
+  villageMap: TerrainVillageMap,
+  groundLights: GroundLights,
+): TerrainMaterials {
   const grid: TerrainGrid = {
     rest: uniform(MAP_MARKS.grid.deepAtRest, "float"),
     focus: uniform(new Vector4().setScalar(TERRAIN_GRID_NO_FOCUS), "vec4"),
@@ -63,7 +72,8 @@ export function createTerrainMaterials(biomeMap: Texture, groundLights: GroundLi
   const groundMotion = uniform(1, "float");
   return {
     grid,
-    land: createTerrainGroundMaterial(biomeMap, groundLights, groundMotion, grid),
+    land: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "land"),
+    layer: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "layer"),
     water: createTerrainWaterMaterial(waterMotion, grid),
     waterMotion,
     groundMotion,
@@ -74,7 +84,7 @@ function createTerrainWaterMaterial(
   waterMotion: UniformNode<"float", number>,
   grid: TerrainGrid,
 ): MeshStandardNodeMaterial {
-  const material = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.42, ior: 1.333, specularIntensity: 0.42 });
+  const material = new MeshPhysicalNodeMaterial({ metalness: 0, roughness: 0.2, ior: 1.333, specularIntensity: 0.9 });
   material.name = "terrain-water";
   const shore = attribute<"float">("terrainShore", "float");
   const waterDepth = attribute<"float">("terrainWaterDepth", "float").max(TERRAIN_MIN_RENDERED_WATER_DEPTH);
@@ -89,17 +99,17 @@ function createTerrainWaterMaterial(
   const waveNormalView = transformNormalToView(waves.normal.add(createRippleSlope(waterMotion)).normalize());
   material.normalNode = waveNormalView;
 
-  // Emerald shelf water and blue offshore water remain identifiable without relying on sun glare.
-  const shelfColor = mix(color("#709b90"), color("#377d88"), smoothstep(0.005, 0.1, waterDepth));
-  const bathymetryColor = mix(shelfColor, color("#24435c"), smoothstep(0.12, 0.31, waterDepth));
-  const shorelineColor = mix(bathymetryColor, color("#819c83"), shore.mul(shallowEdge).mul(0.1));
+  const shelfColor = mix(color("#74d9cf"), color("#2ba7c6"), smoothstep(0.005, 0.1, waterDepth));
+  const bathymetryColor = mix(shelfColor, color("#165c96"), smoothstep(0.12, 0.31, waterDepth));
+  const shorelineColor = mix(bathymetryColor, color("#a6ead8"), shore.mul(shallowEdge).mul(0.35));
   const fresnel = waveNormalView.dot(positionViewDirection).clamp(0, 1).oneMinus().pow(4).mul(depthMotion);
-  const reflectiveColor = mix(shorelineColor, color("#b6d8e2"), fresnel.mul(0.14));
+  const reflectiveColor = mix(shorelineColor, color("#d4efff"), fresnel.mul(0.4));
   const foam = createTerrainWaterFoam(shore, waterDepth, waterMotion);
   const lit = reflectiveColor.add(createShallowBedLight(waterDepth, waterMotion));
-  material.colorNode = shadeTerrainSurface(mix(lit, color("#dce8de"), foam.mul(0.7)), grid);
-  const waterRoughness = mix(0.5, 0.42, depthBlend).add(shore.mul(shallowEdge).mul(0.08));
-  material.roughnessNode = mix(waterRoughness, 0.78, foam).clamp(0.18, 0.78);
+  material.colorNode = shadeTerrainSurface(mix(lit, color("#f4fbf7"), foam.mul(0.9)), grid);
+  material.emissiveNode = createSunGlitter(waterDepth, waterMotion).mul(foam.oneMinus());
+  const waterRoughness = mix(0.26, 0.16, depthBlend).add(shore.mul(shallowEdge).mul(0.06));
+  material.roughnessNode = mix(waterRoughness, 0.78, foam).clamp(0.12, 0.78);
   return material;
 }
 
@@ -167,6 +177,20 @@ function createRippleSlope(waterMotion: UniformNode<"float", number>): Node<"vec
   return vec3(ripple.x.mul(-0.5), 0, ripple.y.mul(-0.5));
 }
 
+function createSunGlitter(waterDepth: Node<"float">, waterMotion: UniformNode<"float", number>): Node<"vec3"> {
+  const drift = time.mul(waterMotion);
+  const net = (scale: number, flow: Node<"vec2">) =>
+    texture(terrainWaveTile(), positionLocal.xz.mul(scale).add(flow)).a;
+  const crossing = net(1.37, vec2(drift.mul(0.034), drift.mul(0.021))).mul(
+    net(1.91, vec2(drift.mul(-0.027), drift.mul(0.038))),
+  );
+  const open = smoothstep(TERRAIN_SHALLOW_WATER_DEPTH, TERRAIN_DEEP_WATER_DEPTH, waterDepth).mul(0.7).add(0.3);
+  return vec3(0.95, 1, 1)
+    .mul(smoothstep(0.66, 0.9, crossing))
+    .mul(open)
+    .mul(0.9);
+}
+
 function createShallowBedLight(waterDepth: Node<"float">, waterMotion: UniformNode<"float", number>): Node<"vec3"> {
   const drift = time.mul(waterMotion);
   const net = (scale: number, flow: Node<"vec2">) =>
@@ -197,7 +221,7 @@ function createTerrainWaterFoam(
     .mul(0.28)
     .add(0.72);
   const surfZone = smoothstep(0.012, 0.075, waterDepth).oneMinus();
-  const shorelineWash = smoothstep(0.003, 0.012, waterDepth).oneMinus().mul(0.2);
+  const shorelineWash = smoothstep(0.003, 0.016, waterDepth).oneMinus().mul(0.55);
   return shore.mul(surfZone.mul(breakerBand).mul(breakup).add(shorelineWash)).clamp(0, 1);
 }
 
@@ -207,36 +231,85 @@ function groundLightPool(albedo: Node<"vec3">, light: Node<"vec3">): Node<"vec3"
   return albedo.add(LIGHT_HUE_KEPT).mul(light);
 }
 
+type GroundMesh = "land" | "layer";
+
+interface GroundMeshInputs {
+  colour: Node<"vec3">;
+  tint: Node<"vec3">;
+  climate: Node<"vec3">;
+  roughness: Node<"float">;
+  stone: Node<"float">;
+  rift: Node<"vec3">;
+  top: Node<"float">;
+}
+
+const GROUND_MESH_INPUTS = {
+  land: () => ({
+    colour: attribute<"vec3">("terrainColor", "vec3"),
+    tint: attribute<"vec3">("terrainTint", "vec3"),
+    climate: attribute<"vec3">("terrainClimate", "vec3"),
+    roughness: attribute<"float">("terrainRoughness", "float").clamp(0.7, 1),
+    stone: attribute<"float">("terrainBasaltWeight", "float"),
+    rift: attribute<"vec3">("terrainRift", "vec3"),
+    top: smoothstep(0.45, 0.72, normalLocal.y),
+  }),
+  layer: () => ({
+    colour: vec3(0),
+    tint: vec3(1),
+    climate: vec3(0.5),
+    roughness: float(0.95),
+    stone: float(0),
+    rift: vec3(0),
+    top: smoothstep(0.5, 0.9, normalLocal.y),
+  }),
+} satisfies Record<GroundMesh, () => GroundMeshInputs>;
+
 function createTerrainGroundMaterial(
   biomeMap: Texture,
+  villageMap: TerrainVillageMap,
   groundLights: GroundLights,
   groundMotion: UniformNode<"float", number>,
   grid: TerrainGrid,
+  mesh: GroundMesh,
 ): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95 });
-  material.name = "terrain-land-ground";
+  material.name = `terrain-${mesh}-ground`;
+  const inputs: GroundMeshInputs = GROUND_MESH_INPUTS[mesh]();
   const surface = groundSurface({
     biomeMap,
-    detail: terrainDetailTile(),
+    villageMap,
     at: positionLocal.xz,
     world: positionWorld,
-    meshColour: attribute<"vec3">("terrainColor", "vec3"),
-    meshTint: attribute<"vec3">("terrainTint", "vec3"),
-    top: smoothstep(0.45, 0.72, normalLocal.y),
-    climate: attribute<"vec3">("terrainClimate", "vec3"),
+    meshColour: inputs.colour,
+    meshTint: inputs.tint,
+    top: inputs.top,
+    climate: inputs.climate,
     time: time.mul(groundMotion),
   });
-  const notBasalt = attribute<"float">("terrainBasaltWeight", "float").oneMinus();
-  const albedo = surface.get("albedo") as Node<"vec3">;
+  const rift = riftGroundLook({
+    rift: inputs.rift,
+    albedo: surface.get("albedo") as Node<"vec3">,
+    at: positionLocal.xz,
+    time: time.mul(groundMotion),
+  });
+  const albedo = rift.get("albedo") as Node<"vec3">;
   const gloss = surface.get("gloss") as Node<"float">;
-  const glow = surface.get("glow") as Node<"vec3">;
-  const slope = (surface.get("slope") as Node<"vec2">).mul(notBasalt);
-  material.colorNode = withSpireStone(drawHexGrid(albedo, grid), (stone) => applyEndgameFrost(stone.colour));
-  material.roughnessNode = mix(attribute<"float">("terrainRoughness", "float").clamp(0.7, 1), 0.35, gloss);
-  material.emissiveNode = withSpireStone(glow, (stone) => stone.glow);
+  const glow = (surface.get("glow") as Node<"vec3">).add(rift.get("glow") as Node<"vec3">);
+  const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
+  const quiet = mesh === "land" ? pavedVillageGround(villageMap, positionLocal.xz) : float(0);
+  const ground = drawHexGrid(mesh === "layer" ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
+  material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
+  material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
+  material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
   material.outputNode = output.add(vec4(groundLightPool(albedo, groundLights.at(positionWorld)), 0));
   material.normalNode = transformNormalToView(normalLocal.add(vec3(slope.x.negate(), 0, slope.y.negate())).normalize());
   return material;
+}
+
+function underLayerAir(albedo: Node<"vec3">, top: Node<"float">): Node<"vec3"> {
+  const air = layerFloorAir(positionWorld.xz);
+  const aired = mix(albedo, air.colour, air.sheets.add(air.haze.mul(0.85)).min(0.9)).add(air.flash);
+  return mix(albedo.mul(0.55), aired, top);
 }
 
 function shadeTerrainSurface(baseColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
@@ -248,7 +321,7 @@ function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {
   return baseColor.mul(baseLuminance.pow(-0.3));
 }
 
-function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
+function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid, quiet: Node<"float"> = float(0)): Node<"vec3"> {
   const edgeDistance = terrainHexEdgeDistance(positionLocal.xz);
   const pixelWidth = fwidth(edgeDistance).max(0.001);
   const border = smoothstep(0.004, pixelWidth.mul(MAP_MARKS.grid.widthPixels).add(0.004), edgeDistance).oneMinus();
@@ -262,7 +335,9 @@ function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"
   const near = (point: Node<"vec2">) =>
     smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, positionWorld.xz.distance(point));
   const strength = mix(grid.rest, 1, max(near(grid.focus.xy), near(grid.focus.zw)));
-  return applyEndgameFrost(mix(surfaceColor, borderColor, border.mul(strength).mul(normalLocal.y.abs())));
+  return applyEndgameFrost(
+    mix(surfaceColor, borderColor, border.mul(strength).mul(normalLocal.y.abs()).mul(quiet.oneMinus())),
+  );
 }
 
 function withSpireStone(
@@ -278,4 +353,30 @@ function withSpireStone(
     });
     return result;
   })();
+}
+
+const SPIRE_STONE = LAYER_BIOME_LOOKS.stillstone;
+
+function spireStone(at: Node<"vec2">, weight: Node<"float">) {
+  const [shadow, body] = SPIRE_STONE.tones;
+  const threshold = softNoise(at.mul(1.7)).mul(0.5).add(0.25);
+  return {
+    coverage: smoothstep(threshold.sub(0.12), threshold.add(0.12), weight),
+    colour: mix(color(shadow), color(body), softNoise(at.mul(0.35)).mul(0.7).add(0.3)) as unknown as Node<"vec3">,
+    glow: color(SPIRE_STONE.glow)
+      .mul(motes(at, 3.1, 0.93))
+      .mul(0.9) as unknown as Node<"vec3">,
+  };
+}
+
+function softNoise(at: Node<"vec2">): Node<"float"> {
+  const a = at.x.add(at.y.mul(0.6).sin().mul(1.4)).sin();
+  const b = at.y.mul(1.3).add(at.x.mul(0.8).cos().mul(1.1)).sin();
+  return a.mul(b).mul(0.5).add(0.5);
+}
+
+function motes(at: Node<"vec2">, fine: number, rarity: number): Node<"float"> {
+  const cell = at.mul(fine).floor();
+  const spot = at.mul(fine).fract().sub(0.5).length();
+  return smoothstep(0.1, 0.03, spot).mul(smoothstep(rarity, rarity + 0.02, cellHash(cell, 5)));
 }

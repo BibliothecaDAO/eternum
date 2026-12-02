@@ -13,6 +13,7 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 import { nativeOathConstants } from "@bibliothecadao/eternum/game-client";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { ARMY_MANAGEMENT, CANCEL } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
 import { transferArmies } from "./transfer-fixture";
@@ -82,9 +83,9 @@ it("deletes from the trash only after confirming every loss, then closes the arm
   expect(host.querySelector('[role="alertdialog"]')).toBeNull();
   await trash();
   expect(remove).not.toHaveBeenCalled();
-  expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain(
-    "troops, carried resources and held Oaths are lost",
-  );
+  expect(host.querySelector('[role="alertdialog"]')?.textContent).toContain(ARMY_MANAGEMENT.loss);
+  expect(document.activeElement).toBe(host.querySelector('[role="alertdialog"]')?.querySelector("button:first-child"));
+  expect(document.activeElement?.textContent).toBe(CANCEL);
   await verb("Cancel");
   expect(store.require("ArmyProgress", { game_id: 1, explorer_id: 201 }).oaths).toBe(
     1 << (nativeOathConstants.POWER - 1),

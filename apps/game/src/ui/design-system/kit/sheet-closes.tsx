@@ -87,16 +87,26 @@ const hasLayerOpen = (target: EventTarget | null) =>
  * in a layer a control opened (a select's list), or on the control while its layer is open, is that layer's: it closes
  * the list, not the sheet.
  */
+const escapeClosers: Array<() => void> = [];
+
+const onEscapeKey = (event: KeyboardEvent) => {
+  if (event.key !== "Escape" || isInLayerOpenedFrom(event.target, document) || hasLayerOpen(event.target)) return;
+  event.preventDefault();
+  escapeClosers.at(-1)?.();
+};
+
 const useEscapeCloses = (close: () => void) => {
+  const closeRef = useLatest(close);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || isInLayerOpenedFrom(event.target, document) || hasLayerOpen(event.target)) return;
-      event.preventDefault();
-      close();
+    const entry = () => closeRef.current();
+    if (escapeClosers.length === 0) window.addEventListener("keydown", onEscapeKey, true);
+    escapeClosers.push(entry);
+    return () => {
+      const index = escapeClosers.lastIndexOf(entry);
+      if (index !== -1) escapeClosers.splice(index, 1);
+      if (escapeClosers.length === 0) window.removeEventListener("keydown", onEscapeKey, true);
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [close]);
+  }, [closeRef]);
 };
 
 type SheetHistoryState = { kitSheets?: string[] } | null;

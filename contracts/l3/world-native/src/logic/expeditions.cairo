@@ -64,47 +64,29 @@ pub fn depth_rules(depth: u8) -> DepthRules {
 }
 
 pub fn discovery(key: ExpeditionDiscoveryKey) -> Option<ExpeditionDiscovery> {
-    let state = crate::state::read();
-    let storage_key = (key.game_id, key.structure_id, key.epoch);
-    match state.map_rules.empty_reveals.read(storage_key) {
-        Option::Some(empty_reveals) => Option::Some(
-            ExpeditionDiscovery { empty_reveals, ruin_cleared: state.map_rules.ruin_cleared.read(ruin_key(key)) },
-        ),
-        Option::None => Option::None,
-    }
+    crate::state::read()
+        .map_rules
+        .ruin_cleared
+        .read(ruin_key(key))
+        .map(|ruin_cleared| ExpeditionDiscovery { ruin_cleared })
 }
 
-pub fn ruin_key(key: ExpeditionDiscoveryKey) -> (u32, u64, u64) {
+fn ruin_key(key: ExpeditionDiscoveryKey) -> (u32, u64, u64) {
     (key.game_id, crate::entity_ids::namespace(key.structure_id).into(), key.epoch)
 }
 
-
-pub fn record_discovery(key: ExpeditionDiscoveryKey, result: crate::discovery::Discovery) {
-    let previous = discovery(key).unwrap_or(ExpeditionDiscovery { empty_reveals: 0, ruin_cleared: false });
-    let next = ExpeditionDiscovery {
-        empty_reveals: if result == crate::discovery::Discovery::None {
-            previous.empty_reveals + 1
-        } else {
-            0
-        },
-        ruin_cleared: previous.ruin_cleared,
-    };
-    write_discovery(key, next);
-}
-
-pub fn write_discovery(key: ExpeditionDiscoveryKey, next: ExpeditionDiscovery) {
-    let storage_key = (key.game_id, key.structure_id, key.epoch);
+pub fn record_realm_reveal(key: ExpeditionDiscoveryKey) {
     let state = crate::state::write();
-    state.map_rules.empty_reveals.write(storage_key, Some(next.empty_reveals));
-    state.map_rules.ruin_cleared.write(ruin_key(key), next.ruin_cleared);
+    if state.map_rules.ruin_cleared.read(ruin_key(key)).is_some() {
+        return;
+    }
+    state.map_rules.ruin_cleared.write(ruin_key(key), Some(false));
     let mut keys = array![];
     key.serialize(ref keys);
-    let mut values = array![];
-    next.serialize(ref values);
     crate::logic::map::MapState::emit(
         crate::logic::map::MapState::Event::RowSet(
             crate::events::RowSet {
-                version: 1, model: 'ExpeditionDiscovery', keys: keys.span(), values: values.span(),
+                version: 1, model: 'ExpeditionDiscovery', keys: keys.span(), values: array![0].span(),
             },
         ),
     );

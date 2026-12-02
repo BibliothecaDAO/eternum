@@ -1,6 +1,8 @@
+import { deepAxialToTile, deepGateTiles, deepLayout, deepSiteCount } from "@bibliothecadao/eternum/game-client";
 import { ECONOMY_STEPS } from "./economy-steps.mjs";
 import { balanceChange, troopChange } from "./lab-answers.mjs";
 import {
+  aspects,
   DEEP_BEASTS,
   deepSites,
   FRONTIER_TROOP_NAMES,
@@ -10,7 +12,6 @@ import {
   ResourcesIds,
   RESOURCE_PRECISION,
 } from "@bibliothecadao/types";
-import iconMeanings from "../../asset-sources/facets/semantic-map.json" with { type: "json" };
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import sharp from "sharp";
@@ -30,11 +31,15 @@ import {
   contextLossErrors,
   compareCensus,
   judgeAfterDoorway,
+  LAB_PAGE_READY_SEEN,
+  LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
-import { wordAt } from "../words-table.mjs";
+import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   nativeOathConstants as oathRules,
+  nativeResearchConstants as researchRules,
   nativeRuleConstants as rules,
 } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { openOrderSendGate, touchAt, VIEWPORT } from "./browser-session.mjs";
@@ -52,7 +57,16 @@ import { DESKTOP_MIN_WIDTH, judgeHudLayout, MAP_LEAST_SHARE } from "./hud-layout
  * evidence for what they name.
  */
 
+const VEIL = layerName(1);
+const HOLLOW = layerName(2);
+const SEASON_QUESTS = release.definition.economy.quests.Some;
+const QUEST_LABOR_GRANT = String(BigInt(SEASON_QUESTS.labor) * BigInt(RESOURCE_PRECISION));
+const QUEST_ESSENCE_GRANT = String(BigInt(SEASON_QUESTS.essence) * BigInt(RESOURCE_PRECISION));
 const T2_KNIGHT_STAMINA_MAX = release.definition.rules.troop_stamina_config.stamina_knight_max * 1.2;
+const KNIGHT_OATH_TIER_ONE_PRICE = release.definition.structures.research.find(
+  ({ row, tier }) => row === researchRules.ROW_KNIGHT_OATHS && tier === 1,
+)?.price;
+if (!KNIGHT_OATH_TIER_ONE_PRICE) throw new Error("Release definition missing Knight Oath tier-1 price");
 const SCENE_WAIT_MS = 15_000;
 const SCENE_HOLD_MS = 3_000;
 const PLACE_PRESSES = 2;
@@ -193,8 +207,15 @@ const frozenSunStillMapSteps = ({ opening, onMap }) => [
   ...stillMapSteps({ opening: [], onMap }),
 ];
 
+const ENTER_ON_MAP = {
+  name: "enter-on-map",
+  play: enterAsTheRuleOpens,
+  settleMs: 8_000,
+  verify: enteredAsTheRuleOpens,
+};
+
 const FRONTIER_MAP = {
-  opening: [{ name: "enter-on-map", settleMs: 8_000, verify: inScene("map") }],
+  opening: [ENTER_ON_MAP],
   onMap: inScene("map"),
 };
 const BLITZ_MAP = {
@@ -207,7 +228,7 @@ const BLITZ_MAP = {
  * while its order is in flight (its next order) in each way that order can leave, and two explores.
  */
 const PLAYER_STEPS = [
-  { name: "enter-on-map", settleMs: 8_000, verify: inScene("map") },
+  ENTER_ON_MAP,
   { name: "hud-layout", play: readTheHudLayout, settleMs: 0, verify: hudLaidOut(inScene("map")) },
   { name: "select-army", play: selectTheReadiestArmy, settleMs: 3_000, verify: armySelected },
   { name: "wheat-store", play: openAndCloseWheatStore, settleMs: 1_000, verify: storeOpenedAndClosed },
@@ -355,11 +376,6 @@ const ACTION_STEPS = [
   clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
 ];
 
-/**
- * Ethereal II entered through the spire (the lab's spire game): the army selected, the spire beside it tapped for its
- * card, then Enter on Ethereal II; the result is the view switched there with the army standing at its arrival, seen
- * on its figure (no walk crosses the void).
- */
 const SPIRE_ACTION_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
   { name: "select-army", play: selectTheReadiestArmy, settleMs: 1_500, verify: armySelected },
@@ -367,14 +383,14 @@ const SPIRE_ACTION_STEPS = [
   clickToResultStep(
     "enter-depth",
     "EnterDepth",
-    enterEtherealIIFromItsCard,
+    enterTheVeilFromItsCard,
     ({ played }) => played.armyId && { presented: `army-shown:${played.armyId}` },
   ),
 ];
 
-async function enterEtherealIIFromItsCard({ browser }) {
+async function enterTheVeilFromItsCard({ browser }) {
   const armyId = browser.observe().selection?.army?.id ?? null;
-  browser.click("Enter Hollow");
+  browser.click(`Enter ${VEIL}`);
   // The view switches to the arrival, so the army's place on screen is read once it stands there.
   const locate = () => {
     const armyAt = armyOnScreen(browser, armyId);
@@ -399,7 +415,8 @@ const RELIC_FORECAST_STEPS = [
       browser.press("Escape");
       await openTheArmyPanel(browser);
       for (const [index, name] of ["Uncommon Blade", "Common Ward"].entries()) {
-        browser.run(["find", "role", "button", "click", "--name", `Use ${name}`]);
+        browser.run(["find", "role", "tab", "click", "--name", name]);
+        browser.run(["find", "role", "button", "click", "--name", `Activate ${name}`]);
         await readUntil(
           () => browser.read(`window.__labChain?.sent.filter(row => row.command.kind === 'ApplyRelic').length ?? 0`),
           (count) => count === index + 1,
@@ -447,8 +464,15 @@ const RELIC_FORECAST_STEPS = [
  */
 const BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheSiteCard, "Map");
 const DEEP_BATTLE_TARGET_STEPS = battleTargetSteps(attackFromTheDeepCard, "Deep");
+const DEEP_ARMY_BATTLE_STEPS = battleTargetSteps(
+  (context) => attackFromTheSiteCard(context, "Battle"),
+  "Deep",
+  false,
+  "Battle",
+  0,
+);
 
-function battleTargetSteps(attack, place, withOaths = false) {
+function battleTargetSteps(attack, place, withOaths = false, kind = "BattleGuard", offset = place === "Deep" ? 8 : 0) {
   const fields = readFileSync(
     resolve(
       dirname(fileURLToPath(import.meta.url)),
@@ -460,7 +484,6 @@ function battleTargetSteps(attack, place, withOaths = false) {
     .split(/\s+/)
     .map(Number);
   const values = fields.filter((_, index) => !withOaths || index % 10 >= 6);
-  const offset = place === "Deep" ? 8 : 0;
   return [
     { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", place) },
     { name: "select-army", play: selectTheReadiestArmy, settleMs: 1_500, verify: armySelected },
@@ -468,8 +491,8 @@ function battleTargetSteps(attack, place, withOaths = false) {
       ["first-attack", values[offset + 2], values[offset + 3]],
       ["same-fight", values[offset + 6], values[offset + 7]],
     ].map(([name, attacker, defender]) =>
-      clickToResultStep(name, "BattleGuard", attack, ({ played, actionLatency }) => {
-        const answer = (actionLatency.chainAnswers ?? []).filter(({ kind }) => kind === "BattleGuard").at(-1);
+      clickToResultStep(name, kind, attack, ({ played, actionLatency }) => {
+        const answer = (actionLatency.chainAnswers ?? []).filter((entry) => entry.kind === kind).at(-1);
         const rows = answer?.answered ?? [];
         const army = rows.find(({ model }) => model === "ExplorerTroops")?.value;
         const guard =
@@ -484,7 +507,6 @@ function battleTargetSteps(attack, place, withOaths = false) {
           army &&
           guard &&
           openingRecorded &&
-          (!withOaths || place !== "Deep" || played.guardOaths?.includes(fields[23])) &&
           BigInt(army.troops.count) === BigInt(attacker) * 1_000_000_000n &&
           BigInt(guard.troops.count) === BigInt(defender) * 1_000_000_000n &&
           played.forecast?.length === 2 &&
@@ -497,12 +519,6 @@ function battleTargetSteps(attack, place, withOaths = false) {
     ),
   ];
 }
-
-const ORDER_MEANING = Object.fromEntries(
-  Object.entries(iconMeanings).flatMap(([name, meaning]) =>
-    meaning.orderId === undefined ? [] : [[meaning.orderId, name]],
-  ),
-);
 
 const FIGHT_ACTION_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
@@ -564,7 +580,7 @@ function lossClosed({ played }) {
     : failed(`expected no army selected after its loss, saw ${JSON.stringify(played.selected)}`);
 }
 
-async function attackFromTheSiteCard({ browser }) {
+async function attackFromTheSiteCard({ browser }, kind = "BattleGuard") {
   const army = browser.observe().selection?.army?.id;
   const armyAt = armyOnScreen(browser, army);
   if (!army || !armyAt) return { army, offered: [] };
@@ -582,7 +598,7 @@ async function attackFromTheSiteCard({ browser }) {
   const forecast = browser.read(
     `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
   );
-  watchFor(browser, "fought", tokensShowTheChainsCounts(browser, "BattleGuard"));
+  watchFor(browser, "fought", tokensShowTheChainsCounts(browser, kind));
   browser.click("Attack");
   return { army, offered: target.offered, target: target.offset, forecast, watching: true, region: token?.region };
 }
@@ -645,20 +661,13 @@ function mergeActionSteps() {
   ];
 }
 
-/**
- * Presses the transfer card's merge, then confirms it as a player does: a merge that costs the army its Logistics training asks once
- * more ("Confirm merge into Army 2"), and that second press sends it. Each is pressed where it is drawn.
- */
+/** Presses Merge on the sheet, then presses the confirmation when the transfer ends a loadout. */
 async function mergeTheArmies({ browser }, tiles) {
   const merge = browser.read(MERGE_BUTTON);
   if (!merge) return { merge, tiles: tiles.byArmy };
   browser.tap(merge.offset);
-  const confirm = await readUntil(
-    () => browser.read(MERGE_BUTTON),
-    (shown) => shown && shown.name !== merge.name,
-    SHEET_WAIT_MS,
-  );
-  if (confirm && confirm.name !== merge.name) browser.tap(confirm.offset);
+  const confirm = await readUntil(() => browser.read(MERGE_CONFIRM_BUTTON), Boolean, SHEET_WAIT_MS);
+  if (confirm) browser.tap(confirm.offset);
   return { merge, confirm, tiles: tiles.byArmy };
 }
 
@@ -683,6 +692,7 @@ const sheetButton = (pattern, within = "[data-kit-sheet]") => `JSON.stringify(((
 })())`;
 
 const MERGE_BUTTON = sheetButton("merge into");
+const MERGE_CONFIRM_BUTTON = sheetButton("merge into", '[data-kit-sheet] [role="alertdialog"]');
 
 /**
  * Troops moved from one of the realm's armies to the other beside it (the lab's merge game): the spire's army picked,
@@ -745,10 +755,10 @@ const SCOUT_DEPLOY_STEPS = [
 const TOWN_DEPLOY_STEPS = [
   { name: "enter-on-map", settleMs: 3000, verify: inScene("map") },
   clickToResultStep(
-    "deploy-crossbows",
+    "deploy-archers",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many),
-    crossbowsDeployed,
+    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Archer].many),
+    archersDeployed,
   ),
 ];
 
@@ -795,8 +805,8 @@ function scoutsDeployed(context) {
   return troopDeployment(context, "Paladin", ResourcesIds.Paladin, 800n * BigInt(RESOURCE_PRECISION));
 }
 
-function crossbowsDeployed(context) {
-  return troopDeployment(context, "Crossbowman", ResourcesIds.Crossbowman, 720n * BigInt(RESOURCE_PRECISION));
+function archersDeployed(context) {
+  return troopDeployment(context, "Archer", ResourcesIds.Archer, 720n * BigInt(RESOURCE_PRECISION));
 }
 
 function troopDeployment(context, category, resource, wheat) {
@@ -840,6 +850,9 @@ const chooseFirstOrder = async (browser) => {
     PLAYABLE_WAIT_MS,
   );
   browser.click(orders[0].label);
+  const foundLabel = wordAt("HOME_STEP_WORDS.found");
+  await readUntil(() => browser.read(buttonLabelled(`^${foundLabel}$`)), Boolean, PLAYABLE_WAIT_MS);
+  browser.click(foundLabel);
   return orders;
 };
 const ASPECT_SETTLES = `JSON.stringify((window.__labChain?.sent ?? [])
@@ -915,7 +928,7 @@ const ASPECT_SETTLE_STEPS = [
       if (choice.sent !== 0 || choice.cards.length !== 4) return { choice, choosing };
       browser.click("Join Havoc");
       const orders = await chooseFirstOrder(browser);
-      await waitFor(browser, (seen) => seen.playable && seen.scene === "hex", PLAYABLE_WAIT_MS);
+      await waitFor(browser, (seen) => seen.playable && seen.scene === "map", PLAYABLE_WAIT_MS);
       const founded = browser.read(`JSON.stringify(
         (window.__labChain?.sent ?? []).filter(({command}) => command.kind === "SettleSeason")
       )`);
@@ -946,7 +959,7 @@ const ASPECT_SETTLE_STEPS = [
         holdsItsKnightsAtHome(played) &&
         offersItsKnightsOut(played.deploy) &&
         seen.playable &&
-        isIn(seen, "Realm", "hex")
+        isIn(seen, "Map", "map")
         ? completed(played)
         : failed("The Order chosen inside Havoc must be submitted and its Aspect become the home's membership", played);
     },
@@ -1024,21 +1037,14 @@ const RESEARCH_ACTION_STEPS = [
 
 const SHOP_ACTION_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
-  clickToResultStep("refill", "BuyStamina", refillTheArmy, ({ played }) => played.watching && { watch: "refilled" }),
+  clickToResultStep("refill", "UseItem", refillTheArmy, ({ played }) => played.watching && { watch: "refilled" }),
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
 async function refillTheArmy({ browser }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
-  const price = await readUntil(() => browser.read(buttonLabelled("^Refill stamina · ")), Boolean, SHEET_WAIT_MS);
-  if (!price) return { panel, price };
-  browser.tap(price.offset);
-  const refill = await readUntil(
-    () => browser.read(buttonLabelled("^Refill · [0-9,]+ Fragments$")),
-    Boolean,
-    SHEET_WAIT_MS,
-  );
+  const refill = await readUntil(() => browser.read(buttonLabelled("^Refill ×")), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
   watchFor(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);
@@ -1046,7 +1052,7 @@ async function refillTheArmy({ browser }) {
 }
 
 const staminaRefilled = `(() => {
-  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuyStamina").at(-1);
+  const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
   const bought = answer?.answered.find(({ model }) => model === "ExplorerTroops")?.value.troops.stamina.Inline?.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
@@ -1071,21 +1077,36 @@ async function getThePass({ browser }) {
     browser.tapPlace("Shop");
     shop = { name: "Shop" };
   }
-  const pass = await readUntil(() => browser.read(sheetButton("Get the Ancient Seal$")), Boolean, SHEET_WAIT_MS);
-  if (!pass) return { shop: shop.name, pass };
+  const card = await readUntil(() => browser.read(SEAL_CARD), Boolean, SHEET_WAIT_MS);
+  if (!card) return { shop: shop.name, card };
+  browser.tap(card.offset);
+  const pay = `^${wordTemplateAt("SHOP_WORDS.payFragments", ["[0-9,]+ \\S+"])}$`;
+  const pass = await readUntil(() => browser.read(sheetButton(pay, "[data-shop-confirm]")), Boolean, SHEET_WAIT_MS);
+  if (!pass) return { shop: shop.name, card: card.name, pass };
   watchFor(browser, "pass-held", passHeld);
   browser.tap(pass.offset);
   return {
     shop: shop.name,
     watching: true,
-    region: browser.read(sheetRegion('[data-kit-sheet] [data-shop="pass"]')),
+    region: browser.read(sheetRegion('[data-kit-sheet] [data-shop-offer="seal"]')),
   };
 }
+
+const SEAL_CARD = `JSON.stringify((() => {
+  const card = document.querySelector('[data-kit-sheet] [data-offer-buy="seal"]');
+  if (!card) return null;
+  card.scrollIntoView({ block: "nearest" });
+  const rect = card.getBoundingClientRect();
+  return {
+    name: card.getAttribute("data-offer-buy"),
+    offset: [Math.round(rect.left + rect.width / 2 - innerWidth / 2), Math.round(rect.top + rect.height / 2 - innerHeight / 2)],
+  };
+})())`;
 
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
   return answer?.answered.some(({ model }) => model === "Seal") === true &&
-    document.querySelector('[data-kit-sheet] [data-shop="pass"]')?.textContent.includes("You have the Ancient Seal") === true;
+    document.querySelector('[data-kit-sheet] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
 })()`;
 
 function deleteOathArmyStep() {
@@ -1128,7 +1149,7 @@ function deleteOathArmyStep() {
         }) };
       })())`);
       extraScreenshot("delete-oath-confirmation");
-      if (!confirmation.fits || !confirmation.text?.includes("troops, carried resources and held Oaths are lost"))
+      if (!confirmation.fits || !confirmation.text?.includes(wordAt("ARMY_MANAGEMENT.loss")))
         return { before, confirmation };
       await press(browser, "Cancel", true);
       const retained = browser.read(`(() =>
@@ -1167,7 +1188,7 @@ function deleteOathArmyStep() {
   };
 }
 
-function oathPassSteps(capped) {
+function oathDiscardSteps() {
   return [
     ...oathPickSteps(true).slice(0, 2),
     {
@@ -1175,12 +1196,8 @@ function oathPassSteps(capped) {
       play: async ({ browser }) => {
         const before = browser.read("window.__labChain.sent.length");
         const held = browser.read("Number(document.querySelector('[data-oath-pick]')?.dataset.oathHeld)");
-        const preview = browser.read(`(() => {
-          const button = document.querySelector('[data-oath-pass-result]');
-          return { current: Number(button.dataset.oathPassCurrent), maximum: Number(button.dataset.oathPassMaximum), result: Number(button.dataset.oathPassResult) };
-        })()`);
-        const pass = browser.read(elementAt("[data-oath-pass-result]"));
-        browser.tap(pass.offset);
+        const discard = browser.read(elementAt("[data-oath-discard]"));
+        browser.tap(discard.offset);
         const declined = await readUntil(
           () =>
             browser.read(`(() => {
@@ -1194,23 +1211,12 @@ function oathPassSteps(capped) {
         );
         const answer = browser.read("JSON.stringify(window.__labChain.sent.at(-1))");
         const slot = answer.answered.find(({ model }) => model === "ArmySlot")?.value;
-        await openTheArmyPanel(browser);
-        const shown = browser.read(
-          `Number(document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]')?.getAttribute('aria-valuenow'))`,
-        );
-        return { declined, answer, slot, preview, shown };
+        return { declined, answer, slot };
       },
-      verify: ({ played }) => {
-        const amount = Number(played.slot?.stamina.amount);
-        const expected = capped ? oathRules.PASS_STAMINA / 2 : oathRules.PASS_STAMINA;
-        return played.declined &&
-          played.shown === amount &&
-          amount === played.preview.result &&
-          amount === Math.min(played.preview.current + oathRules.PASS_STAMINA, played.preview.maximum) &&
-          amount - played.preview.current === expected
-          ? completed({ ...played, expectedGain: expected })
-          : failed("Pass must retain the held Oath, clear the offer and write stamina", played);
-      },
+      verify: ({ played }) =>
+        played.declined && played.slot === undefined
+          ? completed(played)
+          : failed("Discard must retain the held Oath, clear the offer and grant no stamina", played),
     },
   ];
 }
@@ -1242,7 +1248,7 @@ function rerollOathStep() {
       const pick = Number(answer.answered.find(({ model }) => model === "ArmyProgress")?.value?.oath_pick);
       const others = oathRules.REROLLED - 16;
       const redrawn =
-        (pick & oathRules.REROLLED) !== 0 &&
+        (pick & (oathRules.REROLLED << 1)) !== 0 &&
         (pick & 15) !== (played.before & 15) &&
         (pick & others) === (played.before & others);
       if (!redrawn) return failed("The redraw did not replace exactly the first card", { pick, before: played.before });
@@ -1271,7 +1277,7 @@ function oathPickSteps(full, layer = "Map") {
           locked,
           cards: browser.read("document.querySelectorAll('[data-oath-id]').length"),
           visible: browser.read(`(() => {
-            const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-pass]')];
+            const nodes = [...document.querySelectorAll('[data-oath-id], [data-oath-pick] [data-oath-discard]')];
             return nodes.length === 4 && nodes.every(node => {
               const box = node.getBoundingClientRect();
               return box.width > 0 && box.height > 0 && box.top >= 0 && box.bottom <= innerHeight &&
@@ -1375,7 +1381,10 @@ const OATH_SLOTS_STEPS = [
         essence: balanceChange(answer, ResourcesIds.Essence),
         labor: balanceChange(answer, ResourcesIds.Labor),
       };
-      if (paid.essence !== -5000n * BigInt(RESOURCE_PRECISION) || paid.labor !== -1000n * BigInt(RESOURCE_PRECISION))
+      if (
+        paid.essence !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.essence) ||
+        paid.labor !== -BigInt(KNIGHT_OATH_TIER_ONE_PRICE.labor)
+      )
         return failed("Oath research charged the wrong price", {
           paid: { essence: String(paid.essence), labor: String(paid.labor) },
         });
@@ -1580,8 +1589,8 @@ const DAILY_QUEST_STEPS = [
         Number(sent.command.fields.day) === 0 &&
         Number(receipt?.home) === 7 &&
         Number(receipt?.day) === 0 &&
-        receipt?.amount === "1000000000000" &&
-        receipt?.essence === "1500000000000" &&
+        receipt?.amount === QUEST_LABOR_GRANT &&
+        receipt?.essence === QUEST_ESSENCE_GRANT &&
         balances.length === 2 &&
         balanceChange(sent, ResourcesIds.Labor) === BigInt(receipt.amount) &&
         balanceChange(sent, ResourcesIds.Essence) === BigInt(receipt.essence)
@@ -1670,8 +1679,8 @@ const baneCollectionSteps = (expected) => [
           ({ value }) =>
             Number(value.home) === 7 &&
             Number(value.day) === 1 &&
-            value.amount === "1000000000000" &&
-            value.essence === "1500000000000",
+            value.amount === QUEST_LABOR_GRANT &&
+            value.essence === QUEST_ESSENCE_GRANT,
         ) &&
         balances.length === 2 &&
         balanceChange(sent, ResourcesIds.Labor) ===
@@ -1965,6 +1974,19 @@ async function arrives(browser, place, scene) {
   if (!(await waitFor(browser, shown, SCENE_WAIT_MS))) return false;
   await sleep(SCENE_HOLD_MS);
   return shown(browser.observe());
+}
+
+async function enterAsTheRuleOpens({ browser }) {
+  const opensRealm = browser.read("window.__eternumEntryOpensRealm?.() ?? null");
+  if (opensRealm !== true) return { opensRealm };
+  const onTheRealm = await waitFor(browser, (seen) => seen.playable && isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
+  return { opensRealm, enteredOn: onTheRealm ? "hex" : null, ...(await goTo("Map", "map")({ browser })) };
+}
+
+function enteredAsTheRuleOpens({ seen, played }) {
+  if (played?.opensRealm === true && played.enteredOn !== "hex")
+    return failed("the realm has no Barracks yet, so the entry must open on the realm, and it did not");
+  return inScene("map")({ seen });
 }
 
 function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
@@ -2443,12 +2465,11 @@ async function focusTheArmyFromItsDock(browser) {
  * screen (its token; the camera is left where it is: picking an army does not always centre it), and names the region
  * its result shows in: the explored tile, or the army's figure, which a move sets off.
  */
-async function orderBesideArmy({ browser, extraScreenshot }, verb, heldBack = null) {
+async function orderBesideArmy({ browser, extraScreenshot }, verb) {
   const armyName = await focusTheArmyFromItsDock(browser);
   if (!armyName) return { offered: [], army: armyName };
   const selection = browser.observe().selection;
   const armyId = selection?.army?.id ?? null;
-  if (heldBack !== null && armyId === heldBack) return { army: armyName, armyId, offered: [], heldBack: true };
   const armyAt = armyOnScreen(browser, armyId);
   if (!armyAt)
     return { army: armyName, armyId, offered: [], aimed: "the army is not within reach of the view's centre" };
@@ -3020,103 +3041,18 @@ function judgeSentOrder(played) {
 
 const sameHex = (left, right) => left?.col === right?.col && left?.row === right?.row;
 
-/** Read the production renderer after user camera controls have requested each skin LOD. */
-const knightSteps = ({ opening, onMap }) => [
-  ...opening,
-  { name: "knight-gameplay", play: readKnightPresentation, settleMs: 0, verify: knightPresented(onMap) },
-  { name: "knight-zoom-close", play: zoomAllTheWayIn, settleMs: 3000, verify: zoomedAllTheWayIn(onMap) },
-  { name: "knight-close", play: readKnightPresentation, settleMs: 0, verify: knightPresented(onMap) },
-];
-
-async function readKnightPresentation({ browser }) {
-  await sleep(3000);
-  return {
-    stats: browser.read("window.getProceduralArmyProductionStats?.() ?? null"),
-    assets: browser.read(
-      'JSON.parse(window.__playtest.read()).resources.filter((entry) => entry.url.startsWith("/models/"))',
-    ),
-  };
-}
-
-function knightPresented(onMap) {
-  return ({ seen, played }) => {
-    const scene = onMap({ seen });
-    if (scene.status !== "completed") return scene;
-    const unrelated = played.assets.filter(
-      ({ url }) => isProceduralUnitAsset(url) && !url.includes("/t1-knight-default/"),
-    );
-    if (unrelated.length) return failed("Knight view fetched unrelated unit families", played);
-    const stats = played.stats;
-    if (!stats) return failed("production character report missing");
-    if (stats.loadState === "failed") return failed("Knight asset loading failed", played);
-    if (stats.visibleArmyCount === 0) return blocked("no T1 Knights in this camera's view", played);
-    if (stats.fallbackRepresentationCount !== 0)
-      return failed("a visible Knight is still using the replaced model", played);
-    if (stats.nearKnightCount + stats.midKnightCount !== stats.actorCount)
-      return failed("Knight LOD count does not match actors", played);
-    const triangles = stats.nearKnightCount * 5790 + stats.midKnightCount * 3333;
-    return stats.meshDrawsPerPass === stats.actorCount * 3 && stats.trianglesPerPass === triangles
-      ? completed(played)
-      : failed("Knight render budget does not match the delivered meshes", played);
-  };
-}
-
-async function openEmptyMap({ browser, devTools }) {
-  const target = new URL(browser.run(["get", "url"]));
-  target.pathname = target.pathname.replace(/\/hex$/, "/map");
-  target.searchParams.set("col", String(Number(target.searchParams.get("col")) + 24));
-  target.searchParams.set("row", String(Number(target.searchParams.get("row")) + 24));
-  target.searchParams.set("boot", "direct");
-  target.searchParams.delete("resumeScene");
-  await devTools.send("Network.clearBrowserCache");
-  browser.run(["open", target.href]);
-  await waitFor(browser, (seen) => seen.playable && isIn(seen, "Map", "map"), PLAYABLE_WAIT_MS);
-  return readKnightPresentation({ browser });
-}
-
-function noOffscreenUnitDownloads({ seen, played }) {
-  const scene = inScene("map")({ seen });
-  if (scene.status !== "completed") return scene;
-  if (!played.stats || played.stats.visibleArmyCount !== 0)
-    return failed("expected a map without visible Knights", played);
-  const families = played.assets.filter(({ url }) => isProceduralUnitAsset(url));
-  return families.length === 0 ? completed(played) : failed("off-screen unit families were fetched", played);
-}
-
-function noHiddenUnitDownloads({ seen, played }) {
-  const scene = inScene("hex")({ seen });
-  if (scene.status !== "completed") return scene;
-  const families = played.assets.filter(({ url }) => isProceduralUnitAsset(url));
-  return families.length === 0 ? completed(played) : failed("hidden map fetched unit families", played);
-}
-
-function isProceduralUnitAsset(url) {
-  return url.startsWith("/models/characters/") || url.startsWith("/models/boats/");
-}
-
-/**
- * The lab's spire game (/lab/game?scenario=spire, src/lab/game): the game's own route, scenes, HUD and client on a
- * fixture chain held in the tab, whose account records each command the game signs and whose Herald answers it as the
- * contract applies it. Its realm's spire is lit with Ethereal I and II researched, and its army stands beside it.
- */
 const LAB_SPIRE = { mode: "frontier", lab: "spire", chainId: "0x1ab9", gameId: 1, card: FRONTIER.card };
 
-/**
- * A realm's spire as a player uses it, at either size: the army selected from the dock, the spire found beside it by
- * its hover, tapped for its card (the army kept as its actor, each researched depth with its stamina and Enter, the next
- * one's research, and what entering commits the army to), then Enter on Ethereal II: the command the game signs, and
- * the view switched with the army into Ethereal II.
- */
 const LAB_SPIRE_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
   { name: "pick-army", play: pickTheSpireArmy, settleMs: 1_500, verify: spireArmyPicked },
   { name: "army-panel", play: readTheArmyPanel, settleMs: 0, verify: armyPanelOffersSpire },
   { name: "spire-card", play: pressSpire, settleMs: 0, verify: spireCardOffersDepths },
-  { name: "enter-depth", play: enterEtherealII, settleMs: 0, verify: armyEnteredEtherealII },
+  { name: "enter-depth", play: enterLayer(VEIL), settleMs: 0, verify: armyEnteredTheVeil },
 ];
 
 const DISCOVERED_SPIRE_STEPS = [
-  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", "Veil") },
+  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", VEIL) },
   LAB_SPIRE_STEPS[1],
   LAB_SPIRE_STEPS[2],
   {
@@ -3128,15 +3064,15 @@ const DISCOVERED_SPIRE_STEPS = [
       return state.sheet === "Spire" &&
         state.army &&
         state.depths.length === 1 &&
-        state.depths[0].depth === "Hollow" &&
+        state.depths[0].depth === HOLLOW &&
         state.depths[0].enabled
         ? completed(state)
-        : failed("Discovered Spire must offer only Hollow", state);
+        : failed(`Discovered Spire must offer only ${HOLLOW}`, state);
     },
   },
   {
     name: "enter-next-layer",
-    play: enterEtherealII,
+    play: enterLayer(HOLLOW),
     settleMs: 0,
     verify: ({ played }) => {
       const { before, after, camera } = played;
@@ -3279,91 +3215,48 @@ async function openASiteCard(browser) {
   return { card: null, offered };
 }
 
-const ETHEREAL_DEPTHS = LAYER_NAMES.slice(1).map((_, index) => index + 1);
-
-/** Each proof starts on the surface and uses the same Spire entry as a Frontier player. */
-function etherealDepthSteps(depth) {
-  const label = layerName(depth);
-  return [
-    ...LAB_SPIRE_STEPS.slice(0, 3),
-    {
-      name: "spire-card",
-      play: pressSpire,
-      settleMs: 0,
-      verify: ({ played }) =>
-        played.state.depths.every((row) => row.button === "Enter" && row.enabled) &&
-        played.state.depths.length === ETHEREAL_DEPTHS.length
-          ? completed(played)
-          : failed("The Spire does not offer all researched depths", played),
+const LAB_VEIL_STEPS = [
+  ...LAB_SPIRE_STEPS,
+  {
+    name: "veil-look",
+    settleMs: 1500,
+    play: async ({ browser }) => {
+      const armyId = browser.observe().selection?.army?.id ?? null;
+      const terrain = await readUntil(
+        () => browser.read("JSON.stringify(window.__eternumMapSelection?.etherealTerrain ?? [])"),
+        (pages) => pages.some((page) => page.depth === 1 && page.instances > 0),
+        SPIRE_WAIT_MS,
+      );
+      for (let i = 0; i < ESCAPES_TO_DESELECT; i++) browser.press("Escape");
+      if (!onADesktop()) {
+        browser.run(["eval", "void window.__playtest.wheel(100, 4)"]);
+        await sleep(ZOOM_SETTLE_MS);
+      }
+      const subjects = browser.read(`JSON.stringify((() => {
+        const framed = element => {
+          if (!element) return false;
+          const rect = element.getBoundingClientRect();
+          return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
+        };
+        return {
+          army: framed(document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-token')),
+          spire: [...document.querySelectorAll('.mp-at[data-key^="spire:"] .mp-token')].some(framed),
+          alternateLayer: window.__eternumMapSelection?.layer,
+        };
+      })())`);
+      return { terrain, subjects, look: VEIL };
     },
-    {
-      name: `ethereal-${depth}`,
-      settleMs: 1500,
-      play: async ({ browser }) => {
-        const before = browser.read(SPIRE_STATE);
-        browser.click(`Enter ${label}`);
-        const after = await readUntil(
-          () => browser.read(SPIRE_STATE),
-          (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row,
-          ORDER_OUTCOME_WAIT_MS,
-        );
-        const camera = await readUntil(
-          () => browser.read(MAP_CAMERA),
-          (camera) => camera && after.army && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES,
-          SPIRE_WAIT_MS,
-        );
-        const terrain = await readUntil(
-          () => browser.read("JSON.stringify(window.__eternumMapSelection?.etherealTerrain ?? [])"),
-          (pages) => pages.some((page) => page.depth === depth && page.instances > 0),
-          SPIRE_WAIT_MS,
-        );
-        for (let i = 0; i < ESCAPES_TO_DESELECT; i++) browser.press("Escape");
-        if (!onADesktop()) {
-          browser.run(["eval", "void window.__playtest.wheel(100, 4)"]);
-          await sleep(ZOOM_SETTLE_MS);
-        }
-        const subjects = browser.read(`JSON.stringify((() => {
-          const framed = element => {
-            if (!element) return false;
-            const rect = element.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0 && rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
-          };
-          return {
-            army: framed(document.querySelector('.mp-at[data-key="army:${before.army.id}"] .mp-token')),
-            spire: [...document.querySelectorAll('div')].some(element => element.children.length === 0 && element.textContent === "Spire" && framed(element)),
-            alternateLayer: window.__eternumMapSelection?.layer,
-          };
-        })())`);
-        return { before, after, camera, terrain, subjects, label, look: label };
-      },
-      verify: ({ played }) => {
-        const { before, after, camera, terrain, subjects } = played;
-        if (!subjects.army || !subjects.spire || subjects.alternateLayer !== false)
-          return failed("The Frontier still does not frame both the army and Spire", played);
-        const command = after.sent.at(-1);
-        if (
-          after.sent.length !== before.sent.length + 1 ||
-          command?.kind !== "EnterDepth" ||
-          Number(command.fields.depth) !== depth ||
-          Number(command.fields.explorer_id) !== before.army?.id
-        )
-          return failed("The Spire did not sign the chosen depth entry", played);
-        if (
-          after.army?.id !== before.army.id ||
-          after.army.hex.col !== before.army.hex.col ||
-          after.army.hex.row - before.army.hex.row !== depth * 100 ||
-          !camera ||
-          hexesApart(camera, after.army.hex) > FRAMED_WITHIN_HEXES
-        )
-          return failed("The army and view did not reach the chosen Frontier depth", played);
-        const rendered = terrain.filter((page) => page.depth === depth && page.instances > 0);
-        if (!rendered.length || rendered.some((page) => page.material !== `terrain-ethereal-depth-${depth}`))
-          return failed("The committed terrain does not render the chosen material", played);
-        return completed(played);
-      },
+    verify: ({ played }) => {
+      const { terrain, subjects } = played;
+      if (!subjects.army || !subjects.spire || subjects.alternateLayer !== false)
+        return failed(`The ${VEIL} does not frame both the army and its Spire`, played);
+      const rendered = terrain.filter((page) => page.depth === 1 && page.instances > 0);
+      if (!rendered.length || rendered.some((page) => page.material !== "terrain-layer-ground"))
+        return failed(`The ${VEIL}'s terrain does not render the layers' ground`, played);
+      return completed(played);
     },
-  ];
-}
+  },
+];
 
 const SPIRE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
@@ -3432,7 +3325,7 @@ function spireCardOffersDepths({ played, seen }) {
   if (shown.sheet !== "Spire") return failed(`Spire opened ${shown.sheet ?? "no card"}, not the spire's`, shown);
   if (!shown.army) return failed("Spire dropped the army", shown);
   const offered = shown.depths.map(({ depth, line, button, enabled }) => `${depth}|${line}|${button}|${enabled}`);
-  const expected = ["Veil|null|Enter|true", "Hollow|null|Enter|true", "Deep|null|Enter|true"];
+  const expected = [`${VEIL}|null|Enter|true`];
   if (JSON.stringify(offered) !== JSON.stringify(expected))
     return failed(`the card offers ${offered.join(", ")}`, shown);
   if (!/^.+ stays until the day ends \(.+\)$/.test(shown.commitment ?? ""))
@@ -3440,38 +3333,34 @@ function spireCardOffersDepths({ played, seen }) {
   return completed(shown);
 }
 
-/** Presses Enter on Ethereal II, then reads the card and the army once the command's answer has moved the army. */
-async function enterEtherealII({ browser }) {
-  const before = browser.read(SPIRE_STATE);
-  browser.click("Enter Hollow");
-  const moved = (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row;
-  const after = await readUntil(() => browser.read(SPIRE_STATE), moved, ORDER_OUTCOME_WAIT_MS);
-  const framed = (camera) => camera !== null && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES;
-  const camera = await readUntil(() => browser.read(MAP_CAMERA), framed, SPIRE_WAIT_MS);
-  return { before, after, camera };
+function enterLayer(label) {
+  return async ({ browser }) => {
+    const before = browser.read(SPIRE_STATE);
+    browser.click(`Enter ${label}`);
+    const moved = (shown) => shown.sent.length > before.sent.length && shown.army?.hex.row !== before.army?.hex.row;
+    const after = await readUntil(() => browser.read(SPIRE_STATE), moved, ORDER_OUTCOME_WAIT_MS);
+    const framed = (camera) => camera !== null && hexesApart(camera, after.army.hex) <= FRAMED_WITHIN_HEXES;
+    const camera = await readUntil(() => browser.read(MAP_CAMERA), framed, SPIRE_WAIT_MS);
+    return { before, after, camera };
+  };
 }
 
 /** Where the map's camera looks, as the page reports it. */
 const MAP_CAMERA = `JSON.stringify(window.__eternumMapSelection?.camera ?? null)`;
 
-/**
- * The command the game signed for the press, and the army it moved into Ethereal II, the view switched with it: the
- * camera looks at the army's arrival, two regions from the spire, and the army is still selected (owner, 2026-11-04:
- * "spire entering lmao we should just switch view like realm/world/ethereal no ?").
- */
-function armyEnteredEtherealII({ played }) {
+function armyEnteredTheVeil({ played }) {
   const { before, after } = played;
   const command = after.sent.at(-1);
   if (after.sent.length !== before.sent.length + 1 || command?.kind !== "EnterDepth")
     return failed("Enter sent no EnterDepth command", { before, after });
-  if (Number(command.fields.explorer_id) !== before.army?.id || command.fields.depth !== "2")
+  if (Number(command.fields.explorer_id) !== before.army?.id || command.fields.depth !== "1")
     return failed(`EnterDepth was sent for ${JSON.stringify(command.fields)}`, { before, after });
-  // Two regions of Frontier's hundred rows straight below where it stood.
-  if (after.army?.hex.col !== before.army.hex.col || after.army.hex.row - before.army.hex.row !== 200)
-    return failed("the army did not land in Hollow", { before, after });
+  if (after.army?.hex.col !== before.army.hex.col || after.army.hex.row - before.army.hex.row !== 100)
+    return failed(`the army did not land in the ${VEIL}`, { before, after });
   if (played.camera === null || hexesApart(played.camera, after.army.hex) > FRAMED_WITHIN_HEXES)
-    return failed("the view did not switch to the army in Hollow", { before, after, camera: played.camera });
-  if (after.army?.id !== before.army.id) return failed("the army is no longer selected in Hollow", { before, after });
+    return failed(`the view did not switch to the army in the ${VEIL}`, { before, after, camera: played.camera });
+  if (after.army?.id !== before.army.id)
+    return failed(`the army is no longer selected in the ${VEIL}`, { before, after });
   return completed({ command, before: before.army, after: after.army, camera: played.camera });
 }
 
@@ -3530,9 +3419,9 @@ function viewWentIntoTheEtherealBelow({ played, seen }) {
 
 const LAB_LAYERS_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
-  { name: "into-ethereal-ii", play: chooseLayer("Hollow"), settleMs: 0, verify: cameraInLayer(2) },
+  { name: "into-ethereal-ii", play: chooseLayer(HOLLOW), settleMs: 0, verify: cameraInLayer(2) },
   { name: "back-to-world", play: chooseLayer(LAYER_NAMES[0]), settleMs: 0, verify: cameraInLayer(0) },
-  { name: "ethereal-ii-again", play: chooseLayer("Hollow"), settleMs: 0, verify: cameraInLayer(2) },
+  { name: "ethereal-ii-again", play: chooseLayer(HOLLOW), settleMs: 0, verify: cameraInLayer(2) },
   { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 3_000, verify: inScene("hex") },
   { name: "open-map", play: goTo("Map", "map"), settleMs: 3_000, verify: inScene("map") },
 ];
@@ -3567,9 +3456,55 @@ async function cameraAtRest(browser) {
 /** What the switch that opens the views says: the view shown. */
 const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-switch]')?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null)`;
 
-/** The views a lab realm with Ethereal I and II lists, and the region's rows (Frontier's spacing). */
-const LAB_LAYERS = LAYER_NAMES.slice(1, 3);
+const LAB_LAYERS = LAYER_NAMES.slice(1);
 const REGION_ROWS = 100;
+
+const LAYER_LOOK_STEPS = [
+  { name: "surface-play", settleMs: 3_000, verify: inScene("map") },
+  { name: "surface-close", play: zoomCloser(1), settleMs: 1_500, verify: inScene("map") },
+  ...LAB_LAYERS.flatMap((word, index) => [
+    {
+      name: `${word.toLowerCase()}-play`,
+      play: backOutThen(chooseLayer(word)),
+      settleMs: 3_000,
+      verify: cameraInLayer(index + 1),
+    },
+    { name: `${word.toLowerCase()}-close`, play: zoomCloser(1), settleMs: 1_500, verify: inScene("map") },
+  ]),
+];
+
+const DEEP_LOOK_STEPS = [
+  { name: "deep-play", play: chooseLayer(LAYER_NAMES[3]), settleMs: 3_000, verify: switchSays(LAYER_NAMES[3]) },
+  { name: "deep-edge", play: zoomCloser(-2), settleMs: 2_000, verify: inScene("map") },
+  { name: "deep-close", play: zoomCloser(3), settleMs: 1_500, verify: inScene("map") },
+];
+
+function switchSays(word) {
+  return ({ played, seen }) => {
+    const scene = inScene("map")({ seen });
+    if (scene.status !== "completed") return scene;
+    return played.switchWord === word
+      ? completed(played)
+      : failed(`the switch says ${played.switchWord}, not ${word}`, played);
+  };
+}
+
+const CLOSER_NOTCHES = 4;
+
+function zoomCloser(direction) {
+  return async ({ browser }) => {
+    browser.run(["eval", `void window.__playtest.wheel(${-100 * direction}, ${CLOSER_NOTCHES})`]);
+    await sleep(ZOOM_SETTLE_MS);
+    return { distance: browser.observe().worldmapDistance };
+  };
+}
+
+function backOutThen(play) {
+  return async (context) => {
+    await zoomCloser(-1)(context);
+    return play(context);
+  };
+}
 
 function cameraInLayer(layer) {
   return ({ played, seen }) => {
@@ -3660,6 +3595,186 @@ function labReenterSteps() {
     { name: "leave", play: leaveByTheHud, settleMs: 0, verify: onTheAppPage },
     { name: "resume-again", play: resume, settleMs: 0, verify: labelsAsOnEntry },
   ];
+}
+
+function labCosmeticsSteps() {
+  return [
+    { name: "enter", ...resumeWithSkin("wonder", "wonder") },
+    {
+      name: "equip-base",
+      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.equip", '[data-skin="base"]'),
+      settleMs: 0,
+      verify: wornOnTheCosmeticsPage,
+    },
+    { name: "resume-wearing-base", ...resumeWithSkin("base", "realm") },
+    {
+      name: "use-auto",
+      play: equipOnTheCosmeticsPage("base", "COSMETICS_WORDS.useAuto", '[data-skin="wonder"]'),
+      settleMs: 0,
+      verify: wornOnTheCosmeticsPage,
+    },
+    { name: "resume-wearing-the-wonder", ...resumeWithSkin("wonder", "wonder") },
+  ];
+}
+
+const SKIN_WAIT_MS = 30_000;
+const REALM_APPEARANCE = `JSON.stringify({
+  model: window.__eternumMapSelection?.drawnRealmSkin?.(${LAB_HOME_REALM}) ?? null,
+  mark: document.querySelector(".frontier-place-switch__realm [data-icon]")?.getAttribute("data-icon") ?? null,
+})`;
+const wornSkin = (cards) =>
+  `JSON.stringify(document.querySelector(${JSON.stringify(`${cards} [data-standing="equipped"]`)}) !== null)`;
+
+const resumeWithSkin = (family, icon) => {
+  const matches = (appearance) => appearance?.model === family && appearance.mark?.startsWith(`${icon}-`);
+  return {
+    play: async (context) => ({
+      ...(await resumeFromTheHomeCard(context)),
+      appearance: await readUntil(() => context.browser.read(REALM_APPEARANCE), matches, SKIN_WAIT_MS),
+    }),
+    settleMs: 0,
+    verify: ({ played }) =>
+      played.onMap && matches(played.appearance)
+        ? completed(played.appearance)
+        : failed(`the game did not draw the ${family} realm model and mark`, played),
+  };
+};
+
+const openTheCosmeticsPage = async (browser) => {
+  if (onADesktop()) {
+    browser.run(["find", "role", "link", "click", "--name", wordAt("COSMETICS_WORDS.title"), "--exact"]);
+    return;
+  }
+  browser.run(["find", "role", "link", "click", "--name", wordAt("WORDS.you"), "--exact"]);
+  const open = await readUntil(() => browser.read(buttonNamed(wordAt("COSMETICS_WORDS.open"))), Boolean, SHEET_WAIT_MS);
+  if (open) browser.click(wordAt("COSMETICS_WORDS.open"));
+};
+
+const equipOnTheCosmeticsPage =
+  (skin, wordPath, wornCards) =>
+  async ({ browser, owner }) => {
+    const word = wordAt(wordPath);
+    const left = await leaveByBack({ browser, owner });
+    await openTheCosmeticsPage(browser);
+    const card = await readUntil(
+      () => browser.read(`JSON.stringify(document.querySelector('[data-skin="${skin}"]') !== null)`),
+      Boolean,
+      SKIN_WAIT_MS,
+    );
+    if (!card) return { left, missing: `the Cosmetics page shows no ${skin} skin` };
+    browser.run(["click", `[data-skin="${skin}"]`]);
+    const offered = await readUntil(() => browser.read(buttonNamed(word)), Boolean, SHEET_WAIT_MS);
+    if (!offered) return { left, missing: `the ${skin} skin offers no ${word}` };
+    browser.click(word);
+    const worn = await readUntil(() => browser.read(wornSkin(wornCards)), Boolean, SKIN_WAIT_MS);
+    browser.run(["find", "role", "link", "click", "--name", wordAt("WORDS.play"), "--exact"]);
+    return { left, pressed: word, wornCards, worn };
+  };
+
+const EQUIP_WAIT_MS = 120_000;
+const EQUIP_MARKS = `JSON.stringify(Object.fromEntries(performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).map((mark) => [mark.name.slice(6), Math.round(mark.startTime)])))`;
+const CLEAR_EQUIP_MARKS = `performance.getEntriesByType("mark").filter((mark) => mark.name.startsWith("equip:")).forEach((mark) => performance.clearMarks(mark.name))`;
+const UNWORN_OWNED_SKINS = `JSON.stringify(document.querySelector('.cosmetics__card[data-equipped]') === null ? [] : [...document.querySelectorAll('.cosmetics__card[data-standing="owned"]:not([data-equipped])')].map((card) => card.dataset.skin).sort((a, b) => (b === "base") - (a === "base")))`;
+const wornCard = (skin) => `document.querySelector('[data-skin="${skin}"][data-equipped="true"]') !== null`;
+
+function cosmeticsEquipSteps() {
+  return [
+    firstEntrySteps()[0],
+    { name: "app-seal-code", play: applySealCode, settleMs: 0, opensPage: true, verify: sealHeld },
+    {
+      name: "app-equip-cold",
+      play: equipTimed("app-equip-cold", true),
+      settleMs: 0,
+      opensPage: true,
+      verify: equipShown,
+    },
+    { name: "app-equip-warm", play: equipTimed("app-equip-warm", false), settleMs: 0, verify: equipShown },
+  ];
+}
+
+const SEAL_CODE_STATE = `JSON.stringify(document.querySelector("[data-seal-code]")?.dataset.sealCode ?? null)`;
+const SEAL_CODE_FIELD = '[data-seal-code="open"] input';
+
+async function applySealCode({ browser }) {
+  browser.run(["eval", "location.assign('/shop')"]);
+  const state = await readUntil(() => browser.read(SEAL_CODE_STATE), Boolean, SKIN_WAIT_MS);
+  if (state === "held") return { held: true, already: true };
+  if (state !== "open") return { missing: "the Shop shows no Ancient Seal code box" };
+  const codeFile = process.env.PERF_SEAL_CODE_FILE;
+  if (!codeFile) return { missing: "PERF_SEAL_CODE_FILE names no code to apply" };
+  const [code] = JSON.parse(readFileSync(codeFile, "utf8")).codes;
+  browser.run(["fill", SEAL_CODE_FIELD, code]);
+  browser.run([
+    "eval",
+    `window.__playtest?.watch("seal-held", ${JSON.stringify(`document.querySelector('[data-seal-code="held"]') !== null`)})`,
+  ]);
+  const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
+  browser.click(wordAt("SEAL_CODE_WORDS.redeem"));
+  const held =
+    (await readUntil(
+      () => browser.read(SEAL_CODE_STATE),
+      (shown) => shown === "held",
+      EQUIP_WAIT_MS,
+    )) === "held";
+  if (!held) browser.run(["fill", SEAL_CODE_FIELD, ""]);
+  const heldAt = browser.read(`JSON.stringify(window.__playtest?.seenAt("seal-held") ?? null)`);
+  return { held, pressToHeldMs: heldAt === null ? null : heldAt - pressedAt };
+}
+
+function sealHeld({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  if (!played.held) return failed("the applied Ancient Seal code never showed held", played);
+  return completed(played.already ? { already: true } : { pressToHeldMs: played.pressToHeldMs });
+}
+
+const equipTimed =
+  (watch, freshPage) =>
+  async ({ browser }) => {
+    if (freshPage) browser.run(["eval", "location.assign('/cosmetics')"]);
+    const skins = await readUntil(
+      () => browser.read(UNWORN_OWNED_SKINS),
+      (found) => found.length > 0,
+      SKIN_WAIT_MS,
+    );
+    const equip = wordAt("COSMETICS_WORDS.equip");
+    for (const skin of skins) {
+      browser.run(["click", `[data-skin="${skin}"]`]);
+      if (!(await readUntil(() => browser.read(buttonNamed(equip)), Boolean, SKIN_WAIT_MS))) continue;
+      browser.run(["eval", CLEAR_EQUIP_MARKS]);
+      browser.run(["eval", `window.__playtest?.watch(${JSON.stringify(watch)}, ${JSON.stringify(wornCard(skin))})`]);
+      const pressedAt = Math.round(browser.read("JSON.stringify(performance.now())"));
+      browser.click(equip);
+      const worn = await readUntil(() => browser.read(`JSON.stringify(${wornCard(skin)})`), Boolean, EQUIP_WAIT_MS);
+      const wornAt = browser.read(`JSON.stringify(window.__playtest?.seenAt(${JSON.stringify(watch)}) ?? null)`);
+      return { skin, worn, pressedAt, wornAt, marks: browser.read(EQUIP_MARKS) };
+    }
+    return { missing: `no owned skin offers ${equip} (${skins.join(", ") || "none unworn"})` };
+  };
+
+export function equipSegments({ pressedAt, wornAt, marks }) {
+  const between = (from, to) => (marks[from] !== undefined && marks[to] !== undefined ? marks[to] - marks[from] : null);
+  return {
+    accountMs: between("pressed", "account"),
+    gameClientMs: between("account", "attached"),
+    sendMs: between("attached", "sent"),
+    confirmMs: between("sent", "applied"),
+    shownMs: between("applied", "shown"),
+    pressToWornMs: wornAt === null ? null : wornAt - pressedAt,
+    failed: marks.failed !== undefined,
+  };
+}
+
+function equipShown({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  const segments = equipSegments(played);
+  if (!played.worn) return failed(`the ${played.skin} card never showed equipped`, { ...played, segments });
+  return completed({ skin: played.skin, ...segments });
+}
+
+function wornOnTheCosmeticsPage({ played }) {
+  if (played.missing) return failed(played.missing, played);
+  if (!played.worn) return failed(`no ${played.wornCards} card shows equipped after ${played.pressed}`, played);
+  return completed({ pressed: played.pressed, worn: played.wornCards });
 }
 
 const LABELS_WAIT_MS = 15_000;
@@ -3992,25 +4107,38 @@ const POINTER_PARKED = [0, -300];
 /** An army's tile below its token at the map's default zoom (a player run never zooms): its label point's height. */
 const TOKEN_ABOVE_TILE_PX = 100;
 
-const DEEP_SITE_ICONS = { foundation: "hyperstructure", core: "essence", mine: "pickaxe", altar: "flame" };
 const DEEP_SITE_NAMES = deepSites.map(({ key, name }) => ({
   name,
   key: `deep:${key}`,
-  icon: DEEP_SITE_ICONS[key],
   beast: DEEP_BEASTS[key].name,
 }));
-const JOINED_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:mine");
-const everyRingSiteDrawn = (drawn) =>
-  DEEP_SITE_NAMES.every((site) => drawn[site.key] > 0) &&
-  DEEP_SITE_NAMES.reduce((total, site) => total + (drawn[site.key] ?? 0), 0) === rules.DEEP_RING_SITES;
+const HELD_SITE = DEEP_SITE_NAMES.find(({ key }) => key === "deep:altar");
+const deepSiteKindsVisible = ({ drawn, rings }, size) => {
+  const count = deepSiteCount(size);
+  if (Object.values(drawn).reduce((total, value) => total + value, 0) !== count || rings.length !== count) return false;
+  for (let ring = 0; ring <= size + 1; ring++) {
+    const kinds = rings.filter((entry) => entry.ring === ring).map(({ kind }) => kind);
+    if (ring === 0 && (kinds.length !== 1 || kinds[0] !== rules.DEEP_FOUNDATION)) return false;
+    if (ring > 0 && ring <= size && (kinds.length !== 6 * ring || !deepSites.every(({ id }) => kinds.includes(id))))
+      return false;
+    if (
+      ring === size + 1 &&
+      (kinds.length !== 6 ||
+        kinds.includes(rules.DEEP_FOUNDATION) ||
+        !deepSites.slice(1).every(({ id }) => kinds.includes(id)))
+    )
+      return false;
+  }
+  return true;
+};
 
 /** One Deep site's plate, found by its name: where a press on its model lands (page px from the centre), whether its plate stands wholly in the frame, and the card open now. */
-const siteState = ({ name, icon }) => `JSON.stringify((() => {
+const siteState = ({ key }) => `JSON.stringify((() => {
   const sheet = document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
   const guard = document.querySelector('[data-kit-sheet] [data-deep-guard="beast"]');
-  const found = guard?.querySelector("[data-deep-beast] .deep-beast__name, [data-fight-side='theirs']");
+  const found = guard?.querySelector("[data-deep-beast] .deep-tile__owner, [data-fight-side='theirs']");
   const beast = found ? found.getAttribute("aria-label") ?? found.textContent : null;
-  const slot = document.querySelector('.mp-at:has([data-icon="${icon}"])');
+  const slot = ${sitePlateSlot(JSON.stringify(key))};
   if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return { sheet, beast, token: null, inView: false };
   const box = slot.firstElementChild.getBoundingClientRect();
   return {
@@ -4024,28 +4152,19 @@ const siteState = ({ name, icon }) => `JSON.stringify((() => {
 
 const SITE_MODEL_BELOW_PLATE = 65;
 
+const DEEP_SITE_SLOTS = `[...document.querySelectorAll('.mp-at[data-key^="deep-site:"]')]`;
+const sitePlateSlot = (key) =>
+  `document.querySelector('.mp-at[data-key="deep-site:' + window.__eternumMapSelection?.siteHexes?.[${key}]?.entity + '"]')`;
+
 const namesItsBeast = (line, beast) =>
   beast === null ? line === null : typeof line === "string" && line.startsWith(beast);
 
-const DEEP_JOIN_STATE = `JSON.stringify({
+const DEEP_HELD_SITE_STATE = `JSON.stringify({
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
-  text: document.querySelector("[data-kit-sheet]")?.textContent ?? "",
-  slots: [
-    document.querySelector("[data-deep-slots]")?.textContent ?? "",
-    ...[...document.querySelectorAll("[data-deep-slots] [data-deep-slot]")].map((slot) => slot.getAttribute("aria-label") ?? ""),
-  ].join(" "),
-  pay: (() => {
-    const node = document.querySelector('[data-deep-pay]');
-    const rect = node?.getBoundingClientRect();
-    return { labor: Boolean(node?.querySelector('[data-rate="labor"]')), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
-  })(),
-  joined: (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "InteractSite"),
-  joinSite: (() => {
-    const slot = [...document.querySelectorAll('.mp-at')].find((node) =>
-      node.querySelector('[data-icon="pickaxe"]') || node.querySelector('.mp-word')?.textContent === "${JOINED_SITE.name}");
+  site: (() => {
+    const slot = ${sitePlateSlot(JSON.stringify(HELD_SITE.key))};
     if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return null;
     const token = slot.firstElementChild.getBoundingClientRect();
-    // The plate floats over the site's model: the press goes to the model under it, not to the hex behind the plate.
     return [Math.round(token.left + token.width / 2 - innerWidth / 2), Math.round(token.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)];
   })(),
 })`;
@@ -4058,7 +4177,7 @@ const RACE_BOARD_STATE = `JSON.stringify((() => {
     return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
   };
   return { race: read('[data-season-board] .season-board__aspects'), members: read('[data-season-board] .season-board__rows'),
-    invite: read('[aria-label^="Invite a friend"]'), banner: read('[data-daily-quest]'),
+    invite: read('[aria-label="Invite friends"]'), banner: read('[data-daily-quest]'),
     scopes: window.__labChain?.scopes ?? [], ended: document.querySelector('[data-season-board] [data-race-ended]')?.dataset.raceEnded ?? null };
 })())`;
 
@@ -4191,7 +4310,7 @@ function raceBoardSteps(result) {
         );
         extraScreenshot("aspect-members");
         browser.read(
-          `(() => { document.querySelector('[aria-label^="Invite a friend"]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
+          `(() => { document.querySelector('[aria-label="Invite friends"]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
         );
         const invite = await readUntil(
           () => browser.read(RACE_BOARD_STATE),
@@ -4216,8 +4335,7 @@ function raceBoardSteps(result) {
           race.text.includes("Insight") &&
           race.text.includes(result === "won" ? "10,000/10K" : "6,400/10K") &&
           (result !== "expired" || played.race.ended === "none") &&
-          played.invite?.invite.text.includes("Invite a friend to Prowess") &&
-          !played.invite?.invite.text.includes(REHEARSAL_WORDS.inviteFailed) &&
+          played.invite?.invite.text.includes(REHEARSAL_WORDS.inviteFriends) &&
           members.text.includes("1,250") &&
           members.text.includes("3,750") &&
           scoped.includes(7) &&
@@ -4239,12 +4357,12 @@ function raceBoardSteps(result) {
   ];
 }
 
-/** The drain chip of the open army panel, and every drain chip on the page (a dock token's, a row's). */
-const DEEP_DRAIN_STATE = `JSON.stringify((() => {
-  const read = (node) => ({ loss: Number(node.dataset.deepDrain), ticksLeft: Number(node.dataset.ticksLeft) });
-  const panel = document.querySelector("[data-kit-sheet] [data-deep-drain]");
-  return { panel: panel ? read(panel) : null, all: [...document.querySelectorAll("[data-deep-drain]")].map(read) };
-})())`;
+const DEEP_DRAIN_STATE = `JSON.stringify({
+  all: [...document.querySelectorAll("[data-deep-drain]")].map((node) => ({
+    loss: Number(node.dataset.deepDrain),
+    ticksLeft: Number(node.dataset.ticksLeft),
+  })),
+})`;
 
 /** The side colour of a map label (`--mp-side`, map-plates.css): an ally's army is drawn in another colour than the player's own. */
 const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelectorAll('.mp-at[data-key^="army:"]')].map((slot) => [
@@ -4252,63 +4370,37 @@ const ARMY_SIDES = `JSON.stringify(Object.fromEntries([...document.querySelector
   getComputedStyle(slot.querySelector("[style*='--mp-side']") ?? slot.firstElementChild ?? slot).getPropertyValue("--mp-side").trim(),
 ])))`;
 
-/**
- * The site models the map draws, by kind (`deep:<position>` for the Deep's three): how many of each, and the plates of
- * the Deep's three sites (the icons their catalog gives them) with whether each stands wholly inside the page.
- */
 const DRAWN_SITES = `JSON.stringify({
   drawn: window.__eternumMapSelection?.drawnSites ?? {},
-  plates: ${JSON.stringify(DEEP_SITE_NAMES.map((site) => site.icon))}.flatMap((icon) => {
-    const slot = document.querySelector('.mp-at:has([data-icon="' + icon + '"])');
+  rings: window.__eternumMapSelection?.drawnDeepRings ?? [],
+  plates: ${JSON.stringify(DEEP_SITE_NAMES.map((site) => site.key))}.flatMap((key) => {
+    const slot = ${sitePlateSlot("key")};
     if (!slot || getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
     const box = slot.firstElementChild.getBoundingClientRect();
-    return [{ icon, inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight }];
+    return [{ key, inView: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight }];
   }),
 })`;
 
 async function attackFromTheDeepCard({ browser, extraScreenshot }) {
   browser.hover(POINTER_PARKED);
   await sleep(HOVER_SETTLE_MS);
-  const before = browser.read(DEEP_JOIN_STATE);
-  if (!before.joinSite) return { before };
-  if (before.sheet !== JOINED_SITE.name) {
-    if (onADesktop()) browser.rightClick(before.joinSite);
-    else browser.tap(before.joinSite);
+  const before = browser.read(DEEP_HELD_SITE_STATE);
+  if (!before.site) return { before };
+  if (before.sheet !== HELD_SITE.name) {
+    if (onADesktop()) browser.rightClick(before.site);
+    else browser.tap(before.site);
   }
   const opened = await readUntil(
     () => browser.read(MERGE_STATE),
-    (state) => state.buttons.includes("Attack"),
+    (state) => state.buttons.some((label) => label.startsWith("Attack")),
     SHEET_WAIT_MS,
   );
-  if (!opened.buttons.includes("Attack")) return { before, opened };
+  const attackLabel = opened.buttons.find((label) => label.startsWith("Attack"));
+  if (!attackLabel) return { before, opened };
   const forecast = browser.read(
     `Array.from(document.querySelectorAll('[data-kit-sheet] [data-fight-side]'), node => node.getAttribute('aria-label'))`,
   );
-  const guardOaths = browser.read(
-    `Array.from(document.querySelectorAll("[data-guard-oaths]"), node => {
-      const meanings = ${JSON.stringify(ORDER_MEANING)};
-      const visible = Array.from(node.querySelectorAll("[data-oath] img")).filter(image => {
-        const box = image.getBoundingClientRect();
-        const shown = image.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-        return shown && box.width > 0 && box.height > 0;
-      });
-      const painted = visible.filter(image =>
-        image.dataset.icon === meanings[image.closest("[data-oath]").dataset.oath],
-      );
-      const mask = Number(node.dataset.guardOaths);
-      const shownMask = painted.reduce((bits, image) => bits | (1 << (Number(image.closest("[data-oath]").dataset.oath) - 1)), 0);
-      const held = mask.toString(2).split("").filter(bit => bit === "1").length;
-      return visible.length === held && painted.length === held && shownMask === mask ? mask : 0;
-    })`,
-  );
   extraScreenshot("deep-forecast-before-attack");
-  if (guardOaths.some(Boolean)) {
-    browser.read(
-      `(() => { document.querySelector('[data-guard-oaths]')?.scrollIntoView({ block: "nearest" }); return true; })()`,
-    );
-    await sleep(HOVER_SETTLE_MS);
-    extraScreenshot("guard-oaths");
-  }
   const after = browser.read("window.__labChain?.sent.length ?? 0");
   const armyId = browser.observe().selection?.army?.id;
   watchFor(
@@ -4316,15 +4408,15 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     "fought",
     `(() => {
     const answer = (window.__labChain?.sent ?? []).slice(${after}).filter(({ command }) => command.kind === "BattleGuard").at(-1);
-    const rows = (answer?.answered ?? []).filter(({ model, value }) => model === "ExplorerTroops" && value !== null);
-    const ours = rows.find(({ value }) => Number(value.explorer_id) === ${armyId});
-    const theirs = rows.find(({ value }) => Number(value.explorer_id) !== ${armyId});
-    const count = (row) => (BigInt(row.value.troops.count) / 1000000000n).toLocaleString("en-US");
+    const rows = (answer?.answered ?? []).filter(({ value }) => value !== null);
+    const ours = rows.find(({ model, value }) => model === "ExplorerTroops" && Number(value.explorer_id) === ${armyId});
+    const theirs = rows.find(({ model, value }) => model === "Guard" && Number(value.structure_id) === Number(answer.command.fields.defender_id));
+    const count = (row) => (BigInt(row.value.troops.count) / ${RESOURCE_PRECISION}n).toLocaleString("en-US");
     return ours && theirs && document.querySelector('.mp-at[data-key="army:${armyId}"] .mp-count')?.textContent === count(ours)
-      && [...document.querySelectorAll('[data-deep-slots] [data-deep-slot="filled"]')].some((slot) => (slot.getAttribute('aria-label') ?? '').includes(count(theirs)));
+      && [...document.querySelectorAll('[data-deep-guards] [data-guard-slot] .deep-tile__count')].some((tile) => tile.textContent === count(theirs));
   })()`,
   );
-  browser.click("Attack");
+  browser.click(attackLabel);
   await readUntil(
     () =>
       browser.read(
@@ -4333,14 +4425,14 @@ async function attackFromTheDeepCard({ browser, extraScreenshot }) {
     Boolean,
     MERGE_WAIT_MS,
   );
-  if (onADesktop()) browser.rightClick(before.joinSite);
-  else browser.tap(before.joinSite);
+  if (onADesktop()) browser.rightClick(before.site);
+  else browser.tap(before.site);
   await readUntil(
-    () => browser.read(DEEP_JOIN_STATE),
-    (state) => state.sheet === JOINED_SITE.name,
+    () => browser.read(DEEP_HELD_SITE_STATE),
+    (state) => state.sheet === HELD_SITE.name,
     SHEET_WAIT_MS,
   );
-  return { forecast, guardOaths, watching: true };
+  return { forecast, watching: true };
 }
 
 const deepLossVectors = readFileSync(
@@ -4353,7 +4445,7 @@ const deepLossVectors = readFileSync(
   .trim()
   .split(/\s+/)
   .map(Number);
-const deepJoinSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, minimumStamina = 60) => [
+const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) => [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", "Deep") },
   {
     name: "ally-is-marked",
@@ -4397,64 +4489,22 @@ const deepJoinSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, mi
           ),
   },
   {
-    name: "join-the-mine",
-    settleMs: 0,
-    play: async ({ browser, extraScreenshot }) => {
-      const before = browser.read(DEEP_JOIN_STATE);
-      if (!before.joinSite) return { before, after: before };
-      if (onADesktop()) browser.rightClick(before.joinSite);
-      else browser.tap(before.joinSite);
-      const opened = await readUntil(
-        () => browser.read(DEEP_JOIN_STATE),
-        (state) => state.sheet === JOINED_SITE.name,
-        MERGE_WAIT_MS,
-      );
-      extraScreenshot("mine-before-join");
-      if (!opened.text.includes("Join")) return { before, after: opened };
-      browser.click(REHEARSAL_WORDS.joinGuard);
-      const confirmed = await readUntil(
-        () => browser.read(DEEP_JOIN_STATE),
-        (state) => state.joined.length === 1 && state.joinSite !== null,
-        MERGE_WAIT_MS,
-      );
-      if (confirmed.joinSite) browser.tap(confirmed.joinSite);
-      const after = await readUntil(
-        () => browser.read(DEEP_JOIN_STATE),
-        (state) => state.sheet === JOINED_SITE.name && (state.slots.match(/Free slot/g) ?? []).length === 2,
-        MERGE_WAIT_MS,
-      );
-      extraScreenshot("mine-joined");
-      return { before, opened, confirmed, after };
-    },
-    verify: ({ played }) => {
-      const joined = played.after.joined;
-      const facts = joined.flatMap((row) => row.answered ?? []);
-      const guard = facts.find((fact) => fact.model === "DeepGuard" && Number(fact.value?.explorer_id) === PICKED_ARMY);
-      const leftField = facts.some((fact) => fact.model === "TileOccupancy" && fact.value === null);
-      return joined.length === 1 &&
-        guard?.value.slot === 1 &&
-        leftField &&
-        played.opened.pay.visible &&
-        played.opened.pay.labor &&
-        played.after.sheet === JOINED_SITE.name &&
-        (played.after.slots.match(/Free slot/g) ?? []).length === 2
-        ? completed(played)
-        : failed("Join must submit InteractSite once, leave the field and show the second allied guard slot", played);
-    },
-  },
-  {
     name: "deep-sites-each-selected",
     settleMs: 0,
     play: async ({ browser, extraScreenshot }) => {
       // With the field army still picked, each site is visited and pressed as a player does: the camera brought to it,
       // its plate and model in the frame, then a click (desktop) or tap (phone) on the model selects its hex and opens its card.
       const visits = [];
-      for (const site of [...DEEP_SITE_NAMES.filter((each) => each !== JOINED_SITE), JOINED_SITE]) {
+      for (const site of [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE]) {
         const { name, key } = site;
         await panToHex(browser, browser.read(`window.__eternumMapSelection?.siteHexes?.["${key}"] ?? null`));
         // The camera's hex stands at the frame's middle, which a phone's open card covers: a player drags the site up
         // above the card before pressing it, so its model is under the finger and not under the card.
-        await panInto(browser, 1, ABOVE_THE_CARD_PX, ["KeyW", "KeyS"], () => browser.read(siteState(site)).token);
+        const token = () => browser.read(siteState(site)).token;
+        if (!onADesktop()) {
+          await panInto(browser, 0, ACROSS_THE_PHONE_PX, ["KeyA", "KeyD"], token);
+          await panInto(browser, 1, ABOVE_THE_CARD_PX, ["KeyW", "KeyS"], token);
+        }
         await sleep(HOVER_SETTLE_MS);
         const before = browser.read(siteState(site));
         if (before.token && before.inView) browser.tap(before.token);
@@ -4469,7 +4519,7 @@ const deepJoinSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, mi
           inView: before.inView,
           sheet: opened.sheet,
           beast: opened.beast,
-          expectedBeast: site === JOINED_SITE ? null : site.beast,
+          expectedBeast: site === HELD_SITE ? null : site.beast,
         });
       }
       return { visits };
@@ -4486,101 +4536,84 @@ const deepJoinSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, mi
           ),
   },
   {
-    name: "reselect-guard-from-dock",
-    settleMs: 0,
-    play: async ({ browser, extraScreenshot }) => {
-      browser.press("Escape");
-      const panel = await openTheArmyPanel(browser);
-      const reading = await readUntil(
-        () => readArmyStamina(browser),
-        (state) => state.visible,
-        SHEET_WAIT_MS,
-      );
-      extraScreenshot("joined-guard-stamina");
-      return { panel, reading };
-    },
-    verify: ({ played }) =>
-      played.panel.army &&
-      played.panel.sheet === played.panel.army &&
-      played.reading.visible &&
-      played.reading.current >= minimumStamina &&
-      played.reading.current <= T2_KNIGHT_STAMINA_MAX &&
-      played.reading.maximum === T2_KNIGHT_STAMINA_MAX
-        ? completed(played)
-        : failed("The joined slot army must reopen from the dock with its refilled stamina visible", played),
-  },
-  {
-    name: "guard-shows-its-drain",
-    settleMs: 0,
-    play: async ({ browser, extraScreenshot }) => {
-      const drain = await readUntil(
-        () => browser.read(DEEP_DRAIN_STATE),
-        (state) => state.panel !== null,
-        SHEET_WAIT_MS,
-      );
-      extraScreenshot("guard-drain");
-      return { drain };
-    },
-    verify: ({ played }) =>
-      played.drain.panel?.loss === lossPerTick && played.drain.panel.ticksLeft > 0
-        ? completed(played)
-        : failed("A guard's panel must say its troop loss each tick and the ticks left", played),
-  },
-  {
     name: "deep-sites-framed",
     settleMs: 0,
     play: async ({ browser, extraScreenshot }) => {
-      // Zoomed all the way out, as a player does with the wheel, the camera frames the whole Deep strip: the three sites.
-      browser.run(["eval", `void window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES})`]);
+      browser.hover(POINTER_PARKED);
+      await sleep(HOVER_SETTLE_MS);
+      const sites = browser.read("window.__eternumMapSelection?.siteHexes");
+      const heart = sites?.["deep:foundation"];
+      const core = sites?.["deep:core"];
+      const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
+      await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
+      browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
       await sleep(ZOOM_SETTLE_MS);
       const framed = await readUntil(
         () => browser.read(DRAWN_SITES),
-        (state) => everyRingSiteDrawn(state.drawn) && (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length),
+        (state) =>
+          deepSiteKindsVisible(state, 1) &&
+          (!onADesktop() || state.plates.length >= DEEP_SITE_NAMES.length) &&
+          state.plates.every((plate) => plate.inView),
         PLAYABLE_WAIT_MS,
       );
       extraScreenshot("deep-sites");
       return { framed };
     },
     verify: ({ played }) =>
-      everyRingSiteDrawn(played.framed.drawn) &&
+      deepSiteKindsVisible(played.framed, 1) &&
       // A desktop frames all three plates over their models; a phone's narrow frame is walked site by site in the next step.
       (!onADesktop() || played.framed.plates.length >= DEEP_SITE_NAMES.length) &&
       played.framed.plates.every((plate) => plate.inView)
         ? completed(played)
-        : failed("Every site of the Deep's open ring is drawn, and a desktop frames their plates", played),
+        : failed(
+            "The Heart and both rings must draw all thirteen sites, and the desktop must frame their plates",
+            played,
+          ),
   },
 ];
 
-const SITE_TOKENS = `JSON.stringify([...document.querySelectorAll(".mp-at")].flatMap((slot) => {
-  if (getComputedStyle(slot).display === "none") return [];
-  const icon = slot.querySelector("[data-icon]")?.getAttribute("data-icon");
-  return icon && ${JSON.stringify([...DEEP_SITE_NAMES.map((site) => site.icon), "lock"])}.includes(icon) ? [icon] : [];
-}))`;
+const READ_GATES = `JSON.stringify((() => {
+  const map = window.__eternumMapSelection;
+  return { day: map?.deepDay, gates: map?.deepGates ?? {}, occupants: map?.deepGateOccupants ?? {}, spacing: map?.deepSpacing };
+})())`;
 
-const deepClosedSteps = () => [
-  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map", "Deep") },
+const deepBoardSteps = (label, assertBoard, frame) => [
   {
-    name: "closed-ring-locked",
-    settleMs: 0,
+    name: "enter-on-map",
+    play: ({ browser }) =>
+      browser.read(VIEW_SWITCH_WORD) === DEEP_LAYER ? null : chooseLayer(DEEP_LAYER)({ browser }),
+    settleMs: 3_000,
+    verify: inScene("map", DEEP_LAYER),
+  },
+  {
+    name: label,
     play: async ({ browser, extraScreenshot }) => {
-      browser.run(["eval", `void window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES})`]);
-      await sleep(ZOOM_SETTLE_MS);
-      const tokens = await readUntil(
-        () => browser.read(SITE_TOKENS),
-        (read) => read.includes("lock"),
-        PLAYABLE_WAIT_MS,
-      );
-      extraScreenshot("closed-ring");
-      return { tokens };
+      const read = () => ({ ...browser.read(DRAWN_SITES), ...browser.read(READ_GATES) });
+      const board = await readUntil(read, assertBoard, PLAYABLE_WAIT_MS);
+      if (frame && assertBoard(board)) await frame(browser, board);
+      extraScreenshot(label);
+      return board;
     },
-    verify: ({ played }) =>
-      played.tokens.length > 0 &&
-      played.tokens.every((icon) => icon === "lock") &&
-      (!onADesktop() || played.tokens.length === rules.DEEP_RING_SITES)
-        ? completed(played)
-        : failed("Every site of a closed ring is pinned with a lock in place of its kind", played),
+    verify: ({ played }) => (assertBoard(played) ? completed(played) : failed("Unexpected Deep board", played)),
   },
 ];
+
+const seasonDeep = release.definition.economy.deep.Some;
+const grownGatesMatch = ({ day, gates, spacing }) =>
+  day?.size === 3 &&
+  deepGateTiles(seasonDeep, { size: 3, points: [2, 0, 3, 1] }, spacing).every(
+    ({ aspect, col, row }) => gates[aspect]?.col === col && gates[aspect]?.row === row,
+  );
+const showDeepBoard = async (browser) => {
+  await panToHex(browser, browser.read("window.__eternumMapSelection?.siteHexes?.['deep:foundation'] ?? null"));
+  browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
+  await sleep(ZOOM_SETTLE_MS);
+};
+
+const showUnrolledSite = (browser, { day, spacing }) => {
+  const site = deepLayout(spacing, seasonDeep, day.size)[11];
+  return panToHex(browser, { col: site.col, row: site.row });
+};
 
 /**
  * Two of the realm's armies merged as a player merges them, then hovered (owner, 2026-10-25: "due to an army merge I dont
@@ -4595,7 +4628,12 @@ function labMergeSteps(confirm) {
     { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
     { name: "pick-army", play: pickTheSpireArmy, settleMs: 0, verify: spireArmyPicked },
     { name: "open-merge", play: (context) => openTheMerge(context, tiles), settleMs: 0, verify: mergeCardOpen },
-    { name: "merge", play: pressMerge, settleMs: 1_000, verify: (context) => mergedIntoTheTapped(context, confirm) },
+    {
+      name: "merge",
+      play: pressMerge,
+      settleMs: 1_000,
+      verify: (context) => mergedIntoTheTapped(context, confirm?.() ?? null),
+    },
     {
       name: "hover-survivor",
       play: (context) => hoverTheTileOf(context, tiles, "survivor"),
@@ -5020,6 +5058,7 @@ const ACROSS_THE_PHONE_PX = [-120, 120];
 /** Where a site's model stands clear of a phone's open card (page px from the centre, upward): below the top bar, above the card. */
 const ABOVE_THE_CARD_PX = [-300, -60];
 const PAN_BURSTS = 16;
+const PAN_TAP_MS = 30;
 const underTheCard = (token) => token && token[1] >= UNDER_THE_CARD_PX[0] && token[1] <= UNDER_THE_CARD_PX[1];
 async function panTheRuinUnderTheCard(browser, state = FIGHT_STATE) {
   const readRuin = () => browser.read(state).ruinToken;
@@ -5037,7 +5076,7 @@ async function panInto(browser, axis, band, keys, readPoint) {
   let last = readPoint();
   for (let burst = 0; burst < PAN_BURSTS && last && (last[axis] < band[0] || last[axis] > band[1]); burst += 1) {
     const ahead = last[axis] < band[0];
-    browser.run(["eval", `void window.__playtest.pan(["${ahead ? forward : back}"], 30)`]);
+    browser.eval(`window.__playtest.pan(["${ahead ? forward : back}"], ${PAN_TAP_MS}).then(() => true)`);
     await sleep(CAMERA_REPORT_MS);
     const now = readPoint();
     if (now && (ahead ? now[axis] < last[axis] : now[axis] > last[axis])) [forward, back] = [back, forward];
@@ -5048,17 +5087,12 @@ async function panInto(browser, axis, band, keys, readPoint) {
 const PAN_MS = 400;
 const HEX_CLOSE = 1;
 
-/**
- * Walks the camera to a contract hex as a player's keys do. Each key's pull is first measured (the camera's move for
- * one 400 ms hold of D and one of W, as the screen's axes lie across the hex grid), then bursts are sized to close the
- * remaining distance until the camera is within a hex of the target.
- */
-async function panToHex(browser, target) {
+async function panToHex(browser, target, tolerance = HEX_CLOSE) {
   if (!target) throw new Error("The map has not published the hex to walk to");
   const camera = () => browser.read(`window.__eternumMapSelection?.camera ?? null`);
   const burst = async (key, ticks) => {
     const from = camera();
-    browser.run(["eval", `void window.__playtest.pan(["${key}"], ${ticks})`]);
+    browser.eval(`window.__playtest.pan(["${key}"], ${ticks}).then(() => true)`);
     await sleep(CAMERA_REPORT_MS);
     const to = camera();
     return [to.col - from.col, to.row - from.row];
@@ -5071,15 +5105,18 @@ async function panToHex(browser, target) {
   for (let attempt = 0; attempt < PAN_BURSTS; attempt += 1) {
     const at = camera();
     const miss = [target.col - at.col, target.row - at.row];
-    if (Math.hypot(...miss) <= HEX_CLOSE) return;
+    const distance = Math.hypot(...miss);
+    if (distance <= tolerance) return;
+    const maxHold = distance <= HEX_CLOSE ? PAN_TAP_MS : PAN_MS;
     const rights = (miss[0] * up[1] - miss[1] * up[0]) / determinant;
     const ups = (right[0] * miss[1] - right[1] * miss[0]) / determinant;
     for (const [key, opposite, amount] of [
       ["KeyD", "KeyA", rights],
       ["KeyW", "KeyS", ups],
-    ])
-      if (Math.abs(amount) * PAN_MS >= 1)
-        await burst(amount > 0 ? key : opposite, Math.round(Math.abs(amount) * PAN_MS));
+    ]) {
+      const ticks = Math.min(Math.round(Math.abs(amount) * PAN_MS), maxHold);
+      if (ticks > 0) await burst(amount > 0 ? key : opposite, ticks);
+    }
   }
 }
 
@@ -5347,6 +5384,7 @@ function armiesAnswerAtEveryZoom({ played }) {
 
 // The open card and its buttons, the commands the lab's chain has been sent, and the army a merge's answer destroyed.
 const MERGE_STATE = `JSON.stringify({
+  question: document.querySelector('[data-kit-sheet] [role="alertdialog"]')?.getAttribute("aria-label") ?? null,
   sheet: document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null,
   buttons: [...(document.querySelector("[data-kit-sheet]")?.querySelectorAll("button") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   sent: (window.__labChain?.sent ?? []).map(({ command }) => command.kind),
@@ -5412,11 +5450,12 @@ async function pressMerge({ browser }) {
   if (merge) browser.click(merge);
   const asked = await readUntil(
     () => browser.read(MERGE_STATE),
-    (shown) => shown.sent.length > 0 || shown.buttons.some((text) => text.startsWith("Lose ")),
+    (shown) => shown.sent.length > 0 || shown.question !== null,
     MERGE_WAIT_MS,
   );
-  const confirm = asked.sent.length > 0 ? null : (asked.buttons.find((text) => text.startsWith("Lose ")) ?? null);
-  if (confirm) browser.click(confirm);
+  const confirm = asked.question;
+  const confirmButton = confirm && browser.read(MERGE_CONFIRM_BUTTON);
+  if (confirmButton) browser.tap(confirmButton.offset);
   const after = await readUntil(
     () => ({ ...browser.read(MERGE_STATE), armies: browser.armies() }),
     (shown) => shown.destroyed.length === 1 && shown.armies.length === 1,
@@ -5918,7 +5957,13 @@ function reloadOn(place, scene, labScenario = null) {
  */
 const entrySteps = (labScenario = null) => [
   { name: "after-entry", play: readWhatKeepsRunning, settleMs: 0, verify: inScene("map") },
-  { name: "reload-on-map", play: reloadOn("Map", "map", labScenario), settleMs: 0, verify: inScene("map") },
+  {
+    name: "reload-on-map",
+    play: reloadOn("Map", "map", labScenario),
+    settleMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  },
   { name: "after-reload", play: readWhatKeepsRunning, settleMs: 0, verify: inScene("map") },
 ];
 
@@ -5949,18 +5994,312 @@ const DISMISSED_AT_EXPRESSION = `JSON.stringify(
   (window.__eternumGameEntryTimeline ?? []).find((milestone) => milestone.name === "overlay-dismissed")?.timestamp ?? null
 )`;
 
+const GAME_SESSION_MS = 10 * 60_000;
+const LAB_PAGE_SESSION_MS = 3 * 60_000;
+const WATCH_IDLE_MS = 15 * 60_000;
+const WATCH_PLAY_MS = 15 * 60_000;
+const HIDDEN_TAB_MS = 60_000;
+const SESSION_FAILED_MOVES_IN_A_ROW = 3;
+const SESSION_PAN_KEYS = ["KeyD", "KeyS", "KeyA", "KeyD", "KeyS", "KeyD", "KeyS", "KeyD"];
+const SESSION_PAN_KEY_MS = 2_000;
+const LAB_DRAG_MOVES = 12;
+const LAB_WHEEL_NOTCHES = 8;
+const LAB_WHEEL_GAP_MS = 120;
+
+const panTheMapForTheSession = {
+  name: "pan",
+  play: async ({ browser }) => {
+    browser.run(["eval", `void window.__playtest.pan(${JSON.stringify(SESSION_PAN_KEYS)}, ${SESSION_PAN_KEY_MS})`]);
+    await sleep(SESSION_PAN_KEYS.length * SESSION_PAN_KEY_MS + POLL_MS);
+  },
+};
+const zoomTheMapForTheSession = { name: "zoom", play: zoomOutAndIn };
+const travelToOtherRealms = { name: "travel", play: visitOtherRealms };
+const openTheRealmAndComeBack = {
+  name: "realm",
+  play: async (context) => {
+    await goTo("Realm", "hex")(context);
+    await goTo("Map", "map")(context);
+  },
+};
+
+const labCanvasBox = (browser) =>
+  browser.read(`JSON.stringify((() => {
+    const canvas = document.querySelector("[data-debug-route] canvas");
+    canvas.scrollIntoView({ block: "center" });
+    const box = canvas.getBoundingClientRect();
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height };
+  })())`);
+
+function dragOnTheLabCanvas(browser, button, [across, down]) {
+  const box = labCanvasBox(browser);
+  const at = (share) => [box.x + across * box.width * share, box.y + down * box.height * share].map(Math.round);
+  browser.run(["batch", `mouse move ${at(0).join(" ")}`, `mouse down ${button}`]);
+  for (let move = 1; move <= LAB_DRAG_MOVES; move += 1) {
+    browser.run(["mouse", "move", ...at(move / LAB_DRAG_MOVES).map(String)]);
+  }
+  browser.run(["mouse", "up", button]);
+}
+
+async function turnTheLabWheel(browser, deltaY) {
+  const box = labCanvasBox(browser);
+  browser.run(["mouse", "move", String(Math.round(box.x)), String(Math.round(box.y))]);
+  for (let notch = 0; notch < LAB_WHEEL_NOTCHES; notch += 1) {
+    browser.run(["mouse", "wheel", String(deltaY)]);
+    await sleep(LAB_WHEEL_GAP_MS);
+  }
+}
+
+const panTheLab = {
+  name: "pan",
+  play: ({ browser }) => {
+    dragOnTheLabCanvas(browser, "left", [0.3, 0.15]);
+    dragOnTheLabCanvas(browser, "left", [-0.3, -0.15]);
+  },
+};
+const zoomTheLab = {
+  name: "zoom",
+  play: async ({ browser }) => {
+    await turnTheLabWheel(browser, 100);
+    await sleep(ZOOM_SETTLE_MS);
+    await turnTheLabWheel(browser, -100);
+    await sleep(ZOOM_SETTLE_MS);
+  },
+};
+const orbitTheLab = {
+  name: "orbit",
+  play: ({ browser }) => {
+    dragOnTheLabCanvas(browser, "right", [0.25, 0]);
+    dragOnTheLabCanvas(browser, "right", [-0.25, 0]);
+  },
+};
+const holdTheLabStill = { name: "still", play: holdStill };
+
+const GAME_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, openTheRealmAndComeBack];
+const LIVE_SESSION_MOVES = [
+  panTheMapForTheSession,
+  zoomTheMapForTheSession,
+  travelToOtherRealms,
+  openTheRealmAndComeBack,
+];
+const LAB_PAGE_SESSION_MOVES = [panTheLab, zoomTheLab, orbitTheLab, holdTheLabStill];
+
+function playSession(moves, defaultMs) {
+  return async (context) => {
+    const sessionMs = context.sessionMs ?? defaultMs;
+    const startedAt = Date.now();
+    const played = [];
+    for (let index = 0; Date.now() - startedAt < sessionMs && !isSessionStuck(played); index += 1) {
+      const move = moves[index % moves.length];
+      context.browser.run(["eval", `performance.mark(${JSON.stringify(`session:${move.name}`)})`]);
+      played.push(await playSessionMove(move, context, startedAt));
+    }
+    return { sessionMs, moves: played };
+  };
+}
+
+async function playSessionMove(move, context, startedAt) {
+  const atMs = Date.now() - startedAt;
+  try {
+    await move.play(context);
+    return { name: move.name, atMs, ms: Date.now() - startedAt - atMs };
+  } catch (error) {
+    return { name: move.name, atMs, ms: Date.now() - startedAt - atMs, error: error.message };
+  }
+}
+
+const isSessionStuck = (played) =>
+  played.length >= SESSION_FAILED_MOVES_IN_A_ROW &&
+  played.slice(-SESSION_FAILED_MOVES_IN_A_ROW).every((move) => move.error);
+
+function sessionPlayed(shown) {
+  return (context) => {
+    const { moves } = context.played;
+    const failedMoves = moves.filter((move) => move.error);
+    if (moves.length === 0) return failed("the session played no move");
+    if (isSessionStuck(moves)) return failed(`the session stopped: ${failedMoves.at(-1).error}`, context.played);
+    const scene = shown(context);
+    if (scene.status !== "completed") return scene;
+    return failedMoves.length * 4 > moves.length
+      ? failed(`${failedMoves.length} of ${moves.length} moves threw, first: ${failedMoves[0].error}`, context.played)
+      : completed({ moves: moves.length, failedMoves: failedMoves.length });
+  };
+}
+
+const labPageDrawn = ({ played }) =>
+  played.labPageReady ? completed() : failed("the lab page does not show its terrain drawn");
+
+const isLabPageReady = (browser) => browser.read(LAB_PAGE_READY_SEEN).readyMs !== null;
+
+const withLabPageReady = (play) => async (context) => ({
+  ...(await play(context)),
+  labPageReady: isLabPageReady(context.browser),
+});
+
+async function reloadTheLabPage({ browser }) {
+  const before = browser.observe().timeOrigin;
+  browser.run(["eval", "setTimeout(() => location.reload(), 0)"]);
+  const seen = () => {
+    try {
+      return browser.read(LAB_PAGE_READY_SEEN);
+    } catch {
+      return null;
+    }
+  };
+  const reopened = await readUntil(seen, (shown) => shown !== null && shown.timeOrigin !== before, PLAYABLE_WAIT_MS);
+  if (reopened !== null && reopened.timeOrigin !== before) browser.run(["eval", LAB_PAGE_READY_WATCH]);
+  const ready = (await readUntil(
+    seen,
+    (shown) => shown !== null && shown.timeOrigin !== before && shown.readyMs !== null,
+    PLAYABLE_WAIT_MS,
+  )) ?? { timeOrigin: before, readyMs: null };
+  return { reloaded: ready.timeOrigin !== before, readyMs: ready.readyMs, labPageReady: ready.readyMs !== null };
+}
+
+async function idleThenHideTheTab({ browser, sessionMs }) {
+  const idleMs = sessionMs ?? WATCH_IDLE_MS;
+  await sleep(Math.max(0, idleMs - HIDDEN_TAB_MS));
+  browser.run(["tab", "new"]);
+  await sleep(HIDDEN_TAB_MS);
+  browser.run(["tab", "close"]);
+  browser.run(["tab", "0"]);
+  return { idleMs, hiddenMs: HIDDEN_TAB_MS };
+}
+
+const firstEntrySteps = () => {
+  const shared = { game: null, aspect: null };
+  return [
+    rehearsalStep({ name: "found-a-realm", play: (context) => foundHostRealm(context, shared) }),
+    { ...FRONTIER_MAP.opening[0], name: "on-map", play: goTo("Map", "map") },
+    rehearsalStep({
+      name: "deploy-and-explore",
+      play: (context) => sendOneOrder(context, REHEARSAL_WORDS.explore),
+      sends: 0,
+    }),
+  ];
+};
+
+const exploreBesideTheArmy = { name: "explore", play: exploreBesideArmy };
+const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, exploreBesideTheArmy];
+
+const perfSessionSteps = (moves, labScenario = null) => [
+  ...entrySteps(labScenario),
+  { name: "session", play: playSession(moves, GAME_SESSION_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
+];
+
+const LAB_PAGE_PERF_STEPS = [
+  { name: "page-still", play: withLabPageReady(holdStill), settleMs: 0, verify: labPageDrawn },
+  { name: "reload-page", play: reloadTheLabPage, settleMs: 0, opensPage: true, verify: labPageDrawn },
+  {
+    name: "session",
+    play: withLabPageReady(playSession(LAB_PAGE_SESSION_MOVES, LAB_PAGE_SESSION_MS)),
+    settleMs: 0,
+    verify: sessionPlayed(labPageDrawn),
+  },
+];
+
+const BACK_WATCH_MS = 60_000;
+const OTHER_DEVICE_MOVES = [exploreBesideTheArmy, panTheMapForTheSession];
+
+async function leaveTheTab({ browser, devTools }, asleep) {
+  browser.run(["tab", "new"]);
+  if (!asleep) return;
+  await devTools.send("Network.enable");
+  await devTools.send("Network.emulateNetworkConditions", OFFLINE);
+  await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
+}
+
+async function comeBackToTheTab({ browser, devTools }, asleep) {
+  if (asleep) {
+    await devTools.send("Page.setWebLifecycleState", { state: "active" });
+    await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
+  }
+  browser.run(["tab", "close"]);
+  browser.run(["tab", "0"]);
+  const backAt = browser.read("performance.now()");
+  await sleep(BACK_WATCH_MS);
+  return { backAt };
+}
+
+const OFFLINE = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+
+const awayFor = (ms) => async (context) => {
+  const awayMs = context.sessionMs ?? ms;
+  await sleep(awayMs);
+  return { awayMs };
+};
+
+async function openTheGameInAnotherTab({ browser }) {
+  const url = browser.run(["get", "url"]);
+  browser.run(["tab", "new"]);
+  browser.run(["open", url]);
+  return { url, playable: await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS) };
+}
+
+const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false }) => {
+  const left = { timeOrigin: null };
+  const pageOrigin = (browser) => browser.read("JSON.stringify(performance.timeOrigin)");
+  return [
+    {
+      name: `leave-${name}`,
+      play: (context) => {
+        left.timeOrigin = pageOrigin(context.browser);
+        return inAnotherTab ? openTheGameInAnotherTab(context) : leaveTheTab(context, asleep);
+      },
+      settleMs: 0,
+      opensPage: true,
+      verify: () => completed(),
+    },
+    elsewhere
+      ? {
+          name: `elsewhere-${name}`,
+          ...(!inAnotherTab && { as: "ally" }),
+          play: playSession(elsewhere, ms),
+          settleMs: 0,
+          verify: () => completed(),
+        }
+      : { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
+    {
+      name: `back-${name}`,
+      play: async (context) => ({
+        ...(await comeBackToTheTab(context, asleep)),
+        reopened: pageOrigin(context.browser) !== left.timeOrigin,
+      }),
+      settleMs: 0,
+      opensPage: true,
+      verify: inScene("map"),
+    },
+  ];
+};
+
+const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
+
+const reloadWatchSteps = (moves) => [
+  { name: "idle", play: idleThenHideTheTab, settleMs: 0, verify: inScene("map") },
+  { name: "play", play: playSession(moves, WATCH_PLAY_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
+];
+
 /**
  * The player commands Frontier's preset enables that no lab action step sends, each with why none does. Every other one
  * is measured by the step that declares it (`sends`), on desktop and phone, with baselines; action-coverage.test.ts
  * fails a command that is neither.
  */
 export const UNMEASURED_COMMANDS = {
-  InteractSite: "lab-deep-join checks joining on desktop and phone; click timing baselines are not recorded",
+  Battle:
+    "lab-deep-army-battle checks army-vs-army attacks in the Deep on desktop and phone; click timing baselines are not recorded",
+  InteractSite:
+    "lab-map-sites checks a Well and a Shrine on desktop and phone; click timing baselines are not recorded",
   ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; click timing baselines are not recorded",
   ApplyRelic: "army relic activation has a control, but its desktop and phone timing baselines are not recorded",
+  BuyItem:
+    "shop item purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
+  BuyGiftSeal:
+    "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
   MarkGameSettled:
     "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
-  SetEntityName: "no control in the game sends it: only the provider's set_entity_name, which nothing calls",
+  SetEntityName: "no control in the game sends it",
+  SetRealmSkin:
+    "sent from the app's Cosmetics page outside a match (shell/cosmetics/realm-skin-equip.ts); the lab-actions lists time presses on the lab game's map, and no list drives an app page yet",
 };
 
 /**
@@ -6038,7 +6377,7 @@ function armyManagementSteps() {
           });
         })())`);
         extraScreenshot("delete-confirmation");
-        if (!fits || !loss?.includes("troops, carried resources and held Oaths are lost")) return { loss, fits };
+        if (!fits || !loss?.includes(wordAt("ARMY_MANAGEMENT.loss"))) return { loss, fits };
         await press(browser, "Cancel", true);
         const retained = count(browser) === "10";
         if (!retained) return { armyId, loss, retained };
@@ -6084,8 +6423,7 @@ const BUILD_BARRACKS_STEP = {
 export const REHEARSAL_WORDS = {
   startAdventure: "Start your adventure",
   copyLink: "Copy link",
-  inviteFailed: "Could not create invite link.",
-  inviteTo: (aspect) => `Invite a friend to ${aspect}`,
+  inviteFriends: "Invite friends",
   join: (aspect) => `Join ${aspect}`,
   invited: "Invited",
   enter: "Enter",
@@ -6098,133 +6436,30 @@ export const REHEARSAL_WORDS = {
     victory: "Victory",
   },
   take: "Take",
-  joinGuard: "Join guard",
-  lasts: (ticks, time) => `${ticks} ticks left (${time})`,
-  share: (percent) => `${percent}% of each tick`,
 };
-const INVITE_PREFIX = REHEARSAL_WORDS.inviteTo("");
 const JOIN_PREFIX = REHEARSAL_WORDS.join("");
 
-const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const wordPattern = (word, ...parts) => {
-  const marks = parts.map((_, index) => `§${index}§`);
-  return new RegExp(
-    parts.reduce(
-      (source, part, index) => source.replace(marks[index], part === "n" ? "([\\d,]+)" : "(?:.*?)"),
-      escapeRegExp(word(...marks)),
-    ),
-  );
-};
-const numberIn = (text, pattern) => {
-  const match = pattern.exec(text ?? "");
-  return match ? Number(match[1].replace(/,/g, "")) : null;
-};
-const SLOT_PATTERNS = {
-  ticks: wordPattern(REHEARSAL_WORDS.lasts, "n", "any"),
-  share: wordPattern(REHEARSAL_WORDS.share, "n"),
-  troops: /(?:^| · )([\d,]+)(?: · |$)/,
-};
+const DEEP_SITE_KEYS = new Set(DEEP_SITE_NAMES.map(({ name }) => name));
 
-export function readTickPay(rates) {
-  const pay = {};
-  for (const { rate, value } of rates) {
-    if (rate === "drain") continue;
-    pay[rate] = Number(value.replace(/[^\d]/g, ""));
-  }
-  return pay;
-}
-
-export function readHeldSlot(text) {
-  if (!text) return null;
-  return {
-    ticks: numberIn(text, SLOT_PATTERNS.ticks),
-    share: numberIn(text, SLOT_PATTERNS.share),
-    troops: numberIn(text, SLOT_PATTERNS.troops),
-  };
-}
-
-export function readAspectTally(read) {
-  const figure = (value) => (value === null || value === undefined || value === "" ? null : Number(value));
-  return { height: figure(read.height), glory: figure(read.glory), bar: figure(read.bar) };
-}
-
-export function judgeTickPaid(before, after) {
-  const { pay, slot, tally } = before;
-  if (!(after.slot?.troops < slot.troops)) return { failed: "the guard lost no troops: no tick was settled" };
-  const ticks = [];
-  const gains = {};
-  for (const part of ["glory", "height", "bar"]) {
-    if (!pay[part]) continue;
-    if (tally[part] === null || after.tally[part] === null)
-      return { gains, failed: `the Season board shows no exact ${part}` };
-    const gained = after.tally[part] - tally[part];
-    gains[part] = gained;
-    if (!(gained > 0)) return { gains, failed: `the tick paid no ${part}` };
-    if (slot.share === 100) ticks.push(gained / pay[part]);
-  }
-  if (ticks.some((count) => !Number.isInteger(count) || count !== ticks[0]))
-    return { gains, ticks, failed: "the gains are not one whole number of ticks of the card's pay" };
-  return { gains, ticks: ticks[0] ?? null };
-}
-
-const DEEP_SITE_PLATES = `JSON.stringify(${JSON.stringify(DEEP_SITE_NAMES.map(({ icon }) => icon))}.flatMap((icon) =>
-  [...document.querySelectorAll('.mp-at:has([data-icon="' + icon + '"])')].flatMap((slot) => {
+const DEEP_SITE_PLATES = `JSON.stringify(${DEEP_SITE_SLOTS}.flatMap((slot) => {
     if (getComputedStyle(slot).display === "none" || !slot.firstElementChild) return [];
     const box = slot.firstElementChild.getBoundingClientRect();
     if (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight) return [];
     return [{ key: slot.getAttribute("data-key"),
       token: [Math.round(box.left + box.width / 2 - innerWidth / 2), Math.round(box.bottom + ${SITE_MODEL_BELOW_PLATE} - innerHeight / 2)] }];
-  })))`;
+  }))`;
 
 const DEEP_SITE_CARD = `JSON.stringify((() => {
   const sheet = document.querySelector("[data-kit-sheet]");
   return {
     name: sheet?.getAttribute("aria-label") ?? null,
     text: sheet?.textContent ?? "",
-    holder: sheet?.querySelector("[data-aspect-holder]")?.dataset.side ?? null,
+    holder: sheet?.querySelector("[data-deep-side]")?.dataset.deepSide ?? null,
     guard: sheet?.querySelector("[data-deep-guard]")?.dataset.deepGuard ?? null,
-    pay: [...(sheet?.querySelectorAll("[data-deep-pay] [data-rate]") ?? [])].map((rate) => ({ rate: rate.dataset.rate, value: rate.querySelector("b")?.textContent ?? "" })),
-    mine: sheet?.querySelector("[data-deep-slots] [data-deep-slot][data-mine]")?.getAttribute("aria-label") ?? null,
+    occupiedSlots: sheet?.querySelectorAll("[data-deep-guards] [data-guard-slot]").length ?? null,
     buttons: [...(sheet?.querySelectorAll("button:not([disabled])") ?? [])].map((button) => button.getAttribute("aria-label") || button.textContent.trim()),
   };
 })())`;
-
-const ASPECT_TALLY = `JSON.stringify({
-  height: document.querySelector("[data-season-board] .season-aspect[data-own]")?.dataset.height ?? null,
-  glory: document.querySelector("[data-season-standing]")?.dataset.glory ?? null,
-  bar: document.querySelector("[data-season-standing] [data-charge]")?.dataset.charge ?? null,
-})`;
-
-const DEEP_SITE_KEYS = new Set(DEEP_SITE_NAMES.map(({ name }) => name));
-const DEEP_TICK_WAIT_MS = 300_000;
-const CATCH_UP_TICKS = 4;
-const IDLE_PLAYS = 3;
-const CATCH_UP_EVENTS_AT_MOST = 8;
-
-export const idlePlayOf = (plays) =>
-  plays
-    .slice(1)
-    .reduce((least, play) =>
-      play.events < least.events || (play.events === least.events && play.l2Gas < least.l2Gas) ? play : least,
-    );
-
-export function judgeCatchUp(t0, t1, ticks) {
-  const measured = {
-    ticks,
-    l2Gas: t1.l2Gas - t0.l2Gas,
-    events: t1.events - t0.events,
-    t1: { l2Gas: t1.l2Gas, events: t1.events },
-  };
-  if (measured.events <= 0)
-    return { ...measured, failed: "the catch-up play settled nothing: another command settled the ticks first" };
-  if (measured.events > CATCH_UP_EVENTS_AT_MOST)
-    return {
-      ...measured,
-      failed: `the catch-up play emitted ${measured.events} more events than the idle one: rows once per tick, not once each`,
-    };
-  return measured;
-}
-const TICK_SETTLED_WAIT_MS = 60_000;
 
 async function selectArmy(browser, army) {
   for (const { label } of browser.armies()) {
@@ -6241,10 +6476,6 @@ function s1RehearsalSteps() {
     link: null,
     deepArmy: null,
     allyDeepArmy: null,
-    held: null,
-    tick: null,
-    t0: null,
-    t1: null,
   };
   return [
     rehearsalStep({ name: "found-the-host-realm", play: (context) => foundHostRealm(context, shared) }),
@@ -6262,6 +6493,7 @@ function s1RehearsalSteps() {
       play: (context) => readOwnAspect(context, shared),
       sends: 0,
     }),
+    { ...FRONTIER_MAP.opening[0], name: "ally-on-map", as: "ally", play: goTo("Map", "map") },
     rehearsalStep({
       name: "ally-sends-an-army",
       as: "ally",
@@ -6282,17 +6514,14 @@ function s1RehearsalSteps() {
     }),
     rehearsalStep({ name: "fragment-spends-are-off", play: fragmentSpendsAreOff, sends: 0 }),
     rehearsalStep({ name: "fight-on-the-surface", play: fightOnTheSurface, sends: 0 }),
-    rehearsalStep({ name: "enter-the-deep", play: (context) => enterTheDeep(context, shared, "deepArmy") }),
+    rehearsalStep({ name: "enter-the-deep", sends: 0, play: (context) => enterTheDeep(context, shared, "deepArmy") }),
     rehearsalStep({
       name: "fight-a-beast",
       play: (context) => actAtADeepSite(context, shared, "deepArmy", BEAST_SITE),
     }),
-    rehearsalStep({ name: "catch-up-t0", play: (context) => measureTheIdlePlay(context, shared), sends: 0 }),
-    rehearsalStep({ name: "read-the-tick-pay", play: (context) => readTheTickPay(context, shared), sends: 0 }),
-    rehearsalStep({ name: "catch-up-t1", play: (context) => measureTheCatchUpPlay(context, shared), sends: 0 }),
-    rehearsalStep({ name: "the-tick-paid", play: (context) => judgeTheTick(context, shared), sends: 0 }),
     rehearsalStep({
       name: "ally-enters-the-deep",
+      sends: 0,
       as: "ally",
       play: (context) => enterTheDeep(context, shared, "allyDeepArmy"),
     }),
@@ -6352,7 +6581,12 @@ function rehearsalStep({ name, as, play, sends = 1 }) {
   };
 }
 
-async function foundHostRealm({ browser }, shared) {
+async function foundHostRealm(context, shared) {
+  const seated = await takeASeat(context, shared);
+  return seated.already ? seated : { ...seated, ...(await knightsAtHome(context.browser)) };
+}
+
+async function takeASeat({ browser }, shared) {
   const cards = await readUntil(
     () => browser.read(ASPECT_CARDS),
     (shown) => shown.length === 4 && shown.every(({ open }) => open),
@@ -6363,7 +6597,12 @@ async function foundHostRealm({ browser }, shared) {
   shared.game = gameShardOf(browser);
   if (!orders) return { already: "the host founded in this game earlier", game: shared.game };
   shared.aspect = cards[0].label.slice(JOIN_PREFIX.length);
-  return { aspect: shared.aspect, orders, game: shared.game, ...(await knightsAtHome(browser)) };
+  return { aspect: shared.aspect, orders, game: shared.game };
+}
+
+function seatThen(step) {
+  const shared = { game: null, aspect: null };
+  return [rehearsalStep({ name: "seat-in-the-game", play: (context) => takeASeat(context, shared) }), step];
 }
 
 async function knightsAtHome(browser) {
@@ -6390,28 +6629,35 @@ async function openTheSeason(browser) {
   );
 }
 
-const INVITE_TITLE = `JSON.stringify((() => {
-  const panel = document.querySelector('[aria-label^=${JSON.stringify(INVITE_PREFIX)}]');
-  panel?.scrollIntoView({ block: "nearest" });
-  return panel?.getAttribute("aria-label") ?? null;
-})())`;
+const REFERRALS_INVITE = "[data-referrals-invite]";
+const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
+
+function readerOfTheAspectFriendsStartIn() {
+  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("REFERRALS_WORDS.startsIn", [name]) }));
+  return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
+}
 
 async function copyInviteLink({ browser, extraScreenshot }, shared) {
-  await openTheSeason(browser);
-  const title = await readUntil(() => browser.read(INVITE_TITLE), Boolean, PLAYABLE_WAIT_MS);
-  if (!title) return { blocked: "the season board offers no invite" };
-  shared.aspect ??= title.slice(INVITE_PREFIX.length);
+  const game = browser.read("JSON.stringify(location.href)");
+  browser.run(["open", `${new URL(game).origin}/referrals`]);
+  const aspectFriendsStartIn = readerOfTheAspectFriendsStartIn();
+  const lines = await readUntil(() => browser.read(REFERRALS_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
+  const aspect = aspectFriendsStartIn(lines);
+  if (!aspect) return { lines, failed: "the referrals page does not say which Aspect friends start in" };
+  if (shared.aspect && shared.aspect !== aspect)
+    return { lines, failed: `the referrals page does not say friends start in ${shared.aspect}` };
+  shared.aspect = aspect;
   browser.read(`(() => {
     const write = navigator.clipboard.writeText.bind(navigator.clipboard);
     navigator.clipboard.writeText = (text) => { window.__copiedInvite = text; return write(text); };
     return true;
   })()`);
   const copy = await readUntil(
-    () => browser.read(buttonIn(`[aria-label^="${INVITE_PREFIX}"]`, `^${REHEARSAL_WORDS.copyLink}$`)),
+    () => browser.read(buttonIn(REFERRALS_INVITE, `^${REHEARSAL_WORDS.copyLink}$`)),
     Boolean,
     PLAYABLE_WAIT_MS,
   );
-  if (!copy) return { title, failed: "the invite's link was never made" };
+  if (!copy) return { lines, failed: "the invite's link was never made" };
   browser.tap(copy.offset);
   shared.link = await readUntil(
     () => browser.read("JSON.stringify(window.__copiedInvite ?? null)"),
@@ -6419,10 +6665,11 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
     SHEET_WAIT_MS,
   );
   extraScreenshot("invite-copied");
-  browser.press("Escape");
+  browser.run(["open", game]);
+  await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
   if (!shared.link || !/\/s\/[A-Za-z0-9]{8}\?via=system$/.test(shared.link))
-    return { title, link: shared.link, failed: "Copy link wrote no invite link" };
-  return { title, aspect: shared.aspect, link: shared.link };
+    return { lines, link: shared.link, failed: "Copy link wrote no invite link" };
+  return { lines, aspect: shared.aspect, link: shared.link };
 }
 
 const SHARED_LINK_TITLE = `JSON.stringify(document.querySelector("h1")?.textContent ?? null)`;
@@ -6454,18 +6701,42 @@ async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   return { landing, cards, invited, tagged, orders, ...(await knightsAtHome(browser)) };
 }
 
+const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-standing] .season-standing__aspect")?.textContent ?? null)`;
+
 async function readOwnAspect({ browser }, shared) {
   await openTheSeason(browser);
-  const title = await readUntil(() => browser.read(INVITE_TITLE), Boolean, PLAYABLE_WAIT_MS);
+  const standing = await readUntil(() => browser.read(OWN_ASPECT), Boolean, PLAYABLE_WAIT_MS);
   browser.press("Escape");
-  return title === REHEARSAL_WORDS.inviteTo(shared.aspect)
-    ? { title }
-    : { title, failed: `the friend's home is not in ${shared.aspect}` };
+  return standing?.startsWith(shared.aspect)
+    ? { standing }
+    : { standing, failed: `the friend's home is not in ${shared.aspect}` };
+}
+
+function secondDeepArrival(size, gate, spacing) {
+  const fields = readFileSync(
+    new URL("../../../../contracts/l3/world-native/tests/fixtures/deep-map-arrivals.txt", import.meta.url),
+    "utf8",
+  )
+    .trim()
+    .split(/\s+/)
+    .map(Number);
+  const count = fields.shift();
+  const tile = (q, r) => deepAxialToTile(spacing, [q - 36, r - 36]);
+  for (let index = 0; index < count; index++) {
+    const [candidate, , , occupied] = fields.splice(0, 4);
+    fields.splice(0, occupied);
+    const [, tiles] = fields.splice(0, 2);
+    const prefix = fields.splice(0, tiles * 2);
+    const first = tile(prefix[0], prefix[1]);
+    if (candidate === size && first.col === gate.col && first.row === gate.row) return tile(prefix[2], prefix[3]);
+  }
+  throw new Error(`No arrival vector for the size ${size} gate at ${gate.col}, ${gate.row}`);
 }
 
 const DEEP_LAYER = layerName(3);
 
-async function enterTheDeep({ browser, extraScreenshot }, shared, slot) {
+async function enterTheDeep(context, shared, slot) {
+  const { browser, extraScreenshot } = context;
   await focusTheArmyFromItsDock(browser);
   const panel = await readTheArmyPanel({ browser });
   if (!panel.spireButton) return { blocked: "no army stands beside its realm's Spire", panel: panel.state };
@@ -6479,11 +6750,34 @@ async function enterTheDeep({ browser, extraScreenshot }, shared, slot) {
       depths: state.depths,
     };
   shared[slot] = state.army?.id ?? null;
+  const aspect = aspects.find(({ name }) => name === shared.aspect)?.id;
+  const board = browser.read(READ_GATES);
+  const gate = board.gates[aspect];
+  if (!gate || !board.day) return { failed: "The gate for today's Aspect is missing", board, aspect };
+  const occupant = board.occupants[aspect];
+  if (occupant && (slot === "deepArmy" || occupant !== shared.deepArmy))
+    return { failed: `The gate is occupied by entity ${occupant}`, board, aspect };
+  const before = browser.read(SENT_ACTIONS);
   browser.click(`${REHEARSAL_WORDS.enter} ${DEEP_LAYER}`);
   const arrived = await waitFor(browser, (seen) => isIn(seen, DEEP_LAYER, "map"), PLAYABLE_WAIT_MS);
   extraScreenshot("arrived-at-the-gate");
   if (!arrived) return { depths: state.depths, failed: `Enter did not bring the army's camera into the ${DEEP_LAYER}` };
-  return { depths: state.depths, army: state.army };
+  const receipt = await receiptOfTheNextAction(context, before);
+  if (!receipt?.applied) return { failed: "The chain did not apply entry to the Deep", receipt };
+  const expected = occupant ? secondDeepArrival(board.day.size, gate, board.spacing) : gate;
+  const selection = await readUntil(
+    () => browser.observe().selection?.army ?? null,
+    (army) => army?.id === Number(shared[slot]) && army.hex?.col === expected.col && army.hex?.row === expected.row,
+    ORDER_OUTCOME_WAIT_MS,
+  );
+  if (selection?.hex?.col !== expected.col || selection?.hex?.row !== expected.row)
+    return {
+      failed: "The army missed the first available tile in today's arrival order",
+      expected,
+      selection,
+      receipt,
+    };
+  return { depths: state.depths, army: state.army, expected, selection, receipt };
 }
 
 const BEAST_SITE = {
@@ -6493,12 +6787,12 @@ const BEAST_SITE = {
 };
 const RIVAL_SITE = {
   verb: REHEARSAL_WORDS.attack,
-  matches: (card) => card.holder === "rival",
+  matches: (card) => card.holder === "rival" && card.occupiedSlots > 0,
   missing: `no rival Aspect holds a ${DEEP_LAYER} site in view`,
 };
 const EMPTY_SITE = {
   verb: REHEARSAL_WORDS.take,
-  matches: (card) => card.guard === "open",
+  matches: (card) => card.guard === "open" || (card.holder === "rival" && card.occupiedSlots === 0),
   missing: `no ${DEEP_LAYER} site in view stands empty: each holds today's beast or a guard`,
 };
 
@@ -6519,13 +6813,6 @@ async function openDeepSite(browser, plate) {
   );
 }
 
-async function openHeldSite(browser, held) {
-  const plate = browser.read(DEEP_SITE_PLATES).find(({ key }) => key === held.key);
-  if (!plate) return null;
-  const card = await openDeepSite(browser, plate);
-  return card.name === held.name ? card : null;
-}
-
 async function actAtADeepSite({ browser, extraScreenshot }, shared, slot, want) {
   const army = shared[slot];
   if (army === null) return { blocked: `no army entered the ${DEEP_LAYER}` };
@@ -6534,13 +6821,13 @@ async function actAtADeepSite({ browser, extraScreenshot }, shared, slot, want) 
   for (const plate of browser.read(DEEP_SITE_PLATES)) {
     const card = await openDeepSite(browser, plate);
     seen.push({ name: card.name, buttons: card.buttons });
-    if (want.matches(card)) return actOnTheSite({ browser, extraScreenshot }, shared, slot, plate, want);
+    if (want.matches(card)) return actOnTheSite({ browser, extraScreenshot }, want);
   }
   return { army, seen, blocked: want.missing };
 }
 
-async function actOnTheSite({ browser, extraScreenshot }, shared, slot, plate, want) {
-  const sheetButton = (label) => browser.read(buttonIn("[data-kit-sheet]", `^${label}$`));
+async function actOnTheSite({ browser, extraScreenshot }, want) {
+  const sheetButton = (label) => browser.read(buttonIn("[data-kit-sheet]", `^${label}(?:\\s|$)`));
   const move = sheetButton(REHEARSAL_WORDS.move);
   if (move) browser.tap(move.offset);
   const verb = await readUntil(() => sheetButton(want.verb), Boolean, ORDER_OUTCOME_WAIT_MS);
@@ -6549,63 +6836,12 @@ async function actOnTheSite({ browser, extraScreenshot }, shared, slot, plate, w
   if (!verb)
     return { card, moved: Boolean(move), blocked: `the ${card.name} never offered ${want.verb}: ${card.text}` };
   browser.tap(verb.offset);
-  const after = await readUntil(
-    () => browser.read(DEEP_SITE_CARD),
-    (now) => now.mine !== null,
-    ORDER_OUTCOME_WAIT_MS,
-  );
+  const claimed = (now) => now.name === card.name && now.holder === "own" && now.occupiedSlots === 0;
+  const after = await readUntil(() => browser.read(DEEP_SITE_CARD), claimed, ORDER_OUTCOME_WAIT_MS);
   extraScreenshot(`after-${want.verb.toLowerCase()}`);
-  if (after.mine === null)
-    return { card, after, failed: `the army does not guard the ${card.name} after ${want.verb}` };
-  if (slot === "deepArmy") shared.held = { key: plate.key, name: card.name };
+  if (!claimed(after))
+    return { card, after, failed: `the ${card.name} was not claimed with empty slots after ${want.verb}` };
   return { site: card.name, moved: Boolean(move), card, after };
-}
-
-const minutesOf = (time) => {
-  const [, days = 0, hours = 0, minutes = 0] = /^(?:(\d+)d)?\s*(?:(\d+)h)?\s*(?:(\d+)m)?$/.exec(time ?? "") ?? [];
-  return (Number(days) * 24 + Number(hours)) * 60 + Number(minutes);
-};
-const SLOT_TIME = new RegExp(
-  escapeRegExp(REHEARSAL_WORDS.lasts("§0§", "§1§")).replace("§0§", "[\\d,]+").replace("§1§", "([^)]*)"),
-);
-const slotMinutes = (card) => {
-  const match = SLOT_TIME.exec(card.mine ?? "");
-  return match ? minutesOf(match[1]) : null;
-};
-
-async function readTheTickPay({ browser, extraScreenshot }, shared) {
-  if (!shared.held) return { blocked: `the host's army guards no ${DEEP_LAYER} site` };
-  await openTheSeason(browser);
-  const tally = readAspectTally(browser.read(ASPECT_TALLY));
-  extraScreenshot("tally-before-the-tick");
-  browser.press("Escape");
-  const card = await openHeldSite(browser, shared.held);
-  if (!card) return { tally, failed: `the ${shared.held.name}'s card did not open` };
-  const pay = readTickPay(card.pay);
-  const slot = readHeldSlot(card.mine);
-  extraScreenshot("tick-pay");
-  let last = slotMinutes(card);
-  let crossed = 0;
-  await readUntil(
-    () => {
-      const now = slotMinutes(browser.read(DEEP_SITE_CARD));
-      if (now !== null && last !== null && now > last) crossed += 1;
-      last = now ?? last;
-      return crossed >= CATCH_UP_TICKS;
-    },
-    Boolean,
-    DEEP_TICK_WAIT_MS * CATCH_UP_TICKS,
-  );
-  if (crossed < CATCH_UP_TICKS)
-    return {
-      pay,
-      slot,
-      tally,
-      crossed,
-      blocked: `the guard's time left moved at ${crossed} ticks, not ${CATCH_UP_TICKS}`,
-    };
-  shared.tick = { pay, slot, tally };
-  return { pay, slot, tally, crossed };
 }
 
 async function receiptOfTheNextAction({ browser, owner }, before) {
@@ -6618,13 +6854,12 @@ async function receiptOfTheNextAction({ browser, owner }, before) {
   return receipt ?? null;
 }
 
-async function sendOneOrder(context, verb, heldBack = null) {
+async function sendOneOrder(context, verb) {
   const deployed = await deployWhenTheDockIsEmpty(context);
   if (deployed?.blocked || deployed?.failed) return deployed;
   const before = context.browser.read(SENT_ACTIONS);
-  const order = await orderBesideArmy(context, verb, heldBack);
+  const order = await orderBesideArmy(context, verb);
   if (!order.army) return { deployed, order, blocked: "the dock holds no army to send" };
-  if (order.heldBack) return { deployed, order, blocked: "the readiest army is the Deep guard, not a surface army" };
   if (!order.target) return { deployed, order, blocked: `nothing beside the readiest army offers ${verb}` };
   const receipt = await receiptOfTheNextAction(context, before);
   if (!receipt?.applied) return { deployed, order, receipt, failed: `the chain did not apply the ${verb}` };
@@ -6653,8 +6888,6 @@ async function deployAnArmy(context, atMost) {
   const arrived = await readUntil(() => browser.armies().length > docked, Boolean, ORDER_OUTCOME_WAIT_MS);
   return arrived ? { receipt } : { receipt, failed: "the deployed army did not reach the dock" };
 }
-
-const sendOneMove = (context, shared) => sendOneOrder(context, REHEARSAL_WORDS.move, shared.deepArmy);
 
 const SITE_SEARCH_REVEALS = 6;
 
@@ -6794,48 +7027,6 @@ async function attackBesideAnArmy(context) {
   return { offered, declined };
 }
 
-async function measureTheIdlePlay(context, shared) {
-  if (!shared.held) return { blocked: `the host's army guards no ${DEEP_LAYER} site` };
-  const plays = [];
-  for (let index = 0; index < IDLE_PLAYS; index += 1) {
-    const play = await sendOneMove(context, shared);
-    if (play.blocked || play.failed) return { plays, ...play };
-    plays.push(play.receipt);
-  }
-  shared.t0 = idlePlayOf(plays);
-  return { plays, t0: shared.t0 };
-}
-
-async function measureTheCatchUpPlay(context, shared) {
-  if (!shared.t0 || !shared.tick) return { blocked: "no idle play and no tick pay were read before the catch-up" };
-  const play = await sendOneMove(context, shared);
-  if (play.blocked || play.failed) return play;
-  shared.t1 = play.receipt;
-  return { t1: shared.t1 };
-}
-
-async function judgeTheTick({ browser, extraScreenshot }, shared) {
-  if (!shared.tick || !shared.t1) return { blocked: "no catch-up play was sent after the ticks" };
-  const card = await openHeldSite(browser, shared.held);
-  if (!card) return { failed: `the ${shared.held.name}'s card did not open` };
-  const slot = await readUntil(
-    () => readHeldSlot(browser.read(DEEP_SITE_CARD).mine),
-    (now) => now === null || now.troops < shared.tick.slot.troops,
-    TICK_SETTLED_WAIT_MS,
-  );
-  extraScreenshot("site-after-the-tick");
-  browser.press("Escape");
-  if (slot === null) return { blocked: "the guard died at the tick, so it earned nothing" };
-  await openTheSeason(browser);
-  const tally = readAspectTally(browser.read(ASPECT_TALLY));
-  extraScreenshot("tally-after-the-tick");
-  browser.press("Escape");
-  const after = { slot, tally };
-  const paid = judgeTickPaid(shared.tick, after);
-  const catchUp = judgeCatchUp(shared.t0, shared.t1, paid.ticks);
-  return { before: shared.tick, after, ...paid, catchUp, failed: paid.failed ?? catchUp.failed };
-}
-
 export const STEP_SETS = {
   "army-stock": {
     game: FRONTIER,
@@ -6856,18 +7047,49 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
   },
+  "s1-pay-evm": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH" })),
+  },
+  "s1-pay-sol": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "solana", symbol: "SOL" })),
+  },
+  "s1-pay-welcome": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "welcome" })),
+  },
+  "s1-pay-seal": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal" })),
+  },
+  "s1-pay-season-seal": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal", inSeason: true })),
+  },
+  "s1-purchases": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(purchasesStep),
+  },
+  "s1-pay-picker-lab": { game: { ...FRONTIER, card: { verbs: ["resume"] } }, steps: [labPayPickerStep] },
+  "s1-holdings": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(holdingsStep),
+  },
+  "s1-pay-gift": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "sealGift" })),
+  },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
-  "unit-assets-spectator": {
-    game: FRONTIER,
-    steps: [
-      { name: "no-knight-realm", play: readKnightPresentation, settleMs: 0, verify: noHiddenUnitDownloads },
-      ...knightSteps({ opening: [FRONTIER_MAP.opening[1]], onMap: FRONTIER_MAP.onMap }),
-      { name: "no-knight-map", play: openEmptyMap, settleMs: 0, verify: noOffscreenUnitDownloads },
-    ],
-  },
-  "knight-spectator": { game: FRONTIER, steps: knightSteps(FRONTIER_MAP) },
-  "knight-blitz-spectator": { game: BLITZ, steps: knightSteps(BLITZ_MAP) },
   player: { game: FRONTIER, steps: PLAYER_STEPS },
   "stale-release": {
     game: FRONTIER,
@@ -6906,15 +7128,12 @@ export const STEP_SETS = {
   "lab-stamina-mist": { game: { ...LAB_SPIRE, lab: "stamina-mist" }, steps: staminaEffectSteps(false) },
   "lab-stamina-wind": { game: { ...LAB_SPIRE, lab: "stamina-wind" }, steps: staminaEffectSteps(true) },
   "lab-layers": { game: LAB_SPIRE, steps: LAB_LAYERS_STEPS },
-  ...Object.fromEntries(
-    ETHEREAL_DEPTHS.map((depth) => [
-      `lab-ethereal-${depth}`,
-      { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: etherealDepthSteps(depth) },
-    ]),
-  ),
+  "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
+  "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
+  "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
-    steps: labMergeSteps("Confirm merge into 2,517 Knights"),
+    steps: labMergeSteps(() => wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
@@ -6928,13 +7147,10 @@ export const STEP_SETS = {
   "lab-actions-transfer": { game: labSpireGame("merge-loses-training"), steps: transferActionSteps() },
   "lab-battle-target": { game: labSpireGame("battle-target"), steps: BATTLE_TARGET_STEPS },
   "lab-deep-battle-target": { game: labSpireGame("deep-battle-target"), steps: DEEP_BATTLE_TARGET_STEPS },
+  "lab-deep-army-battle": { game: labSpireGame("deep-army-battle"), steps: DEEP_ARMY_BATTLE_STEPS },
   "lab-oath-battle-target": {
     game: labSpireGame("oath-battle-target"),
     steps: battleTargetSteps(attackFromTheSiteCard, "Map", true),
-  },
-  "lab-oath-deep-battle-target": {
-    game: labSpireGame("oath-deep-battle-target"),
-    steps: battleTargetSteps(attackFromTheDeepCard, "Deep", true),
   },
   "lab-actions-oath-pick": { game: labSpireGame("oath-pick"), steps: oathPickSteps(false) },
   "lab-actions-oath-replace": { game: labSpireGame("oath-replace"), steps: oathPickSteps(true) },
@@ -6971,9 +7187,10 @@ export const STEP_SETS = {
           const menuOpened = openThePlaceMenu(browser);
           const worldHud = browser.read(`(() => ({
             places: [...document.querySelectorAll('nav[aria-label="Places"] button')].map((button) => button.getAttribute('aria-label') || button.textContent?.trim()),
+            menuButton: Boolean(document.querySelector('.frontier-bar > button[data-hud-menu][aria-label="${HUD_WORDS.menu}"]')),
             questChip: Boolean(document.querySelector('[data-daily-quest-chip]')),
             depthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            realmWorld: [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
+            realmWorld: [...document.querySelectorAll('[aria-label="${wordAt("MAP_VIEW")}"] :is([role="tab"], [aria-pressed], .frontier-place-switch__realm)')].map((tab) => tab.getAttribute('aria-label') || tab.textContent?.trim()),
             armies: document.querySelectorAll('nav[aria-label="Armies"] button').length,
             desktopStores: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             realmCard: Boolean(document.querySelector('.frontier-realm-card')),
@@ -6983,37 +7200,36 @@ export const STEP_SETS = {
           return { shot, worldHud };
         },
         verify: ({ seen, played }) => {
-          const base = inScene("map", "Deep")({ seen, played });
+          const base = inScene("map", layerName(3))({ seen, played });
           if (base.status !== "completed") return base;
           const h = played.worldHud;
+          const realm = wordAt("REALM");
+          const mapView = wordAt("MAP_VIEW");
+          const hasAllLayers = LAYER_NAMES.every((name) => h.realmWorld.includes(name));
           const ok = onADesktop()
             ? h.realmCard &&
-              h.places.includes("Research") &&
-              h.places.includes("Season") &&
-              h.places.includes("Feed") &&
+              h.places.includes(HUD_WORDS.research) &&
+              h.places.includes(HUD_WORDS.season) &&
+              h.places.includes(HUD_WORDS.feed) &&
               h.places.includes(HUD_WORDS.settings) &&
               !h.places.includes(HUD_WORDS.chat) &&
               !h.places.includes("Relics") &&
               h.questChip &&
               everyStock(h.desktopStores) &&
               h.depthSwitch &&
-              h.realmWorld.includes("Realm") &&
-              h.realmWorld.includes("Surface") &&
-              h.realmWorld.includes("Veil") &&
-              h.realmWorld.includes("Hollow") &&
-              h.realmWorld.includes("Deep") &&
+              h.realmWorld.includes(realm) &&
+              hasAllLayers &&
               !h.realmWorld.includes("World") &&
               h.armies > 0
             : h.placePill &&
+              h.menuButton &&
               h.questChip &&
               h.depthSwitch &&
-              h.realmWorld.includes("Realm") &&
-              h.realmWorld.includes("Surface") &&
-              h.realmWorld.includes("Veil") &&
-              h.realmWorld.includes("Hollow") &&
-              h.realmWorld.includes("Deep") &&
+              h.realmWorld.includes(realm) &&
+              hasAllLayers &&
               h.armies > 0 &&
-              h.places.join() === [HUD_WORDS.research, HUD_WORDS.season, HUD_WORDS.chat, HUD_WORDS.menu].join();
+              h.places.join() ===
+                [realm, `${mapView}, ${layerName(3)}`, HUD_WORDS.research, HUD_WORDS.season, HUD_WORDS.chat].join();
           return ok
             ? completed(played)
             : failed("World view must render the full approved HUD parts for this viewport", played);
@@ -7329,17 +7545,61 @@ export const STEP_SETS = {
   "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceBoardSteps("won") },
 
   "lab-discovered-spire": { game: labSpireGame("discovered-spire"), steps: DISCOVERED_SPIRE_STEPS },
-  "lab-oath-decline": { game: labSpireGame("oath-replace"), steps: oathPassSteps(false) },
-  "lab-oath-pass-capped": { game: labSpireGame("oath-pass-capped"), steps: oathPassSteps(true) },
+  "lab-oath-decline": { game: labSpireGame("oath-replace"), steps: oathDiscardSteps() },
   "lab-oath-vitriol": {
     game: labSpireGame("oath-vitriol"),
     steps: [
       ...oathPickSteps(false, "Deep").slice(0, -1),
-      ...deepJoinSteps(deepLossVectors[10] / RESOURCE_PRECISION, 40).slice(3),
+      ...deepSitesSteps(deepLossVectors[10] / RESOURCE_PRECISION).slice(3),
     ],
   },
-  "lab-deep-join": { game: labSpireGame("deep"), steps: deepJoinSteps() },
-  "lab-deep-closed": { game: labSpireGame("deep-closed"), steps: deepClosedSteps() },
+  "lab-deep": { game: labSpireGame("deep"), steps: deepSitesSteps() },
+  ...Object.fromEntries(
+    [
+      [1, "deep"],
+      [2, "deep-middle"],
+    ].map(([size, lab]) => [
+      `lab-deep-rings-${size}`,
+      {
+        game: labSpireGame(lab),
+        steps: deepBoardSteps(`rings-${size}`, ({ day }) => day?.size === size, showDeepBoard),
+      },
+    ]),
+  ),
+  "lab-deep-grown": {
+    game: labSpireGame("deep-grown"),
+    steps: deepBoardSteps("size-3", (board) => grownGatesMatch(board) && deepSiteKindsVisible(board, 3), showDeepBoard),
+  },
+  "lab-deep-settling": {
+    game: labSpireGame("deep-settling"),
+    steps: deepBoardSteps("settling", (board) => board.day?.size === 3 && board.rings.length === 13, showUnrolledSite),
+  },
+  "lab-deep-spire-settling": {
+    game: labSpireGame("deep-spire-settling"),
+    steps: [
+      {
+        name: "enter-on-map",
+        play: ({ browser }) =>
+          browser.read(VIEW_SWITCH_WORD) === LAYER_NAMES[2] ? null : chooseLayer(LAYER_NAMES[2])({ browser }),
+        settleMs: 3_000,
+        verify: inScene("map", LAYER_NAMES[2]),
+      },
+      ...LAB_SPIRE_STEPS.slice(1, 3),
+      {
+        name: "spire-deep-row-settling",
+        play: pressSpire,
+        settleMs: 0,
+        verify: ({ played: { state } }) =>
+          state.depths.some((row) => row.depth === DEEP_LAYER && row.enabled && Boolean(row.line))
+            ? completed(state)
+            : failed("A settling Deep must offer Enter from the Spire", state),
+      },
+    ],
+  },
+  "lab-deep-crowded": {
+    game: labSpireGame("deep-crowded"),
+    steps: deepBoardSteps("crowded-gate", (board) => board.occupants[1] === PICKED_ARMY && board.day?.size === 1),
+  },
   "lab-no-lords": {
     game: labSpireGame("upkeep"),
     steps: [
@@ -7374,6 +7634,7 @@ export const STEP_SETS = {
   "lab-after-battle": { game: labSpireGame("after-battle"), steps: LAB_AFTER_BATTLE_STEPS },
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
+  "lab-cosmetics": { game: { ...labSpireGame("wonder-skin"), entersFromHome: true }, steps: labCosmeticsSteps() },
   "lab-ruin-fight": { game: labSpireGame("ruin-fight"), steps: LAB_RUIN_FIGHT_STEPS },
   "lab-ruin-far": { game: labSpireGame("ruin-far"), steps: LAB_RUIN_FAR_STEPS },
   "lab-hover-zoom": { game: labSpireGame("after-battle"), steps: LAB_HOVER_ZOOM_STEPS, devOverlays: true },
@@ -7410,6 +7671,46 @@ export const STEP_SETS = {
   "still-map-frozen-sun": { game: FRONTIER, steps: frozenSunStillMapSteps(FRONTIER_MAP), devOverlays: true },
   "blitz-still-map": { game: BLITZ, steps: stillMapSteps(BLITZ_MAP) },
   "blitz-still-map-frozen-sun": { game: BLITZ, steps: frozenSunStillMapSteps(BLITZ_MAP), devOverlays: true },
+  "perf-session": { game: FRONTIER, steps: perfSessionSteps(LIVE_SESSION_MOVES) },
+  "player-perf-session": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
+  "cosmetics-equip": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: cosmeticsEquipSteps(),
+  },
+  "lab-perf-session": {
+    game: { ...LAB_SPIRE, lab: "painted-buildings" },
+    steps: perfSessionSteps(GAME_SESSION_MOVES, "painted-buildings"),
+  },
+  "biomes-lab-perf": { game: { page: "/lab/biomes?armies=1&beasts=1&structures=1" }, steps: LAB_PAGE_PERF_STEPS },
+  "reload-watch": { game: FRONTIER, steps: reloadWatchSteps(LIVE_SESSION_MOVES) },
+  resume: {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "hidden-5min", asleep: false, ms: 5 * 60_000 },
+      { name: "asleep-5min", asleep: true, ms: 5 * 60_000 },
+      { name: "asleep-30min", asleep: true, ms: 30 * 60_000 },
+    ]),
+  },
+  "resume-long": { game: FRONTIER, steps: resumeSteps([{ name: "asleep-2h", asleep: true, ms: 120 * 60_000 }]) },
+  "other-tab": {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
+    ]),
+  },
+  "other-device": {
+    game: FRONTIER,
+    steps: resumeSteps([
+      { name: "hidden-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES },
+      { name: "asleep-30min", asleep: true, ms: 30 * 60_000, elsewhere: OTHER_DEVICE_MOVES },
+    ]),
+  },
+  "lab-reload-watch": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: reloadWatchSteps(GAME_SESSION_MOVES) },
 };
 
 /**

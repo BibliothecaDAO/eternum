@@ -2,10 +2,9 @@ import { pageNavigation } from "@/utils/page-navigation";
 import * as Sentry from "@sentry/react";
 import { HudButton, HudPanel } from "@/ui/design-system/kit/hud-elements";
 import React, { Component, ReactNode } from "react";
-import {
-  isDynamicImportChunkError,
-  shouldAttemptDynamicImportRecovery,
-} from "./error-boundary.dynamic-import-recovery";
+import { selectHasPendingTransactions, useTransactionStore } from "@/hooks/store/use-transaction-store";
+import { claimNewVersionReload } from "@/utils/chunk-load-recovery";
+import { isDynamicImportChunkError } from "./error-boundary.dynamic-import-recovery";
 
 interface Props {
   children: ReactNode;
@@ -16,15 +15,6 @@ interface State {
   hasError: boolean;
   error?: Error;
 }
-
-const getSessionStorage = (): Storage | null => {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-};
 
 export class ErrorBoundary extends Component<Props, State> {
   public state: State = {
@@ -37,7 +27,9 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     const isDynamicImportError = isDynamicImportChunkError(error);
-    const shouldAutoReload = isDynamicImportError && shouldAttemptDynamicImportRecovery(getSessionStorage());
+    const shouldAutoReload =
+      isDynamicImportError &&
+      claimNewVersionReload(window, selectHasPendingTransactions(useTransactionStore.getState()));
 
     console.error("ErrorBoundary caught an error:", error, errorInfo);
 
@@ -51,7 +43,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
     if (shouldAutoReload) {
       console.warn("[ErrorBoundary] Recovering from dynamic import error via page reload.");
-      pageNavigation.reload();
+      pageNavigation.reload("new-version");
     }
   }
 

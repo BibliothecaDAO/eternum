@@ -27,7 +27,7 @@ export interface NativePreset {
   gameType: GameType;
   environmentGameType: GameType;
   /** One troop type per biome; empty for a fixed roster, which deals each player one type per realm. */
-  startingTroops: readonly ("Knight" | "Paladin" | "Crossbowman")[];
+  startingTroops: readonly ("Knight" | "Paladin" | "Archer")[];
   realmResources: readonly number[];
   bridgeResources: readonly number[];
   modeRules: number;
@@ -65,13 +65,14 @@ export interface NativePreset {
     spoilsPercent: number;
   };
   deep: null | {
-    gateDistance: number;
-    rings: readonly { radius: number; realms: number }[];
+    ringSpacing: number;
+    growth: readonly number[];
+    edgeRings: number;
     beasts: Record<DeepKind, { count: number; bow: boolean }>;
     lossPerTick: number;
     corePerTick: number;
     minePerTick: number;
-    buildingPay: { alone: number; pair: number; crowd: number };
+    buildingPay: { center: number; ring: number };
     altarThreshold: number;
   };
   banes: null | {
@@ -90,12 +91,15 @@ export interface NativePreset {
     bonusPercent: number;
   };
   discovery: null | {
-    beastsBps: number;
-    campBps: number;
-    riftBps: number;
-    ruinBps: number;
-    shrineBps: number;
-    wellBps: number;
+    layers: ReadonlyArray<{
+      herdBps: number;
+      bandBps: number;
+      campBps: number;
+      riftBps: number;
+      ruinBps: number;
+      shrineBps: number;
+      wellBps: number;
+    }>;
     emptyRevealLimit: number;
   };
   labor: null | { amount: number; campaignEssence: number; goldenAmount: number; goldenEssence: number };
@@ -108,6 +112,9 @@ export interface NativePreset {
   };
   depths: Array<{
     revealPercent: number;
+    revealCap: number;
+    campLaborBps: number;
+    riftEssenceBps: number;
     siteGuardLower: number;
     siteGuardUpper: number;
     riftGuardLower: number;

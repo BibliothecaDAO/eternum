@@ -71,9 +71,11 @@ type FirstStrikeSide = "attacker" | "defender" | null;
 export type CombatMark = "blade" | "bow";
 
 export const troopMark = (category: ExchangeTroops["category"]): CombatMark =>
-  category === "Crossbowman" ? "bow" : "blade";
+  category === "Archer" ? "bow" : "blade";
 
-export const dealsLightDamage = (category: ExchangeTroops["category"]): boolean => category !== "Knight";
+export const dealsArcherDamage = (category: ExchangeTroops["category"]): boolean => category === "Archer";
+
+export const dealsScoutDamage = (category: ExchangeTroops["category"]): boolean => category === "Paladin";
 
 export const takesDeepGuardCut = (category: ExchangeTroops["category"]): boolean => category === "Knight";
 
@@ -226,10 +228,8 @@ const exchangeDamage = (
 
   attackerDamage = mul(attackerDamage, incomingMultiplier(defender, context.defenderIsStructureGuard));
   defenderDamage = mul(defenderDamage, incomingMultiplier(attacker, context.attackerIsStructureGuard));
-  if (dealsLightDamage(attacker.category))
-    attackerDamage = mul(attackerDamage, percent(nativeRuleConstants.FRONTIER_LIGHT_DAMAGE_PERCENT));
-  if (dealsLightDamage(defender.category))
-    defenderDamage = mul(defenderDamage, percent(nativeRuleConstants.FRONTIER_LIGHT_DAMAGE_PERCENT));
+  attackerDamage = mul(attackerDamage, outgoingMultiplier(attacker));
+  defenderDamage = mul(defenderDamage, outgoingMultiplier(defender));
 
   const attackerBoosts = activeBoosts(attacker, context.timestamp);
   const defenderBoosts = activeBoosts(defender, context.timestamp);
@@ -268,7 +268,6 @@ const tierBonus = (tier: ExchangeTroops["tier"], damage: TroopDamageConfig): Fix
 type BiomeEdge = readonly [bonus: boolean, applies: boolean];
 const NEUTRAL: BiomeEdge = [false, false];
 
-/** Each biome's edge per troop category, in Knight/Crossbowman/Paladin order: [bonus rather than penalty, applies]. */
 const BIOME_EDGES: Partial<Record<BiomeType, readonly [BiomeEdge, BiomeEdge, BiomeEdge]>> = {
   ...Object.fromEntries(
     [BiomeType.DeepOcean, BiomeType.Ocean, BiomeType.Scorched].map((biome) => [
@@ -302,7 +301,7 @@ const BIOME_EDGES: Partial<Record<BiomeType, readonly [BiomeEdge, BiomeEdge, Bio
   ),
 };
 
-const CATEGORY_INDEX: Record<ExchangeTroops["category"], 0 | 1 | 2> = { Knight: 0, Crossbowman: 1, Paladin: 2 };
+const CATEGORY_INDEX: Record<ExchangeTroops["category"], 0 | 1 | 2> = { Knight: 0, Archer: 1, Paladin: 2 };
 
 const biomeBonus = (category: ExchangeTroops["category"], biome: BiomeType, damage: TroopDamageConfig): Fixed => {
   const [bonus, applies] = BIOME_EDGES[biome]?.[CATEGORY_INDEX[category]] ?? NEUTRAL;
@@ -315,6 +314,12 @@ const incomingMultiplier = (troops: ExchangeTroops, isStructureGuard: boolean): 
   isStructureGuard && takesDeepGuardCut(troops.category)
     ? percent(nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT)
     : unscaled(1);
+
+const outgoingMultiplier = (troops: ExchangeTroops): Fixed => {
+  if (dealsArcherDamage(troops.category)) return percent(nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT);
+  if (dealsScoutDamage(troops.category)) return percent(nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT);
+  return unscaled(1);
+};
 
 const boostEnded = (endAt: number, timestamp: number): boolean => endAt !== 0 && timestamp >= endAt;
 

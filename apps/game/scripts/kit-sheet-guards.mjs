@@ -17,7 +17,6 @@ const PREEXISTING_UNOWNED = {
     "ui-transfer__preview",
     "ui-coin",
     "ui-float",
-    "ui-sweep",
     "ui-contours__line",
     "ui-contours__glow",
     "ui-contours__vignette",

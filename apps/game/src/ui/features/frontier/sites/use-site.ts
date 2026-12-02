@@ -10,6 +10,7 @@ import type { GameplayAccount, SystemCalls } from "@bibliothecadao/types";
 
 import { type MapSiteKind, mapSiteKind } from "./map-site-plan";
 import { armWellRefill } from "./well-refill";
+import { playOnApplied } from "@/audio/sound-cues";
 
 type SiteTile = { col: number; row: number; alt: boolean };
 
@@ -60,7 +61,7 @@ export const sendSiteUse = async ({
       });
       if (site.kind === "Well") armWellRefill(explorerId);
       return sent;
-    });
+    }).then(playOnApplied("site.use"));
   } catch (error) {
     toast.failed(error, siteUseRefusal(error));
   }

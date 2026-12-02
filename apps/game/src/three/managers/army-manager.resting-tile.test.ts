@@ -44,8 +44,6 @@ const managerWithForeignArmy = () => {
     movingArmySourceBuckets: new Map(),
     movementStartListeners: new Map(),
     movementCompleteListeners: new Map(),
-    activeArmyAttachmentEntities: new Set(),
-    armyAttachmentSignatures: new Map(),
     staminaUnresolved: new Set(),
     contentLadder: { labels: false },
     labelPriorityContext: {},
@@ -58,6 +56,7 @@ const managerWithForeignArmy = () => {
     resolveFoodBlocked: () => false,
     armyModel: {
       getEntitySlot: () => 0,
+      getInstanceData: () => undefined,
       isEntityMoving: () => moving,
       getEntityWorldPosition: () => (moving ? new Vector3(10.5, 0, 10) : undefined),
       startMovement: vi.fn(() => {

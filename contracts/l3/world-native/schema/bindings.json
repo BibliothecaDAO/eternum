@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "64c67a91b300fa96401b463c69edaad9840273f73bb1217f1d9da43ebe9c828b",
+  "schemaIdentity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05",
   "commandAbi": [
     {
       "type": "interface",
@@ -29,9 +29,19 @@
           "wireId": 74
         },
         {
-          "name": "BuyStamina",
-          "type": "world_native::fragments::BuyStamina",
-          "wireId": 75
+          "name": "BuyGiftSeal",
+          "type": "()",
+          "wireId": 83
+        },
+        {
+          "name": "BuyItem",
+          "type": "world_native::fragments::BuyItem",
+          "wireId": 80
+        },
+        {
+          "name": "UseItem",
+          "type": "world_native::fragments::UseItem",
+          "wireId": 82
         },
         {
           "name": "ChooseOath",
@@ -222,19 +232,56 @@
           "name": "InteractSite",
           "type": "world_native::relics::InteractSite",
           "wireId": 69
+        },
+        {
+          "name": "SetRealmSkin",
+          "type": "world_native::names::SetRealmSkin",
+          "wireId": 79
         }
       ]
     },
     {
       "type": "struct",
-      "name": "world_native::fragments::BuyStamina",
+      "name": "world_native::fragments::BuyItem",
       "members": [
         {
-          "name": "explorer_id",
-          "type": "core::integer::u64"
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind"
         },
         {
-          "name": "fragments",
+          "name": "quantity",
+          "type": "core::integer::u8"
+        }
+      ]
+    },
+    {
+      "type": "enum",
+      "name": "world_native::fragments::ShopItemKind",
+      "variants": [
+        {
+          "name": "StaminaRefill",
+          "type": "()"
+        },
+        {
+          "name": "OathReroll",
+          "type": "()"
+        },
+        {
+          "name": "FillRelics",
+          "type": "()"
+        }
+      ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::fragments::UseItem",
+      "members": [
+        {
+          "name": "item_kind",
+          "type": "world_native::fragments::ShopItemKind"
+        },
+        {
+          "name": "explorer_id",
           "type": "core::integer::u64"
         }
       ]
@@ -634,10 +681,6 @@
         {
           "name": "defender_id",
           "type": "core::integer::u64"
-        },
-        {
-          "name": "relic_slot",
-          "type": "core::option::Option::<core::integer::u8>"
         }
       ]
     },
@@ -650,12 +693,38 @@
           "type": "core::integer::u64"
         },
         {
-          "name": "relic_id",
-          "type": "core::integer::u8"
+          "name": "kind",
+          "type": "world_native::army_relics::RelicKind"
         },
         {
-          "name": "slot",
+          "name": "expected_rank",
           "type": "core::integer::u8"
+        }
+      ]
+    },
+    {
+      "type": "enum",
+      "name": "world_native::army_relics::RelicKind",
+      "variants": [
+        {
+          "name": "Blade",
+          "type": "()"
+        },
+        {
+          "name": "Ward",
+          "type": "()"
+        },
+        {
+          "name": "Plunder",
+          "type": "()"
+        },
+        {
+          "name": "StaminaRegen",
+          "type": "()"
+        },
+        {
+          "name": "Antidote",
+          "type": "()"
         }
       ]
     },
@@ -731,7 +800,7 @@
         },
         {
           "name": "Transfer",
-          "type": "world_native::troop_management::TransferTroops"
+          "type": "world_native::troop_management::TransferTroopsCommand"
         }
       ]
     },
@@ -784,7 +853,7 @@
           "type": "()"
         },
         {
-          "name": "Crossbowman",
+          "name": "Archer",
           "type": "()"
         }
       ]
@@ -841,7 +910,7 @@
     },
     {
       "type": "struct",
-      "name": "world_native::troop_management::TransferTroops",
+      "name": "world_native::troop_management::TransferTroopsCommand",
       "members": [
         {
           "name": "source",
@@ -854,6 +923,18 @@
         {
           "name": "amount",
           "type": "core::integer::u128"
+        },
+        {
+          "name": "expected_source_ends",
+          "type": "core::bool"
+        },
+        {
+          "name": "expected_target_empty",
+          "type": "core::bool"
+        },
+        {
+          "name": "expected_loadout",
+          "type": "core::felt252"
         }
       ]
     },
@@ -940,6 +1021,20 @@
           "type": "world_native::troops::Coord"
         }
       ]
+    },
+    {
+      "type": "struct",
+      "name": "world_native::names::SetRealmSkin",
+      "members": [
+        {
+          "name": "entity_id",
+          "type": "core::integer::u64"
+        },
+        {
+          "name": "family",
+          "type": "core::integer::u8"
+        }
+      ]
     }
   ],
   "events": [
@@ -990,11 +1085,31 @@
       "scope": "game"
     },
     {
+      "name": "PackCredit",
+      "scope": "game"
+    },
+    {
       "name": "Fragments",
       "scope": "game"
     },
     {
       "name": "Seal",
+      "scope": "game"
+    },
+    {
+      "name": "AccountItem",
+      "scope": "game"
+    },
+    {
+      "name": "PackClaimed",
+      "scope": "game"
+    },
+    {
+      "name": "QuestBoost",
+      "scope": "game"
+    },
+    {
+      "name": "GiftSealPurchase",
       "scope": "game"
     },
     {
@@ -1190,6 +1305,10 @@
       "scope": "game"
     },
     {
+      "name": "ArmyDiscovery",
+      "scope": "game"
+    },
+    {
       "name": "ArmyDay",
       "scope": "game"
     },
@@ -1202,11 +1321,11 @@
       "scope": "game"
     },
     {
-      "name": "DeepEntries",
+      "name": "DeepDay",
       "scope": "game"
     },
     {
-      "name": "DeepGuard",
+      "name": "GarrisonSlot",
       "scope": "game"
     },
     {
@@ -1279,6 +1398,10 @@
     },
     {
       "name": "EntityName",
+      "scope": "game"
+    },
+    {
+      "name": "RealmSkin",
       "scope": "game"
     },
     {

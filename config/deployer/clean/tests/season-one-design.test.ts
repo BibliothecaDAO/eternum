@@ -3,6 +3,7 @@ import release from "../../../../contracts/l3/world-native/schema/release-defini
 import {
   nativeFragmentConstants as fragments,
   nativeOathConstants as oaths,
+  nativeQuestConstants as questRules,
   nativeRaceConstants as race,
   nativeResearchConstants as research,
   nativeRuleConstants as rules,
@@ -65,7 +66,7 @@ const researchNames = {
   logistics: research.ROW_SUPPLY_YARD,
   knightOaths: research.ROW_KNIGHT_OATHS,
   scoutOaths: research.ROW_SCOUT_OATHS,
-  crossbowOaths: research.ROW_CROSSBOW_OATHS,
+  archerOaths: research.ROW_ARCHER_OATHS,
   lore: research.ROW_LORE,
 };
 const buildingPrices = () =>
@@ -88,9 +89,6 @@ const hasPopulation = () =>
 const realmRatePerHour = (resource: ResourcesIds) =>
   perHour(definition.resources.resources.find(({ resource_type }) => resource_type === resource)!.realm_rate);
 const centre = (lower: number, upper: number) => (lower + upper) / 2;
-const beastShare = (share: number) =>
-  (percent(discovery.beasts_bps) * share) / (rules.BEAST_HERD_SHARE + rules.BEAST_BAND_SHARE);
-
 function generatedSeasonOne(): Design {
   return {
     clock: {
@@ -124,7 +122,7 @@ function generatedSeasonOne(): Design {
       farmWheat: realmRatePerHour(ResourcesIds.Wheat),
       workshopLabor: perHour(board.workshop_rate),
       barracksKnights: realmRatePerHour(ResourcesIds.Knight),
-      rangeCrossbows: realmRatePerHour(ResourcesIds.Crossbowman),
+      rangeArchers: realmRatePerHour(ResourcesIds.Archer),
       lodgeScouts: realmRatePerHour(ResourcesIds.Paladin),
       researchStepPercent: percent(board.output_step_bps),
       rationStepWheat: whole(board.ration_step),
@@ -160,7 +158,8 @@ function generatedSeasonOne(): Design {
       knightDamage: fixed(damage.t1_damage_value),
       damageFactor: fixed(damage.damage_scaling_factor),
       terrainBonus: damage.damage_biome_bonus_num,
-      crossbowAndScoutDamagePercent: rules.FRONTIER_LIGHT_DAMAGE_PERCENT,
+      archerDamagePercent: rules.FRONTIER_ARCHER_DAMAGE_PERCENT,
+      scoutDamagePercent: rules.FRONTIER_SCOUT_DAMAGE_PERCENT,
       knightGuardDamageTakenPercent: rules.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutRevealStamina: rules.SCOUT_EXPLORE_STAMINA,
     },
@@ -170,25 +169,22 @@ function generatedSeasonOne(): Design {
       attack: stamina.stamina_attack_req,
       defence: stamina.stamina_defense_req,
       wellPercent: rules.WELL_REFILL_PERCENT,
-      perFragment: fragments.STAMINA_PER_FRAGMENT,
-      logisticsStepPercent: rules.LOGISTICS_STEP_PERCENT,
+      logisticsStepStamina: rules.LOGISTICS_STEP_STAMINA,
     },
     oaths: {
       count: definition.settlement.order_aspects.length,
-      passStamina: oaths.PASS_STAMINA,
       powerDamagePercent: oaths.POWER_DAMAGE_PERCENT,
       skillDamagePercent: oaths.SKILL_DAMAGE_PERCENT,
       skillBelowStamina: oaths.SKILL_BELOW_STAMINA,
       twinsDamagePercent: oaths.TWINS_DAMAGE_PERCENT,
       giantsReductionPercent: oaths.GIANTS_REDUCTION_PERCENT,
       protectionReductionPercent: oaths.PROTECTION_REDUCTION_PERCENT,
-      vitriolLossPerTick: oaths.VITRIOL_LOSS_PER_TICK,
+      vitriolReductionTroops: oaths.VITRIOL_TROOPS_PER_TICK,
       angerAttackStamina: oaths.ANGER_ATTACK_STAMINA,
       furyRefundPercent: oaths.FURY_REFUND_PERCENT,
       titansStamina: oaths.TITANS_STAMINA,
-      enlightenmentStaminaPerHour: Math.round(
-        (stamina.stamina_gain_per_tick * STAMINA_TICKS_PER_HOUR * oaths.ENLIGHTENMENT_REGEN_BPS) / 10000,
-      ),
+      enlightenmentStaminaPerHour:
+        stamina.stamina_gain_per_tick * STAMINA_TICKS_PER_HOUR + oaths.ENLIGHTENMENT_REGEN_STAMINA,
       foxRevealDiscountPercent: oaths.FOX_REVEAL_DISCOUNT_PERCENT,
       reflectionWellPercent: oaths.REFLECTION_WELL_PERCENT,
       detectionEmptyRevealLimit: oaths.DETECTION_EMPTY_REVEAL_LIMIT,
@@ -202,6 +198,7 @@ function generatedSeasonOne(): Design {
       wardPercentPerTier: percent(rules.RELIC_WARD_BPS),
       plunderPercentPerTier: percent(rules.RELIC_PLUNDER_BPS),
       staminaRegenPercentPerTier: rules.STAMINA_REGEN_RELIC_STEP_PERCENT,
+      antidoteTroopsPerTier: rules.RELIC_ANTIDOTE_TROOPS_PER_RANK,
       secondsPerTier: definition.rules.relic_seconds_per_rank,
       tiers: rules.ATTRIBUTE_CAP,
       oddsPercentByLayer: layers.map(({ chest }) =>
@@ -209,17 +206,21 @@ function generatedSeasonOne(): Design {
       ),
     },
     exploration: {
-      herdPercent: beastShare(rules.BEAST_HERD_SHARE),
-      bandPercent: beastShare(rules.BEAST_BAND_SHARE),
-      campPercent: percent(discovery.camp_bps),
-      riftPercent: percent(discovery.rift_bps),
-      ruinPercent: percent(discovery.ruin_bps),
-      shrinePercent: percent(discovery.shrine_bps),
-      wellPercent: percent(discovery.well_bps),
+      siteOddsPercentByLayer: discovery.layers.map((layer) => ({
+        herd: percent(layer.herd_bps),
+        band: percent(layer.band_bps),
+        camp: percent(layer.camp_bps),
+        rift: percent(layer.rift_bps),
+        ruin: percent(layer.ruin_bps),
+        shrine: percent(layer.shrine_bps),
+        well: percent(layer.well_bps),
+      })),
       emptyRevealsBeforeFind: discovery.empty_reveal_limit,
       spireFoundByReveal: rules.SPIRE_REVEAL_LIMIT,
       revealPayPercentByLayer: layers.map((layer) => layer.reveal_percent),
-      revealTroopsCounted: limits.explore_reward_strength_cap,
+      revealCapByLayer: layers.map((layer) => layer.reveal_cap),
+      campLaborPercentByLayer: layers.map((layer) => percent(layer.camp_labor_bps)),
+      riftEssencePercentByLayer: layers.map((layer) => percent(layer.rift_essence_bps)),
     },
     beasts: {
       herdByLayer: layers.map((layer) => centre(layer.beast_weak_lower, layer.beast_weak_upper)),
@@ -235,15 +236,17 @@ function generatedSeasonOne(): Design {
         fragments.VEIL_CACHE_PERCENT,
         fragments.HOLLOW_CACHE_PERCENT,
       ],
-      wonderQuest: fragments.WONDER_QUEST_FRAGMENTS,
-      oathReroll: fragments.OATH_REROLL_FRAGMENTS,
+      sealDailyQuest: fragments.SEAL_DAILY_QUEST_FRAGMENTS,
+      welcomeDailyQuest: fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS,
+      oathReroll: fragments.ITEM_PRICE_OATH_REROLL,
       ancientSeal: fragments.SEAL_FRAGMENTS,
     },
     quest: {
       baseCounts: quests.base_counts,
       labor: Number(quests.labor),
       essence: Number(quests.essence),
-      laborBonusPercent: quests.bonus_percent,
+      bonusPercent: quests.bonus_percent,
+      realmBonusPercent: questRules.REALM_BONUS_PERCENT,
     },
     banes: {
       bar: deep.altar_threshold,
@@ -262,11 +265,10 @@ function generatedSeasonOne(): Design {
       spoilsPercent: seasonRace.spoils_percent,
     },
     deep: {
-      gateDistance: deep.gate_distance,
-      rings: deep.rings,
-      sitesPerRing: rules.DEEP_RING_SITES,
+      ringSpacing: deep.ring_spacing,
+      growth: deep.growth,
+      edgeRings: deep.edge_rings,
       siteKinds: rules.DEEP_KIND_COUNT,
-      mapSize: rules.DEEP_MAP_SIZE,
       troopsLostPerTick: whole(deep.loss_per_tick),
       beasts: deep.beasts.map(({ count, bow }) => ({ troops: whole(count), bow })),
       buildingPay: deep.building_pay,
@@ -298,8 +300,37 @@ describe("the Season 1 release against the design of record", () => {
     expect(generated[system]).toEqual(seasonOneDesign[system]);
   });
 
-  test("the starting labor buys exactly a Workshop, a Barracks and a Farm", () => {
+  test("the starting labor covers a Workshop, a Barracks and a Farm", () => {
     const { workshop, barracks, farm } = generated.buildings;
-    expect(workshop.labor + barracks.labor + farm.labor).toBe(generated.start.labor);
+    expect(generated.start.labor).toBeGreaterThanOrEqual(workshop.labor + barracks.labor + farm.labor);
+  });
+
+  test("non-Lore research rows grow with the building copy curve and training buildings keep explicit costs", () => {
+    const growthBps = definition.rules.building_config.base_cost_percent_increase;
+    for (const row of [
+      research.ROW_FARM,
+      research.ROW_WORKSHOP,
+      research.ROW_CONSCRIPTION,
+      research.ROW_RATIONS,
+      research.ROW_SUPPLY_YARD,
+      research.ROW_KNIGHT_OATHS,
+      research.ROW_SCOUT_OATHS,
+      research.ROW_ARCHER_OATHS,
+    ]) {
+      const steps = definition.structures.research
+        .filter((step) => step.row === row)
+        .toSorted((a, b) => a.tier - b.tier);
+      const start = steps[0]!;
+      for (const step of steps) {
+        const scaleBps = 10_000n + BigInt((step.tier - 1) ** 2) * BigInt(growthBps);
+        expect(BigInt(step.price.essence)).toBe((BigInt(start.price.essence) * scaleBps) / 10_000n);
+        expect(BigInt(step.price.labor)).toBe((BigInt(start.price.labor) * scaleBps) / 10_000n);
+      }
+    }
+    const costByCategory = (category: number) =>
+      priceOf(definition.structures.buildings.find((row) => row.category === category)!.rule.simple_cost);
+    expect(costByCategory(research.CONSCRIPTION_CAMP)).toEqual(seasonOneDesign.buildings.conscriptionCamp);
+    expect(costByCategory(research.RATIONS_DEPOT)).toEqual(seasonOneDesign.buildings.rationsDepot);
+    expect(costByCategory(research.SUPPLY_YARD)).toEqual(seasonOneDesign.buildings.supplyYard);
   });
 });

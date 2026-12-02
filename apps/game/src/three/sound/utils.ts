@@ -27,41 +27,41 @@ const RESOURCE_SOUND_MAP: Record<ResourcesIds, string> = {
   [ResourcesIds.Sapphire]: "resource.collect.sapphire",
   [ResourcesIds.EtherealSilica]: "resource.collect.ethereal_silica",
   [ResourcesIds.Dragonhide]: "resource.collect.dragonhide",
-  [ResourcesIds.Labor]: "resource.collect.labor",
+  [ResourcesIds.Labor]: "resource.collect.wood",
   [ResourcesIds.AncientFragment]: "resource.collect.diamonds",
   [ResourcesIds.Donkey]: "resource.collect.wood",
-  [ResourcesIds.Knight]: "resource.collect.stone",
-  [ResourcesIds.KnightT2]: "resource.collect.stone",
-  [ResourcesIds.KnightT3]: "resource.collect.stone",
-  [ResourcesIds.Crossbowman]: "resource.collect.stone",
-  [ResourcesIds.CrossbowmanT2]: "resource.collect.stone",
-  [ResourcesIds.CrossbowmanT3]: "resource.collect.stone",
-  [ResourcesIds.Paladin]: "resource.collect.stone",
-  [ResourcesIds.PaladinT2]: "resource.collect.stone",
-  [ResourcesIds.PaladinT3]: "resource.collect.stone",
+  [ResourcesIds.Knight]: "unit.march",
+  [ResourcesIds.KnightT2]: "unit.march",
+  [ResourcesIds.KnightT3]: "unit.march",
+  [ResourcesIds.Archer]: "unit.march",
+  [ResourcesIds.ArcherT2]: "unit.march",
+  [ResourcesIds.ArcherT3]: "unit.march",
+  [ResourcesIds.Paladin]: "unit.march",
+  [ResourcesIds.PaladinT2]: "unit.march",
+  [ResourcesIds.PaladinT3]: "unit.march",
   [ResourcesIds.Wheat]: "resource.collect.wheat",
   [ResourcesIds.Fish]: "resource.collect.fish",
   [ResourcesIds.Research]: "resource.collect.diamonds",
   [ResourcesIds.Lords]: "resource.collect.lords",
-  [ResourcesIds.Essence]: "resource.collect.essence",
+  [ResourcesIds.Essence]: "resource.collect.deep_crystal",
   [ResourcesIds.StaminaRelic1]: "relic.chest",
   [ResourcesIds.StaminaRelic2]: "relic.chest",
   [ResourcesIds.DamageRelic1]: "relic.chest",
   [ResourcesIds.DamageRelic2]: "relic.chest",
   [ResourcesIds.DamageReductionRelic1]: "relic.chest",
   [ResourcesIds.DamageReductionRelic2]: "relic.chest",
-  [ResourcesIds.ExplorationRelic1]: "ui.explore",
-  [ResourcesIds.ExplorationRelic2]: "ui.explore",
-  [ResourcesIds.ExplorationRewardRelic1]: "ui.levelup",
-  [ResourcesIds.ExplorationRewardRelic2]: "ui.levelup",
-  [ResourcesIds.StructureDamageReductionRelic1]: "building.construct.castle",
-  [ResourcesIds.StructureDamageReductionRelic2]: "building.construct.castle",
-  [ResourcesIds.ProductionRelic1]: "ui.summon",
-  [ResourcesIds.ProductionRelic2]: "ui.summon",
-  [ResourcesIds.LaborProductionRelic1]: "ui.shovel",
-  [ResourcesIds.LaborProductionRelic2]: "ui.shovel",
-  [ResourcesIds.TroopProductionRelic1]: "unit.drum",
-  [ResourcesIds.TroopProductionRelic2]: "unit.drum",
+  [ResourcesIds.ExplorationRelic1]: "relic.chest",
+  [ResourcesIds.ExplorationRelic2]: "relic.chest",
+  [ResourcesIds.ExplorationRewardRelic1]: "relic.chest",
+  [ResourcesIds.ExplorationRewardRelic2]: "relic.chest",
+  [ResourcesIds.StructureDamageReductionRelic1]: "relic.chest",
+  [ResourcesIds.StructureDamageReductionRelic2]: "relic.chest",
+  [ResourcesIds.ProductionRelic1]: "relic.chest",
+  [ResourcesIds.ProductionRelic2]: "relic.chest",
+  [ResourcesIds.LaborProductionRelic1]: "relic.chest",
+  [ResourcesIds.LaborProductionRelic2]: "relic.chest",
+  [ResourcesIds.TroopProductionRelic1]: "relic.chest",
+  [ResourcesIds.TroopProductionRelic2]: "relic.chest",
 };
 
 export const getResourceSoundId = (resourceId?: ResourcesIds): string => {
@@ -75,13 +75,17 @@ const BUILDING_SOUNDS: Partial<Record<BuildingType, string>> = {
   [BuildingType.ResourceLabor]: "building.construct.military",
   [BuildingType.WorkersHut]: "building.construct.workhut",
   [BuildingType.Storehouse]: "building.construct.storehouse",
+  [BuildingType.ConscriptionCamp]: "building.construct.barracks",
+  [BuildingType.RationsDepot]: "building.construct.storehouse",
+  [BuildingType.SupplyYard]: "building.construct.market",
+  [BuildingType.ScoutsLodge]: "building.construct.stables",
   [BuildingType.ResourceAncientFragment]: "building.construct.mine",
   [BuildingType.ResourceKnightT1]: "building.construct.barracks",
   [BuildingType.ResourceKnightT2]: "building.construct.barracks",
   [BuildingType.ResourceKnightT3]: "building.construct.barracks",
-  [BuildingType.ResourceCrossbowmanT1]: "building.construct.archer_range",
-  [BuildingType.ResourceCrossbowmanT2]: "building.construct.archer_range",
-  [BuildingType.ResourceCrossbowmanT3]: "building.construct.archer_range",
+  [BuildingType.ResourceArcherT1]: "building.construct.archer_range",
+  [BuildingType.ResourceArcherT2]: "building.construct.archer_range",
+  [BuildingType.ResourceArcherT3]: "building.construct.archer_range",
   [BuildingType.ResourcePaladinT1]: "building.construct.stables",
   [BuildingType.ResourcePaladinT2]: "building.construct.stables",
   [BuildingType.ResourcePaladinT3]: "building.construct.stables",
@@ -116,11 +120,13 @@ const BUILDING_SOUNDS: Partial<Record<BuildingType, string>> = {
  * Play building construction sound. Uses AudioManager state for muting/volume.
  * No need to pass hasSound/volume - AudioManager handles it via category volumes.
  */
+export const buildingSoundId = (buildingType: BuildingType | undefined): string =>
+  buildingType === undefined
+    ? "building.construct.castle"
+    : (BUILDING_SOUNDS[buildingType] ?? "building.construct.mine");
+
 export const playBuildingSound = (buildingType: BuildingType | undefined) => {
-  const soundId =
-    buildingType === undefined
-      ? "building.construct.castle"
-      : (BUILDING_SOUNDS[buildingType as BuildingType] ?? "building.construct.mine");
+  const soundId = buildingSoundId(buildingType);
 
   // AudioManager handles muted state and category volumes internally
   AudioManager.getInstance().play(soundId);

@@ -24,7 +24,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { installFixtureGame, PLAYER } from "./fixture-game";
+import { installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LAB_ARMY_ID, labArmyOut } from "./unified-hud-lab";
 
 /**

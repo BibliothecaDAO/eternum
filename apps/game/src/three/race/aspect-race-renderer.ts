@@ -91,28 +91,7 @@ interface RaceRuntime {
 const MAX_FRAME_DELTA_SECONDS = 0.05;
 const SHADOW_MAP_SIZE = 1024;
 
-const canvasTurns = new WeakMap<HTMLCanvasElement, Promise<void>>();
-
 export async function mountAspectRaceRenderer(input: MountAspectRaceRendererInput): Promise<AspectRaceRendererHandle> {
-  const previous = canvasTurns.get(input.canvas) ?? Promise.resolve();
-  let release = () => {};
-  canvasTurns.set(
-    input.canvas,
-    previous.then(() => new Promise<void>((resolve) => (release = resolve))),
-  );
-  await previous;
-  try {
-    return await mountOnCanvas(input, () => release());
-  } catch (error) {
-    release();
-    throw error;
-  }
-}
-
-async function mountOnCanvas(
-  input: MountAspectRaceRendererInput,
-  released: () => void,
-): Promise<AspectRaceRendererHandle> {
   const runtime = await createRaceRuntime(input);
   const publishAnchors = () => {
     input.onAnchors?.(projectRacePlateAnchors(runtime.camera, runtime.entries, runtime.towerHeights));
@@ -124,6 +103,7 @@ async function mountOnCanvas(
   const syncLoop = () => setLoopActive(runtime, !runtime.paused, input.onError);
 
   const resizeObserver = observeCanvas(input.canvas, () => {
+    if (!input.canvas.isConnected) return;
     resizeRaceView(input.canvas, runtime);
     publishAnchors();
     if (runtime.paused) renderOnce();
@@ -157,7 +137,7 @@ async function mountOnCanvas(
       runtime.hyperstructures.dispose();
       runtime.terrain.dispose();
       runtime.atmosphere.dispose();
-      void runtime.renderer.dispose().finally(released);
+      void runtime.renderer.dispose();
     },
   };
 }

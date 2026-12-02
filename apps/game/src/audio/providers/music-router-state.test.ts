@@ -1,69 +1,35 @@
-// @vitest-environment node
-
 import { describe, expect, it } from "vitest";
-
-import {
-  applyMatchedPlaylist,
-  advancePlaylistTrack,
-  createInitialMusicRouterState,
-  selectCustomPlaylistTrack,
-  syncPlayingTrack,
-  type MusicRouterState,
-} from "./music-router-state";
-
-const buildState = (overrides: Partial<MusicRouterState> = {}): MusicRouterState => ({
-  ...createInitialMusicRouterState(),
-  ...overrides,
-});
+import { PLAYLISTS } from "../config/playlists";
+import { currentTrack, nextTrack, startPlaylist, wantPlaylist } from "./music-router-state";
 
 describe("music router state", () => {
-  it("aligns manual track selection with the playlist index before advancing", () => {
-    const leaderBoardState = applyMatchedPlaylist(
-      buildState(),
-      {
-        key: "landing:leaderboard",
-        mode: "sequence",
-        tracks: ["music.rain_pool", "music.beyond_horizon"],
-      },
-      () => 0,
-    );
-
-    const customTrackState = selectCustomPlaylistTrack(leaderBoardState, "music.beyond_horizon");
-    const playingCustomTrackState = syncPlayingTrack(customTrackState, "music.beyond_horizon");
-    const advancedState = advancePlaylistTrack(playingCustomTrackState, () => 0);
-
-    expect(advancedState.pendingTrackId).toBe("music.rain_pool");
-    expect(advancedState.currentIndex).toBe(0);
+  it("plays the app's list in order, then starts it again", () => {
+    const { tracks } = PLAYLISTS.app;
+    let state = startPlaylist("app");
+    const played = [currentTrack(state)];
+    tracks.forEach(() => {
+      state = nextTrack(state);
+      played.push(currentTrack(state));
+    });
+    expect(played).toEqual([...tracks, tracks[0]]);
   });
 
-  it("drops a custom landing track when the next route uses a different playlist", () => {
-    const leaderBoardState = syncPlayingTrack(
-      selectCustomPlaylistTrack(
-        applyMatchedPlaylist(
-          buildState(),
-          {
-            key: "landing:leaderboard",
-            mode: "sequence",
-            tracks: ["music.rain_pool", "music.beyond_horizon"],
-          },
-          () => 0,
-        ),
-        "music.beyond_horizon",
-      ),
-      "music.beyond_horizon",
-    );
+  it("never plays a shuffled track twice in a row", () => {
+    const first = startPlaylist("blitz", () => 0);
+    const second = nextTrack(first, () => 0);
+    expect(currentTrack(first)).toBe(PLAYLISTS.blitz.tracks[0]);
+    expect(currentTrack(second)).toBe(PLAYLISTS.blitz.tracks[1]);
+  });
 
-    const playState = applyMatchedPlaylist(
-      leaderBoardState,
-      {
-        key: "play:main",
-        mode: "shuffle",
-        tracks: ["music.shadow_song", "music.twilight_harvest", "music.strangers_arrival"],
-      },
-      () => 0,
-    );
+  it("keeps the track playing when the mood changes in the same place, and switches at its end", () => {
+    const morning = startPlaylist("frontier.realm.morning");
+    const waiting = wantPlaylist(morning, "frontier.realm.evening");
+    expect(currentTrack(waiting)).toBe(currentTrack(morning));
+    expect(currentTrack(nextTrack(waiting))).toBe(PLAYLISTS["frontier.realm.evening"].tracks[0]);
+  });
 
-    expect(playState.pendingTrackId).toBe("music.shadow_song");
-    expect(playState.customTrackId).toBeNull();
+  it("switches at once when the place changes", () => {
+    const realm = startPlaylist("frontier.realm.day");
+    expect(currentTrack(wantPlaylist(realm, "frontier.deep"))).toBe(PLAYLISTS["frontier.deep"].tracks[0]);
   });
 });

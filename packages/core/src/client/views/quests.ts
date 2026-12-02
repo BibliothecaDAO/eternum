@@ -1,12 +1,24 @@
 import { SCOPE_INPUT_MODELS } from "../../sync/model-manifest";
-import { questCatalog, RESOURCE_PRECISION, StructureType } from "@bibliothecadao/types";
-import { nativeQuestConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  FRAGMENT_SPEND_COMMANDS,
+  type FragmentSpendCommand,
+  questCatalog,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  StructureType,
+} from "@bibliothecadao/types";
+import {
+  nativeFragmentConstants,
+  nativeQuestConstants,
+} from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants, type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
+import { RESOURCE_PRODUCTION_MODELS, ResourceManager } from "../../managers/resource-manager";
+import { presentOrKnownAbsent } from "../known-fact";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
-import { dayOf } from "../../utils/days";
-import { spendsFragments } from "../../utils/mode-rules";
+import { dayAtIndex, dayOf, type SeasonCalendar } from "../../utils/days";
+import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
 import { dailyQuest } from "../../utils/daily-quest";
-import { heldRealmForHome } from "../../utils/home-claim";
+import { canonicalRealm } from "../../utils/canonical-realm";
 import { BANE_MODELS, readBaneDay, type BaneDay } from "./banes";
 
 export const DAILY_QUEST_MODELS = [
@@ -18,10 +30,33 @@ export const DAILY_QUEST_MODELS = [
   "BaneGrant",
   "Seal",
   "SettledRealm",
+  "QuestBoost",
 ] as const;
+
+export const QUEST_DOCK_MODELS = [...DAILY_QUEST_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
+
+export interface QuestBonusPercents {
+  full: number;
+  realm: number;
+}
+
+export type QuestBonusSource = "seal" | "wonder" | "boost" | "realm";
 
 export const questBonusPercent = (rules: Pick<NativeRows["QuestRules"], "bonus_percent">): number =>
   Number(rules.bonus_percent) - 100;
+
+export const questBonusPercents = (full: number): QuestBonusPercents => ({
+  full,
+  realm: nativeQuestConstants.REALM_BONUS_PERCENT - 100,
+});
+
+export const questBonusFrom = (percents: QuestBonusPercents, source: QuestBonusSource): number =>
+  source === "realm" ? percents.realm : percents.full;
+
+export const settledRealmBonus = (percents: QuestBonusPercents, realmId: number): number =>
+  questBonusFrom(percents, canonicalRealm(realmId).wonder === null ? "realm" : "wonder");
+
+type QuestHome = Pick<NativeRows["Structure"], "game_id" | "entity_id" | "metadata">;
 
 /** Unknown recorded rolls leave the quest itself unknown; no ordinary quest is invented while loading. */
 export function readDailyQuest(store: NativeFactStore, gameId: number, home: number, timestamp: number) {
@@ -29,30 +64,41 @@ export function readDailyQuest(store: NativeFactStore, gameId: number, home: num
   return at && { day: at.day.index, reading: readQuestOnDay(store, at) };
 }
 
+function seasonCalendar(store: NativeFactStore, gameId: number): SeasonCalendar {
+  const game = store.require("GameRegistry", { game_id: gameId });
+  const clock = store.require("SliceRules", { game_id: gameId });
+  return {
+    seed: game.seed,
+    startMainAt: Number(game.start_main_at),
+    endAt: Number(game.end_at),
+    scheduledEndAt: Number(game.scheduled_end_at),
+    dayUnitSeconds: clock.day_unit_seconds,
+  };
+}
+
 function questCalendar(store: NativeFactStore, gameId: number, home: number, timestamp: number) {
   const game_id = gameId;
   const rules = store.get("QuestRules", { game_id });
   if (!rules) return undefined;
-  const game = store.require("GameRegistry", { game_id });
-  const clock = store.require("SliceRules", { game_id });
-  const day = dayOf(
-    {
-      seed: game.seed,
-      startMainAt: Number(game.start_main_at),
-      endAt: Number(game.end_at),
-      scheduledEndAt: Number(game.scheduled_end_at),
-      dayUnitSeconds: clock.day_unit_seconds,
-    },
-    timestamp,
-  );
+  const calendar = seasonCalendar(store, game_id);
+  const day = dayOf(calendar, timestamp);
   if (!day) return undefined;
   const structure = store.require("Structure", { game_id, entity_id: home });
   if (structure.base.category !== StructureType.Realm) throw new Error("A daily quest belongs to a Realm");
-  return { game_id, home, seed: game.seed, rules, structure, day, timestamp };
+  return { game_id, home, seed: calendar.seed, rules, structure, day, timestamp };
 }
 
 type QuestAt = NonNullable<ReturnType<typeof questCalendar>>;
-type Reward = { labor: bigint; essence: bigint };
+export interface QuestFragmentDrip {
+  min: number;
+  max: number;
+}
+const NO_FRAGMENT_DRIP: QuestFragmentDrip = { min: 0, max: 0 };
+type Reward = { labor: bigint; essence: bigint; fragments: QuestFragmentDrip };
+export interface QuestRewardOverflow {
+  labor: number;
+  essence: number;
+}
 interface QuestReading {
   quest: (typeof questCatalog)[number];
   bane: BaneDay | null;
@@ -63,6 +109,7 @@ interface QuestReading {
   reward: Reward;
   /** The actual amounts, in resource precision, including storage-cap clipping. */
   receipts: { ordinary: NativeRows["LaborGrant"] | undefined; bonus: NativeRows["BaneGrant"] | undefined };
+  boost: { source: QuestBonusSource; percent: number } | null;
 }
 
 function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<QuestReading> {
@@ -74,13 +121,26 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
   if (!quest) throw new Error(`Missing quest ${kind}`);
   const facts = readQuestFacts(store, at, bane);
   if (!facts.known) return facts;
-  const { progress, receipts, bonus } = facts.known;
+  const { progress, receipts, bonus, fragments } = facts.known;
+  const boost =
+    bonus === null
+      ? null
+      : { source: bonus, percent: questBonusFrom(questBonusPercents(questBonusPercent(at.rules)), bonus) };
   const level = progress.completed_level || at.structure.base.level + 1;
   const won = bane?.type === "world" && bane.endedAt !== 0 && bane.endedAt <= at.timestamp;
   const grants = (receipts.ordinary ? 0 : 1) + (won && !receipts.bonus ? 1 : 0);
   const state =
     progress.completed_level === 0 ? "running" : !receipts.ordinary ? "done" : grants > 0 ? "again" : "collected";
-  const reward = grants === 0 ? receivedReward(receipts) : questReward(at.rules, level, bonus, grants);
+  const reward =
+    grants === 0
+      ? receivedReward(receipts)
+      : questReward(
+          at.rules,
+          level,
+          boost?.percent ?? 0,
+          grants,
+          state === "running" || state === "done" ? fragments : NO_FRAGMENT_DRIP,
+        );
   return {
     known: {
       quest,
@@ -90,6 +150,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
       state,
       reward,
       receipts,
+      boost,
     },
   };
 }
@@ -116,12 +177,17 @@ function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | nul
   const extra: NativeFactResult<{ row: NativeRows["BaneGrant"] | undefined }> =
     bane?.type === "world" ? readReceipt(store, "BaneGrant", key, at.structure.owner) : { known: { row: undefined } };
   if (!extra.known) return extra;
-  const bonus = readLaborBonus(store, game_id, home, at.structure.owner);
+  const bonus = readQuestBonus(store, at.structure, at.structure.owner, at.timestamp);
   if (!bonus.known) return bonus;
+  const fragments = ordinary.known.row
+    ? { known: NO_FRAGMENT_DRIP }
+    : readDailyQuestFragmentDrip(store, game_id, at.structure.owner, at.timestamp, at.day.index);
+  if (!fragments.known) return fragments;
   return {
     known: {
       progress: progress.known,
-      bonus: bonus.known.source !== null,
+      bonus: bonus.known.source,
+      fragments: fragments.known,
       receipts: { ordinary: ordinary.known.row, bonus: extra.known.row },
     },
   };
@@ -139,25 +205,83 @@ function readReceipt(
   return absent.known ? { known: { row: undefined } } : { unknown: absent.unknown };
 }
 
-export type LaborBonusSource = "seal" | "realm" | null;
-
-export function readLaborBonus(
+export function readQuestBonus(
   store: NativeFactStore,
-  gameId: number,
-  home: number,
+  home: QuestHome,
   owner: bigint,
-): NativeFactResult<{ source: LaborBonusSource }> {
+  timestamp?: number,
+): NativeFactResult<{ source: QuestBonusSource | null }> {
+  const gameId = home.game_id;
   const seal = readSeasonPass(store, gameId, owner);
   if (!seal.known) return seal;
   if (seal.known.present) return { known: { source: "seal" } };
-  const held = heldRealmForHome(store, { gameId, entityId: home }) !== null;
-  const realm = presentOrKnownAbsent(store, "SettledRealm", held || undefined, { game_id: gameId, home });
-  return realm.known ? { known: { source: realm.known.present ? "realm" : null } } : realm;
+  const { realm_id, has_wonder } = home.metadata;
+  const settled = store.get("SettledRealm", { game_id: gameId, realm_id })?.home === BigInt(home.entity_id);
+  const realm = presentOrKnownAbsent(store, "SettledRealm", settled || undefined, {
+    game_id: gameId,
+    home: Number(home.entity_id),
+  });
+  if (!realm.known) return realm;
+  if (settled && has_wonder) return { known: { source: "wonder" } };
+  const boost = readQuestBoost(store, gameId, owner, timestamp);
+  return boost.known ? { known: { source: boost.known.present ? "boost" : settled ? "realm" : null } } : boost;
 }
+
+function readQuestBoostRow(
+  store: NativeFactStore,
+  gameId: number,
+  account: bigint,
+): NativeFactResult<{ expiresAt: bigint | null }> {
+  const key = { game_id: gameId, account };
+  const row = store.get("QuestBoost", key);
+  if (row) return { known: { expiresAt: row.expires_at } };
+  const absence = store.absenceKnown("QuestBoost", key);
+  return absence.known ? { known: { expiresAt: null } } : { unknown: absence.unknown };
+}
+
+function readQuestBoost(
+  store: NativeFactStore,
+  gameId: number,
+  account: bigint,
+  timestamp: number | undefined,
+): NativeFactResult<{ present: boolean }> {
+  const boost = readQuestBoostRow(store, gameId, account);
+  if (!boost.known) return boost;
+  return {
+    known: {
+      present: boost.known.expiresAt !== null && timestamp !== undefined && BigInt(timestamp) < boost.known.expiresAt,
+    },
+  };
+}
+
+export type { FragmentSpendCommand };
 
 export function fragmentsSold(store: NativeFactStore, gameId: number): boolean {
   return sellsFragments(store.get("GameRelease", { game_id: gameId }), store.get("SliceRules", { game_id: gameId }));
 }
+
+export function fragmentCommandSold(store: NativeFactStore, gameId: number, command: FragmentSpendCommand): boolean {
+  return sellsFragmentCommand(
+    store.get("GameRelease", { game_id: gameId }),
+    store.get("SliceRules", { game_id: gameId }),
+    command,
+  );
+}
+
+const sellsFragmentCommand = (
+  release: { readonly release_id: number } | undefined,
+  rules: { readonly command_mask: bigint } | undefined,
+  command: FragmentSpendCommand,
+): boolean =>
+  release !== undefined &&
+  release.release_id >= nativeReleaseConstants.SEAL_RELEASE &&
+  rules !== undefined &&
+  isCommandEnabled(rules, command);
+
+export const fragmentCommandsSold = (
+  release: { readonly release_id: number } | undefined,
+  rules: { readonly command_mask: bigint } | undefined,
+): FragmentSpendCommand[] => FRAGMENT_SPEND_COMMANDS.filter((command) => sellsFragmentCommand(release, rules, command));
 
 export const sellsFragments = (
   release: { readonly release_id: number } | undefined,
@@ -168,6 +292,11 @@ export const sellsFragments = (
   rules !== undefined &&
   spendsFragments(rules);
 
+export const visibleFragmentsBalance = (balance: number | null, sold: boolean): number | null => {
+  if (balance !== null && balance > 0) return balance;
+  return sold ? balance : null;
+};
+
 export function readSeasonPass(
   store: NativeFactStore,
   gameId: number,
@@ -177,28 +306,128 @@ export function readSeasonPass(
   return presentOrKnownAbsent(store, "Seal", store.get("Seal", key), key);
 }
 
-function presentOrKnownAbsent(
+const SECONDS_PER_DAY = 86_400;
+const MAX_WELCOME_DRIP_CLAIMS = Math.floor(nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS / SECONDS_PER_DAY);
+
+function readClaimedQuestDays(
   store: NativeFactStore,
-  model: "Seal" | "SettledRealm",
-  present: unknown,
-  row: Record<string, unknown>,
-): NativeFactResult<{ present: boolean }> {
-  if (present) return { known: { present: true } };
-  const absence = store.absenceKnown(model, row);
-  return absence.known ? { known: { present: false } } : { unknown: absence.unknown };
+  gameId: number,
+  account: bigint,
+): NativeFactResult<{ days: ReadonlySet<number> }> {
+  const absence = store.absenceKnown("LaborGrant", { game_id: gameId, home: 0, day: 0, account });
+  if (!absence.known) return { unknown: absence.unknown };
+  const days = new Set<number>();
+  for (const row of store.inGame("LaborGrant", gameId)) {
+    if (row.account === account) days.add(Number(row.day));
+  }
+  return { known: { days } };
+}
+
+function readSealRow(
+  store: NativeFactStore,
+  gameId: number,
+  account: bigint,
+): NativeFactResult<{ grantedAt: bigint | null }> {
+  const key = { game_id: gameId, account };
+  const row = store.get("Seal", key);
+  if (row) return { known: { grantedAt: row.granted_at } };
+  const absence = store.absenceKnown("Seal", key);
+  return absence.known ? { known: { grantedAt: null } } : { unknown: absence.unknown };
+}
+
+function welcomeClaimBounds(
+  calendar: SeasonCalendar,
+  claimedDays: ReadonlySet<number>,
+  boostStart: number,
+  boostEnd: number,
+  excludeDay?: number,
+): { min: number; max: number } {
+  let min = 0;
+  let max = 0;
+  for (const claimedDay of claimedDays) {
+    if (claimedDay === excludeDay) continue;
+    const bounds = dayAtIndex(calendar, claimedDay);
+    if (bounds.end <= boostStart || bounds.start >= boostEnd) continue;
+    max += 1;
+    if (bounds.start >= boostStart && bounds.end <= boostEnd) min += 1;
+  }
+  return { min, max };
+}
+
+export function readDailyQuestFragmentDrip(
+  store: NativeFactStore,
+  gameId: number,
+  account: bigint,
+  timestamp: number,
+  day?: number,
+): NativeFactResult<QuestFragmentDrip> {
+  const seal = readSealRow(store, gameId, account);
+  if (!seal.known) return seal;
+  const boost = readQuestBoostRow(store, gameId, account);
+  if (!boost.known) return boost;
+  const sealPresent = seal.known.grantedAt !== null;
+  const boostActive = boost.known.expiresAt !== null && BigInt(timestamp) < boost.known.expiresAt;
+  if (!sealPresent && !boostActive) return { known: NO_FRAGMENT_DRIP };
+  const claimed = readClaimedQuestDays(store, gameId, account);
+  if (!claimed.known) return claimed;
+  const claimedToday = day !== undefined && claimed.known.days.has(day);
+  const calendar = boostActive || claimedToday ? seasonCalendar(store, gameId) : undefined;
+  const dayStart = claimedToday ? dayAtIndex(calendar!, day!).start : undefined;
+  const sealDrip = nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS;
+  const sealMin = sealPresent && !claimedToday ? sealDrip : 0;
+  const sealMax = sealPresent && (!claimedToday || Number(seal.known.grantedAt!) > dayStart!) ? sealDrip : 0;
+  let welcomeMin = 0;
+  let welcomeMax = 0;
+  if (boostActive) {
+    const boostEnd = Number(boost.known.expiresAt!);
+    const boostStart = boostEnd - nativeFragmentConstants.WELCOME_PACK_BOOST_SECONDS;
+    const used = welcomeClaimBounds(calendar!, claimed.known.days, boostStart, boostEnd, day);
+    const welcomeDrip = nativeFragmentConstants.WELCOME_PACK_DAILY_QUEST_FRAGMENTS;
+    if (!claimedToday && used.max < MAX_WELCOME_DRIP_CLAIMS) welcomeMin = welcomeDrip;
+    if ((!claimedToday || boostStart > dayStart!) && used.min < MAX_WELCOME_DRIP_CLAIMS) welcomeMax = welcomeDrip;
+  }
+  return { known: { min: sealMin + welcomeMin, max: sealMax + welcomeMax } };
+}
+
+export function questRewardOverflow(
+  store: NativeFactStore,
+  gameId: number,
+  home: number,
+  reward: Pick<Reward, "labor" | "essence">,
+  timestamp: number,
+): QuestRewardOverflow {
+  const manager = new ResourceManager(store, home, gameId);
+  return {
+    labor: resourceOverflow(manager, ResourcesIds.Labor, reward.labor, timestamp),
+    essence: resourceOverflow(manager, ResourcesIds.Essence, reward.essence, timestamp),
+  };
+}
+
+function resourceOverflow(manager: ResourceManager, resource: ResourcesIds, amount: bigint, timestamp: number): number {
+  if (amount <= 0n) return 0;
+  const limit = manager.storeLimit(resource);
+  if (limit === undefined) return 0;
+  const held = manager.balanceWithProduction(timestamp, resource);
+  if (!held) return 0;
+  const balance = BigInt(Math.floor(held.balance));
+  const room = limit > balance ? limit - balance : 0n;
+  if (amount <= room) return 0;
+  return Number((amount - room) / BigInt(RESOURCE_PRECISION));
 }
 
 function questReward(
-  rules: { labor: bigint; essence: bigint; bonus_percent: number },
+  rules: { labor: bigint; essence: bigint },
   level: number,
-  bonus: boolean,
+  bonusPercent: number,
   grants: number,
+  fragments: QuestFragmentDrip,
 ): Reward {
   const multiplier = 1n << BigInt(level - 1);
-  const percent = BigInt(bonus ? rules.bonus_percent : 100);
+  const percent = BigInt(100 + bonusPercent);
   return {
     labor: ((rules.labor * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
-    essence: rules.essence * multiplier * BigInt(grants) * BigInt(RESOURCE_PRECISION),
+    essence: ((rules.essence * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
+    fragments,
   };
 }
 
@@ -206,5 +435,6 @@ function receivedReward(receipts: QuestReading["receipts"]): Reward {
   return {
     labor: (receipts.ordinary?.amount ?? 0n) + (receipts.bonus?.amount ?? 0n),
     essence: (receipts.ordinary?.essence ?? 0n) + (receipts.bonus?.essence ?? 0n),
+    fragments: NO_FRAGMENT_DRIP,
   };
 }

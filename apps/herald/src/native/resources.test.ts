@@ -1,7 +1,7 @@
 import { storyTag } from "./fixtures";
 import { describe, expect, it } from "vitest";
 import { toJsonValue } from "../model-registry";
-import { manifest, raw, seedDerivedRows, receipt, schema, setup, rowEvent } from "./fixtures";
+import { manifest, raw, chainRowsAfterSeeding, receipt, schema, setup, rowEvent } from "./fixtures";
 
 function resourceEvent(name: string, keys: string[], values?: Record<string, unknown>) {
   if (values) return rowEvent(name, keys, values);
@@ -99,7 +99,7 @@ describe("native production facts", () => {
     native.applyReceipt(
       fold,
       receipt(
-        seedDerivedRows(fold, decoder, [
+        chainRowsAfterSeeding(fold, decoder, [
           resourceEvent("ProductionRecipe", ["1", "26"], {
             simple_output: 100n,
             complex_output: 200n,

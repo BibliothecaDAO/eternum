@@ -220,15 +220,6 @@ describe("a desk the player dragged, opened again", () => {
     expect(placementOf("transfer")).toEqual(DRAGGED);
   });
 
-  it("draws a small popover in the sheet's panel look, sized and padded by the panel", async () => {
-    const opened = await openPanel(TILE, smallPopover);
-    const panel = document.querySelector<HTMLElement>('[data-popover-panel="surface"]')!;
-    expect(["ui", "ui-popover", "w-80", "p-4", "rounded-xl"].every((look) => panel.classList.contains(look))).toBe(
-      true,
-    );
-    await opened.close();
-  });
-
   it("opens centred for a player whose browser still holds a position saved by an older client", async () => {
     window.localStorage.setItem("eternum.free-surface-offset", JSON.stringify({ x: 300, y: 200 }));
     await mountHost();

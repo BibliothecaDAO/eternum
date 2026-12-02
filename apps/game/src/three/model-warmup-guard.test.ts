@@ -5,15 +5,12 @@ import { describe, expect, it } from "vitest";
 const THREE_ROOT = path.resolve(import.meta.dirname);
 
 const PURE_ASSET_LOADER_ALLOWLIST = new Set([
-  "characters/boat/quaternius-pirate-ship-assets.ts",
-  "characters/dragon/icy-dragon-assets.ts",
-  "characters/horse/quaternius-horse-assets.ts",
-  "characters/melee/procedural-melee-weapon-library.ts",
-  "characters/quaternius-character-assets.ts",
-  "characters/t1-knight-default-character-assets.ts",
+  "characters/clip-troops/clip-troop-actor.ts",
   "cosmetics/asset-cache.ts",
   "cosmetics/skin-asset-source.ts",
   "structures/deep-landmarks.ts",
+  "structures/procedural-model-resolver.ts",
+  "structures/well-shrine-kit.ts",
   "terrain/creatures/biome-creature-assets.ts",
   "terrain/terrain-prop-asset-cache.ts",
   "terrain/terrain-prop-pools.ts",
@@ -23,15 +20,14 @@ const PURE_ASSET_LOADER_ALLOWLIST = new Set([
 
 const REQUIRED_WARMUP_OWNERS = [
   "managers/structure-manager.ts",
+  "structures/rigged-beasts.ts",
   "managers/army-model.ts",
-  "characters/procedural-army-character-layer.ts",
-  "cosmetics/attachment-manager.ts",
+  "characters/clip-troops/clip-troop-army-layer.ts",
   "managers/map-site-manager.ts",
   "managers/spire-manager.ts",
   "managers/deep-arena-manager.ts",
   "terrain/procedural-terrain.ts",
   "terrain/terrain-wildlife.ts",
-  "managers/fx-manager.ts",
   "managers/resource-fx-manager.ts",
   "managers/building-preview.ts",
   "scenes/hexception.tsx",
@@ -39,7 +35,7 @@ const REQUIRED_WARMUP_OWNERS = [
 ];
 
 const MODEL_LOADER_SYMBOL =
-  /\b(gltfLoader|loadCosmeticAsset|resolveAllSkinGltfs|resolvePrimarySkinGltf|loadTerrainPropCatalog|loadBiomeCreature|loadDeepLandmark)\b/;
+  /\b(gltfLoader|loadCosmeticAsset|resolveAllSkinGltfs|resolvePrimarySkinGltf|loadTerrainPropCatalog|loadBiomeCreature|loadDeepLandmark|resolveProceduralWellShrineKit|createWellKit|createShrineKit)\b/;
 
 const HAS_WARMUP_INVOCATION =
   /\b(?:this\.)?compilePipelines(?:\?\.)?\s*\(|\bcreatePipelineCompiler\s*\(|\bwarmIconTexture(?:\?\.)?\s*\(/;
@@ -91,7 +87,6 @@ describe("model warm-up chokepoint guard", () => {
     const armyManagerSource = readFileSync(path.join(THREE_ROOT, "managers/army-manager.ts"), "utf8");
     const structureManagerSource = readFileSync(path.join(THREE_ROOT, "managers/structure-manager.ts"), "utf8");
     const requiredWorldmapWiring = [
-      /new FXManager\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new ResourceFXManager\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new WorldmapProceduralTerrain\([^;]*compilePipelines:\s*this\.compilePipelines/,
       /new MapSiteManager\([^;]*this\.compilePipelines/,
@@ -104,7 +99,7 @@ describe("model warm-up chokepoint guard", () => {
     for (const pattern of requiredWorldmapWiring) {
       expect(worldmapSource).toMatch(pattern);
     }
-    expect(armyManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
-    expect(structureManagerSource).toMatch(/new CosmeticAttachmentManager\(scene,\s*compilePipelines\)/);
+    expect(armyManagerSource).toMatch(/new ClipTroopArmyLayer\(scene,\s*compilePipelines\)/);
+    expect(structureManagerSource).toMatch(/new RiggedBeastLayer\(scene,\s*\{[\s\S]*compilePipelines/);
   });
 });

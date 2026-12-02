@@ -18,20 +18,24 @@ export const LANDING_SCENARIOS = [
   "lab-actions-oath-pick",
   "lab-actions-oath-replace",
   "lab-oath-decline",
-  "lab-oath-pass-capped",
   "lab-oath-battle-target",
-  "lab-oath-deep-battle-target",
   "lab-battle-target",
+  "lab-deep-grown",
   "lab-deep-battle-target",
+  "lab-deep-army-battle",
   "lab-realm-world",
   "lab-race",
   "lab-panels",
+  "lab-cosmetics",
   "lab-hud-sheets",
   "lab-high-ground",
+  "lab-spire",
+  "lab-ethereal-1",
 ];
 
 const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
+  "lab-cosmetics": ["1440x900", "390x844"],
   "lab-realm-world": ["1440x900", "1920x1080", "390x844"],
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
 };
@@ -39,6 +43,7 @@ const RENDERER_MODE = "webgpu-force-webgl";
 const DEFAULT_PORT = 4188;
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const RUNNER = join(SCRIPTS_DIR, "run-client-playtest.mjs");
+const PANEL_SWEEP_RUNNER = join(SCRIPTS_DIR, "run-panel-sweep.mjs");
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/playtest");
 const STOP_GRACE_MS = 5_000;
 const CORES_PER_RUN = 4;
@@ -103,6 +108,10 @@ export function judgeLanding(verdicts) {
   return { failures, status: failed.every(({ status }) => status === LOAD_REFUSED_STATUS) ? LOAD_REFUSED_STATUS : 1 };
 }
 
+export function buildPanelSweepArgs(baseUrl, out) {
+  return [PANEL_SWEEP_RUNNER, "--target", "local", "--base-url", baseUrl, "--out", out];
+}
+
 async function main(argv) {
   const options = readLandingOptions(argv, process.env.INIT_CWD ?? process.cwd());
   const owner = createRunOwner();
@@ -113,7 +122,18 @@ async function main(argv) {
   try {
     const client = await startClient({ owner, port: options.port, runDir });
     const play = (run) => playScenario({ owner, client, ...run });
-    verdicts = await playEach(landingRuns(options.scenarios, runDir), options.width, play, () => owner.cancelledBy);
+    const scenarioVerdicts = await playEach(
+      landingRuns(options.scenarios, runDir),
+      options.width,
+      play,
+      () => owner.cancelledBy,
+    );
+    verdicts = [...scenarioVerdicts];
+    if (options.scenarios === LANDING_SCENARIOS && !owner.cancelledBy) {
+      const sweepOut = join(runDir, "panel-sweep");
+      const sweepStatus = await playPanelSweep({ owner, client, out: sweepOut });
+      verdicts.push({ scenario: "panel-sweep", viewport: "1440x900,390x844", out: sweepOut, status: sweepStatus });
+    }
     owner.throwIfCancelled();
   } catch (error) {
     stopped = error.message;
@@ -121,6 +141,31 @@ async function main(argv) {
     await owner.releaseAll();
   }
   writeLandingVerdict({ options, runDir, stopped, verdicts });
+}
+
+function playPanelSweep({ owner, client, out }) {
+  const args = buildPanelSweepArgs(client.baseUrl, out);
+  mkdirSync(out, { recursive: true });
+  const log = openSync(join(out, "run.log"), "w");
+  const startedAt = Date.now();
+  const child = spawn(process.execPath, args, { stdio: ["ignore", log, log] });
+  closeSync(log);
+  const exited = new Promise((resolveExit) => child.once("exit", (code) => resolveExit(code ?? 1))).then((status) => {
+    console.log(`panel-sweep at 1440x900,390x844: exit ${status} in ${Math.round((Date.now() - startedAt) / 1000)} s`);
+    return status;
+  });
+  const stop = () => {
+    if (child.exitCode !== null || child.signalCode !== null) return exited;
+    const kill = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
+    child.kill("SIGTERM");
+    return exited.finally(() => clearTimeout(kill));
+  };
+  const release = owner.adopt("playtest panel-sweep", stop);
+  const withdraw = owner.onCancel(() => void stop());
+  return exited.finally(() => {
+    withdraw();
+    void release();
+  });
 }
 
 function playScenario({ owner, client, scenario, viewport, out }) {

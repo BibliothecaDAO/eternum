@@ -12,7 +12,6 @@ export type ActionPath = {
 export enum ActionType {
   Move = "move",
   Attack = "attack",
-  SpireTravel = "spire_travel",
   Build = "build",
   Help = "help",
   Explore = "explore",
@@ -40,6 +39,7 @@ export type OrderRefusal =
   | { reason: "food" }
   | { reason: "off-limits" }
   | { reason: "no-attack" }
+  | { reason: "allied" }
   | { reason: "no-transfer" }
   | { reason: "occupied" }
   | { reason: "too-far" };

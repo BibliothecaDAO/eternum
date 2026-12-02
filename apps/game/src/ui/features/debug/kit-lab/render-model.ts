@@ -1,7 +1,10 @@
 import * as T from "three";
 import { WebGPURenderer } from "three/webgpu";
 import type { RendererSurfaceLike } from "@/three/renderer-backend";
+import { SPIRE_MODEL_PATH } from "@/three/structures/spire-kit";
 import { gltfLoader, configureGltfTextureSupport } from "@/three/utils/gltf-loader";
+import { PROCEDURAL_CHEST_PATH } from "@/three/structures/reward-tile-kit";
+import { isGroundLight } from "@/three/structures/procgen-ground-light";
 
 export async function renderModel(model: string, pixels = 384) {
   const Renderer = WebGPURenderer as unknown as new (options: {
@@ -18,7 +21,7 @@ export async function renderModel(model: string, pixels = 384) {
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = model.endsWith("/spire.glb") ? 3.5 : 1.3;
+  renderer.toneMappingExposure = model === SPIRE_MODEL_PATH ? 1.7 : 1.3;
   await renderer.init();
   configureGltfTextureSupport(renderer);
   let object: T.Group | undefined;
@@ -36,7 +39,7 @@ export async function renderModel(model: string, pixels = 384) {
     } else {
       object = (await gltfLoader.loadAsync(model)).scene;
     }
-    if (model.endsWith("/chest-c2.glb")) {
+    if (model === PROCEDURAL_CHEST_PATH) {
       const { ChestPresentation } = await import("@/three/rewards/chest-presentation");
       new ChestPresentation(object).faceCamera(new T.Vector3(-1.8, 1.55, 2.1));
       const body = object.getObjectByName("ChestBody");
@@ -55,8 +58,7 @@ export async function renderModel(model: string, pixels = 384) {
     object.traverse((part) => {
       if (!(part instanceof T.Mesh)) return;
       const materials = Array.isArray(part.material) ? part.material : [part.material];
-      if (materials.every((material) => material.name === "Earth") || part.name.startsWith("OUTCROP"))
-        terrain.push(part);
+      if (materials.every((material) => material.name === "Earth") || isGroundLight(part)) terrain.push(part);
     });
     for (const part of terrain) part.removeFromParent();
     const bounds = new T.Box3().setFromObject(object);

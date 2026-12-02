@@ -117,14 +117,14 @@ let answers = accountAnswers();
 beforeEach(() => {
   answers = accountAnswers();
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => answers.add(additions));
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: true });
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
 });
 
 afterEach(async () => {
   await leaveThePage("another");
   vi.restoreAllMocks();
   app.channel = "web";
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: true });
+  useIdentitySessionStore.setState({ status: "anonymous", session: null });
   useConnectStore.setState({ request: null, nameDismissed: false });
   forgetSocialStart();
 });
@@ -277,7 +277,7 @@ describe("Connect", () => {
       await act(async () => connect.click());
       expect(ui.window()?.getAttribute("aria-label")).toBe("Connect");
       expect(ui.window()?.querySelector(".signin-stage__lockup")?.getAttribute("src")).toBe(REALMS_MARK.lettered);
-      expect(ui.window()?.querySelector(".signin-stage__line")?.textContent).toBe(SIGN_IN_WORDS.oneAccount);
+      expect(ui.window()?.querySelector(".signin-stage__brand")?.textContent).toBe("");
       expect(ui.where()).toBe("/season");
     } finally {
       await ui.unmount();
@@ -563,6 +563,7 @@ describe("Connect with a provider", () => {
         await view.ask();
         await act(async () => {});
         expect(providerButtons().map((button) => button.textContent)).toEqual(buttons);
+        expect(providerButtons().map((button) => button.dataset.kind)).toEqual(buttons.map(() => "secondary"));
         expect(view.query('input[type="email"]')).not.toBeNull();
         // Most visitors from a flyer are new: the one sheet says their first sign-in is their sign-up, whichever way in.
         expect(document.body.textContent).toContain(SIGN_IN_WORDS.firstSignIn);
@@ -1047,7 +1048,7 @@ describe("Connect with Discord on a phone", () => {
   it("opens Connect immediately on an explicit request while session is unsettled, while holding background OAuth resume until settled", async () => {
     vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
     vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["discord"]);
-    useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false });
+    useIdentitySessionStore.setState({ status: "loading", session: null });
     rememberSocialStart("discord", NEXT);
     const ui = await mount("/", NEXT);
     try {

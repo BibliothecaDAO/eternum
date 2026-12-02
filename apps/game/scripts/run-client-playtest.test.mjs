@@ -136,11 +136,14 @@ describe("readPlaytestOptions", () => {
 });
 
 describe("the app a run plays in", () => {
-  it("plays the web unless asked for a store app's, and refuses any other", () => {
+  it("plays the web unless asked for a store app's or the installed web app's, and refuses any other", () => {
     expect(readPlaytestOptions([]).channel).toBe("web");
     expect(readPlaytestOptions(["--channel", "play"]).channel).toBe("play");
     expect(readPlaytestOptions(["--channel", "app-store"]).channel).toBe("app-store");
-    expect(() => readPlaytestOptions(["--channel", "ios"])).toThrow('--channel takes web, play, app-store, not "ios"');
+    expect(readPlaytestOptions(["--channel", "pwa"]).channel).toBe("pwa");
+    expect(() => readPlaytestOptions(["--channel", "ios"])).toThrow(
+      '--channel takes web, play, app-store, pwa, not "ios"',
+    );
   });
 
   it("opens the run's page as the Android app launches the site, and every other channel's as it is", () => {

@@ -2,7 +2,6 @@ import { type ID, TroopTier, TroopType } from "@bibliothecadao/types";
 import { Color, Scene, Vector3 } from "three";
 
 import { ArrowProjectileSystem } from "../projectiles/arrow-projectile-system";
-import type { ProjectileHitQuery } from "../projectiles/projectile-hit-query";
 import { MeleeImpactSystem } from "./melee-impact-system";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 
@@ -20,10 +19,6 @@ export interface CombatPresentationStats {
   melee: ReturnType<MeleeImpactSystem["getStats"]>;
 }
 
-interface CombatPresentationCoordinatorOptions {
-  projectileHitQuery?: ProjectileHitQuery;
-}
-
 const WORLD_ARROW_CAPACITY = 512;
 
 /**
@@ -35,27 +30,27 @@ export class CombatPresentationCoordinator {
   private readonly meleeImpacts = new MeleeImpactSystem();
   private presentationSequence = 0;
   private disposed = false;
+  private readonly landing = new Map<string, () => void>();
 
-  public constructor(scene: Scene, options: CombatPresentationCoordinatorOptions = {}) {
-    this.projectiles = new ArrowProjectileSystem(
-      {
-        capacity: WORLD_ARROW_CAPACITY,
-        fixedStep: 1 / 60,
-        gravity: -6.5,
-        maxSubsteps: 4,
-        stickSeconds: 2.4,
-        sweepRadius: 0.04,
-        visualScale: 0.55,
-      },
-      options.projectileHitQuery,
-    );
+  public constructor(scene: Scene) {
+    this.projectiles = new ArrowProjectileSystem({
+      capacity: WORLD_ARROW_CAPACITY,
+      fixedStep: 1 / 60,
+      gravity: -6.5,
+      maxSubsteps: 4,
+      stickSeconds: 2.4,
+      sweepRadius: 0.04,
+      visualScale: 0.55,
+    });
     scene.add(this.projectiles.group, this.meleeImpacts.group);
   }
 
-  public replayIndexed(presentation: CombatPresentation): boolean {
+  public replayIndexed(presentation: CombatPresentation, onLanded?: () => void): boolean {
     if (this.disposed || !supportsPresentation(presentation.troopType)) return false;
     const presentationId = `indexed:${++this.presentationSequence}`;
     this.spawnPresentation(presentation, presentationId);
+    if (onLanded && presentation.troopType === TroopType.Archer) this.landing.set(presentationId, onLanded);
+    else onLanded?.();
     return true;
   }
 
@@ -70,6 +65,17 @@ export class CombatPresentationCoordinator {
     const elapsed = Number.isFinite(deltaSeconds) ? Math.min(Math.max(0, deltaSeconds), 0.1) : 0;
     this.projectiles.update(elapsed);
     this.meleeImpacts.update(elapsed);
+    for (const [presentationId, landed] of this.landing) {
+      if (this.projectiles.hasFlying(presentationId)) continue;
+      this.landing.delete(presentationId);
+      landed();
+    }
+  }
+
+  private landAll(): void {
+    const landed = [...this.landing.values()];
+    this.landing.clear();
+    for (const land of landed) land();
   }
 
   public getStats(): CombatPresentationStats {
@@ -79,12 +85,13 @@ export class CombatPresentationCoordinator {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.landAll();
     this.projectiles.dispose();
     this.meleeImpacts.dispose();
   }
 
   private spawnPresentation(presentation: CombatPresentation, presentationId: string): void {
-    if (presentation.troopType === TroopType.Crossbowman) {
+    if (presentation.troopType === TroopType.Archer) {
       this.spawnRangedPresentation(presentation, presentationId);
       return;
     }
@@ -117,7 +124,7 @@ export class CombatPresentationCoordinator {
 const WORLD_UP = new Vector3(0, 1, 0);
 
 function supportsPresentation(troopType: TroopType): boolean {
-  return troopType === TroopType.Crossbowman || troopType === TroopType.Knight || troopType === TroopType.Paladin;
+  return troopType === TroopType.Archer || troopType === TroopType.Knight || troopType === TroopType.Paladin;
 }
 
 function resolveTierVolleyCount(tier: TroopTier): number {

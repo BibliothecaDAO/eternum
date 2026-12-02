@@ -87,15 +87,6 @@
   filter: drop-shadow(0 8px 24px rgb(0 0 0 / 0.65));
 }
 
-.signin-stage__line {
-  margin: 0;
-  font-family: var(--app-face-title);
-  font-size: clamp(1.25rem, 2.5vw, 1.85rem);
-  line-height: 1.22;
-  color: var(--app-ink);
-  text-shadow: 0 2px 14px rgb(0 0 0 / 0.78);
-}
-
 .signin-stage__panel {
   position: relative;
   z-index: 2;
@@ -129,18 +120,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
-}
-
-.signin-providers__grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-}
-
-.signin-providers__grid .app-button {
-  min-width: 0;
-  padding: 0 0.75rem;
-  font-size: var(--app-text-label);
 }
 
 .signin-divider {
@@ -180,10 +159,6 @@
 
   .signin-stage__lockup {
     height: 5.5rem;
-  }
-
-  .signin-stage__line {
-    font-size: 1.05rem;
   }
 
   .signin-stage__panel {
@@ -239,14 +214,5 @@
   .signin-stage__card {
     max-width: 24rem;
     margin: 0 auto;
-  }
-
-  .signin-providers__grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.625rem;
-  }
-
-  .signin-providers__grid .app-button {
-    font-size: var(--app-text-control);
   }
 }

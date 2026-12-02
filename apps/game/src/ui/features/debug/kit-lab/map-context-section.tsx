@@ -48,7 +48,7 @@ const CAMP: StructurePlate = {
   named: false,
   place: siteName(7 * 2 ** 32 + 41),
   reward: "640 Labor",
-  guards: [{ type: "crossbowman", tier: 1, count: 250 }],
+  guards: [{ type: "archer", tier: 1, count: 250 }],
   arrivals: [],
   icon: "camp",
 };
@@ -280,7 +280,7 @@ export const MapContextSection = ({ world }: { world?: ReactNode }) => (
             {line({ explored: false })}
           </OnMap>
           <OnMap name="Spire" when="Beside a spire: the right-click travels.">
-            {line({ path: [step(ActionType.Move), step(ActionType.SpireTravel)] })}
+            {line({ path: [step(ActionType.Move), step(ActionType.EnterDepth)] })}
           </OnMap>
           <OnMap name="Structure menu" when="A right-click on your own realm: what it can raise, one click each.">
             <HudMenu

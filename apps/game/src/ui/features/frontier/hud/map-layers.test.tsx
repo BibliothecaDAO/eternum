@@ -14,7 +14,9 @@ import {
   viewInLayer,
 } from "@bibliothecadao/eternum";
 import { deepCenter, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 
+import { frontierDay } from "../deploy/deploy-fixture";
 import { campBeside } from "../sites/site-fixture";
 
 import { selectLayer, type MapLayers, useMapLayers } from "./map-layers";
@@ -145,8 +147,9 @@ describe("the layer switch over the real layers", () => {
 
 const DEEP_RULES = {
   game_id: 1,
-  gate_distance: 4,
-  rings: [{ radius: 5, realms: 0 }],
+  ring_spacing: 6,
+  growth: [100, 200],
+  edge_rings: 1,
   beasts: [
     { count: 1000n, bow: false },
     { count: 1000n, bow: true },
@@ -156,7 +159,7 @@ const DEEP_RULES = {
   loss_per_tick: 1n,
   core_per_tick: 1n,
   mine_per_tick: 1n,
-  building_pay: { alone: 1, pair: 1, crowd: 1 },
+  building_pay: { center: 2, ring: 1 },
   altar_threshold: 10,
 };
 
@@ -196,6 +199,7 @@ describe("the shared Deep in the map layer menu", () => {
         value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 1024 },
       },
       { model: "DeepRules", key: "0xdeef", value: DEEP_RULES },
+      { model: "DeepDay", key: "0xdee1", value: { game_id: 1, day: "1", size: 1, points: [2, 0, 3, 1] } },
       { model: "HomeAspect", key: "0xa59", value: { game_id: 1, home: realm.entity_id, aspect: 2 } },
     ] as never);
     const rules = readExpeditionRules(store, 1)!;
@@ -203,7 +207,7 @@ describe("the shared Deep in the map layer menu", () => {
     useUIStore.setState({ cameraTargetHex: { col: 512, row: 512 } });
     act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
     pressTab("Deep");
-    expect(requestLayerView).toHaveBeenLastCalledWith({ col: 516, row: 3584 });
+    expect(requestLayerView).toHaveBeenLastCalledWith({ col: 499, row: 3575 });
   });
 
   it("recognizes a Deep camera tile even when the watched realm has not reached depth 3 and returns to the realm site on Surface", () => {
@@ -232,5 +236,84 @@ describe("the shared Deep in the map layer menu", () => {
     act(() => seen.current!.go(0));
     expect(requestLayerView).toHaveBeenCalledTimes(1);
     expect(requestLayerView).toHaveBeenCalledWith(viewInLayer(rules, { col: site.x, row: site.y }, 0));
+  });
+
+  it("keeps explored Veil and Hollow tiles in scope and visible when switching layers with zero armies", () => {
+    const { store, row: realm } = frontierDay();
+    store.applyFacts([
+      {
+        model: "SettlementRules",
+        key: "0x2",
+        value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 100 },
+      },
+      { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: 3n << 48n } },
+    ] as never);
+    context.store = store;
+    const rules = readExpeditionRules(store, 1)!;
+    const now = expeditionDayEndsAt(rules, rules.startMainAt) + 10;
+    clockAt(store, now);
+    const site = structureMapPosition(store, realm)!;
+    const origin = { col: site.x, row: site.y };
+    const veil = viewInLayer(rules, origin, 1);
+    const hollow = viewInLayer(rules, origin, 2);
+
+    store.applyFacts([
+      {
+        model: "TileOpt",
+        key: "0x701",
+        value: { game_id: 1, alt: false, col: veil.col, row: veil.row, data: 4n << 41n },
+      },
+      {
+        model: "TileOpt",
+        key: "0x702",
+        value: { game_id: 1, alt: false, col: hollow.col, row: hollow.row, data: 4n << 41n },
+      },
+    ] as never);
+
+    expect([...store.inGame("ExplorerTroops", 1)]).toEqual([]);
+    expect(store.absenceKnown("TileOpt", { game_id: 1, alt: false, col: veil.col, row: veil.row })).toEqual({
+      known: true,
+    });
+    expect(store.absenceKnown("TileOpt", { game_id: 1, alt: false, col: hollow.col, row: hollow.row })).toEqual({
+      known: true,
+    });
+
+    const projection = new WorldSpatialProjection({ store, bucketSize: 4 });
+    projection.start();
+    try {
+      context.mapView = true;
+      useUIStore.setState({ cameraTargetHex: origin });
+      act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
+
+      pressTab("Veil");
+      expect(requestLayerView).toHaveBeenLastCalledWith(veil);
+      expect(
+        projection
+          .getTilesInBounds({
+            alt: false,
+            minCol: veil.col - 1,
+            maxCol: veil.col + 1,
+            minRow: veil.row - 1,
+            maxRow: veil.row + 1,
+          })
+          .map(({ hexCoords }) => hexCoords),
+      ).toEqual([{ alt: false, ...veil }]);
+
+      pressTab("Hollow");
+      expect(requestLayerView).toHaveBeenLastCalledWith(hollow);
+      expect(
+        projection
+          .getTilesInBounds({
+            alt: false,
+            minCol: hollow.col - 1,
+            maxCol: hollow.col + 1,
+            minRow: hollow.row - 1,
+            maxRow: hollow.row + 1,
+          })
+          .map(({ hexCoords }) => hexCoords),
+      ).toEqual([{ alt: false, ...hollow }]);
+    } finally {
+      projection.dispose();
+    }
   });
 });

@@ -1,13 +1,14 @@
 import { fetchApi } from "@/runtime/app-api";
+import { HOME_STEP_WORDS } from "@/ui/design-system/kit/words";
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 
-export async function registerHomeSource(game: GameRef, realmId: number | null): Promise<void> {
+export async function registerHomeSource(game: GameRef, realmId: number): Promise<void> {
   const response = await fetchApi(`/api/value/realm-entry?chainId=${game.chainId}`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(realmId === null ? { gameId: game.gameId } : { gameId: game.gameId, realmId }),
+    body: JSON.stringify({ gameId: game.gameId, realmId }),
   });
   if (response.ok) return;
   const reply = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -15,8 +16,9 @@ export async function registerHomeSource(game: GameRef, realmId: number | null):
     realm_not_owned: "Linked wallet does not hold this Realm.",
     realm_wallet_missing: "Link your Realm's wallet in Settings.",
     realm_already_settled: "Realm already used in this game.",
-    realm_registration_refused: "This source cannot be attached to your home.",
-    conflicting_entry_entitlement: "Your Realm already has a quest bonus.",
+    realm_registration_refused: "This Realm cannot create your home.",
+    conflicting_entry_entitlement: "Another Realm is already registered for you in this game.",
+    settlement_not_open: HOME_STEP_WORDS.settlementNotOpen,
     settlement_closed: "This game's settlement is closed.",
     realm_check_unavailable: "Realm check unavailable. Try again.",
   };

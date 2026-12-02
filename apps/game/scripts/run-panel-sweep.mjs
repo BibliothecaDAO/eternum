@@ -1,0 +1,901 @@
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import panelRegistry from "../src/ui/features/frontier/hud/panel-registry.json" with { type: "json" };
+import {
+  createBrowserSession,
+  openPageDevTools,
+  setViewport,
+  touchAt,
+  touchAtPhoneWidth,
+} from "./client-playtest/browser-session.mjs";
+import { startClient } from "./client-playtest/client-server.mjs";
+import {
+  buildPanelAuditExpression,
+  judgePanelGeometry,
+  normalizeViewportKey,
+  renderSweepGalleryHtml,
+  SWEEP_VIEWPORTS,
+  viewportForm,
+} from "./client-playtest/panel-sweep-audit.mjs";
+import { createRunOwner } from "./client-playtest/run-owner.mjs";
+
+const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
+const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
+const DEFAULT_PORT = 4192;
+const DEFAULT_VIEWPORTS = ["desktop", "phone"];
+const RENDERER_MODE = "webgpu-force-webgl";
+const ROUTE_WAIT_MS = 20_000;
+const PLAYABLE_WAIT_MS = 35_000;
+const SHEET_WAIT_MS = 6_000;
+const SETTLE_MS = 500;
+const SITE_MODEL_BELOW_PLATE = 65;
+const NEIGHBOUR_RING = [
+  [0, -75],
+  [70, -40],
+  [70, 40],
+  [0, 75],
+  [-70, 40],
+  [-70, -40],
+  [105, 0],
+  [-105, 0],
+  [65, 70],
+  [-65, 70],
+  [65, -70],
+  [-65, -70],
+];
+
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
+  let target = "local";
+  let baseUrl = null;
+  let fallbackBaseUrl = null;
+  let profile = null;
+  let port = DEFAULT_PORT;
+  let outDir = DEFAULT_OUT;
+  let only = null;
+  let viewports = DEFAULT_VIEWPORTS;
+  let allowFailures = false;
+  let label = null;
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--target") target = argv[++i];
+    else if (arg === "--url" || arg === "--base-url") baseUrl = argv[++i]?.replace(/\/$/, "");
+    else if (arg === "--fallback-base-url") fallbackBaseUrl = argv[++i]?.replace(/\/$/, "");
+    else if (arg === "--profile") profile = resolve(callerDir, argv[++i]);
+    else if (arg === "--port") port = Number(argv[++i]);
+    else if (arg === "--out") outDir = resolve(callerDir, argv[++i]);
+    else if (arg === "--only") only = argv[++i].split(",").filter(Boolean);
+    else if (arg === "--viewports") viewports = argv[++i].split(",").filter(Boolean);
+    else if (arg === "--label") label = argv[++i];
+    else if (arg === "--no-fail") allowFailures = true;
+    else throw new Error(`Unknown option: ${arg}`);
+  }
+
+  if (target !== "local" && target !== "dev") throw new Error(`--target must be local or dev, got ${target}`);
+  if (target === "dev" && !baseUrl) throw new Error("--target dev requires --url <dev-url>");
+  if (!Number.isInteger(port) || port < 1) throw new Error("--port must be a positive integer");
+  const normalizedViewports = [...new Set(viewports.map(normalizeViewportKey))];
+  for (const vp of normalizedViewports) {
+    if (!SWEEP_VIEWPORTS[vp]) throw new Error(`Unknown viewport: ${vp}`);
+  }
+  const allIds = Object.keys(panelRegistry);
+  if (only) {
+    const unknown = only.filter((id) => !panelRegistry[id]);
+    if (unknown.length > 0) throw new Error(`Unknown panel ids: ${unknown.join(", ")}`);
+  }
+  return {
+    target,
+    baseUrl,
+    fallbackBaseUrl,
+    profile,
+    port,
+    outDir,
+    panelIds: only ?? allIds,
+    viewports: normalizedViewports,
+    allowFailures,
+    label,
+  };
+}
+
+async function waitUntil(readFn, predicate, timeoutMs, intervalMs = 150) {
+  const deadline = Date.now() + timeoutMs;
+  let latest = null;
+  while (Date.now() <= deadline) {
+    latest = readFn();
+    if (predicate(latest)) return latest;
+    await sleep(intervalMs);
+  }
+  return latest;
+}
+
+function dismissTutorial(browser) {
+  browser.read(`JSON.stringify((() => {
+    const skip = [...document.querySelectorAll("button")].find((button) =>
+      /skip|dismiss|close/i.test((button.getAttribute("aria-label") || button.textContent || "").trim()) &&
+      button.closest("[data-opening-notice]")
+    );
+    if (skip) { skip.click(); return true; }
+    return false;
+  })())`);
+}
+
+async function waitForPlayableMap(browser) {
+  const ready = await waitUntil(
+    () =>
+      browser.read(`JSON.stringify({
+        playable: (window.__eternumGameEntryTimeline ?? []).some((m) => m.name === "world-interactive"),
+        hasHud: Boolean(document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]')),
+      })`),
+    (state) => Boolean(state?.playable && state?.hasHud),
+    PLAYABLE_WAIT_MS,
+    250,
+  );
+  if (ready?.hasHud) {
+    await sleep(800);
+    dismissTutorial(browser);
+    await sleep(300);
+  }
+  return Boolean(ready?.hasHud);
+}
+
+async function waitForSelector(browser, selector, timeoutMs = SHEET_WAIT_MS) {
+  return waitUntil(
+    () =>
+      browser.read(`JSON.stringify((() => {
+        const nodes = [...document.querySelectorAll(${JSON.stringify(selector)})];
+        return nodes.some((el) => {
+          const style = getComputedStyle(el);
+          const rect = el.getBoundingClientRect();
+          return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width >= 1 && rect.height >= 1;
+        });
+      })())`),
+    Boolean,
+    timeoutMs,
+    120,
+  );
+}
+
+function closeOpenSurfaces(browser) {
+  for (let i = 0; i < 3; i += 1) browser.press("Escape");
+}
+
+function clickElementByExpression(browser, matcherJs) {
+  const point = browser.read(`JSON.stringify((() => {
+    const el = (${matcherJs})();
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return null;
+    return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
+  })())`);
+  if (!point) return false;
+  browser.run(["batch", `mouse move ${point.x} ${point.y}`, "mouse down", "mouse up"]);
+  return true;
+}
+
+async function openArmySheet(browser, viewportKey) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  const picked = clickElementByExpression(
+    browser,
+    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) => {
+      const r = b.getBoundingClientRect();
+      return !b.disabled && r.width > 0 && b.getAttribute("aria-label") !== "Deploy";
+    })`,
+  );
+  if (!picked) return false;
+  await sleep(450);
+  if (viewportForm(viewportKey) === "phone") {
+    const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
+    if (!alreadyOpen) {
+      clickElementByExpression(
+        browser,
+        `() => document.querySelector('[data-picked-army] button[aria-label$=": details"], [data-picked-army] button')`,
+      );
+    }
+  }
+  return waitForSelector(browser, "[data-kit-sheet]", SHEET_WAIT_MS);
+}
+
+async function openRealmSurface(browser, viewportKey) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  if (viewportForm(viewportKey) === "desktop") {
+    return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
+  }
+  clickElementByExpression(browser, `() => document.querySelector('.frontier-bar__stocks, .frontier-bar button')`);
+  return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
+}
+
+async function openPlaceSurface(browser, target, viewportKey, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  if (viewportForm(viewportKey) === "desktop") {
+    if (target === "Chat") {
+      clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Chat strip"]')`);
+      return waitForSelector(browser, selector, SHEET_WAIT_MS);
+    }
+    const clicked = clickElementByExpression(
+      browser,
+      `() => [...document.querySelectorAll('[role="tab"], button')].find((b) => {
+        const label = (b.getAttribute("aria-label") || b.textContent || "").trim();
+        const r = b.getBoundingClientRect();
+        return r.width > 0 && label === ${JSON.stringify(target)};
+      })`,
+    );
+    if (!clicked) {
+      try {
+        browser.tapPlace(target);
+      } catch {
+        return false;
+      }
+    }
+  } else {
+    try {
+      browser.tapPlace(target);
+    } catch {
+      return false;
+    }
+  }
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function openUrl(browser, url) {
+  browser.run(["open", "about:blank"], { allowFailure: true });
+  await sleep(100);
+  try {
+    browser.run(["open", url]);
+  } catch (error) {
+    if (!String(error.message).includes("ERR_ABORTED")) throw error;
+    await sleep(800);
+  }
+}
+
+async function openShopConfirm(browser, viewportKey, selector) {
+  if (!(await openShopSheet(browser, viewportKey, "[data-shop-vault]"))) return false;
+  await sleep(SETTLE_MS);
+  const asked = clickElementByExpression(
+    browser,
+    `() => {
+      const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+      card?.scrollIntoView({ block: "center" });
+      return card;
+    }`,
+  );
+  if (!asked || !(await waitForSelector(browser, selector, SHEET_WAIT_MS))) return false;
+  return waitUntil(() => browser.read(buttonsUnderATap(selector)), Boolean, SHEET_WAIT_MS);
+}
+
+const buttonsUnderATap = (selector) => `JSON.stringify((() => {
+  const buttons = [...document.querySelectorAll(${JSON.stringify(`${selector} button`)})];
+  return buttons.length > 0 && buttons.every((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    return hit !== null && button.contains(hit);
+  });
+})())`;
+
+async function openShopSheet(browser, viewportKey, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  if (viewportForm(viewportKey) === "desktop") {
+    const opened = clickElementByExpression(
+      browser,
+      `() => document.querySelector('[data-store="fragments"] button') ?? [...document.querySelectorAll('section[aria-label="Realm"] button, button')].find((b) => {
+        const text = (b.textContent || "").trim();
+        const aria = (b.getAttribute("aria-label") || "").trim();
+        return b.getBoundingClientRect().width > 0 && (text.includes("Shop") || /^Shop$/i.test(aria));
+      })`,
+    );
+    if (!opened) return false;
+  } else {
+    browser.tapPlace("Menu");
+    await sleep(400);
+    const opened = clickElementByExpression(
+      browser,
+      `() => [...document.querySelectorAll('section[aria-label="Menu"] button')].find((b) =>
+        /Shop/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
+      )`,
+    );
+    if (!opened) return false;
+  }
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function openDeploySheet(browser, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  const clicked = clickElementByExpression(
+    browser,
+    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button, button')].find((b) => {
+      const label = (b.getAttribute("aria-label") || b.textContent || "").trim();
+      return !b.disabled && b.getBoundingClientRect().width > 0 && label === "Deploy";
+    })`,
+  );
+  if (!clicked) return false;
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function openTodaySheet(browser, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  const clicked = clickElementByExpression(
+    browser,
+    `() => document.querySelector('button[aria-label="Today"], .frontier-bar__day button, button[aria-label^="Day "]')`,
+  );
+  if (!clicked) return false;
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function openSpireSheet(browser, viewportKey, selector) {
+  const armyOpened = await openArmySheet(browser, viewportKey);
+  if (armyOpened) {
+    const clickedSpire = clickElementByExpression(
+      browser,
+      `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
+        (b.getAttribute("aria-label") || b.textContent || "").trim() === "Spire"
+      )`,
+    );
+    if (clickedSpire) return waitForSelector(browser, selector, SHEET_WAIT_MS);
+  }
+  const spireViaNeighbor = await openNeighborSheet(browser, { label: "Spire" });
+  if (spireViaNeighbor) return waitForSelector(browser, selector, SHEET_WAIT_MS);
+  return false;
+}
+
+async function pickFirstArmy(browser, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  const picked = clickElementByExpression(
+    browser,
+    `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+      !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
+    )`,
+  );
+  if (!picked) return false;
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
+  return browser.read(`JSON.stringify((() => {
+    const slot = document.querySelector(${JSON.stringify(selector)});
+    if (!slot || getComputedStyle(slot).display === "none") return null;
+    const target = slot.firstElementChild ?? slot;
+    const rect = target.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) return null;
+    return [
+      Math.round(rect.left + rect.width / 2 - window.innerWidth / 2),
+      Math.round(rect.bottom + ${belowPlate} - window.innerHeight / 2),
+    ];
+  })())`);
+}
+
+async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbackOffsets = []) {
+  for (const below of [45, 65, 25, 85, 0]) {
+    const offset = await waitUntil(() => plateOffset(browser, plateSelector, below), Boolean, 1_500, 150);
+    if (!offset) continue;
+    browser.tap(offset);
+    if (await waitForSelector(browser, sheetSelector, 900)) return true;
+  }
+  for (const offset of fallbackOffsets) {
+    browser.tap(offset);
+    if (await waitForSelector(browser, sheetSelector, 900)) return true;
+  }
+  return false;
+}
+
+async function openStructureByPlate(browser, entityId, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(300);
+  const plateSelector = `.mp-at[data-key="structure:${entityId}"], .mp-at[data-key$=":${entityId}"]`;
+  return tapPlateUntilSheet(browser, plateSelector, selector, [
+    [0, -40],
+    [-35, -35],
+    [0, 0],
+  ]);
+}
+
+async function openDeepSite(browser, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(500);
+  return tapPlateUntilSheet(browser, `.mp-at[data-key^="deep-site:"]`, selector, [
+    [0, 0],
+    [0, 30],
+    [0, -30],
+  ]);
+}
+
+async function openNeighborSheet(browser, { label, anySheet }) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  const selectArmy = () =>
+    clickElementByExpression(
+      browser,
+      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+        !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
+      )`,
+    );
+  selectArmy();
+  await sleep(600);
+  const armyLabel = browser.read(
+    `JSON.stringify(document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null)`,
+  );
+  const armyOffset = await waitUntil(
+    () => plateOffset(browser, `.mp-at[data-key^="army:"]`),
+    Boolean,
+    SHEET_WAIT_MS,
+    200,
+  );
+  if (!armyOffset) return false;
+  for (const [dx, dy] of NEIGHBOUR_RING) {
+    browser.tap([armyOffset[0] + dx, armyOffset[1] + dy]);
+    await sleep(350);
+    const openLabel = browser.read(
+      `JSON.stringify(document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null)`,
+    );
+    if (!openLabel || openLabel === armyLabel) {
+      if (!openLabel) {
+        selectArmy();
+        await sleep(300);
+      }
+      continue;
+    }
+    if (label && openLabel === label) return true;
+    if (anySheet) return true;
+    selectArmy();
+    await sleep(250);
+  }
+  return false;
+}
+
+async function openReinforceSheet(browser, devTools, viewportKey, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(300);
+  const realmOffset = await waitUntil(
+    () => plateOffset(browser, `.mp-at[data-key="structure:7"]`),
+    Boolean,
+    SHEET_WAIT_MS,
+    200,
+  );
+  const armyOffset = await waitUntil(
+    () => plateOffset(browser, `.mp-at[data-key^="army:"]`),
+    Boolean,
+    SHEET_WAIT_MS,
+    200,
+  );
+  if (!realmOffset || !armyOffset) return false;
+  browser.tap(realmOffset);
+  await sleep(400);
+  if (viewportForm(viewportKey) === "phone") {
+    await touchAt(devTools, armyOffset, 700);
+  } else {
+    browser.rightClick(armyOffset);
+  }
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function triggerArmyLostSheet(browser, selector) {
+  closeOpenSurfaces(browser);
+  await sleep(200);
+  const selectArmy = () =>
+    clickElementByExpression(
+      browser,
+      `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
+        !b.disabled && b.getBoundingClientRect().width > 0 && b.getAttribute("aria-label") !== "Deploy"
+      )`,
+    );
+  selectArmy();
+  await sleep(600);
+  const openedSite =
+    (await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]])) ||
+    (await openNeighborSheet(browser, { anySheet: true }));
+  if (!openedSite) return false;
+  let attacked = clickElementByExpression(
+    browser,
+    `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
+      /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
+    )`,
+  );
+  if (!attacked) {
+    selectArmy();
+    await sleep(400);
+    await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]]);
+    attacked = clickElementByExpression(
+      browser,
+      `() => [...document.querySelectorAll('[data-kit-sheet] button')].find((b) =>
+        /^Attack\\b/i.test((b.getAttribute("aria-label") || b.textContent || "").trim())
+      )`,
+    );
+  }
+  if (!attacked) return false;
+  return waitForSelector(browser, selector, SHEET_WAIT_MS);
+}
+
+async function performAction(browser, devTools, actionSpec, viewportKey, selector) {
+  const { action } = actionSpec;
+  if (action === "open-army") return openArmySheet(browser, viewportKey);
+  if (action === "open-realm") return openRealmSurface(browser, viewportKey);
+  if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
+  if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
+  if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);
+  if (action === "open-deploy") return openDeploySheet(browser, selector);
+  if (action === "open-today") return openTodaySheet(browser, selector);
+  if (action === "open-spire") return openSpireSheet(browser, viewportKey, selector);
+  if (action === "pick-army") return pickFirstArmy(browser, selector);
+  if (action === "open-structure") return openStructureByPlate(browser, actionSpec.entityId, selector);
+  if (action === "open-deep-site") return openDeepSite(browser, selector);
+  if (action === "open-neighbor-sheet") return openNeighborSheet(browser, actionSpec);
+  if (action === "open-reinforce") return openReinforceSheet(browser, devTools, viewportKey, selector);
+  if (action === "trigger-army-lost") return triggerArmyLostSheet(browser, selector);
+  return false;
+}
+
+function buildRouteUrl(baseUrl, targetSpec, viewportKey) {
+  const path = viewportForm(viewportKey) === "phone" && targetSpec.phonePath ? targetSpec.phonePath : targetSpec.path;
+  return `${baseUrl}${path}`;
+}
+
+async function applyViewport(browser, devTools, viewportKey) {
+  const vp = SWEEP_VIEWPORTS[viewportKey];
+  setViewport(vp);
+  browser.run(["set", "viewport", String(vp.width), String(vp.height)]);
+  await touchAtPhoneWidth(devTools, vp.width);
+}
+
+async function captureAndAudit(browser, entry, viewportKey, source, outDir) {
+  const snapshot = browser.read(buildPanelAuditExpression(entry.selector));
+  const judged = judgePanelGeometry(snapshot, { category: entry.category });
+  const fileName = `${entry.id}-${viewportKey}.png`;
+  const filePath = join(outDir, fileName);
+  browser.screenshot(filePath);
+  return {
+    id: entry.id,
+    label: entry.label,
+    category: entry.category,
+    viewport: viewportKey,
+    source,
+    status: judged.ok ? "pass" : "fail",
+    screenshot: fileName,
+    failures: judged.failures,
+    panelRect: snapshot?.panel?.rect ?? null,
+    controlCount: snapshot?.controls?.length ?? 0,
+  };
+}
+
+function groupLocalEntries(entries) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const key = entry.local.kind === "lab-game" ? `lab-game:${entry.local.scenario}` : `route:${entry.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  return [...groups.values()];
+}
+
+function recordMissingPanel(browser, entry, viewportKey, source, outDir, reason) {
+  const fileName = `${entry.id}-${viewportKey}.png`;
+  const filePath = join(outDir, fileName);
+  browser.screenshot(filePath);
+  return {
+    id: entry.id,
+    label: entry.label,
+    category: entry.category,
+    viewport: viewportKey,
+    source,
+    status: "fail",
+    screenshot: fileName,
+    failures: [{ kind: "missing-panel", message: reason }],
+    panelRect: null,
+    controlCount: 0,
+  };
+}
+
+function recordSkippedPanel(entry, viewportKey, note) {
+  return {
+    id: entry.id,
+    label: entry.label,
+    category: entry.category,
+    viewport: viewportKey,
+    source: "dev",
+    status: "skipped",
+    screenshot: null,
+    note,
+    failures: [],
+    panelRect: null,
+    controlCount: 0,
+  };
+}
+
+async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewportKey, outDir }) {
+  const results = [];
+  await applyViewport(browser, devTools, viewportKey);
+  for (const group of groupLocalEntries(entries)) {
+    const lead = group[0];
+    if (lead.local.kind === "route") {
+      const url = buildRouteUrl(baseUrl, lead.local, viewportKey);
+      const waitTarget = lead.waitFor ?? lead.selector;
+      await openUrl(browser, url);
+      const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
+      await sleep(SETTLE_MS);
+      results.push(
+        opened
+          ? await captureAndAudit(browser, lead, viewportKey, "lab", outDir)
+          : recordMissingPanel(
+              browser,
+              lead,
+              viewportKey,
+              "lab",
+              outDir,
+              `Expected route selector "${waitTarget}" did not render at ${url}`,
+            ),
+      );
+      continue;
+    }
+    const url = `${baseUrl}/lab/game?scenario=${encodeURIComponent(lead.local.scenario)}&rendererMode=${RENDERER_MODE}`;
+    await openUrl(browser, url);
+    const playable = await waitForPlayableMap(browser);
+    for (const entry of group) {
+      if (!playable) {
+        results.push(
+          recordMissingPanel(
+            browser,
+            entry,
+            viewportKey,
+            "lab",
+            outDir,
+            `Lab scenario "${lead.local.scenario}" did not reach playable map`,
+          ),
+        );
+        continue;
+      }
+      const opened = await performAction(browser, devTools, entry.local, viewportKey, entry.selector);
+      if (!opened) {
+        results.push(
+          recordMissingPanel(
+            browser,
+            entry,
+            viewportKey,
+            "lab",
+            outDir,
+            `Action "${entry.local.action}" did not open ${entry.label}`,
+          ),
+        );
+        continue;
+      }
+      if (entry.id !== "army-lost") await sleep(SETTLE_MS);
+      results.push(await captureAndAudit(browser, entry, viewportKey, "lab", outDir));
+    }
+  }
+  return results;
+}
+
+async function enterDevGameIfNeeded(browser, devUrl) {
+  await openUrl(browser, devUrl);
+  await sleep(2_500);
+  const onMap = await waitUntil(
+    () =>
+      browser.read(`JSON.stringify({
+        inGame: /\\/g\\/[^/]+\\/[^/]+\\/(map|hex)/.test(location.pathname),
+        hasHud: Boolean(document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]')),
+      })`),
+    (s) => Boolean(s?.inGame && s?.hasHud),
+    6_000,
+    250,
+  );
+  if (onMap?.hasHud) {
+    dismissTutorial(browser);
+    return true;
+  }
+  clickElementByExpression(
+    browser,
+    `() => [...document.querySelectorAll('a, button')].find((el) =>
+      /^(Resume|Play|Watch|Spectate|Enter)\\b/i.test((el.getAttribute("aria-label") || el.textContent || "").trim()) &&
+      el.getBoundingClientRect().width > 0
+    )`,
+  );
+  return waitForPlayableMap(browser);
+}
+
+async function sweepDevViewport({ browser, devTools, devUrl, fallbackBaseUrl, entries, viewportKey, outDir }) {
+  const results = [];
+  await applyViewport(browser, devTools, viewportKey);
+  const routeEntries = entries.filter((e) => e.dev.kind === "route");
+  const hudEntries = entries.filter((e) => e.dev.kind !== "route" && e.dev.action !== "lab-only");
+  const labOnlyEntries = entries.filter((e) => e.dev.action === "lab-only");
+  const fallbackEntries = [...labOnlyEntries];
+
+  for (const entry of routeEntries) {
+    const url = buildRouteUrl(devUrl, entry.dev, viewportKey);
+    const waitTarget = entry.waitFor ?? entry.selector;
+    await openUrl(browser, url);
+    const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
+    await sleep(SETTLE_MS);
+    if (opened) {
+      results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
+    } else if (fallbackBaseUrl) {
+      fallbackEntries.push(entry);
+    } else {
+      results.push(
+        recordMissingPanel(
+          browser,
+          entry,
+          viewportKey,
+          "dev",
+          outDir,
+          `Expected route selector "${waitTarget}" did not render at ${url}`,
+        ),
+      );
+    }
+  }
+
+  if (hudEntries.length > 0) {
+    const entered = await enterDevGameIfNeeded(browser, devUrl);
+    for (const entry of hudEntries) {
+      let opened = false;
+      if (entered) {
+        opened = await performAction(browser, devTools, entry.dev, viewportKey, entry.selector);
+        await sleep(SETTLE_MS);
+      }
+      if (opened) {
+        results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
+      } else if (fallbackBaseUrl) {
+        fallbackEntries.push(entry);
+      } else {
+        results.push(
+          recordMissingPanel(
+            browser,
+            entry,
+            viewportKey,
+            "dev",
+            outDir,
+            entered
+              ? `Action "${entry.dev.action}" did not open ${entry.label} on live dev`
+              : `Could not enter live game at ${devUrl}`,
+          ),
+        );
+      }
+    }
+  }
+
+  if (fallbackEntries.length > 0) {
+    if (fallbackBaseUrl) {
+      const fallbackResults = await sweepLocalViewport({
+        browser,
+        devTools,
+        baseUrl: fallbackBaseUrl,
+        entries: fallbackEntries,
+        viewportKey,
+        outDir,
+      });
+      results.push(...fallbackResults);
+    } else {
+      for (const entry of fallbackEntries) {
+        results.push(
+          recordSkippedPanel(entry, viewportKey, "Requires local lab fallback (--fallback-base-url) for this state"),
+        );
+      }
+    }
+  }
+  return results;
+}
+
+export async function runPanelSweep(options) {
+  mkdirSync(options.outDir, { recursive: true });
+  const owner = createRunOwner();
+  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => owner.cancel(signal));
+
+  const tempProfile = options.profile ? null : join(options.outDir, ".sweep-profile");
+  const profileDir = options.profile ?? tempProfile;
+  mkdirSync(profileDir, { recursive: true });
+
+  const selectedEntries = options.panelIds.map((id) => ({ id, ...panelRegistry[id] }));
+  const allResults = [];
+  let browser = null;
+  let devTools = null;
+
+  try {
+    let baseUrl = options.baseUrl;
+    if (options.target === "local" && !baseUrl) {
+      const client = await startClient({ owner, port: options.port, runDir: options.outDir });
+      baseUrl = client.baseUrl;
+    }
+
+    const sessionName = `panel-sweep-${Date.now().toString(36)}`;
+    browser = createBrowserSession(sessionName, { profile: profileDir, headed: false });
+    browser.run(["open", "about:blank"]);
+    devTools = await openPageDevTools(browser);
+
+    for (const viewportKey of options.viewports) {
+      const form = viewportForm(viewportKey);
+      const vpEntries = selectedEntries.filter((entry) => entry.viewports.includes(form));
+      if (options.target === "local") {
+        const vpResults = await sweepLocalViewport({
+          browser,
+          devTools,
+          baseUrl,
+          entries: vpEntries,
+          viewportKey,
+          outDir: options.outDir,
+        });
+        allResults.push(...vpResults);
+      } else {
+        const vpResults = await sweepDevViewport({
+          browser,
+          devTools,
+          devUrl: baseUrl,
+          fallbackBaseUrl: options.fallbackBaseUrl,
+          entries: vpEntries,
+          viewportKey,
+          outDir: options.outDir,
+        });
+        allResults.push(...vpResults);
+      }
+    }
+  } finally {
+    try {
+      devTools?.close();
+    } catch {
+      void 0;
+    }
+    try {
+      browser?.close();
+    } catch {
+      void 0;
+    }
+    if (tempProfile) rmSync(tempProfile, { recursive: true, force: true });
+    await owner.releaseAll();
+  }
+
+  const orderIndex = new Map(options.panelIds.map((id, idx) => [id, idx]));
+  const vpOrder = new Map(options.viewports.map((vp, idx) => [vp, idx]));
+  allResults.sort((a, b) => {
+    const diff = (orderIndex.get(a.id) ?? 0) - (orderIndex.get(b.id) ?? 0);
+    if (diff !== 0) return diff;
+    return (vpOrder.get(a.viewport) ?? 0) - (vpOrder.get(b.viewport) ?? 0);
+  });
+
+  const failures = allResults.filter((r) => r.status === "fail");
+  const skipped = allResults.filter((r) => r.status === "skipped");
+  const report = {
+    ok: failures.length === 0 && skipped.length === 0,
+    target: options.target,
+    targetLabel: options.label ?? (options.target === "dev" ? `Live Dev (${options.baseUrl})` : "Local Client Lab"),
+    devBadgeLabel: options.label ? `${options.label} Live` : "Live Dev",
+    generatedAt: new Date().toISOString(),
+    viewports: options.viewports,
+    total: allResults.length,
+    passed: allResults.filter((r) => r.status === "pass").length,
+    failed: failures.length,
+    skipped: skipped.length,
+    results: allResults,
+  };
+
+  writeFileSync(join(options.outDir, "sweep.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(join(options.outDir, "index.html"), renderSweepGalleryHtml(report));
+
+  console.log(
+    JSON.stringify(
+      {
+        outDir: options.outDir,
+        ok: report.ok,
+        passed: report.passed,
+        failed: report.failed,
+        skipped: report.skipped,
+        failingPanels: failures.map((f) => `${f.id}@${f.viewport}: ${f.failures.map((x) => x.message).join("; ")}`),
+        skippedPanels: skipped.map((s) => `${s.id}@${s.viewport}: ${s.note}`),
+      },
+      null,
+      2,
+    ),
+  );
+  return report;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const options = readPanelSweepOptions(process.argv.slice(2), process.env.INIT_CWD ?? process.cwd());
+  const report = await runPanelSweep(options);
+  process.exitCode = report.ok || options.allowFailures ? 0 : 1;
+}

@@ -49,7 +49,7 @@ describe("computeAutomationConfigSignature", () => {
         presetId: "custom",
         customPercentages: {
           [ResourcesIds.Knight]: { resourceToResource: 10 },
-          [ResourcesIds.Crossbowman]: { resourceToResource: 20 },
+          [ResourcesIds.Archer]: { resourceToResource: 20 },
         },
       }),
     });
@@ -57,7 +57,7 @@ describe("computeAutomationConfigSignature", () => {
       "1": baseRealm({
         presetId: "custom",
         customPercentages: {
-          [ResourcesIds.Crossbowman]: { resourceToResource: 20 },
+          [ResourcesIds.Archer]: { resourceToResource: 20 },
           [ResourcesIds.Knight]: { resourceToResource: 10 },
         },
       }),

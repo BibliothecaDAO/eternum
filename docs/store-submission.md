@@ -231,8 +231,8 @@ Category: **Game**. The IARC wording changes from time to time; the answers are 
 
 | Topic                                          | Answer                      | Why                                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Violence                                       | Yes: fantasy, not realistic | Armies of knights fight Trolls, rifts, ruins and beasts (Frontier), and other players' armies (Blitz), as small figures on a strategy map. Fights resolve with no blood or gore (`apps/game-docs/docs/pages/frontier/index.mdx`, `blitz/armies.mdx`).                                                                                                            |
-| Weapons                                        | Medieval only               | Swords, crossbows and the like carried by troops. There are no guns.                                                                                                                                                                                                                                                                                             |
+| Violence                                       | Yes: fantasy, not realistic | Armies of knights fight Orcs, rifts, ruins and beasts (Frontier), and other players' armies (Blitz), as small figures on a strategy map. Fights resolve with no blood or gore (`apps/game-docs/docs/pages/frontier/index.mdx`, `blitz/armies.mdx`).                                                                                                              |
+| Weapons                                        | Medieval only               | Swords, archers and the like carried by troops. There are no guns.                                                                                                                                                                                                                                                                                               |
 | Fear or horror                                 | No                          | Fantasy creatures guard sites; there is no horror theme or startling content.                                                                                                                                                                                                                                                                                    |
 | Sexuality or nudity                            | No                          |                                                                                                                                                                                                                                                                                                                                                                  |
 | Language (in the app's own content)            | No                          | Players' chat is covered by user interaction below.                                                                                                                                                                                                                                                                                                              |
@@ -363,7 +363,7 @@ How to play: https://docs.realms.party/frontier/
 
 The labels come from `apps/game/src/ui/design-system/kit/words.ts` (`connect`, `playFree`, `sendCode`, `newCode`,
 `resume`). The limits come from `packages/identity/src/account-rules.ts` (`SIGN_IN_CODE_SECONDS`, `SESSION_SECONDS`),
-`auth.ts` (`allowedAttempts: 3`) and `apps/realms/wrangler.jsonc` (`SIGN_IN_CODE_RATE_LIMIT`: 3 a minute per email).
+`auth.ts` (`allowedAttempts: 3`) and `apps/realms/wrangler.jsonc` (`CODE_RATE_LIMIT`: 3 a minute per email).
 
 ### 5.3 Review notes
 
@@ -430,7 +430,7 @@ App Store: Games, subcategory Strategy. Play: Games, Strategy.
 Realms is a fantasy strategy game. Build a realm, raise its armies and send them into the unknown.
 
 FRONTIER: A NEW MAP EVERY DAY
-Every day a new map opens around your realm, hidden in fog. Deploy your knights and walk them into the dark. What a tile holds is decided only when your army reveals it, so nobody can scout ahead. Trolls, rifts, ruins and beasts guard the land, and each shows its guard before you attack. No dice are rolled: a fight's forecast is its result, so you win by choosing your fights.
+Every day a new map opens around your realm, hidden in fog. Deploy your knights and walk them into the dark. What a tile holds is decided only when your army reveals it, so nobody can scout ahead. Orcs, rifts, ruins and beasts guard the land, and each shows its guard before you attack. No dice are rolled: a fight's forecast is its result, so you win by choosing your fights.
 
 When the day ends, the map and every army on it are gone. Your realm rises again on the next map with everything it holds: its buildings, castle, research, troops and stores.
 

@@ -65,7 +65,7 @@ fn a_reserved_site_raises_an_unowned_hyperstructure_behind_three_heavy_guards() 
         ),
     );
     let guards = IGuardsDispatcher { contract_address: d.games };
-    let expected = array![TroopType::Paladin, TroopType::Knight, TroopType::Crossbowman];
+    let expected = array![TroopType::Paladin, TroopType::Knight, TroopType::Archer];
     for slot in 0..3_u8 {
         let guard = guards.guard(GuardKey { game_id, structure_id: key.entity_id, slot });
         assert_eq!(guard.troops.category, *expected.at(slot.into()));
@@ -97,9 +97,7 @@ fn player_points(d: super::Deployment, game_id: u32, player: starknet::ContractA
 }
 
 fn attack(army: u64, target: ResourceKey) -> super::Command {
-    super::Command::BattleGuard(
-        crate::commands::Battle { attacker_id: army, defender_id: target.entity_id, relic_slot: None },
-    )
+    super::Command::BattleGuard(crate::commands::Battle { attacker_id: army, defender_id: target.entity_id })
 }
 
 fn west_of(coord: Coord, steps: u32) -> Coord {

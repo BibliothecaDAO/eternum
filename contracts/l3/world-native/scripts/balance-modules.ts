@@ -7,11 +7,11 @@ import {
   type buildNativePreset,
   seasonOneReleaseDefinition,
 } from "../../../../config/deployer/clean/config/native-preset";
-import { blitzExplorationRewards } from "../../../../config/source/blitz/balance";
+import { BLITZ_EXPLORATION_STRENGTH_CAP, blitzExplorationRewards } from "../../../../config/source/blitz/balance";
 import { blitzPendingCommandMask } from "../../../../config/source/common/native-commands";
 import { FRONTIER_S1_PRESET_ID } from "../../../../config/source/common/native-preset-modes";
 import { nativePresetForId } from "../../../../config/source/native";
-import { releaseDefinitionText } from "../../../../apps/herald/src/native/release-definition";
+import { archiveOutgoingRelease, releaseDefinitionText } from "../../../../apps/herald/src/native/release-definition";
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import wireIds from "../schema/wire-ids.json";
 
@@ -19,7 +19,12 @@ type PresetDefinition = ReturnType<typeof buildNativePreset>;
 type CairoValue = bigint | number | boolean | string | CairoRow;
 type CairoRow = { [field: string]: CairoValue };
 type CairoScalar = Exclude<CairoValue, CairoRow>;
-type QuestRules = { base_counts: CairoScalar[]; labor: CairoScalar; essence: CairoScalar; bonus_percent: CairoScalar };
+type QuestRules = {
+  base_counts: CairoScalar[];
+  labor: CairoScalar;
+  essence: CairoScalar;
+  bonus_percent: CairoScalar;
+};
 type BaneRules = {
   chance_step: CairoScalar;
   quorum_percent: CairoScalar;
@@ -47,7 +52,7 @@ export function balanceModules(definition: PresetDefinition): Record<string, str
     expeditions: expeditionsModule(definition),
     quests: questsModule(present<QuestRules>(definition.economy.quests, "daily quests")),
     banes: banesModule(present<BaneRules>(definition.economy.banes, "world banes"), quietDays()),
-    deep: deepModule(present<DeepRow>(definition.economy.deep, "the Deep")),
+    deep: deepModule(present<DeepRow>(definition.economy.deep, "the Deep"), definition.settlement.spacing),
     race: raceModule(present<CairoRow>(definition.economy.race, "the race")),
     settlement: settlementModule(definition.settlement),
   };
@@ -68,11 +73,18 @@ export function blitzBalanceModules(definition: PresetDefinition): Record<string
 }
 
 export function writeRelease(frontier: PresetDefinition, blitz: PresetDefinition): void {
+  const incoming = releaseDefinitionText(NATIVE_RELEASES.frontier.release, frontier);
+  archiveCurrentRelease(JSON.parse(incoming));
   writeBalanceModules(balanceModules(frontier), blitzBalanceModules(blitz));
-  writeFileSync(
-    new URL("schema/release-definition.json", world),
-    releaseDefinitionText(NATIVE_RELEASES.frontier.release, frontier),
-  );
+  writeFileSync(new URL("schema/release-definition.json", world), incoming);
+}
+
+function archiveCurrentRelease(incoming: Parameters<typeof archiveOutgoingRelease>[2]): void {
+  const archivePath = new URL("../../../../apps/herald/src/native/release-definitions.json", import.meta.url);
+  const archive = JSON.parse(readFileSync(archivePath, "utf8"));
+  const outgoing = JSON.parse(readFileSync(new URL("schema/release-definition.json", world), "utf8"));
+  const next = archiveOutgoingRelease(archive, outgoing, incoming);
+  if (next !== archive) writeFileSync(archivePath, `${JSON.stringify(next, null, 2)}\n`);
 }
 
 function writeBalanceModules(frontier: Record<string, string>, blitz: Record<string, string>): void {
@@ -177,6 +189,7 @@ function blitzExplorationModule(rewards: typeof blitzExplorationRewards): string
     throw new Error("A Blitz reveal pays from a pool of weighted rows");
   return [
     "use crate::exploration_rewards::ExplorationReward;",
+    number("EXPLORATION_STRENGTH_CAP", "u32", BLITZ_EXPLORATION_STRENGTH_CAP),
     table("EXPLORATION_REWARDS", "ExplorationReward", rewards),
   ].join("\n\n");
 }
@@ -288,17 +301,17 @@ function assertBlitzSwitches(rules: PresetDefinition["rules"]): void {
   if (Number(rules.day_unit_seconds) !== 0) throw new Error("Blitz has no day calendar: its day unit is zero");
 }
 
-function deepModule(deep: DeepRow): string {
-  const { rings, beasts, ...settings } = deep;
-  assertDeepPlayable(deep);
+function deepModule(deep: DeepRow, spacing: number): string {
+  const { growth, beasts, ...settings } = deep;
+  assertDeepPlayable(deep, spacing);
   return [
     record(
       "DEEP_SETTINGS",
       "crate::deep::DeepSettings",
-      { ...(settings as CairoRow), ring_count: rings.length },
+      { ...(settings as CairoRow), growth_count: growth.length },
       { building_pay: "crate::deep::DeepPay" },
     ),
-    table("DEEP_RINGS", "crate::deep::DeepRing", rings),
+    list("DEEP_GROWTH", "u32", growth.map(String)),
     table("DEEP_BEASTS", "crate::deep::DeepBeast", beasts),
   ].join("\n\n");
 }
@@ -308,9 +321,9 @@ function raceModule(race: CairoRow): string {
   return record("RACE_RULES", "crate::race::RaceRules", race);
 }
 
-type DeepRow = { rings: CairoRow[]; beasts: CairoRow[]; building_pay: CairoRow; [field: string]: unknown };
+type DeepRow = { growth: number[]; beasts: CairoRow[]; building_pay: CairoRow; [field: string]: unknown };
 
-function assertDeepPlayable(deep: DeepRow): void {
+function assertDeepPlayable(deep: DeepRow, spacing: number): void {
   const precision = cairoConstant("src/rules.cairo", "RESOURCE_PRECISION");
   const whole = (value: unknown) => Number(value) !== 0 && Number(value) % precision === 0;
   const refuse = (reason: string) => {
@@ -320,20 +333,24 @@ function assertDeepPlayable(deep: DeepRow): void {
   if (!deep.beasts.every((beast) => whole(beast.count))) refuse("a beast is whole troops");
   if (!whole(deep.loss_per_tick)) refuse("the tick loss is whole troops");
   if (Number(deep.core_per_tick) === 0 || Number(deep.mine_per_tick) === 0) refuse("empty payment");
-  const pay = (tier: string) => Number(deep.building_pay[tier]);
-  if (pay("crowd") === 0 || pay("pair") < pay("crowd") || pay("alone") < pay("pair")) refuse("invalid building pay");
+  const { center, ring } = deep.building_pay;
+  if (Number(ring) <= 0 || Number(center) < Number(ring)) refuse("invalid building pay");
   if (Number(deep.altar_threshold) === 0) refuse("empty Altar bar");
-  const rings = deep.rings.map((ring) => ({ radius: Number(ring.radius), realms: Number(ring.realms) }));
-  if (rings.length === 0 || rings.length > cairoConstant("src/rules.cairo", "DEEP_RING_LIMIT")) refuse("ring count");
-  if (rings[0].realms !== 0) refuse("the first ring opens with the day");
-  if (rings.some((ring, index) => ring.radius === 0 || (index > 0 && ring.realms <= rings[index - 1].realms)))
-    refuse("rings open in order");
+  const { growth } = deep;
+  if (growth.length > cairoConstant("src/rules.cairo", "DEEP_GROWTH_LIMIT")) refuse("growth count");
+  if (growth.some((threshold, index) => !Number.isSafeInteger(threshold) || threshold <= (growth[index - 1] ?? 0)))
+    refuse("growth thresholds must be positive and increasing");
+  const ringSpacing = Number(deep.ring_spacing);
+  const edgeRings = Number(deep.edge_rings);
+  if (!Number.isSafeInteger(ringSpacing) || ringSpacing <= 0 || !Number.isSafeInteger(edgeRings) || edgeRings < 1)
+    refuse("invalid map settings");
+  if (2 * ringSpacing * (growth.length + 3 + edgeRings) + 2 > spacing) refuse("map does not fit its region");
 }
 
 function assertPayWithinStage(economy: PresetDefinition["economy"]): void {
   const deep = economy.deep.unwrap() as unknown as DeepRow | undefined;
   const race = economy.race.unwrap() as unknown as CairoRow | undefined;
-  if (deep && race && Number(deep.building_pay.alone) > Number(race.stage_height))
+  if (deep && race && Number(deep.building_pay.center) > Number(race.stage_height))
     throw new Error("Season 1 Deep: one tick's building pay passes a race stage");
 }
 
@@ -364,15 +381,22 @@ function expeditionsModule(definition: PresetDefinition): string {
   const depths: CairoRow[] = definition.settlement.depths.map((depth) => ({ ...depth, chest: { ...depth.chest } }));
   if (depths.length !== 3) throw new Error(`Season 1 has three layers to reveal, found ${depths.length}`);
   depths.forEach(assertDepthPlayable);
-  const discovery = definition.economy.discovery.unwrap() as CairoRow | undefined;
+  const discovery = definition.economy.discovery.unwrap();
   if (!discovery) throw new Error("Season 1 discovers sites: its discovery rules are required");
   const race = definition.economy.race.unwrap() as CairoRow | undefined;
-  assertDiscoveryFits(discovery, Number(race?.clear_mist_percent ?? 100));
+  if (discovery.layers.length !== depths.length) throw new Error("Each expedition layer needs discovery odds");
+  const floor = discovery.empty_reveal_limit;
+  if (!Number.isInteger(floor) || floor < 1 || floor > 255)
+    throw new Error("Season 1 discovery needs an empty-reveal floor of 1 to 255");
+  const discoveryLayers = discovery.layers.map((layer) => {
+    assertDiscoveryFits(layer, Number(race?.clear_mist_percent ?? 100));
+    return { ...layer, empty_reveal_limit: floor };
+  });
   return [
     "use crate::expeditions::{DepthRules, FrontierDiscoveryRules};",
     "use crate::relics::ChestTiers;",
     table("DEPTH_RULES", "DepthRules", depths, { chest: "ChestTiers" }),
-    `pub const FRONTIER_DISCOVERY: FrontierDiscoveryRules = ${struct("FrontierDiscoveryRules", discovery)};`,
+    table("FRONTIER_DISCOVERY", "FrontierDiscoveryRules", discoveryLayers),
   ].join("\n\n");
 }
 
@@ -464,6 +488,9 @@ function assertDepthPlayable(depth: CairoRow, layer: number): void {
   if (chest.some((odds, rank) => odds !== 0 && (rank < layer || rank >= layer + relicsPerLayer)))
     refuse("a layer's ruins hold only its three relics");
   if (n("reveal_percent") === 0 || n("reveal_percent") > 100) refuse("invalid reveal percentage");
+  if (n("reveal_cap") === 0) refuse("invalid reveal cap");
+  if (n("camp_labor_bps") === 0) refuse("invalid camp labor ratio");
+  if (n("rift_essence_bps") === 0) refuse("invalid rift essence ratio");
   if (n("site_guard_lower") === 0 || n("site_guard_lower") > n("site_guard_upper")) refuse("invalid site guards");
   if (n("rift_guard_lower") === 0 || n("rift_guard_lower") > n("rift_guard_upper")) refuse("invalid rift guards");
   const guardBounds = ["site_guard_lower", "site_guard_upper", "rift_guard_lower", "rift_guard_upper"];
@@ -477,12 +504,10 @@ function assertDepthPlayable(depth: CairoRow, layer: number): void {
 
 function assertDiscoveryFits(rules: CairoRow, clearMistPercent: number): void {
   const bps = (field: string) => Number(rules[field]);
-  const weights = ["beasts_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"].map(bps);
-  const limit = Number(rules.empty_reveal_limit);
+  const weights = ["herd_bps", "band_bps", "camp_bps", "rift_bps", "ruin_bps", "shrine_bps", "well_bps"].map(bps);
   if (weights.some((weight) => !Number.isSafeInteger(weight) || weight < 0 || weight > 10_000))
     throw new Error("Season 1 discovery weights must lie between 0 and 10,000 basis points");
-  if (limit < 1 || limit > 255) throw new Error("Season 1 discovery needs an empty-reveal floor of 1 to 255");
-  if (bps("beasts_bps") + bps("camp_bps") + bps("rift_bps") === 0)
+  if (bps("herd_bps") + bps("band_bps") + bps("camp_bps") + bps("rift_bps") === 0)
     throw new Error("Season 1 discovery floor finds no guarded site");
   const widest = Math.max(bps("shrine_bps") + bps("well_bps"), bps("camp_bps"), bps("rift_bps"));
   const finds = weights.reduce((sum, weight) => sum + weight, 0) + widest;
@@ -528,10 +553,12 @@ function assertQuestsPlayable(quests: QuestRules): void {
   const labor = BigInt(quests.labor);
   const essence = BigInt(quests.essence);
   if (labor === 0n || essence === 0n) refuse("empty quest reward");
-  if (Number(quests.bonus_percent) < 100) refuse("the bonus reduces the reward");
+  const realmBonus = cairoConstant("src/quests.cairo", "REALM_BONUS_PERCENT");
+  if (realmBonus < 100) refuse("the bonus reduces the reward");
+  if (Number(quests.bonus_percent) < realmBonus) refuse("a Realm pays more than the highest bonus");
   const largest = ((1n << 128n) - 1n) / BigInt(cairoConstant("src/rules.cairo", "RESOURCE_PRECISION"));
-  if ((labor * 8n * BigInt(quests.bonus_percent)) / 100n > largest || essence * 8n > largest)
-    refuse("the reward exceeds a resource amount");
+  const most = (amount: bigint) => (amount * 8n * BigInt(quests.bonus_percent)) / 100n;
+  if (most(labor) > largest || most(essence) > largest) refuse("the reward exceeds a resource amount");
 }
 
 function assertBanesPlayable(banes: BaneRules, quietDays: number): void {

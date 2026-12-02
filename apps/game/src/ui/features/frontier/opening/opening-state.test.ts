@@ -19,6 +19,7 @@ it("reaches moments whose live context holds, in priority order", () => {
   expect(
     reachedOnContext({
       ...EMPTY_OPENING_CONTEXT,
+      inVeil: true,
       inEthereal: true,
       isCity: true,
       hasRelic: true,
@@ -77,6 +78,22 @@ it("opens a Deep race session on the Deep lesson even without a Barracks", () =>
   };
   expect(activeOpeningMoment(deepRace, OPENING_RULES, new Set())).toBe("deep");
   expect(reachedOnContext(deepRace)).not.toContain("essence");
+});
+
+it("does not show the Veil spire lesson when the army is in Hollow at the Hollow Spire", () => {
+  const inHollow: OpeningContext = {
+    ...EMPTY_OPENING_CONTEXT,
+    hasRealm: true,
+    hasBarracks: false,
+    deployedArmies: 1,
+    hasExplored: true,
+    inVeil: false,
+    inEthereal: true,
+    inDeep: false,
+  };
+  expect(reachedOnContext(inHollow)).not.toContain("spire");
+  expect(activeOpeningMoment(inHollow, OPENING_RULES, new Set())).toBeNull();
+  expect(activeOpeningMoment({ ...inHollow, inVeil: true }, OPENING_RULES, new Set())).toBe("spire");
 });
 
 it("puts core onboarding (barracks, deploy, explore) ahead of late-game contextual lessons like bane and aspects", () => {
@@ -346,6 +363,7 @@ const LIFECYCLE_CASES: Record<OpeningMoment, { due: OpeningContext; completed?: 
       hasBarracks: true,
       deployedArmies: 1,
       hasExplored: true,
+      inVeil: true,
       inEthereal: true,
     },
   },
@@ -532,18 +550,16 @@ it("unlocks Research HUD parts on first Essence but holds the Research lesson un
   expect(activeOpeningMoment({ ...lowEssence, canResearch: true }, OPENING_RULES, new Set())).toBe("essence");
 });
 
-it("asks for a deploy only when half a full army waits at home, the castle's cap read from the rules", () => {
+it("asks for a deploy as soon as the Barracks has trained its first troops, and not before", () => {
   const atHome = (troopsAtHome: number): OpeningContext => ({
     ...EMPTY_OPENING_CONTEXT,
     hasRealm: true,
     hasBarracks: true,
     troopsAtHome,
-    fullArmy: 3_000,
   });
-  expect(activeOpeningMoment(atHome(27), OPENING_RULES, new Set(["barracks"]))).toBeNull();
-  expect(activeOpeningMoment(atHome(1_499), OPENING_RULES, new Set(["barracks"]))).toBeNull();
-  expect(activeOpeningMoment(atHome(1_500), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
-  expect(activeOpeningMoment(atHome(2_003), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
+  expect(activeOpeningMoment(atHome(0), OPENING_RULES, new Set(["barracks"]))).toBeNull();
+  expect(activeOpeningMoment(atHome(1), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
+  expect(activeOpeningMoment(atHome(27), OPENING_RULES, new Set(["barracks"]))).toBe("deploy");
 });
 
 it("teaches today's quest after the first reveal, and the Aspect race after it, while neither has been acted on", () => {
@@ -571,16 +587,16 @@ it("teaches today's quest after the first reveal, and the Aspect race after it, 
   expect(progressed.confirmedMoment).toBe("quest");
 });
 
-it("completes oath on pass while never flashing false completion on day-end or unbroken bane rollovers", () => {
-  const passedOath = stepTutorialMachine({
+it("completes oath on discard while never flashing false completion on day-end or unbroken bane rollovers", () => {
+  const discardedOath = stepTutorialMachine({
     showing: "oath",
     confirmed: null,
     ctx: { ...EMPTY_OPENING_CONTEXT, hasRealm: true, hasOpenOathPick: false, hasSwornOath: false },
     rules: OPENING_RULES,
     seen: new Set(),
   });
-  expect(passedOath.confirmedMoment).toBe("oath");
-  expect(passedOath.newlyCompleted).toContain("oath");
+  expect(discardedOath.confirmedMoment).toBe("oath");
+  expect(discardedOath.newlyCompleted).toContain("oath");
 
   const dayEndRollover = stepTutorialMachine({
     showing: "day-end",
@@ -626,4 +642,32 @@ it("completes oath on pass while never flashing false completion on day-end or u
 it("opens every part once the tutorial is skipped, and only the reached ones before", () => {
   expect(openedParts(new Set(["essence"]), new Set(), ["barracks"])).toEqual(new Set(["essence", "barracks"]));
   expect(openedParts(new Set(), new Set([TUTORIAL_SKIPPED]), [])).toBe("all");
+});
+
+it("shows the relic lesson when the player can use Fill Relics before finding a relic", () => {
+  const withoutFill: OpeningContext = {
+    ...EMPTY_OPENING_CONTEXT,
+    hasRealm: true,
+    hasBarracks: true,
+    deployedArmies: 1,
+    hasExplored: true,
+    hasRelic: false,
+    canFillRelics: false,
+  };
+  expect(reachedOnContext(withoutFill)).not.toContain("relic");
+
+  const withFill: OpeningContext = { ...withoutFill, canFillRelics: true };
+  const reached = reachedOnContext(withFill);
+  expect(reached).toContain("relic");
+  expect(activeOpeningMoment(withFill, OPENING_RULES, new Set())).toBe("relic");
+
+  const openedArmy = stepTutorialMachine({
+    showing: "relic",
+    confirmed: null,
+    ctx: { ...withFill, openedArmy: true },
+    rules: OPENING_RULES,
+    seen: new Set(),
+  });
+  expect(openedArmy.confirmedMoment).toBe("relic");
+  expect(openedArmy.newlyCompleted).toContain("relic");
 });

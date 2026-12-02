@@ -7,7 +7,7 @@ import { CombatPresentationCoordinator } from "./combat-presentation-coordinator
 describe("combat presentation coordinator", () => {
   it("presents an indexed volley once per battle event", () => {
     const coordinator = new CombatPresentationCoordinator(new Scene());
-    const presentation = createPresentation(TroopType.Crossbowman, TroopTier.T1);
+    const presentation = createPresentation(TroopType.Archer, TroopTier.T1);
 
     expect(coordinator.replayIndexed(presentation)).toBe(true);
     expect(coordinator.getStats().arrows.spawnedCount).toBe(3);

@@ -4,7 +4,7 @@ import { BuildingType, buildingName, ResourcesIds } from "@bibliothecadao/types"
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { BuildingCard } from "@/ui/features/settlement/construction/select-preview-building";
 
-import { installBuildingRules, installFixtureGame, PLAYER } from "./fixture-game";
+import { installBuildingRules, installFixtureGame, PLAYER } from "../../../../testing/frontier/fixture-game";
 
 const buildings = [
   BuildingType.ResourceWheat,
@@ -14,7 +14,7 @@ const buildings = [
   BuildingType.Storehouse,
   BuildingType.ResourceFish,
   BuildingType.ResourceKnightT1,
-  BuildingType.ResourceCrossbowmanT1,
+  BuildingType.ResourceArcherT1,
   BuildingType.ResourcePaladinT1,
   BuildingType.ResourceResearch,
   BuildingType.ResourceWood,

@@ -7,15 +7,17 @@
 (() => {
   if (window.__playtest) return;
 
-  const MAX_ENTRIES = 50_000;
+  const MAX_ENTRIES = 200_000;
   const HEAP_SAMPLE_MS = 500;
   const state = {
+    pipelineLabels: [],
     draws: [],
     vertices: [],
     callbackMs: [],
     gpuDoneMs: [],
     events: [],
     frames: [],
+    gpuMemoryOverTime: [],
     heap: [],
     inputs: [],
     labelNodes: [],
@@ -28,6 +30,8 @@
     scenes: [],
     steps: [],
     watched: [],
+    workers: [],
+    glPrograms: [],
   };
   // Conditions a step waits to see on screen, each checked in the probe's frame callback; `at` is when a check first
   // found one true (a frame's timestamp is when it began, which a busy frame's callbacks run well after).
@@ -93,6 +97,38 @@
     const image = args.find((arg) => arg && typeof arg === "object" && "width" in arg && "height" in arg);
     return image ? image.width * image.height * 4 : byteLength(args.find((arg) => ArrayBuffer.isView(arg)));
   };
+  const GL_PLAIN_ATTRIBUTES = new Set(["position", "normal", "uv"]);
+  const glShaderSources = new WeakMap();
+  const glProgramShaders = new WeakMap();
+  const WebGL = window.WebGL2RenderingContext?.prototype;
+  if (WebGL) {
+    const setSource = WebGL.shaderSource;
+    WebGL.shaderSource = function (shader, source) {
+      glShaderSources.set(shader, source);
+      return setSource.call(this, shader, source);
+    };
+    const attach = WebGL.attachShader;
+    WebGL.attachShader = function (program, shader) {
+      glProgramShaders.set(program, [...(glProgramShaders.get(program) ?? []), shader]);
+      return attach.call(this, program, shader);
+    };
+  }
+  const glProgramKind = (sources) => {
+    const vertex = sources.find((source) => /gl_Position/.test(source)) ?? "";
+    const fragment = sources.find((source) => source !== vertex) ?? "";
+    const outputs = (fragment.match(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*out\s/gm) ?? []).length;
+    const attributes = [...vertex.matchAll(/^\s*layout\s*\(\s*location\s*=\s*\d+\s*\)\s*in\s+\w+\s+(\w+)/gm)]
+      .map((match) => match[1])
+      .filter((name) => !GL_PLAIN_ATTRIBUTES.has(name));
+    return `gl ${outputs} out${attributes.length ? ` ${attributes.join("+")}` : ""}`;
+  };
+  const codeShape = (code) => {
+    let hash = 0x811c9dc5;
+    for (const character of code.replace(/\d+(\.\d+)?([eE][-+]?\d+)?/g, "0")) {
+      hash = Math.imul(hash ^ character.charCodeAt(0), 0x01000193) >>> 0;
+    }
+    return hash.toString(16).padStart(8, "0").slice(0, 6);
+  };
   const countGpuWork = (prototype, works) => {
     if (!prototype) return;
     for (const [name, kind, bytesOf] of works) {
@@ -106,6 +142,13 @@
             }
           : function (...args) {
               const start = performance.now();
+              if (kind === "pipelines" && typeof args[0]?.label === "string")
+                push(state.pipelineLabels, [start, args[0].label]);
+              if (kind === "pipelines" && typeof WebGLProgram !== "undefined" && args[0] instanceof WebGLProgram)
+                push(state.glPrograms, [
+                  start,
+                  (glProgramShaders.get(args[0]) ?? []).map((shader) => glShaderSources.get(shader) ?? ""),
+                ]);
               try {
                 return call.apply(this, args);
               } finally {
@@ -404,9 +447,77 @@
   };
   raw.setInterval(() => {
     push(state.heap, [performance.now(), usedHeapBytes()]);
+    const memory = gpuMemory();
+    push(state.gpuMemoryOverTime, [performance.now(), memory.textureBytes + memory.bufferBytes]);
     push(state.labelNodes, [performance.now(), labelNodes()]);
     push(state.plateStamina, [performance.now(), selectedPlateStamina()]);
   }, HEAP_SAMPLE_MS);
+
+  const PAGE_LIFE_KEY = "playtest:page-life";
+  const PAGE_LIFE_KEPT = 500;
+  const storedPageLife = () => {
+    try {
+      return JSON.parse(globalThis.sessionStorage?.getItem(PAGE_LIFE_KEY) ?? "[]");
+    } catch {
+      return [];
+    }
+  };
+  const pageLife = storedPageLife();
+  const storePageLife = () => {
+    try {
+      globalThis.sessionStorage?.setItem(PAGE_LIFE_KEY, JSON.stringify(pageLife.slice(-PAGE_LIFE_KEPT)));
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const notePageLife = (kind, details = {}) => {
+    pageLife.push({ kind, ...details, wallMs: Date.now(), page: performance.timeOrigin, t: performance.now() });
+    storePageLife();
+  };
+  const callerStack = () =>
+    (new Error().stack ?? "")
+      .split("\n")
+      .slice(2, 10)
+      .map((frame) => frame.trim().replace(/^at /, "").replace(location.origin, ""));
+  notePageLife("opened", {
+    navigation: performance.getEntriesByType?.("navigation")?.[0]?.type ?? null,
+    discarded: globalThis.document?.wasDiscarded ?? null,
+  });
+  globalThis.navigation?.addEventListener?.("navigate", (event) => {
+    if (event.destination.sameDocument && event.navigationType !== "reload") return;
+    notePageLife("leaving", {
+      type: event.navigationType,
+      to: shortSource(event.destination.url),
+      stack: callerStack(),
+    });
+  });
+  addEventListener("pagehide", (event) => notePageLife("pagehide", { persisted: event.persisted }));
+  globalThis.document?.addEventListener?.("visibilitychange", () => notePageLife(globalThis.document.visibilityState));
+  addEventListener("webglcontextlost", () => notePageLife("webgl-context-lost"), true);
+  addEventListener("vite:preloadError", (event) =>
+    notePageLife("chunk-failed", { message: String(event.payload?.message ?? event.payload ?? "") }),
+  );
+  addEventListener(
+    "error",
+    (event) => {
+      const tag = event.target?.tagName;
+      if (tag === "SCRIPT" || tag === "LINK")
+        notePageLife("asset-failed", { url: shortSource(event.target.src ?? event.target.href) });
+    },
+    true,
+  );
+  globalThis.navigator?.serviceWorker?.addEventListener?.("controllerchange", () =>
+    notePageLife("service-worker-took-over"),
+  );
+  const requestDevice = window.GPUAdapter?.prototype.requestDevice;
+  if (typeof requestDevice === "function") {
+    window.GPUAdapter.prototype.requestDevice = async function (...args) {
+      const device = await requestDevice.apply(this, args);
+      device.lost?.then((info) => notePageLife("gpu-device-lost", { reason: info.reason, message: info.message }));
+      return device;
+    };
+  }
 
   const observe = (type, options, record) => {
     try {
@@ -494,11 +605,31 @@
             host,
             start,
             type: /"type":"([a-z_]+)"/.exec(data.slice(0, 256))?.[1] ?? null,
+            block: Number(/"(?:confirmed_)?block":(\d+)/.exec(data.slice(0, 512))?.[1] ?? Number.NaN),
           });
         }
       });
     },
   });
+
+  if (window.Worker) {
+    const PageWorker = window.Worker;
+    window.Worker = class extends PageWorker {
+      constructor(url, options) {
+        super(url, options);
+        const source = shortSource(String(url));
+        push(state.workers, { worker: source, kind: "started", t: performance.now() });
+        this.addEventListener("message", (event) =>
+          push(state.workers, { worker: source, kind: "answered", t: event.timeStamp }),
+        );
+        const send = this.postMessage;
+        this.postMessage = (...args) => {
+          push(state.workers, { worker: source, kind: "sent", t: performance.now() });
+          return send.apply(this, args);
+        };
+      }
+    };
+  }
 
   // Synthetic input for camera moves: MapControls reads key codes on the body and wheel events on its surface.
   const sleep = (ms) => new Promise((resolve) => raw.setTimeout(resolve, ms));
@@ -551,6 +682,13 @@
     watch(name, expression) {
       watches.push({ name, holds: new Function(`return (${expression});`) });
     },
+    seenAt(name) {
+      const seen = state.watched.find((entry) => entry.name === name);
+      return seen ? Math.round(seen.t) : null;
+    },
+    forget() {
+      for (const list of Object.values(state)) list.length = 0;
+    },
     async pan(keys, msPerKey) {
       for (const code of keys) await holdKey(code, msPerKey);
     },
@@ -569,7 +707,14 @@
         callbackMs: state.callbackMs.slice(fromFrame),
         gpuDoneMs: state.gpuDoneMs.slice(fromFrame).map((frame) => frame?.ms ?? null),
         gpuMemory: gpuMemory(),
+        gpuMemoryOverTime: after(state.gpuMemoryOverTime, ([t]) => t),
+        pageLife,
         gpu: state.gpu.slice(fromFrame),
+        pipelineLabels: [
+          ...after(state.pipelineLabels, ([t]) => t),
+          ...after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, glProgramKind(sources)]),
+        ],
+        programCodeShapes: after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, codeShape(sources.join(""))]),
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),
@@ -584,6 +729,7 @@
         resources: state.resources,
         steps: after(state.steps, (entry) => entry.t),
         watched: after(state.watched, (entry) => entry.t),
+        workers: after(state.workers, (entry) => entry.t),
         timeOrigin: performance.timeOrigin,
         timeline: window.__eternumGameEntryTimeline ?? [],
       });

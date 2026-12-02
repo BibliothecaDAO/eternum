@@ -3,9 +3,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BUILDINGS_CENTER, BuildingType } from "@bibliothecadao/types";
 import type { GameClient } from "@bibliothecadao/eternum";
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 
-const { TileManager, WorldUpdateListener } = await import("@bibliothecadao/eternum");
+const { TileManager, WorldUpdateListener, structureMapPosition } = await import("@bibliothecadao/eternum");
 const { frontierDay } = await import("@/ui/features/frontier/deploy/deploy-fixture");
 const { default: HexceptionScene } = await import("./hexception");
 const { localCameraMaxDistance } = await import("./local-camera-reach");
@@ -87,6 +88,51 @@ beforeEach(() => window.history.replaceState(null, "", "/g/0x1/1/hex?col=5&row=5
 afterEach(() => {
   view?.stop();
   shown.scene = SceneName.Hexception;
+});
+
+const idlePreparation = (compilesBlockFrames: boolean) => {
+  const fixture = frontierDay();
+  useUIStore.setState({ structureEntityId: REALM });
+  installActiveGameClient({
+    setup: { store: fixture.store },
+    views: { buildingTiles: (realmId: number) => TileManager.forStructure(fixture.store, {} as never, realmId) },
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    dispose: vi.fn(),
+  } as unknown as GameClient);
+  const modelsFor: unknown[] = [];
+  const pagesFor: unknown[] = [];
+  const scene = Object.assign(Object.create(HexceptionScene.prototype), {
+    game: { store: fixture.store },
+    compilePipelines: Object.assign(async () => {}, { blocksFrames: () => compilesBlockFrames }),
+    startLocalAssets: () => {},
+    loadRealmModels: (realm: unknown) => modelsFor.push(realm),
+    preparePageAhead: (realm: unknown) => pagesFor.push(realm),
+  });
+  try {
+    scene.prepareWhileIdle();
+  } finally {
+    disposeGameSyncSession();
+  }
+  const site = structureMapPosition(
+    fixture.store,
+    fixture.store.require("Structure", { game_id: 1, entity_id: REALM }),
+  );
+  return { modelsFor, pagesFor, center: { col: site!.x, row: site!.y } };
+};
+
+it("prepares the selected realm while the map is idle: realm 7 at its map site, models and terrain page ahead", () => {
+  const { modelsFor, pagesFor, center } = idlePreparation(false);
+
+  expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
+  expect(modelsFor).toEqual(pagesFor);
+});
+
+it("prepares only the terrain page, made off the main thread, where a compile would block the map's frames", () => {
+  const { modelsFor, pagesFor, center } = idlePreparation(true);
+
+  expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
+  expect(modelsFor).toEqual([]);
 });
 
 it("redraws an open realm view for a castle raised to City: its grid laid out at City, the new second ring lit", () => {

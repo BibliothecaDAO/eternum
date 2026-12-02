@@ -1,6 +1,6 @@
 import { beastBand } from "./frontier-beast-band";
 import { currentArmy } from "./deep";
-import { deepViewFor, deepZoneAt } from "./deep-geometry";
+import { deepViewFor, isDeepTile } from "./deep-geometry";
 import { entityHomeNamespace } from "./entity-home";
 import { reachableDepth } from "./realm-research";
 import { MAX_U32, ResourcesIds, type MapLayer } from "@bibliothecadao/types";
@@ -14,7 +14,6 @@ import { previewSiteReward } from "../../../../contracts/l3/world-native/schema/
 import { entityMapPosition } from "./tile";
 
 export * from "./days";
-export * from "./home-claim";
 
 export type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
 
@@ -76,10 +75,23 @@ export const siteKindOf = (category: number): SiteKind => {
 export const siteReward = (
   store: Pick<NativeFactStore, "require">,
   site: Pick<NativeRows["ExpeditionSite"], "category" | "initial_guard_count" | "clear" | "game_id" | "row">,
-): { resourceType: ResourcesIds; amount: bigint } | null =>
-  site.clear
-    ? null
-    : previewSiteReward(site.category, site.initial_guard_count, siteDepth(store, site), siteIsWraith(store, site));
+): { resourceType: ResourcesIds; amount: bigint } | null => {
+  if (site.clear) return null;
+  const depth = siteDepth(store, site);
+  const rules =
+    site.category === StructureType.Beasts ||
+    site.category === StructureType.Camp ||
+    site.category === StructureType.Rift
+      ? store.require("DepthRules", { game_id: site.game_id, depth })
+      : undefined;
+  return previewSiteReward(
+    site.category,
+    site.initial_guard_count,
+    depth,
+    site.category === StructureType.Beasts && beastBand(site.initial_guard_count, rules!) === "stronger",
+    rules,
+  );
+};
 
 const siteIsWraith = (
   store: Pick<NativeFactStore, "require">,
@@ -113,6 +125,11 @@ export const expeditionDepth = (rules: ExpeditionRules, coord: { y: number }): n
 
 /** An Ethereal layer, I to III: a Frontier depth below the day's surface. */
 export type EtherealLayer = 1 | 2 | 3;
+const LAYER_DEPTHS = { 0: 0, 1: 1, 2: 2, 3: 3 } as const satisfies Record<MapLayer, 0 | EtherealLayer>;
+export const EXPEDITION_LAYERS: readonly (0 | EtherealLayer)[] = Object.values(LAYER_DEPTHS);
+export const ETHEREAL_LAYERS: readonly EtherealLayer[] = EXPEDITION_LAYERS.filter(
+  (depth): depth is EtherealLayer => depth > 0,
+);
 export const DEEP_DEPTH = 3 satisfies EtherealLayer;
 
 /**
@@ -150,7 +167,7 @@ export const cameraLayer = (
 ): MapLayer => {
   if (!rules || !hex || hex.alt) return 0;
   const deep = sharedDeepRules(store, gameId);
-  if (deep && deepZoneAt(rules.spacing, deep, hex)) return 3;
+  if (deep && isDeepTile(rules.spacing, deep, hex)) return 3;
   const depth = expeditionDepth(rules, { y: hex.row });
   if (depth === 3) return deep ? 3 : 2;
   return depth as MapLayer;
@@ -270,6 +287,19 @@ export const isExpeditionRealm = (
   structure: NativeRows["Structure"],
 ): boolean => isRealmCategory(structure.base.category) && readExpeditionRules(store, structure.game_id) !== null;
 
+export const structureEntryPosition = (
+  store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
+  structure: NativeRows["Structure"],
+): { x: number; y: number } | null => {
+  if (!isExpeditionRealm(store, structure)) return structureMapPosition(store, structure);
+  const site = expeditionRealmEntrySite(
+    readExpeditionRules(store, structure.game_id)!,
+    entityHomeNamespace(structure.entity_id),
+    getBlockTimestamp().currentBlockTimestamp,
+  );
+  return site && { x: site.col, y: site.row };
+};
+
 /** Frontier homes follow the calendar; every standing fixed structure occupies its tile. */
 export const structureMapPosition = (
   store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
@@ -311,13 +341,21 @@ export const expeditionRealmSite = (
   regionId: number,
   nowSeconds: number,
 ): { col: number; row: number } | null => {
-  const half = Math.floor(rules.spacing / 2);
   const day = seasonDay(rules, nowSeconds);
-  if (day === null) return null;
-  return {
-    col: (regionId - 1) * rules.spacing + half,
-    row: day * 4 * rules.spacing + half,
-  };
+  return day === null ? null : realmSiteOnDay(rules, regionId, day);
+};
+
+export const expeditionRealmEntrySite = (
+  rules: ExpeditionRules,
+  regionId: number,
+  nowSeconds: number,
+): { col: number; row: number } | null =>
+  expeditionRealmSite(rules, regionId, nowSeconds) ??
+  (nowSeconds < rules.startMainAt ? realmSiteOnDay(rules, regionId, 0) : null);
+
+const realmSiteOnDay = (rules: ExpeditionRules, regionId: number, day: number): { col: number; row: number } => {
+  const half = Math.floor(rules.spacing / 2);
+  return { col: (regionId - 1) * rules.spacing + half, row: day * 4 * rules.spacing + half };
 };
 
 /**
@@ -372,7 +410,7 @@ function realmSpires(
   const deepest = reachableDepth(store, realm.game_id, realm.entity_id) ?? 0;
   const epoch = seasonDay(rules, nowSeconds);
   if (epoch === null) return [];
-  return ([1, 2, 3] as const).flatMap((targetDepth) => {
+  return ETHEREAL_LAYERS.flatMap((targetDepth) => {
     const spire = store.get("ExpeditionSpire", {
       game_id: realm.game_id,
       structure_id: realm.entity_id,

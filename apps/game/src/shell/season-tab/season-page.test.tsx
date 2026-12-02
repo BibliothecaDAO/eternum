@@ -55,6 +55,8 @@ const roster = vi.hoisted(() => ({
     { total: number; members: { rank: number; owner: string; realm: number; glory: number }[] }
   >,
 }));
+const SEALED_OWNER = "0x4c21";
+const NO_MEMBERS = { total: 0, members: [] };
 const rosterAnswer = (url: URL) => {
   roster.asked.push(`${url.pathname}${url.search}`);
   const aspect = Number(url.pathname.match(/\/aspects\/(\d+)\/members/)?.[1] ?? 1);
@@ -64,6 +66,7 @@ const rosterAnswer = (url: URL) => {
     realm_id: realm,
     owner,
     glory: String(BigInt(glory) * 1_000_000_000n),
+    ancient_seal: owner === SEALED_OWNER,
   });
   const custom = roster.byAspect[aspect];
   const entries = custom?.members ?? [
@@ -376,6 +379,39 @@ it("with no season live, shows the last to end, and Past seasons lists the Playt
   }
 });
 
+it("marks a finished Season 1's Seal holders on its Glory board", async () => {
+  shards.open.mockImplementation(async () => ({ url: "http://herald.test", chainId: "0x52" }) as never);
+  const members = [
+    { rank: 1, owner: "0x510f", realm: 1, glory: 320 },
+    { rank: 2, owner: SEALED_OWNER, realm: 7, glory: 260 },
+  ];
+  roster.byAspect = { 1: { total: 2, members }, 2: NO_MEMBERS, 3: NO_MEMBERS, 4: NO_MEMBERS };
+  const seasonOne = {
+    ...ended(1, 1, ENDED_AT + 30 * 86_400),
+    player_count: 2,
+    aspect_members: { 1: 2, 2: 0, 3: 0, 4: 0 },
+    aspect_race: {
+      finish_height: 7_500,
+      season_days: 30,
+      heights: { 1: 7_500, 2: 4_100, 3: 100, 4: 0 },
+      triumph_percents: { 1: 150, 2: 200, 3: 50, 4: 200 },
+      winner: 1,
+    },
+  };
+  reads.directory = { data: { games: [] }, isError: false, isPending: false };
+  reads.settled = { data: [seasonOne], isError: false, isPending: false };
+  reads.useRealBoard = true;
+  const { container, unmount } = await mount(1440);
+  try {
+    const board = () => container.querySelector("[data-global-roster]");
+    await vi.waitFor(() => expect(board()?.textContent).toContain("Volcanic"));
+    const rows = [...board()!.querySelectorAll("li.app-board__item")];
+    expect(rows.map((row) => row.querySelector("[data-seal-holder]") !== null)).toEqual([false, true]);
+  } finally {
+    await unmount();
+  }
+});
+
 it("with a season live, lists the ended ones under Past seasons, last to end first, each with its winner, and a row opens its Results", async () => {
   // Season 2 ended and is not settled yet: the directory still lists it, and the history already has it.
   reads.directory = {
@@ -474,6 +510,7 @@ it("merges Aspect rosters into one global Glory leaderboard sorted by compareAsp
     realm_id: realmId,
     owner,
     glory: String(BigInt(glory) * 1_000_000_000n),
+    ancient_seal: false,
   });
   const aspectOneMembers = Array.from({ length: 6 }, (_, index) =>
     member(index + 1, String(10 + index), index + 1, "0x4c21", 250 - index * 20),
@@ -549,6 +586,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
                 resources_packed: "0",
                 aspect: null,
                 has_wonder: false,
+                realm_skin: 0,
               },
             ],
           },
@@ -563,14 +601,14 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
   try {
     expect(container.querySelector("[data-season-race]")).not.toBeNull();
     expect(container.querySelectorAll(".hyper-tile")).toHaveLength(4);
-    expect(container.querySelector('[data-aspect-id="1"] .hyper-tile__count')?.textContent).toBe("6,400");
+    expect(container.querySelector('[data-aspect-id="1"] .aspect-card__count')?.textContent).toBe("6,400");
     expect(container.querySelector("[data-aspect-summary]")).toBeNull();
     expect(container.textContent).toContain("Day 4 of 30");
     expect(container.textContent).not.toContain("LORDS");
     expect(container.querySelector(".season-triumphs__grid")).toBeNull();
     const triumphTracks = [...container.querySelectorAll(".hyper-tile [data-stage-triumphs]")];
     expect(triumphTracks).toHaveLength(4);
-    expect(triumphTracks.map((track) => track.querySelectorAll(".hyper-tile__marker[data-reached]").length)).toEqual([
+    expect(triumphTracks.map((track) => track.querySelectorAll(".aspect-card__marker[data-reached]").length)).toEqual([
       4, 2, 0, 0,
     ]);
     const triumphs = triumphTracks[0]!;
@@ -604,6 +642,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
     expect(items[1]!.textContent).toContain("320");
     expect(items[2]!.textContent).toContain("Volcanic");
     expect(items[2]!.textContent).toContain("260");
+    expect(items.map((item) => item.querySelector("[data-seal-holder]") !== null)).toEqual([false, false, true]);
     const ownTab = [...container.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
       (tab) => tab.textContent === aspectName(ownAspect),
     )!;
@@ -655,20 +694,20 @@ it.each([1440, 390])(
       expect(container.textContent).not.toContain(SEASON_ERROR);
       const cards = [...container.querySelectorAll(".hyper-tile")];
       expect(cards).toHaveLength(4);
-      expect(cards.map((card) => card.querySelector(".hyper-tile__count")?.textContent)).toEqual([
+      expect(cards.map((card) => card.querySelector(".aspect-card__count")?.textContent)).toEqual([
         "6,400",
         "4,100",
         "0",
         "0",
       ]);
-      expect(cards.map((card) => card.querySelector(".hyper-tile__goal")?.textContent)).toEqual([
+      expect(cards.map((card) => card.querySelector(".aspect-card__goal")?.textContent)).toEqual([
         "of 7,500",
         "of 7,500",
         "of 7,500",
         "of 7,500",
       ]);
-      expect(cards.map((card) => card.querySelectorAll(".hyper-tile__pip[data-filled]").length)).toEqual([4, 2, 0, 0]);
-      expect(cards.map((card) => card.querySelector(".hyper-tile__members")?.textContent)).toEqual([
+      expect(cards.map((card) => card.querySelectorAll(".aspect-card__pip[data-done]").length)).toEqual([4, 2, 0, 0]);
+      expect(cards.map((card) => card.querySelector(".aspect-card__members")?.textContent)).toEqual([
         "40",
         "38",
         "34",
@@ -733,6 +772,7 @@ it.each([
                       resources_packed: "0",
                       aspect: null,
                       has_wonder: false,
+                      realm_skin: 0,
                     },
                   ],
                 }
@@ -805,6 +845,7 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
                 resources_packed: "0",
                 aspect: null,
                 has_wonder: false,
+                realm_skin: 0,
               },
             ],
           },
@@ -872,6 +913,7 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
                 resources_packed: "0",
                 aspect: null,
                 has_wonder: false,
+                realm_skin: 0,
               },
             ],
           },

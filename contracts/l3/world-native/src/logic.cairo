@@ -1,5 +1,6 @@
 pub mod army_combat;
 pub mod army_days;
+pub mod army_discovery;
 pub mod army_relics;
 pub mod army_slot_storage;
 pub mod army_slots;
@@ -19,10 +20,11 @@ pub mod construction;
 pub mod deep;
 pub mod deep_armies;
 pub mod deep_banes;
-pub mod deep_guards;
+pub mod deep_garrisons;
 pub mod deep_sites;
 pub mod deep_ticks;
 pub mod deposits;
+#[cfg(not(feature: "blitz"))]
 pub mod discovery;
 pub mod economy;
 pub mod entry;
@@ -68,6 +70,7 @@ pub mod structure_actions;
 pub mod structures;
 
 pub mod terrain;
+pub mod transfer_loadout;
 pub mod triumphs;
 pub mod troops;
 pub mod upgrades;

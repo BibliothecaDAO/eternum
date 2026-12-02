@@ -1,12 +1,23 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { JoinedShare } from "@realms-world/identity";
+import type { HeldRealm, JoinedShare } from "@realms-world/identity";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { LAB_GUARDIAN, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
 import { L2_LEDGER, l2Provider } from "@/runtime/l2-rpc";
 import { getShardRpcProvider } from "@/utils/shard-rpc-provider";
-import { dayOf, fragmentsSold, nativeGameModeOfFamily, readExpeditionRules } from "@bibliothecadao/eternum";
+import {
+  dayOf,
+  equippedRealmSkin,
+  fragmentsSold,
+  frontierCalendarOf,
+  holdsWonder,
+  nativeGameModeOfFamily,
+  raceSeasonDaysOf,
+  readExpeditionRules,
+  realmSkinEnabled,
+  visibleFragmentsBalance,
+} from "@bibliothecadao/eternum";
 import {
   compareAspectMembers,
   NativeFactStore,
@@ -19,7 +30,6 @@ import {
 import {
   deriveGameSyncScope,
   type HeraldAspectRace,
-  type HeraldFrontierLeaderboardEntry,
   type HeraldHistoryEvent,
   rowInGameSyncScope,
   scopeInputKeys,
@@ -30,77 +40,34 @@ import {
   seasonGameName,
   type AspectId,
   type NativeWorldBindings,
-  type WorldChatMessage,
 } from "@bibliothecadao/types";
 import type { AccountInterface, Call } from "starknet";
 
-import { LAB_CHAIN_ID } from "./lab-shard";
+import {
+  LAB_GAME,
+  chainOf,
+  rowsOf,
+  keyedAsHeldOnChain,
+  wire,
+  wireKey,
+  type LabCommand,
+  type LabFact,
+  type LabScenario,
+} from "@/testing/frontier/facts";
 
+import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 import {
   nativeFactModels,
   nativeFactSchemaIdentity,
-  nativeIdentifiers,
   type NativeModelName,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
 
-/** The lab game's shard: listed in the tab's directory, served by the tab's Herald, never reached on the network. */
-export const LAB_GAME = {
-  chainId: LAB_CHAIN_ID,
-  gameId: 1,
-  family: nativeIdentifiers.family.FRONTIER,
-  url: "https://herald.lab.invalid",
-} as const;
-/** The lab game's end: a month of chain seconds, so a session never sees it close. */
-export const LAB_GAME_ENDS_AT = 30 * 86_400;
-export const LAB_LINKED_WALLET = "0x456";
 /** The lab shard's node and its account class, as its manifest names them. */
 const LAB_SHARD_RPC = "https://rpc.lab.invalid";
 const LAB_ACCOUNT_CLASS = "0x2";
 /** The lab shard's one gas bound, as its manifest names it. */
 const LAB_L2_GAS_BOUND = "0x47868c00";
-
-/** A fact as Herald carries it: its model, its key, its wire value (null deletes the row). */
-export type LabFact = { model: string; key: string; value: unknown };
-
-/** A command the game signed, as the lab read it off the play call: its variant and its fields, in ABI order. */
-export type LabCommand = { kind: string; fields: Record<string, string>; span: string[] };
-
-export interface LabScenario {
-  /** The game the route opens on: every fact Herald's snapshot carries. */
-  store: NativeFactStore;
-  /** The chain clock's first second; it runs on with the wall clock from there. */
-  startsAt: number;
-  /** The player the lab's account signs as. */
-  player: string;
-  /** The tile the map opens on, as the doorway opens it on the player's site (contract coordinates). */
-  opensOn: { col: number; row: number };
-  /** The facts the chain writes for a command, as the game's contract would apply it; none for one it ignores. */
-  answer: (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
-  /** The game's history, newest first, on the lab's clock: Herald serves each event once its time has come. */
-  history?: HeraldHistoryEvent[];
-  /** Sites Herald holds outside the player's scope (wire rows), served only by its site read: fights far from them. */
-  farSites?: Record<string, unknown>[];
-  /** The lab second before which Herald's history holds its answers back (a slow Herald); none: it answers at once. */
-  historyAnswersAt?: number;
-  /** The season board's realms, as Herald ranks them; none: the board cannot be read, as an offline shard's. */
-  board?: HeraldFrontierLeaderboardEntry[];
-  /** What the player's device holds as the game starts (its storage); set once at the start, never on a reload. */
-  startDevice?: () => void;
-  /** The payout wallet the player's account has linked, used by withdrawals; none: the lab player has none. */
-  wallet?: string;
-  /** The player enters from the home page's game card, as one not yet settled does; otherwise on the map. */
-  entersFromHome?: boolean;
-  /** The link the player's account came by, as identity answers it; none: no link brought the account. */
-  joined?: JoinedShare;
-  /**
-   * Herald serves each selection its scope alone, as a live shard does: the player's own expedition, and another
-   * player's realm and armies only on a visit. None: the lab's game is all the player's to see.
-   */
-  scoped?: boolean;
-  /** The chat's history by room, as the chat server answers it; none: every room is empty. */
-  chat?: (zoneId: string) => readonly WorldChatMessage[];
-}
 
 interface LabChainRecord {
   /** Every command the game signed, in order, with the facts the lab answered it with. */
@@ -126,37 +93,6 @@ declare global {
     __labChain?: LabChainRecord;
   }
 }
-
-/** A row as Herald carries it on the wire: its bigints as decimal strings. */
-export const wire = (value: unknown): Record<string, unknown> =>
-  JSON.parse(JSON.stringify(value, (_, field) => (typeof field === "bigint" ? field.toString() : field)));
-
-/**
- * A row's key as Herald carries it: its key fields' felts joined by ":". The store names a row by its decoded key, where
- * an enum key field (an army's running relic is keyed by its kind) is its variant's name; on the wire it is the
- * variant's index.
- */
-const wireKey = (model: NativeModelName, key: string): string => {
-  const fields = nativeFactModels[model].keys.map(
-    (field) => nativeFactModels[model].fields[field as never],
-  ) as unknown[];
-  return key
-    .split(":")
-    .map((part, index) => {
-      const type = fields[index];
-      if (typeof type !== "object" || type === null || !("enum" in type)) return part;
-      const variant = (type.enum as readonly string[]).indexOf(part);
-      if (variant === -1) throw new Error(`${model} has no ${part} in its key`);
-      return String(variant);
-    })
-    .join(":");
-};
-
-/** Every row of a store as Herald carries it. */
-export const rowsOf = (store: NativeFactStore): LabFact[] =>
-  (Object.keys(nativeFactModels) as NativeModelName[]).flatMap((model) =>
-    [...store.entries(model)].map(([key, value]) => ({ model, key: wireKey(model, key), value: wire(value) })),
-  );
 
 /**
  * The rows a selection's scope holds, as Herald derives it from the same facts (deriveGameSyncScope over the chain's
@@ -230,15 +166,16 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerDirectory(
     chain,
     now,
+    () => herald.confirmedBlock(),
     (url) => answerHeraldRead(url, scenario, chain, now, herald.confirmedBlock()),
     () => playerState(chain, scenario.player),
     // The home page's entry reads the game's clock against the wall clock, as a live chain's runs with it: a game
     // entered from there has its clock in wall seconds, the lab chain's offset from it added.
     scenario.entersFromHome ? Math.floor(startedAt / 1000) - scenario.startsAt : 0,
+    scenario.held ?? [],
   );
   answerAccountJoin(LAB_SHARD_RPC, LAB_ACCOUNT_CLASS);
   answerHeraldSocket(herald);
-  if (scenario.entersFromHome) answerHomeEntry(scenario);
   answerLedgerReads(now);
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
   signInLabPlayer(scenario.wallet, scenario.joined ?? null);
@@ -246,23 +183,6 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   return scenario;
 };
 
-/**
- * The chain's own state, keyed as its Herald serves each row: the snapshot, the scope and every answer agree. The chain
- * holds every row, so a row it lacks is absent (a realm with no wheat production makes none), as the client's store
- * knows once Herald's snapshot is complete.
- */
-export const chainOf = (scenario: LabScenario): NativeFactStore => {
-  const chain = new NativeFactStore();
-  chain.applyFacts(rowsOf(scenario.store) as never);
-  chain.setSnapshot({ gameId: LAB_GAME.gameId, complete: true, actor: scenario.player, timestamp: scenario.startsAt });
-  return chain;
-};
-
-/**
- * The tab's directory and guardian, and the lab shard's own reads (its manifest, games, history and ranks): the lab
- * shard alone, with the one Frontier game on it, ending a month into the season. Any other read the shard is asked
- * fails as an offline shard's.
- */
 /**
  * The player's row of the lab shard's directory, as Herald derives it from the chain: registered, and settled once the
  * chain holds a structure of theirs, each listed.
@@ -284,7 +204,8 @@ const playerState = (chain: NativeFactStore, player: string) => {
       coord_y: null,
       resources_packed: String(structure.resources_packed),
       aspect: homeAspect(chain, structure.entity_id),
-      has_wonder: structure.metadata.has_wonder,
+      has_wonder: holdsWonder(structure),
+      realm_skin: equippedRealmSkin(chain, structure),
     }));
   const entitlements = [...chain.rows("EntryEntitlement")];
   const own = entitlements.find((row) => BigInt(row.owner) === BigInt(player));
@@ -295,9 +216,10 @@ const playerState = (chain: NativeFactStore, player: string) => {
     has_home_source: own !== undefined,
     taken_realm_ids: entitlements.filter((row) => row.pass_kind === 2).map((row) => row.realm_id),
     structures,
-    fragments: fragmentsSold(chain, LAB_GAME.gameId)
-      ? Number(chain.get("Fragments", { game_id: LAB_GAME.gameId, account: BigInt(player) })?.balance ?? 0)
-      : null,
+    fragments: visibleFragmentsBalance(
+      Number(chain.get("Fragments", { game_id: LAB_GAME.gameId, account: BigInt(player) })?.balance ?? 0),
+      fragmentsSold(chain, LAB_GAME.gameId),
+    ),
     ancient_seal: chain.get("Seal", { game_id: LAB_GAME.gameId, account: BigInt(player) }) !== undefined,
   };
 };
@@ -305,9 +227,11 @@ const playerState = (chain: NativeFactStore, player: string) => {
 const answerDirectory = (
   chain: NativeFactStore,
   now: () => number,
+  confirmedBlock: () => number,
   read: (url: URL) => unknown,
   playerStateNow: () => ReturnType<typeof playerState>,
   clockOffset: number,
+  held: readonly HeldRealm[],
 ) => {
   const network = window.fetch.bind(window);
   const manifest = {
@@ -327,22 +251,24 @@ const answerDirectory = (
   };
   const registry = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
   const rules = chain.require("SliceRules", { game_id: LAB_GAME.gameId });
+  const mode = nativeGameModeOfFamily(registry.family);
+  const clock = {
+    start_settling_at: Number(registry.start_settling_at) + clockOffset,
+    start_main_at: Number(registry.start_main_at) + clockOffset,
+    scheduled_end_at: Number(registry.scheduled_end_at) + clockOffset,
+    end_at: Number(registry.end_at) + clockOffset,
+  };
   const game = {
     game_id: LAB_GAME.gameId,
-    name: seasonGameName(100 + clockOffset),
-    mode: nativeGameModeOfFamily(registry.family),
+    name: seasonGameName(clock.start_main_at),
+    mode,
     status: "Live",
-    dev_mode_on: false,
+    dev_mode_on: registry.dev_mode_on,
     clock_scale: registry.clock_scale,
     expedition: rules.day_unit_seconds
       ? { day_unit_seconds: rules.day_unit_seconds, seed: String(registry.seed) }
       : null,
-    clock: {
-      start_settling_at: 1 + clockOffset,
-      start_main_at: 100 + clockOffset,
-      scheduled_end_at: LAB_GAME_ENDS_AT + clockOffset,
-      end_at: LAB_GAME_ENDS_AT + clockOffset,
-    },
+    clock,
     player_count: 1,
     get aspect_members() {
       if (!chain.get("AspectRules", { game_id: LAB_GAME.gameId })) return null;
@@ -356,9 +282,16 @@ const answerDirectory = (
     get aspect_race(): HeraldAspectRace | null {
       const race = chain.get("RaceRules", { game_id: LAB_GAME.gameId });
       if (!race) return null;
+      const current = chain.require("GameRegistry", { game_id: LAB_GAME.gameId });
+      const calendar = frontierCalendarOf(nativeGameModeOfFamily(current.family), rules.day_unit_seconds, () => ({
+        seed: current.seed,
+        startMainAt: Number(current.start_main_at),
+        endAt: Number(current.end_at),
+        scheduledEndAt: Number(current.scheduled_end_at),
+      }));
       return {
         finish_height: raceFinishHeight(race.stage_height),
-        season_days: Number(race.season_days),
+        season_days: raceSeasonDaysOf(calendar, Number(race.season_days)),
         heights: Object.fromEntries(
           aspects.map(({ id }) => [
             id,
@@ -376,6 +309,7 @@ const answerDirectory = (
       return playerStateNow();
     },
     registration: null,
+    realm_skin_enabled: realmSkinEnabled(rules.command_mask),
     settled_realms_count: 1,
     settled_villages_count: 0,
     settlement: null,
@@ -389,12 +323,26 @@ const answerDirectory = (
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
     if (url.pathname === "/api/guardian") return json(LAB_GUARDIAN);
     if (url.pathname === "/api/factory/calendar") return json({ phases: [] });
+    if (url.pathname === "/api/value/held-realms") return json({ realms: held.map(({ realmId }) => realmId), held });
     if (url.pathname === "/api/directory")
-      return json({ shard: { url: LAB_GAME.url, chainId: LAB_GAME.chainId, games: [game], manifest } });
+      return json({
+        shard: {
+          url: LAB_GAME.url,
+          chainId: LAB_GAME.chainId,
+          games: [game],
+          manifest,
+          confirmedBlock: confirmedBlock(),
+        },
+      });
     if (url.host !== shard.host) return network(input, init);
     if (url.pathname === "/manifest") return json(manifest);
     if (url.pathname === "/games")
-      return json({ chain: LAB_GAME.chainId, world_address: "0x1ab", confirmed_block: now(), games: [game] });
+      return json({
+        chain: LAB_GAME.chainId,
+        world_address: "0x1ab",
+        confirmed_block: confirmedBlock(),
+        games: [game],
+      });
     const answer = read(url);
     if (answer === NOT_FOUND) return Promise.resolve(new Response(null, { status: 404 }));
     if (answer instanceof Promise) return answer.then(json);
@@ -418,8 +366,6 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare) => {
   identityClient.createInvite = async () => ({
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,
-    chainId: LAB_GAME.chainId,
-    gameId: LAB_GAME.gameId,
   });
   identityClient.sharePosted = async () => undefined;
   identityClient.getOrderIntent = async () => ({ order: null, members: {} });
@@ -444,21 +390,6 @@ const answerLabOpening = () => {
     };
     sessionStorage.setItem(key, JSON.stringify(next));
     return next;
-  };
-};
-
-/** A free lab home has no source to register, matching the relay's empty answer for an account with no holdings. */
-const answerHomeEntry = (scenario: LabScenario) => {
-  const network = window.fetch.bind(window);
-  window.fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), window.location.origin);
-    if (url.pathname !== "/api/value/realm-entry" || init?.method !== "POST") return network(input, init);
-    const { gameId, realmId } = JSON.parse(String(init.body)) as { gameId: number; realmId?: number };
-    if (realmId !== undefined || scenario.wallet)
-      return Response.json({ error: "realm_wallet_missing" }, { status: 409 });
-    if (gameId !== LAB_GAME.gameId || url.searchParams.get("chainId") !== LAB_GAME.chainId)
-      return Response.json({ error: "realm_registration_refused" }, { status: 409 });
-    return Response.json({});
   };
 };
 
@@ -611,7 +542,12 @@ const answerHeraldSocket = (herald: LabHerald) => {
  * (it joins one through a sign-in and the shard's node, neither of which the lab has), so the lab takes that setter.
  */
 const seatPlayer = (account: AccountInterface) =>
-  useAccountStore.setState({ account, owner: "lab", provisioningError: null, setGameplayAccount: () => undefined });
+  useAccountStore.setState({
+    account,
+    owner: LAB_SESSION.user.realmsId,
+    provisioningError: null,
+    setGameplayAccount: () => undefined,
+  });
 
 /**
  * The player's account: it signs nothing, it reads each play call's command, records it, and has the lab's Herald
@@ -656,7 +592,8 @@ const labAccount = (
             : { name: "Error", message: String(error) };
         record.rejected.push({ hash, command, at, error: detail });
         console.error("[lab chain] rejected", command, "at", at, error);
-        throw error;
+        setTimeout(() => herald.reject(hash, detail.message), LAB_BLOCK_MS);
+        return { transaction_hash: hash };
       }
       record.sent.push({ hash, command, answered, before: heldBefore(chain, answered, events) });
       // The answer lands a moment later, as a block would; a lab answer that fails says so in the console.
@@ -687,34 +624,9 @@ const heldBefore = (chain: NativeFactStore, answered: LabFact[], events: Readonl
     return held === undefined ? null : wire(held);
   });
 
-export const keyedAsHeldOnChain = (fact: LabFact): LabFact => {
-  if (fact.value === null) return fact;
-  const held = new NativeFactStore();
-  held.applyFacts([fact] as never);
-  const [[key]] = [...held.entries(fact.model as NativeModelName)];
-  return { ...fact, key: wireKey(fact.model as NativeModelName, key) };
-};
-
-type AbiItem = {
-  type: string;
-  name: string;
-  members?: { name: string; type: string }[];
-  variants?: { name: string; type: string; wireId?: number }[];
-};
-
 const readCommand = (bindings: NativeWorldBindings, calldata: string[]): LabCommand => {
   const span = calldata.slice(3);
-  const abi = bindings.commandAbi as unknown as AbiItem[];
-  const commands = abi.find((item) => item.type === "enum" && item.name === "world_native::commands::Command");
-  const variant = commands?.variants?.find(({ wireId }) => wireId === Number(span[0]));
-  if (!variant) throw new Error(`The lab cannot read command ${span[0]}`);
-  // Flat commands (each field one felt) read field by field; anything else keeps its raw span.
-  const members = abi.find((item) => item.name === variant.type)?.members ?? [];
-  const fields =
-    members.length === span.length - 1
-      ? Object.fromEntries(members.map((member, index) => [member.name, BigInt(span[index + 1]).toString()]))
-      : {};
-  return { kind: variant.name, fields, span };
+  return { ...readCommandSpan(bindings.commandAbi as unknown as AbiItem[], span), span };
 };
 
 /** The lab shard's Herald, answering the game's one stream socket with Herald's own messages. */
@@ -845,6 +757,17 @@ class LabHerald {
       del: facts.filter((fact) => fact.value === null).map(({ model, key }) => ({ model, key })),
     });
     this.sequenced({ type: "tx", hash, status: "PRE_CONFIRMED", block });
+  }
+
+  reject(hash: string, reason: string) {
+    this.sequenced({
+      type: "tx",
+      hash,
+      status: "REJECTED",
+      status_class: "GAMEPLAY_REJECTED",
+      revert_reason: reason,
+      block: ++this.block,
+    });
   }
 
   private sequenced(message: Record<string, unknown>) {

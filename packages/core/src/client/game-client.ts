@@ -1,4 +1,3 @@
-import { safeInteger } from "../utils/safe-integer";
 import { nativeModelDefinition } from "./native-models";
 import { nativePlay } from "./native-submission";
 import { invalidateGameplayNonce } from "./submit";
@@ -190,13 +189,7 @@ const startSync = async (
     input.gameId,
     input.shard.worldAddress,
   );
-  setupResult.network.provider.setNativeSubmission(submit, input.bindings.commandAbi, (actor) => {
-    let owned: number | undefined;
-    for (const row of setupResult.store.structuresOwnedBy(input.gameId, BigInt(actor)))
-      if (owned === undefined || row.entity_id < BigInt(owned)) owned = safeInteger(row.entity_id);
-    if (owned === undefined) throw new Error("Action requires an owned structure in the current game");
-    return owned;
-  });
+  setupResult.network.provider.setNativeSubmission(submit, input.bindings.commandAbi);
   const waitForAction = routeActionOutcomes(setupResult, runtime, outcomes.signal);
   return {
     projection: installWorldSpatialProjection(runtime, setupResult),

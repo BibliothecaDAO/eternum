@@ -2,17 +2,24 @@ import { useEffect, useState } from "react";
 
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { loadOpening, seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
+import type { ACCOUNT_OPENING_MOMENTS } from "@realms-world/identity";
 
-export const STANDING_PROMPTS = ["alerts-popup"] as const;
-type StandingPrompt = (typeof STANDING_PROMPTS)[number];
+type StandingPrompt = (typeof ACCOUNT_OPENING_MOMENTS)[number];
 
 const useUnanswered = (prompt: StandingPrompt): boolean => {
-  const owner = notificationOwnerOf(useIdentitySession().session);
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   useEffect(() => {
+    if (identity.status === "loading") return;
     void loadOpening(owner);
-  }, [owner]);
+  }, [identity.status, owner]);
   return useOpeningStore(
-    (opening) => owner !== null && opening.owner === owner && opening.status === "ready" && !opening.seen.has(prompt),
+    (opening) =>
+      identity.status === "signed-in" &&
+      owner !== null &&
+      opening.owner === owner &&
+      opening.status === "ready" &&
+      !opening.seen.has(prompt),
   );
 };
 

@@ -71,15 +71,17 @@ Quality and Battery use the same visible area. Battery only narrows work prepare
 
 The cosmetic catalog and FX caches own their source geometry and textures. Consumers own the materials they clone or
 tint and their own instance buffers. `ProceduralTerrain` owns page geometry, TSL materials, frontier surfaces, and
-global prop instance pools; the shared terrain-prop loader owns the single optimized BIOME / 16 prop GLB. Renderer
-teardown clears scene-owned terrain first, then cosmetic, environment, and material caches.
+global prop instance pools; `terrain/terrain-prop-asset-cache.ts` loads the 5 shipped leaf-card flora GLBs
+(`public/models/terrain-flora/{birch,broadleaf,conifer,rainforest-canopy,shrub}.glb`) and builds the remaining 17
+terrain flora and layer prop archetypes procedurally at runtime via `terrain/flora-kit.ts`. Renderer teardown clears
+scene-owned terrain first, then cosmetic, environment, and material caches.
 
 Important shared owners include:
 
 - `terrain/procedural-terrain.ts` for page presentation, surface sampling, and resource disposal;
-- `terrain/terrain-prop-asset-cache.ts` for the provenance-pinned prop catalog;
+- `terrain/terrain-prop-asset-cache.ts` for the cached hybrid flora catalog (5 leaf-card GLBs + 17 runtime procedural
+  archetypes in `terrain/flora-kit.ts`);
 - `cosmetics/asset-cache.ts` for cosmetic GLTFs and textures;
-- `managers/fx-manager.ts` for ref-counted built-in FX textures;
 - `utils/material-pool.ts` and the instanced attribute/matrix pools.
 
 Do not dispose cosmetic- or FX-cache-owned geometry or textures from a scene manager.
@@ -98,20 +100,5 @@ effects code changes.
 
 The normal player entry does not load the graphics GUI. Use `?dev=1` to load debug controls; `GameRenderer` owns their
 single root and disposes it on teardown. Use `?dev=0` to disable the persisted debug preference.
-
-## Chunk lab
-
-`/lab/chunks` exercises the shared renderer without authentication. Select Baseline, Dense, or Stress and use Reset
-Camera to return to the fixture's initial view. The route supports the same `rendererMode` query as the game.
-
-With the client running, verify both backends with the maintained smoke command:
-
-```sh
-pnpm --dir apps/game exec node scripts/run-renderer-debug-smoke.mjs --base-url https://127.0.0.1:4179 --scenarios baseline,dense,stress --output /tmp/chunk-native.json
-pnpm --dir apps/game exec node scripts/run-renderer-debug-smoke.mjs --base-url 'https://127.0.0.1:4179/?rendererMode=webgpu-force-webgl' --scenarios baseline,dense,stress --output /tmp/chunk-fallback.json
-```
-
-The check reads rendered pixels through a canvas copy, verifies fixture metrics, and checks backend health and browser
-errors. `readRendererDebugSnapshot` and `evaluateRendererDebugSmokeResult` also support browser-tool runs of this gate.
 
 All development tools share the [lab entry and feature map](../lab/README.md).

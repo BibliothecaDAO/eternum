@@ -37,10 +37,10 @@ const blitzComplexBuildingCosts = {
     { resource: ResourcesIds.Essence, amount: 300 },
   ],
   [BuildingType.ResourceKnightT2]: buildComplexBuildingCost(ResourcesIds.ColdIron, 300),
-  [BuildingType.ResourceCrossbowmanT2]: buildComplexBuildingCost(ResourcesIds.Ironwood, 300),
+  [BuildingType.ResourceArcherT2]: buildComplexBuildingCost(ResourcesIds.Ironwood, 300),
   [BuildingType.ResourcePaladinT2]: buildComplexBuildingCost(ResourcesIds.Gold, 300),
   [BuildingType.ResourceKnightT3]: buildEliteBuildingCost(ResourcesIds.ColdIron, ResourcesIds.Mithral, 600),
-  [BuildingType.ResourceCrossbowmanT3]: buildEliteBuildingCost(ResourcesIds.Ironwood, ResourcesIds.Adamantine, 600),
+  [BuildingType.ResourceArcherT3]: buildEliteBuildingCost(ResourcesIds.Ironwood, ResourcesIds.Adamantine, 600),
   [BuildingType.ResourcePaladinT3]: buildEliteBuildingCost(ResourcesIds.Gold, ResourcesIds.Dragonhide, 600),
 };
 
@@ -115,6 +115,8 @@ const blitzVictoryPointConfig = {
   pointsForHyperstructureClaimAgainstBandits: 1_000n * BigInt(VICTORY_POINTS_MULTIPLIER),
 };
 
+export const BLITZ_EXPLORATION_STRENGTH_CAP = 3_000;
+
 export const blitzBalance: ConfigPatch = {
   mines: {
     kinds: { 1: { productionRate: 10 } },
@@ -128,9 +130,7 @@ export const blitzBalance: ConfigPatch = {
   },
   troop: {
     stamina: blitzStaminaConfig,
-    // A reveal pays on at most 3,000 strength: explore with small armies, fight with big ones.
     limit: {
-      exploreRewardStrengthCap: 3_000,
       lightGuardLowerBound: 999,
       lightGuardUpperBound: 1_499,
       heavyGuardLowerBound: 1_499,

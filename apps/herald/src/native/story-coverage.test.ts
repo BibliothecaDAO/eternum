@@ -11,7 +11,7 @@ const stories: Record<string, { fields: number[]; expected: unknown }> = {
   RealmCreatedStory: { fields: [1, 12, 34], expected: { coord } },
   GuardAddStory: {
     fields: [3, 0, 2, 1, 100],
-    expected: { structure_id: 3n, slot: 0n, category: "Crossbowman", tier: "T2", amount: 100n },
+    expected: { structure_id: 3n, slot: 0n, category: "Archer", tier: "T2", amount: 100n },
   },
   ResourceBurnStory: { fields: [1, 1, 100], expected: { resources } },
   ResourceTransferStory: {
@@ -61,6 +61,10 @@ const stories: Record<string, { fields: number[]; expected: unknown }> = {
   LordsWithdrawn: {
     fields: [17, 200, 0, 0],
     expected: { account: 17n, amount: 200n, prize_rank: 0n, prize_count: 0n },
+  },
+  GiftSealBought: {
+    fields: [7],
+    expected: { id: 7n },
   },
   ExplorerCreateStory: {
     fields: [7, 3, 1, 2, 100, 4],

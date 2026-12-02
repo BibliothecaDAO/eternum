@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { REALM_SKIN_FAMILIES } from "@bibliothecadao/eternum";
 import { readNodeHealth } from "./node-health";
 import { describe, expect, it, vi } from "vitest";
 
@@ -236,6 +237,10 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
       { key: "14", value: { game_id: "7", entity_id: "14", glory: glory(500), contribution: "0" } },
       { key: "15", value: { game_id: "8", entity_id: "15", glory: glory(900), contribution: "0" } },
     ],
+    Seal: [
+      { key: "7:0x120", value: { game_id: "7", account: "0x120", granted_at: "1" } },
+      { key: "8:0x110", value: { game_id: "8", account: "0x110", granted_at: "1" } },
+    ],
   });
   const roster = createHeraldRequestHandler({
     ...httpState,
@@ -247,7 +252,7 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
     return [response.status, await response.json(), response.headers.get("X-Confirmed-Block")] as const;
   };
 
-  it("lists each member of the Aspect in that game once, by Glory then home, with its realm and owner, a page at a time", async () => {
+  it("lists each member of the Aspect in that game once, by Glory then home, with its realm, owner and that game's Ancient Seal, a page at a time", async () => {
     rows = seasonRows();
     const member = (rank: number, home: number, whole: number) => ({
       rank,
@@ -255,6 +260,7 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
       realm_id: home + 100,
       owner: `0x${home}0`,
       glory: glory(whole),
+      ancient_seal: home === 12,
     });
     expect(await read("/games/7/aspects/1/members")).toEqual([
       200,
@@ -290,6 +296,24 @@ describe("an Aspect's members in a Season 1 game, ranked by Glory", () => {
     rows = { ...seasonRows(), RaceRules: [] };
     head += 1;
     expect((await read("/games/7/aspects/1/members")).slice(0, 2)).toEqual([404, { error: "no_aspect_race" }]);
+  });
+
+  it("reads an Aspect's stories by its members' owners, none for an Aspect with no member, and refuses one outside the catalog", async () => {
+    rows = seasonRows();
+    const queryEvents = vi.fn(async () => ({ items: [], total: 0, limit: 100, offset: 0, complete_through_block: 12 }));
+    const handler = createHeraldRequestHandler({
+      ...httpState,
+      confirmedBlock: () => head,
+      fold: { ...httpState.fold, modelRows: (model: string) => rows[model] ?? [] },
+      history: { ...httpState.history!, queryEvents },
+    });
+    const history = (query: string) => handler(new Request(`http://herald/games/7/history?${query}`));
+
+    expect(await (await history("aspect=1&limit=100")).json()).toMatchObject({ owners: ["0x120", "0x110", "0x130"] });
+    expect(queryEvents).toHaveBeenLastCalledWith(expect.objectContaining({ owner: ["0x120", "0x110", "0x130"] }));
+    expect(await (await history("aspect=3&limit=100")).json()).toMatchObject({ owners: [] });
+    expect(queryEvents).toHaveBeenLastCalledWith(expect.objectContaining({ owner: [] }));
+    expect((await history("aspect=9")).status).toBe(400);
   });
 
   it("ranks once per confirmed head, and anew at the next one", async () => {
@@ -530,6 +554,7 @@ it("caches each leaderboard once per confirmed head and drops all previous-head 
 it("serves Frontier history at one confirmed head, caches successes only and keeps captured realm facts", async () => {
   let head = 12;
   let depth = 1;
+  let family: number = REALM_SKIN_FAMILIES.BASE_REALM_SKIN;
   let release!: (value: Awaited<ReturnType<NonNullable<typeof httpState.history>["frontierHistory"]>>) => void;
   const frontierHistory = vi.fn(
     () =>
@@ -539,6 +564,7 @@ it("serves Frontier history at one confirmed head, caches successes only and kee
   );
   const modelRows = (model: string) => {
     if (model === "SliceRules") return [{ key: "7", value: { game_id: "7", day_unit_seconds: 14400 } }];
+    if (model === "RealmSkin") return [{ key: "1", value: { game_id: "7", entity_id: "1", family } }];
     if (model === "Structure")
       return [
         {
@@ -548,7 +574,7 @@ it("serves Frontier history at one confirmed head, caches successes only and kee
             entity_id: "1",
             owner: "10",
             base: { category: 1, level: 2 },
-            metadata: { has_wonder: false, deepest_depth: depth, order: 5 },
+            metadata: { has_wonder: true, deepest_depth: depth, order: 5 },
           },
         },
       ];
@@ -566,20 +592,21 @@ it("serves Frontier history at one confirmed head, caches successes only and kee
   const pending = read(new Request(url));
   await vi.waitFor(() => expect(frontierHistory).toHaveBeenCalledWith("7", 12));
   depth = 2;
+  family = REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN;
   head = 13;
   release([]);
   const completed = await pending;
   expect(completed.headers.get("X-Confirmed-Block")).toBe("12");
   expect(await completed.json()).toMatchObject({
     mode: "frontier",
-    entries: [{ deepest_depth: 1, level: 2 }],
+    entries: [{ deepest_depth: 1, level: 2, has_wonder: true, realm_skin: REALM_SKIN_FAMILIES.BASE_REALM_SKIN }],
   });
   const next = read(new Request(url));
   await vi.waitFor(() => expect(frontierHistory).toHaveBeenCalledWith("7", 13));
   release([]);
   expect(await (await next).json()).toMatchObject({
     mode: "frontier",
-    entries: [{ deepest_depth: 2 }],
+    entries: [{ deepest_depth: 2, has_wonder: true, realm_skin: REALM_SKIN_FAMILIES.DEFAULT_REALM_SKIN }],
   });
   await read(new Request(url));
   expect(frontierHistory).toHaveBeenCalledTimes(2);
@@ -706,4 +733,44 @@ it("matches every HERALD_PUBLIC_GET_ROUTES entry to its own route name without s
   const missing = await served(new Request("http://herald/games/1/unknown"));
   expect(missing.status).toBe(404);
   expect(await missing.json()).toEqual({ error: "not_found" });
+});
+
+it("serves confirmed GiftSealPurchase rows sorted by id and filtered by optional buyer", async () => {
+  const giftSeals = [
+    { key: "0x1", value: { game_id: "7", id: "3", buyer: "0x00a1" } },
+    { key: "0x2", value: { game_id: "7", id: "1", buyer: "0xb2" } },
+    { key: "0x3", value: { game_id: "7", id: "2", buyer: "0xa1" } },
+    { key: "0x4", value: { game_id: "8", id: "1", buyer: "0xa1" } },
+  ];
+  const served = createHeraldRequestHandler({
+    ...httpState,
+    fold: {
+      ...httpState.fold,
+      modelRows: (model) => (model === "GiftSealPurchase" ? giftSeals : httpState.fold.modelRows(model)),
+    },
+  });
+  const all = await served(new Request("http://herald/games/7/gift-seals"));
+  expect(all.status).toBe(200);
+  expect(all.headers.get("X-Confirmed-Block")).toBe("12");
+  expect(await all.json()).toEqual({
+    confirmed_block: 12,
+    game_id: "7",
+    purchases: [
+      { id: "1", buyer: "0xb2" },
+      { id: "2", buyer: "0xa1" },
+      { id: "3", buyer: "0xa1" },
+    ],
+  });
+  const filtered = await served(new Request("http://herald/games/7/gift-seals?buyer=0x0a1"));
+  expect(filtered.status).toBe(200);
+  expect(await filtered.json()).toEqual({
+    confirmed_block: 12,
+    game_id: "7",
+    purchases: [
+      { id: "2", buyer: "0xa1" },
+      { id: "3", buyer: "0xa1" },
+    ],
+  });
+  const invalid = await served(new Request("http://herald/games/7/gift-seals?buyer=not-an-address"));
+  expect([invalid.status, await invalid.json()]).toEqual([400, { error: "invalid_buyer" }]);
 });

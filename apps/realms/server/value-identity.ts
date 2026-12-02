@@ -9,8 +9,7 @@ import { encodeChainName, environmentL2 } from "@realms-world/chain";
 import { identityL2Configuration } from "./l2";
 import { heldRealms, holdsRealm } from "./realm-holdings";
 import { realmsIdsOfAccounts } from "./realms-accounts";
-import { readLinkedWallet } from "./linked-wallet";
-import { holdsSeal } from "./seal-codes";
+import { linkedWalletsOfAccounts, readLinkedWallet } from "./linked-wallet";
 
 /** Only a service binding exposes these reads; they have no public HTTP route. */
 export class ValueIdentity extends WorkerEntrypoint<IdentityEnv> {
@@ -53,6 +52,9 @@ export class ValueIdentity extends WorkerEntrypoint<IdentityEnv> {
   async linkedWallet(realmsId: string) {
     return (await readLinkedWallet(this.env.DB, realmsId))?.address ?? null;
   }
+  payoutWallets(accounts: string[]) {
+    return linkedWalletsOfAccounts(this.env.DB, accounts);
+  }
   async realmsIdForAccount(account: string): Promise<string | null> {
     return (await realmsIdsOfAccounts(this.env.DB, [account])).get(normalizeStarknetAddress(account)) ?? null;
   }
@@ -61,9 +63,6 @@ export class ValueIdentity extends WorkerEntrypoint<IdentityEnv> {
       .bind(realmsId)
       .first<{ realmsId: string }>();
     return user ? realmsAccountAddress(user.realmsId, ACCOUNT_CLASS_HASH, await this.env.GUARDIAN.publicKey()) : null;
-  }
-  holdsSeal(realmsId: string) {
-    return holdsSeal(this.env.DB, realmsId);
   }
   async authenticate(cookie: string): Promise<{ realmsId: string } | null> {
     const session = await createIdentityAuth(this.env).api.getSession({ headers: new Headers({ cookie }) });

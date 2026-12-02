@@ -1,0 +1,178 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { SHOP_PACK_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+
+import { handleAccountHistory } from "./account-history";
+import type { IdentityAuth } from "./auth";
+import type { IdentityEnv } from "./env";
+import { handleOperatorCredit } from "./fragment-credit";
+import { handleOperatorAward } from "./operator-credits";
+import { awardCodeMinterOf } from "./seal-codes";
+import { createTestD1 } from "./test-d1";
+import { migrationStatements } from "./workerd-harness";
+
+const QUOTED_CENTS = SHOP_PACK_PRICE_CENTS.Expedition + 50;
+
+const databases: { close(): Promise<void> }[] = [];
+afterEach(async () => {
+  for (const database of databases.splice(0)) await database.close();
+});
+
+const PLAYER = "0xa1";
+const GAME = { chainId: "0x1", gameId: 7 };
+const NOW = 1_800_000_000;
+
+const setup = async (held: { seal: boolean; welcome: boolean }) => {
+  const database = createTestD1();
+  databases.push(database);
+  const { db } = database;
+  await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
+  await db
+    .prepare(
+      `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId")
+       VALUES (?1, ?1, ?1 || '@realms.test', 1, 1, 1, ?1)`,
+    )
+    .bind(PLAYER)
+    .run();
+  const relay = {
+    creditFragments: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
+    creditPack: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
+    grantDirectSeal: vi.fn(async (_grant: unknown) => ({ entry: { id: "0x1", granted: true } })),
+  };
+  const env = { DB: db, OPERATOR_TOKEN: "operator-secret", BETTER_AUTH_SECRET: "hash-secret", VALUE_RELAY: relay };
+  const world = {
+    db,
+    relay,
+    readEntitlements: async () => ({
+      sealHeld: held.seal,
+      claimedPacks: new Set<ShopPackId>(held.welcome ? ["Welcome"] : []),
+    }),
+    mintAwardCode: awardCodeMinterOf(env),
+    now: () => NOW,
+  };
+  const award = async (id: string, kind: "seal" | "welcome-pack", gameId = GAME.gameId) => {
+    const response = await handleOperatorAward(
+      new Request("https://realms.test/api/operator/awards", {
+        method: "POST",
+        body: JSON.stringify({ ...GAME, gameId, realmsId: PLAYER, id, kind, label: "Giveaway" }),
+      }),
+      world,
+    );
+    return [response.status, await response.json()];
+  };
+  const codes = async () =>
+    (
+      await db
+        .prepare(`SELECT "kind", "gifted_by" AS "giftedBy" FROM "seal_codes" WHERE "gift_event_id" LIKE 'award:%'`)
+        .all<{ kind: string; giftedBy: string }>()
+    ).results;
+  const history = async () => {
+    const auth = { api: { getSession: async () => ({ user: { realmsId: PLAYER } }) } } as unknown as IdentityAuth;
+    const response = await handleAccountHistory(new Request("https://realms.test/api/account/history"), auth, db);
+    return (await response.json()) as {
+      purchases: unknown[];
+      credits: { id: string; kind: string; codeKind: string | null; label: string; gameId: number }[];
+      redeemed: unknown[];
+    };
+  };
+  return { db, relay, env, award, codes, history };
+};
+
+it("gives a player who lacks the Seal the Seal itself, and one who holds it a gift code per award id; a resent id writes nothing", async () => {
+  const lacking = await setup({ seal: false, welcome: false });
+  expect(await lacking.award("giveaway-1:ana", "seal")).toEqual([
+    200,
+    { id: "giveaway-1:ana", given: "credit", kind: "seal" },
+  ]);
+  expect(lacking.relay.grantDirectSeal).toHaveBeenCalledWith({ ...GAME, realmsId: PLAYER, id: "giveaway-1:ana" });
+  expect(await lacking.codes()).toEqual([]);
+
+  const holder = await setup({ seal: true, welcome: true });
+  expect(await holder.award("s1-playtest:seal:ana", "seal")).toEqual([
+    200,
+    { id: "s1-playtest:seal:ana", given: "code", kind: "seal" },
+  ]);
+  expect(await holder.award("s1-playtest:seal:ana", "seal")).toEqual([
+    200,
+    { id: "s1-playtest:seal:ana", given: "code", kind: "seal" },
+  ]);
+  expect(await holder.codes()).toEqual([{ kind: "seal", giftedBy: PLAYER }]);
+  await holder.award("giveaway-2:ana", "seal");
+  await holder.award("giveaway-3:ana", "welcome-pack");
+  expect((await holder.codes()).map(({ kind }) => kind).sort()).toEqual(["seal", "seal", "welcome-pack"]);
+  expect(holder.relay.grantDirectSeal).not.toHaveBeenCalled();
+  expect(await holder.award("giveaway-2:ana", "welcome-pack")).toEqual([409, { error: "award_id_taken" }]);
+  expect(await holder.award("giveaway-2:ana", "seal", 8)).toEqual([409, { error: "award_id_taken" }]);
+  expect((await holder.codes()).length).toBe(3);
+  expect((await holder.history()).credits.map(({ id, kind, codeKind, label }) => [id, kind, codeKind, label])).toEqual(
+    expect.arrayContaining([
+      ["s1-playtest:seal:ana", "code", "seal", "Giveaway"],
+      ["giveaway-2:ana", "code", "seal", "Giveaway"],
+      ["giveaway-3:ana", "code", "welcome-pack", "Giveaway"],
+    ]),
+  );
+});
+
+it("records each labelled operator credit to the player's game account and lists it beside their purchases and redeemed codes", async () => {
+  const { db, relay, env, history } = await setup({ seal: false, welcome: false });
+  const credit = async (route: string, body: Record<string, unknown>) =>
+    handleOperatorCredit(
+      new Request(`https://realms.test/api/operator/credits/${route}`, { method: "POST", body: JSON.stringify(body) }),
+      env as unknown as IdentityEnv,
+      route,
+      () => NOW,
+    );
+  const base = { ...GAME, realmsId: PLAYER, label: "S1 playtest" };
+  expect((await credit("fragments", { ...base, id: "s1-playtest:fragments:ana", amount: 420 })).status).toBe(200);
+  expect((await credit("pack", { ...base, id: "s1-playtest:welcome:ana", packId: "Welcome" })).status).toBe(200);
+  expect(relay.creditFragments).toHaveBeenCalledWith({
+    ...GAME,
+    realmsId: PLAYER,
+    id: "s1-playtest:fragments:ana",
+    amount: 420,
+  });
+  expect((await credit("fragments", { ...GAME, realmsId: PLAYER, id: "unlabelled", amount: 1 })).status).toBe(400);
+  expect((await credit("pack", { ...base, gameId: 8, id: "s1-playtest:welcome:ana", packId: "Welcome" })).status).toBe(
+    200,
+  );
+
+  await db
+    .prepare(
+      `INSERT INTO "fragment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "lords_wei", "token", "treasury",
+         "expires_at", "created_at", "transaction_hash", "target_kind", "pack_id", "cents")
+       VALUES ('quoted', ?1, '0x1', 7, 1, '1', '0x1', '0x1', 1, 1700000050, '0xtx2', 'pack', 'Expedition', ?2),
+              ('before-cents', ?1, '0x1', 7, 1, '1', '0x1', '0x1', 1, 1700000000, '0xtx', 'pack', 'Expedition', NULL)`,
+    )
+    .bind(PLAYER, QUOTED_CENTS)
+    .run();
+  await db
+    .prepare(
+      `INSERT INTO "seal_codes" ("code_hash", "label", "kind", "owner", "redeemed_at") VALUES ('h', 'x', 'welcome-pack', ?1, 1700000100)`,
+    )
+    .bind(PLAYER)
+    .run();
+  const listed = await history();
+  expect(listed.credits.map(({ id, kind, label, gameId }) => [id, kind, label, gameId]).sort()).toEqual([
+    ["s1-playtest:fragments:ana", "fragments", "S1 playtest", 7],
+    ["s1-playtest:welcome:ana", "pack", "S1 playtest", 7],
+    ["s1-playtest:welcome:ana", "pack", "S1 playtest", 8],
+  ]);
+  expect(listed.purchases).toEqual([
+    {
+      id: "quoted",
+      rail: "starknet",
+      target: { kind: "pack", packId: "Expedition", gift: false },
+      cents: QUOTED_CENTS,
+      paidAt: 1700000050,
+      refunded: false,
+    },
+    {
+      id: "before-cents",
+      rail: "starknet",
+      target: { kind: "pack", packId: "Expedition", gift: false },
+      cents: SHOP_PACK_PRICE_CENTS.Expedition,
+      paidAt: 1700000000,
+      refunded: false,
+    },
+  ]);
+  expect(listed.redeemed).toEqual([{ kind: "welcome-pack", redeemedAt: 1700000100 }]);
+});

@@ -1,5 +1,4 @@
 import type { AspectId } from "@bibliothecadao/types";
-import { OrderStandard } from "./order-standard";
 import { withFlagCloth } from "./flag-cloth";
 import { RealmLivingAura } from "./realm-living-aura";
 import {
@@ -11,7 +10,23 @@ import {
   type MeshStandardMaterial,
 } from "three";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
-import { attribute, texture, uv, vec2, varying } from "three/tsl";
+import {
+  attribute,
+  cos,
+  float,
+  hash,
+  instanceIndex,
+  normalLocal,
+  positionLocal,
+  select,
+  sin,
+  texture,
+  uv,
+  varying,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { mapAnimationTime } from "../effects/endgame/state";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import InstancedModel from "../managers/instanced-model";
@@ -24,11 +39,9 @@ import {
   createRealmBannerAtlas,
   prepareRealmBannerAtlas,
   resolveRealmBannerRow,
-  resolveVillageAspectRow,
   REALM_ATLAS_COLUMNS,
   REALM_ATLAS_ROWS,
   REALM_BANNER_TILE,
-  REALM_BANNER_GROUP_SIZE,
   SETTLEMENT_RELATIONSHIP_ORDER,
   VILLAGE_BANNER_ROWS,
   type SettlementRelationship,
@@ -37,7 +50,6 @@ import {
 /** Shared gameplay presentation with independent heraldry on each settlement instance. */
 export class SettlementModel extends InstancedModel {
   private readonly wonderAura?: RealmLivingAura;
-  private readonly orderStandard?: OrderStandard;
   private readonly settlementAnimation: SettlementAnimation;
   private readonly bannerAtlas: CanvasTexture;
   private preparation?: Promise<void>;
@@ -50,7 +62,7 @@ export class SettlementModel extends InstancedModel {
     gltf: GLTF,
     capacity: number,
     readonly kind: "village" | "realm" = "village",
-    wonder = false,
+    readonly wonder = false,
     sourceAssetOwnership: "cache" | "consumer" = "consumer",
   ) {
     super(
@@ -78,15 +90,10 @@ export class SettlementModel extends InstancedModel {
       1,
     );
     this.applyHeraldryMaterials(surfaces);
-    if (kind === "realm") {
-      this.orderStandard = new OrderStandard(this.instancedMeshes[0]);
-      this.group.add(this.orderStandard.group);
-      this.registerBoundMeshes(this.orderStandard.body, this.orderStandard.cloth, this.orderStandard.emblem);
-    }
     if (wonder) {
       this.wonderAura = new RealmLivingAura(gltf.scene, this.instancedMeshes[0]);
-      this.group.add(this.wonderAura.mesh);
-      this.registerBoundMeshes(this.wonderAura.mesh as InstancedMesh);
+      this.group.add(...this.wonderAura.allMeshes);
+      this.registerBoundMeshes(...(this.wonderAura.allMeshes as InstancedMesh[]));
     }
   }
 
@@ -100,7 +107,11 @@ export class SettlementModel extends InstancedModel {
       mesh.geometry.setAttribute("settlementHeraldry", this.heraldry);
       const previous = mesh.material as MeshStandardMaterial;
       mesh.material = this.createClothMaterial(previous, banner);
-      MaterialPool.getInstance().releaseMaterial(previous);
+      if (MaterialPool.getInstance().isManagedMaterial(previous)) {
+        MaterialPool.getInstance().releaseMaterial(previous);
+      } else {
+        previous.dispose();
+      }
     }
   }
 
@@ -109,6 +120,9 @@ export class SettlementModel extends InstancedModel {
     material.roughness = previous.roughness;
     material.metalness = previous.metalness;
     material.side = previous.side;
+    if (previous instanceof MeshStandardNodeMaterial && previous.positionNode) {
+      material.positionNode = previous.positionNode;
+    }
     // Atlas indices must not interpolate: tiny rounding differences can cross an ownership row boundary.
     const row = varying(attribute<"float">("settlementHeraldry", "float")).setInterpolation("flat");
     const tileWidth = this.kind === "village" ? 256 : REALM_BANNER_TILE.width;
@@ -124,39 +138,37 @@ export class SettlementModel extends InstancedModel {
       this.bannerAtlas,
       vec2(clothUv.x.add(row.mod(columns)).div(columns), clothUv.y.add(row.div(columns).floor()).div(rows)),
     ).rgb;
+    if (banner && this.kind === "realm") {
+      const drop = uv().y;
+      const free = drop.mul(drop);
+      const phase = hash(instanceIndex).mul(6.2831853);
+      const primaryWave = sin(mapAnimationTime.mul(2.3).add(phase).sub(drop.mul(4.5)).add(positionLocal.x.mul(12.0)));
+      const ripple = cos(mapAnimationTime.mul(3.8).add(phase.mul(1.7)).sub(drop.mul(7.2))).mul(0.24);
+      const billow = primaryWave.add(ripple).mul(free).mul(0.022);
+      const sideSway = sin(mapAnimationTime.mul(1.6).add(phase)).mul(free).mul(0.008);
+      const displaced = positionLocal.add(normalLocal.mul(billow)).add(vec3(sideSway, float(0), float(0)));
+      const active = positionLocal.dot(positionLocal).greaterThan(1e-6);
+      material.positionNode = select(active, displaced, positionLocal);
+    }
     return material;
   }
 
   prepare(): Promise<void> {
     if (this.kind === "village") return Promise.resolve();
-    return (this.preparation ??= Promise.all([
-      prepareRealmBannerAtlas(this.bannerAtlas),
-      this.orderStandard?.prepare(),
-    ]).then(() => undefined));
+    return (this.preparation ??= prepareRealmBannerAtlas(this.bannerAtlas));
   }
 
-  setOrderAt(index: number, orderId: number | undefined): void {
+  setOrderAt(index: number, orderId: number | undefined, aspect?: AspectId | null): void {
     if (this.kind !== "realm") throw new Error("Only realms have order heraldry");
-    const relationship = SETTLEMENT_RELATIONSHIP_ORDER[Math.floor(this.heraldry.getX(index) / REALM_BANNER_GROUP_SIZE)];
-    this.heraldry.setX(index, resolveRealmBannerRow(orderId, relationship));
+    this.heraldry.setX(index, resolveRealmBannerRow(orderId, aspect));
     this.heraldry.needsUpdate = true;
-    this.orderStandard?.setOrderAt(index, orderId);
   }
 
   setRelationshipAt(index: number, relationship: SettlementRelationship): void {
+    if (this.kind !== "village") throw new Error("Only non-realm settlements take relationship cloth");
     const group = SETTLEMENT_RELATIONSHIP_ORDER.indexOf(relationship);
     if (group < 0) throw new Error(`Unknown settlement relationship: ${relationship}`);
-    const row =
-      this.kind === "village"
-        ? group
-        : (this.heraldry.getX(index) % REALM_BANNER_GROUP_SIZE) + group * REALM_BANNER_GROUP_SIZE;
-    this.heraldry.setX(index, row);
-    this.heraldry.needsUpdate = true;
-  }
-
-  setAspectAt(index: number, aspect: AspectId): void {
-    if (this.kind !== "village") throw new Error("Only non-realm standards take an Aspect tint directly");
-    this.heraldry.setX(index, resolveVillageAspectRow(aspect));
+    this.heraldry.setX(index, group);
     this.heraldry.needsUpdate = true;
   }
 
@@ -166,13 +178,11 @@ export class SettlementModel extends InstancedModel {
 
   override setCount(count: number): void {
     super.setCount(count);
-    this.orderStandard?.syncCount();
     this.wonderAura?.syncCount();
   }
 
   override setMatricesAndCount(matrices: InstancedBufferAttribute, count: number): void {
     super.setMatricesAndCount(matrices, count);
-    this.orderStandard?.syncCount();
     this.wonderAura?.syncCount();
   }
 
@@ -189,7 +199,6 @@ export class SettlementModel extends InstancedModel {
   override dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.orderStandard?.dispose();
     this.wonderAura?.dispose();
     this.settlementAnimation.dispose();
     for (const { mesh, original } of this.clothGeometries) {

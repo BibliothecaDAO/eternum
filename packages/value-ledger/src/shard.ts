@@ -17,6 +17,25 @@ export interface ShardTarget {
   privateKey: string;
 }
 
+const transactionsInFlight = new Map<string, Promise<void>>();
+
+export function oneTransactionAtATime<T>(
+  signer: Pick<ShardTarget, "chainId" | "accountAddress">,
+  send: () => Promise<T>,
+): Promise<T> {
+  const key = `${BigInt(signer.chainId)}:${BigInt(signer.accountAddress)}`;
+  const sent = (transactionsInFlight.get(key) ?? Promise.resolve()).then(send);
+  const settled = sent.then(
+    () => undefined,
+    () => undefined,
+  );
+  transactionsInFlight.set(key, settled);
+  void settled.then(() => {
+    if (transactionsInFlight.get(key) === settled) transactionsInFlight.delete(key);
+  });
+  return sent;
+}
+
 /** Administrative invokes and stamped play use the same approved device and public RPC, with no fee estimation. */
 export class ShardOperator {
   readonly provider: RpcProvider;
@@ -98,12 +117,14 @@ export class ShardOperator {
   private async codec(head: BlockIdentifier) {
     return new CallData(await readShardAbi(this.provider, this.target.gamesAddress, head));
   }
-  private async invoke(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
-    const submitted = await this.submit(entrypoint, calldata, bound);
-    const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash);
-    const refusal = gameplayRejection(receipt.events, this.target.gamesAddress, submitted.transaction_hash);
-    if (refusal) throw new Error(`gameplay_refused:${refusal.reason}`);
-    return { transactionHash: submitted.transaction_hash, events: receipt.events };
+  private invoke(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
+    return oneTransactionAtATime(this.target, async () => {
+      const submitted = await this.submit(entrypoint, calldata, bound);
+      const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash);
+      const refusal = gameplayRejection(receipt.events, this.target.gamesAddress, submitted.transaction_hash);
+      if (refusal) throw new Error(`gameplay_refused:${refusal.reason}`);
+      return { transactionHash: submitted.transaction_hash, events: receipt.events };
+    });
   }
   private submit(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
     return this.account.execute(

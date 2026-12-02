@@ -21,6 +21,7 @@ export interface GloryRow {
   rank: number;
   aspect?: AspectId;
   owner: string;
+  sealed: boolean;
   own: boolean;
   order: { orderId: number; orderName: string } | null;
   glory: string;
@@ -36,6 +37,7 @@ export interface OwnGloryRow {
 export interface GloryIdentity {
   owner: string;
   realm_id: number;
+  ancient_seal: boolean;
 }
 
 export const globalPlaces = (aspects: readonly { members: readonly RaceMemberRow[] }[]): ReadonlyMap<bigint, number> =>
@@ -57,7 +59,7 @@ export const nativeAspectRoster = (
     place: places.get(member.home),
     entity_id: member.home.toString(),
     glory: member.glory.toString(),
-    ...(identityOf(member.home) ?? { owner: null, realm_id: null }),
+    ...(identityOf(member.home) ?? { owner: null, realm_id: null, ancient_seal: false }),
   })),
 });
 
@@ -103,6 +105,7 @@ export const gloryRowOf = (
     rank,
     aspect,
     owner: member.owner,
+    sealed: member.ancient_seal,
     own,
     order: order && { orderId: order.orderId, orderName: order.orderName },
     glory: formatAmount(gloryAmount(member.glory)),

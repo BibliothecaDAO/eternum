@@ -25,6 +25,7 @@ import { AllResourceArrivals as ResourceArrivals } from "./resource-arrivals";
 import { TransferAutomationAdvancedModal } from "@/ui/features/economy/transfers/transfer-automation-modal";
 import { deliveryLandsAt, isMilitaryResource, ResourceManager, shipmentTravelSeconds } from "@bibliothecadao/eternum";
 import {
+  getResourceTiers,
   RESOURCE_PRECISION,
   ResourcesIds,
   formatCount,
@@ -558,7 +559,7 @@ const GoodsGrid = ({
   onPlan: (resource: number, plan: GoodPlan) => void;
 }) => {
   // The goods sit as the holding's card shows them; one the card never shows comes last, by id.
-  const tiers = useGameModeConfig().resources.getTiers() as Record<string, ResourcesIds[]>;
+  const tiers = getResourceTiers() as Record<string, ResourcesIds[]>;
   const rank = new Map(resourcesInTierOrder(tiers).map((resource, index) => [Number(resource), index]));
   const cardOrder = (good: Good) => rank.get(good.resource) ?? Number.MAX_SAFE_INTEGER;
   const sorted = goods.toSorted((a, b) => cardOrder(a) - cardOrder(b) || a.resource - b.resource);

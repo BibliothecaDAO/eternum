@@ -23,7 +23,7 @@ function createHarness(
     now: () => now,
     ...depsOverrides,
   };
-  const monitor = new WorldmapTerrainVisibilityHealthMonitor({ selfHealEnabled: true, ...configOverrides }, deps);
+  const monitor = new WorldmapTerrainVisibilityHealthMonitor(configOverrides, deps);
   const activeTick = { isWorldmapScene: true, isSwitchedOff: false, currentChunk: "1,1", currentChunkBox: new Box3() };
   const tick = () => monitor.tick(activeTick);
   return { monitor, deps, tick, setNow: (value: number) => (now = value) };
@@ -33,15 +33,6 @@ const refresh = (deps: WorldmapTerrainVisibilityHealthMonitorDeps) =>
   deps.requestChunkRefresh as ReturnType<typeof vi.fn>;
 
 describe("WorldmapTerrainVisibilityHealthMonitor", () => {
-  it("does nothing while self-heal is disabled", () => {
-    const { deps, tick } = createHarness({ selfHealEnabled: false }, { isBoxVisible: vi.fn(() => false) });
-
-    for (let i = 0; i < 5; i += 1) tick();
-
-    expect(refresh(deps)).not.toHaveBeenCalled();
-    expect(deps.isBoxVisible).not.toHaveBeenCalled();
-  });
-
   it("does nothing when the scene is inactive", () => {
     const { monitor, deps } = createHarness();
     const inactive = { isWorldmapScene: false, isSwitchedOff: false, currentChunk: "1,1", currentChunkBox: new Box3() };

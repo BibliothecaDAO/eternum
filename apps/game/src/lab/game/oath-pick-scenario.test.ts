@@ -1,10 +1,10 @@
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
 import { currentArmy, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { chainOf } from "./lab-chain";
+import { chainOf } from "@/testing/frontier/facts";
 import { LAB_SCENARIOS } from "./lab-games";
 
 it("settles the lab's old Deep rate before the Oath response, matching the native choice", () => {
@@ -30,7 +30,8 @@ it("settles the lab's old Deep rate before the Oath response, matching the nativ
   expect(chain.require("DeepArmy", key).last_tick).toBe(BigInt(boundary / interval));
   expect(chain.require("ArmyProgress", key).oaths).toBe(1 << (oaths.VITRIOL - 1));
   expect(currentArmy(chain, after, boundary).troops.count).toBe(after.troops.count);
+  const baseLoss = chain.require("DeepRules", { game_id: 1 }).loss_per_tick;
   expect(currentArmy(chain, after, boundary + interval).troops.count).toBe(
-    after.troops.count - BigInt(oaths.VITRIOL_LOSS_PER_TICK) * BigInt(RESOURCE_PRECISION),
+    after.troops.count - (baseLoss - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * BigInt(RESOURCE_PRECISION)),
   );
 });

@@ -223,6 +223,5 @@ const runInputs = (run: ProductionRun, sizing: RunSizing, balances: Record<numbe
     budget: sizing.by === "input" && sizing.resource === resource ? sizing.amount : undefined,
   }));
 
-/** What the run makes: "10 Crossbowman T1", the whole cycles' output, which may be more than was typed. */
 const runOutputLine = (run: ProductionRun, resource: number) =>
   `${formatCharge(fromUnits(run.outputUnits))} ${resourceName(resource, false)}`;

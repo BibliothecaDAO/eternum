@@ -1,15 +1,17 @@
 pub const RELIC_BLADE_BPS: u32 = 1000;
 pub const RELIC_WARD_BPS: u32 = 500;
 pub const RELIC_PLUNDER_BPS: u32 = 2000;
+pub const RELIC_ANTIDOTE_TROOPS_PER_RANK: u32 = 10;
 pub const STAMINA_REGEN_RELIC_STEP_PERCENT: u32 = 20;
 pub const ATTRIBUTE_CAP: u8 = 5;
 pub const SCOUT_EXPLORE_STAMINA: u8 = 10;
-pub const FRONTIER_LIGHT_DAMAGE_PERCENT: u8 = 75;
-pub const FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT: u8 = 75;
-pub const LOGISTICS_STEP_PERCENT: u8 = 20;
+pub const FRONTIER_ARCHER_DAMAGE_PERCENT: u8 = 85;
+pub const FRONTIER_SCOUT_DAMAGE_PERCENT: u8 = 70;
+pub const FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT: u8 = 90;
+pub const LOGISTICS_STEP_STAMINA: u8 = 30;
 
-pub fn logistics_stamina(bar: u64, tier: u8) -> u64 {
-    bar * LOGISTICS_STEP_PERCENT.into() * tier.into() / 100
+pub fn logistics_stamina(tier: u8) -> u64 {
+    LOGISTICS_STEP_STAMINA.into() * tier.into()
 }
 
 pub const RESOURCE_PRECISION: u128 = 1000000000;
@@ -34,7 +36,7 @@ pub struct TroopStaminaConfig {
     // Max stamina per troop type
     pub stamina_knight_max: u16, // Maximum stamina for knights
     pub stamina_paladin_max: u16, // Maximum stamina for paladins
-    pub stamina_crossbowman_max: u16, // Maximum stamina for crossbowmen
+    pub stamina_archer_max: u16,
     // Combat stamina requirements
     pub stamina_attack_req: u16, // Minimum stamina required to attack
     pub stamina_defense_req: u16, // Minimum stamina required for effecttive defense
@@ -84,8 +86,6 @@ pub struct TroopLimitConfig {
     pub empire_guard_slots: u8,
     pub starting_guard: u32,
     pub camp_armies: u16,
-    // The most army strength an exploration reward pays on, without precision; 0 leaves rewards uncapped.
-    pub explore_reward_strength_cap: u16,
 }
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq, starknet::Store)]
@@ -355,7 +355,7 @@ pub impl TroopStaminaConfigPacking of starknet::storage_access::StorePacking<Tro
                 + value.stamina_bonus_value.into() * 0x100000000
                 + value.stamina_knight_max.into() * 0x1000000000000
                 + value.stamina_paladin_max.into() * 0x10000000000000000
-                + value.stamina_crossbowman_max.into() * 0x100000000000000000000
+                + value.stamina_archer_max.into() * 0x100000000000000000000
                 + value.stamina_attack_req.into() * 0x1000000000000000000000000
                 + value.stamina_defense_req.into() * 0x10000000000000000000000000000,
             second: value.stamina_explore_stamina_cost.into()
@@ -379,7 +379,7 @@ pub impl TroopStaminaConfigPacking of starknet::storage_access::StorePacking<Tro
             stamina_bonus_value: (value.first / 0x100000000 % 0x10000).try_into().unwrap(),
             stamina_knight_max: (value.first / 0x1000000000000 % 0x10000).try_into().unwrap(),
             stamina_paladin_max: (value.first / 0x10000000000000000 % 0x10000).try_into().unwrap(),
-            stamina_crossbowman_max: (value.first / 0x100000000000000000000 % 0x10000).try_into().unwrap(),
+            stamina_archer_max: (value.first / 0x100000000000000000000 % 0x10000).try_into().unwrap(),
             stamina_attack_req: (value.first / 0x1000000000000000000000000 % 0x10000).try_into().unwrap(),
             stamina_defense_req: (value.first / 0x10000000000000000000000000000).try_into().unwrap(),
             stamina_explore_stamina_cost: (value.second % 0x10000).try_into().unwrap(),
@@ -409,8 +409,7 @@ pub impl TroopLimitConfigPacking of starknet::storage_access::StorePacking<Troop
                 + value.light_guard_lower_bound.into() * 0x10000
                 + value.light_guard_upper_bound.into() * 0x100000000
                 + value.starting_guard.into() * 0x1000000000000
-                + value.settlement_deployment_cap.into() * 0x100000000000000000000
-                + value.explore_reward_strength_cap.into() * 0x10000000000000000000000000000,
+                + value.settlement_deployment_cap.into() * 0x100000000000000000000,
             second: value.city_deployment_cap.into()
                 + value.kingdom_deployment_cap.into() * 0x100000000
                 + value.empire_deployment_cap.into() * 0x10000000000000000
@@ -459,7 +458,6 @@ pub impl TroopLimitConfigPacking of starknet::storage_access::StorePacking<Troop
             empire_guard_slots: (value.third / 0x100000000000000000000000000 % 0x100).try_into().unwrap(),
             starting_guard: (value.first / 0x1000000000000 % 0x100000000).try_into().unwrap(),
             camp_armies: (value.third / 0x10000000000000000000000000000).try_into().unwrap(),
-            explore_reward_strength_cap: (value.first / 0x10000000000000000000000000000).try_into().unwrap(),
         }
     }
 }
@@ -505,23 +503,23 @@ pub struct SpeedConfig {
 }
 
 pub const WELL_REFILL_PERCENT: u8 = 40;
-pub const BEAST_HERD_SHARE: u8 = 1;
-pub const BEAST_BAND_SHARE: u8 = 2;
 
 pub const FRONTIER_REPORT_GRACE_SECONDS: u32 = crate::days::FRONTIER_REPORT_GRACE_SECONDS;
 
-pub const SPIRE_REVEAL_LIMIT: u8 = 10;
+pub const SPIRE_REVEAL_LIMIT: u8 = 40;
 
-pub const DEEP_MAP_SIZE: u32 = 50;
 pub const DEEP_FOUNDATION: u8 = 0;
 pub const DEEP_CORE: u8 = 1;
 pub const DEEP_MINE: u8 = 2;
 pub const DEEP_ALTAR: u8 = 3;
+pub fn deep_allies_garrison(kind: u8) -> bool {
+    kind == DEEP_FOUNDATION || kind == DEEP_ALTAR
+}
 pub const DEEP_KIND_COUNT: u8 = 4;
-pub const DEEP_RING_LIMIT: u8 = 4;
-pub const DEEP_RING_SITES: u8 = 6;
-pub const DEEP_PLAZA_RADIUS: u32 = 4;
+pub const DEEP_GROWTH_LIMIT: u8 = 2;
 pub const DEEP_SITE_SPACING: u128 = 3;
 pub const DEEP_GUARD_SLOTS: u8 = 4;
 pub const DEEP_CATCH_UP_GUARD_TICKS: u64 = 900;
 pub const DEEP_CATCH_UP_DEATH_TICKS: u64 = 60;
+pub const DEEP_CATCH_UP_SITE_TICKS: u64 = 200;
+pub const DEEP_ROLL_SITE_BUDGET: u64 = 3000;

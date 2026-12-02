@@ -1,0 +1,29 @@
+.triumph-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border: 1px solid color-mix(in srgb, var(--hud-good) 55%, transparent);
+  border-radius: var(--hud-radius-round);
+  background: color-mix(in srgb, var(--hud-good) 14%, var(--hud-surface));
+  padding: 0.3rem 0.65rem;
+  color: var(--hud-good);
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.triumph-pill--compact {
+  padding: 0.22rem 0.5rem;
+  font-size: var(--hud-text-badge);
+  box-shadow: var(--hud-shadow-panel);
+}
+
+.triumph-pill__name {
+  color: rgb(var(--hud-ink));
+}
+
+.triumph-pill__left {
+  color: var(--hud-good);
+}

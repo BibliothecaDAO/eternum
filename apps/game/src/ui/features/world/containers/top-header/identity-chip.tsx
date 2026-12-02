@@ -27,10 +27,10 @@ import {
 } from "./identity-chip-state";
 import { LEADERBOARD_POPOVER_ID, LeaderboardSurface } from "@/ui/features/social/components/social-board";
 import { useSocialStore } from "@/ui/features/social/components/use-social-store";
-import { SEASON } from "@/ui/design-system/kit/words";
+import { ACCOUNT_WAITING, SEASON } from "@/ui/design-system/kit/words";
 
 const useIdentityChipState = (): IdentityChipState => {
-  const { status, session } = useIdentitySession();
+  const identity = useIdentitySession();
   const gameplayAddress = useAccountStore((state) => state.account?.address ?? null);
   const provisioningError = useAccountStore((state) => state.provisioningError);
   const players = usePlayers();
@@ -41,14 +41,15 @@ const useIdentityChipState = (): IdentityChipState => {
 
   return useMemo(() => {
     const owner = player ? ContractAddress(player) : null;
+    const identityName = identity.status === "signed-in" ? identityUsername(identity.session) : null;
     return resolveIdentityChipState({
       isExplicitSpectateSession: isExplicitSpectateSession(),
-      identity: { status, name: identityUsername(session) },
+      identity: { status: identity.status, name: identityName },
       gameplayAccount: { address: gameplayAddress, provisioningError },
       playerName: owner === null ? null : (players.find((player) => player.address === owner)?.name ?? null),
       owned: owner === null ? NO_OWNED_STRUCTURES : countOwnedStructures(structures, owner),
     });
-  }, [gameplayAddress, player, players, provisioningError, session, status, structures]);
+  }, [gameplayAddress, identity, player, players, provisioningError, structures]);
 };
 
 /**
@@ -66,6 +67,18 @@ export const IdentityChip = ({ compact = false, season }: { compact?: boolean; s
   const popoverId = state.kind === "player" ? LEADERBOARD_POPOVER_ID : IDENTITY_POPOVER_ID;
   const isOpen = usePopoverStore((popovers) => popovers.openId === popoverId);
 
+  if (state.kind === "loading") {
+    return (
+      <HudPill
+        label={ACCOUNT_WAITING}
+        data-state="unknown"
+        aria-busy="true"
+        className={cn("pointer-events-none min-w-0 max-w-full whitespace-nowrap", compact && "gap-1.5 px-2")}
+      >
+        {[<span key="loading" className="ui-skeleton block w-16" aria-hidden="true" />]}
+      </HudPill>
+    );
+  }
   if (state.kind === "player" && season) return <SeasonChip name={state.name} season={season} />;
   if (state.kind === "player") return <PlayerChipTrigger state={state} isOpen={isOpen} compact={compact} />;
   const readings = compact ? [<CompactState key="state" kind={state.kind} />] : stateReadings(state);
@@ -141,7 +154,7 @@ const IdentityChipTrigger = ({
         if (state.kind === "unnamed") {
           requestSignIn();
         } else if (state.kind === "player") {
-          useSocialStore.setState({ selectedTab: 0, isExpanded: false });
+          useSocialStore.setState({ isExpanded: false });
           if (isOpen) usePopoverStore.getState().close(LEADERBOARD_POPOVER_ID);
           else usePopoverStore.getState().openSurface({ id: LEADERBOARD_POPOVER_ID, content: <LeaderboardSurface /> });
         } else {
@@ -161,7 +174,7 @@ const CompactPlayer = ({ state }: { state: Extract<IdentityChipState, { kind: "p
   </span>
 );
 
-const CompactState = ({ kind }: { kind: Exclude<IdentityChipState["kind"], "player"> }) => (
+const CompactState = ({ kind }: { kind: Exclude<IdentityChipState["kind"], "player" | "loading"> }) => (
   <span className="flex min-w-0 items-center gap-1.5">
     <SemanticIcon name={kind === "connecting" ? "refresh" : "eye"} aria-hidden="true" className="h-4 w-4 shrink-0" />
     <span className="truncate">{compactLabel(kind)}</span>
@@ -169,7 +182,7 @@ const CompactState = ({ kind }: { kind: Exclude<IdentityChipState["kind"], "play
 );
 
 /** A spectator's, a signed-out viewer's or a connecting player's readings. */
-const stateReadings = (state: Exclude<IdentityChipState, { kind: "player" }>): ReactNode[] => {
+const stateReadings = (state: Exclude<IdentityChipState, { kind: "player" | "loading" }>): ReactNode[] => {
   switch (state.kind) {
     case "spectating":
       return [
@@ -221,7 +234,7 @@ export const playerReadings = (name: string) => [
   </span>,
 ];
 
-const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player">): string => {
+const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player" | "loading">): string => {
   switch (kind) {
     case "spectating":
       return "Spectating";
@@ -234,7 +247,11 @@ const compactLabel = (kind: Exclude<IdentityChipState["kind"], "player">): strin
   }
 };
 
-const IdentityChipPanelBody = ({ state }: { state: Exclude<IdentityChipState, { kind: "player" | "unnamed" }> }) => {
+const IdentityChipPanelBody = ({
+  state,
+}: {
+  state: Exclude<IdentityChipState, { kind: "player" | "unnamed" | "loading" }>;
+}) => {
   switch (state.kind) {
     case "signed-out":
       return <SignInSurface>View only.</SignInSurface>;

@@ -17,6 +17,12 @@ export const MAINNET_TOKENS = {
     address:
       "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
   },
+  survivor: {
+    symbol: "SURVIVOR",
+    decimals: 18,
+    address:
+      "0x042dd777885ad2c116be96d4d634abc90a26a790ffb5871e037dd5ae7d2ec86b",
+  },
   usdc: {
     symbol: "USDC",
     decimals: 6,
@@ -26,3 +32,21 @@ export const MAINNET_TOKENS = {
 } as const;
 
 export type MainnetToken = keyof typeof MAINNET_TOKENS;
+
+export const EXTERNAL_PAY_TOKEN_KEYS = ["usdc", "eth", "sol"] as const;
+
+export type ExternalPayTokenKey = (typeof EXTERNAL_PAY_TOKEN_KEYS)[number];
+
+export const EXTERNAL_PAY_TOKENS = {
+  usdc: { symbol: "USDC", decimals: 6 },
+  eth: { symbol: "ETH", decimals: 18 },
+  sol: { symbol: "SOL", decimals: 9 },
+} as const satisfies Record<
+  ExternalPayTokenKey,
+  { symbol: string; decimals: number }
+>;
+
+export const RAIL_PAY_TOKENS = {
+  evm: ["usdc", "eth"],
+  solana: ["usdc", "sol"],
+} as const satisfies Record<"evm" | "solana", readonly ExternalPayTokenKey[]>;

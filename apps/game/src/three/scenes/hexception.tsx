@@ -7,11 +7,12 @@ import {
 import { markShadowCastersChanged } from "@/three/shadow-refresh-policy";
 import { presentResult } from "@/three/presented-results";
 import { holdPartHeadings } from "../structures/held-heading";
-import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
-import { buildingTypeTier } from "@bibliothecadao/eternum";
+import { frontierPaintedBuildingPath, tieredBuildingFamily } from "../structures/frontier-painted-buildings";
+import { buildingTypeTier, realmAspect, realmWornSkinFamily } from "@bibliothecadao/eternum";
 import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
-import { HexceptionModels, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
+import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
+import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import {
@@ -26,10 +27,12 @@ import { projectHexToScreen } from "@/three/utils/project-hex-to-screen";
 import { PlotConstructionPicker } from "@/ui/features/settlement/construction/plot-construction-picker";
 import {
   createHexceptionTerrainRequest,
+  createHexceptionVillage,
   getLocalHexDisk,
   getLocalTerrainRegions,
   LOCAL_REGION_RADIUS,
   resolveLocalHexOnMap,
+  type RealmVillageInput,
 } from "./hexception-terrain";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import { AudioManager } from "@/audio/core/AudioManager";
@@ -137,7 +140,6 @@ import {
   StructureType,
   getHexDistance,
   getProducedResource,
-  orderAspect,
   resourceName,
 } from "@bibliothecadao/types";
 import gsap from "gsap";
@@ -282,8 +284,9 @@ export default class HexceptionScene extends HexagonScene {
     {
       appearance: SettlementAppearance;
       animation: SettlementAnimation;
+      realm: boolean;
       relationship?: SettlementRelationship;
-      orderId?: number;
+      orderKey?: string;
     }
   >();
   private buildingInstances: Map<string, Group> = new Map();
@@ -410,7 +413,10 @@ export default class HexceptionScene extends HexagonScene {
             const preview = this.getOrCreateBuildingPreview();
             preview.setPreviewBuilding(building as any);
             if (this.pinnedPlot)
-              preview.setBuildingPosition(this.interactiveHexManager.surfacePosition(this.pinnedPlot));
+              preview.setBuildingPosition(
+                this.interactiveHexManager.surfacePosition(this.pinnedPlot),
+                buildingTurnY(this.pinnedPlot),
+              );
             this.renderBuildingPlacementHighlights();
           } else {
             this.interactiveHexManager.setAuraVisibility(true);
@@ -634,7 +640,8 @@ export default class HexceptionScene extends HexagonScene {
 
   private async loadBuildingModel(path: string): Promise<{ model: Group; animations: AnimationClip[] }> {
     const gltf = await loader.loadAsync(path);
-    if (isRealmModelPath(path)) withFlagCloth(gltf);
+    const heraldryPath = realmViewSource(path) ?? path;
+    if (isRealmModelPath(heraldryPath)) withFlagCloth(gltf);
     const model = prepareBuildingModel(gltf.scene as Group);
     if (this.destroyed) {
       disposeBuildingModel(model);
@@ -649,10 +656,14 @@ export default class HexceptionScene extends HexagonScene {
         child.receiveShadow = true;
       }
     });
-    if (isSettlementModelPath(path)) {
+    if (isSettlementModelPath(heraldryPath)) {
       const appearance = new SettlementAppearance(model, meshes);
-      appearance.setRelationship("enemy");
-      this.settlementPresentations.set(path, { appearance, animation: new SettlementAnimation(model, meshes) });
+      if (!isRealmModelPath(heraldryPath)) appearance.setRelationship("enemy");
+      this.settlementPresentations.set(path, {
+        appearance,
+        animation: new SettlementAnimation(model, meshes),
+        realm: isRealmModelPath(heraldryPath),
+      });
       model.userData.settlementModelPath = path;
     }
     // Its pipelines compile now, behind the held map frame, rather than on the realm's first frame. Only the loaded
@@ -985,7 +996,7 @@ export default class HexceptionScene extends HexagonScene {
 
   /** The unpinned ghost follows the pointer, red over a plot it cannot stand on. */
   private followPointerWithPreview(position: Vector3, hex: HexPosition): void {
-    this.buildingPreview?.setBuildingPosition(position);
+    this.buildingPreview?.setBuildingPosition(position, buildingTurnY(hex));
     if (this.tileManager.isHexOccupied(hex) || (hex.col === BUILDINGS_CENTER[0] && hex.row === BUILDINGS_CENTER[1])) {
       this.buildingPreview?.setBuildingColor(new Color(0xff0000));
     } else {
@@ -1249,6 +1260,7 @@ export default class HexceptionScene extends HexagonScene {
     if (!this.ownsRealmGeneration(realmGeneration)) return;
 
     this.buildings = reconciliation.buildings;
+    this.applyRealmGround();
 
     const key = buildingKey(reconciliation.position);
     runWithFrameWorkOwner("scene:hexception:building", () => {
@@ -1325,7 +1337,7 @@ export default class HexceptionScene extends HexagonScene {
     const worldPosition = localHexPosition(position);
     building.position.copy(worldPosition);
     building.scale.set(HEX_SIZE, HEX_SIZE, HEX_SIZE);
-    building.rotation.y = (Math.floor(this.hashCoordinates(position.col, position.row) * 6) * Math.PI) / 3;
+    building.rotation.y = buildingTurnY(position);
     building.updateMatrix();
     return building.matrix.clone();
   }
@@ -1422,8 +1434,7 @@ export default class HexceptionScene extends HexagonScene {
   private prepareShownPage(
     terrainMatricesByBiome: Record<BiomeType | "Empty" | string, Matrix4[]>,
   ): Promise<PreparedTerrainPage> {
-    const center = this.shownRealmBinding().center;
-    return this.preparePage(this.terrainPageRequest(terrainMatricesByBiome, this.buildings, center));
+    return this.preparePage(this.terrainPageRequest(terrainMatricesByBiome, this.buildings, this.shownRealmBinding()));
   }
 
   private preparePage(request: TerrainPageRequest): Promise<PreparedTerrainPage> {
@@ -1442,19 +1453,12 @@ export default class HexceptionScene extends HexagonScene {
   private terrainPageRequest(
     terrainMatricesByBiome: Record<BiomeType | "Empty" | string, Matrix4[]>,
     buildings: readonly HexceptionBuilding[],
-    realmCenter: HexPosition,
+    { center: realmCenter, stage }: Pick<RealmBinding, "center" | "stage">,
   ) {
     const fallbackBiome = this.localBiomeAround(realmCenter, realmCenter.col, realmCenter.row);
     const cellsByKey = new Map<string, TerrainCellInput>();
     const worldPosition = new Vector3();
-    const builtKeys = new Set(
-      buildings.map((building) => {
-        worldPosition.setFromMatrixPosition(building.matrix);
-        const coordinate = LOCAL_HEX_SPACE.hexForPosition(worldPosition);
-        return `${coordinate.col}:${coordinate.row}`;
-      }),
-    );
-
+    const builtKeys = new Set(buildings.map((building) => plotKey(plotOf(building))));
     Object.entries(terrainMatricesByBiome).forEach(([biomeKey, matrices]) => {
       const biome = resolveHexceptionBiome(biomeKey, fallbackBiome);
       matrices.forEach((matrix) => {
@@ -1476,12 +1480,18 @@ export default class HexceptionScene extends HexagonScene {
       cellsByKey.values(),
       configManager.getBiomeClimateConfig() ?? NEUTRAL_BIOME_CLIMATE,
       `hexception:${realmCenter.col},${realmCenter.row}`,
+      realmGroundOf(buildings, stage),
     );
+  }
+
+  private applyRealmGround(): void {
+    this.proceduralTerrain.writeVillage(createHexceptionVillage(realmGroundOf(this.buildings, this.structureStage)));
   }
 
   /** The prepared page, the buildings standing on its surface, the buildable hexes, then the realm is ready. */
   private presentGrid(page: PreparedTerrainPage, mainStructureType: StructureType | undefined): void {
     this.proceduralTerrain.present([page]);
+    this.applyRealmGround();
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
     if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingOrNewRing();
@@ -1518,9 +1528,13 @@ export default class HexceptionScene extends HexagonScene {
     }
     const selection = building ? this.selectBuildingModel(building, mainStructureType) : undefined;
     // A model loads the first time a building needs it; until then the building keeps what it shows.
-    const path = selection && this.modelPath(selection);
-    if (path && !this.models.get(path)) {
-      this.loadModel(path);
+    const pending = selection
+      ? [this.modelPath(selection), this.fortificationPath(selection)].filter(
+          (path): path is string => path !== undefined && !this.models.get(path),
+        )
+      : [];
+    if (pending.length > 0) {
+      for (const path of pending) this.loadModel(path);
       return "keep";
     }
     const signature = building && selection ? this.resolveBuildingRenderSignature(building, selection) : undefined;
@@ -1600,13 +1614,24 @@ export default class HexceptionScene extends HexagonScene {
     instance.applyMatrix4(building.matrix);
     if (selection.group === BUILDINGS_GROUPS.REALMS || selection.group === BUILDINGS_GROUPS.VILLAGE) {
       // Apply after the template and tile transforms so neither can turn the entrance away.
-      instance.rotation.set(0, resolveStructureRotationY([modelPath], instance.rotation.y), 0);
+      instance.rotation.set(
+        0,
+        resolveStructureRotationY([realmViewSource(modelPath) ?? modelPath], instance.rotation.y),
+        0,
+      );
+    }
+    const fortificationPath = this.fortificationPath(selection);
+    const fortification = fortificationPath ? this.models.get(fortificationPath) : undefined;
+    if (fortification) {
+      const walls = fortification.model.clone();
+      walls.rotation.set(0, 0, 0);
+      instance.add(walls);
     }
     holdPartHeadings(instance);
     if (selection.tierPath && isWonderModelPath(selection.tierPath)) {
       const aura = new RealmLivingAura(buildingData.model);
       aura.setEntityAt(0, this.shownRealmId);
-      instance.add(aura.mesh);
+      instance.add(...aura.allMeshes);
       this.wonderAuras.set(key, aura);
     }
     instance.scale.set(0.01, 0.01, 0.01);
@@ -1642,14 +1667,15 @@ export default class HexceptionScene extends HexagonScene {
       game_id: configManager.getActiveGameId(),
       entity_id: realm.realmId,
     });
-    const orderId = structure?.metadata.order;
+    const aspect = structure ? realmAspect(this.game.store, structure) : null;
+    const realmSkin = structure ? realmWornSkinFamily(this.game.store, structure, aspect) : undefined;
     return resolveBuildingModelSelection(building, {
       stage: realm.stage,
-      structureId: realm.realmId,
       mainStructureType: realm.mainStructureType,
-      wonder: !!realm.tiles.getWonder(realm.realmId),
-      aspect: this.mode.id === "frontier" && orderId ? orderAspect(orderId) : null,
+      wonder: realm.tiles.showsWonder(realm.realmId),
+      aspect,
       frontier: this.mode.id === "frontier",
+      realmSkin,
     });
   }
 
@@ -1661,10 +1687,27 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
+  public override prepareWhileIdle(): void {
+    const selected = this.game.store.get("Structure", {
+      game_id: configManager.getActiveGameId(),
+      entity_id: useUIStore.getState().structureEntityId,
+    });
+    const realm = selected && this.bindRealm(selected);
+    if (!realm) return;
+    this.preparePageAhead(realm);
+    if (this.compilePipelines.blocksFrames?.()) return;
+    this.startLocalAssets();
+    this.loadRealmModels(realm);
+  }
+
   private readRouteRealm(position: HexPosition): RealmBinding | undefined {
     const structure = this.readRouteStructure(position);
-    const site = structure && structureMapPosition(this.game.store, structure);
-    if (!structure || !site) return undefined;
+    return structure && this.bindRealm(structure);
+  }
+
+  private bindRealm(structure: NativeRows["Structure"]): RealmBinding | undefined {
+    const site = structureMapPosition(this.game.store, structure);
+    if (!site) return undefined;
     const realmId = safeInteger(structure.entity_id);
     const tiles = requireActiveGameClient().views.buildingTiles(realmId);
     return { tiles, realmId, center: { col: site.x, row: site.y }, stage: structureStage(tiles, realmId) };
@@ -1673,8 +1716,10 @@ export default class HexceptionScene extends HexagonScene {
   private loadRealmModels({ tiles, realmId, stage }: RealmBinding): void {
     const realm = { realmId, tiles, stage, mainStructureType: tiles.structureType() };
     for (const building of this.boardBuildings(tiles, realmId)) {
-      const path = this.modelPath(this.selectRealmBuildingModel(building, realm));
-      if (path) this.loadModel(path);
+      const selection = this.selectRealmBuildingModel(building, realm);
+      for (const path of [this.modelPath(selection), this.fortificationPath(selection, stage)]) {
+        if (path) this.loadModel(path);
+      }
     }
   }
 
@@ -1683,7 +1728,7 @@ export default class HexceptionScene extends HexagonScene {
       !this.isInitialized || this.gridIsStale || this.lastRealmKey !== `${binding.center.col},${binding.center.row}`;
     if (!rebuilds) return;
     const layout = this.layOutRealm(binding, this.hexceptionRadius);
-    const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding.center);
+    const request = this.terrainPageRequest(layout.matrices, layout.buildings, binding);
     releaseGridMatrices(layout.matrices);
     const page = this.proceduralTerrain.preparePageAsync(request);
     page.catch(() => undefined);
@@ -1694,15 +1739,22 @@ export default class HexceptionScene extends HexagonScene {
   private modelPath(selection: BuildingModelSelection): string | undefined {
     if (selection.group === BUILDINGS_GROUPS.HYPERSTRUCTURE) return undefined;
     const groupPaths: Readonly<Record<string, string>> = this.mode.assets.buildingModelPaths[selection.group];
-    return selection.tierPath ?? groupPaths[selection.type];
+    const source = selection.tierPath ?? groupPaths[selection.type];
+    return source && selection.group === BUILDINGS_GROUPS.REALMS ? realmCastleKitPath(source) : source;
+  }
+
+  private fortificationPath(selection: BuildingModelSelection, stage = this.structureStage): string | undefined {
+    const castle = this.modelPath(selection);
+    const realm = castle ? realmViewSource(castle) : null;
+    return realm ? realmWallKitPath(realm, buildableRadius(stage)) : undefined;
   }
 
   /** The models of the buildings the latest layout placed, loaded together; a failed one leaves its building unshown. */
   private loadLaidOutModels(mainStructureType: StructureType | undefined): Promise<unknown> {
     const paths = new Set<string>();
     for (const building of this.buildings) {
-      const path = this.modelPath(this.selectBuildingModel(building, mainStructureType));
-      if (path) paths.add(path);
+      const selection = this.selectBuildingModel(building, mainStructureType);
+      for (const path of [this.modelPath(selection), this.fortificationPath(selection)]) if (path) paths.add(path);
     }
     return Promise.allSettled([...paths].map((path) => this.models.request(path)));
   }
@@ -1948,6 +2000,7 @@ export default class HexceptionScene extends HexagonScene {
    */
   private answerFactChanges(changes: readonly NativeFactChange[]): void {
     const level = changes.map((change) => this.changedCastleLevel(change)).find((value) => value !== undefined);
+    const castleChanged = level !== undefined || changes.some((change) => this.changesShownRealmSkin(change));
     if (level !== undefined) {
       if (level > this.structureStage) this.newRingRadius = buildableRadius(level);
       this.removeCastleFromScene();
@@ -1955,7 +2008,7 @@ export default class HexceptionScene extends HexagonScene {
     const buildingsScoped = this.areShownBuildingsInScope();
     const buildingsEnteredScope = buildingsScoped && !this.shownRealmBuildingsScoped;
     this.shownRealmBuildingsScoped = buildingsScoped;
-    if (level !== undefined || buildingsEnteredScope || changes.some((change) => this.changesShownGround(change)))
+    if (castleChanged || buildingsEnteredScope || changes.some((change) => this.changesShownGround(change)))
       this.redrawStaleGrid();
   }
 
@@ -1966,6 +2019,28 @@ export default class HexceptionScene extends HexagonScene {
         structure_id: this.shownRealmId,
       }).known,
     );
+  }
+
+  private changesShownRealmSkin(change: NativeFactChange): boolean {
+    const gameId = configManager.getActiveGameId();
+    if (change.model === "RealmSkin") {
+      if (change.previous?.family === change.current?.family) return false;
+      const row = change.current ?? change.previous;
+      return row?.game_id === gameId && row.entity_id === BigInt(this.shownRealmId);
+    }
+    if (change.model === "HomeAspect") {
+      if (change.previous?.aspect === change.current?.aspect) return false;
+      const row = change.current ?? change.previous;
+      return row?.game_id === gameId && row.home === BigInt(this.shownRealmId);
+    }
+    if (change.model === "Seal") {
+      if (Boolean(change.previous) === Boolean(change.current)) return false;
+      const row = change.current ?? change.previous;
+      if (row?.game_id !== gameId) return false;
+      const shown = this.game.store.get("Structure", { game_id: gameId, entity_id: BigInt(this.shownRealmId) });
+      return shown?.owner === row.account;
+    }
+    return false;
   }
 
   /** The shown structure's new level, when the change is one to its level. */
@@ -2064,21 +2139,30 @@ export default class HexceptionScene extends HexagonScene {
       entity_id: this.shownRealmId,
     });
     const activePaths = new Set(
-      Array.from(this.buildingInstances.values(), (model) => model.userData.settlementModelPath),
+      Array.from(this.buildingInstances.values()).flatMap((model) => [
+        model.userData.settlementModelPath,
+        ...model.children.map((child) => child.userData.settlementModelPath),
+      ]),
     );
     const wind = this.getWeatherAtmosphereState() ?? { windX: 0, windZ: 0 };
     for (const [path, presentation] of this.settlementPresentations) {
       if (!activePaths.has(path)) continue;
-      const relationship = resolveSettlementRelationship(!!structure && isAddressEqualToAccount(structure.owner));
-      if (relationship !== presentation.relationship) {
-        presentation.appearance.setRelationship(relationship);
-        presentation.relationship = relationship;
-      }
-      if (isRealmModelPath(path) && structure?.metadata.order !== presentation.orderId) {
-        presentation.orderId = structure?.metadata.order;
-        void presentation.appearance.setOrder(presentation.orderId).catch((error) => {
-          console.error("[Hexception] Unable to prepare realm heraldry", error);
-        });
+      if (presentation.realm) {
+        const orderId = structure?.metadata.order;
+        const aspect = structure ? realmAspect(this.game.store, structure) : null;
+        const orderKey = `${orderId ?? "none"}:${aspect ?? "none"}`;
+        if (orderKey !== presentation.orderKey) {
+          presentation.orderKey = orderKey;
+          void presentation.appearance.setOrder(orderId, aspect).catch((error) => {
+            console.error("[Hexception] Unable to prepare realm heraldry", error);
+          });
+        }
+      } else {
+        const relationship = resolveSettlementRelationship(!!structure && isAddressEqualToAccount(structure.owner));
+        if (relationship !== presentation.relationship) {
+          presentation.appearance.setRelationship(relationship);
+          presentation.relationship = relationship;
+        }
       }
       presentation.animation.update(deltaTime, wind);
     }
@@ -2108,4 +2192,27 @@ function resolveHexceptionBiome(biomeKey: string, fallback: BiomeType): BiomeTyp
   if (biomeKey === "Empty" || biomeKey === BiomeType.None) return fallback;
   const normalized = biomeKey.endsWith("Alt") ? biomeKey.slice(0, -3) : biomeKey;
   return Object.values(BiomeType).includes(normalized as BiomeType) ? (normalized as BiomeType) : fallback;
+}
+
+const plotOf = (building: HexceptionBuilding): HexPosition =>
+  LOCAL_HEX_SPACE.hexForPosition(new Vector3().setFromMatrixPosition(building.matrix));
+
+const plotKey = ({ col, row }: HexPosition) => `${col}:${row}`;
+
+function realmGroundOf(
+  buildings: readonly HexceptionBuilding[],
+  stage: RealmLevels | StructureProgress,
+): RealmVillageInput {
+  const castle = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
+  return {
+    castle,
+    boardRadius: buildableRadius(stage),
+    paving: Math.min(3, Math.max(0, Number(stage))),
+    built: buildings.map(plotOf).filter((plot) => plot.col !== castle.col || plot.row !== castle.row),
+    paved: buildings.filter((building) => !isFarm(building)).map(plotOf),
+  };
+}
+
+function isFarm(building: HexceptionBuilding): boolean {
+  return tieredBuildingFamily(building.category as BuildingType) === "farm";
 }

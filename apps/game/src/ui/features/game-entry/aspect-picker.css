@@ -3,7 +3,6 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-bottom: 1rem;
 }
 .aspect-picker__head {
   display: flex;
@@ -19,7 +18,6 @@
   font-weight: var(--hud-weight-display);
 }
 .aspect-picker__cards {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem;
 }
@@ -29,30 +27,11 @@
   }
 }
 .aspect-picker__order {
-  position: relative;
-  display: flex;
   width: 100%;
   min-height: 9rem;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
   gap: 0.4rem;
   padding: 0.75rem 0.5rem;
-  border: 2px solid var(--hud-line);
-  border-radius: var(--hud-radius-panel);
-  background: var(--hud-hover);
-  transition: border-color var(--hud-fast) var(--hud-ease);
-}
-.aspect-picker__order:not(:disabled):hover,
-.aspect-picker__order[data-chosen] {
-  border-color: rgb(var(--hud-gold));
-  background: var(--hud-chosen);
-}
-.aspect-picker__order:disabled:not([data-chosen]) {
-  opacity: 0.45;
-}
-.aspect-picker__order:focus-visible {
-  box-shadow: var(--hud-focus);
 }
 .aspect-picker__members {
   color: var(--hud-muted);
@@ -70,9 +49,9 @@
 }
 @media (min-width: 1024px) {
   .aspect-picker .app-aspect-card__art {
-    height: clamp(5rem, 18dvh, 13rem);
+    height: clamp(5rem, 13dvh, 9rem);
   }
   .aspect-picker__order {
-    min-height: clamp(5rem, 11dvh, 7.5rem);
+    min-height: clamp(4.5rem, 9.5dvh, 6rem);
   }
 }

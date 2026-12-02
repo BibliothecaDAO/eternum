@@ -12,7 +12,7 @@ it("covers every native story and tests every cumulative level", () => {
   const variants = schema.types[storyType].variants.map((variant: { name: string }) => variant.name);
   const nativeLevels = {
     important: ["BattleEvent", "RaidEvent", "StructureCapturedStory", "BlitzFinalized"],
-    all: ["ResourceReceiveArrivalStory", "ResourceTransferStory"],
+    all: ["ResourceReceiveArrivalStory", "ResourceTransferStory", "RelicCollected"],
     // The player's own taps: the Feed and the Log tell them.
     excluded: [
       "ProductionStory",
@@ -32,6 +32,7 @@ it("covers every native story and tests every cumulative level", () => {
       "StructureLevelUpStory",
       "LordsWithdrawn",
       "SiteUsed",
+      "GiftSealBought",
     ],
   };
   expect([...variants, "BattleEvent", "RaidEvent"].sort()).toEqual(Object.values(nativeLevels).flat().sort());
@@ -41,7 +42,8 @@ it("covers every native story and tests every cumulative level", () => {
       for (const level of NOTIFICATION_LEVELS) {
         const expected =
           minimum !== "excluded" && NOTIFICATION_LEVELS.indexOf(level) >= NOTIFICATION_LEVELS.indexOf(minimum as "all");
-        expect(includesStoryNotification(level, story, "blitz"), `${story} at ${level}`).toBe(expected);
+        const mode = story === "RelicCollected" ? "frontier" : "blitz";
+        expect(includesStoryNotification(level, story, mode), `${story} at ${level}`).toBe(expected);
       }
     }
   }
@@ -133,4 +135,49 @@ it("pushes fights between players only where players fight: never in Frontier, w
   // Everything else a Frontier player is pushed is the same as anywhere.
   expect(includesStoryNotification("important", "BlitzFinalized", "frontier")).toBe(true);
   expect(includesStoryNotification("all", "ResourceTransferStory", "frontier")).toBe(true);
+});
+
+it("tells the owner whether a found relic extended or ended an active effect", () => {
+  const rule = storyNotificationRule("RelicCollected");
+  if ("excluded" in rule) throw new Error(rule.excluded);
+  expect(includesStoryNotification("all", "RelicCollected", "blitz")).toBe(false);
+  expect(storyRecipients("RelicCollected", "0x0003", {})).toEqual(["0x3"]);
+  const copy = (outcome: string, found: number, previous: number, result: number) =>
+    rule.copy({
+      payload: {
+        kind: { StaminaRegen: {} },
+        outcome: { [outcome]: {} },
+        found_rank: found,
+        previous_rank: previous,
+        result_rank: result,
+      },
+    });
+  expect(copy("ExtendedActive", 3, 3, 3)).toEqual({
+    title: "Relic extended",
+    body: "your active Stamina III gained time.",
+  });
+  expect(copy("ReplacedActive", 4, 3, 4)).toEqual({
+    title: "Active relic ended",
+    body: "your active Stamina III ended; the Stamina IV found is carried unused.",
+  });
+  expect(copy("DiscardedActive", 3, 5, 5)).toEqual({
+    title: "Relic lost",
+    body: "the Stamina III found was lost; your active Stamina V continues.",
+  });
+  expect(copy("Merged", 3, 3, 4)).toEqual({
+    title: "Relics merged",
+    body: "your army now carries Stamina IV.",
+  });
+  expect(copy("Replaced", 4, 3, 4)).toEqual({
+    title: "Relic replaced",
+    body: "your army now carries Stamina IV, replacing Stamina III.",
+  });
+  expect(copy("Discarded", 3, 5, 5)).toEqual({
+    title: "Relic lost",
+    body: "the Stamina III found was lost; your army keeps Stamina V.",
+  });
+  expect(copy("Collected", 4, 0, 4)).toEqual({
+    title: "Relic collected",
+    body: "your army now carries Stamina IV.",
+  });
 });

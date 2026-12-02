@@ -18,7 +18,7 @@ import {
 const FIXTURE = new URL("../../../../contracts/l3/world-native/tests/fixtures/frontier-combat-v2.txt", import.meta.url);
 const HEADER_FELTS = 24;
 const RECORD_FELTS = 23;
-const CATEGORIES = ["Knight", "Paladin", "Crossbowman"] as const;
+const CATEGORIES = ["Knight", "Paladin", "Archer"] as const;
 const TIERS = ["T1", "T2", "T3"] as const;
 const BIOMES = new Map(Object.entries(BiomeTypeToId).map(([biome, id]) => [id, biome as BiomeType]));
 
@@ -58,7 +58,7 @@ const readRules = (felts: bigint[]): CombatRules => {
       stamina_bonus_value: flags[2]!,
       stamina_knight_max: flags[3]!,
       stamina_paladin_max: flags[4]!,
-      stamina_crossbowman_max: flags[5]!,
+      stamina_archer_max: flags[5]!,
       stamina_attack_req: flags[6]!,
       stamina_defense_req: flags[7]!,
       stamina_explore_stamina_cost: flags[8]!,
@@ -226,8 +226,8 @@ it("protects Frontier Knights only when they hold a guard slot", () => {
         resolveExchange(army, defender, { ...context, attackerIsStructureGuard, defenderIsStructureGuard }, rules),
       ).toMatchObject({
         ok: true,
-        attackerLoss: (attackerIsStructureGuard ? 314n : 418n) * 1_000_000_000n,
-        defenderLoss: (defenderIsStructureGuard ? 471n : 627n) * 1_000_000_000n,
+        attackerLoss: (attackerIsStructureGuard ? 376n : 418n) * 1_000_000_000n,
+        defenderLoss: (defenderIsStructureGuard ? 565n : 627n) * 1_000_000_000n,
       });
     }
   }
@@ -258,7 +258,23 @@ it("stops a forecast at the cooldown after this attack", () => {
   });
 });
 
-it("applies the Scout damage reduction to attacker and defender", () => {
+it("lets an army without a cooldown strike again in the second its last attack ran, and only a lagging clock refuses", () => {
+  const { rules, cases } = readFixture();
+  const recorded = cases.find(
+    (c) => c.expected.defenderLoss < c.defender.count && c.expected.attackerLoss < c.attacker.count,
+  )!;
+  const instant = { ...rules, cooldownSeconds: 0 };
+  const first = resolveExchange(recorded.attacker, recorded.defender, recorded.context, instant);
+  if (!first.ok) throw new Error(first.refusal);
+  const rested = { ...first.attacker, stamina: recorded.attacker.stamina };
+  const lagging = { ...recorded.context, timestamp: recorded.context.timestamp - 2 };
+
+  expect(first.attacker.battle_cooldown_end).toBe(recorded.context.timestamp);
+  expect(resolveExchange(rested, first.defender, recorded.context, instant).ok).toBe(true);
+  expect(resolveExchange(rested, first.defender, lagging, instant)).toEqual({ ok: false, refusal: "cooldown" });
+});
+
+it("applies the 85% Archer and 70% Scout damage multipliers while Knights deal full damage", () => {
   const { rules, cases } = readFixture();
   const base = cases[0]!;
   const troops = (category: ExchangeTroops["category"]): ExchangeTroops => ({
@@ -277,18 +293,19 @@ it("applies the Scout damage reduction to attacker and defender", () => {
     attackerIsStructureGuard: false,
     defenderIsStructureGuard: false,
   };
+  const flatRules = {
+    ...rules,
+    damage: { ...rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
+  };
   for (const [attacker, outgoing] of [
     ["Knight", 437n],
-    ["Paladin", 328n],
+    ["Paladin", 306n],
   ] as const) {
     for (const [defender, incoming] of [
       ["Knight", 437n],
-      ["Paladin", 328n],
+      ["Paladin", 306n],
     ] as const) {
-      const result = resolveExchange(troops(attacker), troops(defender), context, {
-        ...rules,
-        damage: { ...rules.damage, damage_scaling_factor: 36893488147419103232n, damage_biome_bonus_num: 0 },
-      });
+      const result = resolveExchange(troops(attacker), troops(defender), context, flatRules);
       expect(result).toMatchObject({
         ok: true,
         defenderLoss: outgoing * 1_000_000_000n,
@@ -296,6 +313,11 @@ it("applies the Scout damage reduction to attacker and defender", () => {
       });
     }
   }
+  expect(resolveExchange(troops("Archer"), troops("Archer"), context, flatRules)).toMatchObject({
+    ok: true,
+    defenderLoss: 372n * 1_000_000_000n,
+    attackerLoss: 372n * 1_000_000_000n,
+  });
 });
 
 it("matches native refunds and cooldowns when an attack wipes the defender or neither side deals damage", () => {
@@ -372,11 +394,11 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
   });
   const context = { ...base.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
   const cases: [ExchangeTroops["category"], ExchangeTroops["category"], bigint, bigint][] = [
-    ["Crossbowman", "Knight", 328n, 294n],
-    ["Knight", "Crossbowman", 294n, 328n],
-    ["Crossbowman", "Paladin", 328n, 220n],
-    ["Paladin", "Crossbowman", 220n, 328n],
-    ["Crossbowman", "Crossbowman", 328n, 328n],
+    ["Archer", "Knight", 372n, 275n],
+    ["Knight", "Archer", 275n, 372n],
+    ["Archer", "Paladin", 372n, 192n],
+    ["Paladin", "Archer", 192n, 372n],
+    ["Archer", "Archer", 372n, 372n],
   ];
   for (const [a, b, dealt, taken] of cases) {
     const result = resolveExchange(army(a), army(b), context, rules);
@@ -393,7 +415,7 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
     expect(next.ok && next.defenderLoss).not.toBe(0n);
   }
   for (const bowAttacks of [false, true]) {
-    const bow = army("Crossbowman");
+    const bow = army("Archer");
     const blade = army("Knight", 1n);
     const result = resolveExchange(bowAttacks ? bow : blade, bowAttacks ? blade : bow, context, rules);
     expect(result).toMatchObject({

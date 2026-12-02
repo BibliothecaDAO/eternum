@@ -1,0 +1,191 @@
+import { RealmLevels } from "@bibliothecadao/types";
+import {
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  Quaternion,
+  Shape,
+  Vector3,
+} from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
+import { attribute, varying } from "three/tsl";
+import type { FlagAnchor } from "./flag-anchors";
+import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
+
+export interface KitPart {
+  readonly geometry: BufferGeometry;
+  readonly color: string;
+}
+
+export interface KitParts {
+  readonly masonry: KitPart[];
+  readonly glow: KitPart[];
+  readonly anchors: FlagAnchor[];
+}
+
+export interface WallSegment {
+  readonly from: readonly [number, number];
+  readonly to: readonly [number, number];
+}
+
+export interface RealmKitParts extends KitParts {
+  readonly smokeAnchors: Array<readonly [number, number, number]>;
+}
+
+export interface RealmPerimeter {
+  readonly side: WallSegment;
+  readonly corner: readonly [number, number];
+  readonly gateZ: number;
+}
+
+export interface RealmKitBlueprint {
+  readonly parts: RealmKitParts;
+  readonly perimeter: RealmPerimeter;
+  assemble(parts: RealmKitParts): GLTF;
+}
+
+export const REALM_KIT_LEVELS: readonly RealmLevels[] = Object.values(RealmLevels).filter(
+  (level): level is RealmLevels => typeof level === "number",
+);
+
+export function extrudedGable(width: number, height: number, depth: number): BufferGeometry {
+  const half = width / 2;
+  const shape = new Shape();
+  shape.moveTo(-half, 0);
+  shape.lineTo(half, 0);
+  shape.lineTo(0, height);
+  shape.closePath();
+  return new ExtrudeGeometry(shape, { depth, bevelEnabled: false, steps: 1 }).translate(0, 0, -depth / 2);
+}
+
+export function cutStoneBlock(width: number, height: number, depth: number): BufferGeometry {
+  const bevel = Math.min(width, height, depth) * 0.12;
+  const x = width / 2 - bevel;
+  const y = height / 2 - bevel;
+  const outline = new Shape();
+  outline.moveTo(-x, -y);
+  outline.lineTo(x, -y);
+  outline.lineTo(x, y);
+  outline.lineTo(-x, y);
+  outline.closePath();
+  return new ExtrudeGeometry(outline, {
+    depth: depth - 2 * bevel,
+    steps: 1,
+    bevelEnabled: true,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    bevelSegments: 1,
+    curveSegments: 1,
+  }).translate(0, 0, -depth / 2 + bevel);
+}
+
+export function beamBetween(start: Vector3, end: Vector3, width: number): BufferGeometry {
+  const direction = end.clone().sub(start);
+  const rotation = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.clone().normalize());
+  const center = start.clone().add(end).multiplyScalar(0.5);
+  return new BoxGeometry(width, direction.length(), width)
+    .applyQuaternion(rotation)
+    .translate(center.x, center.y, center.z);
+}
+
+export function piece(geometry: BufferGeometry, color: string, x = 0, y = 0, z = 0, yaw = 0): KitPart {
+  geometry.rotateY(yaw).translate(x, y, z);
+  return { geometry, color };
+}
+
+const EDGE_WEAR = 0.12;
+
+export function combineParts(parts: KitPart[]): BufferGeometry {
+  const geometries = parts.map(({ geometry, color }, partIndex) => {
+    const flat = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    if (!flat.getAttribute("normal")) flat.computeVertexNormals();
+    const positions = flat.getAttribute("position");
+    if (!flat.getAttribute("uv")) {
+      flat.setAttribute("uv", new Float32BufferAttribute(new Float32Array(positions.count * 2), 2));
+    }
+    const tint = new Color(color);
+    tint.offsetHSL(0, 0, Math.sin(partIndex * 17.13) * 0.02);
+    const normal = flat.getAttribute("normal");
+    const edges = flat.getAttribute("wear");
+    const faceTint = new Color();
+    const colors = new Float32Array(positions.count * 3);
+    for (let vertex = 0; vertex < positions.count; vertex++) {
+      const wear = Math.max(0, normal.getY(vertex)) * 0.04 + (edges ? edges.getX(vertex) * EDGE_WEAR : 0);
+      faceTint
+        .copy(tint)
+        .offsetHSL(0, 0, wear)
+        .toArray(colors, vertex * 3);
+    }
+    flat.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    if (edges) flat.deleteAttribute("wear");
+    return flat;
+  });
+  const merged = mergeGeometries(geometries)!;
+  for (const geometry of new Set([...geometries, ...parts.map((part) => part.geometry)])) geometry.dispose();
+  const indexed = mergeVertices(merged, 1e-6);
+  merged.dispose();
+  indexed.computeBoundingBox();
+  indexed.computeBoundingSphere();
+  return indexed;
+}
+
+const KIT_GLOW_KEY = "eternum-kit-glow-v1";
+const KIT_GLOW_INTENSITY = 1.35;
+
+class KitGlowNodeMaterial extends MeshStandardNodeMaterial {
+  constructor() {
+    super();
+    this.name = "Kit glow";
+    this.roughness = 0.28;
+    this.metalness = 0.1;
+    this.flatShading = false;
+    const glow = varying(attribute("color", "vec3"), "vKitGlow");
+    this.colorNode = glow;
+    this.emissiveNode = glow.mul(KIT_GLOW_INTENSITY);
+  }
+
+  override customProgramCacheKey(): string {
+    return KIT_GLOW_KEY;
+  }
+}
+
+export function assembleKitGltf(
+  name: string,
+  parts: { readonly masonry: KitPart[]; readonly glow: KitPart[]; readonly anchors?: FlagAnchor[] },
+  rotateY = 0,
+): GLTF {
+  const scene = new Group();
+  scene.name = name;
+  const masonryGeometry = combineParts(parts.masonry);
+  if (rotateY !== 0) masonryGeometry.rotateY(rotateY);
+  const masonryMesh = new Mesh(masonryGeometry, createProcgenMasonryMaterial());
+  masonryMesh.name = `${name}:masonry`;
+  scene.add(masonryMesh);
+  if (parts.glow.length > 0) {
+    const glowGeometry = combineParts(parts.glow);
+    if (rotateY !== 0) glowGeometry.rotateY(rotateY);
+    const glowMesh = new Mesh(glowGeometry, new KitGlowNodeMaterial());
+    glowMesh.name = `${name}:glow`;
+    scene.add(glowMesh);
+  }
+  if (parts.anchors) scene.userData.flagAnchors = parts.anchors;
+  return asProceduralGltf(scene);
+}
+
+export function asProceduralGltf(scene: Group): GLTF {
+  return {
+    animations: [],
+    scene,
+    scenes: [scene],
+    cameras: [],
+    asset: {},
+    parser: {} as GLTF["parser"],
+    userData: {},
+  };
+}

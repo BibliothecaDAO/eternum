@@ -33,8 +33,8 @@ import {
 
 import type { LayerPlace } from "@bibliothecadao/types";
 import { terrainCellKey } from "./terrain-coordinates";
-import { LAYER_DEPTHS } from "./layer-biomes";
-import { mistAtDepth, mistColour } from "./terrain-mist-node";
+import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
+import { mistColour, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
   buildTerrainFogMask,
@@ -49,6 +49,7 @@ import {
 import { TERRAIN_DEEP_FOG_OPACITY, type TerrainFogStyle } from "./terrain-fog-style";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import type { TerrainShroudInstance } from "./terrain-types";
+import { WORLD_FOG } from "./terrain-world-fog";
 
 export const TERRAIN_FOG_CELL_CAPACITY = 12_288;
 export { TERRAIN_FOG_REVEAL_DURATION_SECONDS } from "./terrain-fog-reveal";
@@ -82,9 +83,7 @@ interface FogMaterialSet {
   mistStrength: UniformNode<"float", number>;
   motionStrength: UniformNode<"float", number>;
   ethereal: UniformNode<"float", number>;
-  mistDrift: UniformNode<"float", number>;
-  mistScale: UniformNode<"float", number>;
-  hidden: UniformNode<"float", number>;
+  beyond: UniformNode<"float", number>;
 }
 
 const FOG_MESH_NAME = "terrain-exploration-fog-field";
@@ -114,8 +113,8 @@ export class TerrainFogField {
   private mask: TerrainFogMask | null = null;
   private frontierInstances = 0;
 
-  constructor() {
-    this.materials = createFogMaterial(this.maskTexture);
+  constructor(deepFloor: DeepFloorUniforms = DEEP_FLOOR) {
+    this.materials = createFogMaterial(this.maskTexture, deepFloor);
     this.fogMesh = createFogMesh(this.materials.material);
     this.object3d.name = "terrain-exploration-fog-field";
     this.object3d.add(this.fogMesh);
@@ -124,6 +123,7 @@ export class TerrainFogField {
   enableStreaming(): void {
     this.streaming = true;
     this.materials.streaming.value = 1;
+    this.publishWorldFog();
     this.fogMesh.position.set(0, FOG_PLANE_HEIGHT, 0);
     const cameraWorldPosition = new Vector3();
     this.fogMesh.onBeforeRender = (_renderer, _scene, camera) => {
@@ -142,10 +142,8 @@ export class TerrainFogField {
   }
 
   setLayerMist(place: LayerPlace | null): void {
-    const mist = mistAtDepth(place ? LAYER_DEPTHS[place] : 0);
-    this.materials.mistDrift.value = mist.drift;
-    this.materials.mistScale.value = mist.scale;
-    this.materials.hidden.value = place === "deep" ? 1 : 0;
+    showMistOf(place ?? "surface");
+    this.materials.beyond.value = place === "deep" ? 1 : 0;
   }
 
   setReducedMotion(reduced: boolean): void {
@@ -178,6 +176,7 @@ export class TerrainFogField {
       this.textureData.fill(0);
       this.maskTexture.needsUpdate = true;
       this.fogMesh.visible = this.streaming;
+      this.publishWorldFog();
       return;
     }
     if (this.mask && isSameTerrainFogMaskLayout(this.mask, layout)) this.writeDirtyRegions(this.mask);
@@ -225,6 +224,7 @@ export class TerrainFogField {
 
   updateAnimation(deltaSeconds: number): void {
     this.reveal.update(deltaSeconds);
+    if (this.streaming) WORLD_FOG.follow(this.reveal);
   }
 
   setStyle(style: TerrainFogStyle): void {
@@ -234,6 +234,7 @@ export class TerrainFogField {
   setQuality(motionStrength: number, mistStrength: number): void {
     this.materials.motionStrength.value = clampUnit(motionStrength);
     this.materials.mistStrength.value = clampUnit(mistStrength);
+    setMistMotion(clampUnit(motionStrength));
   }
 
   getStats(): TerrainFogFieldStats {
@@ -255,6 +256,7 @@ export class TerrainFogField {
   dispose(): void {
     this.fogMesh.geometry.dispose();
     this.materials.material.dispose();
+    if (this.streaming) WORLD_FOG.release(this.maskTexture);
     this.maskTexture.dispose();
     this.reveal.dispose();
     this.queuedReveals.clear();
@@ -323,6 +325,13 @@ export class TerrainFogField {
     this.resizeFogMaskTexture(this.mask.width, this.mask.height);
     this.textureData.set(this.mask.data);
     this.maskTexture.needsUpdate = true;
+    this.publishWorldFog();
+  }
+
+  private publishWorldFog(): void {
+    if (!this.streaming) return;
+    WORLD_FOG.show(this.maskTexture, this.materials.bounds.value);
+    WORLD_FOG.follow(this.reveal);
   }
 
   private resizeFogMaskTexture(width: number, height: number): void {
@@ -354,15 +363,13 @@ function createFogBounds() {
   return uniform(new Vector4(0, 0, 1, 1));
 }
 
-function createFogMaterial(maskTexture: DataTexture): FogMaterialSet {
+function createFogMaterial(maskTexture: DataTexture, deepFloor: DeepFloorUniforms): FogMaterialSet {
   const bounds = createFogBounds();
   const streaming = uniform(0, "float");
   const clarity = uniform(1, "float");
   const motionStrength = uniform(1, "float");
   const ethereal = uniform(0, "float");
-  const mistDrift = uniform(1, "float");
-  const mistScale = uniform(1, "float");
-  const hidden = uniform(0, "float");
+  const beyond = uniform(0, "float");
   const mistStrength = uniform(1, "float");
   const material = new MeshBasicNodeMaterial();
   material.name = "terrain-exploration-mist";
@@ -412,12 +419,9 @@ function createFogMaterial(maskTexture: DataTexture): FogMaterialSet {
   const slabDistance = terrainHexEdgeDistance(fogGround.xz.div(BASALT_BLOCK_RADIUS)).mul(BASALT_BLOCK_RADIUS);
   const slab = smoothstep(0.025, 0.12, slabDistance).mul(0.003).mul(mistNoise.mul(0.6).add(0.4));
   const basaltFog = color("#111318").add(slab).add(mistLight.mul(0.065));
-  material.colorNode = mix(
-    mistColour({ covered: mask, time: drift.mul(mistDrift), scale: mistScale }),
-    shadeFogHexBoundary(basaltFog, fogGround.xz),
-    ethereal,
-  );
-  material.opacityNode = mix(surfaceOpacity, float(1), streaming).mul(hidden.oneMinus());
+  const beyondTheDeep = beyond.greaterThan(0).select(deepBeyondEdge(positionWorld.xz, deepFloor), float(0));
+  material.colorNode = mix(mistColour(mask.max(beyondTheDeep)), shadeFogHexBoundary(basaltFog, fogGround.xz), ethereal);
+  material.opacityNode = mix(surfaceOpacity.max(beyondTheDeep), float(1), streaming);
   return {
     bounds,
     streaming,
@@ -427,9 +431,7 @@ function createFogMaterial(maskTexture: DataTexture): FogMaterialSet {
     mistStrength,
     motionStrength,
     ethereal,
-    mistDrift,
-    mistScale,
-    hidden,
+    beyond,
   };
 }
 

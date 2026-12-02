@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { selectCoarseCurrentDefaultTick, selectCurrentDefaultTick, useCurrentDefaultTick } from "./use-block-timestamp";
+import { selectCoarseCurrentDefaultTick, selectCurrentDefaultTick } from "./use-block-timestamp";
 
 const buildTimestampState = (currentDefaultTick: number) => ({
   currentBlockTimestamp: currentDefaultTick,
@@ -20,9 +20,5 @@ describe("use-block-timestamp selectors", () => {
   it("buckets the coarse current default tick to the configured window", () => {
     expect(selectCoarseCurrentDefaultTick(buildTimestampState(109), 10)).toBe(100);
     expect(selectCoarseCurrentDefaultTick(buildTimestampState(110), 10)).toBe(110);
-  });
-
-  it("exports a live default tick hook for action-oriented consumers", () => {
-    expect(useCurrentDefaultTick).toBeTypeOf("function");
   });
 });

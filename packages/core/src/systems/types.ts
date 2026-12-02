@@ -52,7 +52,8 @@ export type BattleEventSystemUpdate = {
     defenderId: ID;
     attackerOwner: ID;
     defenderOwner: ID;
-    winnerId: ID;
+    attackerFell: boolean;
+    defenderFell: boolean;
     maxReward: Array<{ resourceType: number; amount: number }>;
     timestamp: number;
   };

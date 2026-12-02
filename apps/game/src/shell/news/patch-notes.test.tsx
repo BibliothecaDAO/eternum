@@ -48,3 +48,45 @@ it("groups a mode's changes New, Balance, Fixes, each read whole with a moved nu
   ]);
   expect(page.querySelector(".app-row__trail s")?.textContent).toBe("0.03");
 });
+
+it("puts Highlights first and names each system once above its changes", async () => {
+  const page = await render([
+    {
+      kind: "balance",
+      group: "Realm",
+      icon: "wheat",
+      title: "Farm",
+      line: "A farm makes less wheat.",
+      from: "300",
+      to: "240",
+    },
+    {
+      kind: "balance",
+      group: "Realm",
+      icon: "labor",
+      title: "Workshop",
+      line: "A workshop makes more labor.",
+      from: "100",
+      to: "120",
+    },
+    {
+      kind: "balance",
+      group: "The Deep",
+      icon: "hyperstructure",
+      title: "Archive",
+      line: "The Heart pays more.",
+      from: "1",
+      to: "2",
+    },
+    { kind: "highlight", icon: "realm", title: "Season 1", line: "The season opens." },
+  ]);
+  const read = [...page.querySelectorAll("section")].map((section) => [
+    section.getAttribute("aria-label"),
+    [...section.querySelectorAll("h5, .app-row__title")].map((element) => element.textContent),
+  ]);
+
+  expect(read).toEqual([
+    ["Highlights", ["Season 1"]],
+    ["Balance", ["Realm", "Farm", "Workshop", "The Deep", "Archive"]],
+  ]);
+});

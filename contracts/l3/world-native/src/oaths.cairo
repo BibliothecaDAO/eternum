@@ -17,8 +17,7 @@ pub const TITANS: u8 = 13;
 pub const VITRIOL: u8 = 14;
 pub const ANGER: u8 = 15;
 pub const ENLIGHTENMENT: u8 = 16;
-pub const VITRIOL_LOSS_PER_TICK: u16 = 100;
-pub const PASS_STAMINA: u16 = 60;
+pub const VITRIOL_TROOPS_PER_TICK: u16 = 50;
 pub const POWER_DAMAGE_PERCENT: u16 = 20;
 pub const GIANTS_REDUCTION_PERCENT: u16 = 15;
 pub const PROTECTION_REDUCTION_PERCENT: u16 = 25;
@@ -28,7 +27,7 @@ pub const BRILLIANCE_PAY_PERCENT: u16 = 125;
 pub const RAGE_PAY_PERCENT: u16 = 125;
 pub const ANGER_ATTACK_STAMINA: u16 = 20;
 pub const TITANS_STAMINA: u16 = 60;
-pub const ENLIGHTENMENT_REGEN_BPS: u16 = 13334;
+pub const ENLIGHTENMENT_REGEN_STAMINA: u16 = 15;
 pub const FOX_REVEAL_DISCOUNT_PERCENT: u16 = 20;
 pub const SKILL_DAMAGE_PERCENT: u16 = 30;
 pub const SKILL_BELOW_STAMINA: u16 = 10;
@@ -98,7 +97,8 @@ pub fn fury_refund(oaths: u16, cost: u16) -> u64 {
 
 pub fn deep_loss_per_tick(oaths: u16, base: u128) -> u128 {
     if held(oaths, VITRIOL) {
-        VITRIOL_LOSS_PER_TICK.into() * crate::rules::RESOURCE_PRECISION
+        let reduction = Into::<u16, u128>::into(VITRIOL_TROOPS_PER_TICK) * crate::rules::RESOURCE_PRECISION;
+        base - core::cmp::min(base, reduction)
     } else {
         base
     }
@@ -139,7 +139,7 @@ pub fn site_pay(oaths: u16, amount: u128, clean: bool) -> u128 {
 
 pub fn choice_stamina(oath: Option<u8>) -> u64 {
     match oath {
-        Option::None => PASS_STAMINA.into(),
+        Option::None => 0,
         Option::Some(oath) => if oath == TITANS {
             TITANS_STAMINA.into()
         } else {
@@ -164,11 +164,11 @@ pub fn stamina_bonus(oaths: u16) -> u64 {
     }
 }
 
-pub fn regen_bps(oaths: u16) -> u32 {
+pub fn regen_bonus_per_hour(oaths: u16) -> u16 {
     if held(oaths, ENLIGHTENMENT) {
-        ENLIGHTENMENT_REGEN_BPS.into()
+        ENLIGHTENMENT_REGEN_STAMINA
     } else {
-        10000
+        0
     }
 }
 
@@ -256,6 +256,15 @@ fn card_scale(index: u8) -> u16 {
     }
 }
 
+fn rerolled_flag(index: u8) -> u16 {
+    match index {
+        0 => REROLLED * 2,
+        1 => REROLLED * 4,
+        2 => REROLLED * 8,
+        _ => panic!("missing oath card"),
+    }
+}
+
 pub fn card(pick: u16, index: u8) -> u8 {
     assert!(pick != 0, "missing oath card");
     (pick / card_scale(index) % 16 + 1).try_into().unwrap()
@@ -302,13 +311,14 @@ pub fn reroll(progress: ArmyProgress, command: RerollOath, seed: u256) -> ArmyPr
     let pick = progress.oath_pick;
     assert!(pick != 0 && pick == command.expected_pick, "oath pick changed");
     let scale = card_scale(command.index);
-    assert!(pick < REROLLED, "oath pick already rerolled");
+    let rerolled = rerolled_flag(command.index);
+    assert!((pick & (REROLLED | rerolled)) == 0, "oath card already rerolled");
     let shown = bit(card(pick, 0)) | bit(card(pick, 1)) | bit(card(pick, 2));
     let choices = 65535 ^ (progress.oaths | shown);
     assert!(choices != 0, "no oath left to reroll");
     let old: u16 = (card(pick, command.index) - 1).into();
     let new: u16 = (draw_one(choices, seed, command.index) - 1).into();
-    ArmyProgress { oath_pick: pick - old * scale + new * scale + REROLLED, ..progress }
+    ArmyProgress { oath_pick: pick - old * scale + new * scale + rerolled, ..progress }
 }
 
 pub fn choose(progress: ArmyProgress, command: ChooseOath) -> ArmyProgress {

@@ -81,10 +81,8 @@ vi.mock("@/ui/design-system/molecules/popover", () => ({
 }));
 vi.mock("@/ui/design-system/molecules/resource-icon", () => ({ ResourceIcon: () => null }));
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({
-  // The card's order: food before transport, so it differs from the goods' ids (Donkey 25, Wheat 35).
   useGameModeConfig: () => ({
     ui: { showAutomation: true },
-    resources: { getTiers: () => ({ food: [35], transport: [25], military: [26] }) },
   }),
 }));
 /** The window's other views, each its tab's panel. */
@@ -522,15 +520,15 @@ describe("the window's views", () => {
 });
 
 describe("the goods' order", () => {
-  it("is the holding card's: by tier, food before transport here, troops last", async () => {
+  it("is the holding card's: by tier, transport and food before troops", async () => {
     world.sides.knights = 10;
     await open([A]);
     const goods = [...host.querySelectorAll<HTMLInputElement>('input[aria-label$=": total to send"]')].map((input) =>
       input.getAttribute("aria-label")?.replace(": total to send", ""),
     );
     expect(goods).toEqual([
-      "Wheat",
       resourceName(ResourcesIds.Donkey, false),
+      "Wheat",
       resourceName(ResourcesIds.Knight, false),
     ]);
   });

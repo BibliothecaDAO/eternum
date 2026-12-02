@@ -20,11 +20,13 @@ type AlertsAsk = { kind: "remind" | "install"; busy: boolean; act: () => void } 
  * for the day's push. An iPhone's browser installs first; a device that blocks alerts or cannot show them is not asked.
  */
 const useAlertsAsk = (): AlertsAsk => {
-  const owner = notificationOwnerOf(useIdentitySession().session);
+  const identity = useIdentitySession();
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const preferences = useNotificationPreferences(owner);
   const device = useThisDevice(owner);
   const { install } = useInstall();
-  if (!owner || (preferences.status !== "ready" && preferences.status !== "saving")) return null;
+  if (identity.status !== "signed-in" || !owner || (preferences.status !== "ready" && preferences.status !== "saving"))
+    return null;
   const levelOff = (preferences.saved?.level ?? "off") === "off";
   const raiseLevel = () => {
     if (levelOff) void preferences.save(ASKED_LEVEL);

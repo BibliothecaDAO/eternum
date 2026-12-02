@@ -11,11 +11,18 @@ import {
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeOathConstants as oathRules } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
-import { readDeepSite, readDeepSiteDefender } from "../client/views/deep-sites";
-import { resolveExplorerCombatTroops, resolveExplorerTroops, staminaAt } from "../managers/troop-stamina";
+import { readDeepSite, readDeepSiteDefender, type DeepGarrison } from "../client/views/deep-sites";
+import {
+  inlineTroops,
+  resolveExplorerCombatTroops,
+  resolveExplorerTroops,
+  staminaAt,
+  staminaWaitStatus,
+  troopStaminaLimits,
+} from "../managers/troop-stamina";
 import { STAMINA_MODELS } from "../client/views/stamina";
 import { getDefendingGuards, getGuardsByStructure, GUARD_MODELS } from "./army";
-import { commandRefusal, rivalGuardRefusal } from "./army-opponents";
+import { armyCombatRefusal, commandRefusal, sharesAspect } from "./army-opponents";
 import {
   forecastFight,
   isCombatGuard,
@@ -34,10 +41,11 @@ export const ATTACK_FORECAST_MODELS = [
   ...STAMINA_MODELS,
   ...GUARD_MODELS,
   "ArmyRelicEffect",
-  "DeepGuard",
+  "GarrisonSlot",
+  "DeepTick",
   "DeepSite",
-  "DeepEntries",
   "DeepRules",
+  "HomeAspect",
   "ExpeditionSite",
   "TileOpt",
 ] as const;
@@ -46,10 +54,7 @@ export type AttackRefusal =
   | "answer-oath-first"
   | "game-not-started"
   | "game-ended"
-  | "guarding-deep-site"
-  | "target-guards-deep-site"
   | "expired-army"
-  | "deep-ring-closed"
   | "target-must-be-unowned"
   | "own-target"
   | "no-attack"
@@ -87,8 +92,29 @@ type FightSides = AttackSides & { defender: Combatant };
 type Exchange = Extract<ReturnType<typeof resolveExchange>, { ok: true }>;
 type Fight = Exclude<ReturnType<typeof forecastFight>, { outcome: "refused" }>;
 
+export interface ReadyFight {
+  exchange: Exchange;
+  fight: Fight;
+  certainLoss: boolean;
+  assumesRefill: boolean;
+}
+
+export const projectedFightOf = (forecast: AttackForecast | undefined): ReadyFight | undefined => {
+  if (!forecast) return undefined;
+  if (forecast.outcome === "fights") {
+    return {
+      exchange: forecast.exchange,
+      fight: forecast.fight,
+      certainLoss: forecast.certainLoss,
+      assumesRefill: false,
+    };
+  }
+  if (forecast.outcome === "refused" && forecast.refusal === "insufficient-stamina") return forecast.readyFight;
+  return undefined;
+};
+
 export type AttackForecast =
-  | { outcome: "refused"; refusal: AttackRefusal; sides?: AttackSides }
+  | { outcome: "refused"; refusal: AttackRefusal; sides?: AttackSides; readyFight?: ReadyFight }
   | { outcome: "claims"; sides: AttackSides }
   | {
       outcome: "fights";
@@ -153,11 +179,56 @@ function fightOf(scene: Scene, sides: FightSides): AttackForecast | undefined {
   const twin = twinsCompanion(scene.store, scene.gameId, scene.chainSecond, sides.attacker);
   const context = exchangeContext(scene.chainSecond, sides.attacker, sides.defender, biome, twin);
   const exchange = resolveExchange(sides.attacker.troops, sides.defender.troops, context, scene.rules);
-  if (!exchange.ok) return { outcome: "refused", refusal: exchange.refusal, sides };
+  if (!exchange.ok) {
+    const readyFight =
+      exchange.refusal === "insufficient-stamina" ? forecastWhenStaminaReady(scene, sides, biome, twin) : undefined;
+    return { outcome: "refused", refusal: exchange.refusal, sides, ...(readyFight ? { readyFight } : {}) };
+  }
   const fight = forecastFight(sides.attacker.troops, sides.defender.troops, context, scene.rules);
   if (fight.outcome === "refused") return { outcome: "refused", refusal: fight.refusal, sides };
   const certainLoss = exchange.attacker.count < BigInt(RESOURCE_PRECISION);
   return { outcome: "fights", sides, biome, exchange, fight, certainLoss };
+}
+
+function forecastWhenStaminaReady(
+  scene: Scene,
+  sides: FightSides,
+  biome: BiomeType,
+  twin: Troops | null,
+): ReadyFight | undefined {
+  const need = oathAttackStamina(sides.attacker.oaths, scene.rules.stamina.stamina_attack_req);
+  const wait = staminaWaitStatus(
+    sides.attacker.troops,
+    scene.chainSecond,
+    scene.rules.stamina,
+    scene.rules.tickSeconds,
+    need,
+  );
+  if (wait.kind === "unreachable") return undefined;
+  const fightAt = wait.kind === "ready" ? wait.readyAt : scene.chainSecond;
+  const attackerTroops =
+    wait.kind === "ready"
+      ? sides.attacker.troops
+      : refilledTroops(sides.attacker.troops, scene.chainSecond, scene.rules.stamina);
+  const readyContext = exchangeContext(fightAt, sides.attacker, sides.defender, biome, twin);
+  const exchange = resolveExchange(attackerTroops, sides.defender.troops, readyContext, scene.rules);
+  if (!exchange.ok) return undefined;
+  const fight = forecastFight(attackerTroops, sides.defender.troops, readyContext, scene.rules);
+  if (fight.outcome === "refused") return undefined;
+  return {
+    exchange,
+    fight,
+    certainLoss: exchange.attacker.count < BigInt(RESOURCE_PRECISION),
+    assumesRefill: wait.kind === "day-ends-first",
+  };
+}
+
+function refilledTroops(troops: Troops, timestamp: number, rules: CombatRules["stamina"]): Troops {
+  const maximum = troops.staminaMax ?? troopStaminaLimits(rules, troops.category, troops.tier).staminaMax;
+  return {
+    ...troops,
+    stamina: { amount: BigInt(maximum), settled_at: timestamp, remainder: 0 },
+  };
 }
 
 const exchangeContext = (
@@ -242,14 +313,12 @@ function commandingArmyRefusal(scene: Scene, explorerId: bigint): AttackRefusal 
   if (hasOpenOathPick(scene, explorerId)) return "answer-oath-first";
   return (
     playingRefusal(scene) ??
-    (isDeepGuard(scene, explorerId) ? "guarding-deep-site" : undefined) ??
     (isArmyCurrent(scene.store, scene.gameId, explorerId, scene.chainSecond) ? undefined : "expired-army")
   );
 }
 
 const defendingArmyRefusal = (scene: Scene, explorerId: bigint): AttackRefusal | undefined =>
-  (isDeepGuard(scene, explorerId) ? "target-guards-deep-site" : undefined) ??
-  (isArmyCurrent(scene.store, scene.gameId, explorerId, scene.chainSecond) ? undefined : "expired-army");
+  isArmyCurrent(scene.store, scene.gameId, explorerId, scene.chainSecond) ? undefined : "expired-army";
 
 function armyTargetDefence(
   scene: Scene,
@@ -264,7 +333,7 @@ function armyTargetDefence(
   if (store.get("DeepSite", { game_id: gameId, entity_id: targetId }))
     return deepSiteDefence(scene, attacker, targetId);
   const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: targetId });
-  if (army) return armyDefence(scene, attacker, army);
+  if (army) return armyDefence(scene, explorer.explorer_id, attacker, army);
   const structure = store.get("Structure", { game_id: gameId, entity_id: targetId });
   return structure && structureDefence(scene, attacker, structure);
 }
@@ -290,14 +359,25 @@ const besideTile = (target: Tile): Tile => {
   return { col: first!.col, row: first!.row, alt: target.alt };
 };
 
-function armyDefence(scene: Scene, attacker: Combatant, army: NativeRows["ExplorerTroops"]): Defence | undefined {
+function armyDefence(
+  scene: Scene,
+  attackerId: bigint,
+  attacker: Combatant,
+  army: NativeRows["ExplorerTroops"],
+): Defence | undefined {
   const defender = armyCombatant(scene, army);
   if (!defender) return undefined;
   const sides = { attacker, defender, queued: [] };
+  const combat = armyCombatRefusal(
+    scene.store,
+    { game_id: scene.gameId, explorer_id: attackerId },
+    { game_id: scene.gameId, explorer_id: army.explorer_id },
+  );
   const refusal =
     defendingArmyRefusal(scene, army.explorer_id) ??
-    commandRefusal(scene.store, scene.gameId, "Battle") ??
+    (combat === "no-attack" ? combat : undefined) ??
     ownTargetRefusal(scene, attacker.home, homeOwner(scene, defender.home)) ??
+    combat ??
     immunityRefusal(scene, attacker.home) ??
     immunityRefusal(scene, defender.home) ??
     (attacker.troops.count === 0n || defender.troops.count === 0n ? "no-troops" : undefined) ??
@@ -310,25 +390,18 @@ function deepSiteDefence(scene: Scene, attacker: Combatant, siteId: bigint): Def
   if (!site) return undefined;
   const tile = { col: site.position.x, row: site.position.y, alt: site.position.alt };
   const alone = { attacker, queued: [] };
-  if (!site.open) return refused("deep-ring-closed", alone);
   if (!isAdjacent(attacker.tile, tile)) return refused("out-of-range", alone);
   const aggressor = aggressorRefusal(scene, attacker);
   if (aggressor) return refused(aggressor, alone);
-  const guard = site.guards[0]?.army;
-  const defence = readDeepSiteDefender(scene.store, site, scene.chainSecond);
-  if (!guard && !defence) return { claims: attacker };
-  const queued = site.guards.slice(1).map(({ army }) => deepGuardCombatant(scene, army, tile));
-  if (!defence || queued.some((next) => next === undefined)) return undefined;
-  const defender = { ...defence, exact: true, tile, home: guard?.owner ?? 0n };
-  const sides = { attacker, defender, queued: queued.filter((next) => next !== undefined) };
-  if (!guard) return { sides };
-  if (!isArmyCurrent(scene.store, scene.gameId, guard.explorer_id, scene.chainSecond))
-    return refused("expired-army", sides);
-  const refusal =
-    rivalGuardRefusal(scene.store, scene.gameId, attacker, sides.defender) ??
-    ownTargetRefusal(scene, attacker.home, homeOwner(scene, guard.owner)) ??
-    immunityRefusal(scene, guard.owner);
-  return refusal ? refused(refusal, sides) : { sides };
+  const allied = sharesAspect(scene.store, scene.gameId, attacker.home, site.aspect);
+  const defence = readDeepSiteDefender(scene.store, site);
+  if (!defence && site.beastTroops > 0n) return undefined;
+  if (!defence) return allied ? refused("allied", alone) : { claims: attacker };
+  const rules = scene.store.require("SliceRules", { game_id: scene.gameId });
+  const queued = site.garrisons.slice(1).map((next) => garrisonCombatant(next, tile, rules));
+  const defender = { ...defence, exact: true, tile, home: site.garrisons[0]?.home ?? 0n };
+  const sides = { attacker, defender, queued };
+  return allied ? refused("allied", sides) : { sides };
 }
 
 function structureDefence(scene: Scene, attacker: Combatant, structure: NativeRows["Structure"]): Defence | undefined {
@@ -352,9 +425,16 @@ function structureDefence(scene: Scene, attacker: Combatant, structure: NativeRo
       ? refused("unguarded-site", alone)
       : { claims: attacker };
   const guarding = isCombatGuard(structure.owner);
-  const standing = (troops: Troops) => ({ troops, exact: true, oaths: 0, guarding, tile, home: structure.entity_id });
+  const standing = (guard: { troops: Troops; oaths: number }) => ({
+    troops: guard.troops,
+    exact: true,
+    oaths: guard.oaths,
+    guarding,
+    tile,
+    home: structure.entity_id,
+  });
   return {
-    sides: { attacker, defender: standing(first.troops), queued: queued.map((guard) => standing(guard.troops)) },
+    sides: { attacker, defender: standing(first), queued: queued.map(standing) },
   };
 }
 
@@ -374,7 +454,7 @@ function guardAttack(scene: Scene, structureId: bigint, targetId: bigint): Defen
   const attacker = {
     troops: guard.troops,
     exact: true,
-    oaths: 0,
+    oaths: guard.oaths,
     guarding: true,
     tile,
     home: structureId,
@@ -405,9 +485,15 @@ function armyCombatant(scene: Scene, army: NativeRows["ExplorerTroops"]): Combat
   };
 }
 
-function deepGuardCombatant(scene: Scene, army: NativeRows["ExplorerTroops"], tile: Tile): Combatant | undefined {
-  const troops = resolveExplorerCombatTroops(scene.store, army, scene.chainSecond);
-  return troops && { troops, exact: true, oaths: armyOaths(scene.store, army), guarding: true, tile, home: army.owner };
+function garrisonCombatant(garrison: DeepGarrison, tile: Tile, rules: NativeRows["SliceRules"]): Combatant {
+  return {
+    troops: inlineTroops(garrison.troops, rules),
+    exact: true,
+    oaths: garrison.oaths,
+    guarding: true,
+    tile,
+    home: garrison.home,
+  };
 }
 
 function hasOpenOathPick(scene: Scene, explorerId: bigint): boolean {
@@ -420,9 +506,6 @@ function playingRefusal(scene: Scene): AttackRefusal | undefined {
   if (!game.dev_mode_on && (now < game.start_main_at || now < game.start_settling_at)) return "game-not-started";
   return game.end_at !== 0n && now >= game.end_at ? "game-ended" : undefined;
 }
-
-const isDeepGuard = (scene: Scene, explorerId: bigint): boolean =>
-  scene.store.get("DeepGuard", { game_id: scene.gameId, explorer_id: explorerId }) !== undefined;
 
 const homeOwner = (scene: Scene, home: bigint): bigint =>
   scene.store.require("Structure", { game_id: scene.gameId, entity_id: home }).owner;

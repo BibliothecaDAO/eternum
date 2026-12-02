@@ -1,8 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
-import { rowsOf, wire } from "@/lab/game/lab-chain";
+import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
+import { rowsOf, wire } from "@/testing/frontier/facts";
 import { NativeFactStore, raceFinishHeight, readRaceBoard } from "@bibliothecadao/eternum/game-client";
 import { configManager, getStructureName } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION } from "@bibliothecadao/types";
@@ -11,8 +11,14 @@ import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
 import { FrontierAspectPage, seasonBoard } from "./aspect-page";
 
 const context = vi.hoisted(() => ({ store: null as unknown }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: context.store } }) }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0 }));
+vi.mock("@/hooks/context/game-context", () => ({
+  useOptionalGame: () => null,
+  useGame: () => ({ setup: { store: context.store } }),
+}));
+vi.mock("@/hooks/helpers/use-native-facts", () => ({
+  useNativeRevision: () => 0,
+  useOptionalNativeSelection: (_models: unknown, _select: unknown, fallback: unknown) => fallback,
+}));
 vi.mock("../frontier-home", () => ({ useFrontierRealm: () => null }));
 
 function fixture(finished = false) {
@@ -53,7 +59,9 @@ describe("the race board from native facts", () => {
     const home = store.require("Structure", { game_id: 1, entity_id: 7 });
     const named = (entity: bigint) => {
       const realm = entity === 14n ? undefined : store.get("Structure", { game_id: 1, entity_id: entity });
-      return realm ? { owner: `0x${realm.owner.toString(16)}`, realm_id: Number(realm.metadata.realm_id) } : null;
+      return realm
+        ? { owner: `0x${realm.owner.toString(16)}`, realm_id: Number(realm.metadata.realm_id), ancient_seal: false }
+        : null;
     };
     const page = seasonBoard(board, home, (realm) => getStructureName(realm, store).name, true, named);
     expect(page.race.map((row) => [row.aspectId, row.own, row.pool])).toEqual([
@@ -90,7 +98,7 @@ describe("the race board from native facts", () => {
       pool: 52_000,
       share: 13_000,
       stage: 3,
-      altar: { charge: 300, threshold: 1500 },
+      altar: { charge: 300, threshold: store.require("DeepRules", { game_id: 1 }).altar_threshold },
     });
     expect(page.standing?.triumphs).toEqual([
       { stage: 1, day: 2 },
@@ -145,29 +153,15 @@ describe("the race board from native facts", () => {
     expect(read().known!.race!.own!.members.map(({ home }) => home)).toEqual([9n, 7n]);
   });
 
-  it("reads a rival member who has earned nothing as zero Glory while their realm is outside the client's scope", () => {
+  it.each([
+    ["of the player's Aspect", 9],
+    ["of a rival Aspect", 15],
+  ])("keeps a member %s unknown whose home every scope holds but this one does not", (_member, home) => {
     const { store, read } = fixture();
     store.applyFacts(
       (["RaceMember", "Structure"] as const).map((model) => ({
         model,
-        key: store.wireKeyOf(model, { game_id: 1, entity_id: 15 })!,
-        value: null,
-      })),
-    );
-    expect(store.get("Structure", { game_id: 1, entity_id: 15 })).toBeUndefined();
-    const rival = read().known!.race!.aspects.find(({ aspect }) => aspect === 4)!;
-    expect(rival.members.map(({ home, glory, contribution }) => ({ home, glory, contribution }))).toEqual([
-      { home: 15n, glory: 0n, contribution: 0n },
-    ]);
-    expect(store.requireOrAbsent("RaceMember", { game_id: 1, entity_id: 15 }).known?.glory).toBe(0n);
-  });
-
-  it("keeps a member unknown whose realm the client's scope should hold but does not", () => {
-    const { store, read } = fixture();
-    store.applyFacts(
-      (["RaceMember", "Structure"] as const).map((model) => ({
-        model,
-        key: store.wireKeyOf(model, { game_id: 1, entity_id: 9 })!,
+        key: store.wireKeyOf(model, { game_id: 1, entity_id: home })!,
         value: null,
       })),
     );

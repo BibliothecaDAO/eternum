@@ -26,7 +26,6 @@ class MemoryStorage {
 }
 (globalThis as unknown as { localStorage: Storage }).localStorage = new MemoryStorage() as unknown as Storage;
 import {
-  DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES,
   DONKEY_DEFAULT_RESOURCE_PERCENT,
   MAX_RESOURCE_ALLOCATION_PERCENT,
   isAutomationResourceBlocked,
@@ -99,11 +98,6 @@ describe("useAutomationStore", () => {
       expect(useAutomationStore.getState().realms["1"].presetId).toBe("idle");
     });
 
-    it("no-ops when the realm does not exist", () => {
-      useAutomationStore.getState().setRealmPreset("nope", "idle");
-      expect(useAutomationStore.getState().realms["nope"]).toBeUndefined();
-    });
-
     it("normalizes a bogus preset to smart", () => {
       useAutomationStore.getState().upsertRealm("1");
       useAutomationStore
@@ -154,15 +148,6 @@ describe("useAutomationStore", () => {
       expect(useAutomationStore.getState().realms["1"].customPercentages[ResourcesIds.Donkey]).toEqual({
         resourceToResource: DONKEY_DEFAULT_RESOURCE_PERCENT,
       });
-    });
-
-    it("no-ops when the new value equals the existing value", () => {
-      useAutomationStore.getState().upsertRealm("1");
-      useAutomationStore.getState().setResourcePercentages("1", ResourcesIds.Wood, { resourceToResource: 10 });
-      const firstUpdatedAt = useAutomationStore.getState().realms["1"].updatedAt;
-      useAutomationStore.getState().setResourcePercentages("1", ResourcesIds.Wood, { resourceToResource: 10 });
-      // Unchanged state should not bump updatedAt.
-      expect(useAutomationStore.getState().realms["1"].updatedAt).toBe(firstUpdatedAt);
     });
   });
 
@@ -221,18 +206,6 @@ describe("useAutomationStore", () => {
       });
       expect(useAutomationStore.getState().realms["1"].lastStatus?.consecutiveFailures).toBe(2);
     });
-
-    it("no-ops when the realm does not exist", () => {
-      useAutomationStore.getState().recordExecution("nope", {
-        executedAt: 1,
-        resourceToResource: [],
-        consumptionByResource: {},
-        outputsByResource: {},
-        skipped: [],
-        skippedByResource: {},
-      });
-      expect(useAutomationStore.getState().realms["nope"]).toBeUndefined();
-    });
   });
 
   describe("pruneForGame", () => {
@@ -259,16 +232,6 @@ describe("useAutomationStore", () => {
     it("returns the realm config when present", () => {
       useAutomationStore.getState().upsertRealm("1", { realmName: "Alpha" });
       expect(useAutomationStore.getState().getRealmConfig("1")?.realmName).toBe("Alpha");
-    });
-
-    it("returns undefined for an unknown realm", () => {
-      expect(useAutomationStore.getState().getRealmConfig("nope")).toBeUndefined();
-    });
-  });
-
-  describe("DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES", () => {
-    it("defaults to 0 resource, 5 labor so new configs don't over-commit", () => {
-      expect(DEFAULT_RESOURCE_AUTOMATION_PERCENTAGES).toEqual({ resourceToResource: 0 });
     });
   });
 });

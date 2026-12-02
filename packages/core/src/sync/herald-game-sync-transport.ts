@@ -622,6 +622,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
       ...message.set.filter((row) => !isEvent(row.model)).map(toFact),
       ...message.del.filter((row) => !isEvent(row.model)).map(toRemoval),
     ];
+    for (const event of events) this.deliverEvent(event, message);
     if (facts.length > 0) {
       this.handlers?.onFacts({
         facts,
@@ -629,7 +630,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         ...(message.transaction_hash ? { transactionHash: message.transaction_hash } : {}),
       });
     }
-    for (const event of events) this.deliverEvent(event, message);
   }
 
   private deliverEvent(event: HeraldSet, confirmation: { block: number | null; preconfirmed: boolean }): void {

@@ -10,6 +10,8 @@ pub struct GuardKey {
 pub struct Guard {
     pub troops: Troops,
     pub destroyed_tick: u32,
+    pub oaths: u16,
+    pub antidote: crate::army_relics::ArmyRelicEffect,
 }
 #[starknet::interface]
 pub trait IGuardCombat<T> {
@@ -38,5 +40,17 @@ pub trait IGuards<T> {
 pub trait IGuardInitialization<T> {
     fn initialize_structure_guards(
         ref self: T, key: crate::resources::ResourceKey, seed: u256, timestamp: u64, rules: crate::rules::SliceRules,
+    );
+}
+
+#[starknet::interface]
+pub trait IFrontierGuardInitialization<T> {
+    fn initialize_structure_guards(
+        ref self: T,
+        key: crate::resources::ResourceKey,
+        seed: u256,
+        timestamp: u64,
+        rules: crate::rules::SliceRules,
+        band: bool,
     );
 }

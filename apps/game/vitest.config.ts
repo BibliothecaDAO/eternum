@@ -75,8 +75,6 @@ export default defineConfig({
       // As in vite.config.ts: public assets precede the source root, since alias matching is first-match.
       "@/assets": path.resolve(__dirname, "./public/assets"),
       "@": path.resolve(__dirname, "./src"),
-      "@config": path.resolve(__dirname, "../../config/utils/utils"),
-      "@config-deployer": path.resolve(__dirname, "../../config/deployer"),
       // Subpath alias must precede the package root: alias matching is
       // prefix-based, so the root entry would otherwise swallow it.
       "@bibliothecadao/eternum/game-entity-keys": path.resolve(
@@ -103,8 +101,6 @@ export default defineConfig({
       "@bibliothecadao/provider": path.resolve(__dirname, "../../packages/provider/src/index.ts"),
       "@bibliothecadao/types/terrain": path.resolve(__dirname, "../../packages/types/src/terrain.ts"),
       "@bibliothecadao/types": path.resolve(__dirname, "../../packages/types/src/index.ts"),
-      "@pm": path.resolve(__dirname, "./src/pm"),
-      "@videos": path.resolve(__dirname, "./src/assets/videos"),
     },
   },
 });

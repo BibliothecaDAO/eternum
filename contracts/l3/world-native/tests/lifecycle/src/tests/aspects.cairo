@@ -132,16 +132,21 @@ fn orders_round_trip_without_loot_suffix_order() {
 
 #[test]
 #[feature("safe_dispatcher")]
-fn a_founded_home_attaches_only_a_realm_of_its_aspect() {
+fn a_founded_home_takes_no_realm_of_any_aspect() {
     let (d, game_id) = setup_aspects(43);
     assert!(settle(d, game_id, Some(world_test_support::tests::registrar::aspect_order(2))));
     start_cheat_caller_address(d.games, authority());
     let key = EntryKey { game_id, owner: d.actor };
-    let entitlement = EntryEntitlement {
-        realm_id: 1, metadata_1: 0, metadata_2: 0, metadata_3: 0, pass_kind: crate::settlement::HELD_REALM_KIND,
-    };
-    assert!(ledger(d).register_entitlement(key, entitlement).is_err());
-    ledger(d).register_entitlement(key, EntryEntitlement { realm_id: 2, ..entitlement }).unwrap();
+    for realm_id in 1_u32..17 {
+        let entitlement = EntryEntitlement {
+            realm_id: realm_id.into(),
+            metadata_1: 0,
+            metadata_2: 0,
+            metadata_3: 0,
+            pass_kind: crate::settlement::HELD_REALM_KIND,
+        };
+        assert!(ledger(d).register_entitlement(key, entitlement).is_err());
+    }
     stop_cheat_caller_address(d.games);
     interact_with_state(
         d.games,
@@ -151,7 +156,40 @@ fn a_founded_home_attaches_only_a_realm_of_its_aspect() {
             assert_eq!(state.settlements.home_aspects.read((game_id, home)), 2);
             assert_eq!(state.settlements.aspect_members.read((game_id, 2)), 1);
             assert_eq!(state.settlements.held_realm_homes.read((game_id, 1)), 0);
-            assert_eq!(state.settlements.held_realm_homes.read((game_id, 2)), home);
+            assert_eq!(state.settlements.held_realm_homes.read((game_id, 2)), 0);
         },
     );
+}
+
+#[test]
+fn a_free_home_never_wears_a_wonder_whatever_realm_its_order_draws() {
+    let (d, game_id) = setup_aspects(44);
+    for order in 1_u8..17 {
+        let realm_id: u32 = order.into();
+        let packed: felt252 = 2 * 0x4000000 + (order.into() - 1) * 0x400000 + 1;
+        let order_key: felt252 = order.into();
+        world_test_support::tests::resource_commands::set_fixture(
+            d.games, selector!("realms"), selector!("order_count"), array![order_key].span(), 1_felt252,
+        );
+        world_test_support::tests::resource_commands::set_fixture(
+            d.games, selector!("realms"), selector!("order_realms"), array![order_key, 0].span(), order_key,
+        );
+        world_test_support::tests::resource_commands::set_fixture(
+            d.games, selector!("realms"), selector!("traits"), array![realm_id.into()].span(), packed,
+        );
+        let player = new_player(d, order);
+        assert!(settle(player, game_id, Some(order)));
+        let metadata = interact_with_state(
+            d.games,
+            || crate::logic::structures::record(
+                crate::resources::ResourceKey {
+                    game_id, entity_id: crate::entity_ids::home_for_actor(game_id, player.actor),
+                },
+            )
+                .metadata,
+        );
+        assert_eq!(metadata.realm_id.into(), realm_id);
+        assert_eq!(metadata.order, order);
+        assert!(!metadata.has_wonder);
+    }
 }

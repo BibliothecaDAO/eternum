@@ -1,7 +1,6 @@
 import { resolveUrlChangedListenerLifecycle } from "./worldmap-lifecycle-policy";
 import { installWorldmapDebugHooks, uninstallWorldmapDebugHooks } from "./worldmap-debug-hooks";
 import { destroyWorldmapOwnedManagers } from "./worldmap-ownership-lifecycle";
-import type { ProceduralArmyProductionStats } from "../managers/army-manager";
 
 interface ListenerBinding {
   event: string;
@@ -12,7 +11,6 @@ interface WorldmapLifecycleFixture {
   debugWindow: {
     testMaterialSharing?: () => void;
     testTroopDiffFx?: (diff?: number) => void;
-    getProceduralArmyProductionStats?: () => ProceduralArmyProductionStats;
   };
   listenerAdds: ListenerBinding[];
   listenerRemoves: ListenerBinding[];
@@ -22,14 +20,9 @@ interface WorldmapLifecycleFixture {
     fxManager: number;
     resourceFXManager: number;
   };
-  switchOffCalls: number;
-  interactionResetCalls: number;
-  refreshRequests: number;
   setup: () => void;
   switchOff: () => void;
   destroy: () => void;
-  updateVisibleChunks: () => boolean;
-  requestChunkRefresh: () => void;
 }
 
 export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
@@ -39,14 +32,9 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
   const debugWindow: {
     testMaterialSharing?: () => void;
     testTroopDiffFx?: (diff?: number) => void;
-    getProceduralArmyProductionStats?: () => ProceduralArmyProductionStats;
   } = {};
 
-  let isSwitchedOff = false;
   let isUrlChangedListenerAttached = false;
-  let switchOffCalls = 0;
-  let interactionResetCalls = 0;
-  let refreshRequests = 0;
   const destroyCalls = {
     armyManager: 0,
     structureManager: 0,
@@ -70,47 +58,19 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
     isUrlChangedListenerAttached = decision.nextIsUrlChangedListenerAttached;
   };
 
-  const resetInteractionSelectionForSwitchOff = () => {
-    interactionResetCalls += 1;
-  };
-
   return {
     debugWindow,
     listenerAdds,
     listenerRemoves,
     destroyCalls,
-    get switchOffCalls() {
-      return switchOffCalls;
-    },
-    get interactionResetCalls() {
-      return interactionResetCalls;
-    },
-    get refreshRequests() {
-      return refreshRequests;
-    },
     setup() {
-      isSwitchedOff = false;
       installWorldmapDebugHooks(debugWindow, {
-        getProceduralArmyProductionStats: () => ({
-          activeRepresentationCount: 0,
-          actorCount: 0,
-          knightCount: 0,
-          meshDrawsPerPass: 0,
-          trianglesPerPass: 0,
-          fallbackRepresentationCount: 0,
-          hitTargetCount: 0,
-          loadState: "idle",
-          visibleArmyCount: 0,
-        }),
         testMaterialSharing: () => {},
         testTroopDiffFx: () => {},
       });
       syncUrlChangedListenerLifecycle("setup");
     },
     switchOff() {
-      switchOffCalls += 1;
-      isSwitchedOff = true;
-      resetInteractionSelectionForSwitchOff();
       syncUrlChangedListenerLifecycle("switchOff");
     },
     destroy() {
@@ -138,18 +98,6 @@ export function createWorldmapLifecycleFixture(): WorldmapLifecycleFixture {
           },
         },
       });
-    },
-    updateVisibleChunks() {
-      if (isSwitchedOff) {
-        return false;
-      }
-      return true;
-    },
-    requestChunkRefresh() {
-      if (isSwitchedOff) {
-        return;
-      }
-      refreshRequests += 1;
     },
   };
 }

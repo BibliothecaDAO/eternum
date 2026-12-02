@@ -1,3 +1,4 @@
+import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 // @vitest-environment jsdom
 import { SeasonOver } from "@/shell/season-tab/season-over";
 import { mapRouteHex } from "@/play/navigation/play-route";
@@ -9,9 +10,15 @@ import { MemoryRouter } from "react-router-dom";
 import { loadOpening, skipTutorial } from "./opening/opening-store";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { sellingFragments } from "./value/fragments-fixture";
+import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
 import type { HudSurface } from "./hud/frontier-nav";
-import { ATTACK_REFUSAL_WORDS, POOL_NOT_PUBLISHED, PROFILE_WORDS, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import {
+  ATTACK_REFUSAL_WORDS,
+  HUD_GLORY_WORDS,
+  POOL_NOT_PUBLISHED,
+  SEASON,
+  SHOP_WORDS,
+} from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game. Only the network, the identity and the chat pane's own drawing stand in: the
 // HUD, its hooks and the stores are the real ones.
@@ -61,18 +68,18 @@ const { configManager, getStructureName, Position, readExpeditionRules, setBlock
   await import("@bibliothecadao/eternum");
 const { GameProvider } = await import("@/hooks/context/game-context");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
-const { wire: wireFact } = await import("@/lab/game/lab-chain");
-const { raceRules, raceScenario } = await import("@/lab/game/race-scenario");
+const { wire: wireFact } = await import("@/testing/frontier/facts");
+const { raceRules, raceScenario } = await import("@/testing/frontier/race-scenario");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
-const { LabGame } = await import("@/ui/features/debug/kit-lab/lab-game");
+const { LabGame } = await import("@/testing/frontier/lab-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { overrideSpectateIntent } = await import("@/utils/spectator-session");
 const { FrontierAspectPage } = await import("./aspect/aspect-page");
-const { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS } = await import("@/ui/design-system/kit/words");
+const { ASPECT_PAGE_WORDS, EVENTS_WORDS, SEASON_BOARD_WORDS } = await import("@/ui/design-system/kit/words");
 const { setActiveGame } = await import("@/runtime/world");
 const SEASON_PAGE = `section[aria-label="${SEASON_BOARD_WORDS.title}"]`;
 const { FrontierHud } = await import("./frontier-hud");
-const { BuildingType, BUILDINGS_CENTER } = await import("@bibliothecadao/types");
+const { aspects, BuildingType, BUILDINGS_CENTER } = await import("@bibliothecadao/types");
 const { buildingName } = await import("./build/building-names");
 
 /** The frame's width, as the layout reads it: a desktop from 1024 px, told to the layout when it changes. */
@@ -182,16 +189,20 @@ it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   try {
     await renderHud();
+    await act(async () =>
+      shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+    );
     const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
     expect(page()).toBeNull();
     await fromMenu("Feed");
     expect(page()).not.toBeNull();
     const lenses = [...page()!.querySelectorAll('[aria-label="Show"] button')];
-    expect(lenses.map((button) => [button.textContent, button.getAttribute("aria-pressed")])).toEqual([
-      ["All", "true"],
-      ["Important", "false"],
-      ["Mine", "false"],
-    ]);
+    expect(
+      lenses.map((button) => [
+        button.getAttribute("aria-label") ?? button.textContent,
+        button.getAttribute("aria-pressed"),
+      ]),
+    ).toEqual([[EVENTS_WORDS.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
     await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
     expect(page()).toBeNull();
   } finally {
@@ -411,7 +422,7 @@ it("draws Season ranks and depths outside streamed scope", async () => {
   const paintings = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
     .filter((badge) => /Settlement|City|Kingdom|Empire/.test(badge.getAttribute("aria-label") ?? ""))
     .map((badge) => badge.querySelector("img")?.getAttribute("src")?.split("/").pop());
-  expect(paintings).toEqual(["realm-3.webp", "realm-1.webp", "realm-0.webp", "wonder-realm-2.webp"]);
+  expect(paintings).toEqual(["realm-3.webp", "realm-1.webp", "realm-0.webp", "wonder-insight-realm-2.webp"]);
 });
 
 /**
@@ -573,7 +584,7 @@ it("gives a phone Realm beside one layer menu under its pill, whose presses swit
   }
 });
 
-it("lays a phone's places on its tab bar with no tab for the scene, the place switch alone changing it", async () => {
+it("lays a phone's 5 tabs (Realm, Surface, Research, Season, Chat) at the bottom and places Menu separately top-right", async () => {
   viewport.set(390);
   const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -584,19 +595,23 @@ it("lays a phone's places on its tab bar with no tab for the scene, the place sw
         button.getAttribute("aria-label"),
         button.getAttribute("aria-current"),
       ]);
+    const menuButton = () => host.querySelector<HTMLButtonElement>(".frontier-bar > button[data-hud-menu]")!;
     expect(tabs()).toEqual([
+      ["Realm", null],
+      ["Map view, Surface", "page"],
       ["Research", null],
       ["Season", null],
       ["Chat", null],
-      ["Menu", null],
     ]);
+    expect(menuButton().getAttribute("aria-label")).toBe("Menu");
+    expect(menuButton().getAttribute("aria-current")).toBeNull();
     await pressPlace("Research");
     expect(surfaceNamed("Research")).not.toBeNull();
-    expect(tabs()[0]).toEqual(["Research", "page"]);
+    expect(tabs()[2]).toEqual(["Research", "page"]);
     await pressPlace("Research");
     expect(surfaceNamed("Research")).toBeNull();
     await fromMenu("Today");
-    expect(tabs()[3]).toEqual(["Menu", "page"]);
+    expect(menuButton().getAttribute("aria-current")).toBe("page");
   } finally {
     window.history.replaceState(null, "", route);
   }
@@ -645,7 +660,7 @@ it("closes the open popover when the player goes from the map to the Realm", asy
 
 const pressPlace = (word: string) =>
   act(async () =>
-    [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button')]
+    [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button, [data-hud-menu]')]
       .find((button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word))!
       .click(),
   );
@@ -715,30 +730,6 @@ const fromMenu = async (word: string) => {
   await pressPlace("Menu");
   await act(async () => menuRow(word).click());
 };
-
-it("lays a phone's Settings on one page, every section shown, Leave game first in the foot", async () => {
-  viewport.set(390);
-  const route = window.location.pathname + window.location.search;
-  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    await fromMenu("Settings");
-    const settings = () => surfaceNamed("Settings")!;
-    const words = (selector: string) => [...settings().querySelectorAll(selector)].map((part) => part.textContent);
-    expect(words(".ui-settings__volume-name")).toEqual(["Master", "Music", "Effects"]);
-    expect(words(".ui-settings__choices .ui-setting__name")).toEqual(["Quality"]);
-    expect(words(".ui-settings > .ui-setting .ui-setting__name").slice(0, 3)).toEqual([
-      "Mute",
-      "Shadows",
-      SETTINGS_WORDS.reducedMotion,
-    ]);
-    expect(words("section > h2")).toContain(PROFILE_WORDS.notifications);
-    const foot = [...settings().querySelectorAll(".ui-settings__foot button")].map((button) => button.textContent);
-    expect(foot[0]).toBe(SETTINGS_WORDS.leaveGame);
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
-});
 
 const PHONE_SURFACES = {
   research: { label: "Research", open: () => pressPlace("Research") },
@@ -1357,14 +1348,16 @@ it("moves to the World map at the Deep hex when Go to Deep is pressed from the R
     useAccountStore.setState({ account: { address: scenario.player } as never });
     await act(async () =>
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <GameProvider
-            value={{ store: scenario.store } as unknown as GameClientSetup}
-            account={{ address: scenario.player } as never}
-          >
-            <FrontierAspectPage onClose={onClose} />
-          </GameProvider>
-        </QueryClientProvider>,
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <GameProvider
+              value={{ store: scenario.store } as unknown as GameClientSetup}
+              account={{ address: scenario.player } as never}
+            >
+              <FrontierAspectPage onClose={onClose} />
+            </GameProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
       ),
     );
     return scenario;
@@ -1887,3 +1880,155 @@ it.each([1920, 390])(
     }
   },
 );
+
+it("shows confirmed Season Glory inside the desktop Season button and phone top bar pill, with a live dot only while guarding a Glory site", async () => {
+  const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
+  const { deepSites, formatShort, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
+  const scenario = raceScenario();
+  const previousTicks = useBlockTimestampStore.getState();
+  const route = window.location.pathname + window.location.search;
+  const altarId = BigInt(800 + deepSites.find((site) => site.key === "altar")!.id);
+  const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
+  const pay = deepSitesInLab(scenario.store, scenario.startsAt, 1).find((site) => site.id === altarId)!.buildingPay;
+
+  viewport.set(1440);
+  scenario.store.setSnapshot({ gameId: 1, actor: scenario.player, timestamp: scenario.startsAt, complete: true });
+  configManager.setActiveGame(1);
+  setActiveGame({ chainId: "0x1ab9", gameId: 1, name: "0x1ab9" });
+  configManager.setStore(scenario.store);
+  setBlockTimestampSource(() => scenario.startsAt);
+  useBlockTimestampStore.setState({
+    currentBlockTimestamp: scenario.startsAt,
+    currentDefaultTick: scenario.startsAt,
+    currentArmiesTick: scenario.startsAt,
+  });
+  useAccountStore.setState({ account: { address: scenario.player } as never });
+
+  try {
+    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <GameProvider
+              value={{ store: scenario.store } as unknown as GameClientSetup}
+              account={{ address: scenario.player } as never}
+            >
+              <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(scenario.store, 1)!} />
+            </GameProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+
+    const desktopSeason = () =>
+      host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${SEASON}"]`)!;
+    expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
+    expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
+    expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.tip(1250));
+
+    const allySlotKey = scenario.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: altarId, slot: 1 })!;
+    const allyGuardKey = scenario.store.wireKeyOf("Guard", { game_id: 1, structure_id: altarId, slot: 1 })!;
+    const sampleGuard = scenario.store.require("Guard", { game_id: 1, structure_id: altarId, slot: 1 });
+    await act(async () =>
+      scenario.store.applyFacts([
+        { model: "GarrisonSlot", key: allySlotKey, value: null },
+        { model: "Guard", key: allyGuardKey, value: null },
+      ] as never),
+    );
+    expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
+
+    await act(async () =>
+      scenario.store.applyFacts([
+        {
+          model: "GarrisonSlot",
+          key: "0xf901",
+          value: { game_id: 1, structure_id: String(altarId), slot: 0, home: "7" },
+        },
+        {
+          model: "Guard",
+          key: "0xf902",
+          value: wireFact({
+            game_id: 1,
+            structure_id: altarId,
+            slot: 0,
+            troops: { ...sampleGuard.troops, count: 500n * BigInt(RESOURCE_PRECISION) },
+            destroyed_tick: 0,
+            oaths: 0,
+          }),
+        },
+      ] as never),
+    );
+    expect(desktopSeason().querySelector("[data-glory-live]")).not.toBeNull();
+    expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(1250, pay * (60 / interval)));
+
+    await act(async () => desktopSeason().click());
+    expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
+    await act(async () => desktopSeason().click());
+    expect(host.querySelector(SEASON_PAGE)).toBeNull();
+
+    await act(async () => viewport.set(390));
+    const phonePill = () => host.querySelector<HTMLButtonElement>(".frontier-bar__glory")!;
+    expect(phonePill()).not.toBeNull();
+    expect(phonePill().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
+    expect(phonePill().querySelector("[data-glory-live]")).not.toBeNull();
+    expect(phonePill().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(1250, pay * (60 / interval)));
+
+    await act(async () => phonePill().click());
+    expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
+  } finally {
+    useBlockTimestampStore.setState(previousTicks);
+    window.history.replaceState(null, "", route);
+  }
+});
+
+it("displays held Fragments on the HUD realm card and closed shop when fragment spends are disabled, without unlocking spend actions", async () => {
+  viewport.set(1440);
+  const route = window.location.pathname + window.location.search;
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <LabGame
+              mode="frontier"
+              facts={(store) => {
+                const owner = store.require("Structure", { game_id: 1, entity_id: 7 }).owner;
+                return [
+                  ...sellingFragments(store, false),
+                  {
+                    model: "Fragments",
+                    key: "0xf99",
+                    value: { game_id: 1, account: String(owner), balance: "15" },
+                  },
+                ];
+              }}
+            >
+              {(store) => {
+                shownStore = store;
+                return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
+              }}
+            </LabGame>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      ),
+    );
+
+    const fragmentsButton = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button');
+    expect(fragmentsButton).not.toBeNull();
+    expect(fragmentsButton?.getAttribute("aria-label")).toBe(SHOP_WORDS.fragments(15));
+    expect(fragmentsButton?.textContent).toContain("15");
+
+    await act(async () => fragmentsButton!.click());
+    expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
+    expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-chip`)?.getAttribute("aria-label")).toContain(
+      SHOP_WORDS.fragments(15),
+    );
+    expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
+    expect(document.querySelector("[data-shop-get-fragments]")).toBeNull();
+    expect(document.querySelector("[data-offer-buy]")).toBeNull();
+  } finally {
+    window.history.replaceState(null, "", route);
+  }
+});

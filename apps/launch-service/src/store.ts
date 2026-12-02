@@ -1,7 +1,6 @@
 import { CalendarConflict } from "./calendar";
 import type { GameEnvironmentId } from "../../../config/shared/game-environments";
 import { Context, Effect, Layer } from "effect";
-import type { LaunchRunStore } from "../../../config/deployer/clean/launch/run-store";
 import type { LaunchGameSummary } from "../../../config/deployer/clean/types";
 import { DatabaseFailure } from "./errors";
 import { launchRunPath, type LaunchRun } from "./model";
@@ -24,7 +23,9 @@ interface LaunchRunRow {
   completed_at: number | null;
 }
 
-export interface LaunchServiceStore extends LaunchRunStore {
+export interface LaunchServiceStore {
+  loadGame(environment: LaunchGameSummary["environment"], gameName: string): Promise<LaunchGameSummary | null>;
+  saveGame(summary: LaunchGameSummary): Promise<LaunchGameSummary>;
   /** The shard chain this store's runs launch on, as the directory selects it. */
   targetChain(): Promise<string>;
   officialChain(): Promise<string | null>;

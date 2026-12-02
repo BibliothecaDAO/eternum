@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WORLDMAP_CAMERA_ZOOM } from "../../src/three/scenes/worldmap-camera-view-profile";
 import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
+import { wordTemplateAt } from "../words-table.mjs";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import {
@@ -20,6 +21,7 @@ import {
   EXPLORE,
   MOVE,
   OPENING_WORDS,
+  REFERRALS_WORDS,
   EVENTS_WORDS,
   MENU,
   RESEARCH,
@@ -35,15 +37,10 @@ import {
   HUD_WORDS,
   leftForHome,
   openedTheFarPlace,
-  idlePlayOf,
-  judgeCatchUp,
-  judgeTickPaid,
-  readAspectTally,
-  readHeldSlot,
-  readTickPay,
   REHEARSAL_WORDS,
   SPECTATOR_STEPS,
   STEP_SETS,
+  equipSegments,
 } from "./steps.mjs";
 
 const onTheMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
@@ -265,17 +262,6 @@ describe("the Blitz still map", () => {
     expect(zoom({ seen: blitzMap, played: { distance: 20 } }).status).toBe("failed");
     expect(stepNames("blitz-still-map")).toEqual(["open-world", "still-medium", "zoom-in", "still-close"]);
   });
-
-  it("holds the sun before it records, with the dev tools on", () => {
-    expect(stepNames("blitz-still-map-frozen-sun")).toEqual([
-      "open-world",
-      "freeze-sun",
-      "still-medium",
-      "zoom-in",
-      "still-close",
-    ]);
-    expect(STEP_SETS["blitz-still-map-frozen-sun"].devOverlays).toBe(true);
-  });
 });
 
 describe("holding the sun", () => {
@@ -292,6 +278,25 @@ describe("holding the sun", () => {
   it("is a step list that opens the dev tools, unlike the still map it otherwise repeats", () => {
     expect(STEP_SETS["still-map-frozen-sun"].devOverlays).toBe(true);
     expect(STEP_SETS["still-map"].devOverlays).toBeUndefined();
+  });
+});
+
+describe("a signed-in Frontier player's entry", () => {
+  const verify = STEP_SETS.player.steps.find((step) => step.name === "enter-on-map").verify;
+
+  it("passes an entry that opened the realm without its Barracks, then reached the map", () => {
+    expect(verify({ seen: onTheMap, played: { opensRealm: true, enteredOn: "hex" } }).status).toBe("completed");
+  });
+
+  it("fails an entry that skipped the realm while its Barracks was still to build", () => {
+    expect(verify({ seen: onTheMap, played: { opensRealm: true, enteredOn: null } }).status).toBe("failed");
+  });
+
+  it("takes a realm with its Barracks, or no realm of one's own, straight to the map", () => {
+    expect(verify({ seen: onTheMap, played: { opensRealm: false } }).status).toBe("completed");
+    expect(verify({ seen: onTheMap, played: { opensRealm: null } }).status).toBe("completed");
+    const onTheRealm = { ...onTheMap, scene: "hex", rendered: "hex", place: "Realm" };
+    expect(verify({ seen: onTheRealm, played: { opensRealm: false } }).status).toBe("failed");
   });
 });
 
@@ -434,19 +439,6 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
   const plot = (opened) => ({ offset: [0, 0], hover: null, card: opened });
   const found = ["Barracks", "Farm", "Storeroom", "Castle"];
   const visitTaps = [...found.map((name) => building(name, card(name))), plot(null)];
-
-  it("runs the visit and Leave twice, each board swept", () => {
-    expect(STEP_SETS["lab-visit"].steps.map((step) => step.name)).toEqual([
-      "enter-on-map",
-      "visit",
-      "visit-plots",
-      "leave",
-      "home-plots",
-      "visit-again",
-      "visit-again-plots",
-      "leave-again",
-    ]);
-  });
 
   it("passes a visit where each building's card is its hover's with its close alone, and nothing is signed", () => {
     for (const name of ["visit-plots", "visit-again-plots"])
@@ -981,19 +973,6 @@ describe("the plate steps (a live Blitz's map plates, read as drawn)", () => {
     const empty = { ...clear, labels: 0, opened: 0, tokens: 0 };
     expect(verify({ played: { readings: [{ offset: null, seen: empty }] } }).status).toBe("blocked");
   });
-
-  it("takes the readiest army first only in a seated player's list", () => {
-    const names = (set) => STEP_SETS[set].steps.map((step) => step.name);
-    expect(names("blitz-plates")).not.toContain("select-army");
-    expect(names("blitz-plates-player").slice(0, 2)).toEqual(["open-world", "select-army"]);
-    // A Frontier session enters on the world map, as a player's does.
-    expect(names("frontier-plates").slice(0, 2)).toEqual(["enter-on-map", "plates"]);
-    expect(names("frontier-plates")).toEqual(expect.arrayContaining(["zoom-out", "plates-far", "plates-far-hovered"]));
-    // Each opens the page with the dev overlays: the page then reports its world, and every label is measured.
-    for (const set of ["blitz-plates", "blitz-plates-player", "frontier-plates", "frontier-plates-player"])
-      expect(STEP_SETS[set].devOverlays).toBe(true);
-    expect(names("frontier-plates-player").slice(0, 2)).toEqual(["enter-on-map", "select-army"]);
-  });
 });
 
 describe("the player's Wheat store card", () => {
@@ -1013,13 +992,6 @@ it("delete-rehearsal-army refuses to act before the rehearsal army is identified
   expect(await step.play({ browser })).toEqual({ armyId: undefined, selected: false });
   expect(browser.tap).not.toHaveBeenCalled();
   expect(browser.click).not.toHaveBeenCalled();
-});
-
-it("has no Reinforce in the army-management rehearsal: deploy, then delete", () => {
-  expect(STEP_SETS["army-management"].steps.map(({ name }) => name).slice(-2)).toEqual([
-    "deploy-rehearsal-army",
-    "delete-rehearsal-army",
-  ]);
 });
 
 describe("lab-hud-devices", () => {
@@ -1060,12 +1032,16 @@ it("requires an opened army panel and no retired LORDS controls", () => {
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
   const choice = { sent: 0, cards: ["Join Prowess", "Join Luminary", "Join Havoc", "Join Insight"] };
-  const seen = { scene: "hex", rendered: "hex", place: "Realm", playable: true };
+  const seen = { scene: "map", rendered: "map", place: "Map", playable: true };
   const orders = [{ label: "Play as the Order shown first", order: "3" }];
+  const release = JSON.parse(
+    readFileSync(
+      new URL("../../../../contracts/l3/world-native/schema/release-definition.json", import.meta.url),
+      "utf8",
+    ),
+  );
   const startRows = [
-    [26, "2000000000000"],
-    [35, "6000000000000"],
-    [23, "2000000000000"],
+    ...release.definition.settlement.realms.resources.map(({ resource_type, amount }) => [resource_type, amount]),
     [38, "0"],
   ].map(([resource_type, balance]) => ({ model: "ResourceBalance", value: { resource_type, balance } }));
   const founded = {
@@ -1123,9 +1099,9 @@ it("requires one quest command, its exact receipt, both balances credited by it 
   const sent = {
     command: { fields: { home: "7", day: "0" } },
     answered: [
-      { model: "LaborGrant", value: { home: "7", day: "0", amount: "1000000000000", essence: "1500000000000" } },
+      { model: "LaborGrant", value: { home: "7", day: "0", amount: "1000000000000", essence: "1000000000000" } },
       { model: "ResourceBalance", value: { resource_type: 23, balance: "1500000000000" } },
-      { model: "ResourceBalance", value: { resource_type: 38, balance: "1500000000000" } },
+      { model: "ResourceBalance", value: { resource_type: 38, balance: "1000000000000" } },
     ],
     before: [null, { balance: "500000000000" }, null],
   };
@@ -1136,7 +1112,7 @@ it("requires one quest command, its exact receipt, both balances credited by it 
     answered: [
       sent.answered[0],
       { model: "ResourceBalance", value: { resource_type: 23, balance: "1777000000000" } },
-      { model: "ResourceBalance", value: { resource_type: 38, balance: "1500000000000" } },
+      { model: "ResourceBalance", value: { resource_type: 38, balance: "1000000000000" } },
     ],
     before: [null, { balance: "777000000000" }, null],
   };
@@ -1188,7 +1164,7 @@ it.each([
       answered: [
         ...models.map((model) => ({
           model,
-          value: { home: "7", day: "1", amount: "1000000000000", essence: "1500000000000" },
+          value: { home: "7", day: "1", amount: "1000000000000", essence: "1000000000000" },
         })),
         {
           model: "ResourceBalance",
@@ -1196,7 +1172,7 @@ it.each([
         },
         {
           model: "ResourceBalance",
-          value: { resource_type: 38, balance: String(held.essence + BigInt(credited(1_500_000_000_000n))) },
+          value: { resource_type: 38, balance: String(held.essence + BigInt(credited(1_000_000_000_000n))) },
         },
       ],
       before: [...models.map(() => null), { balance: String(held.labor) }, { balance: String(held.essence) }],
@@ -1296,7 +1272,7 @@ describe("the Season 1 rehearsal", () => {
     const shown = ["[data-oath-pick]", "[data-reroll-oath]"];
     const browser = {
       read: (expression) => {
-        if (expression.includes("__eternumFragmentSpends")) return ["BuySeal", "BuyStamina"];
+        if (expression.includes("__eternumFragmentSpends")) return ["BuySeal", "BuyItem"];
         return shown.some((selector) => expression.includes(selector)) ? { offset: [0, 0] } : null;
       },
       tap: vi.fn(),
@@ -1310,11 +1286,34 @@ describe("the Season 1 rehearsal", () => {
     expect(browser.tap).not.toHaveBeenCalled();
   });
 
+  it("copies the host's invite link and takes the host's Aspect from the page's own line, once it shows", async () => {
+    const game = "https://play.dev-realms.party/g/0x1/7/map";
+    const link = "https://play.dev-realms.party/s/MRGHT234?via=system";
+    const startsIn = wordTemplateAt("REFERRALS_WORDS.startsIn", ["Prowess"]);
+    const opened = [];
+    let lineReads = 0;
+    const browser = {
+      run: ([command, url]) => command === "open" && opened.push(url),
+      read: (expression) => {
+        if (expression.includes("location.href")) return game;
+        if (expression.includes("[data-referrals-invite] p")) return lineReads++ ? ["reward", startsIn] : ["reward"];
+        if (expression.includes("JSON.stringify(window.__copiedInvite")) return link;
+        if (expression.includes("[data-referrals-invite]")) return { offset: [3, 4] };
+        return null;
+      },
+      tap: vi.fn(),
+      observe: () => ({ playable: true }),
+    };
+    const played = await step("copy-the-invite-link").play({ browser, extraScreenshot: () => null });
+    expect(played).toEqual({ lines: ["reward", startsIn], aspect: "Prowess", link });
+    expect(opened).toEqual(["https://play.dev-realms.party/referrals", game]);
+    expect(browser.tap).toHaveBeenCalledWith([3, 4]);
+  });
+
   it("presses and reads the app's own words", () => {
     expect(REHEARSAL_WORDS.startAdventure).toBe(SHARED_LINK_WORDS.play);
     expect(REHEARSAL_WORDS.copyLink).toBe(INVITE_WORDS.copy);
-    expect(REHEARSAL_WORDS.inviteFailed).toBe(INVITE_WORDS.failed);
-    expect(REHEARSAL_WORDS.inviteTo("Might")).toBe(INVITE_WORDS.title("Might"));
+    expect(REHEARSAL_WORDS.inviteFriends).toBe(REFERRALS_WORDS.invite);
     expect(REHEARSAL_WORDS.join("Guile")).toBe(ASPECT_STEP_WORDS.join("Guile"));
     expect(REHEARSAL_WORDS.invited).toBe(ASPECT_STEP_WORDS.invited);
     expect(REHEARSAL_WORDS.enter).toBe(SPIRE_WORDS.enter);
@@ -1330,40 +1329,6 @@ describe("the Season 1 rehearsal", () => {
       `forecasts a win ("${REHEARSAL_WORDS.forecasts.victory}")`,
     );
     expect(REHEARSAL_WORDS.take).toBe(DEEP_WORDS.take);
-    expect(REHEARSAL_WORDS.joinGuard).toBe(DEEP_WORDS.join);
-    expect(REHEARSAL_WORDS.lasts(14, "28m")).toBe(DEEP_WORDS.lasts(14, "28m"));
-    expect(REHEARSAL_WORDS.share(40)).toBe(DEEP_WORDS.share(40));
-  });
-
-  it("plays the friend's founding and Deep turns in the second account's page and everything else in the host's", () => {
-    expect(steps.map(({ name, as }) => (as ? `${as}:${name}` : name))).toEqual([
-      "found-the-host-realm",
-      "answer-a-standing-oath",
-      "host-on-map",
-      "copy-the-invite-link",
-      "ally:ally-founds-from-the-invite",
-      "ally:ally-shares-the-aspect",
-      "ally:ally-sends-an-army",
-      "ally:ally-fights-on-the-surface",
-      "ally:ally-opens-realm",
-      "ally:ally-builds-a-barracks",
-      "ally:ally-back-on-map",
-      "open-realm",
-      "build-barracks",
-      "back-on-map",
-      "send-an-army",
-      "fragment-spends-are-off",
-      "fight-on-the-surface",
-      "enter-the-deep",
-      "fight-a-beast",
-      "catch-up-t0",
-      "read-the-tick-pay",
-      "catch-up-t1",
-      "the-tick-paid",
-      "ally:ally-enters-the-deep",
-      "ally:ally-fights-a-guard",
-      "ally:ally-takes-an-empty-site",
-    ]);
   });
 
   it("completes an action only when every receipt it sent came back applied", () => {
@@ -1384,76 +1349,6 @@ describe("the Season 1 rehearsal", () => {
     expect(
       step("found-the-host-realm").verify({ played: { already: "the host founded in this game earlier" } }).status,
     ).toBe("completed");
-  });
-
-  it("reads a held site's pay, slot and the Season board in the app's own words", () => {
-    expect(
-      readTickPay([
-        { rate: "glory", value: "+6" },
-        { rate: "height", value: "+3" },
-        { rate: "essence", value: "+1,500" },
-        { rate: "bar", value: "+2" },
-        { rate: "drain", value: "−200" },
-      ]),
-    ).toEqual({ glory: 6, height: 3, essence: 1500, bar: 2 });
-    expect(
-      readHeldSlot(
-        `Ashfall · ${DEEP_WORDS.facesNext} · 2,800 · ${DEEP_WORDS.drainTick(70)} · ${DEEP_WORDS.lasts(14, "28m")} · ${DEEP_WORDS.share(100)}`,
-      ),
-    ).toEqual({ ticks: 14, share: 100, troops: 2800 });
-    expect(readAspectTally({ height: "1240", glory: "42.5", bar: "30" })).toEqual({
-      height: 1240,
-      glory: 42.5,
-      bar: 30,
-    });
-    expect(readAspectTally({ height: null, glory: "", bar: undefined })).toEqual({
-      height: null,
-      glory: null,
-      bar: null,
-    });
-  });
-
-  it("judges a tick paid only when the guard drained and each tally rose by whole ticks of the card's pay", () => {
-    const before = {
-      pay: { glory: 6, bar: 2 },
-      slot: { share: 100, troops: 2800 },
-      tally: { glory: 10, height: 0, bar: 30 },
-    };
-    const after = (glory, bar, troops = 2600) => ({ slot: { troops }, tally: { glory, height: 0, bar } });
-    expect(judgeTickPaid(before, after(16, 32))).toEqual({ gains: { glory: 6, bar: 2 }, ticks: 1 });
-    expect(judgeTickPaid(before, after(22, 34))).toEqual({ gains: { glory: 12, bar: 4 }, ticks: 2 });
-    expect(judgeTickPaid(before, after(16, 34)).failed).toBe(
-      "the gains are not one whole number of ticks of the card's pay",
-    );
-    expect(judgeTickPaid(before, after(10, 32)).failed).toBe("the tick paid no glory");
-    expect(judgeTickPaid(before, after(16, 32, 2800)).failed).toBe("the guard lost no troops: no tick was settled");
-    expect(judgeTickPaid(before, { slot: { troops: 2600 }, tally: { glory: null, height: 0, bar: 32 } }).failed).toBe(
-      "the Season board shows no exact glory",
-    );
-  });
-  it("measures the idle play as the cheaper of the plays sent after the first, which settled what was due", () => {
-    const plays = [
-      { hash: "0x1", events: 40, l2Gas: 90_000_000 },
-      { hash: "0x2", events: 34, l2Gas: 50_000_000 },
-      { hash: "0x3", events: 39, l2Gas: 80_000_000 },
-    ];
-    expect(idlePlayOf(plays).hash).toBe("0x2");
-  });
-
-  it("judges a catch-up play by its rows emitted once each, not once per tick, and by having settled something", () => {
-    const t0 = { events: 34, l2Gas: 50_000_000 };
-    expect(judgeCatchUp(t0, { events: 40, l2Gas: 102_000_000 }, 4)).toEqual({
-      ticks: 4,
-      l2Gas: 52_000_000,
-      events: 6,
-      t1: { l2Gas: 102_000_000, events: 40 },
-    });
-    expect(judgeCatchUp(t0, { events: 58, l2Gas: 102_000_000 }, 4).failed).toBe(
-      "the catch-up play emitted 24 more events than the idle one: rows once per tick, not once each",
-    );
-    expect(judgeCatchUp(t0, { events: 34, l2Gas: 50_000_000 }, 4).failed).toBe(
-      "the catch-up play settled nothing: another command settled the ticks first",
-    );
   });
 });
 
@@ -1477,7 +1372,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
         document.body.insertAdjacentHTML(
           "beforeend",
           `<div data-rail-panel><section data-kit-sheet aria-label="Deploy">
-            <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Crossbowmen"></button><button aria-label="Scouts"></button></div>
+            <div aria-label="Troop type"><button aria-label="Knights"></button><button aria-label="Archers"></button><button aria-label="Scouts"></button></div>
             <div class="size-row"><input type="range" /></div>
             <div class="ui-window__foot"><button data-kind="primary">Deploy</button></div>
           </section></div>`,
@@ -1492,7 +1387,7 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
     const played = await step.play({ browser, extraScreenshot: () => "deploy.png" });
     expect(clicked).toEqual(["Deploy"]);
     expect(played.deployHud).toEqual({
-      troopCards: ["Knights", "Crossbowmen", "Scouts"],
+      troopCards: ["Knights", "Archers", "Scouts"],
       hasSize: true,
       deployEnabled: true,
       inRightRail: true,
@@ -1524,5 +1419,23 @@ describe("lab-high-ground", () => {
     expect(standing(-0.2).status).toBe("failed");
     expect(standing(0.3).status).toBe("failed");
     expect(verify("army-on-ground")({ played: { armies: null } }).status).toBe("failed");
+  });
+});
+
+it("cuts an Equip into its phases from the page's marks, and times it from the press to the card drawn equipped", () => {
+  const marks = { pressed: 1_000, account: 1_400, attached: 9_400, sent: 9_700, applied: 10_900, shown: 24_900 };
+  expect(equipSegments({ pressedAt: 990, wornAt: 24_950, marks })).toEqual({
+    accountMs: 400,
+    gameClientMs: 8_000,
+    sendMs: 300,
+    confirmMs: 1_200,
+    shownMs: 14_000,
+    pressToWornMs: 23_960,
+    failed: false,
+  });
+  expect(equipSegments({ pressedAt: 990, wornAt: null, marks: { pressed: 1_000, failed: 2_000 } })).toMatchObject({
+    accountMs: null,
+    pressToWornMs: null,
+    failed: true,
   });
 });

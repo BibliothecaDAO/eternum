@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, type ReactElement } from "react";
-import { deepScenario } from "@/lab/game/deep-scenario";
+import { deepScenario } from "@/testing/frontier/deep-scenario";
 import { createRoot } from "react-dom/client";
 import type { ActionPath } from "@bibliothecadao/eternum";
 import { formatHeldAgainst, StructureType } from "@bibliothecadao/types";
@@ -545,6 +545,21 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect(cleared).toEqual([]);
   });
 
+  it("tapping another player's army with no attack order opens its card only on Frontier, never on Blitz", () => {
+    screen(false);
+    const frontier = lowStaminaMap(true);
+    (frontier.scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.clear();
+    frontier.scene.onHexagonClick(BESIDE);
+    expect(frontier.selections).toEqual([{ kind: "army", entityId: ARMY, tile: contract(BESIDE) }]);
+    expect(frontier.cleared).toEqual([]);
+
+    const blitz = lowStaminaMap(false);
+    (blitz.scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.clear();
+    blitz.scene.onHexagonClick(BESIDE);
+    expect(blitz.selections).toEqual([]);
+    expect(blitz.cleared).toEqual([1]);
+  });
+
   it("a right-click on a tile whose wheat the realm lacks says so in one line when the cost is not known", () => {
     screen(true);
     const { scene, sent, cleared } = lowStaminaMap(false);
@@ -597,13 +612,18 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect(sent).toEqual([BESIDE]);
   });
 
-  it("a move its stamina no longer pays for when sent says so and keeps the army", () => {
+  it("a move its stamina no longer pays for when sent says so with the wait countdown and keeps the army", () => {
     screen(true);
     const { scene, sent, cleared } = lowStaminaMap(false);
     const dropped: number[] = [];
     Object.assign(scene, {
       hasOrderInFlight: () => false,
-      resolveMovementStaminaForAction: () => ({ canAfford: false, currentStamina: 5, staminaCost: 20 }),
+      resolveMovementStaminaForAction: () => ({
+        canAfford: false,
+        currentStamina: 5,
+        staminaCost: 20,
+        staminaWait: 120,
+      }),
       logBlockedMovementStamina: () => {},
       clearSelection: () => dropped.push(1),
     });
@@ -672,18 +692,18 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     screen(true);
     const { scene, selections, cleared } = lowStaminaMap(true);
     // Travel through another spire: an order the right-click gives, which a click leaves to the map.
-    const spire = { col: 3, row: 5 };
-    const travel = [
+    const ally = { col: 3, row: 5 };
+    const help = [
       { hex: ARMY_HEX, actionType: ActionType.Move },
-      { hex: spire, actionType: ActionType.SpireTravel },
+      { hex: ally, actionType: ActionType.Help },
     ];
     useUIStore.setState((state) => ({
-      entityActions: { ...state.entityActions, actionPaths: new Map([[ActionPaths.posKey(spire, true), travel]]) },
+      entityActions: { ...state.entityActions, actionPaths: new Map([[ActionPaths.posKey(ally, true), help]]) },
     }));
 
-    scene.onHexagonClick(spire);
+    scene.onHexagonClick(ally);
 
-    expect(selections).toEqual([{ kind: "army", entityId: ARMY, tile: contract(spire) }]);
+    expect(selections).toEqual([{ kind: "army", entityId: ARMY, tile: contract(ally) }]);
     expect(cleared).toEqual([]);
   });
 

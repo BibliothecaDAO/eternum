@@ -178,22 +178,6 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
           find: "@",
           replacement: path.resolve(__dirname, "./src"),
         },
-        {
-          find: "@config",
-          replacement: path.resolve(__dirname, "../../config/utils/utils"),
-        },
-        {
-          find: "@config-deployer",
-          replacement: path.resolve(__dirname, "../../config/deployer"),
-        },
-        {
-          find: "@pm",
-          replacement: path.resolve(__dirname, "./src/pm"),
-        },
-        {
-          find: "@videos",
-          replacement: path.resolve(__dirname, "./src/assets/videos"),
-        },
       ],
     },
     // The procedural-terrain worker (PR #4903) is a `type: "module"` worker whose dependency graph
@@ -209,8 +193,6 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
       rollupOptions: {
         input: {
           main: resolve(__dirname, "index.html"),
-          map: resolve(__dirname, "map/index.html"),
-          hex: resolve(__dirname, "hex/index.html"),
         },
         maxParallelFileOps: 2,
         cache: false,

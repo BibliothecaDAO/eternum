@@ -8,6 +8,8 @@ import {
   balanceIdentity,
   identifierConstants,
   readBalanceConstants,
+  readDiscoveryBalance,
+  readDevconHolders,
   readLogicSlots,
   readRuleConstants,
   readReleaseConstants,
@@ -37,11 +39,32 @@ test("the schema identity hashes every identifier and no tunable number", async 
   for (const name of tunables) assert.equal(hashed.includes(`"${name}"`), false, name);
 });
 
+test("Oath identifiers are exactly the sixteen Oaths and the reroll marker", async () => {
+  assert.deepEqual((await readSchema()).identifierConstants.oath, {
+    GIANTS: 1,
+    PERFECTION: 2,
+    RAGE: 3,
+    FOX: 4,
+    TWINS: 5,
+    FURY: 6,
+    REFLECTION: 7,
+    DETECTION: 8,
+    SKILL: 9,
+    BRILLIANCE: 10,
+    PROTECTION: 11,
+    POWER: 12,
+    TITANS: 13,
+    VITRIOL: 14,
+    ANGER: 15,
+    ENLIGHTENMENT: 16,
+    REROLLED: 4096,
+  });
+});
+
 const QUANTITY =
-  /_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD)$/;
+  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_[A-Z]+|FRAGMENTS|LIMIT|CAP|SHARE|COUNT|SIZE|SECONDS|PLAYERS|LEVEL|STEPS|BASE|SLOTS|STORES|RINGS|COST|AMOUNT|RATE|MAX|MIN|BELOW|ABOVE|UNDER|OVER|THRESHOLD|QTY)$/;
 const HASHED_QUANTITIES = [
   "rule.FRONTIER_REPORT_GRACE_SECONDS",
-  "rule.DEEP_MAP_SIZE",
   "rule.DEEP_KIND_COUNT",
   "rule.DEEP_GUARD_SLOTS",
   "quest.QUEST_COUNT",
@@ -53,6 +76,8 @@ const HASHED_QUANTITIES = [
   "research.RATIONS_DEPOT_LEVEL",
   "research.SUPPLY_YARD_LEVEL",
   "research.SCOUTS_LODGE_LEVEL",
+  "research.SHRINE_LORE_LEVEL",
+  "research.SPIRE_LORE_LEVEL",
 ];
 
 test("every constant is either a hashed identifier or a tunable number, and a quantity-named identifier is named here", async () => {
@@ -67,8 +92,8 @@ test("every constant is either a hashed identifier or a tunable number, and a qu
   assert.equal(hashed.length + tunable.length, Object.values(balance).flatMap(Object.keys).length);
   for (const name of tunable) assert.match(name, QUANTITY, `${name} is tunable without a unit`);
   assert.deepEqual(
-    hashed.filter((name) => QUANTITY.test(name.split(".")[1])),
-    HASHED_QUANTITIES,
+    hashed.filter((name) => QUANTITY.test(name.split(".")[1])).toSorted(),
+    HASHED_QUANTITIES.toSorted(),
     "a constant named like a quantity is hashed: rename it with a unit to make it tunable, or list it as an identifier",
   );
 });
@@ -114,10 +139,42 @@ test("the balance identity moves with a tunable number only, not with a rename o
   assert.notEqual(balanceIdentity(swapped), identity);
 });
 
+test("Frontier discovery weights and the empty-reveal limit are part of the balance identity", async () => {
+  const discovery = await readDiscoveryBalance(root);
+  const identity = balanceIdentity({}, discovery);
+  const changedLimit = { ...discovery, empty_reveal_limit: discovery.empty_reveal_limit + 1 };
+  assert.notEqual(balanceIdentity({}, changedLimit), identity);
+  for (const [index, layer] of discovery.layers.entries()) {
+    for (const name of Object.keys(layer)) {
+      const changed = structuredClone(discovery);
+      changed.layers[index][name]++;
+      assert.notEqual(balanceIdentity({}, changed), identity, `layer ${index} ${name}`);
+    }
+  }
+});
+
+test("a change to Vitriol, Antidote or the Spire reveal limit changes the balance identity", async () => {
+  const balance = await readBalanceConstants(root);
+  const identity = balanceIdentity(balance);
+  for (const [group, name] of [
+    ["nativeOathConstants", "VITRIOL_TROOPS_PER_TICK"],
+    ["nativeRuleConstants", "RELIC_ANTIDOTE_TROOPS_PER_RANK"],
+    ["nativeRuleConstants", "SPIRE_REVEAL_LIMIT"],
+  ]) {
+    const changed = structuredClone(balance);
+    assert.ok(Number.isSafeInteger(changed[group][name]), name);
+    changed[group][name]++;
+    assert.notEqual(balanceIdentity(changed), identity, name);
+  }
+});
+
 test("the balance module publishes the identity of the numbers it carries", async () => {
   assert.match(
     await readBalanceModule(),
-    new RegExp(`^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root))}";$`, "m"),
+    new RegExp(
+      `^export const nativeBalanceIdentity = "${balanceIdentity(await readBalanceConstants(root), await readDiscoveryBalance(root))}";$`,
+      "m",
+    ),
   );
 });
 
@@ -210,4 +267,36 @@ test("a castle's labor store at each level is read from the release's structures
 
 test("the release in the tree stores 5k, 15k, 50k and 100k labor by castle level", async () => {
   assert.deepEqual((await readStructureConstants(root)).LABOR_STORES, [5000, 15000, 50000, 100000]);
+});
+
+test("devcon holders are read from src/devcon_holders.cairo with strict ordering and no overlap", async () => {
+  const holders = await readDevconHolders(root);
+  assert.equal(holders.GOLDEN_DEVCON_HOLDERS.length, 8);
+  assert.equal(holders.REGULAR_DEVCON_HOLDERS.length, 116);
+  const overlap = holders.GOLDEN_DEVCON_HOLDERS.filter((address) => holders.REGULAR_DEVCON_HOLDERS.includes(address));
+  assert.deepEqual(overlap, []);
+
+  const scratch = await mkdtemp(join(tmpdir(), "devcon-holders-"));
+  try {
+    await mkdir(join(scratch, "src"), { recursive: true });
+    await writeFile(
+      join(scratch, "src/devcon_holders.cairo"),
+      [
+        "pub const GOLDEN_DEVCON_HOLDERS: [felt252; 1] = [0x10];",
+        "pub const REGULAR_DEVCON_HOLDERS: [felt252; 1] = [0x10];",
+      ].join("\n"),
+    );
+    await assert.rejects(readDevconHolders(pathToFileURL(scratch + sep)), /overlap/);
+
+    await writeFile(
+      join(scratch, "src/devcon_holders.cairo"),
+      [
+        "pub const GOLDEN_DEVCON_HOLDERS: [felt252; 2] = [0x20, 0x10];",
+        "pub const REGULAR_DEVCON_HOLDERS: [felt252; 1] = [0x30];",
+      ].join("\n"),
+    );
+    await assert.rejects(readDevconHolders(pathToFileURL(scratch + sep)), /strictly sorted ascending/);
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 });

@@ -1,7 +1,9 @@
 import type { RankedWords } from "@bibliothecadao/types";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
 import type { CSSProperties } from "react";
+import { realmOrderAspect } from "@bibliothecadao/eternum";
 import type { FrontierSpecies } from "../structures/frontier-beast";
 import { beastMeaning, mineMeaning, structureMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
@@ -41,7 +43,7 @@ export const plateSideStyle = (plate: { relation: Side; watched?: PlateWatched }
 
 /** A troop stack: a guard slot, or an army's troops. Its painting is its type and tier (`knight-t2`). */
 export interface PlateTroops {
-  type: "crossbowman" | "knight" | "paladin";
+  type: "archer" | "knight" | "paladin";
   tier: 1 | 2 | 3 | null;
   count: number;
   beast?: FrontierSpecies;
@@ -86,7 +88,7 @@ export interface StructurePlate {
   /** What taking it gives, said in words: "1,200 Essence", "50 Labor"; a Shrine's point, "[III] +1". */
   reward?: RankedWords | string;
   /** The same as an amount of a unit, for a mark that shows it (the lab's icon study). */
-  holding?: PlateReward;
+  holding?: { amount: number; unit: string };
   /**
    * Guard slots in slot order; empty when it stands undefended. Null where the game grants no guard slots and it holds
    * none (a Frontier realm: nobody can attack it), so its plate has no guard row.
@@ -111,10 +113,16 @@ export const guardsToTell = <T>(guards: T[], gameHasGuardSlots: boolean): T[] | 
   guards.length > 0 || gameHasGuardSlots ? guards : undefined;
 
 /** What taking a camp or a rift gives: an amount of a unit ("Essence", "Labor"). */
-export interface PlateReward {
-  amount: number;
-  unit: string;
-}
+export type PlateReward = { amount: number; unit: string } | { label: RankedWords | string };
+
+const rewardText = (reward: PlateReward | undefined): RankedWords | string | undefined => {
+  if (!reward) return undefined;
+  if ("label" in reward) return reward.label;
+  return reward.amount > 0 ? `${formatExact(reward.amount)} ${reward.unit}` : undefined;
+};
+
+const rewardHolding = (reward: PlateReward | undefined): { amount: number; unit: string } | undefined =>
+  reward && "amount" in reward && reward.amount > 0 ? reward : undefined;
 
 export type MapPlate = ArmyPlate | StructurePlate;
 
@@ -126,7 +134,7 @@ const ownerOf = (owner: { address: bigint; ownerName: string }) =>
   owner.address === 0n ? NEUTRAL_OWNER_NAME : owner.ownerName.trim();
 
 /** A watched side as the plate draws it: the seat's colour, and its player's initial where the seat and a name are known. */
-const watchedOf = (side: SeatSide | null | undefined, owner: string): { watched?: PlateWatched } => {
+export const plateWatched = (side: SeatSide | null | undefined, owner: string): { watched?: PlateWatched } => {
   if (!side) return {};
   const letter = owner.trim().charAt(0).toUpperCase();
   return {
@@ -138,10 +146,10 @@ const watchedOf = (side: SeatSide | null | undefined, owner: string): { watched?
   };
 };
 
-const troopType = (category: string | null | undefined): PlateTroops["type"] => {
+export const plateTroopType = (category: string | null | undefined): PlateTroops["type"] => {
   switch (category) {
-    case "Crossbowman":
-      return "crossbowman";
+    case "Archer":
+      return "archer";
     case "Paladin":
       return "paladin";
     default:
@@ -191,6 +199,9 @@ export const buildStructurePlate = (
     | "frontierBeast"
     | "level"
     | "hasWonder"
+    | "realmOrder"
+    | "realmAspect"
+    | "realmSkin"
     | "battleTimerLeft"
   > & { watched?: SeatSide | null; frontier: boolean },
   nowSeconds = 0,
@@ -202,12 +213,13 @@ export const buildStructurePlate = (
       ?.filter((guard) => guard.count > 0)
       .toSorted((a, b) => a.slot - b.slot)
       .map((guard) => ({
-        type: troopType(guard.category),
+        type: plateTroopType(guard.category),
         tier: tierOf(guard.tier, structure.frontier),
         count: guard.count,
         ...(structure.frontierBeast ? { beast: structure.frontierBeast.beast } : {}),
         ...(guard.stamina && guard.stamina.max > 0 ? { stamina: guard.stamina } : {}),
       })) ?? null;
+  const realmAspect = realmOrderAspect(structure.realmOrder, structure.realmAspect);
   return {
     kind: "structure",
     relation: sideOf(structure),
@@ -221,22 +233,27 @@ export const buildStructurePlate = (
     named,
     // A site's name as its holder and every list read it (siteDisplayName, through the manager): the plate never makes one.
     place: named ? undefined : structure.structureName.trim() || undefined,
-    reward: reward && reward.amount > 0 ? `${formatExact(reward.amount)} ${reward.unit}` : undefined,
-    holding: reward && reward.amount > 0 ? reward : undefined,
+    reward: rewardText(reward),
+    holding: rewardHolding(reward),
     icon: structure.frontierBeast
       ? beastMeaning(structure.frontierBeast.beast)
       : structure.structureType === StructureType.Mine && structure.mineKind !== undefined
         ? mineMeaning(structure.mineKind)
         : structure.structureType === StructureType.Realm
-          ? realmMeaning(structure.level, structure.hasWonder)
+          ? realmMeaning(
+              structure.level,
+              structure.hasWonder,
+              structure.realmSkin !== undefined ? realmPaintingKind(structure.realmSkin, realmAspect) : undefined,
+              realmAspect,
+            )
           : structureMeaning(structure.structureType),
     guards,
     ...(inBattle(structure.battleTimerLeft) ? { inBattle: true } : {}),
-    ...watchedOf(structure.watched, ownerOf(structure.owner)),
+    ...plateWatched(structure.watched, ownerOf(structure.owner)),
     arrivals: (structure.incomingTroopArrivals ?? [])
       .map((arrival) => ({
         troops: {
-          type: troopType(arrival.troopType),
+          type: plateTroopType(arrival.troopType),
           tier: tierOf(arrival.troopTier, structure.frontier),
           count: arrival.count,
         },
@@ -268,7 +285,7 @@ export const buildArmyPlate = (
   relation: sideOf(army),
   owner: ownerOf(army.owner),
   homeName,
-  troops: { type: troopType(army.category), tier: tierOf(army.tier, army.frontier), count: army.troopCount },
+  troops: { type: plateTroopType(army.category), tier: tierOf(army.tier, army.frontier), count: army.troopCount },
   stamina:
     army.currentStamina === undefined || army.maxStamina <= 0
       ? undefined
@@ -278,7 +295,7 @@ export const buildArmyPlate = (
           perExplore,
         },
   ...(inBattle(army.battleTimerLeft) ? { inBattle: true } : {}),
-  ...watchedOf(army.watched, ownerOf(army.owner)),
+  ...plateWatched(army.watched, ownerOf(army.owner)),
 });
 
 /**

@@ -23,14 +23,14 @@ export const getExplorerInfoFromTileOccupier = (
     case TileOccupier.ExplorerPaladinT3:
       return { troopType: "Paladin" as TroopType, troopTier: "T3" as TroopTier };
 
-    case TileOccupier.ExplorerCrossbowmanT1:
-      return { troopType: "Crossbowman" as TroopType, troopTier: "T1" as TroopTier };
+    case TileOccupier.ExplorerArcherT1:
+      return { troopType: "Archer" as TroopType, troopTier: "T1" as TroopTier };
 
-    case TileOccupier.ExplorerCrossbowmanT2:
-      return { troopType: "Crossbowman" as TroopType, troopTier: "T2" as TroopTier };
+    case TileOccupier.ExplorerArcherT2:
+      return { troopType: "Archer" as TroopType, troopTier: "T2" as TroopTier };
 
-    case TileOccupier.ExplorerCrossbowmanT3:
-      return { troopType: "Crossbowman" as TroopType, troopTier: "T3" as TroopTier };
+    case TileOccupier.ExplorerArcherT3:
+      return { troopType: "Archer" as TroopType, troopTier: "T3" as TroopTier };
 
     default:
       return undefined;

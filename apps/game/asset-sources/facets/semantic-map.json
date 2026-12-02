@@ -17,21 +17,21 @@
     "family": "Troops",
     "resourceId": 28
   },
-  "crossbowman-t1": {
-    "art": "crossbowman-t1",
-    "label": "Crossbowman · T1",
+  "archer-t1": {
+    "art": "archer-t1",
+    "label": "Archer · T1",
     "family": "Troops",
     "resourceId": 29
   },
-  "crossbowman-t2": {
-    "art": "crossbowman-t2",
-    "label": "Crossbowman · T2",
+  "archer-t2": {
+    "art": "archer-t2",
+    "label": "Archer · T2",
     "family": "Troops",
     "resourceId": 30
   },
-  "crossbowman-t3": {
-    "art": "crossbowman-t3",
-    "label": "Crossbowman · T3",
+  "archer-t3": {
+    "art": "archer-t3",
+    "label": "Archer · T3",
     "family": "Troops",
     "resourceId": 31
   },
@@ -1055,8 +1055,8 @@
   },
   "final-seal": {
     "art": "final-seal",
-    "label": "Final seal",
-    "family": "Statuses"
+    "label": "Ancient Seal",
+    "family": "Resources"
   },
   "army-capacity": {
     "art": "army-capacity",
@@ -1377,7 +1377,7 @@
   },
   "beast-troll": {
     "art": "beast-troll",
-    "label": "Troll",
+    "label": "Orc",
     "family": "Beasts"
   },
   "beast-wyvern": {
@@ -1435,6 +1435,16 @@
     "label": "USDC",
     "family": "Brands"
   },
+  "brand-sol": {
+    "token": "brand-sol",
+    "label": "SOL",
+    "family": "Brands"
+  },
+  "brand-survivor": {
+    "token": "brand-survivor",
+    "label": "SURVIVOR",
+    "family": "Brands"
+  },
   "brand-google": {
     "token": "brand-google",
     "label": "Google",
@@ -1474,26 +1484,6 @@
     "art": "beast-warlock",
     "label": "Warlock",
     "family": "Beasts"
-  },
-  "wonder-realm-0": {
-    "label": "Wonder · Settlement",
-    "family": "Structures",
-    "art": "wonder-realm-0"
-  },
-  "wonder-realm-1": {
-    "label": "Wonder · City",
-    "family": "Structures",
-    "art": "wonder-realm-1"
-  },
-  "wonder-realm-2": {
-    "label": "Wonder · Kingdom",
-    "family": "Structures",
-    "art": "wonder-realm-2"
-  },
-  "wonder-realm-3": {
-    "label": "Wonder · Empire",
-    "family": "Structures",
-    "art": "wonder-realm-3"
   },
   "devcon-realm-0": {
     "label": "Devcon · Settlement",
@@ -1658,5 +1648,215 @@
     "art": "poison",
     "label": "Deep poison",
     "family": "Statuses"
+  },
+  "season-1-prowess-realm-0": {
+    "art": "season-1-prowess-realm-0",
+    "label": "Season 1 · Prowess · Settlement",
+    "family": "Structures"
+  },
+  "season-1-prowess-realm-1": {
+    "art": "season-1-prowess-realm-1",
+    "label": "Season 1 · Prowess · City",
+    "family": "Structures"
+  },
+  "season-1-prowess-realm-2": {
+    "art": "season-1-prowess-realm-2",
+    "label": "Season 1 · Prowess · Kingdom",
+    "family": "Structures"
+  },
+  "season-1-prowess-realm-3": {
+    "art": "season-1-prowess-realm-3",
+    "label": "Season 1 · Prowess · Empire",
+    "family": "Structures"
+  },
+  "season-1-luminary-realm-0": {
+    "art": "season-1-luminary-realm-0",
+    "label": "Season 1 · Luminary · Settlement",
+    "family": "Structures"
+  },
+  "season-1-luminary-realm-1": {
+    "art": "season-1-luminary-realm-1",
+    "label": "Season 1 · Luminary · City",
+    "family": "Structures"
+  },
+  "season-1-luminary-realm-2": {
+    "art": "season-1-luminary-realm-2",
+    "label": "Season 1 · Luminary · Kingdom",
+    "family": "Structures"
+  },
+  "season-1-luminary-realm-3": {
+    "art": "season-1-luminary-realm-3",
+    "label": "Season 1 · Luminary · Empire",
+    "family": "Structures"
+  },
+  "season-1-havoc-realm-0": {
+    "art": "season-1-havoc-realm-0",
+    "label": "Season 1 · Havoc · Settlement",
+    "family": "Structures"
+  },
+  "season-1-havoc-realm-1": {
+    "art": "season-1-havoc-realm-1",
+    "label": "Season 1 · Havoc · City",
+    "family": "Structures"
+  },
+  "season-1-havoc-realm-2": {
+    "art": "season-1-havoc-realm-2",
+    "label": "Season 1 · Havoc · Kingdom",
+    "family": "Structures"
+  },
+  "season-1-havoc-realm-3": {
+    "art": "season-1-havoc-realm-3",
+    "label": "Season 1 · Havoc · Empire",
+    "family": "Structures"
+  },
+  "season-1-insight-realm-0": {
+    "art": "season-1-insight-realm-0",
+    "label": "Season 1 · Insight · Settlement",
+    "family": "Structures"
+  },
+  "season-1-insight-realm-1": {
+    "art": "season-1-insight-realm-1",
+    "label": "Season 1 · Insight · City",
+    "family": "Structures"
+  },
+  "season-1-insight-realm-2": {
+    "art": "season-1-insight-realm-2",
+    "label": "Season 1 · Insight · Kingdom",
+    "family": "Structures"
+  },
+  "season-1-insight-realm-3": {
+    "art": "season-1-insight-realm-3",
+    "label": "Season 1 · Insight · Empire",
+    "family": "Structures"
+  },
+  "wonder-prowess-realm-0": {
+    "art": "wonder-prowess-realm-0",
+    "label": "Wonder · Prowess · Settlement",
+    "family": "Structures"
+  },
+  "wonder-prowess-realm-1": {
+    "art": "wonder-prowess-realm-1",
+    "label": "Wonder · Prowess · City",
+    "family": "Structures"
+  },
+  "wonder-prowess-realm-2": {
+    "art": "wonder-prowess-realm-2",
+    "label": "Wonder · Prowess · Kingdom",
+    "family": "Structures"
+  },
+  "wonder-prowess-realm-3": {
+    "art": "wonder-prowess-realm-3",
+    "label": "Wonder · Prowess · Empire",
+    "family": "Structures"
+  },
+  "wonder-luminary-realm-0": {
+    "art": "wonder-luminary-realm-0",
+    "label": "Wonder · Luminary · Settlement",
+    "family": "Structures"
+  },
+  "wonder-luminary-realm-1": {
+    "art": "wonder-luminary-realm-1",
+    "label": "Wonder · Luminary · City",
+    "family": "Structures"
+  },
+  "wonder-luminary-realm-2": {
+    "art": "wonder-luminary-realm-2",
+    "label": "Wonder · Luminary · Kingdom",
+    "family": "Structures"
+  },
+  "wonder-luminary-realm-3": {
+    "art": "wonder-luminary-realm-3",
+    "label": "Wonder · Luminary · Empire",
+    "family": "Structures"
+  },
+  "wonder-havoc-realm-0": {
+    "art": "wonder-havoc-realm-0",
+    "label": "Wonder · Havoc · Settlement",
+    "family": "Structures"
+  },
+  "wonder-havoc-realm-1": {
+    "art": "wonder-havoc-realm-1",
+    "label": "Wonder · Havoc · City",
+    "family": "Structures"
+  },
+  "wonder-havoc-realm-2": {
+    "art": "wonder-havoc-realm-2",
+    "label": "Wonder · Havoc · Kingdom",
+    "family": "Structures"
+  },
+  "wonder-havoc-realm-3": {
+    "art": "wonder-havoc-realm-3",
+    "label": "Wonder · Havoc · Empire",
+    "family": "Structures"
+  },
+  "wonder-insight-realm-0": {
+    "art": "wonder-insight-realm-0",
+    "label": "Wonder · Insight · Settlement",
+    "family": "Structures"
+  },
+  "wonder-insight-realm-1": {
+    "art": "wonder-insight-realm-1",
+    "label": "Wonder · Insight · City",
+    "family": "Structures"
+  },
+  "wonder-insight-realm-2": {
+    "art": "wonder-insight-realm-2",
+    "label": "Wonder · Insight · Kingdom",
+    "family": "Structures"
+  },
+  "wonder-insight-realm-3": {
+    "art": "wonder-insight-realm-3",
+    "label": "Wonder · Insight · Empire",
+    "family": "Structures"
+  },
+  "relic-antidote": {
+    "art": "relic-antidote",
+    "label": "Antidote Relic",
+    "family": "Relics"
+  },
+  "item-stamina-refill": {
+    "art": "item-stamina-refill",
+    "label": "Stamina Refill",
+    "family": "Shop"
+  },
+  "item-oath-reroll": {
+    "art": "item-oath-reroll",
+    "label": "Oath Reroll",
+    "family": "Shop"
+  },
+  "item-fill-relics": {
+    "art": "item-fill-relics",
+    "label": "Fill Relics",
+    "family": "Shop"
+  },
+  "pack-welcome": {
+    "art": "pack-welcome",
+    "label": "Welcome Pack",
+    "family": "Shop"
+  },
+  "pack-expedition": {
+    "art": "pack-expedition",
+    "label": "Expedition Pack",
+    "family": "Shop"
+  },
+  "pack-refills-10": {
+    "art": "pack-refills-10",
+    "label": "10x Stamina Refills",
+    "family": "Shop"
+  },
+  "pack-rerolls-10": {
+    "art": "pack-rerolls-10",
+    "label": "10x Oath Rerolls",
+    "family": "Shop"
+  },
+  "pack-fill-relics-10": {
+    "art": "pack-fill-relics-10",
+    "label": "10x Fill Relics",
+    "family": "Shop"
+  },
+  "shop": {
+    "art": "shop",
+    "label": "Shop",
+    "family": "Shell"
   }
 }

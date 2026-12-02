@@ -2,6 +2,7 @@ import { handlePayoutIdentity } from "./payout-identity";
 import { presentsOperatorToken, SHARE_PATH } from "@realms-world/identity";
 
 import { handleAccountDeletion } from "./account-deletion";
+import { handleAccountHistory } from "./account-history";
 import type { IdentityAuth } from "./auth";
 import { handleChatRetention } from "./chat/retention";
 import { routeChat } from "./chat/routes";
@@ -16,8 +17,10 @@ import {
 } from "./directory";
 import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
+import { handleOperatorCredit } from "./fragment-credit";
+import { handleOperatorAward } from "./operator-credits";
 import { keepBrowser, noteBrowser } from "./browsers";
-import { avnuQuote } from "./lords-price";
+import { ekuboQuote } from "./lords-price";
 import { handleFragmentPrice } from "./fragment-price";
 import {
   fragmentPaymentWorldOf,
@@ -27,12 +30,27 @@ import {
   handleShopRefunds,
   lordsPayeeOf,
 } from "./fragment-payments";
-import { shopAccessOf } from "./shop-game";
-import { handlePurchaseCheck, handleStoreReceipt, storeVerifiersOf } from "./store-receipts";
+import {
+  externalPaymentWorldOf,
+  handleExternalPay,
+  handleExternalPayment,
+  handleExternalQuote,
+} from "./external-payments";
+import { handlePaymentMethods } from "./payment-methods";
+import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
+import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
 import { handleOpeningProgress } from "./opening-progress";
 import { handleOrderIntent } from "./order-intent";
 import { readSeasonStart } from "./launch-calendar";
-import { handleSealCode, sealCodeWorldOf } from "./seal-codes";
+import {
+  awardCodeMinterOf,
+  giftSealWorldOf,
+  handleGiftedSealCodes,
+  handleOperatorSealCodes,
+  handleSealCode,
+  sealCodeKeysOf,
+  sealCodeWorldOf,
+} from "./seal-codes";
 import { handleNotificationPreferences } from "./notification-preferences";
 import { handleNewsEmailOptOut, NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
@@ -51,8 +69,9 @@ import {
   handleShareFriends,
   handleShareVisit,
   shareWorldOf,
+  signedInRealmsId,
 } from "./shares";
-import { handleWalletCounts } from "./wallet-counts";
+import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
 interface WorkerPlatform {
@@ -147,21 +166,70 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/opening") return handleOpeningProgress(request, auth, env.DB);
   if (pathname === "/api/order-intent")
     return handleOrderIntent(request, auth, env.DB, () => readSeasonStart(env.LAUNCH));
-  if (pathname === "/api/seal-code") return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
-  if (pathname === "/api/shop/purchase-check")
-    return handlePurchaseCheck(request, auth, { access: shopAccessOf(env, platform.fetchShard, nowSeconds) });
-  if (pathname === "/api/shop/receipt")
-    return handleStoreReceipt(request, auth, {
+  if (pathname === "/api/seal-code") {
+    if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
+      return json({ error: "too_many_attempts" }, 429);
+    return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
+  }
+  if (pathname === "/api/account/history") return handleAccountHistory(request, auth, env.DB);
+  if (pathname === "/api/operator/awards") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorAward(request, {
       db: env.DB,
-      access: shopAccessOf(env, platform.fetchShard, nowSeconds),
-      verifiers: storeVerifiersOf(env),
+      relay: env.VALUE_RELAY,
+      readEntitlements: shopEntitlementsOf(env, nowSeconds),
+      mintAwardCode: awardCodeMinterOf(env),
       now: nowSeconds,
     });
+  }
+  if (pathname === "/api/operator/referral-leaders") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorLeaders(request, {
+      ...shareWorldOf(env, platform.fetchShard),
+      mintAwardCode: awardCodeMinterOf(env),
+      now: nowSeconds,
+    });
+  }
+  if (pathname === "/api/operator/referral-cashouts") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleReferralCashouts(request, { db: env.DB, now: nowSeconds });
+  }
+  if (pathname === "/api/referrals/gifts" && request.method === "POST") {
+    const leader = await signedInRealmsId(request, auth);
+    if (typeof leader !== "string") return leader;
+    return handleLeaderGift(leader, request, { ...shareWorldOf(env, platform.fetchShard), now: nowSeconds });
+  }
+  if (pathname === "/api/seal-code/gifted")
+    return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));
+  if (pathname === "/api/operator/seal-codes") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
+  }
+  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env);
+  if (pathname === "/api/shop/external/quote")
+    return handleExternalQuote(
+      request,
+      auth,
+      externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+    );
+  if (pathname === "/api/shop/external/pay") return handleExternalPay(request, auth, externalPaymentWorldOf(env));
+  if (pathname.startsWith("/api/shop/external/pay/"))
+    return handleExternalPayment(request, auth, externalPaymentWorldOf(env));
+  if (pathname === "/api/shop/stripe/intent")
+    return handleStripeIntent(
+      request,
+      auth,
+      stripePaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+    );
+  if (pathname.startsWith("/api/shop/stripe/intent/"))
+    return handleStripePayment(request, auth, stripePaymentWorldOf(env));
+  if (pathname === "/api/shop/stripe/webhook") return handleStripeWebhook(request, stripePaymentWorldOf(env));
   if (pathname === "/api/shop/fragments")
     return handleFragmentPrice(request, auth, {
       db: env.DB,
       access: shopAccessOf(env, platform.fetchShard, nowSeconds),
-      readLordsQuote: avnuQuote,
+      readEntitlements: shopEntitlementsOf(env, nowSeconds),
+      readLordsQuote: ekuboQuote,
       payee: lordsPayeeOf(env),
       now: nowSeconds,
     });
@@ -183,12 +251,12 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "directory", request))) return json({ error: "too_many_requests" }, 429);
     return handleDirectoryHistory(request, { db: env.DB, ...platform });
   }
+  if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length), nowSeconds);
+  }
   if (pathname === "/api/operator/payout-identity" && request.method === "GET")
     return handlePayoutIdentity(request, env);
-  if (pathname === "/api/operator/wallets" && request.method === "GET") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
-    return handleWalletCounts(env.DB);
-  }
   if (pathname === "/api/directory/shard") return routeDirectoryShard(request, env, platform);
   if (pathname === "/api/guardian" && request.method === "GET") {
     return json({ publicKey: await env.GUARDIAN.publicKey(), accountClassHash: ACCOUNT_CLASS_HASH });
@@ -230,7 +298,7 @@ const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean
     .json()
     .catch(() => ({}))) as { email?: unknown };
   const address = typeof email === "string" ? email.trim().toLowerCase() : "";
-  if (address && !(await env.SIGN_IN_CODE_RATE_LIMIT.limit({ key: address })).success)
+  if (address && !(await env.CODE_RATE_LIMIT.limit({ key: `sign-in:${address}` })).success)
     return json({ error: "too_many_codes" }, 429);
   return null;
 };
@@ -238,6 +306,7 @@ const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 const isOperator = (env: IdentityEnv, request: Request) => presentsOperatorToken(request, env.OPERATOR_TOKEN);
+const OPERATOR_CREDITS_PATH = "/api/operator/credits/";
 
 /**
  * Shared links: a player's link for a moment and its post (signed in), a friend's visit (public, on the per-client
@@ -261,7 +330,8 @@ const routeShares = async (
     return handleCreateInvite(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares/friends" && request.method === "GET")
     return handleShareFriends(request, auth, shareWorldOf(env, platform.fetchShard));
-  if (pathname === "/api/shares/joined" && request.method === "GET") return handleJoinedShare(request, auth, env.DB);
+  if (pathname === "/api/shares/joined" && request.method === "GET")
+    return handleJoinedShare(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares" && request.method === "GET")
     return handleShareTally(request, auth, shareWorldOf(env, platform.fetchShard));
   if (code && action === "posted" && request.method === "POST") return handleSharePosted(request, auth, env.DB, code);
@@ -270,7 +340,7 @@ const routeShares = async (
   if (code && action === "card" && request.method === "GET") return handleShareCard(env.DB, env.SHARE_CARDS, code);
   if (code && action === "visit" && request.method === "POST") {
     if (!(await withinPublicBudget(env, "share", request))) return json({ error: "too_many_requests" }, 429);
-    return handleShareVisit(request, env.DB, code);
+    return handleShareVisit(request, shareWorldOf(env, platform.fetchShard), code);
   }
   return json({ error: "not_found" }, 404);
 };
@@ -281,7 +351,8 @@ const routeShares = async (
  */
 const requiresSameOrigin = (request: Request, pathname: string): boolean => {
   const operatorRoute =
-    pathname.startsWith("/api/operator/") || ["/api/devices/bots", "/api/directory/shard"].includes(pathname);
+    pathname.startsWith("/api/operator/") ||
+    ["/api/devices/bots", "/api/directory/shard", "/api/shop/stripe/webhook"].includes(pathname);
   if (operatorRoute) return false;
   return (
     !["GET", "HEAD", "OPTIONS"].includes(request.method) ||

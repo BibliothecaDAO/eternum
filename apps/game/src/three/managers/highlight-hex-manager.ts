@@ -27,7 +27,8 @@ import { resolveHighlightViewTuning } from "./worldmap-highlight-view-policy";
 
 const FRONTIER_ACCENT_COLOR = new Color(0x84f1ff);
 const ENDPOINT_ACCENT_LIFT = new Color(0xffffff);
-const MAX_HIGHLIGHTS = 500;
+const ROLLED_IN_TILES = 120;
+const ROLL_IN_SECONDS = 0.35;
 const FACE_STEPS = 4;
 
 interface PlateCopy {
@@ -76,8 +77,8 @@ const isAlreadyDrawn = (
   descriptors.length === drawn.size &&
   descriptors.every((descriptor) => looksTheSame(drawn.get(hexKey(descriptor)), descriptor));
 
-const createMesh = (material: MeshBasicMaterial, renderOrder: number): Mesh => {
-  const mesh = new Mesh(new BufferGeometry(), material);
+const createMesh = (geometry: BufferGeometry, material: MeshBasicMaterial, renderOrder: number): Mesh => {
+  const mesh = new Mesh(geometry, material);
   mesh.visible = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = renderOrder;
@@ -190,7 +191,7 @@ export class HighlightHexManager {
     });
     hexGeometryDebugger.trackMaterialClone();
 
-    const mesh = createMesh(material, config.renderOrder);
+    const mesh = createMesh(this.buildLayerGeometry([], config.lift), material, config.renderOrder);
     this.scene.add(mesh);
 
     return {
@@ -209,7 +210,7 @@ export class HighlightHexManager {
    * unchanged set (a new block, a zoom band) changes nothing on screen.
    */
   highlightHexes(descriptors: ActionHighlightDescriptor[]) {
-    const next = descriptors.slice(0, MAX_HIGHLIGHTS);
+    const next = descriptors;
     const drawn = new Map(this.drawnDescriptors.map((descriptor) => [hexKey(descriptor), descriptor]));
     if (isAlreadyDrawn(next, drawn)) {
       return;
@@ -297,9 +298,16 @@ export class HighlightHexManager {
       getScale: (descriptor: ActionHighlightDescriptor) => number;
     },
   ): void {
-    const copies = descriptors.slice(0, MAX_HIGHLIGHTS).map((descriptor) => {
+    let rolling = 0;
+    const rollsIn = descriptors.map((descriptor) => {
+      const rolls = entry.isEntering(descriptor) && rolling < ROLLED_IN_TILES;
+      if (rolls) rolling += 1;
+      return rolls;
+    });
+    const stepDelay = Math.min(this.rolloutConfig.stepDelay, ROLL_IN_SECONDS / Math.max(1, rolling));
+    const copies = descriptors.map((descriptor, index) => {
       const { x, z } = this.space.positionForHex(descriptor.hex);
-      const scale = entry.isEntering(descriptor) ? this.rolloutConfig.initialScale : style.getScale(descriptor);
+      const scale = rollsIn[index] ? this.rolloutConfig.initialScale : style.getScale(descriptor);
       return { x, z, scale, color: style.getColor(descriptor).clone() };
     });
     this.drapeLayer(layer, copies);
@@ -307,8 +315,8 @@ export class HighlightHexManager {
     let enteringIndex = 0;
     copies.forEach((copy, index) => {
       const descriptor = descriptors[index];
-      if (!entry.isEntering(descriptor)) return;
-      const startTime = enteringIndex * this.rolloutConfig.stepDelay;
+      if (!rollsIn[index]) return;
+      const startTime = enteringIndex * stepDelay;
       enteringIndex += 1;
       timeline.to(
         copy,
@@ -324,12 +332,17 @@ export class HighlightHexManager {
     });
   }
 
+  private buildLayerGeometry(copies: readonly PlateCopy[], lift: number): BufferGeometry {
+    const geometry = layOnGround(this.plate, copies, this.terrain, lift);
+    paintCopies(geometry, copies, this.plate.getAttribute("position").count);
+    return geometry;
+  }
+
   private drapeLayer(layer: HighlightRenderLayer, copies: PlateCopy[]): void {
     layer.copies = copies;
     layer.mesh.visible = copies.length > 0;
     layer.mesh.geometry.dispose();
-    layer.mesh.geometry = layOnGround(this.plate, copies, this.terrain, layer.lift);
-    paintCopies(layer.mesh.geometry, copies, this.plate.getAttribute("position").count);
+    layer.mesh.geometry = this.buildLayerGeometry(copies, layer.lift);
   }
 
   setLitPlotPalette(palette: HighlightLayerPalette): void {

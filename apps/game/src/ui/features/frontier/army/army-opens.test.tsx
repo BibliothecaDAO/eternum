@@ -6,8 +6,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { loadOpening, skipTutorial } from "../opening/opening-store";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sellingFragments } from "../value/fragments-fixture";
-import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
+import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
+import { SHOP_WORDS, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 
 // The real Frontier HUD on the lab's game with an army out (the lab's frontier-army view); only the network and the
 // identity stand in.
@@ -107,10 +107,6 @@ const pickInDock = () =>
 
 /** A phone's picked army in the action row: its token, which opens its card. */
 const details = () => host.querySelector<HTMLButtonElement>('button[aria-label="5,000 Knights: details"]');
-const rowButton = (name: RegExp) =>
-  [...details()!.closest(".army-tray")!.querySelectorAll<HTMLButtonElement>("button")].find((button) =>
-    name.test(button.getAttribute("aria-label") ?? button.textContent ?? ""),
-  )!;
 const staminaMeter = () =>
   details()!.parentElement!.querySelector<HTMLElement>('[role="meter"][aria-label="Stamina"]')!;
 /** The lab realm's LORDS. */
@@ -160,15 +156,26 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 
-  it("prices its Fragments refill, which a historical LORDS balance neither fills nor unlocks", async () => {
+  it("hides the refill button when 0 are held (even with historical LORDS) and shows a compact Refill button once held", async () => {
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    const refill = () => [rowButton(/^Refill /).getAttribute("aria-label"), rowButton(/^Refill /).disabled];
-    const price = "Refill stamina · 30 Fragments · Needs 30 Fragments, have 0";
-    expect(refill()).toEqual([price, true]);
+    expect(host.querySelector(".army-tray [data-use-stamina-refill]")).toBeNull();
     await act(async () => store.applyFacts([realmLords(40)] as never));
-    expect(refill()).toEqual([price, true]);
+    expect(host.querySelector(".army-tray [data-use-stamina-refill]")).toBeNull();
+    const player = [...store.rows("Structure")].find((structure) => structure.base.category === 1)!.owner;
+    await act(async () =>
+      store.applyFacts([
+        {
+          model: "AccountItem",
+          key: "0x17e0",
+          value: { game_id: 1, account: player, item_kind: "StaminaRefill", count: 2 },
+        },
+      ] as never),
+    );
+    const refill = host.querySelector<HTMLButtonElement>(".army-tray [data-use-stamina-refill]");
+    expect(refill?.textContent).toBe(SHOP_WORDS.refillItemShort(2));
+    expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });
 
@@ -180,16 +187,14 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
   });
 
   const place = async (word: string) => {
-    const direct = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button')].find(
-      (button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word),
-    );
+    const direct = [
+      ...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button, [data-hud-menu]'),
+    ].find((button) => button.getAttribute("aria-label") === word || button.textContent?.endsWith(word));
     if (direct) {
       await act(async () => direct.click());
       return;
     }
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Menu"]')!.click(),
-    );
+    await act(async () => host.querySelector<HTMLButtonElement>('button[data-hud-menu][aria-label="Menu"]')!.click());
     await act(async () =>
       host.querySelector<HTMLButtonElement>(`section[aria-label="Menu"] button[aria-label="${word}"]`)!.click(),
     );

@@ -1,7 +1,11 @@
+import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { expect, it } from "vitest";
+import { nativeOathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { dayOf } from "./days";
 import { armyDrain, deepArmyLife } from "./deep-army-life";
+import { currentArmy } from "./deep";
+import { oathBit } from "./oaths";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
 const start = 1_800_000_000;
@@ -13,6 +17,7 @@ const calendar = {
   dayUnitSeconds: 14_400,
 };
 const tick = 600;
+const precision = BigInt(RESOURCE_PRECISION);
 const rows: Record<string, unknown> = {
   DeepRules: { loss_per_tick: 20n },
   ArmyProgress: { oaths: 0 },
@@ -44,10 +49,9 @@ it("holds for the troops' ticks when they run out before the day, else to the da
 });
 
 /** Armies keyed by explorer: the facts an army's place in the Deep leaves, as the native store holds them. */
-const armies = (held: { field?: number[]; guard?: number[]; count: bigint; lastTick: number }) => {
+const armies = (held: { field: number[]; count: bigint; lastTick: number }) => {
   const keyed: Record<string, Record<number, unknown>> = {
-    DeepArmy: Object.fromEntries((held.field ?? []).map((id) => [id, { last_tick: BigInt(held.lastTick) }])),
-    DeepGuard: Object.fromEntries((held.guard ?? []).map((id) => [id, { site_id: 800n, slot: 0 }])),
+    DeepArmy: Object.fromEntries(held.field.map((id) => [id, { last_tick: BigInt(held.lastTick) }])),
     ArmyProgress: Object.fromEntries([1, 2, 3].map((id) => [id, { oaths: 0 }])),
     ArmyDay: Object.fromEntries([1, 2, 3].map((id) => [id, { day: 0n }])),
     ExplorerTroops: Object.fromEntries(
@@ -75,8 +79,84 @@ it("drains an army waiting in the field of the Deep exactly as its attrition say
   expect(armyDrain(field, army(1, 100n), start + 5 * tick)).toMatchObject({ ticksToEmpty: 0, ticksLeft: 0 });
 });
 
-it("drains a joined guard from the troops it holds, and no army that stands above the Deep", () => {
-  const held = armies({ guard: [2], field: [], count: 100n, lastTick: 0 });
-  expect(armyDrain(held, army(2, 100n), start)).toMatchObject({ ticksToEmpty: 5 });
-  expect(armyDrain(held, army(3, 100n), start)).toBeUndefined();
+it("drains no army that stands above the Deep", () => {
+  const above = armies({ field: [1], count: 100n, lastTick: 0 });
+  expect(armyDrain(above, army(3, 100n), start)).toBeUndefined();
+});
+
+it("subtracts flat Vitriol and Antidote protection through the expiry tick", () => {
+  const first = Math.floor(start / tick);
+  const vitriol = oathBit(nativeOathConstants.VITRIOL);
+  const localRows: Record<string, unknown> = {
+    ...rows,
+    DeepRules: { loss_per_tick: 200n * precision },
+  };
+  const keyed: Record<string, Record<number, unknown>> = {
+    DeepArmy: { 1: { last_tick: BigInt(first) }, 2: { last_tick: BigInt(first) } },
+    ArmyProgress: { 1: { oaths: vitriol }, 2: { oaths: vitriol } },
+    ArmyDay: { 1: { day: 0n }, 2: { day: 0n } },
+    ExplorerTroops: {
+      1: { game_id: 1, explorer_id: 1n, troops: { count: 500n * precision } },
+      2: { game_id: 1, explorer_id: 2n, troops: { count: 200n * precision } },
+    },
+    ArmyRelicEffect: {
+      1: { rank: 3, expires_at: BigInt((first + 2) * tick) },
+      2: { rank: 5, expires_at: BigInt((first + 4) * tick) },
+    },
+  };
+  const customStore = {
+    get: (model: string, key: { explorer_id?: bigint }) =>
+      key.explorer_id === undefined ? localRows[model] : keyed[model]?.[Number(key.explorer_id)],
+    require: (model: string) => localRows[model],
+  } as unknown as NativeFactStore;
+
+  const atStart = armyDrain(customStore, army(1, 500n * precision), start)!;
+  expect(atStart.lossPerTick).toBe(120n * precision);
+  expect(atStart.ticksToEmpty).toBe(4);
+  expect(atStart.breakdown).toMatchObject({
+    baseLossPerTick: 200n * precision,
+    vitriolActive: true,
+    afterVitriolPerTick: 150n * precision,
+    antidoteRank: 3,
+    antidoteReductionTroops: 30,
+    lossPerTick: 120n * precision,
+  });
+
+  const atMaxStack = armyDrain(customStore, army(2, 200n * precision), start)!;
+  expect(atMaxStack.lossPerTick).toBe(100n * precision);
+  expect(atMaxStack.ticksToEmpty).toBe(2);
+
+  const afterThreeTicks = armyDrain(customStore, army(1, 500n * precision), start + 3 * tick)!;
+  expect(afterThreeTicks.lossPerTick).toBe(150n * precision);
+  expect(afterThreeTicks.ticksToEmpty).toBe(1);
+});
+
+it("projects exact troop loss and remaining life for every rank, including zero loss", () => {
+  const vitriol = oathBit(nativeOathConstants.VITRIOL);
+  const cases: [number, number, number, number][] = [
+    ...[200, 190, 180, 170, 160, 150].map<[number, number, number, number]>((loss, tier) => [200, 0, tier, loss]),
+    ...[150, 140, 130, 120, 110, 100].map<[number, number, number, number]>((loss, tier) => [200, vitriol, tier, loss]),
+    [400, vitriol, 5, 300],
+    [80, vitriol, 5, 0],
+  ];
+  const count = 1_000n * precision;
+  const actor = army(1, count);
+  const first = Math.floor(start / tick);
+  for (const [base, oaths, rank, loss] of cases) {
+    const facts: Record<string, unknown> = {
+      ...rows,
+      DeepRules: { loss_per_tick: BigInt(base) * precision },
+      ArmyProgress: { oaths },
+      ArmyDay: { day: 0n },
+      DeepArmy: { last_tick: BigInt(first) },
+      ExplorerTroops: actor,
+      ArmyRelicEffect: { rank, expires_at: BigInt(start + tick) },
+    };
+    const store = {
+      get: (model: string) => facts[model],
+      require: (model: string) => facts[model],
+    } as unknown as NativeFactStore;
+    expect(deepArmyLife(store, actor, start).lossPerTick).toBe(BigInt(loss) * precision);
+    expect(currentArmy(store, actor, start + tick).troops.count).toBe(count - BigInt(loss) * precision);
+  }
 });

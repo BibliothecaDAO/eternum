@@ -29,6 +29,7 @@ const fixture = vi.hoisted(() => ({ store: null as unknown as NativeFactStore })
 
 vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({ setup: { store: fixture.store } }),
+  useOptionalGame: () => ({ setup: { store: fixture.store } }),
 }));
 vi.mock("@/shell/herald", () => ({
   useRealmsAccountOf: () => (realmsId: string) => REALMS_TO_ACCOUNT[realmsId] ?? null,
@@ -236,7 +237,7 @@ describe("realtime chat Aspect username colors via NativeFactStore", () => {
       const aspectOf = useGamePlayerAspect();
       const { stripLine } = useChatStrip({
         zoneId: GLOBAL_CHAT_CHANNEL_ID,
-        signedIn: true,
+        identityStatus: "signed-in",
         readPlace: (place) => place.name,
         aspectOf,
       });

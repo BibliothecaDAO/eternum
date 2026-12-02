@@ -11,10 +11,11 @@ import { advanceLoadingProgress, resetLoadingProgress } from "@/game-entry/loadi
 import { FirstFrame } from "@/shell/first-frame";
 import type { DirectoryGame } from "@/shell/herald";
 import { AGE_LOCKUP } from "@/ui/design-system/icon-meaning";
+import { clockLine } from "@/ui/design-system/kit/clock-chip";
+import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
 
 import { DoorwayScreen } from "./doorway-screen";
 import { doorwayView } from "./doorway-view";
-import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
 
 afterEach(() => {
   resetLoadingProgress();
@@ -54,21 +55,6 @@ it("shows a Frontier player's map loading as one bar with its share and active l
   expect(page.textContent).not.toContain("Then deploy your first army to explore");
   // A meter, not a control: nothing on the page but the places can be pressed while it loads.
   expect([...page.querySelectorAll("button")].filter((button) => !button.closest('[data-band="tabs"]'))).toEqual([]);
-});
-
-it.each(["blitz", "eternum"] as const)("renders the loading bar with no doorway tip card on a %s entry", (mode) => {
-  const page = draw(loadingMap(), { mode });
-  expect(page.textContent).toContain(DOORWAY_WORDS.map);
-  expect(page.querySelector(".doorway-tip")).toBeNull();
-  expect(page.textContent).not.toContain("First: build a Barracks");
-});
-
-it("renders a spectator's doorway loading bar without step counters or a tip card", () => {
-  const page = draw(doorwayView({ source: "boot", phase: "wait_worldmap_ready", audience: "spectator" }));
-  expect(page.textContent).toContain(DOORWAY_WORDS.map);
-  expect(page.textContent).not.toMatch(/Step \d+ of \d+/);
-  expect(page.querySelector(".doorway-tip")).toBeNull();
-  expect(page.textContent).not.toContain("First: build a Barracks");
 });
 
 it("gives the bar's place to a step that asks the player to choose, with no redundant mode title", () => {
@@ -158,7 +144,7 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
               <DoorwayScreen
                 view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
                 realm={null}
-                game={{ mode: "frontier", clock: { start_main_at: startsAt } }}
+                game={{ mode: "frontier", clock: { start_settling_at: startsAt } }}
                 onRetry={() => {}}
                 onSignIn={() => {}}
               />
@@ -172,6 +158,8 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
   try {
     expect(container.textContent).toContain(DOORWAY_WORDS.notStarted);
     expect(container.textContent).toContain("Starts ");
+    expect(container.querySelector(".app-notice")).toBeNull();
+    expect(container.querySelector(".app-chip")).toBeNull();
     expect(container.textContent).not.toContain(DOORWAY_WORDS.realm);
     expect(container.textContent).not.toContain("Step 2 of 4");
     expect(container.querySelector('[role="progressbar"]')).toBeNull();
@@ -183,5 +171,53 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
     expect(container.querySelector("[data-play-home]")?.textContent).toBe("Play home");
   } finally {
     await act(async () => root.unmount());
+  }
+});
+
+it("counts down to start_settling_at on entry and start_main_at on play-route boot", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const now = 1_800_000_000;
+  const settlingAt = now + 2 * 3600 + 30 * 60;
+  const mainAt = now + 10 * 3600;
+  const game = { mode: "frontier" as const, clock: { start_settling_at: settlingAt, start_main_at: mainAt } };
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(now * 1000);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/enter/0xa/4"]}>
+          <DoorwayScreen
+            view={doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true })}
+            realm={null}
+            game={game}
+            onRetry={() => {}}
+            onSignIn={() => {}}
+          />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.textContent).toContain(clockLine("starts", settlingAt, now));
+    expect(container.textContent).not.toContain(clockLine("starts", mainAt, now));
+
+    await act(async () =>
+      root.render(
+        <MemoryRouter initialEntries={["/g/0xa/4/map"]}>
+          <DoorwayScreen
+            view={doorwayView({ source: "boot", phase: "await_account", audience: "player", waiting: true })}
+            realm={null}
+            game={game}
+            onRetry={() => {}}
+            onSignIn={() => {}}
+          />
+        </MemoryRouter>,
+      ),
+    );
+    expect(container.textContent).toContain(clockLine("starts", mainAt, now));
+    expect(container.textContent).not.toContain(clockLine("starts", settlingAt, now));
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
   }
 });

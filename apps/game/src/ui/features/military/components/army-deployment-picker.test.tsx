@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/use-world-spatial-tiles", () => ({ useWorldSpatialTiles: () => [] }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => 3,
-  useCurrentArmiesTick: () => 3,
   useCurrentBlockTimestamp: () => 350,
 }));
 
@@ -29,7 +28,7 @@ afterEach(() => {
 });
 
 describe("the shared deployment picker", () => {
-  it("opens on the troop the structure holds, in a game that raises no crossbowmen", () => {
+  it("opens on the troop the structure holds, in a game that raises no archers", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     // A realm holding only knights, on a board whose recipes raise only knights.
     const { store } = frontierDay();

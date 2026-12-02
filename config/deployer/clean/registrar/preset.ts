@@ -56,7 +56,7 @@ export function buildTroopStaminaConfig(config: Config) {
     stamina_bonus_value: config.troop.stamina.staminaBonusValue,
     stamina_knight_max: config.troop.stamina.staminaKnightMax,
     stamina_paladin_max: config.troop.stamina.staminaPaladinMax,
-    stamina_crossbowman_max: config.troop.stamina.staminaCrossbowmanMax,
+    stamina_archer_max: config.troop.stamina.staminaArcherMax,
     stamina_attack_req: config.troop.stamina.staminaAttackReq,
     stamina_defense_req: config.troop.stamina.staminaDefenseReq,
     stamina_explore_stamina_cost: config.troop.stamina.staminaExploreStaminaCost,
@@ -81,8 +81,6 @@ export function buildTroopLimitConfig(config: Config) {
     empire_guard_slots: config.troop.limit.empireGuardSlots,
     starting_guard: config.troop.limit.startingGuard,
     camp_armies: config.troop.limit.campArmies,
-    // A preset that sets no cap pays exploration rewards on the whole army, which the contract reads as 0.
-    explore_reward_strength_cap: config.troop.limit.exploreRewardStrengthCap ?? 0,
 
     light_guard_lower_bound: config.troop.limit.lightGuardLowerBound,
     light_guard_upper_bound: config.troop.limit.lightGuardUpperBound,

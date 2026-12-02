@@ -133,10 +133,13 @@ fn an_army_gives_troops_to_the_guard_of_its_realm() {
     let (d, home, id) = army_world();
     let give = manage(
         ManageTroops::Transfer(
-            TransferTroops {
+            TransferTroopsCommand {
                 source: Army::Explorer(id),
                 target: Army::Guard(GuardSlot { structure_id: home.entity_id, slot: 0 }),
                 amount: troops(40),
+                expected_source_ends: false,
+                expected_target_empty: true,
+                expected_loadout: 0,
             },
         ),
     );

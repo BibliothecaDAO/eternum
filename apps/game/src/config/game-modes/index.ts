@@ -6,15 +6,14 @@ import {
   type ContractAddress,
   type ID,
   StructureType,
-  getResourceTiers,
   structureName,
   structurePlural,
 } from "@bibliothecadao/types";
 import { BUILDINGS_GROUPS, buildingModelPaths, getStructureModelPaths } from "@/three/constants/scene-constants";
-import { frontierPaintedBuildingPath, frontierPaintedPath } from "@/three/structures/frontier-painted-buildings";
+import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
 import { FRONTIER_CAMP_MODEL_PATH } from "@/three/structures/frontier-beast";
 
-export type GameModeId = "frontier" | "blitz" | "eternum";
+export type GameModeId = "frontier" | "blitz";
 
 export interface GameModeConfig {
   id: GameModeId;
@@ -25,21 +24,13 @@ export interface GameModeConfig {
     village: string;
     villages: string;
   };
-  audio: {
-    tickGongSound: string;
-  };
   ui: {
-    showExplorerCapacity: boolean;
-    showGuildsTab: boolean;
     showAutomation: boolean;
     /**
      * The build pickers beside a plot's own sheet: the scene's popover on an empty plot and the realm menu's
      * Construction entry. Frontier builds only from its build sheet on a tapped plot.
      */
     showBuildMenus: boolean;
-  };
-  resources: {
-    getTiers: () => ReturnType<typeof getResourceTiers>;
   };
   rules: {
     isBuildingTypeAllowed: (key: string) => boolean;
@@ -77,12 +68,10 @@ const BASE_BUILDING_EXCLUSIONS = new Set<string>([
 
 const BLITZ_BUILDING_EXCLUSIONS = new Set<keyof typeof BuildingType>(["ResourceFish", "ResourceResearch"]);
 
-function resolveBuildingModelPaths(isBlitz: boolean) {
+function resolveBuildingModelPaths() {
   const paths = buildingModelPaths();
   const buildings: Partial<Record<BuildingType, string>> = { ...paths[BUILDINGS_GROUPS.BUILDINGS] };
-  if (isBlitz) {
-    for (const building of BLITZ_BUILDING_EXCLUSIONS) delete buildings[BuildingType[building]];
-  }
+  for (const building of BLITZ_BUILDING_EXCLUSIONS) delete buildings[BuildingType[building]];
   return { ...paths, [BUILDINGS_GROUPS.BUILDINGS]: buildings };
 }
 
@@ -110,17 +99,9 @@ const blitzConfig: GameModeConfig = {
     village: "Camp",
     villages: "Camps",
   },
-  audio: {
-    tickGongSound: "event.blitz_gong",
-  },
   ui: {
-    showExplorerCapacity: false,
-    showGuildsTab: false,
     showAutomation: true,
     showBuildMenus: true,
-  },
-  resources: {
-    getTiers: () => getResourceTiers(true),
   },
   rules: {
     isBuildingTypeAllowed: buildBuildingRule(BLITZ_BUILDING_EXCLUSIONS),
@@ -128,38 +109,7 @@ const blitzConfig: GameModeConfig = {
   structure: buildStructureHelpers(),
   assets: {
     structureModelPaths: getStructureModelPaths(),
-    buildingModelPaths: resolveBuildingModelPaths(true),
-  },
-};
-
-const eternumConfig: GameModeConfig = {
-  id: "eternum",
-  displayName: "Eternum",
-  labels: {
-    realm: "Realm",
-    realms: "Realms",
-    village: "Village",
-    villages: "Villages",
-  },
-  audio: {
-    tickGongSound: "event.gong",
-  },
-  ui: {
-    showExplorerCapacity: true,
-    showGuildsTab: true,
-    showAutomation: true,
-    showBuildMenus: true,
-  },
-  resources: {
-    getTiers: () => getResourceTiers(false),
-  },
-  rules: {
-    isBuildingTypeAllowed: buildBuildingRule(new Set()),
-  },
-  structure: buildStructureHelpers(),
-  assets: {
-    structureModelPaths: getStructureModelPaths(),
-    buildingModelPaths: resolveBuildingModelPaths(false),
+    buildingModelPaths: resolveBuildingModelPaths(),
   },
 };
 
@@ -183,9 +133,6 @@ const frontierConfig: GameModeConfig = {
     showBuildMenus: false,
     // A Frontier session opens on the realm, where the day's first build and deploy happen.
   },
-  resources: {
-    getTiers: blitzConfig.resources.getTiers,
-  },
   rules: {
     isBuildingTypeAllowed: (key) =>
       Object.entries(BuildingType).some(
@@ -195,27 +142,23 @@ const frontierConfig: GameModeConfig = {
 };
 
 function frontierBuildingModels() {
-  const paths = resolveBuildingModelPaths(true);
+  const paths = resolveBuildingModelPaths();
   for (const key of Object.keys(paths[BUILDINGS_GROUPS.BUILDINGS])) {
     const type = Number(key) as BuildingType;
     const painted = frontierPaintedBuildingPath(type);
     if (painted) paths[BUILDINGS_GROUPS.BUILDINGS][type] = painted;
   }
-  paths[BUILDINGS_GROUPS.BUILDINGS][BuildingType.ResourceEssence] = frontierPaintedPath("essence-rift");
   return paths;
 }
 
 function frontierStructureModels() {
   const paths = getStructureModelPaths();
   paths[StructureType.Camp] = [FRONTIER_CAMP_MODEL_PATH, ...paths[StructureType.Camp].slice(1)];
-  paths[StructureType.Rift] = [frontierPaintedPath("essence-rift"), ...paths[StructureType.Rift].slice(1)];
-  paths[StructureType.Ruin] = [frontierPaintedPath("fallen-realm-ruin"), ...paths[StructureType.Ruin].slice(1)];
   return paths;
 }
 const GAME_MODE_CONFIGS: Record<GameModeId, GameModeConfig> = {
   frontier: frontierConfig,
   blitz: blitzConfig,
-  eternum: eternumConfig,
 };
 
 export function getGameModeConfig(family = configManager.getFamily()): GameModeConfig {

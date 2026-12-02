@@ -1,9 +1,8 @@
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { Biome } from "@bibliothecadao/eternum/biome";
-import type { LayerPlace } from "@bibliothecadao/types";
+import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
-import { layerOfSurface, type PersonalLayer } from "./layer-biomes";
-import { createLayerFloorMaterial } from "./layer-floor-material";
+import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
 import type { GameModeId } from "@/config/game-modes";
 import { TerrainWildlife } from "./terrain-wildlife";
@@ -35,8 +34,10 @@ import { TerrainField } from "./terrain-field";
 import { createEtherealBorderMaterial } from "./terrain-ethereal-border-material";
 import { createEtherealTerrainMaterial } from "./terrain-ethereal-material";
 import type { TerrainFogMask } from "./terrain-fog-mask";
+import { TerrainVillageMap } from "./terrain-village-map";
 import { TerrainBiomeMap } from "./terrain-biome-map";
 import { GroundLights } from "./ground-lights";
+import { clearActiveTerrainBiomeMap, setActiveTerrainBiomeMap } from "./terrain-ground-node";
 import { createTerrainMaterials, TERRAIN_GRID_NO_FOCUS, type TerrainMaterials } from "./terrain-material";
 import { TerrainPageWorkerClient } from "./terrain-page-worker-client";
 import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
@@ -44,11 +45,7 @@ import { TerrainPropPools, type TerrainPropPoolStats } from "./terrain-prop-pool
 import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TerrainFogField, type TerrainFogFieldStats } from "./terrain-fog-field";
 
-export const TERRAIN_QUALITIES = ["balanced", "high"] as const;
-export type TerrainQuality = (typeof TERRAIN_QUALITIES)[number];
-
-export const resolveTerrainQuality = (value: unknown): TerrainQuality =>
-  TERRAIN_QUALITIES.find((quality) => quality === value) ?? "high";
+export type TerrainQuality = "balanced" | "high";
 
 interface TerrainQualityProfile {
   dustInteractionStrength: number;
@@ -94,6 +91,7 @@ import type {
   TerrainGeometryBuffers,
   TerrainPageRequest,
   TerrainSurfaceSample,
+  TerrainVillage,
 } from "./terrain-types";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
 
@@ -143,13 +141,14 @@ export class ProceduralTerrain {
   private readonly retiredPageGroups = new Map<string, Group>();
   private readonly presentationGroup = new Group();
   private readonly etherealMaterial = createEtherealTerrainMaterial();
-  private readonly layerFloors = new Map<PersonalLayer, MeshStandardNodeMaterial>();
   private deepFloor: MeshStandardNodeMaterial | null = null;
   private readonly deepFloorUniforms: DeepFloorUniforms;
   private basaltGeometry: BufferGeometry | null = null;
   private readonly etherealBorders = createEtherealBorderMaterial();
   private surfacePresentation: "world" | "ethereal" = "world";
   private readonly biomeMap = new TerrainBiomeMap();
+  private readonly villageMap = new TerrainVillageMap();
+  private villageOrigin: HexPosition | null = null;
   readonly groundLights = new GroundLights();
   private propLod: TerrainPropLod = "near";
   private quality: TerrainQuality = "high";
@@ -180,7 +179,7 @@ export class ProceduralTerrain {
     this.deepFloorUniforms = deepFloor;
     this.compilePipelines = compilePipelines;
     this.targetScene = scene;
-    this.fogField = new TerrainFogField();
+    this.fogField = new TerrainFogField(deepFloor);
     if (streaming) this.fogField.enableStreaming();
     this.object3d.name = "procedural-terrain";
     this.presentationGroup.name = "procedural-terrain-pages";
@@ -195,8 +194,10 @@ export class ProceduralTerrain {
     this.object3d.add(this.presentationGroup);
     this.object3d.add(this.fogField.object3d);
     this.object3d.add(this.movementEffects.object3d);
-    this.materials = createTerrainMaterials(this.biomeMap.texture, this.groundLights);
+    this.materials = createTerrainMaterials(this.biomeMap.texture, this.villageMap, this.groundLights);
+    setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
+    this.fogField.applyRevealToMaterial(this.materials.layer);
     this.fogField.applyRevealToMaterial(this.materials.water);
     this.fogField.applyRevealToMaterial(this.etherealMaterial);
     this.fogField.applyRevealToMaterial(this.etherealBorders.material);
@@ -543,8 +544,6 @@ export class ProceduralTerrain {
     this.flushAllRetiredPageGroups();
     this.pages.forEach(disposePageGeometry);
     this.pages.clear();
-    for (const material of this.layerFloors.values()) material.dispose();
-    this.layerFloors.clear();
     this.deepFloor?.dispose();
     this.deepFloor = null;
     this.basaltGeometry?.dispose();
@@ -558,10 +557,16 @@ export class ProceduralTerrain {
     this.fogField.dispose();
     this.movementEffects.dispose();
     this.wildlife.dispose();
-    new Set([this.materials.land, this.materials.water, this.etherealMaterial, this.etherealBorders.material]).forEach(
-      (material) => material.dispose(),
-    );
+    new Set([
+      this.materials.land,
+      this.materials.layer,
+      this.materials.water,
+      this.etherealMaterial,
+      this.etherealBorders.material,
+    ]).forEach((material) => material.dispose());
+    clearActiveTerrainBiomeMap(this.biomeMap.texture);
     this.biomeMap.dispose();
+    this.villageMap.dispose();
     this.groundLights.dispose();
   }
 
@@ -588,6 +593,12 @@ export class ProceduralTerrain {
       Biome.sampleField(col + mapCenter, row + mapCenter, climate),
     );
     this.biomeMap.writeLayers(allCells, preparedPage.origin, mapCenter, climate);
+    this.villageMap.write(undefined, preparedPage.origin);
+    this.villageOrigin = preparedPage.origin;
+  }
+
+  public writeVillage(village: TerrainVillage): void {
+    if (this.villageOrigin) this.villageMap.write(village, this.villageOrigin);
   }
 
   private installPageGeometry(preparedPage: PreparedTerrainPage, presented: PresentedTerrainPage): void {
@@ -664,23 +675,12 @@ export class ProceduralTerrain {
 
   private surfaceMaterial(code: SurfaceCode): MeshStandardNodeMaterial {
     if (code === 0) return this.etherealMaterial;
-    const layer = layerOfSurface(code);
-    if (layer) return this.layerFloor(layer);
+    if (layerOfSurface(code)) return this.materials.layer;
     if (!this.deepFloor) {
       this.deepFloor = createDeepFloorMaterial(this.deepFloorUniforms);
       this.fogField.applyRevealToMaterial(this.deepFloor);
     }
     return this.deepFloor;
-  }
-
-  private layerFloor(layer: PersonalLayer): MeshStandardNodeMaterial {
-    let material = this.layerFloors.get(layer);
-    if (!material) {
-      material = createLayerFloorMaterial(layer, this.biomeMap.texture);
-      this.fogField.applyRevealToMaterial(material);
-      this.layerFloors.set(layer, material);
-    }
-    return material;
   }
 
   private createPresentedPage(preparedPage: PreparedTerrainPage): PresentedTerrainPage {
@@ -828,6 +828,10 @@ function createTerrainMesh(
     geometry.setAttribute(
       "terrainBasaltWeight",
       new BufferAttribute(buffers.basaltWeights ?? new Float32Array(buffers.positions.length / 3), 1),
+    );
+    geometry.setAttribute(
+      "terrainRift",
+      new BufferAttribute(buffers.rift ?? new Float32Array((buffers.positions.length / 3) * 3), 3),
     );
     geometry.setAttribute("terrainColor", new BufferAttribute(buffers.colors, 3));
     geometry.setAttribute("terrainRoughness", new BufferAttribute(buffers.roughness, 1));

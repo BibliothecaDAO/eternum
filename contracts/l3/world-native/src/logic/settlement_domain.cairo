@@ -127,7 +127,7 @@ pub mod SettlementLogic {
 
             let game = context.game.unbox();
             assert!(game.dev_mode_on || context.timestamp >= game.start_settling_at, "settling not started");
-            assert!(game.end_at == 0 || context.timestamp < game.end_at, "game ended");
+            crate::game::assert_not_ended(game, context.timestamp);
             self.settle_open_frontier(game_id, actor, command, context);
         }
     }
@@ -258,7 +258,12 @@ pub mod SettlementLogic {
                 None
             };
             let realm_id = self.resolve_open_realm(selected_realm, command.order, context);
-            let traits = self.realms.traits(realm_id);
+            let drawn = self.realms.traits(realm_id);
+            let traits = if entitlement.is_some() {
+                drawn
+            } else {
+                crate::realms::RealmTraits { wonder: crate::realms::NO_WONDER, ..drawn }
+            };
             crate::logic::aspects::dispatcher(game_id)
                 .join(crate::resources::ResourceKey { game_id, entity_id: home }, traits.order);
             ISettlementCreationLibraryDispatcher {

@@ -26,22 +26,22 @@
       "prompt": "prompts/knight-t3.txt"
     },
     {
-      "id": "crossbowman-t1",
-      "label": "Crossbowman · T1",
+      "id": "archer-t1",
+      "label": "Archer · T1",
       "family": "Troops",
-      "prompt": "prompts/crossbowman-t1.txt"
+      "prompt": "prompts/archer-t1.txt"
     },
     {
-      "id": "crossbowman-t2",
-      "label": "Crossbowman · T2",
+      "id": "archer-t2",
+      "label": "Archer · T2",
       "family": "Troops",
-      "prompt": "prompts/crossbowman-t2.txt"
+      "prompt": "prompts/archer-t2.txt"
     },
     {
-      "id": "crossbowman-t3",
-      "label": "Crossbowman · T3",
+      "id": "archer-t3",
+      "label": "Archer · T3",
       "family": "Troops",
-      "prompt": "prompts/crossbowman-t3.txt"
+      "prompt": "prompts/archer-t3.txt"
     },
     {
       "id": "paladin-t1",
@@ -69,7 +69,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/1.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/stone.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/stone.png",
         "sha256": "85ba053423b4c21cd4ae9a59c3462857d2fe2581c1beaacb560e38bd05d35d78"
       }
     },
@@ -81,7 +81,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/3.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/wood.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/wood.png",
         "sha256": "bfa65db3ebc1a0e682781daffa03a2914027af7b4b4341f70b1bfcc8ed99a87e"
       }
     },
@@ -123,7 +123,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/5.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/ironwood.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/ironwood.png",
         "sha256": "4b7a2e467e764ed292ae3317513d57ae2f0024c6c1662d7e6ee860f95bb7390d"
       }
     },
@@ -131,7 +131,10 @@
       "id": "fragment",
       "label": "Ancient Fragment",
       "family": "Resources",
-      "prompt": "prompts/fragment.txt"
+      "prompt": "prompts/fragment.txt",
+      "source": {
+        "sha256": "ea21c647aaf54aa1386561c29c21fb48f8db78708af84d10d0fd535deb26eec4"
+      }
     },
     {
       "id": "realm",
@@ -145,12 +148,14 @@
       "family": "Structures",
       "prompt": "prompts/camp.txt",
       "source": {
-        "model": "/models/outposts/camp.glb",
+        "model": "procedural:outpost:camp",
         "inputs": {
-          "apps/game/public/models/outposts/camp.glb": "4f4b2224ebc747638f7fe7c9e97e850cc09d6981920cab8d618cdc7dcfbca3d1",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/three/structures/outpost-kit.ts": "b8f8da587128cd39a05d59ccce356b3952aa87a9c13f78902ee9b30496a7ad7c",
+          "apps/game/src/three/structures/outpost-kit-geometry.ts": "a9b3c92fa12da1e3f4efabdfb38e0d587137b173cd39866e415906a76bb62319",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "be4c06dc03496566f9c532f5c966b95e68e4fc1263b377c2627314f9245899f4"
+        "sha256": "ad3bdf99d30e371ada28e515448d1a76d9ffdf22fbac8c71236ce94a5c8110bf"
       }
     },
     {
@@ -161,13 +166,16 @@
       "source": {
         "model": "procedural:hyperstructure",
         "inputs": {
-          "apps/game/src/three/structures/hyperstructure-kit.ts": "c07bccfb3db16bfc3ee3d61103b92e619f38db2fef8cf9489202e214d3da07dd",
+          "apps/game/src/three/structures/hyperstructure-kit.ts": "866ada3e27f95438dffddb646a73be5279bb83c4da872653f6a2cd7a467bb344",
           "apps/game/src/three/structures/hyperstructure-design.ts": "38e9ae3b979ab15786e464e4860d76129c538f6ca456f5884eaba583f7ead369",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca",
-          "apps/game/src/three/structures/hyperstructure-model.ts": "1ec99bfd8918f1a4bd247fe334f5f2902cbdcc30c3a3c55c4c97c6abc840e5ad",
-          "apps/game/src/three/structures/hyperstructure-power.ts": "676b2984ac5ab209f6d483181ff2294f1d8f951d9be916c23ddc2a9409cb8057"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77",
+          "apps/game/src/three/structures/hyperstructure-model.ts": "b397ffaa5a4d30fe0f33602ed74e3659941ce2fe58e7c280b417270f8a794b9a",
+          "apps/game/src/three/structures/hyperstructure-power.ts": "676b2984ac5ab209f6d483181ff2294f1d8f951d9be916c23ddc2a9409cb8057",
+          "apps/game/src/three/structures/procgen-geometry.ts": "25db8a2a802669d371049e76bb393522d727204dfb1e30dc9c7bd7adeed17d78",
+          "apps/game/src/three/structures/procgen-glow-material.ts": "fadfe5b1d6fb1a65e88c6ed2a116472c7454db3caa45dbd080201f572b4c6f18",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd"
         },
-        "sha256": "55a54c24ca98ef285482532e61546259790166ef1f9f0c5d6076fb5f1313408a"
+        "sha256": "f7d346fb809f2a01ce62ed2bdd6a25a400d601e325254c1af7b1c5697fec5375"
       }
     },
     {
@@ -176,13 +184,14 @@
       "family": "Structures",
       "prompt": "prompts/chest.txt",
       "source": {
-        "model": "/models/reward-tiles/chest-c2.glb",
+        "model": "procedural:reward-tile:chest",
         "inputs": {
-          "apps/game/public/models/reward-tiles/chest-c2.glb": "e65db3a9a319316b0f485bf9feeb426b74b970a17a619ce758991d91cf2fd438",
-          "apps/game/src/three/rewards/chest-presentation.ts": "85e99e1dbb26ef1360a72159d41450a4af120262da40b25c82fb2f7165b1d4ce",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/three/structures/reward-tile-kit.ts": "383a5015a70c1a06fb36ca60c5b1f57637d69fe9f03b1b0d86bce2d5d7a536a2",
+          "apps/game/src/three/rewards/chest-presentation.ts": "5c610e109cb44f90415907918c27f2e418f8d79f9a21ea15d5084500e01651a9",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd"
         },
-        "sha256": "dbb342171232be10ede039516ec4893e54fe93ec9b2293e2ad8fb21645794d9f"
+        "sha256": "c4b110965b17adc10854d9184e11085f47c191e235c47373958b96398ee3c8ab"
       }
     },
     {
@@ -388,7 +397,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/2.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/coal.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/coal.png",
         "sha256": "e63f09d99239ed05f07d597cfc711f845b7866564f4d92163f0541cc65866f2e"
       }
     },
@@ -400,7 +409,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/4.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/copper.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/copper.png",
         "sha256": "03fdedec6cadb4c7d93a1332be00e9571e5052991637ad7b721f56647553a00d"
       }
     },
@@ -437,7 +446,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/6.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/obsidian.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/obsidian.png",
         "sha256": "1557b9e3f62813a24271c845daeab9a7f443b37e0bd751a8b02c69c4991c0dfb"
       }
     },
@@ -449,7 +458,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/7.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/gold.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/gold.png",
         "sha256": "e68ead6472307fed4dacfa3f9cdfd3f3521fa734a8de99ea018f55e978f5a7ff"
       }
     },
@@ -461,7 +470,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/8.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/silver.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/silver.png",
         "sha256": "3c9cdd596e22c4faa43af7b59be06a4c420460ed89a6c3a29d3d8994862ff031"
       }
     },
@@ -473,7 +482,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/9.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/mithral.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/mithral.png",
         "sha256": "ac24774bce4ddf19e3d6570be2bf5223ca852ac18b813d5eb2f990b825519f03"
       }
     },
@@ -485,7 +494,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/10.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/alchemical-silver.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/alchemical-silver.png",
         "sha256": "fdda73e3735e42374f34d03b575865efc217deccd2660a80eae510d1c5d6292e"
       }
     },
@@ -497,7 +506,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/11.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/cold-iron.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/cold-iron.png",
         "sha256": "50dec308fd3846b22fb85c65d0395aa0627e752a149fea5ba424fbb84b450efc"
       }
     },
@@ -509,7 +518,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/12.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/deep-crystal.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/deep-crystal.png",
         "sha256": "c13b1492805e75c9f985405a1bf99fb8150a7ff2a953caa7fb0406374aa1e32c"
       }
     },
@@ -521,7 +530,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/13.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/ruby.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/ruby.png",
         "sha256": "11fb249d86a21869d7863671ccf3f1d614a8f0d6cf155897c3c4d38ed5a71fcb"
       }
     },
@@ -533,7 +542,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/14.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/diamonds.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/diamonds.png",
         "sha256": "31078efdaa85dd0d12b20c3593bab0a2d8476f7d0f3cc6924aff7ac03cdcd7cd"
       }
     },
@@ -545,7 +554,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/15.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/hartwood.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/hartwood.png",
         "sha256": "5c6c8bb596476767f7daa99713e66eb00ed9b005ec23976af4f1fecc83fb8e42"
       }
     },
@@ -557,7 +566,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/16.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/ignium.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/ignium.png",
         "sha256": "4e0cd37e69ec4f57e1d9f597bd2c94ef17391760b0a153947a9355b9bacc0684"
       }
     },
@@ -569,7 +578,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/17.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/twilight-quartz.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/twilight-quartz.png",
         "sha256": "bedcd1de691236a526c498e9613ed14fc99e33c60a425185b57f0b650b5fe009"
       }
     },
@@ -581,7 +590,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/18.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/true-ice.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/true-ice.png",
         "sha256": "864a4306745056621e28ddd6b016e090e942c8abc167157a7bbf6d1d43fc4e4b"
       }
     },
@@ -593,7 +602,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/19.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/adamantine.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/adamantine.png",
         "sha256": "52a2903cdf0eb5da31b805be8de083f45db91eb4b6911c6b1411aa3f331a0550"
       }
     },
@@ -605,7 +614,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/20.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/sapphire.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/sapphire.png",
         "sha256": "a7443ec78d358af153fa609434659ffd171d0f684edaeaeb2b4c93c1a030c5cd"
       }
     },
@@ -617,7 +626,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/21.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/ethereal-silica.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/ethereal-silica.png",
         "sha256": "e46d6a5a1182ad2999713e34e9a823f98f321328e0b820683ce579da4657259c"
       }
     },
@@ -629,7 +638,7 @@
       "source": {
         "revision": "638fd7fb410",
         "path": "apps/game/public/images/resources/22.png",
-        "committedPath": "apps/game/asset-sources/lab/rss-icons/history/dragonhide.png",
+        "committedPath": "apps/game/asset-sources/rss-icons/history/dragonhide.png",
         "sha256": "9a8557eff93575b06198ef01d9baab56947743521be8ebe53ea6d9de599dd8c5"
       }
     },
@@ -650,9 +659,7 @@
       "family": "Relics",
       "prompt": "prompts/stamina-relic-2.txt",
       "source": {
-        "revision": "d79d9985eea0d6fe63990a3f8be8f4c93ecb2c89",
-        "path": "apps/game/asset-sources/rss-icons/relics/masters/stamina-relic-2.png",
-        "sha256": "07f721d2e5dfbfbe1caf4d366caee5e6f03388b930501ae8883b5e4a55f59500"
+        "sha256": "4f71e61e39e3a0a0078800356e4df7a26342a34edc92286cde1af299ff70b8e6"
       }
     },
     {
@@ -672,9 +679,7 @@
       "family": "Relics",
       "prompt": "prompts/damage-relic-2.txt",
       "source": {
-        "revision": "d79d9985eea0d6fe63990a3f8be8f4c93ecb2c89",
-        "path": "apps/game/asset-sources/rss-icons/relics/masters/damage-relic-2.png",
-        "sha256": "fcbbdf74d5d87235f1b202231c84506402306184c8064c251ac79e8dfd7c0989"
+        "sha256": "f749c856e91b31c71cf9981199c2b9ec61e785beb7e0bdcaa0120e1da40159db"
       }
     },
     {
@@ -694,9 +699,7 @@
       "family": "Relics",
       "prompt": "prompts/damage-reduction-relic-2.txt",
       "source": {
-        "revision": "d79d9985eea0d6fe63990a3f8be8f4c93ecb2c89",
-        "path": "apps/game/asset-sources/rss-icons/relics/masters/damage-reduction-relic-2.png",
-        "sha256": "1971cd71c6160e6a97e9efaa535c3e8f9e8f743af284c0eca21199b23318dcc4"
+        "sha256": "462ecb2b12fa0da92c7cc09ac1dc216f080cc7734b11a44c7dd962e8937df1fd"
       }
     },
     {
@@ -738,9 +741,7 @@
       "family": "Relics",
       "prompt": "prompts/exploration-reward-relic-2.txt",
       "source": {
-        "revision": "d79d9985eea0d6fe63990a3f8be8f4c93ecb2c89",
-        "path": "apps/game/asset-sources/rss-icons/relics/masters/exploration-reward-relic-2.png",
-        "sha256": "b7c70556e586a545fa9ebc5b848888bc2884bf91c3169ef7abc8878a9beab9f3"
+        "sha256": "25b2cfbc610605fab380abc575c5e398ac0a62071394a401c58180129a0740f7"
       }
     },
     {
@@ -2569,12 +2570,16 @@
       "family": "Structures",
       "prompt": "prompts/rift.txt",
       "source": {
-        "model": "/models/reward-tiles/rift.glb",
+        "model": "procedural:reward-tile:rift-tile",
         "inputs": {
-          "apps/game/public/models/reward-tiles/rift.glb": "134730f681899c93287d6167946d58c3f9cfdca7b443f8131e495638135ed2d9",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/three/structures/reward-tile-kit.ts": "383a5015a70c1a06fb36ca60c5b1f57637d69fe9f03b1b0d86bce2d5d7a536a2",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/three/structures/rift-kit.ts": "47797470df3fc73b8ac49c41f1fc025c218f49e38ce87c842ef029a50f466a48",
+          "apps/game/src/three/terrain/terrain-rift.ts": "071f486dbbfeadd7110fe6e2d7e9aad60602d2ed827d418ade754efda27a0db1",
+          "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "45d92b72f0a877456444727a386e433d174b1ed285e4917029102a54fdd08ff3"
+        "sha256": "902bf6e37c85da1effb73abfeb680bf2bb06c8a3188f23defb3f87552b5df89e"
       }
     },
     {
@@ -2583,12 +2588,13 @@
       "family": "Structures",
       "prompt": "prompts/spire.txt",
       "source": {
-        "model": "/models/ethereal/spire.glb",
+        "model": "procedural:spire",
         "inputs": {
-          "apps/game/public/models/ethereal/spire.glb": "3f53c5bf3892be2e577a7e5ff26e67bf6a9d6fec7df3751a912766874ac04b06",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/three/structures/spire-kit.ts": "da8eeb16fbcfc1fca72be2247eade022324ac0b1021becc6493b2e67d05a0607",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "83ade5ae2e7820676f9a869cdbaf535ba8a424b7eef363209e9232a6e38cf853"
+        "sha256": "e0f3025e516d02a11fed1d64b8400b4118bdbd4a1251b06f8e368d63760838fc"
       }
     },
     {
@@ -2618,7 +2624,7 @@
         "model": "/models/new-buildings-opt/farm.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/farm.glb": "29bdee8dc0e9db8e45afc730b7092cfc794d9fef07dc145d67afcf1d197c4187",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "b5dae52cc40030b7bdf9788defb0070ae9e6630740bd5e3edcfc34e092ef3568"
       }
@@ -2631,7 +2637,7 @@
         "model": "/models/new-buildings-opt/workshop.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workshop.glb": "f9b2864946c7d9122de26ee471447b2aeb042c0cc2a4bb4467bfe997b8298210",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "b4e88a332b13a62fa3a78a207f9608b0e3b8fa044ddef072d0b7debed2e95aa1"
       }
@@ -2651,7 +2657,7 @@
         "model": "/models/new-buildings-opt/workers_hut.glb",
         "inputs": {
           "apps/game/public/models/new-buildings-opt/workers_hut.glb": "1b158f385d0c420e0cb0516a097c905bb9f621da01a665d43713162b8018d353",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "edcb0230aae42d2864749056008104452a64b2e75a49eaa3e2409bb86c652aca"
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
         "sha256": "9495de6067634afad03bd5239def44324332cf708d4e8d846bafe2cf92d01dca"
       }
@@ -2718,21 +2724,11 @@
     },
     {
       "id": "final-seal",
-      "label": "Final seal",
-      "family": "Statuses",
+      "label": "Ancient Seal",
+      "family": "Resources",
       "prompt": "prompts/final-seal.txt",
       "source": {
-        "kind": "ivory-relief",
-        "revision": "451fc0dbc48cac44ebf3bb973c5d78f14cdaafd1",
-        "path": "apps/game/asset-sources/glyph-style/sheets/relief-5.png",
-        "sheetSha256": "06692c8d539b910a2f759fdf523a21972d2c92001e1c346f9c557d1905a8d05b",
-        "crop": {
-          "left": 0,
-          "top": 385,
-          "width": 373,
-          "height": 335
-        },
-        "sha256": "eecc3790698acf84014e58643bfa5ef6a0bfd1c771feb135bd4cee2f0a1dafee"
+        "sha256": "8f363a13a75c58967661cd2208fc04aa677bf07e6b6bdc1b245179fab360338f"
       }
     },
     {
@@ -3006,12 +3002,12 @@
     },
     {
       "id": "beast-troll",
-      "label": "Troll",
+      "label": "Orc",
       "family": "Beasts",
       "prompt": "prompts/beast-troll.txt",
       "source": {
         "kind": "painted",
-        "sha256": "95069e8523d11a70b703788b176197efb6dde166eabcd4a41b7bd66e670c3b83"
+        "sha256": "f1d9da7c88d7d706a7a3770141de3ed73ef007ce684e22f5b6ec8adc9cf648aa"
       }
     },
     {
@@ -3090,8 +3086,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-realm-0.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "c3a2f31f78234fd8544f487989798f84dea2f3c0e530ac7d4ea0a874b975ea1f"
+        "model": "procedural:devcon-realm:devcon:0",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "12a9bba5b82f29c474932f547698ae643074fea6b848cc1bbfa7fb8427f65667"
       }
     },
     {
@@ -3100,8 +3102,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-realm-1.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "69b7867fdecf9542981391d16d7c00945f1f96f147bfc32bd4742e5dcf526687"
+        "model": "procedural:devcon-realm:devcon:1",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "496d79be615d56ba120fac7de3d53f8f38a69383cd4edbaef7ec40768f7aac1a"
       }
     },
     {
@@ -3110,8 +3118,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-realm-2.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "bfeef88dc9557d1b2d62c786157956efe1c595a91c2495f4b094e012fb4073aa"
+        "model": "procedural:devcon-realm:devcon:2",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "00113e43ee71444c7f9a3c37fc61c9196631a6d47d672a7ccc2d9bdcccbb7d1c"
       }
     },
     {
@@ -3120,38 +3134,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-realm-3.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "abb5811b12d17aadce92738128acf174ea2859dfe1c584d2c59c84122b0a409d"
-      }
-    },
-    {
-      "id": "wonder-realm-0",
-      "label": "Wonder · Settlement",
-      "family": "Structures",
-      "prompt": "prompts/wonder-realm-0.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "938fc88c10dab9cc3b25f97ab4028b9617f79a5da0ff1c4ae315171377e15d7f"
-      }
-    },
-    {
-      "id": "wonder-realm-1",
-      "label": "Wonder · City",
-      "family": "Structures",
-      "prompt": "prompts/wonder-realm-1.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "00f8e5045ef7d3fb2a6b6ea7e7b7519fb7e5ccf4f9b5d0346dc1905ff8e340c0"
-      }
-    },
-    {
-      "id": "wonder-realm-2",
-      "label": "Wonder · Kingdom",
-      "family": "Structures",
-      "prompt": "prompts/wonder-realm-2.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "62d63205528d1b3552f099633302d1033ffcd2f5168053226eef72bc0cdce935"
+        "model": "procedural:devcon-realm:devcon:3",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "dc7edceddb53f02051ab4a809af032320f15cf2e63b0ef7ac516ccaa9b59bb9f"
       }
     },
     {
@@ -3160,8 +3150,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-0.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "c3cb59eb64b140e8ab1f30480daeb7e2c65992234994b55ba8969f0ca7876a16"
+        "model": "procedural:devcon-realm:golden:0",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "8c019c62a7000858c1e7accad6d8d800416b499eae46b68ae2c2258e638c78a1"
       }
     },
     {
@@ -3170,8 +3166,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-1.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "6ce60282acf73a603decb4cf71985d6f500d2d529baee0c556005eadf1a9ad38"
+        "model": "procedural:devcon-realm:golden:1",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "1be2e3ccb863b7ad7d8acec1fdef97beac343eea7c8edb95f8a832b7b0d2af27"
       }
     },
     {
@@ -3180,8 +3182,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-2.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "b8ef703ba3002c98f9159c03c15252b4a6c28adf6bc78c13ff7bf17a69786f28"
+        "model": "procedural:devcon-realm:golden:2",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "7a869aad8eb650da4dd7bbbae598045f4467c824002b1e91337391fd22153a31"
       }
     },
     {
@@ -3190,18 +3198,14 @@
       "family": "Structures",
       "prompt": "prompts/devcon-golden-realm-3.txt",
       "source": {
-        "kind": "painted",
-        "sha256": "b9f0f3fab3ff1042d4315ad23c5ed32cf4d4741addf387fc7391b9e02af879e7"
-      }
-    },
-    {
-      "id": "wonder-realm-3",
-      "label": "Wonder · Empire",
-      "family": "Structures",
-      "prompt": "prompts/wonder-realm-3.txt",
-      "source": {
-        "kind": "painted",
-        "sha256": "4ddd4478896d4031eb6effe870face5bba7c8c3cd881d0a20a48e34fb2ad21f8"
+        "model": "procedural:devcon-realm:golden:3",
+        "inputs": {
+          "apps/game/src/three/structures/devcon-realm-kit.ts": "1ce07d3fe081158b0a86c0e392cd0a6fce94f661522700aab906730d3ccb37df",
+          "apps/game/src/three/structures/realm-kit-primitives.ts": "a834817036b2ad9f1c9ac5f544993a2b495b173dfe0132ea3b3cc686b187619c",
+          "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
+          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
+        },
+        "sha256": "580a4da02000b185b479b742c546ec192c0e96df71f4ad5fdefde1ffa8416a9b"
       }
     },
     {
@@ -3594,6 +3598,375 @@
       "source": {
         "kind": "ivory-relief",
         "sha256": "7380031ea4eeda26db3ebbab54feb8e50255b164244981135db9f780cacc53b1"
+      }
+    },
+    {
+      "id": "season-1-prowess-realm-0",
+      "label": "Season 1 · Prowess · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "681d779d3a96a84193587b78c87a3d5d9b4b6829b20929c9d1bca2133a130118"
+      }
+    },
+    {
+      "id": "season-1-prowess-realm-1",
+      "label": "Season 1 · Prowess · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "03889614a5d2fa646ff507d7b7abbf7808f81a40af68ff94f794fe86f4d2654b"
+      }
+    },
+    {
+      "id": "season-1-prowess-realm-2",
+      "label": "Season 1 · Prowess · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "10177984f4e1dcd0e7143c75f02b1a76ad43dc2865efe6acdfca407bd1c66a28"
+      }
+    },
+    {
+      "id": "season-1-prowess-realm-3",
+      "label": "Season 1 · Prowess · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "e23cd4c73e1240452b380eeb58f46c0f5079735ca8fc1d35027d8dfb59415dc5"
+      }
+    },
+    {
+      "id": "season-1-luminary-realm-0",
+      "label": "Season 1 · Luminary · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "c788302015896c76b7d7fb018197bd31bd5c7be3694ab7ac622cb83bf67f5597"
+      }
+    },
+    {
+      "id": "season-1-luminary-realm-1",
+      "label": "Season 1 · Luminary · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "c03d8de2d39cc04ee0ce9c169a47fc90254465be137ca27a8f2197458b73a2bc"
+      }
+    },
+    {
+      "id": "season-1-luminary-realm-2",
+      "label": "Season 1 · Luminary · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "9ab9eee66c005f7939285d405501b191dccb193776305ad13e615b91272cfe3c"
+      }
+    },
+    {
+      "id": "season-1-luminary-realm-3",
+      "label": "Season 1 · Luminary · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "901b0d6c4f589a816ef1cf87cf857fb37ab78a88e5e646ff664843759e1fcc1a"
+      }
+    },
+    {
+      "id": "season-1-havoc-realm-0",
+      "label": "Season 1 · Havoc · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "06beea3506448ec5331f6c0ea8ac0a31f1f952bc7dd6248738d62eaae53ec21b"
+      }
+    },
+    {
+      "id": "season-1-havoc-realm-1",
+      "label": "Season 1 · Havoc · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "265b607a5605385ae44e3a935200adb4bb2d46c9db846bfd11d68cffc9c158ce"
+      }
+    },
+    {
+      "id": "season-1-havoc-realm-2",
+      "label": "Season 1 · Havoc · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "e93c55c4a5b22ee07fda3b5a0cab94e4abcac648bd79f2091dfef2e2951688c6"
+      }
+    },
+    {
+      "id": "season-1-havoc-realm-3",
+      "label": "Season 1 · Havoc · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "c5a79f25b9dad938db42e64e9eabb456452b470b4079a889bf83c5e1f6668d02"
+      }
+    },
+    {
+      "id": "season-1-insight-realm-0",
+      "label": "Season 1 · Insight · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "ae556a89c394be499694e7b4e5fc85be45bf56042c555fedb286d97f8a270b64"
+      }
+    },
+    {
+      "id": "season-1-insight-realm-1",
+      "label": "Season 1 · Insight · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "199631379bb83a2311b2eadc4fcf415accd2d0b5e2f94cef950a318ad8b7750e"
+      }
+    },
+    {
+      "id": "season-1-insight-realm-2",
+      "label": "Season 1 · Insight · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "b48746f024a4ee37ef6dac35e9fc206ff6c557221c51941ffdf755ab071d7816"
+      }
+    },
+    {
+      "id": "season-1-insight-realm-3",
+      "label": "Season 1 · Insight · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "e05fa5932279960891ff9caba125340d43fcdc829a8b01d03cd5811ef3b35e1b"
+      }
+    },
+    {
+      "id": "wonder-prowess-realm-0",
+      "label": "Wonder · Prowess · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "25e6486f8a8ff09e79e93871311c6fe67ddd8fdd819bf2d8846266558f16476c"
+      }
+    },
+    {
+      "id": "wonder-prowess-realm-1",
+      "label": "Wonder · Prowess · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "7a658a4f3f0d5f38b59556150e05c4776885fa38b6ff6e1892a602daf95c4121"
+      }
+    },
+    {
+      "id": "wonder-prowess-realm-2",
+      "label": "Wonder · Prowess · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "15b3f84e7ac76f47b0d37bbadcaaef43e432db119174e8960abea0e2283eaebd"
+      }
+    },
+    {
+      "id": "wonder-prowess-realm-3",
+      "label": "Wonder · Prowess · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "fe10b5c9eb61ccbdd39693d5fe87ca152b62c021e7abb4a1a6056954ce9318f7"
+      }
+    },
+    {
+      "id": "wonder-luminary-realm-0",
+      "label": "Wonder · Luminary · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "e09490653b76ebd664b1781d414f1d40b6ab84767252fb78d5cfb95d372ffa47"
+      }
+    },
+    {
+      "id": "wonder-luminary-realm-1",
+      "label": "Wonder · Luminary · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "d0728255c1caf30d2f917276739931ac92b77873e52c936da35b5eb5c6ef1778"
+      }
+    },
+    {
+      "id": "wonder-luminary-realm-2",
+      "label": "Wonder · Luminary · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "808b538e6141a23905178672f587e3aebf0f4caa5e2844e459025524fef992ae"
+      }
+    },
+    {
+      "id": "wonder-luminary-realm-3",
+      "label": "Wonder · Luminary · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "e55633fa6151e77fff1a4a1e16fae84addbd945c4ba67528784371dafe25a449"
+      }
+    },
+    {
+      "id": "wonder-havoc-realm-0",
+      "label": "Wonder · Havoc · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "351e59e30e2e671e45a2c2b704eada40887b24a578c5bd2d96f815cdc2bf3a3c"
+      }
+    },
+    {
+      "id": "wonder-havoc-realm-1",
+      "label": "Wonder · Havoc · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "317f2d2d2719f13d6838307edffd1d388e759e51e3fc2268651fc6a77a22d61b"
+      }
+    },
+    {
+      "id": "wonder-havoc-realm-2",
+      "label": "Wonder · Havoc · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "42028f6b20189e6cd4716da19e1ae505b0e1f9d69c20253059d0564cf0b0db02"
+      }
+    },
+    {
+      "id": "wonder-havoc-realm-3",
+      "label": "Wonder · Havoc · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "6792d968298953c76adbbdad6233430902f9aaa82598a6f373775734e0d3a8cf"
+      }
+    },
+    {
+      "id": "wonder-insight-realm-0",
+      "label": "Wonder · Insight · Settlement",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "3e2eac54998ccd073a4491563b28ea928080f77a8951c925900af293fd91b205"
+      }
+    },
+    {
+      "id": "wonder-insight-realm-1",
+      "label": "Wonder · Insight · City",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "defb740d45d39a7a26d8787f01b85da88935f3e9b53b63ad14a4179bac03683f"
+      }
+    },
+    {
+      "id": "wonder-insight-realm-2",
+      "label": "Wonder · Insight · Kingdom",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "969e51f36c7dc0828ae85038c67d0f839e239102e26d1cf5d4e851caa8596ab4"
+      }
+    },
+    {
+      "id": "wonder-insight-realm-3",
+      "label": "Wonder · Insight · Empire",
+      "family": "Structures",
+      "source": {
+        "kind": "painted",
+        "sha256": "0c92f07cfb72e5006b34f3b836a3e65e35298114de219ed32589394ed3cdd30c"
+      }
+    },
+    {
+      "id": "relic-antidote",
+      "label": "Antidote Relic",
+      "family": "Relics",
+      "source": {
+        "sha256": "05e35b4965faa7e700c85e3e4e3d47cbd8026367e4c587e6beead7e75c797f1e"
+      }
+    },
+    {
+      "id": "item-stamina-refill",
+      "label": "Stamina Refill",
+      "family": "Shop",
+      "source": {
+        "sha256": "31c3fd40f6f1184709b48fee4a77eb69225c2774aaa4764c0da6d71566e6690d"
+      }
+    },
+    {
+      "id": "item-oath-reroll",
+      "label": "Oath Reroll",
+      "family": "Shop",
+      "source": {
+        "sha256": "4165570e60fd6e54714eb0c5e73d900e74307a92c732dec7808215ca1ba668eb"
+      }
+    },
+    {
+      "id": "item-fill-relics",
+      "label": "Fill Relics",
+      "family": "Shop",
+      "source": {
+        "sha256": "c56758b5c98ba3c3515cd4db9a7b4309d7ea955e045554f99073f4e771736566"
+      }
+    },
+    {
+      "id": "pack-welcome",
+      "label": "Welcome Pack",
+      "family": "Shop",
+      "source": {
+        "sha256": "5336c15f8c030f5bf76f7ac8604d7cb9d067653eab136401809a2c334b3e1e82"
+      }
+    },
+    {
+      "id": "pack-expedition",
+      "label": "Expedition Pack",
+      "family": "Shop",
+      "source": {
+        "sha256": "6c76753b7d6fe85294a8374e5aaf787bc5aed35e0f40dc43836526d36ca95756"
+      }
+    },
+    {
+      "id": "pack-refills-10",
+      "label": "10x Stamina Refills",
+      "family": "Shop",
+      "source": {
+        "sha256": "b02f2e676634bad791432a9fd59b98c39730ecc26d63dee5c7a8fb1ff6743911"
+      }
+    },
+    {
+      "id": "pack-rerolls-10",
+      "label": "10x Oath Rerolls",
+      "family": "Shop",
+      "source": {
+        "sha256": "ab86d718869bab2ea0d03a4261404fe3736193631c84788ae4732d375d13c4a9"
+      }
+    },
+    {
+      "id": "pack-fill-relics-10",
+      "label": "10x Fill Relics",
+      "family": "Shop",
+      "source": {
+        "sha256": "767a0a15d28122555337ec0d35596dab9429224d2edb4a8b708b6d3cab2e123f"
+      }
+    },
+    {
+      "id": "shop",
+      "label": "Shop",
+      "family": "Shell",
+      "source": {
+        "kind": "ivory-relief",
+        "sha256": "2ebd80c5708e78456ed23626743c54dbe325e93d32c44d9fb4964c9b4ed0dc5e"
       }
     }
   ]

@@ -6,6 +6,7 @@ import { BUILD, DEPLOY, FULL, MADE_BY, type Rank, REALM } from "@/ui/design-syst
 
 import { BaneFigure, BaneLine } from "../day/bane-mark";
 import { FullIn } from "../full-in";
+import { nearFullShare } from "../realm-stores";
 import { FRONTIER_STORES, type MadeStore, type SpentAt } from "../stores";
 
 export type StoreLine = {
@@ -124,5 +125,7 @@ const StoreAsk = ({
         {BUILD}
       </HudButton>
     );
-  return line.fullIn === undefined ? null : <FullIn seconds={line.fullIn} />;
+  if (line.fullIn === undefined) return null;
+  const share = line.tone === "amber" ? nearFullShare(line.held, line.limit) : undefined;
+  return <FullIn seconds={line.fullIn} tone={share !== undefined ? "warn" : undefined} share={share} />;
 };

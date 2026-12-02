@@ -19,7 +19,7 @@ it("prices dollars in whole LORDS rounded up to 5, from the quote read at the mo
 
 it("offers no amount while the market cannot quote or answers an amount that is not one", async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
-  expect(await quoteLords(1_000, () => Promise.reject(new Error("AVNU: 429")))).toBeNull();
+  expect(await quoteLords(1_000, () => Promise.reject(new Error("Ekubo quoter: 429")))).toBeNull();
   expect(await quoteLords(1_000, async () => 0n)).toBeNull();
 });
 

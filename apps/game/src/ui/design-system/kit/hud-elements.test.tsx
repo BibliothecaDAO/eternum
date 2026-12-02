@@ -19,13 +19,12 @@ import {
   HudSheet,
   HudSlider,
   HudTableRow,
-  HudTabs,
   HudTransfer,
   HudWindow,
   HudWindowFoot,
 } from "./hud-elements";
 import { costLine } from "./price-faces";
-import { FREE } from "./words";
+import { CANCEL, FREE } from "./words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -154,6 +153,33 @@ describe("a button whose press sends", () => {
     }
     // A refused send stays the caller's to report: the button frees itself and lets the error through.
     expect(errors).toHaveLength(failed ? 1 : 0);
+  });
+
+  it("focuses Cancel without scrolling on mount and leaves focus alone when busy changes", () => {
+    const focus = vi.spyOn(HTMLButtonElement.prototype, "focus");
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    const draw = (busy?: string) =>
+      act(() =>
+        root.render(<HudConfirm question="Swap?" verb="Swap" busy={busy} onConfirm={onConfirm} onCancel={onCancel} />),
+      );
+    try {
+      draw();
+      const [cancel, confirm] = host.querySelectorAll("button");
+      expect(cancel.textContent).toBe(CANCEL);
+      expect(document.activeElement).toBe(cancel);
+      expect(focus).toHaveBeenCalledOnce();
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+      act(() => confirm.focus());
+      expect(document.activeElement).toBe(confirm);
+      focus.mockClear();
+      draw("Sending");
+      expect(focus).not.toHaveBeenCalled();
+      expect(document.activeElement).not.toBe(cancel);
+      expect(onConfirm).not.toHaveBeenCalled();
+    } finally {
+      focus.mockRestore();
+    }
   });
 
   it("holds a confirm's verb the same way, and its Cancel stays open", async () => {
@@ -400,21 +426,6 @@ describe("a transfer row", () => {
   });
 });
 
-describe("a tab's count", () => {
-  it("takes the tone it is given", () => {
-    act(() =>
-      root.render(
-        <HudTabs
-          tabs={[{ key: "arrivals", label: "Arrivals", count: 2, countTone: "good" }]}
-          value="arrivals"
-          onChange={() => undefined}
-        />,
-      ),
-    );
-    expect(host.querySelector(".ui-chip")?.getAttribute("data-tone")).toBe("good");
-  });
-});
-
 describe("a chip", () => {
   it("drawn disabled is an inert press, with or without an action, and a plain tag otherwise", () => {
     act(() =>
@@ -646,17 +657,6 @@ describe("a window", () => {
     act(() => host.querySelector<HTMLButtonElement>(".ui-window__body button")!.click());
     expect(foot().textContent).toBe("Costs 500 wheatDeploy");
     expect(host.querySelectorAll("footer")).toHaveLength(1);
-  });
-
-  it("leaves its foot empty, to be hidden, when the body puts nothing there", () => {
-    act(() =>
-      root.render(
-        <HudWindow title="Leaderboard" onClose={() => undefined}>
-          rows
-        </HudWindow>,
-      ),
-    );
-    expect(host.querySelector("footer.ui-window__foot")!.childNodes).toHaveLength(0);
   });
 });
 

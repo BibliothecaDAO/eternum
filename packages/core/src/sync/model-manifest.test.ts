@@ -3,7 +3,7 @@ import { nativeStoryVariants, nativeSyncScopes } from "../../../../contracts/l3/
 import { gameSyncRegion, gameSyncRowKeys, rowInGameSyncScope, syncScalar, type GameSyncScope } from "./model-manifest";
 
 const SPACING = 21;
-const SETS = ["owners", "entities", "realms", "realmTraits"] as const;
+const SETS = ["owners", "entities", "realms", "realmTraits", "homes"] as const;
 
 type Rule = Partial<Record<(typeof SETS)[number], readonly string[]>> & {
   regions?: readonly { alt: string; x: string; y: string }[];
@@ -47,6 +47,7 @@ describe("rowInGameSyncScope", () => {
         entities: new Set(),
         realms: new Set(),
         realmTraits: new Set(),
+        homes: new Set(),
         regions: new Set(),
       },
     };
@@ -65,6 +66,8 @@ describe("rowInGameSyncScope", () => {
     expect(
       gameSyncRowKeys("ExplorerTroops", { explorer_id: "0x1", story: { SitePayout: { category: 10 } } }, SPACING),
     ).toEqual(["*", "entities:1"]);
+    expect(gameSyncRowKeys("Seal", { game_id: 1, account: "0x1", granted_at: 10n }, SPACING)).toBe("shared");
+    expect(rowInGameSyncScope("Seal", { game_id: 1, account: "0x1", granted_at: 10n }, peer)).toBe(true);
   });
 
   it("admits non-chest rows according to the declared scope rule, for every model in the schema", () => {
@@ -85,6 +88,7 @@ describe("rowInGameSyncScope", () => {
           realms: subset(),
           entities: subset(),
           realmTraits: subset(),
+          homes: subset(),
           regions: new Set(["0:0", "1:0", "0:1", "2:2"].filter(() => next() < 0.4)),
         },
       };

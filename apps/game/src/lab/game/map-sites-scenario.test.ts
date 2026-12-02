@@ -5,7 +5,7 @@ import { armyBar } from "@/ui/features/frontier/hud/dock-armies";
 import { armyOaths, oathWellStamina } from "@bibliothecadao/eternum";
 import { TileOccupier } from "@bibliothecadao/types";
 
-import { chainOf } from "./lab-chain";
+import { chainOf } from "@/testing/frontier/facts";
 import { mapSitesScenario } from "./map-sites-scenario";
 
 const useAt = (category: TileOccupier) => {

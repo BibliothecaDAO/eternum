@@ -191,7 +191,7 @@ describe("Tripo unified model material setup", () => {
     const scene = new Group();
     scene.add(mesh);
 
-    const beast = new FrontierModel({ scene, animations: [] } as unknown as GLTF, 4, "troll");
+    const beast = new FrontierModel({ scene, animations: [] } as unknown as GLTF, 4, "ettin");
     const material = beast.instancedMeshes[0].material as FrostedStandardNodeMaterial;
     expect(isTripoModelMaterial(material)).toBe(true);
     expect(material.colorNode).not.toBeNull();

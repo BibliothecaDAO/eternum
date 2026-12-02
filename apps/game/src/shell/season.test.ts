@@ -3,8 +3,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { dayAtIndex } from "@bibliothecadao/eternum";
+import { seasonDay } from "@/ui/features/frontier/hud/day-clock";
 import type { DirectoryGame } from "./herald";
-import { directoryDay, endedSeasons, isAccelerated, seasonTitle } from "./season";
+import { directoryDay, endedSeasons, isAccelerated, seasonDaysOf, seasonEnded, seasonTitle } from "./season";
 import { chooseSeason, hasSeasonRealm, isRehearsal, seasonRealm } from "./season-pick";
 import { ARCHIVED_SEASONS } from "./season-tab/archive/archive";
 import { PLAY_WORDS } from "@/ui/design-system/kit/words";
@@ -49,6 +51,7 @@ const season = (gameId: number, startMainAt: number, ownRealm: boolean): Directo
             resources_packed: "0",
             aspect: null,
             has_wonder: false,
+            realm_skin: 0,
           },
         ]
       : [],
@@ -83,6 +86,7 @@ describe("the season a screen shows", () => {
             resources_packed: "0",
             aspect: null,
             has_wonder: false,
+            realm_skin: 0,
           },
         ],
       },
@@ -183,5 +187,54 @@ describe("the season's number", () => {
     const [archived] = ARCHIVED_SEASONS;
     expect(seasonTitle(archived!)).toBe("Playtest");
     expect(seasonTitle({ ...archived!, chainId: "0x52" })).toBe(`Season ${archived!.season_number}`);
+  });
+
+  it("reads the season's total days from Herald's aspect_race.season_days matching in-game Season and Today", () => {
+    const startMainAt = 1_795_971_480;
+    const dayUnitSeconds = 3_600;
+    const seed = 42n;
+    const endAt = dayAtIndex(
+      {
+        seed,
+        startMainAt,
+        scheduledEndAt: startMainAt + 200 * dayUnitSeconds,
+        endAt: startMainAt + 200 * dayUnitSeconds,
+        dayUnitSeconds,
+      },
+      13,
+    ).end;
+    const calendar = { seed, startMainAt, scheduledEndAt: endAt, endAt, dayUnitSeconds };
+    const inGame = seasonDay(calendar, startMainAt + 60);
+    expect(inGame).toEqual({ day: 1, lastDay: 14 });
+    const rehearsal: DirectoryGame = {
+      ...season(4, startMainAt, true),
+      name: "testnet-1795971480",
+      clock_scale: 4,
+      expedition: { day_unit_seconds: dayUnitSeconds, seed: String(seed) },
+      clock: {
+        start_settling_at: startMainAt - 60,
+        start_main_at: startMainAt,
+        scheduled_end_at: endAt,
+        end_at: endAt,
+      },
+      aspect_race: {
+        finish_height: 10_000,
+        season_days: inGame!.lastDay,
+        heights: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        triumph_percents: { 1: 120, 2: 120, 3: 80, 4: 120 },
+      },
+    };
+    expect(seasonDaysOf(rehearsal)).toBe(14);
+    expect(seasonDaysOf({ ...rehearsal, aspect_race: null })).toBeNull();
+  });
+
+  it("omits the ended date when end_at is zero or missing so 1970 never renders", () => {
+    const zeroEnd: DirectoryGame = {
+      ...season(5, 100, false),
+      season_number: 1,
+      clock: { start_settling_at: 0, start_main_at: 100, scheduled_end_at: 0, end_at: 0 },
+    };
+    expect(seasonEnded(zeroEnd)).toBe("Season 1");
+    expect(seasonEnded(zeroEnd)).not.toContain("1970");
   });
 });

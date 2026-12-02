@@ -20,7 +20,7 @@ export const STUDIO_LIGHTS = {
 
 export const STUDIO_TROOPS = {
   knight: TroopType.Knight,
-  crossbowman: TroopType.Crossbowman,
+  archer: TroopType.Archer,
   paladin: TroopType.Paladin,
 } as const;
 

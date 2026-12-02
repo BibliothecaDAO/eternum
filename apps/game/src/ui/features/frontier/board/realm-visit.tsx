@@ -2,10 +2,11 @@ import { UNKNOWN } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { useGoToStructure } from "@/hooks/helpers/use-navigate";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { usePlayerAspect } from "@/hooks/use-player-aspect";
 import { usePlayerDisplayName } from "@/hooks/use-player-profile";
 import { leaveRealmVisit, type RealmVisit, useRealmVisit, type VisitPlace } from "@/sync/active-game-client";
 import { Icon } from "@/ui/design-system/icon";
-import { HudPill } from "@/ui/design-system/kit/hud-elements";
+import { HudAspectName, HudPill } from "@/ui/design-system/kit/hud-elements";
 import { LordName } from "./realm-marks";
 import { configManager, Position, structureMapPosition } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -103,6 +104,7 @@ export const RealmVisitFoot = ({ home }: { home: NativeRows["Structure"] | null 
 
 export const SpectatedPlayerChip = ({ player, onOpen }: { player: string | bigint; onOpen: () => void }) => {
   const name = usePlayerDisplayName(player) ?? UNKNOWN;
+  const aspect = usePlayerAspect(player);
   return (
     <HudPill
       label={name}
@@ -112,7 +114,9 @@ export const SpectatedPlayerChip = ({ player, onOpen }: { player: string | bigin
       {[
         <span key="spectated" data-spectated-player className="flex min-w-0 items-center gap-1.5">
           <Icon name="eye" size={14} aria-hidden="true" className="shrink-0" />
-          <span className="max-w-32 truncate">{name}</span>
+          <HudAspectName aspect={aspect} className="max-w-32 truncate">
+            {name}
+          </HudAspectName>
         </span>,
       ]}
     </HudPill>

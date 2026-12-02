@@ -1,4 +1,4 @@
-import { buildingOpensAtLevel, isOathResearch, logisticsStamina } from "@bibliothecadao/eternum";
+import { buildingOpensAtLevel, isOathResearch, logisticsStamina, loreOpensAtLevel } from "@bibliothecadao/eternum";
 import type { IconMeaning, IconMark } from "@/ui/design-system/icon";
 import { RESEARCH_TREE, SHRINE, SPIRE, type RankedWords, type Tier, WELL } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
@@ -266,9 +266,9 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
       realm.castleLevel >= research.SCOUTS_LODGE_LEVEL
         ? oathNode(research.ROW_SCOUT_OATHS, BuildingType.ScoutsLodge)
         : [],
-    ROW_CROSSBOW_OATHS:
+    ROW_ARCHER_OATHS:
       realm.castleLevel >= research.RANGE_LEVEL
-        ? oathNode(research.ROW_CROSSBOW_OATHS, BuildingType.ResourceCrossbowmanT1)
+        ? oathNode(research.ROW_ARCHER_OATHS, BuildingType.ResourceArcherT1)
         : [],
     ROW_SUPPLY_YARD: [
       buildingNode(
@@ -338,16 +338,22 @@ export const readResearchTree = (realm: RealmResearchFacts): TreeNode[] => {
     ];
     return ladder.map((step, index) => {
       const previous = ladder[index - 1];
-      const before: Need[] = previous
-        ? [
-            {
-              kind: "tier",
-              met: learned(ROWS.lore).tier >= previous.tier,
-              node: RESEARCH_TREE.lore(previous.site),
-              icon: previous.icon,
-            },
-          ]
-        : [];
+      const opensAt = loreOpensAtLevel(step.tier);
+      const before: Need[] = [
+        ...(previous
+          ? [
+              {
+                kind: "tier" as const,
+                met: learned(ROWS.lore).tier >= previous.tier,
+                node: RESEARCH_TREE.lore(previous.site),
+                icon: previous.icon,
+              },
+            ]
+          : []),
+        ...(opensAt > 0
+          ? [{ kind: "level" as const, met: realm.castleLevel >= opensAt, level: rankName(opensAt) }]
+          : []),
+      ];
       return castleNode(
         step.key,
         ROWS.lore,
@@ -430,7 +436,7 @@ const troopsAnHourAt = (rank: number, board: RealmResearchFacts["board"]) =>
 const wheatATroopAt = (rank: number, board: RealmResearchFacts["board"]) =>
   formatFigure(Math.max(0, board.wheatPerTroop - rank * board.rationStep));
 const logisticsStaminaAt = (level: number, board: RealmResearchFacts["board"]) =>
-  formatFigure(board.staminaBar + logisticsStamina(board.staminaBar, level));
+  formatFigure(board.staminaBar + logisticsStamina(level));
 const conscriptionFigure = (tier: number, board: RealmResearchFacts["board"]): Pick<Figure, "now" | "next"> => ({
   now: troopsAnHourAt(tier, board),
   next: tier < 5 ? troopsAnHourAt(tier + 1, board) : undefined,

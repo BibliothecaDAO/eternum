@@ -4,6 +4,1124 @@ import type { PatchNote } from "../news/patch-note";
 
 export const patchNotes = [
   {
+    "date": "2026-12-02",
+    "title": "Season 1",
+    "summary": "Frontier's first season opens on release 38. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
+    "modes": {
+      "all": [
+        {
+          "kind": "new",
+          "icon": "shop",
+          "title": "Shop",
+          "line": "Fragments buy the Ancient Seal, Stamina Refills, Oath Rerolls and Fill Relics, in the app and in a game. Buy Fragments with Starknet, Ethereum or Solana."
+        },
+        {
+          "kind": "new",
+          "icon": "person",
+          "title": "You, in four tabs",
+          "line": "Profile, Wallet, Referral program and Settings. Wallet shows your payout wallet beside everything you bought and were credited; Settings ends with Sign out and Delete account."
+        },
+        {
+          "kind": "new",
+          "icon": "lords",
+          "title": "Payout wallets wait a day",
+          "line": "A payout wallet is paid once linked for 24 hours, your first wallet too. One that replaces another also waits 24 hours from its first payout request."
+        },
+        {
+          "kind": "new",
+          "icon": "book",
+          "title": "What's new",
+          "line": "Every release is written out in full, newest first. Open it from Settings in You, or from the Menu in a game."
+        },
+        {
+          "kind": "new",
+          "icon": "final-seal",
+          "title": "One daily quest benefit",
+          "line": "The Ancient Seal and the Welcome Pack give the same benefit: +50% daily quest rewards and +20 Fragments per daily quest, for the season or for 5 days."
+        },
+        {
+          "kind": "new",
+          "icon": "lords",
+          "title": "Balances in medallions",
+          "line": "The top bar shows your LORDS and Fragments each in a gold-rimmed medallion."
+        }
+      ],
+      "frontier": [
+        {
+          "kind": "highlight",
+          "icon": "layers",
+          "title": "The Deep grows with its players",
+          "line": "It opens with 13 sites around the Heart, its central Archive, and grows for the rest of the season to 25, then 43 sites, the day after 100, then 200 Realms enter it in one day."
+        },
+        {
+          "kind": "highlight",
+          "icon": "attack",
+          "title": "Rival armies fight in the Deep",
+          "line": "Armies of rival Aspects can attack each other anywhere in the Deep, not only at its sites."
+        },
+        {
+          "kind": "highlight",
+          "icon": "shop",
+          "title": "The shop opens",
+          "line": "Spending Fragments is on, with Stamina Refills, Oath Rerolls, Fill Relics and five packs."
+        },
+        {
+          "kind": "highlight",
+          "icon": "reward",
+          "title": "Quest Essence matches Labor",
+          "line": "A daily quest pays as much Essence as Labor at every Realm level: 1,000, 2,000, 4,000, then 8,000.",
+          "from": "1,500",
+          "to": "1,000"
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "archer-t1",
+          "title": "Archers",
+          "line": "Crossbowmen are now Archers."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "move",
+          "title": "Armies always run",
+          "line": "Every march runs, over explored land and into the mist alike."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "map-army",
+          "title": "No markers over armies",
+          "line": "The Traveling, Exploring and Defeated markers are gone from the map."
+        },
+        {
+          "kind": "new",
+          "group": "Exploration and layers",
+          "icon": "camp",
+          "title": "Supply posts",
+          "line": "A camp your Realm cleared stays as a supply post that no army may enter, and refills the armies next to it with troops until the day ends."
+        },
+        {
+          "kind": "new",
+          "group": "Exploration and layers",
+          "icon": "shrine",
+          "title": "Shrines and Wells wait",
+          "line": "A Shrine or Well you find stands on its tile until an army next to it uses it."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "transfer",
+          "title": "Guard with troops",
+          "line": "A guard slot holds troops sent from your army next to the site, not the whole army, and you can take them back into that army."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "mine",
+          "title": "Cores and mines have one guard",
+          "line": "Only the player who holds an Essence core or an Ethereal mine guards it."
+        },
+        {
+          "kind": "new",
+          "group": "Oaths",
+          "icon": "order-power",
+          "title": "Oath cards",
+          "line": "A card that changes one of your army's figures shows it before and after; Enlightenment shows the share it adds."
+        },
+        {
+          "kind": "new",
+          "group": "Relics",
+          "icon": "relic-antidote",
+          "title": "Antidote",
+          "line": "A fifth relic: each tier saves 10 troops in each Deep tick."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "item-stamina-refill",
+          "title": "Stamina for Fragments",
+          "line": "A Stamina Refill fills a whole bar for 100 Fragments, in place of 2 stamina for each Fragment."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "item-stamina-refill",
+          "title": "Shop items",
+          "line": "Stamina Refill 100 Fragments, Oath Reroll 25 and Fill Relics 75. A refill fills an army's stamina bar above the Deep; Fill Relics gives a Tier I relic to each empty relic slot."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "pack-welcome",
+          "title": "Welcome Pack",
+          "line": "$4.99, once per account: 500 Fragments, 1 Stamina Refill, 1 Oath Reroll, and 5 days of +50% daily quest Labor and Essence and +20 Fragments per daily quest."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "pack-welcome",
+          "title": "Welcome Pack before the start",
+          "line": "Its 5 days count from the season's start if you buy it earlier."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "pack-expedition",
+          "title": "Packs",
+          "line": "Expedition Pack $2.99 (3 Stamina Refills, 3 Oath Rerolls, 1 Fill Relics); 10 Stamina Refills $7.99; 10 Oath Rerolls $1.99; 10 Fill Relics $4.99."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "final-seal",
+          "title": "The Seal pays back",
+          "line": "With the Ancient Seal, each daily quest pays 50% more Labor and Essence and 20 Fragments, and your Realm wears the Season 1 skin. Gift an Ancient Seal to a friend with a code."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "final-seal",
+          "title": "Seals before the start",
+          "line": "The Ancient Seal, for you or as a gift, sells for Fragments before the season starts; Stamina Refills, Oath Rerolls and Fill Relics wait for the start."
+        },
+        {
+          "kind": "new",
+          "group": "Season and rewards",
+          "icon": "lords",
+          "title": "A shared finish",
+          "line": "Aspects that reach a height of 10,000 on the same tick split the 100,000 LORDS finish bonus equally."
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "wheat",
+          "title": "Starting wheat",
+          "line": "A new Realm starts with less wheat.",
+          "from": "6,000",
+          "to": "5,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "labor",
+          "title": "Starting Labor",
+          "line": "A new Realm starts with more Labor.",
+          "from": "2,000",
+          "to": "3,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "upgrade",
+          "title": "Upgrade to City",
+          "line": "The first castle upgrade costs more Labor.",
+          "from": "2,500",
+          "to": "4,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "upgrade",
+          "title": "Upgrade to Kingdom",
+          "line": "The second castle upgrade costs less Labor.",
+          "from": "15,000",
+          "to": "12,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "upgrade",
+          "title": "Upgrade to Empire",
+          "line": "The last castle upgrade costs less Labor.",
+          "from": "50,000",
+          "to": "40,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "labor",
+          "title": "Castle Labor",
+          "line": "The castle makes more Labor a minute.",
+          "from": "1.7",
+          "to": "2"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "workshop",
+          "title": "Workshop",
+          "line": "A Workshop makes less Labor a minute.",
+          "from": "3.3",
+          "to": "2"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "farm",
+          "title": "Farm",
+          "line": "A Farm makes less wheat a minute.",
+          "from": "5",
+          "to": "4"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "barracks",
+          "title": "Training",
+          "line": "Barracks, Range and Scouts' Lodge each train more troops a minute.",
+          "from": "1.7",
+          "to": "2"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "barracks",
+          "title": "Training buildings",
+          "line": "Barracks, Range and Scouts' Lodge each cost more Labor.",
+          "from": "500",
+          "to": "1,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "rations",
+          "title": "Rations Depot",
+          "line": "The Rations Depot costs twice as much.",
+          "from": "2,500 Essence + 500 Labor",
+          "to": "5,000 Essence + 1,000 Labor"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Output research",
+          "line": "Each Farm, Workshop and Conscription rank adds more output.",
+          "from": "+20%",
+          "to": "+50%"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Farm and Workshop research Essence",
+          "line": "Ranks I to V cost more Essence.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 10,000",
+          "to": "1,000 / 2,000 / 5,000 / 10,000 / 17,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Farm and Workshop research Labor",
+          "line": "Rank V costs less Labor.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 10,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 8,500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Conscription research Essence",
+          "line": "Rank V costs less Essence.",
+          "from": "2,500 / 5,000 / 12,500 / 25,000 / 50,000",
+          "to": "2,500 / 5,000 / 12,500 / 25,000 / 42,500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Conscription research Labor",
+          "line": "Ranks I to V cost more Labor.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 12,500",
+          "to": "1,000 / 2,000 / 5,000 / 10,000 / 17,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "rations",
+          "title": "Rations research Essence",
+          "line": "Ranks I to V cost more Essence.",
+          "from": "2,500 / 5,000 / 12,500 / 25,000 / 50,000",
+          "to": "5,000 / 10,000 / 25,000 / 50,000 / 85,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "rations",
+          "title": "Rations research Labor",
+          "line": "Ranks I to V cost more Labor.",
+          "from": "500 / 1,000 / 2,500 / 5,000 / 12,500",
+          "to": "2,500 / 5,000 / 12,500 / 25,000 / 42,500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Logistics research Essence",
+          "line": "Rank V costs less Essence.",
+          "from": "5,000 / 10,000 / 25,000 / 50,000 / 100,000",
+          "to": "5,000 / 10,000 / 25,000 / 50,000 / 85,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Logistics research Labor",
+          "line": "Ranks I to V cost more Labor.",
+          "from": "1,000 / 2,500 / 5,000 / 10,000 / 25,000",
+          "to": "2,500 / 5,000 / 12,500 / 25,000 / 42,500"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "archer-t1",
+          "title": "Archer damage",
+          "line": "An Archer deals more of a Knight's damage.",
+          "from": "75%",
+          "to": "85%"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "paladin-t1",
+          "title": "Scout damage",
+          "line": "A Scout deals less of a Knight's damage.",
+          "from": "75%",
+          "to": "70%"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "knight-t1",
+          "title": "Knights on guard",
+          "line": "A Knight guarding a site takes more of the damage dealt to it.",
+          "from": "75%",
+          "to": "90%"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "stamina",
+          "title": "Logistics",
+          "line": "Each Logistics rank adds 30 stamina to an army's bar in place of 20% of 180, so the most an army carries falls.",
+          "from": "360",
+          "to": "330"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "research",
+          "title": "Oath slot research Essence",
+          "line": "Rank I costs more Essence, ranks II and III less.",
+          "from": "5,000 / 35,000 / 150,000",
+          "to": "10,000 / 20,000 / 50,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "research",
+          "title": "Oath slot research Labor",
+          "line": "Ranks I and II cost more Labor, rank III less.",
+          "from": "1,000 / 7,500 / 35,000",
+          "to": "5,000 / 10,000 / 25,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "explore",
+          "title": "Reveal pay",
+          "line": "A reveal pays 5% of the army's troops on every layer, up to 500 on the Surface, 750 in the Veil and 1,000 in the Hollow.",
+          "from": "10% / 15% / 20%",
+          "to": "5%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "camp",
+          "title": "Camp Labor",
+          "line": "A camp pays Labor worth more of its guards.",
+          "from": "50%",
+          "to": "70%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "rift",
+          "title": "Rift Essence",
+          "line": "A rift pays Essence worth less of its guards.",
+          "from": "300%",
+          "to": "150%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "spire",
+          "title": "Finding the Spire",
+          "line": "The day's Spire is found by a layer's 40th reveal at the latest.",
+          "from": "10",
+          "to": "40"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "beasts",
+          "title": "Bands",
+          "line": "Each layer has its own odds, and bands grow likelier deeper.",
+          "from": "6%",
+          "to": "3% / 5% / 7%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "ruin",
+          "title": "Ruins",
+          "line": "Ruins grow likelier deeper.",
+          "from": "3%",
+          "to": "2% / 3% / 4%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "camp",
+          "title": "Camps and rifts",
+          "line": "Camps and rifts turn up less often.",
+          "from": "4%",
+          "to": "3%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "shrine",
+          "title": "Shrines and wells",
+          "line": "Shrines and wells turn up less often.",
+          "from": "3%",
+          "to": "2%"
+        },
+        {
+          "kind": "balance",
+          "group": "The Deep",
+          "icon": "layers",
+          "title": "The Deep's shape",
+          "line": "A hexagon that grows by size replaces the 50 by 50 map and its 4 rings, which opened at 50, 100 and 150 Realms in the Deep that day.",
+          "from": "4 rings",
+          "to": "13 / 25 / 43 sites"
+        },
+        {
+          "kind": "balance",
+          "group": "The Deep",
+          "icon": "hyperstructure",
+          "title": "Archive pay",
+          "line": "The Heart pays 2 height and 2 Glory a tick and every other Archive 1, however many are open.",
+          "from": "6 / 3 / 2",
+          "to": "2 / 1"
+        },
+        {
+          "kind": "balance",
+          "group": "The Deep",
+          "icon": "bane-altar-curse",
+          "title": "Bane bar",
+          "line": "An Aspect's Bane bar fills sooner.",
+          "from": "1,500",
+          "to": "1,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Oaths",
+          "icon": "order-vitriol",
+          "title": "Vitriol",
+          "line": "Vitriol saves 50 troops a tick, so its army loses more in the Deep.",
+          "from": "100",
+          "to": "150"
+        },
+        {
+          "kind": "balance",
+          "group": "Oaths",
+          "icon": "order-enlightenment",
+          "title": "Enlightenment",
+          "line": "An army with Enlightenment recovers stamina faster.",
+          "from": "+33%",
+          "to": "+50%"
+        },
+        {
+          "kind": "balance",
+          "group": "Oaths",
+          "icon": "skip",
+          "title": "Passing a pick",
+          "line": "Passing on an Oath pick no longer gives stamina.",
+          "from": "20",
+          "to": "0"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
+          "icon": "realm",
+          "title": "Realm bonus",
+          "line": "A home settled on a Realm NFT gets +25% daily quest Labor and Essence, in place of +50% Labor alone.",
+          "from": "+50% Labor",
+          "to": "+25% both"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
+          "icon": "reward",
+          "title": "Wonder and Seal bonus",
+          "line": "A home settled on a Wonder Realm, or the Ancient Seal, gives its +50% on Essence too. The highest bonus applies; they never add up.",
+          "from": "+50% Labor",
+          "to": "+50% both"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
+          "icon": "essence",
+          "title": "Daily quest Essence",
+          "line": "A daily quest pays as much Essence as Labor.",
+          "from": "1,500",
+          "to": "1,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Banes",
+          "icon": "bane-world",
+          "title": "Quiet start",
+          "line": "No World Bane in a season's first 3 days.",
+          "from": "0",
+          "to": "3"
+        },
+        {
+          "kind": "balance",
+          "group": "Banes",
+          "icon": "bane-world",
+          "title": "World Bane odds",
+          "line": "Each day without a World Bane raises the next day's chance by less.",
+          "from": "20%",
+          "to": "10%"
+        },
+        {
+          "kind": "balance",
+          "group": "Shop and Fragments",
+          "icon": "fragment",
+          "title": "Quest Fragments",
+          "line": "With the Seal, each daily quest pays 20 Fragments; a Wonder Realm's quest no longer pays 10.",
+          "from": "10",
+          "to": "20"
+        },
+        {
+          "kind": "balance",
+          "group": "Shop and Fragments",
+          "icon": "share",
+          "title": "Referral",
+          "line": "A friend you invited pays you 100 Fragments at their first Glory in the Deep.",
+          "from": "100",
+          "to": "1"
+        },
+        {
+          "kind": "fix",
+          "icon": "skull",
+          "title": "Poisoned armies leave",
+          "line": "An army the Deep's poison killed frees its slot the same day."
+        },
+        {
+          "kind": "fix",
+          "icon": "build",
+          "title": "Ground under a new building",
+          "line": "A realm's ground and paths change as a building lands or goes."
+        },
+        {
+          "kind": "fix",
+          "icon": "archer-t1",
+          "title": "Archers loose on time",
+          "line": "Arrows leave as the string does, in an Archer's shooting moves only."
+        },
+        {
+          "kind": "fix",
+          "icon": "final-seal",
+          "title": "Codes deliver once",
+          "line": "A Seal or Welcome Pack code is delivered exactly once."
+        }
+      ],
+      "blitz": [],
+      "eternum": []
+    }
+  },
+  {
+    "date": "2026-11-24",
+    "title": "Season 1 playtest",
+    "summary": "The playtest opens Season 1's Frontier at real speed. Four Aspects race their hyperstructures in the Deep, a daily quest pays your Realm, and Oaths and relics replace skill points.",
+    "modes": {
+      "all": [],
+      "frontier": [
+        {
+          "kind": "highlight",
+          "icon": "aspect-prowess",
+          "title": "Four Aspects race",
+          "line": "Every Realm joins Prowess, Luminary, Havoc or Insight. The first Aspect to raise its hyperstructure to a height of 10,000, in 5 stages of 2,000, wins the season; a season lasts 50 days at most."
+        },
+        {
+          "kind": "highlight",
+          "icon": "layers",
+          "title": "The Deep",
+          "line": "A fourth layer below the Hollow, one map shared by every player, where Aspects take and hold four kinds of site."
+        },
+        {
+          "kind": "highlight",
+          "icon": "reward",
+          "title": "A daily quest",
+          "line": "One quest a day pays 1,000 Labor and 1,500 Essence, doubled at each Realm level. It replaces the daily Labor claim."
+        },
+        {
+          "kind": "highlight",
+          "icon": "order-power",
+          "title": "Oaths and relics",
+          "line": "16 Oaths and 4 relics change an army for the day. They replace skill points and XP."
+        },
+        {
+          "kind": "highlight",
+          "icon": "clock",
+          "title": "Real speed",
+          "line": "Season 0 ran 3 times as fast, with game days of 4 to 12 hours. The playtest runs at real speed: game days of 8 to 24 hours.",
+          "from": "3×",
+          "to": "1×"
+        },
+        {
+          "kind": "new",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Lore",
+          "line": "Well, Shrine and Spire lore, researched at the castle for 2,500, 5,000 and 10,000 Essence, show Wells and Shrines and open the Spires down. They replace the Shrine, Well and Depth research."
+        },
+        {
+          "kind": "new",
+          "group": "Realm",
+          "icon": "build",
+          "title": "New buildings",
+          "line": "The Range trains Crossbowmen, the Storeroom adds storage, the Conscription Camp and the Rations Depot hold their research. The Workers Hut, the War Hall and the Hearth are gone."
+        },
+        {
+          "kind": "new",
+          "group": "Realm",
+          "icon": "storage",
+          "title": "A store for Labor",
+          "line": "Labor has its own store: 5,000, 15,000, 50,000, then 100,000 by castle level."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "troops",
+          "title": "Three troops",
+          "line": "Knights train at the Barracks, Crossbowmen at the Range and Scouts at the Scouts' Lodge, each 1.7 a minute. An army holds one kind."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "archer-t1",
+          "title": "Crossbowmen and Scouts",
+          "line": "Crossbowmen and Scouts deal 75% of a Knight's damage, and Crossbowmen strike first against Knights and Scouts."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "knight-t1",
+          "title": "Knights on guard",
+          "line": "A Knight guarding a Deep site takes 75% of the damage dealt to it."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "paladin-t1",
+          "title": "Scouts explore",
+          "line": "A Scout's reveal costs 10 stamina, half of a Knight's 20."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "star",
+          "title": "Skill points are gone",
+          "line": "XP, skill points and the Battle, Logistics, Scouting and Homecoming ranks are gone. Logistics is a research at the Supply Yard."
+        },
+        {
+          "kind": "new",
+          "group": "Exploration and layers",
+          "icon": "spire",
+          "title": "Spires",
+          "line": "With Spire lore, each layer's Spire turns up by its 10th reveal at the latest and leads one layer down: the Veil, the Hollow, then the Deep."
+        },
+        {
+          "kind": "new",
+          "group": "Exploration and layers",
+          "icon": "beasts",
+          "title": "Herds and bands",
+          "line": "Clearing a herd pays wheat, 4 for each of its guards. Clearing a band offers an Oath."
+        },
+        {
+          "kind": "new",
+          "group": "Exploration and layers",
+          "icon": "ruin",
+          "title": "Ruins hold relics",
+          "line": "A ruin holds a relic, or 1 Fragment for each 100 of its guards, in place of a LORDS chest."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "hyperstructure",
+          "title": "Four kinds of site",
+          "line": "The Hyperstructure archive pays height to your Aspect and Glory to its guards. The Essence core pays 300 Essence and the Ethereal mine 300 Labor each tick. The Bane altar pays Glory and fills your Aspect's Bane bar."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "map",
+          "title": "The map",
+          "line": "50 by 50 tiles, with 4 rings of 6 sites. The first ring is always open; the others open when 50, 100 and 150 Realms are in the Deep that day."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "hyperstructure",
+          "title": "Archive pay",
+          "line": "An Archive pays 6 height and 6 Glory a tick when it is the only one open, 3 when two are, and 2 when three or more are."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "skull",
+          "title": "Troop drain",
+          "line": "Every 2 minutes in the Deep, each army loses 200 troops."
+        },
+        {
+          "kind": "new",
+          "group": "The Deep",
+          "icon": "defend",
+          "title": "Guards",
+          "line": "Up to 4 armies of one Aspect guard a site, one for each player, and split its Glory by troops."
+        },
+        {
+          "kind": "new",
+          "group": "Oaths",
+          "icon": "order-power",
+          "title": "16 Oaths",
+          "line": "Clear a band or use a Shrine to choose 1 of 3 Oaths, or pass for 20 stamina. An army holds 2 Oaths, and research adds up to 3 more slots."
+        },
+        {
+          "kind": "new",
+          "group": "Oaths",
+          "icon": "order-vitriol",
+          "title": "Vitriol",
+          "line": "An army with Vitriol loses 100 troops a Deep tick in place of 200."
+        },
+        {
+          "kind": "new",
+          "group": "Oaths",
+          "icon": "order-enlightenment",
+          "title": "Enlightenment",
+          "line": "An army with Enlightenment recovers stamina 33% faster."
+        },
+        {
+          "kind": "new",
+          "group": "Relics",
+          "icon": "relics",
+          "title": "4 relics",
+          "line": "Blade adds 10% damage, Ward takes 5% off damage taken, Plunder adds 20% to site pay and Stamina adds 20% to stamina recovery, each for each tier. A relic works for 30 minutes for each tier."
+        },
+        {
+          "kind": "new",
+          "group": "Relics",
+          "icon": "chest",
+          "title": "Relic tiers by layer",
+          "line": "A ruin's relic is Tier I 60%, II 30% or III 10% of the time on the Surface, and a tier higher on each layer below."
+        },
+        {
+          "kind": "new",
+          "group": "Quests",
+          "icon": "reward",
+          "title": "Daily quest",
+          "line": "The same quest for every player each day: hunt, camps, rifts, relics, Oaths, finds or reveals, its count growing with your Realm level."
+        },
+        {
+          "kind": "new",
+          "group": "Banes",
+          "icon": "bane-world",
+          "title": "World Banes",
+          "line": "Blood Moon makes beasts 150% as strong, Mist Tide halves stamina recovery and Ash Fall halves production, for one day. Each day without one adds 20% to the next day's chance."
+        },
+        {
+          "kind": "new",
+          "group": "Banes",
+          "icon": "bane-altar-curse",
+          "title": "Team Banes",
+          "line": "At 1,500 on its Bane bar, an Aspect stops the tallest rival's hyperstructure for the next day."
+        },
+        {
+          "kind": "new",
+          "group": "Banes",
+          "icon": "bane-world",
+          "title": "Bane quests",
+          "line": "On a bane day a bane quest replaces the daily quest. When 25% of an Aspect's players of the day before finish theirs, the bane ends for that Aspect."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "fragment",
+          "title": "Fragments",
+          "line": "An account's own currency, bought in the shop or found in ruins: 19% of ruins on the Surface, 10% in the Veil and 5% in the Hollow hold Fragments. Spending them is off during the playtest."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "final-seal",
+          "title": "Ancient Seal",
+          "line": "1,000 Fragments. Your daily quests pay 150% of their Labor."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "item-stamina-refill",
+          "title": "Stamina and rerolls",
+          "line": "1 Fragment buys 2 stamina, and 25 Fragments reroll an Oath pick."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "share",
+          "title": "Referrals",
+          "line": "A friend you invited pays you 100 Fragments once they reach 100 Glory in the Deep."
+        },
+        {
+          "kind": "new",
+          "group": "Season and rewards",
+          "icon": "lords",
+          "title": "Aspect rewards",
+          "line": "From Season 1, each Aspect earns 10 LORDS for each point of height, and the first to 10,000 earns 100,000 more. Members with at least 100 Glory share them by Glory. The playtest pays no LORDS."
+        },
+        {
+          "kind": "new",
+          "group": "Season and rewards",
+          "icon": "star",
+          "title": "Stage Triumphs",
+          "line": "Each stage of 2,000 height gives its Aspect a Triumph the next day: Clear Mist, Second Wind, Pale Moon, then Spoils."
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "knight-t1",
+          "title": "Starting Knights",
+          "line": "A new Realm starts with more Knights.",
+          "from": "1,500",
+          "to": "2,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "wheat",
+          "title": "Starting wheat",
+          "line": "A new Realm starts with more wheat.",
+          "from": "4,500",
+          "to": "6,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "upgrade",
+          "title": "Upgrade to City",
+          "line": "The first castle upgrade costs less Labor.",
+          "from": "4,000",
+          "to": "2,500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "upgrade",
+          "title": "Upgrade to Empire",
+          "line": "The last castle upgrade costs more Labor.",
+          "from": "40,000",
+          "to": "50,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "workshop",
+          "title": "Workshop",
+          "line": "A Workshop costs less Labor.",
+          "from": "2,000",
+          "to": "1,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "barracks",
+          "title": "Barracks",
+          "line": "The Barracks costs more Labor.",
+          "from": "400",
+          "to": "500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "farm",
+          "title": "Farm",
+          "line": "A Farm costs more Labor.",
+          "from": "400",
+          "to": "500"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Supply Yard",
+          "line": "The Supply Yard costs less.",
+          "from": "6,000 Essence + 1,500 Labor",
+          "to": "5,000 Essence + 1,000 Labor"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "scout-lodge",
+          "title": "Scouts' Lodge",
+          "line": "The Scouts' Lodge costs Labor only.",
+          "from": "6,000 Essence + 1,500 Labor",
+          "to": "500 Labor"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "storage",
+          "title": "Storage",
+          "line": "A Storeroom adds 100% storage, where each storage research rank added 40%.",
+          "from": "+40% a rank",
+          "to": "+100% a Storeroom"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Farm research Essence",
+          "line": "Ranks III to V cost less Essence.",
+          "from": "500 / 1,000 / 4,000 / 12,000 / 30,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Farm research Labor",
+          "line": "Ranks III to V cost less Labor.",
+          "from": "500 / 1,000 / 3,000 / 8,000 / 20,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Workshop research Essence",
+          "line": "Ranks I to V cost less Essence.",
+          "from": "1,000 / 2,000 / 8,000 / 24,000 / 60,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "research",
+          "title": "Workshop research Labor",
+          "line": "Ranks I to V cost less Labor.",
+          "from": "1,000 / 2,000 / 6,000 / 16,000 / 40,000",
+          "to": "500 / 1,000 / 2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Logistics research Essence",
+          "line": "Ranks I to V cost less Essence.",
+          "from": "6,000 / 16,000 / 48,000 / 144,000 / 360,000",
+          "to": "5,000 / 10,000 / 25,000 / 50,000 / 100,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "supply-yard",
+          "title": "Logistics research Labor",
+          "line": "Ranks I to V cost less Labor.",
+          "from": "1,500 / 3,000 / 9,000 / 24,000 / 60,000",
+          "to": "1,000 / 2,500 / 5,000 / 10,000 / 25,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Realm",
+          "icon": "spire",
+          "title": "The way down",
+          "line": "The lore that opens every layer below costs less Essence than the Depth research did.",
+          "from": "20,000 / 50,000 / 100,000",
+          "to": "2,500 / 5,000 / 10,000"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "stamina",
+          "title": "Stamina bar",
+          "line": "An army's bar holds more stamina.",
+          "from": "120",
+          "to": "180"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "defend",
+          "title": "Defending",
+          "line": "Defending no longer needs stamina.",
+          "from": "40",
+          "to": "0"
+        },
+        {
+          "kind": "balance",
+          "group": "Armies and combat",
+          "icon": "stamina",
+          "title": "Logistics",
+          "line": "Each Logistics rank adds 20% of 180, 36 stamina.",
+          "from": "+20 / +45 / +75 / +110 / +150",
+          "to": "+36 / +72 / +108 / +144 / +180"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "beasts",
+          "title": "Beasts",
+          "line": "Herds and bands turn up more often.",
+          "from": "6%",
+          "to": "9%"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "camp",
+          "title": "Camp guards",
+          "line": "A Surface camp's guards spread wider.",
+          "from": "1,200–1,400",
+          "to": "1,170–1,430"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "beasts",
+          "title": "Herd guards",
+          "line": "A Surface herd has fewer guards.",
+          "from": "380–420",
+          "to": "315–385"
+        },
+        {
+          "kind": "balance",
+          "group": "Exploration and layers",
+          "icon": "beasts",
+          "title": "Band guards",
+          "line": "A Surface band's guards spread wider.",
+          "from": "430–470",
+          "to": "405–495"
+        }
+      ],
+      "blitz": [],
+      "eternum": []
+    }
+  },
+  {
     "date": "2026-11-02",
     "title": "Devcon season",
     "summary": "Armies grow by skill points, the Devcon season opens with 300,000 LORDS, and you choose the home your realm is founded on.",
@@ -806,20 +1924,20 @@ export const patchNotes = [
   {
     "date": "2026-06-05",
     "title": "Combat v3",
-    "summary": "Crossbowmen fire from range, Knights take walls, and timed relics last three days.",
+    "summary": "Archers fire from range, Knights take walls, and timed relics last three days.",
     "modes": {
       "all": [],
       "frontier": [],
       "blitz": [
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
-          "title": "Crossbow range",
-          "line": "Crossbowmen attack from 2 hexes away; Knights and Paladins stay adjacent."
+          "icon": "archer-t1",
+          "title": "Archer range",
+          "line": "Archers attack from 2 hexes away; Knights and Paladins stay adjacent."
         },
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
+          "icon": "archer-t1",
           "title": "Ranged pokes",
           "line": "A range-2 attack deals 70% damage to field armies and 30% to structure guards, with no biome modifier, no counter-damage and no refunds. Structures still need adjacency to claim."
         },
@@ -863,9 +1981,9 @@ export const patchNotes = [
       "eternum": [
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
-          "title": "Crossbow range",
-          "line": "Crossbowmen attack from 2 hexes away; Knights and Paladins stay adjacent."
+          "icon": "archer-t1",
+          "title": "Archer range",
+          "line": "Archers attack from 2 hexes away; Knights and Paladins stay adjacent."
         },
         {
           "kind": "balance",
@@ -1126,19 +2244,19 @@ export const patchNotes = [
           "kind": "balance",
           "icon": "flame",
           "title": "Scorched ground",
-          "line": "Crossbowmen fight better there and Paladins worse; Knights are unaffected."
+          "line": "Archers fight better there and Paladins worse; Knights are unaffected."
         },
         {
           "kind": "balance",
-          "icon": "crossbowman-t1",
+          "icon": "archer-t1",
           "title": "Scorched realms",
-          "line": "Realms on scorched ground start with Crossbowmen."
+          "line": "Realms on scorched ground start with Archers."
         },
         {
           "kind": "balance",
           "icon": "stamina",
           "title": "Snow",
-          "line": "Knights and Crossbowmen no longer pay extra stamina on snow."
+          "line": "Knights and Archers no longer pay extra stamina on snow."
         },
         {
           "kind": "balance",

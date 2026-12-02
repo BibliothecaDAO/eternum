@@ -1,0 +1,383 @@
+import { TroopTier, TroopType } from "@bibliothecadao/types";
+import { AnimationClip, type Color, Euler, NumberKeyframeTrack, Scene, Vector3 } from "three";
+import { describe, expect, it, vi } from "vitest";
+import {
+  armyGroundSpeedOf,
+  ClipTroopArmyLayer,
+  resolveClipTroopModel,
+  type ClipTroopArmyPresentation,
+  type ClipTroopMotion,
+} from "./clip-troop-army-layer";
+import { OWNER_CLOTH_COLOR } from "../../materials/tripo-model-material";
+import type { PipelineCompiler } from "../../pipeline-compiler";
+import { ARMY_MARCH_PACE, ARMY_MOVEMENT_SPEED, STRIDE_CADENCE } from "../../constants/army-constants";
+import { worldYawBetween } from "../../utils/unit-facing";
+import { fakeClipTroopTemplate } from "./clip-troop-fixtures";
+import { T1_CLIP_TROOP_MODELS } from "./clip-troop-models";
+import { troopShieldEmblemKey } from "./troop-heraldry";
+
+const army = (entityId: number, motion: ClipTroopMotion = "idle", x = 0): ClipTroopArmyPresentation => ({
+  entityId,
+  category: TroopType.Knight,
+  color: "#22aa44",
+  motion,
+  groundSpeed: 0,
+  position: new Vector3(x, 0, 0),
+});
+
+async function readyLayer(armies: ClipTroopArmyPresentation[]) {
+  const scene = new Scene();
+  const loadTemplate = vi.fn(async () => fakeClipTroopTemplate(["idle", "run"]));
+  const layer = new ClipTroopArmyLayer(scene, undefined, { loadTemplate });
+  layer.sync(armies);
+  await Promise.resolve();
+  await Promise.resolve();
+  layer.sync(armies);
+  return { layer, scene, loadTemplate };
+}
+
+const drawnClip = (scene: Scene, entityId: number) => scene.getObjectByName(`clip-troop-army:${entityId}`);
+
+describe("which armies play clips", () => {
+  it("draws every first-tier land troop from its own model, and no other army", () => {
+    for (const category of Object.values(TroopType)) {
+      expect(resolveClipTroopModel(category, TroopTier.T1, false)).toBe(T1_CLIP_TROOP_MODELS[category]);
+      expect(resolveClipTroopModel(category, TroopTier.T1, true)).toBeUndefined();
+      expect(resolveClipTroopModel(category, TroopTier.T2, false)).toBeUndefined();
+      expect(resolveClipTroopModel(category, TroopTier.T3, false)).toBeUndefined();
+    }
+  });
+});
+
+describe("how fast an army crosses the map", () => {
+  it("moves a foot troop at its run stride times one cadence, and a horse or any other army at the map's pace", () => {
+    for (const category of [TroopType.Knight, TroopType.Archer]) {
+      const runStride = T1_CLIP_TROOP_MODELS[category].runStride!;
+      expect(armyGroundSpeedOf(category, TroopTier.T1, false)).toBeCloseTo(runStride * STRIDE_CADENCE);
+      expect(armyGroundSpeedOf(category, TroopTier.T2, false)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
+      expect(armyGroundSpeedOf(category, TroopTier.T1, true)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
+    }
+    expect(armyGroundSpeedOf(TroopType.Paladin, TroopTier.T1, false)).toBe(ARMY_MOVEMENT_SPEED * ARMY_MARCH_PACE);
+  });
+
+  it("plays a foot troop's run at its ground speed over its stride, so its feet keep to the ground", async () => {
+    const runStride = T1_CLIP_TROOP_MODELS[TroopType.Knight].runStride!;
+    const stepping = (name: string) =>
+      new AnimationClip(name, 1, [new NumberKeyframeTrack("body.position[x]", [0, 1], [0, 1])]);
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => ({
+        ...fakeClipTroopTemplate([]),
+        clips: [stepping("idle"), stepping("run")],
+      }),
+    });
+    const moving = (motion: ClipTroopMotion, groundSpeed: number) => [{ ...army(1, motion), groundSpeed }];
+    const bodyX = () => drawnClip(scene, 1)!.getObjectByName("body")!.position.x;
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync(moving("idle", 0));
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const stepAfterQuarterSecond = (motion: ClipTroopMotion, groundSpeed: number) => {
+      layer.sync(moving("idle", 0));
+      layer.update(1);
+      layer.sync(moving(motion, groundSpeed));
+      layer.update(0.25);
+      return bodyX();
+    };
+    expect(stepAfterQuarterSecond("run", runStride * 2)).toBeCloseTo(0.5, 1);
+    expect(stepAfterQuarterSecond("run", runStride * 1.5)).toBeCloseTo(0.375, 1);
+  });
+});
+
+describe("the clip troop army layer", () => {
+  it("has no troop to show until its model is decoded, then draws the army where it stands", async () => {
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle"]),
+    });
+    layer.sync([army(7, "idle", 3)]);
+    expect(layer.hasActor(7)).toBe(false);
+    await Promise.resolve();
+    await Promise.resolve();
+    layer.sync([army(7, "idle", 3)]);
+    expect(layer.hasActor(7)).toBe(true);
+    expect(drawnClip(scene, 7)!.position.x).toBe(3);
+  });
+
+  it("compiles decoded troop templates through compilePipelines during prewarm before actors spawn", async () => {
+    const scene = new Scene();
+    const compilePipelines = vi.fn<PipelineCompiler>(async () => {});
+    const loadTemplate = vi.fn(async () => fakeClipTroopTemplate(["idle", "run"]));
+    const layer = new ClipTroopArmyLayer(scene, compilePipelines, { loadTemplate });
+
+    await layer.prewarmTemplates([TroopType.Knight, TroopType.Archer, TroopType.Paladin]);
+
+    expect(loadTemplate).toHaveBeenCalledTimes(3);
+    expect(compilePipelines).toHaveBeenCalledTimes(3);
+    for (const [, targetScene] of compilePipelines.mock.calls) {
+      expect(targetScene).toBe(scene);
+    }
+
+    layer.sync([army(9, "idle", 5)]);
+    expect(layer.hasActor(9)).toBe(true);
+    expect(loadTemplate).toHaveBeenCalledTimes(3);
+  });
+
+  it("turns each troop along the map forward yaw across cardinal and diagonal moves", async () => {
+    const headings = [
+      { id: 1, to: new Vector3(0, 0, 1) },
+      { id: 2, to: new Vector3(1, 0, 0) },
+      { id: 3, to: new Vector3(0, 0, -1) },
+      { id: 4, to: new Vector3(-1, 0, 0) },
+      { id: 5, to: new Vector3(Math.sqrt(3) / 2, 0, 0.5) },
+    ];
+    const presentations = [
+      ...headings.map(({ id, to }) => ({
+        ...army(id, "run"),
+        rotation: new Euler(0, worldYawBetween(new Vector3(0, 0, 0), to), 0),
+      })),
+      army(6),
+    ];
+    const { layer, scene } = await readyLayer(presentations);
+    layer.sync(presentations);
+    for (const { id, to } of headings) {
+      expect(drawnClip(scene, id)!.rotation.y).toBeCloseTo(worldYawBetween(new Vector3(0, 0, 0), to));
+    }
+    expect(drawnClip(scene, 6)!.rotation.y).toBeCloseTo(0);
+  });
+
+  it("decodes a troop's model once for all its armies", async () => {
+    const { layer, loadTemplate } = await readyLayer([army(1), army(2), army(3)]);
+    expect(layer.actorCount).toBe(3);
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+  });
+
+  it("makes at most four troops in one pass, and the rest in the next", async () => {
+    const armies = [1, 2, 3, 4, 5, 6].map((entityId) => army(entityId));
+    const { layer } = await readyLayer(armies);
+    expect(layer.actorCount).toBe(4);
+    layer.sync(armies);
+    expect(layer.actorCount).toBe(6);
+  });
+
+  it("plays the clip of what each army is doing, and changes it when the army does", async () => {
+    const { layer, scene } = await readyLayer([army(1, "run"), army(2, "idle")]);
+    const settle = () => {
+      for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
+    };
+    const bodyX = (entityId: number) => drawnClip(scene, entityId)!.getObjectByName("body")!.position.x;
+    settle();
+    expect([bodyX(1), bodyX(2)].map(Math.round)).toEqual([2, 1]);
+    layer.sync([army(1, "idle"), army(2, "run")]);
+    settle();
+    expect([bodyX(1), bodyX(2)].map(Math.round)).toEqual([1, 2]);
+  });
+
+  it("draws each army's home order or aspect on its shield, bare when it has none, and dyes its cloth its colour", async () => {
+    const painter = { clearRect: () => {}, drawImage: () => {} } as unknown as CanvasRenderingContext2D;
+    vi.stubGlobal("document", {
+      createElement: () => ({ width: 0, height: 0, getContext: () => painter }),
+    });
+    try {
+      const scene = new Scene();
+      const artwork = { width: 64, height: 64 } as unknown as CanvasImageSource;
+      const emblems = new Map([
+        ["order:4", artwork],
+        ["aspect:4", artwork],
+      ]);
+      const layer = new ClipTroopArmyLayer(scene, undefined, {
+        loadTemplate: async () => fakeClipTroopTemplate(["idle"], [], true),
+        loadEmblem: async (emblem) => emblems.get(troopShieldEmblemKey(emblem)),
+      });
+      const armies: ClipTroopArmyPresentation[] = [
+        { ...army(1), shieldEmblem: { kind: "order", orderId: 4 } },
+        { ...army(2), shieldEmblem: { kind: "aspect", aspect: 4 } },
+        { ...army(3), shieldEmblem: { kind: "order", orderId: 99 } },
+        army(4),
+      ];
+      for (let pass = 0; pass < 2; pass += 1) {
+        layer.sync(armies);
+        await new Promise((resolve) => setTimeout(resolve));
+      }
+      const logoShown = (entityId: number) => drawnClip(scene, entityId)!.getObjectByName("shield_logo")!.visible;
+      expect([logoShown(1), logoShown(2), logoShown(3), logoShown(4)]).toEqual([true, true, false, false]);
+      layer.sync([army(1), armies[1], armies[2], armies[3]]);
+      expect(logoShown(1)).toBe(false);
+      const clothColor = () =>
+        drawnClip(scene, 1)!.getObjectByName("shield_logo")!.userData[OWNER_CLOTH_COLOR] as Color;
+      expect(clothColor().getHexString()).toBe("22aa44");
+      layer.sync([{ ...army(1), color: "#aa2222" }]);
+      expect(clothColor().getHexString()).toBe("aa2222");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("lands every strike's blow, a second strike before the first ends included, and sends a volley at the strike's release, the blow landing with it", async () => {
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "run", "attack", "hit"]),
+    });
+    const armies = [army(1), army(2, "idle", 4)];
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync(armies);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const origin = new Vector3(0, 0, 0);
+    const target = new Vector3(4, 0, 0);
+    const landed: string[] = [];
+    void layer.fight(1, 2, origin, target).then(() => landed.push("first"));
+    layer.update(0.1);
+    void layer.fight(1, 2, origin, target).then(() => landed.push("second"));
+    for (let frame = 0; frame < 20; frame += 1) layer.update(0.1);
+    await new Promise((settled) => setTimeout(settled, 0));
+    expect(landed).toEqual(["first", "second"]);
+
+    let landArrows = () => {};
+    const sends = vi.fn(() => new Promise<void>((landed) => (landArrows = landed)));
+    let blown = false;
+    void layer.fight(1, 2, origin, target, sends).then(() => (blown = true));
+    const settle = () => new Promise((settled) => setTimeout(settled, 0));
+    layer.update(0.1);
+    await settle();
+    expect(sends).not.toHaveBeenCalled();
+    layer.update(0.1);
+    await settle();
+    expect(sends).toHaveBeenCalledTimes(1);
+    expect(blown).toBe(false);
+    landArrows();
+    await settle();
+    expect(blown).toBe(true);
+  });
+
+  it("plays one of the troop's attack clips, picked at random, on each strike", async () => {
+    const scene = new Scene();
+    const rolls = [0, 0.5, 0.9];
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "run", "attack", "attack_2", "attack_3", "hit"]),
+      random: () => rolls.shift() ?? 0,
+    });
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync([army(1)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const bodyX = () => Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x);
+    const struck: number[] = [];
+    for (let strike = 0; strike < 3; strike += 1) {
+      void layer.fight(1, 2, new Vector3(0, 0, 0), new Vector3(4, 0, 0));
+      layer.update(0.3);
+      struck.push(bodyX());
+      layer.update(1.5);
+    }
+    expect(struck).toEqual([3, 4, 5]);
+  });
+
+  it("faces both attacker and defender toward each other in battle, holds battle facing while idle, and resumes walking heading on the next move", async () => {
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "run", "attack", "hit"]),
+    });
+    const westOrigin = new Vector3(0, 0, 0);
+    const eastTarget = new Vector3(4, 0, 0);
+    const marchYaw = worldYawBetween(westOrigin, new Vector3(1, 0, 2));
+    const defenderStartYaw = worldYawBetween(eastTarget, new Vector3(4, 0, -3));
+    const armies = [
+      { ...army(1), rotation: new Euler(0, marchYaw, 0) },
+      { ...army(2, "idle", 4), rotation: new Euler(0, defenderStartYaw, 0) },
+    ];
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync(armies);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const bodyX = (entityId: number) => Math.round(drawnClip(scene, entityId)!.getObjectByName("body")!.position.x);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(marchYaw);
+    expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderStartYaw);
+
+    void layer.fight(1, 2, westOrigin, eastTarget);
+    layer.sync(armies);
+    for (let frame = 0; frame < 5; frame += 1) {
+      layer.update(0.1);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    const attackerBattleYaw = worldYawBetween(westOrigin, eastTarget);
+    const defenderBattleYaw = worldYawBetween(eastTarget, westOrigin);
+    expect([bodyX(1), bodyX(2)]).toEqual([3, 4]);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(attackerBattleYaw);
+    expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderBattleYaw);
+
+    for (let frame = 0; frame < 12; frame += 1) layer.update(0.1);
+    layer.sync(armies);
+    expect([bodyX(1), bodyX(2)]).toEqual([1, 1]);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(attackerBattleYaw);
+    expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderBattleYaw);
+
+    const nextWalkYaw = worldYawBetween(westOrigin, new Vector3(-2, 0, -3));
+    const walking = [{ ...army(1, "run"), rotation: new Euler(0, nextWalkYaw, 0) }, armies[1]];
+    layer.sync(walking);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
+    expect(drawnClip(scene, 2)!.rotation.y).toBeCloseTo(defenderBattleYaw);
+
+    layer.sync([{ ...army(1, "idle"), rotation: new Euler(0, nextWalkYaw, 0) }, armies[1]]);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
+
+    void layer.fight(1, 2, westOrigin, westOrigin);
+    expect(drawnClip(scene, 1)!.rotation.y).toBeCloseTo(nextWalkYaw);
+  });
+
+  it("lets a destroyed army's troop die where it stood, then takes it away", async () => {
+    const scene = new Scene();
+    const layer = new ClipTroopArmyLayer(scene, undefined, {
+      loadTemplate: async () => fakeClipTroopTemplate(["idle", "death"]),
+    });
+    for (let pass = 0; pass < 2; pass += 1) {
+      layer.sync([army(1, "idle", 3)]);
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    layer.fall(1);
+    layer.sync([]);
+    expect(layer.hasActor(1)).toBe(false);
+    for (let frame = 0; frame < 5; frame += 1) layer.update(0.1);
+    expect(Math.round(drawnClip(scene, 1)!.getObjectByName("body")!.position.x)).toBe(2);
+    expect(drawnClip(scene, 1)!.position.x).toBe(3);
+    for (let frame = 0; frame < 30; frame += 1) layer.update(0.1);
+    expect(drawnClip(scene, 1)).toBeUndefined();
+  });
+
+  it("removes the troop of an army that is no longer shown", async () => {
+    const { layer, scene } = await readyLayer([army(1), army(2)]);
+    layer.sync([army(2)]);
+    expect(layer.hasActor(1)).toBe(false);
+    expect(drawnClip(scene, 1)).toBeUndefined();
+    expect(drawnClip(scene, 2)).toBeDefined();
+  });
+
+  it("leaves the army to its fallback model when its troop model fails to load", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const loadTemplate = vi.fn(async () => {
+      throw new Error("404");
+    });
+    const layer = new ClipTroopArmyLayer(new Scene(), undefined, { loadTemplate });
+    for (let pass = 0; pass < 3; pass += 1) {
+      layer.sync([army(1)]);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
+    expect(layer.hasActor(1)).toBe(false);
+    expect(loadTemplate).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it("releases its troops and their models when disposed", async () => {
+    const { layer, scene } = await readyLayer([army(1)]);
+    layer.dispose();
+    expect(layer.actorCount).toBe(0);
+    expect(drawnClip(scene, 1)).toBeUndefined();
+  });
+});

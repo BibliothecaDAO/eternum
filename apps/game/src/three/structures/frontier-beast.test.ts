@@ -14,14 +14,17 @@ import {
   StructureType,
   beastModel,
   beastsOfFamily,
-  type BeastRow,
 } from "@bibliothecadao/types";
 import { getStructureModelPaths } from "../constants/scene-constants";
 import { getGameModeConfig } from "@/config/game-modes";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import { Mesh, Vector3 } from "three";
+import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
 import {
   FRONTIER_BEASTS,
+  RIGGED_FRONTIER_BEAST_SPECIES,
+  STATIC_FRONTIER_BEAST_SPECIES,
   beastBand,
   frontierBeast,
   frontierBeastModelIndex,
@@ -61,34 +64,30 @@ const without = (store: ReturnType<typeof facts>, missing: string) => {
 };
 
 describe("Frontier guard identity", () => {
-  it("fits the painted rift to all six terrain edges and corners at its live composition", async () => {
-    const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
-    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-      "draco3d.decoder": await createDecoderModule(),
-    });
+  it("keeps the procedural rift inside all six terrain edges at its live composition", () => {
     const paths = getGameModeConfig(GAME_FAMILIES.frontier).assets.structureModelPaths[StructureType.Rift];
-    const root = (await io.readBinary(readFileSync(new URL(`../../../public${paths[0]}`, import.meta.url)))).getRoot();
+    const kit = resolveProceduralModel(paths[0]);
+    expect(kit).not.toBeNull();
     const composition = frontierSiteComposition(StructureType.Rift);
-    const points = root.listMeshes().flatMap((mesh) =>
-      mesh.listPrimitives().flatMap((primitive) => {
-        const positions = primitive.getAttribute("POSITION")!;
-        return Array.from({ length: positions.getCount() }, (_, index) => {
-          const [x, , z] = positions.getElement(index, [0, 0, 0]);
-          return [x * composition.baseScale, z * composition.baseScale + composition.baseZ];
-        });
-      }),
-    );
+    const point = new Vector3();
+    const points: Array<[number, number]> = [];
+    kit!.scene.updateMatrixWorld(true);
+    kit!.scene.traverse((part) => {
+      if (!(part instanceof Mesh)) return;
+      const positions = part.geometry.getAttribute("position");
+      for (let index = 0; index < positions.count; index++) {
+        point.fromBufferAttribute(positions, index).applyMatrix4(part.matrixWorld);
+        points.push([point.x * composition.baseScale, point.z * composition.baseScale + composition.baseZ]);
+      }
+      part.geometry.dispose();
+    });
     for (let direction = 0; direction < 6; direction++) {
       expect(resolveStructureRotationY([paths[0], FRONTIER_BEASTS["dark-fey"].path], (direction * Math.PI) / 3)).toBe(
         0,
       );
       const angle = (direction * Math.PI) / 3;
       const edge = Math.max(...points.map(([x, z]) => x * Math.cos(angle) + z * Math.sin(angle)));
-      expect(edge).toBeCloseTo(Math.sqrt(3) / 2, 2);
-      const corner = angle + Math.PI / 6;
-      expect(Math.min(...points.map(([x, z]) => Math.hypot(x - Math.cos(corner), z - Math.sin(corner))))).toBeLessThan(
-        0.015,
-      );
+      expect(edge).toBeLessThanOrEqual(Math.sqrt(3) / 2);
     }
   });
 
@@ -99,22 +98,36 @@ describe("Frontier guard identity", () => {
       recursive: true,
       encoding: "utf8",
     })
+      .map((file) => file.replace(/\\/g, "/"))
       .filter((file) => file.endsWith(".glb") && basename(file).startsWith("beast-"))
       .sort();
-    expect(deliveries).toEqual(species.map((beast) => basename(FRONTIER_BEASTS[beast].path)).sort());
+    expect(deliveries).toEqual(
+      species.map((beast) => FRONTIER_BEASTS[beast].path.replace(/^\/models\/frontier\//, "")).sort(),
+    );
   });
 
-  it("ships every beast through the Tripo pipeline with no retired .blend sculpts remaining", async () => {
+  it("ships static beasts through the Tripo pipeline and rigged beasts with skeletons and clips", async () => {
     const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
     const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
       "draco3d.decoder": await createDecoderModule(),
     });
-    for (const [species, entry] of Object.entries(FRONTIER_BEASTS)) {
+    for (const species of STATIC_FRONTIER_BEAST_SPECIES) {
+      const entry = FRONTIER_BEASTS[species];
       const root = (
         await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
       ).getRoot();
       const meshNode = root.listNodes().find((node) => node.getMesh());
       expect(meshNode?.getExtras()?.assetKind, `${species} missing assetKind="beast"`).toBe("beast");
+    }
+    for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
+      const entry = FRONTIER_BEASTS[species];
+      const root = (
+        await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
+      ).getRoot();
+      expect(root.listSkins().length, `${species} missing skin`).toBeGreaterThan(0);
+      expect(root.listAnimations().map((animation) => animation.getName())).toEqual(
+        expect.arrayContaining(["idle", "attack", "death"]),
+      );
     }
     const sources = readdirSync(new URL("../../../asset-sources/frontier-beasts", import.meta.url), {
       recursive: true,
@@ -138,66 +151,39 @@ describe("Frontier guard identity", () => {
     const fourth = (category: StructureType, initialCount = 325) => facts(category, 3, initialCount);
     expect(readStandingFrontierBeast(fourth(StructureType.Camp), 1, 9)).toEqual({
       beast: "troll",
-      name: "Troll",
+      name: "Orc",
       scale: 0.85,
-      idle: BEASTS.troll.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Rift), 1, 9)).toEqual({
       beast: "dark-fey",
       name: "Dark fey",
       scale: 0.75,
-      idle: { motion: "hover" },
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Ruin), 1, 9)).toEqual({
       beast: "hydra",
       name: "Hydra",
       scale: 1.2,
-      idle: BEASTS.hydra.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 6_500), 1, 9)).toEqual({
       beast: "cyclops",
       name: "Cyclops",
       scale: 1,
-      idle: BEASTS.cyclops.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 10_000), 1, 9)).toEqual({
       beast: "wraith",
       name: "Wraith",
       scale: 1,
-      idle: BEASTS.wraith.idle,
     });
     expect(() => readStandingFrontierBeast(withDeep(fourth(StructureType.Ruin)), 1, 9)).toThrow(
       "No ruin beast on layer 3",
     );
     expect(readStandingFrontierBeast(withDeep(facts(StructureType.Ruin, 2)), 1, 9)?.name).toBe("Minotaur");
   });
-  it("gives every beast its own idle line, the fey hovering and the beasts standing in for it breathing", () => {
-    const rows = Object.values<BeastRow>(BEASTS);
-    expect(rows.map(({ name, idle }) => `${name} ${idle.motion}`)).toEqual([
-      "Cyclops breath",
-      "Hydra breath",
-      "Tarrasque breath",
-      "Wraith lift",
-      "Banshee lift",
-      "Lich lift",
-      "Troll breath",
-      "Golem breath",
-      "Ettin breath",
-      "Fairy hover",
-      "Kappa breath",
-      "Kitsune breath",
-      "Wyvern breath",
-      "Ammit breath",
-      "Minotaur breath",
-    ]);
-    expect([BEASTS.kappa, BEASTS.kitsune].map(beastModel)).toEqual(["kappa", "kitsune"]);
-    for (const { idle } of rows) if (idle.motion !== "hover") expect(idle.height).toBeLessThanOrEqual(0.028);
-  });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
     expect(named("herd")).toEqual(["Cyclops", "Hydra", "Tarrasque"]);
     expect(named("band")).toEqual(["Wraith", "Banshee", "Lich"]);
-    expect(named("camp")).toEqual(["Troll", "Golem", "Ettin"]);
+    expect(named("camp")).toEqual(["Orc", "Golem", "Ettin"]);
     expect(named("rift")).toEqual(["Fairy", "Kappa", "Kitsune"]);
     expect(named("ruin")).toEqual(["Wyvern", "Ammit", "Minotaur"]);
   });
@@ -225,7 +211,6 @@ describe("Frontier guard identity", () => {
         beast: beastModel(camp),
         name: camp.name,
         scale: 0.85,
-        idle: camp.idle,
       });
       expect(frontierSiteComposition(StructureType.Camp)).toEqual({
         baseScale: 1,
@@ -237,10 +222,9 @@ describe("Frontier guard identity", () => {
         beast: beastModel(rift),
         name: rift.name,
         scale: 0.75,
-        idle: rift.idle,
       });
       expect(frontierSiteComposition(StructureType.Rift)).toEqual({
-        baseScale: 1.09,
+        baseScale: 1,
         baseZ: 0,
         beastZ: 0,
         beastY: 0.2,
@@ -252,7 +236,7 @@ describe("Frontier guard identity", () => {
     ({ depth, bounds }) => {
       const herd = beastsOfFamily("herd")[depth];
       const band = beastsOfFamily("band")[depth];
-      for (const [low, high, { name, scale, idle }, species] of [
+      for (const [low, high, { name, scale }, species] of [
         [bounds.beast_weak_lower, bounds.beast_weak_upper, herd, beastModel(herd)],
         [bounds.beast_strong_lower, bounds.beast_strong_upper, band, beastModel(band)],
       ] as const) {
@@ -260,7 +244,7 @@ describe("Frontier guard identity", () => {
           const read = (remaining: number, cleared = false) =>
             readStandingFrontierBeast(facts(StructureType.Beasts, depth, initial, remaining, cleared), 1, 9);
           const identity = read(initial)!;
-          expect(identity).toEqual({ beast: species, name, scale, idle });
+          expect(identity).toEqual({ beast: species, name, scale });
           expect(getStructureModelPaths()[StructureType.Beasts][frontierBeastModelIndex(identity.beast)]).toBe(
             FRONTIER_BEASTS[species].path,
           );

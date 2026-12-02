@@ -1,30 +1,26 @@
-import { AnimationMixer, Box3, Camera, Group, Matrix4, Mesh, Sphere, Vector3 } from "three";
+import { AnimationMixer, Box3, Camera, Group, InstancedBufferAttribute, Matrix4, Mesh, Sphere, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import InstancedModel from "../managers/instanced-model";
 import type { AnimationVisibilityContext } from "../types/animation";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import { placedModelPhase } from "../utils/placed-model-phase";
-import { isPortalSurface, sortSpirePortals, SpirePortalMaterials } from "./spire-portal";
+import { isGroundLight } from "./procgen-ground-light";
+import { createSpirePortal, isPerSpireSurface, sortSpirePortals } from "./spire-portal";
 
 interface SpirePlacement {
   matrix: Matrix4;
   phase: number;
   orbScale: number;
-  /** A dormant spire has no portal and holds its first pose. */
-  portal: ReturnType<SpirePortalMaterials["create"]> | null;
+  portal: ReturnType<typeof createSpirePortal> | null;
 }
 
 function prepareSpire(gltf: GLTF) {
-  // The loader cache remains immutable, including its animated transforms.
   const evaluator = gltf.scene.clone(true);
   const solids: Mesh[] = [];
   const portals: Mesh[] = [];
   evaluator.traverse((node) => {
     if (!(node instanceof Mesh)) return;
-    // A multi-material glTF primitive inherits semantic extras from its mesh group.
-    for (let parent = node.parent; !node.userData.spirePart && parent; parent = parent.parent)
-      if (parent.userData.spirePart) node.userData.spirePart = parent.userData.spirePart;
-    (isPortalSurface(node) ? portals : solids).push(node);
+    (isPerSpireSurface(node) ? portals : solids).push(node);
   });
   const flat = new Group();
   for (const source of solids) flat.add(new Mesh(source.geometry, source.material));
@@ -35,18 +31,17 @@ function prepareSpire(gltf: GLTF) {
   return { evaluator, solids, portals, core, flat };
 }
 
-/** Shared stone draws and authored hierarchy motion; translucent portals compose independently per placement. */
 export class SpireModel extends InstancedModel {
   private readonly placements = new Map<number, SpirePlacement>();
   private readonly prepared: ReturnType<typeof prepareSpire>;
   private readonly clipMixer: AnimationMixer;
-  private readonly portalMaterials: SpirePortalMaterials;
   private readonly composed = new Matrix4();
   private readonly orbContraction = new Matrix4();
   private readonly coreInverse = new Matrix4();
   private readonly orbSize = new Vector3();
   private readonly clipDuration: number;
   private readonly sweptBounds: Sphere[];
+  private readonly activeAttr: InstancedBufferAttribute;
   private seconds = 0;
   private disposed = false;
   readonly labelHeight: number;
@@ -56,21 +51,23 @@ export class SpireModel extends InstancedModel {
     private readonly placementCapacity: number,
   ) {
     const prepared = prepareSpire(gltf);
-    // InstancedModel handles pooled solid materials/buffers. Its morph-only animation path must not bind this clip.
-    super({ scene: prepared.flat, animations: [] }, placementCapacity, false, "Spire", "cache");
+    super({ scene: prepared.flat, animations: [] }, placementCapacity, false, "Spire", "consumer");
     this.prepared = prepared;
     this.setContactShadowsEnabled(false);
     this.clipMixer = new AnimationMixer(prepared.evaluator);
     this.clipMixer.clipAction(gltf.animations[0]).play();
     this.clipDuration = gltf.animations[0].duration;
     this.sweptBounds = this.measureSweptBounds();
-    this.portalMaterials = new SpirePortalMaterials(prepared.core.userData.trueSphereRadius);
     prepared.evaluator.updateMatrixWorld(true);
     this.labelHeight = new Box3().setFromObject(prepared.evaluator).max.y + 0.25;
+    this.activeAttr = new InstancedBufferAttribute(new Float32Array(placementCapacity).fill(1), 1);
     this.group.name = "Spires";
     this.instancedMeshes.forEach((mesh, index) => {
       mesh.name = prepared.solids[index].name;
       mesh.userData.spirePart = prepared.solids[index].userData.spirePart;
+      if (mesh.geometry.getAttribute("aSpireActive")) {
+        mesh.geometry.setAttribute("aSpireActive", this.activeAttr);
+      }
       mesh.frustumCulled = true;
     });
   }
@@ -79,7 +76,6 @@ export class SpireModel extends InstancedModel {
     this.placeSpire(index, matrix, false);
   }
 
-  /** Places a working spire, or a dormant one: no portal, held still in its first pose. */
   placeSpire(index: number, matrix: Matrix4, dormant: boolean): void {
     if (index < 0 || index >= this.placementCapacity) return;
     if (matrix.determinant() === 0) {
@@ -93,7 +89,7 @@ export class SpireModel extends InstancedModel {
       placement = undefined;
     }
     if (!placement) {
-      const portal = dormant ? null : this.portalMaterials.create(this.prepared.portals);
+      const portal = dormant ? null : createSpirePortal(this.prepared.portals);
       placement = { matrix: matrix.clone(), phase: 0, orbScale: 1, portal };
       this.placements.set(index, placement);
       if (portal) {
@@ -103,6 +99,8 @@ export class SpireModel extends InstancedModel {
     }
     placement.matrix.copy(matrix);
     placement.phase = placedModelPhase(matrix.elements[12], matrix.elements[14]);
+    this.activeAttr.setX(index, dormant ? 0 : 1);
+    this.activeAttr.needsUpdate = true;
     if (placement.portal) {
       placement.portal.group.matrixAutoUpdate = false;
       placement.portal.group.matrix.copy(matrix);
@@ -162,7 +160,13 @@ export class SpireModel extends InstancedModel {
     this.disposed = true;
     this.clipMixer.stopAllAction();
     this.clipMixer.uncacheRoot(this.prepared.evaluator);
-    this.portalMaterials.dispose();
+    for (const index of [...this.placements.keys()]) this.removePlacement(index);
+    const geometries = new Set(this.prepared.portals.map((mesh) => mesh.geometry));
+    for (const geometry of geometries) geometry.dispose();
+    const materials = new Set(
+      this.prepared.portals.flatMap((mesh) => (Array.isArray(mesh.material) ? mesh.material : [mesh.material])),
+    );
+    for (const material of materials) material.dispose();
     this.placements.clear();
     super.dispose();
   }
@@ -221,12 +225,8 @@ export class SpireModel extends InstancedModel {
         .multiply(this.coreInverse.copy(this.prepared.core.matrixWorld).invert());
     placement.portal.surfaces.forEach((mesh, part) => {
       mesh.matrix.copy(this.prepared.portals[part].matrixWorld);
-      if (contracting) mesh.matrix.premultiply(this.orbContraction);
+      if (contracting && !isGroundLight(mesh)) mesh.matrix.premultiply(this.orbContraction);
       mesh.matrixWorldNeedsUpdate = true;
     });
-    this.group.updateWorldMatrix(true, false);
-    placement.portal.state.inverseCore.copy(this.group.matrixWorld).multiply(placement.matrix);
-    if (contracting) placement.portal.state.inverseCore.multiply(this.orbContraction);
-    placement.portal.state.inverseCore.multiply(this.prepared.core.matrixWorld).invert();
   }
 }

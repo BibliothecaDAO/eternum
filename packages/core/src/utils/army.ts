@@ -76,14 +76,14 @@ export const getTroopResourceId = (troopType: TroopType, troopTier: TroopTier): 
         case TroopTier.T3:
           return ResourcesIds.KnightT3;
       }
-    case TroopType.Crossbowman:
+    case TroopType.Archer:
       switch (troopTier) {
         case TroopTier.T1:
-          return ResourcesIds.Crossbowman;
+          return ResourcesIds.Archer;
         case TroopTier.T2:
-          return ResourcesIds.CrossbowmanT2;
+          return ResourcesIds.ArcherT2;
         case TroopTier.T3:
-          return ResourcesIds.CrossbowmanT3;
+          return ResourcesIds.ArcherT3;
       }
     case TroopType.Paladin:
       switch (troopTier) {
@@ -123,6 +123,7 @@ export const getGuardsByStructure = (
       ? [
           {
             slot: guard.slot,
+            oaths: guard.oaths,
             troops: inlineTroops(
               { ...guard.troops, count: effectiveGuardCount(guard.troops.count, beastBps) },
               store.require("SliceRules", { game_id: structure.game_id }),
@@ -190,4 +191,4 @@ export const spawnRing = (
   });
 };
 
-export const getArmyTotalCapacityInKg = (weight: NativeRows["ResourceWeight"]) => nanogramToKg(Number(weight.capacity));
+const getArmyTotalCapacityInKg = (weight: NativeRows["ResourceWeight"]) => nanogramToKg(Number(weight.capacity));

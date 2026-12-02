@@ -26,16 +26,16 @@ export const TERRAIN_VERIFICATION_SCENE_IDS = Object.freeze([
   "fog-reveal",
 ] as const);
 
-export type TerrainVerificationSceneId = (typeof TERRAIN_VERIFICATION_SCENE_IDS)[number];
+type TerrainVerificationSceneId = (typeof TERRAIN_VERIFICATION_SCENE_IDS)[number];
 type TerrainBiomeAnchorSceneId = Exclude<TerrainVerificationSceneId, "all-biomes" | `fog-${string}`>;
-export const TERRAIN_REVEAL_TARGET = Object.freeze({ col: 2, row: 4 });
+const TERRAIN_REVEAL_TARGET = Object.freeze({ col: 2, row: 4 });
 const ROAD_VERIFICATION_ANCHORS: readonly TerrainRoadAnchor[] = Object.freeze([
   { col: 3, owner: "1", row: 3, structureId: "western-realm" },
   { col: 9, owner: "1", row: 6, structureId: "central-realm" },
   { col: 15, owner: "1", row: 3, structureId: "eastern-realm" },
   { col: 12, owner: "2", row: 9, structureId: "foreign-realm" },
 ]);
-export const TERRAIN_SETTLEMENT_REGROWTH_SITES = Object.freeze([
+const TERRAIN_SETTLEMENT_REGROWTH_SITES = Object.freeze([
   { col: 5, row: 4 },
   { col: 10, row: 7 },
   { col: 14, row: 4 },
@@ -126,24 +126,6 @@ function isFogVerificationScene(
   sceneId: TerrainVerificationSceneId,
 ): sceneId is Extract<TerrainVerificationSceneId, `fog-${string}`> {
   return sceneId === "fog-island" || sceneId === "fog-coast" || sceneId === "fog-frontier" || sceneId === "fog-reveal";
-}
-
-export function createTerrainRevealVerificationRequest(revealed: boolean): TerrainPageRequest {
-  const request = createFogVerificationRequest("fog-reveal");
-  if (!revealed) return request;
-  return {
-    ...request,
-    cells: request.cells.map((cell) =>
-      cell.col === TERRAIN_REVEAL_TARGET.col && cell.row === TERRAIN_REVEAL_TARGET.row
-        ? {
-            ...cell,
-            biome: resolveAnchorBiome("temperate-grove", cell.col, cell.row),
-            explored: true,
-            previewBiome: resolveAnchorBiome("temperate-grove", cell.col, cell.row),
-          }
-        : cell,
-    ),
-  };
 }
 
 function createFogVerificationRequest(

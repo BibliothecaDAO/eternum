@@ -2,26 +2,62 @@ import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import {
   isRevertedPayment,
   isSettledPayment,
-  lordsPaidBy,
+  lordsSplitPaidBy,
+  transferOf,
   valuePlaneAddress,
   type PaymentReceipt,
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import { readDefaultWallet } from "./default-wallets";
-import { creditFragmentsOf, type FragmentCredit } from "./fragment-credit";
-import type { IdentityEnv } from "./env";
+import {
+  creditFragmentsOf,
+  creditPackOf,
+  grantDirectSealOf,
+  permanentRelayRefusalOutcome,
+  type DirectSealGrant,
+  type FragmentCredit,
+  type PackCredit,
+} from "./fragment-credit";
+import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
+import { normalizeEvmTxHash } from "./evm-payments";
+import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
-import { readPaymentReceipt } from "./l2";
+import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
+import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
+import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
+import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
+import { isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import {
+  deliverDirectShopFulfillments,
+  directTargetConflict,
+  queueDirectFulfillmentStatement,
+  STRIPE_RESERVATION_SECONDS,
+  targetOfRow,
+  type DirectShopTarget,
+  type DirectShopTargetKind,
+} from "./shop-targets";
+import {
+  CLOSED_PAYMENT_OUTCOME,
+  CLOSED_PAYMENT_REFUNDS,
+  closeRefusedPayment,
+  dismissRefusedPayment,
+  keepRefusedPayment,
+  recordRefusedPaymentRefund,
+  REFUSED_PAYMENT_REVIEWS,
+} from "./refused-payments";
+import { normalizeSolanaSignature } from "./solana-payments";
 
-const DAY_SECONDS = 86_400;
-const UNSEEN_PAYMENT_SECONDS = 3_600;
-const BODY_BYTES = 1024;
+export const DAY_SECONDS = 86_400;
+export const PAYMENT_BODY_BYTES = 1024;
+
+export type StoreProduct = "lords" | "evm_usdc" | "evm_eth" | "solana_usdc" | "solana_sol" | "stripe";
 
 export interface LordsPayee {
   token: string;
   treasury: string;
+  veLords: string;
 }
 
 export interface SettledReceipt {
@@ -32,28 +68,59 @@ export interface SettledReceipt {
 export interface FragmentPaymentWorld {
   db: D1Database;
   readReceipt: (transactionHash: string) => Promise<SettledReceipt | null>;
+  isTransactionSeen?: ((transactionHash: string) => Promise<boolean>) | undefined;
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
+  creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
+  grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
+  mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
+  readEntitlements?: ReadShopEntitlements | undefined;
+  settleExternal?: (() => Promise<void>) | undefined;
+  readLordsQuote: LordsQuoteReader;
   now: () => number;
 }
 
 export const lordsPayeeOf = (env: Pick<IdentityEnv, "ENVIRONMENT">): LordsPayee => ({
   token: valuePlaneAddress("lords", env.ENVIRONMENT),
   treasury: valuePlaneAddress("treasury", env.ENVIRONMENT),
+  veLords: valuePlaneAddress("veLords", env.ENVIRONMENT),
 });
 
 export const fragmentPaymentWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "ENVIRONMENT" | "L2_RPC_URL" | "VALUE_RELAY" | "OPERATOR_TOKEN">,
-): FragmentPaymentWorld => ({
-  db: env.DB,
-  readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
-  payersOf: async (realmsId) =>
-    [(await readDefaultWallet(env.DB, realmsId))?.address, (await readLinkedWallet(env.DB, realmsId))?.address].filter(
-      (address): address is string => Boolean(address),
-    ),
-  creditFragments: creditFragmentsOf(env),
-  now: () => Math.floor(Date.now() / 1000),
-});
+  env: Pick<
+    IdentityEnv,
+    | "DB"
+    | "GUARDIAN"
+    | "ENVIRONMENT"
+    | "L2_RPC_URL"
+    | "VALUE_RELAY"
+    | "OPERATOR_TOKEN"
+    | "BETTER_AUTH_SECRET"
+    | "EVM_RPC_URL"
+    | "SOLANA_RPC_URL"
+  >,
+): FragmentPaymentWorld => {
+  const now = () => Math.floor(Date.now() / 1000);
+  return {
+    db: env.DB,
+    readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
+    isTransactionSeen: (transactionHash) => isPaymentPendingOnL2(env, transactionHash),
+    payersOf: async (realmsId) =>
+      [
+        (await readDefaultWallet(env.DB, realmsId))?.address,
+        (await readLinkedWallet(env.DB, realmsId))?.address,
+      ].filter((address): address is string => Boolean(address)),
+    creditFragments: creditFragmentsOf(env),
+    creditPack: creditPackOf(env),
+    grantDirectSeal: grantDirectSealOf(env),
+    mintGiftCode: giftCodeMinterOf(env),
+    readEntitlements: shopEntitlementsOf(env, now),
+    settleExternal:
+      evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
+    readLordsQuote: ekuboQuote,
+    now,
+  };
+};
 
 interface Quote {
   id: string;
@@ -61,9 +128,16 @@ interface Quote {
   chainId: string;
   gameId: number;
   fragments: number;
+  targetKind: DirectShopTargetKind;
+  packId: string | null;
+  gift: number;
+  cents: number | null;
   lordsWei: string;
   token: string;
   treasury: string;
+  treasuryWei: string;
+  veLords: string;
+  veLordsWei: string;
   expiresAt: number;
   createdAt: number;
   transactionHash: string | null;
@@ -72,15 +146,26 @@ interface Quote {
   paidWei: string | null;
 }
 
-type Outcome =
+export type PaymentOutcome =
   | "fragments"
+  | "pack"
+  | "seal"
   | "unfulfilled_expired"
   | "unfulfilled_underpaid"
   | "unfulfilled_daily_cap"
-  | "unfulfilled_deleted";
+  | "unfulfilled_deleted"
+  | "unfulfilled_already_held"
+  | "unfulfilled_already_claimed"
+  | "unfulfilled_game_ended"
+  | "unfulfilled_refused"
+  | "unfulfilled_unquoted"
+  | "refunded"
+  | "disputed";
 
-const QUOTE_COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments", "lords_wei" AS "lordsWei",
-  "token", "treasury", "expires_at" AS "expiresAt", "created_at" AS "createdAt", "transaction_hash" AS "transactionHash", "refused", "payers", "paid_wei" AS "paidWei"`;
+const QUOTE_COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
+  "target_kind" AS "targetKind", "pack_id" AS "packId", "gift", "cents", "lords_wei" AS "lordsWei",
+  "token", "treasury", "treasury_wei" AS "treasuryWei", "ve_lords" AS "veLords", "ve_lords_wei" AS "veLordsWei",
+  "expires_at" AS "expiresAt", "created_at" AS "createdAt", "transaction_hash" AS "transactionHash", "refused", "payers", "paid_wei" AS "paidWei"`;
 
 export async function handleFragmentPay(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -90,15 +175,22 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
   if (!asked) return json({ error: "invalid_payment" }, 400);
   const quote = await quoteById(world.db, asked.quoteId);
   if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
-  if (quote.transactionHash === asked.transactionHash) return answerFor(world, await confirmPayment(world, quote));
+  if (quote.transactionHash === asked.transactionHash)
+    return answerFor(world, await confirmedOrAsRecorded(world, quote));
   if (quote.transactionHash && !quote.refused) return json({ error: "quote_paid" }, 409);
   if (await quoteByTransaction(world.db, asked.transactionHash)) return json({ error: "transaction_used" }, 409);
-  if (world.now() > quote.expiresAt && !(await world.readReceipt(asked.transactionHash)))
-    return json({ error: "quote_expired" }, 410);
+  if (world.now() > quote.expiresAt) {
+    if (!(await isSeenOnChain(world, asked.transactionHash))) return json({ error: "quote_expired" }, 410);
+  }
   const payers = await world.payersOf(owner);
-  if (!(await claimQuote(world.db, quote.id, asked.transactionHash, payers))) return json({ error: "quote_paid" }, 409);
+  if (!(await claimQuote(world.db, quote.id, asked.transactionHash, payers))) {
+    const raced = await quoteById(world.db, quote.id);
+    if (raced?.transactionHash === asked.transactionHash)
+      return answerFor(world, await confirmedOrAsRecorded(world, raced));
+    return json({ error: "quote_paid" }, 409);
+  }
   const claimed = await quoteById(world.db, quote.id);
-  return answerFor(world, await confirmPayment(world, claimed!));
+  return answerFor(world, await confirmedOrAsRecorded(world, claimed!));
 }
 
 export async function handleFragmentPayment(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
@@ -108,68 +200,237 @@ export async function handleFragmentPayment(request: Request, auth: IdentityAuth
   const transactionHash = transactionSpelling(new URL(request.url).pathname.split("/").pop());
   const quote = transactionHash ? await quoteByTransaction(world.db, transactionHash) : null;
   if (!quote || quote.owner !== owner) return json({ error: "unknown_payment" }, 404);
-  return answerFor(world, quote);
+  return answerFor(world, await confirmedOrAsRecorded(world, quote));
 }
 
 export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   for (const quote of await unsettledQuotes(world.db)) {
     try {
       const confirmed = await confirmPayment(world, quote);
-      if (!confirmed.refused && !(await outcomeOf(world.db, confirmed)) && isUnseen(world, confirmed))
-        await refuse(world.db, confirmed.id);
+      if (confirmed.refused || !isOverdue(world, confirmed) || (await outcomeOf(world.db, confirmed))) continue;
+      if (!(await isSeenOnChain(world, confirmed.transactionHash!))) await refuse(world.db, confirmed.id);
     } catch (error) {
       console.warn("[shop] a LORDS payment waits for the next minute", quote.transactionHash, error);
     }
   }
+  await world.settleExternal?.().catch((error: unknown) => {
+    console.error("[shop] external payments wait for the next minute", error);
+  });
   await deliverFragmentCredits(world);
+  await deliverDirectShopFulfillments(world);
 }
+
+const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
 
 export async function handleShopRefunds(db: D1Database) {
   const refunds = await db
     .prepare(
-      `SELECT q."transaction_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
+      `SELECT 'lords' AS "rail", q."transaction_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
        q."paid_wei" AS "wei", q."owner", r."received_at" AS "receivedAt"
        FROM "store_receipts" r JOIN "fragment_quotes" q ON r."receipt" = 'lords:' || q."transaction_hash"
-       WHERE r."outcome" LIKE 'unfulfilled%' AND q."refund_transaction" IS NULL ORDER BY r."received_at"`,
+       WHERE ${QUOTE_OWES_REFUND} AND q."refund_transaction" IS NULL
+       UNION ALL
+       SELECT q."rail" AS "rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
+       q."paid_units" AS "wei", q."owner", r."received_at" AS "receivedAt"
+        FROM "store_receipts" r JOIN "external_payment_quotes" q ON r."receipt" = q."receipt"
+        WHERE ${QUOTE_OWES_REFUND} AND r."outcome" <> 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL
+       UNION ALL
+       SELECT 'stripe' AS "rail", s."intent_id" AS "transactionHash", r."outcome" AS "reason", s."owner" AS "payer", 'usd' AS "token",
+       CAST(s."cents" AS TEXT) AS "wei", s."owner", r."received_at" AS "receivedAt"
+       FROM "store_receipts" r JOIN "stripe_payment_intents" s ON r."receipt" = 'stripe:' || s."intent_id"
+       WHERE r."outcome" LIKE 'unfulfilled%' AND s."refund_id" IS NULL
+       UNION ALL
+       ${CLOSED_PAYMENT_REFUNDS}
+       ORDER BY "receivedAt"`,
     )
     .all();
-  return json({ refunds: refunds.results });
+  const reviews = await db
+    .prepare(
+      `SELECT q."rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
+       q."paid_units" AS "wei", q."owner", r."received_at" AS "receivedAt"
+       FROM "store_receipts" r JOIN "external_payment_quotes" q ON r."receipt" = q."receipt"
+       WHERE r."outcome" = 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL
+       UNION ALL
+       ${REFUSED_PAYMENT_REVIEWS}
+       ORDER BY "receivedAt"`,
+    )
+    .all();
+  return json({ refunds: refunds.results, reviews: reviews.results });
 }
 
 export async function handleShopRefunded(request: Request, db: D1Database) {
   const refund = await readRefund(request);
   if (!refund) return json({ error: "invalid_refund" }, 400);
+  if ("close" in refund) return actOnKept(refund.close, (txHash) => closeRefusedPayment(db, txHash));
+  if ("dismiss" in refund) return actOnKept(refund.dismiss, (txHash) => dismissRefusedPayment(db, txHash));
+  const starknet = await recordLordsRefund(db, refund);
+  if (starknet) return starknet;
+  const external = await recordExternalRefund(db, refund);
+  if (external) return external;
+  const stripe = await recordStripeRefund(db, refund);
+  if (stripe) return stripe;
+  return actOnKept(refund.transactionHash, (txHash) =>
+    recordRefusedPaymentRefund(db, txHash, (rail) =>
+      rail === "lords"
+        ? transactionSpelling(refund.refundTransaction)
+        : externalReferenceSpelling(refund.refundTransaction),
+    ),
+  );
+}
+
+async function actOnKept(reference: string, act: (txHash: string) => Promise<Response | null>) {
+  for (const txHash of new Set([transactionSpelling(reference), externalReferenceSpelling(reference)])) {
+    const answer = txHash ? await act(txHash) : null;
+    if (answer) return answer;
+  }
+  return json({ error: "unknown_refund" }, 404);
+}
+
+async function recordLordsRefund(db: D1Database, refund: { transactionHash: string; refundTransaction: string }) {
+  const txHash = transactionSpelling(refund.transactionHash);
+  const refundTx = transactionSpelling(refund.refundTransaction);
+  if (!txHash || !refundTx) return null;
   const owed = await db
     .prepare(
       `SELECT q."refund_transaction" AS "refundTransaction" FROM "fragment_quotes" q
        JOIN "store_receipts" r ON r."receipt" = 'lords:' || q."transaction_hash"
-       WHERE q."transaction_hash" = ? AND r."outcome" LIKE 'unfulfilled%'`,
+       WHERE q."transaction_hash" = ? AND ${QUOTE_OWES_REFUND}`,
     )
-    .bind(refund.transactionHash)
+    .bind(txHash)
     .first<{ refundTransaction: string | null }>();
-  if (!owed) return json({ error: "unknown_refund" }, 404);
-  if (owed.refundTransaction && owed.refundTransaction !== refund.refundTransaction)
+  if (!owed) return null;
+  if (owed.refundTransaction && owed.refundTransaction !== refundTx)
     return json({ error: "already_refunded", refundTransaction: owed.refundTransaction }, 409);
   await db
     .prepare(
       `UPDATE "fragment_quotes" SET "refund_transaction" = ? WHERE "transaction_hash" = ? AND "refund_transaction" IS NULL`,
     )
-    .bind(refund.refundTransaction, refund.transactionHash)
+    .bind(refundTx, txHash)
     .run();
-  return json({ refunded: refund.transactionHash, refundTransaction: refund.refundTransaction });
+  return json({ refunded: txHash, refundTransaction: refundTx });
 }
 
-export const fragmentsBoughtOn = async (db: D1Database, owner: string, moment: number) =>
-  (await db
+async function recordExternalRefund(db: D1Database, refund: { transactionHash: string; refundTransaction: string }) {
+  const txHash = externalReferenceSpelling(refund.transactionHash);
+  const refundTx = externalReferenceSpelling(refund.refundTransaction);
+  if (!txHash || !refundTx) return null;
+  const owed = await db
     .prepare(
-      `SELECT coalesce(sum(q."fragments"), 0) AS "bought" FROM "fragment_quotes" q
-       WHERE q."owner" = ?1 AND q."transaction_hash" IS NOT NULL AND q."refused" = 0
-       AND q."created_at" >= ?2 AND q."created_at" < ?2 + ?3
-       AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
-         WHERE r."receipt" = 'lords:' || q."transaction_hash" AND r."outcome" <> 'fragments')`,
+      `SELECT q."refund_transaction" AS "refundTransaction" FROM "external_payment_quotes" q
+       JOIN "store_receipts" r ON r."receipt" = q."receipt"
+       WHERE q."tx_hash" = ? AND ${QUOTE_OWES_REFUND}`,
     )
-    .bind(owner, moment - (moment % DAY_SECONDS), DAY_SECONDS)
-    .first<number>("bought")) ?? 0;
+    .bind(txHash)
+    .first<{ refundTransaction: string | null }>();
+  if (!owed) return null;
+  if (owed.refundTransaction && owed.refundTransaction !== refundTx)
+    return json({ error: "already_refunded", refundTransaction: owed.refundTransaction }, 409);
+  await db
+    .prepare(
+      `UPDATE "external_payment_quotes" SET "refund_transaction" = ? WHERE "tx_hash" = ? AND "refund_transaction" IS NULL`,
+    )
+    .bind(refundTx, txHash)
+    .run();
+  return json({ refunded: txHash, refundTransaction: refundTx });
+}
+
+async function recordStripeRefund(db: D1Database, refund: { transactionHash: string; refundTransaction: string }) {
+  const intentId = stripeIntentSpelling(refund.transactionHash);
+  const refundId = stripeRefundSpelling(refund.refundTransaction);
+  if (!intentId || !refundId) return null;
+  const owed = await db
+    .prepare(
+      `SELECT s."refund_id" AS "refundId" FROM "stripe_payment_intents" s
+       JOIN "store_receipts" r ON r."receipt" = 'stripe:' || s."intent_id"
+       WHERE s."intent_id" = ? AND r."outcome" LIKE 'unfulfilled%'`,
+    )
+    .bind(intentId)
+    .first<{ refundId: string | null }>();
+  if (!owed) return null;
+  if (owed.refundId && owed.refundId !== refundId)
+    return json({ error: "already_refunded", refundTransaction: owed.refundId }, 409);
+  await db
+    .prepare(`UPDATE "stripe_payment_intents" SET "refund_id" = ? WHERE "intent_id" = ? AND "refund_id" IS NULL`)
+    .bind(refundId, intentId)
+    .run();
+  return json({ refunded: intentId, refundTransaction: refundId });
+}
+
+const dailyFragmentsSumSql = (
+  mode: "reserved" | "committed",
+  params: { owner: string; dayStart: string; dayEnd: string; extra: string },
+) => {
+  const { owner, dayStart, dayEnd, extra } = params;
+  if (mode === "committed") {
+    return `(
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "fragment_quotes" q
+   JOIN "store_receipts" r ON r."receipt" = 'lords:' || q."transaction_hash"
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND r."outcome" = 'fragments' AND r."receipt" <> ${extra})
+  +
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "external_payment_quotes" q
+   JOIN "store_receipts" r ON r."receipt" = q."receipt"
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND r."outcome" = 'fragments' AND r."receipt" <> ${extra})
+  +
+  (SELECT coalesce(sum(s."fragments"), 0) FROM "stripe_payment_intents" s
+   JOIN "store_receipts" r ON r."receipt" = 'stripe:' || s."intent_id"
+   WHERE s."owner" = ${owner} AND s."target_kind" = 'fragments'
+   AND s."created_at" >= ${dayStart} AND s."created_at" < ${dayEnd}
+   AND r."outcome" = 'fragments' AND r."receipt" <> ${extra})
+)`;
+  }
+  return `(
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "fragment_quotes" q
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."transaction_hash" IS NOT NULL AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = 'lords:' || q."transaction_hash" AND r."outcome" <> 'fragments'))
+  +
+  (SELECT coalesce(sum(q."fragments"), 0) FROM "external_payment_quotes" q
+   WHERE q."owner" = ${owner} AND q."target_kind" = 'fragments' AND q."receipt" IS NOT NULL AND q."refused" = 0
+   AND q."created_at" >= ${dayStart} AND q."created_at" < ${dayEnd}
+   AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = q."receipt" AND r."outcome" <> 'fragments'))
+  +
+  (SELECT coalesce(sum(s."fragments"), 0) FROM "stripe_payment_intents" s
+   WHERE s."owner" = ${owner} AND s."target_kind" = 'fragments'
+   AND s."created_at" >= ${dayStart} AND s."created_at" < ${dayEnd}
+   AND ((s."status" = 'succeeded' AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = 'stripe:' || s."intent_id" AND r."outcome" <> 'fragments'))
+     OR (s."status" = 'created' AND s."created_at" > ${extra})))
+)`;
+};
+
+export const reservedFragmentsOnDaySql = (
+  ownerParam: string,
+  dayStartParam: string,
+  dayEndParam: string,
+  pendingCutoffParam: string,
+) =>
+  dailyFragmentsSumSql("reserved", {
+    owner: ownerParam,
+    dayStart: dayStartParam,
+    dayEnd: dayEndParam,
+    extra: pendingCutoffParam,
+  });
+
+export const fragmentsReservedOn = async (db: D1Database, owner: string, moment: number) => {
+  const dayStart = moment - (moment % DAY_SECONDS);
+  const reserved = await db
+    .prepare(`SELECT ${reservedFragmentsOnDaySql("?1", "?2", "?3", "?4")} AS "reserved"`)
+    .bind(owner, dayStart, dayStart + DAY_SECONDS, moment - STRIPE_RESERVATION_SECONDS)
+    .first<number>("reserved");
+  return reserved ?? 0;
+};
+
+const confirmedOrAsRecorded = (world: FragmentPaymentWorld, quote: Quote) =>
+  confirmPayment(world, quote).catch((error: unknown) => {
+    console.warn("[shop] a LORDS payment is confirmed on the next minute", quote.transactionHash, error);
+    return quote;
+  });
 
 async function confirmPayment(world: FragmentPaymentWorld, quote: Quote): Promise<Quote> {
   if (!quote.transactionHash || quote.refused || (await outcomeOf(world.db, quote))) return quote;
@@ -178,40 +439,185 @@ async function confirmPayment(world: FragmentPaymentWorld, quote: Quote): Promis
   if (isRevertedPayment(settled.receipt)) return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
   if (!isSettledPayment(settled.receipt)) return quote;
   const paid = paymentOf(quote, settled.receipt);
-  if (!paid) return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
-  const outcome = await purchaseOutcome(world, quote, paid.wei, settled.timestamp);
+  if (!paid && !paysTreasury(quote, settled.receipt))
+    return refuse(world.db, quote.id).then(() => ({ ...quote, refused: 1 }));
+  if (!paid) {
+    await world.db.batch([
+      keepRefusedPayment(world.db, {
+        rail: "lords",
+        txHash: quote.transactionHash,
+        receipt: `lords:${quote.transactionHash}`,
+        owner: quote.owner,
+        now: world.now(),
+      }),
+      refusal(world.db, quote.id),
+    ]);
+    return { ...quote, refused: 1 };
+  }
+  const outcome = await purchaseOutcome(world, quote, paid, settled.timestamp);
   await recordPurchase(world.db, quote, paid, outcome, world.now());
-  if (outcome === "fragments") await deliverFragmentCredits(world, `lords:${quote.transactionHash}`);
+  const receipt = `lords:${quote.transactionHash}`;
+  if (outcome === "fragments") await deliverFragmentCredits(world, receipt);
+  if (outcome === "pack" || outcome === "seal") await deliverDirectShopFulfillments(world, receipt);
   return { ...quote, paidWei: paid.wei.toString() };
 }
 
-function paymentOf(quote: Quote, receipt: PaymentReceipt) {
+interface VerifiedLordsPayment {
+  payer: string;
+  wei: bigint;
+  treasuryWei: bigint;
+  veLordsWei: bigint;
+}
+
+const paysTreasury = (quote: Quote, receipt: PaymentReceipt) =>
+  (receipt.events ?? []).some((event) => {
+    const transfer = transferOf(event);
+    return transfer?.to === BigInt(quote.treasury) && transfer.wei > 0n;
+  });
+
+function paymentOf(quote: Quote, receipt: PaymentReceipt): VerifiedLordsPayment | null {
   for (const payer of (quote.payers ?? "").split(",").filter(Boolean)) {
-    const wei = lordsPaidBy(receipt, { token: quote.token, treasury: quote.treasury, payers: [payer] });
-    if (wei > 0n) return { payer, wei };
+    const split = lordsSplitPaidBy(receipt, {
+      token: quote.token,
+      treasury: quote.treasury,
+      veLords: quote.veLords,
+      payers: [payer],
+    });
+    if (split.totalWei > 0n) {
+      return { payer, wei: split.totalWei, treasuryWei: split.treasuryWei, veLordsWei: split.veLordsWei };
+    }
   }
   return null;
+}
+
+export async function settlePurchaseOutcome(
+  db: D1Database,
+  input: {
+    owner: string | null;
+    createdAt: number;
+    expired: boolean;
+    paidEnough: boolean;
+    targetKind?: DirectShopTargetKind | undefined;
+    packId?: string | null | undefined;
+    gift?: boolean | undefined;
+    chainId?: string | undefined;
+    gameId?: number | undefined;
+    receipt?: string | undefined;
+    readEntitlements?: ReadShopEntitlements | undefined;
+  },
+): Promise<PaymentOutcome> {
+  if (!input.owner) return "unfulfilled_deleted";
+  if (input.expired) return "unfulfilled_expired";
+  if (!input.paidEnough) return "unfulfilled_underpaid";
+  const targetKind = input.targetKind ?? "fragments";
+  if (targetKind === "pack" || targetKind === "seal") {
+    if (input.chainId !== undefined && input.gameId !== undefined) {
+      const conflict = await directTargetConflict(db, {
+        owner: input.owner,
+        game: { chainId: input.chainId, gameId: input.gameId },
+        targetKind,
+        packId: input.packId ?? null,
+        gift: input.gift === true,
+        now: input.createdAt,
+        includeInFlight: false,
+        excludeReceipt: input.receipt,
+        readEntitlements: input.readEntitlements,
+      });
+      if (conflict === "seal_already_held") return "unfulfilled_already_held";
+      if (conflict === "pack_already_claimed") return "unfulfilled_already_claimed";
+    }
+    return targetKind;
+  }
+  return "fragments";
 }
 
 async function purchaseOutcome(
   world: FragmentPaymentWorld,
   quote: Quote,
-  paid: bigint,
+  paid: VerifiedLordsPayment,
   paidAt: number,
-): Promise<Outcome> {
-  if (!quote.owner) return "unfulfilled_deleted";
-  if (paidAt > quote.expiresAt) return "unfulfilled_expired";
-  if (paid < BigInt(quote.lordsWei)) return "unfulfilled_underpaid";
-  return (await fragmentsBoughtOn(world.db, quote.owner, quote.createdAt)) > FRAGMENTS_A_DAY
-    ? "unfulfilled_daily_cap"
-    : "fragments";
+): Promise<PaymentOutcome> {
+  return settlePurchaseOutcome(world.db, {
+    owner: quote.owner,
+    createdAt: quote.createdAt,
+    expired: !(await isPaidInQuoteTime({
+      paidAt,
+      createdAt: quote.createdAt,
+      expiresAt: quote.expiresAt,
+      cents: quote.cents,
+      quotedUnits: BigInt(quote.lordsWei),
+      readUnits: world.readLordsQuote,
+    })),
+    paidEnough: paid.treasuryWei >= BigInt(quote.treasuryWei) && paid.veLordsWei >= BigInt(quote.veLordsWei),
+    targetKind: quote.targetKind,
+    packId: quote.packId,
+    gift: quote.gift === 1,
+    chainId: quote.chainId,
+    gameId: quote.gameId,
+    receipt: `lords:${quote.transactionHash}`,
+    readEntitlements: world.readEntitlements,
+  });
+}
+
+export function atomicFragmentReceiptStatements(
+  db: D1Database,
+  input: {
+    receipt: string;
+    product: StoreProduct;
+    owner: string;
+    fragments: number;
+    chainId: string;
+    gameId: number;
+    createdAt: number;
+    now: number;
+    guard?: { sql: string; params: readonly unknown[] } | undefined;
+  },
+): D1PreparedStatement[] {
+  const dayStart = input.createdAt - (input.createdAt % DAY_SECONDS);
+  const dayEnd = dayStart + DAY_SECONDS;
+  const committed = dailyFragmentsSumSql("committed", {
+    owner: "?4",
+    dayStart: "?5",
+    dayEnd: "?6",
+    extra: "?1",
+  });
+  const whereClause = input.guard ? `WHERE ${input.guard.sql}` : "";
+  return [
+    db
+      .prepare(
+        `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome")
+         SELECT ?1, ?2, ?3, ?4,
+           CASE WHEN (${committed}) + ?7 <= ?8 THEN 'fragments' ELSE 'unfulfilled_daily_cap' END
+         ${whereClause}
+         ON CONFLICT ("receipt") DO NOTHING`,
+      )
+      .bind(
+        input.receipt,
+        input.product,
+        input.now,
+        input.owner,
+        dayStart,
+        dayEnd,
+        input.fragments,
+        FRAGMENTS_A_DAY,
+        ...(input.guard?.params ?? []),
+      ),
+    db
+      .prepare(
+        `INSERT INTO "fragment_credits" ("receipt", "owner", "fragments", "created_at", "chain_id", "game_id")
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6
+         WHERE EXISTS (SELECT 1 FROM "store_receipts" WHERE "receipt" = ?1 AND "outcome" = 'fragments')
+         ON CONFLICT ("receipt") DO NOTHING`,
+      )
+      .bind(input.receipt, input.owner, input.fragments, input.now, input.chainId, input.gameId),
+  ];
 }
 
 const recordPurchase = (
   db: D1Database,
   quote: Quote,
   paid: { payer: string; wei: bigint },
-  outcome: Outcome,
+  outcome: PaymentOutcome,
   now: number,
 ) => {
   const receipt = `lords:${quote.transactionHash}`;
@@ -219,26 +625,46 @@ const recordPurchase = (
     db
       .prepare(`UPDATE "fragment_quotes" SET "payer" = ?, "paid_wei" = ? WHERE "id" = ?`)
       .bind(paid.payer, paid.wei.toString(), quote.id),
-    db
-      .prepare(
-        `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, 'lords', ?, ?, ?)
-         ON CONFLICT ("receipt") DO NOTHING`,
-      )
-      .bind(receipt, now, quote.owner, outcome),
-    ...(outcome === "fragments"
-      ? [
+    ...(outcome === "fragments" && quote.owner
+      ? atomicFragmentReceiptStatements(db, {
+          receipt,
+          product: "lords",
+          owner: quote.owner,
+          fragments: quote.fragments,
+          chainId: quote.chainId,
+          gameId: quote.gameId,
+          createdAt: quote.createdAt,
+          now,
+        })
+      : [
           db
             .prepare(
-              `INSERT INTO "fragment_credits" ("receipt", "owner", "fragments", "created_at", "chain_id", "game_id")
-               VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT ("receipt") DO NOTHING`,
+              `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, 'lords', ?, ?, ?)
+               ON CONFLICT ("receipt") DO NOTHING`,
             )
-            .bind(receipt, quote.owner, quote.fragments, now, quote.chainId, quote.gameId),
-        ]
-      : []),
+            .bind(receipt, now, quote.owner, outcome),
+          ...((outcome === "pack" || outcome === "seal") && quote.owner
+            ? [
+                queueDirectFulfillmentStatement(db, {
+                  receipt,
+                  owner: quote.owner,
+                  chainId: quote.chainId,
+                  gameId: quote.gameId,
+                  targetKind: outcome,
+                  packId: quote.packId,
+                  gift: quote.gift === 1,
+                  now,
+                }),
+              ]
+            : []),
+        ]),
   ]);
 };
 
-async function deliverFragmentCredits(world: FragmentPaymentWorld, only?: string) {
+export async function deliverFragmentCredits(
+  world: Pick<FragmentPaymentWorld, "db" | "creditFragments" | "now">,
+  only?: string,
+) {
   const pending = await world.db
     .prepare(
       `SELECT "receipt", "owner", "fragments", "chain_id" AS "chainId", "game_id" AS "gameId" FROM "fragment_credits"
@@ -256,34 +682,102 @@ async function deliverFragmentCredits(world: FragmentPaymentWorld, only?: string
         amount: credit.fragments,
       })
       .catch(() => null);
-    if (sent?.ok)
+    if (sent?.ok) {
       await world.db
-        .prepare(`UPDATE "fragment_credits" SET "status" = 'delivered' WHERE "receipt" = ?`)
-        .bind(credit.receipt)
+        .prepare(`UPDATE "fragment_credits" SET "status" = 'delivered', "delivered_at" = ? WHERE "receipt" = ?`)
+        .bind(world.now(), credit.receipt)
         .run();
+    } else if (sent) {
+      const outcome = await permanentRelayRefusalOutcome("fragments", sent);
+      if (outcome) {
+        await world.db.batch([
+          world.db.prepare(`DELETE FROM "fragment_credits" WHERE "receipt" = ?`).bind(credit.receipt),
+          world.db
+            .prepare(`UPDATE "store_receipts" SET "outcome" = ? WHERE "receipt" = ?`)
+            .bind(outcome, credit.receipt),
+        ]);
+      }
+    }
   }
 }
 
-async function answerFor(world: FragmentPaymentWorld, quote: Quote) {
-  if (quote.refused) return json({ error: "payment_refused" }, 409);
-  const outcome = await outcomeOf(world.db, quote);
-  if (!outcome) return json({ state: "delivering" }, 202);
-  if (outcome !== "fragments")
-    return json({ error: "refund_due", refund: { token: quote.token, wei: quote.paidWei } }, 409);
-  const delivered = await world.db
-    .prepare(`SELECT "status" FROM "fragment_credits" WHERE "receipt" = ?`)
-    .bind(`lords:${quote.transactionHash}`)
-    .first<string>("status");
-  return delivered === "delivered"
-    ? json({ state: "delivered", fragments: quote.fragments }, 200)
-    : json({ state: "delivering", fragments: quote.fragments }, 202);
+const giftCodeOfDelivery = async (
+  receipt: string,
+  fulfillment: { chainId: string; gameId: number; gift: number },
+): Promise<{ giftEventId?: string }> =>
+  fulfillment.gift === 1 ? { giftEventId: await boughtGiftEventId({ receipt, ...fulfillment }) } : {};
+
+export async function paymentStatusResponse(
+  db: D1Database,
+  input: {
+    receipt: string | null;
+    refused: boolean;
+    fragments: number;
+    target?: DirectShopTarget | undefined;
+    refund: { token: string; wei: string | null };
+    progress?: { confirmations: number; needed: number } | undefined;
+  },
+): Promise<Response> {
+  const outcome = input.receipt
+    ? await db
+        .prepare(`SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?`)
+        .bind(input.receipt)
+        .first<PaymentOutcome>("outcome")
+    : null;
+  if (outcome) {
+    if (outcome === "fragments") {
+      const credit = await db
+        .prepare(
+          `SELECT c."status", r."received_at" AS "confirmedAt", c."delivered_at" AS "creditedAt"
+           FROM "fragment_credits" c JOIN "store_receipts" r ON r."receipt" = c."receipt" WHERE c."receipt" = ?`,
+        )
+        .bind(input.receipt!)
+        .first<{ status: string; confirmedAt: number; creditedAt: number | null }>();
+      return credit?.status === "delivered"
+        ? json(
+            {
+              state: "delivered",
+              fragments: input.fragments,
+              stages: { confirmedAt: credit.confirmedAt, creditedAt: credit.creditedAt },
+            },
+            200,
+          )
+        : json({ state: "delivering", fragments: input.fragments }, 202);
+    }
+    if (outcome === "pack" || outcome === "seal") {
+      const fulfillment = await db
+        .prepare(
+          `SELECT "status", "chain_id" AS "chainId", "game_id" AS "gameId", "gift" FROM "direct_shop_fulfillments" WHERE "receipt" = ?`,
+        )
+        .bind(input.receipt!)
+        .first<{ status: string; chainId: string; gameId: number; gift: number }>();
+      if (fulfillment?.status === "refused") return json({ error: "refund_due", refund: input.refund }, 409);
+      if (fulfillment?.status !== "delivered") return json({ state: "delivering", target: input.target }, 202);
+      return json(
+        { state: "delivered", target: input.target, ...(await giftCodeOfDelivery(input.receipt!, fulfillment)) },
+        200,
+      );
+    }
+    return json({ error: "refund_due", refund: input.refund }, 409);
+  }
+  if (input.refused) return json({ error: "payment_refused" }, 409);
+  return json({ state: "delivering", ...(input.progress ? { progress: input.progress } : {}) }, 202);
 }
+
+const answerFor = (world: FragmentPaymentWorld, quote: Quote) =>
+  paymentStatusResponse(world.db, {
+    receipt: quote.transactionHash ? `lords:${quote.transactionHash}` : null,
+    refused: Boolean(quote.refused),
+    fragments: quote.fragments,
+    target: quote.targetKind !== "fragments" ? targetOfRow(quote) : undefined,
+    refund: { token: quote.token, wei: quote.paidWei },
+  });
 
 const outcomeOf = (db: D1Database, quote: Quote) =>
   db
     .prepare(`SELECT "outcome" FROM "store_receipts" WHERE "receipt" = ?`)
     .bind(`lords:${quote.transactionHash}`)
-    .first<Outcome>("outcome");
+    .first<PaymentOutcome>("outcome");
 
 const quoteById = (db: D1Database, id: string) =>
   db.prepare(`SELECT ${QUOTE_COLUMNS} FROM "fragment_quotes" WHERE "id" = ?`).bind(id).first<Quote>();
@@ -315,17 +809,22 @@ const claimQuote = async (db: D1Database, id: string, transactionHash: string, p
       .run()
   ).meta.changes === 1;
 
-const refuse = (db: D1Database, id: string) =>
-  db.prepare(`UPDATE "fragment_quotes" SET "refused" = 1, "transaction_hash" = NULL WHERE "id" = ?`).bind(id).run();
+const refusal = (db: D1Database, id: string) =>
+  db.prepare(`UPDATE "fragment_quotes" SET "refused" = 1, "transaction_hash" = NULL WHERE "id" = ?`).bind(id);
 
-const isUnseen = (world: FragmentPaymentWorld, quote: Quote) => world.now() > quote.expiresAt + UNSEEN_PAYMENT_SECONDS;
+const refuse = (db: D1Database, id: string) => refusal(db, id).run();
+
+const isOverdue = (world: FragmentPaymentWorld, quote: Quote) => world.now() > quote.expiresAt + UNSEEN_PAYMENT_SECONDS;
+
+const isSeenOnChain = async (world: FragmentPaymentWorld, transactionHash: string) =>
+  (await world.readReceipt(transactionHash)) !== null || ((await world.isTransactionSeen?.(transactionHash)) ?? false);
 
 const signedInOwner = async (request: Request, auth: IdentityAuth) =>
   (await auth.api.getSession({ headers: request.headers }))?.user.realmsId ?? null;
 
 const readPayment = async (request: Request) => {
   try {
-    const body = JSON.parse(await readBody(request, BODY_BYTES)) as Record<string, unknown>;
+    const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
     const transactionHash = transactionSpelling(body.transactionHash);
     return typeof body.quoteId === "string" && transactionHash ? { quoteId: body.quoteId, transactionHash } : null;
   } catch {
@@ -335,9 +834,13 @@ const readPayment = async (request: Request) => {
 
 const readRefund = async (request: Request) => {
   try {
-    const body = JSON.parse(await readBody(request, BODY_BYTES)) as Record<string, unknown>;
-    const transactionHash = transactionSpelling(body.transactionHash);
-    const refundTransaction = transactionSpelling(body.refundTransaction);
+    const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
+    const close = refundReferenceSpelling(body.close);
+    if (close) return { close };
+    const dismiss = refundReferenceSpelling(body.dismiss);
+    if (dismiss) return { dismiss };
+    const transactionHash = refundReferenceSpelling(body.transactionHash);
+    const refundTransaction = refundReferenceSpelling(body.refundTransaction);
     return transactionHash && refundTransaction ? { transactionHash, refundTransaction } : null;
   } catch {
     return null;
@@ -346,3 +849,16 @@ const readRefund = async (request: Request) => {
 
 const transactionSpelling = (value: unknown) =>
   typeof value === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(value) ? `0x${BigInt(value).toString(16)}` : null;
+
+const externalReferenceSpelling = (value: unknown) => normalizeEvmTxHash(value) ?? normalizeSolanaSignature(value);
+
+export const stripeIntentSpelling = (value: unknown) =>
+  typeof value === "string" && /^pi_[A-Za-z0-9_]+$/.test(value) ? value : null;
+
+const stripeRefundSpelling = (value: unknown) =>
+  typeof value === "string" && /^re_[A-Za-z0-9_]+$/.test(value) ? value : null;
+
+const stripeReferenceSpelling = (value: unknown) => stripeIntentSpelling(value) ?? stripeRefundSpelling(value);
+
+const refundReferenceSpelling = (value: unknown) =>
+  externalReferenceSpelling(value) ?? transactionSpelling(value) ?? stripeReferenceSpelling(value);

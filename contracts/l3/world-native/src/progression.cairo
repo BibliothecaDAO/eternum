@@ -31,7 +31,7 @@ pub fn stamina_max(
     progress: ArmyProgress, category: crate::troops::TroopType, rules: crate::rules::TroopStaminaConfig,
 ) -> u64 {
     let bar = crate::stamina::StaminaImpl::max(category, crate::troops::TroopTier::T1, rules);
-    bar + crate::rules::logistics_stamina(bar, progress.logistics) + crate::oaths::stamina_bonus(progress.oaths)
+    bar + crate::rules::logistics_stamina(progress.logistics) + crate::oaths::stamina_bonus(progress.oaths)
 }
 
 pub impl ArmyProgressPacking of starknet::storage_access::StorePacking<ArmyProgress, u64> {
@@ -42,7 +42,6 @@ pub impl ArmyProgressPacking of starknet::storage_access::StorePacking<ArmyProgr
                 + crate::research::OATH_SLOTS_STEPS,
             "invalid oath slots",
         );
-        assert!(value.oath_pick < crate::oaths::REROLLED * 2, "invalid oath pick");
         let pick: u64 = value.oath_pick.into();
         value.oaths.into()
             + Into::<u8, u64>::into(value.oath_slots) * 65536

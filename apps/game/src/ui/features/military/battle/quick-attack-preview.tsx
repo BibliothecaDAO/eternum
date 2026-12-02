@@ -12,6 +12,7 @@ import {
   ATTACK_FORECAST_MODELS,
   configManager,
   forecastAttack,
+  projectedFightOf,
   getTroopResourceId,
   oathAttackStamina,
   StaminaManager,
@@ -19,8 +20,8 @@ import {
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 
-import { staminaShortfall } from "@/ui/design-system/kit/reasons";
-import { ATTACK_REFUSAL_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
+import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
+import { ATTACK_REFUSAL_WORDS, FIGHT_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
 import { CombatModal } from "./combat-modal";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -109,7 +110,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
   }, [facts, attacker.id, targetData, executionSecond]);
 
   const sides = forecast?.sides;
-  const fought = forecast?.outcome === "fights" ? forecast : undefined;
+  const fought = projectedFightOf(forecast);
   const refusal = forecast?.outcome === "refused" ? forecast.refusal : undefined;
   const attackerTroops = sides?.attacker.troops;
   const defenderTroops = sides?.defender?.troops;
@@ -165,12 +166,12 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
   const attackDisabled = forecast === undefined || refusal !== undefined;
   const refusalLine = (() => {
-    if (refusal === undefined) return null;
+    if (isSubmitting || refusal === undefined) return null;
     if (refusal === "insufficient-stamina" && sides) {
       const need = oathAttackStamina(sides.attacker.oaths, configManager.getCombatRules().stamina.stamina_attack_req);
       const held = Number(StaminaManager.getStamina(sides.attacker.troops, executionSecond).amount);
-      const readyAt = StaminaManager.getAffordableAt(sides.attacker.troops, need, executionSecond);
-      return staminaShortfall(held, need, readyAt == null ? undefined : Math.max(0, readyAt - executionSecond));
+      const wait = staminaWaitSeconds(StaminaManager.getStaminaWait(sides.attacker.troops, need, executionSecond));
+      return staminaShortfall(held, need, wait);
     }
     if (refusal === "cooldown" && attackerTroops)
       return `${ATTACK_REFUSAL_WORDS.cooldown} · ${formatWait(Math.max(0, attackerTroops.battle_cooldown_end - executionSecond))}`;
@@ -200,9 +201,8 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
 
       closeSurface();
     } catch (error) {
-      toast.failed(error, "The attack failed.");
-    } finally {
       setIsSubmitting(false);
+      toast.failed(error, "The attack failed.");
     }
   };
 
@@ -308,6 +308,7 @@ export const QuickAttackPreview = ({ attacker, target }: QuickAttackPreviewProps
                 />
               </div>
               {fightCost && <p className="text-hud-label text-hud-cue">{fightCost}</p>}
+              {fought?.assumesRefill && <p className="text-hud-label text-hud-muted">{FIGHT_WORDS.withRefill}</p>}
             </>
           ) : (
             forecast?.outcome === "claims" && <HudNotice tone="good" line={QUICK_ATTACK_WORDS.takeUnopposed} />

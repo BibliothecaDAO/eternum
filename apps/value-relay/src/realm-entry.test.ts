@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
-import { CairoOption, CairoOptionVariant, CallData, RpcProvider } from "starknet";
+import { CairoOption, CairoOptionVariant, CallData, RpcProvider, shortString } from "starknet";
+import { seasonGameName } from "@bibliothecadao/types";
 import { Effect } from "effect";
 import { nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
@@ -18,17 +19,17 @@ const io = vi.hoisted(() => ({
   account: vi.fn(),
   wallet: vi.fn(),
   held: vi.fn(),
-  seal: vi.fn(),
 }));
 vi.mock("./shard-snapshot", async (original) => ({
   ...(await original<typeof import("./shard-snapshot")>()),
   readConfirmedSnapshot: io.snapshot,
 }));
+let headTimestamp = 500;
 vi.mock("./shard-rpc", async (original) => ({
   ...(await original<typeof import("./shard-rpc")>()),
   ShardReader: class {
     async header() {
-      return { timestamp: 500 };
+      return { timestamp: headTimestamp };
     }
   },
 }));
@@ -50,7 +51,6 @@ const target = {
     /** The chain's owner of the Realm, as identity's holdings reader answers for a wallet. */
     holdsRealm: async (wallet: string, realmId: number) => BigInt(await io.owner(String(realmId))) === BigInt(wallet),
     heldRealmsWithMaps: io.held,
-    holdsSeal: io.seal,
   },
 };
 const entitlement = { realm_id: 711n, metadata_1: 0n, metadata_2: 0n, metadata_3: 0n, pass_kind: 2n };
@@ -58,15 +58,16 @@ let registered: typeof entitlement | undefined;
 let entryRule: number;
 let settledHome: bigint;
 let release: number;
-let seals: Record<string, unknown>[];
+const SEASON_NAME = shortString.encodeShortString(seasonGameName(1_900_000_000));
+let gameRegistry: Record<string, unknown>;
 beforeEach(() => {
   vi.resetAllMocks();
+  headTimestamp = 500;
   registered = undefined;
   entryRule = 1;
   settledHome = 0n;
   release = 8;
-  seals = [];
-  io.seal.mockResolvedValue(false);
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
   io.account.mockResolvedValue("0x123");
   io.wallet.mockResolvedValue("0x456");
   io.owner.mockResolvedValue("0x456");
@@ -74,13 +75,12 @@ beforeEach(() => {
     models: [
       {
         model: "GameRegistry",
-        rows: [{ value: { start_settling_at: 100, end_at: 1000, settled: false } }],
+        rows: [{ value: gameRegistry }],
       },
       { model: "SliceRules", rows: [{ value: { entry_rule: entryRule, day_unit_seconds: 86400 } }] },
       { model: "GameRelease", rows: [{ value: { release_id: release } }] },
       { model: "EntryEntitlement", rows: registered ? [{ value: { owner: claim.account, ...registered } }] : [] },
       { model: "SettledRealm", rows: settledHome ? [{ value: { realm_id: 711, home: settledHome } }] : [] },
-      { model: "Seal", rows: seals.map((value) => ({ value })) },
     ],
   }));
   io.view.mockImplementation(async (method: string) =>
@@ -89,12 +89,8 @@ beforeEach(() => {
       : new CairoOption(registered ? CairoOptionVariant.Some : CairoOptionVariant.None, registered),
   );
   io.admin.mockImplementation(
-    async (
-      method: string,
-      args: { entitlement: Record<keyof typeof entitlement, number | string>; account?: string },
-    ) => {
+    async (method: string, args: { entitlement: Record<keyof typeof entitlement, number | string> }) => {
       new CallData(gamesAbi).compile(method, args as never);
-      if (method === "grant_seal") return void seals.push({ game_id: 7, account: args.account, granted_at: 500 });
       registered = Object.fromEntries(
         Object.entries(args.entitlement).map(([field, value]) => [field, BigInt(value)]),
       ) as typeof entitlement;
@@ -111,58 +107,22 @@ it("registers a live held Realm and answers an exact retry without another write
   expect(io.admin).toHaveBeenCalledTimes(1);
   expect(io.owner).toHaveBeenCalledTimes(1);
 });
-it("grants a held Ancient Seal once as the account enters, then registers its source", async () => {
+it("grants no Seal on an entry, whatever home the player picks", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
-  io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
-  expect(io.admin.mock.calls).toEqual([
-    ["grant_seal", { game_id: 7, account: "0x123" }],
-    [
-      "register_entitlement",
-      {
-        key: { game_id: 7, owner: "0x123" },
-        entitlement: { realm_id: 711, metadata_1: 0, metadata_2: 0, metadata_3: 0, pass_kind: 2 },
-      },
-    ],
-  ]);
-  expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2");
-  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
-  expect(io.admin).toHaveBeenCalledTimes(2);
-  expect(io.seal).toHaveBeenCalledOnce();
-});
-it("grants no Seal in a game whose release has none, and enters it as before", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE - 1;
-  io.seal.mockResolvedValue(true);
+  expect(await registerHomeSource(target, { ...claim, realmId: null })).toEqual({});
   expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("register_entitlement", expect.anything());
-  expect(io.seal).not.toHaveBeenCalled();
 });
-it("grants a free home its held Seal and nothing to an account that holds none", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  const free = { ...claim, realmId: null };
-  expect(await registerHomeSource(target, free)).toEqual({});
-  expect(io.admin).not.toHaveBeenCalled();
-  io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, free)).toEqual({});
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
-});
-it("grants a Seal redeemed after entry without touching the home's source", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  registered = entitlement;
-  io.seal.mockResolvedValue(true);
-  const redeemed = { ...claim, realmId: null, sealOnly: true as const };
-  expect(await registerHomeSource(target, redeemed)).toEqual({});
-  expect(await registerHomeSource(target, redeemed)).toEqual({});
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
-});
-it("asks for a retry when identity cannot say or the chain refuses the Seal, and registers nothing", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  io.seal.mockRejectedValue(new Error("down"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ code: "seal_check_unavailable" });
-  io.seal.mockResolvedValue(true);
-  io.admin.mockRejectedValue(new Error("refused"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ code: "seal_grant_unavailable" });
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
+it("asks for a retry while a registration has no answer, and answers the chain's refusal of one", async () => {
+  io.admin.mockRejectedValue(new Error("shard_receipt_unavailable"));
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+    status: 503,
+    code: "realm_registration_unavailable",
+  });
+  io.admin.mockRejectedValue(
+    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('Realm already settled')." }),
+  );
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "realm_already_settled" });
 });
 it("refuses a Realm not currently held and a missing linked wallet", async () => {
   io.owner.mockResolvedValue("0x999");
@@ -342,7 +302,9 @@ it("resumes the first registration after an NFT transfer and leaves a refused bu
     ) => {
       new CallData(gamesAbi).compile(method, args as never);
       if (args.key.owner === buyer.account && args.entitlement.realm_id === 711)
-        throw new Error("Realm already registered");
+        throw new Error("shard_invoke_reverted", {
+          cause: "Execution failed. Failure reason: ('Realm already registered').",
+        });
       saved.set(args.key.owner, { ...entitlement, realm_id: BigInt(args.entitlement.realm_id) });
     },
   );
@@ -379,4 +341,70 @@ it("takes the shared entry without a Realm number through the HTTP route and reg
   expect([response.status, await response.json()]).toEqual([200, {}]);
   expect(deps.register).toHaveBeenCalledExactlyOnceWith(shared);
   expect(io.admin).not.toHaveBeenCalled();
+});
+
+it("honors dev_mode_on before start_settling_at, refuses non-dev pre-open with settlement_not_open, and refuses settled or ended games with settlement_closed", async () => {
+  headTimestamp = 50;
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
+  const notOpen = await handleRealmEntryRequest(request({ gameId: 7, realmId: 711 }), route());
+  expect([notOpen.status, await notOpen.json()]).toEqual([409, { error: "settlement_not_open" }]);
+  expect(io.admin).not.toHaveBeenCalled();
+
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+  expect(io.admin).toHaveBeenCalledTimes(1);
+
+  registered = undefined;
+  headTimestamp = 1000;
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: true };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
+
+  headTimestamp = 500;
+  gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: true, dev_mode_on: true };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
+});
+
+it("decodes live Herald hex-encoded GameRegistry timestamps and flags accurately", async () => {
+  headTimestamp = 1796027100;
+  gameRegistry = {
+    name: SEASON_NAME,
+    game_id: "0x3",
+    settled: false,
+    dev_mode_on: true,
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+
+  registered = undefined;
+  gameRegistry = {
+    name: SEASON_NAME,
+    game_id: "0x3",
+    settled: "0x0",
+    dev_mode_on: "0x1",
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
+
+  registered = undefined;
+  gameRegistry = {
+    name: SEASON_NAME,
+    game_id: "0x3",
+    settled: "0x0",
+    dev_mode_on: "0x0",
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_not_open" });
+
+  gameRegistry = {
+    name: SEASON_NAME,
+    game_id: "0x3",
+    settled: "0x1",
+    dev_mode_on: "0x1",
+    start_settling_at: "0x6b0d3318",
+    end_at: "0x6b0f5f80",
+  };
+  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "settlement_closed" });
 });

@@ -2,7 +2,7 @@ import { useUIStore, type AppStore } from "@/hooks/store/use-ui-store";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { accountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { safeInteger, type GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
-import { Position, configManager, structureMapPosition } from "@bibliothecadao/eternum";
+import { Position, configManager, structureEntryPosition } from "@bibliothecadao/eternum";
 
 import {
   isEntryDestinationSettled,
@@ -29,7 +29,7 @@ const readInitialSelectableStructures = (setup: SetupResult, owner?: bigint): In
     owner === undefined ? setup.store.inGame("Structure", gameId) : setup.store.structuresOwnedBy(gameId, owner);
   return [...structures]
     .flatMap((structure) => {
-      const position = structureMapPosition(setup.store, structure);
+      const position = structureEntryPosition(setup.store, structure);
       if (!position) return [];
       return [
         {
@@ -123,7 +123,7 @@ const completeSelection = (setup: SetupResult, state: AppStore): void => {
     game_id: configManager.getActiveGameId(),
     entity_id: state.structureEntityId,
   });
-  const position = structure ? structureMapPosition(setup.store, structure) : null;
+  const position = structure ? structureEntryPosition(setup.store, structure) : null;
   if (!position) return;
   const worldMapPosition = Position.fromContract({ x: position.x, y: position.y });
   if (state.worldMapReturnPosition == null) {

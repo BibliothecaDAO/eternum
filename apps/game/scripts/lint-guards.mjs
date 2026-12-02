@@ -13,8 +13,9 @@ import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
-import { PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
+import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
+import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import { wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -112,6 +113,14 @@ const STAMINA_IS_SEGMENTED = [
   },
 ];
 
+const WONDER_LOOK_IS_THE_SKIN = [
+  {
+    selector: "MemberExpression[property.name='has_wonder'][object.property.name='metadata']",
+    message:
+      "A realm is drawn by realmShowsWonder (its owner may equip another skin) and its holdings and costs read holdsWonder: never metadata.has_wonder.",
+  },
+];
+
 // A chosen card, tile, token or option wears the kit's ring (`ui-pick` in hud-sheet.css), drawn inside its own box. A
 // ring or outline of its own spilled past its column: the Research panel's chosen Well stood wider than the Shrine and
 // Ethereal I above and below it (owner, 31 October). A focus ring keeps its state prefix (`focus-visible:ring-2`).
@@ -205,6 +214,24 @@ const UNUSED = {
 // lists useNativeFacts' `facts` and reads `facts.store`; an effect that runs on its own trigger reads useLatest.
 const HOOK_DEPENDENCIES = { "react-hooks/exhaustive-deps": "error" };
 
+const SRC_GUARDS = [
+  ...NO_BITWISE_ID,
+  ...HUD_ROLE_OPACITY,
+  ...NO_HEAD_RENDER,
+  ...HAND_WRITTEN_GAIN,
+  ...SHORT_IN_CHIPS,
+  ...STAMINA_IS_SEGMENTED,
+  ...WONDER_LOOK_IS_THE_SKIN,
+];
+
+const NO_RAW_NODE_BUILDER = [
+  {
+    selector: "CallExpression[callee.property.name='createNodeBuilder']",
+    message:
+      "Compile WebGL fallback shaders through src/three/test-utils/compile-webgl-shader.ts instead of duplicating fake WebGLBackend harnesses.",
+  },
+];
+
 const eslint = new ESLint({
   cwd: REPO,
   overrideConfigFile: true,
@@ -224,15 +251,7 @@ const eslint = new ESLint({
       files: ["apps/game/src/**/*.{ts,tsx}"],
       rules: {
         ...HOOK_DEPENDENCIES,
-        "no-restricted-syntax": [
-          "error",
-          ...NO_BITWISE_ID,
-          ...HUD_ROLE_OPACITY,
-          ...NO_HEAD_RENDER,
-          ...HAND_WRITTEN_GAIN,
-          ...SHORT_IN_CHIPS,
-          ...STAMINA_IS_SEGMENTED,
-        ],
+        "no-restricted-syntax": ["error", ...SRC_GUARDS],
       },
     },
     {
@@ -248,17 +267,18 @@ const eslint = new ESLint({
       rules: {
         "no-restricted-syntax": [
           "error",
-          ...NO_BITWISE_ID,
-          ...HUD_ROLE_OPACITY,
-          ...NO_HEAD_RENDER,
-          ...HAND_WRITTEN_GAIN,
-          ...SHORT_IN_CHIPS,
-          ...STAMINA_IS_SEGMENTED,
+          ...SRC_GUARDS,
           ...CHOSEN_IS_THE_KIT_PICK,
           ...CHOSEN_STATE_IS_THE_KIT,
           ...CHOSEN_LOOK_IS_THE_KIT,
           ...PRICE_IS_HUD_PRICE,
         ],
+      },
+    },
+    {
+      files: ["apps/game/src/**/*.test.{ts,tsx}"],
+      rules: {
+        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER],
       },
     },
     {
@@ -272,6 +292,7 @@ const eslint = new ESLint({
     // No Back link or row arrow on any screen (no-back-guards.mjs).
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
+    ...unknownStateGuardConfigs,
     ...modelUrlGuardConfigs,
     ...catalogGuardConfigs,
     ...plainWordsGuardConfigs,
@@ -336,13 +357,67 @@ const findShortInAmber = () =>
       ),
   );
 
+const PAGE_NAVIGATION = "apps/game/src/utils/page-navigation.ts";
+
+const findPageLeavesOutsidePageNavigation = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => file !== PAGE_NAVIGATION && !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\blocation\.(reload|replace|assign)\(/.test(text)
+            ? [
+                `${file}:${index + 1} the page reloads or leaves only through pageNavigation (${PAGE_NAVIGATION}), which keeps why for the next page to say.`,
+              ]
+            : [],
+        ),
+    );
+
+const findMaterialsOutsideTheOutput = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\.fragmentNode\s*=/.test(text)
+            ? [
+                `${file}:${index + 1} a material's fragmentNode replaces its output and writes none of the scene pass's MRT targets, so its pipeline fails under the map's finish and it never draws; give it its colour through colorNode or setupDiffuseColor.`,
+              ]
+            : [],
+        ),
+    );
+
+const findBuffersSentEveryFrame = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$/.test(file))
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /\bDynamicDrawUsage\b/.test(text)
+            ? [
+                `${file}:${index + 1} three's renderer re-sends a DynamicDrawUsage buffer whole on every frame, changed or not; keep the default usage and mark the ranges you change.`,
+              ]
+            : [],
+        ),
+    );
+
 const hits = [
   ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
   ...catalogHits,
   ...plainWordsHits,
+  ...findBannedInDocs(REPO).map(
+    ({ file, line, rule }) =>
+      `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,
+  ),
   ...findUnownedKitSheetClasses(),
   ...findDottedThemeKeys(),
   ...findShortInAmber(),
+  ...findPageLeavesOutsidePageNavigation(),
+  ...findMaterialsOutsideTheOutput(),
+  ...findBuffersSentEveryFrame(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

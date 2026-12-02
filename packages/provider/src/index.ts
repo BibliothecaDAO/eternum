@@ -2,198 +2,6 @@ export { encodeNativeCommand } from "./native-command";
 export type { NativeCommand, NativeCommandPayloads } from "./native-command";
 export { batchRemaining, gameplayRejection } from "./native-receipt";
 export type { GameplayRejection } from "./native-receipt";
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
-/**
- * Provider class for interacting with the Eternum game contracts
- *
- * @param contracts - The shard's command entrypoint and bridge addresses
- * @param url - Optional RPC URL for the provider
- */
 import * as SystemProps from "@bibliothecadao/types";
 import EventEmitter from "eventemitter3";
 import type { Abi } from "starknet";
@@ -205,7 +13,6 @@ import {
   Call,
   GetTransactionReceiptResponse,
   RpcProvider,
-  shortString,
 } from "starknet";
 import { classifyTransactionError, extractErrorMessage, TransactionFailure } from "./classify-transaction-error";
 import { encodeNativeCommand, type NativeCommand } from "./native-command";
@@ -218,8 +25,6 @@ import {
   TransactionRetrySafety,
   TransactionStreamWaiter,
   TransactionSubmitFailureKind,
-  TransactionSubmitGuard,
-  TransactionSubmitGuardContext,
   TransactionType,
 } from "./types";
 /** Sends one game command as the signer's own transaction; resolves with its hash as soon as the send returns. */
@@ -258,8 +63,6 @@ export type {
   TransactionRetrySafety,
   TransactionStreamWaiter,
   TransactionSubmitFailureKind,
-  TransactionSubmitGuard,
-  TransactionSubmitGuardContext,
 } from "./types";
 
 const classifySubmitFailure = (
@@ -350,8 +153,6 @@ export class EternumProvider extends EventEmitter {
   readonly provider: RpcProvider;
   private nativeSubmission?: NativeSubmission;
   private commandAbi?: Abi;
-  private resolveOwnedStructure?: (actor: string) => number;
-  private transactionSubmitGuard?: TransactionSubmitGuard;
   private transactionStreamWaiter?: TransactionStreamWaiter;
   private transactionStreamSubmitObserver?: (transactionHash: string) => void;
   /** Active game within the persistent world. */
@@ -379,10 +180,9 @@ export class EternumProvider extends EventEmitter {
     this.transactionStreamWaiter = scope?.transactionStreamWaiter;
   }
 
-  public setNativeSubmission(submit: NativeSubmission, abi: Abi, ownedStructure: (actor: string) => number): void {
+  public setNativeSubmission(submit: NativeSubmission, abi: Abi): void {
     this.nativeSubmission = submit;
     this.commandAbi = abi;
-    this.resolveOwnedStructure = ownedStructure;
   }
 
   public submitCommand(
@@ -401,10 +201,6 @@ export class EternumProvider extends EventEmitter {
       },
       transactionType,
     );
-  }
-  private ownedStructure(actor: string): number {
-    if (!this.resolveOwnedStructure) throw new Error("Native player facts are not configured");
-    return this.resolveOwnedStructure(actor);
   }
 
   public setTransactionStreamWaiter(
@@ -450,25 +246,6 @@ export class EternumProvider extends EventEmitter {
   private getSignerAddress(signer: Account | AccountInterface): string | undefined {
     const address = (signer as { address?: unknown }).address;
     return typeof address === "string" && address.length > 0 ? address : undefined;
-  }
-
-  private async runTransactionSubmitGuard(
-    signer: Account | AccountInterface,
-    transactionMeta: TransactionLifecycleMeta,
-  ): Promise<void> {
-    const guard = this.transactionSubmitGuard;
-    if (!guard) {
-      return;
-    }
-
-    const context: TransactionSubmitGuardContext = {
-      ...transactionMeta,
-      transactionType: transactionMeta.type,
-      signerAddress: this.getSignerAddress(signer),
-      providerState: "ready",
-    };
-
-    await guard(context);
   }
 
   private getTransactionEntrypoints(transactionDetails: AllowArray<Call>): string[] {
@@ -534,15 +311,6 @@ export class EternumProvider extends EventEmitter {
       signerAddress: this.getSignerAddress(signer),
       ...(isMultipleTransactions ? { transactionCount: transactionDetails.length } : {}),
     });
-    await this.runTransactionSubmitGuard(signer, transactionMeta);
-    if (txType === TransactionType.EXPLORE) {
-      this.emit("transactionProgress", {
-        stage: "explore_submit_guard_released",
-        type: txType,
-        explorerId: this.getExploreTransactionExplorerId(transactionDetails),
-        signerAddress: transactionMeta.signerAddress,
-      });
-    }
 
     let tx: SubmittedTransaction;
     // Admission to visible: from sending the invoke to the stream reporting its outcome with its facts applied.
@@ -699,16 +467,44 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async buy_stamina(props: SystemProps.SystemSigner & { explorerId: number; fragments: number }) {
+  public async buy_item(
+    props: SystemProps.SystemSigner & { itemKind: "StaminaRefill" | "OathReroll" | "FillRelics"; quantity: number },
+  ) {
     return this.submitCommand(
       props.signer,
-      { kind: "BuyStamina", value: { explorer_id: props.explorerId, fragments: props.fragments } },
-      TransactionType.BUY_STAMINA,
+      {
+        kind: "BuyItem",
+        value: { item_kind: { kind: props.itemKind, value: undefined }, quantity: props.quantity },
+      },
+      TransactionType.BUY_ITEM,
+    );
+  }
+
+  public async use_item(
+    props: SystemProps.SystemSigner & {
+      itemKind: "StaminaRefill" | "FillRelics";
+      explorerId: number;
+    },
+  ) {
+    return this.submitCommand(
+      props.signer,
+      {
+        kind: "UseItem",
+        value: {
+          item_kind: { kind: props.itemKind, value: undefined },
+          explorer_id: props.explorerId,
+        },
+      },
+      TransactionType.USE_ITEM,
     );
   }
 
   public async buy_seal(props: SystemProps.SystemSigner) {
     return this.submitCommand(props.signer, { kind: "BuySeal", value: undefined }, TransactionType.BUY_SEAL);
+  }
+
+  public async buy_gift_seal(props: SystemProps.SystemSigner) {
+    return this.submitCommand(props.signer, { kind: "BuyGiftSeal", value: undefined }, TransactionType.BUY_GIFT_SEAL);
   }
 
   public async reroll_oath(
@@ -757,14 +553,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async receive_army_grant(props: SystemProps.ReceiveArmyGrantProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ReceiveVillageArmy", value: props.village_id },
-      TransactionType.CREATE,
-    );
-  }
-
   public async arrivals_offload(props: SystemProps.ArrivalsOffloadProps) {
     return this.submitCommand(
       props.signer,
@@ -776,11 +564,11 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async set_entity_name(props: SystemProps.SetEntityNameProps) {
+  public async set_realm_skin(props: SystemProps.SetRealmSkinProps) {
     return this.submitCommand(
       props.signer,
-      { kind: "SetEntityName", value: { entity_id: props.entity_id, name: shortString.encodeShortString(props.name) } },
-      TransactionType.SET_ENTITY_NAME,
+      { kind: "SetRealmSkin", value: { entity_id: props.entity_id, family: props.family } },
+      TransactionType.SET_REALM_SKIN,
     );
   }
 
@@ -877,14 +665,6 @@ export class EternumProvider extends EventEmitter {
     );
   }
 
-  public async toggle_alternate(props: SystemProps.ToggleAlternateProps) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "ToggleAlternate", value: { explorer_id: props.explorer_id, spire_direction: props.spire_direction } },
-      TransactionType.TOGGLE_ALTERNATE,
-    );
-  }
-
   public async explorer_travel(props: SystemProps.ExplorerTravelProps) {
     return this.submitCommand(
       props.signer,
@@ -916,10 +696,6 @@ export class EternumProvider extends EventEmitter {
         value: {
           attacker_id: props.explorer_id,
           defender_id: props.structure_id,
-          relic_slot:
-            props.relic_slot === undefined
-              ? { kind: "None", value: undefined }
-              : { kind: "Some", value: props.relic_slot },
         },
       },
       TransactionType.ATTACK_EXPLORER_VS_GUARD,
@@ -938,59 +714,6 @@ export class EternumProvider extends EventEmitter {
       },
       TransactionType.ATTACK_GUARD_VS_EXPLORER,
     );
-  }
-
-  public async create_guild(props: SystemProps.CreateGuildProps) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "CreateGuild",
-        value: {
-          owned_structure_id: this.ownedStructure(props.signer.address),
-          public: props.is_public,
-          name: props.guild_name,
-        },
-      },
-      TransactionType.CREATE_GUILD,
-    );
-  }
-
-  public async join_guild(props: SystemProps.JoinGuildProps) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "JoinGuild",
-        value: { owned_structure_id: this.ownedStructure(props.signer.address), guild_id: props.guild_entity_id },
-      },
-      TransactionType.JOIN_GUILD,
-    );
-  }
-
-  public async update_whitelist(props: SystemProps.UpdateWhitelist) {
-    return this.submitCommand(
-      props.signer,
-      {
-        kind: "SetGuildWhitelist",
-        value: {
-          owned_structure_id: this.ownedStructure(props.signer.address),
-          player: props.address,
-          allowed: props.whitelist,
-        },
-      },
-      TransactionType.UPDATE_WHITELIST,
-    );
-  }
-
-  public async remove_guild_member(props: SystemProps.RemoveGuildMember) {
-    return this.submitCommand(
-      props.signer,
-      { kind: "RemoveGuildMember", value: props.player_address_to_remove },
-      TransactionType.REMOVE_GUILD_MEMBER,
-    );
-  }
-
-  public async leave_guild(props: SystemProps.LeaveGuildProps) {
-    return this.submitCommand(props.signer, { kind: "LeaveGuild", value: undefined }, TransactionType.LEAVE_GUILD);
   }
 
   public async burn_resource_for_resource_production(props: SystemProps.BurnOtherPredefinedResourcesForResourcesProps) {
@@ -1023,8 +746,8 @@ export class EternumProvider extends EventEmitter {
         kind: "ApplyRelic",
         value: {
           entity_id: props.entity_id,
-          relic_id: props.relic_resource_id,
-          slot: props.relic_slot,
+          kind: { kind: props.kind, value: undefined },
+          expected_rank: props.expected_rank,
         },
       },
       TransactionType.APPLY_RELIC,
@@ -1096,6 +819,9 @@ export class EternumProvider extends EventEmitter {
             source: { kind: "Explorer", value: props.from_explorer_id },
             target: { kind: "Explorer", value: props.to_explorer_id },
             amount: props.count,
+            expected_source_ends: props.expected_source_ends,
+            expected_target_empty: props.expected_target_empty,
+            expected_loadout: props.expected_loadout,
           },
         },
       },
@@ -1114,6 +840,9 @@ export class EternumProvider extends EventEmitter {
             source: { kind: "Explorer", value: props.from_explorer_id },
             target: { kind: "Guard", value: { structure_id: props.to_structure_id, slot: props.to_guard_slot } },
             amount: props.count,
+            expected_source_ends: props.expected_source_ends,
+            expected_target_empty: props.expected_target_empty,
+            expected_loadout: props.expected_loadout,
           },
         },
       },
@@ -1132,6 +861,9 @@ export class EternumProvider extends EventEmitter {
             source: { kind: "Guard", value: { structure_id: props.from_structure_id, slot: props.from_guard_slot } },
             target: { kind: "Explorer", value: props.to_explorer_id },
             amount: props.count,
+            expected_source_ends: props.expected_source_ends,
+            expected_target_empty: props.expected_target_empty,
+            expected_loadout: props.expected_loadout,
           },
         },
       },
@@ -1154,14 +886,6 @@ export class EternumProvider extends EventEmitter {
       { kind: "Explore", value: { explorer_id: props.explorer_id, direction: props.directions[0] } },
       TransactionType.EXPLORE,
     );
-  }
-
-  public async disband_guild(props: SystemProps.DisbandGuild) {
-    let receipt: GetTransactionReceiptResponse | undefined;
-    for (const player of props.calls)
-      receipt = await this.remove_guild_member({ signer: props.signer, player_address_to_remove: player.address });
-    if (!receipt) throw new Error("Guild disband requires members");
-    return receipt;
   }
 
   public async send_resources_multiple(props: SystemProps.SendResourcesMultipleProps) {
@@ -1211,6 +935,9 @@ export class EternumProvider extends EventEmitter {
       to_structure_direction: props.structure_direction,
       to_guard_slot: props.to_guard_slot,
       count: props.count,
+      expected_source_ends: false,
+      expected_target_empty: true,
+      expected_loadout: 0,
     });
   }
 }

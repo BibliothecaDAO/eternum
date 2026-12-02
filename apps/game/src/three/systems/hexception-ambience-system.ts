@@ -18,6 +18,8 @@ import {
   Vector3,
 } from "three";
 
+import { seededRandom } from "../utils/seeded-random";
+
 interface FogParticleState {
   x: number;
   y: number;
@@ -43,17 +45,6 @@ function clamp01(value: number): number {
 
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
-}
-
-/** Seeded pseudo-random number generator (mulberry32) for deterministic starfield */
-function seededRandom(seed: number): () => number {
-  let s = seed | 0;
-  return () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /**
@@ -628,7 +619,6 @@ export class HexceptionAmbienceSystem {
   private applySettlementLightState(): void {
     if (!this.settlementLight) return;
     const active = this.enabled && this.settlementLightEnabled;
-    this.settlementLight.visible = active;
     this.settlementLight.intensity = active ? this.settlementLightBaseIntensity : 0;
   }
 

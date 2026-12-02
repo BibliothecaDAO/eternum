@@ -1,5 +1,6 @@
 import { ec } from "starknet";
 import { raceRewardsBeside } from "@realms-world/chain";
+import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { isLoopbackHttp } from "./source-url";
 import { Effect } from "effect";
 import {
@@ -21,6 +22,7 @@ import { ShardReader, type ShardConnection } from "./shard-rpc";
 import { frontierReceiptBindings } from "./frontier-binding";
 import { shardWithdrawalPorts } from "./shard-withdrawals";
 import { readFinishedRace } from "./race-facts";
+import { CosignerWait, permanentRefusalOf } from "./cosigner-client";
 
 export interface CosignerConfig {
   l2RpcUrl: string;
@@ -138,8 +140,11 @@ async function verifyPayoutWallet(
   const player = await identity(account);
   if (!player || BigInt(player.wallet) !== BigInt(wallet)) throw new Error("cosigner_wallet_differs");
   wallets.assertWallet(account, player.realmsId, player.wallet);
+  if (isNewlyLinked(player.linkedAt)) throw new CosignerWait();
   return player.realmsId;
 }
+const isNewlyLinked = (linkedAtMs: number) => Date.now() < linkedAtMs + PAYOUT_WALLET_CHANGE_SECONDS * 1000;
+
 function matchesReceipt(
   request: PayoutTerms,
   receipt: { seasonId: number; amount: string; prizeRank: number; prizeCount: number },
@@ -160,12 +165,15 @@ async function readPayoutIdentity(config: CosignerConfig, account: string, netwo
     signal: AbortSignal.timeout(5000),
   });
   if (!response.ok) throw new Error("cosigner_identity_unavailable");
-  const data = (await response.json()) as { identity: { realmsId: string; wallet: string } | null };
+  const data = (await response.json()) as {
+    identity: { realmsId: string; wallet: string; linkedAt: number } | null;
+  };
   if (data.identity === null) return null;
   if (
     !data.identity ||
     typeof data.identity.realmsId !== "string" ||
     typeof data.identity.wallet !== "string" ||
+    !Number.isSafeInteger(data.identity.linkedAt) ||
     BigInt(data.identity.realmsId) <= 0n ||
     BigInt(data.identity.wallet) <= 0n
   )
@@ -189,7 +197,10 @@ export async function handleCosignRequest(
     const body = await request.text();
     if (body.length > 4096) return new Response(null, { status: 413 });
     return Response.json(await signer.sign(JSON.parse(body)), { headers: { "cache-control": "no-store" } });
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : null;
+    const reason = permanentRefusalOf(message) ?? (message === CosignerWait.reason ? message : null);
+    if (reason) return Response.json({ error: reason }, { status: 409, headers: { "cache-control": "no-store" } });
     return Response.json({ error: "cosigning_refused" }, { status: 503 });
   }
 }

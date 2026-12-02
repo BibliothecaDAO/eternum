@@ -1,12 +1,22 @@
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
+import { collectArmyRelic } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes, StructureType } from "@bibliothecadao/types";
+import { getNeighborHexes, StructureType, TroopType } from "@bibliothecadao/types";
 
-import { siteAt } from "./after-battle-scenario";
-import { LAB_LINKED_WALLET, type LabFact, type LabScenario, wire } from "./lab-chain";
-import { besideOnOpenLand, spireScenario } from "./spire-scenario";
+import { siteAt } from "../../testing/frontier/after-battle-scenario";
+import {
+  LAB_LINKED_WALLET,
+  labBattleEvent,
+  labBattleSide,
+  type LabFact,
+  type LabScenario,
+  wire,
+} from "@/testing/frontier/facts";
+import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
+import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { offeredPick } from "./oath-pick-scenario";
 
 const PRECISION = 1_000_000_000n;
 /** The realm the army comes from, and whose player the lab signs as. */
@@ -20,7 +30,29 @@ const RELIC = { kind: "Blade", rank: 2 } as const;
 /** An attack's stamina, as the map's order line names it for this army. */
 const ATTACK_STAMINA = 50n;
 
-export const ruinFightScenario = (): LabScenario => ruinScenario(ARMY_TROOPS, GUARD_TROOPS, besideOnOpenLand);
+export const ruinFightScenario = (category?: TroopType): LabScenario =>
+  ruinScenario(ARMY_TROOPS, GUARD_TROOPS, besideOnOpenLand, category);
+
+export const ruinFightOathScenario = (): LabScenario => {
+  const fight = ruinFightScenario();
+  return {
+    ...fight,
+    answer: (command, chain, now) => {
+      const answered = fight.answer(command, chain, now);
+      return command.kind === "BattleGuard" ? [...answered, earnedOathPick(chain)] : answered;
+    },
+  };
+};
+
+const earnedOathPick = (chain: NativeFactStore): LabFact => {
+  const key = { game_id: 1, explorer_id: SPIRE_ARMY };
+  const progress = chain.require("ArmyProgress", key);
+  return {
+    model: "ArmyProgress",
+    key: chain.wireKeyOf("ArmyProgress", key)!,
+    value: wire({ ...progress, oath_pick: offeredPick(oaths.POWER) }),
+  };
+};
 
 /**
  * The owner's card of 31 October (/lab/game?scenario=ruin-far): 1,626 knights two tiles from a ruin guarded by 3,000,
@@ -32,6 +64,7 @@ const ruinScenario = (
   armyTroops: bigint,
   guardTroops: bigint,
   place: (store: NativeFactStore, army: { col: number; row: number }) => { col: number; row: number },
+  category?: TroopType,
 ): LabScenario => {
   const spire = spireScenario();
   const { store } = spire;
@@ -44,12 +77,15 @@ const ruinScenario = (
     {
       model: "ExplorerTroops",
       key: "0x74",
-      value: wire({ ...army, troops: { ...army.troops, count: armyTroops * PRECISION } }),
+      value: wire({
+        ...army,
+        troops: { ...army.troops, category: category ?? army.troops.category, count: armyTroops * PRECISION },
+      }),
     },
     {
       model: "ExpeditionDiscovery",
       key: store.wireKeyOf("ExpeditionDiscovery", discoveryKey) ?? "0x1ab9f",
-      value: wire(discovery ?? { ...discoveryKey, empty_reveals: 0, ruin_cleared: false }),
+      value: wire(discovery ?? { ...discoveryKey, ruin_cleared: false }),
     },
     ...siteAt(store, ruinTile, { ...army.troops, count: guardTroops * PRECISION }, StructureType.Ruin),
     {
@@ -63,9 +99,11 @@ const ruinScenario = (
       value: wire({
         game_id: 1,
         explorer_id: BigInt(SPIRE_ARMY),
-        first: null,
-        second: null,
-        third: null,
+        blade: 0,
+        ward: 0,
+        plunder: 0,
+        stamina_regen: 0,
+        antidote: 0,
       } satisfies NativeRows["ArmyRelics"]),
     },
   ] as never);
@@ -100,18 +138,26 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
   const guard = chain.require("Guard", { game_id: 1, structure_id: BigInt(SITE), slot: 0 });
   const site = chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) });
   const relic = chain.require("RuinRelic", { game_id: 1, entity_id: BigInt(SITE) });
+  const armyKey = { game_id: 1, explorer_id: explorerId };
+  const loadout = chain.require("ArmyRelics", armyKey);
+  const effectKey = { ...armyKey, kind: RELIC.kind };
+  const effect = chain.get("ArmyRelicEffect", effectKey) ?? null;
+  const rules = chain.require("SliceRules", { game_id: 1 });
+  const pickup = collectArmyRelic(loadout.blade, relic.rank, effect, BigInt(now), rules.relic_seconds_per_rank);
+  const effectFact =
+    effect !== pickup.effect
+      ? [
+          {
+            model: "ArmyRelicEffect" as const,
+            key: chain.wireKeyOf("ArmyRelicEffect", effectKey)!,
+            value: pickup.effect && wire({ ...effectKey, ...pickup.effect }),
+          },
+        ]
+      : [];
   const stamina = army.troops.stamina as { Inline: { amount: bigint } };
   const before = army.troops.count;
   const after = before - TROOPS_LOST * PRECISION;
   const reward = null;
-  const side = (owner: string, troops: typeof army.troops, from: bigint, to: bigint) => ({
-    player: owner,
-    category: troops.category,
-    tier: troops.tier,
-    before: from,
-    after: to,
-    roll: 50,
-  });
   return [
     {
       model: "Structure",
@@ -136,13 +182,31 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
     { model: "RuinRelic", key: chain.wireKeyOf("RuinRelic", { game_id: 1, entity_id: BigInt(SITE) })!, value: null },
     {
       model: "ArmyRelics",
-      key: chain.wireKeyOf("ArmyRelics", { game_id: 1, explorer_id: explorerId })!,
+      key: chain.wireKeyOf("ArmyRelics", armyKey)!,
+      value: wire({ ...loadout, blade: pickup.carriedRank }),
+    },
+    ...effectFact,
+    {
+      model: "StoryEvent",
+      key: "relic",
       value: wire({
+        version: 2,
         game_id: 1,
-        explorer_id: explorerId,
-        first: { kind: relic.kind, rank: relic.rank },
-        second: null,
-        third: null,
+        owner: player,
+        entity_id: explorerId,
+        tx_hash: "0x0",
+        timestamp: now,
+        story: {
+          RelicCollected: {
+            explorer_id: explorerId,
+            site_id: SITE,
+            kind: relic.kind,
+            found_rank: relic.rank,
+            previous_rank: pickup.previousRank,
+            result_rank: pickup.resultRank,
+            outcome: { [pickup.outcome]: null },
+          },
+        },
       }),
     },
     {
@@ -178,23 +242,17 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
         timestamp: now,
       }),
     },
-    {
-      model: "BattleEvent",
+    labBattleEvent({
       key: "battle",
-      value: wire({
-        version: 1,
-        game_id: 1,
-        attacker_id: explorerId,
-        defender_id: SITE,
-        attacker_owner: HOME,
-        defender_owner: 0,
-        winner_id: HOME,
-        coord: { x: site.col, y: site.row },
-        max_reward: [],
-        attacker: side(player, army.troops, before, after),
-        defender: side("0x0", guard.troops, guard.troops.count, 0n),
-        timestamp: now,
-      }),
-    },
+      attackerId: explorerId,
+      defenderId: SITE,
+      attackerOwner: HOME,
+      defenderOwner: 0,
+      winnerId: HOME,
+      coord: { x: site.col, y: site.row },
+      attacker: labBattleSide(player, army.troops, before, after),
+      defender: labBattleSide("0x0", guard.troops, guard.troops.count, 0n),
+      timestamp: now,
+    }),
   ];
 };

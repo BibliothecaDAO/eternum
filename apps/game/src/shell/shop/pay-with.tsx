@@ -1,23 +1,30 @@
-import { lazy, Suspense, useState } from "react";
-import { useQueries } from "@tanstack/react-query";
-import type { FragmentPrice } from "@realms-world/identity";
+import { lazy, Suspense, useCallback, useState } from "react";
+import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { l2Provider } from "@/runtime/l2-rpc";
-import { AppChoice, AppNotice } from "@/ui/design-system/kit/app-elements";
+import { AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 import { tokenBalanceOf } from "@/ui/modules/identity/wallet-send";
 
 import { Loading } from "../loading";
+import { PayTokenPicker } from "./external-pay-tokens";
 import { lordsOf } from "../value/ledger";
-import { PAY_TOKEN_ICONS, payTokensFor, paymentIn, type PayToken, type TokenPayment } from "./pay-tokens";
+import {
+  PAY_TOKEN_ICONS,
+  payTokensFor,
+  paymentIn,
+  readPayTokenCosts,
+  type FragmentQuote,
+  type PayToken,
+} from "./pay-tokens";
 
 const WalletSign = lazy(() =>
   import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
 );
 
-type Quote = NonNullable<FragmentPrice["quote"]>;
+type Quote = FragmentQuote;
 
 export const PayWith = ({
   payer,
@@ -25,21 +32,30 @@ export const PayWith = ({
   quote,
   cents,
   onSent,
+  onSendingChange,
 }: {
   payer: string;
   passkey: boolean;
   quote: Quote;
   cents: number;
   onSent: (hash: string) => void;
+  onSendingChange?: (sending: boolean) => void;
 }) => {
   const tokens = payTokensFor(quote);
-  const reading = useTokenPayments(tokens, quote, payer, passkey);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
+  const [sending, setSending] = useState(false);
+  const reportSending = useCallback(
+    (now: boolean) => {
+      setSending(now);
+      onSendingChange?.(now);
+    },
+    [onSendingChange],
+  );
+  const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
-  const payable = reading.payable;
-  if (payable.length === 0 && reading.failure)
+  if (reading.affordable.length === 0 && reading.failure)
     return <ServiceFailure service={reading.failure.service} error={reading.failure.error} retry={reading.retry} />;
-  if (payable.length === 0)
+  if (reading.affordable.length === 0 || !reading.paying)
     return (
       <AppNotice
         tone="warn"
@@ -49,74 +65,134 @@ export const PayWith = ({
         )}
       />
     );
-  const paying = payable.find(({ payment }) => payment.token.key === chosen) ?? payable[0]!;
+  const paying = reading.paying;
+  const options = reading.affordable.map((option) => ({
+    ...option,
+    key: option.token.key,
+    symbol: option.token.symbol,
+  }));
   return (
     <div className="flex flex-col gap-3">
       <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(payer))}</span>
-      <div className="grid grid-cols-2 gap-2" data-pay-tokens>
-        {payable.map(({ payment, held }) => (
-          <AppChoice
-            key={payment.token.key}
-            icon={PAY_TOKEN_ICONS[payment.token.key]}
-            title={payment.token.symbol}
-            price={costOf(payment)}
-            detail={FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, payment.token))}
-            selected={payment.token.key === paying.payment.token.key}
-            onClick={() => setChosen(payment.token.key)}
-          />
-        ))}
-      </div>
-      <Suspense fallback={<Loading />}>
-        <WalletSign
-          key={paying.payment.token.key}
-          owner={payer}
-          calls={paying.payment.calls}
-          lordsBought={paying.payment.lordsBought}
-          onSent={onSent}
-          onLanded={() => undefined}
-        />
-      </Suspense>
+      <PayTokenPicker
+        tokens={options}
+        chosenKey={paying.key}
+        disabled={sending}
+        iconOf={({ key }) => PAY_TOKEN_ICONS[key]}
+        priceOf={({ token, estimate }) =>
+          costOf(token, token.key === paying.key && reading.payment ? reading.payment.cost : estimate)
+        }
+        detailOf={({ token, held }) => FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))}
+        onChoose={({ key }) => setChosen(key)}
+      />
+      <ChosenPayment
+        reading={reading}
+        token={paying}
+        cents={cents}
+        payer={payer}
+        onSent={onSent}
+        onSendingChange={reportSending}
+      />
     </div>
   );
 };
 
-const useTokenPayments = (tokens: PayToken[], quote: Quote, payer: string, passkey: boolean) => {
+const ChosenPayment = ({
+  reading,
+  token,
+  cents,
+  payer,
+  onSent,
+  onSendingChange,
+}: {
+  reading: ReturnType<typeof useTokenPayments>;
+  token: PayToken;
+  cents: number;
+  payer: string;
+  onSent: (hash: string) => void;
+  onSendingChange?: (sending: boolean) => void;
+}) => {
+  if (reading.paymentError)
+    return <ServiceFailure service="market" error={reading.paymentError} retry={reading.retry} />;
+  if (!reading.payment) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
+  if (reading.payingHeld < reading.payment.most)
+    return <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.tooLittle(cents, [token.symbol])} />;
+  return (
+    <Suspense fallback={<Loading />}>
+      <WalletSign
+        key={token.key}
+        owner={payer}
+        calls={reading.payment.calls}
+        action={FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
+        lordsBought={reading.payment.lordsBought}
+        onSent={onSent}
+        onSendingChange={onSendingChange}
+        onLanded={() => undefined}
+      />
+    </Suspense>
+  );
+};
+
+const useTokenPayments = (
+  tokens: PayToken[],
+  quote: Quote,
+  payer: string,
+  passkey: boolean,
+  chosen: PayToken["key"] | null,
+) => {
   const balances = useQueries({
     queries: tokens.map((token) => ({
       queryKey: ["payTokenBalance", token.address, payer],
       queryFn: () => tokenBalanceOf(l2Provider(), token.address, payer),
     })),
   });
-  const payments = useQueries({
-    queries: tokens.map((token, index) => ({
-      queryKey: ["payTokenPayment", token.address, quote.id, payer, passkey],
-      queryFn: () => paymentIn(token, quote, payer, passkey),
-      enabled: (balances[index]?.data ?? 0n) > 0n,
-      retry: false,
-    })),
+  const holdsSwappable = tokens.some((token, index) => token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n);
+  const costs = useQuery({
+    queryKey: ["payTokenCosts", quote.id],
+    queryFn: () => readPayTokenCosts(tokens, quote),
+    enabled: holdsSwappable,
+    retry: false,
   });
-  const pending = balances.some(({ isPending }) => isPending) || payments.some(({ isLoading }) => isLoading);
-  const payable = tokens.flatMap((_, index) => {
+  const affordable = tokens.flatMap((token, index) => {
     const held = balances[index]?.data;
-    const payment = payments[index]?.data;
-    return held !== undefined && payment && held >= payment.most ? [{ payment, held }] : [];
+    const estimate = estimateOf(token, quote, costs.data);
+    return held !== undefined && estimate !== null && held >= estimate ? [{ token, estimate, held }] : [];
   });
+  const choice = affordable.find(({ token }) => token.key === chosen) ?? affordable[0];
+  const payment = useQuery({
+    queryKey: ["payTokenPayment", choice?.token.address, quote.id, payer, passkey],
+    queryFn: () => paymentIn(choice!.token, quote, passkey),
+    enabled: choice !== undefined,
+    retry: false,
+  });
+  const pending = balances.some(({ isPending }) => isPending) || costs.isLoading;
   const unread = balances.find(({ error }) => error);
-  const unpriced = payments.find(({ error }) => error);
   const failure = unread
     ? { service: "ledger" as const, error: unread.error }
-    : unpriced
-      ? { service: "market" as const, error: unpriced.error }
+    : costs.error
+      ? { service: "market" as const, error: costs.error }
       : null;
   const retry = () => {
-    for (const query of [...balances, ...payments]) if (query.error) void query.refetch();
+    for (const query of [...balances, costs, payment]) if (query.error) void query.refetch();
   };
-  return { pending, payable, failure, retry };
+  return {
+    pending,
+    affordable,
+    paying: choice?.token ?? null,
+    payingHeld: choice?.held ?? 0n,
+    payment: payment.data ?? null,
+    paymentError: payment.error,
+    failure,
+    retry,
+  };
 };
 
-const costOf = (payment: TokenPayment) =>
-  payment.token.key === "lords"
-    ? FRAGMENTS_PAGE_WORDS.lordsCost(lordsOf(payment.cost))
-    : FRAGMENTS_PAGE_WORDS.tokenCost(unitsOf(payment.cost, payment.token), payment.token.symbol);
+const estimateOf = (token: PayToken, quote: Quote, costs: Record<string, bigint> | undefined): bigint | null =>
+  token.key === "lords" ? BigInt(quote.lordsWei) : (costs?.[token.address] ?? null);
+
+const costOf = (token: PayToken, cost: bigint) =>
+  token.key === "lords"
+    ? FRAGMENTS_PAGE_WORDS.lordsCost(lordsOf(cost))
+    : FRAGMENTS_PAGE_WORDS.tokenCost(unitsOf(cost, token), token.symbol);
 
 const unitsOf = (amount: bigint, token: PayToken) => Number(amount) / 10 ** token.decimals;

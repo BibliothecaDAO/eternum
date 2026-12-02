@@ -48,7 +48,7 @@ catalogs:
     typescript: ^5.9.3
     viem: ^2.55.19
     vite: ^7.3.1
-    zod: ^4.3.6
+    zod: ^4.6.7
 
 patchedDependencies:
   three@0.186.1: patches/three@0.186.1.patch

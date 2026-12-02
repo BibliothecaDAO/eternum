@@ -1,4 +1,5 @@
-import { FRONTIER_PAINTED_REALMS, frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
+import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
+import { isProceduralOutpostKitPath, OUTPOST_PATHS } from "../structures/outpost-kit";
 import { REALM_PATHS } from "../structures/realm-design";
 import { StructureProgress } from "@bibliothecadao/eternum";
 import {
@@ -13,6 +14,7 @@ import {
 import { Color } from "three";
 import { HyperstructureTypesNames } from "../types";
 import { HYPERSTRUCTURE_MODEL_PATH } from "../structures/hyperstructure-design";
+import { PROCEDURAL_RIFT_PATH, PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
 import {
   FALLEN_REALM_MODEL_PATHS,
   FRONTIER_BEAST_PATHS,
@@ -27,8 +29,6 @@ export const PREVIEW_BUILD_COLOR_VALID = 0x00a300;
 export const PREVIEW_BUILD_COLOR_INVALID = 0xff0000;
 
 const BUILDINGS_MODELS_PATH = modelPath("new-buildings-opt/");
-
-const buildUniqueAssetPaths = (assetPaths: readonly string[]) => Object.freeze(Array.from(new Set(assetPaths)));
 
 enum BuildingFilenames {
   Bank = "bank.glb",
@@ -50,12 +50,11 @@ enum BuildingFilenames {
   Dragonhide = "dragonhide.glb",
 }
 
-export const RiftModelPath = modelPath("reward-tiles/rift.glb");
+export const RiftModelPath = PROCEDURAL_RIFT_PATH;
 const RIFT_MODEL_PATH = RiftModelPath;
 
-export const VILLAGE_MODEL_PATH = modelPath("outposts/village.glb");
-export const SUPPLY_POST_STANDARD_MODEL_PATH = modelPath("outposts/cleared-standard.glb");
-export const CAMP_MODEL_PATH = modelPath("outposts/camp.glb");
+export const VILLAGE_MODEL_PATH: string = OUTPOST_PATHS.village;
+export const CAMP_MODEL_PATH: string = OUTPOST_PATHS.camp;
 export const REALM_MODEL_PATHS = {
   [RealmLevelNames.Settlement]: REALM_PATHS[0],
   [RealmLevelNames.City]: REALM_PATHS[1],
@@ -64,23 +63,16 @@ export const REALM_MODEL_PATHS = {
 } as const;
 
 export function isRealmModelPath(path: string): boolean {
-  return REALM_PATHS.includes(path) || FRONTIER_PAINTED_REALMS.includes(path);
+  return REALM_PATHS.includes(path);
 }
 
 export function isSettlementModelPath(path: string): boolean {
-  return (
-    [VILLAGE_MODEL_PATH, CAMP_MODEL_PATH, SUPPLY_POST_STANDARD_MODEL_PATH].includes(path) || isRealmModelPath(path)
-  );
+  return isProceduralOutpostKitPath(path) || path === SUPPLY_POST_MODEL_PATH || isRealmModelPath(path);
 }
 
-export const SHARED_BUILDING_MODEL_PATHS = buildUniqueAssetPaths([
-  ...Object.values(BuildingFilenames).map((fileName) => `${BUILDINGS_MODELS_PATH}${fileName}`),
-  RiftModelPath,
-  ...REALM_PATHS,
-  VILLAGE_MODEL_PATH,
-  CAMP_MODEL_PATH,
-  HYPERSTRUCTURE_MODEL_PATH,
-]);
+export function settlementModelKind(path: string): "realm" | "village" {
+  return isRealmModelPath(path) || path === SUPPLY_POST_MODEL_PATH ? "realm" : "village";
+}
 
 export const structureTypeToBuildingType: Record<StructureType, BuildingType> = {
   [StructureType.Bank]: BuildingType.ResourceDonkey,
@@ -92,6 +84,7 @@ export const structureTypeToBuildingType: Record<StructureType, BuildingType> = 
   [StructureType.Rift]: BuildingType.ResourceEssence,
   [StructureType.Ruin]: BuildingType.ResourceLabor,
   [StructureType.Beasts]: BuildingType.ResourceLabor,
+  [StructureType.DeepSite]: BuildingType.ResourceLabor,
 };
 
 export const castleLevelToRealmCastle: Record<RealmLevels, RealmLevelNames> = {
@@ -127,9 +120,9 @@ export const buildingModelPaths = () => {
   return {
     [BUILDINGS_GROUPS.BUILDINGS]: {
       [BuildingType.None]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
-      [BuildingType.ResourceCrossbowmanT1]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
-      [BuildingType.ResourceCrossbowmanT2]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
-      [BuildingType.ResourceCrossbowmanT3]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
+      [BuildingType.ResourceArcherT1]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
+      [BuildingType.ResourceArcherT2]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
+      [BuildingType.ResourceArcherT3]: BUILDINGS_MODELS_PATH + BuildingFilenames.ArcheryRange,
       [BuildingType.ResourceKnightT1]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,
       [BuildingType.ResourceKnightT2]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,
       [BuildingType.ResourceKnightT3]: BUILDINGS_MODELS_PATH + BuildingFilenames.Barracks,
@@ -140,7 +133,7 @@ export const buildingModelPaths = () => {
       [BuildingType.ResourceWheat]: BUILDINGS_MODELS_PATH + BuildingFilenames.Farm,
       [BuildingType.ResourceFish]: BUILDINGS_MODELS_PATH + BuildingFilenames.FishingVillage,
       [BuildingType.ResourceAncientFragment]: BUILDINGS_MODELS_PATH + BuildingFilenames.FragmentMine,
-      [BuildingType.ResourceEssence]: RiftModelPath,
+      [BuildingType.ResourceEssence]: PROCEDURAL_RIFT_TILE_PATH,
       [BuildingType.ResourceDonkey]: BUILDINGS_MODELS_PATH + BuildingFilenames.Market,
       [BuildingType.Storehouse]: BUILDINGS_MODELS_PATH + BuildingFilenames.Storehouse,
       [BuildingType.WorkersHut]: BUILDINGS_MODELS_PATH + BuildingFilenames.WorkersHut,
@@ -177,15 +170,11 @@ export function getStructureModelPaths(): Record<StructureType, string[]> {
     [StructureType.Bank]: [BUILDINGS_MODELS_PATH + BuildingFilenames.Bank],
     [StructureType.Mine]: Object.values(MineKinds).map((kind) => kind.model),
     [StructureType.Village]: [VILLAGE_MODEL_PATH],
-    [StructureType.Camp]: [
-      CAMP_MODEL_PATH,
-      ...FRONTIER_BEAST_PATHS,
-      SUPPLY_POST_MODEL_PATH,
-      SUPPLY_POST_STANDARD_MODEL_PATH,
-    ],
+    [StructureType.Camp]: [CAMP_MODEL_PATH, ...FRONTIER_BEAST_PATHS, SUPPLY_POST_MODEL_PATH],
     [StructureType.Rift]: [RIFT_MODEL_PATH, ...FRONTIER_BEAST_PATHS],
     [StructureType.Ruin]: [...FALLEN_REALM_MODEL_PATHS],
     [StructureType.Beasts]: [FRONTIER_BEASTS.cyclops.path, ...FRONTIER_BEAST_PATHS],
+    [StructureType.DeepSite]: [],
   };
 }
 
@@ -282,4 +271,4 @@ export const MinesMaterialsParams: Record<number, { color: Color; emissive: Colo
   },
 };
 
-export const SPIRE_MODEL_PATH = modelPath("ethereal/spire.glb");
+export { SPIRE_MODEL_PATH } from "../structures/spire-kit";

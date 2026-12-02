@@ -26,7 +26,6 @@ struct GuardTarget {
 
 #[derive(Copy, Drop)]
 enum GuardSource {
-    Army: ExplorerKey,
     Guard: (crate::guards::GuardKey, u32),
     Empty,
 }
@@ -36,6 +35,8 @@ struct GuardDefender {
     source: GuardSource,
     army: ExplorerTroops,
     actor: ContractAddress,
+    home: u64,
+    oaths: u16,
 }
 
 pub fn battle_guard(game_id: u32, actor: ContractAddress, command: Battle, context: ExecutionContext) {
@@ -61,7 +62,7 @@ pub fn battle_guard(game_id: u32, actor: ContractAddress, command: Battle, conte
             .spend_claim(key, attacker, target.coord, crate::commands::action_context(context));
     }
     let clean = crate::oaths::clean_win(attacker_before, attacker.troops.count);
-    complete_guard_capture(key, actor, attacker, target, defender, defender_before, command.relic_slot, clean, context);
+    complete_guard_capture(key, attacker, target, defender, defender_before, clean, context);
     if fought {
         emit_guard_battle(key, actor, attacker, attacker_before, target, defender, defender_before, context);
     }
@@ -80,11 +81,13 @@ fn guard_target(
     let rules = context.rules.unbox();
     if crate::rules::DEEP_IN_PLAY {
         if let Some(site) = crate::logic::deep_sites::site(key) {
-            let day = crate::days::day_of(
-                context.game.unbox(), crate::clock::day_unit_seconds(context.game.unbox()), context.timestamp,
+            crate::logic::deep_sites::assert_settled(key.game_id, site, context);
+            assert!(
+                !crate::logic::aspects::shares_aspect(
+                    ResourceKey { game_id: key.game_id, entity_id: attacker.owner }, site.aspect,
+                ),
+                "your Aspect holds this site",
             );
-            assert!(site.day == day.index, "Deep is settling, try again");
-            crate::logic::deep_sites::assert_open(key.game_id, site);
             let coord = crate::logic::map::entity_coord(key).expect('missing Deep site position');
             return GuardTarget { key, coord, structure: None };
         }
@@ -102,32 +105,45 @@ fn guard_target(
 fn guard_defender(
     target: GuardTarget, actor: ContractAddress, attacker: ExplorerTroops, context: ExecutionContext,
 ) -> GuardDefender {
-    let game_id = target.key.game_id;
-    if target.structure.is_none() {
-        if let Some(key) = crate::logic::deep_guards::next(target.key) {
-            let army = combat_troops(game_id).command_explorer(key, None, crate::commands::action_context(context));
-            assert_rival_guard(game_id, attacker, army);
-            let owner = explorer_owner(key, army);
-            assert!(owner != actor, "actor owns defender");
-            assert_battle_immunity(game_id, army.owner, context.rules.unbox(), context.timestamp, context);
-            return GuardDefender { source: GuardSource::Army(key), army, actor: owner };
-        }
-    }
     let (owner, maximum) = match target.structure {
         Some(structure) => (structure.owner, structure.base.troop_max_guard_count),
-        None => (0.try_into().unwrap(), 1),
+        None => (0.try_into().unwrap(), crate::rules::DEEP_GUARD_SLOTS),
     };
-    let (source, troops) = match crate::logic::guards::GuardState::next(target.key, maximum) {
-        Some(key) => {
-            let bps = beast_bps(target, attacker.owner, context.timestamp);
-            let mut troops = crate::logic::guards::guard(key).troops;
-            troops.count = (troops.count * bps.into() + 9999) / 10000;
-            (GuardSource::Guard((key, bps)), troops)
-        },
-        None => (GuardSource::Empty, Default::default()),
+    let Some(key) = crate::logic::guards::GuardState::next(target.key, maximum) else {
+        return GuardDefender {
+            source: GuardSource::Empty,
+            actor: owner,
+            army: ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops: Default::default() },
+            home: 0,
+            oaths: 0,
+        };
     };
+    let home = if target.structure.is_none() {
+        crate::logic::deep_garrisons::home(key)
+    } else {
+        0
+    };
+    let row = crate::logic::guards::guard(key);
+    let mut troops = row.troops;
+    if home != 0 {
+        let player = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: home });
+        assert!(player != actor, "actor owns defender");
+        return GuardDefender {
+            source: GuardSource::Guard((key, 10000)),
+            actor: player,
+            army: ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops },
+            home,
+            oaths: row.oaths,
+        };
+    }
+    let bps = beast_bps(target, attacker.owner, context.timestamp);
+    troops.count = (troops.count * bps.into() + 9999) / 10000;
     GuardDefender {
-        source, actor: owner, army: ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops },
+        source: GuardSource::Guard((key, bps)),
+        actor: owner,
+        army: ExplorerTroops { owner: target.key.entity_id, coord: target.coord, troops },
+        home: 0,
+        oaths: row.oaths,
     }
 }
 
@@ -148,17 +164,13 @@ fn beast_bps(target: GuardTarget, home: u64, timestamp: u64) -> u32 {
 
 fn fight_guard(key: ExplorerKey, ref attacker: ExplorerTroops, ref defender: GuardDefender, context: ExecutionContext) {
     let target = match defender.source {
-        GuardSource::Army(key) => key.explorer_id,
         GuardSource::Guard((key, _)) => key.structure_id,
         GuardSource::Empty => panic!("missing fought guard"),
     };
     record_target(key, target, context);
     let combat = CombatContext {
         attacker_oaths: crate::logic::progression::held_oaths(key, context),
-        defender_oaths: match defender.source {
-            GuardSource::Army(key) => crate::logic::progression::held_oaths(key, context),
-            _ => 0,
-        },
+        defender_oaths: defender.oaths,
         defender_is_structure_guard: if crate::rules::ONLY_UNOWNED_TARGETS {
             defender.actor != 0.try_into().unwrap()
         } else {
@@ -182,8 +194,6 @@ fn fight_guard(key: ExplorerKey, ref attacker: ExplorerTroops, ref defender: Gua
 
 fn save_guard_defender(defender: GuardDefender, before: u128, context: ExecutionContext) {
     match defender.source {
-        GuardSource::Army(key) => combat_troops(key.game_id)
-            .finish_battle(key, defender.army, before, crate::commands::action_context(context)),
         GuardSource::Guard((
             key, bps,
         )) => {
@@ -198,6 +208,8 @@ fn save_guard_defender(defender: GuardDefender, before: u128, context: Execution
                     );
             if row.troops.count == 0 {
                 row.troops.stamina.reset();
+                row.troops.boosts = Default::default();
+                row.oaths = 0;
                 row
                     .destroyed_tick = (context.timestamp / context.rules.unbox().tick_config.armies_tick_in_seconds)
                     .try_into()
@@ -211,43 +223,52 @@ fn save_guard_defender(defender: GuardDefender, before: u128, context: Execution
 
 fn complete_guard_capture(
     key: ExplorerKey,
-    actor: ContractAddress,
     attacker: ExplorerTroops,
     target: GuardTarget,
     defender: GuardDefender,
     defender_before: u128,
-    relic_slot: Option<u8>,
     clean: bool,
     context: ExecutionContext,
 ) {
     if let Some(structure) = target.structure {
-        try_capture(key, attacker, target.key, structure, relic_slot, clean, context);
+        try_capture(key, attacker, target.key, structure, clean, context);
         return;
     }
-    if attacker.troops.count == 0 || defender.army.troops.count != 0 {
+    if defender.army.troops.count != 0 {
         return;
     }
     let home = ResourceKey { game_id: key.game_id, entity_id: attacker.owner };
-    let beaten = match defender.source {
-        GuardSource::Army(_) => Some(defender_before),
-        GuardSource::Guard(_) => Some(crate::logic::deep_sites::beast_size(target.key)),
-        GuardSource::Empty => None,
-    };
-    if let Some(size) = beaten {
+    if let GuardSource::Guard((slot, _)) = defender.source {
+        crate::logic::deep_garrisons::record(slot, defender.home);
+        if attacker.troops.count == 0 {
+            return;
+        }
+        let size = if defender.home == 0 {
+            crate::logic::deep_sites::beast_size(target.key)
+        } else {
+            defender_before
+        };
         crate::logic::quest_progress::guard_beaten(home, size, context.timestamp);
-    }
-    if crate::logic::deep_guards::next(target.key).is_some() {
-        return;
-    }
-    if beaten.is_some() {
+        if crate::logic::guards::GuardState::next(target.key, crate::rules::DEEP_GUARD_SLOTS).is_some() {
+            return;
+        }
         crate::logic::quest_progress::site_cleared(home, context.timestamp);
     }
-    crate::deep::IDeepSitesDispatcherTrait::join_deep_site(
-        crate::logic::deep_sites::dispatcher(key.game_id),
-        key.game_id,
-        actor,
-        crate::relics::InteractSite { explorer_id: key.explorer_id, coord: target.coord },
-        crate::commands::action_context(context),
+    if attacker.troops.count != 0 {
+        claim_deep_site(target.key, attacker.owner, context.timestamp);
+    }
+}
+
+fn claim_deep_site(site: ResourceKey, home: u64, timestamp: u64) {
+    let previous_owner = crate::logic::structures::owner(site);
+    let new_owner = crate::logic::deep_garrisons::claim(site, home);
+    crate::logic::stories::emit_entity_story(
+        site,
+        new_owner,
+        crate::ownership::Story::StructureCapturedStory(
+            crate::ownership::StructureCapturedStory { previous_owner, new_owner },
+        ),
+        timestamp,
     );
 }
 
@@ -275,10 +296,7 @@ fn emit_guard_battle(
             attacker_id: key.explorer_id,
             defender_id: target.key.entity_id,
             attacker_owner: attacker.owner,
-            defender_owner: match defender.source {
-                GuardSource::Army(_) => defender.army.owner,
-                _ => 0,
-            },
+            defender_owner: defender.home,
             winner_id: winner,
             coord: target.coord,
             max_reward: array![].span(),
@@ -300,6 +318,7 @@ pub fn battle(
     let mut defender = active_explorer(defender_key, context);
     let defender_owner = explorer_owner(defender_key, defender);
     assert!(defender_owner != actor, "actor owns defender");
+    assert!(!crate::logic::aspects::same_aspect(game_id, attacker.owner, defender.owner), "allied armies cannot fight");
     assert_battle_immunity(game_id, attacker.owner, rules, context.timestamp, context);
     assert_battle_immunity(game_id, defender.owner, rules, context.timestamp, context);
     assert!(attacker.troops.count > 0 && defender.troops.count > 0, "dead combatant");
@@ -362,6 +381,7 @@ pub fn guard_attack(
 ) {
     let rules = authorize(game_id, context);
     let home = owned_structure(game_id, command.guard.structure_id, actor);
+    assert!(home.base.category != crate::taxonomy::DEEP_SITE_CATEGORY, "Deep garrisons only defend their site");
     assert!(command.guard.slot < home.base.troop_max_guard_count, "invalid guard slot");
     let guard_key = crate::guards::GuardKey {
         game_id, structure_id: command.guard.structure_id, slot: command.guard.slot,
@@ -377,6 +397,7 @@ pub fn guard_attack(
     assert_battle_immunity(game_id, defender.owner, rules, context.timestamp, context);
     let attacker = ExplorerTroops { owner: command.guard.structure_id, coord, troops: guard.troops };
     let combat = CombatContext {
+        attacker_oaths: guard.oaths,
         attacker_is_structure_guard: true,
         defender_oaths: crate::logic::progression::held_oaths(defender_key, context),
         ..combat_context(game_id, attacker, defender, context),
@@ -388,17 +409,13 @@ pub fn guard_attack(
     guard.troops = attacker_after;
     if guard.troops.count == 0 {
         guard.troops.stamina.reset();
+        guard.troops.boosts = Default::default();
+        guard.oaths = 0;
         guard.destroyed_tick = (context.timestamp / rules.tick_config.armies_tick_in_seconds).try_into().unwrap();
     }
     crate::logic::guards::GuardState::save(guard_key, guard);
     try_capture(
-        defender_key,
-        defender,
-        ResourceKey { game_id, entity_id: command.guard.structure_id },
-        home,
-        None,
-        false,
-        context,
+        defender_key, defender, ResourceKey { game_id, entity_id: command.guard.structure_id }, home, false, context,
     );
     emit(
         crate::troops::BattleEvent {
@@ -422,19 +439,12 @@ pub fn explorer_owner(key: ExplorerKey, explorer: ExplorerTroops) -> ContractAdd
     crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: explorer.owner })
 }
 
-fn assert_rival_guard(game_id: u32, attacker: ExplorerTroops, guard: ExplorerTroops) {
-    let attacker_aspect = crate::logic::aspects::home_aspect(ResourceKey { game_id, entity_id: attacker.owner });
-    let guard_aspect = crate::logic::aspects::home_aspect(ResourceKey { game_id, entity_id: guard.owner });
-    assert!(attacker_aspect != guard_aspect, "cannot attack an allied army");
-}
-
 
 pub fn try_capture(
     explorer_key: ExplorerKey,
     explorer: ExplorerTroops,
     key: ResourceKey,
     target: Structure,
-    relic_slot: Option<u8>,
     clean: bool,
     context: ExecutionContext,
 ) {
@@ -450,7 +460,7 @@ pub fn try_capture(
         || crate::logic::guards::GuardState::next(key, target.base.troop_max_guard_count).is_some() {
         return;
     }
-    family::capture(explorer_key, explorer, key, target, relic_slot, clean, context);
+    family::capture(explorer_key, explorer, key, target, clean, context);
 }
 
 fn clear_site_left_unguarded(key: ResourceKey, target: Structure) {
@@ -634,12 +644,10 @@ pub fn resolve_battle(
 
 // Troops owns explorer authorisation; Combat calls it rather than inlining it, to keep its class small.
 fn authorized_explorer(key: ExplorerKey, actor: ContractAddress, context: ExecutionContext) -> ExplorerTroops {
-    crate::logic::deep_guards::assert_field(key);
     combat_troops(key.game_id).command_explorer(key, Some(actor), crate::commands::action_context(context))
 }
 
 fn active_explorer(key: ExplorerKey, context: ExecutionContext) -> ExplorerTroops {
-    crate::logic::deep_guards::assert_field(key);
     combat_troops(key.game_id).command_explorer(key, None, crate::commands::action_context(context))
 }
 

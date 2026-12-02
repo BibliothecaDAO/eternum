@@ -112,16 +112,16 @@
     "meaning": "knight-t3"
   },
   "29": {
-    "name": "Crossbowman",
-    "meaning": "crossbowman-t1"
+    "name": "Archer",
+    "meaning": "archer-t1"
   },
   "30": {
-    "name": "CrossbowmanT2",
-    "meaning": "crossbowman-t2"
+    "name": "ArcherT2",
+    "meaning": "archer-t2"
   },
   "31": {
-    "name": "CrossbowmanT3",
-    "meaning": "crossbowman-t3"
+    "name": "ArcherT3",
+    "meaning": "archer-t3"
   },
   "32": {
     "name": "Paladin",

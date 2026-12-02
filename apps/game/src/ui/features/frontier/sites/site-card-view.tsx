@@ -1,6 +1,6 @@
 import type { FrontierBeast } from "@/three/structures/frontier-beast";
 import { FRONTIER_TROOP_NAMES, type Troops, type TroopType, formatShort } from "@bibliothecadao/types";
-import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { beastMeaning, troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { HudButton, HudChip, HudNotice, HudPrice, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
@@ -35,10 +35,11 @@ import { useEnterConfirms } from "../hud/enter-confirms";
 import type { Cost } from "../hud/army-order";
 import { GuardToken } from "../hud/army-token";
 import { UnitDetailsTrigger, type UnitDetailsSubject } from "../troops/unit-details-popover";
-import { AttackStamina, FightArena } from "./fight-side";
+import { AttackStamina, FIGHT_PORTRAIT_SIZE, FightArena } from "./fight-side";
 import { BeastMarkBadge, CombatMarkBadge } from "./combat-mark";
+import type { SiteKind } from "@bibliothecadao/eternum";
 import type { SiteFight } from "./site-card-plan";
-import { type AttackTargetKind, TARGET_MARKS, attackTargetName } from "./site-marks";
+import { TARGET_MARKS, attackTargetName } from "./site-marks";
 
 export type SiteVerb =
   | {
@@ -73,7 +74,7 @@ export const SiteCardView = ({
   onRealm,
   onClose,
 }: {
-  site: AttackTargetKind;
+  site: SiteKind;
   name?: string;
   beast: (Pick<FrontierBeast, "beast" | "name"> & { combatClass: Troops["category"] }) | undefined;
   army: { art: IconMeaning; troops: number; category?: TroopType; staminaCosts?: ArmyStaminaCosts } | null;
@@ -96,9 +97,12 @@ export const SiteCardView = ({
   const word = attackTargetName(site, beast);
   const title = name ? siteTitle(name, word, beast?.name) : word;
   const armyless = army === null;
-  const guardIcon = beast ? beastMeaning(beast.beast) : "troops";
+  const guardIcon = beast
+    ? beastMeaning(beast.beast)
+    : defenderCategory
+      ? troopTypeMeaning(defenderCategory)
+      : "troops";
   const enemyCategory = beast?.combatClass ?? defenderCategory;
-  const siteGuard = site !== "Army";
   const facing = facingOf(army, guard, fight);
   const lost = facing !== undefined && isArmyLost(facing);
   const reward =
@@ -145,7 +149,7 @@ export const SiteCardView = ({
       {armyless ? (
         <header className="flex items-center gap-3">
           {guardToken ? (
-            <BaneFigure figure="guards" pill altered={siteGuard}>
+            <BaneFigure figure="guards" pill altered>
               {armylessEnemyDetails ? (
                 <UnitDetailsTrigger subject={armylessEnemyDetails} openOnClick>
                   {guardToken}
@@ -163,29 +167,22 @@ export const SiteCardView = ({
           </span>
         </header>
       ) : (
-        <>
-          <FightPanel
-            army={army}
-            guard={guard}
-            facing={facing}
-            beast={beast}
-            enemyCategory={enemyCategory}
-            figures={figures}
-            guardIcon={guardIcon}
-            siteGuard={siteGuard}
-          />
-          {(facing || reward) && (
-            <div className="fight-spoils">
-              {facing && <Outcome facing={facing} />}
-              {reward}
-            </div>
-          )}
-        </>
+        <FightForecast
+          army={army}
+          guard={guard}
+          facing={facing}
+          beast={beast}
+          enemyCategory={enemyCategory}
+          figures={figures}
+          guardIcon={guardIcon}
+          siteGuard
+          reward={reward}
+        />
       )}
-      {siteGuard && typeof guard === "number" && <BaneLine figure="guards" />}
+      {typeof guard === "number" && <BaneLine figure="guards" />}
       {receipt}
       {replacement}
-      <Verb
+      <SiteVerbFoot
         verb={verb}
         site={word}
         armyLost={lost}
@@ -195,10 +192,52 @@ export const SiteCardView = ({
   );
 };
 
+export const FightForecast = ({
+  army,
+  guard,
+  facing,
+  beast,
+  enemyCategory,
+  figures,
+  guardIcon,
+  siteGuard,
+  reward,
+}: {
+  army: { art: IconMeaning; troops: number; category?: TroopType; staminaCosts?: ArmyStaminaCosts };
+  guard: number | null | undefined;
+  facing: Facing | undefined;
+  beast: (Pick<FrontierBeast, "beast" | "name"> & { combatClass: Troops["category"] }) | undefined;
+  enemyCategory: TroopType | undefined;
+  figures: TroopFigures | undefined;
+  guardIcon: IconMeaning;
+  siteGuard: boolean;
+  reward?: ReactNode;
+}) => (
+  <>
+    <FightPanel
+      army={army}
+      guard={guard}
+      facing={facing}
+      beast={beast}
+      enemyCategory={enemyCategory}
+      figures={figures}
+      guardIcon={guardIcon}
+      siteGuard={siteGuard}
+    />
+    {(facing || reward) && (
+      <div className="fight-spoils">
+        {facing && <Outcome facing={facing} siteGuard={siteGuard} />}
+        {facing?.fight.assumesRefill && <p className="text-hud-label text-hud-muted">{FIGHT_WORDS.withRefill}</p>}
+        {reward}
+      </div>
+    )}
+  </>
+);
+
 type KnownFight = Exclude<SiteFight, { refused: true }>;
 type Facing = { army: { art: IconMeaning; troops: number }; guard: number; fight: KnownFight };
 
-const facingOf = (
+export const facingOf = (
   army: Facing["army"] | null,
   guard: number | null | undefined,
   fight: SiteFight | undefined,
@@ -206,12 +245,12 @@ const facingOf = (
   army && typeof guard === "number" && fight && !("refused" in fight) ? { army, guard, fight } : undefined;
 
 const armyLeft = ({ army, fight }: Facing) => Math.max(0, army.troops - fight.troopsLost);
-const isArmyLost = (facing: Facing) => armyLeft(facing) === 0;
+export const isArmyLost = (facing: Facing) => armyLeft(facing) === 0;
 const clears = (facing: Facing) => !isArmyLost(facing) && facing.fight.guardLeft === 0;
 
-const outcomeWord = (facing: Facing): string => {
+const outcomeWord = (facing: Facing, siteGuard: boolean): string => {
   if (isArmyLost(facing)) return FIGHT_WORDS.armyLost;
-  if (!clears(facing)) return FIGHT_WORDS.holds;
+  if (!clears(facing)) return siteGuard ? FIGHT_WORDS.holds : FIGHT_WORDS.armyHolds;
   return FIGHT_RESULT.victory;
 };
 
@@ -262,7 +301,7 @@ const FightPanel = ({
       army
         ? {
             label: ARMY,
-            mark: <SemanticIcon name={army.art} size={96} className="size-full" />,
+            mark: <SemanticIcon name={army.art} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: army.troops,
             kept: facing && armyLeft(facing),
             combatCategory: army.category,
@@ -284,7 +323,7 @@ const FightPanel = ({
       guard !== null
         ? {
             label: beast?.name ?? TROOPS,
-            mark: <SemanticIcon name={guardIcon} size={96} className="size-full" />,
+            mark: <SemanticIcon name={guardIcon} size={FIGHT_PORTRAIT_SIZE} className="size-full" />,
             before: guard,
             kept: facing?.fight.guardLeft,
             bane: siteGuard ? "guards" : undefined,
@@ -307,7 +346,7 @@ const FightPanel = ({
   />
 );
 
-const Outcome = ({ facing }: { facing: Facing }) => (
+const Outcome = ({ facing, siteGuard }: { facing: Facing; siteGuard: boolean }) => (
   <b
     data-fight-outcome
     className={cn(
@@ -315,7 +354,7 @@ const Outcome = ({ facing }: { facing: Facing }) => (
       isArmyLost(facing) ? "text-hud-bad" : clears(facing) ? "text-hud-good" : "text-hud-muted",
     )}
   >
-    {outcomeWord(facing)}
+    {outcomeWord(facing, siteGuard)}
   </b>
 );
 
@@ -335,7 +374,7 @@ const Pay = ({ pay }: { pay: { icon: IconMeaning; amount: number; fits?: number 
   );
 };
 
-const Verb = ({
+export const SiteVerbFoot = ({
   verb,
   site,
   armyLost,

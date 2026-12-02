@@ -1,20 +1,15 @@
 import { frontierSeasonOnePreset } from "../../../../config/source/frontier/season-one";
-import { nativeOathConstants as oaths } from "../schema/balance.gen";
+import { nativeOathConstants as oaths, nativeRuleConstants as rules } from "../schema/balance.gen";
 import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { writeFileSync } from "node:fs";
 
 const write = (name: string, felts: string[]) =>
   writeFileSync(new URL(`../tests/fixtures/${name}`, import.meta.url), felts.join("\n") + "\n");
 write("oath-deep-loss.txt", oathDeepLossVectors());
+write("antidote-deep-loss.txt", antidoteDeepLossVectors());
 write("oath-prizes.txt", oathPrizeVectors());
 write("oath-stamina.txt", oathStaminaVectors());
 write("oath-fight.txt", oathFightVectors());
-write(
-  "oath-pass-stamina.txt",
-  [0, oaths.PASS_STAMINA / 2, oaths.PASS_STAMINA, oaths.PASS_STAMINA * 2].flatMap((deficit) =>
-    [deficit, Math.min(deficit, oaths.PASS_STAMINA)].map(String),
-  ),
-);
 
 function oathPrizeVectors(): string[] {
   const bit = (oath: number) => 1 << (oath - 1);
@@ -57,7 +52,7 @@ function oathStaminaVectors(): string[] {
   const hourTicks = 30;
   return sets.flatMap((held) => {
     const holds = (oath: number) => (held & bit(oath)) !== 0;
-    const regen = holds(oaths.ENLIGHTENMENT) ? oaths.ENLIGHTENMENT_REGEN_BPS : 10_000;
+    const regen = holds(oaths.ENLIGHTENMENT) ? oaths.ENLIGHTENMENT_REGEN_STAMINA : 0;
     return [
       [30, 20],
       [10, 10],
@@ -70,7 +65,7 @@ function oathStaminaVectors(): string[] {
         holds(oaths.FOX) ? Math.floor((explore! * (100 - oaths.FOX_REVEAL_DISCOUNT_PERCENT)) / 100) : explore,
         holds(oaths.TITANS) ? oaths.TITANS_STAMINA : 0,
         regen,
-        Math.floor((hourTicks * regen) / 10_000),
+        hourTicks + regen,
       ].map(String),
     );
   });
@@ -116,7 +111,7 @@ function oathFightVectors(): string[] {
 function oathDeepLossVectors(): string[] {
   const precision = BigInt(RESOURCE_PRECISION);
   const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
-  const vitriol = BigInt(oaths.VITRIOL_LOSS_PER_TICK) * precision;
+  const vitriol = base - BigInt(oaths.VITRIOL_TROOPS_PER_TICK) * precision;
   const mask = 1 << (oaths.VITRIOL - 1);
   const power = 1 << (oaths.POWER - 1);
   const troops = 1000n * precision;
@@ -133,5 +128,38 @@ function oathDeepLossVectors(): string[] {
   return cases.flatMap(([held, count, ticks, loss]) => {
     const remaining = count - ticks * loss;
     return [held, base, count, ticks, loss, remaining > 0n ? remaining : 0n].map(String);
+  });
+}
+
+function antidoteDeepLossVectors(): string[] {
+  const precision = BigInt(RESOURCE_PRECISION);
+  const base = BigInt(frontierSeasonOnePreset.deep.lossPerTick) * precision;
+  const vitriolMask = 1 << (oaths.VITRIOL - 1);
+  const lossFor = (held: number, rank: number): bigint => {
+    const vitriolTroops = (held & vitriolMask) !== 0 ? oaths.VITRIOL_TROOPS_PER_TICK : 0;
+    const antidoteTroops = rank * rules.RELIC_ANTIDOTE_TROOPS_PER_RANK;
+    const reduction = BigInt(vitriolTroops + antidoteTroops) * precision;
+    return base > reduction ? base - reduction : 0n;
+  };
+  const cases: [number, number, bigint, bigint, bigint, bigint][] = [
+    [0, 1, 1000n * precision, 6n, 10n, 8n],
+    [0, 3, 1000n * precision, 6n, 10n, 8n],
+    [0, 5, 1000n * precision, 6n, 10n, 8n],
+    [vitriolMask, 0, 1000n * precision, 6n, 10n, 8n],
+    [vitriolMask, 1, 1000n * precision, 6n, 10n, 8n],
+    [vitriolMask, 3, 1000n * precision, 6n, 8n, 9n],
+    [vitriolMask, 5, 1000n * precision, 6n, 10n, 9n],
+    [vitriolMask, 5, 1000n * precision, 6n, 6n, 9n],
+    [vitriolMask, 3, 200n * precision, 6n, 8n, 9n],
+  ];
+  return cases.flatMap(([held, rank, troops, lastTick, expiryTick, endTick]) => {
+    const protectedLoss = lossFor(held, rank);
+    const oathLoss = lossFor(held, 0);
+    const covered = rank > 0 ? (endTick < expiryTick ? endTick : expiryTick) : lastTick;
+    const protectedTicks = covered > lastTick ? covered - lastTick : 0n;
+    const unprotectedTicks = endTick > lastTick ? endTick - lastTick - protectedTicks : 0n;
+    const totalLoss = protectedTicks * protectedLoss + unprotectedTicks * oathLoss;
+    const remaining = totalLoss >= troops ? 0n : troops - totalLoss;
+    return [held, base, rank, troops, lastTick, expiryTick, endTick, protectedLoss, remaining].map(String);
   });
 }

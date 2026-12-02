@@ -29,9 +29,9 @@ pub const EXPLORER_KNIGHT_T3_OCCUPIER: u8 = 17;
 pub const EXPLORER_PALADIN_T1_OCCUPIER: u8 = 18;
 pub const EXPLORER_PALADIN_T2_OCCUPIER: u8 = 19;
 pub const EXPLORER_PALADIN_T3_OCCUPIER: u8 = 20;
-pub const EXPLORER_CROSSBOWMAN_T1_OCCUPIER: u8 = 21;
-pub const EXPLORER_CROSSBOWMAN_T2_OCCUPIER: u8 = 22;
-pub const EXPLORER_CROSSBOWMAN_T3_OCCUPIER: u8 = 23;
+pub const EXPLORER_ARCHER_T1_OCCUPIER: u8 = 21;
+pub const EXPLORER_ARCHER_T2_OCCUPIER: u8 = 22;
+pub const EXPLORER_ARCHER_T3_OCCUPIER: u8 = 23;
 pub const CHEST_OCCUPIER: u8 = 34;
 pub const SPIRE_OCCUPIER: u8 = 35;
 pub const CAMP_OCCUPIER: u8 = 37;
@@ -46,10 +46,11 @@ pub const SUPPLY_POST_OCCUPIER: u8 = 47;
 pub const RIFT_CATEGORY: u8 = 9;
 pub const RUIN_CATEGORY: u8 = 10;
 pub const BEASTS_CATEGORY: u8 = 11;
+pub const DEEP_SITE_CATEGORY: u8 = 12;
 pub const RIFT_OCCUPIER: u8 = 42;
 pub const RUIN_OCCUPIER: u8 = 43;
 pub const BEASTS_OCCUPIER: u8 = 44;
 
 pub fn is_explorer(category: u8) -> bool {
-    category >= EXPLORER_KNIGHT_T1_OCCUPIER && category <= EXPLORER_CROSSBOWMAN_T3_OCCUPIER
+    category >= EXPLORER_KNIGHT_T1_OCCUPIER && category <= EXPLORER_ARCHER_T3_OCCUPIER
 }

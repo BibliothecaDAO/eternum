@@ -27,18 +27,19 @@
         "ENVIRONMENT": "staging",
         "BASE_URL": "https://play.dev-realms.party",
         "MARKETPLACE_API_URL": "https://web-production-2a4cb.up.railway.app/api/marketplace",
+        "PRIVY_APP_ID": "cmx3f0meg02150hl91l66m76o",
       },
       "d1_databases": [{ "binding": "DB", "database_name": "realms-identity-staging", "migrations_dir": "migrations" }],
       "ratelimits": [
         // 100 viewers sharing one IP, each making four polls and two history reads per minute.
         { "name": "DIRECTORY_RATE_LIMIT", "namespace_id": "1005", "simple": { "limit": 600, "period": 60 } },
         { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
-        { "name": "SIGN_IN_CODE_RATE_LIMIT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
+        { "name": "CODE_RATE_LIMIT", "namespace_id": "1003", "simple": { "limit": 3, "period": 60 } },
       ],
       "services": [
         { "binding": "GUARDIAN", "service": "realms-guardian-staging" },
         { "binding": "LAUNCH", "service": "realms-launch-staging" },
-        { "binding": "VALUE_RELAY", "service": "realms-value-relay-staging" },
+        { "binding": "VALUE_RELAY", "service": "realms-value-relay-staging", "entrypoint": "ValueOperator" },
       ],
       "durable_objects": {
         "bindings": [
@@ -63,6 +64,7 @@
         "ENVIRONMENT": "production",
         "BASE_URL": "https://play.realms.party",
         "MARKETPLACE_API_URL": "https://web-production-2a4cb.up.railway.app/api/marketplace",
+        "PRIVY_APP_ID": "cmx3f2s6902210hl99akevtw2",
       },
       "d1_databases": [
         { "binding": "DB", "database_name": "realms-identity-production", "migrations_dir": "migrations" },
@@ -71,12 +73,12 @@
         // 100 viewers sharing one IP, each making four polls and two history reads per minute.
         { "name": "DIRECTORY_RATE_LIMIT", "namespace_id": "1006", "simple": { "limit": 600, "period": 60 } },
         { "name": "PUBLIC_RATE_LIMIT", "namespace_id": "1002", "simple": { "limit": 30, "period": 60 } },
-        { "name": "SIGN_IN_CODE_RATE_LIMIT", "namespace_id": "1004", "simple": { "limit": 3, "period": 60 } },
+        { "name": "CODE_RATE_LIMIT", "namespace_id": "1004", "simple": { "limit": 3, "period": 60 } },
       ],
       "services": [
         { "binding": "GUARDIAN", "service": "realms-guardian" },
         { "binding": "LAUNCH", "service": "realms-launch" },
-        { "binding": "VALUE_RELAY", "service": "realms-value-relay" },
+        { "binding": "VALUE_RELAY", "service": "realms-value-relay", "entrypoint": "ValueOperator" },
       ],
       "durable_objects": {
         "bindings": [

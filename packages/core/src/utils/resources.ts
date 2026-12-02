@@ -8,12 +8,13 @@ export const getBalance = (
   resourceId: ResourcesIds,
   currentDefaultTick: number,
   store: NativeFactStore,
+  gameId?: number,
 ) => ({
   // Undefined without an entity, or when this client holds no resource owner for it: unknown, never zero.
   balance:
     entityId === undefined
       ? undefined
-      : new ResourceManager(store, entityId).balanceWithProduction(currentDefaultTick, resourceId)?.balance,
+      : new ResourceManager(store, entityId, gameId).balanceWithProduction(currentDefaultTick, resourceId)?.balance,
   resourceId,
 });
 
@@ -25,8 +26,8 @@ export const isMilitaryResource = (resourceId: ResourcesIds) => {
     resourceId === ResourcesIds.Paladin ||
     resourceId === ResourcesIds.PaladinT2 ||
     resourceId === ResourcesIds.PaladinT3 ||
-    resourceId === ResourcesIds.Crossbowman ||
-    resourceId === ResourcesIds.CrossbowmanT2 ||
-    resourceId === ResourcesIds.CrossbowmanT3
+    resourceId === ResourcesIds.Archer ||
+    resourceId === ResourcesIds.ArcherT2 ||
+    resourceId === ResourcesIds.ArcherT3
   );
 };

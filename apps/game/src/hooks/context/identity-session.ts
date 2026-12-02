@@ -15,18 +15,18 @@ export const identityClient = createIdentityClient({ apiUrl: "/api", fetch: fetc
 /** The identity chip's popover id: a signed-in player's account panel opens from it. */
 export const IDENTITY_POPOVER_ID = "identity";
 
-export type IdentitySessionStatus = "anonymous" | "signed-in";
+export type IdentitySessionStatus = "loading" | "anonymous" | "signed-in";
 
 interface IdentitySessionStore {
   status: IdentitySessionStatus;
   session: Session | null;
-  settled: boolean;
   error: unknown;
   applySession: (session: Session | null) => void;
   refresh: () => Promise<void>;
 }
 
-const resolveStatus = (session: Session | null): IdentitySessionStatus => (session ? "signed-in" : "anonymous");
+const resolveStatus = (session: Session | null): Exclude<IdentitySessionStatus, "loading"> =>
+  session ? "signed-in" : "anonymous";
 
 /** Notifications belong to the Realms account, named by its Realms id: every notification surface reads the owner here. */
 export const notificationOwnerOf = (session: Session | null): string | null => session?.user.realmsId ?? null;
@@ -74,16 +74,15 @@ const runRefresh = (
 };
 
 export const useIdentitySessionStore = create<IdentitySessionStore>()((set, get) => ({
-  status: "anonymous",
+  status: "loading",
   session: null,
-  settled: false,
   error: null,
   applySession: (session) => {
     sessionRevision += 1;
     clearRetryTimer();
     retryAttempt = 0;
     if (!session) useAccountStore.getState().setGameplayAccount(null, null);
-    set({ session, status: resolveStatus(session), settled: true, error: null });
+    set({ session, status: resolveStatus(session), error: null });
   },
   refresh: () => runRefresh(get, set, true),
 }));
@@ -99,7 +98,7 @@ async function readSessionRevision(
   } catch (error) {
     if (revision !== sessionRevision) return;
     console.error("identity_session_load_failed", error);
-    if (!get().settled) set({ error });
+    if (get().status === "loading") set({ error });
     if (!retryTimer) {
       const delay = retryDelayMs(retryAttempt);
       retryAttempt += 1;
@@ -130,16 +129,26 @@ const loadIdentitySessionOnce = (): Promise<void> => (initialLoad ??= useIdentit
 
 const retryIdentitySession = () => void useIdentitySessionStore.getState().refresh();
 
+type IdentitySessionView =
+  | { status: "loading"; error: unknown; retry: () => void }
+  | { status: "anonymous"; session: null; error: null; retry: () => void }
+  | { status: "signed-in"; session: Session; error: null; retry: () => void };
+
 /** Subscribes to the identity session and starts its first load. */
-export const useIdentitySession = () => {
+export const useIdentitySession = (): IdentitySessionView => {
   const status = useIdentitySessionStore((state) => state.status);
   const session = useIdentitySessionStore((state) => state.session);
-  const settled = useIdentitySessionStore((state) => state.settled);
   const error = useIdentitySessionStore((state) => state.error);
 
   useEffect(() => {
     void loadIdentitySessionOnce();
   }, []);
 
-  return { status, session, settled, error, retry: retryIdentitySession };
+  if (status === "signed-in" && session) {
+    return { status: "signed-in", session, error: null, retry: retryIdentitySession };
+  }
+  if (status === "anonymous") {
+    return { status: "anonymous", session: null, error: null, retry: retryIdentitySession };
+  }
+  return { status: "loading", error, retry: retryIdentitySession };
 };

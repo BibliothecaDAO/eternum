@@ -2,17 +2,19 @@
 import { Vector3 } from "three";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { HexagonScene } from "../scenes/hexagon-scene";
+import { SPIRE_DIVE_INSIDE } from "../scenes/worldmap-spire-dive";
 import { SceneName } from "../types";
 import { SceneFlight, canFlyBetweenScenes } from "./scene-flight";
 
-function scene(presentable: Promise<void> = Promise.resolve()) {
+function scene(presentable: Promise<void> = Promise.resolve(), options: { crossLayer?: boolean } = {}) {
   const camera = { position: new Vector3(0, 20, 20) };
   const cancel = vi.fn();
   const handBack = vi.fn();
   return {
     getCamera: () => camera,
     getCameraTargetPosition: () => new Vector3(),
-    getLocationCoordinates: () => ({ x: 10, z: 20 }),
+    getLocationCoordinates: vi.fn(() => ({ x: 10, z: 20 })),
+    isCrossLayerFlightTarget: () => Boolean(options.crossLayer),
     cameraAnimate: vi.fn(() => cancel),
     moveCameraToXYZ: vi.fn(),
     holdCamera: vi.fn(() => handBack),
@@ -109,4 +111,40 @@ it("snapshots the just-rendered buffer on the GPU before restoring the outgoing 
   await vi.advanceTimersByTimeAsync(0);
   expect(transfer).toHaveBeenCalledOnce();
   flight.destroy();
+});
+
+it("dives straight in-place without panning when entering the realm from another layer", async () => {
+  const outgoing = scene(Promise.resolve(), { crossLayer: true });
+  const incoming = scene();
+  const flight = new SceneFlight(outgoing as unknown as HexagonScene, SceneName.Hexception);
+  const completion = flight.flyOut();
+  const expectedDivePos = new Vector3(0, 20 * SPIRE_DIVE_INSIDE, 20 * SPIRE_DIVE_INSIDE);
+  expect(outgoing.getLocationCoordinates).not.toHaveBeenCalled();
+  expect(outgoing.cameraAnimate).toHaveBeenCalledWith(expectedDivePos, new Vector3(0, 0, 0), 0.45, undefined, {
+    ease: "power2.in",
+  });
+  await vi.advanceTimersByTimeAsync(500);
+  const source = document.querySelector("canvas")!;
+  flight.onFrameRendered(source, SceneName.WorldMap);
+  await expect(completion).resolves.toBe(true);
+  flight.reveal(incoming as unknown as HexagonScene);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(incoming.cameraAnimate).toHaveBeenCalledWith(new Vector3(0, 20, 20), new Vector3(0, 0, 0), 0.35, undefined, {
+    ease: "power2.out",
+  });
+  flight.onFrameRendered(source, SceneName.Hexception);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(document.querySelector('[data-scene-transition="frame"]')).toBeNull();
+});
+
+it("cancels a cross-layer dive cleanly if interrupted before capture", async () => {
+  const outgoing = scene(Promise.resolve(), { crossLayer: true });
+  const flight = new SceneFlight(outgoing as unknown as HexagonScene, SceneName.Hexception);
+  const completion = flight.flyOut();
+  await vi.advanceTimersByTimeAsync(200);
+  flight.destroy();
+  await expect(completion).resolves.toBe(false);
+  expect(outgoing.cancel).toHaveBeenCalledOnce();
+  expect(outgoing.handBack).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
 });

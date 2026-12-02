@@ -1,3 +1,5 @@
+import { pageNavigation } from "@/utils/page-navigation";
+
 import type { RendererActiveMode } from "./renderer-backend";
 import { buildRendererRecoveryUrl } from "./renderer-build-mode";
 
@@ -9,7 +11,7 @@ import { buildRendererRecoveryUrl } from "./renderer-build-mode";
  */
 export function rebootAfterDeviceLoss(lostMode: RendererActiveMode, page: Pick<Window, "document" | "location">): void {
   const href = lostMode === "webgpu" ? buildRendererRecoveryUrl(page.location.href) : page.location.href;
-  whenSeen(page.document, () => page.location.replace(href));
+  whenSeen(page.document, () => pageNavigation.restart(href, "gpu-lost"));
 }
 
 const whenSeen = (document: Document, run: () => void): void => {

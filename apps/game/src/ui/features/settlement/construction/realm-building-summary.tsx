@@ -11,8 +11,6 @@ import {
 import { buildingMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
 
-// Paladins (Stable) → Knights (Barracks) → Crossbowmen (Archery). Player
-// preference: heavier infantry / cavalry surface first in the military tab.
 export const MILITARY_BUILDING_GROUP_ORDER = ["Stable", "Barracks", "Archery"] as const;
 
 export type MilitaryBuildingGroup = (typeof MILITARY_BUILDING_GROUP_ORDER)[number];
@@ -169,9 +167,9 @@ export const RealmBuildingSummary = ({
 export const getMilitaryBuildingInfo = (
   buildingType: BuildingType,
 ): { type: MilitaryBuildingGroup; tier: number } | null => {
-  if (buildingType === BuildingType.ResourceCrossbowmanT1) return { type: "Archery", tier: 1 };
-  if (buildingType === BuildingType.ResourceCrossbowmanT2) return { type: "Archery", tier: 2 };
-  if (buildingType === BuildingType.ResourceCrossbowmanT3) return { type: "Archery", tier: 3 };
+  if (buildingType === BuildingType.ResourceArcherT1) return { type: "Archery", tier: 1 };
+  if (buildingType === BuildingType.ResourceArcherT2) return { type: "Archery", tier: 2 };
+  if (buildingType === BuildingType.ResourceArcherT3) return { type: "Archery", tier: 3 };
 
   if (buildingType === BuildingType.ResourcePaladinT1) return { type: "Stable", tier: 1 };
   if (buildingType === BuildingType.ResourcePaladinT2) return { type: "Stable", tier: 2 };

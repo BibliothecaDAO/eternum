@@ -30,12 +30,14 @@ import {
   type GameSyncScope,
 } from "../sync/model-manifest";
 
+import type { Known } from "./known-fact";
+
 // Key readers accept safe numeric ids; decoding still validates width and preserves bigint rows.
 export type ReadKeys<M extends NativeModelName> = {
   [Field in keyof NativeKeys[M]]: NativeKeys[M][Field] extends bigint ? number | bigint : NativeKeys[M][Field];
 };
 
-export type NativeFactResult<Row> = { known: Row; unknown?: never } | { known?: never; unknown: string };
+export type NativeFactResult<Row> = Known<Row>;
 
 type UnusedArmySlot = { unused: true; known?: never; unknown?: never };
 type AbsenceResult<M extends NativeModelName> =

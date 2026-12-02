@@ -155,17 +155,29 @@ test("a retried launch finds the game its first attempt created", async () => {
   expect(held).toHaveLength(1);
 });
 
-test("a staging rehearsal creates a dev-mode game at four times the speed, and a season one at one", async () => {
+test("staging rehearsals create dev-mode games at 4x and 12x speed beside a 1x season", async () => {
   const createdAt = Date.parse("2026-11-20T00:00:00.000Z");
-  const rehearsal = testnetRequest(
+  const rehearsal4x = testnetRequest(
     { startsAt: Date.parse("2026-11-21T00:00:30Z"), endsAt: Date.parse("2026-11-22T00:00:30Z"), speed: 4 },
     "staging",
   );
+  const rehearsal12x = testnetRequest(
+    { startsAt: Date.parse("2026-11-21T00:00:10Z"), endsAt: Date.parse("2026-11-21T12:00:10Z"), speed: 12 },
+    "staging",
+  );
   await launchShard().create(season, createdAt);
-  expect(await launchShard().create(rehearsal, createdAt)).toMatchObject({ gameId: 2, gameName: rehearsal.gameName });
+  expect(await launchShard().create(rehearsal4x, createdAt)).toMatchObject({
+    gameId: 2,
+    gameName: rehearsal4x.gameName,
+  });
+  expect(await launchShard().create(rehearsal12x, createdAt)).toMatchObject({
+    gameId: 3,
+    gameName: rehearsal12x.gameName,
+  });
   expect(held.map(({ row }) => [row.clock_scale, row.dev_mode_on])).toEqual([
     [1, false],
     [4, true],
+    [12, true],
   ]);
 });
 

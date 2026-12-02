@@ -7,6 +7,8 @@ import {
   balanceIdentity,
   identifierConstants,
   readBalanceConstants,
+  readDiscoveryBalance,
+  readDevconHolders,
   readLogicSlots,
   readReleaseConstants,
 } from "./rule-constants.mjs";
@@ -157,6 +159,7 @@ const gamesEvents = uniqueEventLayouts(Object.values(artifacts).flatMap(eventLay
 const productionAbi = Object.values(artifacts).flat();
 
 const balance = await readBalanceConstants(root);
+const discovery = await readDiscoveryBalance(root);
 const releaseConstants = await readReleaseConstants(root);
 const schema = {
   identifierConstants: identifierConstants(balance),
@@ -420,6 +423,15 @@ const declarations = [
   `export const nativeSyncScopes = ${JSON.stringify(validatedSyncScopes(), null, 2)} as const;`,
 ];
 await writeText("schema/client.gen.ts", declarations.join("\n") + "\n");
+const devconHolders = await readDevconHolders(root);
+await writeText(
+  "schema/devcon-holders.gen.ts",
+  [
+    ...Object.entries(devconHolders).map(
+      ([name, holders]) => `export const ${name} = ${JSON.stringify(holders, null, 2)} as const;`,
+    ),
+  ].join("\n") + "\n",
+);
 await writeText(
   "schema/balance.gen.ts",
   [
@@ -427,7 +439,7 @@ await writeText(
     ...Object.entries(balance).map(
       ([name, constants]) => `export const ${name} = ${JSON.stringify(constants, null, 2)} as const;`,
     ),
-    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance))};`,
+    `export const nativeBalanceIdentity = ${JSON.stringify(balanceIdentity(balance, discovery))};`,
   ].join("\n") + "\n",
 );
 
@@ -461,11 +473,12 @@ const command = types.get("world_native::commands::Command");
 const commandBits = Object.fromEntries(
   command.variants.map(({ name, wireId }) => [name, (1n << BigInt(wireId)).toString()]),
 );
-const blitzCommandBits = Object.fromEntries(
-  wireIds.commands
-    .filter(({ retired, family }) => !retired && family === "blitz")
-    .map(({ name, id }) => [name, (1n << BigInt(id)).toString()]),
-);
+const exclusiveCommandBits = (family) =>
+  Object.fromEntries(
+    wireIds.commands
+      .filter(({ retired, family: allocatedFamily }) => !retired && allocatedFamily === family)
+      .map(({ name, id }) => [name, (1n << BigInt(id)).toString()]),
+  );
 const gamesWrites = schema.games.entrypoints
   .filter((entry) => entry.state_mutability === "external")
   .map((entry) => entry.name);
@@ -475,7 +488,8 @@ await writeText(
     "// Generated from command routes and production payload ABIs. Run the native schema generator to update.",
     'import type { BigNumberish } from "starknet";',
     `export const nativeCommandBits = ${JSON.stringify(commandBits, null, 2)} as const;`,
-    `export const nativeBlitzCommandBits = ${JSON.stringify(blitzCommandBits, null, 2)} as const;`,
+    `export const nativeBlitzCommandBits = ${JSON.stringify(exclusiveCommandBits("blitz"), null, 2)} as const;`,
+    `export const nativeFrontierOnlyCommandBits = ${JSON.stringify(exclusiveCommandBits("frontier"), null, 2)} as const;`,
     `export const nativeGamesWrites = ${JSON.stringify(gamesWrites, null, 2)} as const;`,
     "export interface NativeCommandPayloads {",
     ...command.variants.map(({ name, type }) => `  ${name}: ${commandType(type)};`),

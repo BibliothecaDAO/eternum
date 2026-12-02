@@ -4,11 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configManager, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import { TickIds, type Troops } from "@bibliothecadao/types";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
+import { bindChainTime } from "@/sync/chain-time-binding";
 import { resolveMovementStamina } from "@/lib/army-stamina/movement-affordability";
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
 import { takeArmySelectRequest } from "@/three/scenes/worldmap-army-select-request";
 import { LeftView } from "@/types";
-import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
+import { HudModalLayer } from "@/ui/design-system/kit/hud-elements";
+import { ARMY_MANAGEMENT, CANCEL } from "@/ui/design-system/kit/words";
 import { ExistingArmiesPanel } from "./existing-armies-panel";
 
 const fixture = vi.hoisted(() => {
@@ -50,7 +52,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("keeps the visible army bar and movement gate fixed until the chain-proven floor advances", () => {
+it("keeps the visible army bar and movement gate fixed while local time passes, and moves both at the chain's newest head", () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getTick").mockImplementation((id) => (id === TickIds.Default ? 1 : 60));
   vi.spyOn(configManager, "getTroopStaminaRules").mockReturnValue({
@@ -58,7 +60,7 @@ it("keeps the visible army bar and movement gate fixed until the chain-proven fl
     stamina_initial: 35,
     stamina_knight_max: 120,
     stamina_paladin_max: 140,
-    stamina_crossbowman_max: 100,
+    stamina_archer_max: 100,
   } as never);
   const troops: Troops = {
     category: "Knight",
@@ -79,8 +81,7 @@ it("keeps the visible army bar and movement gate fixed until the chain-proven fl
   };
   fixture.troops = troops;
   useChainTimeStore.getState().anchor({ timestamp: 101_000 });
-  setBlockTimestampSource(() => useChainTimeStore.getState().getNowSeconds());
-  setChainProvenTimestampSource(() => useChainTimeStore.getState().executionFloorMs! / 1_000);
+  bindChainTime();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -88,7 +89,7 @@ it("keeps the visible army bar and movement gate fixed until the chain-proven fl
     resolveMovementStamina({
       liveTroops: troops,
       actionPath: [{ staminaCost: 11 }],
-      timestamp: useChainTimeStore.getState().executionFloorMs! / 1_000,
+      timestamp: useChainTimeStore.getState().getNowSeconds(),
     }).canAfford;
   try {
     act(() =>
@@ -104,10 +105,8 @@ it("keeps the visible army bar and movement gate fixed until the chain-proven fl
     expect(host.querySelector('[title="Stamina 10/120"]')).not.toBeNull();
     act(() => vi.advanceTimersByTime(1_000));
     expect(host.querySelector('[title="Stamina 10/120"]')).not.toBeNull();
-    act(() => useChainTimeStore.getState().setHeartbeat({ timestamp: 103_000, preconfirmed: true }));
-    expect(host.querySelector('[title="Stamina 10/120"]')).not.toBeNull();
     expect(canMove()).toBe(false);
-    act(() => useChainTimeStore.getState().setHeartbeat({ timestamp: 103_000 }));
+    act(() => useChainTimeStore.getState().setHeartbeat({ timestamp: 103_000, source: "herald-clock" }));
     expect(host.querySelector('[title="Stamina 11/120"]')).not.toBeNull();
     expect(canMove()).toBe(true);
     expect(troops.stamina.amount).toBe(10n);
@@ -126,7 +125,13 @@ describe("disbanding an army", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    act(() => root.render(<ExistingArmiesPanel structureId={7} />));
+    act(() =>
+      root.render(
+        <HudModalLayer>
+          <ExistingArmiesPanel structureId={7} />
+        </HudModalLayer>,
+      ),
+    );
     return { host, root };
   };
 
@@ -149,6 +154,8 @@ describe("disbanding an army", () => {
     expect(deleteExplorerArmy).not.toHaveBeenCalled();
     const dialog = host.querySelector('[role="alertdialog"]')!;
     expect(dialog.getAttribute("aria-label")).toBe(ARMY_MANAGEMENT.confirmDelete);
+    expect(document.activeElement).toBe(dialog.querySelector("button:first-child"));
+    expect(document.activeElement?.textContent).toBe(CANCEL);
     const verb = [...dialog.querySelectorAll("button")].find(
       (button) => button.textContent === ARMY_MANAGEMENT.remove,
     )!;

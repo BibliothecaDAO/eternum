@@ -1,12 +1,13 @@
-import { aspects, catalogOrder, formatDate, type AspectId } from "@bibliothecadao/types";
+import { aspects, catalogOrder, formatDate, validUnixSeconds, type AspectId } from "@bibliothecadao/types";
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import {
-  nativeFragmentConstants,
   nativeRaceConstants,
   raceStage,
   raceStageHeight,
   rankRaceStandings,
+  questBonusPercents,
   spendsFragments,
+  type QuestBonusPercents,
   type TriumphStage,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
@@ -16,7 +17,6 @@ import {
   ASPECT_PAGE_WORDS,
   DAY,
   DAY_BANNER_WORDS,
-  HOME_STEP_WORDS,
   PLAY_WORDS,
   SEASON,
   dayOfSeason,
@@ -26,6 +26,7 @@ import type { RaceDeep } from "@/three/race/aspect-race-world";
 import { type DayClock, dayTone } from "@/ui/features/frontier/hud/day-clock";
 
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
+import { IS_DEV_ENVIRONMENT } from "./frame/environment";
 import type { SeasonPhase } from "./season-calendar";
 import type { DirectoryGame } from "./herald";
 import { gameKey } from "./play/play-board";
@@ -83,24 +84,27 @@ export const seasonTitle = (
 };
 
 /** An ended season and the day it ended, "Playtest · Ended 31 Oct". */
-export const seasonEnded = (season: DirectoryGame): string =>
-  `${seasonTitle(season)} · ${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`;
+export const seasonEnded = (season: DirectoryGame): string => {
+  const title = seasonTitle(season);
+  return validUnixSeconds(season.clock.end_at) === null
+    ? title
+    : `${title} · ${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`;
+};
 
-export const SEASON_SPENDS_FRAGMENTS = spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
+export const SEASON_SPENDS_FRAGMENTS =
+  IS_DEV_ENVIRONMENT || spendsFragments({ command_mask: BigInt(release.definition.rules.command_mask) });
 
 const SEASON_DAYS = Number(release.definition.economy.race.Some.season_days);
 export const SEASON_DEEP: RaceDeep = {
   spacing: release.definition.settlement.spacing,
-  rings: release.definition.economy.deep.Some.rings,
+  ...release.definition.economy.deep.Some,
 };
 export const RACE_STAGE_COUNT = nativeRaceConstants.STAGE_COUNT;
 
-export const questBonusPercentOf = (
+export const questBonusOf = (
   game: Pick<DirectoryGame, "quest_bonus_percent"> | null | undefined,
-): number | null => game?.quest_bonus_percent ?? null;
-
-export const realmQuestBonus = (bonusPercent: number, wonder: boolean): string =>
-  HOME_STEP_WORDS.questBonus(bonusPercent, wonder ? nativeFragmentConstants.WONDER_QUEST_FRAGMENTS : 0);
+): QuestBonusPercents | null =>
+  typeof game?.quest_bonus_percent === "number" ? questBonusPercents(game.quest_bonus_percent) : null;
 
 export const seasonDaysOf = (game: Pick<DirectoryGame, "aspect_race"> | null | undefined): number | null =>
   game?.aspect_race?.season_days ?? null;
@@ -124,7 +128,7 @@ export const RACE_TRIUMPHS: readonly { stage: TriumphStage; name: string }[] = A
 );
 
 export const stageTriumphsOf = (
-  race: HeraldAspectRace,
+  race: Pick<HeraldAspectRace, "finish_height" | "triumph_percents">,
 ): { stage: TriumphStage; name: string; height: number; rule: string | null }[] => {
   const stageHeight = raceStageHeight(race.finish_height);
   return RACE_TRIUMPHS.map(({ stage, name }) => {

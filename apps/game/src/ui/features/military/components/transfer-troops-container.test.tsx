@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useBlockTimestamp: () => ({ currentBlockTimestamp: 350, currentDefaultTick: 3, currentArmiesTick: 3 }),
   useCurrentDefaultTick: () => 3,
-  useCurrentArmiesTick: () => 3,
   useCurrentBlockTimestamp: () => 350,
 }));
 
@@ -18,6 +17,7 @@ import { StructureType } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
+import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
 
 const PRECISION = 1_000_000_000n;
@@ -38,11 +38,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/**
- * The owner's hyperstructure beside his realm's army of 19,145 T1 knights. Each guard slot holds what `guards` gives
- * it: an empty slot is a stored row with no troops (its stale type left as Crossbowman T2), as the chain leaves it.
- * With `armyBeside`, the transfer goes instead into another of his armies holding those troops.
- */
 const reinforce = (
   guards: Record<number, ReturnType<typeof troops>> = {},
   armyBeside?: ReturnType<typeof troops>,
@@ -62,8 +57,9 @@ const reinforce = (
         game_id: 1,
         structure_id: HYPERSTRUCTURE,
         slot,
-        troops: guards[slot] ?? troops(0n, "Crossbowman", "T2"),
+        troops: guards[slot] ?? troops(0n, "Archer", "T2"),
         destroyed_tick: 0,
+        oaths: 0,
       }),
     ),
     set("0x74", "ExplorerTroops", { game_id: 1, explorer_id: EXPLORER, owner: 7, troops: troops(19_145n) }),
@@ -219,4 +215,17 @@ describe("a destination already at its deployment cap", () => {
     expect(view.send().disabled).toBe(false);
     view.unmount();
   });
+});
+
+it("leaves Deep slots to the Deep site sheet", () => {
+  const view = reinforce({}, undefined, (store) => {
+    const site = store.require("Structure", { game_id: 1, entity_id: HYPERSTRUCTURE });
+    store.applyFacts([
+      set("0x900", "Structure", { ...site, base: { ...site.base, category: StructureType.DeepSite } }),
+    ] as never);
+  });
+  expect(view.text()).toContain(TRANSFER_TROOPS.deepSite);
+  expect(view.transfer()).toBeUndefined();
+  expect(view.systemCalls.explorer_guard_swap).not.toHaveBeenCalled();
+  view.unmount();
 });

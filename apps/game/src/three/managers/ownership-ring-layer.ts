@@ -34,9 +34,12 @@ export class OwnershipRingLayer {
   ) {
     applyHexRingLook(this.materials, new THREE.Color(OWNERSHIP_RING_LOOK.color), OWNERSHIP_RING_LOOK.intensity);
     this.objects = {
-      halo: new THREE.Mesh(new THREE.BufferGeometry(), this.materials.halo),
-      glow: new THREE.Mesh(new THREE.BufferGeometry(), this.materials.glow),
-      outline: new THREE.LineSegments(new THREE.BufferGeometry(), this.materials.outline),
+      halo: new THREE.Mesh(layOnGround(this.shapes.halo, [], terrain, HEX_RING_LIFT.halo), this.materials.halo),
+      glow: new THREE.Mesh(layOnGround(this.shapes.glow, [], terrain, HEX_RING_LIFT.glow), this.materials.glow),
+      outline: new THREE.LineSegments(
+        layOnGround(this.shapes.outline, [], terrain, HEX_RING_LIFT.outline),
+        this.materials.outline,
+      ),
     };
     for (const [name, object] of Object.entries(this.objects) as [RingLayerName, THREE.Object3D][]) {
       object.renderOrder = RENDER_ORDER[name];

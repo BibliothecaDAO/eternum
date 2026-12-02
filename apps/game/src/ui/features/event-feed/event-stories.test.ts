@@ -172,7 +172,7 @@ it("keeps a guard's attack its own row when it wins: its structure did not fall"
 
 /** The ids Frontier's Feed shows through a lens, as player 0x1. */
 const feedIds = (stories: ProcessedStoryEvent[], lens: FeedLens) =>
-  selectFeedStories(stories, lens, "0x1").map(({ id }) => id);
+  selectFeedStories(stories, lens).map(({ id }) => id);
 
 /**
  * 0x1's army attacking a site's guard, at `index` in transaction `tx`: the guard falls (`cleared`), holds, or beats the
@@ -197,7 +197,7 @@ const payout = (id: string, site: number, tx: string, index = 1) =>
 it("tells an attack that clears its site as one row, the clear, in every Feed lens, as a history read orders them", () => {
   // Newest on the chain first: the battle is written after the payout in the attack's transaction (dev, 20 of 20).
   const stories = [attack("attack", 31, "0xA1"), payout("clear", 31, "0x0a1")];
-  for (const lens of ["all", "important", "mine"] as const) expect(feedIds(stories, lens)).toEqual(["clear"]);
+  for (const lens of ["all", 1] as const) expect(feedIds(stories, lens)).toEqual(["clear"]);
   expect(ids(stories, "all")).toEqual(["clear"]);
 });
 
@@ -208,7 +208,7 @@ it("keeps an attack its own row when it clears nothing: the guard holds, the arm
   const later = payout("later", 31, "0xb2");
   expect(feedIds([held, elsewhere], "all")).toEqual(["held", "elsewhere"]);
   expect(feedIds([later, held], "all")).toEqual(["later", "held"]);
-  expect(feedIds([held], "important")).toEqual(["held"]);
+  expect(feedIds([held], 1)).toEqual(["held"]);
 });
 
 it("keeps a lost or held attack on a site its own row when another army clears that site in the same batch", () => {
@@ -218,8 +218,7 @@ it("keeps a lost or held attack on a site its own row when another army clears t
     const first = attack(outcome, 31, "0xa1", 1, outcome);
     const clear = payout("clear", 31, "0xa1", 2);
     const won = attack("won", 31, "0xa1", 3);
-    for (const lens of ["all", "important", "mine"] as const)
-      expect(feedIds([won, clear, first], lens)).toEqual(["clear", outcome]);
+    for (const lens of ["all", 1] as const) expect(feedIds([won, clear, first], lens)).toEqual(["clear", outcome]);
     expect(ids([won, clear, first], "all")).toEqual(["clear", outcome]);
   }
 });
@@ -279,41 +278,16 @@ it("reads under All one read of the world's newest stories, whoever the viewer i
   expect(eventsReads("all", null)).toEqual([{ limit: 350 }]);
 });
 
-it("shows in the Feed's Important anyone's fights, clears and captures, and in Mine the player's own, routine too", () => {
-  // Owner, 27 October: "All / Important (battles but not just mine), then mine".
+it("shows in an Aspect's lens the stories its read brought, newest first, each action once", () => {
   const stories = [
-    fight("their-fight", 60, "0x7", "0x8"),
-    story("their-clear", 50, "SitePayout", "0x8", { site_id: 5 }),
-    story("my-explore", 40, "ExplorationReward", "0x1", {}),
-    fight("my-fight", 30, "0x1", "0x2"),
-    story("their-explore", 20, "ExplorationReward", "0x7", {}),
-    capture("their-capture", 10, "0x9", "0x8"),
+    story("older-explore", 20, "ExplorationReward", "0x7", {}),
+    fight("newer-fight", 60, "0x7", "0x8"),
+    story("clear", 50, "SitePayout", "0x8", { site_id: 5 }),
   ];
-  expect(feedIds(stories, "all")).toEqual([
-    "their-fight",
-    "their-clear",
-    "my-explore",
-    "my-fight",
-    "their-explore",
-    "their-capture",
-  ]);
-  // Notable stories, anyone's; never a routine explore, the player's or another's.
-  expect(feedIds(stories, "important")).toEqual(["their-fight", "their-clear", "my-fight", "their-capture"]);
-  // The player's own, whatever it is: their explore and their fight, nobody else's.
-  expect(feedIds(stories, "mine")).toEqual(["my-explore", "my-fight"]);
-  // A fight the player was attacked in is theirs too.
-  expect(feedIds([fight("attacked", 5, "0x7", "0x1")], "mine")).toEqual(["attacked"]);
+  expect(feedIds(stories, 3)).toEqual(["newer-fight", "clear", "older-explore"]);
 });
 
-it("reads for the Feed's lenses the world, each notable kind from anyone, or the player's own", () => {
-  expect(feedReads("all", "0x1")).toEqual([{ limit: 350 }]);
-  expect(feedReads("important", "0x1").map(({ story, owner }) => [story, owner])).toEqual([
-    ["BattleEvent", undefined],
-    ["RaidEvent", undefined],
-    ["StructureCapturedStory", undefined],
-    ["SitePayout", undefined],
-  ]);
-  expect(feedReads("mine", "0x1")).toEqual([{ limit: 100, owner: "0x1" }]);
-  // A spectator holds nothing of their own to read.
-  expect(feedReads("mine", null)).toEqual([]);
+it("reads for the Feed's lenses the world's newest stories, or one Aspect's players' stories", () => {
+  expect(feedReads("all")).toEqual([{ limit: 350 }]);
+  expect(feedReads(2)).toEqual([{ limit: 100, aspect: 2 }]);
 });

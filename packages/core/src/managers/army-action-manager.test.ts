@@ -19,6 +19,7 @@ import { configManager } from "./config-manager";
 import { StaminaManager } from "./stamina-manager";
 import { ActionPaths, ActionType } from "../utils/action-paths";
 import { deepCenter } from "../utils/deep-geometry";
+import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 
 const TEST_ENTITY_ID = 1;
 const TEST_FELT_CENTER = 100;
@@ -111,6 +112,7 @@ function createTestSetup(
       require: read,
       *inGame(model: string) {
         if (model === "AspectHyperstructure") yield* components.AspectHyperstructure;
+        if (model === "DeepDay" && rows.DeepDay) yield rows.DeepDay;
         if (model !== "TileOccupancy") return;
         for (const [key, tile] of components.TileOpt as Map<string, { occupancy: Record<string, unknown> }>) {
           const [alt, col, row] = key.split(":").map(Number);
@@ -173,27 +175,6 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     );
 
     expect(highlightedHexes).toEqual(toNormalizedNeighborSet(oldFeltStart));
-  });
-
-  it("marks adjacent world spires as spire travel actions", () => {
-    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
-    const spireHex = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
-    components.TileOpt.set(
-      toTileEntityKey(false, spireHex.col, spireHex.row),
-      buildTileOptData({
-        col: spireHex.col,
-        row: spireHex.row,
-        biome: 1,
-        occupierType: TileOccupier.Spire,
-        occupierId: 999,
-      }),
-    );
-
-    const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
-
-    const spireActionPath = actionPaths.get(ActionPaths.posKey(spireHex));
-    expect(spireActionPath).toBeDefined();
-    expect(ActionPaths.getActionType(spireActionPath ?? [])).toBe(ActionType.SpireTravel);
   });
 
   it("offers no move or explore onto a tile anything else holds, and no route across one, as the contract refuses both", () => {
@@ -273,23 +254,15 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(route).not.toContain(ActionPaths.posKey(corner));
   });
 
-  it.each([false, true])("uses stride-one portal access on the army's layer (alt=%s)", (alt) => {
+  it("uses ethereal stride on the ethereal layer", () => {
     const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
-    components.Positions.get(TEST_ENTITY_ID.toString()).alt = alt;
-    const spire = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
-    components.TileOpt.set(
-      toTileEntityKey(alt, spire.col, spire.row),
-      buildTileOptData({ ...spire, alt, biome: 1, occupierType: TileOccupier.Spire, occupierId: 999 }),
-    );
+    components.Positions.get(TEST_ENTITY_ID.toString()).alt = true;
     const paths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
-    expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(spire)) ?? [])).toBe(ActionType.SpireTravel);
-    if (alt) {
-      const step = getLayerNeighborHexes(oldFeltStart.col, oldFeltStart.row, true)[1];
-      expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(step)) ?? [])).toBe(ActionType.Explore);
-      expect(step.row - oldFeltStart.row).toBe(ETHEREAL_STRIDE);
-      const surfaceStep = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[1];
-      expect(paths.get(ActionPaths.posKey(surfaceStep))).toBeUndefined();
-    }
+    const step = getLayerNeighborHexes(oldFeltStart.col, oldFeltStart.row, true)[1];
+    expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(step)) ?? [])).toBe(ActionType.Explore);
+    expect(step.row - oldFeltStart.row).toBe(ETHEREAL_STRIDE);
+    const surfaceStep = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[1];
+    expect(paths.get(ActionPaths.posKey(surfaceStep))).toBeUndefined();
   });
 
   it("uses ethereal attack distance for mines and armies", () => {
@@ -395,6 +368,58 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     expect(ActionPaths.getActionType(actionPaths.get(ActionPaths.posKey(site))!)).toBe(ActionType.Attack);
   });
 
+  it("offers an attack on an adjacent rival army and refuses a same-Aspect ally", () => {
+    const commandMask = BigInt(nativeCommandBits.Battle) | BigInt(nativeCommandBits.BattleGuard);
+    const aspects = new Map<number, number>([
+      [77, 1],
+      [88, 2],
+      [99, 1],
+    ]);
+    const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup(
+      {},
+      { Battle: true, BattleGuard: true },
+      { SliceRules: { day_unit_seconds: 0, command_mask: commandMask } },
+    );
+    components.ExplorerTroops.set("55", {
+      owner: 88,
+      troops: { category: TroopType.Knight, count: BigInt(RESOURCE_PRECISION) },
+    });
+    components.ExplorerTroops.set("56", {
+      owner: 99,
+      troops: { category: TroopType.Knight, count: BigInt(RESOURCE_PRECISION) },
+    });
+    const store = (manager as any).store;
+    const baseGet = store.get;
+    const readWithAspects = (model: string, keys: { home?: number | bigint }) =>
+      model === "HomeAspect"
+        ? aspects.has(Number(keys.home))
+          ? { aspect: aspects.get(Number(keys.home)) }
+          : undefined
+        : baseGet(model, keys);
+    store.get = readWithAspects;
+    store.require = readWithAspects;
+    const [rivalHex, allyHex] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);
+    setNestedMapValue(armyHexes, rivalHex.col - TEST_FELT_CENTER, rivalHex.row - TEST_FELT_CENTER, {
+      id: 55,
+      owner: 0x888n,
+    } as HexEntityInfo);
+    setNestedMapValue(armyHexes, allyHex.col - TEST_FELT_CENTER, allyHex.row - TEST_FELT_CENTER, {
+      id: 56,
+      owner: 0x999n,
+    } as HexEntityInfo);
+    vi.mocked(StaminaManager.prototype.getStamina).mockReturnValue({
+      amount: 150n,
+      settled_at: 0,
+      remainder: 0,
+    } as any);
+
+    const actionPaths = manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
+
+    expect(ActionPaths.getActionType(actionPaths.get(ActionPaths.posKey(rivalHex))!)).toBe(ActionType.Attack);
+    expect(actionPaths.get(ActionPaths.posKey(allyHex))).toBeUndefined();
+    expect(actionPaths.getRefusals().get(ActionPaths.posKey(allyHex))).toEqual({ reason: "allied" });
+  });
+
   it.each([
     [true, 3],
     [false, 4],
@@ -408,7 +433,14 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       } as any);
       const spacing = 200;
       const slice = { SliceRules: { day_unit_seconds: 0, command_mask: 0n } };
-      const rows = deep ? { ...slice, DeepRules: {}, SettlementRules: { spacing } } : slice;
+      const rows = deep
+        ? {
+            ...slice,
+            DeepRules: { ring_spacing: 6, growth: [100, 200], edge_rings: 1 },
+            DeepDay: { day: 0n, size: 1 },
+            SettlementRules: { spacing },
+          }
+        : slice;
       const { manager, components, structureHexes, armyHexes, exploredHexes } = createTestSetup({}, {}, rows);
       const start = deep ? deepCenter(spacing) : { col: TEST_FELT_CENTER, row: TEST_FELT_CENTER };
       components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: start.col, y: start.row });
@@ -433,7 +465,44 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     },
   );
 
-  it("adds no attack path two tiles away, not even for a crossbowman army", () => {
+  it.each([23, 24])(
+    "offers no path or refusal outside size one from distance %i, then reaches it after growth",
+    (distance) => {
+      const spacing = 200;
+      const center = deepCenter(spacing);
+      const day = { day: 0n, size: 1 };
+      const { manager, components, structureHexes, armyHexes, exploredHexes } = createTestSetup(
+        {},
+        {},
+        {
+          SliceRules: { day_unit_seconds: 0, command_mask: 0n },
+          SettlementRules: { spacing },
+          DeepRules: { ring_spacing: 6, growth: [100, 200], edge_rings: 1 },
+          DeepDay: day,
+        },
+      );
+      const start = { col: center.col + distance, row: center.row };
+      const outside = { col: center.col + 25, row: center.row };
+      components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: start.col, y: start.row });
+      for (const hex of getHexesWithinRadius(start.col, start.row, 2)) {
+        setNestedMapValue(exploredHexes, hex.col - TEST_FELT_CENTER, hex.row - TEST_FELT_CENTER, 1 as BiomeType);
+      }
+      vi.mocked(StaminaManager.prototype.getStamina).mockReturnValue({
+        amount: 100n,
+        settled_at: 0,
+        remainder: 0,
+      } as any);
+      const target = ActionPaths.posKey(outside);
+      const paths = () => manager.findActionPaths(structureHexes, armyHexes, exploredHexes, 0, 0x123n as any);
+      const before = paths();
+      expect(before.get(target)).toBeUndefined();
+      expect(before.getRefusals().has(target)).toBe(false);
+      day.size = 2;
+      expect(ActionPaths.getActionType(paths().get(target)!)).toBe(ActionType.Move);
+    },
+  );
+
+  it("adds no attack path two tiles away, not even for a archer army", () => {
     const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
     const adjacentKeys = new Set(
       getNeighborHexes(oldFeltStart.col, oldFeltStart.row).map((hex) => ActionPaths.posKey(hex)),
@@ -442,7 +511,7 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
       (hex) => !adjacentKeys.has(ActionPaths.posKey(hex)),
     )!;
 
-    components.ExplorerTroops.get(TEST_ENTITY_ID.toString())!.troops.category = TroopType.Crossbowman;
+    components.ExplorerTroops.get(TEST_ENTITY_ID.toString())!.troops.category = TroopType.Archer;
     setNestedMapValue(armyHexes, targetHex.col - TEST_FELT_CENTER, targetHex.row - TEST_FELT_CENTER, {
       owner: 0x999n,
     } as HexEntityInfo);
@@ -597,7 +666,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const systemCalls = {
       explorer_explore: vi.fn().mockResolvedValue({}),
       explorer_travel: vi.fn().mockResolvedValue({}),
-      toggle_alternate: vi.fn().mockResolvedValue({}),
     };
     const { manager, oldFeltStart } = createTestSetup(systemCalls);
     // Pick two adjacent neighbor hexes that both differ from oldFeltStart.
@@ -623,7 +691,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const systemCalls = {
       explorer_explore: vi.fn().mockResolvedValue({ transaction_hash: "0x123" }),
       explorer_travel: vi.fn().mockResolvedValue({}),
-      toggle_alternate: vi.fn().mockResolvedValue({}),
     };
     const { manager, oldFeltStart } = createTestSetup(systemCalls);
     const neighbor = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
@@ -642,7 +709,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const systemCalls = {
       explorer_explore: vi.fn().mockResolvedValue({}),
       explorer_travel: vi.fn().mockResolvedValue({}),
-      toggle_alternate: vi.fn().mockResolvedValue({}),
     };
     const { manager, oldFeltStart } = createTestSetup(systemCalls);
     // The path starts at a neighbor while ExplorerTroops still reports
@@ -658,43 +724,6 @@ describe("ArmyActionManager.moveArmy explore position-freshness guard", () => {
     const signer = { address: "0x123" } as any;
 
     await expect(manager.moveArmy(signer, actionPath as any, false)).rejects.toThrow(/drifted|position/i);
-  });
-});
-
-describe("ArmyActionManager.moveArmy spire traversal", () => {
-  it.each([false, true])("calls toggle_alternate at stride one on either layer (alt=%s)", async (alt) => {
-    const systemCalls = {
-      toggle_alternate: vi.fn().mockResolvedValue({}),
-      explorer_travel: vi.fn().mockResolvedValue({}),
-      explorer_explore: vi.fn().mockResolvedValue({}),
-    };
-    const { manager, components, oldFeltStart } = createTestSetup(systemCalls);
-    components.Positions.get(TEST_ENTITY_ID.toString()).alt = alt;
-    const spireHex = getNeighborHexes(oldFeltStart.col, oldFeltStart.row)[0];
-    const spireDirection = getDirectionBetweenAdjacentHexes(oldFeltStart, spireHex);
-
-    expect(spireDirection).toBeDefined();
-
-    const actionPath = [
-      {
-        hex: { col: oldFeltStart.col, row: oldFeltStart.row },
-        actionType: ActionType.Move,
-      },
-      {
-        hex: { col: spireHex.col, row: spireHex.row },
-        actionType: ActionType.SpireTravel,
-      },
-    ];
-
-    const signer = { address: "0x123" } as any;
-
-    await manager.moveArmy(signer, actionPath as any, true);
-
-    expect(systemCalls.toggle_alternate).toHaveBeenCalledWith({
-      signer,
-      explorer_id: TEST_ENTITY_ID,
-      spire_direction: spireDirection,
-    });
   });
 });
 

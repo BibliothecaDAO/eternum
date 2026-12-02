@@ -13,8 +13,8 @@ export const computeTravelFoodCosts = (troops: Pick<Troops, "count" | "category"
     case TroopType.Knight:
       foodConsumption = configManager.getTravelFoodCostConfig(ResourcesIds.Knight);
       break;
-    case TroopType.Crossbowman:
-      foodConsumption = configManager.getTravelFoodCostConfig(ResourcesIds.Crossbowman);
+    case TroopType.Archer:
+      foodConsumption = configManager.getTravelFoodCostConfig(ResourcesIds.Archer);
       break;
     default:
       throw new Error("Invalid troop type");
@@ -40,8 +40,8 @@ export const computeExploreFoodCosts = (troops: Pick<Troops, "count" | "category
     case TroopType.Knight:
       foodConsumption = configManager.getTravelFoodCostConfig(ResourcesIds.Knight);
       break;
-    case TroopType.Crossbowman:
-      foodConsumption = configManager.getTravelFoodCostConfig(ResourcesIds.Crossbowman);
+    case TroopType.Archer:
+      foodConsumption = configManager.getTravelFoodCostConfig(ResourcesIds.Archer);
       break;
     default:
       throw new Error("Invalid troop type");

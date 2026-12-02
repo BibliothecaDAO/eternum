@@ -82,13 +82,13 @@ const DEFAULT_PLAN_CALLSET: RealmProductionCallset = {
 
 const TROOP_PLANNING_ORDER = new Map<ResourcesIds, number>([
   [ResourcesIds.Knight, 1],
-  [ResourcesIds.Crossbowman, 2],
+  [ResourcesIds.Archer, 2],
   [ResourcesIds.Paladin, 3],
   [ResourcesIds.KnightT2, 4],
-  [ResourcesIds.CrossbowmanT2, 5],
+  [ResourcesIds.ArcherT2, 5],
   [ResourcesIds.PaladinT2, 6],
   [ResourcesIds.KnightT3, 7],
-  [ResourcesIds.CrossbowmanT3, 8],
+  [ResourcesIds.ArcherT3, 8],
   [ResourcesIds.PaladinT3, 9],
 ]);
 

@@ -12,13 +12,3 @@ export function parseArgs(argv: string[]): CliArgs {
   }
   return out;
 }
-
-export function resolveOptionalArg(args: CliArgs, flag: string, envKeys: string[]): string | undefined {
-  const fromFlag = args[flag];
-  if (fromFlag) return fromFlag;
-
-  for (const envKey of envKeys) {
-    const value = process.env[envKey];
-    if (value) return value;
-  }
-}

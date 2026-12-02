@@ -1,4 +1,4 @@
-import type { AspectId } from "@bibliothecadao/types";
+import type { AspectId, FragmentSpendCommand } from "@bibliothecadao/types";
 
 export type TriumphStage = 1 | 2 | 3 | 4;
 
@@ -41,6 +41,7 @@ export interface HeraldPlayerStructure {
   resources_packed: string;
   aspect: AspectId | null;
   has_wonder: boolean;
+  realm_skin: number;
 }
 
 export interface HeraldPlayerQuest {
@@ -50,11 +51,29 @@ export interface HeraldPlayerQuest {
   labor: number;
 }
 
+export interface HeraldAspectBane {
+  kind: "world" | "team";
+  world_kind?: number;
+  source?: AspectId;
+  percent?: number;
+  lifted: boolean;
+}
+
+export interface HeraldAspectTriumphDay {
+  stage: TriumphStage;
+  day: number;
+}
+
 export interface HeraldAspectRace {
   finish_height: number;
   season_days: number;
   heights: Record<AspectId, number>;
   triumph_percents: Record<TriumphStage, number>;
+  winner?: AspectId | null;
+  altar_threshold?: number;
+  altars?: Record<AspectId, number>;
+  triumph_days?: Record<AspectId, HeraldAspectTriumphDay[]>;
+  active_banes?: Record<AspectId, HeraldAspectBane | null>;
 }
 
 /** The requesting player's standing in one game: everything the entry screens read before the player joins. */
@@ -67,7 +86,9 @@ export interface HeraldPlayerGameState {
   structures: HeraldPlayerStructure[];
   today_quest?: HeraldPlayerQuest | null;
   fragments: number | null;
+  fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
+  welcome_pack?: boolean;
 }
 
 export interface HeraldGameDirectoryEntry {
@@ -91,6 +112,7 @@ export interface HeraldGameDirectoryEntry {
   aspect_race?: HeraldAspectRace | null;
   quest_bonus_percent?: number | null;
   player_state: HeraldPlayerGameState | null;
+  realm_skin_enabled?: boolean;
   registration: HeraldGameRegistration | null;
   settled_realms_count: number;
   settled_villages_count: number;
@@ -154,11 +176,14 @@ export interface HeraldHistoryPage {
   limit: number;
   offset: number;
   total: number;
+  owners?: string[];
 }
 
 export interface HeraldFrontierLeaderboardEntry {
   /** Native founding trait; absent only in historical boards recorded before home identity was included. */
   has_wonder?: boolean;
+  realm_skin?: number;
+  ancient_seal?: boolean;
   address: string;
   structure_id: string;
   /** Immutable founding identity from the complete game; null explicitly identifies an ordinary home. */
@@ -222,6 +247,7 @@ export interface HeraldAspectRosterMember {
   realm_id: number;
   owner: string;
   glory: string;
+  ancient_seal: boolean;
 }
 
 /** Immutable ranks at a seeded day's end; confirmed_block is the last block strictly before that instant. */

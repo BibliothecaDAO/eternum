@@ -65,7 +65,7 @@ afterEach(async () => {
   unmount = null;
   signedIn.wallet = null;
   signedIn.realmsId = "0x7";
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false });
+  useIdentitySessionStore.setState({ status: "loading", session: null });
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -116,7 +116,7 @@ const openYou = async (width: number) => {
 };
 
 describe.each([1440, 390])("Unlinked wallet on You, at %i px", (width) => {
-  it("offers one inline way to open Wallet & Devices when none is linked, and asks for no Realms", async () => {
+  it("offers one inline way to open Wallet when none is linked, and asks for no Realms", async () => {
     const asked = relay(() => held());
     const you = await openYou(width);
     expect(asked).not.toContain(HELD_REALMS);
@@ -145,7 +145,7 @@ it("shows one Try again notice when Realms fail to load, and reloads into the sh
     expect(you.container.querySelector(".profile-realm-tile__name")?.textContent).toBe(named(4786)),
   );
   expect(you.container.querySelector(".profile-realm-tile__bonus")?.textContent).toContain(
-    HOME_STEP_WORDS.questBonus(50),
+    HOME_STEP_WORDS.questBonus(25),
   );
 });
 

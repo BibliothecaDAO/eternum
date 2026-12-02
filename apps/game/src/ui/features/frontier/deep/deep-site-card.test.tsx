@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { hash } from "starknet";
+import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -5,22 +9,46 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
-import { wire } from "@/lab/game/lab-chain";
-import { deepBattleTargetScenario } from "@/lab/game/battle-target-scenario";
-import { deepScenario } from "@/lab/game/deep-scenario";
-import { raceScenario } from "@/lab/game/race-scenario";
-import { baneScenario } from "@/lab/game/bane-scenario";
-import { configManager, type ResourceManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { wire } from "@/testing/frontier/facts";
+import { deepBattleTargetScenario } from "@/testing/frontier/battle-target-scenario";
+import { deepScenario, HELD_SITE } from "@/testing/frontier/deep-scenario";
+import { raceScenario } from "@/testing/frontier/race-scenario";
+import { baneScenario } from "@/testing/frontier/bane-scenario";
+import {
+  configManager,
+  expeditionDayEndsAt,
+  oathBit,
+  readExpeditionRules,
+  type ResourceManager,
+  setBlockTimestampSource,
+} from "@bibliothecadao/eternum";
+import {
+  aspectName,
+  catalogAspectId,
+  deepSites,
+  formatDuration,
+  formatShortDuration,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+} from "@bibliothecadao/types";
+import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
-import { nativeOathConstants as oaths, nativeRuleConstants, readDeepSites } from "@bibliothecadao/eternum/game-client";
-import { DEEP_WORDS } from "@/ui/design-system/kit/words";
-import { DeepSiteCard } from "./deep-site-card";
-import { resolveExplorerCombatTroops, resolveExplorerTroops, staminaAt } from "@bibliothecadao/eternum/troop-stamina";
-import { FrontierArmy } from "../army/frontier-army";
-import { useArmyStamina } from "../hud/army-order";
+import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import { DEEP_WORDS, MOVE, RELIC_WORDS, SLOT_ADD, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
+import { oathName } from "../army/oath-details";
+import { relicBoostCompactStat } from "../relics/relic-catalog";
+import { DeepSiteCard, useSelectedDeepSite } from "./deep-site-card";
+import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 
-const StaminaReading = () => <output>{useArmyStamina(201, 0)?.held ?? "unknown"}</output>;
+const { spatial } = vi.hoisted(() => ({
+  spatial: { tile: null as { col: number; row: number; occupierId: number } | null },
+}));
+vi.mock("@/hooks/use-world-spatial-tiles", () => ({
+  useWorldSpatialTiles: (hexes: { col: number; row: number }[]) => {
+    const tile = spatial.tile;
+    return tile && hexes.some(({ col, row }) => col === tile.col && row === tile.row) ? [tile] : [];
+  },
+}));
 
 vi.mock("@/sync/active-game-client", async (original) => ({
   ...(await original<typeof import("@/sync/active-game-client")>()),
@@ -30,11 +58,14 @@ vi.mock("@/sync/active-game-client", async (original) => ({
 }));
 
 afterEach(() => {
+  spatial.tile = null;
   useUIStore.getState().selectOnMap(null);
   useAccountStore.setState({ account: null });
   setBlockTimestampSource(null);
   vi.restoreAllMocks();
 });
+
+const HELD = deepSites.find(({ key }) => key === HELD_SITE)!.id;
 
 const draw = (now?: number, scenario = deepScenario()) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -44,20 +75,30 @@ const draw = (now?: number, scenario = deepScenario()) => {
   useBlockTimestampStore.setState({ currentBlockTimestamp: startsAt, currentDefaultTick: startsAt });
   useAccountStore.setState({ account: { address: scenario.player } as never });
   useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null });
-  const join = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const attack = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
+  const guard = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
+  const withdraw = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const host = document.createElement("div");
   const root = createRoot(host);
   const render = (content?: ReactNode) =>
     act(() =>
       root.render(
         <GameProvider
-          value={{ store, systemCalls: { interact_site: join, attack_explorer_vs_guard: attack } } as never}
+          value={
+            {
+              store,
+              systemCalls: {
+                attack_explorer_vs_guard: attack,
+                explorer_guard_swap: guard,
+                guard_explorer_swap: withdraw,
+              },
+            } as never
+          }
           account={{ address: scenario.player } as never}
         >
           {content ?? (
             <DeepSiteCard
-              site={readDeepSites(store, startsAt, 1).find((site) => site.kind === nativeRuleConstants.DEEP_MINE)!}
+              site={deepSitesInLab(store, startsAt, 1).find((site) => site.kind === HELD)!}
               onClose={() => {}}
             />
           )}
@@ -67,10 +108,139 @@ const draw = (now?: number, scenario = deepScenario()) => {
   render();
   const button = (name: string) =>
     [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.startsWith(name));
-  return { scenario, store, host, join, attack, button, render, unmount: () => act(() => root.unmount()) };
+  const typeTransfer = (open: string, amount: number) => {
+    act(() => button(open)!.click());
+    const input = host.querySelector<HTMLInputElement>("[data-deep-transfer] input")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, String(amount));
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    return input;
+  };
+  const transfer = async (open: string, amount: number) => {
+    typeTransfer(open, amount);
+    const confirm = [...host.querySelectorAll<HTMLButtonElement>(".ui-window__foot button")].at(-1)!;
+    await act(async () => confirm.click());
+  };
+  return {
+    scenario,
+    store,
+    host,
+    attack,
+    guard,
+    withdraw,
+    button,
+    typeTransfer,
+    transfer,
+    render,
+    unmount: () => act(() => root.unmount()),
+  };
+};
+
+const drawWithUnpaidTick = () => {
+  const scenario = deepScenario();
+  const { tick_config } = scenario.store.require("SliceRules", { game_id: 1 });
+  return draw(scenario.startsAt + Number(tick_config.armies_tick_in_seconds), scenario);
 };
 
 describe("the Deep site's live native binding", () => {
+  it("keeps the selected card mounted while the next Deep day arrives before the clock", () => {
+    const hud = draw();
+    const originalUrl = window.location.href;
+    const SelectedCard = () => {
+      const site = useSelectedDeepSite();
+      return site ? <DeepSiteCard site={site} onClose={() => {}} /> : null;
+    };
+    try {
+      const { startsAt } = hud.scenario;
+      const calendar = readExpeditionRules(hud.store, 1)!;
+      const dayTurn = expeditionDayEndsAt(calendar, startsAt);
+      const site = deepSitesInLab(hud.store, startsAt, 1).find(({ kind }) => kind === HELD)!;
+      const tile = { col: site.position.x, row: site.position.y };
+      spatial.tile = { ...tile, occupierId: Number(site.id) };
+      window.history.replaceState(null, "", "/map");
+      act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile }));
+      hud.render(<SelectedCard />);
+      const sheet = hud.host.querySelector("[data-kit-sheet]");
+      expect(sheet).not.toBeNull();
+      const amount = hud.typeTransfer(DEEP_WORDS.guardShort, 25);
+      expect(amount.value).toBe("25");
+      expect(hud.button(DEEP_WORDS.guardAmount(25))).toBeDefined();
+
+      act(() =>
+        hud.store.applyFacts([
+          {
+            model: "DeepDay",
+            key: "0xdee11",
+            value: wire({ game_id: 1, day: BigInt(site.day + 1), size: 1, points: [1, 2, 3, 0] }),
+          },
+        ]),
+      );
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
+      expect(sheet?.textContent).toContain(DEEP_WORDS.syncing);
+      for (const order of [DEEP_WORDS.attack, DEEP_WORDS.take, DEEP_WORDS.guardShort, DEEP_WORDS.withdraw, MOVE])
+        expect(hud.button(order)).toBeUndefined();
+      expect(hud.host.querySelector("[data-deep-transfer] input")).toBeNull();
+
+      act(() => {
+        setBlockTimestampSource(() => dayTurn);
+        useBlockTimestampStore.setState({ currentBlockTimestamp: dayTurn, currentDefaultTick: dayTurn });
+      });
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBe(sheet);
+      expect(sheet?.textContent).toContain(DEEP_WORDS.settling);
+
+      act(() => {
+        setBlockTimestampSource(() => calendar.endAt);
+        useBlockTimestampStore.setState({ currentBlockTimestamp: calendar.endAt, currentDefaultTick: calendar.endAt });
+      });
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+    } finally {
+      hud.unmount();
+      window.history.replaceState(null, "", originalUrl);
+    }
+  });
+
+  it("keeps a closed card from reopening with the previous holder while the Deep syncs", () => {
+    const hud = draw();
+    const originalUrl = window.location.href;
+    const SelectedCard = () => {
+      const site = useSelectedDeepSite();
+      return site ? <DeepSiteCard site={site} onClose={() => {}} /> : null;
+    };
+    try {
+      const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+      const tile = { col: site.position.x, row: site.position.y };
+      const selectSite = () => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile });
+      spatial.tile = { ...tile, occupierId: Number(site.id) };
+      window.history.replaceState(null, "", "/map");
+      act(selectSite);
+      hud.render(<SelectedCard />);
+      expect(hud.host.querySelector("[data-deep-holder]")?.textContent).toContain(
+        aspectName(catalogAspectId(site.aspect)),
+      );
+
+      act(() => useUIStore.getState().selectOnMap(null));
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+
+      const row = hud.store.require("DeepSite", { game_id: 1, entity_id: site.id });
+      act(() =>
+        hud.store.applyFacts([
+          { model: "DeepSite", key: hud.store.wireKeyOf("DeepSite", row)!, value: { ...row, aspect: 2 } },
+          {
+            model: "DeepDay",
+            key: "0xdee11",
+            value: wire({ game_id: 1, day: BigInt(site.day + 1), size: 1, points: [1, 2, 3, 0] }),
+          },
+        ]),
+      );
+      act(selectSite);
+      expect(hud.host.querySelector("[data-kit-sheet]")).toBeNull();
+    } finally {
+      hud.unmount();
+      window.history.replaceState(null, "", originalUrl);
+    }
+  });
+
   it("reads every site's tick payment and Altar charge from its current rules and facts", () => {
     const scenario = raceScenario();
     scenario.store.applyFacts([
@@ -81,33 +251,23 @@ describe("the Deep site's live native binding", () => {
       const rules = hud.store.require("DeepRules", { game_id: 1 });
       const perTick = (amount: bigint) => Number(amount / BigInt(RESOURCE_PRECISION));
       const rate = (kind: string) => hud.host.querySelector(`[data-rate='${kind}'] b`)?.textContent;
-      const sites = readDeepSites(hud.store, scenario.startsAt, 1);
-      const ladder = [rules.building_pay.alone, rules.building_pay.pair, rules.building_pay.crowd];
+      const sites = deepSitesInLab(hud.store, scenario.startsAt, 1);
       for (const site of sites) {
         hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
-        if (!site.open) {
-          expect(hud.host.querySelector("[data-deep-pay]")).toBeNull();
-          expect(hud.host.querySelector("[data-deep-opening]")?.textContent).toContain(
-            `${site.entered} / ${site.opensAt}`,
-          );
-          continue;
-        }
         expect(hud.host.querySelector("[data-deep-pay]")?.textContent).toContain("/ 2m");
-        const openOfKind = sites.filter((other) => other.kind === site.kind && other.open).length;
-        const building = ladder[Math.min(openOfKind, ladder.length) - 1];
+        const building = site.ring === 0 ? rules.building_pay.center : rules.building_pay.ring;
         if (site.kind === nativeRuleConstants.DEEP_MINE) expect(rate("labor")).toBe(`+${perTick(rules.mine_per_tick)}`);
         else if (site.kind === nativeRuleConstants.DEEP_CORE)
           expect(rate("essence")).toBe(`+${perTick(rules.core_per_tick)}`);
         else expect(rate("glory")).toBe(`+${building}`);
         if (site.kind === nativeRuleConstants.DEEP_FOUNDATION) expect(rate("height")).toBe(`+${building}`);
         if (site.kind === nativeRuleConstants.DEEP_ALTAR)
-          expect(hud.host.querySelector("[data-rate='bar']")?.getAttribute("data-tip")).toBe("300 of 1,500");
+          expect(hud.host.querySelector("[data-rate='bar']")?.textContent).toContain(
+            DEEP_WORDS.bar(300, rules.altar_threshold),
+          );
       }
       hud.render(
-        <DeepSiteCard
-          site={sites.find((site) => site.kind === nativeRuleConstants.DEEP_MINE && site.open)!}
-          onClose={() => {}}
-        />,
+        <DeepSiteCard site={sites.find((site) => site.kind === nativeRuleConstants.DEEP_MINE)!} onClose={() => {}} />,
       );
       act(() =>
         hud.store.applyFacts([
@@ -121,9 +281,7 @@ describe("the Deep site's live native binding", () => {
       hud.render(
         <DeepSiteCard
           site={
-            readDeepSites(hud.store, scenario.startsAt, 1).find(
-              (site) => site.kind === nativeRuleConstants.DEEP_MINE && site.open,
-            )!
+            deepSitesInLab(hud.store, scenario.startsAt, 1).find((site) => site.kind === nativeRuleConstants.DEEP_MINE)!
           }
           onClose={() => {}}
         />,
@@ -134,149 +292,156 @@ describe("the Deep site's live native binding", () => {
     }
   });
 
-  it("lists on a locked site what its open rates pay, the Bane bar only where the game has banes", () => {
-    const scenario = raceScenario();
+  it("reports settling and withholds orders while a grown day rolls", () => {
+    const scenario = deepScenario("settling");
     const hud = draw(undefined, scenario);
     try {
-      const sites = readDeepSites(hud.store, scenario.startsAt, 1);
-      const kinds = (site: (typeof sites)[number]) => {
-        hud.render(<DeepSiteCard site={{ ...site, open: false }} onClose={() => {}} />);
-        return hud.host.querySelector("[data-deep-kinds]")?.textContent ?? "";
-      };
-      const altar = sites.find((site) => site.kind === nativeRuleConstants.DEEP_ALTAR)!;
-      expect(kinds(altar)).not.toContain(DEEP_WORDS.kinds.bar);
+      const site = deepSitesInLab(hud.store, scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+      hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
+      expect(hud.host.textContent).toContain(DEEP_WORDS.settling);
+      expect(hud.host.querySelector("[data-deep-foot]")).toBeNull();
+    } finally {
+      hud.unmount();
+    }
+  });
+
+  it("shows an own held site's guards, clears to undefended 0/4 with Add guard, and stays own without a selected army", () => {
+    const hud = draw();
+    try {
+      const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+      const aspect = aspectName(catalogAspectId(site.aspect));
+      expect(hud.host.querySelector(".deep-tag")).toBeNull();
+      expect(hud.host.querySelector(".ui-frame__head .ui-panel__cue .ui-chip")?.textContent).toBe(
+        DEEP_WORDS.tag.ring(site.ring),
+      );
+      expect(hud.host.querySelector("[data-deep-holder]")?.getAttribute("data-side")).toBe("own");
+      expect(hud.host.querySelector("[data-deep-holder]")?.textContent).toContain(aspect);
+      expect(hud.button(DEEP_WORDS.attack)).toBeUndefined();
+      expect(hud.host.querySelector("[data-fight-side]")).toBeNull();
+      expect(hud.button(DEEP_WORDS.guardShort)).toBeDefined();
+      expect(hud.button(DEEP_WORDS.withdraw)).toBeUndefined();
+      expect(hud.host.querySelectorAll("[data-guard-slot]")).toHaveLength(1);
+      expect(hud.host.querySelectorAll("[data-deep-guards] .deep-tile")).toHaveLength(4);
+      act(() =>
+        hud.store.applyFacts(
+          site.garrisons.map(({ slot }) => ({
+            model: "GarrisonSlot" as const,
+            key: hud.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: site.id, slot })!,
+            value: null,
+          })),
+        ),
+      );
+      hud.render();
+      expect(hud.host.querySelector("[data-deep-holder]")?.getAttribute("data-side")).toBe("own");
+      expect(hud.host.querySelectorAll("[data-guard-slot]")).toHaveLength(0);
+      expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(nativeRuleConstants.DEEP_GUARD_SLOTS);
+      expect(hud.host.querySelector("[data-deep-undefended]")?.textContent).toBe(DEEP_WORDS.undefendedLine);
+      expect(hud.button(DEEP_WORDS.addGuard)).toBeDefined();
+      act(() => useUIStore.getState().selectOnMap(null));
+      expect(hud.host.querySelector("[data-deep-holder]")?.getAttribute("data-side")).toBe("own");
+      expect(hud.host.querySelector(".ui-window__foot")?.textContent).toBe(DEEP_WORDS.noAdjacent);
+    } finally {
+      hud.unmount();
+    }
+  });
+
+  it("guards and withdraws through Transfer on a ready day with an unpaid tick", async () => {
+    const hud = drawWithUnpaidTick();
+    const site = () =>
+      deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+    const precision = BigInt(RESOURCE_PRECISION);
+    const loss = hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick;
+    const guardCount = Number(loss / precision) + 100;
+    try {
+      const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
+      expect(hud.button(DEEP_WORDS.guardShort)?.disabled).toBe(false);
+      await hud.transfer(DEEP_WORDS.guardShort, guardCount);
+      expect(hud.guard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from_explorer_id: 201,
+          to_structure_id: Number(site().id),
+          to_guard_slot: slot,
+          count: guardCount * RESOURCE_PRECISION,
+        }),
+      );
+      const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+      const existing = site().garrisons[0]!;
       act(() =>
         hud.store.applyFacts([
           {
-            model: "BaneRules",
-            key: "0xfee1",
-            value: baneScenario("world").store.require("BaneRules", { game_id: 1 }),
+            model: "ExplorerTroops",
+            key: hud.store.wireKeyOf("ExplorerTroops", army)!,
+            value: {
+              ...army,
+              troops: { ...army.troops, count: army.troops.count - BigInt(guardCount) * precision },
+            },
+          },
+          {
+            model: "GarrisonSlot",
+            key: "0xaaaa",
+            value: { game_id: 1, structure_id: site().id, slot, home: army.owner },
+          },
+          {
+            model: "Guard",
+            key: "0xaaab",
+            value: {
+              game_id: 1,
+              structure_id: site().id,
+              slot,
+              destroyed_tick: 0,
+              oaths: 0,
+              troops: { ...existing.troops, count: BigInt(guardCount) * precision },
+            },
           },
         ]),
       );
-      expect(kinds(altar)).toContain(DEEP_WORDS.kinds.bar);
-      for (const site of sites) {
-        hud.render(<DeepSiteCard site={site} onClose={() => {}} />);
-        const paid = [...hud.host.querySelectorAll("[data-deep-pay] [data-rate]")]
-          .map((rate) => rate.getAttribute("data-rate"))
-          .filter((rate) => rate !== "drain");
-        const listed = kinds(site);
-        for (const rate of paid) expect(listed).toContain(DEEP_WORDS.kinds[rate as keyof typeof DEEP_WORDS.kinds]);
-      }
-    } finally {
-      hud.unmount();
-    }
-  });
-
-  it("keeps the joined slot army's refilled stamina and panel after vacating its tile", async () => {
-    const hud = draw();
-    try {
-      expect(hud.host.querySelector("[data-deep-tag]")?.textContent).toBe("Held · Prowess");
-      expect(hud.host.textContent).toContain("Prowess");
-      expect(hud.button("Join")?.disabled).toBe(false);
-      await act(async () => hud.button("Join")!.click());
-      const site = readDeepSites(hud.store, hud.scenario.startsAt, 1).find(
-        (site) => site.kind === nativeRuleConstants.DEEP_MINE,
-      )!;
-      expect(hud.join).toHaveBeenCalledTimes(1);
-      expect(hud.join).toHaveBeenCalledWith(expect.objectContaining({ explorer_id: 201, coord: site.position }));
-      expect(hud.attack).not.toHaveBeenCalled();
-      const answer = hud.scenario.answer(
-        {
-          kind: "InteractSite",
-          fields: {},
-          span: ["0", "201", "0", String(site.position.x), String(site.position.y)],
-        },
-        hud.store,
-        hud.scenario.startsAt,
-      );
-      act(() => hud.store.applyFacts(answer as never));
       hud.render();
-      expect(hud.store.entityOccupancy(1, 201)).toBeUndefined();
-      expect(hud.store.require("DeepGuard", { game_id: 1, explorer_id: 201 }).slot).toBe(1);
-      expect(hud.button("Join")).toBeUndefined();
-      expect(hud.host.textContent).toContain(DEEP_WORDS.guarding);
-      expect(hud.host.querySelectorAll("[data-deep-slot]")).toHaveLength(4);
-      const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
-      expect(army.troops.stamina).toEqual({ Slot: 0 });
-      const resolved = resolveExplorerTroops(hud.store, army, hud.scenario.startsAt);
-      expect(resolved).toBeDefined();
-      const rules = hud.store.require("SliceRules", { game_id: 1 });
-      const refilled = 40 + rules.troop_stamina_config.stamina_gain_per_tick;
-      const tickSeconds = Number(rules.tick_config.armies_tick_in_seconds);
-      expect(staminaAt(resolved!, hud.scenario.startsAt, rules.troop_stamina_config, tickSeconds).amount).toBe(
-        BigInt(refilled),
+      expect(hud.button(DEEP_WORDS.reinforceShort)?.disabled).toBe(false);
+      expect(hud.button(DEEP_WORDS.reinforceShort)?.querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
+      expect(hud.host.querySelectorAll('[data-empty="disabled"]')).toHaveLength(2);
+      expect(hud.button(DEEP_WORDS.withdraw)?.disabled).toBe(false);
+      await hud.transfer(DEEP_WORDS.withdraw, 50);
+      expect(hud.withdraw).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from_structure_id: Number(site().id),
+          from_guard_slot: slot,
+          to_explorer_id: 201,
+          count: 50 * RESOURCE_PRECISION,
+        }),
       );
-      hud.render(
-        <FrontierArmy
-          realm={hud.store.require("Structure", { game_id: 1, entity_id: army.owner })}
-          onClose={() => {}}
-        />,
-      );
-      const meter = hud.host.querySelector('[data-stamina-line] [role="meter"]');
-      expect([meter?.getAttribute("aria-valuenow"), meter?.getAttribute("aria-valuemax")]).toEqual([
-        String(refilled),
-        String(rules.troop_stamina_config.stamina_knight_max * 1.2),
-      ]);
     } finally {
       hud.unmount();
     }
   });
 
-  it("sends a rival slot through the existing guard attack provider", async () => {
-    const hud = draw();
+  it("attacks a rival slot through the guard attack provider on a ready day with an unpaid tick", async () => {
+    const hud = drawWithUnpaidTick();
     try {
+      const held = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((site) => site.kind === HELD)!;
+      const row = hud.store.require("DeepSite", { game_id: 1, entity_id: held.id });
+      const structure = hud.store.require("Structure", { game_id: 1, entity_id: held.id });
       act(() =>
-        hud.store.applyFacts([{ model: "HomeAspect", key: "0xdee2", value: { game_id: 1, home: "9", aspect: 2 } }]),
+        hud.store.applyFacts([
+          { model: "DeepSite", key: hud.store.wireKeyOf("DeepSite", row)!, value: { ...row, aspect: 2 } },
+          {
+            model: "Structure",
+            key: hud.store.wireKeyOf("Structure", structure)!,
+            value: { ...structure, owner: 0x333n },
+          },
+        ]),
       );
       hud.render();
-      expect(hud.button("Join")).toBeUndefined();
-      expect(hud.button("Attack")?.disabled).toBe(false);
-      await act(async () => hud.button("Attack")!.click());
-      const mine = readDeepSites(hud.store, hud.scenario.startsAt, 1).find(
-        (site) => site.kind === nativeRuleConstants.DEEP_MINE,
-      )!;
+      expect(hud.button(DEEP_WORDS.attack)?.disabled).toBe(false);
+      await act(async () => hud.button(DEEP_WORDS.attack)!.click());
+      const mine = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((site) => site.kind === HELD)!;
       expect(hud.attack).toHaveBeenCalledTimes(1);
       expect(hud.attack).toHaveBeenCalledWith(
         expect.objectContaining({ explorer_id: 201, structure_id: Number(mine.id) }),
       );
-      expect(hud.join).not.toHaveBeenCalled();
     } finally {
       hud.unmount();
     }
   });
-});
-
-it("refreshes stamina from guard membership alone and keeps a missing position unknown", () => {
-  const hud = draw();
-  try {
-    const refilled = String(
-      40 + hud.store.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_gain_per_tick,
-    );
-    hud.render(<StaminaReading />);
-    expect(hud.host.textContent).toBe(refilled);
-    const personalTile = hud.store.entityOccupancy(1, 201)!;
-    act(() =>
-      hud.store.applyFacts([
-        { model: "TileOccupancy", key: hud.store.wireKeyOf("TileOccupancy", personalTile)!, value: null },
-      ]),
-    );
-    expect(hud.host.textContent).toBe("unknown");
-    const site = readDeepSites(hud.store, hud.scenario.startsAt, 1).find(
-      (site) => site.kind === nativeRuleConstants.DEEP_MINE,
-    )!;
-    const membership = { game_id: 1, explorer_id: 201n, site_id: site.id, slot: 1 };
-    act(() => hud.store.applyFacts([{ model: "DeepGuard", key: "0xdeed", value: membership }]));
-    expect(hud.host.textContent).toBe(refilled);
-    const siteTile = hud.store.entityOccupancy(1, site.id)!;
-    const siteKey = hud.store.wireKeyOf("TileOccupancy", siteTile)!;
-    act(() => hud.store.applyFacts([{ model: "TileOccupancy", key: siteKey, value: null }]));
-    expect(hud.host.textContent).toBe("unknown");
-    act(() => hud.store.applyFacts([{ model: "TileOccupancy", key: siteKey, value: siteTile }]));
-    expect(hud.host.textContent).toBe(refilled);
-  } finally {
-    hud.unmount();
-  }
 });
 
 it("counts only actual army-tick boundaries before a day ending between ticks", () => {
@@ -295,27 +460,26 @@ it("counts only actual army-tick boundaries before a day ending between ticks", 
       ]),
     );
     hud.render();
-    const tips = [...hud.host.querySelectorAll('[data-deep-slot="filled"]')].map(
-      (node) => node.getAttribute("data-tip") ?? "",
-    );
-    expect(tips.join(" ")).toContain("5 ticks left");
-    expect(tips.join(" ")).not.toContain("6 ticks left");
+    act(() => hud.host.querySelector<HTMLElement>("[data-guard-slot]")!.click());
+    const popoverText = document.querySelector("[data-unit-details-popover]")?.textContent ?? "";
+    expect(popoverText).toContain(formatDuration(end - 361));
+    expect(popoverText).not.toContain(formatDuration(end + interval - 361));
   } finally {
     hud.unmount();
   }
 });
 
-it("shows the selected army's own Deep poison, Vitriol included, on a site's drain cell", () => {
-  const hud = draw();
+it("forecasts garrison troops and poison from the slot's Oaths rather than the selected army's", () => {
+  const hud = drawWithUnpaidTick();
   try {
-    const mine = () =>
-      readDeepSites(hud.store, hud.scenario.startsAt, 1).find(
-        (site) => site.kind === nativeRuleConstants.DEEP_MINE && site.open,
-      )!;
-    const drain = () => hud.host.querySelector("[data-rate='drain'] b")?.textContent;
-    const base = hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick / BigInt(RESOURCE_PRECISION);
-    hud.render(<DeepSiteCard site={mine()} onClose={() => {}} />);
-    expect(drain()).toBe(`−${base.toLocaleString("en-US")}`);
+    const interval = Number(hud.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
+    const now = hud.scenario.startsAt + interval;
+    const held = () => deepSitesInLab(hud.store, now, 1).find((site) => site.kind === HELD)!;
+    const drain = () => hud.host.querySelector("[data-guard-slot] .deep-tile__drain")?.textContent;
+    const base = Number(hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick / BigInt(RESOURCE_PRECISION));
+    const expected = DEEP_WORDS.slotDrain(base, formatShortDuration(interval));
+    hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
+    expect(drain()).toBe(expected);
     const key = { game_id: 1, explorer_id: 201 };
     const progress = hud.store.require("ArmyProgress", key);
     act(() =>
@@ -323,12 +487,27 @@ it("shows the selected army's own Deep poison, Vitriol included, on a site's dra
         {
           model: "ArmyProgress",
           key: hud.store.wireKeyOf("ArmyProgress", key)!,
-          value: { ...progress, oaths: 1 << (oaths.VITRIOL - 1) },
+          value: { ...progress, oaths: oathBit(oaths.VITRIOL) },
         },
       ]),
     );
-    hud.render(<DeepSiteCard site={mine()} onClose={() => {}} />);
-    expect(drain()).toBe(`−${oaths.VITRIOL_LOSS_PER_TICK.toLocaleString("en-US")}`);
+    hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
+    expect(drain()).toBe(expected);
+    const before = held().garrisons[0]!;
+    const guardKey = { game_id: 1, structure_id: held().id, slot: before.slot };
+    const guard = hud.store.require("Guard", guardKey);
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "Guard",
+          key: hud.store.wireKeyOf("Guard", guardKey)!,
+          value: { ...guard, oaths: oathBit(oaths.VITRIOL) },
+        },
+      ]),
+    );
+    hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
+    expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + 50n * BigInt(RESOURCE_PRECISION));
+    expect(drain()).toBe(DEEP_WORDS.slotDrain(base - 50, formatShortDuration(interval)));
   } finally {
     hud.unmount();
   }
@@ -370,22 +549,20 @@ it("prices Deep movement from the troops left at the requested second", () => {
   );
 });
 
-it("previews the Deep guard's opening and repeated exchange before sending each attack", async () => {
+it("previews the Deep garrison's opening and repeated exchange before sending each attack", async () => {
   const hud = draw(undefined, deepBattleTargetScenario());
   const labels = () =>
     [...hud.host.querySelectorAll("[data-fight-side]")].map((node) => node.getAttribute("aria-label"));
   try {
     for (const [before, ownLeft, enemyLeft] of [
-      [1000, 670, 754],
-      [670, 400, 578],
+      [1000, 709, 665],
+      [709, 516, 409],
     ]) {
       expect(labels().some((label) => label?.includes(`→ ${ownLeft},`))).toBe(true);
       expect(labels().some((label) => label?.includes(`→ ${enemyLeft},`))).toBe(true);
-      expect(hud.button("Attack")?.disabled).toBe(false);
-      await act(async () => hud.button("Attack")!.click());
-      const site = readDeepSites(hud.store, hud.scenario.startsAt, 1).find(
-        ({ kind }) => kind === nativeRuleConstants.DEEP_MINE,
-      )!;
+      expect(hud.button(DEEP_WORDS.attack)?.disabled).toBe(false);
+      await act(async () => hud.button(DEEP_WORDS.attack)!.click());
+      const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
       const answer = hud.scenario.answer(
         {
           kind: "BattleGuard",
@@ -397,16 +574,20 @@ it("previews the Deep guard's opening and repeated exchange before sending each 
       );
       expect(answer.filter(({ model }) => model === "ArmyCombat")).toHaveLength(before === 1000 ? 1 : 0);
       act(() =>
-        hud.store.applyFacts(answer.map((fact) => ({ ...fact, value: fact.value === null ? null : wire(fact.value) }))),
+        hud.store.applyFacts(
+          answer
+            .filter(({ model }) => model !== "BattleEvent")
+            .map((fact) => ({ ...fact, value: fact.value === null ? null : wire(fact.value) })),
+        ),
       );
       hud.render();
       expect(hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).troops.count).toBe(
         BigInt(ownLeft!) * BigInt(RESOURCE_PRECISION),
       );
-      expect(hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 301 }).troops.count).toBe(
+      expect(hud.store.require("Guard", { game_id: 1, structure_id: site.id, slot: 1 }).troops.count).toBe(
         BigInt(enemyLeft!) * BigInt(RESOURCE_PRECISION),
       );
-      expect(hud.store.require("ArmyCombat", { game_id: 1, explorer_id: 201 }).last_target).toBe(301n);
+      expect(hud.store.require("ArmyCombat", { game_id: 1, explorer_id: 201 }).last_target).toBe(site.id);
     }
     expect(hud.attack).toHaveBeenCalledTimes(2);
   } finally {
@@ -414,63 +595,397 @@ it("previews the Deep guard's opening and repeated exchange before sending each 
   }
 });
 
-it("shows each guard's share of the next tick from the troops it keeps after the tick's loss", () => {
+it("shows each garrison's share of the next tick from the troops it keeps after the tick's loss", () => {
   const scenario = deepScenario();
   const { store } = scenario;
   const loss = store.require("DeepRules", { game_id: 1 }).loss_per_tick;
-  const quarry = readDeepSites(store, scenario.startsAt, 1).find(
-    (site) => site.kind === nativeRuleConstants.DEEP_MINE,
-  )!;
-  const keep = (explorer_id: number, count: bigint) => {
-    const army = store.require("ExplorerTroops", { game_id: 1, explorer_id });
-    return {
-      model: "ExplorerTroops",
-      key: store.wireKeyOf("ExplorerTroops", army)!,
-      value: wire({ ...army, troops: { ...army.troops, count } }),
-    };
-  };
+  const quarry = deepSitesInLab(store, scenario.startsAt, 1).find((site) => site.kind === HELD)!;
+  const held = store.require("Guard", { game_id: 1, structure_id: quarry.id, slot: 1 });
+  const home = store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).owner;
   store.applyFacts([
-    keep(301, 4n * loss),
-    keep(201, 2n * loss),
     {
-      model: "DeepGuard",
+      model: "Guard",
+      key: store.wireKeyOf("Guard", held)!,
+      value: wire({ ...held, troops: { ...held.troops, count: 4n * loss } }),
+    },
+    {
+      model: "Guard",
+      key: "0xdeee",
+      value: wire({ ...held, slot: 2, troops: { ...held.troops, count: 2n * loss } }),
+    },
+    {
+      model: "GarrisonSlot",
       key: "0xdeed",
-      value: { game_id: 1, explorer_id: "201", site_id: String(quarry.id), slot: 1 },
+      value: wire({ game_id: 1, structure_id: quarry.id, slot: 2, home }),
     },
   ] as never);
   const hud = draw(undefined, scenario);
   try {
-    const tips = [...hud.host.querySelectorAll('[data-deep-slot="filled"]')].map(
-      (node) => node.getAttribute("data-tip") ?? "",
-    );
-    expect(tips.join(" ")).toContain(DEEP_WORDS.share(75));
-    expect(tips.join(" ")).toContain(DEEP_WORDS.share(25));
+    const shares = [...hud.host.querySelectorAll("[data-guard-slot]")].map((node) => node.getAttribute("data-share"));
+    expect(shares.sort()).toEqual(["25", "75"]);
   } finally {
     hud.unmount();
   }
 });
 
-it("shows every held guard crest and refreshes it from the progress fact", () => {
-  const hud = draw(undefined, deepBattleTargetScenario(true));
+it("enforces one guard slot per player on the card while allowing reinforcement of the matching slot", () => {
+  const hud = drawWithUnpaidTick();
+  const precision = BigInt(RESOURCE_PRECISION);
   try {
-    const crests = () => hud.host.querySelector("[data-guard-oaths]");
-    expect([...crests()!.children].map((node) => node.textContent)).toEqual(["Giants", "Protection", "Power"]);
-    expect(crests()!.querySelectorAll("img")).toHaveLength(3);
-    const guard = readDeepSites(hud.store, hud.scenario.startsAt, 1).find(
-      (site) => site.kind === nativeRuleConstants.DEEP_MINE,
-    )!.guards[0]!.army;
-    const progress = hud.store.require("ArmyProgress", guard);
+    const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+    const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
+    const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+    const existing = site.garrisons[0]!;
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "GarrisonSlot",
+          key: "0xbaaa",
+          value: { game_id: 1, structure_id: site.id, slot, home: army.owner },
+        },
+        {
+          model: "Guard",
+          key: "0xbaab",
+          value: {
+            game_id: 1,
+            structure_id: site.id,
+            slot,
+            destroyed_tick: 0,
+            oaths: 0,
+            troops: {
+              ...existing.troops,
+              category: army.troops.category,
+              tier: army.troops.tier,
+              count: 400n * precision,
+            },
+          },
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.button(DEEP_WORDS.reinforceShort)?.disabled).toBe(false);
+    expect(hud.button(DEEP_WORDS.withdraw)?.disabled).toBe(false);
+    expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(0);
+    expect(hud.host.querySelectorAll('[data-empty="disabled"]')).toHaveLength(2);
+
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "ExplorerTroops",
+          key: hud.store.wireKeyOf("ExplorerTroops", army)!,
+          value: { ...army, troops: { ...army.troops, category: "Archer" } },
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.host.querySelector(".ui-window__foot")?.textContent).toBe(DEEP_WORDS.alreadyGuarding);
+    expect(hud.host.querySelector(".ui-window__foot")?.textContent).not.toBe(
+      DEEP_WORDS.slotsFull(nativeRuleConstants.DEEP_GUARD_SLOTS),
+    );
+    expect(hud.button(DEEP_WORDS.guardShort)).toBeUndefined();
+    expect(hud.button(DEEP_WORDS.withdraw)).toBeUndefined();
+    expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(0);
+
+    const homeRow = hud.store.require("Structure", { game_id: 1, entity_id: army.owner });
+    const homeAspectRow = hud.store.require("HomeAspect", { game_id: 1, home: army.owner });
+    const secondHome = 999n;
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "Structure",
+          key: "0xbaac",
+          value: { ...homeRow, entity_id: secondHome },
+        },
+        {
+          model: "HomeAspect",
+          key: "0xbaad",
+          value: { ...homeAspectRow, home: secondHome },
+        },
+        {
+          model: "GarrisonSlot",
+          key: "0xbaaa",
+          value: { game_id: 1, structure_id: site.id, slot, home: secondHome },
+        },
+        {
+          model: "ExplorerTroops",
+          key: hud.store.wireKeyOf("ExplorerTroops", army)!,
+          value: army,
+        },
+      ]),
+    );
+    hud.render();
+    expect(hud.host.querySelector(".ui-window__foot")?.textContent).toBe(DEEP_WORDS.alreadyGuarding);
+    expect(hud.host.querySelectorAll('[data-empty="add"]')).toHaveLength(0);
+    const disabledAdds = [...hud.host.querySelectorAll<HTMLButtonElement>('[data-empty="disabled"]')];
+    expect(disabledAdds).toHaveLength(2);
+    expect(disabledAdds.every((btn) => btn.disabled && btn.textContent === SLOT_ADD)).toBe(true);
+    expect(disabledAdds.every((btn) => btn.getAttribute("data-tip") === DEEP_WORDS.oneSlotPerPlayer)).toBe(true);
+  } finally {
+    hud.unmount();
+  }
+});
+
+it("reads guard Oaths and active combat relics from the native fact store and reinforces own slot without colliding", async () => {
+  const hud = draw();
+  const site = () => deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
+  const army = hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 });
+  const existing = site().garrisons[0]!;
+  const ownSlot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
+  try {
+    act(() =>
+      hud.store.applyFacts([
+        {
+          model: "GarrisonSlot",
+          key: "0xcaaa",
+          value: { game_id: 1, structure_id: site().id, slot: ownSlot, home: army.owner },
+        },
+        {
+          model: "Guard",
+          key: "0xcaab",
+          value: {
+            game_id: 1,
+            structure_id: site().id,
+            slot: ownSlot,
+            destroyed_tick: 0,
+            oaths: oathBit(oaths.VITRIOL) | oathBit(oaths.PROTECTION),
+            troops: {
+              ...existing.troops,
+              count: 800n * BigInt(RESOURCE_PRECISION),
+              boosts: {
+                ...existing.troops.boosts,
+                incr_damage_dealt_percent_num: 1_500,
+                incr_damage_dealt_end_at: hud.scenario.startsAt + 600,
+                decr_damage_gotten_percent_num: 2_000,
+                decr_damage_gotten_end_at: hud.scenario.startsAt - 1,
+              },
+            },
+          },
+        },
+      ]),
+    );
+    hud.render();
+
+    const ownTile = hud.host.querySelector<HTMLElement>('[data-guard-slot][data-side="own"]')!;
+    act(() => ownTile.click());
+    const popover = document.querySelector("[data-unit-details-popover]")!;
+    expect(popover.textContent).toContain(oathName(oaths.VITRIOL));
+    expect(popover.textContent).toContain(oathName(oaths.PROTECTION));
+    expect(popover.textContent).toContain(RELIC_WORDS.kinds.Blade);
+    expect(popover.textContent).toContain(relicBoostCompactStat("Blade", 1_500));
+    expect(popover.textContent).not.toContain(RELIC_WORDS.kinds.Ward);
+
+    const popoverReinforce = [
+      ...popover.querySelectorAll<HTMLButtonElement>("[data-unit-details-actions] button"),
+    ].find((b) => b.textContent?.trim() === DEEP_WORDS.reinforceShort)!;
+    act(() => popoverReinforce.click());
+    expect(document.querySelector("[data-unit-details-popover]")).toBeNull();
+    expect(hud.host.querySelector("[data-deep-transfer='guard']")).not.toBeNull();
+    expect(hud.host.querySelector("[data-deep-foot]")).toBeNull();
+
+    const input = hud.host.querySelector<HTMLInputElement>("[data-deep-transfer] input")!;
+    const slider = hud.host.querySelector<HTMLInputElement>("[data-deep-transfer] input[type='range']")!;
+    expect(input.value).toBe("1");
+    expect(slider.value).toBe("1");
+
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "250");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const confirm = [...hud.host.querySelectorAll<HTMLButtonElement>(".ui-window__foot button")].at(-1)!;
+    expect(confirm.textContent).toBe(DEEP_WORDS.reinforceAmount(250));
+    expect(confirm.querySelector("img")?.getAttribute("src")).toBe(iconUrl("defend"));
+    await act(async () => confirm.click());
+    expect(hud.guard).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from_explorer_id: 201,
+        to_structure_id: Number(site().id),
+        to_guard_slot: ownSlot,
+        count: 250 * RESOURCE_PRECISION,
+      }),
+    );
+
+    const allyTile = hud.host.querySelector<HTMLElement>('[data-guard-slot][data-side="ally"]')!;
+    act(() => allyTile.click());
+    const allyPopover = document.querySelector("[data-unit-details-popover]")!;
+    expect(allyPopover.textContent).toContain(UNIT_DETAILS_WORDS.noOaths);
+    expect(allyPopover.textContent).toContain(UNIT_DETAILS_WORDS.noRelics);
+    expect(allyPopover.querySelector("[data-unit-details-actions]")).toBeNull();
+  } finally {
+    hud.unmount();
+  }
+});
+
+it.each([
+  ["new", 1],
+  ["rerolled", (oaths.REROLLED << 1) | 0x83b],
+])("blocks guarding while its army has a %s Oath pick to answer", (_state, oath_pick) => {
+  const hud = draw();
+  try {
+    const key = { game_id: 1, explorer_id: 201 };
+    const progress = hud.store.require("ArmyProgress", key);
     act(() =>
       hud.store.applyFacts([
         {
           model: "ArmyProgress",
-          key: hud.store.wireKeyOf("ArmyProgress", guard)!,
-          value: { ...progress, oaths: 0 },
+          key: hud.store.wireKeyOf("ArmyProgress", key)!,
+          value: { ...progress, oath_pick },
         },
       ]),
     );
-    expect(crests()!.children).toHaveLength(0);
+    act(() => hud.button(DEEP_WORDS.guardShort)!.click());
+    expect(hud.host.textContent).toContain(DEEP_WORDS.oathReadyGuard);
+    expect(hud.button(DEEP_WORDS.guardAmount(1))?.disabled).toBe(true);
+    expect(hud.guard).not.toHaveBeenCalled();
   } finally {
     hud.unmount();
   }
+});
+
+it.each([
+  [0, "the army's expired relic when guarding an empty slot"],
+  [1, "the loaded guard's relics when reinforcing"],
+])("signs shared commitment vector %i for %s", async (vector) => {
+  const file = resolve(process.cwd(), "../../contracts/l3/world-native/tests/fixtures/troop-transfer-commitments.txt");
+  const fields = readFileSync(file, "utf8").trim().split(/\s+/);
+  const take = () => Number(fields.shift());
+  const timestamp = take();
+  const armyOaths = take();
+  const armyRelics = (["Blade", "Ward", "Plunder", "StaminaRegen", "Antidote"] as const).map((kind) => ({
+    kind,
+    carried: take(),
+    rank: take(),
+    expiresAt: take(),
+  }));
+  const guardOaths = take();
+  const blade = { rank: take(), expiresAt: take() };
+  const ward = { rank: take(), expiresAt: take() };
+  const antidote = { rank: take(), expiresAt: take() };
+  fields.splice(0, 4); // The two armies' training is used only on field merges.
+  fields.splice(0, vector * 6);
+  const from = take();
+  const to = take();
+  const armyCount = take();
+  const guardCount = take();
+  const loaded = take() === 1;
+  const commitment = fields.shift()!;
+  expect([from, to, loaded]).toEqual([0, 1, vector === 1]);
+
+  const sign = async (clock: number, expected_loadout: string) => {
+    const scenario = deepScenario();
+    const { store } = scenario;
+    const site = deepSitesInLab(store, scenario.startsAt, 1).find(({ kind }) => kind === HELD)!;
+    const key = { game_id: 1, explorer_id: 201 };
+    const army = store.require("ExplorerTroops", key);
+    const rules = store.require("SliceRules", { game_id: 1 });
+    const game = store.require("GameRegistry", { game_id: 1 });
+    const end = blade.expiresAt + 1;
+    const tick = Math.floor(clock / Number(rules.tick_config.armies_tick_in_seconds));
+    const progress = store.require("ArmyProgress", key);
+    const slot = loaded ? 0 : 3;
+    const siteKey = { game_id: 1, structure_id: site.id, slot };
+    const count = (troops: number) => BigInt(troops) * BigInt(RESOURCE_PRECISION);
+    store.applyFacts([
+      {
+        model: "SliceRules",
+        key: store.wireKeyOf("SliceRules", rules)!,
+        value: wire({ ...rules, day_unit_seconds: end }),
+      },
+      {
+        model: "GameRegistry",
+        key: store.wireKeyOf("GameRegistry", game)!,
+        value: wire({ ...game, end_at: end, scheduled_end_at: end }),
+      },
+      { model: "DeepTick", key: "0xdee4", value: wire({ game_id: 1, paid_tick: tick }) },
+      { model: "DeepArmy", key: "0xdee7", value: wire({ ...key, last_tick: tick }) },
+      {
+        model: "ExplorerTroops",
+        key: store.wireKeyOf("ExplorerTroops", army)!,
+        value: wire({ ...army, troops: { ...army.troops, count: count(armyCount) } }),
+      },
+      {
+        model: "ArmyProgress",
+        key: store.wireKeyOf("ArmyProgress", progress)!,
+        value: wire({ ...progress, oaths: armyOaths }),
+      },
+      {
+        model: "ArmyRelics",
+        key: "0xcab1",
+        value: wire({
+          ...key,
+          blade: armyRelics[0]!.carried,
+          ward: armyRelics[1]!.carried,
+          plunder: armyRelics[2]!.carried,
+          stamina_regen: armyRelics[3]!.carried,
+          antidote: armyRelics[4]!.carried,
+        }),
+      },
+      ...armyRelics.map(({ kind, rank, expiresAt }, index) => ({
+        model: "ArmyRelicEffect",
+        key: `0xcace${index}`,
+        value: wire({ ...key, kind, rank, expires_at: expiresAt }),
+      })),
+      ...(loaded
+        ? [
+            { model: "GarrisonSlot", key: "0xcaaa", value: wire({ ...siteKey, home: army.owner }) },
+            {
+              model: "Guard",
+              key: "0xcaab",
+              value: wire({
+                ...siteKey,
+                destroyed_tick: 0,
+                oaths: guardOaths,
+                antidote: { rank: antidote.rank, expires_at: antidote.expiresAt },
+                troops: {
+                  ...army.troops,
+                  count: count(guardCount),
+                  boosts: {
+                    ...army.troops.boosts,
+                    incr_damage_dealt_percent_num: blade.rank * nativeRuleConstants.RELIC_BLADE_BPS,
+                    incr_damage_dealt_end_at: blade.expiresAt,
+                    decr_damage_gotten_percent_num: ward.rank * nativeRuleConstants.RELIC_WARD_BPS,
+                    decr_damage_gotten_end_at: ward.expiresAt,
+                  },
+                },
+              }),
+            },
+          ]
+        : []),
+    ] as never);
+    const hud = draw(clock, scenario);
+    try {
+      await hud.transfer(loaded ? DEEP_WORDS.reinforceShort : DEEP_WORDS.guardShort, armyCount);
+      const confirm = hud.host.querySelector<HTMLButtonElement>('[role="alertdialog"] button:last-child')!;
+      expect(hud.guard).not.toHaveBeenCalled();
+      await act(async () => confirm.click());
+      expect(hud.guard).toHaveBeenCalledOnce();
+      expect(hud.guard).toHaveBeenCalledWith(
+        expect.objectContaining({
+          count: armyCount * RESOURCE_PRECISION,
+          to_guard_slot: slot,
+          expected_source_ends: true,
+          expected_target_empty: !loaded,
+          expected_loadout,
+        }),
+      );
+    } finally {
+      hud.unmount();
+    }
+  };
+
+  // The file's original clock already expires the army's Plunder. At the guard's Blade expiry,
+  // project the same raw vector independently because the file has no expired guard effect.
+  await sign(timestamp, commitment);
+  if (!loaded) return;
+  const expiry = blade.expiresAt;
+  const active = ({ rank, expiresAt }: { rank: number; expiresAt: number }) =>
+    rank > 0 && expiresAt > expiry ? [rank, expiresAt] : [0, 0];
+  await sign(
+    expiry,
+    hash.computePoseidonHashOnElements([
+      armyOaths,
+      ...armyRelics.flatMap((relic) => [relic.carried, ...active(relic)]),
+      guardOaths,
+      ...[blade, ward, antidote].flatMap(active),
+    ]),
+  );
 });

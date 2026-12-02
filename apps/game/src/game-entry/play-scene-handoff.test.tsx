@@ -13,10 +13,27 @@ vi.mock("@/game-entry/play-route-boot", () => ({ usePlayRouteBootSnapshot: () =>
 const facts = vi.hoisted(() => ({ own: [] as unknown[] }));
 vi.mock("@/hooks/helpers/use-structures", () => ({ usePlayerStructures: () => facts.own }));
 vi.mock("@/ui/layouts/game-entry-timeline", () => ({ markGameEntryMilestone: () => {} }));
+const game = vi.hoisted(() => ({ rows: {} as Record<string, unknown>, absenceKnown: true, mode: "frontier" }));
+vi.mock("@/hooks/context/game-context", () => ({
+  useGame: () => ({
+    setup: {
+      store: {
+        get: (model: string) => game.rows[model],
+        absenceKnown: () => (game.absenceKnown ? { known: true } : { unknown: "INCOMPLETE_SNAPSHOT" }),
+      },
+    },
+  }),
+}));
+vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0 }));
+vi.mock("@/config/game-modes", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getGameModeId: () => game.mode,
+}));
 
 import { resetEntryDestination, settleEntryDestination } from "@/game-entry/entry-destination";
 import { usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
-import { Position } from "@bibliothecadao/eternum";
+import { configManager, Position, setBuildingCount } from "@bibliothecadao/eternum";
+import { BuildingType, StructureType } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { PlaySceneHandoff } from "./play-scene-handoff";
@@ -32,7 +49,11 @@ const Where = () => {
 afterEach(() => {
   useUIStore.setState({ structureEntityId: 0, isSpectating: false, worldMapReturnPosition: null });
   facts.own = [];
+  game.rows = {};
+  game.absenceKnown = true;
+  game.mode = "frontier";
   resetEntryDestination();
+  vi.restoreAllMocks();
 });
 
 /** The entry's answer for its realm, as the boot's structure choice gives it (initial-structure.ts). */
@@ -46,12 +67,12 @@ const convergedMap = () => {
   usePlayRouteReadinessStore.getState().markWorldmapConverged(token);
 };
 
-const mountHandoff = async () => {
+const mountHandoff = async (entry = ENTRY) => {
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () =>
     root.render(
-      <MemoryRouter initialEntries={[ENTRY]}>
+      <MemoryRouter initialEntries={[entry]}>
         <PlaySceneHandoff />
         <Routes>
           <Route path="*" element={<Where />} />
@@ -118,6 +139,79 @@ it("keeps a player with no realm to open on the map, dropping the resume instead
     expect(ui.where().pathname).toBe(`${GAME}/map`);
     expect(ui.where().searchParams.get("boot")).toBeNull();
     expect(ui.where().searchParams.get("resumeScene")).toBeNull();
+  } finally {
+    await ui.unmount();
+  }
+});
+
+const OWN_REALM = { entityId: 7, category: StructureType.Realm, position: { x: 1, y: 1 } };
+const siteOf = (structure: typeof OWN_REALM) => Position.fromContract(structure.position).getNormalized();
+
+const realmStanding = (barracks: number) => {
+  const [packed_counts_1, packed_counts_2, packed_counts_3] = setBuildingCount(
+    BuildingType.ResourceKnightT1,
+    [0n, 0n, 0n],
+    barracks,
+  );
+  game.rows = { StructureBuildings: { packed_counts_1, packed_counts_2, packed_counts_3 } };
+};
+
+const enterFromPlay = async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+  vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  overrideSpectateIntent(false);
+  usePlayRouteReadinessStore.getState().startBoot();
+  facts.own = [OWN_REALM];
+  return mountHandoff(`${GAME}/map`);
+};
+
+it("opens a new Frontier player's realm first, where its Barracks plot is lit, through the map's hand-off", async () => {
+  const ui = await enterFromPlay();
+  try {
+    expect(ui.where().pathname).toBe(`${GAME}/map`);
+    expect(ui.where().searchParams.get("boot")).toBe("map-first");
+    expect(ui.where().searchParams.get("resumeScene")).toBe("hex");
+    expect([ui.where().searchParams.get("col"), ui.where().searchParams.get("row")]).toEqual([
+      String(siteOf(OWN_REALM).x),
+      String(siteOf(OWN_REALM).y),
+    ]);
+  } finally {
+    await ui.unmount();
+  }
+});
+
+it("keeps a player whose realm has its Barracks on the map at their realm's site", async () => {
+  realmStanding(1);
+  const ui = await enterFromPlay();
+  try {
+    expect(ui.where().pathname).toBe(`${GAME}/map`);
+    expect(ui.where().searchParams.get("resumeScene")).toBeNull();
+    expect([ui.where().searchParams.get("col"), ui.where().searchParams.get("row")]).toEqual([
+      String(siteOf(OWN_REALM).x),
+      String(siteOf(OWN_REALM).y),
+    ]);
+  } finally {
+    await ui.unmount();
+  }
+});
+
+it("keeps a Blitz player on the map whatever their realm holds", async () => {
+  game.mode = "blitz";
+  const ui = await enterFromPlay();
+  try {
+    expect(ui.where().searchParams.get("resumeScene")).toBeNull();
+    expect(ui.where().searchParams.get("col")).toBe(String(siteOf(OWN_REALM).x));
+  } finally {
+    await ui.unmount();
+  }
+});
+
+it("waits on the map's address while the store cannot yet say whether the realm has built", async () => {
+  game.absenceKnown = false;
+  const ui = await enterFromPlay();
+  try {
+    expect(`${ui.where().pathname}${ui.where().search}`).toBe(`${GAME}/map`);
   } finally {
     await ui.unmount();
   }

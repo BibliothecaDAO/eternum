@@ -19,8 +19,7 @@ pnpm --dir apps/game check:app-backgrounds
 ```
 
 Compare the ungraded paintings with their existing references at `/lab/kit/app-art`, then follow each page link to the
-production component over the app's fixtures. Run `pnpm --dir apps/game prove:app-art --port 4199 --out <fresh-dir>` to
-capture that path. No unused variants are delivered.
+production component over the app's fixtures. No unused variants are delivered.
 
 For the redesigned app sheet, use the same Painting keys in its existing AppFrame slots: Season's `winter-fortress`
 becomes `season-citadel`; Blitz Results' `blitz-spires` becomes `blitz-aftermath` (sealed and opened). Play and Lobby,

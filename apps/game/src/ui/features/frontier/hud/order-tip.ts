@@ -74,7 +74,6 @@ const ORDERS: Partial<Record<ActionType, string>> = {
   [ActionType.Move]: MOVE,
   [ActionType.Attack]: ATTACK,
   [ActionType.Help]: TRANSFER_TROOPS.title,
-  [ActionType.SpireTravel]: "Enter the Spire",
   [ActionType.EnterDepth]: SPIRE_WORDS.order,
   [ActionType.UseSite]: USE,
 };
@@ -132,7 +131,13 @@ export const orderRefusalReason = (
   short?: { held: number | undefined; wait: number | undefined },
 ): Reason =>
   refusal.reason === "stamina"
-    ? { kind: "short", of: "stamina", held: short?.held, need: refusal.need, wait: short?.wait }
+    ? {
+        kind: "short",
+        of: "stamina",
+        held: short?.held,
+        need: refusal.need,
+        wait: short?.wait,
+      }
     : { kind: "failed", line: ORDER_REFUSAL_WORDS[refusal.reason] };
 
 /** The wheat and fish an order burns from its army's realm. */

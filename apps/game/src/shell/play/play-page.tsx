@@ -1,28 +1,13 @@
 import "./play-page.css";
 
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
-import {
-  aspectName,
-  formatExact,
-  questCatalog,
-  questObjective,
-  type AspectId,
-  type QuestId,
-} from "@bibliothecadao/types";
+import { questCatalog, questObjective, type AspectId, type QuestId } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { Icon } from "@/ui/design-system/icon";
-import { AppButton, AppGameCard, AppLink, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppGameCard, AppLink, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import {
-  ASPECT_PAGE_WORDS,
-  DAY_BANNER_WORDS,
-  PRESEASON_WORDS,
-  PROFILE_WORDS,
-  SEASON_INVITE_WORDS,
-  SHARED_DAYS_WORDS,
-  WORDS,
-} from "@/ui/design-system/kit/words";
+import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, REFERRALS_WORDS, WORDS } from "@/ui/design-system/kit/words";
 import { dayQuestFace } from "@/ui/features/frontier/day/day-quest-face";
 
 import { PageFrame } from "../frame/page-frame";
@@ -31,14 +16,12 @@ import { Loading } from "../loading";
 import { aspectRaceStandings, directoryDay, seasonEnded, seasonPlayerAspect, stageTriumphsOf } from "../season";
 import { hasSeasonRealm } from "../season-pick";
 import { resultsHref } from "../season-tab/results-link";
-import { useShareTally } from "../share/own-shares";
-import { useRequestSignIn } from "../sign-in/connect";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import { HyperstructureRaceStage } from "./hyperstructure-stage";
 import type { PlayItem } from "./play-board";
 import { type PlayFacts, type SourceGap, usePlayFacts } from "./play-facts";
 import { LeadCard, RehearsalCard } from "./play-item";
 import { SeasonCountdown } from "./season-countdown";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "./season-invite";
 
 export const PlayPage = () => {
   const facts = usePlayFacts();
@@ -51,7 +34,8 @@ export const PlayPage = () => {
         now={facts.now}
       />
     );
-  const firstVisit = !facts.signedIn && facts.board?.lead?.verb === "play";
+  const sessionLoading = facts.sessionStatus === "loading";
+  const firstVisit = facts.sessionStatus === "anonymous" && facts.board?.lead?.verb === "play";
   const leadFrontier = facts.board?.lead?.game ?? null;
   const leadRace = leadFrontier?.aspect_race ?? null;
   const hasActiveRealm = leadFrontier !== null && leadFrontier.status === "Live" && hasSeasonRealm(leadFrontier);
@@ -71,27 +55,26 @@ export const PlayPage = () => {
           {facts.board && <SourceGaps gaps={facts.gaps} />}
         </section>
         {facts.board &&
+          !sessionLoading &&
           (leadRace !== null ||
             hasActiveRealm ||
             playerAspect !== null ||
-            (!facts.signedIn && leadFrontier !== null) ||
+            (facts.sessionStatus === "anonymous" && leadFrontier !== null) ||
             facts.board.results.length > 0 ||
             facts.board.rehearsals.length > 0) && (
             <div className="play-side">
               {facts.board.results.length > 0 && <UnseenResultsPanel items={facts.board.results} />}
               {leadFrontier && leadRace !== null && (
                 <AspectRacePreview
+                  game={leadFrontier}
                   race={leadRace}
                   members={leadFrontier.aspect_members ?? null}
                   ownAspect={playerAspect}
+                  now={facts.now}
                 />
               )}
               {hasActiveRealm && leadFrontier && <TodayQuestPanel game={leadFrontier} now={facts.now} />}
-              {playerAspect !== null ? (
-                <PlayInviteStrip />
-              ) : (
-                !facts.signedIn && leadFrontier !== null && <SignedOutInviteStrip />
-              )}
+              {leadFrontier !== null && <PlayInviteStrip />}
               {facts.board.rehearsals.map((item) => (
                 <RehearsalCard key={item.key} item={item} now={facts.now} signedIn={facts.signedIn} />
               ))}
@@ -107,7 +90,12 @@ const isPreseason = (
 ): facts is PlayFacts & {
   opening: NonNullable<PlayFacts["opening"]>;
   board: NonNullable<PlayFacts["board"]>;
-} => facts.opening !== null && facts.board !== undefined && facts.board.lead === null && facts.gaps.length === 0;
+} =>
+  facts.sessionStatus !== "loading" &&
+  facts.opening !== null &&
+  facts.board !== undefined &&
+  facts.board.lead === null &&
+  facts.gaps.length === 0;
 
 const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
   if (facts.directory.isError)
@@ -120,12 +108,10 @@ const LeadOrState = ({ facts }: { facts: PlayFacts }) => {
         />
       </QuietLead>
     );
-  if (!facts.board)
+  if (!facts.board || facts.sessionStatus === "loading")
     return (
       <QuietLead title={WORDS.play}>
-        <AppButton kind="primary" size="lg" icon="play" disabled>
-          {WORDS.play}
-        </AppButton>
+        <AppSkeleton rows={1} />
       </QuietLead>
     );
   if (!facts.board.lead && facts.gaps.length > 0) return null;
@@ -151,16 +137,21 @@ const SourceGaps = ({ gaps }: { gaps: readonly SourceGap[] }) =>
   );
 
 const AspectRacePreview = ({
+  game,
   race,
   members,
   ownAspect,
+  now,
 }: {
+  game: DirectoryGame;
   race: HeraldAspectRace;
   members: Readonly<Record<AspectId, number>> | null;
   ownAspect: AspectId | null;
+  now: number;
 }) => {
   const { finishHeight, byAspect } = aspectRaceStandings(race, members);
   const triumphs = stageTriumphsOf(race);
+  const day = directoryDay(game, now);
   return (
     <AppPanel
       title={ASPECT_PAGE_WORDS.race}
@@ -176,6 +167,9 @@ const AspectRacePreview = ({
         finishHeight={finishHeight}
         ownAspect={ownAspect}
         triumphs={triumphs}
+        race={race}
+        dayIndex={day.day !== undefined ? day.day - 1 : null}
+        secondsLeft={day.secondsLeft}
         compact
       />
     </AppPanel>
@@ -231,45 +225,11 @@ const UnseenResultsPanel = ({ items }: { items: readonly PlayItem[] }) => (
   </AppPanel>
 );
 
-const PlayInviteStrip = () => {
-  const invite = useSeasonInvite();
-  const tally = useShareTally();
-  if (invite.link.none) return null;
-  return (
-    <AppPanel title={SEASON_INVITE_WORDS.title} icon="people">
-      <div className="flex flex-col gap-3" data-play-invite>
-        <div className="play-invite">
-          <div className="play-invite__text">
-            {invite.aspect !== null && (
-              <p className="text-app-label text-app-ink">{SEASON_INVITE_WORDS.line(aspectName(invite.aspect))}</p>
-            )}
-            {tally && tally.friendsPaid > 0 && (
-              <p className="text-app-label text-app-gold">
-                {`${SHARED_DAYS_WORDS.friendsPaid}: ${formatExact(tally.friendsPaid)}`}
-              </p>
-            )}
-          </div>
-          <CopySeasonInvite invite={invite} size="md" />
-        </div>
-        <SeasonInviteAlerts invite={invite} />
-      </div>
-    </AppPanel>
-  );
-};
-
-const SignedOutInviteStrip = () => {
-  const requestSignIn = useRequestSignIn();
-  return (
-    <AppPanel title={SEASON_INVITE_WORDS.title} icon="people">
-      <div className="play-invite" data-play-invite>
-        <div className="play-invite__text">
-          <p className="text-app-label text-app-gold">{PROFILE_WORDS.friendReward}</p>
-          <p className="text-app-label text-app-muted">{PRESEASON_WORDS.inviteSignedOut}</p>
-        </div>
-        <AppButton kind="secondary" size="md" onClick={() => requestSignIn()}>
-          {WORDS.signIn}
-        </AppButton>
-      </div>
-    </AppPanel>
-  );
-};
+const PlayInviteStrip = () => (
+  <AppPanel title={REFERRALS_WORDS.invite} icon="people">
+    <div className="play-invite" data-play-invite>
+      <p className="play-invite__text text-app-label text-app-gold">{REFERRALS_WORDS.reward}</p>
+      <InviteFriendsButton />
+    </div>
+  </AppPanel>
+);

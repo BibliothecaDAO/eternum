@@ -22,12 +22,15 @@ type IconProps = Omit<ComponentPropsWithoutRef<"img">, "src" | "srcSet" | "name"
   size?: number | string;
 };
 
+export const iconPixelsForSize = (size: number | string): 64 | 128 | 256 =>
+  typeof size === "number" && size > 64 ? 256 : typeof size === "number" && size > 32 ? 128 : 64;
+
 export const Icon = forwardRef<HTMLImageElement, IconProps>(function Icon(
   { name, size = 24, width = size, height = size, alt = "", className, style, ...props },
   ref,
 ) {
   const { rotation } = iconDefinition(name);
-  const pixels = typeof size === "number" && size > 64 ? 256 : typeof size === "number" && size > 32 ? 128 : 64;
+  const pixels = iconPixelsForSize(size);
   return (
     <img
       {...props}

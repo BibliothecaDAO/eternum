@@ -1,12 +1,10 @@
-import floraManifest from "../../../public/models/terrain-flora/manifest.json";
 import { modelPath } from "../utils/model-url";
+import { getFloraSpeciesMetadata } from "./flora-kit";
 
 export type TerrainPropLod = "near" | "far";
 export type TerrainPropRole = "canopy" | "groundcover" | "rigid" | "understory";
 export type TerrainPropPlacementLayer = "canopy" | "debris" | "groundcover" | "understory";
 type LayerPropAnchor = "scatter" | "edge" | "corner";
-
-export const TERRAIN_FLORA_MANIFEST_PATH = modelPath("terrain-flora/manifest.json");
 
 export const SURFACE_PROP_IDS = Object.freeze([
   "broadleaf",
@@ -31,8 +29,8 @@ export const LAYER_PROP_IDS = Object.freeze([
   "root-arch",
   "bloom-coral",
   "hollow-fern",
-  "standing-stone",
-  "drift-banner",
+  "ice-crystal",
+  "moss-bush",
   "frost-tuft",
 ] as const);
 
@@ -41,6 +39,111 @@ export const TERRAIN_PROP_ARCHETYPE_IDS = Object.freeze([...SURFACE_PROP_IDS, ..
 export type SurfacePropId = (typeof SURFACE_PROP_IDS)[number];
 export type LayerPropId = (typeof LAYER_PROP_IDS)[number];
 export type TerrainPropArchetypeId = SurfacePropId | LayerPropId;
+
+export const SHIPPED_FLORA_IDS = Object.freeze([
+  "birch",
+  "broadleaf",
+  "conifer",
+  "rainforest-canopy",
+  "shrub",
+] as const);
+export type ShippedFloraId = (typeof SHIPPED_FLORA_IDS)[number];
+export type ProceduralFloraId = Exclude<TerrainPropArchetypeId, ShippedFloraId>;
+
+const SHIPPED_FLORA_SET: ReadonlySet<string> = new Set(SHIPPED_FLORA_IDS);
+
+export const PROCEDURAL_FLORA_IDS: readonly ProceduralFloraId[] = Object.freeze(
+  TERRAIN_PROP_ARCHETYPE_IDS.filter((id): id is ProceduralFloraId => !SHIPPED_FLORA_SET.has(id)),
+);
+
+interface ShippedFloraSpec {
+  readonly id: ShippedFloraId;
+  readonly path: string;
+  readonly height: number;
+  readonly radius: number;
+  readonly variants: number;
+  readonly triangles: readonly number[];
+  readonly bytes: number;
+}
+
+interface TerrainPropSpeciesMetadata {
+  readonly id: TerrainPropArchetypeId;
+  readonly height: number;
+  readonly radius: number;
+  readonly variants: number;
+  readonly triangles: readonly number[];
+  readonly bytes: number;
+  readonly source: "glb" | "procedural";
+}
+
+export const SHIPPED_FLORA_SPECIES = Object.freeze({
+  birch: {
+    id: "birch",
+    path: modelPath("terrain-flora/birch.glb"),
+    height: 1.6,
+    radius: 0.486,
+    variants: 3,
+    triangles: [680, 720, 742],
+    bytes: 78156,
+  },
+  broadleaf: {
+    id: "broadleaf",
+    path: modelPath("terrain-flora/broadleaf.glb"),
+    height: 1.5,
+    radius: 0.735,
+    variants: 3,
+    triangles: [1508, 1544, 1550],
+    bytes: 165760,
+  },
+  conifer: {
+    id: "conifer",
+    path: modelPath("terrain-flora/conifer.glb"),
+    height: 1.9,
+    radius: 0.511,
+    variants: 3,
+    triangles: [628, 818, 616],
+    bytes: 76892,
+  },
+  "rainforest-canopy": {
+    id: "rainforest-canopy",
+    path: modelPath("terrain-flora/rainforest-canopy.glb"),
+    height: 2,
+    radius: 1.19,
+    variants: 3,
+    triangles: [901, 891, 905],
+    bytes: 99648,
+  },
+  shrub: {
+    id: "shrub",
+    path: modelPath("terrain-flora/shrub.glb"),
+    height: 0.5,
+    radius: 0.416,
+    variants: 3,
+    triangles: [216, 216, 236],
+    bytes: 31664,
+  },
+} as const satisfies Record<ShippedFloraId, ShippedFloraSpec>);
+
+function isShippedFloraId(archetype: TerrainPropArchetypeId): archetype is ShippedFloraId {
+  return SHIPPED_FLORA_SET.has(archetype);
+}
+
+export function getTerrainPropSpeciesMetadata(archetype: TerrainPropArchetypeId): TerrainPropSpeciesMetadata {
+  if (isShippedFloraId(archetype)) {
+    const spec = SHIPPED_FLORA_SPECIES[archetype];
+    return {
+      id: spec.id,
+      height: spec.height,
+      radius: spec.radius,
+      variants: spec.variants,
+      triangles: spec.triangles,
+      bytes: spec.bytes,
+      source: "glb",
+    };
+  }
+  const meta = getFloraSpeciesMetadata(archetype);
+  return { ...meta, bytes: 0, source: "procedural" };
+}
 
 interface SurfaceFloraKind {
   family: "surface";
@@ -232,18 +335,18 @@ const FLORA_KINDS = Object.freeze({
     measuredDensestPage: 288,
     anchor: "scatter",
   },
-  "standing-stone": {
+  "ice-crystal": {
     family: "layer",
     role: "rigid",
     layer: "debris",
-    measuredDensestPage: 469,
+    measuredDensestPage: 214,
     anchor: "corner",
   },
-  "drift-banner": {
+  "moss-bush": {
     family: "layer",
     role: "understory",
-    layer: "understory",
-    measuredDensestPage: 106,
+    layer: "canopy",
+    measuredDensestPage: 91,
     anchor: "scatter",
   },
   "frost-tuft": {
@@ -277,11 +380,7 @@ export const TERRAIN_PROP_PALETTE_SHIFT: Readonly<Record<SurfacePropId, number>>
 );
 
 const FLORA_FOOTPRINT_RADIUS = Object.fromEntries(
-  TERRAIN_PROP_ARCHETYPE_IDS.map((archetype) => {
-    const row = floraManifest.species.find(({ id }) => id === archetype);
-    if (!row) throw new Error(`The flora manifest has no species for terrain prop ${archetype}`);
-    return [archetype, row.radius];
-  }),
+  TERRAIN_PROP_ARCHETYPE_IDS.map((archetype) => [archetype, getTerrainPropSpeciesMetadata(archetype).radius]),
 ) as Record<TerrainPropArchetypeId, number>;
 
 const SPACING_SHARE: Readonly<Record<TerrainPropPlacementLayer, number>> = Object.freeze({

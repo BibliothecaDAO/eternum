@@ -9,7 +9,7 @@ fn troopstaminaconfig_packing_preserves_every_field(
     stamina_bonus_value: u16,
     stamina_knight_max: u16,
     stamina_paladin_max: u16,
-    stamina_crossbowman_max: u16,
+    stamina_archer_max: u16,
     stamina_attack_req: u16,
     stamina_defense_req: u16,
     stamina_explore_stamina_cost: u16,
@@ -25,7 +25,7 @@ fn troopstaminaconfig_packing_preserves_every_field(
         stamina_bonus_value,
         stamina_knight_max,
         stamina_paladin_max,
-        stamina_crossbowman_max,
+        stamina_archer_max,
         stamina_attack_req,
         stamina_defense_req,
         stamina_explore_stamina_cost,
@@ -86,7 +86,6 @@ fn trooplimitconfig_packing_preserves_every_field(
         empire_guard_slots: t1_tier_modifier,
         starting_guard: city_deployment_cap,
         camp_armies: guard_resurrection_delay,
-        explore_reward_strength_cap: light_guard_upper_bound,
     };
     assert!(TroopLimitConfigPacking::unpack(TroopLimitConfigPacking::pack(value)) == value);
     assert!(Store::<TroopLimitConfig>::size() == 4);

@@ -1,4 +1,5 @@
 import { Account, AccountInterface, type BigNumberish } from "starknet";
+import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { BuildingType } from "../constants/structures";
 import type { Resource } from "./common";
 
@@ -6,13 +7,9 @@ export interface SystemSigner {
   signer: AccountInterface | Account;
 }
 
-export interface ReceiveArmyGrantProps extends SystemSigner {
-  village_id: BigNumberish;
-}
-
-export interface SetEntityNameProps extends SystemSigner {
+export interface SetRealmSkinProps extends SystemSigner {
   entity_id: BigNumberish;
-  name: string;
+  family: number;
 }
 
 export interface SendResourcesMultipleProps extends SystemSigner {
@@ -79,26 +76,6 @@ export interface ResumeProductionProps extends SystemSigner {
   };
 }
 
-export interface CreateGuildProps extends SystemSigner {
-  is_public: boolean;
-  guild_name: string;
-}
-export interface JoinGuildProps extends SystemSigner {
-  guild_entity_id: BigNumberish;
-}
-export interface UpdateWhitelist extends SystemSigner {
-  address: BigNumberish;
-  whitelist: boolean;
-}
-
-export interface RemoveGuildMember extends SystemSigner {
-  player_address_to_remove: BigNumberish;
-}
-
-export interface DisbandGuild extends SystemSigner {
-  calls: { address: BigNumberish }[];
-}
-
 /**
  * Props for burning resources to produce labor
  */
@@ -133,16 +110,6 @@ export interface ExplorerTravelProps extends SystemSigner {
 }
 
 /**
- * Properties for toggling explorer layer through a spire
- */
-export interface ToggleAlternateProps extends SystemSigner {
-  /** ID of the explorer to move */
-  explorer_id: number;
-  /** Direction from explorer to adjacent spire */
-  spire_direction: number;
-}
-
-/**
  * Properties for exploring and receiving the discovery reward
  */
 export interface ExplorerExploreProps extends SystemSigner {
@@ -152,10 +119,16 @@ export interface ExplorerExploreProps extends SystemSigner {
   directions: number[];
 }
 
+type ExpectedTransfer = {
+  expected_source_ends: boolean;
+  expected_target_empty: boolean;
+  expected_loadout: BigNumberish;
+};
+
 /**
  * Properties for swapping troops between explorers
  */
-export interface ExplorerExplorerSwapProps extends SystemSigner {
+export interface ExplorerExplorerSwapProps extends SystemSigner, ExpectedTransfer {
   /** ID of the explorer sending troops */
   from_explorer_id: number;
   /** ID of the explorer receiving troops */
@@ -169,7 +142,7 @@ export interface ExplorerExplorerSwapProps extends SystemSigner {
 /**
  * Properties for swapping troops from explorer to guard
  */
-export interface ExplorerGuardSwapProps extends SystemSigner {
+export interface ExplorerGuardSwapProps extends SystemSigner, ExpectedTransfer {
   /** ID of the explorer sending troops */
   from_explorer_id: number;
   /** ID of the structure receiving troops */
@@ -185,7 +158,7 @@ export interface ExplorerGuardSwapProps extends SystemSigner {
 /**
  * Properties for swapping troops from guard to explorer
  */
-export interface GuardExplorerSwapProps extends SystemSigner {
+export interface GuardExplorerSwapProps extends SystemSigner, ExpectedTransfer {
   /** ID of the structure sending troops */
   from_structure_id: number;
   /** Guard slot to take troops from */
@@ -214,7 +187,6 @@ export interface AttackExplorerVsExplorerProps extends SystemSigner {
  * Properties for explorer vs guard attack
  */
 export interface AttackExplorerVsGuardProps extends SystemSigner {
-  relic_slot?: 0 | 1 | 2;
   /** ID of the attacking explorer */
   explorer_id: number;
   /** ID of the structure with defending guard */
@@ -340,11 +312,6 @@ export interface TroopTroopAdjacentTransferProps extends SystemSigner {
   resources: Resource[];
 }
 
-/**
- * Properties for transferring resources from a structure to an adjacent troop
- */
-export interface LeaveGuildProps extends SystemSigner {}
-
 export interface InteractSiteProps extends SystemSigner {
   explorer_id: BigNumberish;
   coord: { alt: boolean; x: BigNumberish; y: BigNumberish };
@@ -352,6 +319,6 @@ export interface InteractSiteProps extends SystemSigner {
 
 export interface ApplyRelicProps extends SystemSigner {
   entity_id: BigNumberish;
-  relic_resource_id: BigNumberish;
-  relic_slot: 0 | 1 | 2;
+  kind: NativeRows["ArmyRelicEffect"]["kind"];
+  expected_rank: number;
 }

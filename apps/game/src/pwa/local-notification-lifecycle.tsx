@@ -14,8 +14,9 @@ import { listenForIosAppPushTaps, reconcileIosAppPush } from "./ios-app-push";
  * once the session is known: a tap from a cold start waits for it.
  */
 export function LocalNotificationLifecycle() {
-  const { session, settled } = useIdentitySession();
-  const owner = notificationOwnerOf(session);
+  const identity = useIdentitySession();
+  const ready = identity.status !== "loading";
+  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const [detachOwner, setDetachOwner] = useState<string | null>(null);
   const detach = async (owner: string) => {
     try {
@@ -39,26 +40,26 @@ export function LocalNotificationLifecycle() {
     });
   }, []);
   useEffect(() => {
-    if (!settled) return;
+    if (!ready) return;
     void reconcilePushAccount().catch((error) => {
       setDetachOwner(owner ?? "0x0");
       reportNotificationDeliveryError(error);
     });
-  }, [settled, owner]);
+  }, [ready, owner]);
   useEffect(() => {
     if (!owner) return;
     return startPushForegroundLifecycle(owner);
   }, [owner]);
   useEffect(() => {
     const app = iosAppBridge();
-    if (!app || !settled) return;
+    if (!app || !ready) return;
     void reconcileIosAppPush(app, owner ?? null).catch(reportNotificationDeliveryError);
     const taps = listenForIosAppPushTaps(app);
     return () => void taps.remove();
-  }, [settled, owner]);
+  }, [ready, owner]);
   return (
     <>
-      {settled && <LoadPreferences key={owner ?? "anonymous"} owner={owner} />}
+      {ready && <LoadPreferences key={owner ?? "anonymous"} owner={owner} />}
       {detachOwner && (
         <aside
           role="alert"

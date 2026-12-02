@@ -150,15 +150,24 @@ Current preferred music volume is very low, with category volume set around `0.0
 - Duck music during important events
 - Crossfade between tracks (500ms-1000ms)
 
-#### Route-aware playback
+#### Playlists and streaming
 
-- The background score is now orchestrated by `MusicRouterProvider` (`src/audio/providers/music-router-provider.tsx`),
-  which keeps a single instance alive across routes.
-- Route and mode specific playlists live in `src/audio/config/route-tracks.ts`; update this map when adding new pages or
-  seasonal cues.
-- Consumers read `MusicRouterProvider`'s context to react to the shared player state and trigger manual transitions.
-- Track handoffs use an ~800 ms crossfade implemented via `AudioManager.fadeOutAndStopMusic`, so new playlists can
-  transition smoothly without hard cuts.
+- `MusicRouter` (`src/audio/providers/music-router.tsx`) plays one playlist: the app's outside a match, the mode's
+  inside one. The lists live in `src/audio/config/playlists.ts`, one per mode and one for the app, and every registered
+  music track belongs to at least one (`playlists.test.ts`).
+- Music streams through a media element (`AudioManager.streamMusic`) and is never decoded whole; `AudioManager.play`
+  refuses a music track.
+- Every music file follows one encoding: MP3, 44.1 kHz, stereo, 160 kbps, -16 LUFS. `pnpm --dir apps/game music:encode`
+  applies it and keeps files that already meet it; `playlists.test.ts` fails a music entry that is not an MP3.
+- Frontier picks its list by place and mood (`src/ui/features/frontier/music/frontier-slot.ts`): the realm board by time
+  of day, last hour and bane, the map by the layer the camera is on, and the rollover. A change of place switches at
+  once over 3 s; a mood change waits for the track's end, at most 60 s, then fades over 4 s; a layer change counts after
+  8 s. Each track crossfades into the next over its last 3 s.
+- Stingers (`AudioManager.playStinger`) dip the music by half for their length.
+- The audio context is suspended and music paused while the page is hidden or muted, and resumed when it shows again.
+  The page keeps the browser's default audio mode, so the iPhone's silent switch mutes the game and a player's own music
+  in another app keeps playing.
+- Every refusal or error notice in the feed plays `ui.tx_fail` (`notify.ts`), whether the game or the client refused.
 
 ### 10. Implementation Priority
 

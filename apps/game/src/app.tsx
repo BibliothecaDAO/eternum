@@ -1,4 +1,3 @@
-import { SHARE_PATH } from "@realms-world/identity";
 import { lazy, Suspense, type ReactNode } from "react";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
@@ -19,13 +18,14 @@ import { NotFoundPage } from "./shell/not-found";
 import { PlayPage } from "./shell/play/play-page";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "./shell/profile/profile-pages";
 import { PROFILE_PATH } from "./shell/profile/settings-route";
+import { SHELL_ROUTE_PATHS } from "./shell/shell-routes";
 import { FRAGMENTS_PATH } from "./shell/shop/fragments-route";
 import { ResultsPage } from "./shell/season-tab/results-page";
 import { SeasonPage } from "./shell/season-tab/season-page";
 import { SharedLinkPage } from "./shell/share/shared-link-page";
 import { FragmentsPage } from "./shell/shop/fragments-page";
 import { CosmeticsPage } from "./shell/cosmetics/cosmetics-page";
-import { COSMETICS_PATH } from "./shell/cosmetics/cosmetics-route";
+import { ReferralsPage } from "./shell/referrals/referrals-page";
 import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
@@ -69,18 +69,19 @@ export const appRoutes = (
       {RETIRED_REDIRECTS.map(([path, to]) => (
         <Route key={path} path={path.slice(1)} element={<RetiredRedirect to={to} />} />
       ))}
-      <Route path={`${SHARE_PATH.slice(1)}/:code`} element={<SharedLinkPage />} />
-      <Route path="season" element={<SeasonPage />} />
-      <Route path="results/:id" element={<ResultsPage />} />
-      <Route path={PROFILE_PATH.slice(1)} element={<ProfilePage />} />
+      <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
+      <Route path={SHELL_ROUTE_PATHS.season.slice(1)} element={<SeasonPage />} />
+      <Route path={SHELL_ROUTE_PATHS.results.slice(1)} element={<ResultsPage />} />
+      <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
       <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
-      <Route path={COSMETICS_PATH.slice(1)} element={<CosmeticsPage />} />
-      <Route path={FRAGMENTS_PATH.slice(1)} element={<FragmentsPage />} />
-      <Route path="p/:address" element={<PlayerPage />} />
-      <Route path="scroll" element={<WhatsNewPage />} />
-      <Route path="chat" element={<ChatPage />} />
+      <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
+      <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
+      <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
+      <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
+      <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />
+      <Route path={SHELL_ROUTE_PATHS.chat.slice(1)} element={<ChatPage />} />
       <Route
-        path="terms"
+        path={SHELL_ROUTE_PATHS.terms.slice(1)}
         element={
           <LazyRoute>
             <TermsPage />
@@ -88,7 +89,7 @@ export const appRoutes = (
         }
       />
       <Route
-        path="privacy"
+        path={SHELL_ROUTE_PATHS.privacy.slice(1)}
         element={
           <LazyRoute>
             <PrivacyPage />
@@ -96,7 +97,7 @@ export const appRoutes = (
         }
       />
       <Route
-        path="account/delete"
+        path={SHELL_ROUTE_PATHS["account-delete"].slice(1)}
         element={
           <LazyRoute>
             <AccountDeletionPage />
@@ -104,7 +105,7 @@ export const appRoutes = (
         }
       />
       <Route
-        path="credits"
+        path={SHELL_ROUTE_PATHS.credits.slice(1)}
         element={
           <LazyRoute>
             <CreditsPage />
@@ -148,6 +149,8 @@ export const appRoutes = (
  * One app: the shell (home, play, results, account) is the cold path and carries no game module; a game, with the
  * 3D client and its mode's screens, loads only under `/g/:chain/:game`.
  */
+export type AppShellModalKind = "sign-in";
+
 function App() {
   useKeyboardInset();
   return (

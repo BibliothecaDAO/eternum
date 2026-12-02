@@ -1,6 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { response } from "../../../packages/value-ledger/test-support/abi";
 import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-abi";
+import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
+import { CosignerRefusal, CosignerWait } from "./cosigner-client";
 import { memoryFinalFacts } from "./final-facts";
 import { settleFinishedRaces, settleRace, type RaceReceipt } from "./race-rewards";
 
@@ -66,11 +68,13 @@ const season = (
 const posted = (state: Parameters<typeof season>[0] = {}) =>
   season({ posted: "1", postedAt: "1000", total: "30", ...state });
 const wallets = new Map<string, string | null>();
+const walletsOf = async (owners: readonly string[]) =>
+  Object.fromEntries(owners.map((owner) => [owner, wallets.get(owner) ?? null]));
 const receipts: RaceReceipt[] = [];
 const cosigner = { postRace: vi.fn(), payRace: vi.fn() };
 const ports = {
   cosigner,
-  payoutWallet: vi.fn(async (owner: string) => wallets.get(owner) ?? null),
+  payoutWallets: vi.fn(walletsOf),
   keepReceipt: vi.fn(async (receipt: RaceReceipt) => void receipts.push(receipt)),
 };
 const run = (overrides: Partial<typeof ledger> = {}, owed = settlement) =>
@@ -96,7 +100,7 @@ beforeEach(() => {
   rpc.wait.mockResolvedValue({ isReverted: () => false });
   cosigner.postRace.mockResolvedValue(signature);
   cosigner.payRace.mockResolvedValue(signature);
-  ports.payoutWallet.mockImplementation(async (owner: string) => wallets.get(owner) ?? null);
+  ports.payoutWallets.mockImplementation(walletsOf);
   ports.keepReceipt.mockImplementation(async (receipt: RaceReceipt) => void receipts.push(receipt));
 });
 
@@ -171,36 +175,178 @@ it("keeps a home without a payout wallet open, and pays it on a later pass once 
   expect(rpc.execute.mock.calls).toEqual([[[payOf("9", "0xb9", "20")]], [[close]]]);
 });
 
-it("sweeps what is still unpaid seven days after the post, and keeps its receipt before closing", async () => {
-  wallets.set("0xa5", null);
-  ports.payoutWallet.mockImplementation(async (owner: string) => {
-    if (owner === "0xa9") throw new Error("identity down");
-    return wallets.get(owner) ?? null;
+it.each(["cosigner_account_identity_changed", "cosigner_wallet_differs"] as const)(
+  "sweeps what is still unpaid seven days after the post, a co-signer's %s refusal with its reason, and keeps the receipt before closing",
+  async (reason) => {
+    wallets.set("0xa5", null);
+    cosigner.payRace.mockRejectedValue(new CosignerRefusal(reason));
+    rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK - 1 });
+    expect(await run()).toBeNull();
+    expect(rpc.execute).not.toHaveBeenCalled();
+    rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+    rpc.execute.mockImplementation(async () => {
+      expect(receipts).toHaveLength(1);
+      return { transaction_hash: "0x77" };
+    });
+    await run();
+    expect(receipts).toEqual([
+      {
+        chainId: "0x2",
+        gameId: 7,
+        closedAt: 1000 + WEEK,
+        unpaid: [
+          { home: "5", owner: "0xa5", amount: "10", reason: "no_payout_wallet" },
+          { home: "9", owner: "0xa9", amount: "20", reason },
+        ],
+      },
+    ]);
+    expect(rpc.execute.mock.calls).toEqual([[[close]]]);
+  },
+);
+
+it("holds a wallet the player relinked between the relay's read and the co-signer's as a retry, never a sweep", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "5") return signature;
+    wallets.set("0xa9", "0xc9");
+    throw new CosignerRefusal("cosigner_wallet_differs");
   });
-  rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK - 1 });
-  await run();
-  expect(rpc.execute).not.toHaveBeenCalled();
   rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
-  rpc.execute.mockImplementation(async () => {
-    expect(receipts).toHaveLength(1);
-    return { transaction_hash: "0x77" };
-  });
+  await expect(run()).rejects.toThrow("cosigner_wallet_differs");
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+});
+
+it("asks the co-signer for at most twenty homes in a pass while it fails, and reports the failure", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockRejectedValue(new Error("cosigner_unavailable"));
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  await expect(run({}, { ...settlement, race: { total: 25n, rewards } })).rejects.toThrow("cosigner_unavailable");
+  expect(cosigner.payRace).toHaveBeenCalledTimes(20);
+  expect(rpc.execute).not.toHaveBeenCalled();
+  expect(receipts).toEqual([]);
+});
+
+it("never closes while payout wallets cannot be read, and closes once identity answers", async () => {
+  ports.payoutWallets.mockRejectedValue(new Error("identity down"));
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + 2 * WEEK });
+  await expect(run()).rejects.toThrow("race_close_awaits_identity");
+  expect(rpc.execute).not.toHaveBeenCalled();
+  expect(receipts).toEqual([]);
+  ports.payoutWallets.mockImplementation(walletsOf);
   await run();
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10"), payOf("9", "0xb9", "20")]], [[close]]]);
+  expect(receipts).toEqual([{ chainId: "0x2", gameId: 7, closedAt: 1000 + 2 * WEEK, unpaid: [] }]);
+});
+
+it("fails the pass while identity cannot answer inside the claim window too, so an outage is never silent", async () => {
+  ports.payoutWallets.mockRejectedValue(new Error("identity down"));
+  await expect(run()).rejects.toThrow("race_close_awaits_identity");
+  expect(rpc.execute).not.toHaveBeenCalled();
+});
+
+it("reads three hundred homes' wallets a hundred at a time and closes with every unpaid one in the receipt", async () => {
+  const rewards = Array.from({ length: 300 }, (_, index) =>
+    reward(BigInt(index + 1), 1n, `0x${(index + 1).toString(16)}`),
+  );
+  wallets.clear();
+  rpc.read.mockResolvedValue(posted({ total: "300" }));
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  expect(await run({}, { ...settlement, race: { total: 300n, rewards } })).toBeNull();
+  expect(ports.payoutWallets.mock.calls.map(([owners]) => owners.length)).toEqual([100, 100, 100]);
+  expect(cosigner.payRace).not.toHaveBeenCalled();
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0]!.unpaid.map(({ home }) => Number(home))).toEqual(
+    Array.from({ length: 300 }, (_, index) => index + 1),
+  );
+  expect(new Set(receipts[0]!.unpaid.map(({ reason }) => reason))).toEqual(new Set(["no_payout_wallet"]));
+  expect(rpc.execute.mock.calls).toEqual([[[close]]]);
+});
+
+it("keeps the race open past the window while one home's wallet waits, and pays the others", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "9") throw new CosignerWait();
+    return signature;
+  });
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  expect(await run()).toBeNull();
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+});
+
+it("closes once a wallet's wait would end after the window, with that home unpaid in the receipt, so a wallet relinked every day cannot hold the race open", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "9") throw new CosignerWait();
+    return signature;
+  });
+  const waitsOver = 1000 + WEEK + PAYOUT_WALLET_CHANGE_SECONDS;
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: waitsOver - 1 });
+  expect(await run()).toBeNull();
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+  rpc.read.mockResolvedValue(posted({ paid: "10" }));
+  rpc.batch.mockResolvedValue([
+    ["0xb5", "10", "0"],
+    ["0x0", "0", "0"],
+  ]);
+  rpc.head.mockResolvedValue({ number: 12, hash: "0xac", time: waitsOver });
+  rpc.execute.mockClear();
+  expect(await run()).toBeNull();
   expect(receipts).toEqual([
     {
       chainId: "0x2",
       gameId: 7,
-      closedAt: 1000 + WEEK,
-      unpaid: [
-        { home: "5", amount: "10", reason: "no_payout_wallet" },
-        { home: "9", amount: "20", reason: "identity_unavailable" },
-      ],
+      closedAt: waitsOver,
+      unpaid: [{ home: "9", owner: "0xa9", amount: "20", reason: CosignerWait.reason }],
     },
   ]);
   expect(rpc.execute.mock.calls).toEqual([[[close]]]);
 });
 
-it("pays the homes the co-signer signs, reports the refusal, and does not close", async () => {
+it("spends none of a pass's twenty payments on the held homes ahead of them", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (Number(home) <= 3) throw new CosignerWait();
+    return signature;
+  });
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  expect(await run({}, { ...settlement, race: { total: 25n, rewards } })).toBeNull();
+  expect(sentCalls().map((call) => call.calldata[2])).toEqual(
+    Array.from({ length: 20 }, (_, index) => String(index + 4)),
+  );
+});
+
+it("asks about at most twenty held homes a pass, and reaches the homes behind them on another pass", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (Number(home) <= 21) throw new CosignerWait();
+    return signature;
+  });
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  rpc.head.mockResolvedValue({ number: 10, hash: "0xaa", time: 1000 + WEEK });
+  const pass = () => run({}, { ...settlement, race: { total: 25n, rewards } });
+  expect(await pass()).toBeNull();
+  expect(cosigner.payRace).toHaveBeenCalledTimes(20);
+  expect(rpc.execute).not.toHaveBeenCalled();
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1060 + WEEK });
+  expect(await pass()).toBeNull();
+  expect(sentCalls().map((call) => call.calldata[2])).toEqual(["22", "23", "24", "25"]);
+  expect(receipts).toEqual([]);
+});
+
+it("asks past the homes the co-signer refuses for good, so they never hold back the rest of a pass", async () => {
+  const rewards = Array.from({ length: 25 }, (_, index) => reward(BigInt(index + 1), 1n, "0xa5"));
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (Number(home) <= 20) throw new CosignerRefusal("cosigner_wallet_differs");
+    return signature;
+  });
+  rpc.read.mockResolvedValue(posted({ total: "25" }));
+  await run({}, { ...settlement, race: { total: 25n, rewards } });
+  expect(sentCalls().map((call) => call.calldata[2])).toEqual(["21", "22", "23", "24", "25"]);
+  expect(receipts).toEqual([]);
+});
+
+it("pays the homes the co-signer signs, reports the failure, and does not close", async () => {
   cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
     if (home === "5") throw new Error("cosigner_unavailable");
     return signature;

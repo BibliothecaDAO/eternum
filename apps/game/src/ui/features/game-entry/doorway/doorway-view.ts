@@ -21,7 +21,7 @@ export type DoorwayAudience = "player" | "spectator";
  */
 type DoorwayBlocker =
   | { kind: "sign-in" }
-  | { kind: "waiting" }
+  | { kind: "waiting"; for: "settlement" | "main" }
   | { kind: "retry"; line: string; openRealm?: true }
   | { kind: "refused"; line: string }
   | { kind: "devices" };
@@ -147,7 +147,7 @@ const entryPlace = ({ phase, signedIn, accountError, foundingFailed = false, end
     case "account":
       return place("account", { blocker: accountError ? accountBlocker(accountError) : signedIn ? null : SIGN_IN });
     case "settlement-waiting":
-      return place("realm", { blocker: { kind: "waiting" } });
+      return place("realm", { blocker: { kind: "waiting", for: "settlement" } });
     case "settlement":
       return place("realm", { blocker: foundingFailed ? WORLD_DID_NOT_ANSWER : null });
     case "ready":
@@ -169,7 +169,7 @@ const bootPlace = ({
 }: BootSide): Place => {
   if (ended) return place("account", { done: true, spectating: "results" });
   if (refused) return place("map", { blocker: { kind: "refused", line: REFUSAL_LINES[refused] } });
-  if (waiting) return place("account", { blocker: { kind: "waiting" } });
+  if (waiting) return place("account", { blocker: { kind: "waiting", for: "main" } });
   switch (phase) {
     case "normalize_route":
     case "await_account":

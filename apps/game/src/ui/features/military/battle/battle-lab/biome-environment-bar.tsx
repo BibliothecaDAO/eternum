@@ -13,7 +13,7 @@ interface BiomeEnvironmentBarProps {
 
 const TROOPS: { type: TroopType; resourceId: ResourcesIds }[] = [
   { type: TroopType.Knight, resourceId: ResourcesIds.Knight },
-  { type: TroopType.Crossbowman, resourceId: ResourcesIds.Crossbowman },
+  { type: TroopType.Archer, resourceId: ResourcesIds.Archer },
   { type: TroopType.Paladin, resourceId: ResourcesIds.Paladin },
 ];
 

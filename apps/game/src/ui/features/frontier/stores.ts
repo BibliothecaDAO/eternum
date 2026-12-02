@@ -1,3 +1,4 @@
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { ESSENCE, LABOR, WHEAT } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
@@ -41,21 +42,21 @@ export const FRONTIER_STORES = {
   },
   troops: {
     resource: ResourcesIds.Knight,
-    icon: "troops",
+    icon: troopTypeMeaning(TroopType.Knight),
     word: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
     made: { category: research.BARRACKS, spentAt: "deploy" },
     troop: TroopType.Knight,
   },
-  crossbows: {
-    resource: ResourcesIds.Crossbowman,
-    icon: resourceMeaning(ResourcesIds.Crossbowman),
-    word: FRONTIER_TROOP_NAMES[TroopType.Crossbowman].many,
+  archers: {
+    resource: ResourcesIds.Archer,
+    icon: troopTypeMeaning(TroopType.Archer),
+    word: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
     made: { category: research.RANGE, spentAt: "deploy" },
-    troop: TroopType.Crossbowman,
+    troop: TroopType.Archer,
   },
   scouts: {
     resource: ResourcesIds.Paladin,
-    icon: resourceMeaning(ResourcesIds.Paladin),
+    icon: troopTypeMeaning(TroopType.Paladin),
     word: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
     made: { category: research.SCOUTS_LODGE, spentAt: "deploy" },
     troop: TroopType.Paladin,

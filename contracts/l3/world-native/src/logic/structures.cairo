@@ -1,5 +1,5 @@
 use starknet::ContractAddress;
-use starknet::storage::{StorageMapReadAccess, StoragePathEntry, StoragePointerReadAccess};
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
 use crate::resources::ResourceKey;
 use crate::structures::{Structure, StructureRecord};
 
@@ -33,6 +33,58 @@ pub fn structure(key: ResourceKey) -> Option<Structure> {
             metadata: record.metadata,
         },
     )
+}
+
+pub fn realm_holds_skin(
+    key: ResourceKey, owner: ContractAddress, has_wonder: bool, dev_mode_on: bool, family: u8,
+) -> bool {
+    let state = crate::state::read();
+    let golden_devcon_held = crate::devcon_holders::holds_golden_devcon(owner);
+    let devcon_held = golden_devcon_held || crate::devcon_holders::holds_regular_devcon(owner);
+    crate::names::holds_realm_skin(
+        state.entry.seals.read((key.game_id, owner)).is_some(),
+        state.settlements.home_aspects.read((key.game_id, key.entity_id)),
+        has_wonder,
+        devcon_held,
+        golden_devcon_held,
+        dev_mode_on,
+        family,
+    )
+}
+
+pub fn write_realm_skin(key: ResourceKey, family: u8) {
+    crate::state::write().structure_rules.realm_skins.write((key.game_id, key.entity_id), family);
+    StructureState::emit(
+        StructureState::Event::RowSet(
+            crate::events::RowSet {
+                version: 1,
+                model: 'RealmSkin',
+                keys: array![key.game_id.into(), key.entity_id.into()].span(),
+                values: array![family.into()].span(),
+            },
+        ),
+    );
+}
+
+pub fn auto_equip_season_one_skin(game_id: u32, home: u64, owner: ContractAddress) {
+    if home == 0 {
+        return;
+    }
+    let key = ResourceKey { game_id, entity_id: home };
+    let existing = match structure(key) {
+        Some(record) => record,
+        None => { return; },
+    };
+    if existing.owner != owner || existing.base.category != crate::taxonomy::REALM_CATEGORY {
+        return;
+    }
+    if crate::state::read().structure_rules.realm_skins.read((game_id, home)) != crate::names::DEFAULT_REALM_SKIN {
+        return;
+    }
+    if !realm_holds_skin(key, owner, existing.metadata.has_wonder, false, crate::names::SEASON_ONE_REALM_SKIN) {
+        return;
+    }
+    write_realm_skin(key, crate::names::SEASON_ONE_REALM_SKIN);
 }
 
 pub mod StructureState {
@@ -303,7 +355,7 @@ pub mod StructuresLogic {
         ) {
             let context = crate::commands::execution_context(game_id, context);
             let game = context.game.unbox();
-            assert!(game.end_at == 0 || context.timestamp < game.end_at, "game ended");
+            crate::game::assert_not_ended(game, context.timestamp);
             crate::logic::map::MapState::release_hyperstructure(tile_key(game_id, coord));
             let mut root = context.raw_root;
             let seed = crate::random::game_root(ref root, game_id);
@@ -328,7 +380,7 @@ pub mod StructuresLogic {
                 crate::settlement::SettlementCreation::Realm(realm) => {
                     record.metadata.realm_id = realm.realm_id;
                     record.metadata.order = realm.traits.order;
-                    record.metadata.has_wonder = realm.traits.wonder != 1;
+                    record.metadata.has_wonder = realm.traits.wonder != crate::realms::NO_WONDER;
                     record.resources_packed = pack_realm_resources(realm.traits.resources);
                 },
                 crate::settlement::SettlementCreation::Village(village) => {
@@ -348,6 +400,7 @@ pub mod StructuresLogic {
             match creation {
                 crate::settlement::SettlementCreation::Realm(realm) => {
                     crate::logic::research::write(key, crate::research::RealmKnowledge { learned: 0 });
+                    crate::logic::structures::auto_equip_season_one_skin(game_id, key.entity_id, actor);
                     if crate::rules::DAYS_IN_PLAY {
                         self.raise_realm_home(game_id, crate::entity_ids::namespace(key.entity_id), context);
                     }
@@ -462,6 +515,33 @@ pub mod StructuresLogic {
                         values: array![command.name].span(),
                     },
                 );
+        }
+        #[cfg(feature: "test_support")]
+        fn realm_skin(self: @ContractState, key: ResourceKey) -> crate::names::RealmSkin {
+            crate::names::RealmSkin { family: self.data.structure_rules.realm_skins.read((key.game_id, key.entity_id)) }
+        }
+        fn set_realm_skin(
+            ref self: ContractState,
+            game_id: u32,
+            actor: ContractAddress,
+            command: crate::names::SetRealmSkin,
+            context: crate::commands::ActionContext,
+        ) {
+            let context = crate::commands::execution_context(game_id, context);
+
+            let game = context.game.unbox();
+            assert_playing(game, context.timestamp);
+            let key = ResourceKey { game_id, entity_id: command.entity_id };
+            let record = crate::logic::structures::record(key);
+            assert!(record.owner == actor, "actor does not own realm");
+            assert!(record.base.category == crate::taxonomy::REALM_CATEGORY, "not a realm");
+            assert!(
+                crate::logic::structures::realm_holds_skin(
+                    key, actor, record.metadata.has_wonder, game.dev_mode_on, command.family,
+                ),
+                "realm skin not held",
+            );
+            crate::logic::structures::write_realm_skin(key, command.family);
         }
     }
     #[abi(embed_v0)]
@@ -657,7 +737,7 @@ pub mod StructuresLogic {
                 .initialize_resources(key, capacity * RESOURCE_PRECISION);
             match discovery {
                 Discovery::Camp => {},
-                Discovery::Rift | Discovery::Beasts => {},
+                Discovery::Rift | Discovery::Beasts | Discovery::BeastBand => {},
                 Discovery::Ruin(reward) => {
                     crate::logic::army_relics::store_ruin(key, reward);
                     let depth = crate::logic::expeditions::depth_at(game_id, coord);
@@ -670,14 +750,15 @@ pub mod StructuresLogic {
             }
             crate::logic::structures::StructureState::create(key, record);
             crate::logic::map::MapState::occupy(tile_key(game_id, coord), id, occupier, true);
-            crate::guards::IGuardInitializationDispatcherTrait::initialize_structure_guards(
-                crate::guards::IGuardInitializationLibraryDispatcher {
+            crate::guards::IFrontierGuardInitializationDispatcherTrait::initialize_structure_guards(
+                crate::guards::IFrontierGuardInitializationLibraryDispatcher {
                     class_hash: crate::logic::release::class_of(game_id, crate::slots::MAP),
                 },
                 key,
                 seed,
                 timestamp,
                 game_context.rules.unbox(),
+                discovery == Discovery::BeastBand,
             );
             id
         }

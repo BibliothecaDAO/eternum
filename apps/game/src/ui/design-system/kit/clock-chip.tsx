@@ -1,4 +1,4 @@
-import { formatClockTime, formatDate, formatDuration } from "@bibliothecadao/types";
+import { formatClockTime, formatDate, formatDuration, UNKNOWN, validUnixSeconds } from "@bibliothecadao/types";
 import { AppChip } from "./app-elements";
 import { Pill } from "./pill";
 import { CLOCK_WORDS, LEFT } from "./words";
@@ -19,30 +19,38 @@ const countdown = (prefix: ClockPrefix, seconds: number) =>
  * time and the time left; further out, its date and time ("Opens 14 Oct, 18:00"); a finished game, its date alone
  * ("7 Oct"). Frontier days run 8 to 24 hours, so the line never says "tonight" or "24h". Unknown is a dash.
  */
-export const clockLine = (prefix: ClockPrefix | null, at: number | undefined, now: number): string => {
-  if (prefix === null) return formatDate(at, now);
+export const clockLine = (prefix: ClockPrefix | null, at: number | null | undefined, now: number): string => {
+  const valid = validUnixSeconds(at);
+  if (prefix === null) return formatDate(valid, now);
   const word = CLOCK_WORDS[prefix];
-  if (at !== undefined && isWithinADay(at, now)) return `${word} ${clockAt(at, now)} · ${countdown(prefix, at - now)}`;
-  return `${word} ${clockAt(at, now)}`;
+  if (valid !== null && isWithinADay(valid, now))
+    return `${word} ${clockAt(valid, now)} · ${countdown(prefix, valid - now)}`;
+  return `${word} ${clockAt(valid, now)}`;
 };
 
 /** A moment alone, with no time left: its local clock time within a day ("16:30"), else its date too ("14 Oct, 18:00"). */
-const clockAt = (at: number | undefined, now: number): string =>
-  at === undefined || isWithinADay(at, now) ? formatClockTime(at) : `${formatDate(at, now)}, ${formatClockTime(at)}`;
+const clockAt = (at: number | null, now: number): string =>
+  at === null || isWithinADay(at, now) ? formatClockTime(at) : `${formatDate(at, now)}, ${formatClockTime(at)}`;
 
-type ClockMoment = { prefix: ClockPrefix | null; at: number | undefined; now: number };
+type ClockMoment = { prefix: ClockPrefix | null; at: number | null | undefined; now: number };
 
 /** A moment's icon: the hourglass within a day, the calendar further out or for a finished game's date. */
-const clockIcon = ({ prefix, at, now }: ClockMoment) =>
-  prefix !== null && at !== undefined && isWithinADay(at, now) ? "hourglass" : "calendar";
+export const clockIcon = ({ prefix, at, now }: ClockMoment) => {
+  const valid = validUnixSeconds(at);
+  return prefix !== null && valid !== null && isWithinADay(valid, now) ? "hourglass" : "calendar";
+};
 
 /** A moment as the shell kit's chip. */
 export const ClockChip = (moment: ClockMoment) => (
   <Pill icon={clockIcon(moment)}>{clockLine(moment.prefix, moment.at, moment.now)}</Pill>
 );
 
-export const countdownLine = (prefix: ClockPrefix, at: number, now: number): string =>
-  `${CLOCK_WORDS[prefix]} ${countdown(prefix, at - now)}`;
+export const countdownLine = (prefix: ClockPrefix, at: number, now: number): string => {
+  const valid = validUnixSeconds(at);
+  return valid === null
+    ? `${CLOCK_WORDS[prefix]} ${UNKNOWN}`
+    : `${CLOCK_WORDS[prefix]} ${countdown(prefix, valid - now)}`;
+};
 
 export const AppCountdownChip = ({ prefix, at, now }: { prefix: ClockPrefix; at: number; now: number }) => (
   <AppChip icon="hourglass">{countdownLine(prefix, at, now)}</AppChip>

@@ -433,7 +433,7 @@ test("metadata presence follows all confirmed event pages; differing metadata re
 test("the signing and auditing services use the paid RPC, the status probe the public one; deployer and cold admin keys never enter Worker values", () => {
   const access = { teamDomain: "realms.cloudflareaccess.com", audience: "aud", operators: ["o@x.io"], writers: [] };
   const map = Object.fromEntries(
-    workers.map((worker) => [worker.id, workerSecrets(worker, input, secrets, keys, access)]),
+    workers.map((worker) => [worker.id, workerSecrets(worker, input, secrets, keys, access, environments.dev)]),
   );
   for (const name of ["identity", "relay", "monitor"]) expect(map[name]!.L2_RPC_URL).toBe(input.rpc);
   expect(map.status!.L2_RPC_URL).toBe(PUBLIC_L2_RPC_URL);
@@ -456,7 +456,9 @@ test("the signing and auditing services use the paid RPC, the status probe the p
     ACCESS_AUD: "aud",
   });
   const admin = workers.find((worker) => worker.id === "admin")!;
-  expect(() => workerSecrets(admin, input, secrets, keys, undefined)).toThrow("Admin access is not set up yet");
+  expect(() => workerSecrets(admin, input, secrets, keys, undefined, environments.dev)).toThrow(
+    "Admin access is not set up yet",
+  );
 });
 
 test("setup asks for an alert email on production only, and dev's inputs can never hold one", () => {
@@ -494,7 +496,7 @@ test("every environment offers Discord sign-in: setup asks for it, requires it a
   for (const missing of [unset, { ...input, discordClientId: "" }, { ...input, discordClientSecret: "" }])
     expect(() => validateInputs(missing as Inputs, environments.dev)).toThrow("Discord sign-in needs");
   const identity = workers.find((worker) => worker.id === "identity")!;
-  expect(workerSecrets(identity, input, secrets, keys, undefined)).toMatchObject({
+  expect(workerSecrets(identity, input, secrets, keys, undefined, environments.dev)).toMatchObject({
     DISCORD_CLIENT_ID: "fake-discord-id",
     DISCORD_CLIENT_SECRET: "fake-discord-secret",
   });
@@ -508,7 +510,7 @@ test("Google, Apple and X sign-in reach the identity Worker only as a pair the o
   }
   const withGoogle = { ...input, googleClientId: "fake-google-id", googleClientSecret: "fake-google-secret" };
   expect(() => validateInputs(withGoogle, environments.dev)).not.toThrow();
-  const installed = workerSecrets(identity, withGoogle, secrets, keys, undefined);
+  const installed = workerSecrets(identity, withGoogle, secrets, keys, undefined, environments.dev);
   expect(installed).toMatchObject({ GOOGLE_CLIENT_ID: "fake-google-id", GOOGLE_CLIENT_SECRET: "fake-google-secret" });
   expect(
     Object.keys(installed)
@@ -516,21 +518,28 @@ test("Google, Apple and X sign-in reach the identity Worker only as a pair the o
       .sort(),
   ).toEqual(["DISCORD_CLIENT_ID", "GOOGLE_CLIENT_ID"]);
   for (const half of [
-    { ...input, appleClientId: "party.realms.signin" },
     { ...input, twitterClientSecret: "fake-x-secret" },
     { ...input, googleClientId: " ", googleClientSecret: "fake-google-secret" },
   ])
     expect(() => validateInputs(half, environments.dev)).toThrow("or neither");
+  expect(() => validateInputs({ ...input, appleClientId: "party.realms.signin" }, environments.dev)).toThrow(
+    "or none of them",
+  );
+  expect(() =>
+    validateInputs({ ...input, xClientId: "id", xClientSecret: "secret" } as Inputs, environments.dev),
+  ).toThrow('no sign-in provider "x"');
 });
 
 test("the identity Worker gets AVNU's paymaster key only when inputs.json holds one, and setup never asks for it", () => {
   for (const environment of ["dev", "production"] as const)
     expect(setupQuestions(environments[environment]).map(([name]) => name)).not.toContain("avnuPaymasterApiKey");
   const identity = workers.find((worker) => worker.id === "identity")!;
-  expect(workerSecrets(identity, input, secrets, keys, undefined).AVNU_PAYMASTER_API_KEY).toBe("fake-avnu-key");
+  expect(workerSecrets(identity, input, secrets, keys, undefined, environments.dev).AVNU_PAYMASTER_API_KEY).toBe(
+    "fake-avnu-key",
+  );
   const { avnuPaymasterApiKey: _key, ...keyless } = input;
   expect(() => validateInputs(keyless, environments.dev)).not.toThrow();
-  expect(Object.keys(workerSecrets(identity, keyless, secrets, keys, undefined))).not.toContain(
+  expect(Object.keys(workerSecrets(identity, keyless, secrets, keys, undefined, environments.dev))).not.toContain(
     "AVNU_PAYMASTER_API_KEY",
   );
   for (const avnuPaymasterApiKey of ["", "  "])
@@ -539,16 +548,20 @@ test("the identity Worker gets AVNU's paymaster key only when inputs.json holds 
     );
   const others = workers.filter((worker) => worker.id !== "identity" && worker.id !== "admin");
   for (const worker of others)
-    expect(Object.values(workerSecrets(worker, input, secrets, keys, undefined))).not.toContain("fake-avnu-key");
+    expect(Object.values(workerSecrets(worker, input, secrets, keys, undefined, environments.dev))).not.toContain(
+      "fake-avnu-key",
+    );
 });
 
 test("the identity Worker gets the APNs key only when inputs.json holds all of it, and setup never asks for it", () => {
   for (const environment of ["dev", "production"] as const)
     expect(setupQuestions(environments[environment]).map(([name]) => name)).not.toContain("apnsPrivateKey");
   const identity = workers.find((worker) => worker.id === "identity")!;
-  expect(Object.keys(workerSecrets(identity, input, secrets, keys, undefined))).not.toContain("APNS_PRIVATE_KEY");
+  expect(Object.keys(workerSecrets(identity, input, secrets, keys, undefined, environments.dev))).not.toContain(
+    "APNS_PRIVATE_KEY",
+  );
   const apns = { apnsTeamId: "FAKETEAM01", apnsKeyId: "FAKEKEY001", apnsPrivateKey: "fake-apns-pem" };
-  expect(workerSecrets(identity, { ...input, ...apns }, secrets, keys, undefined)).toMatchObject({
+  expect(workerSecrets(identity, { ...input, ...apns }, secrets, keys, undefined, environments.dev)).toMatchObject({
     APNS_TEAM_ID: "FAKETEAM01",
     APNS_KEY_ID: "FAKEKEY001",
     APNS_PRIVATE_KEY: "fake-apns-pem",
@@ -558,19 +571,23 @@ test("the identity Worker gets the APNs key only when inputs.json holds all of i
       expect(() => validateInputs({ ...input, ...apns, [part]: value }, environments.dev)).toThrow("or none of them");
   const others = workers.filter((worker) => worker.id !== "identity" && worker.id !== "admin");
   for (const worker of others)
-    expect(Object.values(workerSecrets(worker, { ...input, ...apns }, secrets, keys, undefined))).not.toContain(
-      "fake-apns-pem",
-    );
+    expect(
+      Object.values(workerSecrets(worker, { ...input, ...apns }, secrets, keys, undefined, environments.dev)),
+    ).not.toContain("fake-apns-pem");
 });
 
 test("the status monitor emails incidents through the identity Worker's Resend key, to the address setup recorded", () => {
   const status = workers.find((worker) => worker.id === "status")!;
-  expect(workerSecrets(status, { ...input, alertEmail: "oncall@example.test" }, secrets, keys, undefined)).toEqual({
+  expect(
+    workerSecrets(status, { ...input, alertEmail: "oncall@example.test" }, secrets, keys, undefined, environments.dev),
+  ).toEqual({
     L2_RPC_URL: PUBLIC_L2_RPC_URL,
     RESEND_API_KEY: input.resend,
     ALERT_EMAIL: "oncall@example.test",
   });
-  expect(workerSecrets(status, { ...input, alertEmail: undefined }, secrets, keys, undefined)).toEqual({
+  expect(
+    workerSecrets(status, { ...input, alertEmail: undefined }, secrets, keys, undefined, environments.dev),
+  ).toEqual({
     L2_RPC_URL: PUBLIC_L2_RPC_URL,
     RESEND_API_KEY: input.resend,
   });

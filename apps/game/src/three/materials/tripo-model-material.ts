@@ -28,6 +28,7 @@ import {
   pow,
   smoothstep,
   texture,
+  userData,
   vec3,
   vec4,
 } from "three/tsl";
@@ -38,6 +39,7 @@ import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
 
 const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_COLOR = color(new Color(spec.rim.color));
+export const OWNER_CLOTH_COLOR = "ownerClothColor";
 
 class TripoStandardNodeMaterial extends FrostedStandardNodeMaterial {
   constructor(private readonly ownershipCloth: boolean) {
@@ -51,8 +53,7 @@ class TripoStandardNodeMaterial extends FrostedStandardNodeMaterial {
     }
     const baseRgb = materialColor.rgb;
     const calibrated = buildCalibratedColorNode(baseRgb, true);
-    const hasInstanceColor = Boolean((builder.object as Mesh & { instanceColor?: unknown }).instanceColor);
-    const painted = applyTroopOwnershipCloth(baseRgb, calibrated, hasInstanceColor);
+    const painted = applyTroopOwnershipCloth(baseRgb, calibrated, resolveOwnerColorNode(builder.object as Mesh));
     diffuseColor.assign(vec4(painted, float(this.opacity)));
     if (!this.transparent || this.alphaTest > 0) {
       diffuseColor.rgb.assign(applyEndgameFrost(diffuseColor.rgb));
@@ -225,12 +226,19 @@ function buildCalibratedColorNode(baseRgb: ReturnType<typeof sampleBaseRgb>, tro
   return graded.add(RIM_COLOR.mul(fresnel).mul(spec.rim.strength));
 }
 
+function resolveOwnerColorNode(mesh: Mesh & { instanceColor?: unknown }) {
+  if (mesh.instanceColor) return instanceColor;
+  if (mesh.userData[OWNER_CLOTH_COLOR] instanceof Color)
+    return userData(OWNER_CLOTH_COLOR, "color") as unknown as typeof instanceColor;
+  return null;
+}
+
 function applyTroopOwnershipCloth(
   rawRgb: ReturnType<typeof sampleBaseRgb>,
   calibratedRgb: ReturnType<typeof buildCalibratedColorNode>,
-  hasInstanceColor: boolean,
+  ownerColor: ReturnType<typeof resolveOwnerColorNode>,
 ) {
-  if (!hasInstanceColor) return calibratedRgb;
+  if (!ownerColor) return calibratedRgb;
   const hi = max(rawRgb.r, max(rawRgb.g, rawRgb.b));
   const lo = min(rawRgb.r, min(rawRgb.g, rawRgb.b));
   const sat = hi.sub(lo).div(max(hi, float(0.0001)));
@@ -239,7 +247,7 @@ function applyTroopOwnershipCloth(
     .mul(smoothstep(0.0, 0.012, rawRgb.b.sub(rawRgb.g.mul(1.02))))
     .mul(smoothstep(0.1, 0.28, sat));
   const shade = clamp(luma.mul(spec.troop.clothShadeScale).add(spec.troop.clothShadeFloor), float(0), float(1));
-  return mix(calibratedRgb, instanceColor.mul(shade), clothMask);
+  return mix(calibratedRgb, ownerColor.mul(shade), clothMask);
 }
 
 function buildGroundContactAoNode(hasAoMap: boolean) {

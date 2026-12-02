@@ -1,4 +1,4 @@
-import { WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { SEASON_REWARD_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import {
   IdentityRequestError,
@@ -11,7 +11,12 @@ import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-
 import { lazy, Suspense, useState } from "react";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
-import { identityClient, identityUsername, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import {
+  identityClient,
+  identityUsername,
+  useIdentitySession,
+  useIdentitySessionStore,
+} from "@/hooks/context/identity-session";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppChip, AppChoice, AppNotice } from "@/ui/design-system/kit/app-elements";
 
@@ -28,6 +33,8 @@ import { invalidateLordsBalance } from "../value/use-lords-balance";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 import { RealmsWalletFunds } from "./realms-wallet-funds";
 import { RealmsWalletRecovery, RecoverStart } from "./realms-wallet-recovery";
+import type { SeasonRewardState } from "../value/season-reward-context";
+import { PayoutWalletRewardBanner } from "../value/season-reward-surfaces";
 
 const WalletPicker = lazy(() =>
   import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletPicker })),
@@ -51,21 +58,16 @@ type Step =
   | { kind: "recover" }
   | { kind: "code"; change: Change };
 
-/**
- * The payout wallet (design 3): linking or replacing takes the new wallet's signature and a 6-digit code sent to the
- * account's email; unlinking takes the code alone, so a player who lost the wallet can still unlink it. The first wallet
- * receives at once; a replacement's first payout waits out the co-signer's hold. A player with no wallet makes the
- * default wallet: a Ready 0.5 account their passkey owns, with the Realms guardian (apps/realms/server/
- * default-wallet-plugin.ts). We hold no key that can move it.
- */
 export const PayoutWalletPanel = ({
   wallet,
   email,
+  reward = null,
   onChanged,
 }: {
   /** The linked wallet's address; null when the account has none. */
   wallet: string | null;
   email: string;
+  reward?: SeasonRewardState | null;
   onChanged: () => void;
 }) => {
   const queryClient = useQueryClient();
@@ -96,6 +98,7 @@ export const PayoutWalletPanel = ({
         <Linked
           address={wallet}
           isDefault={isDefault}
+          reward={reward}
           onReplace={() => setStep({ kind: "choose" })}
           onUnlink={() => setStep({ kind: "code", change: { kind: "unlink" } })}
           onRecover={recover}
@@ -109,6 +112,9 @@ export const PayoutWalletPanel = ({
         <p className="text-app-heading text-app-ink">{WALLET_WORDS.unlinkTitle}</p>
       )}
       {walletUnread && <WalletUnread onRetry={readWalletAgain} />}
+      {wallet === null && reward?.status === "waiting" && step.kind === "choose" && (
+        <PayoutWalletRewardBanner reward={reward} />
+      )}
       {body()}
       {defaultWallet && !isDefault && (step.kind === "linked" || step.kind === "choose") && (
         <RealmsWallet address={defaultWallet.address} onRecover={recover} />
@@ -186,11 +192,12 @@ const CreateWallet = ({
   onCreated: () => void;
   onCodeNeeded: (passkey: NewPasskey | undefined) => void;
 }) => {
-  const session = useIdentitySessionStore((state) => state.session);
+  const identity = useIdentitySession();
   const { wallet: existing } = useDefaultWallet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!session) return null;
+  if (identity.status !== "signed-in") return null;
+  const { session } = identity;
   // Until the account's wallet is known, no passkey is made: one that already has a wallet would get a useless one.
   const unknown = existing === undefined;
   const { realmsId, email } = session.user;
@@ -271,6 +278,7 @@ const CodeStep = ({ change, email, onDone }: { change: Change; email: string; on
 const Linked = ({
   address,
   isDefault,
+  reward,
   onReplace,
   onUnlink,
   onRecover,
@@ -278,19 +286,24 @@ const Linked = ({
   address: string;
   /** The account's own default wallet, which the player knows by name rather than by address. */
   isDefault: boolean;
+  reward: SeasonRewardState | null;
   onReplace: () => void;
   onUnlink: () => void;
   onRecover: () => void;
 }) => {
   const [sending, setSending] = useState(false);
+  const chipWord = reward?.status === "paid" ? SEASON_REWARD_WORDS.paidChip : WALLET_WORDS.canReceive;
   return (
     <>
       {!isDefault && <Track at={STEPS.length} />}
       <WalletCard
         address={address}
         name={isDefault ? WALLET_WORDS.realmsWallet : undefined}
-        chip={{ icon: "check", word: WALLET_WORDS.canReceive }}
+        chip={{ icon: "check", word: chipWord }}
       />
+      {reward && (reward.status === "sending" || reward.status === "paid") && (
+        <PayoutWalletRewardBanner reward={reward} />
+      )}
       {isDefault && <RealmsWalletFunds address={address} onSending={setSending} />}
       {!sending && (
         <>

@@ -196,7 +196,7 @@ pub mod SettlementPoolState {
 #[starknet::component]
 pub mod SettlementState {
     use core::num::traits::Zero;
-    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePathEntry, StoragePointerReadAccess};
+    use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
     use crate::events::RowSet;
     use crate::settlement::{EntryEntitlement, EntryKey, PlayerEntry, SettlementProgress};
 
@@ -220,9 +220,9 @@ pub mod SettlementState {
             if let Some(previous) = previous {
                 assert!(previous == entitlement, "conflicting entry entitlement");
                 return;
-            } else if self.data.settlements.entries.read((key.game_id, key.owner)).is_some() {
-                self.attach_source_to_founded_home(key, entitlement);
-            } else if entitlement.pass_kind == crate::settlement::HELD_REALM_KIND {
+            }
+            assert!(self.data.settlements.entries.read((key.game_id, key.owner)).is_none(), "home already founded");
+            if entitlement.pass_kind == crate::settlement::HELD_REALM_KIND {
                 self.reserve_held_realm(key, entitlement);
             }
             self.data.settlements.entitlements.write((key.game_id, key.owner), Some(entitlement));
@@ -238,22 +238,6 @@ pub mod SettlementState {
                     },
                 );
         }
-        fn owned_open_home(self: @ComponentState<TContractState>, key: EntryKey) -> u64 {
-            let home = self.data.games.open_homes.read((key.game_id, key.owner));
-            assert!(home != 0, "owner has no open home");
-            let owner = self.data.structures.structures.entry((key.game_id, home)).owner.read();
-            assert!(owner == key.owner, "home owner changed");
-            home
-        }
-        fn attach_source_to_founded_home(
-            ref self: ComponentState<TContractState>, key: EntryKey, entitlement: EntryEntitlement,
-        ) {
-            let home = self.owned_open_home(key);
-            assert!(entitlement.pass_kind == crate::settlement::HELD_REALM_KIND, "invalid home source");
-            self.reserve_held_realm(key, entitlement);
-            self.claim_held_realm(key, entitlement.realm_id.try_into().unwrap(), home);
-        }
-
         fn reserve_held_realm(ref self: ComponentState<TContractState>, key: EntryKey, entitlement: EntryEntitlement) {
             assert!(entitlement.realm_id > 0 && entitlement.realm_id <= 8000, "invalid canonical realm");
             assert!(
@@ -270,14 +254,6 @@ pub mod SettlementState {
         }
         fn claim_held_realm(ref self: ComponentState<TContractState>, key: EntryKey, realm_id: u32, home: u64) {
             let game_id = key.game_id;
-            let joined = self.data.settlements.home_aspects.read((game_id, home));
-            if joined != 0 {
-                let orders = crate::logic::aspects::rules();
-                let traits = crate::realms::decode_traits(self.data.realms.traits.read(realm_id));
-                assert!(
-                    crate::aspects::order_aspect(orders, traits.order) == joined, "Realm belongs to another Aspect",
-                );
-            }
             assert!(
                 self.data.settlements.held_realm_owners.read((game_id, realm_id)) == key.owner,
                 "Realm reserved for another owner",

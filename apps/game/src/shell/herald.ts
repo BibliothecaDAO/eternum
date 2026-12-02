@@ -41,9 +41,32 @@ export const gameRefOf = (game: DirectoryGame): GameRef => ({ chainId: game.chai
 interface ShardDirectory {
   /** Live and upcoming games; a settled game lives in the history instead. */
   games: DirectoryGame[];
+  confirmedBlock?: number;
 }
 
 const DIRECTORY_QUERY_KEY = ["shell", "directory"] as const;
+const DIRECTORY_POLL_MS = 15_000;
+const DIRECTORY_CATCH_UP_MS = 1_000;
+const DIRECTORY_CATCH_UP_WINDOW_MS = 15_000;
+
+let catchUp: { block: number; until: number } | null = null;
+
+export const useAwaitDirectoryBlock = (): ((block: number) => void) => {
+  const client = useQueryClient();
+  return useCallback(
+    (block: number) => {
+      catchUp = { block, until: Date.now() + DIRECTORY_CATCH_UP_WINDOW_MS };
+      void client.refetchQueries({ queryKey: DIRECTORY_QUERY_KEY });
+    },
+    [client],
+  );
+};
+
+const isCatchingUp = (directory: ShardDirectory | undefined): boolean =>
+  catchUp !== null &&
+  Date.now() < catchUp.until &&
+  directory?.confirmedBlock !== undefined &&
+  directory.confirmedBlock < catchUp.block;
 
 /**
  * Our directory from the Worker, the one list of shards and their games. No shard's Herald is contacted here: a game's
@@ -53,7 +76,7 @@ export const fetchDirectories = async (player: string | null): Promise<ShardDire
   const shard = await fetchDirectory(player);
   if (!shard?.games) return { games: [] };
   const { chainId } = shard;
-  return { games: shard.games.map((game) => ({ ...game, chainId })) };
+  return { games: shard.games.map((game) => ({ ...game, chainId })), confirmedBlock: shard.confirmedBlock };
 };
 
 interface GuardianIdentity {
@@ -103,9 +126,15 @@ export const useRealmsAccountOf = (): ((realmsId: string) => string | null) => {
 };
 
 export const useRealmsPlayer = () => {
-  const { session } = useIdentitySession();
-  const guardian = useQuery({ ...GUARDIAN_QUERY, enabled: session !== null });
-  return { ...guardian, data: realmsPlayerOf(session?.user.realmsId, guardian.data) };
+  const identity = useIdentitySession();
+  const loadingIdentity = identity.status === "loading";
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
+  const guardian = useQuery({ ...GUARDIAN_QUERY, enabled: realmsId !== null });
+  return {
+    ...guardian,
+    isPending: loadingIdentity || guardian.isPending,
+    data: realmsId ? realmsPlayerOf(realmsId, guardian.data) : null,
+  };
 };
 
 /** The signed-in player's account address outside React, as `useRealmsPlayer` reads it: null until both have answered. */
@@ -136,14 +165,15 @@ export const followRealmsPlayer = (onChange: () => void): (() => void) => {
 };
 
 export const useDirectory = () => {
-  const { session } = useIdentitySession();
+  const identity = useIdentitySession();
   const client = useQueryClient();
-  const realmsId = session?.user.realmsId ?? null;
+  const realmsId = identity.status === "signed-in" ? identity.session.user.realmsId : null;
   return useQuery({
     queryKey: [...DIRECTORY_QUERY_KEY, realmsId],
     queryFn: async () =>
       fetchDirectories(realmsId ? realmsPlayerOf(realmsId, await client.fetchQuery(GUARDIAN_QUERY)) : null),
-    refetchInterval: 15_000,
+    enabled: identity.status !== "loading",
+    refetchInterval: (query) => (isCatchingUp(query.state.data) ? DIRECTORY_CATCH_UP_MS : DIRECTORY_POLL_MS),
   });
 };
 

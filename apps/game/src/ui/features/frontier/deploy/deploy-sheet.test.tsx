@@ -6,6 +6,7 @@ import {
   DEPLOY_WORDS,
   NO_OPEN_TILE,
   NO_TROOPS_AT_HOME,
+  TROOP_TRAIT_WORDS,
   UNIT_DETAILS_WORDS,
   wheatForOnly,
 } from "@/ui/design-system/kit/words";
@@ -33,11 +34,10 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
 const clock = vi.hoisted(() => ({ tick: 3 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => clock.tick,
-  useCurrentArmiesTick: () => 3,
   useNowSeconds: () => 350,
 }));
 
-import { wire } from "@/lab/game/lab-chain";
+import { wire } from "@/testing/frontier/facts";
 import { GameProvider } from "@/hooks/context/game-context";
 import { inFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -270,15 +270,28 @@ describe("the Deploy sheet", () => {
     const { store, row } = frontierDay();
     const staminaRules = store.require("SliceRules", { game_id: 1 }).troop_stamina_config;
     const figures = {
-      lightCut: 100 - nativeRuleConstants.FRONTIER_LIGHT_DAMAGE_PERCENT,
+      archerCut: 100 - nativeRuleConstants.FRONTIER_ARCHER_DAMAGE_PERCENT,
+      scoutCut: 100 - nativeRuleConstants.FRONTIER_SCOUT_DAMAGE_PERCENT,
       guardCut: 100 - nativeRuleConstants.FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT,
       scoutReveal: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
       baseReveal: staminaRules.stamina_explore_stamina_cost,
       attackStamina: staminaRules.stamina_attack_req,
     };
     expect(troopFigures(store, 1)).toEqual(figures);
-    const knight = { mark: "blade", light: false, guard: true, scout: false } as const;
+    const knight = { mark: "blade", damageCut: null, guard: true, scout: false } as const;
     expect(troopTraits(TroopType.Knight)).toEqual(knight);
+    expect(troopTraits(TroopType.Archer)).toEqual({
+      mark: "bow",
+      damageCut: "archer",
+      guard: false,
+      scout: false,
+    });
+    expect(troopTraits(TroopType.Paladin)).toEqual({
+      mark: "blade",
+      damageCut: "scout",
+      guard: false,
+      scout: true,
+    });
     const { host, root } = render(store, row);
     try {
       const card = host.querySelector<HTMLElement>(".deploy-troop-card")!;
@@ -295,7 +308,10 @@ describe("the Deploy sheet", () => {
       });
       const popover = document.querySelector<HTMLElement>("[data-unit-details-popover]")!;
       expect(popover.textContent).toContain(COMBAT_MARK_WORDS.blade);
-      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.headline(knight, figures));
+      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(knight.mark));
+      expect(popover.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[knight.mark]);
+      expect(popover.textContent).toContain(TROOP_TRAIT_WORDS.guardValue(figures));
+      expect(popover.textContent).not.toMatch(/full damage|hits together/i);
     } finally {
       act(() => root.unmount());
       host.remove();

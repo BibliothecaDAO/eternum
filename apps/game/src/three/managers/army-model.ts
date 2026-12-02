@@ -1,33 +1,22 @@
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { gltfLoader } from "@/three/utils/utils";
 import { FELT_CENTER } from "@/ui/config";
-import { SHIP_WORLD_SCALE } from "@/three/characters/ships/ship-design";
+import { bakeShipWorldScale } from "@/three/characters/ships/ship-design";
 import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
-import {
-  BufferGeometry,
-  Color,
-  Euler,
-  Group,
-  InstancedBufferAttribute,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  Object3D,
-  Scene,
-  Vector3,
-} from "three";
+import { Color, Euler, Group, InstancedMesh, Matrix4, Mesh, Object3D, Scene, Vector3 } from "three";
 import { incrementWorldmapRenderCounter } from "../perf/worldmap-render-diagnostics";
 import { createSlotDirtyRange, flushSlotDirtyRange, markSlotDirty } from "../utils/instance-update-ranges";
 import { env } from "../../../env";
 import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
 import {
-  ARMY_PACE_SPEED,
+  ARMY_MOVEMENT_SPEED,
   buildArmyModelAssetPath,
+  isClipTroopModelType,
   TROOP_TO_MODEL,
   TROOP_TO_SHIP_MODEL,
   isShipModel,
-} from "../constants";
-import { ArmyInstanceData, type ArmyPace, ModelData, ModelType, MovementData, SplineMovementData } from "../types/army";
+} from "../constants/army-constants";
+import { ArmyInstanceData, ModelData, ModelType, MovementData, SplineMovementData } from "../types/army";
 import { getHexForWorldPosition } from "../utils";
 import { applyEasing, EasingType } from "../utils/easing";
 import { getArmyGroundOffset, groundModelMatrix } from "../utils/model-grounding";
@@ -35,6 +24,8 @@ import { MaterialPool } from "../utils/material-pool";
 import { MemoryMonitor } from "../utils/memory-monitor";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "./army-model-materials";
 import { ArmyContactShadows } from "./army-contact-shadow";
+import { ArmyRelicGlow } from "./army-relic-glow";
+import type { RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import type { ResolvedCosmeticSkin } from "../cosmetics/types";
 import { resolvePrimarySkinGltf } from "../cosmetics/skin-asset-source";
 import {
@@ -58,6 +49,9 @@ import { installArmyModelDebugHooks } from "./army-model-debug-hooks";
 import { resolveRenderableBaseModel } from "./army-model-render-policy";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
+import { worldYawBetween, worldYawFromDirection, type HorizontalPoint } from "../utils/unit-facing";
+import { armyGroundSpeedOf, type ClipTroopMotion } from "../characters/clip-troops/clip-troop-army-layer";
+import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
 
 const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
@@ -66,17 +60,6 @@ const flushArmyModelSlotUploads = (modelData: ModelData): void => {
     ...modelData.instancedMeshes.flatMap((mesh) => [mesh.instanceMatrix, mesh.instanceColor]),
   ]);
 };
-
-/** Bake authored -Z bows into the movement system's +Z forward axis and tile scale. */
-function bakeShipWorldScale(scene: Object3D): void {
-  const scaled = new Set<BufferGeometry>();
-  scene.traverse((child) => {
-    if (!(child instanceof Mesh) || scaled.has(child.geometry)) return;
-    child.geometry.rotateY(Math.PI);
-    child.geometry.scale(SHIP_WORLD_SCALE, SHIP_WORLD_SCALE, SHIP_WORLD_SCALE);
-    scaled.add(child.geometry);
-  });
-}
 
 function isWaterBiome(biome: BiomeType): boolean {
   return biome === BiomeType.Ocean || biome === BiomeType.DeepOcean;
@@ -111,6 +94,8 @@ function resolveTroopModel(
   return fallbackModel;
 }
 
+const NO_RELICS: readonly RelicKind[] = [];
+
 export class ArmyModel {
   // Core properties
   private readonly scene: Scene;
@@ -123,6 +108,7 @@ export class ArmyModel {
   private readonly entityModelMap: Map<number, ModelType> = new Map();
   private readonly movingInstances: Map<number, MovementData> = new Map();
   private readonly instanceData: Map<number, ArmyInstanceData> = new Map();
+  private readonly entityRelics: Map<number, readonly RelicKind[]> = new Map();
   private readonly matrixIndexOwners: Map<number, number> = new Map();
   private movementCompleteCallbacks: Map<number, () => void> = new Map();
 
@@ -139,7 +125,6 @@ export class ArmyModel {
   private readonly dummyMatrix: Matrix4 = new Matrix4();
   private readonly dummyEuler: Euler = new Euler();
   private readonly tempVector1: Vector3 = new Vector3();
-  private readonly tempVector3: Vector3 = new Vector3();
 
   private instanceCount = 0;
   private currentVisibleCount: number = 0;
@@ -150,7 +135,6 @@ export class ArmyModel {
 
   // Configuration constants
   private readonly SCALE_TRANSITION_SPEED = 5.0;
-  private readonly MOVEMENT_SPEED = 3.75;
   private readonly ROTATION_SPEED = 5.0;
   private readonly zeroScale = new Vector3(0, 0, 0);
   private readonly normalScale = new Vector3(1, 1, 1);
@@ -173,6 +157,7 @@ export class ArmyModel {
 
   private hasWarnedInstanceCapacityOverflow = false;
   private readonly shadows: ArmyContactShadows;
+  private readonly relicGlow: ArmyRelicGlow;
 
   // Memory monitoring
   private memoryMonitor?: MemoryMonitor;
@@ -197,6 +182,11 @@ export class ArmyModel {
     this.scene = scene;
     this.shadows = new ArmyContactShadows(this.ARMY_INSTANCE_CAPACITY);
     scene.add(this.shadows.mesh);
+    this.relicGlow = new ArmyRelicGlow(this.ARMY_INSTANCE_CAPACITY);
+    for (const mesh of this.relicGlow.meshes) {
+      scene.add(mesh);
+      void compilePipelines?.(mesh, scene);
+    }
     this.dummyObject = new Object3D();
     this.loadPromise = Promise.resolve();
 
@@ -403,17 +393,15 @@ export class ArmyModel {
 
   private createInstancedMesh(mesh: Mesh, meshIndex: number): InstancedMesh {
     const pooledMaterial = createPooledInstancedMaterial(mesh.material);
-    const instancedMesh = createInstancedMesh(mesh.geometry, pooledMaterial.material, this.ARMY_INSTANCE_CAPACITY);
+    const instancedMesh = createInstancedMesh(mesh.geometry, pooledMaterial.material, this.ARMY_INSTANCE_CAPACITY, {
+      coloured: pooledMaterial.usesInstanceColor,
+    });
 
     instancedMesh.frustumCulled = true;
     instancedMesh.userData.gameEndFrost = true;
     instancedMesh.castShadow = true;
     instancedMesh.instanceMatrix.needsUpdate = true;
     instancedMesh.renderOrder = 10 + meshIndex;
-    if (pooledMaterial.usesInstanceColor) {
-      instancedMesh.instanceColor = new InstancedBufferAttribute(new Float32Array(this.ARMY_INSTANCE_CAPACITY * 3), 3);
-      instancedMesh.instanceColor.needsUpdate = true;
-    }
 
     instancedMesh.count = 0;
     return instancedMesh;
@@ -446,6 +434,7 @@ export class ArmyModel {
     }
 
     this.shadows.clear(matrixIndex);
+    this.relicGlow.clear(matrixIndex);
   }
 
   private clearKnownOwnerSlot(entityId: number, matrixIndex: number): void {
@@ -528,6 +517,7 @@ export class ArmyModel {
   public async preloadModels(modelTypes: Iterable<ModelType>): Promise<void> {
     const loads: Promise<ModelData>[] = [];
     for (const type of modelTypes) {
+      if (isClipTroopModelType(type)) continue;
       loads.push(this.ensureModel(type));
     }
     if (loads.length === 0) {
@@ -544,6 +534,7 @@ export class ArmyModel {
     const oldModelType = this.entityModelMap.get(entityId);
     if (oldModelType === modelType) return;
     this.entityModelMap.set(entityId, modelType);
+    if (isClipTroopModelType(modelType)) return;
     void this.ensureModel(modelType).catch((error) => {
       console.error(`Failed to load model for ${modelType}`, error);
     });
@@ -733,13 +724,16 @@ export class ArmyModel {
     const hasActiveCosmetic = desiredCosmeticId !== undefined && this.cosmeticModels.has(desiredCosmeticId);
 
     const previousRenderableModel = this.activeBaseModelByEntity.get(entityId) ?? null;
-    const activeBaseModel = resolveRenderableBaseModel({
-      hasActiveCosmetic,
-      desiredModel: desiredModelType,
-      previousRenderableModel,
-      isDesiredModelLoaded: desiredModelType !== null && this.models.has(desiredModelType),
-      isPreviousModelLoaded: previousRenderableModel !== null && this.models.has(previousRenderableModel),
-    });
+    const activeBaseModel =
+      desiredModelType !== null && isClipTroopModelType(desiredModelType)
+        ? null
+        : resolveRenderableBaseModel({
+            hasActiveCosmetic,
+            desiredModel: desiredModelType,
+            previousRenderableModel,
+            isDesiredModelLoaded: desiredModelType !== null && this.models.has(desiredModelType),
+            isPreviousModelLoaded: previousRenderableModel !== null && this.models.has(previousRenderableModel),
+          });
     const activeCosmetic = hasActiveCosmetic ? desiredCosmeticId! : null;
 
     const prevActiveBaseModel = previousRenderableModel;
@@ -791,9 +785,20 @@ export class ArmyModel {
   private placeShadow(slot: number, state: ArmyInstanceData): void {
     if (state.scale.x === 0 && state.scale.z === 0) {
       this.shadows.clear(slot);
+      this.relicGlow.clear(slot);
       return;
     }
     this.shadows.place(slot, state.position);
+    this.relicGlow.place(slot, state.position, this.entityRelics.get(state.entityId) ?? NO_RELICS);
+  }
+
+  public setEntityRelics(entityId: number, running: readonly RelicKind[]): void {
+    const shown = this.entityRelics.get(entityId) ?? NO_RELICS;
+    if (shown.length === running.length && shown.every((kind, index) => kind === running[index])) return;
+    if (running.length === 0) this.entityRelics.delete(entityId);
+    else this.entityRelics.set(entityId, running);
+    const state = this.instanceData.get(entityId);
+    if (state?.matrixIndex !== undefined) this.placeShadow(state.matrixIndex, state);
   }
 
   private syncRenderableInstance(
@@ -848,6 +853,7 @@ export class ArmyModel {
     this.instanceData.delete(entityId);
     this.entityModelMap.delete(entityId);
     this.entityCosmeticMap.delete(entityId);
+    this.entityRelics.delete(entityId);
     this.activeBaseModelByEntity.delete(entityId);
     this.activeCosmeticByEntity.delete(entityId);
     this.hiddenEntityRepresentations.delete(entityId);
@@ -859,6 +865,7 @@ export class ArmyModel {
     this.clearMovementStateForSlot(slot);
     this.clearSlotFromEveryRenderable(slot);
     this.shadows.clear(slot);
+    this.relicGlow.clear(slot);
     this.matrixIndexOwners.delete(slot);
     if (!this.freeSlotSet.has(slot)) {
       this.freeSlotSet.add(slot);
@@ -1035,7 +1042,6 @@ export class ArmyModel {
     matrixIndex: number,
     category: TroopType,
     tier: TroopTier,
-    pace: ArmyPace,
   ): void {
     if (path.length < 2) return;
 
@@ -1057,14 +1063,17 @@ export class ArmyModel {
     const liveSlot = this.instanceData.get(entityId)?.matrixIndex ?? matrixIndex;
     this.initializeMovement(entityId, currentPos, nextPos, path, liveSlot, category, tier);
     this.updateInstanceDirection(entityId, currentPos, nextPos);
+    const movement = this.movingInstances.get(entityId);
+    const instanceData = this.instanceData.get(entityId);
+    if (movement && instanceData) {
+      instanceData.rotation = new Euler(0, movement.currentRotation, 0);
+    }
 
     // Build spline for smooth whole-path movement
     if (this.USE_SPLINE_MOVEMENT && path.length >= 2) {
       const spline = buildMovementSpline(path);
       const totalLength = spline.getLength();
 
-      // Get current rotation from the movement data we just created
-      const movement = this.movingInstances.get(entityId);
       const currentRotation = movement?.currentRotation ?? 0;
 
       // Determine easing type based on tier
@@ -1082,7 +1091,8 @@ export class ArmyModel {
         isSettling: false,
         finalTangent: null,
         currentSpeedMultiplier: 1.0,
-        pace,
+        category,
+        tier,
         elapsedTime: 0,
         arrivalSlamTimer: 0,
         isArrivalSlamming: false,
@@ -1104,10 +1114,11 @@ export class ArmyModel {
     category: TroopType,
     tier: TroopTier,
   ): void {
+    const existingYaw = this.instanceData.get(entityId)?.rotation?.y;
     this.instanceData.set(entityId, {
       entityId,
-      position: new Vector3().copy(currentPos), // Create once per army
-      scale: new Vector3().copy(this.normalScale), // Create once per army
+      position: new Vector3().copy(currentPos),
+      scale: new Vector3().copy(this.normalScale),
       isMoving: true,
       matrixIndex,
       path,
@@ -1115,15 +1126,26 @@ export class ArmyModel {
       tier,
     });
 
-    // Get current instance rotation using the reusable matrix
+    if (existingYaw !== undefined) {
+      this.movingInstances.set(entityId, {
+        startPos: new Vector3().copy(currentPos),
+        endPos: new Vector3().copy(nextPos),
+        progress: 0,
+        currentPathIndex: 0,
+        currentRotation: existingYaw,
+        targetRotation: existingYaw,
+      });
+      return;
+    }
+
     const model = this.getModelForEntity(entityId);
     if (model && model.instancedMeshes.length > 0) {
       model.instancedMeshes[0].getMatrixAt(matrixIndex, this.dummyMatrix);
       this.dummyEuler.setFromRotationMatrix(this.dummyMatrix);
 
       this.movingInstances.set(entityId, {
-        startPos: new Vector3().copy(currentPos), // Create once per movement
-        endPos: new Vector3().copy(nextPos), // Create once per movement
+        startPos: new Vector3().copy(currentPos),
+        endPos: new Vector3().copy(nextPos),
         progress: 0,
         currentPathIndex: 0,
         currentRotation: this.dummyEuler.y,
@@ -1131,8 +1153,8 @@ export class ArmyModel {
       });
     } else {
       this.movingInstances.set(entityId, {
-        startPos: new Vector3().copy(currentPos), // Create once per movement
-        endPos: new Vector3().copy(nextPos), // Create once per movement
+        startPos: new Vector3().copy(currentPos),
+        endPos: new Vector3().copy(nextPos),
         progress: 0,
         currentPathIndex: 0,
         currentRotation: 0,
@@ -1242,7 +1264,7 @@ export class ArmyModel {
         instanceData.scale.copy(this.normalScale);
       }
 
-      // During anticipation, don't advance progress — just render squash
+      this.dummyObject.rotation.set(0, splineData.currentRotation, 0);
       this.updateInstance(
         entityId,
         matrixIndex,
@@ -1262,7 +1284,7 @@ export class ArmyModel {
       (targetMultiplier - splineData.currentSpeedMultiplier) *
       Math.min(1, ArmyModel.SPEED_MULTIPLIER_LERP_RATE * deltaTime);
 
-    const currentSpeed = this.MOVEMENT_SPEED * splineData.currentSpeedMultiplier * ARMY_PACE_SPEED[splineData.pace];
+    const currentSpeed = this.groundSpeedNow(entityId, splineData);
 
     // Advance journey progress with terrain-adjusted speed
     const progressResult = resolveJourneyProgressUpdate({
@@ -1324,12 +1346,21 @@ export class ArmyModel {
       if (splineData.settlementTimer >= ArmyModel.SETTLEMENT_DURATION) {
         instanceData.position.copy(splineData.endpointCache);
         instanceData.scale.copy(this.normalScale);
+        this.dummyObject.rotation.set(0, splineData.currentRotation, 0);
+        this.updateInstance(
+          entityId,
+          matrixIndex,
+          instanceData.position,
+          instanceData.scale,
+          this.dummyObject.rotation,
+          instanceData.color,
+        );
         this.splineMovingInstances.delete(entityId);
         this.stopMovement(entityId);
         return;
       }
 
-      // Render during settlement
+      this.dummyObject.rotation.set(0, splineData.currentRotation, 0);
       this.updateInstance(
         entityId,
         matrixIndex,
@@ -1357,7 +1388,11 @@ export class ArmyModel {
       splineData.easingType,
       this.splineTangentTarget,
     );
-    const targetRotation = Math.atan2(this.splineTangentTarget.x, this.splineTangentTarget.z);
+    const targetRotation = worldYawFromDirection(
+      this.splineTangentTarget.x,
+      this.splineTangentTarget.z,
+      splineData.currentRotation,
+    );
 
     // Smooth rotation using existing system
     splineData.currentRotation = resolveRotationUpdate({
@@ -1414,7 +1449,7 @@ export class ArmyModel {
     const movementProgressStep = resolveMovementProgressUpdate({
       progress: movement.progress,
       distance,
-      movementSpeed: this.MOVEMENT_SPEED,
+      movementSpeed: ARMY_MOVEMENT_SPEED,
       deltaTime,
     });
     movement.progress = movementProgressStep.nextProgress;
@@ -1454,9 +1489,7 @@ export class ArmyModel {
     const movement = this.movingInstances.get(entityId);
     if (!movement) return;
 
-    // Use pre-allocated vector to avoid GC pressure
-    this.tempVector3.subVectors(toPos, fromPos).normalize();
-    const baseAngle = Math.atan2(this.tempVector3.x, this.tempVector3.z);
+    const baseAngle = worldYawBetween(fromPos, toPos, movement.currentRotation);
 
     movement.targetRotation = baseAngle;
     if (movement.currentRotation === 0) {
@@ -1554,6 +1587,7 @@ export class ArmyModel {
     this.models.forEach((modelData) => (modelData.group.visible = visible));
     this.cosmeticModels.forEach((modelData) => (modelData.group.visible = visible));
     this.shadows.mesh.visible = visible;
+    this.relicGlow.setVisible(visible);
   }
 
   public hasMovingInstances(): boolean {
@@ -1585,6 +1619,21 @@ export class ArmyModel {
     return this.movingInstances.has(entityId);
   }
 
+  public getEntityMotion(entityId: number): ClipTroopMotion {
+    return this.movingInstances.has(entityId) ? TROOP_CLIPS.run : TROOP_CLIPS.rest;
+  }
+
+  public getEntityGroundSpeed(entityId: number): number | undefined {
+    if (!this.movingInstances.has(entityId)) return undefined;
+    const spline = this.splineMovingInstances.get(entityId);
+    return spline ? this.groundSpeedNow(entityId, spline) : undefined;
+  }
+
+  private groundSpeedNow(entityId: number, spline: SplineMovementData): number {
+    const sailing = isShipModel(this.entityModelMap.get(entityId));
+    return armyGroundSpeedOf(spline.category, spline.tier, sailing) * spline.currentSpeedMultiplier;
+  }
+
   /**
    * Get the movement progress for an entity (0-1 across entire path)
    * @param entityId - The entity ID
@@ -1603,6 +1652,16 @@ export class ArmyModel {
     const currentSegmentProgress = movement.progress;
 
     return (completedSegments + currentSegmentProgress) / totalSegments;
+  }
+
+  public setEntityFacing(entityId: number, target: HorizontalPoint): void {
+    const state = this.instanceData.get(entityId);
+    if (!state || this.movingInstances.has(entityId)) return;
+    const yaw = worldYawBetween(state.position, target, state.rotation?.y ?? 0);
+    const rotation = state.rotation ? state.rotation.set(0, yaw, 0) : new Euler(0, yaw, 0);
+    if (state.matrixIndex !== undefined) {
+      this.updateInstance(entityId, state.matrixIndex, state.position, state.scale, rotation, state.color);
+    }
   }
 
   public getEntityWorldPosition(entityId: number): Vector3 | undefined {
@@ -1716,6 +1775,7 @@ export class ArmyModel {
     this.models.forEach(flushArmyModelSlotUploads);
     this.cosmeticModels.forEach(flushArmyModelSlotUploads);
     this.shadows.flush();
+    this.relicGlow.flush();
   }
 
   public setVisibleSlots(slots: Iterable<number>): void {
@@ -1733,6 +1793,7 @@ export class ArmyModel {
     this.currentVisibleCount = activeCount;
     this.guardInstanceCapacity(maxIndex >= 0 ? maxIndex + 1 : 0);
     this.shadows.setDrawCount(maxIndex + 1);
+    this.relicGlow.setDrawCount(maxIndex + 1);
 
     // Set per-model draw counts based on their active instances
     // Models with no active instances get mesh.count = 0 (skip rendering/raycasting/animation)
@@ -1845,6 +1906,7 @@ export class ArmyModel {
     });
 
     this.shadows.dispose();
+    this.relicGlow.dispose();
 
     // Clear all data structures
     this.models.clear();

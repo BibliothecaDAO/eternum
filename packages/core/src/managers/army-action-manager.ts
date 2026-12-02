@@ -1,3 +1,4 @@
+import { deepMapSize, isOnDeepMap } from "../utils/deep-geometry";
 import { armyCombatRefusal } from "../utils/army-opponents";
 import { armyOaths, oathAttackStamina } from "../utils/oaths";
 import { armiesBlockTile, currentArmy } from "../utils/deep";
@@ -9,7 +10,6 @@ import {
   type GameplayAccount,
   getLayerNeighborHexes,
   getLayeredAttackDistance,
-  getNeighborHexes,
   type HexEntityInfo,
   type HexPosition,
   type ID,
@@ -152,12 +152,6 @@ export class ArmyActionManager {
     };
   }
 
-  private isWorldSpireHex(position: HexPosition): boolean {
-    const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
-    return tile?.occupier_type === TileOccupier.Spire;
-  }
-
-  // A dormant spire or Deep site holds its tile: no path enters or crosses it.
   private isMapSiteHex(position: HexPosition): boolean {
     const tile = getTileAt(this.store, this._getCurrentPosition().alt, position.col, position.row);
     return tile !== undefined && isTileOccupierMapSite(tile.occupier_type);
@@ -328,27 +322,27 @@ export class ArmyActionManager {
     const startPos = this._getCurrentPosition();
 
     const actionPaths = new ActionPaths();
-    if (this.store.get("DeepGuard", { game_id: configManager.getActiveGameId(), explorer_id: this.entityId }))
-      return actionPaths;
     const lowestStaminaUse = new Map<string, number>();
-    const armiesBlock = armiesBlockTile(this.store, configManager.getActiveGameId(), startPos);
-    const priorityQueue: Array<{
-      position: HexPosition;
-      staminaUsed: number;
-      distance: number;
-      path: ActionPath[];
-      through?: boolean;
-    }> = [];
+    const gameId = configManager.getActiveGameId();
+    const armiesBlock = armiesBlockTile(this.store, gameId, startPos);
+    const deep = armiesBlock ? undefined : this.store.require("DeepRules", { game_id: gameId });
+    const spacing = deep ? this.store.require("SettlementRules", { game_id: gameId }).spacing : 0;
+    const size = deep ? deepMapSize(this.store, gameId) : undefined;
+    const destinationExists = (col: number, row: number) =>
+      !deep || (size !== undefined && isOnDeepMap(spacing, deep, size, { col, row, alt: startPos.alt }));
+    const frontier = createFrontier();
+    const start: FrontierStep = {
+      position: startPos,
+      staminaUsed: 0,
+      distance: 0,
+      step: { hex: { col: startPos.col, row: startPos.row }, actionType: ActionType.Move },
+      parent: null,
+      order: 0,
+    };
 
-    // Process initial neighbors instead of start position
-    // Portal reach is one surface hex on either layer; ordinary moves use the army's stride.
-    const spires = getNeighborHexes(startPos.col, startPos.row).filter((hex) => this.isWorldSpireHex(hex));
-    const neighbors = [
-      ...getLayerNeighborHexes(startPos.col, startPos.row, startPos.alt).filter((hex) => !this.isWorldSpireHex(hex)),
-      ...spires,
-    ];
+    const neighbors = getLayerNeighborHexes(startPos.col, startPos.row, startPos.alt);
     for (const { col, row } of neighbors) {
-      const isSpire = this.isWorldSpireHex({ col, row });
+      if (!destinationExists(col, row)) continue;
       const isExplored = exploredHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
       const hasArmy = armyHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
       const isArmyMine = isViewerOwner(
@@ -365,15 +359,13 @@ export class ArmyActionManager {
       if (hasArmy && !armiesBlock && biome && maxHex > 0) {
         const staminaCost = configManager.getTravelStaminaCost(biome, troopType);
         if (staminaCost <= armyStamina)
-          priorityQueue.push({
+          frontier.push({
             position: { col, row },
             staminaUsed: staminaCost,
             distance: 1,
             through: true,
-            path: [
-              { hex: { col: startPos.col, row: startPos.row }, actionType: ActionType.Move },
-              { hex: { col, row }, actionType: ActionType.Move, biomeType: biome, staminaCost },
-            ],
+            parent: start,
+            step: { hex: { col, row }, actionType: ActionType.Move, biomeType: biome, staminaCost },
           });
       }
 
@@ -385,7 +377,7 @@ export class ArmyActionManager {
         continue;
       }
       // Each tile skipped here says why (ActionPaths.refuse), so the map can name the reason where no order leads.
-      if (!isSpire && !isExplored && !canExplore) {
+      if (!isExplored && !canExplore) {
         actionPaths.refuse(key, this.exploreRefusal(armyStamina));
         continue;
       }
@@ -409,9 +401,7 @@ export class ArmyActionManager {
       let actionType;
       let staminaCost = 0;
 
-      if (isSpire) {
-        actionType = ActionType.SpireTravel;
-      } else if (isMine) {
+      if (isMine) {
         // Help is a transfer between the player's own entities; where the game allows none, the hex offers nothing.
         if (configManager.helpTransfers(isArmyMine ? "armies" : "to-structure").length === 0) {
           actionPaths.refuse(key, { reason: "no-transfer" });
@@ -454,30 +444,17 @@ export class ArmyActionManager {
         continue;
       }
 
-      priorityQueue.push({
+      frontier.push({
         position: { col, row },
         staminaUsed: staminaCost,
         distance: 1,
-        path: [
-          {
-            hex: { col: startPos.col, row: startPos.row },
-            actionType: ActionType.Move,
-          },
-          {
-            hex: { col, row },
-            actionType,
-            biomeType: biome,
-            staminaCost,
-          },
-        ],
+        parent: start,
+        step: { hex: { col, row }, actionType, biomeType: biome, staminaCost },
       });
     }
 
-    while (priorityQueue.length > 0) {
-      const sortedQueue = priorityQueue.toSorted((a, b) => a.staminaUsed - b.staminaUsed);
-      priorityQueue.length = 0;
-      priorityQueue.push(...sortedQueue.slice(1));
-      const { position: current, staminaUsed, distance, path, through } = sortedQueue[0];
+    for (let reached = frontier.pop(); reached; reached = frontier.pop()) {
+      const { position: current, staminaUsed, distance, through } = reached;
       const currentKey = ActionPaths.posKey(current);
 
       if (!lowestStaminaUse.has(currentKey) || staminaUsed < lowestStaminaUse.get(currentKey)!) {
@@ -487,15 +464,15 @@ export class ArmyActionManager {
         const hasArmy = armyHexes.get(current.col - this.FELT_CENTER)?.has(current.row - this.FELT_CENTER) || false;
         const hasStructure =
           structureHexes.get(current.col - this.FELT_CENTER)?.has(current.row - this.FELT_CENTER) || false;
-        const hasSpire = this.isWorldSpireHex(current);
 
-        if (!through) actionPaths.set(currentKey, path);
+        if (!through) actionPaths.set(currentKey, pathTo(reached));
 
         // cannot go through these hexes so need to stop here
-        if (!isExplored || (hasArmy && armiesBlock) || hasStructure || hasSpire) continue;
+        if (!isExplored || (hasArmy && armiesBlock) || hasStructure) continue;
 
         const neighbors = getLayerNeighborHexes(current.col, current.row, startPos.alt);
         for (const { col, row } of neighbors) {
+          if (!destinationExists(col, row)) continue;
           const neighborKey = ActionPaths.posKey({ col, row });
           const nextDistance = distance + 1;
 
@@ -503,10 +480,9 @@ export class ArmyActionManager {
           const hasArmy = armyHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
           const hasStructure = structureHexes.get(col - this.FELT_CENTER)?.has(row - this.FELT_CENTER) || false;
           const biome = exploredHexes.get(col - this.FELT_CENTER)?.get(row - this.FELT_CENTER);
-          const hasSpire = this.isWorldSpireHex({ col, row });
 
           // A target ends a route where it stands: the attack paths or the distance decide it below.
-          if (hasSpire || (hasArmy && armiesBlock) || hasStructure) continue;
+          if ((hasArmy && armiesBlock) || hasStructure) continue;
           const passing = hasArmy;
           if (!passing && this.isOccupiedHex({ col, row })) {
             actionPaths.refuse(neighborKey, this.heldTileRefusal({ col, row }));
@@ -532,20 +508,18 @@ export class ArmyActionManager {
           }
 
           if (!lowestStaminaUse.has(neighborKey) || nextStaminaUsed < lowestStaminaUse.get(neighborKey)!) {
-            priorityQueue.push({
+            frontier.push({
               position: { col, row },
               staminaUsed: nextStaminaUsed,
               distance: nextDistance,
               through: passing,
-              path: [
-                ...path,
-                {
-                  hex: { col, row },
-                  actionType: biome ? ActionType.Move : ActionType.Explore,
-                  biomeType: biome,
-                  staminaCost,
-                },
-              ],
+              parent: reached,
+              step: {
+                hex: { col, row },
+                actionType: biome ? ActionType.Move : ActionType.Explore,
+                biomeType: biome,
+                staminaCost,
+              },
             });
           }
         }
@@ -619,12 +593,12 @@ export class ArmyActionManager {
     }
   }
 
-  private readonly _findDirection = (path: HexPosition[], spire = false) => {
+  private readonly _findDirection = (path: HexPosition[]) => {
     if (path.length !== 2) return undefined;
 
     const startPos = { col: path[0].col, row: path[0].row };
     const endPos = { col: path[1].col, row: path[1].row };
-    return getLayerNeighborHexes(startPos.col, startPos.row, spire ? false : this._getCurrentPosition().alt).find(
+    return getLayerNeighborHexes(startPos.col, startPos.row, this._getCurrentPosition().alt).find(
       (hex) => hex.col === endPos.col && hex.row === endPos.row,
     )?.direction;
   };
@@ -669,32 +643,7 @@ export class ArmyActionManager {
     });
   };
 
-  private readonly _travelThroughSpire = async (signer: Account | AccountInterface, path: ActionPath[]) => {
-    const direction = this._findDirection(
-      path.map((p) => p.hex),
-      true,
-    );
-    if (direction === undefined || direction === null) {
-      return Promise.reject(new Error("Invalid spire direction"));
-    }
-
-    try {
-      return await this.systemCalls.toggle_alternate({
-        signer,
-        explorer_id: this.entityId,
-        spire_direction: direction,
-      });
-    } catch (e) {
-      return Promise.reject(e);
-    }
-  };
-
   public moveArmy = (signer: Account | AccountInterface, path: ActionPath[], isExplored: boolean) => {
-    const actionType = ActionPaths.getActionType(path);
-    if (actionType === ActionType.SpireTravel) {
-      return this._travelThroughSpire(signer, path);
-    }
-
     if (!isExplored) {
       return this._exploreHex(signer, path);
     } else {
@@ -709,4 +658,56 @@ export class ArmyActionManager {
     })?.owner;
     return ownerId ? new ResourceManager(this.store, safeInteger(ownerId)) : null;
   }
+}
+
+interface FrontierStep {
+  position: HexPosition;
+  staminaUsed: number;
+  distance: number;
+  through?: boolean;
+  step: ActionPath;
+  parent: FrontierStep | null;
+  order: number;
+}
+
+const comesFirst = (left: FrontierStep, right: FrontierStep): boolean =>
+  left.staminaUsed < right.staminaUsed || (left.staminaUsed === right.staminaUsed && left.order < right.order);
+
+function createFrontier() {
+  const heap: FrontierStep[] = [];
+  let pushed = 0;
+  return {
+    push(entry: Omit<FrontierStep, "order">): void {
+      heap.push({ ...entry, order: ++pushed });
+      for (let index = heap.length - 1; index > 0; ) {
+        const parent = (index - 1) >> 1;
+        if (!comesFirst(heap[index], heap[parent])) break;
+        [heap[index], heap[parent]] = [heap[parent], heap[index]];
+        index = parent;
+      }
+    },
+    pop(): FrontierStep | undefined {
+      const first = heap[0];
+      const last = heap.pop();
+      if (heap.length === 0 || !last) return first;
+      heap[0] = last;
+      for (let index = 0; ; ) {
+        const left = index * 2 + 1;
+        const right = left + 1;
+        let smallest = index;
+        if (left < heap.length && comesFirst(heap[left], heap[smallest])) smallest = left;
+        if (right < heap.length && comesFirst(heap[right], heap[smallest])) smallest = right;
+        if (smallest === index) break;
+        [heap[index], heap[smallest]] = [heap[smallest], heap[index]];
+        index = smallest;
+      }
+      return first;
+    },
+  };
+}
+
+function pathTo(reached: FrontierStep): ActionPath[] {
+  const path: ActionPath[] = [];
+  for (let step: FrontierStep | null = reached; step; step = step.parent) path.push(step.step);
+  return path.reverse();
 }

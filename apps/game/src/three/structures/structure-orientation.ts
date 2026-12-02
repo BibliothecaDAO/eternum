@@ -1,7 +1,10 @@
 import type { StructureType } from "@bibliothecadao/types";
 import { getStructureModelPaths, isSettlementModelPath } from "../constants/scene-constants";
 import { formatStructureCosmeticTarget, getCosmeticRegistry } from "../cosmetics/registry";
-import { FRONTIER_BEAST_PATHS, FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH } from "./frontier-beast";
+import { FRONTIER_BEASTS, FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH } from "./frontier-beast";
+import { PROCEDURAL_RIFT_PATH } from "./reward-tile-kit";
+
+const FRONTIER_BEAST_PATHS = new Set<string>(Object.values(FRONTIER_BEASTS).map(({ path }) => path));
 
 const cameraFacingTargets = Object.entries(getStructureModelPaths())
   .filter(([, paths]) => paths.length > 0 && paths.every(isCameraFacingModel))
@@ -17,7 +20,8 @@ function isCameraFacingModel(path: string): boolean {
     isSettlementModelPath(path) ||
     path === FRONTIER_CAMP_MODEL_PATH ||
     path === SUPPLY_POST_MODEL_PATH ||
-    FRONTIER_BEAST_PATHS.some((beastPath) => beastPath === path)
+    path === PROCEDURAL_RIFT_PATH ||
+    FRONTIER_BEAST_PATHS.has(path)
   );
 }
 

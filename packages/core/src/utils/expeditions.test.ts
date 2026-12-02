@@ -9,12 +9,15 @@ import {
   hasSharedDeep,
   seasonDay,
   expeditionDayEndsAt,
+  expeditionDepth,
+  expeditionRealmEntrySite,
   expeditionRealmSite,
   expeditionSpireTile,
   isArmyCrossing,
   isAtExpeditionSpire,
   isEtherealTile,
   liveHomeArmies,
+  structureEntryPosition,
   structureMapPosition,
   structureLocalPosition,
   siteReward,
@@ -42,7 +45,16 @@ const rules = {
   seed: 1n,
 };
 const expeditionRules = {
-  DepthRules: { beast_weak_lower: 300, beast_weak_upper: 395, beast_strong_lower: 400, beast_strong_upper: 500 },
+  DepthRules: {
+    reveal_percent: 5,
+    reveal_cap: 500,
+    camp_labor_bps: 6250,
+    rift_essence_bps: 15000,
+    beast_weak_lower: 300,
+    beast_weak_upper: 395,
+    beast_strong_lower: 400,
+    beast_strong_upper: 500,
+  },
   SliceRules: { day_unit_seconds: rules.dayUnitSeconds },
   SettlementRules: { spacing: rules.spacing },
   GameRegistry: {
@@ -318,7 +330,7 @@ describe("siteReward", () => {
       }),
     ).toEqual({ resourceType: ResourcesIds.Wheat, amount: wheat * 1_000_000_000n });
   });
-  it("pays as the contract does: a camp half its first guard in labor, a rift three times it in Essence", () => {
+  it("pays as the contract does: camp labor and rift Essence follow DepthRules basis points", () => {
     const guard = 1_100n * 1_000_000_000n;
     expect(
       siteReward(storeWith(expeditionRules) as never, {
@@ -330,7 +342,7 @@ describe("siteReward", () => {
       }),
     ).toEqual({
       resourceType: ResourcesIds.Labor,
-      amount: 550n * 1_000_000_000n,
+      amount: (guard * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n,
     });
     expect(
       siteReward(storeWith(expeditionRules) as never, {
@@ -342,9 +354,8 @@ describe("siteReward", () => {
       }),
     ).toEqual({
       resourceType: ResourcesIds.Essence,
-      amount: 3_300n * 1_000_000_000n,
+      amount: (guard * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n,
     });
-    // An odd scaled count halves as the contract's integer division does.
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
@@ -353,7 +364,7 @@ describe("siteReward", () => {
         initial_guard_count: 3n,
         clear: null,
       })?.amount,
-    ).toBe(1n);
+    ).toBe((3n * BigInt(expeditionRules.DepthRules.camp_labor_bps)) / 10_000n);
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
@@ -424,6 +435,35 @@ it("has no season day or map site before the exact start", () => {
   vi.restoreAllMocks();
 });
 
+it("opens a realm founded before the season on the site it stands on the first day, and on none after the end", () => {
+  const late = { ...rules, startMainAt: 86400 + 3600 };
+  const firstDay = expeditionRealmSite(late, 2, late.startMainAt)!;
+  for (const now of [0, late.startMainAt - 1]) {
+    expect(expeditionRealmEntrySite(late, 2, now)).toEqual(firstDay);
+    vi.spyOn(timestamp, "getBlockTimestamp").mockReturnValue({ currentBlockTimestamp: now } as never);
+    expect(
+      structureEntryPosition(
+        storeWith({
+          ...expeditionRules,
+          GameRegistry: {
+            start_main_at: BigInt(late.startMainAt),
+            scheduled_end_at: BigInt(late.endAt),
+            end_at: BigInt(late.endAt),
+            seed: late.seed,
+          },
+        }),
+        structure(),
+      ),
+    ).toEqual({ x: expeditionRealmSite(late, 3, late.startMainAt)!.col, y: firstDay.row });
+  }
+  expect(expeditionDepth(late, { y: firstDay.row })).toBe(0);
+  expect(expeditionRealmEntrySite(late, 2, late.startMainAt + 3 * 86400)).toEqual(
+    expeditionRealmSite(late, 2, late.startMainAt + 3 * 86400),
+  );
+  expect(expeditionRealmEntrySite(late, 2, late.endAt)).toBeNull();
+  vi.restoreAllMocks();
+});
+
 it("keeps a full-width home namespace distinct from its trait template", () => {
   const home = 0x0100000000000001n;
   expect(entityHomeNamespace(home)).toBe(0x01000000);
@@ -438,12 +478,7 @@ it("keeps a full-width home namespace distinct from its trait template", () => {
   vi.restoreAllMocks();
 });
 
-it.each([
-  [0, 1, 51],
-  [1, 1.5, 76],
-  [2, 2, 102],
-  [3, 2.5, 127],
-])("previews depth %s resources from the site's day band", (depth, multiplier) => {
+it.each([0, 1, 2, 3])("previews depth %s resources from the site's day band", (depth) => {
   const store = storeWith(expeditionRules) as never;
   const site = {
     game_id: 7,
@@ -452,9 +487,10 @@ it.each([
     initial_guard_count: 430n * 1_000_000_000n,
     clear: null,
   };
+  const base = (site.initial_guard_count * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n;
   expect(siteReward(store, site)).toEqual({
     resourceType: ResourcesIds.Essence,
-    amount: BigInt(1290 * multiplier) * 1_000_000_000n,
+    amount: (base * BigInt(2 + depth)) / 2n,
   });
 });
 
@@ -476,7 +512,7 @@ it("distinguishes a Band without resources from a Herd with wheat", () => {
 
 it("resolves the camera layer from expedition bands and shared Deep rules", () => {
   const withoutDeep = storeWith(expeditionRules);
-  const deepRules = { game_id: 7, gate_distance: 4, rings: [{ radius: 5, realms: 0 }] };
+  const deepRules = { game_id: 7, ring_spacing: 1, growth: [], edge_rings: 1 };
   const withDeep = storeWith({ ...expeditionRules, DeepRules: deepRules });
   expect(hasSharedDeep(null, 7)).toBe(false);
   expect(hasSharedDeep(withoutDeep, 7)).toBe(false);

@@ -23,10 +23,6 @@ const IdentityVars = Schema.Struct({
   /** The marketplace API (its base, before `/v1`): the Realm holdings index, and at `/rpc` the relay for point reads. */
   MARKETPLACE_API_URL: Schema.String.pipe(Schema.check(Schema.isPattern(/^https:\/\/[^/]+/))),
   OPERATOR_TOKEN: Schema.NonEmptyString,
-  /**
-   * The OAuth clients players sign in with, each optional and offered only as a pair; each one's redirect is
-   * {BASE_URL}/api/auth/callback/<provider>. Apple's secret is the JWT `scripts/apple-client-secret.ts` signs.
-   */
   GOOGLE_CLIENT_ID: Schema.optional(Schema.String),
   GOOGLE_CLIENT_SECRET: Schema.optional(Schema.String),
   APPLE_CLIENT_ID: Schema.optional(Schema.String),
@@ -49,6 +45,12 @@ const IdentityVars = Schema.Struct({
   APNS_PRIVATE_KEY: Schema.optional(Schema.String),
   /** AVNU's paymaster key: it sponsors default wallets' recovery steps (server/paymaster.ts). */
   AVNU_PAYMASTER_API_KEY: Schema.optional(Schema.NonEmptyString),
+  EVM_RPC_URL: Schema.optional(Schema.String),
+  SOLANA_RPC_URL: Schema.optional(Schema.String),
+  STRIPE_SECRET_KEY: Schema.optional(Schema.String),
+  STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
+  STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
+  PRIVY_APP_ID: Schema.optional(Schema.NonEmptyString),
 });
 
 export interface IdentityEnv extends Schema.Schema.Type<typeof IdentityVars> {
@@ -57,13 +59,12 @@ export interface IdentityEnv extends Schema.Schema.Type<typeof IdentityVars> {
   GUARDIAN: Guardian;
   /** The launch Worker, reached by service binding only. */
   LAUNCH: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
-  VALUE_RELAY: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+  VALUE_RELAY: import("./fragment-credit").ValueOperatorPort;
   RATING_READER: DurableObjectNamespace<import("./rating-reader").RatingReader>;
   PUBLIC_RATE_LIMIT: RateLimit;
   /** 100 viewers behind one NAT: four polls and two history reads each per minute. */
   DIRECTORY_RATE_LIMIT: RateLimit;
-  /** Sign-in codes sent to one email address. */
-  SIGN_IN_CODE_RATE_LIMIT: RateLimit;
+  CODE_RATE_LIMIT: RateLimit;
   /** The deployed version, so a deploy can tell its own answers from its predecessor's. */
   VERSION: WorkerVersionMetadata;
   /** One notifier per listed shard, named by the shard's URL. */
@@ -83,6 +84,9 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
   const vars = decodeWithoutValues(raw);
   socialProvidersOf(vars);
   apnsCredentialsOf(vars);
+  stripeCredentialsOf(vars);
+  evmRpcUrlOf(vars);
+  solanaRpcUrlOf(vars);
   return {
     ...vars,
     DB: raw.DB as D1Database,
@@ -92,7 +96,7 @@ export const decodeIdentityEnv = (raw: Record<string, unknown>): IdentityEnv => 
     RATING_READER: raw.RATING_READER as IdentityEnv["RATING_READER"],
     PUBLIC_RATE_LIMIT: raw.PUBLIC_RATE_LIMIT as RateLimit,
     DIRECTORY_RATE_LIMIT: raw.DIRECTORY_RATE_LIMIT as RateLimit,
-    SIGN_IN_CODE_RATE_LIMIT: raw.SIGN_IN_CODE_RATE_LIMIT as RateLimit,
+    CODE_RATE_LIMIT: raw.CODE_RATE_LIMIT as RateLimit,
     VERSION: raw.VERSION as WorkerVersionMetadata,
     SHARD_NOTIFIER: raw.SHARD_NOTIFIER as IdentityEnv["SHARD_NOTIFIER"],
     CHAT_ROOM: raw.CHAT_ROOM as IdentityEnv["CHAT_ROOM"],
@@ -123,6 +127,53 @@ export const apnsCredentialsOf = (
   if (!teamId || !keyId || !privateKey)
     throw new Error("identity_environment_invalid: APNS_TEAM_ID, APNS_KEY_ID and APNS_PRIVATE_KEY are set together");
   return { teamId, keyId, privateKey };
+};
+
+export interface StripeCredentials {
+  secretKey: string;
+  webhookSecret: string;
+  publishableKey: string;
+}
+
+export const stripeCredentialsOf = (
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "STRIPE_SECRET_KEY" | "STRIPE_WEBHOOK_SECRET" | "STRIPE_PUBLISHABLE_KEY">,
+): StripeCredentials | null => {
+  const {
+    ENVIRONMENT: environment,
+    STRIPE_SECRET_KEY: secretKey,
+    STRIPE_WEBHOOK_SECRET: webhookSecret,
+    STRIPE_PUBLISHABLE_KEY: publishableKey,
+  } = env;
+  if (!secretKey && !webhookSecret && !publishableKey) return null;
+  if (!secretKey || !webhookSecret || !publishableKey)
+    throw new Error(
+      "identity_environment_invalid: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET and STRIPE_PUBLISHABLE_KEY are set together",
+    );
+  if (environment === "production") {
+    if (!secretKey.startsWith("sk_live_") || !publishableKey.startsWith("pk_live_"))
+      throw new Error("identity_environment_invalid: production requires live Stripe keys");
+  } else if (secretKey.startsWith("sk_live_") || publishableKey.startsWith("pk_live_")) {
+    throw new Error("identity_environment_invalid: non-production refuses live Stripe keys");
+  }
+  return { secretKey, webhookSecret, publishableKey };
+};
+
+export const evmRpcUrlOf = (env: Pick<IdentityEnv, "EVM_RPC_URL">): string | null =>
+  optionalHttpsUrl("EVM_RPC_URL", env.EVM_RPC_URL);
+
+export const solanaRpcUrlOf = (env: Pick<IdentityEnv, "SOLANA_RPC_URL">): string | null =>
+  optionalHttpsUrl("SOLANA_RPC_URL", env.SOLANA_RPC_URL);
+
+const optionalHttpsUrl = (name: string, value: string | undefined): string | null => {
+  if (!value) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(`identity_environment_invalid: ${name} must be an HTTPS URL`);
+  }
+  if (parsed.protocol !== "https:") throw new Error(`identity_environment_invalid: ${name} must be an HTTPS URL`);
+  return value;
 };
 
 export const ACCOUNT_CLASS_HASH = playerAccount.accountClassHash;

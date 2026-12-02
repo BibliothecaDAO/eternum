@@ -4,7 +4,10 @@ use crate::relics::ChestTiers;
 
 pub const DEPTH_RULES: [DepthRules; 3] = [
     DepthRules {
-        reveal_percent: 10,
+        reveal_percent: 5,
+        reveal_cap: 500,
+        camp_labor_bps: 7000,
+        rift_essence_bps: 15000,
         site_guard_lower: 1170,
         site_guard_upper: 1430,
         rift_guard_lower: 1350,
@@ -18,7 +21,10 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         beast_strong_upper: 495,
     },
     DepthRules {
-        reveal_percent: 15,
+        reveal_percent: 5,
+        reveal_cap: 750,
+        camp_labor_bps: 7000,
+        rift_essence_bps: 15000,
         site_guard_lower: 2340,
         site_guard_upper: 2860,
         rift_guard_lower: 2700,
@@ -32,7 +38,10 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
         beast_strong_upper: 990,
     },
     DepthRules {
-        reveal_percent: 20,
+        reveal_percent: 5,
+        reveal_cap: 1000,
+        camp_labor_bps: 7000,
+        rift_essence_bps: 15000,
         site_guard_lower: 4680,
         site_guard_upper: 5720,
         rift_guard_lower: 5400,
@@ -47,6 +56,35 @@ pub const DEPTH_RULES: [DepthRules; 3] = [
     },
 ];
 
-pub const FRONTIER_DISCOVERY: FrontierDiscoveryRules = FrontierDiscoveryRules {
-    beasts_bps: 900, camp_bps: 400, rift_bps: 400, ruin_bps: 300, shrine_bps: 300, well_bps: 300, empty_reveal_limit: 7,
-};
+pub const FRONTIER_DISCOVERY: [FrontierDiscoveryRules; 3] = [
+    FrontierDiscoveryRules {
+        herd_bps: 300,
+        band_bps: 300,
+        camp_bps: 300,
+        rift_bps: 300,
+        ruin_bps: 200,
+        shrine_bps: 200,
+        well_bps: 200,
+        empty_reveal_limit: 7,
+    },
+    FrontierDiscoveryRules {
+        herd_bps: 300,
+        band_bps: 500,
+        camp_bps: 300,
+        rift_bps: 300,
+        ruin_bps: 300,
+        shrine_bps: 200,
+        well_bps: 200,
+        empty_reveal_limit: 7,
+    },
+    FrontierDiscoveryRules {
+        herd_bps: 300,
+        band_bps: 700,
+        camp_bps: 300,
+        rift_bps: 300,
+        ruin_bps: 400,
+        shrine_bps: 200,
+        well_bps: 200,
+        empty_reveal_limit: 7,
+    },
+];

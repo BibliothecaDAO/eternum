@@ -1,14 +1,14 @@
 import "./home-source-picker.css";
 
 import { canonicalRealm } from "@bibliothecadao/eternum";
+import { settledRealmBonus, type QuestBonusPercents } from "@bibliothecadao/eternum/game-client";
 import { aspectName, type AspectId } from "@bibliothecadao/types";
 
-import { realmQuestBonus } from "@/shell/season";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton } from "@/ui/design-system/kit/app-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
-import { REALM_SIDE_WORDS } from "@/ui/design-system/kit/words";
+import { HOME_STEP_WORDS, REALM_SIDE_WORDS } from "@/ui/design-system/kit/words";
 
 import { aspectOfOrder, type AspectOffer } from "./aspect-picker";
 
@@ -28,13 +28,13 @@ export const isRealmElsewhere = (side: SeasonSide | null, realmOrder: number | n
 export const RealmSideWarning = ({
   side,
   realmId,
-  questBonusPercent = null,
+  questBonus = null,
   onPlayRealm,
   onJoinFree,
 }: {
   side: SeasonSide;
   realmId: number;
-  questBonusPercent?: number | null;
+  questBonus?: QuestBonusPercents | null;
   onPlayRealm: () => void;
   onJoinFree: () => void;
 }) => {
@@ -61,8 +61,10 @@ export const RealmSideWarning = ({
           <span className="realm-side__name">
             {realm.name} <span className="home-picker__id">{`#${realmId}`}</span>
           </span>
-          {questBonusPercent !== null && questBonusPercent > 0 && (
-            <span className="realm-side__note">{realmQuestBonus(questBonusPercent, Boolean(realm.wonder))}</span>
+          {questBonus !== null && settledRealmBonus(questBonus, realmId) > 0 && (
+            <span className="realm-side__note">
+              {HOME_STEP_WORDS.questBonus(settledRealmBonus(questBonus, realmId))}
+            </span>
           )}
         </span>
         <AspectMark aspect={realmAspect} size={32} decorative />

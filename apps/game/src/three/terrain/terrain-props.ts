@@ -20,6 +20,7 @@ import { isTerrainPropFootprintClear } from "./terrain-prop-footprint";
 import { TERRAIN_BIOME_ART_DIRECTIONS } from "./terrain-biome-art-direction";
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "./terrain-hash";
+import { linearColour } from "./flora-geometry";
 import { TERRAIN_BIOME_DESCRIPTORS } from "./terrain-palette";
 import {
   getLayerPropAnchor,
@@ -204,19 +205,19 @@ const BIOME_PROP_PROFILES: Readonly<Record<BiomeType, BiomePropProfile>> = {
   ),
 };
 const LAYER_BIOME_PROP_PROFILES: Readonly<Record<LayerBiome, PropProfile<LayerPropId>>> = {
-  "lantern-drift": profile(0.36, ["drift-banner", 1]),
+  rootweave: profile(0.6, ["root-arch", 6], ["glowcap", 1], ["moss-bush", 2], ["hollow-fern", 4]),
+  "glowcap-grove": profile(0.6, ["glowcap", 10], ["moss-bush", 3], ["hollow-fern", 3]),
+  bloomvault: profile(0.5, ["bloom-coral", 6], ["glowcap", 1]),
+  "amber-seep": profile(0.36, ["glowcap", 2], ["root-arch", 1], ["moss-bush", 1]),
+  "lantern-drift": profile(0.2, ["ice-crystal", 1], ["frost-tuft", 1]),
   "pearl-flats": profile(0.5, ["frost-tuft", 1]),
   frostfall: profile(2.4, ["frost-tuft", 1]),
-  stillstone: profile(0.6, ["standing-stone", 1]),
-  rootweave: profile(0.6, ["root-arch", 6], ["glowcap", 1], ["hollow-fern", 4]),
-  "glowcap-grove": profile(0.6, ["glowcap", 10], ["hollow-fern", 3]),
-  bloomvault: profile(0.5, ["bloom-coral", 6], ["glowcap", 1]),
-  "amber-seep": profile(0.36, ["glowcap", 2], ["root-arch", 1]),
+  stillstone: profile(0.3, ["ice-crystal", 1]),
 };
 const LAYER_WIND_AMPLITUDE: Readonly<Record<PersonalLayer, number>> = { 1: 0.12, 2: 0 };
 const NO_GLOW = [0, 0, 0] as const;
 const LAYER_BIOME_GLOW = Object.fromEntries(
-  EVERY_LAYER_BIOME.map((biome) => [biome, hexToLinear(LAYER_BIOME_LOOKS[biome].glow)]),
+  EVERY_LAYER_BIOME.map((biome) => [biome, linearColour(LAYER_BIOME_LOOKS[biome].glow)]),
 ) as Record<LayerBiome, readonly [number, number, number]>;
 const LUSH_GROUND_FOLIAGE = 0.7;
 const DUSTY_LEAF = [1.12, 0.95, 1.3] as const;
@@ -535,7 +536,7 @@ function resolveHalfEdgePlacement(
   };
 }
 
-export function resolveLayerFloraAppearance(biome: LayerBiome, tintVariation: number): TerrainPropAppearance {
+function resolveLayerFloraAppearance(biome: LayerBiome, tintVariation: number): TerrainPropAppearance {
   const shade = 0.9 + tintVariation * 0.1;
   return {
     glow: LAYER_BIOME_GLOW[biome],
@@ -910,14 +911,9 @@ function resolvePalettePropTint(
 }
 
 function resolvePaletteGroundLean(biome: BiomeType): readonly [number, number, number] {
-  const linear = hexToLinear(TERRAIN_BIOME_DESCRIPTORS[biome].primary);
+  const linear = linearColour(TERRAIN_BIOME_DESCRIPTORS[biome].primary);
   const mean = (linear[0] + linear[1] + linear[2]) / 3 || 1;
   const [r, g, b] = linear.map((channel) => channel / mean - 1);
-  return [r, g, b];
-}
-
-function hexToLinear(hex: string): readonly [number, number, number] {
-  const [r, g, b] = [1, 3, 5].map((start) => (parseInt(hex.slice(start, start + 2), 16) / 255) ** 2.2);
   return [r, g, b];
 }
 
@@ -950,12 +946,6 @@ function resolveScorchedCoverage(context: TerrainPropDensityContext): number {
     (weight, influence) => weight + (influence.biome === BiomeType.Scorched ? influence.weight : 0),
     0,
   );
-}
-
-export function getTerrainPropBiomes(archetype: TerrainPropArchetypeId): BiomeType[] {
-  return (Object.entries(BIOME_PROP_PROFILES) as [BiomeType, BiomePropProfile][])
-    .filter(([, profile]) => profile.weights.some((weight) => weight.archetype === archetype))
-    .map(([biome]) => biome);
 }
 
 export function resolveEffectiveTerrainPropDensity(

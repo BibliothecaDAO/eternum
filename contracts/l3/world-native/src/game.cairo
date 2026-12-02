@@ -76,6 +76,10 @@ pub fn status_at(game: GameRegistry, timestamp: u64) -> GameStatus {
 
 pub fn assert_playing(game: GameRegistry, now: u64) {
     assert!(game.dev_mode_on || (now >= game.start_main_at && now >= game.start_settling_at), "game not started");
+    assert_not_ended(game, now);
+}
+
+pub fn assert_not_ended(game: GameRegistry, now: u64) {
     assert!(game.end_at == 0 || now < game.end_at, "game ended");
 }
 

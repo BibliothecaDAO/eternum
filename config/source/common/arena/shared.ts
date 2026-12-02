@@ -42,10 +42,10 @@ export function buildOfficialArenaComplexRecipes(multiplier: number): ResourceIn
   return {
     ...RESOURCE_PRODUCTION_INPUT_RESOURCES,
     [ResourcesIds.Knight]: buildT1TroopRecipe(0.4 * multiplier),
-    [ResourcesIds.Crossbowman]: buildT1TroopRecipe(0.4 * multiplier),
+    [ResourcesIds.Archer]: buildT1TroopRecipe(0.4 * multiplier),
     [ResourcesIds.Paladin]: buildT1TroopRecipe(0.4 * multiplier),
     [ResourcesIds.KnightT2]: buildT2TroopRecipe(ResourcesIds.Knight, ResourcesIds.ColdIron, multiplier),
-    [ResourcesIds.CrossbowmanT2]: buildT2TroopRecipe(ResourcesIds.Crossbowman, ResourcesIds.Ironwood, multiplier),
+    [ResourcesIds.ArcherT2]: buildT2TroopRecipe(ResourcesIds.Archer, ResourcesIds.Ironwood, multiplier),
     [ResourcesIds.PaladinT2]: buildT2TroopRecipe(ResourcesIds.Paladin, ResourcesIds.Gold, multiplier),
     [ResourcesIds.KnightT3]: buildT3TroopRecipe(
       ResourcesIds.KnightT2,
@@ -53,8 +53,8 @@ export function buildOfficialArenaComplexRecipes(multiplier: number): ResourceIn
       ResourcesIds.Mithral,
       multiplier,
     ),
-    [ResourcesIds.CrossbowmanT3]: buildT3TroopRecipe(
-      ResourcesIds.CrossbowmanT2,
+    [ResourcesIds.ArcherT3]: buildT3TroopRecipe(
+      ResourcesIds.ArcherT2,
       ResourcesIds.Ironwood,
       ResourcesIds.Adamantine,
       multiplier,
@@ -84,9 +84,9 @@ export function buildOfficialArenaResourceOutputs(multiplier: number): ResourceO
     [ResourcesIds.Knight]: 5 * multiplier,
     [ResourcesIds.KnightT2]: 5 * multiplier,
     [ResourcesIds.KnightT3]: 5 * multiplier,
-    [ResourcesIds.Crossbowman]: 5 * multiplier,
-    [ResourcesIds.CrossbowmanT2]: 5 * multiplier,
-    [ResourcesIds.CrossbowmanT3]: 5 * multiplier,
+    [ResourcesIds.Archer]: 5 * multiplier,
+    [ResourcesIds.ArcherT2]: 5 * multiplier,
+    [ResourcesIds.ArcherT3]: 5 * multiplier,
     [ResourcesIds.Paladin]: 5 * multiplier,
     [ResourcesIds.PaladinT2]: 5 * multiplier,
     [ResourcesIds.PaladinT3]: 5 * multiplier,
@@ -118,7 +118,7 @@ export function buildEliteBuildingCost(
 }
 
 function isRealmStartingTroopResource(resource: ResourcesIds): boolean {
-  return resource === ResourcesIds.Knight || resource === ResourcesIds.Crossbowman || resource === ResourcesIds.Paladin;
+  return resource === ResourcesIds.Knight || resource === ResourcesIds.Archer || resource === ResourcesIds.Paladin;
 }
 
 /**

@@ -47,8 +47,9 @@ pub fn setup_with_counts(counts: (u128, u128)) -> (super::Deployment, ResourceKe
 }
 pub fn into_deep(d: super::Deployment, home: ResourceKey, target: ResourceKey, attacker: u64, defender: u64) {
     let center = crate::deep::center(crate::logic::settlement::spacing());
-    move_to(d, attacker, center);
-    move_to(d, defender, crate::geometry::neighbor(center, 0));
+    let attacker_tile = crate::geometry::neighbor(center, 0);
+    move_to(d, attacker, attacker_tile);
+    move_to(d, defender, crate::geometry::neighbor(attacker_tile, 0));
     let context = crate::commands::ExecutionContext {
         timestamp: super::play_fixture::FIXTURE_START, ..crate::tests::context(d.games, 3),
     };
@@ -112,7 +113,7 @@ pub fn set_guard(d: super::Deployment, key: ResourceKey, slot: u8, count: u128) 
                 stamina: Stamina { amount: 120, settled_at: 80, remainder: 0 }.into(),
                 ..Default::default(),
             },
-            destroyed_tick: 0,
+            ..Default::default(),
         },
     );
 }

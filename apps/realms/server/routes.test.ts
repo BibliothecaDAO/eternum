@@ -65,6 +65,24 @@ it("allows 100 viewers behind one IP to poll four times and read history twice e
   ).toBe(429);
 });
 
+it("lets one IP try thirty Seal codes a minute before any reaches the account", async () => {
+  const tryCode = (ip: string) =>
+    routeIdentityRequest(
+      new Request(origin + "/api/seal-code", {
+        method: "POST",
+        headers: { origin, "cf-connecting-ip": ip, "content-type": "application/json" },
+        body: JSON.stringify({ code: "ABCD2345" }),
+      }),
+      env,
+      auth,
+      platform,
+    );
+  for (let attempt = 0; attempt < 30; attempt += 1) expect((await tryCode("192.0.2.7")).status).not.toBe(429);
+  const refused = await tryCode("192.0.2.7");
+  expect([refused.status, await refused.json()]).toEqual([429, { error: "too_many_attempts" }]);
+  expect((await tryCode("192.0.2.8")).status).not.toBe(429);
+});
+
 it.each([
   ["/api/account", "DELETE"],
   ["/api/devices", "POST"],
@@ -74,8 +92,10 @@ it.each([
   ["/api/opening", "POST"],
   ["/api/order-intent", "POST"],
   ["/api/seal-code", "POST"],
-  ["/api/shop/receipt", "POST"],
-  ["/api/shop/purchase-check", "POST"],
+  ["/api/seal-code/gifted", "POST"],
+  ["/api/shop/external/quote", "POST"],
+  ["/api/shop/external/pay", "POST"],
+  ["/api/shop/stripe/intent", "POST"],
   ["/api/notifications/push/subscribe", "POST"],
 ])("rejects sibling-origin and originless cookie mutations at %s", async (path, method) => {
   for (const originHeader of [null, "https://herald.realms.party", "null"]) {
@@ -112,7 +132,7 @@ it("accepts app-origin mutations and leaves operator routes to bearer authentica
   expect(denied.status).toBe(401);
 });
 
-it.each(["/api/operator/chat-retention"])(
+it.each(["/api/operator/chat-retention", "/api/operator/seal-codes"])(
   "answers an operator POST at %s without an Origin by its token, never by the origin rule",
   async (path) => {
     for (const authorization of [undefined, "Bearer wrong"]) {
@@ -126,3 +146,37 @@ it.each(["/api/operator/chat-retention"])(
     }
   },
 );
+
+it("requires bearer operator auth on GET /api/operator/seal-codes", async () => {
+  for (const authorization of [undefined, "Bearer wrong"]) {
+    const response = await routeIdentityRequest(
+      new Request(origin + "/api/operator/seal-codes", {
+        method: "GET",
+        headers: authorization ? { authorization } : {},
+      }),
+      env,
+      auth,
+      platform,
+    );
+    expect([response.status, await response.json()]).toEqual([401, { error: "unauthorized" }]);
+  }
+});
+
+it("routes GET /api/shop/stripe/intent/:id to the Stripe payment status handler and exempts the Stripe webhook from same-origin", async () => {
+  const signedOutAuth = { api: { getSession: async () => null } } as unknown as IdentityAuth;
+  const status = await routeIdentityRequest(
+    new Request(origin + "/api/shop/stripe/intent/pi_test_1", { method: "GET" }),
+    env,
+    signedOutAuth,
+    platform,
+  );
+  expect([status.status, await status.json()]).toEqual([401, { error: "unauthorized" }]);
+
+  const webhook = await routeIdentityRequest(
+    new Request(origin + "/api/shop/stripe/webhook", { method: "POST", body: "{}" }),
+    env,
+    signedOutAuth,
+    platform,
+  );
+  expect([webhook.status, await webhook.json()]).toEqual([503, { error: "stripe_disabled" }]);
+});

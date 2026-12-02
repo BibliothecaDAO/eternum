@@ -2,13 +2,15 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { type SiteVerb, SiteCardView } from "./site-card-view";
+import { facingOf, FightForecast, type SiteVerb, SiteCardView } from "./site-card-view";
 import { readSiteCard, type SiteFight } from "./site-card-plan";
 import { campBeside, placeSite } from "./site-fixture";
+import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
-import { TARGET_MARKS, type AttackTargetKind } from "./site-marks";
+import type { SiteKind } from "@bibliothecadao/eternum";
+import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
-import { frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import { BEASTS, frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import {
   BEAST_MARK_TIPS,
   COMBAT_MARK_WORDS,
@@ -66,7 +68,7 @@ describe("a guarded site's card", () => {
       root.render(
         <SiteCardView
           site="Camp"
-          beast={{ name: "Troll", beast: "troll", combatClass: "Knight" }}
+          beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" }}
           army={army}
           guard={1_100}
           fight={{
@@ -79,14 +81,14 @@ describe("a guarded site's card", () => {
         />,
       ),
     );
-    const card = document.querySelector("section[aria-label='Troll']")!;
+    const card = document.querySelector(`section[aria-label='${BEASTS.troll.name}']`)!;
     expect(card.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
     expect(card.textContent?.match(/(?<!−)1,100/g)).toHaveLength(1);
     expect(card.querySelector(".fight-spoils .opacity-50")).toBeNull();
     const sides = [...card.querySelectorAll('.fight-arena [role="img"]')].map((side) =>
       side.getAttribute("aria-label"),
     );
-    expect(sides).toEqual(["Army 5,000 → 4,820, −180 · 4% lost", "Troll 1,100 → 0, −1,100 · 100% lost"]);
+    expect(sides).toEqual(["Army 5,000 → 4,820, −180 · 4% lost", `${BEASTS.troll.name} 1,100 → 0, −1,100 · 100% lost`]);
     expect(card.textContent).not.toContain("When cleared");
     expect(card.textContent).toContain("+550");
     const attack = buttons().find((button) => button.textContent?.startsWith("Attack"))!;
@@ -101,7 +103,7 @@ describe("a guarded site's card", () => {
       root.render(
         <SiteCardView
           site="Camp"
-          beast={{ name: "Troll", beast: "troll", combatClass: "Knight" }}
+          beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" }}
           army={{ ...army, troops: 1_500 }}
           guard={1_300}
           fight={{
@@ -191,12 +193,58 @@ describe("a guarded site's card", () => {
     expect(onAttack).toHaveBeenCalledOnce();
   });
 
+  it("says their army survives instead of the guard survives in army-vs-army combat", () => {
+    const attacker = { ...army, troops: 1_500 };
+    const facing = facingOf(attacker, 1_400, { troopsLost: 600, guardLeft: 800 });
+    act(() =>
+      root.render(
+        <FightForecast
+          army={attacker}
+          guard={1_400}
+          facing={facing}
+          beast={undefined}
+          enemyCategory={TroopType.Knight}
+          figures={undefined}
+          guardIcon="troops"
+          siteGuard={false}
+        />,
+      ),
+    );
+    const outcome = document.querySelector("[data-fight-outcome]")?.textContent;
+    expect(outcome).toBe(FIGHT_WORDS.armyHolds);
+    expect(outcome).not.toContain(FIGHT_WORDS.holds);
+  });
+
+  it("paints a defending rival army from its TroopType unit portrait instead of the generic helmet", () => {
+    for (const defenderCategory of Object.values(TroopType)) {
+      act(() =>
+        root.render(
+          <SiteCardView
+            site="Camp"
+            name="Rival"
+            beast={undefined}
+            army={{ ...army, troops: 1_500 }}
+            guard={1_200}
+            defenderCategory={defenderCategory}
+            fight={{ troopsLost: 400, guardLeft: 0 }}
+            pay={null}
+            verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
+            onClose={() => {}}
+          />,
+        ),
+      );
+      const card = document.querySelector("[data-kit-sheet]")!;
+      expect(card.querySelector(`[data-icon="${troopTypeMeaning(defenderCategory)}"]`)).not.toBeNull();
+      expect(card.querySelector('[data-icon="troops"]')).toBeNull();
+    }
+  });
+
   it("forecasts a clear that pays nothing with no site count, for a site and an army alike", () => {
     act(() =>
       root.render(
         <SiteCardView
           site="Camp"
-          beast={{ name: "Troll", beast: "troll", combatClass: "Knight" }}
+          beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" }}
           army={army}
           guard={1_100}
           fight={{
@@ -212,21 +260,6 @@ describe("a guarded site's card", () => {
     expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
     expect(document.querySelector("[data-fight-reward]")).toBeNull();
     expect(document.body.textContent).not.toContain("site");
-    act(() =>
-      root.render(
-        <SiteCardView
-          site="Army"
-          beast={undefined}
-          army={army}
-          guard={1_100}
-          fight={{ troopsLost: 180, guardLeft: 0 }}
-          pay={null}
-          verb={{ kind: "attack", stamina: 30, onAttack: () => {} }}
-          onClose={() => {}}
-        />,
-      ),
-    );
-    expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
   });
 
   it("earns what fits, marked Full, when the store would overflow, with Realm to make room; never blocks the attack", () => {
@@ -235,7 +268,7 @@ describe("a guarded site's card", () => {
       root.render(
         <SiteCardView
           site="Camp"
-          beast={{ name: "Troll", beast: "troll", combatClass: "Knight" }}
+          beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" }}
           army={army}
           guard={1_100}
           fight={{
@@ -268,7 +301,7 @@ describe("a guarded site's card", () => {
       root.render(
         <SiteCardView
           site="Camp"
-          beast={{ name: "Troll", beast: "troll", combatClass: "Knight" }}
+          beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" }}
           army={army}
           guard={1_100}
           fight={{
@@ -337,7 +370,7 @@ describe("a guarded site's card with no army chosen", () => {
           <SiteCardView
             site="Rift"
             name="Brimdeep"
-            beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+            beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
             army={chosen}
             guard={1_200}
             fight={undefined}
@@ -381,7 +414,7 @@ describe("a guarded site's card with no army chosen", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
           army={null}
           guard={1_100}
           fight={undefined}
@@ -439,7 +472,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -459,7 +492,7 @@ describe("a guarded site's card for an army out of reach", () => {
       root.render(
         <SiteCardView
           site="Rift"
-          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Crossbowman" }}
+          beast={{ name: "Fairy", beast: "dark-fey", combatClass: "Archer" }}
           army={army}
           guard={1_100}
           fight={undefined}
@@ -488,7 +521,7 @@ it("titles a single roaming Wraith by its species", () => {
     root.render(
       <SiteCardView
         site="Beasts"
-        beast={{ name: "Wraith", beast: "wraith", combatClass: "Crossbowman" }}
+        beast={{ name: "Wraith", beast: "wraith", combatClass: "Archer" }}
         army={null}
         guard={314}
         fight={undefined}
@@ -506,14 +539,14 @@ it("titles a single roaming Wraith by its species", () => {
 it("shows Melee and Ranged marks on both attacker and defender portraits without a strike-order banner while keeping empty forecast placeholder", () => {
   const cases = [
     {
-      attacker: TroopType.Crossbowman,
+      attacker: TroopType.Archer,
       defender: TroopType.Knight,
       oursMark: COMBAT_MARK_WORDS.bow,
       theirsMark: COMBAT_MARK_WORDS.blade,
     },
     {
       attacker: TroopType.Knight,
-      defender: TroopType.Crossbowman,
+      defender: TroopType.Archer,
       oursMark: COMBAT_MARK_WORDS.blade,
       theirsMark: COMBAT_MARK_WORDS.bow,
     },
@@ -529,7 +562,7 @@ it("shows Melee and Ranged marks on both attacker and defender portraits without
       root.render(
         <SiteCardView
           site="Camp"
-          beast={{ name: "Troll", beast: "troll", combatClass: each.defender }}
+          beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: each.defender }}
           army={{ art: "knight-t1", troops: 2_000, category: each.attacker }}
           guard={1_000}
           fight={undefined}
@@ -547,7 +580,9 @@ it("shows Melee and Ranged marks on both attacker and defender portraits without
     ).toBe(each.theirsMark);
     expect(document.querySelector("[data-strike-order]")).toBeNull();
     expect(document.querySelector('[data-fight-side="ours"]')?.getAttribute("aria-label")).toBe("Army 2,000 → —");
-    expect(document.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toBe("Troll 1,000 → —");
+    expect(document.querySelector('[data-fight-side="theirs"]')?.getAttribute("aria-label")).toBe(
+      `${BEASTS.troll.name} 1,000 → —`,
+    );
   }
 });
 
@@ -556,7 +591,7 @@ it("heads the card with the site's kind, and offers the supply post its clear op
     root.render(
       <SiteCardView
         site="Camp"
-        beast={{ name: "Troll", beast: "troll", combatClass: "Knight" }}
+        beast={{ name: BEASTS.troll.name, beast: "troll", combatClass: "Knight" }}
         army={{ art: "knight-t1", troops: 2_005 }}
         guard={1_000}
         fight={{ troopsLost: 325, guardLeft: 0 }}
@@ -639,9 +674,7 @@ describe("one fight panel for every state of every target (owner, 10-27: 'this p
       attacks: true,
     },
   ];
-  const TARGETS = Object.keys(TARGET_MARKS) as AttackTargetKind[];
-
-  for (const target of TARGETS)
+  for (const target of Object.keys(TARGET_MARKS) as SiteKind[])
     for (const { state, fight, verb, kept, lost, line, attacks } of STATES)
       it(`draws both sides for ${target}, ${state}, with its line and its step`, () => {
         act(() =>

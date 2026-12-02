@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, test } from "node:test";
 import {
+  forbiddenIn,
   expectedPageIcons,
   forbiddenModePages,
   frontierGuardPhrases,
@@ -81,6 +82,19 @@ test("the rendered armies check rejects the Knight reveal cost for Scouts", () =
     `${nativeRules.SCOUT_EXPLORE_STAMINA} for Scouts`,
     `${frontierConfig.troop.stamina.staminaExploreStaminaCost} for Scouts`,
   );
+});
+
+test("the rendered Deep guide rejects the base poison rate for a Vitriol guard", () => {
+  const base = current.deep.lossPerTick;
+  const reduced = Math.max(0, base - nativeOaths.VITRIOL_TROOPS_PER_TICK);
+  rejectsStaleValue("frontier/deep", `${n(reduced)} with Vitriol`, `${n(base)} with Vitriol`);
+});
+
+test("a quest bonus worded as labor alone is refused, whatever its figure", () => {
+  assert.equal(forbiddenIn("Gives +50% daily quest labor, +20 Fragments per daily quest").length, 1);
+  assert.equal(forbiddenIn("boosts quest labor by +25%").length, 1);
+  assert.deepEqual(forbiddenIn("Gives +50% daily quest labor and Essence, +20 Fragments per daily quest"), []);
+  assert.deepEqual(forbiddenIn("boosts daily quest labor\n  and Essence by +25%"), []);
 });
 
 test("no built HTML page or llm.txt names Blitz, Devcon or Season 0, and synthetic regressions fail", () => {

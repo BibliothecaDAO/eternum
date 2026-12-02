@@ -6,7 +6,10 @@ pub use crate::combat::TroopsTrait;
 pub use crate::commands::{Command, CreateExplorer, Move};
 pub use crate::guards::{GuardKey, IGuardsDispatcher, IGuardsDispatcherTrait};
 pub use crate::map::IMapLogicDispatcher;
-pub use crate::names::{INamesDispatcher, INamesDispatcherTrait, SetEntityName};
+pub use crate::names::{
+    BASE_REALM_SKIN, DEFAULT_REALM_SKIN, DEVCON_REALM_SKIN, GOLDEN_DEVCON_REALM_SKIN, INamesDispatcher,
+    INamesDispatcherTrait, SEASON_ONE_REALM_SKIN, SetEntityName, SetRealmSkin, WONDER_REALM_SKIN,
+};
 pub use crate::ownership::{GuardAddStory, Story};
 pub use crate::resources::{IResourceOperationsDispatcher, ResourceKey, ResourceSlot};
 pub use crate::rules::RESOURCE_PRECISION;
@@ -15,7 +18,7 @@ pub use crate::structures::IStructureOperationsDispatcher;
 pub use crate::tests::state::{
     GameState, MapObservationTrait, ResourceObservationTrait, StructureObservationTrait, TroopObservationTrait,
 };
-pub use crate::troop_management::{Army, GuardSlot, ManageTroops, RecruitExplorer, RecruitGuard, TransferTroops};
+pub use crate::troop_management::{Army, GuardSlot, ManageTroops, RecruitExplorer, RecruitGuard, TransferTroopsCommand};
 pub use crate::troops::{ExplorerKey, ExplorerTroops, TroopTier, TroopType};
 pub use super::resource_commands::{assert_terminal_rejection, execute, grant, set_fixture};
 pub fn setup_homes() -> (super::Deployment, ResourceKey, ResourceKey, u64, u64) {
@@ -52,7 +55,7 @@ pub fn replay_armies(record: bool) {
             Command::Move(Move { explorer_id: first, directions: array![3_u8].span() }),
             super::play_fixture::FIXTURE_START + 140,
         ),
-        (transfer(Army::Explorer(first), Army::Explorer(second), 10), super::play_fixture::FIXTURE_START + 140),
+        (transfer(d, Army::Explorer(first), Army::Explorer(second), 10), super::play_fixture::FIXTURE_START + 140),
         (manage(ManageTroops::RemoveExplorer(second)), super::play_fixture::FIXTURE_START + 150),
     ] {
         assert!(execute(d, command, timestamp), "replay command refused at {}", timestamp);
@@ -70,9 +73,48 @@ pub fn guard(d: super::Deployment, home: ResourceKey, slot: u8) -> crate::guards
 pub fn manage(action: ManageTroops) -> Command {
     Command::ManageTroops(action)
 }
-pub fn transfer(source: Army, target: Army, amount: u128) -> Command {
-    manage(ManageTroops::Transfer(TransferTroops { source, target, amount: amount * RESOURCE_PRECISION }))
+pub fn transfer(d: super::Deployment, source: Army, target: Army, amount: u128) -> Command {
+    reviewed_transfer(d, 3, source, target, amount * RESOURCE_PRECISION, super::play_fixture::FIXTURE_START)
 }
+
+pub fn reviewed_transfer(
+    d: super::Deployment, game_id: u32, source: Army, target: Army, amount: u128, timestamp: u64,
+) -> Command {
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            let source_count = transfer_count(game_id, source);
+            let target_empty = match target {
+                Army::Guard(_) => transfer_count(game_id, target) == 0,
+                Army::Explorer(_) => false,
+            };
+            let command = TransferTroopsCommand {
+                source,
+                target,
+                amount,
+                expected_source_ends: source_count == amount && source_count != 0,
+                expected_target_empty: target_empty,
+                expected_loadout: 0,
+            };
+            let expected_loadout = crate::logic::transfer_loadout::commitment(game_id, command, timestamp);
+            manage(ManageTroops::Transfer(TransferTroopsCommand { expected_loadout, ..command }))
+        },
+    )
+}
+
+fn transfer_count(game_id: u32, army: Army) -> u128 {
+    match army {
+        Army::Explorer(explorer_id) => crate::logic::troops::explorer(ExplorerKey { game_id, explorer_id })
+            .map(|row| row.troops.count)
+            .unwrap_or(0),
+        Army::Guard(slot) => crate::logic::guards::guard(
+            GuardKey { game_id, structure_id: slot.structure_id, slot: slot.slot },
+        )
+            .troops
+            .count,
+    }
+}
+
 pub fn recruit(home: ResourceKey, slot: u8, amount: u128) -> Command {
     manage(
         ManageTroops::RecruitGuard(

@@ -30,33 +30,6 @@ vi.mock("@bibliothecadao/eternum", () => {
   );
 });
 
-vi.mock("@bibliothecadao/types", () => {
-  const enumProxy = new Proxy(
-    {},
-    {
-      get: (_, key) => key,
-    },
-  );
-
-  return new Proxy(
-    {
-      TroopTier: { T1: "T1", T2: "T2", T3: "T3" },
-      TroopType: { Knight: "Knight", Crossbowman: "Crossbowman", Paladin: "Paladin" },
-      StructureType: { Realm: "Realm", Hyperstructure: "Hyperstructure", Bank: "Bank", FragmentMine: "FragmentMine" },
-      ResourcesIds: { StaminaRelic1: 1, Copper: 2, ColdIron: 3 },
-      BiomeType: enumProxy,
-      BuildingType: enumProxy,
-      RealmLevelNames: enumProxy,
-      RealmLevels: enumProxy,
-      ResourceMiningTypes: enumProxy,
-    } as Record<string, unknown>,
-    {
-      get: (target, prop) => (prop in target ? target[prop as string] : enumProxy),
-      has: () => true,
-    },
-  );
-});
-
 Object.defineProperty(navigator, "getBattery", {
   configurable: true,
   value: vi.fn(async () => ({ charging: true })),
@@ -68,6 +41,7 @@ Object.defineProperty(URL, "createObjectURL", {
 });
 
 const { HighlightHexManager } = await import("./highlight-hex-manager");
+const { createPipelineCompiler } = await import("@/three/pipeline-compiler");
 const { FLAT_TERRAIN_SURFACE } = await import("@/three/terrain/terrain-surface");
 const gsap = (await import("gsap")).default;
 
@@ -134,6 +108,24 @@ describe("HighlightHexManager drawing a selection", () => {
 
     finishRollIn();
     expect(drawnHexes(manager)).toEqual(["1,0@0.92", "2,0@0.92"]);
+  });
+
+  it("draws every hex of a range far past five hundred, the whole range at full scale within half a second", () => {
+    const manager = new HighlightHexManager(new THREE.Scene(), FLAT_TERRAIN_SURFACE, gridSpace);
+    const range = Array.from({ length: 3_000 }, (_, index) => step(index % 60, Math.floor(index / 60)));
+
+    manager.highlightHexes(range as never);
+    const drawn = drawnHexes(manager);
+    expect(drawn).toHaveLength(3_000);
+    expect(drawn.filter((plate) => plate.endsWith("@0.01"))).toHaveLength(120);
+
+    gsap.updateRoot((animationClock += 0.2));
+    const midway = drawnHexes(manager);
+    expect(midway.filter((plate) => plate.endsWith("@0.92")).length).toBeGreaterThan(2_880);
+    expect(midway.filter((plate) => plate.endsWith("@0.01")).length).toBeGreaterThan(30);
+
+    gsap.updateRoot((animationClock += 0.3));
+    expect(drawnHexes(manager).filter((plate) => !plate.endsWith("@0.92"))).toEqual([]);
   });
 
   it("leaves an unchanged selection on screen when it is published again", () => {
@@ -317,6 +309,49 @@ describe("HighlightHexManager teach highlight", () => {
     expect(drawnHexes(manager, "teach")).toEqual([]);
     expect(drawnHexes(manager)).toEqual(["2,0@0.92"]);
     expect(manager.getDebugState().teachCount).toBe(0);
+
+    manager.dispose();
+  });
+});
+
+describe("HighlightHexManager pipeline precompile safety (image-269)", () => {
+  it("keeps its full attribute layout at boot, stays skipped during scene precompile, and populates explore/move layers afterwards", async () => {
+    const scene = new THREE.Scene();
+    const manager = new HighlightHexManager(scene, FLAT_TERRAIN_SURFACE, gridSpace);
+    const layerMeshes = scene.children.filter((child): child is THREE.Mesh => child instanceof THREE.Mesh);
+    expect(layerMeshes).toHaveLength(4);
+    for (const mesh of layerMeshes) {
+      expect(mesh.geometry.hasAttribute("position")).toBe(true);
+      expect(mesh.geometry.hasAttribute("color")).toBe(true);
+      expect(mesh.geometry.getIndex()).not.toBeNull();
+      expect(mesh.geometry.getAttribute("position").count).toBe(0);
+    }
+
+    let visibleDuringBootCompile: boolean[] = [];
+    const compile = createPipelineCompiler({
+      getRenderer: () => ({
+        compileAsync: async () => {
+          visibleDuringBootCompile = layerMeshes.map((mesh) => mesh.visible);
+        },
+      }),
+      getCamera: () => new THREE.PerspectiveCamera(),
+    });
+
+    await compile(scene, scene);
+    expect(visibleDuringBootCompile).toEqual([false, false, false, false]);
+
+    const routeMesh = layerMeshes.find((mesh) => mesh.renderOrder === 5)!;
+    const frontierMesh = layerMeshes.find((mesh) => mesh.renderOrder === 7)!;
+
+    manager.highlightHexes([step(1, 0, "Move"), step(2, 0, "Explore")] as never);
+    finishRollIn();
+
+    expect(routeMesh.visible).toBe(true);
+    expect(frontierMesh.visible).toBe(true);
+    expect(routeMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
+    expect(routeMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
+    expect(frontierMesh.geometry.getAttribute("position").count).toBeGreaterThan(0);
+    expect(frontierMesh.geometry.getAttribute("color").count).toBeGreaterThan(0);
 
     manager.dispose();
   });

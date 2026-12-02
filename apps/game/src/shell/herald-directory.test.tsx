@@ -111,12 +111,13 @@ it("reads a signed-in player's directory only once their account address is know
   }
 });
 
-it("reads the anonymous directory immediately while session is unsettled, then upgrades to the player directory after guardian answers", async () => {
-  useIdentitySessionStore.setState({ status: "anonymous", session: null, settled: false });
+it("waits while session is loading instead of firing a signed-out directory request, then reads the player directory once identity and guardian answer", async () => {
+  useIdentitySessionStore.setState({ status: "loading", session: null });
   const unmount = await mount();
   try {
-    await settled();
-    expect(requests.filter((url) => url.startsWith("/api/directory"))).toEqual(["/api/directory"]);
+    await act(async () => {});
+    expect(requests.filter((url) => url.startsWith("/api/directory"))).toEqual([]);
+    expect(seen.pending.at(-1)).toBe(true);
 
     await act(async () =>
       useIdentitySessionStore.getState().applySession({
@@ -125,15 +126,12 @@ it("reads the anonymous directory immediately while session is unsettled, then u
       }),
     );
     await act(async () => {});
-    expect(requests.filter((url) => url.startsWith("/api/directory"))).toEqual(["/api/directory"]);
+    expect(requests.filter((url) => url.startsWith("/api/directory"))).toEqual([]);
     expect(seen.pending.at(-1)).toBe(true);
 
     await act(async () => guardianAnswer.release());
     await settled();
-    expect(requests.filter((url) => url.startsWith("/api/directory"))).toEqual([
-      "/api/directory",
-      `/api/directory?player=${PLAYER}`,
-    ]);
+    expect(requests.filter((url) => url.startsWith("/api/directory"))).toEqual([`/api/directory?player=${PLAYER}`]);
     expect(seen.pending.at(-1)).toBe(false);
   } finally {
     await unmount();

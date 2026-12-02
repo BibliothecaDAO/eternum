@@ -14,7 +14,7 @@ export const buildStaminaDisplayModel = (input: {
 }): ArmyStaminaPresentation => {
   const committedCurrent = Number.isFinite(input.committedCurrent) ? Math.max(0, input.committedCurrent) : 0;
   const committedMax = Number.isFinite(input.committedMax) ? Math.max(0, input.committedMax) : 0;
-  const fullAt = input.troops ? StaminaManager.getAffordableAt(input.troops, committedMax, input.timestamp) : null;
+  const fullAt = input.troops ? StaminaManager.getProjectedFullAt(input.troops, committedMax, input.timestamp) : null;
   return {
     committedCurrent,
     committedMax,

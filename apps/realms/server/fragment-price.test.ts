@@ -50,7 +50,7 @@ const ask = async (
       db,
       access: options.access ?? seated,
       readLordsQuote: options.market ?? market(0.003637),
-      payee: { token: "0x55", treasury: "0x7a" },
+      payee: { token: "0x55", treasury: "0x7a", veLords: "0x91b" },
       now: () => 1_000,
     },
   );
@@ -77,10 +77,12 @@ it("offers no quote while the market cannot quote", async () => {
   ]);
 });
 
-it("sells 100 Fragments or more, only to a player of a running Frontier game the request names", async () => {
+it("sells only catalog Fragment bundles, only to a player of a running Frontier game the request names", async () => {
   const db = await migrated();
   expect(await ask(db, `${GAME}&fragments=99`, {})).toEqual([400, { error: "invalid_fragments" }]);
   expect(await ask(db, `${GAME}&fragments=150.5`, {})).toEqual([400, { error: "invalid_fragments" }]);
+  expect(await ask(db, `${GAME}&fragments=250`, {})).toEqual([400, { error: "invalid_fragments" }]);
+  expect(await ask(db, `${GAME}&fragments=1001`, {})).toEqual([400, { error: "invalid_fragments" }]);
   expect(await ask(db, `${GAME}`, {})).toEqual([400, { error: "invalid_fragments" }]);
   expect(await ask(db, `${GAME}&fragments=100`, { access: async () => false })).toEqual([
     404,

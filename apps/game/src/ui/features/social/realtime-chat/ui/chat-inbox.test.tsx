@@ -382,7 +382,7 @@ describe("zone history auto-loads on join while chat is closed", () => {
     const [open, setOpen] = useState(false);
     const { stripLine, unread } = useChatStrip({
       zoneId: GLOBAL_CHAT_CHANNEL_ID,
-      signedIn: true,
+      identityStatus: "signed-in",
       readPlace: (place) => place.name,
     });
     return (
@@ -392,7 +392,7 @@ describe("zone history auto-loads on join while chat is closed", () => {
           setOpen(next);
           useRealtimeChatStore.getState().actions.setShellOpen(next);
         }}
-        signedIn
+        identityStatus="signed-in"
         onSignIn={() => {}}
         stripLine={stripLine}
         unread={unread}

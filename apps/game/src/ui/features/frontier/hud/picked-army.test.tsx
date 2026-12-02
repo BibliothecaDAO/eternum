@@ -40,6 +40,7 @@ it("opens the selected army's details and keeps its refill beside its troops", (
     expect(host.querySelector(".army-tray__stamina b")?.textContent).toBe("60/150");
     expect(host.querySelector(".army-tray__stamina b")?.getAttribute("aria-label")).toBe("Stamina 60/150");
     expect(host.textContent).toContain("Refill");
+    expect(host.querySelector(".army-tray__verbs")).not.toBeNull();
     act(() => host.querySelector<HTMLButtonElement>('button[aria-label*="100 Knights"]')!.click());
     expect(onDetails).toHaveBeenCalledOnce();
     expect(host.querySelector('[aria-label="Skill points"]')).toBeNull();

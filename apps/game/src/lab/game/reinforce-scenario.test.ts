@@ -5,7 +5,7 @@ import { marchOn } from "@/ui/features/frontier/deploy/deploy-plan";
 import { armyBar } from "@/ui/features/frontier/hud/dock-armies";
 import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 
-import { chainOf } from "./lab-chain";
+import { chainOf } from "@/testing/frontier/facts";
 import { SUPPLY_POST, supplyPostScenario } from "./supply-post-scenario";
 import { reinforceScenario } from "./reinforce-scenario";
 

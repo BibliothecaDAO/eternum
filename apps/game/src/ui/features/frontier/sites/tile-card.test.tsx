@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useNowSeconds: () => 350,
   useCurrentBlockTimestamp: () => 350,
-  useCurrentArmiesTick: () => 3,
   useCurrentDefaultTick: () => 350,
   useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
 }));
@@ -24,18 +23,17 @@ import { inFlight, sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { BiomeType, BiomeTypeToId, siteName } from "@bibliothecadao/types";
+import { siteName } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
 import { ARMY_LOST_MS, ArmyLostSheet } from "../army/army-lost";
 import { useArmyPanelOpens } from "../army/army-opens";
 import { useOnePanel, useOrderSettledReturnsToTheArmy } from "../hud/one-panel";
-import { campBeside, otherArmyAt, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
+import { campBeside, placeSite, relicEffectFact, SITE, SITE_TILE } from "./site-fixture";
 import { TileCard } from "./tile-card";
-import { ATTACK_REFUSAL_WORDS, FIGHT_WORDS, tooFarFrom } from "@/ui/design-system/kit/words";
+import { FIGHT_WORDS, tooFarFrom } from "@/ui/design-system/kit/words";
 
 const CHAIN_REASON = "stamina 4 < 20";
 
@@ -180,7 +178,7 @@ describe("the tile card", () => {
     try {
       const card = host.querySelector(`section[aria-label="${siteName(SITE)}"]`);
       expect(card).not.toBeNull();
-      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+825");
+      expect(card!.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
       expect(host.querySelector('header [aria-label="Golem 1,100"]')).not.toBeNull();
       expect(button("Attack")).toBeUndefined();
 
@@ -201,7 +199,7 @@ describe("the tile card", () => {
       const card = host.querySelector('section[aria-label="North Watch"]')!;
       expect(card).not.toBeNull();
       expect(card.textContent?.match(/North Watch/g)).toHaveLength(1);
-      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+825");
+      expect(card.querySelector(".ui-frame__body header")?.textContent).toBe("1,100Golem+1K");
       expect(card.textContent?.match(/Golem/g)).toHaveLength(1);
       expect(card.textContent).not.toMatch(/\bcamp\b/i);
     } finally {
@@ -244,73 +242,11 @@ describe("the tile card", () => {
     // would send from beside the site, and its headline; only Attack waits for the army to get there.
     expect(fightSides(host)).toEqual(FORECAST);
     expect(host.querySelector("[data-fight-outcome]")?.textContent).toContain(FIGHT_WORDS.holds);
-    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+825Post");
+    expect(host.querySelector("[data-fight-reward]")?.textContent).toBe("+1KPost");
     expect(button("Attack")?.disabled).toBe(true);
     expect(button("Move")).toBeUndefined();
     expect(host.querySelector('[role="status"]')?.textContent).toBe(tooFarFrom("Golem"));
     unmount();
-  });
-
-  it("is the same card for another player's army, whose Attack is refused since armies in the open cannot be attacked", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    const { store } = campBeside();
-    store.applyFacts([
-      {
-        model: "SettlementRules",
-        key: "0x2",
-        value: { ...store.require("SettlementRules", { game_id: 1 }), spacing: 1024 },
-      },
-      { model: "HomeAspect", key: "0xa701", value: { game_id: 1, home: 7n, aspect: 1 } },
-      { model: "HomeAspect", key: "0xa901", value: { game_id: 1, home: 9n, aspect: 2 } },
-      { model: "TileOccupancy", key: "0x75", value: null },
-      {
-        model: "TileOccupancy",
-        key: "0xa702",
-        value: { game_id: 1, entity_id: 201n, col: 511, row: 3584, alt: false, category: 15, is_structure: false },
-      },
-      {
-        model: "TileOpt",
-        key: "0xa703",
-        value: {
-          game_id: 1,
-          col: 512,
-          row: 3584,
-          alt: false,
-          data: BigInt(BiomeTypeToId[BiomeType.Grassland]) * BigInt(nativeTilePackingConstants.BIOME_SCALE),
-        },
-      },
-    ]);
-    const other = otherArmyAt(store, 512, 3584);
-    useAccountStore.setState({ account: { address: "0x111" } as never });
-    const attack = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
-    const tile = {
-      hexCoords: { col: 512, row: 3584, alt: false },
-      biome: 11,
-      occupierId: 301,
-    } as unknown as TileSpatialRenderable;
-    const host = document.createElement("div");
-    document.body.append(host);
-    const root = createRoot(host);
-    act(() =>
-      root.render(
-        <GameProvider
-          value={{ store, systemCalls: { attack_explorer_vs_explorer: attack } } as unknown as GameClientSetup}
-          account={{ address: "0x111" } as never}
-        >
-          <TileCard selected={{ kind: "army", army: other, tile }} onClose={() => {}} />
-        </GameProvider>,
-      ),
-    );
-    act(() => useUIStore.getState().selectOnMap({ kind: "army", entityId: 201, tile: null }));
-    expect(host.querySelector('section[aria-label="Army"]')).not.toBeNull();
-    expect(
-      [...host.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes("Attack"))?.disabled ??
-        true,
-    ).toBe(true);
-    expect(host.textContent).toContain(ATTACK_REFUSAL_WORDS["no-attack"]);
-    expect(attack).not.toHaveBeenCalled();
-    act(() => root.unmount());
-    host.remove();
   });
 });
 

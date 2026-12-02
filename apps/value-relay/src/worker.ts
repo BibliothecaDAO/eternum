@@ -6,7 +6,14 @@ import {
   registerHomeSource,
   type RealmEntryClaim,
 } from "./realm-entry";
-import { creditFriendFragments, FriendCredit } from "./fragment-credit";
+import {
+  creditFriendFragments,
+  creditFriendPack,
+  DirectSealGrant,
+  FriendCredit,
+  grantDirectSeal,
+  PackCredit,
+} from "./fragment-credit";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
 import { decodeRelaySettings, ledgerAddress, ledgerContractOf, type RelaySettings } from "./environment";
@@ -53,12 +60,12 @@ interface RelayEnv extends RelaySettings {
     l2ChainId(): Promise<string>;
     holdsRealm(wallet: string, realmId: number): Promise<boolean>;
     heldRealmsWithMaps(wallet: string): Promise<HeldRealm[]>;
-    holdsSeal(realmsId: string): Promise<boolean>;
     recordPayDecisions(decisions: import("@realms-world/identity").LedgerPayDecision[]): Promise<void>;
     linkedWallet(id: string): Promise<string | null>;
     authenticate(cookie: string): Promise<{ realmsId: string } | null>;
     accountForRealmsId(id: string): Promise<string | null>;
     realmsIdForAccount(account: string): Promise<string | null>;
+    payoutWallets(accounts: string[]): Promise<Record<string, string | null>>;
   };
   RELAY: DurableObjectNamespace<ValueRelay>;
 }
@@ -82,7 +89,6 @@ const ledgerTickFinished = (observation: {
 /** A single transaction stream per official chain, isolated from the shard host. */
 export class ValueRelay extends DurableObject<RelayEnv> {
   private readonly ledgerSigning = Semaphore.makeUnsafe(1);
-  private readonly shardSigning = Semaphore.makeUnsafe(1);
   private readonly ingesting = Semaphore.makeUnsafe(1);
   private readonly store = new DurableRelayStore(this.ctx.storage);
   private readonly chests = new DurableChestStore(this.ctx.storage);
@@ -213,9 +219,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
           relayOperation("advance official shard", async () => {
             const ports = await relay.portsFor(chain);
             await Effect.runPromise(
-              relay.shardSigning.withPermit(
-                relayOperation("relay_account_join_failed", () => joinShardOperator(relay.env, chain)),
-              ),
+              relayOperation("relay_account_join_failed", () => joinShardOperator(relay.env, chain)),
             );
             const previous = await relay.ctx.storage.get<string>("chain");
             if (previous && BigInt(previous) !== BigInt(chain)) throw new Error("actor_chain_differs");
@@ -271,26 +275,14 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
     };
     const finals = durableFinalFacts(this.ctx.storage);
-    return Effect.runPromise(
-      this.shardSigning.withPermit(
-        Effect.promise(() =>
-          runShardJobs(
-            {
-              "settle ended games": () => settleEndedFrontierGames(target, shard.url),
-              "pay race rewards": () =>
-                settleFinishedRaces(target, shard.url, finals, (settlement) =>
-                  ledgerOf(this.env).settleRace(settlement),
-                ),
-            },
-            secretsOf(this.env),
-          ),
-        ),
-      ),
+    return runShardJobs(
+      {
+        "settle ended games": () => settleEndedFrontierGames(target, shard.url),
+        "pay race rewards": () =>
+          settleFinishedRaces(target, shard.url, finals, (settlement) => ledgerOf(this.env).settleRace(settlement)),
+      },
+      secretsOf(this.env),
     );
-  }
-  private async linkedWalletOf(account: string) {
-    const realmsId = await this.env.IDENTITY.realmsIdForAccount(account);
-    return realmsId ? this.env.IDENTITY.linkedWallet(realmsId) : null;
   }
   async settleRace(settlement: RaceSettlement) {
     return Effect.runPromise(
@@ -298,7 +290,7 @@ export class ValueRelay extends DurableObject<RelayEnv> {
         relayOperation("settle race rewards", () =>
           settleRace(raceLedgerOf(this.env), settlement, {
             cosigner: cosignerClient(this.env.COSIGNER_URL, this.env.COSIGNER_TOKEN),
-            payoutWallet: (owner) => this.linkedWalletOf(owner),
+            payoutWallets: (owners) => this.env.IDENTITY.payoutWallets([...owners]),
             keepReceipt: (receipt) => this.ctx.storage.put(raceReceiptKey(receipt.chainId, receipt.gameId), receipt),
           }),
         ),
@@ -437,27 +429,42 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       ),
     );
   }
+  creditPack(credit: PackCredit) {
+    return this.operateShard(credit.chainId, (shard) =>
+      creditFriendPack(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        credit,
+      ),
+    );
+  }
+  grantDirectSeal(grant: DirectSealGrant) {
+    return this.operateShard(grant.chainId, (shard) =>
+      grantDirectSeal(
+        {
+          connection: shardConnection(shard),
+          operatorAddress: relayAccountAddress(shard),
+          privateKey: this.env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY,
+          identity: this.env.IDENTITY,
+        },
+        grant,
+      ),
+    );
+  }
   private async operateShard<T>(
     chainId: string,
     operate: (shard: Awaited<ReturnType<typeof readRegisteredShard>>) => Promise<T>,
   ) {
-    const result = await Effect.runPromise(
-      this.shardSigning.withPermit(
-        Effect.result(
-          Effect.tryPromise({
-            try: async () => {
-              await this.portsFor(chainId);
-              const progress = await this.store.progress();
-              if (progress.halted) throw new Error("relay_halted_or_wrong_chain");
-              return operate(await readRegisteredShard(this.env.IDENTITY, chainId));
-            },
-            catch: (error) => error,
-          }),
-        ),
-      ),
-    );
-    if (Result.isFailure(result)) {
-      const error = result.failure;
+    try {
+      await this.portsFor(chainId);
+      const progress = await this.store.progress();
+      if (progress.halted) throw new Error("relay_halted_or_wrong_chain");
+      return { entry: await operate(await readRegisteredShard(this.env.IDENTITY, chainId)) };
+    } catch (error) {
       return {
         error:
           error instanceof PlayerRequestError
@@ -465,7 +472,6 @@ export class ValueRelay extends DurableObject<RelayEnv> {
             : { status: 503, code: "value_service_unavailable" },
       };
     }
-    return { entry: result.success };
   }
   async refundSlot(key: LedgerSlotKey) {
     await this.requireLaunchSlot(key);
@@ -598,6 +604,40 @@ export class RelayDiagnostics extends WorkerEntrypoint<RelayEnv> {
     if (official) await relayOf(this.env, official.chainId).requestReconcile();
   }
 }
+export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
+  override fetch() {
+    return new Response(null, { status: 404 });
+  }
+  creditFragments(credit: unknown) {
+    return operateRelay(this.env, FriendCredit, "invalid_fragment_credit", credit, (relay, valid) =>
+      relay.creditFragments(valid),
+    );
+  }
+  creditPack(credit: unknown) {
+    return operateRelay(this.env, PackCredit, "invalid_pack_credit", credit, (relay, valid) => relay.creditPack(valid));
+  }
+  grantDirectSeal(grant: unknown) {
+    return operateRelay(this.env, DirectSealGrant, "invalid_direct_seal", grant, (relay, valid) =>
+      relay.grantDirectSeal(valid),
+    );
+  }
+}
+type OperatorAnswer = { entry: unknown } | { error: { status: number; code: string } };
+const operateRelay = async <A extends { chainId: string }>(
+  env: RelayEnv,
+  schema: Schema.Decoder<A>,
+  invalid: string,
+  input: unknown,
+  operate: (relay: ReturnType<typeof relayOf>, valid: A) => Promise<OperatorAnswer>,
+): Promise<OperatorAnswer> => {
+  const valid = Schema.decodeUnknownOption(schema, { onExcessProperty: "error" })(input);
+  if (Option.isNone(valid)) return { error: { status: 400, code: invalid } };
+  try {
+    return await operate(relayOf(env, valid.value.chainId), valid.value);
+  } catch {
+    return { error: { status: 503, code: "value_service_unavailable" } };
+  }
+};
 export class ValueLaunch extends WorkerEntrypoint<RelayEnv> {
   override fetch() {
     return new Response(null, { status: 404 });
@@ -609,10 +649,6 @@ export class ValueLaunch extends WorkerEntrypoint<RelayEnv> {
 export default {
   async fetch(request: Request, raw: RelayEnv): Promise<Response> {
     const env = { ...raw, ...decodeRelaySettings(raw) };
-    if (new URL(request.url).pathname === "/api/value/operator/seal" && request.method === "POST")
-      return operatorSealGrant(request, env);
-    if (new URL(request.url).pathname === "/api/value/operator/fragments" && request.method === "POST")
-      return operatorFragmentCredit(request, env);
     if (new URL(request.url).pathname === "/api/value/operator/reset" && request.method === "POST") {
       if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
         return Response.json({ error: "unauthorized" }, { status: 401 });
@@ -721,59 +757,3 @@ const raceReceiptResponse = async (query: URLSearchParams, env: RelayEnv) => {
 
 const relayEffect = <A, E>(operation: string, make: () => Effect.Effect<A, E>) =>
   relayOperation(operation, () => Effect.runPromise(make()));
-
-/** Identity supplies the awarded ticket; operator requests cannot choose a tier, account or held Realm. */
-async function operatorFragmentCredit(request: Request, env: RelayEnv): Promise<Response> {
-  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  const credit = Schema.decodeUnknownOption(FriendCredit, { onExcessProperty: "error" })(
-    await request.json().catch(() => null),
-  );
-  if (Option.isNone(credit)) return Response.json({ error: "invalid_fragment_credit" }, { status: 400 });
-  try {
-    const result = await relayOf(env, credit.value.chainId).creditFragments(credit.value);
-    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
-    return Response.json(result.entry);
-  } catch {
-    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
-  }
-}
-
-async function operatorSealGrant(request: Request, env: RelayEnv): Promise<Response> {
-  if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as {
-    chainId?: unknown;
-    gameId?: unknown;
-    realmsId?: unknown;
-  } | null;
-  if (
-    !body ||
-    Object.keys(body).sort().join() !== "chainId,gameId,realmsId" ||
-    typeof body.chainId !== "string" ||
-    !/^0x[0-9a-f]{1,64}$/i.test(body.chainId) ||
-    typeof body.realmsId !== "string" ||
-    !/^0x[0-9a-f]{1,64}$/i.test(body.realmsId) ||
-    typeof body.gameId !== "number" ||
-    !Number.isSafeInteger(body.gameId) ||
-    body.gameId <= 0 ||
-    body.gameId > 0xffffffff
-  )
-    return Response.json({ error: "invalid_realm_entry" }, { status: 400 });
-  try {
-    const account = await env.IDENTITY.accountForRealmsId(body.realmsId);
-    if (!account) return Response.json({ error: "account_unavailable" }, { status: 404 });
-    const result = await relayOf(env, body.chainId).realmEntry({
-      chainId: body.chainId,
-      gameId: body.gameId,
-      realmsId: body.realmsId,
-      account,
-      realmId: null,
-      sealOnly: true,
-    });
-    if (result.error) return Response.json({ error: result.error.code }, { status: result.error.status });
-    return Response.json(result.entry);
-  } catch {
-    return Response.json({ error: "value_service_unavailable" }, { status: 503 });
-  }
-}

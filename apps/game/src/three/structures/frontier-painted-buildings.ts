@@ -1,10 +1,11 @@
 import catalogue from "./frontier-painted-buildings.json";
 import { BuildingType } from "@bibliothecadao/types";
-import { modelPath } from "../utils/model-url";
+import type { RealmBuildingFamily } from "./realm-building-kit";
+import { REALM_SUPPORT_PATHS } from "./realm-support-kit";
 
-export type FrontierPaintedGroup = "realms" | "farm" | "workshop" | "barracks" | "training" | "sites";
+type FrontierPaintedGroup = "farm" | "workshop" | "barracks" | "training" | "sites";
 
-export interface FrontierPaintedBuilding {
+interface FrontierPaintedBuilding {
   id: string;
   label: string;
   group: FrontierPaintedGroup;
@@ -14,24 +15,21 @@ export interface FrontierPaintedBuilding {
 }
 
 type FrontierBuildingModelSpec =
-  | { readonly kind: "tiered"; readonly family: string }
-  | { readonly kind: "painted"; readonly id: string }
+  | { readonly kind: "tiered"; readonly family: RealmBuildingFamily }
   | { readonly kind: "model"; readonly path: string };
 
 export const FRONTIER_PAINTED_BUILDINGS = catalogue as readonly FrontierPaintedBuilding[];
 
-export function frontierPaintedPath(id: string): string {
+function frontierPaintedPath(id: string): string {
   const building = FRONTIER_PAINTED_BUILDINGS.find((entry) => entry.id === id);
   if (!building) throw new Error(`Unknown painted Frontier building: ${id}`);
   return building.path;
 }
 
-export const FRONTIER_PAINTED_REALMS = ["settlement", "city", "kingdom", "empire"].map(frontierPaintedPath);
-
 const FRONTIER_BUILDING_MODELS = {
   [BuildingType.None]: null,
   [BuildingType.WorkersHut]: null,
-  [BuildingType.Storehouse]: { kind: "model", path: modelPath("frontier/buildings/storeroom.glb") },
+  [BuildingType.Storehouse]: { kind: "model", path: REALM_SUPPORT_PATHS.storeroom },
   [BuildingType.ResourceStone]: null,
   [BuildingType.ResourceCoal]: null,
   [BuildingType.ResourceWood]: null,
@@ -60,9 +58,9 @@ const FRONTIER_BUILDING_MODELS = {
   [BuildingType.ResourceKnightT1]: { kind: "tiered", family: "barracks" },
   [BuildingType.ResourceKnightT2]: null,
   [BuildingType.ResourceKnightT3]: null,
-  [BuildingType.ResourceCrossbowmanT1]: { kind: "model", path: modelPath("frontier/buildings/crossbow-range.glb") },
-  [BuildingType.ResourceCrossbowmanT2]: null,
-  [BuildingType.ResourceCrossbowmanT3]: null,
+  [BuildingType.ResourceArcherT1]: { kind: "model", path: REALM_SUPPORT_PATHS["archer-range"] },
+  [BuildingType.ResourceArcherT2]: null,
+  [BuildingType.ResourceArcherT3]: null,
   [BuildingType.ResourcePaladinT1]: null,
   [BuildingType.ResourcePaladinT2]: null,
   [BuildingType.ResourcePaladinT3]: null,
@@ -70,25 +68,20 @@ const FRONTIER_BUILDING_MODELS = {
   [BuildingType.ResourceFish]: null,
   [BuildingType.ResourceEssence]: null,
   [BuildingType.ResourceResearch]: null,
-  [BuildingType.RationsDepot]: { kind: "model", path: modelPath("frontier/buildings/rations-depot.glb") },
-  [BuildingType.SupplyYard]: { kind: "painted", id: "supply-yard" },
-  [BuildingType.ScoutsLodge]: { kind: "painted", id: "scouts-lodge" },
-  [BuildingType.ConscriptionCamp]: { kind: "painted", id: "camp" },
+  [BuildingType.RationsDepot]: { kind: "model", path: REALM_SUPPORT_PATHS["rations-depot"] },
+  [BuildingType.SupplyYard]: { kind: "model", path: REALM_SUPPORT_PATHS["supply-yard"] },
+  [BuildingType.ScoutsLodge]: { kind: "model", path: REALM_SUPPORT_PATHS["scouts-lodge"] },
+  [BuildingType.ConscriptionCamp]: { kind: "model", path: REALM_SUPPORT_PATHS.camp },
 } as const satisfies Record<BuildingType, FrontierBuildingModelSpec | null>;
 
 export function frontierPaintedBuildingPath(type: BuildingType, tier = 1): string | undefined {
   const spec = FRONTIER_BUILDING_MODELS[type];
   if (!spec) return undefined;
   if (spec.kind === "model") return spec.path;
-  if (spec.kind === "painted") return frontierPaintedPath(spec.id);
   return frontierPaintedPath(`${spec.family}-${tier}`);
 }
 
-export const FRONTIER_PAINTED_GROUPS: readonly { group: FrontierPaintedGroup; label: string }[] = [
-  { group: "realms", label: "Realm castles" },
-  { group: "farm", label: "Farm I–V" },
-  { group: "workshop", label: "Workshop I–V" },
-  { group: "barracks", label: "Barracks I–V" },
-  { group: "training", label: "Training buildings" },
-  { group: "sites", label: "Map sites" },
-];
+export function tieredBuildingFamily(type: BuildingType): RealmBuildingFamily | undefined {
+  const spec = FRONTIER_BUILDING_MODELS[type];
+  return spec?.kind === "tiered" ? spec.family : undefined;
+}

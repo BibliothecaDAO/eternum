@@ -9,6 +9,8 @@ export interface PickEffectBase {
   maxStamina?: number;
   staminaPerSecond?: number;
   deepLossPerTick?: number;
+  deepBaseLossPerTick?: number;
+  oaths?: number;
 }
 
 const fromToEffect = (label: string, from: string, to: string, note?: string): string =>
@@ -28,11 +30,11 @@ export const damageTakenEffect = (reductionPercent: number, scope?: string): str
     PICK_EFFECT_WORDS.less,
   );
 
-export const staminaRecoveryEffect = (basePerSecond: number | undefined, factorBps: number): string => {
+export const staminaRegenEffect = (basePerSecond: number | undefined, factorBps: number): string => {
   if (basePerSecond === undefined)
-    return percentFromTo(PICK_EFFECT_WORDS.staminaRecovery, 100, Math.round(factorBps / 100));
+    return percentFromTo(PICK_EFFECT_WORDS.staminaRegen, 100, Math.round(factorBps / 100));
   return fromToEffect(
-    PICK_EFFECT_WORDS.staminaRecovery,
+    PICK_EFFECT_WORDS.staminaRegen,
     formatRate(basePerSecond),
     formatRate((basePerSecond * factorBps) / 10_000),
   );

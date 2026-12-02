@@ -16,12 +16,13 @@ Aspect can be offered any of the {FRONTIER.oaths.count} Oaths. All Oaths reset w
 
 There are two ways an army triggers an Oath pick on the {FRONTIER.layers.personalOr}:
 
-1. **<GameIcon name="shrine" /> Use a shrine.** Research **Shrine lore** at your castle so reveals can uncover shrines
-   ({FRONTIER.discovery.shrine} chance per reveal). Uncovered shrines stand on the map; move any army beside one and
-   press **Use** to open a pick of {FRONTIER.oaths.drawCount} Oaths and remove the shrine.
+1. **<GameIcon name="shrine" /> Use a shrine.** Research **Shrine lore** at your castle (it unlocks at
+   {FRONTIER.research.lore[1].opensAt}) so reveals can uncover shrines ({FRONTIER.discovery.layers[0].shrine} chance per
+   reveal). Uncovered shrines stand on the map; move any army beside one and press **Use** to open a pick of
+   {FRONTIER.oaths.drawCount} Oaths and remove the shrine.
 2. **<GameIcon name={FRONTIER.beastFamilies[1].icon} /> Clear a band.** Bands — {FRONTIER.oaths.bandSummary}
-   ({FRONTIER.discovery.band} chance per reveal) — award a pick of {FRONTIER.oaths.drawCount} Oaths to the army that
-   lands the last hit.
+   ([odds by layer](/frontier/expedition)) — award a pick of {FRONTIER.oaths.drawCount} Oaths to the army that lands the
+   last hit.
 
 <Shot
   name="frontier/shrine"
@@ -33,24 +34,27 @@ There are two ways an army triggers an Oath pick on the {FRONTIER.layers.persona
 - **Offered from what you do not hold:** each pick offers {FRONTIER.oaths.drawCount} distinct Oaths at random from the
   {FRONTIER.oaths.count} Oaths that the army does not already hold. An army never holds two copies of the same Oath.
 - **One pick at a time:** while an Oath pick is open on an army, that army must choose an Oath, replace an existing one,
-  or pass before it can move, reveal, attack, or enter a Spire.
+  or discard it before it can move, reveal, attack, or enter a Spire.
 - **Full slots:** when an army's Oath slots are full, picking a new Oath replaces an Oath you choose.
-- **Pass for stamina:** passing skips the offered Oaths and gives that army +{FRONTIER.oaths.passStamina} stamina
-  immediately (up to its bar maximum).
+- **Discard:** discarding skips the offered Oaths with no reward.
 - **Reroll:** {FRONTIER.oaths.rerollNote} The replacement Oath is always an Oath the army does not hold and that is not
   already offered. See [Shop and referrals](/frontier/shop-and-referrals) for current Shop status.
 - **In the Deep and at day's end:** an army keeps its Oaths when it enters [the Deep](/frontier/deep); its Order icons
   show on the site panel and count in rival fight previews. All Oaths clear when the army ends with the day.
+- **Oaths and relics in a guard slot:** troops fight under the Oaths and relics of the army or guard slot they join. A
+  slot gains Oaths and active Blade, Ward and Antidote only from a whole army that guards it while it is empty. An army
+  that goes into a slot whole ends, and whatever the slot does not take ends with it. A slot cannot activate relics,
+  gains nothing more while it holds troops, and loses everything when it empties.
 
 <Shot
   name="frontier/oath-pick"
-  caption="When an Oath pick opens, choose one of the three Oaths and press Swear, press Swap to replace one offer, or press Pass for stamina."
+  caption="When an Oath pick opens, choose one of the three Oaths and press Swear, press Swap to replace one offer, or press Discard."
 />
 
 ## Oath slots
 
 Every army starts with {FRONTIER.oaths.baseSlots} Oath slots. You can research {FRONTIER.oaths.extraSlots} extra slots
-separately for {FRONTIER.troops.knight} (at your {FRONTIER.names.barracks}), {FRONTIER.troops.crossbowman} (at your
+separately for {FRONTIER.troops.knight} (at your {FRONTIER.names.barracks}), {FRONTIER.troops.archer} (at your
 {FRONTIER.names.range}), and {FRONTIER.troops.scout} (at your {FRONTIER.names.scoutsLodge}), up to
 {FRONTIER.oaths.maxSlots} slots total. Unlocked slots stay for the whole season and apply to every new army of that
 troop kind.
@@ -66,7 +70,7 @@ troop kind.
 
 Each Oath is named after one of the {FRONTIER.oaths.count} Orders and changes one rule for today. In the game, each Oath
 card adapts its figures and combat icon to the army taking it (for example, Fox shows a lower reveal cost for
-{FRONTIER.troops.scout} than for {FRONTIER.troops.knight} and {FRONTIER.troops.crossbowman}):
+{FRONTIER.troops.scout} than for {FRONTIER.troops.knight} and {FRONTIER.troops.archer}):
 
 | Oath (Order)                                                                        | Aspect                           | Effect for today                 |
 | ----------------------------------------------------------------------------------- | -------------------------------- | -------------------------------- |
@@ -87,8 +91,8 @@ card adapts its figures and combat icon to the army taking it (for example, Fox 
 | <GameIcon name={FRONTIER.oaths.rows[14].icon} /> **{FRONTIER.oaths.rows[14].name}** | {FRONTIER.oaths.rows[14].aspect} | {FRONTIER.oaths.rows[14].effect} |
 | <GameIcon name={FRONTIER.oaths.rows[15].icon} /> **{FRONTIER.oaths.rows[15].name}** | {FRONTIER.oaths.rows[15].aspect} | {FRONTIER.oaths.rows[15].effect} |
 
-The Detection Oath lowers the guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty reveals to
-{FRONTIER.oaths.detectionLimit}.
+The Detection Oath lowers its army's guaranteed-find limit from {FRONTIER.discovery.emptyRevealLimit} empty reveals to
+{FRONTIER.oaths.detectionLimit}. Other armies keep their own streaks and limits.
 
 ### How key Oaths work
 
@@ -113,7 +117,9 @@ The Detection Oath lowers the guaranteed-find limit from {FRONTIER.discovery.emp
 ## Strong Oath pairs
 
 No single set of Oaths is best at every job. Match your Oaths to what that army will do today: breaking a rival Deep
-site, holding a Deep slot, clearing camps on the {FRONTIER.layers.personalOr}, or exploring for Spires and ruins.
+site, holding a Deep slot, clearing camps on the {FRONTIER.layers.personalOr}, or exploring for Spires and ruins. In
+[the Deep](/frontier/deep), Vitriol cuts poison by {FRONTIER.oaths.vitriolReduction} troops per tick in the field and in
+a guard slot that keeps the Oath.
 
 | Job                           | No Oath                        | One Oath                        | Other Oath                       | Both together                      |
 | ----------------------------- | ------------------------------ | ------------------------------- | -------------------------------- | ---------------------------------- |

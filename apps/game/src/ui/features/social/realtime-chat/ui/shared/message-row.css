@@ -3,6 +3,12 @@
   mask-image: linear-gradient(to bottom, transparent, rgb(var(--hud-ink)) theme(spacing.4));
 }
 
+.chat-message-row {
+  display: flex;
+  min-height: calc(var(--hud-control) - 4px);
+  align-items: center;
+}
+
 .chat-message-row__reply {
   position: absolute;
   top: 2px;
@@ -29,6 +35,7 @@
 
 @media (pointer: coarse) {
   .chat-message-row {
+    min-height: calc(var(--hud-control) + 4px);
     -webkit-touch-callout: none;
     user-select: none;
   }

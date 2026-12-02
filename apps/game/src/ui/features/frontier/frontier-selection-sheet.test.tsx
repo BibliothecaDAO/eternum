@@ -215,8 +215,8 @@ describe("Frontier's selection sheet", () => {
           ),
         );
         const sheet = host.querySelector("[data-kit-sheet]")!;
-        expect(sheet.getAttribute("aria-label")).toBe("Supply Post");
-        expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
+        expect(sheet.getAttribute("aria-label")).toBe(foreign ? "1,498 Knights" : "Supply Post");
+        if (!foreign) expect(sheet.querySelector(".ui-frame__head .ui-chip")?.textContent).toBe(expectedName);
         expect(sheet.textContent!.split(expectedName).length - 1).toBe(1);
         expect(host.textContent!.includes("Cleared · Golem")).toBe(foreign);
         expect(host.textContent!.includes(SUPPLY_POST.drawsFrom)).toBe(!foreign);
@@ -225,7 +225,9 @@ describe("Frontier's selection sheet", () => {
         await act(async () => close!.click());
         expect(host.querySelector("[data-kit-sheet]")).toBeNull();
         await act(async () => useUIStore.getState().selectOnMap({ kind: "hex", hex: SITE_TILE }));
-        expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe("Supply Post");
+        expect(host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(
+          foreign ? "1,498 Knights" : "Supply Post",
+        );
         expect(host.querySelector("[data-kit-sheet]")!.textContent).toContain(expectedName);
         if (foreign) expect(host.querySelector("[data-site-rewards]")?.textContent).toBe("550 Labor");
       } finally {
@@ -296,7 +298,7 @@ describe("Frontier's selection sheet", () => {
     useUIStore.getState().selectOnMap(null);
   });
 
-  it("opens an attack card on another player's army only where the game takes an army's attack on another", () => {
+  it("opens the unified read-only Army panel for another player's army even when Battle is disabled, and offers Attack only when actionable", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const enemySheet = (battle: boolean) => {
       const { store } = campBeside();
@@ -317,16 +319,17 @@ describe("Frontier's selection sheet", () => {
         ),
       );
       const sheet = host.querySelector("[data-kit-sheet]")?.getAttribute("aria-label") ?? null;
+      const hasOwner = host.querySelector("[data-army-owner]") !== null;
+      const hasAttack = [...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Attack"));
       act(() => root.unmount());
       spy.mockRestore();
       useUIStore.getState().selectOnMap(null);
       tiles.current = [];
-      return sheet;
+      return { sheet, hasOwner, hasAttack };
     };
 
-    // Where the game leaves Battle out, as Frontier's preset does, the contract would refuse the attack: no card offers it.
-    expect(enemySheet(false)).toBeNull();
-    expect(enemySheet(true)).toBe("Army");
+    expect(enemySheet(false)).toEqual({ sheet: "300 Knights", hasOwner: true, hasAttack: false });
+    expect(enemySheet(true)).toEqual({ sheet: "300 Knights", hasOwner: true, hasAttack: false });
   });
 });
 
@@ -356,7 +359,7 @@ it("the map's actual transfer selection shows the survivor before the player con
     );
     expect(host.querySelector('[role="dialog"]')?.getAttribute("aria-label")).toBe(TRANSFER_TROOPS.title);
     const expectMergePreview = () => {
-      expect(host.querySelector(".ui-notice")?.textContent).toBe(TRANSFER_TROOPS.losesProgress("600 Knights"));
+      expect(host.querySelector('[data-transfer-loadout="bad"]')?.textContent).toContain(TRANSFER_TROOPS.logistics);
       expect(host.querySelector("s")).toBeNull();
       expect(host.textContent).toContain("100/180→7");
     };
@@ -367,11 +370,9 @@ it("the map's actual transfer selection shows the survivor before the player con
     )!;
     await act(async () => confirm.click());
     expect(swap).not.toHaveBeenCalled();
-    // Confirming the loss preserves the preview; only the final press sends the transfer.
-    expectMergePreview();
-    const final = [...host.querySelectorAll("button")].find(
-      (button) => button.textContent === TRANSFER_TROOPS.confirmMerge("500 Knights"),
-    )!;
+    const dialog = host.querySelector('[role="alertdialog"]');
+    expect(dialog?.getAttribute("aria-label")).toBe(TRANSFER_TROOPS.mergeQuestion(600, "500 Knights"));
+    const final = dialog!.querySelector<HTMLButtonElement>("button:last-child")!;
     await act(async () => final.click());
     expect(swap).toHaveBeenCalledWith(
       expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: 600_000_000_000 }),

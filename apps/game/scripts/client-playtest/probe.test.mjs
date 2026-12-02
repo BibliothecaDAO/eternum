@@ -9,7 +9,7 @@ const PROBE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
  * The probe installed on a page whose GPU device, queue, render pass and WebGL2 context do nothing; `frame()` ends a
  * frame and reads what the probe recorded for it.
  */
-function probedPage() {
+function probedPage(globals = {}) {
   let now = 0;
   const gpuDone = [];
   class GPUQueue {
@@ -57,6 +57,7 @@ function probedPage() {
     requestAnimationFrame: (callback) => pending.push(callback),
     addEventListener: () => {},
     URL,
+    ...globals,
   };
   vm.runInNewContext(PROBE, page);
   // Every frame callback due runs, the probe's own and the page's, each scheduling its next.
@@ -185,4 +186,30 @@ it("reports the first frame a watched condition holds in, once", () => {
   page.frame();
 
   expect(JSON.parse(page.window.__playtest.read()).watched).toEqual([{ name: "raised", t: 32, at: 0 }]);
+});
+
+it("keeps each page's life across a reload: why the page left, the code that asked, and how the next one opened", () => {
+  const stored = new Map();
+  const sessionStorage = { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) };
+  const listeners = {};
+  const navigation = { addEventListener: (type, listener) => (listeners[type] = listener) };
+  probedPage({ sessionStorage, navigation });
+
+  listeners.navigate({
+    navigationType: "push",
+    destination: { url: "https://probe.test/play?col=1", sameDocument: true },
+  });
+  listeners.navigate({
+    navigationType: "reload",
+    destination: { url: "https://probe.test/play", sameDocument: false },
+  });
+  const reloaded = probedPage({ sessionStorage, navigation });
+
+  const life = JSON.parse(reloaded.window.__playtest.read()).pageLife;
+  expect(life.map(({ kind, type, to }) => [kind, type, to])).toEqual([
+    ["opened", undefined, undefined],
+    ["leaving", "reload", "/play"],
+    ["opened", undefined, undefined],
+  ]);
+  expect(life[1].stack.length).toBeGreaterThan(0);
 });

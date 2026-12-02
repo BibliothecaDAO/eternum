@@ -14,12 +14,17 @@ vi.mock("./environment", async (original) => ({
 import { Effect } from "effect";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ValuePlaneAddressMissingError } from "@realms-world/chain";
-import worker, { ValueRelay } from "./worker";
+import worker, { ValueOperator, ValueRelay } from "./worker";
 import { RelayFailure } from "./ports";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
 vi.mock("cloudflare:workers", () => ({
-  WorkerEntrypoint: class {},
+  WorkerEntrypoint: class {
+    constructor(
+      public ctx: unknown,
+      public env: unknown,
+    ) {}
+  },
   DurableObject: class {
     constructor(
       public ctx: unknown,
@@ -501,7 +506,7 @@ it("continues a full confirmed page through its alarm and stops when caught up",
   expect(data.get("progress")).toMatchObject({ nextBlock: 1 });
 });
 
-it("serializes the shard jobs with home registration on the same shard signer", async () => {
+it("registers a home while a slow shard job is still reading, holding no permit beyond the signer's transaction", async () => {
   let release!: () => void;
   let entered!: () => void;
   const holding = new Promise<void>((resolve) => {
@@ -546,15 +551,15 @@ it("serializes the shard jobs with home registration on the same shard signer", 
   shard.register.mockResolvedValue({ realmId: 711 });
   const ticking = relay.tick("0x1");
   await started;
-  const registering = relay.realmEntry({ gameId: 7, chainId: "0x1", realmId: 711, realmsId: "0x2", account: "0x3" });
   try {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(shard.register).not.toHaveBeenCalled();
+    expect(
+      await relay.realmEntry({ gameId: 7, chainId: "0x1", realmId: 711, realmsId: "0x2", account: "0x3" }),
+    ).toEqual({ entry: { realmId: 711 } });
+    expect(shard.register).toHaveBeenCalledOnce();
   } finally {
     release();
   }
-  await Promise.all([ticking, registering]);
-  expect(shard.register).toHaveBeenCalledOnce();
+  await ticking;
 });
 
 it("preserves player-facing registration errors across the shard object's RPC boundary", async () => {
@@ -598,41 +603,53 @@ const operatorEnv = (relay: Record<string, unknown>) => ({
   RELAY: { idFromName: (id: string) => id, get: () => relay },
   IDENTITY: { accountForRealmsId: vi.fn(async () => "0x3") },
 });
-const operatorSend = (env: unknown, path: string, payload: unknown, token = "test") =>
-  worker.fetch(
-    new Request(`https://app.test/api/value/operator/${path}`, {
-      method: "POST",
-      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-      body: JSON.stringify(payload),
-    }),
-    env as never,
-  );
+const operatorOf = (relay: Record<string, unknown>) =>
+  new ValueOperator({} as ExecutionContext, operatorEnv(relay) as never);
 
-it("authenticates a Seal grant and derives its account without accepting a source override", async () => {
-  const register = vi.fn(async () => ({ entry: {} }));
-  const env = operatorEnv({ realmEntry: register });
-  const body = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
-  expect((await operatorSend(env, "seal", body, "wrong")).status).toBe(401);
-  expect((await operatorSend(env, "seal", { ...body, account: "0x9" })).status).toBe(400);
-  expect((await operatorSend(env, "seal", { ...body, realmId: 711 })).status).toBe(400);
-  expect(register).not.toHaveBeenCalled();
-  const result = await operatorSend(env, "seal", body);
-  expect([result.status, await result.json()]).toEqual([200, {}]);
-  expect(register).toHaveBeenCalledExactlyOnceWith({ ...body, account: "0x3", realmId: null, sealOnly: true });
+it("answers no operator credit on the public route: credits arrive only through the service binding", async () => {
+  for (const path of ["seal", "direct-seal", "fragments", "pack"]) {
+    const response = await worker.fetch(
+      new Request(`https://app.test/api/value/operator/${path}`, {
+        method: "POST",
+        headers: { authorization: "Bearer test", "content-type": "application/json" },
+        body: JSON.stringify({ chainId: "0x1", gameId: 7, realmsId: "0x2", id: "friend:1", amount: 1 }),
+      }),
+      operatorEnv({}) as never,
+    );
+    expect(response.status).toBe(404);
+  }
 });
 
-it("authenticates a friend's Fragment credit and passes its id through unchanged", async () => {
+it("credits a friend's Fragments and passes its id through unchanged", async () => {
   const credit = vi.fn(async () => ({ entry: { id: "0x77" } }));
-  const env = operatorEnv({ creditFragments: credit });
+  const operator = operatorOf({ creditFragments: credit });
   const body = { chainId: "0x1", gameId: 7, realmsId: "0x2", id: "friend:0x1:7:0xabc", amount: 100 };
-  expect((await operatorSend(env, "fragments", body, "wrong")).status).toBe(401);
-  expect((await operatorSend(env, "fragments", { ...body, account: "0x9" })).status).toBe(400);
-  expect((await operatorSend(env, "fragments", { ...body, amount: 0 })).status).toBe(400);
-  expect((await operatorSend(env, "fragments", { ...body, id: "" })).status).toBe(400);
+  const invalid = { error: { status: 400, code: "invalid_fragment_credit" } };
+  expect(await operator.creditFragments({ ...body, account: "0x9" })).toEqual(invalid);
+  expect(await operator.creditFragments({ ...body, amount: 0 })).toEqual(invalid);
+  expect(await operator.creditFragments({ ...body, id: "" })).toEqual(invalid);
   expect(credit).not.toHaveBeenCalled();
-  const result = await operatorSend(env, "fragments", body);
-  expect([result.status, await result.json()]).toEqual([200, { id: "0x77" }]);
+  expect(await operator.creditFragments(body)).toEqual({ entry: { id: "0x77" } });
   expect(credit).toHaveBeenCalledExactlyOnceWith(body);
+});
+
+it("answers chain refusals with their codes, and a relay that cannot be reached as unavailable", async () => {
+  const refusal = (status: number, code: string) => ({ error: { status, code } });
+  const operator = operatorOf({
+    grantDirectSeal: vi.fn().mockResolvedValueOnce(refusal(409, "seal_already_held")),
+    creditPack: vi.fn().mockResolvedValueOnce(refusal(409, "pack_already_claimed")),
+    creditFragments: vi.fn().mockRejectedValueOnce(new Error("durable object reset")),
+  });
+  const owner = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
+  expect(await operator.grantDirectSeal({ ...owner, id: "stripe:pi_seal_2" })).toEqual(
+    refusal(409, "seal_already_held"),
+  );
+  expect(await operator.creditPack({ ...owner, id: "stripe:pi_pack_2", packId: "Welcome" })).toEqual(
+    refusal(409, "pack_already_claimed"),
+  );
+  expect(await operator.creditFragments({ ...owner, id: "lords:0xabc", amount: 100 })).toEqual(
+    refusal(503, "value_service_unavailable"),
+  );
 });
 
 it.each([[[]], [[{ job: "pay race rewards", game: 7, code: "race_unfunded", cause: "race_unfunded" }]], [undefined]])(

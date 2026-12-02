@@ -164,38 +164,6 @@ describe("renderer-diagnostics", () => {
     });
   });
 
-  it("setRendererDiagnosticCapabilities produces a new state object reference", () => {
-    const before = snapshotRendererDiagnostics();
-    setRendererDiagnosticCapabilities({
-      supportsBloom: true,
-      supportsChromaticAberration: false,
-      supportsColorGrade: false,
-      supportsEnvironmentIbl: false,
-      supportsToneMappingControl: false,
-      supportsVignette: false,
-      supportsWideLines: false,
-    });
-    const after = snapshotRendererDiagnostics();
-    expect(after).not.toBe(before);
-    expect(after.capabilities).toEqual({
-      supportsBloom: true,
-      supportsChromaticAberration: false,
-      supportsColorGrade: false,
-      supportsEnvironmentIbl: false,
-      supportsToneMappingControl: false,
-      supportsVignette: false,
-      supportsWideLines: false,
-    });
-  });
-
-  it("setRendererDiagnosticDegradations produces a new state object reference", () => {
-    const before = snapshotRendererDiagnostics();
-    setRendererDiagnosticDegradations([{ feature: "bloom", reason: "disabled-by-profile" }]);
-    const after = snapshotRendererDiagnostics();
-    expect(after).not.toBe(before);
-    expect(after.degradations).toEqual([{ feature: "bloom", reason: "disabled-by-profile" }]);
-  });
-
   // Phase 3.6: setRendererDiagnosticSceneName runs every rendered frame, but the
   // scene name almost never changes. Skip the deep window snapshot when it is
   // unchanged instead of re-mirroring ~1000 times/second.

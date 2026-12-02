@@ -1,21 +1,20 @@
 import * as Data from "effect/Data";
 import * as Schema from "effect/Schema";
 import * as Result from "effect/Result";
-import { resolveEndpoint } from "@realms-world/chain";
+import {
+  ALLOWED_EVM_PAYMENT_CHAINS,
+  ALLOWED_SOLANA_PAYMENT_CLUSTERS,
+  EXTERNAL_PAY_TOKEN_KEYS,
+  resolveEndpoint,
+  type ExternalPayTokenKey,
+} from "@realms-world/chain";
 import {
   parseNotificationPreferences,
   type NotificationPreferences,
   type PushRegistration,
 } from "@bibliothecadao/notifications";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
-import {
-  DAY_SHARE_KINDS,
-  INVITED_FRIEND_STATES,
-  SHARE_CARD,
-  SHARE_KINDS,
-  type ShareChannel,
-  type ShareKind,
-} from "./shares";
+import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
 import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
@@ -144,6 +143,8 @@ export type PreparedWalletCall = typeof preparedWalletCallSchema.Type;
 export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
+export const ACCOUNT_OPENING_MOMENTS = ["alerts-popup"] as const;
+export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 
 /** The moments an account's interface has opened to and the lines it has been told, as sets of the game's own names. */
 const openingProgressSchema = Schema.Struct({
@@ -168,12 +169,96 @@ const orderIntentSchema = Schema.Struct({
   members: Schema.Record(Schema.String, Schema.Number),
 });
 export type OrderIntent = typeof orderIntentSchema.Type;
-const sealCodeSchema = Schema.Struct({ held: Schema.Boolean });
-export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable"] as const;
+export const REDEEM_CODE_KINDS = ["seal", "welcome-pack"] as const;
+export type RedeemCodeKind = (typeof REDEEM_CODE_KINDS)[number];
+const FRAGMENT_GIFT_EVENT = "gift";
+export const fragmentGiftEventId = (chainId: string, gameId: number, purchaseId: string): string =>
+  `${FRAGMENT_GIFT_EVENT}:${chainId}:${gameId}:${purchaseId}`;
+export const isFragmentGiftEvent = (eventId: string): boolean => eventId.startsWith(`${FRAGMENT_GIFT_EVENT}:`);
+type GiftTarget = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: string };
+export const CODE_PURCHASES = {
+  seal: { kind: "seal" },
+  "welcome-pack": { kind: "pack", packId: "Welcome" },
+} as const satisfies Record<RedeemCodeKind, GiftTarget>;
+export const giftCodeKindOf = (target: GiftTarget): RedeemCodeKind | null =>
+  REDEEM_CODE_KINDS.find((kind) => {
+    const granted: GiftTarget = CODE_PURCHASES[kind];
+    return granted.kind === "seal"
+      ? target.kind === "seal"
+      : target.kind === "pack" && target.packId === granted.packId;
+  }) ?? null;
+const codeSeasonSchema = Schema.Struct({ chainId: Schema.String, gameId: Schema.Number });
+const sealCodeSchema = Schema.Struct({
+  held: Schema.Boolean,
+  season: Schema.optional(codeSeasonSchema),
+  granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  redeemed: Schema.optional(
+    Schema.Struct({
+      kind: Schema.Literals(REDEEM_CODE_KINDS),
+      queued: Schema.Boolean,
+      season: Schema.optional(Schema.Struct({ ...codeSeasonSchema.fields, open: Schema.Boolean })),
+    }),
+  ),
+});
+const giftedSealCodeSchema = Schema.Struct({
+  eventId: Schema.String,
+  chainId: Schema.String,
+  gameId: Schema.Number,
+  purchaseId: Schema.String,
+  kind: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  redeemed: Schema.Boolean,
+  redeemedAt: Schema.NullOr(Schema.Number),
+  code: Schema.NullOr(Schema.String),
+});
+export type GiftedSealCode = typeof giftedSealCodeSchema.Type;
+const giftedSealCodesSchema = Schema.Struct({ gifts: Schema.Array(giftedSealCodeSchema) });
+const accountPurchaseSchema = Schema.Struct({
+  id: Schema.String,
+  rail: Schema.Literals(["starknet", "evm", "solana", "stripe"]),
+  target: Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("fragments"), fragments: Schema.Number }),
+    Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.Boolean }),
+    Schema.Struct({ kind: Schema.Literal("seal"), gift: Schema.Boolean }),
+  ]),
+  cents: Schema.Number,
+  paidAt: Schema.Number,
+  refunded: Schema.Boolean,
+});
+export type AccountPurchase = typeof accountPurchaseSchema.Type;
+const accountCreditSchema = Schema.Struct({
+  id: Schema.String,
+  chainId: Schema.String,
+  gameId: Schema.Number,
+  kind: Schema.Literals(["fragments", "pack", "seal", "code"]),
+  amount: Schema.NullOr(Schema.Number),
+  packId: Schema.NullOr(Schema.String),
+  codeKind: Schema.NullOr(Schema.Literals(REDEEM_CODE_KINDS)),
+  label: Schema.String,
+  createdAt: Schema.Number,
+});
+export type AccountCredit = typeof accountCreditSchema.Type;
+const accountHistorySchema = Schema.Struct({
+  purchases: Schema.Array(accountPurchaseSchema),
+  credits: Schema.Array(accountCreditSchema),
+  redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
+});
+export type AccountHistory = typeof accountHistorySchema.Type;
+export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable", "welcome_pack_held"] as const;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
   (SEAL_CODE_REFUSALS as readonly (string | undefined)[]).includes(code);
-type SealCode = typeof sealCodeSchema.Type;
+export const SHOP_RELAY_REFUSALS = [
+  "seal_already_held",
+  "pack_already_claimed",
+  "already_credited",
+  "game_ended",
+  "game_not_found",
+  "item_count_overflow",
+] as const;
+export type ShopRelayRefusal = (typeof SHOP_RELAY_REFUSALS)[number];
+export const isShopRelayRefusal = (code: string | undefined): code is ShopRelayRefusal =>
+  (SHOP_RELAY_REFUSALS as readonly (string | undefined)[]).includes(code);
+export type SealCode = typeof sealCodeSchema.Type;
 
 /**
  * A moment a player shares, as its link records it: its kind, the game it was played in, and which one (the day, or
@@ -194,7 +279,8 @@ const openedShareSchema = Schema.Union([
   Schema.Struct({ kind: Schema.Literals(DAY_SHARE_KINDS), ...sharedLinkFields }),
   Schema.Struct({
     kind: Schema.Literal("aspect"),
-    ...sharedLinkFields,
+    moment: Schema.optional(Schema.NullOr(Schema.Number)),
+    name: Schema.NullOr(Schema.String),
     order: Schema.NullOr(Schema.Number),
     members: Schema.NullOr(Schema.Number),
   }),
@@ -204,7 +290,7 @@ export type OpenedShare = typeof openedShareSchema.Type;
 const joinedShareSchema = Schema.NullOr(
   Schema.Union([
     Schema.Struct({
-      kind: Schema.Literals(SHARE_KINDS),
+      kind: Schema.Literals(DAY_SHARE_KINDS),
       chainId: Schema.String,
       gameId: Schema.Number,
       moment: Schema.Number,
@@ -212,9 +298,9 @@ const joinedShareSchema = Schema.NullOr(
     }),
     Schema.Struct({
       kind: Schema.Literal("aspect"),
-      chainId: Schema.Null,
-      gameId: Schema.Null,
-      moment: Schema.Number,
+      chainId: Schema.NullOr(Schema.String),
+      gameId: Schema.NullOr(Schema.Number),
+      moment: Schema.NullOr(Schema.Number),
       name: Schema.NullOr(Schema.String),
     }),
   ]),
@@ -232,31 +318,64 @@ const shareTallySchema = Schema.Struct({
 export type ShareTally = typeof shareTallySchema.Type;
 const ownInviteSchema = Schema.Struct({
   code: Schema.String,
-  aspect: Schema.Number,
-  chainId: Schema.NullOr(Schema.String),
-  gameId: Schema.NullOr(Schema.Number),
+  aspect: Schema.optional(Schema.NullOr(Schema.Number)),
 });
 export type OwnInvite = typeof ownInviteSchema.Type;
+const leaderBankFields = {
+  bands: Schema.Array(Schema.Number),
+  earnedCents: Schema.Number,
+  leftCents: Schema.Number,
+  gifts: Schema.Number,
+};
+const leaderBankSchema = Schema.Struct({
+  ...leaderBankFields,
+  open: Schema.Boolean,
+  codes: Schema.Array(Schema.String),
+});
+export type LeaderBank = typeof leaderBankSchema.Type;
 const invitedFriendsSchema = Schema.Struct({
   friends: Schema.Array(
     Schema.Struct({
+      id: Schema.Number,
       name: Schema.NullOr(Schema.String),
       joinedAt: Schema.Number,
       glory: Schema.NullOr(Schema.Number),
       state: Schema.Literals(INVITED_FRIEND_STATES),
     }),
   ),
+  leader: Schema.NullOr(leaderBankSchema),
 });
 export type InvitedFriends = typeof invitedFriendsSchema.Type;
+export interface LeaderGift {
+  friend: number;
+  fragments: number;
+  after: number;
+}
+const leaderGiftSchema = Schema.Struct({
+  id: Schema.String,
+  fragments: Schema.Number,
+  bank: Schema.Struct(leaderBankFields),
+});
+const directShopTargetSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("fragments"), usdCents: Schema.Number }),
+  Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.optional(Schema.Literal(true)) }),
+  Schema.Struct({ kind: Schema.Literal("seal"), gift: Schema.optional(Schema.Literal(true)) }),
+]);
+export type DirectShopTarget = typeof directShopTargetSchema.Type;
+type DirectItemTarget = Exclude<DirectShopTarget, { kind: "fragments" }>;
 const fragmentPriceSchema = Schema.Struct({
   fragments: Schema.Number,
   cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
   quote: Schema.NullOr(
     Schema.Struct({
       id: Schema.String,
       lordsWei: Schema.String,
       token: Schema.String,
       treasury: Schema.String,
+      treasuryWei: Schema.String,
+      veLords: Schema.String,
+      veLordsWei: Schema.String,
       expiresAt: Schema.Number,
     }),
   ),
@@ -265,8 +384,71 @@ export type FragmentPrice = typeof fragmentPriceSchema.Type;
 const fragmentPaymentSchema = Schema.Struct({
   state: Schema.Literals(["delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
+  target: Schema.optional(directShopTargetSchema),
+  giftEventId: Schema.optional(Schema.String),
+  progress: Schema.optional(Schema.Struct({ confirmations: Schema.Number, needed: Schema.Number })),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;
+
+const externalPayTokenSchema = Schema.Struct({
+  key: Schema.Literals(EXTERNAL_PAY_TOKEN_KEYS),
+  symbol: Schema.String,
+  decimals: Schema.Number,
+});
+export type OfferedPayToken = typeof externalPayTokenSchema.Type;
+
+const shopPaymentMethodsSchema = Schema.Struct({
+  starknet: Schema.Boolean,
+  evm: Schema.NullOr(
+    Schema.Struct({
+      chainId: Schema.Literals(ALLOWED_EVM_PAYMENT_CHAINS),
+      tokens: Schema.Array(externalPayTokenSchema),
+      privyAppId: Schema.String,
+    }),
+  ),
+  solana: Schema.NullOr(
+    Schema.Struct({
+      cluster: Schema.Literals(ALLOWED_SOLANA_PAYMENT_CLUSTERS),
+      tokens: Schema.Array(externalPayTokenSchema),
+      privyAppId: Schema.String,
+    }),
+  ),
+  stripe: Schema.NullOr(
+    Schema.Struct({
+      publishableKey: Schema.String,
+    }),
+  ),
+});
+export type ShopPaymentMethods = typeof shopPaymentMethodsSchema.Type;
+
+const externalPaymentQuoteSchema = Schema.Struct({
+  fragments: Schema.Number,
+  cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
+  quote: Schema.Struct({
+    id: Schema.String,
+    rail: Schema.Literals(["evm", "solana"]),
+    chainId: Schema.NullOr(Schema.Number),
+    token: Schema.String,
+    symbol: Schema.String,
+    decimals: Schema.Number,
+    treasury: Schema.String,
+    units: Schema.String,
+    memo: Schema.NullOr(Schema.String),
+    recentBlockhash: Schema.NullOr(Schema.String),
+    expiresAt: Schema.Number,
+  }),
+});
+export type ExternalPaymentQuote = typeof externalPaymentQuoteSchema.Type;
+
+const stripePaymentIntentSchema = Schema.Struct({
+  intentId: Schema.String,
+  clientSecret: Schema.String,
+  fragments: Schema.Number,
+  cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
+});
+export type StripePaymentIntent = typeof stripePaymentIntentSchema.Type;
 
 const readJson = async <T>(response: Response, decode: (value: unknown) => T): Promise<T> => {
   if (!response.ok) throw await requestFailure(response);
@@ -559,12 +741,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     return readJson(response, parseNotificationPreferences);
   };
 
-  const getOpeningProgress = async (): Promise<OpeningProgress> =>
-    readJson(await request("/opening", { method: "GET", cache: "no-store" }), decode(openingProgressSchema));
   /** Adds moments to the account's sets; adding one it holds changes nothing. */
-  const addOpeningProgress = async (additions: Partial<OpeningProgress>): Promise<OpeningProgress> =>
+  const addOpeningProgress = async (
+    additions: Partial<OpeningProgress>,
+    season: string | null,
+  ): Promise<OpeningProgress> =>
     readJson(
-      await request("/opening", { method: "POST", body: JSON.stringify(additions) }),
+      await request(`/opening${season ? `?season=${encodeURIComponent(season)}` : ""}`, {
+        method: "POST",
+        body: JSON.stringify(additions),
+      }),
       decode(openingProgressSchema),
     );
 
@@ -577,6 +763,18 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     );
   const getSealCode = async (): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "GET", cache: "no-store" }), decode(sealCodeSchema));
+  const giftedSealCodes = async (game?: {
+    chainId: string;
+    gameId: number;
+  }): Promise<{ gifts: readonly GiftedSealCode[] }> => {
+    const query = game ? `?${new URLSearchParams({ chain: game.chainId, game: String(game.gameId) }).toString()}` : "";
+    return readJson(
+      await request(`/seal-code/gifted${query}`, { method: "GET", cache: "no-store" }),
+      decode(giftedSealCodesSchema),
+    );
+  };
+  const accountHistory = async (): Promise<AccountHistory> =>
+    readJson(await request("/account/history", { method: "GET", cache: "no-store" }), decode(accountHistorySchema));
   const redeemSealCode = async (code: string): Promise<SealCode> =>
     readJson(await request("/seal-code", { method: "POST", body: JSON.stringify({ code }) }), decode(sealCodeSchema));
 
@@ -619,14 +817,25 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
   const joinedShare = async (): Promise<JoinedShare> =>
     readJson(await request("/shares/joined", { method: "GET", cache: "no-store" }), decode(joinedShareSchema));
 
-  const priceFragments = async (game: { chainId: string; gameId: number }, fragments: number): Promise<FragmentPrice> =>
-    readJson(
-      await request(
-        `/shop/fragments?${new URLSearchParams({ chain: game.chainId, game: String(game.gameId), fragments: String(fragments) })}`,
-        { method: "GET", cache: "no-store" },
-      ),
+  const priceFragments = async (
+    game: { chainId: string; gameId: number },
+    purchase: number | DirectItemTarget,
+  ): Promise<FragmentPrice> => {
+    const params: Record<string, string> = { chain: game.chainId, game: String(game.gameId) };
+    if (typeof purchase === "number") {
+      params.fragments = String(purchase);
+    } else if (purchase.kind === "pack") {
+      params.targetKind = "pack";
+      params.packId = purchase.packId;
+    } else {
+      params.targetKind = "seal";
+    }
+    if (typeof purchase !== "number" && purchase.gift) params.gift = "1";
+    return readJson(
+      await request(`/shop/fragments?${new URLSearchParams(params)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPriceSchema),
     );
+  };
 
   const payFragments = async (quoteId: string, transactionHash: string): Promise<FragmentPayment> =>
     readJson(
@@ -640,17 +849,87 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(fragmentPaymentSchema),
     );
 
+  const shopPaymentMethods = async (): Promise<ShopPaymentMethods> =>
+    readJson(
+      await request("/shop/payment-methods", { method: "GET", cache: "no-store" }),
+      decode(shopPaymentMethodsSchema),
+    );
+
+  const quoteExternalPayment = async (
+    input: {
+      chainId: string;
+      gameId: number;
+      rail: "evm" | "solana";
+      token: ExternalPayTokenKey;
+      networkChainId?: number;
+    } & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined }),
+  ): Promise<ExternalPaymentQuote> =>
+    readJson(
+      await request("/shop/external/quote", {
+        method: "POST",
+        body: JSON.stringify({
+          chain: input.chainId,
+          game: input.gameId,
+          ...(input.target ? { target: input.target } : { fragments: input.fragments }),
+          rail: input.rail,
+          token: input.token,
+          ...(input.networkChainId !== undefined ? { networkChainId: input.networkChainId } : {}),
+        }),
+      }),
+      decode(externalPaymentQuoteSchema),
+    );
+
+  const payExternalPayment = async (quoteId: string, txHash: string): Promise<FragmentPayment> =>
+    readJson(
+      await request("/shop/external/pay", { method: "POST", body: JSON.stringify({ quoteId, txHash }) }),
+      decode(fragmentPaymentSchema),
+    );
+
+  const externalPayment = async (txHash: string): Promise<FragmentPayment> =>
+    readJson(
+      await request(`/shop/external/pay/${encodeURIComponent(txHash)}`, { method: "GET", cache: "no-store" }),
+      decode(fragmentPaymentSchema),
+    );
+
+  const createStripeIntent = async (
+    input: {
+      chainId: string;
+      gameId: number;
+    } & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined }),
+  ): Promise<StripePaymentIntent> =>
+    readJson(
+      await request("/shop/stripe/intent", {
+        method: "POST",
+        body: JSON.stringify({
+          chain: input.chainId,
+          game: input.gameId,
+          ...(input.target ? { target: input.target } : { fragments: input.fragments }),
+        }),
+      }),
+      decode(stripePaymentIntentSchema),
+    );
+
+  const stripePayment = async (intentId: string): Promise<FragmentPayment> =>
+    readJson(
+      await request(`/shop/stripe/intent/${encodeURIComponent(intentId)}`, { method: "GET", cache: "no-store" }),
+      decode(fragmentPaymentSchema),
+    );
+
   /** What the account's shared links brought, settled as it is read. */
   const shareTally = async (): Promise<ShareTally> =>
     readJson(await request("/shares", { method: "GET", cache: "no-store" }), decode(shareTallySchema));
 
-  const createInvite = async (): Promise<OwnInvite | null> => {
-    const response = await request("/shares/invite", { method: "POST" });
-    return response.status === 409 ? null : await readJson(response, decode(ownInviteSchema));
-  };
+  const createInvite = async (): Promise<OwnInvite> =>
+    readJson(await request("/shares/invite", { method: "POST" }), decode(ownInviteSchema));
 
   const invitedFriends = async (): Promise<InvitedFriends> =>
     readJson(await request("/shares/friends", { method: "GET", cache: "no-store" }), decode(invitedFriendsSchema));
+
+  const giveFragments = async (gift: LeaderGift) =>
+    readJson(
+      await request("/referrals/gifts", { method: "POST", body: JSON.stringify(gift) }),
+      decode(leaderGiftSchema),
+    );
 
   const pushRequest = async <T>(
     action: string,
@@ -697,11 +976,12 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     updateUser,
     getNotificationPreferences,
     saveNotificationPreferences,
-    getOpeningProgress,
     addOpeningProgress,
     getOrderIntent,
     chooseOrder,
     getSealCode,
+    giftedSealCodes,
+    accountHistory,
     redeemSealCode,
     createShare,
     sharePosted,
@@ -711,9 +991,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     shareTally,
     createInvite,
     invitedFriends,
+    giveFragments,
     priceFragments,
     payFragments,
     fragmentPayment,
+    shopPaymentMethods,
+    quoteExternalPayment,
+    payExternalPayment,
+    externalPayment,
+    createStripeIntent,
+    stripePayment,
     getPushConfiguration: () => pushRequest("config", decode(pushConfigurationSchema)),
     registerPushSubscription: (input: PushRegistration) =>
       pushRequest("subscribe", decode(Schema.Struct({ id: Schema.String })), input),

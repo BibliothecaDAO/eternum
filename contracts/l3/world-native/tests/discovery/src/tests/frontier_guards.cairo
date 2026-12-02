@@ -17,7 +17,7 @@ fn seeded_site_guards_keep_their_family_mark_on_the_inclusive_preset_grid() {
             let mut saw_lower = false;
             let mut saw_upper = false;
             for seed in 0_u32..10000 {
-                let guard = frontier_guard(category, depth, seed.into(), rules, 360);
+                let guard = frontier_guard(category, depth, seed.into(), rules, 360, false);
                 let count = guard.count / RESOURCE_PRECISION;
                 assert_eq!(guard.count % RESOURCE_PRECISION, 0);
                 assert!(count >= lower.into() && count <= upper.into(), "guard outside inclusive bounds");
@@ -27,7 +27,7 @@ fn seeded_site_guards_keep_their_family_mark_on_the_inclusive_preset_grid() {
                 assert_eq!(guard.tier, TroopTier::T1);
                 assert_eq!(
                     guard.category, if category == RIFT_CATEGORY {
-                        TroopType::Crossbowman
+                        TroopType::Archer
                     } else {
                         TroopType::Knight
                     },
@@ -50,39 +50,34 @@ fn beasts_draw_two_depth_scaled_ranges_below_every_other_site_guard() {
         assert!(strong_upper < depth.site_guard_lower.into());
         assert_eq!((depth.beast_weak_lower.into(), depth.beast_weak_upper.into()), (weak_lower, weak_upper));
         assert_eq!((depth.beast_strong_lower.into(), depth.beast_strong_upper.into()), (strong_lower, strong_upper));
-        let mut weak_draws = 0_u32;
-        let mut strong_draws = 0_u32;
         let mut weak_min = weak_upper;
         let mut weak_max = weak_lower;
         let mut strong_min = strong_upper;
         let mut strong_max = strong_lower;
         for seed in 0_u32..2000 {
-            let guard = frontier_guard(BEASTS_CATEGORY, depth, seed.into(), rules, 360);
+            let band = seed % 2 == 0;
+            let guard = frontier_guard(BEASTS_CATEGORY, depth, seed.into(), rules, 360, band);
             assert_eq!(
                 guard.category,
                 if guard.count / RESOURCE_PRECISION <= weak_upper {
                     TroopType::Knight
                 } else {
-                    TroopType::Crossbowman
+                    TroopType::Archer
                 },
             );
             assert_eq!(guard.tier, TroopTier::T1);
             assert_eq!(guard.count % RESOURCE_PRECISION, 0);
             let count = guard.count / RESOURCE_PRECISION;
-            if count <= weak_upper {
-                assert!(count >= weak_lower);
-                weak_draws += 1;
+            if !band {
+                assert!(count >= weak_lower && count <= weak_upper);
                 weak_min = core::cmp::min(weak_min, count);
                 weak_max = core::cmp::max(weak_max, count);
             } else {
                 assert!(count >= strong_lower && count <= strong_upper);
-                strong_draws += 1;
                 strong_min = core::cmp::min(strong_min, count);
                 strong_max = core::cmp::max(strong_max, count);
             }
         }
-        assert!(weak_draws >= 600 && weak_draws <= 733, "weak beast odds drift");
-        assert!(strong_draws >= 1267 && strong_draws <= 1400, "stronger beast odds drift");
         assert!(weak_min < weak_max && strong_min < strong_max, "beast count did not vary");
         if depth_index < 2 {
             assert_eq!((weak_min, weak_max), (weak_lower, weak_upper));

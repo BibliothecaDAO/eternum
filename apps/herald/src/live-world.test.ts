@@ -9,7 +9,7 @@ import {
   structureValue,
   explorerValue,
   gameRegistryEvent,
-  seedDerivedRows,
+  chainRowsAfterSeeding,
   receipt,
   rowEvent,
   rulesEvent,
@@ -101,7 +101,7 @@ async function expeditionWorld() {
   native.applyReceipt(
     fold,
     receipt(
-      seedDerivedRows(fold, decoder, [
+      chainRowsAfterSeeding(fold, decoder, [
         gameRegistryEvent({
           name: "7",
           start_settling_at: String(dayStart + 120),
@@ -119,8 +119,10 @@ async function expeditionWorld() {
         ...homes,
         ...armies,
         ...positions,
-        rowEvent("ExpeditionDiscovery", ["1", "1", "0"], { empty_reveals: 7, ruin_cleared: false }),
-        rowEvent("ExpeditionDiscovery", ["1", "2", "0"], { empty_reveals: 3, ruin_cleared: false }),
+        rowEvent("ExpeditionDiscovery", ["1", "1", "0"], { ruin_cleared: false }),
+        rowEvent("ArmyDiscovery", ["1", "10"], { empty_reveals: 7 }),
+        rowEvent("ExpeditionDiscovery", ["1", "2", "0"], { ruin_cleared: false }),
+        rowEvent("ArmyDiscovery", ["1", "20"], { empty_reveals: 3 }),
         rowEvent("TileOccupancy", ["1", "0", "51", "50"], { entity_id: 300, category: 34, is_structure: false }),
         rowEvent("ResourceBalance", ["1", "1", "28"], { balance: 100n }),
         rowEvent("ResourceBalance", ["1", "2", "28"], { balance: 200n }),
@@ -351,7 +353,7 @@ describe("native live publication", () => {
       expect(checkedEntityKeys.size).toBeGreaterThan(0);
       expect(
         snapshots
-          .find((message) => message.model === "ExpeditionDiscovery")
+          .find((message) => message.model === "ArmyDiscovery")
           ?.rows.map((row) => Number(row.value.empty_reveals)),
       ).toEqual([index === 0 ? 7 : 3]);
 
@@ -364,8 +366,18 @@ describe("native live publication", () => {
           ?.rows.map((row) => Number(row.value.explorer_id)),
       ).toEqual([(index + 1) * 10]);
       expect(
-        snapshots.find((message) => message.model === "TileOpt")?.rows.map((row) => Number(row.value.col)),
-      ).toEqual([index * 100 + 50]);
+        snapshots
+          .find((message) => message.model === "TileOpt")
+          ?.rows.map((row) => [Number(row.value.col), Number(row.value.row)])
+          .sort((a, b) => a[1] - b[1]),
+      ).toEqual(
+        index === 0
+          ? [
+              [50, 50],
+              [50, 150],
+            ]
+          : [[150, 50]],
+      );
     }
     messages.forEach((stream) => {
       stream.length = 0;
@@ -411,27 +423,34 @@ describe("native live publication", () => {
     });
     const depthDiffs = messages[0].filter((message) => message.type === "diff");
     expect(depthDiffs).toHaveLength(1);
+    const descendedOccupancy = depthDiffs[0].set.find(
+      (row) => row.model === "TileOccupancy" && Number(row.value.col) === 50 && Number(row.value.row) === 150,
+    );
+    expect(descendedOccupancy).toBeDefined();
     expect(depthDiffs[0].set).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ model: "TileOpt", key: depthKey }),
         expect.objectContaining({ model: "ResourceBalance", value: expect.objectContaining({ balance: "0x50" }) }),
       ]),
     );
-    // The home's surface stays streamed while the army is in a depth: Deploy still steps out beside the realm.
     expect(depthDiffs[0].del).not.toContainEqual({ model: "TileOpt", key: surfaceKey });
+    expect(depthDiffs[0].del).not.toContainEqual({ model: "TileOpt", key: depthKey });
     expect(messages[1]).toEqual([]);
 
     confirmed.block_number = 11;
     pending.block_number = 12;
     messages[0].length = 0;
     await live.acceptSubscribedHead({ block_number: 11, timestamp: beforeMidnight });
-    expect(messages[0].filter((message) => message.type === "diff").flatMap((message) => message.del)).toContainEqual({
-      model: "TileOpt",
-      key: depthKey,
+    const resetDiffs = messages[0].filter((message) => message.type === "diff");
+    expect(resetDiffs.flatMap((message) => message.del)).toContainEqual({
+      model: "TileOccupancy",
+      key: descendedOccupancy!.key,
     });
-    expect(
-      messages[0].filter((message) => message.type === "diff").flatMap((message) => [...message.set, ...message.del]),
-    ).not.toContainEqual(expect.objectContaining({ model: "TileOpt", key: surfaceKey }));
+    expect(resetDiffs.flatMap((message) => [...message.set, ...message.del])).not.toContainEqual(
+      expect.objectContaining({ model: "TileOpt", key: depthKey }),
+    );
+    expect(resetDiffs.flatMap((message) => [...message.set, ...message.del])).not.toContainEqual(
+      expect.objectContaining({ model: "TileOpt", key: surfaceKey }),
+    );
 
     const boundary = messages[0].at(-1)!;
     messages.forEach((stream) => {
@@ -456,12 +475,15 @@ describe("native live publication", () => {
     expect(reconnected.some((message) => message.type === "snapshot")).toBe(false);
     const removed = reconnected.filter((message) => message.type === "diff").flatMap((message) => message.del);
     expect(removed).toContainEqual({ model: "TileOpt", key: surfaceKey });
+    expect(removed).toContainEqual({ model: "TileOpt", key: depthKey });
     expect(removed.some((row) => row.model === "ExplorerTroops")).toBe(true);
     expect(removed.some((row) => row.model === "Structure" || row.model === "ResourceBalance")).toBe(false);
     const today = live.snapshot("1", undefined, "0xa");
     expect(today.models.find((model) => model.model === "ExplorerTroops")?.rows).toEqual([]);
     expect(today.models.find((model) => model.model === "ExpeditionDiscovery")?.rows).toEqual([]);
     expect(removed.some((row) => row.model === "ExpeditionDiscovery")).toBe(true);
+    expect(today.models.find((model) => model.model === "ArmyDiscovery")?.rows).toEqual([]);
+    expect(removed.some((row) => row.model === "ArmyDiscovery")).toBe(true);
     expect(
       today.models
         .find((model) => model.model === "TileOccupancy")
@@ -506,4 +528,19 @@ it("validates the whole rebuilt overlay before publishing any of its actions", a
   expect(messages.filter((message) => message.type === "diff")).toEqual([]);
   expect(native.receiptFailures).toBe(1);
   expect(live.snapshot("1").models.find((model) => model.model === "TileOpt")!.rows).toEqual([]);
+});
+
+it("keeps GiftSealPurchase hidden from confirmed modelRows while only pre-confirmed and exposes it on confirmation", async () => {
+  const { live, confirmed } = fixture();
+  const purchase = rowEvent("GiftSealPurchase", ["1", "1"], { buyer: "0xa1" });
+  live.acceptReceipt({ ...receipt([purchase], "0x901"), finality_status: "PRE_CONFIRMED" });
+  expect(live.modelRows("GiftSealPurchase")).toEqual([]);
+  confirmed.transactions.push({ receipt: receipt([purchase], "0x901"), transaction: { type: "INVOKE" } });
+  await live.acceptSubscribedHead({ block_number: 10, timestamp: 100 });
+  expect(live.modelRows("GiftSealPurchase")).toHaveLength(1);
+  expect(live.modelRows("GiftSealPurchase")[0]!.value).toMatchObject({
+    game_id: "0x1",
+    id: "0x1",
+    buyer: "0xa1",
+  });
 });

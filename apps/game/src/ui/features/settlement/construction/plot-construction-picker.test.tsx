@@ -17,9 +17,9 @@ import { type GameClient, readBuildingTiles } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { BuildingType } from "@bibliothecadao/types";
 
-import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../debug/kit-lab/blitz-build-fixture";
-import { PLAYER } from "../../debug/kit-lab/fixture-game";
-import { installLabGame } from "../../debug/kit-lab/fixture-game";
+import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../testing/frontier/blitz-build-fixture";
+import { PLAYER } from "../../../../testing/frontier/fixture-game";
+import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { PlotConstructionPicker } from "./plot-construction-picker";
 
 afterEach(() => disposeGameSyncSession());
@@ -79,24 +79,24 @@ const openPicker = (stocked: boolean) => {
 };
 
 describe("Blitz's Build on this plot panel", () => {
-  it("lays the army a troop type a column, Paladin, Knight, Crossbowman, and a tier a row", () => {
+  it("lays the army a troop type a column, Paladin, Knight, Archer, and a tier a row", () => {
     const panel = openPicker(true);
     panel.tab("Military");
     const heads = [...panel.host.querySelectorAll('[role="columnheader"]')].map((each) => each.textContent);
-    expect(heads).toEqual(["Paladin", "Knight", "Crossbowman"]);
+    expect(heads).toEqual(["Paladin", "Knight", "Archer"]);
     expect(panel.order()).toEqual([
       BuildingType.ResourcePaladinT1,
       BuildingType.ResourceKnightT1,
-      BuildingType.ResourceCrossbowmanT1,
+      BuildingType.ResourceArcherT1,
       BuildingType.ResourcePaladinT2,
       BuildingType.ResourceKnightT2,
-      BuildingType.ResourceCrossbowmanT2,
+      BuildingType.ResourceArcherT2,
       BuildingType.ResourcePaladinT3,
       BuildingType.ResourceKnightT3,
-      BuildingType.ResourceCrossbowmanT3,
+      BuildingType.ResourceArcherT3,
     ]);
     // A troop building is named by its tier under its type's head, so no name truncates.
-    expect(panel.tile(BuildingType.ResourceCrossbowmanT3).textContent).toBe("T3");
+    expect(panel.tile(BuildingType.ResourceArcherT3).textContent).toBe("T3");
     panel.close();
   });
 

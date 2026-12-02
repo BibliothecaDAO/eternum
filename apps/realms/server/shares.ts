@@ -1,4 +1,4 @@
-import { catalogAspectId, FRIEND_GLORY, type AspectId } from "@bibliothecadao/types";
+import { FRIEND_GLORY, type AspectId } from "@bibliothecadao/types";
 import { isDayShareKind, isShareChannel } from "@realms-world/identity";
 import type { ShareChannel, ShareMoment } from "@realms-world/identity";
 
@@ -8,10 +8,11 @@ import { readPublicCode } from "./public-codes";
 import { aspectOn } from "./account-aspect";
 import { accountKey, gloryOn, playerAccounts } from "./player-accounts";
 import type { IdentityEnv } from "./env";
-import { creditFragmentsOf } from "./fragment-credit";
+import { creditFragmentsOf, isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { intendedAspect, inviteSide } from "./order-intent";
 import { createShareStore } from "./share-store";
+import { createLeaderStore, leaderCodeEvents } from "./referral-leaders";
 import { openSeasonGames } from "./shop-game";
 import type { PendingJoin, ShareGame, SharedLink, SharePayout } from "./share-store";
 
@@ -25,7 +26,7 @@ export interface ShareWorld {
 }
 
 export const shareWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY" | "OPERATOR_TOKEN">,
+  env: Pick<IdentityEnv, "DB" | "GUARDIAN" | "VALUE_RELAY">,
   fetchShard: typeof fetch,
 ): ShareWorld => ({
   db: env.DB,
@@ -56,26 +57,26 @@ export async function handleCreateShare(request: Request, auth: IdentityAuth, wo
 export async function handleCreateInvite(request: Request, auth: IdentityAuth, world: ShareWorld) {
   const sharer = await signedInRealmsId(request, auth);
   if (typeof sharer !== "string") return sharer;
-  let moment: ShareMoment | null;
-  try {
-    moment = await ownInvite(world, sharer);
-  } catch {
-    return json({ error: "aspect_unavailable" }, 503);
-  }
-  if (!moment) return json({ error: "no_aspect" }, 409);
-  const code = await createShareStore(world.db).linkFor(sharer, moment, nowSeconds());
-  return json({ code, aspect: moment.moment, chainId: moment.chainId, gameId: moment.gameId });
+  const code = await createShareStore(world.db).inviteFor(sharer, nowSeconds());
+  const side = await sideOf(world, sharer);
+  return json({ code, ...(side && { aspect: side.aspect }) });
 }
 
-const ownInvite = async (world: ShareWorld, sharer: string): Promise<ShareMoment | null> => {
+interface InviteSide {
+  aspect: AspectId | null;
+  chainId: string | null;
+  gameId: number | null;
+}
+
+const sharerSide = async (world: ShareWorld, sharer: string): Promise<InviteSide> => {
   const [game] = await world.seasonGames();
-  if (!game) {
-    const aspect = await intendedAspect(world.db, sharer);
-    return aspect === null ? null : { kind: "aspect", chainId: null, gameId: null, moment: aspect };
-  }
-  const aspect = await world.aspectOf(game, await world.accountOf(sharer));
-  return aspect === null ? null : { kind: "aspect", chainId: game.chainId, gameId: game.gameId, moment: aspect };
+  if (!game) return { aspect: await intendedAspect(world.db, sharer), chainId: null, gameId: null };
+  const aspect =
+    (await world.aspectOf(game, await world.accountOf(sharer))) ?? (await intendedAspect(world.db, sharer));
+  return { aspect, chainId: game.chainId, gameId: game.gameId };
 };
+
+const sideOf = (world: ShareWorld, sharer: string) => sharerSide(world, sharer).catch(() => null);
 
 export async function handleShareFriends(request: Request, auth: IdentityAuth, world: ShareWorld) {
   const sharer = await signedInRealmsId(request, auth);
@@ -85,23 +86,31 @@ export async function handleShareFriends(request: Request, auth: IdentityAuth, w
   const store = createShareStore(world.db);
   const glory = game ? await world.glory(game) : null;
   const friends = await store.invitedFriends(sharer);
+  const leaders = createLeaderStore(world.db);
+  const season = await leaders.seasonOf(sharer);
   return json({
-    friends: await Promise.all(
-      friends.map(async ({ realmsId, ...friend }) => ({
-        ...friend,
-        glory: glory && (glory.get(accountKey(await world.accountOf(realmsId))) ?? 0),
-      })),
-    ),
+    friends: friends.map(({ accounts, ...friend }) => ({ ...friend, glory: glory && gloryOf(glory, accounts) })),
+    leader: season && {
+      ...(await leaders.bankOf(sharer, season)),
+      codes: await leaderCodeEvents(sharer, season),
+      open: games.some((open) => open.chainId === season.chainId && open.gameId === season.gameId),
+    },
   });
 }
 
 /** GET /api/shares/joined: the link the signed-in account came by, its joins settled first; null for none. */
-export async function handleJoinedShare(request: Request, auth: IdentityAuth, db: D1Database) {
+export async function handleJoinedShare(request: Request, auth: IdentityAuth, world: ShareWorld) {
   const friend = await signedInRealmsId(request, auth);
   if (typeof friend !== "string") return friend;
-  const store = createShareStore(db);
+  const store = createShareStore(world.db);
   await store.settleJoins();
-  return json((await store.joinedLink(friend)) ?? (await store.openedInvite(friend)));
+  const link = (await store.joinedLink(friend)) ?? (await store.openedInvite(friend));
+  if (!link) return json(null);
+  const { sharer, ...shared } = link;
+  if (shared.kind !== "aspect") return json(shared);
+  const side = await sideOf(world, sharer);
+  if (!side) return json({ error: "aspect_unavailable" }, 503);
+  return json({ ...shared, chainId: side.chainId, gameId: side.gameId, moment: side.aspect });
 }
 
 /** POST /api/shares/<code>/posted: the sharer opened the post with their link. */
@@ -119,21 +128,23 @@ export async function handleSharePosted(request: Request, auth: IdentityAuth, db
  * now, when it has none), the one thing that later ties an account made on it to the link, and with the channel the
  * link was posted from (`{ via }`); the answer says what the link shares and who shared it.
  */
-export async function handleShareVisit(request: Request, db: D1Database, code: string) {
-  const store = createShareStore(db);
+export async function handleShareVisit(request: Request, world: ShareWorld, code: string) {
+  const store = createShareStore(world.db);
   const link = readPublicCode(code);
   const shared = link ? await store.sharedLink(link) : null;
   if (!link || !shared) return json({ error: "share_unknown" }, 404);
   const headers = new Headers({ "cache-control": "no-store" });
   await store.recordVisit(link, keepBrowser(request, headers), await visitChannel(request));
-  return Response.json(await visitAnswer(db, shared), { headers });
+  return Response.json(await visitAnswer(world, shared), { headers });
 }
 
-const visitAnswer = async (db: D1Database, shared: SharedLink) => {
-  const answer = { kind: shared.kind, moment: shared.moment, name: shared.name };
-  if (shared.kind !== "aspect") return answer;
-  if (shared.chainId !== null) return { ...answer, order: null, members: null };
-  return { ...answer, ...(await inviteSide(db, shared.sharer, catalogAspectId(shared.moment))) };
+const visitAnswer = async (world: ShareWorld, { kind, moment, name, sharer }: SharedLink) => {
+  if (kind !== "aspect") return { kind, moment, name };
+  const side = await sideOf(world, sharer);
+  if (!side) return { kind, name, order: null, members: null };
+  if (side.aspect === null || side.chainId !== null)
+    return { kind, moment: side.aspect, name, order: null, members: null };
+  return { kind, moment: side.aspect, name, ...(await inviteSide(world.db, sharer, side.aspect)) };
 };
 
 /** GET /api/shares: what the signed-in account's links brought, its own joins settled first. */
@@ -187,13 +198,13 @@ async function settleShares(world: ShareWorld, now: number, sharer?: string) {
   const unsettled = new Set<string>();
   const activated = new Set<string>();
   for (const game of games) {
-    const joins = pending.filter((join) => isDecidedIn(join, game) && !activated.has(join.friend));
+    const joins = pending.filter((join) => !activated.has(join.friend));
     if (joins.length === 0) continue;
     const glory = await world.glory(game);
     if (glory === null) for (const join of joins) unsettled.add(join.friend);
     else
       for (const join of await friendsWithGlory(world, joins, glory)) {
-        if (join.kind === "aspect") await store.recordFriendPayout(join, game, now);
+        await store.recordFriendPayout(join, game, now);
         activated.add(join.friend);
       }
   }
@@ -201,8 +212,8 @@ async function settleShares(world: ShareWorld, now: number, sharer?: string) {
   return { unsettled: [...unsettled].filter((friend) => !activated.has(friend)).length, games };
 }
 
-const isDecidedIn = (join: PendingJoin, game: ShareGame) =>
-  join.chainId === null || (join.chainId === game.chainId && join.gameId === game.gameId);
+export const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
+  Math.max(0, ...accounts.map((account) => glory.get(accountKey(account)) ?? 0));
 
 const friendsWithGlory = async (world: ShareWorld, joins: readonly PendingJoin[], glory: Map<string, number>) => {
   const earned: PendingJoin[] = [];
@@ -215,8 +226,15 @@ async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[
   const store = createShareStore(world.db);
   for (const payout of await store.unpaidPayouts(games)) {
     try {
-      if (!(await world.creditFragments(payout)).ok) throw new Error(`the relay refused payout ${payout.id}`);
-      await store.markPaid(payout.id, now);
+      const sent = await world.creditFragments(payout);
+      if (sent.ok) {
+        await store.markPaid(payout.id, now);
+      } else if (await isPermanentRelayRefusal(sent)) {
+        await store.markRefused(payout.id, now);
+        console.warn("[shares] an invite's Fragments were permanently refused", payout.id, sent.status);
+      } else {
+        throw new Error(`the relay refused payout ${payout.id}`);
+      }
     } catch (error) {
       console.warn("[shares] an invite's Fragments wait for the next settle", payout.id, error);
     }

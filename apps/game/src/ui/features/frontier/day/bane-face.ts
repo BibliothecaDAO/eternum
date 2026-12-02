@@ -11,6 +11,7 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import { aspectName, catalogAspectId, formatClockTime, worldBanes } from "@bibliothecadao/types";
+import type { HeraldAspectBane } from "@bibliothecadao/eternum/game-sync";
 
 import { dayClock } from "../hud/day-clock";
 
@@ -19,6 +20,8 @@ type BaneRules = NativeRows["BaneRules"];
 export type BaneFigure = keyof typeof WORDS.baneFigures;
 
 export interface BaneFace {
+  kind: "world" | "team";
+  kicker: string;
   name: string;
   title: string;
   chip: string;
@@ -64,32 +67,56 @@ const WORLD_BANE_ICON: IconMeaning = "bane-world";
 
 const isWorldBaneKind = (kind: number): kind is WorldBaneKind => kind in WORLD_BANE_EFFECTS;
 
-export function baneFace(day: BaneDay, store: NativeFactStore, gameId: number): BaneFace {
-  if (day.type === "team") {
-    const caster = catalogAspectId(day.source);
-    return {
-      name: aspectName(caster),
-      title: WORDS.teamBaneTitle(aspectName(caster)),
-      chip: WORDS.heightChip,
-      effect: WORDS.heightBane,
-      doubles: false,
-      figure: "height",
-      percent: undefined,
-      mark: "▾",
-      icon: aspectMeaning(caster),
-      painting: "bane-altar-curse",
-    };
-  }
-  const world = worldBanes.find((each) => each.id === day.kind);
-  if (!world || !isWorldBaneKind(day.kind)) throw new Error(`Unknown world bane ${day.kind}`);
-  const rules = store.require("BaneRules", { game_id: gameId });
+function teamBaneFace(source: number): BaneFace {
+  const caster = catalogAspectId(source);
   return {
+    kind: "team",
+    kicker: WORDS.teamBaneKicker,
+    name: aspectName(caster),
+    title: WORDS.teamBaneTitle(aspectName(caster)),
+    chip: WORDS.heightChip,
+    effect: WORDS.heightBane,
+    doubles: false,
+    figure: "height",
+    percent: undefined,
+    mark: "▾",
+    icon: aspectMeaning(caster),
+    painting: "bane-altar-curse",
+  };
+}
+
+function worldBaneFace(kind: number, rules: BaneRules): BaneFace {
+  const world = worldBanes.find((each) => each.id === kind);
+  if (!world || !isWorldBaneKind(kind)) throw new Error(`Unknown world bane ${kind}`);
+  return {
+    kind: "world",
+    kicker: WORDS.worldBaneKicker,
     name: world.name,
     title: WORDS.worldBaneTitle(world.name),
-    ...WORLD_BANE_EFFECTS[day.kind](rules),
+    ...WORLD_BANE_EFFECTS[kind](rules),
     doubles: true,
     icon: WORLD_BANE_ICON,
   };
+}
+
+export function heraldBaneFace(bane: HeraldAspectBane): BaneFace | null {
+  if (bane.lifted) return null;
+  if (bane.kind === "team" && bane.source !== undefined) return teamBaneFace(bane.source);
+  if (bane.kind === "world" && bane.world_kind !== undefined && isWorldBaneKind(bane.world_kind)) {
+    const percent = bane.percent ?? 100;
+    return worldBaneFace(bane.world_kind, {
+      beast_percent: percent,
+      stamina_percent: percent,
+      production_percent: percent,
+    } as BaneRules);
+  }
+  return null;
+}
+
+export function baneFace(day: BaneDay, store: NativeFactStore, gameId: number): BaneFace {
+  if (day.type === "team") return teamBaneFace(day.source);
+  const rules = store.require("BaneRules", { game_id: gameId });
+  return worldBaneFace(day.kind, rules);
 }
 
 export const baneBroken = (day: BaneDay, now: number): boolean => day.endedAt !== 0 && day.endedAt <= now;

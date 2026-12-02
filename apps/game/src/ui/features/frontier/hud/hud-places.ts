@@ -1,3 +1,4 @@
+import { useHudLayout, useHudTablet } from "@/hooks/helpers/use-compact-hud";
 import type { IconMeaning } from "@/ui/design-system/icon";
 
 import { usePartShown } from "../opening/opening-context";
@@ -9,6 +10,16 @@ import {
   unreadChatMessages,
   unreadFeedEvents,
 } from "@/ui/design-system/kit/words";
+
+export type HudNavForm = "phone" | "tablet" | "desktop";
+
+export const feedInBar = (form: HudNavForm): boolean => form !== "phone";
+
+export const useHudNavForm = (): HudNavForm => {
+  const layout = useHudLayout();
+  const tablet = useHudTablet();
+  return layout === "desktop" ? "desktop" : tablet ? "tablet" : "phone";
+};
 
 type HudPlaceKey = "research" | "season" | "feed" | "chat";
 
@@ -31,13 +42,16 @@ interface HudPlacesState {
 
 export const HUD_PLACES = [
   { key: "research", label: RESEARCH, icon: "research" },
-  { key: "season", label: SEASON, icon: "victory" },
+  { key: "season", label: SEASON, icon: "crown" },
   { key: "feed", label: EVENTS_WORDS.feed, icon: "chronicles" },
   { key: "chat", label: CHAT, icon: "chat" },
 ] as const satisfies readonly { key: HudPlaceKey; label: string; icon: IconMeaning }[];
 
 export const useHudPlaces = (state: HudPlacesState): HudPlaceItem[] =>
   resolveHudPlaces(state, usePartShown("research"));
+
+export const feedPlaceDot = (feedUnread: number): string | undefined =>
+  resolveHudPlaces({ feedUnread, chatUnread: 0 }, false).find((place) => place.key === "feed")?.countLabel;
 
 const resolveHudPlaces = (
   { researchReady, feedUnread, chatUnread, chatOpen = false }: HudPlacesState,

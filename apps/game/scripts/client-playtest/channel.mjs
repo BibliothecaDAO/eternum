@@ -3,9 +3,10 @@
  * reads the same signs): the web as is; the Android app's Trusted Web Activity opens `?channel=play`; the iOS app's web
  * view appends `RealmsApp/ios` to its user agent.
  */
-export const CHANNELS = ["web", "play", "app-store"];
+export const CHANNELS = ["web", "play", "app-store", "pwa"];
 
 const APP_STORE_USER_AGENT = "RealmsApp/ios";
+const INSTALLED_DISPLAY = { name: "display-mode", value: "standalone" };
 
 /** The run's first page, with the Android app's launch mark where it plays that app. */
 export function launchUrlIn(channel, url) {
@@ -20,6 +21,7 @@ export function launchUrlIn(channel, url) {
  * after it, held while `devTools` stays open.
  */
 export async function presentAsChannel(devTools, channel) {
+  if (channel === "pwa") await devTools.send("Emulation.setEmulatedMedia", { features: [INSTALLED_DISPLAY] });
   if (channel !== "app-store") return;
   const { userAgent } = await devTools.sendToBrowser("Browser.getVersion");
   await devTools.send("Emulation.setUserAgentOverride", { userAgent: `${userAgent} ${APP_STORE_USER_AGENT}` });

@@ -1,6 +1,12 @@
 {
-  "slate": "#4c6a96",
-  "cobalt": "#2a4a8c",
+  "marble": "#5b4a7a",
+  "road": "#6d5d8a",
+  "fissure": "#ff3f6c",
   "gold": "#f2bc4e",
-  "ivory": "#efe6d0"
+  "ivory": "#efe6d0",
+  "amethyst": "#6a44a8",
+  "crystal": "#a874ff",
+  "rubble": "#5f5966",
+  "sapphire": "#2f4a9a",
+  "rose": "#8a3a5e"
 }

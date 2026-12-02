@@ -5,7 +5,6 @@ import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { BattleLab } from "@/ui/features/military/battle/battle-lab";
 import { ArmyDeploymentPicker } from "@/ui/features/military/components/army-deployment-picker";
 import { UnifiedArmyCreationBody } from "@/ui/features/military/components/unified-army-creation-modal/unified-army-creation-modal";
-import { GuildListHeader, GuildRow } from "@/ui/features/social/guilds/guild-list";
 import { PlayerList, type PlayerCustom } from "@/ui/features/social/player/player-list";
 import { ProductionStatusBadge } from "@/ui/shared";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -24,23 +23,9 @@ const player = (address: bigint, name: string, hyperstructures: number, isUser =
   isAlive: true,
   guildName: "",
   isUser,
-  guild: undefined,
 });
 
 const PLAYERS = [player(1n, "djizus", 2), player(2n, "clientlane", 0, true), player(3n, "uxplay", 0)];
-
-const GUILD = {
-  entityId: 1n,
-  name: "Iron Pact",
-  isOwner: false,
-  isMember: true,
-  memberCount: 4,
-  realms: 6,
-  mines: 0,
-  hyperstructures: 2,
-  structureCount: 8,
-  isPublic: true,
-} as unknown as Parameters<typeof GuildRow>[0]["guild"];
 
 /** One surface of area D, captured on its own (`pnpm hud:capture … --page /lab/kit/area-d`): its name, then the real component. */
 const Surface = ({ name, children }: { name: string; children: ReactNode }) => (
@@ -119,18 +104,7 @@ export const AreaDLab = () => {
         </Surface>
         <Surface name="leaderboard">
           <div className="w-fit">
-            <PlayerList
-              players={PLAYERS}
-              viewPlayerInfo={() => undefined}
-              whitelistPlayer={() => undefined}
-              isLoading={false}
-            />
-          </div>
-        </Surface>
-        <Surface name="tribes">
-          <div className="w-[56rem]">
-            <GuildListHeader activeSort={{ sortKey: "name", sort: "asc" }} setActiveSort={() => undefined} />
-            <GuildRow guild={GUILD} onClick={() => undefined} />
+            <PlayerList players={PLAYERS} viewPlayerInfo={() => undefined} />
           </div>
         </Surface>
         <Surface name="military-picker">

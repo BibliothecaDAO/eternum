@@ -42,22 +42,35 @@ export interface SpireDive {
 }
 
 /** How far into the spire the camera flies: a share of its distance from the point it looks at. */
-const INSIDE = 0.08;
+export const SPIRE_DIVE_INSIDE = 0.08;
 const DIVE_SECONDS = 0.7;
 const EMERGE_SECONDS = 0.8;
 /** The veil closes over the dive's last stretch, inside the spire, and opens as the camera emerges. */
 const VEIL_CLOSE_MS = 350;
 const VEIL_OPEN_MS = 450;
 
-/**
- * The view's way between two layers of a region: down, into the region's spire where it stands in the layer left;
- * up, out of it where it stands in the layer reached. Either way the spire's spot lies in the region the camera shows
- * then, so the only move between regions is the cut under the veil; between the surface and a layer, it is the surface
- * spire itself.
- */
-export function spireCrossing(rules: ExpeditionRules, from: MapHex, to: MapHex, spire: MapHex): SpireCrossing {
+export function isCrossLayerExpeditionMove(rules: ExpeditionRules, from: MapHex, to: MapHex): boolean {
+  return expeditionDepth(rules, { y: from.row }) !== expeditionDepth(rules, { y: to.row });
+}
+
+export function resolveSpireCrossingPortal(
+  rules: ExpeditionRules,
+  from: MapHex,
+  to: MapHex,
+  spires: readonly { col: number; row: number; targetDepth?: number }[],
+): SpireCrossing {
   const down = expeditionDepth(rules, { y: to.row }) > expeditionDepth(rules, { y: from.row });
-  return { spire, arrival: to, down };
+  const upper = down ? from : to;
+  const upperDepth = expeditionDepth(rules, { y: upper.row });
+  const upperColBand = Math.floor(upper.col / rules.spacing);
+  const upperRowBand = Math.floor(upper.row / rules.spacing);
+  const portal = spires.find(
+    (spire) =>
+      spire.targetDepth === upperDepth + 1 &&
+      Math.floor(spire.col / rules.spacing) === upperColBand &&
+      Math.floor(spire.row / rules.spacing) === upperRowBand,
+  );
+  return { spire: portal ?? upper, arrival: to, down };
 }
 
 /**
@@ -99,7 +112,7 @@ async function passThrough(stage: SpireDiveStage, run: DiveRun, { spire, arrival
   run.handBack();
   await run.until(stage.cutTo(down ? arrival : spire));
   const from = stage.pose().target;
-  stage.place(from.clone().add(offset.clone().multiplyScalar(INSIDE)), from);
+  stage.place(from.clone().add(offset.clone().multiplyScalar(SPIRE_DIVE_INSIDE)), from);
   const landing = down ? from : stage.pointOf(arrival);
   await run.until(
     Promise.all([
@@ -111,7 +124,7 @@ async function passThrough(stage: SpireDiveStage, run: DiveRun, { spire, arrival
 
 /** The camera flies into a point, the veil closing over the last stretch. */
 async function sinkInto(stage: SpireDiveStage, run: DiveRun, point: Vector3, offset: Vector3): Promise<void> {
-  const inside = point.clone().add(offset.clone().multiplyScalar(INSIDE));
+  const inside = point.clone().add(offset.clone().multiplyScalar(SPIRE_DIVE_INSIDE));
   const fly = stage.fly(inside, point, DIVE_SECONDS, "power2.in");
   await run.until(wait(DIVE_SECONDS * 1000 - VEIL_CLOSE_MS));
   await run.until(Promise.all([fly, stage.veil(1, VEIL_CLOSE_MS)]));

@@ -11,6 +11,15 @@ const factsByStore = new WeakMap<object, Map<number, NativeFacts>>();
  */
 export const nativeFactsMock = (revision: () => number = () => 0) => ({
   useNativeRevision: () => revision(),
+  useOptionalNativeSelection: <T>(
+    _models: readonly unknown[],
+    select: (store: NativeFactStore) => T,
+    fallback: T,
+    enabled = true,
+  ): T => {
+    const store = useGame().setup.store as NativeFactStore;
+    return enabled ? select(store) : fallback;
+  },
   useNativeFacts: (): NativeFacts => {
     const store = useGame().setup.store as NativeFactStore;
     const now = revision();

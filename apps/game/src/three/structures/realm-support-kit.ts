@@ -1,0 +1,782 @@
+import { buildingName, BuildingType, structureName, StructureType } from "@bibliothecadao/types";
+import {
+  BoxGeometry,
+  BufferGeometry,
+  ConeGeometry,
+  CylinderGeometry,
+  IcosahedronGeometry,
+  OctahedronGeometry,
+  TorusGeometry,
+  Vector3,
+} from "three";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import {
+  addChimneySmoke,
+  addCornerFieldstones,
+  addFlutteringPennant,
+  addLevelNumeral,
+  addMotionPiece,
+  addTrainingDummy,
+  addWeaponRack,
+  addWoodBarrel,
+  type AnimatedKitPart,
+  type AnimatedKitParts,
+  assembleAnimatedSupportBuildingGltf,
+  clothMotion,
+} from "./building-motion-material";
+import { beamBetween, cutStoneBlock, extrudedGable, piece } from "./realm-kit-primitives";
+
+const REALM_SUPPORT_KIT_IDS = [
+  "storeroom",
+  "storehouse-2",
+  "storehouse-3",
+  "rations-depot",
+  "archer-range",
+  "supply-yard",
+  "scouts-lodge",
+  "camp",
+] as const;
+
+type RealmSupportKitId = (typeof REALM_SUPPORT_KIT_IDS)[number];
+
+const REALM_SUPPORT_KIT_PREFIX = "procedural:realm-support:";
+
+export const REALM_SUPPORT_PATHS = {
+  storeroom: `${REALM_SUPPORT_KIT_PREFIX}storeroom`,
+  "storehouse-2": `${REALM_SUPPORT_KIT_PREFIX}storehouse-2`,
+  "storehouse-3": `${REALM_SUPPORT_KIT_PREFIX}storehouse-3`,
+  "rations-depot": `${REALM_SUPPORT_KIT_PREFIX}rations-depot`,
+  "archer-range": `${REALM_SUPPORT_KIT_PREFIX}archer-range`,
+  "supply-yard": `${REALM_SUPPORT_KIT_PREFIX}supply-yard`,
+  "scouts-lodge": `${REALM_SUPPORT_KIT_PREFIX}scouts-lodge`,
+  camp: `${REALM_SUPPORT_KIT_PREFIX}camp`,
+} as const satisfies Record<RealmSupportKitId, string>;
+
+interface RealmSupportLabEntry {
+  readonly id: RealmSupportKitId;
+  readonly label: string;
+  readonly group: "training" | "sites";
+  readonly path: string;
+}
+
+const REALM_SUPPORT_LAB_META = {
+  storeroom: { label: () => buildingName(BuildingType.Storehouse, true), group: "training" },
+  "storehouse-2": { label: () => `${buildingName(BuildingType.Storehouse, true)} II`, group: "training" },
+  "storehouse-3": { label: () => `${buildingName(BuildingType.Storehouse, true)} III`, group: "training" },
+  "rations-depot": { label: () => buildingName(BuildingType.RationsDepot, true), group: "training" },
+  "archer-range": { label: () => buildingName(BuildingType.ResourceArcherT1, true), group: "training" },
+  "supply-yard": { label: () => buildingName(BuildingType.SupplyYard, true), group: "training" },
+  "scouts-lodge": { label: () => buildingName(BuildingType.ScoutsLodge, true), group: "training" },
+  camp: { label: () => structureName(StructureType.Camp), group: "sites" },
+} as const satisfies Record<RealmSupportKitId, { readonly label: () => string; readonly group: "training" | "sites" }>;
+
+export function realmSupportLabEntries(): readonly RealmSupportLabEntry[] {
+  return REALM_SUPPORT_KIT_IDS.map((id) => ({
+    id,
+    label: REALM_SUPPORT_LAB_META[id].label(),
+    group: REALM_SUPPORT_LAB_META[id].group,
+    path: REALM_SUPPORT_PATHS[id],
+  }));
+}
+
+const PALETTE = {
+  stone: "#cfc6b4",
+  stoneLight: "#e5decb",
+  stoneShade: "#a59b87",
+  rubbleDark: "#655f53",
+  plaster: "#e6dac2",
+  plasterShade: "#d1c1a3",
+  timber: "#664329",
+  timberDark: "#452c1a",
+  timberLight: "#8a5f3b",
+  slate: "#40556b",
+  slateShade: "#2e4052",
+  slateLight: "#587089",
+  terracotta: "#bc6236",
+  terracottaShade: "#974b26",
+  terracottaBright: "#d17647",
+  canvas: "#efe5cf",
+  canvasShade: "#d7c8a9",
+  crimson: "#a63a32",
+  crimsonDark: "#7d2822",
+  forest: "#356644",
+  forestDark: "#244a30",
+  gold: "#d4a644",
+  goldBright: "#e8be5a",
+  silver: "#d8e0e8",
+  iron: "#3d3f42",
+  copper: "#b96d3b",
+  crate: "#9c7246",
+  crateDark: "#785330",
+  sack: "#d4c39c",
+  hearthDark: "#241914",
+  ember: "#ff9a36",
+  amberGlow: "#ffc65c",
+  lanternGlow: "#ffe296",
+  targetWhite: "#f2ede2",
+  targetRed: "#c23b32",
+} as const;
+
+const BUILDERS = {
+  storeroom: buildStoreroom,
+  "storehouse-2": buildStorehouseTier2,
+  "storehouse-3": buildStorehouseTier3,
+  "rations-depot": buildRationsDepot,
+  "archer-range": buildArcherRange,
+  "supply-yard": buildSupplyYard,
+  "scouts-lodge": buildScoutsLodge,
+  camp: buildConscriptionCamp,
+} as const satisfies Record<RealmSupportKitId, (parts: AnimatedKitParts) => void>;
+
+function parseRealmSupportKitPath(path: string): RealmSupportKitId | null {
+  if (!path.startsWith(REALM_SUPPORT_KIT_PREFIX)) return null;
+  const id = path.slice(REALM_SUPPORT_KIT_PREFIX.length);
+  return id in BUILDERS ? (id as RealmSupportKitId) : null;
+}
+
+const FRONT_FACING_IDS = new Set<RealmSupportKitId>([
+  "storeroom",
+  "storehouse-2",
+  "storehouse-3",
+  "rations-depot",
+  "supply-yard",
+  "scouts-lodge",
+  "camp",
+]);
+
+function createRealmSupportKit(id: RealmSupportKitId): GLTF {
+  const parts: AnimatedKitParts = { masonry: [], glow: [] };
+  BUILDERS[id](parts);
+  return assembleAnimatedSupportBuildingGltf(`realm-support-${id}`, parts, FRONT_FACING_IDS.has(id) ? Math.PI : 0);
+}
+
+export function isRealmSupportKitPath(path: string): boolean {
+  return parseRealmSupportKitPath(path) !== null;
+}
+
+export function resolveProceduralRealmSupportKit(path: string): GLTF | null {
+  const id = parseRealmSupportKitPath(path);
+  return id ? createRealmSupportKit(id) : null;
+}
+
+function buildStoreroom(parts: AnimatedKitParts): void {
+  addStoneHall(parts.masonry, {
+    x: -0.06,
+    y: 0,
+    z: -0.1,
+    width: 0.72,
+    height: 0.36,
+    depth: 0.54,
+    wallColor: PALETTE.stone,
+    quoinColor: PALETTE.stoneLight,
+    roofColor: PALETTE.slate,
+    roofShade: PALETTE.slateShade,
+    roofHeight: 0.28,
+    ridgeColor: PALETTE.timberDark,
+  });
+  addArchedDoor(parts.masonry, -0.06, 0, 0.175, 0.22, 0.24, PALETTE.timberDark, PALETTE.stoneLight);
+  addHoistGantry(parts.masonry, -0.06, 0.54, 0.17, 0.24, true);
+  addCrateStack(parts.masonry, 0.4, 0, 0.14);
+  addGrainSack(parts.masonry, -0.34, 0, 0.28, 0.075);
+  addGrainSack(parts.masonry, -0.22, 0, 0.32, 0.068);
+  addWoodBarrel(parts.masonry, -0.44, 0.18, 0.062, 0.135);
+  addWoodBarrel(parts.masonry, 0.22, 0.3, 0.058, 0.13);
+  addLanternSconce(parts, 0.12, 0.26, 0.19);
+  addCornerFieldstones(parts.masonry, 0, -0.02, 0.56, 0.48, 6);
+}
+
+function buildStorehouseTier2(parts: AnimatedKitParts): void {
+  addStoneHall(parts.masonry, {
+    x: -0.1,
+    y: 0,
+    z: -0.12,
+    width: 0.78,
+    height: 0.42,
+    depth: 0.56,
+    wallColor: PALETTE.stone,
+    quoinColor: PALETTE.stoneLight,
+    roofColor: PALETTE.slate,
+    roofShade: PALETTE.slateShade,
+    roofHeight: 0.31,
+    ridgeColor: PALETTE.silver,
+  });
+  addStoneHall(parts.masonry, {
+    x: 0.34,
+    y: 0,
+    z: 0.06,
+    width: 0.36,
+    height: 0.32,
+    depth: 0.44,
+    wallColor: PALETTE.plaster,
+    quoinColor: PALETTE.timber,
+    roofColor: PALETTE.slateLight,
+    roofShade: PALETTE.slate,
+    roofHeight: 0.22,
+    ridgeColor: PALETTE.silver,
+  });
+  addArchedDoor(parts.masonry, -0.1, 0, 0.165, 0.24, 0.27, PALETTE.timberDark, PALETTE.silver);
+  addHoistGantry(parts.masonry, -0.1, 0.64, 0.16, 0.28, true);
+  addCrateStack(parts.masonry, -0.42, 0, 0.26);
+  addGrainSack(parts.masonry, 0.06, 0, 0.34, 0.074);
+  addWoodBarrel(parts.masonry, 0.18, 0.32, 0.064, 0.14);
+  addWoodBarrel(parts.masonry, 0.3, 0.36, 0.06, 0.13);
+  addTierBanner(parts.masonry, -0.1, 0.74, -0.12, 2, PALETTE.silver);
+  addLanternSconce(parts, 0.09, 0.28, 0.18);
+  addWindowGlow(parts, 0.34, 0.2, 0.285, 0.1, 0.1);
+  addCornerFieldstones(parts.masonry, 0, -0.02, 0.6, 0.52, 6);
+}
+
+function buildStorehouseTier3(parts: AnimatedKitParts): void {
+  addStoneHall(parts.masonry, {
+    x: 0,
+    y: 0,
+    z: -0.14,
+    width: 0.9,
+    height: 0.46,
+    depth: 0.56,
+    wallColor: PALETTE.stoneLight,
+    quoinColor: PALETTE.stoneShade,
+    roofColor: PALETTE.slate,
+    roofShade: PALETTE.slateShade,
+    roofHeight: 0.3,
+    ridgeColor: PALETTE.goldBright,
+  });
+  addStoneHall(parts.masonry, {
+    x: -0.02,
+    y: 0.46,
+    z: -0.14,
+    width: 0.48,
+    height: 0.26,
+    depth: 0.38,
+    wallColor: PALETTE.plaster,
+    quoinColor: PALETTE.gold,
+    roofColor: PALETTE.slateShade,
+    roofShade: PALETTE.slate,
+    roofHeight: 0.22,
+    ridgeColor: PALETTE.goldBright,
+  });
+  for (const side of [-0.46, 0.46]) {
+    parts.masonry.push(piece(cutStoneBlock(0.11, 0.42, 0.14), PALETTE.stoneShade, side, 0.21, 0.14));
+    parts.masonry.push(piece(cutStoneBlock(0.11, 0.42, 0.14), PALETTE.stoneShade, side, 0.21, -0.4));
+  }
+  addArchedDoor(parts.masonry, -0.22, 0, 0.145, 0.22, 0.28, PALETTE.timberDark, PALETTE.gold);
+  addArchedDoor(parts.masonry, 0.22, 0, 0.145, 0.22, 0.28, PALETTE.timberDark, PALETTE.gold);
+  addHoistGantry(parts.masonry, 0, 0.8, 0.06, 0.28, true);
+  addCrateStack(parts.masonry, -0.44, 0, 0.28);
+  addCrateStack(parts.masonry, 0.4, 0, 0.26);
+  addGrainSack(parts.masonry, -0.1, 0, 0.34, 0.075);
+  addWoodBarrel(parts.masonry, 0.04, 0.34, 0.066, 0.145);
+  addTierBanner(parts.masonry, -0.02, 0.98, -0.14, 3, PALETTE.goldBright);
+  addWindowGlow(parts, -0.14, 0.59, 0.056, 0.08, 0.1);
+  addWindowGlow(parts, 0.1, 0.59, 0.056, 0.08, 0.1);
+  addLanternSconce(parts, 0, 0.28, 0.16);
+}
+
+function buildRationsDepot(parts: AnimatedKitParts): void {
+  addStoneHall(parts.masonry, {
+    x: -0.04,
+    y: 0,
+    z: -0.12,
+    width: 0.76,
+    height: 0.35,
+    depth: 0.48,
+    wallColor: PALETTE.plaster,
+    quoinColor: PALETTE.stoneShade,
+    roofColor: PALETTE.terracotta,
+    roofShade: PALETTE.terracottaShade,
+    roofHeight: 0.28,
+    ridgeColor: PALETTE.terracottaBright,
+  });
+  addArchedDoor(parts.masonry, -0.06, 0, 0.125, 0.2, 0.24, PALETTE.timberDark, PALETTE.stoneLight);
+  addStripedAwning(parts.masonry, -0.04, 0.27, 0.24, 0.62, 0.23);
+  addBakehouseOven(parts, 0.4, 0, -0.16);
+  addWoodBarrel(parts.masonry, -0.34, 0.28, 0.066, 0.145);
+  addWoodBarrel(parts.masonry, -0.2, 0.32, 0.062, 0.135);
+  addGrainSack(parts.masonry, 0.14, 0, 0.3, 0.082);
+  addGrainSack(parts.masonry, 0.27, 0, 0.25, 0.076);
+  addGrainSack(parts.masonry, 0.21, 0.08, 0.28, 0.066);
+  addAmphora(parts.masonry, -0.44, 0, 0.14);
+  addAmphora(parts.masonry, 0.4, 0, 0.2);
+  addWoodBarrel(parts.masonry, -0.3, -0.44, 0.058, 0.125);
+  addGrainSack(parts.masonry, -0.14, 0, -0.43, 0.072);
+  addWindowGlow(parts, -0.26, 0.2, 0.126, 0.09, 0.09);
+  addWindowGlow(parts, -0.16, 0.21, -0.366, 0.1, 0.09);
+  addCornerFieldstones(parts.masonry, 0, -0.04, 0.58, 0.5, 6);
+}
+
+function buildArcherRange(parts: AnimatedKitParts): void {
+  for (const px of [-0.38, 0, 0.38]) {
+    parts.masonry.push(piece(new BoxGeometry(0.052, 0.44, 0.052), PALETTE.timber, px, 0.22, -0.44));
+    parts.masonry.push(piece(new BoxGeometry(0.052, 0.36, 0.052), PALETTE.timber, px, 0.18, -0.19));
+  }
+  const lowerRoof = new BoxGeometry(0.94, 0.036, 0.42);
+  lowerRoof.rotateX(0.28);
+  parts.masonry.push(piece(lowerRoof, PALETTE.slateShade, 0, 0.44, -0.32));
+  const upperRoof = new BoxGeometry(0.92, 0.026, 0.26);
+  upperRoof.rotateX(0.28);
+  parts.masonry.push(piece(upperRoof, PALETTE.slate, 0, 0.475, -0.37));
+  parts.masonry.push(piece(new BoxGeometry(0.94, 0.04, 0.045), PALETTE.timberLight, 0, 0.51, -0.46));
+  parts.masonry.push(piece(new BoxGeometry(0.76, 0.036, 0.11), PALETTE.timberLight, 0, 0.18, -0.2));
+  addBowProp(parts.masonry, -0.2, 0.21, -0.2);
+  addBowProp(parts.masonry, 0.18, 0.21, -0.2);
+  addWoodBarrel(parts.masonry, 0.46, -0.16, 0.052, 0.14);
+
+  for (const side of [-0.48, 0.48]) {
+    parts.masonry.push(piece(new BoxGeometry(0.04, 0.16, 0.04), PALETTE.timberDark, side, 0.08, -0.02));
+    parts.masonry.push(piece(new BoxGeometry(0.04, 0.16, 0.04), PALETTE.timberDark, side, 0.08, 0.22));
+    parts.masonry.push(piece(new BoxGeometry(0.028, 0.028, 0.52), PALETTE.timberLight, side, 0.14, 0.08));
+  }
+
+  for (const tx of [-0.28, 0, 0.28]) {
+    addArcheryTarget(parts.masonry, tx, 0, 0.36);
+  }
+  addTrainingDummy(parts.masonry, -0.44, 0.34);
+  addTrainingDummy(parts.masonry, 0.44, 0.34);
+  addFlutteringPennant(parts.masonry, {
+    x: -0.56,
+    y: 0,
+    z: -0.3,
+    poleHeight: 0.72,
+    clothColor: PALETTE.crimson,
+    level: null,
+  });
+  addLanternSconce(parts, -0.38, 0.32, -0.16);
+  addCornerFieldstones(parts.masonry, 0, 0.02, 0.58, 0.5, 5);
+}
+
+function buildSupplyYard(parts: AnimatedKitParts): void {
+  addLowYardPosts(parts.masonry, 0.66);
+  addSupplyCart(parts.masonry, -0.18, 0, 0.16, 0.24);
+  addTimberAndIngotStacks(parts.masonry, 0.32, 0, 0.18);
+  addCargoCrane(parts.masonry, 0.3, 0, -0.24);
+  addQuartermasterShelter(parts, -0.3, 0, -0.3);
+  addCrateStack(parts.masonry, 0.06, 0, -0.34);
+  addGrainSack(parts.masonry, -0.44, 0, 0.06, 0.072);
+  addWoodBarrel(parts.masonry, -0.34, 0.38, 0.056, 0.13);
+  addCornerFieldstones(parts.masonry, 0, 0, 0.6, 0.52, 6);
+}
+
+function buildScoutsLodge(parts: AnimatedKitParts): void {
+  addStoneHall(parts.masonry, {
+    x: -0.16,
+    y: 0,
+    z: -0.06,
+    width: 0.56,
+    height: 0.34,
+    depth: 0.46,
+    wallColor: PALETTE.plaster,
+    quoinColor: PALETTE.timberDark,
+    roofColor: PALETTE.terracotta,
+    roofShade: PALETTE.terracottaShade,
+    roofHeight: 0.32,
+    ridgeColor: PALETTE.timberDark,
+  });
+  addArchedDoor(parts.masonry, -0.16, 0, 0.175, 0.17, 0.22, PALETTE.timberDark, PALETTE.timber);
+  addLookoutWatchtower(parts, 0.32, 0, -0.14);
+  addFlutteringPennant(parts.masonry, {
+    x: 0.42,
+    y: 0,
+    z: 0.24,
+    poleHeight: 0.82,
+    clothColor: PALETTE.forest,
+    level: null,
+  });
+  addSupplyCart(parts.masonry, -0.12, 0, 0.38, 1.35);
+  addCrateStack(parts.masonry, -0.48, 0, 0.2);
+  addGrainSack(parts.masonry, 0.14, 0, 0.32, 0.072);
+  addWindowGlow(parts, -0.16, 0.44, 0.158, 0.09, 0.09);
+  addWindowGlow(parts, -0.34, 0.19, 0.176, 0.08, 0.08);
+  addCornerFieldstones(parts.masonry, 0, 0, 0.58, 0.5, 6);
+}
+
+function buildConscriptionCamp(parts: AnimatedKitParts): void {
+  addPitchedTent(parts.masonry, 0, 0, -0.32, 0.48, 0.38, 0.36, PALETTE.canvas, PALETTE.crimson, 0);
+  addPitchedTent(parts.masonry, -0.4, 0, 0.12, 0.34, 0.28, 0.3, PALETTE.canvasShade, PALETTE.timber, 0.52);
+  addPitchedTent(parts.masonry, 0.4, 0, 0.12, 0.34, 0.28, 0.3, PALETTE.canvasShade, PALETTE.timber, -0.52);
+  addMusterBrazier(parts, 0, 0, 0.12);
+  addFlutteringPennant(parts.masonry, {
+    x: 0.26,
+    y: 0,
+    z: -0.24,
+    poleHeight: 0.84,
+    clothColor: PALETTE.crimson,
+    level: null,
+  });
+  addWeaponRack(parts.masonry, -0.26, 0.4);
+  addWoodBarrel(parts.masonry, 0.26, 0.38, 0.056, 0.13);
+  addCornerFieldstones(parts.masonry, 0, 0, 0.6, 0.54, 6);
+}
+
+function addStoneHall(
+  parts: AnimatedKitPart[],
+  opts: {
+    x: number;
+    y: number;
+    z: number;
+    width: number;
+    height: number;
+    depth: number;
+    wallColor: string;
+    quoinColor: string;
+    roofColor: string;
+    roofShade: string;
+    roofHeight: number;
+    ridgeColor: string;
+  },
+): void {
+  const { x, y, z, width, height, depth, wallColor, quoinColor, roofColor, roofShade, roofHeight, ridgeColor } = opts;
+  const footingH = Math.min(0.065, height * 0.22);
+  parts.push(piece(cutStoneBlock(width + 0.036, footingH, depth + 0.036), PALETTE.rubbleDark, x, y + footingH / 2, z));
+  parts.push(piece(cutStoneBlock(width, height, depth), wallColor, x, y + height / 2, z));
+  for (const sx of [-width / 2, width / 2]) {
+    for (const sz of [-depth / 2, depth / 2]) {
+      parts.push(piece(new BoxGeometry(0.052, height + 0.01, 0.052), quoinColor, x + sx, y + height / 2, z + sz));
+    }
+  }
+  parts.push(piece(new BoxGeometry(width + 0.04, 0.036, depth + 0.04), PALETTE.timber, x, y + height, z));
+  parts.push(piece(new BoxGeometry(width + 0.028, 0.028, depth + 0.028), PALETTE.timberDark, x, y + height * 0.52, z));
+  for (const sz of [-(depth / 2 + 0.008), depth / 2 + 0.008]) {
+    parts.push(piece(new BoxGeometry(0.034, height, 0.02), PALETTE.timber, x, y + height / 2, z + sz));
+  }
+  parts.push(piece(extrudedGable(width + 0.04, roofHeight * 0.94, depth + 0.02), roofShade, x, y + height + 0.008, z));
+  const overhangX = width + 0.11;
+  const overhangZ = depth + 0.1;
+  const halfSpan = overhangX / 2;
+  const slopeLen = Math.hypot(halfSpan, roofHeight);
+  const slopeAngle = Math.atan2(roofHeight, halfSpan);
+  for (const side of [-1, 1]) {
+    const plane = new BoxGeometry(slopeLen + 0.02, 0.034, overhangZ).rotateZ(-side * slopeAngle);
+    parts.push(
+      piece(
+        plane,
+        side === -1 ? roofColor : roofShade,
+        x + side * (halfSpan * 0.49),
+        y + height + roofHeight * 0.49,
+        z,
+      ),
+    );
+  }
+  parts.push(piece(new BoxGeometry(0.046, 0.042, depth + 0.13), ridgeColor, x, y + height + roofHeight + 0.012, z));
+  for (const sz of [-(depth / 2 + 0.045), depth / 2 + 0.045]) {
+    parts.push(piece(new ConeGeometry(0.03, 0.072, 4), ridgeColor, x, y + height + roofHeight + 0.06, z + sz));
+  }
+}
+
+function addArchedDoor(
+  parts: AnimatedKitPart[],
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  height: number,
+  doorColor: string,
+  frameColor: string,
+): void {
+  parts.push(piece(new BoxGeometry(width + 0.048, height + 0.032, 0.034), frameColor, x, y + height / 2 + 0.008, z));
+  parts.push(piece(new BoxGeometry(width, height, 0.042), doorColor, x, y + height / 2, z + 0.006));
+  const arch = new CylinderGeometry(width / 2, width / 2, 0.044, 10);
+  arch.rotateX(Math.PI / 2);
+  parts.push(piece(arch, doorColor, x, y + height, z + 0.006));
+}
+
+function addHoistGantry(
+  parts: AnimatedKitPart[],
+  x: number,
+  y: number,
+  z: number,
+  reach: number,
+  withCrate: boolean,
+): void {
+  parts.push(piece(new BoxGeometry(0.052, 0.052, reach), PALETTE.timber, x, y, z + reach / 2));
+  parts.push(
+    piece(
+      beamBetween(new Vector3(x, y - 0.14, z + 0.02), new Vector3(x, y - 0.01, z + reach * 0.72), 0.03),
+      PALETTE.timberDark,
+    ),
+  );
+  const pulley = new CylinderGeometry(0.03, 0.03, 0.02, 10);
+  pulley.rotateZ(Math.PI / 2);
+  parts.push(piece(pulley, PALETTE.iron, x, y - 0.03, z + reach - 0.03));
+  if (withCrate) {
+    const sway = clothMotion(x, z, 0.045);
+    addMotionPiece(
+      parts,
+      new CylinderGeometry(0.009, 0.009, 0.16, 6),
+      PALETTE.sack,
+      sway,
+      x,
+      y - 0.11,
+      z + reach - 0.03,
+    );
+    addMotionPiece(parts, new BoxGeometry(0.11, 0.11, 0.11), PALETTE.crate, sway, x, y - 0.22, z + reach - 0.03);
+  }
+}
+
+function addCrateStack(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  parts.push(piece(new BoxGeometry(0.14, 0.12, 0.14), PALETTE.crate, x, y + 0.06, z, 0.12));
+  parts.push(piece(new BoxGeometry(0.13, 0.11, 0.13), PALETTE.crateDark, x + 0.12, y + 0.055, z + 0.05, -0.2));
+  parts.push(piece(new BoxGeometry(0.11, 0.1, 0.11), PALETTE.crate, x + 0.05, y + 0.165, z + 0.02, 0.35));
+}
+
+function addGrainSack(parts: AnimatedKitPart[], x: number, y: number, z: number, radius: number): void {
+  const sack = new IcosahedronGeometry(radius, 1);
+  sack.scale(1, 0.78, 0.88);
+  parts.push(piece(sack, PALETTE.sack, x, y + radius * 0.65, z));
+}
+
+function addAmphora(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  parts.push(piece(new CylinderGeometry(0.036, 0.028, 0.09, 8), PALETTE.terracottaBright, x, y + 0.045, z));
+  parts.push(piece(new CylinderGeometry(0.022, 0.036, 0.05, 8), PALETTE.terracotta, x, y + 0.115, z));
+  parts.push(piece(new TorusGeometry(0.024, 0.007, 6, 10), PALETTE.terracottaBright, x, y + 0.14, z));
+}
+
+function addStripedAwning(
+  parts: AnimatedKitPart[],
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  depth: number,
+): void {
+  const stripes = 5;
+  const stripeW = width / stripes;
+  for (let index = 0; index < stripes; index++) {
+    const sx = x - width / 2 + stripeW * (index + 0.5);
+    const panel = new BoxGeometry(stripeW - 0.004, 0.022, depth);
+    panel.rotateX(0.32);
+    parts.push(piece(panel, index % 2 === 0 ? PALETTE.canvas : PALETTE.terracotta, sx, y, z));
+  }
+  for (const px of [x - width / 2 + 0.03, x + width / 2 - 0.03]) {
+    parts.push(piece(new BoxGeometry(0.03, y - 0.02, 0.03), PALETTE.timber, px, (y - 0.02) / 2, z + depth / 2 - 0.02));
+  }
+}
+
+function addBakehouseOven(parts: AnimatedKitParts, x: number, y: number, z: number): void {
+  parts.masonry.push(piece(new CylinderGeometry(0.18, 0.21, 0.22, 10), PALETTE.stone, x, y + 0.11, z));
+  const dome = new IcosahedronGeometry(0.18, 1);
+  dome.scale(1, 0.72, 1);
+  parts.masonry.push(piece(dome, PALETTE.terracottaShade, x, y + 0.24, z));
+  parts.masonry.push(piece(new BoxGeometry(0.11, 0.44, 0.11), PALETTE.stoneShade, x + 0.04, y + 0.42, z - 0.04));
+  parts.masonry.push(piece(new BoxGeometry(0.145, 0.038, 0.145), PALETTE.stoneLight, x + 0.04, y + 0.65, z - 0.04));
+  parts.glow.push(piece(new BoxGeometry(0.09, 0.09, 0.04), PALETTE.ember, x, y + 0.12, z + 0.175));
+  addChimneySmoke(parts.masonry, x + 0.04, y + 0.69, z - 0.04, 0.034);
+}
+
+function addBowProp(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  parts.push(piece(new BoxGeometry(0.024, 0.024, 0.14), PALETTE.timberDark, x, y, z));
+  parts.push(piece(new BoxGeometry(0.14, 0.018, 0.02), PALETTE.iron, x, y + 0.008, z + 0.04));
+}
+
+function addArcheryTarget(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  parts.push(
+    piece(beamBetween(new Vector3(x - 0.07, y, z - 0.05), new Vector3(x, y + 0.28, z + 0.02), 0.024), PALETTE.timber),
+  );
+  parts.push(
+    piece(beamBetween(new Vector3(x + 0.07, y, z - 0.05), new Vector3(x, y + 0.28, z + 0.02), 0.024), PALETTE.timber),
+  );
+  parts.push(
+    piece(beamBetween(new Vector3(x, y, z + 0.09), new Vector3(x, y + 0.26, z + 0.02), 0.024), PALETTE.timberDark),
+  );
+
+  const outer = new CylinderGeometry(0.105, 0.105, 0.032, 14);
+  outer.rotateX(Math.PI / 2);
+  parts.push(piece(outer, PALETTE.targetWhite, x, y + 0.19, z - 0.015));
+
+  const ring = new CylinderGeometry(0.068, 0.068, 0.036, 12);
+  ring.rotateX(Math.PI / 2);
+  parts.push(piece(ring, PALETTE.targetRed, x, y + 0.19, z - 0.016));
+
+  const bullseye = new CylinderGeometry(0.03, 0.03, 0.04, 10);
+  bullseye.rotateX(Math.PI / 2);
+  parts.push(piece(bullseye, PALETTE.goldBright, x, y + 0.19, z - 0.017));
+}
+
+function addLowYardPosts(parts: AnimatedKitPart[], radius: number): void {
+  for (let side = 1; side < 5; side++) {
+    const a0 = (side * Math.PI) / 3;
+    const a1 = ((side + 1) * Math.PI) / 3;
+    const p0 = new Vector3(Math.sin(a0) * radius, 0.12, Math.cos(a0) * radius);
+    const p1 = new Vector3(Math.sin(a1) * radius, 0.12, Math.cos(a1) * radius);
+    parts.push(piece(new BoxGeometry(0.056, 0.18, 0.056), PALETTE.stoneLight, p0.x, 0.09, p0.z));
+    parts.push(piece(beamBetween(p0, p1, 0.032), PALETTE.timber));
+    parts.push(piece(beamBetween(p0.clone().setY(0.06), p1.clone().setY(0.06), 0.03), PALETTE.timberDark));
+  }
+}
+
+function addSupplyCart(parts: AnimatedKitPart[], x: number, y: number, z: number, yaw: number): void {
+  const cos = Math.cos(yaw);
+  const sin = Math.sin(yaw);
+  const place = (geometry: BufferGeometry, color: string, lx: number, ly: number, lz: number) =>
+    parts.push(piece(geometry, color, x + lx * cos + lz * sin, y + ly, z - lx * sin + lz * cos, yaw));
+
+  place(new BoxGeometry(0.24, 0.04, 0.36), PALETTE.timber, 0, 0.11, 0);
+  for (const sx of [-0.115, 0.115]) {
+    place(new BoxGeometry(0.024, 0.095, 0.36), PALETTE.timberLight, sx, 0.16, 0);
+    place(new BoxGeometry(0.02, 0.02, 0.18), PALETTE.timberDark, sx * 0.72, 0.1, 0.24);
+  }
+  place(new BoxGeometry(0.24, 0.095, 0.024), PALETTE.timberLight, 0, 0.16, -0.17);
+  for (const sx of [-0.135, 0.135]) {
+    for (const sz of [-0.1, 0.1]) {
+      const wheel = new CylinderGeometry(0.08, 0.08, 0.028, 12);
+      wheel.rotateZ(Math.PI / 2);
+      place(wheel, PALETTE.timberDark, sx, 0.08, sz);
+    }
+  }
+  place(new BoxGeometry(0.14, 0.11, 0.14), PALETTE.crate, 0, 0.18, -0.05);
+  place(new BoxGeometry(0.16, 0.09, 0.12), PALETTE.sack, 0, 0.17, 0.08);
+}
+
+function addTimberAndIngotStacks(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3 - row; col++) {
+      const log = new CylinderGeometry(0.034, 0.034, 0.32, 8);
+      log.rotateX(Math.PI / 2);
+      parts.push(piece(log, PALETTE.timberLight, x + (col - (2 - row) / 2) * 0.072, y + 0.034 + row * 0.06, z));
+    }
+  }
+  for (let index = 0; index < 3; index++) {
+    parts.push(
+      piece(new BoxGeometry(0.056, 0.034, 0.13), PALETTE.copper, x - 0.06 + index * 0.062, y + 0.017, z + 0.22),
+    );
+  }
+  parts.push(piece(new BoxGeometry(0.056, 0.034, 0.13), PALETTE.gold, x, y + 0.051, z + 0.22));
+}
+
+function addCargoCrane(parts: AnimatedKitPart[], x: number, y: number, z: number): void {
+  parts.push(piece(new CylinderGeometry(0.095, 0.115, 0.11, 8), PALETTE.stoneShade, x, y + 0.055, z));
+  parts.push(piece(new BoxGeometry(0.072, 0.78, 0.072), PALETTE.timber, x, y + 0.44, z));
+  parts.push(
+    piece(
+      beamBetween(new Vector3(x + 0.12, y + 0.56, z), new Vector3(x - 0.34, y + 0.86, z + 0.18), 0.046),
+      PALETTE.timberLight,
+    ),
+  );
+  parts.push(
+    piece(beamBetween(new Vector3(x, y + 0.52, z), new Vector3(x - 0.2, y + 0.76, z + 0.1), 0.032), PALETTE.timberDark),
+  );
+  parts.push(piece(new BoxGeometry(0.105, 0.105, 0.105), PALETTE.stoneLight, x + 0.14, y + 0.53, z));
+  const sway = clothMotion(x, z, 0.045);
+  addMotionPiece(parts, new CylinderGeometry(0.009, 0.009, 0.26, 6), PALETTE.sack, sway, x - 0.32, y + 0.71, z + 0.17);
+  addMotionPiece(parts, new BoxGeometry(0.115, 0.11, 0.115), PALETTE.crate, sway, x - 0.32, y + 0.54, z + 0.17);
+}
+
+function addQuartermasterShelter(parts: AnimatedKitParts, x: number, y: number, z: number): void {
+  for (const sx of [-0.16, 0.16]) {
+    for (const sz of [-0.12, 0.12]) {
+      parts.masonry.push(piece(new BoxGeometry(0.04, 0.34, 0.04), PALETTE.timber, x + sx, y + 0.17, z + sz));
+    }
+  }
+  const roof = new BoxGeometry(0.42, 0.038, 0.34);
+  roof.rotateX(0.18);
+  parts.masonry.push(piece(roof, PALETTE.slate, x, y + 0.35, z));
+  parts.masonry.push(piece(new BoxGeometry(0.26, 0.13, 0.14), PALETTE.timberDark, x, y + 0.065, z));
+  addLanternSconce(parts, x + 0.16, y + 0.26, z + 0.14);
+}
+
+function addLookoutWatchtower(parts: AnimatedKitParts, x: number, y: number, z: number): void {
+  const half = 0.115;
+  const deckY = 0.74;
+  for (const sx of [-half, half]) {
+    for (const sz of [-half, half]) {
+      parts.masonry.push(piece(new BoxGeometry(0.04, deckY, 0.04), PALETTE.timberDark, x + sx, y + deckY / 2, z + sz));
+    }
+  }
+  parts.masonry.push(
+    piece(
+      beamBetween(new Vector3(x - half, y + 0.08, z + half), new Vector3(x + half, y + 0.42, z + half), 0.022),
+      PALETTE.timber,
+    ),
+    piece(
+      beamBetween(new Vector3(x + half, y + 0.08, z + half), new Vector3(x - half, y + 0.42, z + half), 0.022),
+      PALETTE.timber,
+    ),
+    piece(
+      beamBetween(new Vector3(x + half, y + 0.1, z - half), new Vector3(x + half, y + 0.46, z + half), 0.022),
+      PALETTE.timber,
+    ),
+    piece(
+      beamBetween(new Vector3(x + half, y + 0.1, z + half), new Vector3(x + half, y + 0.46, z - half), 0.022),
+      PALETTE.timber,
+    ),
+  );
+  parts.masonry.push(piece(new BoxGeometry(0.34, 0.042, 0.34), PALETTE.timber, x, y + deckY, z));
+  for (const side of [-0.155, 0.155]) {
+    parts.masonry.push(piece(new BoxGeometry(0.34, 0.09, 0.026), PALETTE.timberLight, x, y + deckY + 0.065, z + side));
+    parts.masonry.push(piece(new BoxGeometry(0.026, 0.09, 0.34), PALETTE.timberLight, x + side, y + deckY + 0.065, z));
+  }
+  for (const sx of [-0.135, 0.135]) {
+    for (const sz of [-0.135, 0.135]) {
+      parts.masonry.push(
+        piece(new BoxGeometry(0.026, 0.22, 0.026), PALETTE.timberDark, x + sx, y + deckY + 0.13, z + sz),
+      );
+    }
+  }
+  parts.masonry.push(
+    piece(new ConeGeometry(0.28, 0.2, 4), PALETTE.terracottaShade, x, y + deckY + 0.32, z, Math.PI / 4),
+    piece(new OctahedronGeometry(0.026, 0), PALETTE.gold, x, y + deckY + 0.44, z),
+  );
+  for (let rung = 0; rung < 5; rung++) {
+    parts.masonry.push(
+      piece(new BoxGeometry(0.14, 0.02, 0.02), PALETTE.timberLight, x, y + 0.14 + rung * 0.12, z + half + 0.015),
+    );
+  }
+  parts.glow.push(piece(new OctahedronGeometry(0.044, 0), PALETTE.lanternGlow, x + 0.18, y + deckY + 0.14, z + 0.14));
+}
+
+function addPitchedTent(
+  parts: AnimatedKitPart[],
+  x: number,
+  y: number,
+  z: number,
+  width: number,
+  height: number,
+  depth: number,
+  canvasColor: string,
+  trimColor: string,
+  yaw: number,
+): void {
+  parts.push(piece(extrudedGable(width, height, depth), canvasColor, x, y, z, yaw));
+  parts.push(piece(new BoxGeometry(0.042, 0.038, depth + 0.048), trimColor, x, y + height, z, yaw));
+  parts.push(
+    piece(
+      new BoxGeometry(width * 0.36, height * 0.56, 0.034),
+      PALETTE.hearthDark,
+      x,
+      y + height * 0.28,
+      z + depth / 2,
+      yaw,
+    ),
+  );
+  parts.push(piece(new ConeGeometry(0.024, 0.062, 4), PALETTE.gold, x, y + height + 0.044, z, yaw));
+}
+
+function addMusterBrazier(parts: AnimatedKitParts, x: number, y: number, z: number): void {
+  parts.masonry.push(piece(new CylinderGeometry(0.14, 0.17, 0.05, 8), PALETTE.rubbleDark, x, y + 0.025, z));
+  parts.masonry.push(piece(new CylinderGeometry(0.115, 0.072, 0.11, 8), PALETTE.iron, x, y + 0.105, z));
+  parts.glow.push(piece(new OctahedronGeometry(0.076, 0), PALETTE.ember, x, y + 0.2, z));
+  parts.glow.push(piece(new OctahedronGeometry(0.046, 0), PALETTE.amberGlow, x, y + 0.26, z));
+}
+
+function addTierBanner(
+  parts: AnimatedKitPart[],
+  x: number,
+  y: number,
+  z: number,
+  tier: 2 | 3,
+  clothColor: string,
+): void {
+  const flutter = clothMotion(x, z, 0.08);
+  parts.push(piece(new CylinderGeometry(0.014, 0.018, 0.34, 6), PALETTE.timberDark, x, y + 0.17, z));
+  addMotionPiece(parts, new BoxGeometry(0.22, 0.13, 0.014, 4, 1, 1), clothColor, flutter, x + 0.11, y + 0.25, z);
+  addLevelNumeral(parts, tier, { x: x + 0.11, y: y + 0.25, z, depth: 0.014, color: clothColor }, 0.08, flutter);
+}
+
+function addLanternSconce(parts: AnimatedKitParts, x: number, y: number, z: number): void {
+  parts.masonry.push(piece(new BoxGeometry(0.022, 0.022, 0.06), PALETTE.iron, x, y + 0.04, z));
+  parts.glow.push(piece(new OctahedronGeometry(0.032, 0), PALETTE.lanternGlow, x, y, z + 0.02));
+}
+
+function addWindowGlow(parts: AnimatedKitParts, x: number, y: number, z: number, width: number, height: number): void {
+  parts.masonry.push(piece(new BoxGeometry(width + 0.03, height + 0.03, 0.024), PALETTE.timberDark, x, y, z));
+  parts.glow.push(piece(new BoxGeometry(width, height, 0.028), PALETTE.amberGlow, x, y, z + 0.004));
+}

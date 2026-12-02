@@ -37,9 +37,9 @@ const RESOURCES_WEIGHTS_NANOGRAM: Record<number, number> = {
   [ResourcesIds.Knight]: 5000,
   [ResourcesIds.KnightT2]: 5000,
   [ResourcesIds.KnightT3]: 5000,
-  [ResourcesIds.Crossbowman]: 5000,
-  [ResourcesIds.CrossbowmanT2]: 5000,
-  [ResourcesIds.CrossbowmanT3]: 5000,
+  [ResourcesIds.Archer]: 5000,
+  [ResourcesIds.ArcherT2]: 5000,
+  [ResourcesIds.ArcherT3]: 5000,
   [ResourcesIds.Paladin]: 5000,
   [ResourcesIds.PaladinT2]: 5000,
   [ResourcesIds.PaladinT3]: 5000,
@@ -76,9 +76,9 @@ export const RESOURCE_PRODUCTION_OUTPUT_AMOUNTS: ResourceOutputsById = {
   [ResourcesIds.Knight]: 5,
   [ResourcesIds.KnightT2]: 5,
   [ResourcesIds.KnightT3]: 5,
-  [ResourcesIds.Crossbowman]: 5,
-  [ResourcesIds.CrossbowmanT2]: 5,
-  [ResourcesIds.CrossbowmanT3]: 5,
+  [ResourcesIds.Archer]: 5,
+  [ResourcesIds.ArcherT2]: 5,
+  [ResourcesIds.ArcherT3]: 5,
   [ResourcesIds.Paladin]: 5,
   [ResourcesIds.PaladinT2]: 5,
   [ResourcesIds.PaladinT3]: 5,
@@ -170,20 +170,20 @@ export const RESOURCE_PRODUCTION_INPUT_RESOURCES: ResourceInputsById = {
     { resource: ResourcesIds.Mithral, amount: 0.8 },
     { resource: ResourcesIds.Essence, amount: 3 },
   ],
-  [ResourcesIds.Crossbowman]: [
+  [ResourcesIds.Archer]: [
     { resource: ResourcesIds.Wheat, amount: 2 },
     { resource: ResourcesIds.Copper, amount: 0.4 },
   ],
-  [ResourcesIds.CrossbowmanT2]: [
+  [ResourcesIds.ArcherT2]: [
     { resource: ResourcesIds.Wheat, amount: 3 },
-    { resource: ResourcesIds.Crossbowman, amount: 10 },
+    { resource: ResourcesIds.Archer, amount: 10 },
     { resource: ResourcesIds.Copper, amount: 0.2 },
     { resource: ResourcesIds.Ironwood, amount: 0.6 },
     { resource: ResourcesIds.Essence, amount: 1 },
   ],
-  [ResourcesIds.CrossbowmanT3]: [
+  [ResourcesIds.ArcherT3]: [
     { resource: ResourcesIds.Wheat, amount: 4 },
-    { resource: ResourcesIds.CrossbowmanT2, amount: 10 },
+    { resource: ResourcesIds.ArcherT2, amount: 10 },
     { resource: ResourcesIds.Ironwood, amount: 0.4 },
     { resource: ResourcesIds.Adamantine, amount: 0.8 },
     { resource: ResourcesIds.Essence, amount: 3 },
@@ -228,13 +228,13 @@ export const STARTING_RESOURCES: ResourceCost[] = [
   { resource: ResourcesIds.Donkey, amount: 200 },
   // 3,000, tokenized troops. Only one troop type will be selected
   { resource: ResourcesIds.Knight, amount: 1_500 },
-  { resource: ResourcesIds.Crossbowman, amount: 1_500 },
+  { resource: ResourcesIds.Archer, amount: 1_500 },
   { resource: ResourcesIds.Paladin, amount: 1_500 },
 ];
 
 const VILLAGE_STARTING_RESOURCES: ResourceCost[] = [
   { resource: ResourcesIds.Knight, amount: 500 },
-  { resource: ResourcesIds.Crossbowman, amount: 500 },
+  { resource: ResourcesIds.Archer, amount: 500 },
   { resource: ResourcesIds.Paladin, amount: 500 },
 ];
 

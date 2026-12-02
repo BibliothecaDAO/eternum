@@ -75,13 +75,11 @@ export const ArmyCard = ({
 
 export const OpenSlotCard = ({
   number,
-  primary,
   filling,
   start,
   onDeploy,
 }: {
   number: number | undefined;
-  primary: boolean;
   filling?: string;
   start?: { bar: StaminaBar; words: string };
   onDeploy: () => void;
@@ -92,14 +90,7 @@ export const OpenSlotCard = ({
       <span className="frontier-slot__title">{number === undefined ? DEPLOY : ARMY_SLOT_WORDS.open(number)}</span>
       {start && <HudStamina stamina={start.bar} />}
     </span>
-    <HudButton
-      kind={primary ? "primary" : "secondary"}
-      size="sm"
-      icon="plus"
-      aria-label={DEPLOY}
-      busy={filling}
-      onClick={onDeploy}
-    >
+    <HudButton kind="secondary" size="sm" icon="plus" aria-label={DEPLOY} busy={filling} onClick={onDeploy}>
       {DEPLOY}
     </HudButton>
   </div>

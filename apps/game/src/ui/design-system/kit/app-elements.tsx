@@ -19,6 +19,7 @@ import { paintingSources, type Painting } from "./paintings";
 import { HudPlaceMedal } from "./hud-elements";
 import { revealOwnPlace } from "./own-place";
 import { useModalLayer } from "./modal-layer";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 /**
  * The app's elements: every page outside a game, each built only from the app scope of the token file (src/tokens.ts:
@@ -220,7 +221,10 @@ type AppBarPlace = {
   portrait?: string;
   /** The place's own word where it shows the player ("You"): what assistive technology names it, with the player. */
   place?: string;
+  badge?: ReactNode;
+  sealed?: boolean;
   current: boolean;
+  pending?: boolean;
 };
 
 /**
@@ -257,7 +261,13 @@ export const AppTopBar = ({
 );
 
 const AppBarLink = ({ place }: { place: AppBarPlace }) =>
-  place.onSelect ? (
+  place.pending ? (
+    <span data-role="tab" data-state="unknown" aria-busy="true" className="app-bar__place">
+      <span className="app-skeleton w-20" aria-hidden="true">
+        <i />
+      </span>
+    </span>
+  ) : place.onSelect ? (
     <button
       type="button"
       data-role="tab"
@@ -276,14 +286,22 @@ const AppBarLink = ({ place }: { place: AppBarPlace }) =>
       aria-current={place.current ? "page" : undefined}
       aria-label={place.place !== undefined ? `${place.place}: ${place.label}` : undefined}
       data-player={place.portrait !== undefined || undefined}
-      className={cn("app-bar__place", place.portrait !== undefined && "app-bar__player")}
+      className={cn("app-bar__place", place.portrait !== undefined && "app-bar__player app-bar__well")}
     >
       {place.portrait !== undefined ? (
         <>
           <span className="app-bar__name" title={place.label}>
             {place.label}
           </span>
-          <AppPortrait src={place.portrait} name={place.label} size="sm" own />
+          <span className="relative inline-flex">
+            <AppPortrait src={place.portrait} name={place.label} size="sm" own sealed={place.sealed} />
+            {place.badge}
+            {place.sealed && (
+              <span className="absolute -bottom-1 -right-1">
+                <SealHolderMark held size={16} />
+              </span>
+            )}
+          </span>
         </>
       ) : (
         <>
@@ -756,14 +774,22 @@ export const AppPortrait = ({
   name,
   size = "md",
   own = false,
+  sealed = false,
 }: {
   src?: string;
   name: string;
   /** fill: as wide as its cell (a picker's square). */
   size?: "sm" | "md" | "lg" | "fill";
   own?: boolean;
+  sealed?: boolean;
 }) => (
-  <span className="app-portrait" data-size={size} data-own={own || undefined} title={name}>
+  <span
+    className="app-portrait"
+    data-size={size}
+    data-own={own || undefined}
+    data-sealed={sealed || undefined}
+    title={name}
+  >
     {src ? <img src={src} alt="" /> : <span>{name.slice(0, 1).toUpperCase()}</span>}
   </span>
 );
@@ -787,9 +813,9 @@ export const AppEmpty = ({ icon, line, action }: { icon: IconMeaning; line: stri
 
 /** Rows standing in for a list that is coming. */
 export const AppSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <span className="app-skeleton" aria-hidden>
+  <span className="app-skeleton" data-state="unknown" aria-busy="true">
     {Array.from({ length: rows }, (_, index) => (
-      <i key={index} style={{ width: `${92 - index * 14}%` }} />
+      <i key={index} aria-hidden="true" style={{ width: `${92 - index * 14}%` }} />
     ))}
   </span>
 );

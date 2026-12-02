@@ -1,13 +1,21 @@
 export * from "./game-scope";
 export * from "./herald-http";
 export * from "./herald-session";
+export * from "./known-fact";
 export * from "./native-fact-store";
 export { nativeModelDefinition } from "./native-models";
 export * from "./submit";
 export * from "./shard";
 export * from "./story-participants";
+export { waitForConfirmedActionReceipt } from "./transaction-outcome";
+export { TransactionNoAnswerError } from "./transaction-answer";
 
-export type { NativeRows, NativeKeys, NativeModelName } from "../../../../contracts/l3/world-native/schema/client.gen";
+export type {
+  NativeRows,
+  NativeKeys,
+  NativeModelName,
+  NativeStoryVariant,
+} from "../../../../contracts/l3/world-native/schema/client.gen";
 export {
   nativeResearchConstants,
   nativeOathConstants,
@@ -30,22 +38,21 @@ export { safeInteger } from "../utils/safe-integer";
 
 export { armyCombatRefusal, isAspectAlly, viewerAspects } from "../utils/army-opponents";
 export { spendsFragments } from "../utils/mode-rules";
-export { armyDrain, deepArmyLife, type DeepArmyLife } from "../utils/deep-army-life";
+export { armyDrain, deepArmyLife, deepTroopsLife, type DeepArmyLife } from "../utils/deep-army-life";
 export {
-  IncompleteDeepSyncError,
   homeAspect,
   isBesideDeepSite,
-  isDeepSiteRival,
   readDeepSite,
-  readDeepBeastTroops,
-  readDeepRingOpening,
   readDeepSiteDefender,
-  readDeepSites,
+  readDeepMap,
+  type DeepMap,
+  type DeepGarrison,
   type DeepSiteView,
 } from "./views/deep-sites";
 export {
   compareAspectMembers,
   gloryAmount,
+  ownRaceGlory,
   raceFinishHeight,
   raceStage,
   raceStageHeight,
@@ -55,11 +62,30 @@ export {
   type RaceBoard,
   type RaceMemberRow,
 } from "./views/race";
-export { questBonusPercent, sellsFragments } from "./views/quests";
-export { currentArmy, currentResourceWeight } from "../utils/deep";
 export {
+  fragmentCommandsSold,
+  questBonusFrom,
+  questBonusPercent,
+  questBonusPercents,
+  sellsFragments,
+  settledRealmBonus,
+  visibleFragmentsBalance,
+  type QuestBonusPercents,
+  type QuestBonusSource,
+} from "./views/quests";
+export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
+export {
+  deepAxialToTile,
   deepCenter,
+  deepDayAt,
+  deepGateRadius,
   deepGateTiles,
+  deepLayout,
+  deepMapRadius,
+  deepMapSize,
+  deepMapTileCount,
+  deepSiteCount,
+  type DeepGeometryRules,
   deepViewFor,
   deepZoneAt,
   deepZoneBounds,
@@ -67,7 +93,22 @@ export {
   type DeepZone,
 } from "../utils/deep-geometry";
 export { questWeek } from "../utils/daily-quest";
-export { TRIUMPH_MODELS, triumphPercentsOf, type TriumphStage } from "./views/triumphs";
+export { TRIUMPH_MODELS, TRIUMPH_STAGES, triumphPercentsOf, type TriumphStage } from "./views/triumphs";
+export { readAspectBaneDay, worldBanePercent, type BaneDay } from "./views/banes";
 
 export { SITE_EFFECT_MODELS, readSiteEffects, readSiteReward } from "./views/site-effects";
+export {
+  directShopTargetCents,
+  isCardPayable,
+  isOnceOnlyShopPack,
+  ONCE_ONLY_SHOP_PACKS,
+  SEAL_PRICE_CENTS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
+  SHOP_PACK_CONTENTS,
+  SHOP_PACK_IDS,
+  SHOP_PACK_PRICE_CENTS,
+  type ShopItemKind,
+  type ShopPackId,
+} from "./views/shop";
 export { GUARD_MODELS } from "../utils/army";

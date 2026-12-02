@@ -1,4 +1,5 @@
 import {
+  everyAspectsHomes,
   scopeLookup,
   scopeInputKeys,
   gameSyncRowKeys,
@@ -24,6 +25,7 @@ export function scopeInputInterest(scope: GameSyncScope): Set<string> {
   if (!expedition) return new Set();
   return new Set([
     scopeLookup.deepSites,
+    ...everyAspectsHomes,
     ...(scope.actor === undefined ? [] : [scopeLookup.entryOf(scope.actor)]),
     ...(scope.visit === undefined ? [] : [scopeLookup.entryOf(scope.visit)]),
     ...[...expedition.owners].map(scopeLookup.structuresOf),
@@ -34,8 +36,7 @@ export function scopeInputInterest(scope: GameSyncScope): Set<string> {
       scopeLookup.structure(entity),
       scopeLookup.army(entity),
       scopeLookup.occupancyOf(entity),
-      scopeLookup.guard(entity),
-      scopeLookup.guardsAt(entity),
+      scopeLookup.garrisonsAt(entity),
       scopeLookup.armyDay(entity),
     ]),
   ]);

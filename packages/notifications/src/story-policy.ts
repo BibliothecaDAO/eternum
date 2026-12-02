@@ -1,6 +1,14 @@
 import type { NotificationLevel } from "./preferences";
 import { includesKind, type NotificationKind } from "./notification-kinds";
-import { battleCopy, captureStoryCopy, raidStoryCopy, says, type StoryCopy, transferStoryCopy } from "./story-copy";
+import {
+  battleCopy,
+  captureStoryCopy,
+  raidStoryCopy,
+  relicCollectionCopy,
+  says,
+  type StoryCopy,
+  transferStoryCopy,
+} from "./story-copy";
 import type { NativeStoryVariant } from "../../../contracts/l3/world-native/schema/client.gen";
 
 type RecipientSource = "capture" | "owner" | "transferReceiver" | "nativeBattle" | "raid";
@@ -40,6 +48,7 @@ const STORY_RULES = {
     copy: says("Your caravan arrived", "the resources are in your stores."),
   },
   ResourceTransferStory: { kind: "deliveries", recipients: "transferReceiver", copy: transferStoryCopy },
+  RelicCollected: { kind: "relics", recipients: "owner", copy: relicCollectionCopy, modes: ["frontier"] },
 
   // The player's own taps: the Feed and the Log tell them, a push would only echo them.
   SitePayout: { excluded: OWN_ACTION },
@@ -60,6 +69,7 @@ const STORY_RULES = {
 
   LordsWithdrawn: { excluded: "The player's own withdrawal needs no notification" },
   SiteUsed: { excluded: "Site use is recorded in Today and the Log" },
+  GiftSealBought: { excluded: OWN_ACTION },
 } satisfies Record<NativeStoryVariant | "BattleEvent" | "RaidEvent", StoryRule>;
 
 export function storyNotificationRule(story: string): StoryRule {

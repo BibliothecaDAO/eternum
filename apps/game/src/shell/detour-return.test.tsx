@@ -90,7 +90,7 @@ const mount = async (path: string, page: () => ReactNode) => {
 const press = (word: string) =>
   act(async () => [...document.querySelectorAll("button")].find((button) => button.textContent === word)!.click());
 
-it("opens Wallet & Devices when sent to link a wallet, and returns where it was sent from once it is linked", async () => {
+it("opens Wallet when sent to link a wallet, and returns where it was sent from once it is linked", async () => {
   identity.session = unlinked;
   const render = await mount(linkWalletHref(FROM), () => <ProfilePage />);
   expect(document.body.textContent).toContain(WALLET_WORDS.haveOne);
@@ -101,7 +101,7 @@ it("opens Wallet & Devices when sent to link a wallet, and returns where it was 
   expect(where).toBe(FROM);
 });
 
-it("keeps a player on Wallet & Devices when their wallet was already linked as they arrived", async () => {
+it("keeps a player on Wallet when their wallet was already linked as they arrived", async () => {
   identity.session = linked;
   await mount(linkWalletHref(FROM), () => <ProfilePage />);
   expect(where).toBe(`/profile?next=${encodeURIComponent(FROM)}`);

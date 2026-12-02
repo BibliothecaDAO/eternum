@@ -1,4 +1,4 @@
-import { expeditionSpireTile, readExpeditionRules } from "@bibliothecadao/eternum";
+import { dayOf, expeditionSpireTile, readExpeditionRules } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
 
@@ -7,7 +7,7 @@ import { campBeside } from "./sites/site-fixture";
 /** The fixture realm's army, and the second of day 0 the fixture is read at. */
 export const SPIRE_ARMY = 201;
 /** The key of the army's tile row, as the spire's day places it: a game that moves the army rewrites this row. */
-export const SPIRE_ARMY_TILE_KEY = "0x904";
+const SPIRE_ARMY_TILE_KEY = "0x904";
 export const SPIRE_DAY_NOW = 350;
 
 const depthRules = (depth: number) => ({
@@ -17,6 +17,9 @@ const depthRules = (depth: number) => ({
     game_id: 1,
     depth,
     reveal_percent: 100,
+    reveal_cap: 500,
+    camp_labor_bps: 6250,
+    rift_essence_bps: 15000,
     site_guard_lower: 1,
     site_guard_upper: 2,
     rift_guard_lower: 1,
@@ -60,6 +63,7 @@ export const spireDay = ({
   }[standing];
   store.applyFacts([
     { model: "RealmKnowledge", key: "0xd", value: { game_id: 1, structure_id: 7, learned: String(3n << 48n) } },
+    depthRules(0),
     depthRules(1),
     depthRules(2),
     depthRules(3),
@@ -74,34 +78,53 @@ export const spireDay = ({
 };
 
 /** A recorded discovery replaces the home-ring portal on the selected expedition layer. */
-export const applySpireDiscovery = (store: NativeFactStore, depth: 0 | 1 | 2) => {
+export const recordSpire = (
+  store: NativeFactStore,
+  depth: 0 | 1 | 2,
+  spire: { col: number; row: number },
+  now = SPIRE_DAY_NOW,
+) => {
   const rules = readExpeditionRules(store, 1)!;
-  const surface = expeditionSpireTile(rules, store.require("Structure", { game_id: 1, entity_id: 7 }), SPIRE_DAY_NOW)!;
-  const spire = { col: surface.col + 2, row: surface.row + depth * rules.spacing };
-  const [armyTile] = getNeighborHexes(spire.col, spire.row);
-  const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
   store.applyFacts([
     {
       model: "ExpeditionSpire",
-      key: "0x5f01",
+      key: `0x5f1${depth}`,
       value: {
         game_id: 1,
         structure_id: 7,
-        epoch: 0,
+        epoch: dayOf(rules, now)!.index,
         depth,
         reveals: 3,
         location: { x: spire.col, y: spire.row, alt: false },
       },
     },
+  ] as never);
+};
+
+export const applySpireDiscovery = (store: NativeFactStore, depth: 0 | 1 | 2, now = SPIRE_DAY_NOW) => {
+  const rules = readExpeditionRules(store, 1)!;
+  const surface = expeditionSpireTile(rules, store.require("Structure", { game_id: 1, entity_id: 7 }), now)!;
+  const spire = { col: surface.col + 2, row: surface.row + depth * rules.spacing };
+  const [armyTile] = getNeighborHexes(spire.col, spire.row);
+  const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
+  recordSpire(store, depth, spire, now);
+  store.applyFacts([
     {
       model: "TileOccupancy",
-      key: "0x5f02",
-      value: { game_id: 1, entity_id: 801, category: TileOccupier.Spire, is_structure: false, alt: false, ...spire },
+      key: `0x5f2${depth}`,
+      value: {
+        game_id: 1,
+        entity_id: 800 + depth,
+        category: TileOccupier.Spire,
+        is_structure: false,
+        alt: false,
+        ...spire,
+      },
     },
     { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", occupancy)!, value: null },
     {
       model: "TileOccupancy",
-      key: "0x5f03",
+      key: `0x5f3${depth}`,
       value: {
         game_id: 1,
         entity_id: SPIRE_ARMY,

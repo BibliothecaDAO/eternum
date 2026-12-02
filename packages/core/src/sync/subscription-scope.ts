@@ -1,11 +1,14 @@
 import {
+  EXPEDITION_LAYERS,
   expeditionRealmSite,
   entityHomeNamespace,
   isCurrentExpeditionArmy,
   isRealmCategory,
   seasonDay,
+  viewInLayer,
   type ExpeditionRules,
 } from "../utils/expeditions";
+import { aspects } from "@bibliothecadao/types";
 import { hasSingleTilePosition } from "../client/native-occupancy";
 import { gameSyncRegion, syncScalar, type GameSyncScope, type SCOPE_INPUT_MODELS } from "./model-manifest";
 
@@ -26,11 +29,7 @@ export function deriveGameSyncScope(
 ): GameSyncScope {
   const position = (entity: unknown) => {
     if (!expedition) throw new Error("Position requires expedition rules");
-    const guards = read("DeepGuard", expedition.spacing, [scopeLookup.guard(entity)]);
-    if (guards.length > 1) throw new Error("Multiple Deep memberships for army");
-    const positions = read("TileOccupancy", expedition.spacing, [
-      scopeLookup.occupancyOf(guards[0]?.value.site_id ?? entity),
-    ]);
+    const positions = read("TileOccupancy", expedition.spacing, [scopeLookup.occupancyOf(entity)]);
     if (positions.length !== 1) throw new Error(`Expected one position for scope entity ${syncScalar(entity)}`);
     const row = positions[0].value;
     return { x: Number(row.col), y: Number(row.row), alt: row.alt === true };
@@ -65,14 +64,17 @@ export function deriveGameSyncScope(
     if (days.length !== 1) throw new Error(`Missing army day for scope entity ${syncScalar(value.explorer_id)}`);
     return isCurrentExpeditionArmy(expedition, days[0].value.day as string, timestamp);
   });
-  // The home's surface region today, where the contract raises the realm and Deploy steps out, whatever layer its
-  // armies stand in: a realm whose every army went into an Ethereal layer still sees its home and deploys from it.
   const viewingArmies = armies.filter(({ value }) => viewingRealms.has(syncScalar(value.owner)));
-  if (today >= 0)
+  if (today >= 0) {
     for (const { value } of viewingHomes) {
       const site = expeditionRealmSite(expedition, entityHomeNamespace(syncScalar(value.entity_id)), timestamp);
-      if (site) regions.add(gameSyncRegion({ alt: false, x: site.col, y: site.row }, spacing)!);
+      if (!site) continue;
+      for (const layer of EXPEDITION_LAYERS) {
+        const at = viewInLayer(expedition, site, layer);
+        regions.add(gameSyncRegion({ alt: false, x: at.col, y: at.row }, spacing)!);
+      }
     }
+  }
   for (const { value } of viewingArmies) {
     const region = gameSyncRegion(position(value.explorer_id), spacing);
     if (region !== undefined) regions.add(region);
@@ -86,12 +88,15 @@ export function deriveGameSyncScope(
   )) {
     entities.add(syncScalar(value.home));
   }
+  const memberHomes = new Set(
+    read("HomeAspect", spacing, everyAspectsHomes).map(({ value }) => syncScalar(value.home)),
+  );
   for (const { value } of read("TileOccupancy", spacing, [...regions].map(scopeLookup.occupancyIn))) {
     if (hasSingleTilePosition({ entity_id: syncScalar(value.entity_id), category: syncScalar(value.category) }))
       entities.add(syncScalar(value.entity_id));
   }
-  for (const { value } of read("DeepGuard", spacing, [...entities].map(scopeLookup.guardsAt))) {
-    entities.add(syncScalar(value.explorer_id));
+  for (const { value } of read("GarrisonSlot", spacing, [...entities].map(scopeLookup.garrisonsAt))) {
+    entities.add(syncScalar(value.home));
   }
   for (const { value } of read("ExplorerTroops", spacing, [...entities].map(scopeLookup.army))) {
     entities.add(syncScalar(value.owner));
@@ -105,6 +110,7 @@ export function deriveGameSyncScope(
     owners,
     realms,
     realmTraits,
+    homes: memberHomes,
     regions,
     entities,
   };
@@ -124,8 +130,7 @@ export const scopeLookup = {
   deepSites: "DeepSite.all",
   homeAspect: (home: unknown) => `HomeAspect.home:${syncScalar(home)}`,
   aspectHomes: (aspect: unknown) => `HomeAspect.aspect:${syncScalar(aspect)}`,
-  guard: (entity: unknown) => `DeepGuard.entity:${syncScalar(entity)}`,
-  guardsAt: (entity: unknown) => `DeepGuard.site:${syncScalar(entity)}`,
+  garrisonsAt: (entity: unknown) => `GarrisonSlot.site:${syncScalar(entity)}`,
   entryOf: (player: unknown) => `PlayerEntry.player:${syncScalar(player)}`,
   structuresOf: (owner: unknown) => `Structure.owner:${syncScalar(owner)}`,
   structure: (entity: unknown) => `Structure.entity:${syncScalar(entity)}`,
@@ -137,11 +142,13 @@ export const scopeLookup = {
   army: (entity: unknown) => `ExplorerTroops.entity:${syncScalar(entity)}`,
 };
 
+export const everyAspectsHomes = aspects.map(({ id }) => scopeLookup.aspectHomes(id));
+
 /** The lookups that can find this row; a region key needs the expedition spacing, and without one there is none. */
 export function scopeInputKeys(model: string, row: Record<string, unknown>, spacing: number | undefined): string[] {
   if (model === "DeepSite") return [scopeLookup.deepSites];
   if (model === "HomeAspect") return [scopeLookup.homeAspect(row.home), scopeLookup.aspectHomes(row.aspect)];
-  if (model === "DeepGuard") return [scopeLookup.guard(row.explorer_id), scopeLookup.guardsAt(row.site_id)];
+  if (model === "GarrisonSlot") return [scopeLookup.garrisonsAt(row.structure_id)];
   if (model === "ArmyDay") return [scopeLookup.armyDay(row.explorer_id)];
   if (model === "PlayerEntry") return [scopeLookup.entryOf(row.player)];
   if (model === "ExplorerTroops") return [scopeLookup.armiesOf(row.owner), scopeLookup.army(row.explorer_id)];

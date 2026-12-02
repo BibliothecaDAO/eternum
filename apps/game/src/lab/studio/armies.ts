@@ -2,16 +2,14 @@ import { TroopTier, TroopType, type ID } from "@bibliothecadao/types";
 import { Color, Euler, Vector3, type Scene } from "three";
 
 import {
-  ProceduralArmyCharacterLayer,
-  type ProceduralArmyCharacterPresentation,
-} from "@/three/characters/procedural-army-character-layer";
-import {
-  reconcileProceduralArmyRepresentations,
-  shouldPresentArmyProcedurally,
-} from "@/three/characters/procedural-army-representation";
+  ClipTroopArmyLayer,
+  resolveClipTroopModel,
+  type ClipTroopArmyPresentation,
+  type StrikeSends,
+} from "@/three/characters/clip-troops/clip-troop-army-layer";
+import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { ARMY_MODEL_SCALE } from "@/three/constants/army-constants";
 import { ArmyModel } from "@/three/managers/army-model";
-import { FXManager } from "@/three/managers/fx-manager";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { placePositionOnTerrain, type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { getWorldPositionForHexCoordsInto } from "@/three/utils/utils";
@@ -46,8 +44,7 @@ const EVERY_TROOP = Object.values(TroopType).flatMap((category) =>
  */
 export class StudioArmies {
   private readonly model: ArmyModel;
-  private readonly characters: ProceduralArmyCharacterLayer;
-  private readonly fx: FXManager;
+  private readonly clipTroops: ClipTroopArmyLayer;
   private readonly armies = new Map<number, StudioArmy>();
   private readonly articulated = new Set<number>();
   private readonly ready = new Set<number>();
@@ -60,17 +57,15 @@ export class StudioArmies {
   ) {
     this.model = new ArmyModel(scene, (col, row) => studioBiomeAt({ col, row }), compile);
     this.model.setShadowsEnabled(true);
-    this.characters = new ProceduralArmyCharacterLayer(scene);
-    this.characters.setShadowsEnabled(true);
-    this.fx = new FXManager(scene, 1);
+    this.clipTroops = new ClipTroopArmyLayer(scene, compile);
+    this.clipTroops.setShadowsEnabled(true);
   }
 
-  /** Loads every troop's model once, so a troop changed mid-session swaps at once. */
   async prepare(): Promise<void> {
     const types = EVERY_TROOP.map(({ category, tier }) =>
       this.model.getModelTypeForEntity(0, category, tier, studioBiomeAt({ col: 0, row: 0 })),
     );
-    await this.model.preloadModels(new Set(types));
+    await Promise.all([this.model.preloadModels(new Set(types)), this.clipTroops.prewarmTemplates()]);
   }
 
   /** Puts an army on its hex, as the map renders an army into view; one already there is redrawn as given. */
@@ -102,7 +97,7 @@ export class StudioArmies {
     const from = this.model.getEntityWorldPosition(entityId)?.clone();
     const slot = this.model.getEntitySlot(entityId);
     if (!army || !from || slot === undefined) return;
-    this.model.startMovement(entityId, [from, this.hexPosition(to).clone()], slot, army.category, army.tier, "walk");
+    this.model.startMovement(entityId, [from, this.hexPosition(to).clone()], slot, army.category, army.tier);
     army.hex = to;
   }
 
@@ -114,9 +109,8 @@ export class StudioArmies {
   defeat(entityId: number): boolean {
     const army = this.armies.get(entityId);
     if (!army) return false;
-    const at = this.hexPosition(army.hex);
+    this.clipTroops.fall(entityId);
     this.withdraw(entityId);
-    void this.fx.playFxAtCoords("skull", at.x, at.y + 2, at.z, 1, "Defeated!").promise.catch(() => {});
     return true;
   }
 
@@ -124,23 +118,15 @@ export class StudioArmies {
   roster() {
     return {
       getArmy: (entityId: ID) => this.armies.get(Number(entityId)),
+      playCombatClips: (attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, sends?: StrikeSends) =>
+        this.clipTroops.fight(Number(attackerId), Number(defenderId), origin, target, sends),
     };
   }
 
-  /** What the combat's arrows ask of the armies they fly at. */
-  projectileTargets() {
-    return {
-      hasTarget: (entityId: number) => this.characters.hasProjectileTarget(entityId),
-      sweepSphere: (request: Parameters<ProceduralArmyCharacterLayer["sweepProjectile"]>[0]) =>
-        this.characters.sweepProjectile(request),
-    };
-  }
-
-  /** Resolves once every T1 knight on the set has its articulated figure, so no take opens on its stand-in. */
   async whenReady(): Promise<void> {
     const started = performance.now();
-    while ([...this.armies.keys()].some((id) => this.isArticulated(id) && !this.characters.hasActor(id))) {
-      if (this.characters.getStats().loadState === "failed" || performance.now() - started > 20_000) {
+    while ([...this.armies.keys()].some((id) => this.isClipTroop(id) && !this.clipTroops.hasActor(id))) {
+      if (performance.now() - started > 20_000) {
         throw new Error("The studio's armies did not load");
       }
       this.update(0);
@@ -150,50 +136,48 @@ export class StudioArmies {
 
   update(delta: number): void {
     this.model.updateMovements(delta);
-    this.characters.sync(this.articulatedPresentations());
+    this.clipTroops.sync(this.clipTroopPresentations());
+    this.clipTroops.update(delta);
     this.ready.clear();
-    for (const id of this.armies.keys()) if (this.characters.hasActor(id)) this.ready.add(id);
-    reconcileProceduralArmyRepresentations({
+    for (const id of this.armies.keys()) if (this.clipTroops.hasActor(id)) this.ready.add(id);
+    reconcileClipTroopArmyRepresentations({
       activeEntityIds: this.articulated,
       readyEntityIds: this.ready,
-      setLegacyAttachmentsVisible: () => {},
       setLegacyModelVisible: (entityId, visible) => this.model.setEntityRepresentationVisible(entityId, visible),
     });
     this.model.flushInstanceUploads();
-    // A marching army moves its bounds; the map refreshes them while armies walk.
     if ([...this.armies.keys()].some((id) => this.model.isEntityMoving(id))) {
       this.model.requestBoundsUpdate();
       this.model.applyPendingBounds();
     }
-    this.fx.update(delta);
   }
 
   dispose(): void {
-    this.characters.dispose();
+    this.clipTroops.dispose();
     this.model.dispose();
-    this.fx.destroy();
   }
 
-  private articulatedPresentations(): ProceduralArmyCharacterPresentation[] {
+  private clipTroopPresentations(): ClipTroopArmyPresentation[] {
     return [...this.armies.values()].flatMap((army) => {
       const instance = this.model.getInstanceData(army.entityId);
-      if (!instance || !this.isArticulated(army.entityId)) return [];
+      if (!instance || !this.isClipTroop(army.entityId)) return [];
       return [
         {
           entityId: army.entityId,
           category: army.category,
-          tier: army.tier,
-          isNaval: false,
+          motion: this.model.getEntityMotion(army.entityId),
+          groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
           position: instance.position,
           rotation: instance.rotation,
-          primaryColor: army.color,
+          color: army.color,
         },
       ];
     });
   }
 
-  private isArticulated(entityId: number): boolean {
-    return shouldPresentArmyProcedurally(this.model.getAssignedModelType(entityId));
+  private isClipTroop(entityId: number): boolean {
+    const army = this.armies.get(entityId);
+    return Boolean(army && resolveClipTroopModel(army.category, army.tier, false));
   }
 
   /** Takes an army off the set, as the map drops one that leaves view. */

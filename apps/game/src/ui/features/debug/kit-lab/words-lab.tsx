@@ -276,7 +276,7 @@ const SHOWN_RESOURCES = [
   ResourcesIds.Lords,
   ResourcesIds.Essence,
   ResourcesIds.Knight,
-  ResourcesIds.CrossbowmanT2,
+  ResourcesIds.ArcherT2,
   ResourcesIds.PaladinT3,
   ResourcesIds.ColdIron,
   ResourcesIds.StaminaRelic1,

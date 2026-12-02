@@ -7,6 +7,7 @@ export interface OwnedStructureCounts {
 }
 
 export type IdentityChipState =
+  | { kind: "loading" }
   | { kind: "spectating"; name: string | null; canPlay: boolean }
   | { kind: "signed-out" }
   | { kind: "unnamed" }
@@ -33,6 +34,7 @@ export const NO_OWNED_STRUCTURES: OwnedStructureCounts = { structures: 0, realms
  */
 export const resolveIdentityChipState = (input: IdentityChipInput): IdentityChipState => {
   const { identity } = input;
+  if (identity.status === "loading") return { kind: "loading" };
   if (identity.status === "signed-in") {
     return identity.name === null ? { kind: "unnamed" } : namedState(input, input.playerName ?? identity.name);
   }

@@ -1,8 +1,9 @@
 import "./realm-card.css";
 
-import { homeIcon, type HomeKind } from "@/ui/design-system/home-icons";
+import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { homeIcon, type HomeKind, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
+import { CardGrid, HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { OrderLine } from "@/ui/design-system/kit/order-emblem";
 import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
 import {
@@ -22,7 +23,10 @@ import type { ReactNode } from "react";
 import type { LordsReading } from "@/shell/value/use-lords-balance";
 
 import { BaneFigure } from "../day/bane-mark";
+import type { RealmBag } from "../value/shop-items";
 import { FRONTIER_STORES, isMadeStore, isTroopStore, type StoreKind } from "../stores";
+import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
+
 import { AspectMedallion } from "./realm-header-chip";
 import { LandingDelta, STORE_TONES, storeLine, storeRateText, type StoreReading } from "./status-strip";
 
@@ -36,7 +40,9 @@ export interface RealmRankUp {
 
 export const RealmCard = ({
   name,
+  owner,
   kind,
+  painting,
   level,
   rankUp,
   aspect,
@@ -44,6 +50,8 @@ export const RealmCard = ({
   stores,
   fragments,
   lords,
+  bag,
+  openStore,
   storeCard,
   onStore,
   onShop,
@@ -51,7 +59,9 @@ export const RealmCard = ({
   onClose,
 }: {
   name: string;
+  owner?: bigint;
   kind: HomeKind;
+  painting?: HomePaintingKind;
   level: number;
   rankUp?: RealmRankUp;
   aspect?: AspectId;
@@ -59,6 +69,8 @@ export const RealmCard = ({
   stores: readonly StoreReading[];
   fragments: number | null;
   lords: LordsReading | null;
+  bag?: RealmBag;
+  openStore?: StoreKind;
   storeCard?: ReactNode;
   onStore?: (kind: StoreKind) => void;
   onShop?: () => void;
@@ -80,13 +92,16 @@ export const RealmCard = ({
       >
         <AspectMedallion
           aspect={aspect}
-          fallbackIcon={homeIcon(kind, level)}
+          fallbackIcon={homeIcon(painting ?? kind, level)}
           tip={aspect !== undefined ? aspectName(aspect) : undefined}
           decorative={false}
           size="lg"
         />
         <span className="frontier-realm-card__text">
-          <span className="frontier-realm-card__name">{name}</span>
+          <span className="frontier-realm-card__name">
+            <span className="truncate">{name}</span>
+            <SealHolderMark account={owner} size={20} />
+          </span>
           <span className="frontier-realm-card__sub">
             <span>{rankName(level)}</span>
             <OrderLine orderId={orderId} size={16} className="frontier-realm-card__order" />
@@ -96,12 +111,12 @@ export const RealmCard = ({
       {onClose && <HudIconButton icon="close" label={CLOSE} kind="quiet" size="sm" onClick={onClose} />}
     </header>
     <div role="group" aria-label={REALM_CARD_WORDS.stores} className="frontier-realm-card__stores">
-      <ul className="frontier-realm-card__cells">
+      <CardGrid className="frontier-realm-card__cells">
         {stores
           .filter((store) => !isTroopStore(store.kind))
           .map((store) => (
             <li key={store.kind} data-store={store.kind}>
-              <StoreCell store={store} onOpen={onStore} />
+              <StoreCell store={store} open={openStore === store.kind} onOpen={onStore} />
             </li>
           ))}
         <li data-store="fragments">
@@ -123,29 +138,52 @@ export const RealmCard = ({
             label={lordsLine(lords)}
           />
         </li>
-      </ul>
-      <ul className="frontier-realm-card__cells">
+      </CardGrid>
+      <CardGrid className="frontier-realm-card__cells">
         {stores
           .filter((store) => isTroopStore(store.kind))
           .map((store) => (
             <li key={store.kind} data-store={store.kind} data-row="">
-              <StoreCell store={store} troop onOpen={onStore} />
+              <StoreCell store={store} troop open={openStore === store.kind} onOpen={onStore} />
             </li>
           ))}
-      </ul>
+      </CardGrid>
+      {bag && <BagRow bag={bag} onShop={onShop} />}
     </div>
     {storeCard}
     {rankUp && <NextRank rankUp={rankUp} />}
   </section>
 );
 
+const BagRow = ({ bag, onShop }: { bag: RealmBag; onShop?: () => void }) => (
+  <CardGrid className="frontier-realm-card__cells" aria-label={REALM_CARD_WORDS.bag} data-realm-bag="">
+    {bag.items.map(({ kind, count }) => (
+      <li key={kind} data-bag-item={kind} data-row="">
+        <Cell
+          icon={<Icon name={shopItemMeaning(kind)} size={28} />}
+          value={formatShort(count)}
+          label={SHOP_WORDS.itemCount(kind, count)}
+          onPress={onShop}
+        />
+      </li>
+    ))}
+    {bag.sealed && (
+      <li data-bag-seal="" data-row="">
+        <Cell icon={<Icon name="final-seal" size={28} />} label={SHOP_WORDS.sealHolder} onPress={onShop} />
+      </li>
+    )}
+  </CardGrid>
+);
+
 const StoreCell = ({
   store,
   troop = false,
+  open = false,
   onOpen,
 }: {
   store: StoreReading;
   troop?: boolean;
+  open?: boolean;
   onOpen?: (kind: StoreKind) => void;
 }) => {
   const rate = storeRateText(store);
@@ -155,7 +193,7 @@ const StoreCell = ({
       <Cell
         icon={
           <span data-fly-target={store.flyTarget} className="inline-flex">
-            <Icon name={FRONTIER_STORES[store.kind].icon} size={troop ? 34 : 30} />
+            <Icon name={FRONTIER_STORES[store.kind].icon} size={troop ? 28 : 30} />
           </span>
         }
         value={<StoreValue store={store} />}
@@ -168,6 +206,7 @@ const StoreCell = ({
         }
         tone={rate ? "good" : undefined}
         label={storeLine(store)}
+        open={open}
         onPress={onOpen && isMadeStore(store.kind) ? () => onOpen(store.kind) : undefined}
       />
     </>
@@ -189,20 +228,22 @@ const Cell = ({
   caption,
   tone,
   label,
+  open,
   onPress,
 }: {
   icon: ReactNode;
-  value: ReactNode;
+  value?: ReactNode;
   caption?: ReactNode;
   tone?: "good" | "gold" | "bad";
   label: string;
+  open?: boolean;
   onPress?: () => void;
 }) => {
   const face = (
     <>
       {icon}
       <span className="frontier-realm-card__figures">
-        <b className="frontier-realm-card__value">{value}</b>
+        {value !== undefined && <b className="frontier-realm-card__value">{value}</b>}
         {caption && (
           <span className="frontier-realm-card__caption" data-tone={tone}>
             {caption}
@@ -212,7 +253,15 @@ const Cell = ({
     </>
   );
   return onPress ? (
-    <button type="button" className="frontier-realm-card__cell" aria-label={label} data-tip={label} onClick={onPress}>
+    <button
+      type="button"
+      className="frontier-realm-card__cell"
+      aria-label={label}
+      aria-expanded={open}
+      data-open={open ? "true" : undefined}
+      data-tip={label}
+      onClick={onPress}
+    >
       {face}
     </button>
   ) : (

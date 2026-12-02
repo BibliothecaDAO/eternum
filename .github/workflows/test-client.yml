@@ -24,14 +24,11 @@ jobs:
         with:
           keep: |
             apps/game/asset-sources/facets/masters
+            apps/game/asset-sources/facets/realm-level-icons
             apps/game/asset-sources/frontier-beasts
-            apps/game/asset-sources/frontier-painted
-            apps/game/asset-sources/lab/frontier-beasts
-            apps/game/asset-sources/lab/realm-level-icons
-            apps/game/asset-sources/lab/rss-icons/before
-            apps/game/asset-sources/lab/rss-icons/history
-            apps/game/asset-sources/realms/devcon
             apps/game/asset-sources/reward-chests/originals
+            apps/game/asset-sources/rss-icons/before
+            apps/game/asset-sources/rss-icons/history
             apps/game/asset-sources/rss-icons/selected
             apps/game/asset-sources/tripo
             apps/game/asset-sources/workshops
@@ -45,15 +42,13 @@ jobs:
             apps/game/public/images/logos
             apps/game/public/models/biome-creatures
             apps/game/public/models/characters/quaternius
-            apps/game/public/models/characters/t1-knight-default
             apps/game/public/models/ethereal
             apps/game/public/models/frontier
             apps/game/public/models/new-buildings-opt
             apps/game/public/models/outposts
             apps/game/public/models/terrain-flora
             apps/game/public/models/realms
-            apps/game/public/models/reward-tiles
-            apps/game/public/models/ships
+            apps/game/public/models/troops
             apps/game/public/models/units
             apps/game/public/textures/realms
             apps/game/scripts/client-playtest/fixtures

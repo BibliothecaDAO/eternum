@@ -3,6 +3,7 @@ import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/gam
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
+import { entryRealmPainting } from "@/ui/design-system/home-icons";
 import { AppBoard, type AppBoardEntry, AppRank } from "@/ui/design-system/kit/app-elements";
 import { RealmBadge } from "@/ui/features/frontier/board/realm-marks";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
@@ -20,10 +21,12 @@ export const FrontierRows = ({
   entries,
   own,
   rows,
+  devUnlocked = false,
 }: {
   entries: readonly HeraldFrontierLeaderboardEntry[];
   own: HeraldFrontierLeaderboardEntry | undefined;
   rows: number;
+  devUnlocked?: boolean;
 }) => {
   const navigate = useNavigate();
   const here = useLocation();
@@ -31,12 +34,17 @@ export const FrontierRows = ({
   return (
     <AppBoard
       rows={rows}
-      entries={entries.map((entry) => frontierEntry(entry, entry === own, () => open(entry.address)))}
+      entries={entries.map((entry) => frontierEntry(entry, entry === own, devUnlocked, () => open(entry.address)))}
     />
   );
 };
 
-const frontierEntry = (entry: HeraldFrontierLeaderboardEntry, own: boolean, onClick: () => void): AppBoardEntry => {
+const frontierEntry = (
+  entry: HeraldFrontierLeaderboardEntry,
+  own: boolean,
+  devUnlocked: boolean,
+  onClick: () => void,
+): AppBoardEntry => {
   const aspect = orderAspect(entry.order);
   return {
     key: entry.address,
@@ -46,10 +54,10 @@ const frontierEntry = (entry: HeraldFrontierLeaderboardEntry, own: boolean, onCl
       <>
         <AppRank rank={entry.rank} medal />
         {aspect && <AspectMark aspect={aspect} size={20} decorative />}
-        <RealmBadge level={entry.level} depth={entry.deepest_depth} hasWonder={entry.has_wonder} />
+        <RealmBadge level={entry.level} depth={entry.deepest_depth} {...entryRealmPainting(entry, devUnlocked)} />
       </>
     ),
-    name: <PlayerName account={entry.address} you={own} portrait />,
+    name: <PlayerName account={entry.address} aspect={aspect} you={own} portrait sealed={entry.ancient_seal} />,
     figures: [
       { icon: "explore", value: formatAmount(entry.sites_cleared.total), label: SEASON_WORDS.sitesCleared },
       { icon: "lords", value: formatAmount(wholeLords(entry.rewards.lords)), tone: "gold", label: LORDS },

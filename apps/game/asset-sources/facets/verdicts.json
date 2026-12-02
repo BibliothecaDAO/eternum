@@ -28,8 +28,8 @@
     "reason": "Owner-selected live production resource design, restored from the pinned archive; crop only."
   },
   "faceted/fragment": {
-    "verdict": "equal",
-    "reason": "The orange-green shard retains its identity; surface light improves at 64 px but the old silhouette is already strong."
+    "verdict": "beats shipped",
+    "reason": "Recommended #1 Royal Amethyst-Gold Shard wired 2026-11-27 for Ancient Fragment: faceted violet crystal with inner golden flame cradled in gilded filigree and a soft stardust arc."
   },
   "faceted/realm": {
     "verdict": "beats shipped",
@@ -93,7 +93,7 @@
   },
   "faceted/knight-t1": {
     "verdict": "beats shipped",
-    "reason": "Open face, mail and red neckcloth read at 24 px; the shipped full figure is much smaller. Plain helmet separates T1 from the closed T2 and crested T3."
+    "reason": "Direct model-matched adjustment of the faceted bust: crimson-red pointed hood and draped cowl scarf replacing the steel helmet, scarred bearded face, steel pauldrons, and tan-brown leather gambeson with diagonal strap (no shield) read crisply at 24–64 px and match the rigged hooded Frontier Knight."
   },
   "faceted/knight-t2": {
     "verdict": "beats shipped",
@@ -103,21 +103,21 @@
     "verdict": "beats shipped",
     "reason": "Large red crest and layered shoulder plates survive 24 px reduction. Shipped tiers reuse the same small figure; this silhouette identifies the richest knight."
   },
-  "faceted/crossbowman-t1": {
+  "faceted/archer-t1": {
     "verdict": "beats shipped",
-    "reason": "A visible face under a green hood and a held wooden crossbow replace the weapon-only study. The broad brown weapon and hood remain visible at 24 px."
+    "reason": "Direct model-matched adjustment of the faceted bust: olive-green hood, steel pauldrons and bracers, back quiver, and drawn curved wood-and-steel bow with fletched arrow replace the legacy ranged weapon and match the rigged Frontier Archer."
   },
-  "faceted/crossbowman-t2": {
+  "faceted/archer-t2": {
     "verdict": "beats shipped",
-    "reason": "Steel kettle helmet and plated shoulders separate this soldier from the hooded T1. The held crossbow remains clear; small face detail needs 32 px."
+    "reason": "Steel kettle helmet and plated shoulders separate this soldier from the hooded T1. The held archer remains clear; small face detail needs 32 px."
   },
-  "faceted/crossbowman-t3": {
+  "faceted/archer-t3": {
     "verdict": "beats shipped",
-    "reason": "The large green crest, bright crossbow limbs and broad plate distinguish the veteran at 24 px. Shipped tiers have the same thin full-body silhouette."
+    "reason": "The large green crest, bright archer limbs and broad plate distinguish the veteran at 24 px. Shipped tiers have the same thin full-body silhouette."
   },
   "faceted/paladin-t1": {
-    "verdict": "equal",
-    "reason": "Ivory hood, visible face, upright sword and blue-white tabard read as a holy warrior. The shipped mounted figure remains a strong silhouette; this is a different close portrait."
+    "verdict": "beats shipped",
+    "reason": "Direct model-matched adjustment of the faceted bust: muted slate-blue pointed hood and draped cowl scarf replacing the steel helmet, steel pauldrons, cream tunic with crossed brown straps, and upright faceted spear/lance read crisply at 24–64 px and match the rigged hooded Frontier Scout."
   },
   "faceted/paladin-t2": {
     "verdict": "equal",
@@ -225,7 +225,7 @@
   },
   "faceted/stamina-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Owner selected the Facets repaint on 2026-10-18; preserves the original symbol, composition and tier distinction. Blue steel/silver winged boot toe pointing lower left, tall wing upper right, mint/green curved speed strokes. Tier II stays blue steel, visibly unlike the bronze Tier I."
+    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Stamina Regen army relic: winged gilded hourglass with glowing aqua crystal sand and electric cyan vortex, distinct at 24–128 px."
   },
   "faceted/damage-relic-1": {
     "verdict": "beats shipped",
@@ -233,7 +233,7 @@
   },
   "faceted/damage-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Owner selected the Facets repaint on 2026-10-18; preserves the original symbol, composition and tier distinction. Double-headed dark stone battle AXE, shaft from lower left toward upper right, silver cutting edges, glowing red runes and red central gem, red swirl around it. Tier II is an AXE, never a sword."
+    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Blade army relic: dark steel broadsword with ornate ruby-inset gold crossguard and crimson swirl aura, distinct at 24–128 px."
   },
   "faceted/damage-reduction-relic-1": {
     "verdict": "beats shipped",
@@ -241,7 +241,7 @@
   },
   "faceted/damage-reduction-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Owner selected the Facets repaint on 2026-10-18; preserves the original symbol, composition and tier distinction. Tall pointed kite shield, blue steel with silver rim, vertical cyan rune column (forked star above diamond above arrow), larger blue magical aura. Tier II stays a KITE SHIELD."
+    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Ward army relic: ornate gilded heater shield with central sapphire gem and cobalt protective arc, distinct at 24–128 px."
   },
   "faceted/exploration-relic-1": {
     "verdict": "beats shipped",
@@ -257,7 +257,7 @@
   },
   "faceted/exploration-reward-relic-2": {
     "verdict": "beats shipped",
-    "reason": "Owner selected the Facets repaint on 2026-10-18; preserves the original symbol, composition and tier distinction. OPEN wooden treasure chest full of green emeralds, lid up, sitting on a parchment map with X, violet-pink halo and pale jewel light beams. Tier II adds the CHEST."
+    "reason": "Season 1 Facets repaint approved 2026-11-27 for Frontier Plunder army relic: overflowing golden chalice of citrine gems and crowned coins beside a chest in an amber swirl, distinct at 24–128 px."
   },
   "faceted/structure-damage-reduction-relic-1": {
     "verdict": "beats shipped",
@@ -757,7 +757,7 @@
   },
   "faceted/final-seal": {
     "verdict": "beats shipped",
-    "reason": "Owner selected Ivory relief. Broad cream silhouette, common light and dark contour improve small utility controls; content artwork remains separate."
+    "reason": "Owner approved #1 Frontier Royal Medallion on 2026-11-27 for Ancient Seal: ornate gold medallion housing a faceted amethyst keyhole ringed by four Aspect gems and violet stardust."
   },
   "faceted/army-capacity": {
     "verdict": "beats shipped",
@@ -902,6 +902,16 @@
     "reason": "Nothing shipped for USDC before; the Fragments page's Pay with needs it. Circle's USDC coin as the repo ships it (apps/game/public/tokens/usdc.png), unchanged but for its size, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
     "officialSource": "apps/game/public/tokens/usdc.png"
   },
+  "official/brand-sol": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for SOL before; the Fragments page's Solana checkout pays in SOL. Solana's coin mark from the Solana token list's native SOL entry, colours unchanged, its square field cut to the coin's circle and set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png"
+  },
+  "official/brand-survivor": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for SURVIVOR before; the Fragments page's Starknet checkout pays in it. Loot Survivor's coin as its token list names it, unchanged but for its size, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://lootsurvivor.io/images/survivor_token.png"
+  },
   "official/brand-google": {
     "verdict": "beats shipped",
     "reason": "Nothing shipped for Google before; its sign-in button needs it. Google's standard G as its sign-in branding guidelines publish it, geometry and colours unchanged.",
@@ -914,7 +924,7 @@
   },
   "faceted/beast-troll": {
     "verdict": "beats shipped",
-    "reason": "Owner-selected troll-b: distinct guard silhouette at HUD sizes, normalized to the production subject-fill contract."
+    "reason": "Owner asked for the Orc in the old Troll guard's pose with its club, once the camp beast was renamed Orc: the selected troll-b pose, the game's Orc model's look, normalized to the production subject-fill contract."
   },
   "faceted/beast-wyvern": {
     "reason": "Red reptile profile and wing distinguish the shipped Wyvern.",
@@ -946,51 +956,35 @@
   },
   "faceted/devcon-realm-0": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-realm-1": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-realm-2": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-realm-3": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
-  },
-  "faceted/wonder-realm-0": {
-    "verdict": "equal",
-    "reason": "Representative Wonder level painted from the shipped standing-stones model; silhouette and materials compared side by side, including at board size."
-  },
-  "faceted/wonder-realm-1": {
-    "verdict": "equal",
-    "reason": "Representative Wonder level painted from the shipped sun-dial model; silhouette and materials compared side by side, including at board size."
-  },
-  "faceted/wonder-realm-2": {
-    "verdict": "equal",
-    "reason": "Representative Wonder level painted from the shipped star-lantern model; silhouette and materials compared side by side, including at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-golden-realm-0": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-golden-realm-1": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-golden-realm-2": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/devcon-golden-realm-3": {
     "verdict": "equal",
-    "reason": "Distinct home level in the selected jade Wonder or Devcon family; compared against the shipped realm levels at board size."
-  },
-  "faceted/wonder-realm-3": {
-    "verdict": "equal",
-    "reason": "Representative Wonder level painted from the shipped sanctum-star model; silhouette and materials compared side by side, including at board size."
+    "reason": "Rendered from the owner-approved procgen Devcon kit, so the icon is the realm the map draws; the four ranks read as a rising staircase at board size."
   },
   "faceted/order-giants": {
     "verdict": "beats shipped",
@@ -1138,7 +1132,7 @@
   },
   "faceted/combat-bow": {
     "verdict": "beats shipped",
-    "reason": "Owner approved 2026-11-25: a bow reads as the ranged class at badge size, where the borrowed crossbowman portrait was a second face on a face."
+    "reason": "Owner approved 2026-11-25: a bow reads as the ranged class at badge size, where the borrowed archer portrait was a second face on a face."
   },
   "faceted/bane-world": {
     "verdict": "beats shipped",
@@ -1163,5 +1157,173 @@
   "faceted/poison": {
     "verdict": "beats shipped",
     "reason": "Owner-picked Season 1 Deep poison mark (drop with a skull cut in it, ivory relief in the poison green, 25 Nov), beside shipped flame in pass3/art/poison-sheet.png."
+  },
+  "faceted/season-1-prowess-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Prowess Settlement Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-prowess-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Prowess City Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-prowess-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Prowess Kingdom Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-prowess-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Prowess Empire Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-luminary-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Luminary Settlement Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-luminary-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Luminary City Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-luminary-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Luminary Kingdom Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-luminary-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Luminary Empire Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-havoc-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Havoc Settlement Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-havoc-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Havoc City Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-havoc-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Havoc Kingdom Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-havoc-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Havoc Empire Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-insight-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Insight Settlement Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-insight-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Insight City Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-insight-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Insight Kingdom Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/season-1-insight-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Season 1 Insight Empire Facets icon matching Devcon/Base art direction (s1-icons-painted pick)."
+  },
+  "faceted/wonder-prowess-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Prowess Settlement Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-prowess-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Prowess City Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-prowess-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Prowess Kingdom Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-prowess-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Prowess Empire Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-luminary-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Luminary Settlement Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-luminary-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Luminary City Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-luminary-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Luminary Kingdom Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-luminary-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Luminary Empire Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-havoc-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Havoc Settlement Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-havoc-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Havoc City Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-havoc-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Havoc Kingdom Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-havoc-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Havoc Empire Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-insight-realm-0": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Insight Settlement Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-insight-realm-1": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Insight City Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-insight-realm-2": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Insight Kingdom Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/wonder-insight-realm-3": {
+    "verdict": "beats shipped",
+    "reason": "Owner-approved painted Aspect Wonder Insight Empire Facets icon matching Devcon/Base art direction (s1-wonder-icons-painted pick)."
+  },
+  "faceted/relic-antidote": {
+    "verdict": "beats shipped",
+    "reason": "Season 1 Facets painting approved 2026-11-27 for Frontier Antidote army relic: emerald serpent-vial matching the four Season 1 army relic masters."
+  },
+  "faceted/item-stamina-refill": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Stamina Refill consumable item (golden-amber flask with glowing lightning stamina elixir)."
+  },
+  "faceted/item-oath-reroll": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Oath Reroll consumable item (gilded circular compass-seal with violet arcane swirl)."
+  },
+  "faceted/item-fill-relics": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Fill Relics consumable item (ornate coffer overflowing with glowing army relics)."
+  },
+  "faceted/pack-welcome": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Welcome Pack bundle (amethyst Fragment crest with golden boost seal)."
+  },
+  "faceted/pack-expedition": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the Expedition Pack bundle (field satchel with Stamina Refills, Oath Rerolls, and Fill Relics)."
+  },
+  "faceted/pack-refills-10": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the 10x Stamina Refills value bundle (stacked golden stamina flasks)."
+  },
+  "faceted/pack-rerolls-10": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the 10x Oath Rerolls value bundle (ring of gilded violet Oath reroll seals)."
+  },
+  "faceted/pack-fill-relics-10": {
+    "verdict": "beats shipped",
+    "reason": "Approved Season 1 Facets icon for the 10x Fill Relics value bundle (cluster of ornate relic coffers overflowing with glowing gems and vials)."
+  },
+  "faceted/shop": {
+    "verdict": "beats shipped",
+    "reason": "Owner-requested Ivory relief shopfront for Shop navigation tiles; matches utility nav glyphs and stays separate from Trade and Fragments currency."
   }
 }

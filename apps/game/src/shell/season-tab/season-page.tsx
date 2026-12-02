@@ -6,6 +6,7 @@ import {
   formatAmount,
   formatCount,
   formatDate,
+  validUnixSeconds,
   formatExact,
   orderAspect,
   type AspectId,
@@ -32,7 +33,7 @@ import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { ASPECT_PAGE_WORDS, DAY, PLAY_WORDS, PRIZE_UNHELD, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
-import { seasonWinner } from "@/ui/features/frontier/board/season-pool";
+import { boardEntryAspect, seasonWinner } from "@/ui/features/frontier/board/season-pool";
 import { findOwnEntry, wholeLords } from "@/ui/features/frontier/board/standings";
 
 import { useLayout } from "../frame/layout";
@@ -52,7 +53,7 @@ import {
 import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { HyperstructureRaceStage } from "../play/hyperstructure-stage";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import {
   RACE_STAGE_COUNT,
   type AspectRaceStanding,
@@ -71,6 +72,7 @@ import {
 import { chooseSeason } from "../season-pick";
 import { useNowSeconds } from "../use-now";
 import { AspectRoster, GlobalGloryRoster } from "./aspect-roster";
+import { devCosmeticsUnlocked } from "@bibliothecadao/eternum";
 import { FrontierRows } from "./frontier-rows";
 import { resultsHref } from "./results-link";
 import { SeasonPodium } from "./season-podium";
@@ -144,6 +146,9 @@ const AspectSeasonView = ({
           finishHeight={finishHeight}
           ownAspect={ownAspect}
           triumphs={triumphs}
+          race={season.aspect_race}
+          dayIndex={day.day !== undefined ? day.day - 1 : null}
+          secondsLeft={day.secondsLeft}
         />
       </AppPanel>
       <div className="season-grid">
@@ -242,22 +247,16 @@ const AspectPlayerStanding = ({
   );
 };
 
-const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => {
-  const invite = useSeasonInvite();
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {season.status === "Live" && (
-          <AppButton kind="primary" icon="play" to={entryHref(season, "play")} className="flex-1">
-            {WORDS.enterRealm}
-          </AppButton>
-        )}
-        <CopySeasonInvite invite={invite} size="md" className="flex-1" />
-      </div>
-      <SeasonInviteAlerts invite={invite} />
-    </div>
-  );
-};
+const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
+  <div className="flex flex-wrap gap-2">
+    {season.status === "Live" && (
+      <AppButton kind="primary" icon="play" to={entryHref(season, "play")} className="flex-1">
+        {WORDS.enterRealm}
+      </AppButton>
+    )}
+    <InviteFriendsButton className="flex-1" />
+  </div>
+);
 
 const FrontierDay = ({ season }: { season: DirectoryGame }) => {
   const now = useNowSeconds();
@@ -371,7 +370,7 @@ const FrontierBoard = ({ season, rows }: { season: DirectoryGame; rows: number }
           }))}
         />
       </div>
-      <FrontierRows entries={shown} own={own} rows={rows} />
+      <FrontierRows entries={shown} own={own} rows={rows} devUnlocked={devCosmeticsUnlocked(season)} />
     </div>
   );
 };
@@ -394,6 +393,8 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
   const here = useLocation();
   const navigate = useNavigate();
   const winner = board.data && seasonWinner(board.data);
+  const winnerAspect =
+    winner && typeof winner === "object" && board.data ? boardEntryAspect(board.data.entries, winner.address) : null;
   const aspectWinner = aspectSeason
     ? aspectRaceStandings(season.aspect_race, season.aspect_members ?? null).winner
     : null;
@@ -401,7 +402,11 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
     <AppRow
       lead={<RowThumb painting={ageOf("frontier").painting} size={10} />}
       title={seasonTitle(season)}
-      detail={`${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`}
+      detail={
+        validUnixSeconds(season.clock.end_at) !== null
+          ? `${PLAY_WORDS.ended} ${formatDate(season.clock.end_at)}`
+          : undefined
+      }
       onClick={() => navigate(resultsHref(gameRefOf(season)), { state: openedFrom(here) })}
       trail={
         aspectWinner ? (
@@ -415,7 +420,7 @@ const PastSeason = ({ season }: { season: DirectoryGame }) => {
             {typeof winner === "string" ? (
               <span className="text-app-muted">{PRIZE_UNHELD[winner]}</span>
             ) : (
-              <PlayerName account={winner.address} />
+              <PlayerName account={winner.address} aspect={winnerAspect} />
             )}
           </span>
         ) : undefined

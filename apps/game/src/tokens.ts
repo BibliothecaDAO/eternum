@@ -639,7 +639,7 @@ export const HUD_LAYOUT = {
   keyboard: "var(--keyboard, 0px)",
   /** The phone's minimap tab. */
   "phone-minimap": "clamp(180px, 35dvh, 320px)",
-  "phone-tray": "22dvh",
+  "phone-tray": `min(34dvh, calc(100dvh - var(--hud-phone-top, 0px) - var(--hud-phone-foot, 0px)))`,
   "phone-sheet": `min(52dvh, calc(100dvh - var(--hud-phone-top, 0px) - var(--hud-phone-foot, 0px) - ${HUD_MAP_LEAST_SHARE}dvh))`,
   "phone-browse": "72dvh",
   "tablet-rail": "380px",

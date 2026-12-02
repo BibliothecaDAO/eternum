@@ -1,13 +1,15 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
-import { createLocalTerrainLabRequest } from "@/three/debug/local-terrain-lab";
+import { createLocalTerrainLabRequest } from "@/testing/terrain/local-terrain-lab";
+import { TERRAIN_HEX_HORIZONTAL_SPACING, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import { TerrainField } from "@/three/terrain/terrain-field";
 import { getTerrainPropPlacementLayer } from "@/three/terrain/terrain-prop-catalog";
 import { prepareTerrainPropInstances } from "@/three/terrain/terrain-props";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 import {
   createHexceptionTerrainRequest,
+  createHexceptionVillage,
   getLocalHexDisk,
   getLocalTerrainRegions,
   LOCAL_REGION_RADIUS,
@@ -95,5 +97,34 @@ describe("the map hex a local-view hex shows", () => {
     for (const { col, row } of getLocalHexDisk(center, 2)) {
       expect(resolveLocalHexOnMap(center, { col, row }, center)).toEqual({ col, row });
     }
+  });
+});
+
+describe("a realm's walled ground", () => {
+  it("keeps every tree off the realm's board, its lanes and its gate", () => {
+    const castle = { col: 0, row: 0 };
+    const boardRadius = 3;
+    const cells = getLocalHexDisk(castle, 10).map(({ col, row }) => ({
+      biome: BiomeType.Taiga,
+      col,
+      explored: true,
+      occupied: col === castle.col && row === castle.row,
+      previewBiome: BiomeType.Taiga,
+      row,
+    }));
+    const realm = { castle, boardRadius, built: [], paved: [], paving: 2 };
+    const request = createHexceptionTerrainRequest(cells, NEUTRAL_BIOME_CLIMATE, "local-realm", realm);
+    const village = createHexceptionVillage(realm);
+    const centre = terrainHexToWorld(village.centre.col, village.centre.row);
+    const gate = { x: centre.x + village.gate.x, z: centre.z + village.gate.z };
+    const trees = prepareTerrainPropInstances(request, new TerrainField(request)).filter(
+      ({ archetype }) => getTerrainPropPlacementLayer(archetype) === "canopy",
+    );
+    const fromCastle = trees.map(({ worldX, worldZ }) => Math.hypot(worldX - centre.x, worldZ - centre.z));
+    const fromGate = trees.map(({ worldX, worldZ }) => Math.hypot(worldX - gate.x, worldZ - gate.z));
+
+    expect(trees.length).toBeGreaterThan(0);
+    expect(Math.min(...fromCastle)).toBeGreaterThan(boardRadius * TERRAIN_HEX_HORIZONTAL_SPACING);
+    expect(Math.min(...fromGate)).toBeGreaterThan(0.6);
   });
 });

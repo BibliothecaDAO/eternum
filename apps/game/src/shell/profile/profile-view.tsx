@@ -1,6 +1,7 @@
 import "./profile-view.css";
 
 import { canonicalRealm } from "@bibliothecadao/eternum";
+import { settledRealmBonus } from "@bibliothecadao/eternum/game-client";
 import { aspectName, catalogOrder, formatAmount } from "@bibliothecadao/types";
 import { profileOfIdentityUser } from "@realms-world/identity";
 import { useState, type CSSProperties } from "react";
@@ -13,13 +14,13 @@ import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppPanel, AppPortrait } from "@/ui/design-system/kit/app-elements";
+import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { OrderEmblem } from "@/ui/design-system/kit/order-emblem";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import {
   FRAGMENTS_PAGE_WORDS,
   HOME_STEP_WORDS,
-  INVITE_WORDS,
   LORDS_EARNED,
   PROFILE_WORDS,
   RANK,
@@ -36,8 +37,8 @@ import { isAspectSeason, useDirectory, useLeaderboard, useRecentResults } from "
 import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { useOrderIntent } from "../play/order-intent";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
-import { questBonusPercentOf, realmQuestBonus, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
+import { questBonusOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
 import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
@@ -45,10 +46,10 @@ import { useNowSeconds } from "../use-now";
 import { RealmsSheet, RealmsStatus } from "./holdings-strip";
 
 const useCardProfile = (account: string, own: boolean) => {
-  const { session } = useIdentitySession();
-  const fromSession = own && session !== null;
+  const identity = useIdentitySession();
+  const fromSession = own && identity.status === "signed-in";
   const looked = usePlayerProfile(fromSession ? null : account);
-  return fromSession ? { ...profileOfIdentityUser(session.user), known: true } : looked;
+  return fromSession ? { ...profileOfIdentityUser(identity.session.user), known: true } : looked;
 };
 
 const HISTORY = 8;
@@ -75,8 +76,7 @@ export const useOwnSeasonStanding = (account: string) => {
   const chosenOrder = chosenOrderId !== null ? catalogOrder(chosenOrderId) : null;
   const order = standing.order ?? chosenOrder;
   const aspect = standing.aspect ?? order?.aspect ?? null;
-  const aspectPending = aspect === null && intent.isPending;
-  return { ...standing, order, aspect, aspectPending };
+  return { ...standing, order, aspect };
 };
 
 export const ProfileView = ({ account, own }: { account: string; own: boolean }) => {
@@ -98,12 +98,10 @@ export const PlayerCard = ({
   account,
   own,
   standing: seasonStanding,
-  hideInvite = false,
 }: {
   account: string;
   own: boolean;
   standing: SeasonStanding;
-  hideInvite?: boolean;
 }) => {
   const profile = useCardProfile(account, own);
   const { standing, field, order, aspect, realm } = seasonStanding;
@@ -147,7 +145,7 @@ export const PlayerCard = ({
             </div>
             <div className="profile-hero__info">
               <h2 className="profile-hero__name max-w-full">
-                <PlayerName account={account} profile={profile.known ? profile : undefined} />
+                <PlayerName account={account} aspect={aspect} profile={profile.known ? profile : undefined} />
               </h2>
               {order ? (
                 <div className="profile-hero__sub">
@@ -208,28 +206,11 @@ export const PlayerCard = ({
                   {FRAGMENTS_PAGE_WORDS.title}
                 </AppButton>
               )}
-              {!hideInvite &&
-                (aspect !== null ? (
-                  <InviteAction />
-                ) : (
-                  <AppButton kind="secondary" icon="play" to="/" className="w-full">
-                    {PROFILE_WORDS.joinAspect}
-                  </AppButton>
-                ))}
+              <InviteFriendsButton className="w-full" />
             </div>
           )}
         </div>
       </AppPanel>
-    </div>
-  );
-};
-
-const InviteAction = () => {
-  const invite = useSeasonInvite();
-  return (
-    <div className="flex flex-col gap-2">
-      <CopySeasonInvite invite={invite} size="md" icon="share" label={INVITE_WORDS.copy} className="w-full" />
-      <SeasonInviteAlerts invite={invite} />
     </div>
   );
 };
@@ -239,7 +220,7 @@ const SHOWCASE_REALMS = 9;
 export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) => {
   const { wallet, held } = useHeldRealms();
   const directory = useDirectory();
-  const questBonusPercent = questBonusPercentOf(chooseSeason(directory.data?.games ?? [], true));
+  const questBonus = questBonusOf(chooseSeason(directory.data?.games ?? [], true));
   const [allOpen, setAllOpen] = useState(false);
   if (wallet === null) {
     return (
@@ -278,7 +259,7 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
           ) : undefined
         }
       >
-        <ul className="profile-realms-grid">
+        <CardGrid className="profile-realms-grid">
           {realms.slice(0, SHOWCASE_REALMS).map(({ realmId, map }) => {
             const info = canonicalRealm(realmId);
             const order = info && info.order !== 0 ? catalogOrder(info.order) : null;
@@ -295,17 +276,17 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
                       <span className="truncate">{order.orderName}</span>
                     </span>
                   )}
-                  {questBonusPercent !== null && questBonusPercent > 0 && (
+                  {questBonus !== null && settledRealmBonus(questBonus, realmId) > 0 && (
                     <span className="profile-realm-tile__bonus">
-                      <Icon name="labor" size={12} />
-                      {realmQuestBonus(questBonusPercent, Boolean(info?.wonder))}
+                      <Icon name="reward" size={12} />
+                      {HOME_STEP_WORDS.questBonus(settledRealmBonus(questBonus, realmId))}
                     </span>
                   )}
                 </div>
               </li>
             );
           })}
-        </ul>
+        </CardGrid>
       </AppPanel>
       {allOpen && <RealmsSheet held={held} onClose={() => setAllOpen(false)} />}
     </>

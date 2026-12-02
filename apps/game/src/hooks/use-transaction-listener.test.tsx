@@ -53,13 +53,14 @@ const fail = (payload: Record<string, unknown>) =>
   });
 
 it.each([
-  "movement tile occupied",
-  "stale release",
-  "Deep is settling, try again",
-  "The Deep is catching up, try again in a moment",
-])("shows the refusal %s on screen, whichever handler sent it", async (reason) => {
+  ["movement tile occupied", TransactionType.TRAVEL_HEX],
+  ["stale release", TransactionType.TRAVEL_HEX],
+  ["Deep is settling, try again", TransactionType.ENTER_DEPTH],
+  ["The Deep is catching up, try again in a moment", TransactionType.ENTER_DEPTH],
+])("shows the refusal %s on screen, whichever handler sent it", async (reason, type) => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   await fail({
+    type,
     transactionHash: "0x476f",
     stage: "revert",
     message: reason,

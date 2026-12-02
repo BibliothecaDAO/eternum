@@ -11,7 +11,7 @@ import {
 } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { AppButton, AppDialog, AppPanel, AppSetting } from "@/ui/design-system/kit/app-elements";
-import { Icon } from "@/ui/design-system/icon";
+import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { useLayout } from "../frame/layout";
 import { ShellWindow } from "../frame/shell-window";
 import { PlayerName } from "@/ui/design-system/kit/player-name";
@@ -19,17 +19,17 @@ import { failureSentence, nameRefusal } from "@/ui/modules/identity/identity-fai
 
 import { FailureLine } from "../sign-in/failure-line";
 import { NameField, PortraitGrid } from "../sign-in/fields";
+import { SIGN_IN_PROVIDER_MARKS } from "../sign-in/provider-marks";
 
 type Open = "name" | "portrait" | null;
 
 export const AccountCard = ({ session }: { session: Session }) => {
-  const refresh = useIdentitySessionStore((state) => state.refresh);
   const account = useAccountStore((state) => state.account?.address);
   const [open, setOpen] = useState<Open>(null);
   const close = () => setOpen(null);
   const done = () => {
     close();
-    void refresh();
+    void useIdentitySessionStore.getState().refresh();
   };
   const { card, leaveName } = useNameFocusReturn(open);
   return (
@@ -126,13 +126,23 @@ const SignInMethods = ({ session }: { session: Session }) => {
     };
   }, [session.user.id]);
   if (providers === null) return UNKNOWN;
-  const methods = [
-    ...SOCIAL_PROVIDERS.filter((provider) => providers.includes(provider)).map(
-      (provider) => SIGN_IN_PROVIDER_NAMES[provider],
-    ),
-    ...(session.user.emailVerified ? [PROFILE_WORDS.email] : []),
+  const methods: { icon: IconMeaning; name: string }[] = [
+    ...SOCIAL_PROVIDERS.filter((provider) => providers.includes(provider)).map((provider) => ({
+      icon: SIGN_IN_PROVIDER_MARKS[provider],
+      name: SIGN_IN_PROVIDER_NAMES[provider],
+    })),
+    ...(session.user.emailVerified ? [{ icon: "mail" as const, name: PROFILE_WORDS.email }] : []),
   ];
-  return methods.join(" · ") || UNKNOWN;
+  if (methods.length === 0) return UNKNOWN;
+  return (
+    <span className="flex items-center gap-2" data-sign-in-methods>
+      {methods.map((method) => (
+        <span key={method.name} role="img" aria-label={method.name} title={method.name} className="flex">
+          <Icon name={method.icon} size={20} />
+        </span>
+      ))}
+    </span>
+  );
 };
 
 /**

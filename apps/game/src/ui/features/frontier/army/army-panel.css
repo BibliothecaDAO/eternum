@@ -3,6 +3,15 @@
   flex-direction: column;
   gap: theme(spacing.2);
 }
+.army-detail__owner {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.2);
+  min-width: 0;
+  font-size: var(--hud-text-label);
+  font-weight: var(--hud-weight-strong);
+  color: rgb(var(--hud-ink));
+}
 .army-detail__head {
   display: flex;
   align-items: center;
@@ -22,18 +31,21 @@
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: theme(spacing[2.5]);
+  gap: theme(spacing.1);
 }
 .army-detail__row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
-  gap: theme(spacing[1.5]) theme(spacing.2);
+  justify-content: flex-start;
+  gap: theme(spacing.2);
 }
 .army-detail__full {
   margin-left: auto;
+  flex-shrink: 0;
   font-size: var(--hud-text-label);
+  line-height: var(--hud-leading-label);
+  font-variant-numeric: tabular-nums;
   color: var(--hud-muted);
   white-space: nowrap;
 }
@@ -50,7 +62,56 @@
 }
 .army-foot__verbs {
   display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: theme(spacing.2);
+}
+@media (max-width: 400px) {
+  .ui-frame__body:has(.army-detail) {
+    gap: theme(spacing.2);
+    padding-block: theme(spacing.2);
+  }
+  .army-detail__portrait > .ui-portrait {
+    width: theme(spacing.11);
+    height: theme(spacing.11);
+  }
+}
+@media (max-width: 375px) {
+  .ui-frame__body:has(.army-detail) {
+    gap: theme(spacing[1.5]);
+    padding-block: theme(spacing[1.5]);
+  }
+  .ui-frame__body:has(.army-detail) .oath-socket {
+    width: theme(spacing.8);
+    height: theme(spacing.8);
+  }
+}
+@media (max-width: 380px) {
+  .ui-frame__body:has(.army-detail):has(.fight-arena) {
+    gap: theme(spacing.1);
+    padding-block: theme(spacing.1);
+  }
+  .ui-frame__body:has(.army-detail):has(.fight-arena) .army-detail {
+    gap: theme(spacing.1);
+  }
+  .ui-frame__body:has(.army-detail):has(.fight-arena) .army-detail__body {
+    gap: theme(spacing[1.5]);
+  }
+  .ui-frame__body:has(.army-detail):has(.fight-arena) .army-detail__portrait > .ui-portrait {
+    width: theme(spacing.11);
+    height: theme(spacing.11);
+  }
+  .ui-frame__body:has(.army-detail):has(.fight-arena) .oath-socket {
+    width: theme(spacing.8);
+    height: theme(spacing.8);
+  }
+  .ui-frame__body:has(.army-detail):has(.fight-arena) .fight-side {
+    padding-block: theme(spacing.1);
+  }
+  .ui-frame__body:has(.army-detail):has(.fight-arena) .fight-side__portrait {
+    width: theme(spacing.9);
+    height: theme(spacing.9);
+  }
 }

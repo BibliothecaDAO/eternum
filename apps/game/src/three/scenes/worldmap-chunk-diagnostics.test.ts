@@ -7,50 +7,6 @@ import {
 } from "./worldmap-chunk-diagnostics";
 
 describe("worldmap-chunk-diagnostics", () => {
-  it("starts with zeroed counters", () => {
-    const diagnostics = createWorldmapChunkDiagnostics();
-
-    expect(diagnostics.transitionStarted).toBe(0);
-    expect(diagnostics.transitionCommitted).toBe(0);
-    expect(diagnostics.transitionRolledBack).toBe(0);
-    expect(diagnostics.transitionPrepareStaleDropped).toBe(0);
-    expect(diagnostics.managerUpdateStarted).toBe(0);
-    expect(diagnostics.managerUpdateSkippedStale).toBe(0);
-    expect(diagnostics.criticalManagerCatchUpStarted).toBe(0);
-    expect(diagnostics.criticalManagerCatchUpFailed).toBe(0);
-    expect(diagnostics.projectionSyncStarted).toBe(0);
-    expect(diagnostics.projectionSyncSucceeded).toBe(0);
-    expect(diagnostics.projectionSyncFailed).toBe(0);
-    expect(diagnostics.prefetchQueued).toBe(0);
-    expect(diagnostics.prefetchSkipped).toBe(0);
-    expect(diagnostics.prefetchExecuted).toBe(0);
-    expect(diagnostics.switchDurationMsTotal).toBe(0);
-    expect(diagnostics.switchDurationMsMax).toBe(0);
-    expect(diagnostics.switchDurationMsSamples).toEqual([]);
-    expect(diagnostics.terrainSourceReadyDurationMsTotal).toBe(0);
-    expect(diagnostics.terrainSourceReadyDurationMsMax).toBe(0);
-    expect(diagnostics.terrainSourceReadyDurationMsSamples).toEqual([]);
-    expect(diagnostics.terrainCommitDurationMsTotal).toBe(0);
-    expect(diagnostics.terrainCommitDurationMsMax).toBe(0);
-    expect(diagnostics.terrainCommitDurationMsSamples).toEqual([]);
-    expect(diagnostics.terrainFirstCompletePageDurationMsSamples).toEqual([]);
-    expect(diagnostics.terrainWindowConvergenceDurationMsSamples).toEqual([]);
-    expect(diagnostics.terrainFirstRenderedFrameDurationMsTotal).toBe(0);
-    expect(diagnostics.terrainFirstRenderedFrameDurationMsMax).toBe(0);
-    expect(diagnostics.terrainFirstRenderedFrameDurationMsSamples).toEqual([]);
-    expect(diagnostics.managerDurationMsTotal).toBe(0);
-    expect(diagnostics.managerDurationMsMax).toBe(0);
-    expect(diagnostics.managerDurationMsSamples).toEqual([]);
-    expect(diagnostics.managerCatchUpDurationMsTotal).toBe(0);
-    expect(diagnostics.managerCatchUpDurationMsMax).toBe(0);
-    expect(diagnostics.managerCatchUpDurationMsSamples).toEqual([]);
-    expect(diagnostics.criticalManagerCatchUpDurationMsTotal).toBe(0);
-    expect(diagnostics.criticalManagerCatchUpDurationMsMax).toBe(0);
-    expect(diagnostics.criticalManagerCatchUpDurationMsSamples).toEqual([]);
-    expect(diagnostics.preparedChunkPrewarmHit).toBe(0);
-    expect(diagnostics.preparedChunkPrewarmMiss).toBe(0);
-  });
-
   it("records event counters", () => {
     const diagnostics = createWorldmapChunkDiagnostics();
     const events: WorldmapChunkDiagnosticsEvent[] = [

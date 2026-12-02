@@ -161,7 +161,7 @@ describe("UnitDetailsTrigger", () => {
   });
 
   it("renders class, plain traits, and building source for every player unit without dot-minus or em-dashes", () => {
-    for (const category of [TroopType.Knight, TroopType.Crossbowman, TroopType.Paladin]) {
+    for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
       const subject: UnitDetailsSubject = {
         role: "player",
         name: FRONTIER_TROOP_NAMES[category].many,
@@ -182,11 +182,18 @@ describe("UnitDetailsTrigger", () => {
       });
       const card = popover()!;
       const traits = troopTraits(category);
+      const headline = UNIT_DETAILS_WORDS.headline(traits, PRESET_TROOP_FIGURES);
       expect(card.textContent).toContain(COMBAT_MARK_WORDS[traits.mark]);
-      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.headline(traits, PRESET_TROOP_FIGURES));
+      expect(card.textContent).toContain(UNIT_DETAILS_WORDS.classUnit(traits.mark));
+      if (headline) expect(card.textContent).toContain(headline);
       expect(card.textContent).toContain(UNIT_DETAILS_WORDS.strikeRule[traits.mark]);
-      expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(traits, PRESET_TROOP_FIGURES));
+      if (traits.damageCut) {
+        expect(card.textContent).toContain(TROOP_TRAIT_WORDS.damageValue(traits.damageCut, PRESET_TROOP_FIGURES));
+      } else {
+        expect(card.textContent).not.toContain(UNIT_DETAILS_WORDS.rows.damage);
+      }
       expect(card.textContent).toContain(buildingName(buildingForTroop(category), true));
+      expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");
       act(() => {
@@ -202,7 +209,7 @@ describe("UnitDetailsTrigger", () => {
           role: "beast",
           name: "Fairy",
           art: "beast-dark-fey",
-          category: TroopType.Crossbowman,
+          category: TroopType.Archer,
           strength: 1_100,
           figures: PRESET_TROOP_FIGURES,
           vsCategory: TroopType.Knight,
@@ -218,7 +225,7 @@ describe("UnitDetailsTrigger", () => {
           category: TroopType.Knight,
           strength: 15_000,
           figures: PRESET_TROOP_FIGURES,
-          vsCategory: TroopType.Crossbowman,
+          vsCategory: TroopType.Archer,
         },
         expectedMark: COMBAT_MARK_WORDS.blade,
         expectedMatchup: UNIT_DETAILS_WORDS.matchup.attacker,
@@ -256,6 +263,7 @@ describe("UnitDetailsTrigger", () => {
       if (subject.role === "enemyGuard") {
         expect(card.textContent).toContain(TROOP_TRAIT_WORDS.guardValue(PRESET_TROOP_FIGURES));
       }
+      expect(card.textContent).not.toMatch(/full damage|hits together/i);
       expect(card.textContent).not.toContain("· -");
       expect(card.textContent).not.toContain("—");
       act(() => {

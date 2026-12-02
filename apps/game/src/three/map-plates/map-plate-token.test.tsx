@@ -3,12 +3,10 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-
-import type { RankedWords } from "@bibliothecadao/types";
 import { COMBAT_MARK_WORDS } from "@/ui/design-system/kit/words";
 import { Plate } from "./map-plates";
 
-import { Token, tokenReading, tokenSize } from "./map-plate-token";
+import { Token, tokenReading } from "./map-plate-token";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 
 const army: ArmyPlate = {
@@ -27,7 +25,7 @@ const realm: StructurePlate = {
   name: "Xeswet",
   named: true,
   guards: [
-    { type: "crossbowman", tier: 1, count: 516 },
+    { type: "archer", tier: 1, count: 516 },
     { type: "paladin", tier: 3, count: 638 },
   ],
   arrivals: [],
@@ -71,14 +69,14 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
   it("marks on its disk how it fights: an army's troops, a structure's guard that an attacker meets first", () => {
     const mark = (plate: ArmyPlate | StructurePlate) => tokenReading(plate).combat?.label;
     expect(mark(army)).toBe(COMBAT_MARK_WORDS.blade);
-    expect(mark({ ...army, troops: { ...army.troops, type: "crossbowman" } })).toBe(COMBAT_MARK_WORDS.bow);
+    expect(mark({ ...army, troops: { ...army.troops, type: "archer" } })).toBe(COMBAT_MARK_WORDS.bow);
     expect(mark({ ...army, troops: { ...army.troops, type: "knight" } })).toBe(COMBAT_MARK_WORDS.blade);
     expect(mark(realm)).toBe(COMBAT_MARK_WORDS.blade);
     expect(mark({ ...realm, guards: [...realm.guards!].reverse() })).toBe(COMBAT_MARK_WORDS.bow);
     expect(mark({ ...realm, guards: [] })).toBeUndefined();
     expect(mark({ ...realm, guards: null })).toBeUndefined();
     expect(
-      renderToStaticMarkup(<Token plate={{ ...rift, guards: [{ type: "crossbowman", tier: 1, count: 9 }] }} />),
+      renderToStaticMarkup(<Token plate={{ ...rift, guards: [{ type: "archer", tier: 1, count: 9 }] }} />),
     ).toContain(`data-combat-mark="${COMBAT_MARK_WORDS.bow}"`);
   });
 
@@ -141,12 +139,6 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     expect(renderToStaticMarkup(<Token plate={rift} />)).toContain(`aria-label="${COMBAT_MARK_WORDS.blade}, T2 300"`);
     expect(renderToStaticMarkup(<Token plate={{ ...realm, guards: [] }} />)).toContain('aria-label="Undefended"');
   });
-
-  it("sizes a token's box for the layout: the disk, the strip one row high over its edge, an army's stamina bar", () => {
-    expect(tokenSize(army).height).toBe(30 - 2 + 18 + 4);
-    expect(tokenSize(realm).height).toBe(30 - 2 + 18);
-    expect(tokenSize({ ...realm, guards: [] })).toEqual({ width: 30, height: 30 });
-  });
 });
 
 describe("a plate opened", () => {
@@ -157,23 +149,5 @@ describe("a plate opened", () => {
       COMBAT_MARK_WORDS.bow,
     ]);
     expect(marks(renderToStaticMarkup(<Plate plate={army} />))).toEqual([COMBAT_MARK_WORDS.blade]);
-  });
-});
-
-describe("a Shrine's plate opened", () => {
-  it("draws its point as the gem filling its row, then +1", () => {
-    const shrine: StructurePlate = {
-      ...rift,
-      owner: "",
-      place: undefined,
-      name: "Shrine",
-      guards: null,
-      reward: [{ rank: 3 }, " +1"] as RankedWords,
-    };
-    const html = renderToStaticMarkup(<Plate plate={shrine} />);
-    // The row's gem is the kit's own size (no line or card size), named for a screen reader.
-    expect(html).toContain(
-      '<span class="mp-label mp-ranked"><span class="ui-tier" data-tier="3" role="img" aria-label="III">III</span> +1</span>',
-    );
   });
 });

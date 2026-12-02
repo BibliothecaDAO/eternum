@@ -60,9 +60,9 @@
     "imageSha256": "13d6ba460d653397b16627f6a42c8e4693982eb9f46bbb4a8067d9cf8b2eae56"
   },
   "/images/buildings/construction/essence-rift.png": {
-    "model": "/models/reward-tiles/rift.glb",
-    "modelSha256": "134730f681899c93287d6167946d58c3f9cfdca7b443f8131e495638135ed2d9",
-    "imageSha256": "4fb5873fbf6547c70370e415deee030a2e567c0f3ad009e2457659af5af68b58"
+    "model": "procedural:reward-tile:rift-tile",
+    "modelSha256": "0db637b6a4a224dcc4bf8818040addb32ed296a38fc728bb85c4132e2ef9f777",
+    "imageSha256": "5409227f14f6389f895d811da5db1adf691bb04859c14d373ce4ce806b4067cd"
   },
   "/images/buildings/construction/stable.png": {
     "model": "/models/new-buildings-opt/stable.glb",
@@ -75,8 +75,8 @@
     "imageSha256": "b679ff9fd38dc39c4258892871e5eb84dd5eaed80c3a127028f214a122434d88"
   },
   "/images/buildings/construction/rations-depot.png": {
-    "model": "/models/frontier/buildings/rations-depot.glb",
-    "imageSha256": "1889cbaedb87c26d70ac3aff38cf30a386e9b11b6ceb21cd065428ed8f2a554d",
-    "modelSha256": "91c313c927d96d092e84a9c8236ec26fe5492ca17c0bb55a46f3f5833e2e06ef"
+    "model": "procedural:realm-support:rations-depot",
+    "imageSha256": "d64682d70abdb4adf56bf7b63b3b1df6883f87afa5db91bcb473bd933d2a2dd4",
+    "modelSha256": "fb7cb92ba58d907efea21d319b5af9af6fd42bf9ce03877138b12e14113994a1"
   }
 }

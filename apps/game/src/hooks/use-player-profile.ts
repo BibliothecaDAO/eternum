@@ -1,4 +1,4 @@
-import { useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import {
   getPlayerDisplayName,
@@ -34,7 +34,8 @@ const useNamesRevision = () => {
     identityProfiles.getVersion,
     identityProfiles.getVersion,
   );
-  const user = useIdentitySessionStore((state) => state.session?.user);
+  const identity = useIdentitySession();
+  const user = identity.status === "signed-in" ? identity.session.user : undefined;
   const account = useAccountStore((state) => state.account?.address);
   return [profiles, user, account] as const;
 };

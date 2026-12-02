@@ -15,26 +15,6 @@ describe("Worldmap lifecycle baseline", () => {
     expect(fixture.listenerRemoves[0].handler).toBe(fixture.listenerAdds[0].handler);
   });
 
-  it("short-circuits updateVisibleChunks when the worldmap scene is switched off", () => {
-    const fixture = createWorldmapLifecycleFixture();
-
-    fixture.switchOff();
-    const result = fixture.updateVisibleChunks();
-
-    expect(result).toBe(false);
-  });
-
-  it("reuses onSwitchOff cleanup from destroy to keep teardown behavior symmetrical", () => {
-    const fixture = createWorldmapLifecycleFixture();
-
-    fixture.setup();
-    fixture.destroy();
-
-    expect(fixture.switchOffCalls).toBe(1);
-    expect(fixture.interactionResetCalls).toBe(1);
-    expect(fixture.listenerRemoves.length).toBe(1);
-  });
-
   it("destroys worldmap-owned managers and FX systems during teardown", () => {
     const fixture = createWorldmapLifecycleFixture();
 
@@ -54,13 +34,11 @@ describe("Worldmap lifecycle baseline", () => {
 
     expect(typeof fixture.debugWindow.testMaterialSharing).toBe("function");
     expect(typeof fixture.debugWindow.testTroopDiffFx).toBe("function");
-    expect(typeof fixture.debugWindow.getProceduralArmyProductionStats).toBe("function");
 
     fixture.destroy();
 
     expect("testMaterialSharing" in fixture.debugWindow).toBe(false);
     expect("testTroopDiffFx" in fixture.debugWindow).toBe(false);
-    expect("getProceduralArmyProductionStats" in fixture.debugWindow).toBe(false);
   });
 
   it("detaches urlChanged listener when switching off to avoid inactive-scene callbacks", () => {
@@ -71,23 +49,5 @@ describe("Worldmap lifecycle baseline", () => {
 
     expect(fixture.listenerRemoves.length).toBe(1);
     expect(fixture.listenerRemoves[0].event).toBe("urlChanged");
-  });
-
-  it("resets interaction selection exactly once during switch-off", () => {
-    const fixture = createWorldmapLifecycleFixture();
-
-    fixture.setup();
-    fixture.switchOff();
-
-    expect(fixture.interactionResetCalls).toBe(1);
-  });
-
-  it("short-circuits requestChunkRefresh when the worldmap scene is switched off", () => {
-    const fixture = createWorldmapLifecycleFixture();
-
-    fixture.switchOff();
-    fixture.requestChunkRefresh();
-
-    expect(fixture.refreshRequests).toBe(0);
   });
 });

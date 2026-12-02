@@ -1,6 +1,5 @@
-import { MusicRouterProvider } from "@/audio";
+import { MusicRouter } from "@/audio";
 
-/** The app's playlist (the router's fallback for every page outside a match), loaded only while music is on. */
-const MusicPlayer = () => <MusicRouterProvider>{null}</MusicRouterProvider>;
+const MusicPlayer = () => <MusicRouter playlist="app" />;
 
 export default MusicPlayer;

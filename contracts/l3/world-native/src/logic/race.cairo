@@ -81,7 +81,7 @@ pub struct DeepRace {
     glory: Felt252Dict<u128>,
     contribution: Felt252Dict<u128>,
     homes: Array<u64>,
-    finished: bool,
+    finishers: Array<u8>,
 }
 
 #[generate_trait]
@@ -110,7 +110,7 @@ pub impl DeepRaceImpl of DeepRaceTrait {
             glory: Default::default(),
             contribution: Default::default(),
             homes: array![],
-            finished: false,
+            finishers: array![],
         }
     }
 
@@ -152,8 +152,12 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         heights.span()
     }
 
-    fn finished(self: @DeepRace) -> bool {
-        *self.finished
+    fn finish_tick(self: @DeepRace, boundary: u64) -> bool {
+        if self.finishers.is_empty() {
+            return false;
+        }
+        finish(*self.game_id, Some(tie_winner(self.finishers.span())), boundary);
+        true
     }
 
     fn flush(ref self: DeepRace) {
@@ -196,11 +200,14 @@ pub impl DeepRaceImpl of DeepRaceTrait {
         let key = AspectKey { game_id: self.game_id, aspect };
         schedule_triumph(key, before, height, boundary);
         if height == self.finish_height {
-            finish(self.game_id, Some(aspect), boundary);
-            self.finished = true;
+            self.finishers.append(aspect);
         }
         height - before
     }
+}
+
+fn tie_winner(finishers: Span<u8>) -> u8 {
+    *finishers.at(0)
 }
 
 fn schedule_triumph(key: AspectKey, before: u32, height: u32, timestamp: u64) {
@@ -281,9 +288,6 @@ pub mod RaceState {
             self: @ComponentState<TContractState>, site: crate::resources::ResourceKey, home: u64, timestamp: u64,
         ) -> u32 {
             crate::logic::triumphs::site_beast_bps(site, home, timestamp)
-        }
-        fn finish_expired_race(ref self: ComponentState<TContractState>, game_id: u32, timestamp: u64) {
-            super::finish_expired(game_id, timestamp);
         }
         fn race_member(
             self: @ComponentState<TContractState>, key: crate::resources::ResourceKey,

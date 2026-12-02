@@ -1,17 +1,7 @@
-import { Effect } from "effect";
-import { finishAccountDeletions } from "./account-deletion";
-import { deliverWalletNotices } from "./wallet-changes";
-import { resendWalletNotices } from "./wallet-notices";
-import { createIdentityAuth, walletChainServicesOf, type IdentityAuth } from "./auth";
-import { encodeChainName } from "@realms-world/chain";
-import { identityL2Configuration } from "./l2";
-import { finishRecoveries } from "./wallet-recovery";
-import { superviseNotifiers } from "./directory";
+import { createIdentityAuth, type IdentityAuth } from "./auth";
+import { identityCronSteps, runCronSteps } from "./cron";
 import { decodeIdentityEnv, type IdentityEnv } from "./env";
 import { routeIdentityRequest } from "./routes";
-import { deliverQueuedSealGrants, sealCodeWorldOf } from "./seal-codes";
-import { settleShareInvites, shareWorldOf } from "./shares";
-import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
 
 /**
  * The identity Worker, served under the app's /api: better-auth owns /api/auth/*, and the rest are the account's
@@ -29,24 +19,9 @@ export default {
       readLaunchDirectory: () => fetchLaunchDirectory(env.LAUNCH),
     });
   },
-  async scheduled(_controller: ScheduledController, rawEnv: Record<string, unknown>): Promise<void> {
-    const env = decodeIdentityEnv(rawEnv);
-    await Effect.runPromise(deliverWalletNotices(env.DB, resendWalletNotices(env.RESEND_API_KEY, env.BASE_URL)));
-    await superviseNotifiers(env.DB, env.SHARD_NOTIFIER);
-    await finishWalletRecoveries(env);
-    await finishAccountDeletions(env);
-    await deliverQueuedSealGrants(sealCodeWorldOf(env, fetch));
-    await settleShareInvites(shareWorldOf(env, fetch));
-    await settleFragmentPayments(fragmentPaymentWorldOf(env));
+  scheduled(_controller: ScheduledController, rawEnv: Record<string, unknown>): Promise<void> {
+    return runCronSteps(identityCronSteps(decodeIdentityEnv(rawEnv)));
   },
-};
-
-/** Finishes default wallets' recoveries whose 7 days are up (wallet-recovery.ts); without our sponsor key none can be sent. */
-const finishWalletRecoveries = async (env: IdentityEnv) => {
-  const chain = walletChainServicesOf(env);
-  if (!chain.paymaster.canSponsor) return;
-  const chainId = encodeChainName(identityL2Configuration(env).chainId);
-  await finishRecoveries({ ...chain, db: env.DB, guardian: env.GUARDIAN, chainId });
 };
 
 /** Reads completed game slot numbers from the launch Worker through its service binding. */
