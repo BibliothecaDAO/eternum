@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -61,7 +62,13 @@ const directoryGames = vi.hoisted(() => ({
     clock_scale?: number;
     quest_bonus_percent?: number | null;
     clock: { start_main_at: number; end_at: number };
-    player_state?: { ancient_seal: boolean; welcome_pack: boolean; structures: never[]; fragments: number | null };
+    player_state?: {
+      ancient_seal: boolean;
+      welcome_pack: boolean;
+      structures: never[];
+      fragments: number | null;
+      fragment_spends?: FragmentSpendCommand[];
+    };
   }[],
   isError: false,
   error: null as unknown,
@@ -134,6 +141,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
+import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { packContents, REPEATABLE_SHOP_PACKS, purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet } from "@/ui/modules/identity/test-wallet";
@@ -715,12 +723,33 @@ it("tells a Seal holder on the Welcome Pack that the Seal gives its quest reward
 
 const SEAL_FRAGMENTS = nativeFragmentConstants.SEAL_FRAGMENTS;
 
-const gameBeforeItsStart = (sealHeld: boolean, fragments: number) => ({
+const gameBeforeItsStart = (
+  sealHeld: boolean,
+  fragments: number,
+  fragment_spends: FragmentSpendCommand[] = ["BuySeal", "BuyGiftSeal"],
+) => ({
   ...LIVE_GAME,
   status: "Registration",
   clock: { start_main_at: 9_000_000_000, end_at: 9_999_999_999 },
-  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments },
+  player_state: { ancient_seal: sealHeld, welcome_pack: false, structures: [], fragments, fragment_spends },
 });
+
+it.each([["BuySeal"], ["BuyGiftSeal"]] as const)(
+  "offers a Seal for Fragments in the app's Shop only as the game sells it, when it sells %s alone",
+  async (sold) => {
+    directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS, [sold])];
+    const page = await mount("/shop");
+    await openSealConfirm(page);
+    for (const [label, command] of [
+      [SHOP_WORDS.forMe, "BuySeal"],
+      [SHOP_WORDS.asGift, "BuyGiftSeal"],
+    ] as const) {
+      await chooseSealFor(label);
+      expect(payInConfirm("fragments") !== null, label).toBe(command === sold);
+      expect(payInConfirm("dollars")).not.toBeNull();
+    }
+  },
+);
 
 it("sells the Ancient Seal for Fragments from the app Shop in a game before its start, as the game's own command, after showing its price", async () => {
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
@@ -864,6 +893,16 @@ it("holds the app's Seal payments, dollars too, while a Seal payment sent in the
   });
   for (const kind of ["fragments", "dollars"] as const) expect(payInConfirm(kind)?.disabled).toBe(false);
   expect(gameCommands.submitted).toEqual([]);
+});
+
+it("shows a Seal payment's refusal from the game on the app's Seal card, until a Seal payment goes through", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  await paySealOnce(GAME.gameId, "buy_seal", () => Promise.reject(new Error("refused"))).catch(() => {});
+  const page = await mount("/shop");
+  const card = () => page.querySelector('[data-shop-offer="seal"]')?.textContent;
+  expect(card()).toContain(SHOP_WORDS.passFailed);
+  await act(() => paySealOnce(GAME.gameId, "buy_seal", async () => "0x3"));
+  expect(card()).not.toContain(SHOP_WORDS.passFailed);
 });
 
 it("sends one Seal payment for a double press", async () => {

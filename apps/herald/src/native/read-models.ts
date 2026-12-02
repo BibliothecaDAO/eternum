@@ -29,6 +29,7 @@ import {
   questBonusPercent,
   raceFinishHeight,
   readAspectBaneDay,
+  fragmentCommandsSold,
   sellsFragments,
   triumphPercentsOf,
   visibleFragmentsBalance,
@@ -238,6 +239,7 @@ function directoryPlayerState(
     structures: structures.map((row) => playerStructure(row, game, settlement, facts, input.timestamp)),
     today_quest: todayQuestOf(number(game.game_id), structures, facts, input, player),
     fragments: fragmentsOf(game, facts, player),
+    fragment_spends: fragmentCommandsSold(...fragmentRulesOf(game, facts)),
     ancient_seal: sealHolders(facts.seals, game.game_id).has(player),
     welcome_pack: gameRows(facts.packClaims, game.game_id).some(
       (row) => address(row.account) === player && toJsonValue(row.pack_id) === "Welcome" && row.claimed === true,
@@ -248,13 +250,16 @@ function directoryPlayerState(
 function fragmentsOf(game: Row, facts: DirectoryRows, player: string): number | null {
   const own = gameRows(facts.fragments, game.game_id).find((row) => address(row.account) === player);
   const balance = own ? number(own.balance) : 0;
+  return visibleFragmentsBalance(balance, sellsFragments(...fragmentRulesOf(game, facts)));
+}
+
+function fragmentRulesOf(game: Row, facts: DirectoryRows) {
   const release = gameRows(facts.releases, game.game_id)[0];
   const rules = gameRows(facts.rules, game.game_id)[0];
-  const sold =
-    release !== undefined &&
-    rules !== undefined &&
-    sellsFragments({ release_id: number(release.release_id) }, { command_mask: integer(rules.command_mask) });
-  return visibleFragmentsBalance(balance, sold);
+  return [
+    release && { release_id: number(release.release_id) },
+    rules && { command_mask: integer(rules.command_mask) },
+  ] as const;
 }
 
 function todayQuestOf(

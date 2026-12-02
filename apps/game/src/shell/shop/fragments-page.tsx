@@ -254,13 +254,8 @@ const useOwnedOffers = (game: ShopGameRef | null): OwnedOffers => {
   return { seal: state?.ancient_seal === true, welcome: state?.welcome_pack === true };
 };
 
-const SEAL_CALL_WORDS = {
-  buy_seal: { busy: SHOP_WORDS.getting, failed: SHOP_WORDS.passFailed },
-  buy_gift_seal: { busy: SHOP_WORDS.gifting, failed: SHOP_WORDS.giftFailed },
-} satisfies Record<SealCall, { busy: string; failed: string }>;
-
 const sealCallOf = (spend: SealFragments | null, call: SealCall) => ({
-  spend: spend && (() => spend.buy(call)),
+  spend: spend?.sold(call) ? () => spend.buy(call) : null,
   busy: spend?.sending ? SEAL_CALL_WORDS[spend.sending].busy : null,
 });
 

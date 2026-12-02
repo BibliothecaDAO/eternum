@@ -34,6 +34,7 @@ import { IdentityRequestError } from "@realms-world/identity";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
+import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
 import { transferArmies } from "../army/transfer-fixture";
@@ -114,13 +115,13 @@ const view = (over: Partial<ShopViewProps>) => {
     root.render(
       <ShopView
         fragments={340}
-        pass={{ held: false, buying: false, onBuy }}
+        pass={{ held: false, onBuy }}
         questBonus={50}
         bonusHeld={null}
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0 }}
         welcomeClaimed={false}
         buyingItem={null}
-        gifting={false}
+        sealPayment={{ sending: null, refused: null }}
         gifts={[]}
         onBuyItem={onBuyItem}
         onDirectCheckout={onDirectCheckout}
@@ -245,8 +246,8 @@ describe("the shop", () => {
 
   it("takes no second payment for the Seal, in Fragments or dollars, while one in Fragments is being sent", () => {
     for (const [sending, busy] of [
-      [{ gifting: true }, SHOP_WORDS.gifting],
-      [{ pass: { held: false, buying: true, onBuy: () => {} } }, SHOP_WORDS.getting],
+      [{ sealPayment: { sending: "buy_gift_seal", refused: null } }, SHOP_WORDS.gifting],
+      [{ sealPayment: { sending: "buy_seal", refused: null } }, SHOP_WORDS.getting],
     ] as const) {
       view({ fragments: 1_500 });
       act(() => buyCard("seal")!.click());
@@ -289,6 +290,15 @@ describe("the shop", () => {
     act(() => buyCard("seal")!.click());
     expect(payFragments(PASS_PRICE)?.disabled).toBe(false);
     expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))?.disabled).toBe(false);
+  });
+
+  it("shows a Seal payment's refusal from the app's Shop on the game's Seal card, until a Seal payment goes through", async () => {
+    await paySealOnce(1, "buy_gift_seal", () => Promise.reject(new Error("refused"))).catch(() => {});
+    renderShop([{ model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "1500" } }]);
+    const card = () => host.querySelector('[data-shop-offer="seal"]')?.textContent;
+    expect(card()).toContain(SHOP_WORDS.giftFailed);
+    await act(() => paySealOnce(1, "buy_seal", async () => "0x3"));
+    expect(card()).not.toContain(SHOP_WORDS.giftFailed);
   });
 
   it("holds a Seal payment in game, and the dollar one, until it is answered, and sends it once", async () => {

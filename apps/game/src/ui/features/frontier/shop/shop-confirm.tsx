@@ -9,6 +9,7 @@ import {
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
 
+import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SEAL_ART_URL, shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -17,6 +18,11 @@ import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { OfferPrice } from "./shop-offers";
 
 const SEAL_FRAGMENTS = nativeFragmentConstants.SEAL_FRAGMENTS;
+
+export const SEAL_CALL_WORDS = {
+  buy_seal: { busy: SHOP_WORDS.getting, failed: SHOP_WORDS.passFailed },
+  buy_gift_seal: { busy: SHOP_WORDS.gifting, failed: SHOP_WORDS.giftFailed },
+} satisfies Record<SealCall, { busy: string; failed: string }>;
 
 export type SealFor = "me" | "gift";
 

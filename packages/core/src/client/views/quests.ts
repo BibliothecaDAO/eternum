@@ -1,6 +1,6 @@
 import { SCOPE_INPUT_MODELS } from "../../sync/model-manifest";
 import {
-  type FRAGMENT_SPEND_COMMANDS,
+  FRAGMENT_SPEND_COMMANDS,
   questCatalog,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -250,6 +250,11 @@ const sellsFragmentCommand = (
   release.release_id >= nativeReleaseConstants.SEAL_RELEASE &&
   rules !== undefined &&
   isCommandEnabled(rules, command);
+
+export const fragmentCommandsSold = (
+  release: { readonly release_id: number } | undefined,
+  rules: { readonly command_mask: bigint } | undefined,
+): FragmentSpendCommand[] => FRAGMENT_SPEND_COMMANDS.filter((command) => sellsFragmentCommand(release, rules, command));
 
 export const sellsFragments = (
   release: { readonly release_id: number } | undefined,

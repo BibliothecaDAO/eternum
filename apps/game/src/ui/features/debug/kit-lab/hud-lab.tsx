@@ -987,13 +987,13 @@ export const HudLab = () => {
         {lab.shop && (
           <ShopView
             fragments={lab.shop.fragments}
-            pass={lab.shop.held ? { held: true } : { held: false, buying: false, onBuy: noop }}
+            pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
             questBonus={50}
             bonusHeld={null}
             bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
             welcomeClaimed={lab.shop.held}
             buyingItem={null}
-            gifting={false}
+            sealPayment={{ sending: null, refused: null }}
             gifts={[]}
             onBuyItem={noop}
             onDirectCheckout={noop}

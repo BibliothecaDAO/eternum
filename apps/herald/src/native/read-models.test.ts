@@ -163,7 +163,9 @@ it("serves the player's Fragments and Ancient Seal per game, keeping positive ba
     false,
     false,
   ]);
+  expect([state(1, "0x222").fragment_spends, state(2, "0x333").fragment_spends]).toEqual([["BuySeal"], []]);
   rows.GameRelease = [];
+  expect(state(1, "0x111").fragment_spends).toEqual([]);
   expect(state(1, "0x111").fragments).toBe(1_500);
   expect(state(1, "0x222").fragments).toBeNull();
 });
