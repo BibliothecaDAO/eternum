@@ -992,10 +992,10 @@ non-active relic slot with Tier I relics from the relic slots strip; and a held 
 swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
-moment is reached (an army runs out of stamina). Its header shows the player's Fragment balance and **+ Get** (web
-checkout), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Seal**). **Featured** shows the **Ancient
-Seal** hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its
-bonus to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
+moment is reached (an army runs out of stamina). Its header holds only its title and close (the balance stays on the top
+bar), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Seal**). **Featured** shows the **Ancient Seal**
+hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its bonus
+to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
 Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
 exists it says the Ancient Seal is held), the **Game supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
 Relics** with owned badges, plus **Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10
@@ -1004,14 +1004,14 @@ with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and rep
 the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`,
 `shop-held`.
 
-**Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **+
-Get**, **Get Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's
-packs (100, 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in
-dollars, quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered. A
-Pack or Seal checkout shows its art, name, price and **You get** grid; on delivery the purchase opens over the screen,
-each item landing as a card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and
-**Collect** (a gift's **Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()`
-(hidden in store shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
+**Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **Get
+Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's packs (100,
+500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in dollars,
+quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered. A Pack or Seal
+checkout shows its art, name, price and **You get** grid; on delivery the purchase opens over the screen, each item
+landing as a card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and **Collect** (a
+gift's **Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store
+shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
 `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`, `fragments-pay`, desktop and phone).
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.

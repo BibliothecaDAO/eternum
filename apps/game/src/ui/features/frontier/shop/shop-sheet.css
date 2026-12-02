@@ -4,38 +4,6 @@
   gap: theme(spacing[2.5]);
 }
 
-.shop-vault-head {
-  display: inline-flex;
-  align-items: center;
-  gap: theme(spacing[1.5]);
-}
-
-.shop-vault-get {
-  display: inline-flex;
-  height: 28px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid rgb(var(--hud-gold) / 0.55);
-  border-radius: var(--hud-radius-chip);
-  background: color-mix(in srgb, rgb(var(--hud-gold)) 14%, var(--hud-well));
-  padding: 0 theme(spacing[2.5]);
-  font-family: var(--hud-font);
-  font-size: var(--hud-text-label);
-  line-height: var(--hud-leading-label);
-  font-weight: var(--hud-weight-strong);
-  color: rgb(var(--hud-gold));
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--hud-fast) var(--hud-ease),
-    border-color var(--hud-fast) var(--hud-ease);
-}
-
-.shop-vault-get:hover {
-  border-color: rgb(var(--hud-gold));
-  background: color-mix(in srgb, rgb(var(--hud-gold)) 22%, var(--hud-well));
-}
-
 .shop-sheet-gifts {
   display: flex;
   flex-direction: column;

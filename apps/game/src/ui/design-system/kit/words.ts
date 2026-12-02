@@ -1754,7 +1754,6 @@ export const SHOP_WORDS = {
   passFailed: `Could not buy ${ANCIENT_SEAL}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
-  getFragmentsShort: "+ Get",
   gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
