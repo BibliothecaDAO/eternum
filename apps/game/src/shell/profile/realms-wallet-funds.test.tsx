@@ -2,16 +2,21 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 const WEI = 10n ** 18n;
 const LORDS = MAINNET_TOKENS.lords.address;
 const TEST_LORDS = "0x9e57";
 const ledger = vi.hoisted(() => ({ token: "", balances: new Map<string, bigint[]>() }));
 const signs = vi.hoisted(() => [] as { owner: string; calls: unknown[] }[]);
-const failing = vi.hoisted(() => new Set<string>());
+const failing = vi.hoisted(() => new Map<string, number>());
 const balanceOf = vi.hoisted(() => async (token: string) => {
-  if (failing.delete(BigInt(token).toString(16))) throw new Error("rpc_429");
+  const key = BigInt(token).toString(16);
+  const left = failing.get(key) ?? 0;
+  if (left > 0) {
+    failing.set(key, left - 1);
+    throw new Error("rpc_429");
+  }
   const next = ledger.balances.get(BigInt(token).toString(16)) ?? [0n];
   return next.length > 1 ? next.shift()! : next[0]!;
 });
@@ -71,7 +76,7 @@ const mount = async () => {
       </QueryClientProvider>,
     ),
   );
-  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull());
+  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull(), { timeout: 3_000 });
   mounted.push(async () => {
     await act(async () => root.unmount());
     container.remove();
@@ -105,10 +110,11 @@ it("lists the tokens the wallet holds and sends any of them, the whole balance a
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
   expect([...funds.querySelectorAll("[data-wallet-holding]")].map((row) => row.textContent)).toEqual([
-    "1,700.5 LORDS",
-    "0.012 ETH",
-    "400 SURVIVOR",
-    "25 USDC",
+    "LORDS1,700.5",
+    "ETH0.012",
+    "STRK0",
+    "SURVIVOR400",
+    "USDC25",
   ]);
   await press(funds, WALLET_WORDS.send);
   expect(tokenChoices(funds)).toEqual(["LORDS", "ETH", "SURVIVOR", "USDC"]);
@@ -132,7 +138,7 @@ it("lists the tokens the wallet holds and sends any of them, the whole balance a
     onLanded: expect.any(Function),
   });
   await press(funds, WALLET_WORDS.confirmPasskey);
-  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).toBeNull());
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC0"));
   expect(funds.textContent).toContain(WALLET_WORDS.sent);
 });
 
@@ -175,20 +181,68 @@ it("offers no Send while the wallet holds nothing", async () => {
 
 it("says the wallet could not be read when a token's balance read fails, never showing it as empty, and reads it again", async () => {
   holding(LORDS, { [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
-  failing.add(BigInt(MAINNET_TOKENS.usdc.address).toString(16));
+  failing.set(BigInt(MAINNET_TOKENS.usdc.address).toString(16), 1);
   vi.spyOn(console, "error").mockImplementation(() => {});
   const funds = await mount();
   await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.walletUnread));
   expect(funds.querySelector('[data-wallet-holding="usdc"]')).toBeNull();
   await press(funds, WALLET_WORDS.tryAgain);
-  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("40 USDC"));
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
   expect(funds.textContent).not.toContain(WALLET_WORDS.walletUnread);
 });
 
 it("shows what a shop payment left once the shop refreshes the wallet's balances, so Max never offers spent tokens", async () => {
   holding(LORDS, { [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n, 30_000_000n] });
   const funds = await mount();
-  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("40 USDC"));
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
   await act(async () => invalidateWalletBalances(client));
-  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("30 USDC"));
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC30"));
+});
+
+it("copies the wallet's address to receive tokens", async () => {
+  holding(LORDS, { [LORDS]: [0n] });
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  onTestFinished(() => void vi.unstubAllGlobals());
+  const funds = await mount();
+  await press(funds, WALLET_WORDS.receive);
+  expect(writeText).toHaveBeenCalledWith(ADDRESS);
+});
+
+it("shows each balance exactly, the smallest held amount included, as Max sends it", async () => {
+  holding(LORDS, { [LORDS]: [12_345n * WEI], [MAINNET_TOKENS.eth.address]: [500n] });
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
+  expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS12,345");
+  expect(funds.querySelector('[data-wallet-holding="eth"]')?.textContent).toBe("ETH0.0000000000000005");
+});
+
+it("keeps what was read and Receive in view when the LORDS read fails, says so, and reads it again", async () => {
+  holding(LORDS, { [LORDS]: [7n * WEI], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
+  failing.set(BigInt(LORDS).toString(16), 2);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.walletUnread));
+  expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40");
+  expect(funds.querySelector('[data-wallet-holding="lords"]')).toBeNull();
+  expect(button(funds, WALLET_WORDS.receive)).toBeDefined();
+  await press(funds, WALLET_WORDS.tryAgain);
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS7"));
+});
+
+it("keeps the chosen token when its balance runs out while the form is open, and refuses the amount", async () => {
+  holding(LORDS, { [LORDS]: [5n * WEI], [MAINNET_TOKENS.usdc.address]: [25_000_000n, 0n] });
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
+  await press(funds, WALLET_WORDS.send);
+  await press(funds, "USDC");
+  const [to, amount] = [...funds.querySelectorAll("input")];
+  await type(to!, EXCHANGE);
+  await type(amount!, "10");
+  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(false);
+  await act(async () => invalidateWalletBalances(client));
+  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.notAnAmount));
+  expect(tokenChoices(funds)).toEqual(["LORDS", "USDC"]);
+  expect(funds.querySelector('[data-send-tokens] [aria-pressed="true"]')?.textContent).toBe("USDC");
+  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
 });

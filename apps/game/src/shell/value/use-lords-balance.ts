@@ -2,7 +2,7 @@ import { useQuery, type QueryClient } from "@tanstack/react-query";
 
 import { environmentLedger, lordsOf } from "./ledger";
 
-export type WalletFunds = { token: string; balance: bigint };
+type WalletFunds = { token: string; balance: bigint };
 
 const WALLET_FUNDS_QUERY_KEY = ["shell", "wallet-funds"] as const;
 const READ_DEADLINE_MS = 15_000;

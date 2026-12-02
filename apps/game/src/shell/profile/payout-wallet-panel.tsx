@@ -302,14 +302,13 @@ const Linked = ({
         name={isDefault ? WALLET_WORDS.realmsWallet : undefined}
         chip={{ icon: "check", word: chipWord }}
       />
+      <PrizesGoHere />
       {reward && (reward.status === "sending" || reward.status === "paid") && (
         <PayoutWalletRewardBanner reward={reward} />
       )}
       {isDefault && <RealmsWalletFunds address={address} onSending={setSending} />}
       {!sending && (
         <>
-          {isDefault && <RealmsWalletRecovery address={address} onRecover={onRecover} />}
-          <PrizesGoHere />
           <div className="grid grid-cols-2 gap-3">
             <AppButton kind="secondary" icon="refresh" onClick={onReplace}>
               {WALLET_WORDS.replace}
@@ -318,9 +317,10 @@ const Linked = ({
               {WALLET_WORDS.unlink}
             </AppButton>
           </div>
+          {isDefault && <RealmsWalletRecovery address={address} onRecover={onRecover} />}
           <p className="flex items-center gap-2.5 text-app-body text-app-muted">
             <SemanticIcon name="clock" size={22} />
-            {WALLET_WORDS.newWalletWaits(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}
+            {WALLET_WORDS.newWalletPaidAfter(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}
           </p>
         </>
       )}

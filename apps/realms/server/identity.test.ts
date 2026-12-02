@@ -2364,6 +2364,7 @@ describe("default wallet", () => {
     expect(((await paid.json()) as { fee: unknown }).fee).toEqual(fee);
     expect(paymaster.build).toHaveBeenLastCalledWith(wallet.address, [transfer, transfer], null, "wallet");
     const elsewhere = { contractAddress: "0x5ca1ab1e", entrypoint: "transfer", calldata: ["0x5"] };
+    isDeployed.mockResolvedValueOnce(true);
     paymaster.build.mockResolvedValueOnce(built(executionFor([elsewhere]), fee));
     await browser.request("/api/auth/wallet/default/build", { body: { calls: [elsewhere] } });
     expect(paymaster.build).toHaveBeenLastCalledWith(wallet.address, [elsewhere], null, "wallet");

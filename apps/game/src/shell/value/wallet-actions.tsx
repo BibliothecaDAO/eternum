@@ -359,7 +359,7 @@ const feeRose = (shown: WalletFee | null, built: WalletFee | null) =>
   built !== null && (shown === null || built.max > shown.max);
 
 /** The network fee the default wallet pays itself: about its estimate, never more than its max. */
-export const FeeLine = ({ fee }: { fee: WalletFee }) => (
+const FeeLine = ({ fee }: { fee: WalletFee }) => (
   <span className="text-app-label text-app-muted">
     {WALLET_WORDS.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))}
   </span>

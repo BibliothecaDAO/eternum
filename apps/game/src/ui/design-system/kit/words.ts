@@ -2212,6 +2212,8 @@ export const ACCOUNT_DELETION_WORDS = {
  * drawn with. Also the wallets an account links, and Ready for a player with none.
  */
 export const WALLET_WORDS = {
+  receive: "Receive",
+  holdings: "Holdings",
   payoutWallet: "Payout wallet",
   prizesGoHere: "Prizes go here",
   stepWallet: "Wallet",
@@ -2263,6 +2265,7 @@ export const WALLET_WORDS = {
   copyAddressFailed: "Could not copy address",
   newWalletWaits: (hours: number) =>
     `A wallet is paid once linked for ${hours} hours, your first too. One that replaces another also waits ${hours} hours from its first payout request`,
+  newWalletPaidAfter: (hours: number) => `A new wallet is paid after ${hours} hours.`,
   replace: "Replace",
   unlink: "Unlink",
   unlinkTitle: "Unlink wallet",
