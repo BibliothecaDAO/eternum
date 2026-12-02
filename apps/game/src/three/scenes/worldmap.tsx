@@ -70,7 +70,8 @@ import { SceneManager } from "@/three/scene-manager";
 import { CameraView } from "@/three/scenes/camera-view";
 import { CAMERA_CONFIG } from "@/three/constants";
 import { type SceneSetupContext } from "@/three/scenes/hexagon-scene";
-import { type RenderVisualProfile } from "@/three/render-profile";
+import { settledGraphics, type RenderVisualProfile } from "@/three/render-profile";
+import { compilesSlowlyOnAPhone } from "@/three/graphics-preferences";
 import { WorldmapPerfSimulation } from "@/three/scenes/worldmap-perf-simulation";
 import type { CameraClaim } from "@/three/scenes/camera-moves";
 import {
@@ -4399,12 +4400,17 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    const warming = this.compilePipelines.blocksFrames?.() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
+    const warming = this.warmsBehindTheDoorway() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
     if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
     await this.compilePipelines(this.scene, this.scene);
     markGameEntryMilestone("worldmap-models-ready");
+  }
+
+  private warmsBehindTheDoorway(): boolean {
+    const device = settledGraphics()?.device;
+    return Boolean(this.compilePipelines.blocksFrames?.()) && !(device && compilesSlowlyOnAPhone(device));
   }
 
   private async waitForLatestTerrainPresentation(): Promise<void> {

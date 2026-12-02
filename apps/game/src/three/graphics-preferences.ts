@@ -13,8 +13,10 @@ export interface GraphicsDevice {
 
 const STORAGE_KEY = "eternum-graphics";
 
-const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality =>
-  device.compilesShadersSynchronously && device.isPhone ? "low" : "high";
+export const compilesSlowlyOnAPhone = (device: GraphicsDevice): boolean =>
+  device.compilesShadersSynchronously && device.isPhone;
+
+const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality => (compilesSlowlyOnAPhone(device) ? "low" : "high");
 
 const isGraphicsQuality = (value: unknown): value is GraphicsQuality =>
   GRAPHICS_QUALITIES.some((quality) => quality === value);
