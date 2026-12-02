@@ -58,6 +58,7 @@ const STUDIO_SUBJECTS = [
   "column",
   "banner",
   "buildings",
+  "king",
 ] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
@@ -65,6 +66,7 @@ const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
 const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
 const FIRST_MARCHER = FIRST_GUARD + STUDIO_PLACES.guards.length;
 const FIRST_MUSTER = FIRST_MARCHER + STUDIO_PLACES.routes.length;
+const KING = FIRST_MUSTER + STUDIO_PLACES.musters.length;
 const STUDIO_ORDER = 5;
 const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
@@ -74,6 +76,7 @@ const GUARD_SIGHT_CLEARANCE = 1.2;
 const GUARD_SIGHT_REACH = 2;
 const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 const FOOT_TROOPS = [TroopType.Knight, TroopType.Archer] as const;
+const KNIGHT = { category: TroopType.Knight, tier: TroopTier.T1 };
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
 const REALM_DUST_SCALE = 1.5;
@@ -181,6 +184,7 @@ export class StudioStage {
     else if (name === "march") this.march();
     else if (name === "muster") this.muster();
     else if (name === "found") this.foundRealm(Number(args.after ?? 0));
+    else if (args.standing) this.setRealmLevel(Number(args.level));
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -194,6 +198,7 @@ export class StudioStage {
     const names = [
       "realm",
       "hyperstructure",
+      "king",
       "attacker",
       "defender",
       "firstCastle",
@@ -465,6 +470,11 @@ export class StudioStage {
       const color = catalogOrder(STUDIO_ORDER).color;
       armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color });
     });
+    if (!this.cast.has("king")) armies.withdraw(KING);
+    else {
+      const { king, realm } = STUDIO_PLACES;
+      armies.place({ entityId: KING, ...KNIGHT, hex: king, yaw: facing(king, realm), color: "#e1b955" });
+    }
   }
 
   private placeFighter(entityId: number, troop: StudioTroop, hex: Hex, foe: Hex, color: string): void {

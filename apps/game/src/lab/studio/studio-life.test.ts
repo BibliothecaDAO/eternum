@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { BuildingType, TroopType } from "@bibliothecadao/types";
 
 import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
+import { worldYawBetween } from "@/three/utils/unit-facing";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
@@ -166,6 +167,7 @@ describe("the set", () => {
       "column",
       "banner",
       "buildings",
+      "king",
     ]);
   });
 
@@ -326,4 +328,25 @@ it("founds the realm: its site stays empty for the wait, then the Settlement ris
   roll(1.2);
   expect(realm.group.visible).toBe(true);
   expect(baseHeight()).toBeCloseTo(0.025);
+});
+
+it("stands one Knight before the realm in the king's take, facing it, with the realm already at its last level", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn() };
+  const realms = [0, 1, 2, 3].map(() => ({ group: { visible: false }, setMatrixAt: vi.fn() }));
+  Object.assign(stage, { armies, realms, realmHeights: [1, 1, 1, 1] });
+  stage.reset(STUDIO_TAKES.king.cast);
+  let ended = false;
+  void stage.play(STUDIO_TAKES.king.path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+
+  const { king, realm } = STUDIO_PLACES;
+  const atKing = armies.place.mock.calls
+    .map(([army]) => army)
+    .filter(({ hex }) => hex.col === king.col && hex.row === king.row);
+  expect(atKing.at(-1)).toMatchObject({ category: TroopType.Knight });
+  const yawToRealm = worldYawBetween(terrainHexToWorld(king.col, king.row), terrainHexToWorld(realm.col, realm.row));
+  expect(atKing.at(-1).yaw).toBeCloseTo(yawToRealm);
+  expect(stage.status().realmLevel).toBe(3);
+  expect(realms.map(({ group }) => group.visible)).toEqual([false, false, false, true]);
 });

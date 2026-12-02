@@ -12,6 +12,7 @@ import { STUDIO_FRAMES, STUDIO_TAKES, takePath, type StudioFrame } from "./takes
 const places = {
   realm: [1, 0, 1],
   hyperstructure: [9, 0, 2],
+  king: [1, 0, 6],
   attacker: [5, 0, 8],
   defender: [6, 0, 8],
   firstCastle: [0, 0, 14],
@@ -42,6 +43,7 @@ const standAt = ({ col, row }: { col: number; row: number }): [number, number, n
 const standing = {
   realm: standAt(STUDIO_PLACES.realm),
   hyperstructure: standAt(STUDIO_PLACES.hyperstructure),
+  king: standAt(STUDIO_PLACES.king),
   attacker: standAt(STUDIO_PLACES.attacker),
   defender: standAt(STUDIO_PLACES.defender),
   firstCastle: standAt(STUDIO_PLACES.firstCastle),

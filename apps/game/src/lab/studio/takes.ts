@@ -186,6 +186,31 @@ export const STUDIO_TAKES = {
       cues: [{ at: 0.5, trigger: "muster" }],
     }),
   },
+  king: {
+    label: "A Knight over his realm",
+    shot: "Low behind a Knight's shoulder as he looks out on his realm at its last level, then a crane up past him onto it.",
+    cast: ["realm", "king"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 1.1, turn: 0, tilt: -4 },
+    path: ({ king, realm }) => ({
+      keys: [
+        { t: 0, target: above(king, 0.7), distance: 2.6, tilt: 84, turn: -14, fov: 30, bokeh: 1.6 },
+        { t: 4.5, target: above(along(king, realm, 0.6), 1), distance: 6, tilt: 78, turn: 8, fov: 28, ease: "inOut" },
+        {
+          t: 7.5,
+          target: above(along(king, realm, 0.75), 1.2),
+          distance: 7.5,
+          tilt: 72,
+          turn: 14,
+          fov: 28,
+          bokeh: 0.8,
+          ease: "out",
+        },
+      ],
+      cues: [{ at: 0, trigger: "realm", args: { level: 3, standing: true } }],
+    }),
+  },
   founding: {
     label: "Founding a realm",
     shot: "A low push-in on an empty hex at the land's edge: dust bursts and a new Settlement rises out of the ground.",

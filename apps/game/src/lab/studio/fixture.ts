@@ -66,6 +66,7 @@ export const STUDIO_PLACES = (() => {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
     hyperstructure: { col: 17, row: 6 },
+    king: { col: realm.col, row: realm.row + 4 },
     attacker: centre.attacker,
     defender: centre.defender,
     battleLine,
@@ -93,6 +94,7 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
     [
       STUDIO_PLACES.realm,
       STUDIO_PLACES.hyperstructure,
+      STUDIO_PLACES.king,
       ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
       ...STUDIO_PLACES.castles,
       ...STUDIO_PLACES.routes.flat(),
