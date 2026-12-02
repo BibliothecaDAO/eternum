@@ -140,9 +140,8 @@ const LeaderCard = ({ owner, bank }: { owner: string; bank: LeaderBank }) => {
         </p>
         <p className="text-app-label text-app-muted">{REFERRALS_WORDS.cashout(LEADER_PAYOUT_CURRENCY)}</p>
         {codes.length > 0 && (
-          <section className="flex flex-col gap-2" data-referrals-codes>
-            <span className="text-app-strong text-app-ink">{REFERRALS_WORDS.sealCodes}</span>
-            <GiftedSealCodesList gifts={codes} surface={APP_GIFT_SURFACE} />
+          <section data-referrals-codes>
+            <GiftedSealCodesList gifts={codes} surface={APP_GIFT_SURFACE} title={REFERRALS_WORDS.sealCodes} />
           </section>
         )}
       </div>
