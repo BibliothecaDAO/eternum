@@ -118,16 +118,6 @@ fn register(d: Deployment, game_id: u32, entitlement: world_test_support::tests:
     snforge_std::stop_cheat_caller_address(d.games);
 }
 
-fn deep_paid_to(d: Deployment, game_id: u32, now: u64) {
-    interact_with_state(
-        d.games,
-        || {
-            let tick = now / crate::clock::armies_tick_seconds(crate::logic::game::game(game_id));
-            crate::state::write().deep.paid_tick.write(game_id, Some(tick));
-        },
-    );
-}
-
 #[feature("safe_dispatcher")]
 fn grant_seal(d: Deployment, game_id: u32, account: starknet::ContractAddress) -> bool {
     snforge_std::start_cheat_caller_address(d.games, world_test_support::tests::authority());
@@ -544,7 +534,6 @@ fn a_late_seal_attaches_the_bonus_without_bypassing_any_quest() {
             .end,
     );
     snforge_std::start_cheat_block_timestamp(d.games, tomorrow);
-    deep_paid_to(d, game_id, tomorrow);
     assert!(grant_seal(d, game_id, d.actor));
     assert!(grant_seal(d, game_id, d.actor));
     interact_with_state(

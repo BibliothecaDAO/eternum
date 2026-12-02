@@ -2082,27 +2082,11 @@ fn live_garrisons_left_a_day_before_the_end_still_write_the_race_result_and_thei
     assert_eq!(race_standing(twin, twin_game, twin_homes), at_day_end);
 }
 
-#[feature("safe_dispatcher")]
-fn credited(d: Deployment, game_id: u32, account: starknet::ContractAddress, now: u64) -> bool {
-    snforge_std::start_cheat_caller_address(d.games, world_test_support::tests::authority());
-    snforge_std::start_cheat_block_timestamp(d.games, now);
-    let accepted = world_test_support::tests::entry::IHomeGrantsSafeDispatcherTrait::credit_fragments(
-        world_test_support::tests::entry::IHomeGrantsSafeDispatcher { contract_address: d.games },
-        game_id,
-        crate::fragments::FragmentCredit { id: 'idle-deep', account, amount: 100 },
-    )
-        .is_ok();
-    snforge_std::stop_cheat_caller_address(d.games);
-    accepted
-}
-
 #[test]
-fn refused_settle_commands_keep_a_long_gaps_walks_until_a_credit_is_accepted() {
+fn refused_settle_commands_keep_a_long_gaps_walks_until_the_deep_reaches_the_clock() {
     let (d, game_id, _, owner, _) = held_deep(32, full_race(), every_site_at_the_empire_cap());
-    world_test_support::tests::entry::set_operator(d, world_test_support::tests::authority());
     let now = START + 200 * TICK;
     set_paid(d, game_id, now / TICK - 34);
-    assert!(!credited(d, game_id, owner.actor, now));
     let mut plays: u32 = 0;
     while paid(d, game_id) < now / TICK {
         let before = paid(d, game_id);
@@ -2112,9 +2096,9 @@ fn refused_settle_commands_keep_a_long_gaps_walks_until_a_credit_is_accepted() {
         plays += 1;
     }
     assert_eq!(plays, 2);
+    assert_eq!(paid(d, game_id), now / TICK);
     let (settled, result) = interact_with_state(
         d.games, || (crate::logic::game::game(game_id).settled, crate::logic::race::result(game_id)),
     );
     assert!(!settled && result.is_none());
-    assert!(credited(d, game_id, owner.actor, now));
 }

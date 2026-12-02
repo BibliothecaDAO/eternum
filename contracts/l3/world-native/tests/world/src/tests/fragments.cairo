@@ -64,26 +64,28 @@ fn deep_paid_to(d: super::Deployment, game_id: u32, tick: u64) {
 }
 
 #[test]
-fn credits_wait_while_the_deep_is_behind_the_clock_since_a_tick_there_can_end_the_season() {
+fn credits_land_while_the_deep_is_behind_the_clock_and_leave_its_cursor_where_it_was() {
     let (d, game_id, _) = super::registrar::setup_frontier_relics();
     super::entry::set_operator(d, super::authority());
     let interval = snforge_std::interact_with_state(
         d.games, || crate::clock::armies_tick_seconds(crate::logic::game::game(game_id)),
     );
     let now = (FIXTURE_START / interval + 3) * interval;
+    let behind = now / interval - 2;
     snforge_std::start_cheat_block_timestamp(d.games, now);
-    let pack = PackCredit { id: 'behind', account: d.actor, pack_id: ShopPackId::Refills10 };
-    let seal = SealCredit { id: 'behind', account: d.actor };
-    deep_paid_to(d, game_id, now / interval - 1);
-    assert!(!credit(d, game_id, friend(d, 'behind', 100)));
-    assert!(!credit_pack(d, game_id, pack));
-    assert!(!credit_seal(d, game_id, seal));
-    deep_paid_to(d, game_id, now / interval);
+    deep_paid_to(d, game_id, behind);
     assert!(credit(d, game_id, friend(d, 'behind', 100)));
-    assert!(credit_pack(d, game_id, pack));
-    assert!(credit_seal(d, game_id, seal));
+    assert!(credit_pack(d, game_id, PackCredit { id: 'behind', account: d.actor, pack_id: ShopPackId::Refills10 }));
+    assert!(credit_seal(d, game_id, SealCredit { id: 'behind', account: d.actor }));
     assert_eq!(balance(d, game_id), 100);
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), REFILL_PACK_QTY.into());
+    snforge_std::interact_with_state(
+        d.games,
+        || {
+            assert!(crate::state::read().entry.seals.read((game_id, d.actor)).is_some());
+            assert_eq!(crate::state::read().deep.paid_tick.read(game_id), Some(behind));
+        },
+    );
 }
 
 fn friend(d: super::Deployment, id: felt252, amount: u128) -> FragmentCredit {
