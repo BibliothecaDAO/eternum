@@ -26,9 +26,6 @@ import type { Paymaster } from "./paymaster";
  * row keeps the new passkey (which the chain stores only as a GUID) and the escape's execution (nonce, time window),
  * so the cron can prove what happened to it. The guardian signs only the exact escape call naming that passkey, and the
  * cron finishes only an escape whose new owner is that passkey.
- *
- * Every recovery step is sponsored, our only spend on default wallets, so each takes one of the account's
- * SPONSORED_STEPS_PER_DAY before it is submitted (countSponsoredStep), and keeps it whatever the paymaster answers.
  */
 
 /** The step was proven never sent (nothing signed, or the guardian or the paymaster refused it); its attempt is released. */
@@ -152,7 +149,7 @@ export const startRecovery = async (
   const escape = await services.readEscape(row.address);
   if (escape.status === "waiting" || escape.status === "ready") throw new RecoveryUnderWayError();
   // A start needs its own step and room for the cancel that may answer it.
-  if ((await freeSponsoredSteps(services.db, row.realms_id)) < 1 + ROOM_FOR_A_CANCEL)
+  if ((await freeSponsoredSteps(services.db, row.realms_id, "recovery")) < 1 + ROOM_FOR_A_CANCEL)
     throw new SponsoredStepsSpentError();
   await spendCode();
   const attempt = crypto.randomUUID();
@@ -167,7 +164,7 @@ export const startRecovery = async (
       throw await notSent(error);
     },
   );
-  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, ROOM_FOR_A_CANCEL))) {
+  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, ROOM_FOR_A_CANCEL, "recovery"))) {
     await releaseAttempt(services.db, row.realms_id, attempt);
     throw new SponsoredStepsSpentError();
   }
@@ -264,7 +261,7 @@ const isProvenOver = (state: AttemptState, executeBefore: number | null) =>
 const finishEscape = async (services: RecoveryServices, row: DefaultWalletRow) => {
   const finish: AskedCall = { contractAddress: row.address, entrypoint: WALLET_RECOVERY.finish, calldata: [] };
   const built = await buildExactly(services, row, finish, null);
-  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, 0)))
+  if (!(await countSponsoredStep(services.db, row.realms_id, built.execution.nonce, 0, "recovery")))
     throw new SponsoredStepsSpentError();
   const signature = await services.guardian.signWalletExecution(services.chainId, row.address, built.execution);
   return services.paymaster.execute(row.address, built.typedData, guardianAloneSignature(signature), null, "sponsor");
@@ -304,24 +301,21 @@ const buildExactly = async (
   return { typedData, execution };
 };
 
-/**
- * Sponsored recovery steps (start, finish, cancel) one account may submit a UTC day: our only spend on default wallets,
- * about 1 STRK each. Three cover a recovery's start and its cancel, or its finish; a start then a cancel then a start
- * again is refused, so a start and cancel loop costs at most this a day.
- */
-const SPONSORED_STEPS_PER_DAY = 3;
+export type SponsoredKind = "recovery" | "send";
+
+const SPONSORED_PER_DAY = { recovery: 3, send: 5 } satisfies Record<SponsoredKind, number>;
 /** A start keeps one of the day's steps free for the cancel that may answer it, so a start never leaves the owner unable to cancel. */
 const ROOM_FOR_A_CANCEL = 1;
 
 const today = () => new Date().toISOString().slice(0, 10);
 
 /** The account's sponsored steps still free today: a step checks there is room before anything it costs is spent. */
-export const freeSponsoredSteps = async (db: D1Database, realmsId: string) => {
+export const freeSponsoredSteps = async (db: D1Database, realmsId: string, kind: SponsoredKind) => {
   const taken = await db
-    .prepare(`SELECT COUNT(*) AS steps FROM sponsored_executions WHERE realms_id = ? AND day = ?`)
-    .bind(realmsId, today())
+    .prepare(`SELECT COUNT(*) AS steps FROM sponsored_executions WHERE realms_id = ? AND day = ? AND kind = ?`)
+    .bind(realmsId, today(), kind)
     .first<{ steps: number }>();
-  return SPONSORED_STEPS_PER_DAY - (taken?.steps ?? 0);
+  return SPONSORED_PER_DAY[kind] - (taken?.steps ?? 0);
 };
 
 /**
@@ -330,14 +324,21 @@ export const freeSponsoredSteps = async (db: D1Database, realmsId: string) => {
  * step is never given back, whatever the paymaster answers: a refusal proves only that this submission was refused,
  * never that another submission of the same execution was not sent. One batch, so two requests cannot both take the last.
  */
-export const countSponsoredStep = async (db: D1Database, realmsId: string, nonce: string, keepFree: number) => {
+export const countSponsoredStep = async (
+  db: D1Database,
+  realmsId: string,
+  nonce: string,
+  keepFree: number,
+  kind: SponsoredKind,
+) => {
   const [, counted] = await db.batch([
     db
       .prepare(
-        `INSERT OR IGNORE INTO sponsored_executions (realms_id, nonce, day)
-         SELECT ?1, ?2, ?3 WHERE (SELECT COUNT(*) FROM sponsored_executions WHERE realms_id = ?1 AND day = ?3) < ?4`,
+        `INSERT OR IGNORE INTO sponsored_executions (realms_id, nonce, day, kind)
+         SELECT ?1, ?2, ?3, ?5
+         WHERE (SELECT COUNT(*) FROM sponsored_executions WHERE realms_id = ?1 AND day = ?3 AND kind = ?5) < ?4`,
       )
-      .bind(realmsId, nonce, today(), SPONSORED_STEPS_PER_DAY - keepFree),
+      .bind(realmsId, nonce, today(), SPONSORED_PER_DAY[kind] - keepFree, kind),
     db.prepare(`SELECT 1 AS held FROM sponsored_executions WHERE realms_id = ? AND nonce = ?`).bind(realmsId, nonce),
   ]);
   return counted?.results.length === 1;

@@ -1,66 +1,49 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 
 const WEI = 10n ** 18n;
-/** Production's ledger token: Starknet's LORDS, the token a Realms wallet pays its network fee in. */
-const LORDS = "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49";
-/** Dev's ledger token: a test LORDS, which pays no fee. */
+const LORDS = MAINNET_TOKENS.lords.address;
 const TEST_LORDS = "0x9e57";
 const ledger = vi.hoisted(() => ({ token: "", balances: new Map<string, bigint[]>() }));
 const signs = vi.hoisted(() => [] as { owner: string; calls: unknown[] }[]);
-/** What the review finds the wallet can send beside the fee of the send it built, when that is less than asked. */
-const review = vi.hoisted(() => ({ spendable: null as bigint | null }));
+const failing = vi.hoisted(() => new Map<string, number>());
+const balanceOf = vi.hoisted(() => async (token: string) => {
+  const key = BigInt(token).toString(16);
+  const left = failing.get(key) ?? 0;
+  if (left > 0) {
+    failing.set(key, left - 1);
+    throw new Error("rpc_429");
+  }
+  const next = ledger.balances.get(BigInt(token).toString(16)) ?? [0n];
+  return next.length > 1 ? next.shift()! : next[0]!;
+});
 vi.mock("@/shell/value/wallet-actions", () => ({
-  WalletSign: (props: {
-    owner: string;
-    calls: unknown[];
-    onLanded: () => void;
-    onFeeShort?: (spendable: bigint) => void;
-  }) => {
+  WalletSign: (props: { owner: string; calls: unknown[]; onLanded: () => void }) => {
     signs.push(props);
-    if (review.spendable !== null && props.onFeeShort) {
-      const spendable = review.spendable;
-      return (
-        <button type="button" onClick={() => props.onFeeShort!(spendable)}>
-          Send what fits instead
-        </button>
-      );
-    }
     return (
       <button type="button" onClick={props.onLanded}>
         Confirm with your passkey
       </button>
     );
   },
-  FeeLine: ({ fee }: { fee: { max: bigint } }) => <span>{`fee at most ${fee.max}`}</span>,
 }));
 vi.mock("../value/ledger", async (actual) => ({
   ...(await actual<typeof import("../value/ledger")>()),
   environmentLedger: () => ({
     lordsToken: async () => ledger.token,
-    // Each read of a token answers its next balance, the last one standing.
-    balanceOf: async (token: string) => {
-      const next = ledger.balances.get(BigInt(token).toString(16)) ?? [0n];
-      return next.length > 1 ? next.shift()! : next[0]!;
-    },
+    balanceOf: (token: string) => balanceOf(token),
   }),
 }));
-/** The paymaster's quote of a send, as the identity Worker answers it: its fee, about 7.88 LORDS, at most 9.12. */
-const quote = vi.hoisted(() => vi.fn());
-const FeeRoomShortError = vi.hoisted(
-  () =>
-    class FeeRoomShortError extends Error {
-      constructor(readonly fee: { estimated: bigint; max: bigint }) {
-        super("fee_room_short");
-      }
-    },
-);
-vi.mock("@/ui/modules/identity/wallet-send", () => ({ prepareDefaultWalletSend: quote, FeeRoomShortError }));
-const FEE = { estimated: 7_880_000_000_000_000_000n, max: 9_120_000_000_000_000_000n };
+vi.mock("@/ui/modules/identity/wallet-send", () => ({
+  tokenBalanceOf: (_provider: unknown, token: string) => balanceOf(token),
+}));
 
 import { RealmsWalletFunds } from "./realms-wallet-funds";
+import { invalidateWalletBalances } from "../value/use-lords-balance";
+import { shortAddress } from "@/ui/design-system/kit/address";
 import { WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 const ADDRESS = "0x6c3d70a2d9197da8e24ee33ec8e26b00faccfaafe0fa9bd0003c0eb11397b4f";
@@ -69,30 +52,31 @@ const EXCHANGE = "0x0213c67ed78bc280887234fe5ed5e77272465317978ae86c25a71531d933
 const holding = (token: string, balances: Record<string, bigint[]>) => {
   ledger.token = token;
   ledger.balances = new Map(Object.entries(balances).map(([at, held]) => [BigInt(at).toString(16), held]));
-  quote.mockReset();
-  quote.mockResolvedValue({ execution: {}, fee: FEE });
-  review.spendable = null;
 };
 
 const mounted: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const unmount of mounted.splice(0)) await unmount();
   signs.length = 0;
+  failing.clear();
+  vi.restoreAllMocks();
 });
 
+let client: QueryClient;
 const mount = async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <RealmsWalletFunds address={ADDRESS} />
       </QueryClientProvider>,
     ),
   );
-  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull());
+  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull(), { timeout: 3_000 });
   mounted.push(async () => {
     await act(async () => root.unmount());
     container.remove();
@@ -106,114 +90,159 @@ const type = (input: HTMLInputElement, value: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
-
 const button = (container: HTMLElement, word: string) =>
   [...container.querySelectorAll("button")].find((each) => each.textContent === word);
+const tokenChoices = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-send-tokens] button")].map((choice) => choice.textContent);
+const transfer = (token: string, units: bigint) => ({
+  contractAddress: token,
+  entrypoint: "transfer",
+  calldata: [EXCHANGE, String(units), "0"],
+});
 
-it("prices the send's fee as the form opens, offers the balance less its most as Max, and sends after the passkey", async () => {
-  holding(LORDS, { [LORDS]: [1_700n * WEI + WEI / 2n, 700n * WEI] });
+it("lists the tokens the wallet holds and sends any of them, the whole balance at Max, after the passkey", async () => {
+  holding(LORDS, {
+    [LORDS]: [1_700n * WEI + WEI / 2n],
+    [MAINNET_TOKENS.eth.address]: [12n * 10n ** 15n],
+    [MAINNET_TOKENS.survivor.address]: [400n * WEI],
+    [MAINNET_TOKENS.usdc.address]: [25_000_000n, 0n],
+  });
   const funds = await mount();
-  expect(funds.textContent).toContain("1,700 LORDS");
-  await press(funds, "Send");
-  // Priced on a send of one wei to another address: nothing is signed.
-  expect(quote).toHaveBeenCalledWith(
-    ADDRESS,
-    [{ contractAddress: LORDS, entrypoint: "transfer", calldata: ["0x1", "1", "0"] }],
-    expect.anything(),
-  );
-  expect(funds.textContent).toContain(`fee at most ${FEE.max}`);
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
+  expect([...funds.querySelectorAll("[data-wallet-holding]")].map((row) => row.textContent)).toEqual([
+    "LORDS1,700.5",
+    "ETH0.012",
+    "STRK0",
+    "SURVIVOR400",
+    "USDC25",
+  ]);
+  await press(funds, WALLET_WORDS.send);
+  expect(tokenChoices(funds)).toEqual(["LORDS", "ETH", "SURVIVOR", "USDC"]);
+  await press(funds, "USDC");
   const [to, amount] = [...funds.querySelectorAll("input")];
-  expect(amount!.value).toBe("");
-  await press(funds, "Max");
-  // The balance less the most the fee may take, every decimal kept.
-  expect(amount!.value).toBe("1691.38");
+  await press(funds, WALLET_WORDS.sendMax);
+  expect(amount!.value).toBe("25");
   await type(to!, "0xnot");
   expect(funds.textContent).toContain(WALLET_WORDS.notAnAddress);
-  expect(button(funds, "Review")!.disabled).toBe(true);
   await type(to!, ADDRESS);
-  expect(button(funds, "Review")!.disabled).toBe(true);
+  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
   await type(to!, EXCHANGE);
-  // The whole balance leaves nothing for the fee.
-  await type(amount!, "1700.5");
+  await type(amount!, "25.000001");
   expect(funds.textContent).toContain(WALLET_WORDS.notAnAmount);
-  expect(button(funds, "Review")!.disabled).toBe(true);
-  await type(amount!, "1000");
-  await press(funds, "Review");
-  expect(funds.textContent).toContain("Send 1000 LORDS to");
+  await type(amount!, "25");
+  await press(funds, WALLET_WORDS.review);
+  expect(funds.textContent).toContain(WALLET_WORDS.sendLine("25", "USDC", shortAddress(EXCHANGE)));
   expect(signs.at(-1)).toEqual({
     owner: ADDRESS,
-    calls: [{ contractAddress: LORDS, entrypoint: "transfer", calldata: [EXCHANGE, String(1000n * WEI), "0"] }],
+    calls: [transfer(MAINNET_TOKENS.usdc.address, 25_000_000n)],
     onLanded: expect.any(Function),
-    onFeeShort: expect.any(Function),
   });
   await press(funds, WALLET_WORDS.confirmPasskey);
-  await vi.waitFor(() => expect(funds.textContent).toContain("700 LORDS"));
-  expect(funds.textContent).toContain("Sent");
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC0"));
+  expect(funds.textContent).toContain(WALLET_WORDS.sent);
 });
 
-it("sends what the wallet holds less the fee its review built when Max, taken on the form's quote, leaves too little", async () => {
-  // Production, 2026-11-06: a first send of Max from 100 LORDS; the form's quote (with the deploy) asked at most
-  // 35.09, the send built at review 35.15, so Max left 0.05 LORDS short of the fee.
-  holding(LORDS, { [LORDS]: [100n * WEI] });
-  quote.mockResolvedValue({ execution: {}, fee: { estimated: 0n, max: 35_087_893_000_000_000_000n } });
+it.each((Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== "lords"))(
+  "sends all of a wallet's %s with no LORDS held, our paymaster paying the fee",
+  async (key) => {
+    const { address, decimals } = MAINNET_TOKENS[key];
+    const held = 3n * 10n ** BigInt(decimals);
+    holding(LORDS, { [LORDS]: [0n], [address]: [held] });
+    const funds = await mount();
+    await vi.waitFor(() => expect(button(funds, WALLET_WORDS.send)!.disabled).toBe(false));
+    await press(funds, WALLET_WORDS.send);
+    expect(tokenChoices(funds)).toEqual([MAINNET_TOKENS[key].symbol]);
+    const [to, amount] = [...funds.querySelectorAll("input")];
+    await press(funds, WALLET_WORDS.sendMax);
+    expect(amount!.value).toBe("3");
+    await type(to!, EXCHANGE);
+    await press(funds, WALLET_WORDS.review);
+    expect(signs.at(-1)!.calls).toEqual([transfer(address, held)]);
+  },
+);
+
+it("on dev sends the test LORDS its ledger counts, the whole balance at Max", async () => {
+  holding(TEST_LORDS, { [TEST_LORDS]: [1_000n * WEI] });
   const funds = await mount();
-  await press(funds, "Send");
+  await press(funds, WALLET_WORDS.send);
   const [to, amount] = [...funds.querySelectorAll("input")];
-  await press(funds, "Max");
-  expect(amount!.value).toBe("64.912107");
-  await type(to!, EXCHANGE);
-  review.spendable = 64_850_000_000_000_000_000n;
-  await press(funds, "Review");
-  await press(funds, "Send what fits instead");
-  // The same send for what fits, prepared afresh; the review now confirms it.
-  expect(funds.textContent).toContain("Send 64.85 LORDS to");
-  expect(signs.at(-1)).toMatchObject({
-    calls: [
-      { contractAddress: LORDS, entrypoint: "transfer", calldata: [EXCHANGE, String((64_850n * WEI) / 1000n), "0"] },
-    ],
-  });
-});
-
-it("reads a wallet short of its quoted fee as priced, saying how much the fee needs", async () => {
-  holding(LORDS, { [LORDS]: [5n * WEI] });
-  quote.mockRejectedValue(new FeeRoomShortError(FEE));
-  const funds = await mount();
-  await press(funds, "Send");
-  expect(funds.textContent).toContain(WALLET_WORDS.feeShort("9.12", "5.00"));
-});
-
-it("says how much the fee needs when the balance cannot cover it, and offers no Max or Review", async () => {
-  holding(LORDS, { [LORDS]: [5n * WEI] });
-  const funds = await mount();
-  await press(funds, "Send");
-  expect(funds.textContent).toContain(WALLET_WORDS.feeShort("9.12", "5.00"));
-  expect(button(funds, "Max")).toBeUndefined();
-  const [to, amount] = [...funds.querySelectorAll("input")];
-  await type(to!, EXCHANGE);
-  await type(amount!, "1");
-  expect(button(funds, "Review")!.disabled).toBe(true);
-});
-
-it("on dev pays the fee in real LORDS beside the test LORDS it sends: Max is the whole test balance", async () => {
-  holding(TEST_LORDS, { [TEST_LORDS]: [1_000n * WEI], [LORDS]: [20n * WEI] });
-  const funds = await mount();
-  await press(funds, "Send");
-  const [, amount] = [...funds.querySelectorAll("input")];
-  await press(funds, "Max");
+  await press(funds, WALLET_WORDS.sendMax);
   expect(amount!.value).toBe("1000");
+  await type(to!, EXCHANGE);
+  await press(funds, WALLET_WORDS.review);
+  expect(signs.at(-1)!.calls).toEqual([transfer(TEST_LORDS, 1_000n * WEI)]);
 });
 
-it("on dev with no real LORDS says the fee needs some, without asking the paymaster", async () => {
-  holding(TEST_LORDS, { [TEST_LORDS]: [1_000n * WEI], [LORDS]: [0n] });
-  const funds = await mount();
-  await press(funds, "Send");
-  expect(funds.textContent).toContain(WALLET_WORDS.noFeeLords);
-  expect(quote).not.toHaveBeenCalled();
-  expect(button(funds, "Max")).toBeUndefined();
-});
-
-it("offers no Send while the wallet is empty", async () => {
+it("offers no Send while the wallet holds nothing", async () => {
   holding(LORDS, { [LORDS]: [0n] });
   const funds = await mount();
-  expect(button(funds, "Send")!.disabled).toBe(true);
+  expect(button(funds, WALLET_WORDS.send)!.disabled).toBe(true);
+});
+
+it("says the wallet could not be read when a token's balance read fails, never showing it as empty, and reads it again", async () => {
+  holding(LORDS, { [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
+  failing.set(BigInt(MAINNET_TOKENS.usdc.address).toString(16), 1);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.walletUnread));
+  expect(funds.querySelector('[data-wallet-holding="usdc"]')).toBeNull();
+  await press(funds, WALLET_WORDS.tryAgain);
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
+  expect(funds.textContent).not.toContain(WALLET_WORDS.walletUnread);
+});
+
+it("shows what a shop payment left once the shop refreshes the wallet's balances, so Max never offers spent tokens", async () => {
+  holding(LORDS, { [LORDS]: [0n], [MAINNET_TOKENS.usdc.address]: [40_000_000n, 30_000_000n] });
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40"));
+  await act(async () => invalidateWalletBalances(client));
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC30"));
+});
+
+it("copies the wallet's address to receive tokens", async () => {
+  holding(LORDS, { [LORDS]: [0n] });
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  onTestFinished(() => void vi.unstubAllGlobals());
+  const funds = await mount();
+  await press(funds, WALLET_WORDS.receive);
+  expect(writeText).toHaveBeenCalledWith(ADDRESS);
+});
+
+it("shows each balance exactly, the smallest held amount included, as Max sends it", async () => {
+  holding(LORDS, { [LORDS]: [12_345n * WEI], [MAINNET_TOKENS.eth.address]: [500n] });
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
+  expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS12,345");
+  expect(funds.querySelector('[data-wallet-holding="eth"]')?.textContent).toBe("ETH0.0000000000000005");
+});
+
+it("keeps what was read and Receive in view when the LORDS read fails, says so, and reads it again", async () => {
+  holding(LORDS, { [LORDS]: [7n * WEI], [MAINNET_TOKENS.usdc.address]: [40_000_000n] });
+  failing.set(BigInt(LORDS).toString(16), 2);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.walletUnread));
+  expect(funds.querySelector('[data-wallet-holding="usdc"]')?.textContent).toBe("USDC40");
+  expect(funds.querySelector('[data-wallet-holding="lords"]')).toBeNull();
+  expect(button(funds, WALLET_WORDS.receive)).toBeDefined();
+  await press(funds, WALLET_WORDS.tryAgain);
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS7"));
+});
+
+it("keeps the chosen token when its balance runs out while the form is open, and refuses the amount", async () => {
+  holding(LORDS, { [LORDS]: [5n * WEI], [MAINNET_TOKENS.usdc.address]: [25_000_000n, 0n] });
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
+  await press(funds, WALLET_WORDS.send);
+  await press(funds, "USDC");
+  const [to, amount] = [...funds.querySelectorAll("input")];
+  await type(to!, EXCHANGE);
+  await type(amount!, "10");
+  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(false);
+  await act(async () => invalidateWalletBalances(client));
+  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.notAnAmount));
+  expect(tokenChoices(funds)).toEqual(["LORDS", "USDC"]);
+  expect(funds.querySelector('[data-send-tokens] [aria-pressed="true"]')?.textContent).toBe("USDC");
+  expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
 });

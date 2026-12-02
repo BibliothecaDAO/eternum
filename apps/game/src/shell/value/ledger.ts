@@ -20,17 +20,16 @@ const LORDS_UNIT = 10n ** 18n;
 /** LORDS in whole units, as a player counts them (18 decimals on chain): what is held, rounded down. */
 export const lordsOf = (wei: bigint): number => Number(wei / LORDS_UNIT);
 
-/** LORDS typed by a player ("12", "0.5") in wei; null when it is not an amount. */
-export const lordsWeiOf = (typed: string): bigint | null => {
-  const match = /^(\d+)(?:\.(\d{1,18}))?$/.exec(typed.trim());
+export const tokenUnitsOf = (typed: string, decimals: number): bigint | null => {
+  const match = new RegExp(`^(\\d+)(?:\\.(\\d{1,${decimals}}))?$`).exec(typed.trim());
   if (!match) return null;
-  return BigInt(match[1]!) * LORDS_UNIT + BigInt((match[2] ?? "").padEnd(18, "0"));
+  return BigInt(match[1]!) * 10n ** BigInt(decimals) + BigInt((match[2] ?? "").padEnd(decimals, "0"));
 };
 
-/** Wei as a player types LORDS, every decimal kept and none trailing: lordsWeiOf's inverse. */
-export const lordsTextOf = (wei: bigint): string => {
-  const fraction = (wei % LORDS_UNIT).toString().padStart(18, "0").replace(/0+$/, "");
-  return fraction ? `${wei / LORDS_UNIT}.${fraction}` : String(wei / LORDS_UNIT);
+export const tokenTextOf = (units: bigint, decimals: number): string => {
+  const unit = 10n ** BigInt(decimals);
+  const fraction = (units % unit).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return fraction ? `${units / unit}.${fraction}` : String(units / unit);
 };
 
 /**
@@ -43,17 +42,13 @@ export const lordsCentsTextOf = (wei: bigint, rounding: "up" | "down"): string =
   return `${cents / 100n}.${String(cents % 100n).padStart(2, "0")}`;
 };
 
-/** Wei cut down to whole cents of LORDS: an amount offered to send, written as lordsCentsTextOf shows it. */
-export const lordsDownToCents = (wei: bigint): bigint => wei - (wei % (LORDS_UNIT / 100n));
-
 const WITHDRAWAL_PAID = hash.getSelectorFromName("WithdrawalPaid");
 const RACE_PAID = hash.getSelectorFromName("RacePaid");
 
 const u256 = (value: bigint) => [String(value & ((1n << 128n) - 1n)), String(value >> 128n)];
 
-/** transfer(recipient, amount) on the ledger's LORDS token: a default wallet's Send. */
-export const transferLordsCall = (lords: string, recipient: string, amount: bigint): Call => ({
-  contractAddress: lords,
+export const transferCall = (token: string, recipient: string, amount: bigint): Call => ({
+  contractAddress: token,
   entrypoint: "transfer",
   calldata: [recipient, ...u256(amount)],
 });

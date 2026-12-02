@@ -1,16 +1,15 @@
 import { lazy, Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
-import { l2Provider } from "@/runtime/l2-rpc";
 import { AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
-import { tokenBalanceOf } from "@/ui/modules/identity/wallet-send";
 
 import { Loading } from "../loading";
 import { PayTokenPicker } from "./external-pay-tokens";
 import { lordsOf } from "../value/ledger";
+import { tokenBalanceQuery } from "../value/token-balance";
 import {
   PAY_TOKEN_ICONS,
   payTokensFor,
@@ -139,10 +138,7 @@ const useTokenPayments = (
   chosen: PayToken["key"] | null,
 ) => {
   const balances = useQueries({
-    queries: tokens.map((token) => ({
-      queryKey: ["payTokenBalance", token.address, payer],
-      queryFn: () => tokenBalanceOf(l2Provider(), token.address, payer),
-    })),
+    queries: tokens.map((token) => tokenBalanceQuery(token.address, payer)),
   });
   const costs = useQueries({
     queries: tokens.map((token, index) => ({

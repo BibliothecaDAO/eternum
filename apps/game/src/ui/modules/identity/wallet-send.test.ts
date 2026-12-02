@@ -201,7 +201,7 @@ it("offers a send only when the wallet's LORDS cover it and its fee's max, as th
   buildFor(nearMax);
   const short = await prepareDefaultWalletSend(WALLET.address, [nearMax], chainHolding).catch((error) => error);
   expect(short).toBeInstanceOf(FeeRoomShortError);
-  expect(short).toMatchObject({ fee: { max: BigInt(fee.max) }, spendable: held - BigInt(fee.max) });
+  expect(short).toMatchObject({ fee: { max: BigInt(fee.max) } });
   expect(chainHolding.callContract).toHaveBeenCalledWith({
     contractAddress: WALLET_GAS_TOKEN,
     entrypoint: "balance_of",

@@ -99,19 +99,9 @@ export interface PreparedSend {
   fee: WalletFee | null;
 }
 
-/**
- * The wallet holds too little LORDS for what its calls spend and the most its fee may take: the paymaster would refuse
- * it after the passkey signed (its fee transfer cannot be paid), so it is not offered. `spendable` is what the wallet
- * can spend beside that fee (zero or less: it cannot even pay the fee).
- */
 export class FeeRoomShortError extends Error {
-  readonly spendable: bigint;
-  constructor(
-    readonly fee: WalletFee,
-    held: bigint,
-  ) {
+  constructor(readonly fee: WalletFee) {
     super("fee_room_short");
-    this.spendable = held - fee.max;
   }
 }
 
@@ -163,7 +153,7 @@ const requireFeeRoom = async (
   lordsBought: bigint,
 ) => {
   const held = (await tokenBalanceOf(provider, WALLET_GAS_TOKEN, owner)) + lordsBought;
-  if (feeTokenSpentBy(calls) + fee.max > held) throw new FeeRoomShortError(fee, held);
+  if (feeTokenSpentBy(calls) + fee.max > held) throw new FeeRoomShortError(fee);
 };
 
 /** The LORDS (WALLET_GAS_TOKEN) the calls move out of the wallet: what they transfer, and what they let a contract take. */
