@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
+import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
 import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
@@ -301,6 +302,7 @@ const eslint = new ESLint({
     ...wordCopyGuardConfigs,
     ...fixedWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
+    ...classSelectorGuardConfigs,
   ],
 });
 
@@ -315,7 +317,9 @@ const isCatalogCopy = ({ message }) => message.ruleId === CATALOG_RULE;
 const isPlainWords = ({ message }) => message.ruleId === PLAIN_WORDS_RULE;
 const isFixedWait = ({ message }) => message.ruleId === FIXED_WAIT_RULE;
 const isSourceScan = ({ message }) => message.ruleId === SOURCE_SCAN_RULE;
-const isBaselined = (error) => isCatalogCopy(error) || isPlainWords(error) || isFixedWait(error) || isSourceScan(error);
+const isClassSelector = ({ message }) => message.ruleId === CLASS_SELECTOR_RULE;
+const isBaselined = (error) =>
+  isCatalogCopy(error) || isPlainWords(error) || isFixedWait(error) || isSourceScan(error) || isClassSelector(error);
 
 const checkBaseline = (matched, baselineName, flag) => {
   const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), baselineName);
@@ -349,6 +353,11 @@ const sourceScanHits = checkBaseline(
   errors.filter(isSourceScan),
   "source-scans-baseline.json",
   "--write-source-scans-baseline",
+);
+const classSelectorHits = checkBaseline(
+  errors.filter(isClassSelector),
+  "class-selectors-baseline.json",
+  "--write-class-selectors-baseline",
 );
 
 const findDottedThemeKeys = () =>
@@ -427,6 +436,7 @@ const hits = [
   ...plainWordsHits,
   ...fixedWaitHits,
   ...sourceScanHits,
+  ...classSelectorHits,
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,
