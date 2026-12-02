@@ -18,7 +18,8 @@ import {
   type Texture,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "../../structures/procgen-geometry";
 import { createProcgenMasonryMaterial } from "../../structures/procgen-masonry-material";
 import type { ShipArmyClass, ShipTier } from "./ship-design";
 import { createSailPrint } from "./ship-sail-print";
@@ -1054,7 +1055,7 @@ function combineColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const merged = mergeGeometries(normalized, false);
   for (const geometry of normalized) geometry.dispose();
   if (!merged) throw new Error("Failed to merge procedural fleet hull geometry");
-  const welded = mergeVertices(merged, 1e-4);
+  const welded = weldVertices(merged, 1e-4);
   merged.dispose();
   welded.computeBoundingBox();
   welded.computeBoundingSphere();

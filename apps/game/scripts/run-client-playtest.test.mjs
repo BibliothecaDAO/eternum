@@ -255,10 +255,10 @@ describe("the runner's exit status", () => {
     machine: { cpus: 16, loadAverageMax: load, loadSamples: [load] },
   });
   const owner = (releaseFailures = []) => ({ releaseFailures, held: () => [] });
-  const finishWith = (results, { argv = [], releaseFailures } = {}) => {
+  const finishWith = (results, { releaseFailures } = {}) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     finish({
-      options: readPlaytestOptions(argv),
+      options: readPlaytestOptions([]),
       output: { stage: "done" },
       owner: owner(releaseFailures),
       results,
@@ -285,20 +285,5 @@ describe("the runner's exit status", () => {
     expect(finishWith([atLoad(3)], { releaseFailures: ["preview: would not stop"] })).toBe(1);
     expect(finishWith([atLoad(13)], { releaseFailures: ["preview: would not stop"] })).toBe(1);
     expect(finishWith([atLoad(3)], { releaseFailures: [`preview: shutdown failed; ${LOAD_REFUSAL_NOTE}`] })).toBe(1);
-  });
-
-  it("is 1 for a run compared with a baseline, even when its other failure is load: a lost timing is real", () => {
-    const dir = mkdtempSync(join(tmpdir(), "playtest-baseline-"));
-    try {
-      const baseline = join(dir, "baseline.json");
-      const timed = { median: 400, max: 500, n: 1 };
-      writeFileSync(
-        baseline,
-        JSON.stringify({ byMode: { "webgpu-auto": { steps: { move: { "verdict.clickToResult.totalMs": timed } } } } }),
-      );
-      expect(finishWith([atLoad(3, 1), atLoad(13, 2)], { argv: ["--compare", baseline] })).toBe(1);
-    } finally {
-      rmSync(dir, { recursive: true });
-    }
   });
 });

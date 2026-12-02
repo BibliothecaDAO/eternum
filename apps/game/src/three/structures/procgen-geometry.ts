@@ -1,5 +1,4 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three";
-import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
 const QUANTIZE_SCALE = 100_000;
 const MIN_NORMAL_LENGTH_SQ = 1e-12;
@@ -90,7 +89,7 @@ export function computeCreaseNormals(geometry: BufferGeometry): BufferGeometry {
   }
 
   flat.setAttribute("normal", new Float32BufferAttribute(normals, 3));
-  const indexed = mergeVertices(flat, 1e-6);
+  const indexed = weldVertices(flat, 1e-6);
   flat.dispose();
   indexed.computeBoundingBox();
   indexed.computeBoundingSphere();
@@ -99,4 +98,72 @@ export function computeCreaseNormals(geometry: BufferGeometry): BufferGeometry {
 
 function positionBucketKey(x: number, y: number, z: number): string {
   return `${Math.round(x * QUANTIZE_SCALE)},${Math.round(y * QUANTIZE_SCALE)},${Math.round(z * QUANTIZE_SCALE)}`;
+}
+
+export function weldVertices(geometry: BufferGeometry, tolerance: number): BufferGeometry {
+  if (Object.keys(geometry.morphAttributes).length > 0) throw new Error("weldVertices keeps no morph attributes");
+  const names = Object.keys(geometry.attributes);
+  const sources = names.map((name) => geometry.getAttribute(name));
+  const width = sources.reduce((sum, source) => sum + source.itemSize, 0);
+  const multiplier = Math.pow(10, Math.log10(1 / tolerance));
+  const additive = tolerance * 0.5 * multiplier;
+  const index = geometry.getIndex();
+  const count = index ? index.count : geometry.getAttribute("position").count;
+  const keys = new Int32Array(count * width);
+  const keptKeyAt: number[] = [];
+  const chains = new Map<number, number[]>();
+  const kept: number[] = [];
+  const newIndices: number[] = [];
+  for (let at = 0; at < count; at += 1) {
+    const vertex = index ? index.getX(at) : at;
+    const key = at * width;
+    let hash = 2166136261;
+    let slot = 0;
+    for (const source of sources) {
+      for (let component = 0; component < source.itemSize; component += 1) {
+        const quantized = ~~(source.getComponent(vertex, component) * multiplier + additive);
+        keys[key + slot] = quantized;
+        hash = Math.imul(hash ^ quantized, 16777619);
+        slot += 1;
+      }
+    }
+    const chain = chains.get(hash);
+    const same = chain?.find((candidate) => sameKey(keys, keptKeyAt[candidate]!, key, width));
+    if (same !== undefined) {
+      newIndices.push(same);
+      continue;
+    }
+    keptKeyAt.push(key);
+    kept.push(vertex);
+    if (chain) chain.push(kept.length - 1);
+    else chains.set(hash, [kept.length - 1]);
+    newIndices.push(kept.length - 1);
+  }
+  const welded = geometry.clone();
+  names.forEach((name, slot) => welded.setAttribute(name, keptAttribute(sources[slot]!, kept)));
+  welded.setIndex(newIndices);
+  return welded;
+}
+
+function sameKey(keys: Int32Array, kept: number, key: number, width: number): boolean {
+  for (let slot = 0; slot < width; slot += 1) if (keys[kept + slot] !== keys[key + slot]) return false;
+  return true;
+}
+
+function keptAttribute(source: BufferGeometry["attributes"][string], kept: readonly number[]) {
+  const Attribute = source.constructor as new (
+    array: ArrayLike<number>,
+    itemSize: number,
+    normalized: boolean,
+  ) => typeof source;
+  const array = new (source.array.constructor as new (length: number) => typeof source.array)(
+    kept.length * source.itemSize,
+  );
+  const welded = new Attribute(array, source.itemSize, source.normalized);
+  kept.forEach((vertex, at) => {
+    for (let component = 0; component < source.itemSize; component += 1) {
+      welded.setComponent(at, component, source.getComponent(vertex, component));
+    }
+  });
+  return welded;
 }

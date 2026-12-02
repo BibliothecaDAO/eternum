@@ -9,7 +9,8 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "./procgen-geometry";
 
 export interface SolidKitPart {
   readonly geometry: BufferGeometry;
@@ -99,7 +100,7 @@ export function mergeAndIndexGeometries(
   for (const geometry of prepared) geometry.dispose();
   for (const geometry of sources) geometry.dispose();
   if (!merged) throw new Error("Failed to merge procedural kit geometries");
-  const indexed = mergeVertices(merged, 1e-6);
+  const indexed = weldVertices(merged, 1e-6);
   merged.dispose();
   return indexed;
 }

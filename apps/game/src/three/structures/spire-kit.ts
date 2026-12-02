@@ -13,7 +13,8 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "./procgen-geometry";
 import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
 import {
@@ -1123,7 +1124,7 @@ function mergeBasaltPieces(parts: BasaltPiece[], options: { withVein: boolean; w
 
   const merged = mergeGeometries(prepared)!;
   for (const geometry of new Set([...prepared, ...parts.map((part) => part.geometry)])) geometry.dispose();
-  const indexed = mergeVertices(merged, 1e-6);
+  const indexed = weldVertices(merged, 1e-6);
   merged.dispose();
   indexed.computeBoundingBox();
   indexed.computeBoundingSphere();

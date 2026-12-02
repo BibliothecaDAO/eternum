@@ -1,4 +1,4 @@
-import { encodeChainName, environmentL2 } from "@realms-world/chain";
+import { convertCalls, encodeChainName, environmentL2, MAINNET_TOKENS } from "@realms-world/chain";
 import { readdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -2376,6 +2376,41 @@ describe("default wallet", () => {
     await browser.request("/api/auth/wallet/default/build", { body: { calls: [elsewhere] } });
     expect(paymaster.build).toHaveBeenLastCalledWith(wallet.address, [elsewhere], null, "wallet");
     paymaster.build.mockReset();
+  });
+
+  it("sponsors a convert of the wallet's tokens through Ekubo's router, and refuses six calls of anything else", async () => {
+    const { browser, wallet } = await withWallet();
+    isDeployed.mockResolvedValue(true);
+    try {
+      const { eth, strk, usdc } = MAINNET_TOKENS;
+      const pool = (token: string) => ({
+        token0: usdc.address,
+        token1: token,
+        fee: 1n,
+        tickSpacing: 200n,
+        extension: "0x0",
+      });
+      const calls = convertCalls(
+        [eth, strk].map(({ address }) => ({
+          token: address,
+          amount: 1_000n,
+          minimum: 1n,
+          routes: [{ pools: [pool(address)], amountIn: 1_000n }],
+        })),
+        usdc.address,
+      );
+      paymaster.build.mockResolvedValueOnce(built(executionFor()));
+      const convert = await browser.request("/api/auth/wallet/default/build", { body: { calls } });
+      expect(convert.status).toBe(200);
+      expect(paymaster.build).toHaveBeenLastCalledWith(wallet.address, calls, null, "sponsor");
+      paymaster.build.mockClear();
+      const six = await browser.request("/api/auth/wallet/default/build", { body: { calls: Array(6).fill(transfer) } });
+      expect([six.status, ((await six.json()) as { message: string }).message]).toEqual([400, "TOO_MANY_CALLS"]);
+      expect(paymaster.build).not.toHaveBeenCalled();
+    } finally {
+      isDeployed.mockResolvedValue(false);
+      paymaster.build.mockReset();
+    }
   });
 
   it("answers a build the paymaster refuses (too little LORDS for its fee) as proven not sent", async () => {

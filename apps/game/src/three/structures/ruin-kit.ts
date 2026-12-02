@@ -9,7 +9,8 @@ import {
   Mesh,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "./procgen-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 
 export const RUIN_VARIANT_COUNT = 4;
@@ -651,7 +652,7 @@ function combineParts(parts: readonly KitPart[]): BufferGeometry {
   const merged = mergeGeometries(geometries, false)!;
   for (const geometry of geometries) geometry.dispose();
   for (const part of parts) part.geometry.dispose();
-  const indexed = mergeVertices(merged, 1e-4);
+  const indexed = weldVertices(merged, 1e-4);
   merged.dispose();
   return indexed;
 }

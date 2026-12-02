@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import https from "node:https";
 import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -32,7 +32,6 @@ import {
   buildPlaytestUrl,
   collectBrowserErrors,
   collectFrameSpikes,
-  comparePlaytestSummary,
   deriveBootMetrics,
   evaluatePlaytestSummary,
   LOAD_REFUSAL_NOTE,
@@ -164,7 +163,6 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     channel,
     clientAtOrigin,
     chainId: option("--chain-id", ""),
-    comparePath: option("--compare", null) && resolve(callerDir, option("--compare")),
     cpuThrottle: integer("--cpu-throttle", DEFAULTS.cpuThrottle, 1),
     deviceScale: positiveNumber("--device-scale", 1),
     gameId: Number(option("--game-id", "0")),
@@ -294,24 +292,19 @@ export function finish({ options, output, owner, results, runDir }) {
     ...judged,
     gateEvaluation: { ...judged.gateEvaluation, failures, ok: failures.length === 0 },
     released: { failures: owner.releaseFailures, stillHeld: owner.held() },
-    ok: failures.length === 0 && (judged.baselineComparison?.ok ?? true),
+    ok: failures.length === 0,
     finishedAt: new Date().toISOString(),
   };
   if (runDir) writeJson(join(runDir, "summary.json"), summary);
   const actionTable = clickToResultTable(summary.byMode ?? {});
   if (runDir && actionTable) writeFileSync(join(runDir, "click-to-result.md"), `${actionTable}\n`);
   console.log(JSON.stringify({ runDir, ok: summary.ok, failures, warnings: judged.gateEvaluation?.warnings }, null, 2));
-  process.exitCode = summary.ok
-    ? 0
-    : isRefusedOnlyForLoad({ options, output, owner, gateFailures })
-      ? LOAD_REFUSED_STATUS
-      : 1;
+  process.exitCode = summary.ok ? 0 : isRefusedOnlyForLoad({ output, owner, gateFailures }) ? LOAD_REFUSED_STATUS : 1;
 }
 
 export const LOAD_REFUSED_STATUS = 128;
 
-const isRefusedOnlyForLoad = ({ options, output, owner, gateFailures }) =>
-  !options?.comparePath &&
+const isRefusedOnlyForLoad = ({ output, owner, gateFailures }) =>
   !output.failure &&
   owner.releaseFailures.length === 0 &&
   gateFailures.length > 0 &&
@@ -337,14 +330,10 @@ function describeSource() {
 function judgeRuns(results, options) {
   const summary = summarizePlaytestResults(results);
   const gateEvaluation = evaluatePlaytestSummary(summary, { entryReadyTimeoutMs: options.timeoutMs });
-  const baselineComparison = options.comparePath
-    ? comparePlaytestSummary(JSON.parse(readFileSync(options.comparePath, "utf8")), summary)
-    : { failures: [], ok: true };
   return {
     byMode: summary.byMode,
     excluded: summary.excluded,
     results: summary.results.map(({ steps, ...result }) => result),
-    baselineComparison,
     gateEvaluation,
   };
 }

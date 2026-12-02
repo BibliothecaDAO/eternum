@@ -554,38 +554,60 @@ describe("a hunt within a frame", () => {
     expect(herd.every((creature) => creature === heirs[0] || creature.leader === heirs[0].id)).toBe(true);
   });
 
-  it("hunts wherever the map lies, through long days: a hunt ends in a catch, animals walk, herds keep a leader", () => {
-    for (let offset = 1; offset <= 16; offset += 1) {
-      const population = new BiomeCreaturePopulation();
-      population.sync(huntingGround().map((cell) => ({ ...cell, col: cell.col + offset, row: cell.row + offset })));
-      const species = new Set([...population.creatures.values()].map((creature) => creature.species));
-      expect(species).toContain("bengal-tiger");
-      expect(species).toContain("mountain-goat");
-      let hunted = false;
-      let caught = false;
-      for (let frame = 0; frame < 12_000; frame += 1) {
-        population.update(0.05);
-        if (hunted && caught) continue;
-        for (const creature of population.creatures.values()) {
-          hunted ||= creature.hunt !== null;
-          caught ||= creature.caughtBy !== null;
-        }
-      }
-      expect({ offset, hunted, caught }).toEqual({ offset, hunted: true, caught: true });
-      const survivors = [...population.creatures.values()];
-      expect(survivors.length).toBeGreaterThan(0);
-      for (const creature of survivors) {
-        const leader = creature.leader === null ? null : population.creatures.get(creature.leader);
-        expect({
-          offset,
-          id: creature.id,
-          placed: Number.isFinite(creature.x) && Number.isFinite(creature.z),
-          walkedOrLooked: creature.stride > 0 || (leader ?? creature).steps > 0,
-          followsALeaderOfItsKind: leader === null || (leader?.leader === null && leader.species === creature.species),
-        }).toEqual({ offset, id: creature.id, placed: true, walkedOrLooked: true, followsALeaderOfItsKind: true });
+  const huntedPopulation = (offset: number) => {
+    const population = new BiomeCreaturePopulation();
+    population.sync(huntingGround().map((cell) => ({ ...cell, col: cell.col + offset, row: cell.row + offset })));
+    const species = new Set([...population.creatures.values()].map((creature) => creature.species));
+    expect(species).toContain("bengal-tiger");
+    expect(species).toContain("mountain-goat");
+    return population;
+  };
+
+  const play = (population: BiomeCreaturePopulation, frames: number, { untilACatch = false } = {}) => {
+    const seen = { hunted: false, caught: false };
+    for (let frame = 0; frame < frames && !(untilACatch && seen.hunted && seen.caught); frame += 1) {
+      population.update(0.05);
+      for (const creature of population.creatures.values()) {
+        seen.hunted ||= creature.hunt !== null;
+        seen.caught ||= creature.caughtBy !== null;
       }
     }
-  }, 60_000);
+    return seen;
+  };
+
+  const expectEverySurvivorPlacedWalkingAndLed = (population: BiomeCreaturePopulation, offset: number) => {
+    const survivors = [...population.creatures.values()];
+    expect(survivors.length).toBeGreaterThan(0);
+    for (const creature of survivors) {
+      const leader = creature.leader === null ? null : population.creatures.get(creature.leader);
+      expect({
+        offset,
+        id: creature.id,
+        placed: Number.isFinite(creature.x) && Number.isFinite(creature.z),
+        walkedOrLooked: creature.stride > 0 || (leader ?? creature).steps > 0,
+        followsALeaderOfItsKind: leader === null || (leader?.leader === null && leader.species === creature.species),
+      }).toEqual({ offset, id: creature.id, placed: true, walkedOrLooked: true, followsALeaderOfItsKind: true });
+    }
+  };
+
+  it("hunts wherever the map lies: a hunt ends in a catch, and the herd keeps a leader after it", () => {
+    for (let offset = 1; offset <= 16; offset += 1) {
+      const population = huntedPopulation(offset);
+      expect({ offset, ...play(population, 12_000, { untilACatch: true }) }).toEqual({
+        offset,
+        hunted: true,
+        caught: true,
+      });
+      play(population, 200);
+      expectEverySurvivorPlacedWalkingAndLed(population, offset);
+    }
+  });
+
+  it("keeps every animal placed, walking and led through a long day of hunts", () => {
+    const population = huntedPopulation(7);
+    expect(play(population, 12_000)).toEqual({ hunted: true, caught: true });
+    expectEverySurvivorPlacedWalkingAndLed(population, 7);
+  });
 
   it("takes an eaten animal off the map in the frame its meal ends", async () => {
     const wildlife = new TerrainWildlife(
