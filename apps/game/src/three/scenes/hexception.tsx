@@ -1687,15 +1687,15 @@ export default class HexceptionScene extends HexagonScene {
     this.preparePageAhead(realm);
   }
 
-  public override prepareWhileIdle(): void {
+  public override prepareAhead(): void {
     const selected = this.game.store.get("Structure", {
       game_id: configManager.getActiveGameId(),
       entity_id: useUIStore.getState().structureEntityId,
     });
     const realm = selected && this.bindRealm(selected);
     if (!realm) return;
+    this.ensureLighting();
     this.preparePageAhead(realm);
-    if (this.compilePipelines.blocksFrames?.()) return;
     this.startLocalAssets();
     this.loadRealmModels(realm);
   }
