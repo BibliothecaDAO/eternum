@@ -88,20 +88,12 @@ interface FinishCompilingRenderer {
   setRenderTarget(target: RenderTarget | null): void;
   getMRT(): unknown;
   setMRT(mrtNode: unknown): void;
-  compileAsync(
-    object: Object3D,
-    camera: Camera,
-    targetScene: Scene | null,
-    onProgress: null,
-    contextKey: string,
-  ): Promise<unknown>;
+  compileAsync(object: Object3D, camera: Camera, targetScene?: Scene | null): Promise<unknown>;
 }
-
-type ScenePass = ReturnType<typeof pass> & { readonly renderContextKey: string };
 
 function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera, lens: LensUniforms | null): Finish {
   const compilingRenderer = renderer as unknown as FinishCompilingRenderer;
-  const scenePass = pass(scene, camera) as ScenePass;
+  const scenePass = pass(scene, camera);
   scenePass.setMRT(mrt({ output, emissive }));
   const colour = scenePass.getTextureNode("output");
   const glow = bloom(scenePass.getTextureNode("emissive"), GLOW.strength, GLOW.radius, GLOW.threshold);
@@ -123,7 +115,7 @@ function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera,
       compilingRenderer.setRenderTarget(scenePass.renderTarget);
       compilingRenderer.setMRT(scenePass.getMRT());
       try {
-        await compilingRenderer.compileAsync(object, viewer, targetScene, null, scenePass.renderContextKey);
+        await compilingRenderer.compileAsync(object, viewer, targetScene);
       } finally {
         compilingRenderer.setRenderTarget(previousTarget);
         compilingRenderer.setMRT(previousMRT);
@@ -141,7 +133,7 @@ function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera,
   };
 }
 
-function configurePassRenderTarget(renderer: FinishCompilingRenderer, scenePass: ScenePass): void {
+function configurePassRenderTarget(renderer: FinishCompilingRenderer, scenePass: ReturnType<typeof pass>): void {
   const target = scenePass.renderTarget;
   if (typeof renderer.samples === "number") target.samples = renderer.samples;
   if (typeof renderer.getOutputBufferType === "function") {

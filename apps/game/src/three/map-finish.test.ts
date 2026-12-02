@@ -49,30 +49,28 @@ describe("the map's finish", () => {
     expect(releases()).toEqual([0, 0, 0]);
   });
 
-  it("compiles a model before the map's first frame in the render context its scene pass draws in", async () => {
+  it("compiles a model before the map's first frame into its scene pass's target and outputs, then restores the renderer's", async () => {
     const passes = watchPasses();
-    const compileAsync = vi.fn(async () => undefined);
+    const drawing = { target: null as unknown, mrt: null as unknown };
+    const compiledInto: unknown[] = [];
     const renderer = {
-      getRenderTarget: () => null,
-      setRenderTarget: () => undefined,
-      getMRT: () => null,
-      setMRT: () => undefined,
-      compileAsync,
+      getRenderTarget: () => drawing.target,
+      setRenderTarget: (target: unknown) => (drawing.target = target),
+      getMRT: () => drawing.mrt,
+      setMRT: (mrt: unknown) => (drawing.mrt = mrt),
+      compileAsync: vi.fn(async () => void compiledInto.push(drawing.target, drawing.mrt)),
     };
     const finish = new MapFinish(renderer as unknown as WebGPURenderer);
     const map = { scene: new Scene(), camera: new PerspectiveCamera() };
     const model = new Scene();
-    const passClass = classOf(pass(new Scene(), new PerspectiveCamera()));
-    Object.defineProperty(passClass, "renderContextKey", { value: "pass-7", configurable: true });
 
-    try {
-      await finish.compileObjectAsync(model, map.camera, map.scene);
-    } finally {
-      Reflect.deleteProperty(passClass, "renderContextKey");
-    }
+    await finish.compileObjectAsync(model, map.camera, map.scene);
 
     expect(passes).toHaveLength(1);
-    expect(compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene, null, "pass-7");
+    const scenePass = passes[0] as unknown as { renderTarget: unknown; getMRT(): unknown };
+    expect(renderer.compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene);
+    expect(compiledInto).toEqual([scenePass.renderTarget, scenePass.getMRT()]);
+    expect(drawing).toEqual({ target: null, mrt: null });
   });
 
   it("releases its offscreen passes once when the map leaves, however often it leaves", () => {

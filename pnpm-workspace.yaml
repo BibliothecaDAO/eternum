@@ -51,5 +51,5 @@ catalogs:
     zod: ^4.6.7
 
 patchedDependencies:
-  three@0.186.1: patches/three@0.186.1.patch
+  three@0.187.0: patches/three@0.187.0.patch
   "@cartridge/controller@0.13.16": patches/@cartridge__controller@0.13.16.patch

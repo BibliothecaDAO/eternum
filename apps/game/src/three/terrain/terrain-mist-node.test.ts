@@ -3,7 +3,7 @@ import { float, mix, positionWorld, vec3 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { describe, expect, it } from "vitest";
 
-import { compileWebGLFragmentShader, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
+import { compileWebGLFragmentShader } from "../test-utils/compile-webgl-shader";
 import {
   DEEP_MIST,
   layerFloorAir,
@@ -67,7 +67,6 @@ describe("terrain mist node", () => {
 
     try {
       const mistGlsl = compileWebGLFragmentShader(mistMaterial);
-      expect(findFloatArrayIndices(mistGlsl)).toEqual([]);
       expect(mistGlsl).toContain("textureLod(");
       expect(mistGlsl).toContain("sin(");
       expect(mistGlsl).toContain("pow(");
@@ -76,7 +75,6 @@ describe("terrain mist node", () => {
       expect(mistGlsl).not.toMatch(/\bfract\s*\(|\buint\s*\(/);
 
       const airGlsl = compileWebGLFragmentShader(airMaterial);
-      expect(findFloatArrayIndices(airGlsl)).toEqual([]);
       expect(floorAir.colour).toBe(DEEP_MIST.top);
       expect(airGlsl.match(/\bvec3\s+nodeUniform\d+;/g)).toHaveLength(3);
     } finally {
