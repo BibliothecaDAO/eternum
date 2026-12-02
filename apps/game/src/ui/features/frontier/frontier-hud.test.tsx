@@ -1970,7 +1970,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
     )!;
     await act(async () => phoneSeasonTab.click());
     expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
-    expect(host.querySelector("[data-season-standing]")?.getAttribute("data-glory")).toBe("1250");
+    expect(host.querySelector("[data-season-board] .ui-table-row[data-own] [data-glory]")?.textContent).toBe("1,250");
   } finally {
     useBlockTimestampStore.setState(previousTicks);
     window.history.replaceState(null, "", route);

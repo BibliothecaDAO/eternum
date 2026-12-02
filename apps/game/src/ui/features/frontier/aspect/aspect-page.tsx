@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useGame } from "@/hooks/context/game-context";
-import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { readSealHolder } from "@/hooks/use-seal-holder";
@@ -16,21 +15,16 @@ import {
 import { requireActiveGame } from "@/runtime/world";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import { HudNotice, HudPage, HudSkeleton } from "@/ui/design-system/kit/hud-elements";
-import { ASPECT_PAGE_WORDS, dayLeftCompact, SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
-import { configManager, dayOf, getStructureName, Position } from "@bibliothecadao/eternum";
+import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
+import { configManager, Position } from "@bibliothecadao/eternum";
 import {
   deepViewFor,
-  ownRaceGlory,
   RACE_MODELS,
-  readAspectBaneDay,
   readRaceBoard,
   nativeRaceConstants,
-  triumphPercentsOf,
-  type BaneDay,
   type NativeFactStore,
   type NativeRows,
   type RaceBoard,
-  type TriumphStage,
 } from "@bibliothecadao/eternum/game-client";
 import type { GameRef } from "@bibliothecadao/eternum/shard";
 import {
@@ -39,17 +33,11 @@ import {
   aspectRewardShare,
   aspects,
   catalogAspectId,
-  catalogOrder,
   sharesAspectReward,
-  type AspectId,
 } from "@bibliothecadao/types";
-import { useExpeditionRules, useFrontierRealm } from "../frontier-home";
-import { dayClock } from "../hud/day-clock";
+import { useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
-import { InviteFriends } from "../invite/invite-friends";
-import { stageTriumphsOf } from "@/shell/season";
-import { boonBadgesFromTriumphs, buildAspectTriumphs, nativeBaneBadge } from "./aspect-status-model";
-import { SeasonLeaderboard, type SeasonLeaderboardProps, type SeasonStanding } from "./season-leaderboard";
+import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 export function useAspectBoard() {
   const { setup } = useGame();
@@ -58,7 +46,7 @@ export function useAspectBoard() {
   return readRaceBoard(setup.store, configManager.getActiveGameId(), home?.entity_id ?? null);
 }
 
-export function FrontierAspectPage({ day, onClose }: { day?: { day: number; lastDay: number }; onClose: () => void }) {
+export function FrontierAspectPage({ onClose }: { onClose: () => void }) {
   const reading = useAspectBoard();
   const board = reading.known?.race;
   if (!board)
@@ -70,7 +58,7 @@ export function FrontierAspectPage({ day, onClose }: { day?: { day: number; last
       </HudPage>
     );
   const { chainId, gameId } = requireActiveGame();
-  return <SeasonBoardPage board={board} game={{ chainId, gameId }} day={day} onClose={onClose} />;
+  return <SeasonBoardPage board={board} game={{ chainId, gameId }} onClose={onClose} />;
 }
 
 const isSnapshotLoading = (unknown: string) => /^INCOMPLETE_(?:ACTOR_)?SNAPSHOT\b/.test(unknown);
@@ -85,22 +73,10 @@ function SeasonBoardHold({ unknown }: { unknown: string | undefined }) {
   return <HudSkeleton rows={6} />;
 }
 
-function SeasonBoardPage({
-  board,
-  game,
-  day,
-  onClose,
-}: {
-  board: RaceBoard;
-  game: GameRef;
-  day?: { day: number; lastDay: number };
-  onClose: () => void;
-}) {
+function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: GameRef; onClose: () => void }) {
   const { setup } = useGame();
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
-  const rules = useExpeditionRules();
-  const now = useNowSeconds();
   const served = useAllAspectRosters(game);
   useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal"]);
   const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
@@ -115,30 +91,10 @@ function SeasonBoardPage({
       : (named.get(realm.toString()) ?? null);
   };
   const canEnterDeep = home !== null && realmLayers(setup.store, home).includes("deep");
-  const clock = rules ? dayClock(rules, now) : null;
-  const activeDay = rules ? dayOf(rules, now) : undefined;
-  const banes = new Map<AspectId, { known: boolean; bane: BaneDay | null }>();
-  for (const { id } of aspects) {
-    if (!activeDay) {
-      banes.set(id, { known: false, bane: null });
-      continue;
-    }
-    const read = readAspectBaneDay(setup.store, game.gameId, id, activeDay);
-    banes.set(id, read.known ? { known: true, bane: read.known.bane } : { known: false, bane: null });
-  }
   return (
     <SeasonLeaderboard
-      {...seasonBoard(board, home, (realm) => getStructureName(realm, setup.store).name, canEnterDeep, identityOf, {
-        todayIndex: activeDay?.index ?? (day ? day.day - 1 : null),
-        secondsLeft: clock?.secondsLeft,
-        banes,
-        store: setup.store,
-        gameId: game.gameId,
-        now,
-      })}
+      {...seasonBoard(board, identityOf)}
       names={namesOf(served)}
-      day={day}
-      invite={home && <InviteFriends />}
       goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
       onClose={onClose}
     />
@@ -179,23 +135,10 @@ function goToDeepOf(
   return lock ? { refused: { reason: { kind: "failed", line: ASPECT_PAGE_WORDS.deepOpensAt(lock) } } } : undefined;
 }
 
-export interface SeasonBoardContext {
-  todayIndex?: number | null;
-  secondsLeft?: number;
-  banes?: ReadonlyMap<AspectId, { known: boolean; bane: BaneDay | null }>;
-  store?: NativeFactStore;
-  gameId?: number;
-  now?: number;
-}
-
 export function seasonBoard(
   board: RaceBoard,
-  home: NativeRows["Structure"] | null,
-  name: (realm: NativeRows["Structure"]) => string,
-  deepOpen: boolean,
   identityOf: (home: bigint) => GloryIdentity | null,
-  context: SeasonBoardContext = {},
-): Omit<SeasonLeaderboardProps, "onClose" | "day" | "invite" | "goToDeep" | "names"> {
+): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names"> {
   const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
   const pools = new Map(
     board.standings.map((row) => [
@@ -204,43 +147,19 @@ export function seasonBoard(
     ]),
   );
   const places = globalPlaces(board.aspects);
-  const finishHeight = board.rules.stage_height * nativeRaceConstants.STAGE_COUNT;
-  const specs = stageTriumphsOf({ finish_height: finishHeight, triumph_percents: triumphPercentsOf(board.rules) });
-  const todayIndex = context.todayIndex ?? null;
-  const timeLeft = dayLeftCompact(context.secondsLeft);
-  const now = context.now ?? 0;
-
   return {
-    players: board.aspects.reduce((sum, { members }) => sum + members.length, 0),
     race: board.standings.map((row) => {
       const aspectId = catalogAspectId(row.aspect);
-      const rawTriumphs = board.triumphsByAspect?.[aspectId] ?? [];
-      const daysMap = new Map<TriumphStage, number>();
-      for (const item of rawTriumphs) {
-        if (item.day !== null) daysMap.set(item.stage, Number(item.day));
-      }
-      const triumphs = buildAspectTriumphs(specs, daysMap, todayIndex, timeLeft);
-      const baneReading = context.banes?.get(aspectId);
-      const baneState: "known" | "unknown" | undefined =
-        baneReading === undefined ? undefined : baneReading.known ? "known" : "unknown";
-      const baneBadge = baneReading?.known
-        ? nativeBaneBadge(baneReading.bane, context.store, context.gameId, now, timeLeft)
-        : null;
       return {
         aspectId,
         rank: row.rank,
         height: row.height,
-        stage: row.stage,
         pool: pools.get(row.aspect)!,
-        members: board.aspects.find(({ aspect }) => aspect === row.aspect)?.members.length ?? 0,
         own: row.aspect === board.own?.aspect,
         altar: board.altars?.[aspectId] ?? null,
-        baneState,
-        badges: [...boonBadgesFromTriumphs(triumphs), ...(baneBadge ? [baneBadge] : [])],
-        triumphs,
       };
     }),
-    finishHeight,
+    finishHeight: board.rules.stage_height * nativeRaceConstants.STAGE_COUNT,
     stages: nativeRaceConstants.STAGE_COUNT,
     result: board.result && { winner: board.result.winner === null ? null : aspectName(board.result.winner) },
     rosters: board.aspects.map(({ aspect, members }) => ({
@@ -248,11 +167,24 @@ export function seasonBoard(
       roster: nativeAspectRoster(members, identityOf, places),
     })),
     own: board.own && ownRowOf(board.own, identityOf, places),
-    standing:
-      home && board.own
-        ? standingOf(board, board.own, home, name(home), pools, places, deepOpen, specs, todayIndex, timeLeft)
-        : null,
+    estimates: estimatedLords(board, pools),
   };
+}
+
+function estimatedLords(board: RaceBoard, pools: ReadonlyMap<number, number>): Map<string, number> {
+  const estimates = new Map<string, number>();
+  for (const { aspect, members } of board.aspects) {
+    const pool = BigInt(pools.get(aspect) ?? 0);
+    const shared = members
+      .filter((member) => sharesAspectReward(member.glory))
+      .reduce((sum, member) => sum + member.glory, 0n);
+    for (const member of members)
+      estimates.set(
+        member.home.toString(),
+        sharesAspectReward(member.glory) ? Number(aspectRewardShare(pool, member.glory, shared)) : 0,
+      );
+  }
+  return estimates;
 }
 
 function ownRowOf(
@@ -264,68 +196,11 @@ function ownRowOf(
   const mine = own.members[aspectPlace];
   const place = mine && places.get(mine.home);
   const member = mine && nativeMember(aspectPlace + 1, mine, identityOf);
-  return member && place ? { aspect: catalogAspectId(own.aspect), member, place, aspectPlace: aspectPlace + 1 } : null;
-}
-
-function standingOf(
-  board: RaceBoard,
-  own: NonNullable<RaceBoard["own"]>,
-  home: NativeRows["Structure"],
-  realm: string,
-  pools: ReadonlyMap<number, number>,
-  places: ReadonlyMap<bigint, number>,
-  deepOpen: boolean,
-  specs: ReturnType<typeof stageTriumphsOf>,
-  todayIndex: number | null,
-  timeLeft: string | undefined,
-): SeasonStanding {
-  const mine = own.members.find((member) => member.mine);
-  const glory = mine?.glory ?? 0n;
-  const sharing = own.members.filter((member) => sharesAspectReward(member.glory));
-  const pool = pools.get(own.aspect) ?? 0;
-  const shares = sharesAspectReward(glory);
-  const standing = board.standings.find((row) => row.aspect === own.aspect);
-  const order = home.metadata.order !== 0 ? catalogOrder(home.metadata.order) : null;
-  const daysMap = new Map<TriumphStage, number>();
-  for (const item of own.triumphs) {
-    if (item.day !== null) daysMap.set(triumphStage(item.stage), Number(item.day));
-  }
-  const enriched = buildAspectTriumphs(specs, daysMap, todayIndex, timeLeft);
-  return {
-    realm,
-    aspectId: catalogAspectId(own.aspect),
-    aspectRank: standing?.rank ?? 0,
-    order: order && { orderId: order.orderId, orderName: order.orderName },
-    glory: ownRaceGlory(board) ?? 0,
-    gloryRank: (mine && places.get(mine.home)) ?? null,
-    shares,
-    pool,
-    share: shares
-      ? Number(
-          aspectRewardShare(
-            BigInt(pool),
-            glory,
-            sharing.reduce((sum, member) => sum + member.glory, 0n),
-          ),
-        )
-      : 0,
-    stage: standing?.stage ?? 1,
-    triumphs: own.triumphs.map(({ stage, day }) => ({
-      stage: triumphStage(stage),
-      day: day === null ? null : Number(day) + 1,
-    })),
-    triumphDetails: enriched,
-    altar: deepOpen ? own.bar : null,
-  };
+  return member && place ? { aspect: catalogAspectId(own.aspect), member, place } : null;
 }
 
 function aspectName(id: number): string {
   const aspect = aspects.find((aspect) => aspect.id === id);
   if (!aspect) throw new Error(`Unknown race Aspect ${id}`);
   return aspect.name;
-}
-
-function triumphStage(stage: number): keyof typeof ASPECT_PAGE_WORDS.triumph {
-  if (!Object.hasOwn(ASPECT_PAGE_WORDS.triumph, stage)) throw new Error(`Unknown Triumph stage ${stage}`);
-  return stage as keyof typeof ASPECT_PAGE_WORDS.triumph;
 }

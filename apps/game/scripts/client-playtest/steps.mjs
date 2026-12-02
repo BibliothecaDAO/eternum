@@ -4177,7 +4177,7 @@ const RACE_BOARD_STATE = `JSON.stringify((() => {
     return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
   };
   return { race: read('[data-season-board] .season-board__aspects'), members: read('[data-season-board] .season-board__rows'),
-    invite: read('[aria-label="Invite friends"]'), banner: read('[data-daily-quest]'),
+    banner: read('[data-daily-quest]'),
     scopes: window.__labChain?.scopes ?? [], ended: document.querySelector('[data-season-board] [data-race-ended]')?.dataset.raceEnded ?? null };
 })())`;
 
@@ -4310,18 +4310,9 @@ function raceBoardSteps(result) {
         );
         extraScreenshot("aspect-members");
         browser.read(
-          `(() => { document.querySelector('[aria-label="Invite friends"]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
-        );
-        const invite = await readUntil(
-          () => browser.read(RACE_BOARD_STATE),
-          (state) => state.invite.visible,
-          PLAYABLE_WAIT_MS,
-        );
-        extraScreenshot("aspect-invite");
-        browser.read(
           `(() => { document.querySelector('[data-season-board]')?.scrollIntoView({ block: 'start' }); return true; })()`,
         );
-        return { race, members, invite };
+        return { race, members };
       },
       verify: ({ played }) => {
         const race = played.race?.race;
@@ -4333,9 +4324,8 @@ function raceBoardSteps(result) {
           race.text.includes("Prowess") &&
           race.text.includes("Havoc") &&
           race.text.includes("Insight") &&
-          race.text.includes(result === "won" ? "10,000/10K" : "6,400/10K") &&
+          race.text.includes(result === "won" ? "10K" : "6.4K") &&
           (result !== "expired" || played.race.ended === "none") &&
-          played.invite?.invite.text.includes(REHEARSAL_WORDS.inviteFriends) &&
           members.text.includes("1,250") &&
           members.text.includes("3,750") &&
           scoped.includes(7) &&
@@ -6423,7 +6413,6 @@ const BUILD_BARRACKS_STEP = {
 export const REHEARSAL_WORDS = {
   startAdventure: "Start your adventure",
   copyLink: "Copy link",
-  inviteFriends: "Invite friends",
   join: (aspect) => `Join ${aspect}`,
   invited: "Invited",
   enter: "Enter",
@@ -6701,7 +6690,7 @@ async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   return { landing, cards, invited, tagged, orders, ...(await knightsAtHome(browser)) };
 }
 
-const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-standing] .season-standing__aspect")?.textContent ?? null)`;
+const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-board] [data-own] .season-board__aspect-name")?.textContent ?? null)`;
 
 async function readOwnAspect({ browser }, shared) {
   await openTheSeason(browser);

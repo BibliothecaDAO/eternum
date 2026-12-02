@@ -66,7 +66,6 @@ export const HyperstructureRaceStage = ({
               : null;
           const card: AspectCardData = {
             aspectId: id,
-            rank: row.rank,
             height: row.height,
             finishHeight,
             stage: row.stage,
@@ -77,7 +76,7 @@ export const HyperstructureRaceStage = ({
             badges,
             triumphs: chips,
           };
-          return <AspectStatusCard key={id} card={card} surface="shell" compact={compact} />;
+          return <AspectStatusCard key={id} card={card} compact={compact} />;
         })}
       </CardGrid>
     </div>

@@ -1313,7 +1313,6 @@ describe("the Season 1 rehearsal", () => {
   it("presses and reads the app's own words", () => {
     expect(REHEARSAL_WORDS.startAdventure).toBe(SHARED_LINK_WORDS.play);
     expect(REHEARSAL_WORDS.copyLink).toBe(INVITE_WORDS.copy);
-    expect(REHEARSAL_WORDS.inviteFriends).toBe(REFERRALS_WORDS.invite);
     expect(REHEARSAL_WORDS.join("Guile")).toBe(ASPECT_STEP_WORDS.join("Guile"));
     expect(REHEARSAL_WORDS.invited).toBe(ASPECT_STEP_WORDS.invited);
     expect(REHEARSAL_WORDS.enter).toBe(SPIRE_WORDS.enter);

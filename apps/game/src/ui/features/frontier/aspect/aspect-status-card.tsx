@@ -1,6 +1,6 @@
 import "./aspect-status-card.css";
 
-import { aspectName, formatExact, formatShort } from "@bibliothecadao/types";
+import { aspectName, formatExact } from "@bibliothecadao/types";
 import { useState, type CSSProperties } from "react";
 
 import { aspectVariables } from "@/tokens";
@@ -20,19 +20,10 @@ import {
 
 interface AspectStatusCardProps {
   card: AspectCardData;
-  surface: "hud" | "shell";
   compact?: boolean;
-  phone?: boolean;
-  onSelect?: () => void;
 }
 
-export const AspectStatusCard = ({
-  card,
-  surface,
-  compact = false,
-  phone = false,
-  onSelect,
-}: AspectStatusCardProps) => {
+export const AspectStatusCard = ({ card, compact = false }: AspectStatusCardProps) => {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const completed = completedStagesOf(card.height, card.finishHeight, card.stages);
   const name = aspectName(card.aspectId);
@@ -42,7 +33,7 @@ export const AspectStatusCard = ({
 
   return (
     <article
-      data-aspect-card={surface}
+      data-aspect-card="shell"
       data-aspect-id={card.aspectId}
       data-stage={completed}
       data-own={card.own || undefined}
@@ -50,36 +41,21 @@ export const AspectStatusCard = ({
       data-bane-state={card.baneState}
       style={aspectVariables(card.aspectId) as CSSProperties}
       className={
-        surface === "hud"
-          ? "season-aspect aspect-card aspect-card--hud"
-          : compact
-            ? "hyper-tile hyper-tile--compact aspect-card aspect-card--shell aspect-card--compact"
-            : "hyper-tile aspect-card aspect-card--shell"
+        compact
+          ? "hyper-tile hyper-tile--compact aspect-card aspect-card--shell aspect-card--compact"
+          : "hyper-tile aspect-card aspect-card--shell"
       }
       aria-label={ASPECT_PAGE_WORDS.height(card.height, card.finishHeight)}
     >
       <div className="season-aspect__head aspect-card__head">
         <span className="aspect-card__who">
-          {surface === "hud" && <span className="season-aspect__rank">{SEASON_BOARD_WORDS.place(card.rank)}</span>}
           <AspectMark aspect={card.aspectId} size={compact ? 18 : 20} decorative />
-          {onSelect ? (
-            <button type="button" className="aspect-card__name-btn" onClick={onSelect}>
-              <span className="season-aspect__name aspect-card__name">{name}</span>
-            </button>
-          ) : (
-            <span className="season-aspect__name aspect-card__name">{name}</span>
-          )}
+          <span className="season-aspect__name aspect-card__name">{name}</span>
         </span>
-        {surface === "hud" ? (
-          <span className="season-aspect__height aspect-card__height">
-            <b>{formatExact(card.height)}</b>/{formatShort(card.finishHeight)}
-          </span>
-        ) : (
-          <span className="aspect-card__bar-meta">
-            <b className="aspect-card__count">{formatExact(card.height)}</b>
-            <span className="aspect-card__goal">{`${OF} ${formatExact(card.finishHeight)}`}</span>
-          </span>
-        )}
+        <span className="aspect-card__bar-meta">
+          <b className="aspect-card__count">{formatExact(card.height)}</b>
+          <span className="aspect-card__goal">{`${OF} ${formatExact(card.finishHeight)}`}</span>
+        </span>
       </div>
 
       {(card.badges.length > 0 || unknownStatus) && <AspectBadges badges={card.badges} unknownStatus={unknownStatus} />}
@@ -131,14 +107,7 @@ export const AspectStatusCard = ({
       </div>
 
       <div className="season-aspect__foot aspect-card__foot">
-        {card.pool !== undefined ? (
-          <span className="season-aspect__pool" aria-label={SEASON_BOARD_WORDS.pool(card.pool)}>
-            <Icon name="lords" size={15} />
-            {phone ? formatShort(card.pool) : SEASON_BOARD_WORDS.pool(card.pool)}
-          </span>
-        ) : (
-          <span className="aspect-card__stage-word">{ASPECT_PAGE_WORDS.stage(card.stage, card.stages)}</span>
-        )}
+        <span className="aspect-card__stage-word">{ASPECT_PAGE_WORDS.stage(card.stage, card.stages)}</span>
         {card.members !== null && (
           <span className="season-aspect__members aspect-card__members">
             <Icon name="people" size={14} />
@@ -150,7 +119,7 @@ export const AspectStatusCard = ({
   );
 };
 
-export const TriumphTooltip = ({
+const TriumphTooltip = ({
   title,
   heightLabel,
   rule,

@@ -1,16 +1,12 @@
 import { aspects, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRaceConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
-import type { TriumphStage } from "../../sync/herald-http-types";
 import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
-import { BANE_MODELS } from "./banes";
-import { TRIUMPH_STAGES } from "./triumphs";
 
 export const RACE_MODELS = [
   "RaceRules",
   "RaceMember",
   "AspectHyperstructure",
-  "TriumphDay",
   "RaceResult",
   "HomeAspect",
   "AspectMembers",
@@ -19,7 +15,6 @@ export const RACE_MODELS = [
   "GameRegistry",
   "AltarBar",
   "DeepRules",
-  ...BANE_MODELS,
 ] as const;
 
 export interface RaceMemberRow {
@@ -35,11 +30,8 @@ export interface RaceBoard {
   standings: (NativeRows["AspectHyperstructure"] & { rank: number; stage: number; finished: boolean })[];
   aspects: { aspect: number; members: RaceMemberRow[] }[];
   altars: Record<AspectId, { charge: number; threshold: number }> | null;
-  triumphsByAspect: Record<AspectId, { stage: TriumphStage; day: bigint | null }[]>;
   own: {
     aspect: number;
-    triumphs: { stage: number; day: bigint | null }[];
-    bar: { charge: number; threshold: number };
     members: RaceMemberRow[];
   } | null;
 }
@@ -81,15 +73,6 @@ export function readRaceBoard(
         ]),
       ) as Record<AspectId, { charge: number; threshold: number }>)
     : null;
-  const triumphsByAspect = Object.fromEntries(
-    aspects.map(({ id }) => [
-      id,
-      TRIUMPH_STAGES.map((stage) => ({
-        stage,
-        day: store.get("TriumphDay", { game_id: gameId, aspect: id, stage })?.day ?? null,
-      })),
-    ]),
-  ) as Record<AspectId, { stage: TriumphStage; day: bigint | null }[]>;
   return {
     known: {
       race: {
@@ -98,7 +81,6 @@ export function readRaceBoard(
         result: store.get("RaceResult", { game_id: gameId }) ?? null,
         aspects: rosters,
         altars,
-        triumphsByAspect,
         own: own.known.own,
       },
     },
@@ -145,17 +127,7 @@ function readOwnAspect(
   const { aspect } = membership;
   if (!store.get("AspectMembers", { game_id: gameId, aspect })) return { unknown: "INCOMPLETE_ASPECT_MEMBERS" };
   const members = rosters.find((roster) => roster.aspect === aspect)?.members ?? [];
-  const triumphs = Array.from({ length: nativeRaceConstants.STAGE_COUNT - 1 }, (_, index) => {
-    const stage = index + 1;
-    return { stage, day: store.get("TriumphDay", { game_id: gameId, aspect, stage })?.day ?? null };
-  });
-  const bar = store.requireOrAbsent("AltarBar", { game_id: gameId, aspect });
-  if (!bar.known) return bar;
-  const deep = store.get("DeepRules", { game_id: gameId });
-  if (!deep) return { unknown: "MISSING_DEEP_RULES" };
-  return {
-    known: { own: { aspect, members, triumphs, bar: { charge: bar.known.charge, threshold: deep.altar_threshold } } },
-  };
+  return { known: { own: { aspect, members } } };
 }
 
 export const gloryAmount = (raw: bigint | string): number => Number(BigInt(raw)) / RESOURCE_PRECISION;
