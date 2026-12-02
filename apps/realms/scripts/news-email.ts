@@ -13,13 +13,14 @@ const USAGE =
 
 type CopyLine =
   | string
-  | { text: string; link: string }
+  | { parts: (string | { text: string; link: string })[] }
   | { image: string; alt: string }
-  | { codes: { label: string; slot: string }[] };
+  | { label: string; slots: string[] }
+  | { button: string; link: string };
 
 interface Copy {
   campaign: string;
-  audience: { campaign: string; variant: string };
+  audience: { wallets: string };
   subject: string;
   preheader: string;
   art: EmailArt;
@@ -42,24 +43,22 @@ const NAME = /^[a-z0-9-]{1,40}$/;
 
 function loadCopy(dir: string): Copy {
   const copy = JSON.parse(readFileSync(join(dir, "copy.json"), "utf8")) as Copy;
-  if (!NAME.test(copy.campaign) || !NAME.test(copy.audience.campaign) || !/^[A-Z]$/.test(copy.audience.variant))
-    throw new Error("copy.json: campaign and audience.campaign are [a-z0-9-], audience.variant one capital letter");
+  if (!NAME.test(copy.campaign)) throw new Error("copy.json: campaign is [a-z0-9-]");
   return copy;
 }
 
-function loadCodes(dir: string, required: boolean): Record<string, string> {
+function loadCodes(dir: string): Record<string, string> {
   const file = join(dir, "codes.json");
-  if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
-  if (required) throw new Error("codes.json is missing: a test carries the real codes");
-  return {};
+  if (!existsSync(file)) throw new Error("codes.json is missing: a test carries the real codes");
+  return JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
 }
 
 async function linesOf(copy: Copy, dir: string, codes: Record<string, string>, required: boolean): Promise<Line[]> {
   return Promise.all(
     copy.lines.map(async (line): Promise<Line> => {
-      if (typeof line === "string" || "link" in line) return line;
+      if (typeof line === "string" || "parts" in line || "button" in line) return line;
       if ("image" in line) return { image: await inlineImage(dir, line.image), alt: line.alt };
-      return { codes: line.codes.map(({ label, slot }) => ({ label, code: codeFor(codes, slot, required) })) };
+      return { label: line.label, codes: line.slots.map((slot) => codeFor(codes, slot, required)) };
     }),
   );
 }
@@ -133,13 +132,35 @@ const optOutLinkOf = (target: Target, realmsId: string) =>
   newsEmailOptOutLink(target.app, privateFile<{ auth: string }>(target, "secrets.json").auth, realmsId);
 const resendKey = (target: Target) => privateFile<{ resend: string }>(target, "inputs.json").resend;
 
-const audienceCount = (copy: Copy) => {
-  const sent = `EXISTS (SELECT 1 FROM news_email_sends t WHERE t.campaign = '${copy.campaign}' AND t.realmsId = s.realmsId)`;
-  return `SELECT COUNT(*) AS accounts, SUM(CASE WHEN u.newsEmailOptOutAt IS NOT NULL THEN 1 ELSE 0 END) AS optedOut, SUM(CASE WHEN ${sent} THEN 1 ELSE 0 END) AS alreadySent, SUM(CASE WHEN u.newsEmailOptOutAt IS NULL AND NOT ${sent} THEN 1 ELSE 0 END) AS toSend FROM news_email_sends s JOIN "user" u ON u.realmsId = s.realmsId WHERE s.campaign = '${copy.audience.campaign}' AND s.variant = '${copy.audience.variant}' AND u.emailVerified = 1`;
-};
+const address = (value: string) => `0x${BigInt(value).toString(16)}`;
+
+function walletsOf(copy: Copy): Set<string> {
+  const [header, ...rows] = readFileSync(copy.audience.wallets, "utf8").trim().split("\n");
+  const column = header!.split("\t").indexOf("wallet_address");
+  if (column < 0) throw new Error("the audience file has no wallet_address column");
+  return new Set(rows.map((row) => address(row.split("\t")[column]!)));
+}
+
+function audienceOf(target: Target, copy: Copy) {
+  const wallets = walletsOf(copy);
+  const ids = new Set(
+    d1(target, `SELECT address, realmsId FROM realms_accounts`)
+      .filter((row) => wallets.has(address(String(row.address))))
+      .map((row) => String(row.realmsId)),
+  );
+  const list = [...ids].filter((id) => /^0x[0-9a-f]+$/i.test(id));
+  const sent = `EXISTS (SELECT 1 FROM news_email_sends t WHERE t.campaign = '${copy.campaign}' AND t.realmsId = u.realmsId)`;
+  const accounts = list.length
+    ? d1(
+        target,
+        `SELECT u.emailVerified AS verified, u.newsEmailOptOutAt IS NOT NULL AS optedOut, ${sent} AS alreadySent FROM "user" u WHERE u.realmsId IN (${list.map((id) => `'${id}'`).join(",")})`,
+      )
+    : [];
+  return { wallets: wallets.size, accounts: accounts.length, rows: accounts };
+}
 
 async function render(dir: string, copyDir: string, copy: Copy) {
-  const lines = await linesOf(copy, copyDir, loadCodes(copyDir, false), false);
+  const lines = await linesOf(copy, copyDir, {}, false);
   const optOut = await newsEmailOptOutLink(TARGETS.production.app, "render-only", "0x0");
   const email = buildEmail(copy, lines, { to: "player@example.com", app: TARGETS.production.app, optOut });
   mkdirSync(dir, { recursive: true });
@@ -160,7 +181,7 @@ async function test(target: Target, to: string, copyDir: string, copy: Copy) {
   const account = d1(target, `SELECT realmsId, newsEmailOptOutAt FROM "user" WHERE email = '${to}'`)[0];
   if (!account) throw new Error("no account signs in with that address in this environment");
   if (account.newsEmailOptOutAt != null) throw new Error("that account stopped news emails");
-  const lines = await linesOf(copy, copyDir, loadCodes(copyDir, true), true);
+  const lines = await linesOf(copy, copyDir, loadCodes(copyDir), true);
   const optOut = await optOutLinkOf(target, String(account.realmsId));
   const email = buildEmail(copy, lines, { to, app: target.app, optOut }, "[TEST] ");
   const response = await sendEmail(resendKey(target), email);
@@ -170,8 +191,19 @@ async function test(target: Target, to: string, copyDir: string, copy: Copy) {
 }
 
 function count(target: Target, copy: Copy) {
-  const [row] = d1(target, audienceCount(copy));
-  console.log(JSON.stringify({ campaign: copy.campaign, audience: copy.audience, ...row }));
+  const { wallets, accounts, rows } = audienceOf(target, copy);
+  const tally = (test: (row: Row) => boolean) => rows.filter(test).length;
+  console.log(
+    JSON.stringify({
+      campaign: copy.campaign,
+      wallets,
+      accounts,
+      verified: tally((row) => Boolean(row.verified)),
+      optedOut: tally((row) => Boolean(row.optedOut)),
+      alreadySent: tally((row) => Boolean(row.alreadySent)),
+      toSend: tally((row) => Boolean(row.verified) && !row.optedOut && !row.alreadySent),
+    }),
+  );
 }
 
 const args = process.argv.slice(2);

@@ -119,28 +119,36 @@ describe("a news email", () => {
     lines: [
       "First & foremost",
       { image: picture, alt: "A player at the fair" },
-      { text: "Join now:", link: JOIN },
-      { codes: [{ label: "Seal", code: "ABCD-EFGH" }] },
+      { parts: ["Join ", { text: "now", link: JOIN }, "!"] },
+      { label: "Seals", codes: ["ABCD-EFGH", "IJKL-MNOP"] },
+      { button: "Play now", link: JOIN },
     ],
   });
 
-  it("draws each line in order: words, the picture inline, the link as a link, the code whole", () => {
+  it("draws each line in order: words, the picture inline, links by their words, the codes whole, the button", () => {
     expect(imageSources(email.html!)).toEqual(["cid:header", "cid:picture"]);
     expect(email.images!.map((image) => image.id)).toEqual(["header", "picture"]);
     expect(email.html).toContain('alt="A player at the fair"');
     expect(email.html).toContain("First &amp; foremost");
-    expect(email.html).toContain(`>${JOIN}</a>`);
+    expect(email.html).toContain(`Join <a href="${JOIN}" style="color:#`);
+    expect(email.html).toMatch(/>now<\/a>!/);
+    expect(email.html).not.toContain(`>${JOIN}<`);
     expect(email.html).toContain(">ABCD-EFGH</div>");
-    const order = ["First &amp; foremost", "cid:picture", JOIN, "ABCD-EFGH"].map((part) => email.html!.indexOf(part));
+    expect(email.html).toMatch(/>Play now<\/a><\/td><\/tr><\/table>/);
+    const order = ["First &amp; foremost", "cid:picture", ">now</a>", "ABCD-EFGH", "IJKL-MNOP", ">Play now<"].map(
+      (part) => email.html!.indexOf(part),
+    );
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it("carries its stop link in the footer, the plain text and the one-click headers", () => {
-    expect(links(email.html!)).toEqual([JOIN, APP, STOP.replace("&", "&amp;")]);
+    expect(links(email.html!)).toEqual([JOIN, JOIN, APP, STOP.replace("&", "&amp;")]);
     expect(email.headers).toEqual({
       "List-Unsubscribe": `<${STOP}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     });
-    expect(email.text).toBe(`First & foremost\n\nJoin now: ${JOIN}\n\nSeal: ABCD-EFGH\n\nStop these emails: ${STOP}`);
+    expect(email.text).toBe(
+      `First & foremost\n\nJoin now (${JOIN})!\n\nSeals: ABCD-EFGH, IJKL-MNOP\n\nPlay now: ${JOIN}\n\nStop these emails: ${STOP}`,
+    );
   });
 });

@@ -96,16 +96,21 @@ export const newsEmail = (options: {
     text: [...options.lines.flatMap(plainLine), `Stop these emails: ${options.optOut}`].join("\n\n"),
   });
 
+type Link = { text: string; link: string };
+
 export type Line =
   | string
-  | { text: string; link: string }
+  | { parts: readonly (string | Link)[] }
   | { image: InlineImage; alt: string }
-  | { codes: readonly { label: string; code: string }[] };
+  | { label: string; codes: readonly string[] }
+  | { button: string; link: string };
 
 const plainLine = (line: Line): string[] => {
   if (typeof line === "string") return [line];
-  if ("link" in line) return [`${line.text} ${line.link}`];
-  if ("codes" in line) return [line.codes.map(({ label, code }) => `${label}: ${code}`).join("\n")];
+  if ("parts" in line)
+    return [line.parts.map((part) => (typeof part === "string" ? part : `${part.text} (${part.link})`)).join("")];
+  if ("codes" in line) return [`${line.label}: ${line.codes.join(", ")}`];
+  if ("button" in line) return [`${line.button}: ${line.link}`];
   return [];
 };
 
@@ -167,14 +172,18 @@ const box = (content: string, style: string) =>
 const text = `font-family:${BODY};font-size:17px;line-height:26px;color:${CREAM}`;
 const small = `font-family:${BODY};font-size:15px;line-height:23px;color:${MUTED}`;
 
+const button = (label: string, href: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${GOLD};border-radius:8px"><a href="${escape(href)}" style="display:inline-block;padding:14px 28px;font-family:${BODY};font-size:16px;font-weight:700;color:${INK};text-decoration:none">${escape(label)}</a></td></tr></table>`;
+
+const linked = (part: string | Link) =>
+  typeof part === "string"
+    ? escape(part)
+    : `<a href="${escape(part.link)}" style="color:${GOLD};font-weight:700">${escape(part.text)}</a>`;
+
 function lineRow(line: Line, padding: string): string {
   if (typeof line === "string") return row(padding, escape(line), text);
-  if ("link" in line)
-    return row(
-      padding,
-      `${escape(line.text)} <a href="${escape(line.link)}" style="color:${GOLD};font-weight:700;word-break:break-all">${escape(line.link)}</a>`,
-      text,
-    );
+  if ("parts" in line) return row(padding, line.parts.map(linked).join(""), text);
+  if ("button" in line) return row("24px 40px 0", button(line.button, line.link));
   if ("image" in line)
     return row(
       "24px 40px 0",
@@ -182,14 +191,15 @@ function lineRow(line: Line, padding: string): string {
     );
   return row(
     "20px 40px 0",
-    line.codes
-      .map(({ label, code }) =>
-        box(
-          `<div style="${small}">${escape(label)}</div><div style="font-family:${MONO};font-size:24px;line-height:32px;font-weight:700;letter-spacing:2px;color:${GOLD2}">${escape(code)}</div>`,
-          "padding:12px 16px",
-        ),
-      )
-      .join('<div style="height:10px;line-height:10px;font-size:0">&nbsp;</div>'),
+    box(
+      `<div style="${small}">${escape(line.label)}</div>${line.codes
+        .map(
+          (code) =>
+            `<div style="font-family:${MONO};font-size:24px;line-height:36px;font-weight:700;letter-spacing:2px;color:${GOLD2}">${escape(code)}</div>`,
+        )
+        .join("")}`,
+      "padding:12px 16px",
+    ),
   );
 }
 
@@ -218,13 +228,7 @@ function playerHtml(message: PlayerMessage): string {
         ),
       ),
     );
-  if (message.action)
-    rows.push(
-      row(
-        "24px 40px 0",
-        `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${GOLD};border-radius:8px"><a href="${escape(message.appUrl)}" style="display:inline-block;padding:14px 28px;font-family:${BODY};font-size:16px;font-weight:700;color:${INK};text-decoration:none">${escape(message.action)}</a></td></tr></table>`,
-      ),
-    );
+  if (message.action) rows.push(row("24px 40px 0", button(message.action, message.appUrl)));
   if (message.note) rows.push(row("24px 40px 0", escape(message.note), small));
   rows.push(
     row("32px 40px 0", `<div style="height:1px;line-height:1px;font-size:0;background:${LINE}">&nbsp;</div>`),
