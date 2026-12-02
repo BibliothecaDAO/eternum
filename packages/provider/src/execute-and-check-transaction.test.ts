@@ -1,6 +1,7 @@
 import type { Abi, AccountInterface } from "starknet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import { REVERT_WORDS } from "@bibliothecadao/types";
 import { EternumProvider, TransactionNotSentError } from "./index";
 import type { TransactionStreamWaiter } from "./types";
 
@@ -37,7 +38,7 @@ describe("provider submission boundary", () => {
     await expect(sent).resolves.toMatchObject({ transaction_hash: "0x1" });
   });
 
-  it("sends a player's commands without waiting for each other's outcome; a reverted one fails with its reason", async () => {
+  it("sends a player's commands without waiting for each other's outcome; a reverted one fails in the words table's line", async () => {
     const provider = makeProvider();
     const outcomes = new Map<string, (value: Awaited<ReturnType<TransactionStreamWaiter>>) => void>();
     let sent = 0;
@@ -71,7 +72,8 @@ describe("provider submission boundary", () => {
       signerAddress: "0x111",
       stage: "revert",
       transactionHash: "0x1",
-      message: expect.stringContaining("not enough stamina"),
+      message: REVERT_WORDS.refused,
+      revertReason: "not enough stamina",
     });
   });
 

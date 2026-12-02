@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { REVERT_WORDS } from "@bibliothecadao/types";
 import {
   COMBAT_MARK_WORDS,
   DEPLOY_WORDS,
@@ -437,8 +438,10 @@ describe("the Deploy sheet", () => {
     expect([...host.querySelectorAll("button")].find((button) => button.textContent === "Deploying…")?.disabled).toBe(
       true,
     );
-    await act(async () => settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: "No open army slot" }));
-    expect(refused.mock.lastCall?.[0]).toBe("No open army slot");
+    await act(async () =>
+      settle({ hash: "0x1", block: 9, status: "REJECTED", revertReason: "insufficient resource balance" }),
+    );
+    expect(refused.mock.lastCall?.[0]).toBe(REVERT_WORDS.insufficientResources);
     expect(inFlight("deploy", 7)).toBeUndefined();
     expect(deployButton(host)?.disabled).toBe(false);
     act(() => root.unmount());

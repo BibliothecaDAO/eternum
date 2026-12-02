@@ -17,7 +17,8 @@ vi.mock("@/observability/transaction-failure-reporting", () => ({
   reportClientTransactionFailure: async () => {},
 }));
 
-const { TransactionType } = await import("@bibliothecadao/provider");
+const { revertLine, TransactionType } = await import("@bibliothecadao/provider");
+const { REVERT_WORDS } = await import("@bibliothecadao/types");
 const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
 const { useTransactionStore } = await import("@/hooks/store/use-transaction-store");
 const { useTransactionListener } = await import("./use-transaction-listener");
@@ -56,19 +57,25 @@ it.each([
   ["stale release", TransactionType.TRAVEL_HEX],
   ["Deep is settling, try again", TransactionType.ENTER_DEPTH],
   ["The Deep is catching up, try again in a moment", TransactionType.ENTER_DEPTH],
-])("shows the refusal %s on screen, whichever handler sent it", async (reason, type) => {
-  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
-  await fail({
-    type,
-    transactionHash: "0x476f",
-    stage: "revert",
-    message: reason,
-    error: new Error(reason),
-  });
-  expect(shownNotices()).toEqual([reason]);
-  expect(logged).not.toHaveBeenCalled();
-  logged.mockRestore();
-});
+  ["realm holds one of this building", TransactionType.CREATE_BUILDING],
+])(
+  "shows the game's refusal %s on screen in the words table's line, whichever handler sent it",
+  async (reason, type) => {
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    const line = revertLine(`Transaction execution has failed: "${reason}".`);
+    await fail({
+      type,
+      transactionHash: "0x476f",
+      stage: "revert",
+      message: `Transaction failed with reason: ${line}`,
+      error: new Error(`Transaction failed with reason: ${line}`),
+    });
+    expect(shownNotices()).toEqual([line]);
+    expect(Object.values(REVERT_WORDS)).toContain(line);
+    expect(logged).not.toHaveBeenCalled();
+    logged.mockRestore();
+  },
+);
 
 it("says on screen an action the shard refused before sending it, in the refusal's words", async () => {
   const refusal = new Error("Another action from this account was sent first, perhaps from another tab. Try again.");

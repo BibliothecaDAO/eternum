@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { BuildingType } from "@bibliothecadao/types";
+import { BuildingType, REVERT_WORDS } from "@bibliothecadao/types";
 import { expect, it, vi } from "vitest";
 
 const client = vi.hoisted(() => ({ place: vi.fn(), outcome: vi.fn() }));
@@ -38,8 +38,8 @@ it("holds a plot until the game applied its building: a second send to it sends 
 
 it("frees the plot with the game's reason when it refused the building", async () => {
   client.place.mockResolvedValue({ transaction_hash: "0xb2" });
-  client.outcome.mockResolvedValueOnce({ status: "REVERTED", revertReason: "building location occupied" });
-  await expect(sendBuilding(farm({ col: 12, row: 10 }))).rejects.toThrow("building location occupied");
+  client.outcome.mockResolvedValueOnce({ status: "REVERTED", revertReason: "insufficient resource balance" });
+  await expect(sendBuilding(farm({ col: 12, row: 10 }))).rejects.toThrow(REVERT_WORDS.insufficientResources);
   expect(isPlotInFlight(7, { col: 12, row: 10 })).toBe(false);
 });
 

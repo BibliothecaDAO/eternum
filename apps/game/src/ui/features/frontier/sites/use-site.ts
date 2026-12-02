@@ -4,6 +4,7 @@ import { getExplorerStaminaSnapshot } from "@/lib/army-stamina/source-resolution
 import { SITE_USE_WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { armyOaths, getTileAt, isTileOccupierUsableSite, oathWellStamina } from "@bibliothecadao/eternum";
+import { contractReasonOf } from "@bibliothecadao/provider";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
 import type { GameplayAccount, SystemCalls } from "@bibliothecadao/types";
@@ -36,9 +37,7 @@ export const siteUseFacts = (
 };
 
 const siteUseRefusal = (error: unknown): string =>
-  String(error instanceof Error ? error.message : error).includes("not a shrine or well")
-    ? SITE_USE_WORDS.alreadyUsed
-    : SITE_USE_WORDS.failed;
+  contractReasonOf(error) === "tile is not a shrine or well" ? SITE_USE_WORDS.alreadyUsed : SITE_USE_WORDS.failed;
 
 export const sendSiteUse = async ({
   systemCalls,

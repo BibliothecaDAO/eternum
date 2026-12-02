@@ -38,7 +38,7 @@ import {
   armyRealmSpire,
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
-import { aspectName, layerName, StructureType } from "@bibliothecadao/types";
+import { aspectName, layerName, REVERT_WORDS, StructureType } from "@bibliothecadao/types";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
@@ -391,7 +391,7 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     expect([...host.querySelectorAll("[data-kit-sheet]")].map((sheet) => sheet.getAttribute("aria-label"))).toEqual([
       SPIRE_WORDS.title,
     ]);
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Deep is settling, try again");
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(REVERT_WORDS.deepSettling);
     expect(enterButton()?.disabled).toBe(false);
     expect(errorSpy).toHaveBeenCalledTimes(1);
   } finally {

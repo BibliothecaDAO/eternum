@@ -1,6 +1,6 @@
 import type { ResolvedEntryContext } from "@/game-entry/context";
 import { attachGameClient } from "@/init/bootstrap";
-import { outcomeOrNoAnswer, receiptOf, untilAnswered } from "@/sync/action-outcome";
+import { ActionNotAppliedError, outcomeOrNoAnswer, receiptOf, untilAnswered } from "@/sync/action-outcome";
 import type { GameClient } from "@bibliothecadao/eternum";
 import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 
@@ -17,7 +17,7 @@ export async function submitGameCommand(
     if (!attachment || error instanceof TransactionNoAnswerError) throw error;
     return waitForConfirmedActionReceipt(client.setup.network.provider.provider, world, hash, undefined, startedAt);
   });
-  if (outcome.status !== "SUCCEEDED") throw new Error(outcome.revertReason ?? outcome.status);
+  if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
   return { outcome, world, startedAt };
 }
 
@@ -28,7 +28,7 @@ export async function submitGamePayment(
   const client = await attachGameClient(context);
   const answer = submit(client).then((sent) => outcomeOrNoAnswer(client, transactionHashOf(sent)));
   const outcome = await untilAnswered(answer, receiptOf(client));
-  if (outcome.status !== "SUCCEEDED") throw new Error(outcome.revertReason ?? outcome.status);
+  if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
   return outcome.block;
 }
 
