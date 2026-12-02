@@ -1709,6 +1709,7 @@ export const SHOP_WORDS = {
   benefit: (figure: string, label: string) => `${figure} ${label}`,
   aspectSkins: "Aspect skins",
   packsHeading: "Packs",
+  giftsHeading: "Gifts",
   fragmentsHeading: FRAGMENTS,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,

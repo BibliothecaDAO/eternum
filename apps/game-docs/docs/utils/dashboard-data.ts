@@ -1,4 +1,4 @@
-import { aspects, isSeasonGame, type AspectId } from "@bibliothecadao/types";
+import { ANCIENT_SEAL, aspects, FRAGMENTS, isSeasonGame, type AspectId } from "@bibliothecadao/types";
 import type {
   HeraldAspectRoster,
   HeraldAspectRosterMember,
@@ -14,13 +14,17 @@ import environments from "../../../../deploy/first/environments.json";
 import devRelease from "../../../../deploy/release/dev.json";
 import productionRelease from "../../../../deploy/release/production.json";
 import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "../../../herald/src/http-limits";
+import type { PublicRevenue, PurchaseRail, RevenueItem } from "../../../../packages/identity/src/revenue";
+import type { ShopPackId } from "../../../../packages/core/src/client/views/shop";
 import { isDevEnvironment } from "../../../game/src/shell/frame/environment";
 import { ASPECT_HEX } from "../../../game/src/tokens";
 import { aspectMeaning, type IconMeaning } from "../../../game/src/ui/design-system/icon-meaning";
+import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "../../../game/src/ui/design-system/kit/words";
 
 const DASHBOARD_CACHE_HOURS = 1;
 export const DASHBOARD_CACHE_TTL_MS = DASHBOARD_CACHE_HOURS * 60 * 60 * 1000;
-const CACHE_KEY_PREFIX = "realms-docs-dashboard-v1:";
+const CACHE_KEY_PREFIX = "realms-docs-dashboard-v2:";
+const WELCOME_PACK = "Welcome" satisfies ShopPackId;
 const TOP_MEMBERS_PER_ASPECT = 3;
 
 export interface DashboardAspectMeta {
@@ -90,6 +94,51 @@ export interface TopGloryRow {
   glory: string;
 }
 
+const RAIL_LABELS: Record<PurchaseRail, string> = FRAGMENTS_PAGE_WORDS.rails;
+const ITEM_LABELS: Record<RevenueItem, string> = {
+  fragments: FRAGMENTS,
+  pack: SHOP_WORDS.packsHeading,
+  seal: ANCIENT_SEAL,
+  gift: SHOP_WORDS.giftsHeading,
+};
+
+export interface RevenueRow {
+  key: string;
+  label: string;
+  count: number;
+  cents: number;
+}
+
+export interface DashboardRevenue {
+  paid: PublicRevenue["paid"];
+  centsByUtcDay: ChartPoint[];
+  byRail: RevenueRow[];
+  byItem: RevenueRow[];
+}
+
+export function summarizeRevenue(revenue: PublicRevenue): DashboardRevenue {
+  return {
+    paid: revenue.paid,
+    centsByUtcDay: revenue.days.map((entry) => ({
+      key: entry.day,
+      label: formatShortUtcDay(entry.day),
+      value: entry.cents,
+    })),
+    byRail: revenue.rails.map((entry) => ({
+      key: entry.rail,
+      label: RAIL_LABELS[entry.rail],
+      count: entry.count,
+      cents: entry.cents,
+    })),
+    byItem: revenue.items.map((entry) => ({
+      key: entry.item,
+      label: ITEM_LABELS[entry.item],
+      count: entry.count,
+      cents: entry.cents,
+    })),
+  };
+}
+
 export interface DashboardSnapshot {
   fetchedAt: number;
   complete: boolean;
@@ -105,6 +154,7 @@ export interface DashboardSnapshot {
   realms: number;
   signedInAccounts: number | null;
   seals: number | null;
+  welcomePacksClaimed: number | null;
   activeToday: number | null;
   playerActionsTotal: number | null;
   tilesExplored: number | null;
@@ -120,6 +170,7 @@ export interface DashboardSnapshot {
   realmsByUtcDay: ChartPoint[] | null;
   actionsByUtcDay: ChartPoint[] | null;
   topGlory: TopGloryRow[] | null;
+  revenue: DashboardRevenue | null;
 }
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
@@ -243,6 +294,9 @@ export function summarizeSnapshot(models: readonly HeraldSnapshotModel[], curren
   const expeditionArmies = Math.max(0, totalArmies - deepArmies);
   const deepSites = rowsOf("DeepSite").length;
   const seals = rowsOf("Seal").length;
+  const welcomePacksClaimed = rowsOf("PackClaimed").filter(
+    (row) => row.value.claimed === true && row.value.pack_id === WELCOME_PACK,
+  ).length;
   const worldBaneRows = rowsOf("WorldBane");
   const activeWorldBanes =
     currentDayIndex === null
@@ -260,6 +314,7 @@ export function summarizeSnapshot(models: readonly HeraldSnapshotModel[], curren
     deepArmies,
     deepSites,
     seals,
+    welcomePacksClaimed,
     activeWorldBanes,
   };
 }
@@ -327,12 +382,13 @@ export async function loadDashboardData(
   now = Date.now(),
 ): Promise<DashboardSnapshot> {
   const gameId = game.game_id;
-  const snapshotModels = "AspectActivity,ExplorerTroops,DeepArmy,DeepSite,Seal,WorldBane";
+  const snapshotModels = "AspectActivity,ExplorerTroops,DeepArmy,DeepSite,Seal,PackClaimed,WorldBane";
 
-  const [stats, accounts, snapshot, realmsHistory, exploreHistory, battleHistory, rpcBlock, ...rosters] =
+  const [stats, accounts, revenue, snapshot, realmsHistory, exploreHistory, battleHistory, rpcBlock, ...rosters] =
     await Promise.all([
       fetchJsonOrNull<HeraldGameStats>(fetcher, `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/stats`),
       fetchJsonOrNull<{ accounts?: number }>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/accounts`),
+      fetchJsonOrNull<PublicRevenue>(fetcher, `${DASHBOARD_CONFIG.identityOrigin}/api/stats/revenue?game=${gameId}`),
       fetchJsonOrNull<HeraldGameSnapshot>(
         fetcher,
         `${DASHBOARD_CONFIG.heraldUrl}/games/${gameId}/snapshot?models=${snapshotModels}`,
@@ -428,6 +484,7 @@ export async function loadDashboardData(
     snapshot !== null &&
     stats !== null &&
     signedInAccounts !== null &&
+    revenue !== null &&
     realmsHistory !== null &&
     exploreHistory !== null &&
     battleHistory !== null &&
@@ -449,6 +506,7 @@ export async function loadDashboardData(
     realms: stats?.realms ?? game.settled_realms_count,
     signedInAccounts,
     seals: snapSummary ? snapSummary.seals : null,
+    welcomePacksClaimed: snapSummary ? snapSummary.welcomePacksClaimed : null,
     activeToday: snapSummary ? snapSummary.activeToday : null,
     playerActionsTotal: stats ? stats.transactions.total : null,
     tilesExplored: exploreHistory ? exploreHistory.total : null,
@@ -464,5 +522,6 @@ export async function loadDashboardData(
     realmsByUtcDay: realmsHistory ? aggregateRealmsByUtcDay(realmsHistory.items) : null,
     actionsByUtcDay,
     topGlory,
+    revenue: revenue ? summarizeRevenue(revenue) : null,
   };
 }

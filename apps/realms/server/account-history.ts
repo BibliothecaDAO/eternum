@@ -1,27 +1,11 @@
-import { FRAGMENT_CENTS } from "@bibliothecadao/types";
-import { directShopTargetCents, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
 import { json } from "./http";
 import { readOperatorCredits, type OperatorCreditRecord } from "./operator-credits";
-import { isShopPackId } from "./shop-targets";
+import { readPaidPurchases, type PaidPurchase } from "./paid-purchases";
 
-type Rail = "starknet" | "evm" | "solana" | "stripe";
-
-type PurchasedTarget =
-  | { kind: "fragments"; fragments: number }
-  | { kind: "pack"; packId: ShopPackId; gift: boolean }
-  | { kind: "seal"; gift: boolean };
-
-interface AccountPurchase {
-  id: string;
-  rail: Rail;
-  target: PurchasedTarget;
-  cents: number;
-  paidAt: number;
-  refunded: boolean;
-}
+type AccountPurchase = Omit<PaidPurchase, "owner">;
 
 interface AccountRedeemedCode {
   kind: RedeemCodeKind;
@@ -34,60 +18,15 @@ export interface AccountHistory {
   redeemed: AccountRedeemedCode[];
 }
 
-interface PaidRow {
-  id: string;
-  rail: Rail;
-  targetKind: "fragments" | "pack" | "seal";
-  packId: string | null;
-  fragments: number;
-  gift: number;
-  cents: number | null;
-  paidAt: number;
-  refunded: number;
-}
-
-const PAID_PURCHASES_SQL = `
-  SELECT "id", 'starknet' AS "rail", "target_kind" AS "targetKind", "pack_id" AS "packId", "fragments", "gift",
-    "cents", "created_at" AS "paidAt", "refund_transaction" IS NOT NULL AS "refunded"
-  FROM "fragment_quotes" WHERE "owner" = ?1 AND "transaction_hash" IS NOT NULL AND "refused" = 0
-  UNION ALL
-  SELECT "id", "rail", "target_kind", "pack_id", "fragments", "gift", "cents", "created_at",
-    "refund_transaction" IS NOT NULL
-  FROM "external_payment_quotes" WHERE "owner" = ?1 AND "tx_hash" IS NOT NULL AND "refused" = 0
-  UNION ALL
-  SELECT "intent_id", 'stripe', "target_kind", "pack_id", "fragments", 0, "cents", "created_at",
-    "status" = 'refunded' OR "refund_id" IS NOT NULL
-  FROM "stripe_payment_intents" WHERE "owner" = ?1 AND "status" IN ('succeeded', 'refunded')
-  ORDER BY "paidAt" DESC`;
-
-const targetOf = (row: PaidRow): PurchasedTarget | null => {
-  if (row.targetKind === "fragments") return { kind: "fragments", fragments: row.fragments };
-  if (row.targetKind === "seal") return { kind: "seal", gift: row.gift === 1 };
-  return row.packId && isShopPackId(row.packId) ? { kind: "pack", packId: row.packId, gift: row.gift === 1 } : null;
-};
-
-const centsOf = (row: PaidRow, target: PurchasedTarget): number => {
-  if (row.cents !== null) return row.cents;
-  if (target.kind === "fragments") return target.fragments * FRAGMENT_CENTS;
-  return directShopTargetCents(target);
-};
-
-const purchaseOf = (row: PaidRow): AccountPurchase | null => {
-  const target = targetOf(row);
-  return (
-    target && {
-      id: row.id,
-      rail: row.rail,
-      target,
-      cents: centsOf(row, target),
-      paidAt: row.paidAt,
-      refunded: row.refunded === 1,
-    }
-  );
-};
-
 const readPurchases = async (db: D1Database, owner: string): Promise<AccountPurchase[]> =>
-  (await db.prepare(PAID_PURCHASES_SQL).bind(owner).all<PaidRow>()).results.flatMap((row) => purchaseOf(row) ?? []);
+  (await readPaidPurchases(db, { owner })).map(({ id, rail, target, cents, paidAt, refunded }) => ({
+    id,
+    rail,
+    target,
+    cents,
+    paidAt,
+    refunded,
+  }));
 
 const readRedeemedCodes = async (db: D1Database, owner: string): Promise<AccountRedeemedCode[]> =>
   (
