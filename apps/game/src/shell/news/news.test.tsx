@@ -14,6 +14,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   useIdentitySession: () => ({ status: "anonymous", session: null }),
 }));
 
+import { installSelectionRules, isSelectable } from "../frame/test-selection";
 import { setViewportWidth } from "../frame/test-viewport";
 import { WhatsNewPage } from "./news";
 
@@ -118,6 +119,21 @@ describe.each([390, 1440])("What's new at %i px", (width) => {
     expect(read).toEqual(patchNotes.map(asRead));
   });
 
+  it("lets a reader select and copy every word of the notes, and none of the bar's places", async () => {
+    const removeRules = installSelectionRules();
+    try {
+      const page = await open(width);
+      const words = [...page.querySelectorAll("article")].flatMap((release) => textHoldersIn(release));
+      expect(words.length).toBeGreaterThan(patchNotes.length * 3);
+      expect(words.filter((holder) => !isSelectable(holder)).map((holder) => holder.textContent)).toEqual([]);
+      const places = [...page.querySelectorAll('[data-role="tab"]')];
+      expect(places.length).toBeGreaterThan(0);
+      expect(places.filter(isSelectable)).toEqual([]);
+    } finally {
+      removeRules();
+    }
+  });
+
   it("leads from the patch notes to the full rules on the docs site, in a new tab", async () => {
     const page = await open(width);
     const cues = [...page.querySelectorAll<HTMLAnchorElement>(".app-panel__cue a")];
@@ -130,3 +146,12 @@ describe.each([390, 1440])("What's new at %i px", (width) => {
     ]);
   });
 });
+
+const textHoldersIn = (root: Element): Element[] => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const holders: Element[] = [];
+  for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+    if (text.textContent?.trim() && text.parentElement) holders.push(text.parentElement);
+  }
+  return holders;
+};

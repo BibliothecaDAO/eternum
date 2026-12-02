@@ -19,7 +19,7 @@ export const WhatsNewPage = () => (
 );
 
 const Release = ({ note, newest }: { note: PatchNote; newest: boolean }) => (
-  <article className="flex flex-col gap-4" aria-label={note.title}>
+  <article className="flex flex-col gap-4" aria-label={note.title} data-reading>
     <AppPanel icon="book" title={note.title} cue={newest ? <FullRulesLink /> : undefined}>
       <PatchHead note={note} />
     </AppPanel>
