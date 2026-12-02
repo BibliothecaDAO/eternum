@@ -3,6 +3,20 @@ export const SEAL_PRICE_CENTS = 999;
 export const FRAGMENTS_A_DAY = 10_000;
 export const FRIEND_GLORY = 1;
 export const FRIEND_FRAGMENTS = 100;
+export const LEADER_BAND_FRIENDS = 40;
+export const LEADER_BAND_CENTS = [100, 200, 300] as const;
+const LEADER_FRAGMENT_SHARE = 0.5;
+export const LEADER_PAYOUT_CURRENCY = "USDC";
+export const LEADER_SEAL_CODES = 5;
+
+export const LEADER_PLACES = LEADER_BAND_CENTS.length * LEADER_BAND_FRIENDS;
+
+export const leaderBandOf = (place: number): number => Math.floor((place - 1) / LEADER_BAND_FRIENDS);
+
+export const leaderEarnedCents = (bands: readonly number[]): number =>
+  LEADER_BAND_CENTS.reduce((earned, cents, band) => earned + cents * (bands[band] ?? 0), 0);
+
+export const leaderGiftCents = (fragments: number): number => fragments * FRAGMENT_CENTS * LEADER_FRAGMENT_SHARE;
 export const FRAGMENT_SPEND_COMMANDS = ["BuySeal", "BuyGiftSeal", "BuyItem", "UseItem", "RerollOath"] as const;
 
 /** Every LORDS amount the shop shows or charges is a multiple of this, so a price ends in 5 or 0. */

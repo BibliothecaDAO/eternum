@@ -1645,6 +1645,18 @@ export const REFERRALS_WORDS = {
     reached: `Reached ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
     paid: `Paid you ${formatCount(FRIEND_FRAGMENTS, FRAGMENT, FRAGMENTS)}`,
   } satisfies Record<InvitedFriendState, string>,
+  leader: "Leader rewards",
+  band: (from: number, to: number, cents: number) =>
+    `Friends ${formatExact(from)}–${formatExact(to)}: ${formatDollars(cents)} each`,
+  counted: (friends: number, most: number) => `${formatExact(friends)} of ${formatExact(most)} friends counted`,
+  bank: (earned: number, left: number) => `${formatDollars(earned)} earned · ${formatDollars(left)} left`,
+  cashout: (currency: string) => `What is left when the season ends is paid to your payout wallet in ${currency}.`,
+  give: `Give ${FRAGMENTS}`,
+  giveTo: (name: string) => `Give ${name} ${FRAGMENTS}`,
+  bundle: (fragments: number, cents: number) => `${formatExact(fragments)} for ${formatDollars(cents)}`,
+  given: (fragments: number, name: string) => `Sent ${formatExact(fragments)} ${FRAGMENTS} to ${name}.`,
+  giveFailed: `Could not send the ${FRAGMENTS}. Try again.`,
+  sealCodes: `${ANCIENT_SEAL} codes to give`,
 } as const;
 
 /** A shared link's landing: who shared which day, and the way into Frontier. */

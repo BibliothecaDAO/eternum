@@ -71,6 +71,11 @@ import {
   FRIEND_FRAGMENTS,
   FRIEND_GLORY,
   FRONTIER_BUILDING_TYPES,
+  LEADER_BAND_CENTS,
+  LEADER_BAND_FRIENDS,
+  leaderGiftCents,
+  LEADER_PAYOUT_CURRENCY,
+  LEADER_SEAL_CODES,
   FRONTIER_TROOP_NAMES,
   LAYER_NAMES,
   RESOURCE_PRECISION,
@@ -1065,5 +1070,12 @@ export const FRONTIER = {
     })),
     friendGlory: n(FRIEND_GLORY),
     friendFragments: n(FRIEND_FRAGMENTS),
+    leaderBands: LEADER_BAND_CENTS.map(
+      (cents, band) =>
+        `${dollars(cents)} each for friends ${n(band * LEADER_BAND_FRIENDS + 1)} to ${n((band + 1) * LEADER_BAND_FRIENDS)}`,
+    ).join(", "),
+    leaderFragmentShare: `${n((leaderGiftCents(100) / (100 * FRAGMENT_CENTS)) * 100)}%`,
+    leaderSealCodes: n(LEADER_SEAL_CODES),
+    leaderCurrency: LEADER_PAYOUT_CURRENCY,
   },
 };

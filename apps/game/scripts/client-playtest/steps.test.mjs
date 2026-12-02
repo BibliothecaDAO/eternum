@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { WORLDMAP_CAMERA_ZOOM } from "../../src/three/scenes/worldmap-camera-view-profile";
 import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
+import { wordTemplateAt } from "../words-table.mjs";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import {
@@ -1283,6 +1284,30 @@ describe("the Season 1 rehearsal", () => {
       reason: "the Oath pick offers a Redraw the game's rules turn off",
     });
     expect(browser.tap).not.toHaveBeenCalled();
+  });
+
+  it("copies the host's invite link and takes the host's Aspect from the page's own line, once it shows", async () => {
+    const game = "https://play.dev-realms.party/g/0x1/7/map";
+    const link = "https://play.dev-realms.party/s/MRGHT234?via=system";
+    const startsIn = wordTemplateAt("REFERRALS_WORDS.startsIn", ["Prowess"]);
+    const opened = [];
+    let lineReads = 0;
+    const browser = {
+      run: ([command, url]) => command === "open" && opened.push(url),
+      read: (expression) => {
+        if (expression.includes("location.href")) return game;
+        if (expression.includes("[data-referrals-invite] p")) return lineReads++ ? ["reward", startsIn] : ["reward"];
+        if (expression.includes("JSON.stringify(window.__copiedInvite")) return link;
+        if (expression.includes("[data-referrals-invite]")) return { offset: [3, 4] };
+        return null;
+      },
+      tap: vi.fn(),
+      observe: () => ({ playable: true }),
+    };
+    const played = await step("copy-the-invite-link").play({ browser, extraScreenshot: () => null });
+    expect(played).toEqual({ lines: ["reward", startsIn], aspect: "Prowess", link });
+    expect(opened).toEqual(["https://play.dev-realms.party/referrals", game]);
+    expect(browser.tap).toHaveBeenCalledWith([3, 4]);
   });
 
   it("presses and reads the app's own words", () => {

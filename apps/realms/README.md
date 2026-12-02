@@ -111,6 +111,56 @@ control.
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shares | jq '.moments[:7]'
 ```
 
+## Referral leaders
+
+A referral leader leads one Season game, the one open when they were added. The minute cron counts each account that
+joined by any link of theirs (whenever it joined, a testnet included) once it holds `FRIEND_GLORY` Glory in that game,
+as a `referral_friends` row, never by `activated_at` or a payout row; a friend on the leader's mailbox, or on one
+already counted, is not counted, and a friend who deletes their account is counted no more. A counted friend takes the
+lowest free place of `LEADER_PLACES` and keeps it: a deletion frees that one place, moves no other friend, and the next
+friend with the Glory takes it. Nothing spent or paid out is taken back; a balance below zero shows as none and takes no
+gift or cash-out until it is positive again. The minute cron fixes what each leader earned (`fixed_cents`) once their
+game's `RaceResult` says when it ended, which comes only after its last Glory is settled: a friend deleted before that
+moment is not counted, one deleted after it changes nothing, and a place freed and filled again around it pays once.
+Counted friends earn the leader dollars, in cents: `LEADER_BAND_CENTS` per place in each band of `LEADER_BAND_FRIENDS`,
+nothing past the last place (`leaderEarnedCents`, `packages/types/src/constants/shop.ts`). Their bank is what they
+earned less what they spent there (`referral_bank`, migration 0073), never below nothing: a debit is one insert that
+holds only while the bank covers it.
+
+- `GET /api/operator/referral-leaders?name=<player name>` (operator token): the account with that name, whatever its
+  case, as `{realmsId, name, leader}` (`404 unknown_account` for none): the way to find the `realmsId` the routes below
+  take.
+- `POST /api/operator/referral-leaders` (operator token, `{realmsId}`): makes the account a leader and mints them
+  `LEADER_SEAL_CODES` Ancient Seal gift codes in the open Season game, ids `leader:<realmsId>:<n>` (once, however often
+  it is sent; `409 no_season_game` while none is open). `DELETE` with the same body ends it: they earn and gift no more,
+  and what they earned stays on the cash-out list.
+- `GET /api/shares/friends` answers a leader's `leader: {bands, earnedCents, leftCents, gifts, open, codes}` (`bands`:
+  the friends counted in each band; `gifts`: how many gifts they have made; `codes`: the events of their own codes in
+  `GET /api/seal-code/gifted`) beside their friends.
+- `POST /api/referrals/gifts` (signed in, `{friend, fragments, after}`): a leader gives one of their own friends
+  (`friend`, the id the friends list gave) a shop bundle of Fragments (`STORE_PRODUCTS`), paid from the bank at
+  `leaderGiftCents` (half the shop's price). `after` is the bank's `gifts` the leader gave from, and the gift is
+  `gift:<leader>:<after+1>`: the same request sent again, from another tab or after a lost answer, is that same gift,
+  and another gift from the same `gifts` answers `409 bank_moved`. The debit lands first; a relay that cannot take the
+  credit yet leaves it for the minute cron to send again under the same id, and one that refuses it for good gives the
+  bank back (`refunded`; its number is not used again, `409 gift_refused`). No gift once their Season game is closed
+  (`409 season_closed`).
+- `GET /api/operator/referral-cashouts` (operator token): each leader, removed ones included, with their season's
+  `chainId` and `gameId`, `leftCents`, payout `wallet`, counted `friends` and whether they were `paid`, in `currency`
+  (`LEADER_PAYOUT_CURRENCY`, 1 cent = 1 cent of it). Counted friends passed the browser and mailbox checks above. `POST`
+  with `{realmsId, chainId, gameId}` records the payout of what is left as `cashout:<realmsId>:<chainId>:<gameId>`,
+  once; it answers `409 season_open` until what they earned is fixed, `409 gift_pending` while a gift is still on its
+  way and `409 nothing_left` for an empty bank. A payout waits for the race's `RaceResult`; if it is late, restore the
+  relay, whose "settle ended games" job writes it, or send any enabled gameplay command in that game: there is no
+  operator close and no timeout.
+
+```bash
+id=$(curl -s -H "authorization: Bearer $OPERATOR_TOKEN" \
+  "https://<identity origin>/api/operator/referral-leaders?name=<player name>" | jq -r .realmsId)
+curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: application/json" \
+  -d "{\"realmsId\":\"$id\"}" https://<identity origin>/api/operator/referral-leaders
+```
+
 ## Operator credits
 
 - `POST /api/operator/credits/{fragments,pack,direct-seal,seal}` (operator token): credits a player by hand, as the

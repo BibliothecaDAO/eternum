@@ -18,7 +18,8 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "icon name glory"
-    "icon status status";
+    "icon status status"
+    "give give give";
   align-items: center;
   column-gap: 0.75rem;
   row-gap: 0.35rem;
@@ -113,9 +114,15 @@
 
 @media (min-width: 640px) {
   .referrals-friend {
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
-    grid-template-areas: "icon name status glory";
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "icon name status glory give";
     row-gap: 0;
+  }
+
+  .referrals-friend[data-giving] {
+    grid-template-areas:
+      "icon name status glory glory"
+      "give give give give give";
   }
 
   .referrals-friend__glory {
@@ -129,9 +136,7 @@
 }
 
 .referrals {
-  display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: start;
   gap: 1.25rem;
 }
 
@@ -141,8 +146,59 @@
   gap: 0.75rem;
 }
 
+.referrals-bands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.referrals-band {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.referrals-band__track {
+  height: 0.75rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--app-well);
+  box-shadow: inset 0 0 0 1px var(--app-line);
+}
+
+.referrals-band__fill {
+  display: block;
+  height: 100%;
+  background: rgb(var(--app-gold));
+}
+
+.referrals-band__friends {
+  font-size: var(--app-text-label);
+  color: var(--app-muted);
+}
+
+.referrals-friend__give {
+  grid-area: give;
+}
+
+.referrals-give {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.referrals-give__bundles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.5rem;
+}
+
 @container (min-width: 56rem) {
   .referrals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .referrals__friends:nth-child(3) {
+    grid-column: 1 / -1;
   }
 }

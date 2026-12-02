@@ -32,7 +32,7 @@ type ShareFunnel = Omit<ShareTally, "friendsPaid" | "fragmentsEarned">;
 
 export interface InvitedFriend {
   id: number;
-  realmsId: string;
+  accounts: string[];
   name: string | null;
   joinedAt: number;
   state: InvitedFriendState;
@@ -40,7 +40,7 @@ export interface InvitedFriend {
 
 const GMAIL = new Set(["gmail.com", "googlemail.com"]);
 
-const mailboxOf = (email: string): string => {
+export const mailboxOf = (email: string): string => {
   const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
   const base = local.split("+")[0]!;
   return GMAIL.has(domain) ? `${base.replaceAll(".", "")}@gmail.com` : `${base}@${domain}`;
@@ -345,8 +345,9 @@ export function createShareStore(db: D1Database) {
     (
       await db
         .prepare(
-          `SELECT j."rowid" AS "join", j."friend" AS "realmsId", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
-                  j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt"
+          `SELECT j."rowid" AS "join", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
+                  j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt",
+                  (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            JOIN "user" u ON u."realmsId" = j."friend"
            LEFT JOIN "share_payouts" p ON p."sharer" = l."sharer" AND p."friend" = j."friend"
@@ -357,7 +358,7 @@ export function createShareStore(db: D1Database) {
         .bind(sharer)
         .all<{
           join: number;
-          realmsId: string;
+          accounts: string | null;
           id: string;
           name: string;
           image: string | null;
@@ -367,7 +368,7 @@ export function createShareStore(db: D1Database) {
         }>()
     ).results.map((row) => ({
       id: row.join,
-      realmsId: row.realmsId,
+      accounts: row.accounts?.split(",") ?? [],
       name: profileOfIdentityUser(row).name,
       joinedAt: row.joinedAt,
       state: row.paidAt !== null ? "paid" : row.activatedAt !== null ? "reached" : "joined",

@@ -85,6 +85,8 @@ const giftEventIdOf = async (source: "bought" | "award", key: string, chainId: s
   return `${source}:${chainId.toLowerCase()}:${gameId}:${event}`;
 };
 
+export const awardGiftEventId = ({ id, chainId, gameId }: AwardCode) => giftEventIdOf("award", id, chainId, gameId);
+
 export const boughtGiftEventId = ({
   receipt,
   chainId,
@@ -114,12 +116,7 @@ export const giftCodeMinterOf =
 export const awardCodeMinterOf =
   (env: GiftCodeKeys) =>
   async (award: AwardCode): Promise<void> =>
-    insertGiftCode(
-      env,
-      await giftEventIdOf("award", award.id, award.chainId, award.gameId),
-      award.realmsId,
-      award.kind,
-    );
+    insertGiftCode(env, await awardGiftEventId(award), award.realmsId, award.kind);
 
 export const sealCodeWorldOf = (
   env: Pick<

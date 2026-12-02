@@ -23,10 +23,25 @@ vi.mock("./seal-codes", () => ({
   sealCodeWorldOf: () => ({}),
 }));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
+vi.mock("./referral-leaders", () => ({
+  settleLeaderFriends: step("leader friends"),
+  deliverLeaderGifts: step("leader gifts"),
+}));
 import { identityCronSteps, runCronSteps } from "./cron";
 
 const cron = () => runCronSteps(identityCronSteps({} as IdentityEnv));
-const everyStep = ["settle", "notices", "notifiers", "deletions", "gifts", "seals", "packs", "shares"];
+const everyStep = [
+  "settle",
+  "notices",
+  "notifiers",
+  "deletions",
+  "gifts",
+  "seals",
+  "packs",
+  "shares",
+  "leader friends",
+  "leader gifts",
+];
 
 beforeEach(() => {
   ran.steps.length = 0;
