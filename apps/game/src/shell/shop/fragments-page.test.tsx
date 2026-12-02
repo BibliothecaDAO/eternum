@@ -38,7 +38,7 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
   l2Provider: () => ({ callContract: async () => [`0x${(10n ** 24n).toString(16)}`, "0x0"] }),
 }));
 vi.mock("@/hooks/context/starknet-provider", async () => ({
-  StarknetProvider: (await import("@/ui/modules/identity/test-wallet")).StandInStarknetProvider,
+  StarknetProvider: (await import("@/ui/modules/identity/test-wallet.test-support")).StandInStarknetProvider,
 }));
 const sessionWallet = vi.hoisted(() => ({ address: "0x4a1" as string | null }));
 vi.mock("@/hooks/context/identity-session", async (original) => ({
@@ -146,7 +146,7 @@ import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { packContents, REPEATABLE_SHOP_PACKS, purchaseItems } from "@/ui/features/frontier/value/shop-items";
-import { installWallet } from "@/ui/modules/identity/test-wallet";
+import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
 
 import { setViewportWidth } from "../frame/test-viewport";
 import { linkWalletHref } from "../profile/settings-route";

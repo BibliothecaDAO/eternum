@@ -7,6 +7,7 @@ import { sepolia } from "viem/chains";
 
 import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
+import { readUntil } from "./wait.mjs";
 
 const SEPOLIA_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
 const DEVNET_RPC = "https://api.devnet.solana.com";
@@ -267,12 +268,7 @@ const clickContaining = (browser, selector, text) =>
   })())`);
 
 async function until(read, deadline) {
-  while (Date.now() < deadline) {
-    const value = read();
-    if (value) return value;
-    await pause(POLL_MS);
-  }
-  return null;
+  return (await readUntil(read, Boolean, deadline - Date.now(), { everyMs: POLL_MS, pause })) || null;
 }
 
 const fragmentsBalance = (browser) =>

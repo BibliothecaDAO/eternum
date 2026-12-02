@@ -50,7 +50,8 @@ verifiable gate).
    (a step, which runs in node, through `apps/game/scripts/words-table.mjs`). `apps/game/scripts/word-copy-guards.mjs`,
    in the same `lint:guards`, refuses a string of 12 characters or more equal to a phrase of `kit/words.ts` or
    `@bibliothecadao/types`' words (a template's phrase matched by its fixed parts) wherever a test asserts, finds,
-   compares or tabulates it, and refuses `expect.any(String)` standing in for one.
+   compares or tabulates it, and refuses `expect.any(String)` standing in for one; a copy of 8 to 11 characters is held
+   by `short-word-copies-baseline.json` to the count each file had.
 4. **Success of systemic work is deletion.** When a layer becomes trustworthy, the bespoke fallbacks, holds, TTLs, and
    timers stacked above it should disappear. A systemic "fix" that only adds code is suspect.
 5. **Evidence before optimization.** Instrument, convict, then fix what the data names. Performance and bug-fix changes

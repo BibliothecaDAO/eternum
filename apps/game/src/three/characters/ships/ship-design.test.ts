@@ -640,6 +640,7 @@ describe("Procedural naval fleet kit", () => {
         for (const loc of plainInputs) {
           expect(plainVaryings, `${label} non-instanced varying location ${loc}`).toContain(loc);
         }
+        expect(instancedWgsl.fragment, `${label} reads its instance colour`).toContain("vInstanceColor");
         expect(plainWgsl.fragment).not.toContain("vInstanceColor");
       }
     } finally {

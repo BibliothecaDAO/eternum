@@ -1,6 +1,4 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { dayAtIndex } from "@bibliothecadao/eternum";
@@ -165,16 +163,6 @@ describe("the season's number", () => {
     expect(isRehearsal(rehearsal)).toBe(true);
     expect(isAccelerated(rehearsal)).toBe(true);
     expect(seasonTitle(rehearsal)).toBe("Rehearsal");
-  });
-
-  it("is the one rule that reads the directory's number: no other code of the client names a season", () => {
-    const src = fileURLToPath(new URL("../", import.meta.url));
-    const readers = readdirSync(src, { recursive: true, encoding: "utf8" })
-      .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-      .filter((file) => readFileSync(`${src}${file}`, "utf8").includes("season_number"))
-      .toSorted();
-    // The lab's directory fixtures write the number; only seasonTitle reads it.
-    expect(readers).toEqual(["shell/lab/app-lab-fixtures.ts", "shell/season.ts"]);
   });
 
   it("names a season by the number the directory serves: a chain's first season is Season 1", () => {

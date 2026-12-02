@@ -193,10 +193,12 @@
         ]
       },
       "entry": [
-        "src/main.tsx",
-        "src/ui/features/debug/kit-lab/render-model.ts",
-        "scripts/optimize-structure-models.mjs",
-        "scripts/lib/page-touch-worker.mjs"
+        "src/main.tsx!",
+        "src/ui/features/debug/kit-lab/render-model.ts!",
+        "scripts/optimize-structure-models.mjs!",
+        "scripts/lib/page-touch-worker.mjs!",
+        "src/sw.ts!",
+        "scripts/build-brand-surfaces.ts!"
       ]
     },
     "apps/herald": {

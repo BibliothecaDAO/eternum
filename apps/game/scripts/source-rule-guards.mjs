@@ -1,0 +1,128 @@
+export const SOURCE_SCAN_RULE = "source-rule/no-source-scan-test";
+
+const SOURCE_FILE = /\.tsx?$/;
+const SOURCE_EXTENSION_PATTERN = /\\\.\(?tsx?\b|\bts\|tsx\b/;
+
+const ITERATIONS = new Set(["map", "flatMap", "forEach", "filter", "some", "every", "find", "reduce"]);
+
+const iteratedBy = (fn) => {
+  const call = fn.parent;
+  const isIteration =
+    call?.type === "CallExpression" &&
+    call.arguments.includes(fn) &&
+    call.callee.type === "MemberExpression" &&
+    ITERATIONS.has(call.callee.property.name);
+  return isIteration ? call.callee.object : null;
+};
+
+const valueOf = (scope, name) => {
+  for (let at = scope; at; at = at.upper) {
+    const definition = at.set.get(name)?.defs[0];
+    if (!definition) continue;
+    if (definition.type === "Parameter") return iteratedBy(definition.node);
+    return definition.node.init ?? null;
+  }
+  return null;
+};
+
+const namesSource = (node, scope, seen = new Set()) => {
+  if (!node || seen.has(node)) return false;
+  seen.add(node);
+  const inner = (child) => namesSource(child, scope, seen);
+  switch (node.type) {
+    case "Literal":
+      return typeof node.value === "string" && SOURCE_FILE.test(node.value);
+    case "TemplateLiteral":
+      return SOURCE_FILE.test(node.quasis.at(-1).value.cooked ?? "") || node.expressions.some(inner);
+    case "Identifier":
+      return inner(valueOf(scope, node.name));
+    case "BinaryExpression":
+      return inner(node.left) || inner(node.right);
+    case "ArrayExpression":
+      return node.elements.some(inner);
+    case "CallExpression":
+    case "NewExpression":
+      return node.arguments.some(inner);
+    default:
+      return false;
+  }
+};
+
+const namesSourceExtension = (node) =>
+  (node.type === "Literal" && typeof node.value === "string" && SOURCE_FILE.test(node.value)) ||
+  (node.type === "Literal" && node.regex !== undefined && SOURCE_EXTENSION_PATTERN.test(node.regex.pattern)) ||
+  (node.type === "TemplateElement" && SOURCE_FILE.test(node.value.cooked ?? ""));
+
+const calledName = ({ callee }) => (callee.type === "Identifier" ? callee.name : callee.property?.name);
+
+const isListing = (node) => ["readdirSync", "globSync"].includes(calledName(node));
+
+const isSourceRead = (node, scope) =>
+  calledName(node) === "readFileSync" && node.arguments.some((argument) => namesSource(argument, scope));
+
+const selectorRule = (selector, message) => ({
+  create: (context) => ({ [selector]: (node) => context.report({ node, message }) }),
+});
+
+const RULES = {
+  "no-source-scan-test": {
+    create: (context) => {
+      const message =
+        "A test that reads the client's source and matches its text passes once the text moves: hold the rule in lint:guards (scripts/source-rule-guards.mjs) or in a type, and test behaviour here.";
+      const listings = [];
+      let walksSource = false;
+      return {
+        CallExpression(node) {
+          if (isSourceRead(node, context.sourceCode.getScope(node))) context.report({ node, message });
+          else if (isListing(node)) listings.push(node);
+        },
+        "Literal, TemplateElement"(node) {
+          walksSource ||= namesSourceExtension(node);
+        },
+        "Program:exit"() {
+          if (walksSource) for (const node of listings) context.report({ node, message });
+        },
+      };
+    },
+  },
+  "one-season-reader": selectorRule(
+    ":matches(Identifier[name='season_number'], Literal[value='season_number'])",
+    "seasonTitle (shell/season.ts) is the one reader of the directory's season number: name a season through it.",
+  ),
+  "one-name-formatter": selectorRule(
+    "CallExpression:matches([callee.name='displayPlayerName'], [callee.property.name='displayPlayerName'])",
+    "The client turns a profile into a shown name in one place, services/identity/player-profiles.ts: read the name through it.",
+  ),
+  "core-names-by-resolver": selectorRule(
+    "CallExpression[callee.name='displayPlayerName']:not([arguments.1.callee.name='playerName']):not([arguments.1.expression.callee.name='resolvePlayerName'])",
+    "Core names a player only from the resolver the client hands it (playerName or resolvePlayerName?.()): a name it read itself shows the stand-in for an unavailable one.",
+  ),
+};
+
+const plugins = { "source-rule": { rules: RULES } };
+
+export const sourceRuleGuardConfigs = [
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/shell/season.ts", "apps/game/src/shell/lab/app-lab-fixtures.ts"],
+    plugins,
+    rules: { "source-rule/one-season-reader": "error" },
+  },
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/services/identity/player-profiles.ts"],
+    plugins,
+    rules: { "source-rule/one-name-formatter": "error" },
+  },
+  {
+    files: ["packages/core/src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    plugins,
+    rules: { "source-rule/core-names-by-resolver": "error" },
+  },
+  {
+    files: ["apps/game/src/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.{ts,tsx}"],
+    plugins,
+    rules: { [SOURCE_SCAN_RULE]: "error" },
+  },
+];

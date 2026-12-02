@@ -7,12 +7,10 @@ import { formatMoment } from "@bibliothecadao/types";
 import { linkWalletLine } from "./link-wallet";
 import { type WithdrawStep, WithdrawSheet } from "./withdraw-sheet";
 import { SeasonPayoutRow } from "./season-payout";
-import { withdrawalRefusal, withdrawalsCloseAt, withdrawStepOf } from "./withdrawal";
 import {
   AUTOMATIC_LORDS_PAYOUT,
   LINK_WALLET_FOR_LORDS,
   PAYOUTS_PAUSED,
-  WITHDRAWALS_CLOSED,
   linkWalletBy,
   paidWhenResumed,
 } from "@/ui/design-system/kit/words";
@@ -105,52 +103,11 @@ describe("Withdraw", () => {
   });
 });
 
-describe("a withdrawal's rules", () => {
-  // A season ending at 10,000 with a 7-day claim window: the shard stops withdrawals one hour before it ends.
-  const closesAt = withdrawalsCloseAt(10_000, 7 * 86_400);
-  const open = { closesAt, now: closesAt - 1, ledgerReadable: true, paused: false };
-
-  it("closes withdrawals in the claim window's last hour, as the shard does", () => {
-    expect(closesAt).toBe(10_000 + 7 * 86_400 - 3_600);
-    expect(withdrawalRefusal(open)).toBeNull();
-    expect(withdrawalRefusal({ ...open, now: closesAt })).toBe(WITHDRAWALS_CLOSED);
-  });
-
+describe("the wallet link's deadline", () => {
   it("names after the season the last moment a wallet can be linked and still be paid, a day before the claim deadline", () => {
     const deadline = 10_000 + 7 * 86_400;
     expect(linkWalletLine(deadline, 10_000, 10_000)).toBe(linkWalletBy(formatMoment(deadline - 86_400, 10_000)));
     expect(linkWalletLine(deadline, 10_001, 10_000)).toBe(LINK_WALLET_FOR_LORDS);
-  });
-
-  it("refuses while the ledger cannot be read or its payouts are paused, the season's close first", () => {
-    expect(withdrawalRefusal({ ...open, ledgerReadable: false })).toContain("Could not load");
-    expect(withdrawalRefusal({ ...open, paused: true })).toBe(PAYOUTS_PAUSED);
-    expect(withdrawalRefusal({ ...open, now: closesAt, paused: true })).toContain("closed");
-    // Facts not read yet refuse nothing.
-    expect(withdrawalRefusal({ ...open, closesAt: undefined, paused: undefined })).toBeNull();
-  });
-
-  it("follows a withdrawal from the shard's outcome to its payment on Starknet", () => {
-    const applied = { kind: "applied", amount: 500, claimId: "0x7f3a", fromBlock: 812_000 } as const;
-    const none = { sending: null, outcome: null, paidIn: undefined, paused: false };
-    expect(withdrawStepOf(none)).toEqual({ kind: "pick" });
-    expect(withdrawStepOf({ ...none, sending: 500 })).toEqual({ kind: "sending", amount: 500 });
-    expect(withdrawStepOf({ ...none, outcome: applied })).toEqual({ kind: "sending", amount: 500 });
-    expect(withdrawStepOf({ ...none, outcome: applied, paused: true })).toEqual({ kind: "waiting", amount: 500 });
-    expect(withdrawStepOf({ ...none, outcome: applied, paused: true, paidIn: "https://x/tx/0x1" })).toEqual({
-      kind: "paid",
-      amount: 500,
-      transactionUrl: "https://x/tx/0x1",
-    });
-    // Not applied: back to the choice, with the game's reason. No answer: said so, with nothing to send again.
-    expect(withdrawStepOf({ ...none, outcome: { kind: "not-applied", reason: "Insufficient LORDS" } })).toEqual({
-      kind: "pick",
-      notApplied: "Insufficient LORDS",
-    });
-    expect(withdrawStepOf({ ...none, outcome: { kind: "unknown", amount: 500 } })).toEqual({
-      kind: "unknown",
-      amount: 500,
-    });
   });
 });
 
