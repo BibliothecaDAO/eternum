@@ -227,6 +227,12 @@ export interface RiggedBeastActionOptions {
   readonly clip?: string;
 }
 
+export interface BeastFall {
+  readonly targetPosition?: Readonly<Vector3>;
+  readonly strikesBack?: boolean;
+  readonly onFall?: () => void;
+}
+
 export class RiggedBeastActor {
   public readonly spec: RiggedBeastSpec;
   public readonly root: Object3D;
@@ -248,6 +254,8 @@ export class RiggedBeastActor {
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
   private waitingForBlow = false;
+  private strikingBack = false;
+  private onFall: (() => void) | null = null;
 
   constructor(
     template: GLTF,
@@ -324,28 +332,50 @@ export class RiggedBeastActor {
 
   public abandonFight(): void {
     this.waitingForBlow = false;
+    this.strikingBack = false;
+    this.fallen();
   }
 
   public isInCombat(): boolean {
-    return this.returnToIdleAfterOneShot || this.waitingForBlow;
+    return this.returnToIdleAfterOneShot || this.awaitsDeath();
   }
 
-  public fallAt(blow: Promise<void> | null, targetPosition?: Readonly<Vector3>): void {
-    if (!blow) return this.startFalling(targetPosition);
+  public fallAt(blow: Promise<void> | null, fall: BeastFall = {}): void {
+    this.onFall = fall.onFall ?? null;
+    if (!blow) return this.takeBlow(fall);
     this.waitingForBlow = true;
-    this.playAction("attack", { targetPosition, forceRestart: true });
+    if (!fall.strikesBack) this.playAction("attack", { targetPosition: fall.targetPosition, forceRestart: true });
     void blow.then(() => {
-      if (this.waitingForBlow) this.startFalling(targetPosition);
+      if (this.waitingForBlow) this.takeBlow(fall);
     });
+  }
+
+  private takeBlow({ targetPosition, strikesBack }: BeastFall): void {
+    this.waitingForBlow = false;
+    if (strikesBack && this.hasAction("attack")) return this.strikeBack(targetPosition);
+    this.startFalling(targetPosition);
+  }
+
+  private strikeBack(targetPosition?: Readonly<Vector3>): void {
+    this.strikingBack = true;
+    this.playAction("attack", { targetPosition, forceRestart: true });
   }
 
   private startFalling(targetPosition?: Readonly<Vector3>): void {
     this.waitingForBlow = false;
+    this.strikingBack = false;
     if (this.hasAction("death")) this.playAction("death", { targetPosition });
+    this.fallen();
+  }
+
+  private fallen(): void {
+    const onFall = this.onFall;
+    this.onFall = null;
+    onFall?.();
   }
 
   public awaitsDeath(): boolean {
-    return this.waitingForBlow;
+    return this.waitingForBlow || this.strikingBack;
   }
 
   public hasAction(action: BeastMotionAction): boolean {
@@ -364,6 +394,10 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(deltaSeconds);
+    if (this.strikingBack && this.playing && !this.playing.isRunning()) {
+      this.startFalling(this.combatTarget ?? undefined);
+      return;
+    }
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
       this.combatTarget = null;
@@ -594,12 +628,12 @@ export class RiggedBeastLayer {
 
   public triggerCombat(
     entityId: ID,
-    options: { targetPosition?: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
+    options: BeastFall & { defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
   ): boolean {
     const actor = this.actors.get(entityId);
     if (!actor) return false;
     if (options.defeated) {
-      actor.fallAt(options.fallsAt ?? null, options.targetPosition);
+      actor.fallAt(options.fallsAt ?? null, options);
       return true;
     }
     const survived = options.struck && actor.hasAction("hit") ? "hit" : "attack";

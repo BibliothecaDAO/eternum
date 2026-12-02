@@ -1768,7 +1768,7 @@ export default class WorldmapScene extends WarpTravel {
         playSiteClear({
           clear: payout,
           at: projectHexToScreen(hex, this.camera),
-          blow: this.combatPresentationRuntime.blowOn(payout.siteId),
+          blow: this.combatPresentationRuntime.defeatOn(payout.siteId),
           burst: () => {
             const world = getWorldPositionForHex(hex);
             this.playBurst(new Vector3(world.x, 0.1, world.z), "site.clear", 1);

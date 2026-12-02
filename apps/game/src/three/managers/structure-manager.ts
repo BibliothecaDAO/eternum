@@ -2085,7 +2085,14 @@ export class StructureManager {
 
   public triggerBeastCombat(
     entityId: ID,
-    options: { targetPosition: Readonly<Vector3>; defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
+    options: {
+      targetPosition: Readonly<Vector3>;
+      defeated: boolean;
+      fallsAt?: Promise<void>;
+      struck?: boolean;
+      strikesBack?: boolean;
+      onFall?: () => void;
+    },
   ): void {
     if (this.riggedBeasts?.triggerCombat(entityId, options)) return;
     this.turnStaticBeastToFight(entityId, options);
@@ -2093,10 +2100,11 @@ export class StructureManager {
 
   private turnStaticBeastToFight(
     entityId: ID,
-    options: { targetPosition: Readonly<Vector3>; defeated: boolean },
+    options: { targetPosition: Readonly<Vector3>; defeated: boolean; onFall?: () => void },
   ): void {
     if (options.defeated) {
       this.staticBeastCombatYaw?.delete(entityId);
+      options.onFall?.();
       return;
     }
     const beast = this.staticBeasts?.get(entityId);
