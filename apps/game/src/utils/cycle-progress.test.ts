@@ -6,6 +6,7 @@ import {
   clampCycleProgress,
   dayLightProgress,
   DAY_PHASE_PROGRESS,
+  groundLightStrength,
   hearthStrength,
   resolveDayPhase,
   SURFACE_MOOD_PROGRESS,
@@ -50,4 +51,10 @@ it("lights the hearths weakest at midday and strongest at dusk", () => {
   expect(hearthStrength(50)).toBeCloseTo(0.6, 6);
   expect(hearthStrength((50 + DAY_PHASE_PROGRESS.dusk) / 2)).toBeCloseTo(0.9, 6);
   expect(hearthStrength(DAY_PHASE_PROGRESS.dusk)).toBeCloseTo(1.2, 6);
+});
+
+it("a layer below the Surface keeps its ground lights at midday strength whatever the Surface's hour", () => {
+  for (const hour of [DAY_PHASE_PROGRESS.dawn, DAY_PHASE_PROGRESS.afternoon, DAY_PHASE_PROGRESS.dusk])
+    expect(groundLightStrength(false, hour)).toBeCloseTo(0.6, 6);
+  expect(groundLightStrength(true, DAY_PHASE_PROGRESS.dusk)).toBeCloseTo(1.2, 6);
 });

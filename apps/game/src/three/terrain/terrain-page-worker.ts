@@ -52,6 +52,7 @@ function collectTransferables(page: PreparedTerrainPage): Transferable[] {
     ...collectGeometryTransferables(page.buffers),
     ...(page.waterBuffers ? collectGeometryTransferables(page.waterBuffers) : []),
     ...(page.basaltInstances ? [page.basaltInstances.buffer as ArrayBuffer] : []),
+    ...(page.riftInstances ? [page.riftInstances.buffer as ArrayBuffer] : []),
     ...(page.borderBuffers
       ? getTerrainBorderBufferViews(page.borderBuffers).map((buffer) => buffer.buffer as ArrayBuffer)
       : []),

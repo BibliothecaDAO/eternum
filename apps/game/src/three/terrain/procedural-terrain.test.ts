@@ -63,6 +63,18 @@ describe("ProceduralTerrain", () => {
       expect(Array.isArray(mesh.material)).toBe(false);
       expect((mesh.material as { name: string }).name).toBe(name);
     }
+    expect(
+      terrain
+        .getEtherealPresentation()
+        .map(({ depth, layerGround }) => [depth, layerGround])
+        .sort(),
+    ).toEqual([
+      [0, false],
+      [1, true],
+      [2, true],
+      [3, true],
+      [DEEP_SURFACE_CODE, false],
+    ]);
     const original = meshes.find((mesh) => mesh.userData.surfaceDepth === 0)!.material;
     terrain.present([eternum]);
     const remaining: InstancedMesh[] = [];
@@ -71,6 +83,20 @@ describe("ProceduralTerrain", () => {
     });
     expect(remaining).toHaveLength(1);
     expect(remaining[0].material).toBe(original);
+    terrain.dispose();
+  });
+
+  it("reports a Veil tile holding a Rift as the layers' ground, on the Rift's own material", () => {
+    const terrain = new ProceduralTerrain();
+    const source = request(BiomeType.Grassland, false);
+    const cells: TerrainCellInput[] = [0, 1].map((col) => ({ ...source.cells[0], col, surfacePresentation: 1 }));
+    const anchor = { col: 1, level: 1, row: cells[1].row, structureId: "rift", structureType: StructureType.Rift };
+    terrain.present([prepareTerrainPage({ ...source, cells, settlementAnchors: [anchor] })]);
+    const veil = terrain.getEtherealPresentation().filter(({ depth }) => depth === 1);
+    expect(veil.map(({ material, layerGround, instances }) => [material, layerGround, instances]).sort()).toEqual([
+      ["terrain-layer-ground", true, 1],
+      ["terrain-layerRift-ground", true, 1],
+    ]);
     terrain.dispose();
   });
 

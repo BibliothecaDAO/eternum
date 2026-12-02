@@ -18,6 +18,7 @@ const RIFT_SOURCE_FILES = [
   "src/three/structures/rift-kit.ts",
   "src/three/terrain/terrain-rift.ts",
   "src/three/terrain/terrain-rift-node.ts",
+  "src/three/terrain/terrain-rift-shell.ts",
 ];
 
 export function proceduralModelSourceFiles(model) {

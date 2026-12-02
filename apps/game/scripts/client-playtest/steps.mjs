@@ -3251,7 +3251,7 @@ const LAB_VEIL_STEPS = [
       if (!subjects.army || !subjects.spire || subjects.alternateLayer !== false)
         return failed(`The ${VEIL} does not frame both the army and its Spire`, played);
       const rendered = terrain.filter((page) => page.depth === 1 && page.instances > 0);
-      if (!rendered.length || rendered.some((page) => page.material !== "terrain-layer-ground"))
+      if (!rendered.length || rendered.some((page) => !page.layerGround))
         return failed(`The ${VEIL}'s terrain does not render the layers' ground`, played);
       return completed(played);
     },
