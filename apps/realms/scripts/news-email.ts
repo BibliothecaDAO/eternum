@@ -132,20 +132,14 @@ function walletsOf(copy: Copy): Set<string> {
 
 function audienceOf(target: Target, copy: Copy) {
   const wallets = walletsOf(copy);
-  const ids = new Set(
-    d1(target, `SELECT address, realmsId FROM realms_accounts`)
-      .filter((row) => wallets.has(address(String(row.address))))
-      .map((row) => String(row.realmsId)),
-  );
-  const list = [...ids].filter((id) => /^0x[0-9a-f]+$/i.test(id));
   const sent = `EXISTS (SELECT 1 FROM news_email_sends t WHERE t.campaign = '${copy.campaign}' AND t.realmsId = u.realmsId)`;
-  const accounts = list.length
-    ? d1(
-        target,
-        `SELECT u.realmsId, u.email, u.emailVerified AS verified, u.newsEmailOptOutAt IS NOT NULL AS optedOut, ${sent} AS alreadySent FROM "user" u WHERE u.realmsId IN (${list.map((id) => `'${id}'`).join(",")})`,
-      )
-    : [];
-  return { wallets: wallets.size, accounts: accounts.length, rows: accounts };
+  const accounts = new Map<string, Row>();
+  for (const row of d1(
+    target,
+    `SELECT a.address, u.realmsId, u.email, u.emailVerified AS verified, u.newsEmailOptOutAt IS NOT NULL AS optedOut, ${sent} AS alreadySent FROM realms_accounts a JOIN "user" u ON u.realmsId = a.realmsId`,
+  ))
+    if (wallets.has(address(String(row.address)))) accounts.set(String(row.realmsId), row);
+  return { wallets: wallets.size, accounts: accounts.size, rows: [...accounts.values()] };
 }
 
 async function render(dir: string, copyDir: string, copy: Copy) {
