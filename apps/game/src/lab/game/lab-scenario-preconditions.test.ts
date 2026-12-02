@@ -69,7 +69,7 @@ const spireBesideTheVeilArrival: Need = {
 };
 
 const ringHoldsOnly = (names: string[]): Need => ({
-  says: `the ring round army ${PICKED_ARMY} opens ${names.join(" and ")} and no other sheet, which a tap would open first`,
+  says: `the ring round army ${PICKED_ARMY} opens ${names.join(" and ")} and no other sheet: on a phone another site's sheet stays open over the ring, so the sweep never reaches them`,
   holds: (game) => JSON.stringify(ringSheets(game)) === JSON.stringify([...names].sort()),
 });
 
