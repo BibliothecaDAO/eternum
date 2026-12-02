@@ -14,7 +14,7 @@ import { NEIGHBOUR, NEIGHBOUR_REALM, visitScenario } from "./visit-scenario";
  */
 /** The player's army in the base game, and the neighbour's. */
 const OWN_ARMY = 201;
-const NEIGHBOUR_ARMY = 211;
+export const NEIGHBOUR_ARMY = 211;
 
 export const farPlaceScenario = (): LabScenario => {
   const game = visitScenario();

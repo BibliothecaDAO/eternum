@@ -41,6 +41,7 @@ import { clearedCampScenario } from "./cleared-camp-scenario";
 import { dayTurnScenario } from "../../testing/frontier/day-turn-scenario";
 import { exploreScenario } from "../../testing/frontier/explore-scenario";
 import { discoveryScenario } from "./discovery-scenario";
+import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario } from "@/testing/frontier/facts";
 import { mergeScenario } from "./merge-scenario";
@@ -152,6 +153,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "painted-buildings": () => paintedBuildingsScenario(),
   visit: visitScenario,
   "far-place": farPlaceScenario,
+  "busy-chat": busyChatScenario,
   "day-turn": dayTurnScenario("live"),
   "day-later": dayTurnScenario("later"),
   "day-turn-slow": dayTurnScenario("live", "late"),
