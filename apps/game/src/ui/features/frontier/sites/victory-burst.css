@@ -1,21 +1,23 @@
-.victory-burst {
+.victory-burst-area {
   position: fixed;
   z-index: 45;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+.victory-burst {
+  position: absolute;
   display: flex;
-  width: 0;
+  width: max-content;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  padding-bottom: var(--victory-burst-lift);
-  overflow: visible;
-  translate: 0 -100%;
-  pointer-events: none;
   animation: victory-burst-goes var(--victory-burst-ms) var(--hud-ease) forwards;
 }
 .victory-burst__ring {
   position: absolute;
   top: 28px;
-  left: 0;
+  left: 50%;
   width: 240px;
   height: 240px;
   translate: -50% -50%;

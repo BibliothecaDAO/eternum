@@ -2,18 +2,19 @@ import "./victory-burst.css";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
+import { followOpenMapArea, type ScreenArea } from "@/three/utils/labels/hud-clearance";
 import { Icon } from "@/ui/design-system/icon";
 import { FIGHT_RESULT, SUPPLY_POST, TROOPS } from "@/ui/design-system/kit/words";
 import { configManager, isSupplyPost, siteDisplayName } from "@bibliothecadao/eternum";
 import { formatShort } from "@bibliothecadao/types";
-import { useEffect, type CSSProperties } from "react";
+import { type CSSProperties, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { create } from "zustand";
 
+import { useHudPixels } from "../hud/hud-popover";
 import type { SiteClear } from "./site-outcome";
 
 const VICTORY_BURST_MS = 1_500;
-const ABOVE_THE_FIGHT_PX = 96;
-const BURST_REACH = { side: 150, above: ABOVE_THE_FIGHT_PX + 140, below: 16 };
+const ABOVE_THE_FIGHT_PX = 150;
 
 interface Burst {
   clear: SiteClear;
@@ -47,43 +48,72 @@ export const VictoryBurst = () => {
 
 const BurstAtFight = ({ burst: { clear, at } }: { burst: Burst }) => {
   const opensPost = useClearOpenedPost(clear.siteId);
-  const { x, y } = keptOnScreen(at);
-  const placed = {
-    left: x,
-    top: y,
-    "--victory-burst-ms": `${VICTORY_BURST_MS}ms`,
-    "--victory-burst-lift": `${ABOVE_THE_FIGHT_PX}px`,
-  } as CSSProperties;
+  const block = useRef<HTMLDivElement>(null);
+  const place = usePlaceOverFight(block, at);
   return (
-    <div
-      role="status"
-      aria-label={`${FIGHT_RESULT.victory}: ${siteDisplayName(Number(clear.siteId))} ${FIGHT_RESULT.cleared}`}
-      className="victory-burst"
-      data-victory-burst
-      style={placed}
-    >
-      <span className="victory-burst__ring" aria-hidden="true" />
-      <b className="victory-burst__word">{FIGHT_RESULT.victory}</b>
-      {opensPost && (
-        <span className="victory-burst__figure" data-tone="gold">
-          <Icon name="flag" size={18} />
-          {SUPPLY_POST.open}
-        </span>
-      )}
-      {clear.troopsLost > 0 && (
-        <span className="victory-burst__figure" data-tone="bad" aria-label={TROOPS}>
-          <Icon name="troops" size={18} />
-          {formatShort(-clear.troopsLost, { signed: true })}
-        </span>
-      )}
+    <div className="victory-burst-area" style={place ? { visibility: "visible", ...place.area } : undefined}>
+      <div
+        ref={block}
+        role="status"
+        aria-label={`${FIGHT_RESULT.victory}: ${siteDisplayName(Number(clear.siteId))} ${FIGHT_RESULT.cleared}`}
+        className="victory-burst"
+        data-victory-burst
+        style={{ ...place?.block, "--victory-burst-ms": `${VICTORY_BURST_MS}ms` } as CSSProperties}
+      >
+        <span className="victory-burst__ring" aria-hidden="true" />
+        <b className="victory-burst__word">{FIGHT_RESULT.victory}</b>
+        {opensPost && (
+          <span className="victory-burst__figure" data-tone="gold">
+            <Icon name="flag" size={18} />
+            {SUPPLY_POST.open}
+          </span>
+        )}
+        {clear.troopsLost > 0 && (
+          <span className="victory-burst__figure" data-tone="bad" aria-label={TROOPS}>
+            <Icon name="troops" size={18} />
+            {formatShort(-clear.troopsLost, { signed: true })}
+          </span>
+        )}
+      </div>
     </div>
   );
 };
 
-const keptOnScreen = ({ x, y }: Burst["at"]): Burst["at"] => ({
-  x: Math.min(Math.max(x, BURST_REACH.side), window.innerWidth - BURST_REACH.side),
-  y: Math.min(Math.max(y, BURST_REACH.above), window.innerHeight - BURST_REACH.below),
-});
+interface Place {
+  area: { left: number; top: number; width: number; height: number };
+  block: { left: number; top: number };
+}
+
+const usePlaceOverFight = (block: RefObject<HTMLElement>, at: Burst["at"]): Place | null => {
+  const toHud = useHudPixels();
+  const [place, setPlace] = useState<Place | null>(null);
+  useLayoutEffect(() => {
+    return followOpenMapArea((area) => {
+      const { offsetWidth: width, offsetHeight: height } = block.current!;
+      const open = {
+        left: toHud(area.left),
+        right: toHud(area.right),
+        top: toHud(area.top),
+        bottom: toHud(area.bottom),
+      };
+      setPlace(placeInOpenMap({ x: toHud(at.x), y: toHud(at.y) }, { width, height }, open));
+    });
+  }, [block, at, toHud]);
+  return place;
+};
+
+const placeInOpenMap = (fight: Burst["at"], block: { width: number; height: number }, open: ScreenArea): Place => {
+  const area = { left: open.left, top: open.top, width: open.right - open.left, height: open.bottom - open.top };
+  return {
+    area,
+    block: {
+      left: keptBetween(fight.x - open.left - block.width / 2, 0, area.width - block.width),
+      top: keptBetween(fight.y - open.top - ABOVE_THE_FIGHT_PX - block.height, 0, area.height - block.height),
+    },
+  };
+};
+
+const keptBetween = (value: number, least: number, most: number): number => Math.max(least, Math.min(value, most));
 
 const useClearOpenedPost = (siteId: SiteClear["siteId"]) => {
   const { setup } = useGame();

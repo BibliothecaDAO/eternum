@@ -21,7 +21,7 @@ const HUD_TOP_ATTRIBUTE = "data-hud-top";
 export const HUD_TOP_MARK = { [HUD_TOP_ATTRIBUTE]: "" };
 
 /** A rectangle on screen, in CSS pixels. */
-interface ScreenArea {
+export interface ScreenArea {
   left: number;
   top: number;
   right: number;
@@ -30,6 +30,10 @@ interface ScreenArea {
 
 /** An open sheet (the HUD kit's HudSheet and the app kit's Sheet) marks itself with this attribute. */
 const SHEET_ATTRIBUTE = "data-kit-sheet";
+
+const HUD_HUNG_ATTRIBUTE = "data-hud-hung";
+
+export const HUD_HUNG_MARK = { [HUD_HUNG_ATTRIBUTE]: "" };
 
 /**
  * The map's open area on screen, where what the HUD sends the camera to stays in sight: between the side columns, below
@@ -43,6 +47,7 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     column.getBoundingClientRect(),
   );
   const sheets = [...root.querySelectorAll(`[${SHEET_ATTRIBUTE}]`)]
+    .filter((sheet) => !sheet.closest(`[${HUD_TOP_ATTRIBUTE}], [${HUD_HUNG_ATTRIBUTE}]`))
     .map((sheet) => sheet.getBoundingClientRect())
     .filter((sheet) => sheet.height > 0 && sheet.left < middle && sheet.right > middle);
   const feet = [
@@ -50,13 +55,28 @@ export function openMapArea(viewport: { width: number; height: number }, root: P
     ...sheets,
   ];
   const tops = [...root.querySelectorAll(`[${HUD_TOP_ATTRIBUTE}]`)].map((top) => top.getBoundingClientRect().bottom);
+  const columnsTop = columns.length > 0 ? Math.max(0, Math.min(...columns.map((column) => column.top))) : 0;
+  const top = Math.max(columnsTop, ...tops);
   return {
     left: Math.max(0, ...columns.filter((column) => column.right <= middle).map((column) => column.right)),
     right: Math.min(viewport.width, ...columns.filter((column) => column.left >= middle).map((column) => column.left)),
-    top: Math.max(columns.length > 0 ? Math.max(0, Math.min(...columns.map((column) => column.top))) : 0, ...tops),
-    bottom: Math.min(viewport.height, ...feet.map((foot) => foot.top)),
+    top,
+    bottom: Math.max(top, Math.min(viewport.height, ...feet.map((foot) => foot.top))),
   };
 }
+
+export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => void) => {
+  const read = () => follow(openMapArea({ width: window.innerWidth, height: window.innerHeight }));
+  const observer = new ResizeObserver(read);
+  const edges = [HUD_COLUMN_ATTRIBUTE, HUD_FOOT_ATTRIBUTE, HUD_TOP_ATTRIBUTE, SHEET_ATTRIBUTE];
+  for (const edge of document.querySelectorAll(edges.map((name) => `[${name}]`).join())) observer.observe(edge);
+  window.addEventListener("resize", read);
+  read();
+  return () => {
+    observer.disconnect();
+    window.removeEventListener("resize", read);
+  };
+};
 
 /** Whether a point on screen stands in the map's open area: what the HUD sends the camera to is already in sight there. */
 export const inOpenMapArea = (

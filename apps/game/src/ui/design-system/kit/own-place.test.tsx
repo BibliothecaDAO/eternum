@@ -70,6 +70,18 @@ it("brings the player's place into the middle of the area when their row is pres
   expect(opened).not.toHaveBeenCalled();
 });
 
+it("brings the player's place to the same middle on a board drawn at the desktop HUD's scale", () => {
+  const { area, ownRow } = mount(entries);
+  layOut(area, 0);
+  const drawnAt = 0.8;
+  [...area.querySelectorAll<HTMLElement>(".app-board__item")].forEach((item, index) => {
+    item.getBoundingClientRect = () => ({ top: index * 56 * drawnAt, height: 56 * drawnAt }) as DOMRect;
+  });
+  act(() => ownRow.click());
+  const scrolledTo = vi.mocked(area.scrollTo).mock.lastCall?.[0] as unknown as ScrollToOptions;
+  expect(scrolledTo.top).toBeCloseTo(199 * 56 - (560 - 56) / 2);
+});
+
 it("brings the player's place back into view when their row is pressed waiting at the top, scrolled past", () => {
   const { area, ownRow } = mount(entries);
   layOut(area, 250 * 56);

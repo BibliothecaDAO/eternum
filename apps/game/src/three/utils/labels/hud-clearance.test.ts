@@ -3,6 +3,7 @@ import { afterEach, expect, it } from "vitest";
 import {
   HUD_COLUMN_MARK,
   HUD_FOOT_MARK,
+  HUD_HUNG_MARK,
   HUD_TOP_MARK,
   inOpenMapArea,
   keepLabelsBesideHudColumns,
@@ -123,6 +124,38 @@ it("ends a phone's open area on a sheet standing across its middle, and leaves a
   // A desktop's sheet stands in the right rail, beside the map: the foot stays where it was.
   sheet.getBoundingClientRect = () => ({ left: 1500, right: 1900, top: 76, bottom: 900, height: 824 }) as DOMRect;
   expect(openMapArea({ width: 1920, height: 1080 })).toEqual({ left: 0, right: 1920, top: 76, bottom: 770 });
+});
+
+it("leaves a card hung from the HUD's top to the band it hangs in, and never turns the open area inside out", () => {
+  const mark = (attributes: Record<string, string>, rect: Partial<DOMRect>, parent: HTMLElement = document.body) => {
+    const element = document.createElement("div");
+    Object.entries(attributes).forEach(([name, value]) => element.setAttribute(name, value));
+    element.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0, height: 0, ...rect }) as DOMRect;
+    parent.append(element);
+    return element;
+  };
+  const phone = { width: 390, height: 844 };
+  const band = mark(HUD_TOP_MARK, { left: 8, right: 382, top: 8, bottom: 400, height: 392 });
+  mark(HUD_FOOT_MARK, { left: 8, right: 382, top: 700, bottom: 836, height: 136 });
+  mark({ "data-kit-sheet": "" }, { left: 8, right: 382, top: 64, bottom: 400, height: 336 }, band);
+  expect(openMapArea(phone)).toEqual({ left: 0, right: 390, top: 400, bottom: 700 });
+  mark({ "data-kit-sheet": "" }, { left: 8, right: 382, top: 300, bottom: 502, height: 202 });
+  expect(openMapArea(phone)).toMatchObject({ top: 400, bottom: 400 });
+  band.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0 }) as DOMRect;
+  expect(openMapArea(phone)).toMatchObject({ top: 0, bottom: 300 });
+});
+
+it("keeps a desktop's open area where it was while a card hangs under its top bar", () => {
+  column(12, 332);
+  column(1588, 1908);
+  const hung = document.createElement("div");
+  Object.entries(HUD_HUNG_MARK).forEach(([name, value]) => hung.setAttribute(name, value));
+  const card = document.createElement("div");
+  card.setAttribute("data-kit-sheet", "");
+  card.getBoundingClientRect = () => ({ left: 700, right: 1100, top: 60, bottom: 360, height: 300 }) as DOMRect;
+  hung.append(card);
+  document.body.append(hung);
+  expect(openMapArea({ width: 1920, height: 1080 })).toEqual({ left: 332, right: 1588, top: 60, bottom: 1080 });
 });
 
 it("clamps hex hover tips inside a narrow phone viewport while leaving map labels over their tiles", () => {
