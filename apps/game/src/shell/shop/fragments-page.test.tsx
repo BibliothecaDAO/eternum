@@ -136,6 +136,8 @@ import { ANCIENT_SEAL, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   SEAL_PRICE_CENTS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
@@ -759,6 +761,26 @@ it("leads the app's Seal confirm with its dollar price and offers its Fragments 
     await chooseSealFor(sealFor);
     expect(payInConfirm("dollars")?.dataset.kind).toBe("primary");
     expect(payInConfirm("fragments")?.dataset.kind).toBe("secondary");
+  }
+});
+
+it("lists every game supply the game's catalog sells beside the code field, under one heading, with its name and Fragment price", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  const page = await mount("/shop");
+  await vi.waitFor(() => expect(page.querySelector(".shop-code-row [data-seal-code]")).not.toBeNull());
+  const supplies = page.querySelector(".shop-code-row [data-shop-supplies]");
+  expect(supplies?.querySelector("[data-shop-supplies-heading]")?.textContent).toBe(SHOP_WORDS.gameSupplies);
+  expect(
+    [...(supplies?.querySelectorAll("[data-shop-supply]") ?? [])].map((supply) =>
+      supply.getAttribute("data-shop-supply"),
+    ),
+  ).toEqual([...SHOP_ITEM_KINDS]);
+  for (const kind of SHOP_ITEM_KINDS) {
+    const supply = supplies?.querySelector(`[data-shop-supply="${kind}"]`);
+    expect(supply?.textContent).toContain(SHOP_WORDS.items[kind].name);
+    expect(supply?.querySelector(`[aria-label="${SHOP_WORDS.fragments(SHOP_ITEM_PRICE[kind])}"]`)?.textContent).toBe(
+      formatCharge(SHOP_ITEM_PRICE[kind]),
+    );
   }
 });
 

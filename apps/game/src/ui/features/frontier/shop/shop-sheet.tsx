@@ -424,7 +424,7 @@ const SuppliesShelf = ({
   buyingItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
 }) => (
-  <OfferSection title={SHOP_WORDS.suppliesHeading} cue={SHOP_WORDS.fragmentsOnly}>
+  <OfferSection title={SHOP_WORDS.gameSupplies} cue={SHOP_WORDS.fragmentsOnly}>
     <OfferShelf data-shop-items="">
       {SHOP_ITEM_KINDS.map((kind) => (
         <OfferTile

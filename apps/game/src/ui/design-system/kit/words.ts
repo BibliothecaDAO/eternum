@@ -1755,7 +1755,7 @@ export const SHOP_WORDS = {
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   getFragmentsShort: "+ Get",
-  suppliesHeading: "Match Supplies",
+  gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",

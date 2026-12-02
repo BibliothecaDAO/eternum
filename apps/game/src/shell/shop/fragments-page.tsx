@@ -57,6 +57,7 @@ import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragme
 import { APP_CONFIRM_SURFACE } from "./app-confirm-surface";
 import { APP_GIFT_SURFACE } from "./app-gift-surface";
 import { GiftedSealCodesList } from "./gifted-seal-codes-list";
+import { GameSupplies } from "./game-supplies";
 import { useSealFragments, type SealFragments } from "./seal-fragments";
 import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
 
@@ -380,9 +381,12 @@ const ShopGallery = ({
           onDone={() => setSealFor((current) => (current === sealFor ? null : current))}
         />
       )}
-      <div className="shop-code-column">
-        <SealCodeCard owner={owner} embedded />
-        {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}
+      <div className="shop-code-row">
+        <div className="shop-code-column">
+          <SealCodeCard owner={owner} embedded />
+          {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={APP_GIFT_SURFACE} />}
+        </div>
+        <GameSupplies />
       </div>
     </div>
   );

@@ -152,6 +152,9 @@ describe("the shop", () => {
     expect(card("seal")?.textContent).toContain(SHOP_WORDS.oncePerSeason);
     expect(card("seal")?.textContent).toContain(ANCIENT_SEAL);
     expect(text()).not.toContain("Founder");
+    expect(host.querySelector("[data-shop-items]")?.closest("section")?.querySelector("h3")?.textContent).toBe(
+      SHOP_WORDS.gameSupplies,
+    );
     expect(card("Welcome")?.querySelector("img")?.getAttribute("src")).toBe(shopPackArt("Welcome"));
     expect(card("seal")?.querySelector("img")?.getAttribute("src")).toBe(SEAL_ART_URL);
     expect(card("Welcome")?.textContent).toContain(formatDollars(packRetailCents("Welcome")));

@@ -30,6 +30,40 @@
   gap: theme(spacing.5);
 }
 
+.shop-code-row {
+  display: grid;
+  min-width: 0;
+  gap: theme(spacing.3);
+}
+
+@media (min-width: 1024px) {
+  .shop-code-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.shop-supplies {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  flex-direction: column;
+  gap: theme(spacing.2);
+}
+
+.shop-supplies__row {
+  display: flex;
+  align-items: center;
+  gap: theme(spacing.3);
+  color: var(--app-ink);
+}
+
+.shop-supplies__name {
+  flex: 1;
+  min-width: 0;
+}
+
 .shop-code-column {
   display: flex;
   min-width: 0;

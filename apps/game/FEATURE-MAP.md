@@ -995,7 +995,7 @@ checkout), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Sea
 Seal** hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its
 bonus to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
 Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
-exists it says the Ancient Seal is held), the **Match Supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
+exists it says the Ancient Seal is held), the **Game supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
 Relics** with owned badges, plus **Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10
 bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row
 with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows
