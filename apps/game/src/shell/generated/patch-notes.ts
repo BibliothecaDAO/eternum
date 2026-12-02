@@ -629,12 +629,6 @@ export const patchNotes = [
         },
         {
           "kind": "fix",
-          "icon": "archer-t1",
-          "title": "Archers loose on time",
-          "line": "Arrows leave as the string does, in an Archer's shooting moves only."
-        },
-        {
-          "kind": "fix",
           "icon": "final-seal",
           "title": "Codes deliver once",
           "line": "A Seal or Welcome Pack code is delivered exactly once."
