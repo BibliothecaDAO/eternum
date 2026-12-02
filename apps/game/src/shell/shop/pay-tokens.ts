@@ -95,16 +95,7 @@ export const paymentIn = async (token: PayToken, quote: FragmentQuote, passkey: 
   };
 };
 
-export const readPayTokenCosts = async (tokens: readonly PayToken[], quote: FragmentQuote) => {
-  const lordsWei = BigInt(quote.lordsWei);
-  const swapped = tokens.filter(({ key }) => key !== "lords");
-  const costs = await Promise.allSettled(swapped.map(({ address }) => ekuboLordsCost(address, lordsWei)));
-  const known = swapped.flatMap((token, index) => {
-    const cost = costs[index]!;
-    return cost.status === "fulfilled" ? [[token.address, withSlippage(cost.value, SLIPPAGE_BPS)] as const] : [];
-  });
-  if (swapped.length > 0 && known.length === 0) throw (costs[0] as PromiseRejectedResult).reason;
-  return Object.fromEntries(known) as Record<string, bigint>;
-};
+export const readPayTokenCost = async (token: PayToken, quote: FragmentQuote) =>
+  withSlippage(await ekuboLordsCost(token.address, BigInt(quote.lordsWei)), SLIPPAGE_BPS);
 
 const isMainnetLords = (address: string) => BigInt(address) === BigInt(MAINNET_TOKENS.lords.address);

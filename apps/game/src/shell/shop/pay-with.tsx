@@ -15,7 +15,7 @@ import {
   PAY_TOKEN_ICONS,
   payTokensFor,
   paymentIn,
-  readPayTokenCosts,
+  readPayTokenCost,
   type FragmentQuote,
   type PayToken,
 } from "./pay-tokens";
@@ -144,17 +144,18 @@ const useTokenPayments = (
       queryFn: () => tokenBalanceOf(l2Provider(), token.address, payer),
     })),
   });
-  const holdsSwappable = tokens.some((token, index) => token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n);
-  const costs = useQuery({
-    queryKey: ["payTokenCosts", quote.id],
-    queryFn: () => readPayTokenCosts(tokens, quote),
-    enabled: holdsSwappable,
-    retry: false,
+  const costs = useQueries({
+    queries: tokens.map((token, index) => ({
+      queryKey: ["payTokenCost", token.address, quote.id],
+      queryFn: () => readPayTokenCost(token, quote),
+      enabled: token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n,
+      retry: false,
+    })),
   });
   const options = tokens.map((token, index) => ({
     token,
     held: balances[index]?.data,
-    estimate: estimateOf(token, quote, costs.data),
+    estimate: token.key === "lords" ? BigInt(quote.lordsWei) : (costs[index]?.data ?? null),
   }));
   const affordable = options.filter(isAffordable);
   const choice = affordable.find(({ token }) => token.key === chosen) ?? affordable[0];
@@ -164,17 +165,16 @@ const useTokenPayments = (
     enabled: choice !== undefined,
     retry: false,
   });
-  const pending = balances.some(({ isPending }) => isPending) || costs.isLoading;
+  const pending = balances.some(({ isPending }) => isPending) || costs.some(({ isLoading }) => isLoading);
   const unread = balances.find(({ error }) => error);
-  const unpriced = costs.data !== undefined && options.some(isHeldButUnpriced);
+  const unpriced = costs.find(({ error }) => error);
   const failure = unread
     ? { service: "ledger" as const, error: unread.error }
-    : costs.error || unpriced
-      ? { service: "market" as const, error: costs.error ?? new Error("pay_token_unpriced") }
+    : unpriced
+      ? { service: "market" as const, error: unpriced.error }
       : null;
   const retry = () => {
-    for (const query of [...balances, costs, payment]) if (query.error) void query.refetch();
-    if (unpriced) void costs.refetch();
+    for (const query of [...balances, ...costs, payment]) if (query.error) void query.refetch();
   };
   return {
     pending,
@@ -194,14 +194,8 @@ interface TokenOption {
   estimate: bigint | null;
 }
 
-const isHeldButUnpriced = (option: TokenOption) =>
-  option.token.key !== "lords" && (option.held ?? 0n) > 0n && option.estimate === null;
-
 const isAffordable = (option: TokenOption): option is TokenOption & { held: bigint; estimate: bigint } =>
   option.held !== undefined && option.estimate !== null && option.held >= option.estimate;
-
-const estimateOf = (token: PayToken, quote: Quote, costs: Record<string, bigint> | undefined): bigint | null =>
-  token.key === "lords" ? BigInt(quote.lordsWei) : (costs?.[token.address] ?? null);
 
 const costOf = (token: PayToken, cost: bigint) =>
   token.key === "lords"

@@ -20,7 +20,7 @@ import {
   paymentIn,
   payTokensFor,
   quoteSplitOf,
-  readPayTokenCosts,
+  readPayTokenCost,
   type FragmentQuote,
 } from "./pay-tokens";
 
@@ -156,31 +156,16 @@ it("refuses a quote split whose treasuryWei and veLordsWei do not sum to lordsWe
   expect(() => quoteSplitOf(broken)).toThrow();
 });
 
-it("costs every swapped token Ekubo's input for exactly the quoted LORDS, with the 0.5% slippage room, before any swap is built", async () => {
-  cost.mockImplementation(async (address: string) => (address === MAINNET_TOKENS.eth.address ? 10_000n : 20_000n));
-  expect(await readPayTokenCosts(payTokensFor(quote()), quote())).toEqual({
-    [MAINNET_TOKENS.eth.address]: 10_050n,
-    [MAINNET_TOKENS.strk.address]: 20_100n,
-    [MAINNET_TOKENS.survivor.address]: 20_100n,
-    [MAINNET_TOKENS.usdc.address]: 20_100n,
-    [MAINNET_TOKENS.usdcE.address]: 20_100n,
-  });
-  expect(cost.mock.calls.map(([, lords]) => lords)).toEqual([
-    2_750n * WEI,
-    2_750n * WEI,
-    2_750n * WEI,
-    2_750n * WEI,
-    2_750n * WEI,
-  ]);
+it("costs a swapped token Ekubo's input for exactly the quoted LORDS, with the 0.5% slippage room, before any swap is built", async () => {
+  cost.mockResolvedValue(20_000n);
+  const usdc = payTokensFor(quote()).find(({ key }) => key === "usdc")!;
+  expect(await readPayTokenCost(usdc, quote())).toBe(20_100n);
+  expect(cost.mock.calls).toEqual([[MAINNET_TOKENS.usdc.address, 2_750n * WEI]]);
   expect(purchase).not.toHaveBeenCalled();
 });
 
-it("leaves out a token Ekubo has no route for, and fails only when no swapped token can be priced", async () => {
-  cost.mockImplementation(async (address: string) => {
-    if (address === MAINNET_TOKENS.eth.address) return 10_000n;
-    throw new Error("Ekubo: no single route buys the amount asked");
-  });
-  expect(await readPayTokenCosts(payTokensFor(quote()), quote())).toEqual({ [MAINNET_TOKENS.eth.address]: 10_050n });
+it("passes on a token Ekubo cannot price", async () => {
   cost.mockRejectedValue(new Error("Ekubo quoter: 503"));
-  await expect(readPayTokenCosts(payTokensFor(quote()), quote())).rejects.toThrow("503");
+  const eth = payTokensFor(quote()).find(({ key }) => key === "eth")!;
+  await expect(readPayTokenCost(eth, quote())).rejects.toThrow("503");
 });
