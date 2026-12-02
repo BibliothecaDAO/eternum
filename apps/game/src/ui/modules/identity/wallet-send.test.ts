@@ -40,6 +40,7 @@ const wallet = (fee = 1n) => {
 const chain = (strk: bigint, receipt: Promise<object>) =>
   ({
     callContract: vi.fn(async () => [String(strk), "0"]),
+    getNonceForAddress: vi.fn(async () => "0x5"),
     waitForTransaction: vi.fn(() => receipt),
   }) as unknown as ProviderInterface;
 
@@ -424,7 +425,12 @@ it.each([
     kind: "unconfirmed",
   });
   // Accepted perhaps, its hash never known: kept, so re-entry offers no new transfer.
-  expect(uncertainSendOf("0x4a1")).toMatchObject({ via: "wallet", hash: null, calls: JSON.stringify(CALLS) });
+  expect(uncertainSendOf("0x4a1")).toMatchObject({
+    via: "wallet",
+    hash: null,
+    nonce: "0x5",
+    calls: JSON.stringify(CALLS),
+  });
   expect(signed).not.toHaveBeenCalled();
   expect(provider.waitForTransaction).not.toHaveBeenCalled();
 });

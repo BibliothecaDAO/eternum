@@ -1,7 +1,14 @@
 import { RpcError, type ProviderInterface, type TypedData } from "starknet";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { forgetUncertain, rememberUncertain, standingOf, uncertainSendOf, type UncertainSend } from "./uncertain-sends";
+import {
+  forgetUncertain,
+  rememberUncertain,
+  standingOf,
+  UNANSWERED_SEND_MS,
+  uncertainSendOf,
+  type UncertainSend,
+} from "./uncertain-sends";
 
 const WALLET = "0x6c3d70a2d9197da8e24ee33ec8e26b00faccfaafe0fa9bd0003c0eb11397b4f";
 /** The node's own "not found" answers, as starknet.js raises them. */
@@ -97,4 +104,33 @@ it("reads a default wallet's nonce and deadline at one block: a send landing at 
   expect(seenAt).toEqual([100]);
   // Asked again once the chain has moved: block 102, the nonce spent there, so the transfer landed.
   expect(await standingOf(advancing, passkeySend())).toEqual({ kind: "landed" });
+});
+
+const unanswered = (options: { nonce?: string; at: number }): UncertainSend => ({
+  via: "wallet",
+  owner: WALLET,
+  calls: "[]",
+  hash: null,
+  ...(options.nonce === undefined ? {} : { nonce: options.nonce }),
+  at: options.at,
+});
+const nonceAt = (nonce: string) => ({ getNonceForAddress: vi.fn(async () => nonce) }) as unknown as ProviderInterface;
+
+it("calls a connected wallet's send whose answer was lost landed once the account's nonce moved past the one it was asked at", async () => {
+  expect(await standingOf(nonceAt("0x6"), unanswered({ nonce: "0x5", at: Date.now() }))).toEqual({ kind: "landed" });
+});
+
+it("calls it never sent once the bound has passed with the nonce unmoved, and holds it until then", async () => {
+  const late = Date.now() - UNANSWERED_SEND_MS - 1;
+  expect(await standingOf(nonceAt("0x5"), unanswered({ nonce: "0x5", at: late }))).toEqual({
+    kind: "failed",
+    reason: null,
+  });
+  expect(await standingOf(nonceAt("0x5"), unanswered({ nonce: "0x5", at: Date.now() }))).toEqual({ kind: "pending" });
+});
+
+it("lets a lost send kept without its nonce go once the bound has passed, saying nothing of how it ended", async () => {
+  const late = Date.now() - UNANSWERED_SEND_MS - 1;
+  expect(await standingOf(nonceAt("0x5"), unanswered({ at: late }))).toEqual({ kind: "unknown" });
+  expect(await standingOf(nonceAt("0x5"), unanswered({ at: Date.now() }))).toEqual({ kind: "pending" });
 });

@@ -21,7 +21,7 @@ export type UncertainSend =
       at: number;
     }
   /** A connected wallet's: kept before the wallet opens (no hash yet), then with the transaction it answered. */
-  | { via: "wallet"; owner: string; calls: string; hash: string | null; at: number };
+  | { via: "wallet"; owner: string; calls: string; hash: string | null; nonce?: string | null; at: number };
 
 /** A default wallet's send its passkey has signed: the one that can be submitted, again if its answer was lost. */
 export type SignedPasskeySend = Extract<UncertainSend, { via: "passkey" }> & { ownerSignature: string[] };
@@ -30,7 +30,11 @@ export type SignedPasskeySend = Extract<UncertainSend, { via: "passkey" }> & { o
 export class UncertainSendNotKeptError extends Error {}
 
 /** Where an uncertain send stands: it ran, it never will (with why, if the chain says), or it may still. */
-type SendStanding = { kind: "landed" } | { kind: "failed"; reason: string | null } | { kind: "pending" };
+type SendStanding =
+  | { kind: "landed" }
+  | { kind: "failed"; reason: string | null }
+  | { kind: "pending" }
+  | { kind: "unknown" };
 
 const KEY = "realms.uncertain-sends";
 
@@ -87,7 +91,7 @@ const walletStanding = async (
   provider: ProviderInterface,
   send: Extract<UncertainSend, { via: "wallet" }>,
 ): Promise<SendStanding> => {
-  if (send.hash === null) return { kind: "pending" };
+  if (send.hash === null) return unansweredStanding(provider, send);
   try {
     const receipt = await provider.getTransactionReceipt(send.hash);
     return receipt.isSuccess() ? { kind: "landed" } : { kind: "failed", reason: reasonOf(receipt) };
@@ -95,6 +99,18 @@ const walletStanding = async (
     if (error instanceof RpcError && error.isType("TXN_HASH_NOT_FOUND")) return { kind: "pending" };
     throw error;
   }
+};
+
+export const UNANSWERED_SEND_MS = 180_000;
+
+const unansweredStanding = async (
+  provider: ProviderInterface,
+  send: Extract<UncertainSend, { via: "wallet" }>,
+): Promise<SendStanding> => {
+  if (send.nonce != null && BigInt(await provider.getNonceForAddress(send.owner, "latest")) > BigInt(send.nonce))
+    return { kind: "landed" };
+  if (Date.now() - send.at < UNANSWERED_SEND_MS) return { kind: "pending" };
+  return send.nonce == null ? { kind: "unknown" } : { kind: "failed", reason: null };
 };
 
 /** `is_valid_outside_execution_nonce` at `block` is false once spent; a wallet not deployed yet has spent none. */

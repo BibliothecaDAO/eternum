@@ -66,7 +66,8 @@ export const sendFromWallet = async (
   if (gas < fee) return { kind: "no-strk" };
   if (closed.aborted) return { kind: "abandoned" };
   // Kept before the wallet opens: nothing is sent if this browser cannot keep it.
-  const intent = { via: "wallet", owner, calls: JSON.stringify(calls), hash: null, at: Date.now() } as const;
+  const nonce = await provider.getNonceForAddress(owner, "latest");
+  const intent = { via: "wallet", owner, calls: JSON.stringify(calls), hash: null, nonce, at: Date.now() } as const;
   rememberUncertain(intent);
   let sent: string;
   try {
