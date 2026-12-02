@@ -632,6 +632,12 @@ export const patchNotes = [
           "icon": "final-seal",
           "title": "Codes deliver once",
           "line": "A Seal or Welcome Pack code is delivered exactly once."
+        },
+        {
+          "kind": "fix",
+          "icon": "shop",
+          "title": "Purchases arrive at once",
+          "line": "Fragments, packs and Seals you buy are credited as soon as they are paid, without waiting for the Deep to catch up."
         }
       ],
       "blitz": [],
