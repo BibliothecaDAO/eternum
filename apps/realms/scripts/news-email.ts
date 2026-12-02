@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
 import environments from "../../../deploy/first/environments.json";
 import { sendEmail, type Email } from "../../../packages/notifications/src/email";
@@ -9,7 +10,7 @@ import { newsEmail, type Line } from "../../../packages/notifications/src/player
 import { newsEmailOptOutLink } from "../server/news-email-opt-out";
 
 const USAGE =
-  "usage: news-email.ts render <dir> | test <address> | count, each with --copy <dir> [--env dev]. The copy folder holds copy.json, its images, and codes.json for test.";
+  "usage: news-email.ts render <dir> | test <address> | count | send, each with --copy <dir> [--env dev]. The copy folder holds copy.json, its images, and codes.json for test and send.";
 
 type CopyLine =
   | string
@@ -153,7 +154,7 @@ function audienceOf(target: Target, copy: Copy) {
   const accounts = list.length
     ? d1(
         target,
-        `SELECT u.emailVerified AS verified, u.newsEmailOptOutAt IS NOT NULL AS optedOut, ${sent} AS alreadySent FROM "user" u WHERE u.realmsId IN (${list.map((id) => `'${id}'`).join(",")})`,
+        `SELECT u.realmsId, u.email, u.emailVerified AS verified, u.newsEmailOptOutAt IS NOT NULL AS optedOut, ${sent} AS alreadySent FROM "user" u WHERE u.realmsId IN (${list.map((id) => `'${id}'`).join(",")})`,
       )
     : [];
   return { wallets: wallets.size, accounts: accounts.length, rows: accounts };
@@ -201,9 +202,55 @@ function count(target: Target, copy: Copy) {
       verified: tally((row) => Boolean(row.verified)),
       optedOut: tally((row) => Boolean(row.optedOut)),
       alreadySent: tally((row) => Boolean(row.alreadySent)),
-      toSend: tally((row) => Boolean(row.verified) && !row.optedOut && !row.alreadySent),
+      toSend: tally(isDue),
     }),
   );
+}
+
+const isDue = (row: Row) => Boolean(row.verified) && !row.optedOut && !row.alreadySent;
+
+const sendRecord = {
+  reserve: (campaign: string, realmsId: string, now: number) =>
+    `INSERT INTO news_email_sends (campaign, realmsId, variant, status, reserved_at) SELECT '${campaign}', realmsId, 'all', 'reserved', ${now} FROM "user" WHERE realmsId = '${realmsId}' AND newsEmailOptOutAt IS NULL ON CONFLICT DO NOTHING RETURNING realmsId`,
+  markSent: (campaign: string, realmsId: string, id: unknown, now: number) =>
+    `UPDATE news_email_sends SET status = 'sent', resend_id = ${typeof id === "string" && /^[0-9a-f-]+$/i.test(id) ? `'${id}'` : "NULL"}, sent_at = ${now} WHERE campaign = '${campaign}' AND realmsId = '${realmsId}'`,
+  release: (campaign: string, realmsId: string) =>
+    `DELETE FROM news_email_sends WHERE campaign = '${campaign}' AND realmsId = '${realmsId}' AND status = 'reserved'`,
+};
+
+async function send(target: Target, copyDir: string, copy: Copy) {
+  const lines = await linesOf(copy, copyDir, loadCodes(copyDir), true);
+  const due = audienceOf(target, copy).rows.filter(isDue);
+  const counts = { due: due.length, sent: 0, taken: 0, refused: 0, unknown: 0 };
+  for (const row of due) {
+    const realmsId = String(row.realmsId);
+    if (!/^0x[0-9a-f]+$/i.test(realmsId)) continue;
+    if (!d1(target, sendRecord.reserve(copy.campaign, realmsId, Date.now())).length) {
+      counts.taken++;
+      continue;
+    }
+    const email = {
+      ...buildEmail(copy, lines, {
+        to: String(row.email),
+        app: target.app,
+        optOut: await optOutLinkOf(target, realmsId),
+      }),
+      idempotencyKey: `${copy.campaign}:${realmsId}`,
+    };
+    const response = await sendEmail(resendKey(target), email).catch(() => null);
+    if (!response) counts.unknown++;
+    else if (response.ok) {
+      const body = (await response.json().catch(() => ({}))) as Row;
+      d1(target, sendRecord.markSent(copy.campaign, realmsId, body.id, Date.now()));
+      counts.sent++;
+    } else {
+      d1(target, sendRecord.release(copy.campaign, realmsId));
+      counts.refused++;
+    }
+    await sleep(600);
+  }
+  console.log(JSON.stringify({ campaign: copy.campaign, ...counts }));
+  if (counts.refused || counts.unknown) process.exitCode = 1;
 }
 
 const args = process.argv.slice(2);
@@ -216,4 +263,5 @@ const copy = loadCopy(copyDir);
 if (mode === "render" && argument) await render(argument, copyDir, copy);
 else if (mode === "test" && argument) await test(target, argument, copyDir, copy);
 else if (mode === "count") count(target, copy);
+else if (mode === "send") await send(target, copyDir, copy);
 else throw new Error(USAGE);
