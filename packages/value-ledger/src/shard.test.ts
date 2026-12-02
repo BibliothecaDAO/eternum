@@ -155,7 +155,7 @@ it("waits past a pre-confirmed receipt for the closed block", async () => {
   expect(rpc.receipt).toHaveBeenCalledTimes(2);
 });
 
-it("grants a Seal through the generated Games ABI", async () => {
+it("credits a Seal through the generated Games ABI", async () => {
   const operator = new ShardOperator({
     chainId: "0x1",
     rpcUrl: "https://shard.test",
@@ -163,12 +163,12 @@ it("grants a Seal through the generated Games ABI", async () => {
     accountAddress: "0x20",
     privateKey: "0x1",
   });
-  await operator.admin("grant_seal", { game_id: 7, account: "0x123" });
+  await operator.admin("credit_seal", { game_id: 7, credit: { id: "0x5", account: "0x123" } });
   expect(rpc.execute).toHaveBeenCalledTimes(1);
   expect(rpc.execute.mock.calls[0]![0]).toEqual({
     contractAddress: "0x10",
-    entrypoint: "grant_seal",
-    calldata: ["7", "291"],
+    entrypoint: "credit_seal",
+    calldata: ["7", "5", "291"],
   });
 });
 
@@ -317,19 +317,19 @@ it("sends one transaction at a time per signer, while reads and other signers go
       privateKey: "0x1",
     });
   const granted = () => rpc.execute.mock.calls.map(([call]) => call.calldata[1]);
-  const first = operator("0x20").admin("grant_seal", { game_id: 7, account: "0x1" });
+  const first = operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x1", account: "0x1" } });
   await vi.waitFor(() => expect(rpc.receipt).toHaveBeenCalledTimes(1));
-  const second = operator("0x20").admin("grant_seal", { game_id: 7, account: "0x2" });
-  await operator("0x30").admin("grant_seal", { game_id: 7, account: "0x3" });
+  const second = operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x2", account: "0x2" } });
+  await operator("0x30").admin("credit_seal", { game_id: 7, credit: { id: "0x3", account: "0x3" } });
   expect(await operator("0x20").view("game_release", [7])).toBe(2n);
   expect(granted()).toEqual(["1", "3"]);
   confirm();
   await Promise.all([first, second]);
   expect(granted()).toEqual(["1", "3", "2"]);
   rpc.execute.mockRejectedValueOnce(new Error("shard_unavailable"));
-  await expect(operator("0x20").admin("grant_seal", { game_id: 7, account: "0x4" })).rejects.toThrow(
-    "shard_unavailable",
-  );
-  await operator("0x20").admin("grant_seal", { game_id: 7, account: "0x5" });
+  await expect(
+    operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x4", account: "0x4" } }),
+  ).rejects.toThrow("shard_unavailable");
+  await operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x5", account: "0x5" } });
   expect(granted()).toEqual(["1", "3", "2", "4", "5"]);
 });

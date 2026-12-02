@@ -99,19 +99,12 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
 
   const cairoReasons = [
     ...new Set([
-      ...extractFunctionAsserts(games, [
-        "grant_seal",
-        "credit_fragments",
-        "credit_pack",
-        "credit_seal",
-        "register_entitlement",
-      ]),
+      ...extractFunctionAsserts(games, ["credit_fragments", "credit_pack", "credit_seal", "register_entitlement"]),
       ...extractFunctionAsserts(release, ["class_of"]),
       ...extractFunctionAsserts(game, ["game"]),
       ...extractFunctionAsserts(gameRules, ["assert_not_ended"]),
       ...extractFunctionAsserts(entry, [
         "assert_ledger_operator",
-        "grant_seal",
         "credit_fragments",
         "credit_pack",
         "credit_seal",

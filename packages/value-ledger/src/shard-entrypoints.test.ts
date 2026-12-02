@@ -3,9 +3,9 @@ import { ShardOperator } from "./shard";
 import { GAME_ENTRYPOINTS } from "./shard-entrypoints";
 
 describe("shard entrypoints", () => {
-  it("forwards no Season 0 money write and no authority route", () => {
+  it("forwards no Season 0 money write, no authority route and no Seal without a credit id", () => {
     const forwarded = GAME_ENTRYPOINTS.map((entry) => entry.name) as string[];
-    for (const refused of ["deliver_deposit", "sweep_lords", "authority_call", "initialize_realm_traits"])
+    for (const refused of ["deliver_deposit", "sweep_lords", "authority_call", "initialize_realm_traits", "grant_seal"])
       expect(forwarded).not.toContain(refused);
   });
 
