@@ -1,3 +1,5 @@
+import { aspects } from "@bibliothecadao/types";
+
 import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 
 import type { StudioKey, StudioPath } from "./camera-path";
@@ -123,8 +125,8 @@ export const STUDIO_TAKES = {
     sun: [-11, 7, 5],
     portrait: { distance: 0.8, turn: 0, tilt: -4 },
     path: ({ firstCastle, lastCastle }) => ({
-      keys: [0, 1, 2, 3].flatMap((castle) => {
-        const target = above(along(firstCastle, lastCastle, castle / 3), 1);
+      keys: aspects.flatMap((_, castle) => {
+        const target = above(along(firstCastle, lastCastle, castle / (aspects.length - 1)), 1);
         const turn = -10 + castle * 6;
         return [
           { t: castle * 3, target, distance: 9, tilt: 82, turn, fov: 24, bokeh: 1.2 },

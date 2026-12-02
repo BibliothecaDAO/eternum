@@ -1,5 +1,5 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { BiomeType, StructureType } from "@bibliothecadao/types";
+import { BiomeType, StructureType, aspects } from "@bibliothecadao/types";
 
 import { terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
@@ -24,7 +24,7 @@ export const STUDIO_PLACES = (() => {
   const realm = { col: 7, row: 5 };
   const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
   const centre = battleLine[2]!;
-  const castles = [1, 4, 7, 10].map((col) => ({ col, row: 17 }));
+  const castles = aspects.map((_, index) => ({ col: 1 + index * 3, row: 17 }));
   const banner = { col: 22, row: 9 };
   const musters = terrainNeighborCoordinates(banner.col, banner.row)
     .filter(({ col, row }) => !(row === banner.row && col > banner.col))
