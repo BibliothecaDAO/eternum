@@ -1,16 +1,11 @@
-import {
-  nativeRaceConstants,
-  type BaneDay,
-  type NativeFactStore,
-  type TriumphStage,
-} from "@bibliothecadao/eternum/game-client";
+import { nativeRaceConstants, type TriumphStage } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectBane } from "@bibliothecadao/eternum/game-sync";
 import type { AspectId } from "@bibliothecadao/types";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { TRIUMPH_WORDS } from "@/ui/design-system/kit/words";
 
-import { baneBroken, baneFace, heraldBaneFace, type BaneFace } from "../day/bane-face";
+import { heraldBaneFace, type BaneFace } from "../day/bane-face";
 
 export const TRIUMPH_ICONS = {
   1: "eye",
@@ -43,13 +38,11 @@ export interface AspectStatusBadge {
 
 export interface AspectCardData {
   aspectId: AspectId;
-  rank: number;
   height: number;
   finishHeight: number;
   stage: number;
   stages: number;
   members: number | null;
-  pool?: number;
   own: boolean;
   altar: { charge: number; threshold: number } | null;
   baneState?: "known" | "unknown";
@@ -126,17 +119,6 @@ export function heraldBaneBadge(
   if (!bane) return null;
   const face = heraldBaneFace(bane);
   return face ? badgeFromBaneFace(face, timeLeft) : null;
-}
-
-export function nativeBaneBadge(
-  bane: BaneDay | null,
-  store: NativeFactStore | undefined,
-  gameId: number | undefined,
-  now: number,
-  timeLeft?: string,
-): AspectStatusBadge | null {
-  if (!bane || !store || gameId === undefined || baneBroken(bane, now)) return null;
-  return badgeFromBaneFace(baneFace(bane, store, gameId), timeLeft);
 }
 
 export function completedStagesOf(

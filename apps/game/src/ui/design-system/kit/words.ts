@@ -363,7 +363,6 @@ import {
   asRanked,
   type RankedWords,
   type QuestUnit,
-  ASPECT_REWARD,
   COMBAT_CLASS_WORDS,
   formatOrdinal,
   UNKNOWN,
@@ -1290,25 +1289,11 @@ export const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
-  day: (day: number, lastDay: number) => `Day ${formatExact(day)} of ${formatExact(lastDay)}`,
-  poolRule: `${formatExact(ASPECT_REWARD.lordsPerHeight)} LORDS per height · +${formatShort(ASPECT_REWARD.finishBonus)} for 1st, shared if tied`,
   pool: (lords: number) => `${formatShort(lords)} LORDS`,
-  yourGlory: (rank: number) => `Your Glory · ${formatOrdinal(rank)}`,
-  aspectPlace: (aspect: string, rank: number) => `${aspect} · ${formatOrdinal(rank)}`,
   place: (rank: number) => formatOrdinal(rank),
-  qualifies: `${formatExact(ASPECT_REWARD.gloryToShare)}+ qualifies`,
-  aspectPool: (aspect: string) => `${aspect} pool`,
-  yourShare: (lords: number) => `Est. ~${formatShort(lords)} yours`,
-  triumphs: (stage: number, stages: number) => `Aspect Triumphs · ${ASPECT_PAGE_WORDS.stage(stage, stages)}`,
   altar: `${DEEP} Altar charge`,
   altarCharge: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
-  standing: "Standing",
   player: "Player",
-  order: "Order",
-  footer: (rank: number, realm: string, glory: number) =>
-    `${formatOrdinal(rank)} · ${realm} · ${formatExact(glory)} Glory`,
-  footerPool: (pool: number, share: number) => `Pool ${formatShort(pool)} LORDS · ~${formatShort(share)} yours`,
-  deep: DEEP,
 } as const;
 export const RESEARCHING = "Researching…";
 export const BUILDING = "Building…";

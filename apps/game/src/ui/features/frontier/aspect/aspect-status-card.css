@@ -5,19 +5,6 @@
   gap: 0.45rem;
 }
 
-.aspect-card--hud {
-  border: 1px solid var(--hud-line);
-  border-left: 3px solid rgb(var(--hud-aspect, var(--hud-gold)));
-  border-radius: var(--hud-radius-control);
-  background: var(--hud-well);
-  padding: theme(spacing.2) theme(spacing[2.5]);
-}
-
-.aspect-card--hud[data-own] {
-  border-color: var(--hud-line-strong);
-  box-shadow: 0 0 0 1px var(--hud-line-strong);
-}
-
 .aspect-card__head {
   display: flex;
   min-width: 0;
@@ -31,22 +18,6 @@
   min-width: 0;
   align-items: center;
   gap: 0.35rem;
-}
-
-.aspect-card__name-btn {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-
-.aspect-card__name-btn:hover .aspect-card__name {
-  text-decoration: underline;
 }
 
 .aspect-card--shell .aspect-card__name {

@@ -31,7 +31,6 @@ export interface OwnGloryRow {
   aspect: AspectId;
   member: HeraldAspectRosterMember;
   place: number;
-  aspectPlace: number;
 }
 
 export interface GloryIdentity {
@@ -114,21 +113,12 @@ export const gloryRowOf = (
 
 export const boardRows = (
   rosters: readonly { aspect: AspectId; roster: GloryRoster }[],
-  tab: AspectId | 0,
   own: OwnGloryRow | null,
 ): GloryRow[] => {
-  const ranked =
-    tab === 0
-      ? mergeAspectRosters(rosters).rows
-      : (rosters.find((entry) => entry.aspect === tab)?.roster.members ?? []).map((member) => ({
-          aspect: tab,
-          rank: member.rank,
-          member,
-        }));
+  const ranked = mergeAspectRosters(rosters).rows;
   const rows = ranked.flatMap(({ aspect, rank, member }) =>
     isNamed(member) ? [gloryRowOf(rank, member, member.entity_id === own?.member.entity_id, aspect)] : [],
   );
   if (!own || ranked.some(({ member }) => member.entity_id === own.member.entity_id)) return rows;
-  if (tab !== 0 && tab !== own.aspect) return rows;
-  return [...rows, gloryRowOf(tab === 0 ? own.place : own.aspectPlace, own.member, true, own.aspect)];
+  return [...rows, gloryRowOf(own.place, own.member, true, own.aspect)];
 };

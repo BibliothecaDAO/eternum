@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
 import { rowsOf, wire } from "@/testing/frontier/facts";
 import { NativeFactStore, raceFinishHeight, readRaceBoard } from "@bibliothecadao/eternum/game-client";
-import { configManager, getStructureName } from "@bibliothecadao/eternum";
+import { configManager } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { raceStageOf } from "@/shell/season";
 import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
@@ -56,21 +56,20 @@ describe("the race board from native facts", () => {
       { home: 9n, glory: 3750n * precision, contribution: 3900n * precision, mine: false },
       { home: 7n, glory: 1250n * precision, contribution: 1300n * precision, mine: true },
     ]);
-    const home = store.require("Structure", { game_id: 1, entity_id: 7 });
     const named = (entity: bigint) => {
       const realm = entity === 14n ? undefined : store.get("Structure", { game_id: 1, entity_id: entity });
       return realm
         ? { owner: `0x${realm.owner.toString(16)}`, realm_id: Number(realm.metadata.realm_id), ancient_seal: false }
         : null;
     };
-    const page = seasonBoard(board, home, (realm) => getStructureName(realm, store).name, true, named);
-    expect(page.race.map((row) => [row.aspectId, row.own, row.pool])).toEqual([
-      [2, false, 64_000],
-      [1, true, 52_000],
-      [3, false, 28_000],
-      [4, false, 9_000],
+    const page = seasonBoard(board, named);
+    const threshold = store.require("DeepRules", { game_id: 1 }).altar_threshold;
+    expect(page.race.map((row) => [row.aspectId, row.rank, row.height, row.own, row.pool, row.altar])).toEqual([
+      [2, 1, 6400, false, 64_000, { charge: 0, threshold }],
+      [1, 2, 5200, true, 52_000, { charge: 300, threshold }],
+      [3, 3, 2800, false, 28_000, { charge: 0, threshold }],
+      [4, 4, 900, false, 9_000, { charge: 0, threshold }],
     ]);
-    expect(page.players).toBe(7);
     expect(
       page.rosters.map(({ aspect, roster }) => [aspect, roster.members.map(({ entity_id }) => entity_id)]),
     ).toEqual([
@@ -87,25 +86,11 @@ describe("the race board from native facts", () => {
       aspect: 1,
       member: { rank: 2, entity_id: "7", glory: String(1250n * precision) },
       place: 4,
-      aspectPlace: 2,
     });
-    expect(page.standing).toMatchObject({
-      aspectId: 1,
-      aspectRank: 2,
-      glory: 1250,
-      gloryRank: 4,
-      shares: true,
-      pool: 52_000,
-      share: 13_000,
-      stage: 3,
-      altar: { charge: 300, threshold: store.require("DeepRules", { game_id: 1 }).altar_threshold },
-    });
-    expect(page.standing?.triumphs).toEqual([
-      { stage: 1, day: 2 },
-      { stage: 2, day: 2 },
-      { stage: 3, day: null },
-      { stage: 4, day: null },
-    ]);
+    expect([page.estimates.get("9"), page.estimates.get("7")]).toEqual([39_000, 13_000]);
+    expect([...page.estimates.keys()].sort()).toEqual(
+      board.aspects.flatMap(({ members }) => members.map(({ home }) => home.toString())).sort(),
+    );
   });
 
   it("recovers the exact board and each Aspect's height after a complete snapshot reload", () => {
@@ -127,15 +112,7 @@ describe("the race board from native facts", () => {
       scheduled_end_at: game.scheduled_end_at,
     });
     expect(game.end_at).toBeLessThan(game.scheduled_end_at);
-    expect(
-      seasonBoard(
-        board,
-        null,
-        () => "Realm",
-        false,
-        () => null,
-      ).result?.winner,
-    ).toBe(aspectName(2));
+    expect(seasonBoard(board, () => null).result?.winner).toBe(aspectName(2));
   });
 
   it("accepts a known zero receipt, keeps incomplete snapshots unknown, and needs no member realm in the client scope", () => {
@@ -177,15 +154,7 @@ it("reads an expired race from its final snapshot without inventing a finisher",
   expect(board.result?.winner).toBeNull();
   expect(board.result?.ended_at).toBe(board.result?.scheduled_end_at);
   expect(board.standings.map((row) => row.height)).toEqual([6400, 5200, 2800, 900]);
-  expect(
-    seasonBoard(
-      board,
-      null,
-      () => "Realm",
-      false,
-      () => null,
-    ).result,
-  ).toEqual({ winner: null });
+  expect(seasonBoard(board, () => null).result).toEqual({ winner: null });
 });
 
 describe("the Season page before its board can be drawn", () => {
