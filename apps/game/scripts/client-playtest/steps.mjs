@@ -6269,22 +6269,15 @@ const reloadWatchSteps = (moves) => [
   { name: "play", play: playSession(moves, WATCH_PLAY_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
 ];
 
-/**
- * The player commands Frontier's preset enables that no lab action step sends, each with why none does. Every other one
- * is measured by the step that declares it (`sends`), on desktop and phone, with baselines; action-coverage.test.ts
- * fails a command that is neither.
- */
 export const UNMEASURED_COMMANDS = {
   Battle:
-    "lab-deep-army-battle checks army-vs-army attacks in the Deep on desktop and phone; click timing baselines are not recorded",
-  InteractSite:
-    "lab-map-sites checks a Well and a Shrine on desktop and phone; click timing baselines are not recorded",
-  ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; click timing baselines are not recorded",
-  ApplyRelic: "army relic activation has a control, but its desktop and phone timing baselines are not recorded",
-  BuyItem:
-    "shop item purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
+    "lab-deep-army-battle checks army-vs-army attacks in the Deep on desktop and phone; no lab-actions step times it",
+  InteractSite: "lab-map-sites checks a Well and a Shrine on desktop and phone; no lab-actions step times it",
+  ClaimDailyQuest: "lab-daily-quest checks collection on desktop and phone; no lab-actions step times it",
+  ApplyRelic: "army relic activation has a control, but no lab-actions step times it",
+  BuyItem: "shop item purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; no lab-actions step times it",
   BuyGiftSeal:
-    "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; click timing baselines are not recorded",
+    "gift Seal purchase is covered by shop-sheet.test.tsx and shop-scenario.ts; no lab-actions step times it",
   MarkGameSettled:
     "sent by the value relay's operator once a season's game has ended (apps/value-relay), never by a player",
   SetEntityName: "no control in the game sends it",
