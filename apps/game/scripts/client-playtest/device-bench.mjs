@@ -318,37 +318,6 @@ async function retainedHeap(device, minute) {
   return { minute, ...(await memory(device)) };
 }
 
-const foundingStep = (playItem) => `(() => {
-  if ((window.__eternumGameEntryTimeline ?? []).some((milestone) => milestone.name === "world-interactive")) return "playing";
-  const create = [...document.querySelectorAll("button")].find((button) => button.textContent.trim() === ${JSON.stringify(wordAt("COUNTDOWN_WORDS.create"))} && !button.disabled);
-  if (create) { create.click(); return "create"; }
-  const orders = [...document.querySelectorAll(".aspect-picker__order")];
-  if (orders.length > 0 && !orders.some((order) => order.hasAttribute("data-chosen"))) { orders[0].click(); return "order"; }
-  const aspect = [...document.querySelectorAll(".app-aspect-card")].find((card) => !card.disabled);
-  if (aspect) { aspect.click(); return "aspect"; }
-  const verb = document.querySelector('[data-play-item="${playItem}"] :is([data-play-verb="play"], [data-play-verb="resume"]):not([disabled])');
-  if (verb) { verb.click(); return verb.dataset.playVerb; }
-  return null;
-})()`;
-
-async function foundARealmIfNone(owner, cdpUrl, baseUrl, game) {
-  const device = await openDeviceTab(cdpUrl, owner);
-  const pressed = [];
-  try {
-    await device.tab("Page.navigate", { url: new URL("/", baseUrl).href });
-    const startedAt = Date.now();
-    while (Date.now() - startedAt < ENTRY_WAIT_MS) {
-      const step = await device.evaluate(foundingStep(game.playItem)).catch(() => null);
-      if (step === "playing") return { pressed, playing: true };
-      if (step && pressed.at(-1) !== step) pressed.push(step);
-      await device.sleep(2_000);
-    }
-    return { pressed, playing: false };
-  } finally {
-    await device.close();
-  }
-}
-
 const unlessCancelled = (error) => {
   if (error instanceof Cancelled) throw error;
   return { error: error.message };
@@ -410,7 +379,6 @@ const liveFrontierGames = async (baseUrl) => {
     .filter((game) => game.mode === "frontier" && game.status === "Live")
     .map((game) => ({
       name: game.name,
-      playItem: `${shard.chainId}:${game.game_id}`,
       url: new URL(`/g/${shard.chainId}/${game.game_id}/map`, baseUrl).href,
     }));
 };
@@ -420,7 +388,6 @@ const heapTrend = (heap) =>
 
 const labTarget = (baseUrl, scenario) => ({
   name: `lab-${scenario}`,
-  playItem: null,
   url: new URL(`/lab/game?scenario=${scenario}`, baseUrl).href,
 });
 
@@ -448,9 +415,6 @@ export async function runDevicePasses({
   }
   const targets = games ? everyTarget.filter((game) => games.includes(game.name)) : everyTarget;
   for (const game of targets) {
-    const founding = game.playItem
-      ? await foundARealmIfNone(owner, cdpUrl, baseUrl, game).catch(unlessCancelled)
-      : null;
     const runs = [];
     for (let iteration = 1; iteration <= iterations; iteration += 1) {
       const measured = await measureOnDevice({
@@ -473,7 +437,6 @@ export async function runDevicePasses({
     record({
       name: `device-${game.name}`,
       game,
-      founding,
       iterations: runs,
       summary: Object.fromEntries(keys.map((key) => [key, spread(scalars.map((one) => one[key]))])),
       exitCode: runs.every((run) => !run.error && run.cold?.interactiveMs) ? 0 : 1,
