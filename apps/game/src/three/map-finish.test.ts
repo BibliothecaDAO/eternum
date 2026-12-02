@@ -62,12 +62,17 @@ describe("the map's finish", () => {
     const finish = new MapFinish(renderer as unknown as WebGPURenderer);
     const map = { scene: new Scene(), camera: new PerspectiveCamera() };
     const model = new Scene();
+    const passClass = classOf(pass(new Scene(), new PerspectiveCamera()));
+    Object.defineProperty(passClass, "renderContextKey", { value: "pass-7", configurable: true });
 
-    await finish.compileObjectAsync(model, map.camera, map.scene);
+    try {
+      await finish.compileObjectAsync(model, map.camera, map.scene);
+    } finally {
+      Reflect.deleteProperty(passClass, "renderContextKey");
+    }
 
-    const { renderContextKey } = passes[0] as unknown as { renderContextKey: string };
-    expect(renderContextKey).toMatch(/^pass-\d+$/);
-    expect(compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene, null, renderContextKey);
+    expect(passes).toHaveLength(1);
+    expect(compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene, null, "pass-7");
   });
 
   it("releases its offscreen passes once when the map leaves, however often it leaves", () => {
