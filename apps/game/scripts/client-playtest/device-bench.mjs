@@ -106,6 +106,7 @@ const ENTERED = `(() => {
     interactiveMs: Math.round(entry.timestamp),
     syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
     renderer: window.__rendererDiagnostics?.activeMode ?? window.__rendererDiagnostics?.mode ?? null,
+    fallbackReason: window.__rendererDiagnostics?.fallbackReason ?? null,
     steps: Object.fromEntries(window.__eternumGameEntryTimeline.map((milestone) => [milestone.name, Math.round(milestone.timestamp)])),
     requests: loads.length,
     wireMb: loads.reduce((total, load) => total + (load.transferSize || 0), 0) / ${MB},
@@ -139,6 +140,7 @@ async function holdStill(device) {
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
     longFrameMs: longFrameCost(longFrames),
+    gpuValidationErrors: await device.evaluate("window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? null"),
     longFrameScripts: longFrameScripts(longFrames),
     ...(await memory(device)),
   };
