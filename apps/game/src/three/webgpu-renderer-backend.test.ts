@@ -418,7 +418,13 @@ describe("createWebGPURendererBackend", () => {
       onDeviceLost: stopDrawing as (info: { message?: string }) => void,
     });
     const backend = createWebGPURendererBackend(
-      { postProcessingOn: () => true, isMobileDevice: false, onDeviceLost, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      {
+        postProcessingOn: () => true,
+        isMobileDevice: false,
+        onDeviceLost,
+        pixelRatio: 1,
+        requestedMode: "webgpu-auto",
+      },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -476,7 +482,13 @@ describe("createWebGPURendererBackend", () => {
       onDeviceLost: stopDrawing as (info: { message?: string }) => void,
     });
     const backend = createWebGPURendererBackend(
-      { postProcessingOn: () => true, isMobileDevice: true, onDeviceLost, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
+      {
+        postProcessingOn: () => true,
+        isMobileDevice: true,
+        onDeviceLost,
+        pixelRatio: 1,
+        requestedMode: "webgpu-force-webgl",
+      },
       { createFinish: drawsThrough, createRenderer: vi.fn(async () => ({ renderer })), now: vi.fn(() => 10) },
     );
 

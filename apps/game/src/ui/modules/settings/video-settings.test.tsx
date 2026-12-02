@@ -3,6 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { pageNavigation } from "@/utils/page-navigation";
+import { settleGraphics } from "@/three/render-profile";
 import { VideoSettings } from "./video-settings";
 import { SETTINGS_WORDS } from "@/ui/design-system/kit/words";
 
@@ -118,4 +119,16 @@ it("reloads the page as it is, a recovery's renderer in its address kept", async
   open.mockRestore();
   reload.mockRestore();
   window.history.replaceState(null, "", page);
+});
+
+it("shows a phone that settled at Low its Low, and says a change to High applies after a reload", async () => {
+  settleGraphics({ compilesShadersSynchronously: true, isPhone: true });
+  await remount();
+  const quality = [...host.querySelectorAll(".ui-setting")].find(
+    (row) => row.querySelector(".ui-setting__name")?.textContent === "Quality",
+  )!;
+  expect(quality.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Low");
+  expect(reloadRow()).toBe(false);
+  await choose("Quality", "High");
+  expect(reloadRow()).toBe(true);
 });

@@ -17,18 +17,16 @@ const NO_RENDERER_YET: GraphicsDevice = { compilesShadersSynchronously: false, i
 
 export function VideoSettings() {
   const graphics = settledGraphics();
-  const [preferences, setPreferences] = useState(() =>
-    readGraphicsPreferences(localStorage, graphics?.device ?? NO_RENDERER_YET),
-  );
+  const [opened] = useState(() => readGraphicsPreferences(localStorage, graphics?.device ?? NO_RENDERER_YET));
+  const [preferences, setPreferences] = useState(opened);
+  const applied = graphics?.preferences ?? opened;
   const { reducedMotion, setReducedMotion, haptics, setHaptics } = useWorldAppearanceStore();
   const changeGraphics = (change: Partial<GraphicsPreferences>) => {
     const next = { ...preferences, ...change };
     writeGraphicsPreferences(localStorage, next);
     setPreferences(next);
   };
-  const waiting =
-    graphics !== null &&
-    (preferences.quality !== graphics.preferences.quality || preferences.shadows !== graphics.preferences.shadows);
+  const waiting = preferences.quality !== applied.quality || preferences.shadows !== applied.shadows;
   return (
     <>
       <div className="ui-settings__choices">

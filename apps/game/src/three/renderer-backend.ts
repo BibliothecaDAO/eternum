@@ -84,7 +84,6 @@ export interface RendererFramePipeline {
   sceneName?: string;
 }
 
-
 export function createRendererBackendCapabilities(
   input: Partial<RendererBackendCapabilities> = {},
 ): RendererBackendCapabilities {

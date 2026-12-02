@@ -33,7 +33,9 @@ it("draws a first visit at Low on a phone that compiles shaders one at a time, a
 });
 
 it("keeps a player's stored choice under its name", () => {
-  expect(readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"high","shadows":true}' }), SYNC_COMPILES)).toEqual({
+  expect(
+    readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"high","shadows":true}' }), SYNC_COMPILES),
+  ).toEqual({
     quality: "high",
     shadows: true,
   });
@@ -49,9 +51,9 @@ it("keeps a player's stored choice under its name", () => {
 });
 
 it("falls back to the device's default on an unknown or unreadable stored value", () => {
-  expect(readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"ultra"}' }), ASYNC_COMPILES).quality).toBe(
-    "high",
-  );
+  expect(
+    readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"ultra"}' }), ASYNC_COMPILES).quality,
+  ).toBe("high");
   expect(readGraphicsPreferences(storageWith({ "eternum-graphics": "{" }), SYNC_COMPILES)).toEqual({
     quality: "low",
     shadows: true,
