@@ -117,15 +117,25 @@ export function compileWebGLFragmentShader(material: Material): string {
   }
 }
 
+function uniformArrayNames(glsl: string): string[] {
+  return [...glsl.matchAll(/\buniform\s+\w+\s*\{([^}]*)\}/g)].flatMap(([, members]) =>
+    [...members!.matchAll(/\b\w+\s+([A-Za-z_]\w*)\s*\[\s*\d*\s*\]\s*;/g)].map(([, name]) => name!),
+  );
+}
+
 export function findFloatArrayIndices(glsl: string): string[] {
   const floatVars = new Set<string>();
   for (const match of glsl.matchAll(/\bfloat\s+([A-Za-z_]\w*)\s*[;=]/g)) {
     floatVars.add(match[1]!);
   }
+  const arrays = uniformArrayNames(glsl);
+  if (arrays.length === 0) throw new Error("the shader declares no uniform array, so no index of one can be checked");
   const bad: string[] = [];
-  for (const match of glsl.matchAll(/\b(buffer\d+\s*\[\s*([^\]]+?)\s*\])/g)) {
-    const indexExpr = match[2]!.trim();
-    if (floatVars.has(indexExpr)) bad.push(match[1]!);
+  for (const name of arrays) {
+    for (const match of glsl.matchAll(new RegExp(`\\b(${name}\\s*\\[\\s*([^\\]]+?)\\s*\\])`, "g"))) {
+      const indexExpr = match[2]!.trim();
+      if (floatVars.has(indexExpr)) bad.push(match[1]!);
+    }
   }
   return bad;
 }

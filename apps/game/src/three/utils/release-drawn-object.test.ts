@@ -1,4 +1,13 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Scene, ShadowMaterial } from "three";
+import {
+  BoxGeometry,
+  EventDispatcher,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  PerspectiveCamera,
+  Scene,
+  ShadowMaterial,
+} from "three";
 import RenderObject from "three/src/renderers/common/RenderObject.js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,18 +20,19 @@ const shadowMaterial = new ShadowMaterial();
  * shadow pass, each listening for the mesh's disposal. The constructor reads only cache keys from its renderer.
  */
 function drawn(mesh: Mesh): RenderObject[] {
-  const nodes = { getCacheKey: () => 0 };
+  const nodes = { getCacheKey: () => 0, getCustomProgramCacheKey: () => "" };
+  const geometries = { deleteNodeAttributes: vi.fn(), deleteVertexState: vi.fn() };
   const pass = (material: unknown, sourceMaterial: unknown) => {
     const renderer = { contextNode: { id: 0, version: 0 }, _currentSourceMaterial: sourceMaterial };
     const renderObject = new RenderObject(
       nodes,
-      {},
+      geometries,
       renderer,
       mesh,
       material,
       new Scene(),
       new PerspectiveCamera(),
-      null,
+      new EventDispatcher(),
       {},
       null,
     );
