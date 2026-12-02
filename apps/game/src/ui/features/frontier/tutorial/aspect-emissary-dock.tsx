@@ -106,20 +106,11 @@ export function AspectEmissaryDock({
           </>
         }
         controls={
-          phone ? (
-            !completed && (
-              <>
-                {skip}
-                {!askingSkip && <EmissaryOk onClose={onDismiss} />}
-              </>
-            )
-          ) : (
-            <>
-              {done}
-              {skip}
-              {!askingSkip && <EmissaryOk onClose={onDismiss} />}
-            </>
-          )
+          <>
+            {!phone && done}
+            {skip}
+            {!askingSkip && <EmissaryOk onClose={onDismiss} />}
+          </>
         }
         className={completed ? "emissary-dock--completed" : undefined}
         attributes={lessonDock}
@@ -173,6 +164,7 @@ export function AspectEmissaryDock({
           <span className="emissary-dock__controls">
             {done}
             {skip}
+            {completed && <EmissaryOk onClose={onDismiss} />}
           </span>
         </>
       )}
@@ -327,11 +319,10 @@ const SkipControls = ({
 );
 
 function useRetireOnceSeen(confirmed: OpeningMoment | null, retire: () => void) {
-  const dock = useRef<HTMLElement>(null);
+  const [element, dock] = useState<HTMLElement | null>(null);
   const latestRetire = useRef(retire);
   latestRetire.current = retire;
   useEffect(() => {
-    const element = dock.current;
     if (confirmed === null || !element) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onScreen = (visible: boolean) => {
@@ -348,6 +339,6 @@ function useRetireOnceSeen(confirmed: OpeningMoment | null, retire: () => void) 
       clearTimeout(timer);
       observer?.disconnect();
     };
-  }, [confirmed]);
+  }, [confirmed, element]);
   return dock;
 }
