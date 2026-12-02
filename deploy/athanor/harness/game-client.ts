@@ -153,6 +153,7 @@ const createLoggingObserver = (gameId: number, confirmations: ReturnType<typeof 
     onSnapshotPhaseCompleted: (phase, durationMs) =>
       console.log(`Game client snapshot ${phase} completed in ${Math.round(durationMs)} ms`),
     onLiveApplyFailed: (error) => console.error(`Game client live apply failed: ${error.message}`),
+    onReleaseUnreadable: (error) => console.error(`Game client cannot read the game's release: ${error.message}`),
   };
   return observer;
 };

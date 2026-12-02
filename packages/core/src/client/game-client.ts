@@ -137,7 +137,7 @@ const startSync = async (
     { gameId: input.gameId, shard: input.shard, schemaIdentity: input.bindings.schemaIdentity },
     (error) => {
       releaseFailure = error;
-      input.observer?.onLiveApplyFailed?.(error);
+      input.observer?.onReleaseUnreadable?.(error);
       disposeRuntime(runtime);
     },
   );

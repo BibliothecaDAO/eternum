@@ -506,6 +506,7 @@ export const OF = "of";
 export const OFFLINE = "Offline";
 export const OFFLINE_BANNER = {
   connectionLost: "Connection lost",
+  newVersion: "A new version of the game is out",
   reconnecting: "Reconnecting…",
   retry: "Retry",
 } as const;

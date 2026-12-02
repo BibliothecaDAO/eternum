@@ -101,6 +101,7 @@ export const createGameSyncObserver = (input: GameSyncObserverInput): GameClient
       useConnectionStore.getState().setGlobalStatus(reachable ? "connected" : "reconnecting"),
     onLiveUpdate: recordGamewideLiveUpdate,
     onLiveApplyFailed: () => useConnectionStore.getState().setGlobalStatus("failed"),
+    onReleaseUnreadable: () => useConnectionStore.getState().setGlobalStatus("outdated"),
     onHead: createHeraldHeadRecorder(),
     onStoryEvent: (event, scope, confirmation) => {
       acceptGameSyncStoryEvent(event, scope, confirmation);

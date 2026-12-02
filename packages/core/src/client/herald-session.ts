@@ -39,6 +39,7 @@ export interface GameClientObserver {
   onLiveUpdate?: (kind: "entity" | "event") => void;
   /** A live entity batch failed to apply; the stream is no longer trustworthy. */
   onLiveApplyFailed?: (error: Error) => void;
+  onReleaseUnreadable?: (error: Error) => void;
   /** Herald reported a head: a confirmed block, or the pre-confirmed sequencer clock. */
   onHead?: (head: GameSyncHead) => void;
   /** Herald reported a transaction's status, pre-confirmed first and then confirmed with its block. */
