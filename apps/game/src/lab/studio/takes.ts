@@ -275,6 +275,31 @@ export const STUDIO_TAKES = {
       cues: [{ at: 0.8, trigger: "advance" }],
     }),
   },
+  mist: {
+    label: "The Mist consuming the world",
+    shot: "Close on a spire as the season ends: its orb bursts, and the camera draws back as the Mist rolls over everything but one realm.",
+    cast: ["veil"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 1.2, turn: 0, tilt: 0 },
+    path: ({ realm, spire }) => ({
+      keys: [
+        { t: 0, target: above(spire, 1.4), distance: 9, tilt: 66, turn: -24, fov: 34 },
+        { t: 3.6, target: above(spire, 1.2), distance: 10, tilt: 64, turn: -16, fov: 34, ease: "linear" },
+        {
+          t: 7.6,
+          target: above(along(spire, realm, 0.6), 0.6),
+          distance: 17,
+          tilt: 57,
+          turn: -4,
+          fov: 34,
+          ease: "inOut",
+        },
+        { t: 11, target: above(realm, 0.5), distance: 22, tilt: 52, turn: 6, fov: 34, ease: "out" },
+      ],
+      cues: [{ at: 1.2, trigger: "mist" }],
+    }),
+  },
   king: {
     label: "A Knight over his realm",
     shot: "Low behind a Knight's shoulder as he looks out on his realm at its last level, the crane rising behind him and keeping him in the foreground.",
