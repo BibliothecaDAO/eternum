@@ -281,7 +281,7 @@ AREAS = {
         "apps/game/build/lab-artwork.ts",
         "apps/game/build/app-identity-html.ts",
         "apps/android/twa-manifest.json",
-        "apps/game/src/three/renderer-vite-config.ts",
+        "apps/game/build/renderer-vite-config.ts",
         "apps/game/src/tokens.ts",
         "apps/game/src/brand/palette.json",
         "apps/launch-service/src/release.ts",
@@ -313,7 +313,7 @@ AREAS = {
         # reads), the patch notes the changelog page shows, the LaborRules a preset writes, which the Devcon page states a
         # ticket's claim from, and the link preview's address.
         "apps/game/public/**",
-        "apps/game/src/brand/link-preview.ts",
+        "apps/game/build/link-preview.ts",
         "apps/game/src/config/app-address.ts",
         "apps/game/src/config/game-modes/resolved-mode.ts",
         "apps/game/src/shell/frame/environment.ts",

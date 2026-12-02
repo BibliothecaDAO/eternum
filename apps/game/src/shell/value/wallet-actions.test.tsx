@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 
 vi.mock("@/hooks/context/starknet-provider", async () => ({
-  StarknetProvider: (await import("@/ui/modules/identity/test-wallet")).StandInStarknetProvider,
+  StarknetProvider: (await import("@/ui/modules/identity/test-wallet.test-support")).StandInStarknetProvider,
 }));
 
-import { installWallet } from "@/ui/modules/identity/test-wallet";
+import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
 import { WalletPicker, WalletSign } from "./wallet-actions";
 import { rememberOpened } from "@/ui/modules/identity/wallet-holder";
 import { FRAGMENTS_PAGE_WORDS, VALUE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";

@@ -3,20 +3,128 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { COSMETICS_HASH, COSMETICS_PATH } from "@/shell/cosmetics/cosmetics-route";
-import { PROFILE_PATH, PROFILE_TAB_HASH } from "@/shell/profile/settings-route";
+import { PROFILE_PATH, PROFILE_TAB_HASH, type ProfileHubTab } from "@/shell/profile/settings-route";
 import { SHELL_ROUTE_PATHS, type ShellRouteKey } from "@/shell/shell-routes";
-import {
-  DESKTOP_APP_PLACE_SWEEP,
-  HUD_SURFACE_SWEEP,
-  OVERLAY_SHEET_SWEEP,
-  PANEL_SWEEP_REGISTRY,
-  PHONE_TRAY_SWEEP,
-  PROFILE_HUB_TAB_SWEEP,
-  SELECTION_CARD_SWEEP,
-  SHOP_CONFIRM_SWEEP,
-  SHELL_MODAL_SWEEP,
-  SHELL_ROUTE_SWEEP,
-} from "./panel-registry";
+import type { AppShellModalKind } from "@/app";
+import type { DesktopAppPlace } from "@/ui/design-system/kit/words";
+import type { FrontierOverlaySheetKind } from "../frontier-hud";
+import type { SelectionCardKind } from "../frontier-selection-sheet";
+import type { HudSurface } from "./frontier-nav";
+import rawRegistry from "./panel-registry.json";
+
+type PanelSweepId = keyof typeof rawRegistry;
+
+interface PanelLocalTarget {
+  readonly kind: string;
+  readonly path?: string;
+  readonly phonePath?: string;
+  readonly scenario?: string;
+  readonly action?: string;
+  readonly target?: string;
+  readonly label?: string;
+  readonly entityId?: number;
+  readonly anySheet?: boolean;
+}
+
+interface PanelDevTarget {
+  readonly kind?: string;
+  readonly path?: string;
+  readonly phonePath?: string;
+  readonly action?: string;
+  readonly target?: string;
+}
+
+interface PanelSweepEntry {
+  readonly label: string;
+  readonly category: string;
+  readonly viewports: readonly string[];
+  readonly selector: string;
+  readonly waitFor?: string;
+  readonly local: PanelLocalTarget;
+  readonly dev: PanelDevTarget;
+}
+
+const PANEL_SWEEP_REGISTRY = rawRegistry satisfies Record<PanelSweepId, PanelSweepEntry>;
+
+const HUD_SURFACE_SWEEP = {
+  realm: "realm",
+  research: "research",
+  feed: "feed",
+  chat: "chat",
+  menu: "menu",
+  today: "today",
+  settings: "settings",
+  season: "season",
+  army: "army",
+  "army-lost": "army-lost",
+  shop: "shop",
+} as const satisfies Record<HudSurface, PanelSweepId>;
+
+const SELECTION_CARD_SWEEP = {
+  transfer: ["transfer"],
+  reinforce: ["reinforce"],
+  plot: ["plot"],
+  "deep-site": ["deep-site"],
+  "other-army": ["other-army"],
+  target: ["ruin", "rift", "camp"],
+  cleared: ["cleared"],
+  site: ["well", "shrine"],
+  "realm-spire": ["realm-spire"],
+  spire: ["spire"],
+  keep: ["keep"],
+  building: ["building"],
+} as const satisfies Record<SelectionCardKind, readonly PanelSweepId[]>;
+
+const OVERLAY_SHEET_SWEEP = {
+  "oath-pick": "oath-pick",
+  deploy: "deploy",
+  "season-over": "season-over",
+  "day-done": "day-done",
+} as const satisfies Record<FrontierOverlaySheetKind, PanelSweepId>;
+
+const SHOP_CONFIRM_SWEEP = {
+  "shop-confirm": "shop-confirm",
+} as const satisfies Record<"shop-confirm", PanelSweepId>;
+
+const PHONE_TRAY_SWEEP = {
+  "army-tray": "army-tray",
+} as const satisfies Record<"army-tray", PanelSweepId>;
+
+const DESKTOP_APP_PLACE_SWEEP = {
+  play: "shell-play",
+  season: "shell-season",
+  cosmetics: "shell-cosmetics",
+  shop: "shell-shop",
+} as const satisfies Record<DesktopAppPlace, PanelSweepId>;
+
+const PROFILE_HUB_TAB_SWEEP = {
+  overview: "shell-profile",
+  cosmetics: "shell-cosmetics",
+  wallet: "shell-profile-wallet",
+  settings: "shell-profile-settings",
+} as const satisfies Record<ProfileHubTab, PanelSweepId>;
+
+const SHELL_ROUTE_SWEEP = {
+  play: ["shell-play"],
+  "shared-link": ["shell-shared-link"],
+  season: ["shell-season"],
+  results: ["shell-results"],
+  profile: ["shell-profile"],
+  cosmetics: ["shell-cosmetics"],
+  referrals: ["shell-referrals", "shell-referrals-leader"],
+  shop: ["shell-shop"],
+  player: ["shell-player"],
+  news: ["shell-news"],
+  chat: ["shell-chat"],
+  terms: ["shell-terms"],
+  privacy: ["shell-privacy"],
+  "account-delete": ["shell-account-delete"],
+  credits: ["shell-credits"],
+} as const satisfies Record<ShellRouteKey, readonly [PanelSweepId, ...PanelSweepId[]]>;
+
+const SHELL_MODAL_SWEEP = {
+  "sign-in": "shell-sign-in",
+} as const satisfies Record<AppShellModalKind, PanelSweepId>;
 
 const STATIC_ROUTE_PATTERN = /^\/[^:]*$/;
 

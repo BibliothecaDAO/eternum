@@ -1,0 +1,94 @@
+--- a/src/nodes/core/NodeBuilder.js
++++ b/src/nodes/core/NodeBuilder.js
+@@ -3705,7 +3705,7 @@
+ 	}
+ 
+ 	/**
+-	 * Async version of build() that yields to main thread between shader stages.
++	 * Async version of build() that yields before preparing a complete shader.
+ 	 * Use this in compileAsync() to prevent blocking the main thread.
+ 	 *
+ 	 * @param {Function} [yieldFn=yieldToMain] - The function used to yield to the main thread.
+@@ -3713,58 +3713,8 @@
+ 	 */
+ 	async buildAsync( yieldFn = yieldToMain ) {
+ 
+-		this.prebuild();
+-
+-		// setup() -> stage 1: create possible new nodes and/or return an output reference node
+-		// analyze()   -> stage 2: analyze nodes to possible optimization and validation
+-		// generate()  -> stage 3: generate shader
+-
+-		for ( const buildStage of defaultBuildStages ) {
+-
+-			this.setBuildStage( buildStage );
+-
+-			if ( this.context.position && this.context.position.isNode ) {
+-
+-				this.flowNodeFromShaderStage( 'vertex', this.context.position );
+-
+-			}
+-
+-			for ( const shaderStage of shaderStages ) {
+-
+-				this.setShaderStage( shaderStage );
+-
+-				const flowNodes = this.flowNodes[ shaderStage ];
+-
+-				for ( const node of flowNodes ) {
+-
+-					if ( buildStage === 'generate' ) {
+-
+-						this.flowNode( node );
+-
+-					} else {
+-
+-						node.build( this );
+-
+-					}
+-
+-				}
+-
+-				// Yield to main thread after each shader stage to prevent blocking
+-				await yieldFn();
+-
+-			}
+-
+-		}
+-
+-		this.setBuildStage( null );
+-		this.setShaderStage( null );
+-
+-		// stage 4: build code for a specific output
+-
+-		this.buildCode();
+-		this.buildUpdateNodes();
+-
+-		return this;
++		await yieldFn();
++		return this.build();
+ 
+ 	}
+ 
+--- a/src/renderers/common/StandardDrawingPipeline.js
++++ b/src/renderers/common/StandardDrawingPipeline.js
+@@ -143,7 +143,7 @@
+ 	 */
+ 	isCulled( object, camera ) {
+ 
+-		if ( ! object.frustumCulled || this._bundleDepth > 0 ) return false;
++		if ( ! object.frustumCulled || this._bundleDepth > 0 || this.renderer._handleObjectFunction === this.renderer._createObjectPipeline ) return false;
+ 
+ 		const frustum = camera.isArrayCamera ? this._frustumArray : this._frustum;
+ 
+--- a/src/nodes/accessors/Morph.js
++++ b/src/nodes/accessors/Morph.js
+@@ -342,7 +342,7 @@
+ 
+ 		const { influences } = morphInfluenceData;
+ 
+-		if ( influences ) {
++		if ( influences && influences.value !== null ) {
+ 
+ 			influences.array = object.morphTargetInfluences;
+ 			influences.update();
