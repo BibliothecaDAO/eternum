@@ -97,7 +97,6 @@ pub mod EntryAdministration {
     > of crate::entry::IHomeGrants<ComponentState<TContractState>> {
         fn grant_seal(ref self: ComponentState<TContractState>, game_id: u32, account: ContractAddress) {
             super::assert_ledger_operator();
-            crate::logic::deep_ticks::assert_settled_for_credit(game_id, starknet::get_block_timestamp());
             super::grant_seal(game_id, account)
         }
         fn credit_fragments(

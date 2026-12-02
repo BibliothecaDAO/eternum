@@ -34,7 +34,6 @@ pub fn credit(game_id: u32, credit: FragmentCredit) {
         assert!(previous == receipt, "fragment credit differs");
         return;
     }
-    crate::logic::deep_ticks::assert_settled_for_credit(game_id, starknet::get_block_timestamp());
     crate::game::assert_not_ended(crate::logic::game::game(game_id), starknet::get_block_timestamp());
     crate::state::write().entry.fragment_credits.write((game_id, credit.id), Some(receipt));
     emit('FragmentCredit', array![game_id.into(), credit.id], array![credit.account.into(), credit.amount.into()]);
@@ -51,7 +50,6 @@ pub fn credit_pack(game_id: u32, credit: PackCredit) {
         return;
     }
     let timestamp = starknet::get_block_timestamp();
-    crate::logic::deep_ticks::assert_settled_for_credit(game_id, timestamp);
     crate::game::assert_not_ended(crate::logic::game::game(game_id), timestamp);
     crate::state::write().entry.pack_credits.write((game_id, credit.id), Some(receipt));
     emit('PackCredit', array![game_id.into(), credit.id], array![credit.account.into(), pack_index.into()]);
@@ -66,7 +64,6 @@ pub fn credit_seal(game_id: u32, credit: SealCredit) {
         return;
     }
     assert!(crate::state::read().entry.seals.read((game_id, credit.account)).is_none(), "seal already held");
-    crate::logic::deep_ticks::assert_settled_for_credit(game_id, starknet::get_block_timestamp());
     crate::game::assert_not_ended(crate::logic::game::game(game_id), starknet::get_block_timestamp());
     crate::state::write().entry.seal_credits.write((game_id, credit.id), Some(credit.account));
     crate::logic::entry::grant_seal(game_id, credit.account);
