@@ -19,7 +19,6 @@ export const PAY_TOKEN_ICONS = {
   strk: "strk",
   survivor: "brand-survivor",
   usdc: "brand-usdc",
-  usdcE: "brand-usdc",
 } as const satisfies Record<MainnetToken, IconMeaning>;
 
 const SLIPPAGE_BPS = 50n;

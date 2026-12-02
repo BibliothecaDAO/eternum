@@ -9,7 +9,6 @@ const HELD_BY_TOKEN: Record<MainnetToken, bigint> = {
   strk: 0n,
   survivor: 400n * 10n ** 18n,
   usdc: 25_000_000n,
-  usdcE: 0n,
 };
 const HELD = new Map([
   ...Object.entries(HELD_BY_TOKEN).map(

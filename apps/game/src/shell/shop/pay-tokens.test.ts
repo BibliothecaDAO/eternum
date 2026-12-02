@@ -60,14 +60,7 @@ it("draws every token the shop takes with an icon the app ships", () => {
 });
 
 it("offers every token on production's LORDS, and only the quote's own token elsewhere", () => {
-  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual([
-    "LORDS",
-    "ETH",
-    "STRK",
-    "SURVIVOR",
-    "USDC",
-    "USDC.e",
-  ]);
+  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual(["LORDS", "ETH", "STRK", "SURVIVOR", "USDC"]);
   expect(payTokensFor(quote("0x10e5"))).toEqual([{ ...MAINNET_TOKENS.lords, key: "lords", address: "0x10e5" }]);
 });
 

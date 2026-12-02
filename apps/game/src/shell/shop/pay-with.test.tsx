@@ -70,7 +70,6 @@ it("lists every token it takes, native USDC open to a wallet holding enough, the
   const open = offered.filter((button) => !button.disabled).map((button) => button.textContent);
   expect(open).toHaveLength(1);
   expect(open[0]).toContain(MAINNET_TOKENS.usdc.symbol);
-  expect(open[0]).not.toContain(MAINNET_TOKENS.usdcE.symbol);
   const greyed = offered.filter((button) => button.disabled);
   expect(greyed.every((button) => button.textContent?.includes(FRAGMENTS_PAGE_WORDS.holds(0)))).toBe(true);
   expect(page.textContent).not.toContain(failureLine("market"));
