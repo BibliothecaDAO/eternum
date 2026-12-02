@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { IdentityAuth } from "./auth";
+import type { InviteClaim } from "./shares";
 import { deriveGiftSealCode, readSealCode, sealCodeHashes } from "./public-codes";
 import {
   deliverQueuedWelcomePacks,
@@ -97,6 +98,7 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = as
     creditPack,
     readEntitlements,
   };
+  const claimInvite = vi.fn(async (_friend: string, _code: string): Promise<InviteClaim> => null);
   const redeem = async (realmsId: string, code: string) => {
     const auth = { api: { getSession: async () => ({ user: { realmsId } }) } } as unknown as IdentityAuth;
     const request = new Request("https://realms.test/api/seal-code", {
@@ -104,12 +106,12 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = as
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ code }),
     });
-    const response = await handleSealCode(request, auth, world);
+    const response = await handleSealCode(request, auth, world, claimInvite);
     return [response.status, await response.json()];
   };
   const held = async (realmsId: string) => {
     const auth = { api: { getSession: async () => ({ user: { realmsId } }) } } as unknown as IdentityAuth;
-    return (await handleSealCode(new Request("https://realms.test/api/seal-code"), auth, world)).json();
+    return (await handleSealCode(new Request("https://realms.test/api/seal-code"), auth, world, claimInvite)).json();
   };
   const queued = async () => (await db.prepare('SELECT "owner" FROM "seal_grants"').all()).results;
   const mint = async (body: unknown) =>
@@ -124,6 +126,7 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = as
     );
   return {
     db,
+    claimInvite,
     asked,
     grantSeal,
     creditPack,
@@ -138,6 +141,21 @@ const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = as
     rehearsals,
   };
 };
+
+it("redeems a Seal code as a Seal, never as an invite, and answers any other code through the invite claim", async () => {
+  const { claimInvite, redeem } = await sealCodes([GAME]);
+  expect(await redeem(PLAYER, "CHARM234")).toEqual([200, { held: true, season: GAME, granted: "seal" }]);
+  expect(claimInvite).not.toHaveBeenCalled();
+
+  expect(await redeem("0xb2", "WXYZ2345")).toEqual([410, { error: "code_unavailable" }]);
+  expect(claimInvite).toHaveBeenLastCalledWith("0xb2", "WXYZ2345");
+  claimInvite.mockResolvedValueOnce({ invite: { name: "Lord Ally" } });
+  expect(await redeem("0xb2", "WXYZ2345")).toEqual([200, { held: false, invite: { name: "Lord Ally" } }]);
+  claimInvite.mockResolvedValueOnce({ refused: "referrer_held" });
+  expect(await redeem("0xb2", "WXYZ2345")).toEqual([409, { error: "referrer_held" }]);
+  claimInvite.mockResolvedValueOnce("unknown");
+  expect((await redeem("0xb2", "WXYZ2345"))[0]).toBe(503);
+});
 
 it("grants a code redeemed in a running game at once, and one the relay could not grant on the next cron, until the Seal is held", async () => {
   const { asked, grantSeal, redeem, world, sealed } = await sealCodes([GAME]);

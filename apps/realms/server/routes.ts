@@ -69,6 +69,7 @@ import {
   handleCreateInvite,
   handleShareFriends,
   handleShareVisit,
+  claimShareCode,
   shareWorldOf,
   signedInRealmsId,
 } from "./shares";
@@ -176,7 +177,9 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/seal-code") {
     if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
       return json({ error: "too_many_attempts" }, 429);
-    return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
+    return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard), (friend, code) =>
+      claimShareCode(shareWorldOf(env, platform.fetchShard), friend, code),
+    );
   }
   if (pathname === "/api/account/history") return handleAccountHistory(request, auth, env.DB);
   if (pathname === "/api/operator/awards") {

@@ -11,6 +11,7 @@ import { useOutsidePlaySession } from "@/utils/spectator-session";
 import { AppMusic } from "./app-music";
 import { AppChatConnection } from "./chat/app-chat";
 import { SeasonRewardProvider } from "./value/season-reward-popup";
+import { useClaimCarriedShareCode } from "./share/own-shares";
 
 /**
  * Every screen outside a game, in the player app's one visual system. Each page composes itself with PageFrame; this
@@ -26,6 +27,7 @@ export const AppShell = () => {
   }, []);
   // Back from a spectated game, the signed-in player is no spectator here.
   useOutsidePlaySession();
+  useClaimCarriedShareCode();
   const { status } = useIdentitySession();
   const signedIn = status === "signed-in";
   return (

@@ -23,6 +23,45 @@ import { useOrderIntent } from "../play/order-intent";
  */
 const OWN_SHARES = "own-shares";
 
+const CARRIED_CODE = "realms.share-code";
+
+export const keepOpenedShareCode = (code: string) => {
+  try {
+    if (localStorage.getItem(CARRIED_CODE) === null) localStorage.setItem(CARRIED_CODE, code);
+  } catch (error) {
+    console.error("share_code_not_kept", error);
+  }
+};
+
+const takeCarriedCode = (): string | null => {
+  try {
+    const code = localStorage.getItem(CARRIED_CODE);
+    localStorage.removeItem(CARRIED_CODE);
+    return code;
+  } catch (error) {
+    console.error("share_code_not_read", error);
+    return null;
+  }
+};
+
+const isUnanswered = (error: unknown) => !(error instanceof IdentityRequestError) || error.status >= 500;
+
+export const useClaimCarriedShareCode = (opened?: unknown) => {
+  const owner = useShareOwner();
+  const client = useQueryClient();
+  useEffect(() => {
+    if (owner === null) return;
+    const code = takeCarriedCode();
+    if (code === null) return;
+    identityClient.redeemSealCode(code).then(
+      () => client.invalidateQueries({ queryKey: [OWN_SHARES, owner] }),
+      (error: unknown) => {
+        if (isUnanswered(error)) keepOpenedShareCode(code);
+      },
+    );
+  }, [client, owner, opened]);
+};
+
 const useShareOwner = (): string | null => {
   const identity = useIdentitySession();
   const owner = identity.status === "signed-in" ? identity.session.user.realmsId : null;

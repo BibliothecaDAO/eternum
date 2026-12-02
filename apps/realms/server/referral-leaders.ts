@@ -15,7 +15,7 @@ import { isPermanentRelayRefusal } from "./fragment-credit";
 import { json } from "./http";
 import { readJsonBody, recordOperatorCredit, type AwardCode } from "./operator-credits";
 import { awardGiftEventId } from "./seal-codes";
-import { createShareStore, mailboxOf } from "./share-store";
+import { mailboxOf } from "./share-store";
 import { gloryOf, type ShareWorld } from "./shares";
 import type { NamedGame } from "./shop-game";
 
@@ -447,7 +447,6 @@ export async function settleLeaderFriends(world: LeaderFriendsWorld): Promise<vo
   for (const season of await world.seasonGames()) {
     const leaders = await store.leadersIn(season);
     if (leaders.length === 0) continue;
-    await createShareStore(world.db).settleJoins();
     const glory = await world.glory(season);
     if (!glory) continue;
     for (const leader of leaders) await countLeaderFriends(store, leader, season, glory, world.now());
@@ -462,7 +461,6 @@ const fixFinishedSeason = async (
 ) => {
   const endedAt = await world.raceEndedAt(season);
   if (endedAt === null || world.now() < endedAt) return;
-  await createShareStore(world.db).settleJoins();
   const glory = await world.glory(season);
   if (!glory) return;
   await store.closeSeason(season, endedAt);

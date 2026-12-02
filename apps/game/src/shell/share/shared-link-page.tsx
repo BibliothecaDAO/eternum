@@ -12,6 +12,7 @@ import { AppCountdownChip } from "@/ui/design-system/kit/clock-chip";
 import { ASPECT_STEP_WORDS, SHARED_LINK_WORDS } from "@/ui/design-system/kit/words";
 
 import { useSeasonCalendar } from "../season-calendar";
+import { keepOpenedShareCode, useClaimCarriedShareCode } from "./own-shares";
 import { StageFrame } from "../frame/stage-frame";
 import { ageOf } from "../play/ages";
 import { CreateAccount } from "../play/season-countdown";
@@ -23,12 +24,6 @@ const SHARE_CODE = /^[A-Za-z0-9]{8}$/;
 
 type Invite = Extract<OpenedShare, { kind: "aspect" }>;
 
-/**
- * A shared link's landing (`/s/<code>`), where a friend lands from a player's post: who shared which day, or invites
- * them to which Aspect, what Frontier is, and the way in. Opening it records this browser's visit with identity, with the channel the link was posted from
- * (`?via=`), the one record that later ties an account made here to the post (apps/realms/server/shares.ts); the page asks nothing else of the visitor. A link that leads
- * nowhere still leads into the game.
- */
 export const SharedLinkPage = () => {
   const { code } = useParams();
   const [search] = useSearchParams();
@@ -36,11 +31,16 @@ export const SharedLinkPage = () => {
   const valid = code !== undefined && SHARE_CODE.test(code);
   const opened = useQuery({
     queryKey: ["sharedLink", code],
-    queryFn: () => identityClient.openShare(code!, isShareChannel(via) ? via : null),
+    queryFn: async () => {
+      const shared = await identityClient.openShare(code!, isShareChannel(via) ? via : null);
+      keepOpenedShareCode(code!);
+      return shared;
+    },
     enabled: valid,
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
+  useClaimCarriedShareCode(opened.data);
   const { status } = useIdentitySession();
   const signedIn = status === "signed-in";
   const calendar = useSeasonCalendar();

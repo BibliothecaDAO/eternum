@@ -323,6 +323,7 @@ import type { ResolvedGameMode } from "../../../config/game-modes/resolved-mode"
 import {
   PRINTED_CODE_LENGTH,
   SHARED_MOMENT_WORDS,
+  INVITE_CODE_DAYS,
   sharerName,
   type InvitedFriendState,
   type SealCodeRefusal,
@@ -654,7 +655,7 @@ const SHOP_PACK_WORDS = {
 export const SEAL_CODE_WORDS = {
   title: `Free ${ANCIENT_SEAL}?`,
   haveCode: "Have a code?",
-  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}.`,
+  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
@@ -667,7 +668,12 @@ export const SEAL_CODE_WORDS = {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",
     welcome_pack_held: `You already have the ${SHOP_PACK_WORDS.Welcome}.`,
+    own_invite_code: "That is your own invite code.",
+    referrer_held: "You already joined through a friend's invite.",
+    account_too_old: `An invite code only works in an account's first ${INVITE_CODE_DAYS} days.`,
+    already_playing: "An invite code only works before you earn Glory.",
   } satisfies Record<SealCodeRefusal, string>,
+  joinedInvite: (friend: string | null) => `You joined through ${friend === null ? "a friend" : friend}'s invite.`,
   welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
 } as const;
 

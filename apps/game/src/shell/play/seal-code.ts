@@ -42,8 +42,9 @@ export const useRedeemSealCode = (
     mutationFn: (typed: string) => identityClient.redeemSealCode(typed),
     onSuccess: (saved, sent) => {
       client.setQueryData(sealCodeKey(owner), saved);
-      if (!saved.granted) return;
+      if (!saved.granted && !saved.invite) return;
       setCode((typed) => (typed === sent ? "" : typed));
+      if (!saved.granted) return;
       playSound("shop.reward");
       onGranted?.(saved.granted);
     },
@@ -70,6 +71,7 @@ const noticeOf = (
   saved: SealCode | undefined,
   games: readonly DirectoryGame[] | undefined,
 ): { icon: IconMeaning; line: string } | undefined => {
+  if (saved?.invite) return { icon: "people", line: SEAL_CODE_WORDS.joinedInvite(saved.invite.name) };
   if (saved?.granted === "welcome-pack" || (saved?.redeemed?.kind === "welcome-pack" && saved.redeemed.queued))
     return { icon: shopPackMeaning("Welcome"), line: SEAL_CODE_WORDS.welcomePackGranted };
   if (saved?.redeemed?.kind === "welcome-pack")
