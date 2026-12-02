@@ -1722,7 +1722,7 @@ export const SHOP_WORDS = {
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${FRAGMENTS} per daily quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
-  realmSkin: "Realm skin",
+  aspectSkins: "Aspect skins",
   packsHeading: "Packs",
   fragmentsHeading: FRAGMENTS,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
@@ -1746,6 +1746,7 @@ export const SHOP_WORDS = {
   pass: ANCIENT_SEAL,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
   fragmentsOnly: `${FRAGMENTS} only`,
+  skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   bonusRaised: (holder: string, from: number, to: number) =>
     `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,

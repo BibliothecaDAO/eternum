@@ -999,8 +999,8 @@ exists it says the Ancient Seal is held), the **Match Supplies** 2×2 grid (**St
 Relics** with owned badges, plus **Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10
 bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row
 with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows
-the full **Ancient Seal** card with the Season 1 Realm skin (painted in the Realm's Aspect) and **Have a code?**. Kit
-lab: `shop`, `shop-ready`, `shop-held`.
+the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`,
+`shop-held`.
 
 **Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **+
 Get**, **Get Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's
