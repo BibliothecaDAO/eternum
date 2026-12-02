@@ -2,7 +2,7 @@ import "./phone-hud.css";
 
 import { Icon } from "@/ui/design-system/icon";
 import { SheetDock } from "@/ui/design-system/kit/hud-elements";
-import { MENU, SEASON } from "@/ui/design-system/kit/words";
+import { MENU } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
@@ -12,7 +12,6 @@ import type { ReactNode } from "react";
 import { FRONTIER_STORES, type StoreKind } from "../stores";
 import { FrontierDayClock } from "./day-pill";
 import { pickStores } from "./header-stores";
-import { hudGloryTip, type HudGloryState } from "./hud-glory";
 import { LandingDelta, STORE_TONES, storeLine, type StoreReading } from "./status-strip";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
@@ -37,12 +36,6 @@ export const FrontierTopBar = ({
   />
 );
 
-type SeasonGlory = {
-  glory: HudGloryState;
-  open?: boolean;
-  onOpen: () => void;
-};
-
 type TopBarMenu = {
   open?: boolean;
   dot?: string;
@@ -52,7 +45,6 @@ type TopBarMenu = {
 type TopBarViewProps = {
   stocks: Stocks;
   clock: ReactNode;
-  season?: SeasonGlory;
   menu?: TopBarMenu;
   quest?: ReactNode;
   questCard?: ReactNode;
@@ -65,7 +57,6 @@ type TopBarViewProps = {
 export const TopBarView = ({
   stocks,
   clock,
-  season,
   menu,
   quest,
   questCard,
@@ -76,9 +67,8 @@ export const TopBarView = ({
 }: TopBarViewProps) => (
   <div className="frontier-phone-top">
     <div className="frontier-phone-top__row">
-      <div className="ui-popover frontier-bar pointer-events-auto" data-has-glory={season ? "" : undefined}>
+      <div className="ui-popover frontier-bar pointer-events-auto">
         <StockChips {...stocks} />
-        {season && <SeasonGloryButton {...season} />}
         <div className="frontier-bar__day">{clock}</div>
         {menu && <PhoneMenuButton {...menu} />}
       </div>
@@ -113,24 +103,6 @@ const PhoneMenuButton = ({ open = false, dot, onOpen }: TopBarMenu) => (
   >
     <Icon name={open ? "close" : "menu"} size={18} loading="eager" decoding="sync" />
     {dot && <span className="frontier-menu-btn__dot" data-dot="" aria-label={dot} />}
-  </button>
-);
-
-const SeasonGloryButton = ({ glory, open = false, onOpen }: SeasonGlory) => (
-  <button
-    type="button"
-    aria-label={SEASON}
-    aria-expanded={open}
-    data-tip={hudGloryTip(glory)}
-    data-glory="true"
-    className="frontier-bar__glory"
-    onClick={onOpen}
-  >
-    <Icon name="crown" size={14} />
-    <span className="frontier-bar__glory-value" data-glory-value="">
-      {formatShort(glory.glory)}
-    </span>
-    {glory.active && <span className="frontier-bar__glory-live" data-glory-live="" aria-hidden="true" />}
   </button>
 );
 
