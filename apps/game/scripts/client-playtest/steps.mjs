@@ -7178,8 +7178,7 @@ export const STEP_SETS = {
         settleMs: 3_000,
         play: async ({ browser, extraScreenshot }) => {
           await skipTheTutorial(browser);
-          browser.run(["reload"]);
-          await sleep(3_000);
+          await reloadUntilPlayable(browser);
           if (browser.read(`JSON.stringify(Boolean(document.querySelector('[aria-label="Close"]')))`))
             browser.click(HUD_WORDS.close);
           await sleep(1_500);
@@ -7427,8 +7426,7 @@ export const STEP_SETS = {
         settleMs: 3_000,
         play: async ({ browser, extraScreenshot }) => {
           await skipTheTutorial(browser);
-          browser.run(["reload"]);
-          await sleep(3_000);
+          await reloadUntilPlayable(browser);
           await openPlace(browser, HUD_WORDS.research);
           const ready = await readUntil(
             () =>
@@ -8112,6 +8110,12 @@ export function leftForHome({ seen, played }) {
   if (last.structures.includes(FAR_PLACES.structure) || last.armies.includes(FAR_PLACES.army))
     return failed("the visited realm or its army stayed in the stream", played);
   return homeAgain({ seen, played });
+}
+
+async function reloadUntilPlayable(browser) {
+  const before = browser.observe().timeOrigin;
+  browser.run(["reload"]);
+  await waitFor(browser, (seen) => seen.timeOrigin !== before && seen.playable, PLAYABLE_WAIT_MS);
 }
 
 async function waitFor(browser, predicate, timeoutMs) {
