@@ -11,7 +11,7 @@ const ROUTES = {
   register_release: "admin",
   set_launcher: "admin",
   set_ledger_operator: "admin",
-  grant_seal: "admin",
+  grant_seal: "refused",
   credit_fragments: "admin",
   credit_pack: "admin",
   credit_seal: "admin",

@@ -620,18 +620,6 @@ it("answers no operator credit on the public route: credits arrive only through 
   }
 });
 
-it("grants a Seal by its derived account without accepting a source override", async () => {
-  const register = vi.fn(async () => ({ entry: {} }));
-  const operator = operatorOf({ realmEntry: register });
-  const body = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
-  const invalid = { error: { status: 400, code: "invalid_realm_entry" } };
-  expect(await operator.grantSeal({ ...body, account: "0x9" })).toEqual(invalid);
-  expect(await operator.grantSeal({ ...body, realmId: 711 })).toEqual(invalid);
-  expect(register).not.toHaveBeenCalled();
-  expect(await operator.grantSeal(body)).toEqual({ entry: {} });
-  expect(register).toHaveBeenCalledExactlyOnceWith({ ...body, account: "0x3", realmId: null, sealOnly: true });
-});
-
 it("credits a friend's Fragments and passes its id through unchanged", async () => {
   const credit = vi.fn(async () => ({ entry: { id: "0x77" } }));
   const operator = operatorOf({ creditFragments: credit });
@@ -651,7 +639,6 @@ it("answers chain refusals with their codes, and a relay that cannot be reached 
     grantDirectSeal: vi.fn().mockResolvedValueOnce(refusal(409, "seal_already_held")),
     creditPack: vi.fn().mockResolvedValueOnce(refusal(409, "pack_already_claimed")),
     creditFragments: vi.fn().mockRejectedValueOnce(new Error("durable object reset")),
-    realmEntry: vi.fn().mockResolvedValueOnce(refusal(409, "game_ended")),
   });
   const owner = { chainId: "0x1", gameId: 7, realmsId: "0x2" };
   expect(await operator.grantDirectSeal({ ...owner, id: "stripe:pi_seal_2" })).toEqual(
@@ -663,7 +650,6 @@ it("answers chain refusals with their codes, and a relay that cannot be reached 
   expect(await operator.creditFragments({ ...owner, id: "lords:0xabc", amount: 100 })).toEqual(
     refusal(503, "value_service_unavailable"),
   );
-  expect(await operator.grantSeal(owner)).toEqual(refusal(409, "game_ended"));
 });
 
 it.each([[[]], [[{ job: "pay race rewards", game: 7, code: "race_unfunded", cause: "race_unfunded" }]], [undefined]])(

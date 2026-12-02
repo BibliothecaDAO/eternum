@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { CairoOption, CairoOptionVariant, CallData, RpcProvider, shortString } from "starknet";
-import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
+import { seasonGameName } from "@bibliothecadao/types";
 import { Effect } from "effect";
 import { nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
@@ -19,7 +19,6 @@ const io = vi.hoisted(() => ({
   account: vi.fn(),
   wallet: vi.fn(),
   held: vi.fn(),
-  seal: vi.fn(),
 }));
 vi.mock("./shard-snapshot", async (original) => ({
   ...(await original<typeof import("./shard-snapshot")>()),
@@ -41,7 +40,6 @@ vi.mock("@realms-world/value-ledger/shard", () => ({
   },
 }));
 const claim: RealmEntryClaim = { gameId: 7, realmId: 711, chainId: "0x1", realmsId: "0x2", account: "0x123" };
-const sealClaim = { ...claim, realmId: null, sealOnly: true as const };
 const target = {
   connection: { chainId: "0x1", gamesAddress: "0x10", rpcUrl: "https://shard.test/rpc", firstRelease: 1 },
   heraldUrl: "https://shard.test",
@@ -53,7 +51,6 @@ const target = {
     /** The chain's owner of the Realm, as identity's holdings reader answers for a wallet. */
     holdsRealm: async (wallet: string, realmId: number) => BigInt(await io.owner(String(realmId))) === BigInt(wallet),
     heldRealmsWithMaps: io.held,
-    holdsSeal: io.seal,
   },
 };
 const entitlement = { realm_id: 711n, metadata_1: 0n, metadata_2: 0n, metadata_3: 0n, pass_kind: 2n };
@@ -62,7 +59,6 @@ let entryRule: number;
 let settledHome: bigint;
 let release: number;
 const SEASON_NAME = shortString.encodeShortString(seasonGameName(1_900_000_000));
-let seals: Record<string, unknown>[];
 let gameRegistry: Record<string, unknown>;
 beforeEach(() => {
   vi.resetAllMocks();
@@ -71,9 +67,7 @@ beforeEach(() => {
   entryRule = 1;
   settledHome = 0n;
   release = 8;
-  seals = [];
   gameRegistry = { name: SEASON_NAME, start_settling_at: 100, end_at: 1000, settled: false, dev_mode_on: false };
-  io.seal.mockResolvedValue(false);
   io.account.mockResolvedValue("0x123");
   io.wallet.mockResolvedValue("0x456");
   io.owner.mockResolvedValue("0x456");
@@ -87,7 +81,6 @@ beforeEach(() => {
       { model: "GameRelease", rows: [{ value: { release_id: release } }] },
       { model: "EntryEntitlement", rows: registered ? [{ value: { owner: claim.account, ...registered } }] : [] },
       { model: "SettledRealm", rows: settledHome ? [{ value: { realm_id: 711, home: settledHome } }] : [] },
-      { model: "Seal", rows: seals.map((value) => ({ value })) },
     ],
   }));
   io.view.mockImplementation(async (method: string) =>
@@ -96,12 +89,8 @@ beforeEach(() => {
       : new CairoOption(registered ? CairoOptionVariant.Some : CairoOptionVariant.None, registered),
   );
   io.admin.mockImplementation(
-    async (
-      method: string,
-      args: { entitlement: Record<keyof typeof entitlement, number | string>; account?: string },
-    ) => {
+    async (method: string, args: { entitlement: Record<keyof typeof entitlement, number | string> }) => {
       new CallData(gamesAbi).compile(method, args as never);
-      if (method === "grant_seal") return void seals.push({ game_id: 7, account: args.account, granted_at: 500 });
       registered = Object.fromEntries(
         Object.entries(args.entitlement).map(([field, value]) => [field, BigInt(value)]),
       ) as typeof entitlement;
@@ -118,77 +107,13 @@ it("registers a live held Realm and answers an exact retry without another write
   expect(io.admin).toHaveBeenCalledTimes(1);
   expect(io.owner).toHaveBeenCalledTimes(1);
 });
-it("grants a redeemed Seal once to its own claim, and no Seal to an entry, whatever home the player picks", async () => {
+it("grants no Seal on an entry, whatever home the player picks", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
-  io.seal.mockResolvedValue(true);
-  for (const home of [claim, { ...claim, realmId: null }]) {
-    await registerHomeSource(target, home);
-    expect(io.admin.mock.calls.filter(([method]) => method === "grant_seal")).toEqual([]);
-  }
-  expect(io.seal).not.toHaveBeenCalled();
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
-  expect(io.admin.mock.calls.filter(([method]) => method === "grant_seal")).toEqual([
-    ["grant_seal", { game_id: 7, account: "0x123" }],
-  ]);
-  expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2", { chainId: "0x1", gameId: 7 });
-});
-it("asks for a redeemed Seal in a rehearsal game without naming a season", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  gameRegistry.name = shortString.encodeShortString(testnetGameName(1_900_000_000));
-  io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
-  expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2", null);
-});
-it("refuses a Seal in a game whose release has none, or that no code grants, and enters that game as before", async () => {
-  const refused = { status: 409, code: "seal_not_granted" };
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  io.seal.mockResolvedValue(false);
-  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject(refused);
   expect(await registerHomeSource(target, { ...claim, realmId: null })).toEqual({});
   expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
-  expect(io.seal).toHaveBeenCalledTimes(1);
-  io.seal.mockReset();
-  release = nativeReleaseConstants.SEAL_RELEASE - 1;
-  io.seal.mockResolvedValue(true);
-  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject(refused);
-  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("register_entitlement", expect.anything());
-  expect(io.seal).not.toHaveBeenCalled();
 });
-it("grants a Seal redeemed after entry without touching the home's source", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  registered = entitlement;
-  io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
-});
-it("asks for a retry when identity cannot say or the Seal RPC is down, maps non-idempotent Seal reverts to 409, and treats concurrent seal_already_held as idempotent success", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  io.seal.mockRejectedValue(new Error("down"));
-  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({
-    status: 503,
-    code: "seal_check_unavailable",
-  });
-  io.seal.mockResolvedValue(true);
-  io.admin.mockRejectedValue(new Error("refused"));
-  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({
-    status: 503,
-    code: "seal_grant_unavailable",
-  });
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
-  io.admin.mockRejectedValue(
-    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('game ended')." }),
-  );
-  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({ status: 409, code: "game_ended" });
-  io.admin.mockReset();
-  io.admin.mockRejectedValueOnce(
-    new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
-  );
-  expect(await registerHomeSource(target, sealClaim)).toEqual({});
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
-  io.seal.mockResolvedValue(false);
+it("asks for a retry while a registration has no answer, and answers the chain's refusal of one", async () => {
   io.admin.mockRejectedValue(new Error("shard_receipt_unavailable"));
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
     status: 503,

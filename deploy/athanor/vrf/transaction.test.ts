@@ -45,7 +45,6 @@ test("only the single data-listed Games entries admit administrative invokes", (
     "credit_fragments",
     "credit_pack",
     "credit_seal",
-    "grant_seal",
     "open_release",
     "play",
     "register_entitlement",
@@ -54,7 +53,7 @@ test("only the single data-listed Games entries admit administrative invokes", (
     "set_launcher",
     "set_ledger_operator",
   ]);
-  for (const refused of ["authority_call", "initialize_realm_traits", "deliver_deposit", "sweep_lords"]) {
+  for (const refused of ["authority_call", "initialize_realm_traits", "deliver_deposit", "sweep_lords", "grant_seal"]) {
     const calldata = ["0x1", identity.games, hash.getSelectorFromName(refused), "0x1", "0x1"];
     expect(gameInvoke({ ...invoke(), signature: ["0x2", "0x3"], calldata }, identity)).toBeUndefined();
   }
