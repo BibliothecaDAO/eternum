@@ -16,7 +16,7 @@ import type { PlayScene } from "@/play/navigation/play-route";
  * A scene that did not set up fails the entry waiting on it rather than leaving it to wait. The player reads which view
  * did not open; the cause is already in the console.
  */
-const reportSceneFailure = (sceneName: SceneName): void => {
+export const reportSceneFailure = (sceneName: SceneName): void => {
   const { scene, sentence } = SCENE_FAILURES[sceneName];
   usePlayRouteReadinessStore.getState().markSceneFailed(getCurrentPlayRouteBootToken(), scene, new Error(sentence));
 };
