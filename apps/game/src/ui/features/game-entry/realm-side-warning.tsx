@@ -78,7 +78,7 @@ export const RealmSideWarning = ({
           : `${REALM_SIDE_WORDS.keeps} ${REALM_SIDE_WORDS.apart(side.offer.sender)}`}
       </p>
       <AppButton kind="secondary" size="lg" className="w-full" onClick={onJoinFree}>
-        {REALM_SIDE_WORDS.joinFree(aspect)}
+        {HOME_STEP_WORDS.playFreeTab}
       </AppButton>
       <p className="realm-side__note">{REALM_SIDE_WORDS.loses}</p>
     </section>
