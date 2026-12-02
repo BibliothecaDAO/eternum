@@ -16,7 +16,6 @@ import {
   type SentPayment,
   type ShopGameRef,
   cancelCheckoutLabel,
-  useReportPaymentBusy,
 } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
@@ -40,7 +39,6 @@ const EvmCheckout = (props: EvmCheckoutProps) => (
 
 const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
   const [stage, setStage] = useState<"idle" | "sending">("idle");
-  useReportPaymentBusy(stage !== "idle");
   const [chainRefused, setChainRefused] = useState(false);
   const [contractWallet, setContractWallet] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -142,7 +140,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
           </AppButton>
-          <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
+          <AppButton kind="quiet" onClick={onCancel}>
             {cancelCheckoutLabel(target)}
           </AppButton>
         </div>

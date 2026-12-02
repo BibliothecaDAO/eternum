@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { l2Provider } from "@/runtime/l2-rpc";
@@ -32,25 +32,16 @@ export const PayWith = ({
   quote,
   cents,
   onSent,
-  onSendingChange,
 }: {
   payer: string;
   passkey: boolean;
   quote: Quote;
   cents: number;
   onSent: (hash: string) => void;
-  onSendingChange?: (sending: boolean) => void;
 }) => {
   const tokens = payTokensFor(quote);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
   const [sending, setSending] = useState(false);
-  const reportSending = useCallback(
-    (now: boolean) => {
-      setSending(now);
-      onSendingChange?.(now);
-    },
-    [onSendingChange],
-  );
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
   const paying = reading.paying;
@@ -97,7 +88,7 @@ export const PayWith = ({
           cents={cents}
           payer={payer}
           onSent={onSent}
-          onSendingChange={reportSending}
+          onSendingChange={setSending}
         />
       )}
     </div>

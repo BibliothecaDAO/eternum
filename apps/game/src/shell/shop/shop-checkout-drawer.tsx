@@ -34,12 +34,11 @@ import {
   forgetPayment,
   purchaseSummary,
   rememberPayment,
+  reportPayment,
   sentPaymentOf,
   shopRefusalOf,
   cancelCheckoutLabel,
-  PaymentBusyContext,
   purchaseShowcase,
-  useReportPaymentBusy,
   type PaymentRailKey,
   type SentPayment,
   type ShopGameRef,
@@ -99,12 +98,10 @@ export interface ShopCheckoutController {
   readonly methods: ShopPaymentMethods | undefined;
   readonly activeRailReady: boolean;
   readonly drawerVisible: boolean;
-  readonly canCloseDrawer: boolean;
   readonly openDirect: (target: DirectPurchaseTarget) => void;
   readonly openFragments: (fragments: number) => void;
   readonly select: (selection: CheckoutSelection | null) => void;
   readonly startPaying: (paying: Paying | null) => void;
-  readonly reportPaymentBusy: (busy: boolean) => void;
   readonly closeDrawer: () => void;
   readonly recordPayment: (payment: SentPayment) => void;
   readonly resetAfterDelivery: () => void;
@@ -135,7 +132,6 @@ export function useShopCheckout({
   const [sent, setSent] = useState<SentPayment | null>(() => sentPaymentOf(account));
   const [sentSettled, setSentSettled] = useState(false);
   const [deliveryDismissed, setDeliveryDismissed] = useState(false);
-  const [paymentBusy, setPaymentBusy] = useState(false);
   const methodsQuery = useQuery({
     queryKey: ["shopPaymentMethods"],
     queryFn: () => identityClient.shopPaymentMethods(),
@@ -147,10 +143,8 @@ export function useShopCheckout({
   const activeRailReady = canRenderActiveRail(paying, game, payer ?? null, methods);
   const drawerVisible =
     webCheckout && (sent !== null ? !deliveryDismissed : activeRailReady || (selection !== null && game !== null));
-  const canCloseDrawer = !paymentBusy;
 
   const closeDrawer = useCallback(() => {
-    if (!canCloseDrawer) return;
     setPaying(null);
     setSelection(null);
     if (sent !== null) {
@@ -163,7 +157,7 @@ export function useShopCheckout({
       }
     }
     onDismiss?.();
-  }, [canCloseDrawer, onDismiss, sent, sentSettled]);
+  }, [onDismiss, sent, sentSettled]);
 
   const openDirect = useCallback(
     (target: DirectPurchaseTarget) => {
@@ -200,6 +194,7 @@ export function useShopCheckout({
   const recordPayment = useCallback(
     (payment: SentPayment) => {
       rememberPayment(account, payment);
+      reportPayment(payment);
       void invalidateLordsBalance(queryClient);
       setPaying(null);
       setSelection(null);
@@ -234,12 +229,10 @@ export function useShopCheckout({
     methods,
     activeRailReady,
     drawerVisible,
-    canCloseDrawer,
     openDirect,
     openFragments,
     select: setSelection,
     startPaying: setPaying,
-    reportPaymentBusy: setPaymentBusy,
     closeDrawer,
     recordPayment,
     resetAfterDelivery,
@@ -266,50 +259,48 @@ export const ShopCheckoutDrawer = ({
 }) => {
   if (!checkout.drawerVisible) return null;
   return (
-    <CheckoutDrawer phone={phone} canClose={checkout.canCloseDrawer} onClose={checkout.closeDrawer}>
-      <PaymentBusyContext.Provider value={checkout.reportPaymentBusy}>
-        {checkout.sent ? (
-          <Delivery
-            questBonusPercent={questBonusPercent}
-            sent={checkout.sent}
-            onSettled={checkout.settlePayment}
-            onAgain={checkout.resetAfterDelivery}
-            onDone={onDone}
-          />
-        ) : checkout.activeRailReady && checkout.paying ? (
-          <ActiveRailStep
+    <CheckoutDrawer phone={phone} onClose={checkout.closeDrawer}>
+      {checkout.sent ? (
+        <Delivery
+          questBonusPercent={questBonusPercent}
+          sent={checkout.sent}
+          onSettled={checkout.settlePayment}
+          onAgain={checkout.resetAfterDelivery}
+          onDone={onDone}
+        />
+      ) : checkout.activeRailReady && checkout.paying ? (
+        <ActiveRailStep
+          game={game}
+          paying={checkout.paying}
+          payer={wallet.payer ?? null}
+          passkey={passkey}
+          methods={checkout.methods}
+          onPaid={checkout.recordPayment}
+          onCancel={() => checkout.startPaying(null)}
+        />
+      ) : checkout.selection && game ? (
+        checkout.selection.kind === "direct" ? (
+          <DirectCheckout
+            key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
             game={game}
-            paying={checkout.paying}
-            payer={wallet.payer ?? null}
-            passkey={passkey}
+            questBonusPercent={questBonusPercent}
+            target={checkout.selection.target}
+            wallet={wallet}
             methods={checkout.methods}
-            onPaid={checkout.recordPayment}
-            onCancel={() => checkout.startPaying(null)}
+            onPriced={checkout.startPaying}
+            onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
           />
-        ) : checkout.selection && game ? (
-          checkout.selection.kind === "direct" ? (
-            <DirectCheckout
-              key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
-              game={game}
-              questBonusPercent={questBonusPercent}
-              target={checkout.selection.target}
-              wallet={wallet}
-              methods={checkout.methods}
-              onPriced={checkout.startPaying}
-              onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
-            />
-          ) : (
-            <FragmentBundleCheckout
-              game={game}
-              fragments={checkout.selection.fragments}
-              wallet={wallet}
-              methods={checkout.methods}
-              onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
-              onPriced={checkout.startPaying}
-            />
-          )
-        ) : null}
-      </PaymentBusyContext.Provider>
+        ) : (
+          <FragmentBundleCheckout
+            game={game}
+            fragments={checkout.selection.fragments}
+            wallet={wallet}
+            methods={checkout.methods}
+            onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
+            onPriced={checkout.startPaying}
+          />
+        )
+      ) : null}
     </CheckoutDrawer>
   );
 };
@@ -337,7 +328,7 @@ const ActiveInGameShopCheckout = ({
   return (
     <SignedInOnly
       fallback={(card) => (
-        <CheckoutDrawer phone={phone} canClose onClose={onClose}>
+        <CheckoutDrawer phone={phone} onClose={onClose}>
           {card}
         </CheckoutDrawer>
       )}
@@ -386,25 +377,15 @@ const SignedInGameShopCheckout = ({
   );
 };
 
-const CheckoutDrawer = ({
-  phone,
-  canClose,
-  onClose,
-  children,
-}: {
-  phone: boolean;
-  canClose: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) => {
-  useSheetCloses(canClose ? onClose : undefined);
+const CheckoutDrawer = ({ phone, onClose, children }: { phone: boolean; onClose: () => void; children: ReactNode }) => {
+  useSheetCloses(onClose);
   return (
     <div
       data-surface="shell"
       className={phone ? "shop-drawer-scrim shop-drawer-scrim--sheet" : "shop-drawer-scrim"}
       data-shop-drawer-scrim
       onClick={(event) => {
-        if (canClose && event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
@@ -419,7 +400,7 @@ const CheckoutDrawer = ({
             <Icon name="fragment" size={20} />
             <span>{FRAGMENTS_PAGE_WORDS.directCheckoutHeading}</span>
           </span>
-          {canClose && <AppIconButton icon="close" label={CLOSE} onClick={onClose} />}
+          <AppIconButton icon="close" label={CLOSE} onClick={onClose} />
         </div>
         <div className="shop-drawer__body">{children}</div>
       </div>
@@ -808,22 +789,13 @@ const Pay = ({
   onSent: (hash: string) => void;
   onCancel: () => void;
 }) => {
-  const [sending, setSending] = useState(false);
-  useReportPaymentBusy(sending);
   const summary = purchaseSummary(paying.fragments, paying.target);
   return (
     <AppPanel icon={summary.icon} title={summary.label}>
       <div className="flex flex-col gap-3" data-fragment-quote={paying.quote.id}>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(paying.cents)} />
-        <PayWith
-          payer={payer}
-          passkey={passkey}
-          quote={paying.quote}
-          cents={paying.cents}
-          onSent={onSent}
-          onSendingChange={setSending}
-        />
-        <AppButton kind="quiet" disabled={sending} onClick={onCancel}>
+        <PayWith payer={payer} passkey={passkey} quote={paying.quote} cents={paying.cents} onSent={onSent} />
+        <AppButton kind="quiet" onClick={onCancel}>
           {cancelCheckoutLabel(paying.target)}
         </AppButton>
       </div>

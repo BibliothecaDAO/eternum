@@ -15,7 +15,6 @@ import {
   type SentPayment,
   type ShopGameRef,
   cancelCheckoutLabel,
-  useReportPaymentBusy,
 } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
@@ -40,7 +39,6 @@ const SolanaCheckout = (props: SolanaCheckoutProps) => (
 
 const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
   const [stage, setStage] = useState<"idle" | "sending">("idle");
-  useReportPaymentBusy(stage !== "idle");
   const [error, setError] = useState<unknown>(null);
 
   const [token, setToken] = useState<OfferedPayToken>(tokens[0]!);
@@ -122,7 +120,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
           </AppButton>
-          <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
+          <AppButton kind="quiet" onClick={onCancel}>
             {cancelCheckoutLabel(target)}
           </AppButton>
         </div>
