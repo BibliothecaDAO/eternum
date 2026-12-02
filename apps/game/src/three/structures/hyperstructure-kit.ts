@@ -17,7 +17,8 @@ import {
   OctahedronGeometry,
   TorusGeometry,
 } from "three";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "./procgen-geometry";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import {
   HYPERSTRUCTURE_BASE_HEIGHT,
@@ -114,7 +115,7 @@ function combine(parts: Part[]): BufferGeometry {
   const merged = mergeGeometries(geometries)!;
   for (const geometry of new Set([...geometries, ...parts.map((part) => part.geometry)])) geometry.dispose();
   // Preserve face normals, UV seams and stone colors while sharing equivalent triangle vertices.
-  const indexed = mergeVertices(merged, 1e-6);
+  const indexed = weldVertices(merged, 1e-6);
   merged.dispose();
   return indexed;
 }

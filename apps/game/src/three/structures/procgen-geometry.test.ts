@@ -1,6 +1,6 @@
 import { BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { computeCreaseNormals } from "./procgen-geometry";
+import { computeCreaseNormals, weldVertices } from "./procgen-geometry";
 
 function hingedFold(bendDegrees: number): BufferGeometry {
   const rad = (bendDegrees * Math.PI) / 180;
@@ -106,5 +106,31 @@ describe("computeCreaseNormals", () => {
     expect(matchedSlantedFace).toBe(true);
     fin.dispose();
     recomputed.dispose();
+  });
+});
+
+describe("weldVertices", () => {
+  it("shares each corner a box's faces repeat, keeping every triangle where it was", () => {
+    const flat = new BoxGeometry(1, 2, 3).toNonIndexed();
+    const welded = weldVertices(flat, 1e-6);
+    expect(flat.getAttribute("position").count).toBe(36);
+    expect(welded.getAttribute("position").count).toBe(24);
+    expect(welded.getIndex()!.count).toBe(36);
+    expect(Array.from(welded.toNonIndexed().getAttribute("position").array)).toEqual(
+      Array.from(flat.getAttribute("position").array),
+    );
+  });
+
+  it("joins two corners closer than the tolerance and keeps two farther apart", () => {
+    const strip = (gap: number) => {
+      const geometry = new BufferGeometry();
+      geometry.setAttribute(
+        "position",
+        new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0, gap, 0, 0, 1, 1, 0, 1, 0, 0], 3),
+      );
+      return geometry;
+    };
+    expect(weldVertices(strip(1e-7), 1e-6).getAttribute("position").count).toBe(4);
+    expect(weldVertices(strip(1e-3), 1e-6).getAttribute("position").count).toBe(5);
   });
 });

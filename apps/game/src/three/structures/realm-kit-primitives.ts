@@ -12,7 +12,8 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "./procgen-geometry";
 import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { attribute, varying } from "three/tsl";
 import type { FlagAnchor } from "./flag-anchors";
@@ -128,7 +129,7 @@ export function combineParts(parts: KitPart[]): BufferGeometry {
   });
   const merged = mergeGeometries(geometries)!;
   for (const geometry of new Set([...geometries, ...parts.map((part) => part.geometry)])) geometry.dispose();
-  const indexed = mergeVertices(merged, 1e-6);
+  const indexed = weldVertices(merged, 1e-6);
   merged.dispose();
   indexed.computeBoundingBox();
   indexed.computeBoundingSphere();

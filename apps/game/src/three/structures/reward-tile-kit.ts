@@ -15,7 +15,8 @@ import {
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { mergeGeometries, mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "./procgen-geometry";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { createEssenceRiftKit, createEssenceRiftTileKit } from "./rift-kit";
 
@@ -372,7 +373,7 @@ function combineColoredParts(parts: readonly ColoredPart[]): BufferGeometry {
   const merged = mergeGeometries(normalized, false);
   for (const geometry of normalized) geometry.dispose();
   if (!merged) throw new Error("Failed to merge procedural reward tile geometry");
-  const welded = mergeVertices(merged, 1e-4);
+  const welded = weldVertices(merged, 1e-4);
   merged.dispose();
   welded.computeBoundingBox();
   welded.computeBoundingSphere();
