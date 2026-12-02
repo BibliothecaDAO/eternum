@@ -68,7 +68,7 @@ interface WebGPURendererBackendDependencies {
   now(): number;
 }
 
-type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose">;
+type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
 
 interface WebGpuRendererModules {
   threeWebGPUModule: typeof import("three/webgpu");
@@ -592,6 +592,9 @@ export function createWebGPURendererBackend(
     },
     resize(width: number, height: number) {
       sizeRenderer(width, height);
+    },
+    setLens(lens) {
+      finish?.setLens?.(lens);
     },
   };
 }

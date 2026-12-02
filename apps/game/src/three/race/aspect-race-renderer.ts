@@ -220,7 +220,7 @@ async function createWorldTerrain(deep: RaceDeep): Promise<{ terrain: Procedural
   const deepFloor = deepFloorUniforms();
   deepFloor.center.value.set(floor.center.x, floor.center.z);
   writeDeepFloorZones(deepFloor, floor.zones);
-  const terrain = new ProceduralTerrain({ streaming: false, gameMode: "frontier", deepFloor });
+  const terrain = new ProceduralTerrain({ streaming: false, deepFloor });
   try {
     const origin = worldOrigin();
     const requests = createAspectRaceTerrainRequests(deep, origin);
@@ -251,7 +251,7 @@ function createWorldLighting(scene: Scene, target: Vector3): WorldAtmosphereCont
   scene.add(ambient, hemisphere, sun, sun.target);
   const fog = new Fog(TERRAIN_DEEP_FOG_COLOR, 36, 90);
   scene.fog = fog;
-  const atmosphere = new WorldAtmosphereController(scene, sun, hemisphere, ambient, fog, "frontier");
+  const atmosphere = new WorldAtmosphereController(scene, sun, hemisphere, ambient, fog);
   atmosphere.update(RACE_DAYLIGHT_PROGRESS, target, { snap: true, environment: "world" });
   return atmosphere;
 }

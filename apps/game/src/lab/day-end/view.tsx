@@ -57,7 +57,6 @@ export function DayEndLabView() {
       canvas: canvas.current!,
       captureMode: false,
       stage: dayEnd,
-      gameMode: "frontier",
       forceWebGL,
       onError: (reason) => active && setError(String(reason)),
       onReady: () => {},

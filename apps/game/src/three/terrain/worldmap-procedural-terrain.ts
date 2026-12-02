@@ -2,7 +2,6 @@ import type { GroundLights } from "./ground-lights";
 import { MAP_MARKS } from "../map-marks";
 import type { EtherealSurface } from "./ethereal-depths";
 import type { DeepZone } from "@bibliothecadao/eternum/game-client";
-import type { GameModeId } from "@/config/game-modes";
 import { NEUTRAL_BIOME_CLIMATE, type BiomeClimateConfig } from "@bibliothecadao/eternum";
 import { BiomeType, getNeighborHexes, type LayerPlace } from "@bibliothecadao/types";
 import type { Group, Scene } from "three";
@@ -257,10 +256,9 @@ export class WorldmapProceduralTerrain {
   private surfacePresentation: "world" | "ethereal" = "world";
   private disposed = false;
 
-  constructor(gameMode: GameModeId = "blitz", options?: { compilePipelines?: PipelineCompiler; scene?: Scene }) {
+  constructor(options?: { compilePipelines?: PipelineCompiler; scene?: Scene }) {
     this.terrain = new ProceduralTerrain({
       streaming: true,
-      gameMode,
       compilePipelines: options?.compilePipelines,
       scene: options?.scene,
     });

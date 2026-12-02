@@ -13,6 +13,8 @@ import {
 } from "@bibliothecadao/types";
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { MAP_SITES, type MapSiteKind } from "@/config/map-sites";
+import type { LabLight } from "@/three/debug/lab-world";
+import { WeatherType } from "@/three/managers/weather-manager";
 import { getStructureModelPaths } from "@/three/constants/scene-constants";
 import { FRONTIER_BEASTS, FRONTIER_BEAST_PATHS, type FrontierSpecies } from "@/three/structures/frontier-beast";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
@@ -153,6 +155,14 @@ export function writeBiomesLabSettings(settings: BiomesLabSettings): URLSearchPa
   for (const toggle of TOGGLES) if (settings[toggle]) search.set(toggle, "1");
   return search;
 }
+
+export const biomesLabLight = (settings: BiomesLabSettings): LabLight => ({
+  cycleProgress: BIOMES_LAB_TIMES[settings.time],
+  place: BIOMES_LAB_LAYERS[settings.layer].place,
+  weather: settings.storm ? WeatherType.STORM : WeatherType.SUNNY,
+  grid: settings.grid,
+  sunFrom: null,
+});
 
 export interface HeightPlaneSample {
   label: string;
