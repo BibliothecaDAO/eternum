@@ -6,8 +6,10 @@ import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 
 import type { RendererSurfaceLike } from "./renderer-backend";
 import { markRendererDiagnosticDeviceLost, recordRendererDiagnosticUncapturedError } from "./renderer-diagnostics";
+import { reportRendererValidationError } from "./renderer-failure-reporting";
 import {
   createRendererBackendCapabilities,
+  canDraw3d,
   createRendererInitDiagnostics,
   GraphicsBlockedError,
   RendererInitTimeoutError,
@@ -54,6 +56,7 @@ interface WebGpuDeviceUncapturedErrorEvent {
 
 interface WebGPURendererDevice {
   adapterInfo?: RendererAdapterInfo;
+  limits?: { maxStorageBuffersInVertexStage?: number };
   addEventListener?: (type: "uncapturederror", listener: (event: WebGpuDeviceUncapturedErrorEvent) => void) => void;
   removeEventListener?: (type: "uncapturederror", listener: (event: WebGpuDeviceUncapturedErrorEvent) => void) => void;
 }
@@ -67,7 +70,7 @@ interface WebGPURendererBackendDependencies {
   }): Promise<CreatedWebGPURenderer>;
   createFinish(renderer: RendererSurfaceLike): SceneFinish;
   now(): number;
-  drawsIn3d(): boolean;
+  canDraw3d(): boolean;
 }
 
 type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
@@ -140,7 +143,7 @@ const defaultDependencies: WebGPURendererBackendDependencies = {
   createRenderer: createDefaultWebGPURenderer,
   createFinish: (renderer) => new MapFinish(renderer as unknown as WebGPURenderer),
   now: () => performance.now(),
-  drawsIn3d: () => document.createElement("canvas").getContext("webgl2") !== null,
+  canDraw3d,
 };
 
 // Native initialization takes under 700 ms in the NVIDIA startup captures after
@@ -219,6 +222,9 @@ function resolveWebGpuInitFailureReason(error: unknown): Exclude<RendererFallbac
   return `webgpu-init-error:${errorClass}`;
 }
 
+const offersCompatibilityOnly = (device: WebGPURendererDevice | undefined): boolean =>
+  device?.limits?.maxStorageBuffersInVertexStage === 0;
+
 function resolveWebGpuRendererDevice(renderer: WebGPURendererSurface): WebGPURendererDevice | undefined {
   const rendererWithBackend = renderer as WebGPURendererSurface & {
     backend?: {
@@ -274,12 +280,16 @@ function attachRendererDeviceDiagnostics(input: {
   onDeviceLost?: (event: RendererDeviceLostEvent) => void;
 }): () => void {
   let disposed = false;
+  let reported = false;
   const handleUncapturedError = (event: WebGpuDeviceUncapturedErrorEvent) => {
     if (disposed) {
       return;
     }
 
     recordRendererDiagnosticUncapturedError(event.error?.message);
+    if (reported) return;
+    reported = true;
+    reportRendererValidationError(event.error?.message, input.activeMode);
   };
 
   input.device?.addEventListener?.("uncapturederror", handleUncapturedError);
@@ -499,7 +509,7 @@ export function createWebGPURendererBackend(
     try {
       return await startRendererLane(true);
     } catch (error) {
-      if (error instanceof RendererInitTimeoutError || resolvedDependencies.drawsIn3d()) throw error;
+      if (error instanceof RendererInitTimeoutError || resolvedDependencies.canDraw3d()) throw error;
       throw new GraphicsBlockedError(error);
     }
   };
@@ -508,6 +518,9 @@ export function createWebGPURendererBackend(
     const forceWebGL = options.requestedMode === "webgpu-force-webgl";
     try {
       const lane = await (forceWebGL ? startWebGl2Lane() : startRendererLane(false));
+      if (lane.activeMode === "webgpu" && offersCompatibilityOnly(lane.device)) {
+        return startWebGlInstead(lane);
+      }
       if (lane.activeMode === "webgpu") {
         return { ...lane, fallbackReason: null };
       }
@@ -531,6 +544,13 @@ export function createWebGPURendererBackend(
       });
       return { ...(await startWebGl2Lane()), fallbackReason };
     }
+  };
+
+  const startWebGlInstead = async (compatibilityLane: InitializedRendererLane): Promise<InitializedRendererLane> => {
+    compatibilityLane.releaseDeviceDiagnostics();
+    compatibilityLane.renderer.dispose();
+    console.warn("[WebGPURendererBackend] WebGPU offers only its compatibility level here; continuing on WebGL2");
+    return { ...(await startWebGl2Lane()), fallbackReason: "webgpu-compatibility-only" };
   };
 
   return {

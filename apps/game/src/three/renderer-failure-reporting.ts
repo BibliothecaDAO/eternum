@@ -59,6 +59,25 @@ export function reportRendererDeviceLoss(event: RendererDeviceLostEvent, input: 
   });
 }
 
+export function reportRendererValidationError(message: string | undefined, activeMode: RendererActiveMode): void {
+  const error = new Error(message?.trim() || "GPU validation error");
+
+  console.error(
+    appendConsoleFields("[RendererFailure]", {
+      kind: "validation_error",
+      renderer_mode: activeMode,
+      error: formatRendererErrorForLog(error),
+    }),
+  );
+  captureRendererFailure(error, {
+    fingerprint: ["renderer-validation-error", activeMode, error.message],
+    tags: {
+      "renderer.backend": activeMode,
+      "renderer.failure_kind": "validation_error",
+    },
+  });
+}
+
 export function reportRendererRecoveryFailure(error: unknown, lostMode: RendererActiveMode): void {
   const normalizedError = normalizeRendererError(error, "Renderer device-loss fallback failed");
 

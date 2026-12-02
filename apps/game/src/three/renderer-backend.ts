@@ -5,6 +5,7 @@ import type { Lens } from "./map-finish";
 
 export type RendererActiveMode = "webgpu" | "webgl2-fallback";
 export type RendererFallbackReason =
+  | "webgpu-compatibility-only"
   | "webgpu-device-lost"
   | `webgpu-init-error:${string}`
   | "webgpu-init-timeout"
@@ -103,6 +104,17 @@ export class GraphicsBlockedError extends Error {
   constructor(cause: unknown) {
     super("The browser gives no WebGPU or WebGL2 context", { cause });
     this.name = "GraphicsBlockedError";
+  }
+}
+
+export function canDraw3d(): boolean {
+  try {
+    const context = document.createElement("canvas").getContext("webgl2");
+    if (!context) return false;
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
   }
 }
 
