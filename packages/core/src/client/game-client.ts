@@ -1,5 +1,5 @@
 import { nativeModelDefinition } from "./native-models";
-import { nativePlay } from "./native-submission";
+import { nativePlay, type NativePlay } from "./native-submission";
 import { invalidateGameplayNonce } from "./submit";
 import { EternumProvider } from "@bibliothecadao/provider";
 import { NativeFactStore } from "./native-fact-store";
@@ -176,10 +176,16 @@ const startSync = async (
   }
   // Chain time must be known before the first spatial projection reads it.
   await runtime.waitForConfirmedHead();
-  const submit = nativePlay(
+  const play = nativePlay(
     {
       bindings: input.bindings,
-      release,
+      release: {
+        ready: () =>
+          session.transport
+            .untilCurrent()
+            .then(() => runtime.untilStoreWritten())
+            .then(release.ready),
+      },
       shard: input.shard,
       stopped: outcomes.signal,
       runtime,
@@ -189,8 +195,8 @@ const startSync = async (
     input.gameId,
     input.shard.worldAddress,
   );
-  setupResult.network.provider.setNativeSubmission(submit, input.bindings.commandAbi);
-  const waitForAction = routeActionOutcomes(setupResult, runtime, outcomes.signal);
+  setupResult.network.provider.setNativeSubmission(play.submit, input.bindings.commandAbi);
+  const waitForAction = routeActionOutcomes(setupResult, runtime, play, outcomes.signal);
   return {
     projection: installWorldSpatialProjection(runtime, setupResult),
     transport: session.transport,
@@ -202,10 +208,11 @@ const startSync = async (
 const routeActionOutcomes = (
   setupResult: GameClientSetup,
   runtime: GameSyncRuntime,
+  play: NativePlay,
   stopped: AbortSignal,
 ): GameClient["waitForAction"] => {
   const { provider } = setupResult.network;
-  const wait = (transactionHash: string, inBlock?: Promise<void>, startedAt?: number) =>
+  const outcomeOf = (transactionHash: string, inBlock?: Promise<void>, startedAt?: number) =>
     waitForActionOutcome(
       runtime,
       provider.provider,
@@ -215,6 +222,14 @@ const routeActionOutcomes = (
       inBlock,
       startedAt,
     );
+  const wait = async (transactionHash: string, inBlock?: Promise<void>, startedAt?: number) => {
+    const outcome = await outcomeOf(transactionHash, inBlock, startedAt).catch((error: unknown) => {
+      play.resendIfStale(transactionHash, undefined);
+      throw error;
+    });
+    const resent = await play.resendIfStale(transactionHash, outcome);
+    return resent ? outcomeOf(resent.transaction_hash, resent.inBlock) : outcome;
+  };
   provider.setTransactionStreamWaiter(wait, (transactionHash) => runtime.recordSubmittedTransaction(transactionHash));
   return wait;
 };

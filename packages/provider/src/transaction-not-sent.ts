@@ -6,11 +6,13 @@ import { PLAY_REFUSALS, type PlayRefusalReason } from "./play-refusal";
  */
 export class TransactionNotSentError extends Error {
   readonly transactionHash: string;
+  readonly reason?: PlayRefusalReason;
 
   constructor(transactionHash: string, options?: ErrorOptions & { reason?: PlayRefusalReason }) {
     super(options?.reason ? PLAY_REFUSALS[options.reason] : "The shard refused this action. Try again.", options);
     this.name = "TransactionNotSentError";
     this.transactionHash = transactionHash;
+    this.reason = options?.reason;
   }
 }
 
