@@ -1,4 +1,5 @@
 import { completed, failed } from "./evidence.mjs";
+import { readUntil } from "./wait.mjs";
 import { balanceChange } from "./lab-answers.mjs";
 
 const PRODUCTION = '[role="dialog"][aria-label="Production"]';
@@ -107,10 +108,7 @@ async function clickButton(browser, owner, selector, words) {
 }
 
 async function until(owner, read) {
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    const value = read();
-    if (value) return value;
-    await owner.sleep(500);
-  }
-  throw new Error("The economy interaction did not reach its visible result within thirty seconds");
+  const value = await readUntil(read, Boolean, 30_000, { pause: owner.sleep });
+  if (!value) throw new Error("The economy interaction did not reach its visible result within thirty seconds");
+  return value;
 }

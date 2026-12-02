@@ -35,6 +35,7 @@ import {
   LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
+import { readUntil, sleep } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
@@ -916,8 +917,9 @@ const ASPECT_SETTLE_STEPS = [
     name: "found-in-chosen-aspect",
     play: async ({ browser, owner, extraScreenshot, devTools }) => {
       await playFromTheHomeCard({ browser, owner });
-      await waitUntil(
+      await readUntil(
         () => browser.read('document.querySelectorAll(".app-aspect-card:not(:disabled)").length') === 4,
+        Boolean,
         PLAYABLE_WAIT_MS,
       );
       const choice = browser.read(`JSON.stringify({
@@ -2834,7 +2836,7 @@ async function orderTheSelectedArmy({ browser, devTools, awaitsOutcome = true },
   const gate = await openOrderSendGate(devTools);
   try {
     browser.rightClick(target.offset);
-    const sent = await waitUntil(() => gate.held() > 0, ORDER_SEND_WAIT_MS);
+    const sent = await readUntil(() => gate.held() > 0, Boolean, ORDER_SEND_WAIT_MS);
     if (!sent) return { before, scanned, target, sent };
     const inFlight = browser.observe().selection?.army ?? null;
     const held = await whileHeld(gate);
@@ -2882,10 +2884,15 @@ async function tabToArmy(devTools, army, tabsMax) {
   for (let tabs = 0; tabs < tabsMax; tabs += 1) {
     const before = (await selectedArmy(devTools))?.id ?? null;
     await pressThroughDevTools(devTools, "Tab", 9);
-    const landed = await pollDevTools(async () => {
-      const selected = await selectedArmy(devTools);
-      return selected?.id !== before && selected?.orders > 0 ? selected : null;
-    }, BURST_SELECT_WAIT_MS);
+    const landed = await readUntil(
+      async () => {
+        const selected = await selectedArmy(devTools);
+        return selected?.id !== before && selected?.orders > 0 ? selected : null;
+      },
+      Boolean,
+      BURST_SELECT_WAIT_MS,
+      { everyMs: BURST_POLL_MS },
+    );
     if (landed?.id === army) return true;
   }
   return false;
@@ -2911,16 +2918,6 @@ async function rightClickThroughDevTools(devTools, [dx, dy]) {
   for (const type of ["mousePressed", "mouseReleased"]) {
     await devTools.send("Input.dispatchMouseEvent", { type, ...point, button: "right", buttons: 2, clickCount: 1 });
   }
-}
-
-async function pollDevTools(read, timeoutMs) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeoutMs) {
-    const value = await read();
-    if (value) return value;
-    await sleep(BURST_POLL_MS);
-  }
-  return null;
 }
 
 /**
@@ -3823,10 +3820,13 @@ async function leaveByBack({ browser, owner }) {
 }
 
 async function theHomePage(browser, owner) {
-  const path = () => browser.read("JSON.stringify(location.pathname)");
-  const startedAt = Date.now();
-  while (path() !== "/" && Date.now() - startedAt < EXIT_WAIT_MS) await owner.sleep(POLL_MS);
-  return { path: path(), labels: browser.read(MAP_LABELS) };
+  const path = await readUntil(
+    () => browser.read("JSON.stringify(location.pathname)"),
+    (at) => at === "/",
+    EXIT_WAIT_MS,
+    { pause: owner.sleep },
+  );
+  return { path, labels: browser.read(MAP_LABELS) };
 }
 
 function onTheAppPage({ played }) {
@@ -3977,12 +3977,11 @@ const onTheBoard = (seen) => seen.scene === "hex" && seen.rendered === "hex";
 
 /** The board once every building it lays out stands drawn, or as it stands when that never comes; and the HUD. */
 async function theBoardDrawn(browser) {
-  const startedAt = Date.now();
-  let board = browser.read(BOARD_MODELS);
-  while (!(board?.laidOut && board.missing.length === 0) && Date.now() - startedAt < BOARD_DRAW_MS) {
-    await sleep(POLL_MS);
-    board = browser.read(BOARD_MODELS);
-  }
+  const board = await readUntil(
+    () => browser.read(BOARD_MODELS),
+    (shown) => shown?.laidOut && shown.missing.length === 0,
+    BOARD_DRAW_MS,
+  );
   return { board, offScreen: browser.read(HUD_OFF_SCREEN) };
 }
 
@@ -5869,17 +5868,6 @@ function dayOneTurnedOntoTheRealm({ played }) {
   if (played.after.card !== null) return failed(`a summary shows (${played.after.card}) before any day`, played);
   const camera = cameraOnTheFirstSite({ played });
   return camera.status === "completed" ? completed({ ...camera, phases: played.phases }) : camera;
-}
-
-/** Reads the page until what it shows is done, or the time is up; the last reading either way. */
-async function readUntil(read, done, timeoutMs) {
-  const startedAt = Date.now();
-  let shown = read();
-  while (!done(shown) && Date.now() - startedAt < timeoutMs) {
-    await sleep(POLL_MS);
-    shown = read();
-  }
-  return shown;
 }
 
 /** The step lists a run can play, by name, each with its game; a run plays its role's list unless it names another. */
@@ -7775,15 +7763,19 @@ async function moveAcrossRelease({ base, browser, devTools, extraScreenshot, own
     const move = await orderBesideArmy({ browser, extraScreenshot }, "Move");
     const target = move.target;
     if (!target) return { army, target, offered: move.offered };
-    const firstSent = await waitUntil(() => gate.held() > 0, ORDER_SEND_WAIT_MS);
+    const firstSent = await readUntil(() => gate.held() > 0, Boolean, ORDER_SEND_WAIT_MS);
     if (!firstSent) return { army, target, firstSent };
     await observation.before();
     extraScreenshot("held");
     writeFileSync(ready, JSON.stringify({ ready: true }), { mode: 0o600, flag: "wx" });
-    const released = await waitUntil(() => {
-      owner.throwIfCancelled();
-      return existsSync(applied);
-    }, 180_000);
+    const released = await readUntil(
+      () => {
+        owner.throwIfCancelled();
+        return existsSync(applied);
+      },
+      Boolean,
+      180_000,
+    );
     if (!released) throw new Error("release application deadline; held move not used as proof");
     const lines = await linesLoggedDuring(browser, () => gate.close());
     const message = browser.read("JSON.stringify(document.body.innerText)");
@@ -7875,7 +7867,7 @@ function withOrderInFlight(whileInFlight, { refuse, needsOther }) {
     try {
       browser.tap(targets.first);
       browser.press("Enter");
-      const firstSent = await waitUntil(() => gate.held() > 0, ORDER_SEND_WAIT_MS);
+      const firstSent = await readUntil(() => gate.held() > 0, Boolean, ORDER_SEND_WAIT_MS);
       if (!firstSent) return { army, scanned, targets, firstSent };
       const played = await whileInFlight({ browser, targets, extraScreenshot });
       if (!refuse) {
@@ -7989,15 +7981,6 @@ function orderVerb(bar) {
   return bar.short ? "short" : bar.verb;
 }
 
-async function waitUntil(check, timeoutMs) {
-  const startedAt = Date.now();
-  while (!check()) {
-    if (Date.now() - startedAt > timeoutMs) return false;
-    await sleep(POLL_MS);
-  }
-  return true;
-}
-
 /** The neighbour's realm and army in the far-place game, each shared by a message with its chip. */
 const FAR_PLACES = { structure: 8, army: 211 };
 const farPlaceChip = (kind) =>
@@ -8037,12 +8020,11 @@ function openTheFarPlace(kind) {
     const before = browser.read(farPlaceReading(kind));
     if (!before.chip) return { before, after: null };
     browser.run(["click", farPlaceChip(kind)]);
-    const startedAt = Date.now();
-    let after = browser.read(farPlaceReading(kind));
-    while (!placeSelected(kind, after.selection) && Date.now() - startedAt < FAR_PLACE_WAIT_MS) {
-      await sleep(POLL_MS);
-      after = browser.read(farPlaceReading(kind));
-    }
+    const after = await readUntil(
+      () => browser.read(farPlaceReading(kind)),
+      (shown) => placeSelected(kind, shown.selection),
+      FAR_PLACE_WAIT_MS,
+    );
     return { before, after };
   };
 }
@@ -8080,12 +8062,11 @@ export function openedTheFarPlace(kind) {
 /** The visit's Leave pressed as the visit steps press it, then the scopes the stream was served once it left. */
 async function leaveTheFarVisit(input) {
   const played = await leaveTheVisit(input);
-  const startedAt = Date.now();
-  let scopes = input.browser.read(farPlaceReading("structure")).scopes;
-  while (scopes.at(-1)?.visit !== null && Date.now() - startedAt < FAR_PLACE_WAIT_MS) {
-    await sleep(POLL_MS);
-    scopes = input.browser.read(farPlaceReading("structure")).scopes;
-  }
+  const scopes = await readUntil(
+    () => input.browser.read(farPlaceReading("structure")).scopes,
+    (shown) => shown.at(-1)?.visit === null,
+    FAR_PLACE_WAIT_MS,
+  );
   return { ...played, scopes };
 }
 
@@ -8108,12 +8089,5 @@ async function reloadUntilPlayable(browser) {
 }
 
 async function waitFor(browser, predicate, timeoutMs) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeoutMs) {
-    if (predicate(browser.observe())) return true;
-    await sleep(POLL_MS);
-  }
-  return false;
+  return predicate(await readUntil(() => browser.observe(), predicate, timeoutMs));
 }
-
-const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));

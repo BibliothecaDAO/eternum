@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
+import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -297,6 +298,7 @@ const eslint = new ESLint({
     ...catalogGuardConfigs,
     ...plainWordsGuardConfigs,
     ...wordCopyGuardConfigs,
+    ...fixedWaitGuardConfigs,
   ],
 });
 
@@ -309,6 +311,7 @@ const errors = results.flatMap((result) =>
 const line = ({ file, message }) => `${file}:${message.line}:${message.column} ${message.message}`;
 const isCatalogCopy = ({ message }) => message.ruleId === CATALOG_RULE;
 const isPlainWords = ({ message }) => message.ruleId === PLAIN_WORDS_RULE;
+const isFixedWait = ({ message }) => message.ruleId === FIXED_WAIT_RULE;
 
 const checkBaseline = (matched, baselineName, flag) => {
   const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), baselineName);
@@ -332,6 +335,11 @@ const plainWordsHits = checkBaseline(
   errors.filter(isPlainWords),
   "plain-words-baseline.json",
   "--write-plain-words-baseline",
+);
+const fixedWaitHits = checkBaseline(
+  errors.filter(isFixedWait),
+  "fixed-waits-baseline.json",
+  "--write-fixed-waits-baseline",
 );
 
 const findDottedThemeKeys = () =>
@@ -405,9 +413,10 @@ const findBuffersSentEveryFrame = () =>
     );
 
 const hits = [
-  ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
+  ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error) && !isFixedWait(error)).map(line),
   ...catalogHits,
   ...plainWordsHits,
+  ...fixedWaitHits,
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,
