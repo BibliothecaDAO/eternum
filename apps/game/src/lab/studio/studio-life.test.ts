@@ -183,6 +183,22 @@ describe("the set", () => {
   );
 });
 
+it("plays the battle down the whole line: every pair strikes, and three defenders fall", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), defeat: vi.fn((_entityId: number) => true) };
+  const strikers: number[] = [];
+  const combatBridge = {
+    replayIndexed: ({ battleData }: { battleData: { attackerId: number } }) => strikers.push(battleData.attackerId),
+  };
+  Object.assign(stage, { armies, combatBridge });
+  let ended = false;
+  void stage.play(STUDIO_TAKES.battle.path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+  expect(strikers.toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
+  expect(armies.defeat.mock.calls.map(([id]) => id).toSorted((a, b) => a - b)).toEqual([2, 6, 8]);
+  expect(stage.status().fallen).toBe(3);
+});
+
 describe("a recording", () => {
   it("steps the take frame by frame at the rate asked, sends every frame in order and gives the world back", async () => {
     const played: string[] = [];
@@ -214,7 +230,10 @@ describe("a recording", () => {
     expect(result.frames).toBe(frames);
     expect(vi.mocked(world.frame).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
-    expect(played).toEqual(["attack", "defeat"]);
+    expect(played).toEqual([
+      ...Array.from({ length: 5 }, () => "attack"),
+      ...Array.from({ length: 3 }, () => "defeat"),
+    ]);
     expect(vi.mocked(world.hold).mock.calls).toEqual([[true], [false]]);
     expect(
       stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&

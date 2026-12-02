@@ -19,20 +19,28 @@ export const isOnLand = ({ col, row }: Hex): boolean =>
 
 export const STUDIO_PLACES = (() => {
   const realm = { col: 7, row: 5 };
+  const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
+  const centre = battleLine[2]!;
   return {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
     hyperstructure: { col: 17, row: 6 },
-    attacker: { col: 13, row: 12 },
-    // The hex beside the attacker, east of it on the same row.
-    defender: { col: 14, row: 12 },
+    attacker: centre.attacker,
+    defender: centre.defender,
+    battleLine,
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards">;
+export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards" | "battleLine">;
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
-  const occupied = new Set([STUDIO_PLACES.realm, STUDIO_PLACES.hyperstructure].map(hexKey));
+  const occupied = new Set(
+    [
+      STUDIO_PLACES.realm,
+      STUDIO_PLACES.hyperstructure,
+      ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
+    ].map(hexKey),
+  );
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {
     const hex = { col: LAND.colFrom + (index % LAND.columns), row: LAND.rowFrom + Math.floor(index / LAND.columns) };
     const biome = studioBiomeAt(hex);

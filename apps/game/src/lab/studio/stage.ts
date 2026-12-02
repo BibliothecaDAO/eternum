@@ -32,6 +32,8 @@ import {
 } from "./camera-path";
 import { STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
 
+type Hex = { col: number; row: number };
+
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
 export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "strike"] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
@@ -40,9 +42,8 @@ export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle"] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
-const ATTACKER = 1;
-const DEFENDER = 2;
-const FIRST_GUARD = 10;
+const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
+const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
 const HYPERSTRUCTURE_DESIGN = 17;
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
@@ -81,7 +82,7 @@ export class StudioStage {
   private guardsInSight = new Set<(typeof STUDIO_PLACES.guards)[number]>();
   private realmLevel = 0;
   private hyperstructureProgress = 0;
-  private defenderDown = false;
+  private readonly fallen = new Set<number>();
   private take: {
     path: StudioPath;
     start: StudioPose;
@@ -138,15 +139,15 @@ export class StudioStage {
     this.setRealmLevel(0);
     this.resetHyperstructure();
     this.context?.terrain.refreshPropOccupancy(() => false);
-    this.defenderDown = false;
+    this.fallen.clear();
     this.guardsInSight = new Set();
     this.placeArmies();
   }
 
   trigger(name: Exclude<StudioTrigger, "strike">, args: Record<string, unknown> = {}): void {
     if (name === "rise") this.rise(Number(args.progress ?? 100));
-    else if (name === "attack") this.attack();
-    else if (name === "defeat") this.defeat();
+    else if (name === "attack") this.attack(Number(args.pair ?? CENTRE_PAIR));
+    else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -210,7 +211,7 @@ export class StudioStage {
       takeSeconds: this.take?.elapsed ?? 0,
       realmLevel: this.realmLevel,
       hyperstructureProgress: this.hyperstructureProgress,
-      defenderDown: this.defenderDown,
+      fallen: this.fallen.size,
       troops: this.troops,
       cast: [...this.cast],
     };
@@ -269,13 +270,15 @@ export class StudioStage {
   }
 
   /** The attacker strikes the defender as a confirmed battle replays on the world map. */
-  private attack(): void {
-    if (this.defenderDown) return;
+  private attack(pair: number): void {
+    const attackerId = attackerOf(pair);
+    const defenderId = defenderOf(pair);
+    if (this.fallen.has(attackerId) || this.fallen.has(defenderId)) return;
     const battle: BattleEventSystemUpdate = {
-      entityId: ATTACKER,
+      entityId: attackerId,
       battleData: {
-        attackerId: ATTACKER,
-        defenderId: DEFENDER,
+        attackerId,
+        defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
         attackerFell: false,
@@ -287,9 +290,9 @@ export class StudioStage {
     this.combatBridge?.replayIndexed(battle);
   }
 
-  private defeat(): void {
-    if (this.defenderDown) return;
-    this.defenderDown = this.armies?.defeat(DEFENDER) ?? false;
+  private defeat(pair: number): void {
+    const defenderId = defenderOf(pair);
+    if (this.armies?.defeat(defenderId)) this.fallen.add(defenderId);
   }
 
   private clearSightLines(path: StudioPath): void {
@@ -362,26 +365,10 @@ export class StudioStage {
   private placeArmies(): void {
     const armies = this.armies;
     if (!armies) return;
-    const { attacker, defender } = STUDIO_PLACES;
-    const battle = this.cast.has("battle");
-    if (battle)
-      armies.place({
-        entityId: ATTACKER,
-        ...this.troops.attacker,
-        hex: attacker,
-        yaw: facing(attacker, defender),
-        color: "#e1b955",
-      });
-    else armies.withdraw(ATTACKER);
-    if (battle && !this.defenderDown)
-      armies.place({
-        entityId: DEFENDER,
-        ...this.troops.defender,
-        hex: defender,
-        yaw: facing(defender, attacker),
-        color: "#a33b39",
-      });
-    else armies.withdraw(DEFENDER);
+    STUDIO_PLACES.battleLine.forEach(({ attacker, defender }, pair) => {
+      this.placeFighter(attackerOf(pair), this.troops.attacker, attacker, defender, "#e1b955");
+      this.placeFighter(defenderOf(pair), this.troops.defender, defender, attacker, "#a33b39");
+    });
     STUDIO_PLACES.guards.forEach((hex, index) => {
       const entityId = FIRST_GUARD + index;
       if (!this.cast.has("guard") || this.guardsInSight.has(hex)) return armies.withdraw(entityId);
@@ -395,6 +382,11 @@ export class StudioStage {
         color: "#e1b955",
       });
     });
+  }
+
+  private placeFighter(entityId: number, troop: StudioTroop, hex: Hex, foe: Hex, color: string): void {
+    if (!this.cast.has("battle") || this.fallen.has(entityId)) this.armies?.withdraw(entityId);
+    else this.armies?.place({ entityId, ...troop, hex, yaw: facing(hex, foe), color });
   }
 
   private advanceTake(delta: number): void {
@@ -411,9 +403,8 @@ export class StudioStage {
   }
 
   private armyHex(entityId: ID) {
-    if (entityId === ATTACKER) return STUDIO_PLACES.attacker;
-    if (entityId === DEFENDER) return STUDIO_PLACES.defender;
-    return undefined;
+    const pair = STUDIO_PLACES.battleLine[Math.floor((Number(entityId) - 1) / 2)];
+    return Number(entityId) % 2 === 1 ? pair?.attacker : pair?.defender;
   }
 
   private placementMatrix(place: StudioPlace, yaw: number): Matrix4 {
@@ -469,7 +460,10 @@ function distanceToSegment(
   return Math.hypot(x - ax - along * (bx - ax), z - az - along * (bz - az));
 }
 
-function facing(from: { col: number; row: number }, to: { col: number; row: number }): number {
+const attackerOf = (pair: number) => 1 + pair * 2;
+const defenderOf = (pair: number) => 2 + pair * 2;
+
+function facing(from: Hex, to: Hex): number {
   const a = terrainHexToWorld(from.col, from.row);
   const b = terrainHexToWorld(to.col, to.row);
   return worldYawBetween(a, b);
