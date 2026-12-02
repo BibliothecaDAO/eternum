@@ -20,9 +20,11 @@ const kindOf = (gift: GiftedSealCode): RedeemCodeKind => gift.kind ?? "seal";
 export const GiftedSealCodesList = ({
   gifts,
   surface,
+  title = SHOP_WORDS.giftedCodesTitle,
 }: {
   gifts: readonly GiftedSealCode[];
   surface: GiftedSealCodesSurface;
+  title?: string;
 }) => {
   const [copyState, setCopyState] = useState<{ key: string; state: "copied" | "failed" } | null>(null);
   const copy = (key: string, text: string) => {
@@ -77,7 +79,7 @@ export const GiftedSealCodesList = ({
   if (surface.kind === "hud") {
     return (
       <div data-gifted-codes="" className="shop-sheet-gifts">
-        {surface.heading(SHOP_WORDS.giftedCodesTitle)}
+        {surface.heading(title)}
         {gifts.map(renderRow)}
         {copyFailed}
       </div>
@@ -85,7 +87,7 @@ export const GiftedSealCodesList = ({
   }
   return (
     <div className="shop-uses" data-gifted-codes>
-      {surface.heading(SHOP_WORDS.giftedCodesTitle)}
+      {surface.heading(title)}
       <ul className="shop-uses__list">{gifts.map(renderRow)}</ul>
       {copyFailed}
     </div>

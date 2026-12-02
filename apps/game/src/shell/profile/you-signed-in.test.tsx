@@ -330,6 +330,9 @@ it("shows a leader their three bands, their bank in dollars and what is left at 
   expect(page.textContent).toContain(REFERRALS_WORDS.band(41, 80, 200));
   expect(page.textContent).toContain(REFERRALS_WORDS.cashout(LEADER_PAYOUT_CURRENCY));
   await vi.waitFor(() => expect(page.querySelector("[data-referrals-codes]")?.textContent).toContain("LEAD2345"));
+  expect([...page.querySelectorAll("[data-referrals-codes] h3")].map((heading) => heading.textContent)).toEqual([
+    REFERRALS_WORDS.sealCodes,
+  ]);
   expect(page.textContent).not.toContain("BOUGHT23");
   await act(async () => buttonsNamed(page, REFERRALS_WORDS.give)[1]!.click());
   const picker = page.querySelector<HTMLElement>("[data-referrals-give]")!;

@@ -349,6 +349,15 @@
     "local": { "kind": "route", "path": "/lab/app/season-running/referrals" },
     "dev": { "kind": "route", "path": "/referrals" }
   },
+  "shell-referrals-leader": {
+    "label": "Referral program, leader",
+    "category": "shell-page",
+    "viewports": ["desktop", "phone"],
+    "selector": "[data-surface='shell']",
+    "waitFor": "[data-referrals-leader]",
+    "local": { "kind": "route", "path": "/lab/app/shared-days/referrals" },
+    "dev": { "action": "lab-only" }
+  },
   "shell-profile-wallet": {
     "label": "Profile Wallet",
     "category": "shell-page",

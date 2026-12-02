@@ -35,7 +35,7 @@ describe("panel sweep registry", () => {
       ...Object.values(PHONE_TRAY_SWEEP),
       ...Object.values(DESKTOP_APP_PLACE_SWEEP),
       ...Object.values(PROFILE_HUB_TAB_SWEEP),
-      ...Object.values(SHELL_ROUTE_SWEEP),
+      ...Object.values(SHELL_ROUTE_SWEEP).flat(),
       ...Object.values(SHELL_MODAL_SWEEP),
     ]);
     const registered = new Set(Object.keys(PANEL_SWEEP_REGISTRY));
@@ -101,11 +101,12 @@ describe("panel sweep registry", () => {
 
   it("keeps panel-registry.json shell paths in lockstep with SHELL_ROUTE_PATHS and PROFILE_TAB_HASH", () => {
     for (const [key, routePath] of Object.entries(SHELL_ROUTE_PATHS) as [ShellRouteKey, string][]) {
-      const entry = PANEL_SWEEP_REGISTRY[SHELL_ROUTE_SWEEP[key]];
-      expect(entry.local.kind, key).toBe("route");
-      if ("path" in entry.local) {
-        expect(entry.local.path, key).toMatch(routePrefixPattern(routePath));
+      for (const id of SHELL_ROUTE_SWEEP[key]) {
+        const { local } = PANEL_SWEEP_REGISTRY[id];
+        expect(local.kind, id).toBe("route");
+        if ("path" in local) expect(local.path, id).toMatch(routePrefixPattern(routePath));
       }
+      const entry = PANEL_SWEEP_REGISTRY[SHELL_ROUTE_SWEEP[key][0]];
       if (STATIC_ROUTE_PATTERN.test(routePath)) {
         expect(entry.dev, key).toHaveProperty("kind", "route");
         if ("path" in entry.dev) {
