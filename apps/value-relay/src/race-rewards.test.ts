@@ -68,11 +68,13 @@ const season = (
 const posted = (state: Parameters<typeof season>[0] = {}) =>
   season({ posted: "1", postedAt: "1000", total: "30", ...state });
 const wallets = new Map<string, string | null>();
+const walletsOf = async (owners: readonly string[]) =>
+  Object.fromEntries(owners.map((owner) => [owner, wallets.get(owner) ?? null]));
 const receipts: RaceReceipt[] = [];
 const cosigner = { postRace: vi.fn(), payRace: vi.fn() };
 const ports = {
   cosigner,
-  payoutWallet: vi.fn(async (owner: string) => wallets.get(owner) ?? null),
+  payoutWallets: vi.fn(walletsOf),
   keepReceipt: vi.fn(async (receipt: RaceReceipt) => void receipts.push(receipt)),
 };
 const run = (overrides: Partial<typeof ledger> = {}, owed = settlement) =>
@@ -98,7 +100,7 @@ beforeEach(() => {
   rpc.wait.mockResolvedValue({ isReverted: () => false });
   cosigner.postRace.mockResolvedValue(signature);
   cosigner.payRace.mockResolvedValue(signature);
-  ports.payoutWallet.mockImplementation(async (owner: string) => wallets.get(owner) ?? null);
+  ports.payoutWallets.mockImplementation(walletsOf);
   ports.keepReceipt.mockImplementation(async (receipt: RaceReceipt) => void receipts.push(receipt));
 });
 
@@ -225,25 +227,39 @@ it("asks the co-signer for at most twenty homes in a pass while it fails, and re
   expect(receipts).toEqual([]);
 });
 
-it("never closes while a payout wallet cannot be read, and closes once identity answers", async () => {
-  ports.payoutWallet.mockImplementation(async (owner: string) => {
-    if (owner === "0xa9") throw new Error("identity down");
-    return wallets.get(owner) ?? null;
-  });
+it("never closes while payout wallets cannot be read, and closes once identity answers", async () => {
+  ports.payoutWallets.mockRejectedValue(new Error("identity down"));
   rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + 2 * WEEK });
   await expect(run()).rejects.toThrow("race_close_awaits_identity");
-  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(rpc.execute).not.toHaveBeenCalled();
   expect(receipts).toEqual([]);
-  ports.payoutWallet.mockImplementation(async (owner: string) => wallets.get(owner) ?? null);
-  rpc.read.mockResolvedValue(posted({ paid: "10" }));
-  rpc.batch.mockResolvedValue([
-    ["0xb5", "10", "0"],
-    ["0x0", "0", "0"],
-  ]);
-  rpc.execute.mockClear();
+  ports.payoutWallets.mockImplementation(walletsOf);
   await run();
-  expect(rpc.execute.mock.calls).toEqual([[[payOf("9", "0xb9", "20")]], [[close]]]);
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10"), payOf("9", "0xb9", "20")]], [[close]]]);
   expect(receipts).toEqual([{ chainId: "0x2", gameId: 7, closedAt: 1000 + 2 * WEEK, unpaid: [] }]);
+});
+
+it("fails the pass while identity cannot answer inside the claim window too, so an outage is never silent", async () => {
+  ports.payoutWallets.mockRejectedValue(new Error("identity down"));
+  await expect(run()).rejects.toThrow("race_close_awaits_identity");
+  expect(rpc.execute).not.toHaveBeenCalled();
+});
+
+it("reads three hundred homes' wallets a hundred at a time and closes with every unpaid one in the receipt", async () => {
+  const rewards = Array.from({ length: 300 }, (_, index) =>
+    reward(BigInt(index + 1), 1n, `0x${(index + 1).toString(16)}`),
+  );
+  rpc.read.mockResolvedValue(posted({ total: "300" }));
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
+  expect(await run({}, { ...settlement, race: { total: 300n, rewards } })).toBeNull();
+  expect(ports.payoutWallets.mock.calls.map(([owners]) => owners.length)).toEqual([100, 100, 100]);
+  expect(cosigner.payRace).not.toHaveBeenCalled();
+  expect(receipts).toHaveLength(1);
+  expect(receipts[0]!.unpaid.map(({ home }) => Number(home))).toEqual(
+    Array.from({ length: 300 }, (_, index) => index + 1),
+  );
+  expect(new Set(receipts[0]!.unpaid.map(({ reason }) => reason))).toEqual(new Set(["no_payout_wallet"]));
+  expect(rpc.execute.mock.calls).toEqual([[[close]]]);
 });
 
 it("keeps the race open past the window while one home's wallet waits, and pays the others", async () => {
