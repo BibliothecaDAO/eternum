@@ -4097,7 +4097,7 @@ const LAB_SETTLE = { ...labSpireGame("settle"), entersFromHome: true };
 /** The spire's game opened on the home page: the run's first step enters it by the card's Resume. */
 const LAB_FROM_HOME = { ...labSpireGame("from-home"), entersFromHome: true };
 /** The spire's army, the one a player picks first: the fixture's SPIRE_ARMY. */
-const PICKED_ARMY = 201;
+export const PICKED_ARMY = 201;
 /** The lab's ally in the field beside the player's army (`fieldAlly` in `deep-scenario.ts`). */
 const FIELD_ALLY_ARMY = 399;
 const MERGE_WAIT_MS = 10_000;
