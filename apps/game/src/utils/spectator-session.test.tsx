@@ -10,7 +10,6 @@ const Shell = () => {
 
 describe("the spectate intent", () => {
   it("holds through a spectated game and ends when the player is back in the shell", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     // In-app navigation strips the query; the latch keeps the intent while the game runs.
     expect(resolveSpectateIntent({ search: "?spectate=true" })).toBe(true);
     expect(isExplicitSpectateSession()).toBe(true);

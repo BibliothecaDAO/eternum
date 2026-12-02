@@ -10,8 +10,6 @@ import { plateSize } from "./map-plate-layout";
 import type { ArmyPlate, StructurePlate } from "./map-plate-model";
 import { tokenSize } from "./map-plate-token";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 /** Each label drawn, its token or its plate, by its owner's name, as React renders it. */
 const { drawn } = vi.hoisted(() => ({ drawn: [] as string[] }));
 vi.mock("./map-plates", async (importOriginal) => {

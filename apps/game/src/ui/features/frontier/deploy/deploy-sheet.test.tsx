@@ -149,7 +149,6 @@ const deployButton = (host: HTMLElement) =>
 
 describe("the Deploy sheet", () => {
   it("offers the open slots as the Armies card does, the first chosen when none was named, and sends the slot pressed", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts([
       {
@@ -196,7 +195,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("offers the open slots on a phone as numbered pips, the chosen one framed as a picked army", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     layout.current = "phone";
     const { store, row } = frontierDay();
     const { host, root } = render(store, row);
@@ -222,7 +220,6 @@ describe("the Deploy sheet", () => {
     async (screen) => {
       // Owner, 30 October 2026: "when a single slot is available for army deploy it should be picked by default by the
       // client of course."
-      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       layout.current = screen;
       const { store, row } = frontierDay();
       // Army 1 holds the first slot already; Army 2 takes the second: only the third is open.
@@ -266,7 +263,6 @@ describe("the Deploy sheet", () => {
   );
 
   it("keeps deploy tiles minimal with corner combat mark, name, count, and unit-details tip without inline trait clutter", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     const staminaRules = store.require("SliceRules", { game_id: 1 }).troop_stamina_config;
     const figures = {
@@ -319,7 +315,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("opens on the slot the Armies card's Deploy named", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     openArmyDeployment({ structureId: 7, isExplorer: true, slot: 2 });
     const { host, root } = render(store, row);
@@ -336,7 +331,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("stops offering Deploy when the chosen slot becomes occupied without selecting another slot", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     const { host, root } = render(store, row);
     try {
@@ -368,7 +362,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("opens at full stack, takes a count on its size row, and deploys the count set", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     const createExplorerArmy = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
     installActiveGameClient({
@@ -420,7 +413,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("deploys once for two presses, closes as the army leaves and holds the deploy in flight until its own outcome", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     let settle: (outcome: unknown) => void = () => {};
     const createExplorerArmy = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
@@ -454,7 +446,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("caps the count where the wheat runs out and names the wheat only at that cap, never below it", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts([
       {
@@ -486,7 +477,6 @@ describe("the Deploy sheet", () => {
     ["nine Wheat deploys four troops", 9, "4", "8Deploy 4"],
     ["four and a half Wheat deploys two", 4.5, "2", null],
   ])("prices Max on the whole batch at the recipe cost: %s", (_case, wheat, most, price) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts([
       {
@@ -509,7 +499,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("says at Max, in a quiet line under the slider, that the wheat caps the count, and keeps Max at the most as the farms fill", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts([
       {
@@ -557,7 +546,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("with wheat short of one troop, is at its cap at 0: says what one needs against what is held, Deploy stays off, and Get Wheat goes to the realm", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts([
       {
@@ -614,7 +602,6 @@ describe("the Deploy sheet", () => {
       number: "180",
     },
   ])("names the stamina the new army starts on, its slot's: $case", ({ facts, number }) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts(facts as never);
     const { host, root } = render(store, row);
@@ -642,7 +629,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("with no troops at home and none being made, takes away Deploy and offers Build with the Barracks' mark", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     store.applyFacts([noTroops] as never);
     const { host, root } = render(store, row);
@@ -658,7 +644,6 @@ describe("the Deploy sheet", () => {
   });
 
   it.each(TROOP_TYPES)("counts down to the next trained troop and offers Deploy when it arrives (%s)", (type) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     const resource = getTroopResourceId(type, TroopTier.T1);
     const recipe = store.require("ProductionRecipe", { game_id: 1, resource_type: 26 });
@@ -705,7 +690,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("draws no map or tile line of its own: it shows its order on the map, the first open tile until one is picked there", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     ring.taken = 0;
     const { store, row } = frontierDay();
     const createExplorerArmy = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
@@ -741,7 +725,6 @@ describe("the Deploy sheet", () => {
   });
 
   it("opens aimed at the tile an order on the map names (a hold beside the realm), and takes a new aim while open", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     const order = (direction: Direction) => openArmyDeployment({ structureId: 7, isExplorer: true, direction });
     const map = shownOnMap();

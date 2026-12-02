@@ -9,7 +9,6 @@ afterEach(() => vi.unstubAllGlobals());
 // A shared card's image is made again when its names reader changes (usePreparedCard), so the reader must change when
 // a profile answers late, and stay the same object through renders that change nothing.
 it("gives a new names reader when a profile answers late, and the same one through a render that changes nothing", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let reply!: (value: Response) => void;
   vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (reply = resolve)));
   const reads: { reader: ReturnType<typeof usePlayerNames>; name: string }[] = [];

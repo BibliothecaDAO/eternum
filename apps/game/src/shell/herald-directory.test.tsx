@@ -75,7 +75,6 @@ const settled = async () => {
 };
 
 const mount = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const root = createRoot(document.createElement("div"));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
@@ -139,7 +138,6 @@ it("waits while session is loading instead of firing a signed-out directory requ
 });
 
 const mountLeaderboard = async (game: GameRef | DirectoryGame | null) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let latest: ReturnType<typeof useLeaderboard> | undefined;
   const LeaderboardProbe = () => {
     latest = useLeaderboard(game);
@@ -224,7 +222,6 @@ it("surfaces an error when a bare GameRef leaderboard fails with 503", async () 
 });
 
 it("requests Frontier history in a single query with mode=frontier", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let latest: ReturnType<typeof useRecentResults> | undefined;
   const HistoryProbe = () => {
     latest = useRecentResults(8, PLAYER, true, "frontier");

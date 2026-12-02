@@ -87,7 +87,6 @@ const relay = (...answers: (() => Response)[]) => {
 };
 
 const openYou = async (width: number) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(width);
   useIdentitySessionStore.setState({ status: "signed-in", session: session() });
   const container = document.createElement("div");

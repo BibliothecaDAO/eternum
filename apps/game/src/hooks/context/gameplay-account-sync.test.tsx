@@ -65,7 +65,6 @@ beforeEach(async () => {
 });
 
 async function openAt(path: string) {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.pushState({}, "", path);
   const root = createRoot(document.createElement("div"));
   await act(async () =>
@@ -123,7 +122,6 @@ it.each([
 });
 
 it("joins the account the moment a spectator presses Play, though the spectated map latched the intent", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.pushState({}, "", "/g/0xa1/1/map?spectate=true");
   const navigation: { to: ((path: string) => void) | null } = { to: null };
   const Navigator = () => {
@@ -157,7 +155,6 @@ it("joins the account the moment a spectator presses Play, though the spectated 
 it.each(["entry", "boot"] as const)(
   "shows recovery from the real refused join on the %s doorway and retries",
   async (source) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     window.history.pushState({}, "", "/g/0xa1/1");
     provider.callContract.mockImplementation(async () => ["0x0"]);
     provider.getEvents.mockResolvedValue({

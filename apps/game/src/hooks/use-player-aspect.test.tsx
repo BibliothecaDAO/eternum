@@ -119,7 +119,6 @@ describe("realtime chat Aspect username colors via NativeFactStore", () => {
   const fetchSpy = vi.fn();
 
   beforeEach(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     undoLayout = layOutChatLists();
     fetchSpy.mockReset();
     vi.stubGlobal("fetch", fetchSpy);

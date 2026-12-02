@@ -51,7 +51,6 @@ const form = (patch: Partial<Form> = {}): Form =>
   }) as unknown as Form;
 
 const render = (node: React.ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   act(() => createRoot(host).render(node));

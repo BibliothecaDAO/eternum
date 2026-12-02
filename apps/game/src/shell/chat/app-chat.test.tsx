@@ -95,7 +95,6 @@ let root: Root;
 let undoLayout: () => void;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   session.current = { user: { id: "u7", realmsId: "0x7", name: "You" } };
   history = [said("b", "0x7", "You", "on my way", 2), said("a", "0x64", "Aldric", "gl hf", 1)];
   FakeSocket.made = [];

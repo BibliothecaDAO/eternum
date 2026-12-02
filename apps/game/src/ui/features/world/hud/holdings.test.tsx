@@ -68,7 +68,6 @@ const type = (text: string) =>
 
 describe("the holdings search", () => {
   beforeEach(() => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     facts.mode = "blitz";
     useUIStore.getState().setLeftListFilter("all");
     host = document.createElement("div");

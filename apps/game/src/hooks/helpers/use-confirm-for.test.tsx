@@ -9,7 +9,6 @@ vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: 
 import { useConfirmFor, useConfirmsLoss } from "./use-confirm-for";
 
 it("opens a confirm for its target only, and closes it for good when the target changes", () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   let confirm: ReturnType<typeof useConfirmFor> | null = null;
   const Probe = ({ target }: { target: string }) => {
     confirm = useConfirmFor(target);
@@ -31,7 +30,6 @@ it("opens a confirm for its target only, and closes it for good when the target 
 
 /** What the rule answers in a game of the given mode, read through a mounted component as a caller reads it. */
 const asksFirst = (id: string) => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   mode.id = id;
   const host = document.createElement("div");
   const root = createRoot(host);

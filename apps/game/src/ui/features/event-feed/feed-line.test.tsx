@@ -50,7 +50,6 @@ const { FeedLine, FeedRuleLine } = await import("./feed-line");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 let host: HTMLDivElement;
 beforeEach(() => {

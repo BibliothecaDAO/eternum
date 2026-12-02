@@ -102,7 +102,6 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   notifyManager.setNotifyFunction((notify) => act(notify));
   herald.history = RECORDED_DAY.history;
   viewer.address = RECORDED_DAY.player;

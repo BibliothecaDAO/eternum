@@ -59,7 +59,6 @@ afterEach(async () => {
 
 /** Renders `page` at `path` among the routes a detour can reach, and returns a re-render. */
 const mount = async (path: string, page: () => ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue([]);
   const container = document.createElement("div");
   document.body.append(container);

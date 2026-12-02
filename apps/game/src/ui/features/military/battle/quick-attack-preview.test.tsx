@@ -52,7 +52,6 @@ afterEach(() => {
  * the army): the preview reads where the attacker stands from the attacker, never from the map's selected tile.
  */
 const preview = (armyStamina: bigint, aimAt: typeof target = target, battleCooldownEnd?: number) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = campBeside("Camp", true, armyStamina);
   placeSite(store);
   otherArmyAt(store, target.hex.x, target.hex.y);

@@ -117,7 +117,6 @@ const InTheHud = ({
  * desktop's or a phone's HUD.
  */
 const renderCard = (army: "beside" | "far", hud?: "desktop" | "phone") => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, site, structure } = campBeside();
   placeSite(store);
   const standsAt = { game_id: 1, alt: false, col: 60, row: 12, entity_id: 201, category: 15, is_structure: false };

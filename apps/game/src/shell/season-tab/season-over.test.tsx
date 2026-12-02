@@ -85,7 +85,6 @@ afterEach(async () => {
 
 const open = async ({ viewer = CANZI as string | null, width = 1440, race = false } = {}) => {
   Object.assign(facts, { race, viewer });
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(width);
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);

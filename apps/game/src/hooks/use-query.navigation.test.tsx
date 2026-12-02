@@ -9,7 +9,6 @@ function navigate(path: string) {
 }
 
 it("keeps the world inspector selected through scene navigation and later UI ticks", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   function Inspector({ tick }: { tick: number }) {

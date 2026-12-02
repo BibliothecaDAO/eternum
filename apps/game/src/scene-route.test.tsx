@@ -13,7 +13,6 @@ const Navigator = () => {
 };
 
 it("a shell page scrolls again after entering and leaving a game", async () => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   const locked = () => document.documentElement.classList.contains(SCENE_VIEWPORT_CLASS);
@@ -47,7 +46,6 @@ it("a shell page scrolls again after entering and leaving a game", async () => {
 });
 
 it("announces each address the scene shows and its leaving, so a renderer that outlives the route gives the page back", async () => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   let announced = 0;

@@ -58,7 +58,6 @@ const LEVEL_UP = {
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   Object.assign(game, { mode: "blitz", ordersAllowed: true, steps: [WOOD, LEVEL_UP] });
   game.build.mockClear();
   game.levelUp.mockClear();

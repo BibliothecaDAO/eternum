@@ -35,7 +35,6 @@ let host: HTMLDivElement;
 let undoLayout: () => void;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   session.current = { user: { id: "u7", realmsId: "0x7", name: "You", image: null } };
   vi.stubGlobal("WebSocket", SilentSocket);
   vi.stubGlobal("fetch", () => new Promise<Response>(() => {}));

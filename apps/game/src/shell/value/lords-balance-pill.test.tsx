@@ -101,7 +101,6 @@ const RedeemProbe = ({ owner }: { owner: string | null }) => {
 };
 
 const mountFrame = async (width: number, withProbe = false) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(width);
   state.getSealCode.mockImplementation(async () => ({ held: state.sealHeld }));
   state.redeemSealCode.mockImplementation(async () => {

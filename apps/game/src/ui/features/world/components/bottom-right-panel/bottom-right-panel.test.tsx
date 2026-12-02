@@ -64,7 +64,6 @@ afterEach(() => act(() => root.render(null)));
 
 /** The panel's "Produces" row for the wheat farm on a structure of this category. */
 const producesOn = (category: StructureType) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   world.category = category;
   act(() => {
     useUIStore.setState({ structureEntityId: 7, selectedBuildingHex: { structureId: 7, innerCol: 11, innerRow: 9 } });

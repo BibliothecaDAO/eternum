@@ -130,7 +130,6 @@ it("uses the Frontier lockup while game metadata is still loading and shares mon
 });
 
 it("never traps on a not-started game: shows the start time and Back to Play with no loading bar", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const startsAt = Math.floor(Date.now() / 1000) + 3 * 3600;
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -175,7 +174,6 @@ it("never traps on a not-started game: shows the start time and Back to Play wit
 });
 
 it("counts down to start_settling_at on entry and start_main_at on play-route boot", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const now = 1_800_000_000;
   const settlingAt = now + 2 * 3600 + 30 * 60;
   const mainAt = now + 10 * 3600;

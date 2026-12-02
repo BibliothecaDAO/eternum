@@ -10,6 +10,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import wasm from "vite-plugin-wasm";
 import { resolveRendererViteAliases } from "./build/renderer-vite-config";
 import { refuseRetiredVariables } from "./build/retired-env";
+import { refuseStalePackages } from "./build/stale-packages";
 import { PWA_PRECACHE_BUDGET_BYTES, PWA_PRECACHE_FILES } from "./build/pwa-assets.mjs";
 import { createPwaReleasePlugin } from "./build/pwa-release";
 import { appIdentity, appIdentityHtml } from "./build/app-identity-html";
@@ -44,6 +45,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
   const plugins = [
     llmTxtPlugin(),
     refuseRetiredVariables(),
+    refuseStalePackages(resolve(__dirname, "../..")),
     labArtwork(isDevEnvironment(appEnv.VITE_PUBLIC_ENVIRONMENT)),
     hashedModels(),
     assetLinks(),

@@ -32,7 +32,6 @@ import { resolveIdentityChipState } from "@/ui/features/world/containers/top-hea
 import { IdentityChip } from "@/ui/features/world/containers/top-header/identity-chip";
 
 const mount = async (element: React.ReactElement) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

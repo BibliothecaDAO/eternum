@@ -26,7 +26,6 @@ import { aspectVariables } from "@/tokens";
 import { LordName, RealmBadge } from "./realm-marks";
 
 const render = (node: ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

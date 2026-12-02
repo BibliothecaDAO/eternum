@@ -93,7 +93,6 @@ describe("the reveal yield", () => {
     const Counter = ({ value }: { value: number }) => (
       <span data-fly-target={target}>{useLandedValue(target, value)}</span>
     );
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);

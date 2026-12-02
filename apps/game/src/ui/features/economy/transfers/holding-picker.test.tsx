@@ -39,7 +39,6 @@ let root: Root;
 let sheet: HTMLStyleElement;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   facts.structures = [
     ...several(1, 6, StructureType.Realm, "Realm"),
     ...several(10, 4, StructureType.Village, "Village"),

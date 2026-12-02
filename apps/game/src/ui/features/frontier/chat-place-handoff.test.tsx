@@ -70,7 +70,6 @@ let undoLayout: () => void;
 let realmName = "";
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   wire.sent.length = 0;
   undoLayout = layOutChatLists();
   vi.stubGlobal(

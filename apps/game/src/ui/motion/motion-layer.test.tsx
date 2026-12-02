@@ -18,7 +18,6 @@ const TILE = { x: 300, y: 200 };
 let unmount = () => {};
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   played.length = 0;
   const host = document.createElement("div");
   document.body.append(host);

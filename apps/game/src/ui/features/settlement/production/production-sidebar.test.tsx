@@ -32,7 +32,6 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { ProductionSidebar } from "./production-sidebar";
 
 it("reads each ring's full production: the time left, never running out, and none known", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, row } = frontierDay();
   store.applyFacts(
     [...PRODUCTION].map(([resource_type, { seconds }]) => ({

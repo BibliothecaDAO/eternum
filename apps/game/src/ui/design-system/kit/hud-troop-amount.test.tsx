@@ -13,7 +13,6 @@ afterEach(() => host.remove());
 
 /** The control as a form holds it: the count it shows is the last one it reported. */
 const mount = (maxAffordable: number, held = maxAffordable) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   document.body.append(host);
   const Form = () => {
@@ -95,7 +94,6 @@ const typeInto = (input: HTMLInputElement, text: string) =>
 
 /** An amount element as a form holds it, with every number it reported. */
 const mountTyped = (render: (value: number, onChange: (next: number) => void) => React.ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   document.body.append(host);
   const reported: number[] = [];
@@ -213,7 +211,6 @@ describe("a decimal field", () => {
 
 describe("an amount field's number", () => {
   it("shows a fraction the form computed as it is, and types whole units over it", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     host = document.createElement("div");
     document.body.append(host);
     const reported: number[] = [];

@@ -30,7 +30,6 @@ const promptEvent = (prompt = vi.fn().mockResolvedValue(undefined)) =>
 
 async function mount(userAgent = FIREFOX) {
   vi.stubGlobal("navigator", { ...navigator, userAgent, platform: "Linux x86_64", maxTouchPoints: 0 });
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);

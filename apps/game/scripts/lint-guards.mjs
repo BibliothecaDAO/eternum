@@ -19,6 +19,7 @@ import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
+import { VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -244,6 +245,13 @@ const NO_RAW_NODE_BUILDER = [
   },
 ];
 
+const ONE_ACT_ENVIRONMENT = [
+  {
+    selector: ":matches(Identifier[name='IS_REACT_ACT_ENVIRONMENT'], Literal[value='IS_REACT_ACT_ENVIRONMENT'])",
+    message: "Every test runs in React's act environment, set once in src/setupTests.ts: a test does not set it again.",
+  },
+];
+
 const eslint = new ESLint({
   cwd: REPO,
   overrideConfigFile: true,
@@ -290,7 +298,7 @@ const eslint = new ESLint({
     {
       files: ["apps/game/src/**/*.test.{ts,tsx}"],
       rules: {
-        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER],
+        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER, ...ONE_ACT_ENVIRONMENT],
       },
     },
     {
@@ -312,6 +320,7 @@ const eslint = new ESLint({
     ...fixedWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
+    ...vacuousCheckGuardConfigs,
   ],
 });
 
@@ -322,24 +331,22 @@ const errors = results.flatMap((result) =>
     .map((message) => ({ file: relative(REPO, result.filePath), message })),
 );
 const line = ({ file, message }) => `${file}:${message.line}:${message.column} ${message.message}`;
-const isCatalogCopy = ({ message }) => message.ruleId === CATALOG_RULE;
-const isPlainWords = ({ message }) => message.ruleId === PLAIN_WORDS_RULE;
-const isFixedWait = ({ message }) => message.ruleId === FIXED_WAIT_RULE;
-const isSourceScan = ({ message }) => message.ruleId === SOURCE_SCAN_RULE;
-const isClassSelector = ({ message }) => message.ruleId === CLASS_SELECTOR_RULE;
-const isShortWordCopy = ({ message }) => message.ruleId === SHORT_WORD_COPY_RULE;
-const isBaselined = (error) =>
-  isCatalogCopy(error) ||
-  isPlainWords(error) ||
-  isFixedWait(error) ||
-  isSourceScan(error) ||
-  isClassSelector(error) ||
-  isShortWordCopy(error);
+const BASELINES = [
+  { rule: CATALOG_RULE, file: "catalog-copies-baseline.json", flag: "--write-catalog-baseline" },
+  { rule: PLAIN_WORDS_RULE, file: "plain-words-baseline.json", flag: "--write-plain-words-baseline" },
+  { rule: FIXED_WAIT_RULE, file: "fixed-waits-baseline.json", flag: "--write-fixed-waits-baseline" },
+  { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
+  { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
+  { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
+  { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
+];
+const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
 
-const checkBaseline = (matched, baselineName, flag) => {
-  const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), baselineName);
+const checkBaseline = ({ rule, file, flag }) => {
+  const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), file);
   const byFile = new Map();
-  for (const hit of matched) byFile.set(hit.file, [...(byFile.get(hit.file) ?? []), hit]);
+  for (const hit of errors.filter(({ message }) => message.ruleId === rule))
+    byFile.set(hit.file, [...(byFile.get(hit.file) ?? []), hit]);
   const counts = Object.fromEntries([...byFile].map(([file, items]) => [file, items.length]));
   const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
   const { additions, write } = planCatalogBaseline(counts, baseline, {
@@ -349,36 +356,7 @@ const checkBaseline = (matched, baselineName, flag) => {
   return additions.flatMap((file) => byFile.get(file).map(line));
 };
 
-const catalogHits = checkBaseline(
-  errors.filter(isCatalogCopy),
-  "catalog-copies-baseline.json",
-  "--write-catalog-baseline",
-);
-const plainWordsHits = checkBaseline(
-  errors.filter(isPlainWords),
-  "plain-words-baseline.json",
-  "--write-plain-words-baseline",
-);
-const fixedWaitHits = checkBaseline(
-  errors.filter(isFixedWait),
-  "fixed-waits-baseline.json",
-  "--write-fixed-waits-baseline",
-);
-const sourceScanHits = checkBaseline(
-  errors.filter(isSourceScan),
-  "source-scans-baseline.json",
-  "--write-source-scans-baseline",
-);
-const classSelectorHits = checkBaseline(
-  errors.filter(isClassSelector),
-  "class-selectors-baseline.json",
-  "--write-class-selectors-baseline",
-);
-const wordCopyHits = checkBaseline(
-  errors.filter(isShortWordCopy),
-  "short-word-copies-baseline.json",
-  "--write-short-word-copies-baseline",
-);
+const baselinedHits = BASELINES.flatMap(checkBaseline);
 
 const findDottedThemeKeys = () =>
   globSync("apps/game/src/**/*.css", { cwd: REPO }).flatMap((file) =>
@@ -452,12 +430,7 @@ const findBuffersSentEveryFrame = () =>
 
 const hits = [
   ...errors.filter((error) => !isBaselined(error)).map(line),
-  ...catalogHits,
-  ...plainWordsHits,
-  ...fixedWaitHits,
-  ...sourceScanHits,
-  ...classSelectorHits,
-  ...wordCopyHits,
+  ...baselinedHits,
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,

@@ -36,7 +36,6 @@ vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRow: () => undefin
 const CENTRED = ["translateX(-50%)", "274px"];
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.stubGlobal("innerWidth", 1440);
   vi.stubGlobal("innerHeight", 900);
   vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(400);

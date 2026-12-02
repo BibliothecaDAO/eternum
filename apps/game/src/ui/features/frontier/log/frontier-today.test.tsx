@@ -53,7 +53,6 @@ const WATCHED = { game_id: 1, entity_id: 7, owner: OWNER } as never;
 const inGame = (today: ReactNode) => <QueryClientProvider client={new QueryClient()}>{today}</QueryClientProvider>;
 
 const draw = () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

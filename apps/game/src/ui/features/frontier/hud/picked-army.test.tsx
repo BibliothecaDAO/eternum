@@ -12,7 +12,6 @@ import { expect, it, vi } from "vitest";
 import { PickedArmy } from "./picked-army";
 
 it("opens the selected army's details and keeps its refill beside its troops", () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

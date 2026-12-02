@@ -40,7 +40,6 @@ it.each([
 ] as const)(
   "writes a story's player again once identity answers, with no game event after (%s → %s)",
   async (account, name, failed, expected) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     notifyManager.setNotifyFunction((notify) => act(notify));
     resetGameSyncStoryEvents();
     const host = document.createElement("div");

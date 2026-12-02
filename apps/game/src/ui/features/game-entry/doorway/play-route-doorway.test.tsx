@@ -31,7 +31,6 @@ afterEach(() => {
 });
 
 it("shows the waiting screen with Back to Play when /g/... opens a not-started game, and shows loading once Live", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const startsAt = Math.floor(Date.now() / 1000) + 3 * 3600;
   state.entry = {
     mode: "frontier",

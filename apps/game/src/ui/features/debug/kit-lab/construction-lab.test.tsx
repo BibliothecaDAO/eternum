@@ -11,7 +11,6 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (importOriginal) => ({
 import { ConstructionLab } from "./construction-lab";
 
 it("keeps a phone card's management under Details once it opens, with the building's numbers beside it", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

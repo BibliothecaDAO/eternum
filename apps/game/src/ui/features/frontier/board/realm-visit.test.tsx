@@ -56,7 +56,6 @@ let store: NativeFactStore;
 const visit = vi.fn();
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   store = new NativeFactStore();
   store.applyFacts([realmRow(7, "0x111")] as never);

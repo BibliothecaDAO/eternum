@@ -15,7 +15,6 @@ const line = (overrides: Partial<StoreLine> & Pick<StoreLine, "kind">): StoreLin
 });
 
 const renderCard = (card: StoreLine, onSpend = vi.fn(), onBuild = vi.fn()) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

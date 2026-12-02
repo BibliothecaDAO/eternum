@@ -75,7 +75,6 @@ const PLAYER = "0x111";
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   host = document.createElement("div");
   document.body.append(host);

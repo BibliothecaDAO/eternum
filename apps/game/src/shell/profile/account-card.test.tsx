@@ -18,7 +18,6 @@ const session = {
 } as unknown as Session;
 
 it("asks before signing out, with Keep as the safe choice, Sign out neutral as anything that can be undone", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // better-auth lists its own email-code record too; only the sign-in providers are named, in the sheet's order.
   vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue(["twitter", "credential", "google"]);
   const container = document.createElement("div");
@@ -67,7 +66,6 @@ it("asks before signing out, with Keep as the safe choice, Sign out neutral as a
 });
 
 it("edits the name in its own row, offering Save name only once it differs (qa-app-1 P3-6), Escape putting it back", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue([]);
   const container = document.createElement("div");
   document.body.append(container);
@@ -119,7 +117,6 @@ const nameRowNow = (container: HTMLElement) =>
   [...container.querySelectorAll<HTMLElement>(".app-row")].find((row) => row.textContent === "NameMaelis") ?? null;
 
 it("puts the name's row back on a press outside it, as a phone without Escape does", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue([]);
   const container = document.createElement("div");
   document.body.append(container);
@@ -148,7 +145,6 @@ it("puts the name's row back on a press outside it, as a phone without Escape do
 });
 
 it("gives the Name row the focus back once a new name is claimed (review-no-back-1, P2-2)", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue([]);
   const updateUser = vi.spyOn(identityClient, "updateUser").mockResolvedValue(undefined as never);
   const container = document.createElement("div");
@@ -182,7 +178,6 @@ it("gives the Name row the focus back once a new name is claimed (review-no-back
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
 
 it("closes Sign out's question on the system back without leaving Settings, and leaves no step behind when kept", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const previous = window.location.href;
   window.history.replaceState({}, "", "/profile");
   window.history.pushState({}, "", "/profile/settings");
@@ -226,7 +221,6 @@ it("closes Sign out's question on the system back without leaving Settings, and 
 });
 
 it("opens the portrait in the app's one sheet, its row carrying no arrow, and closes it on its cross", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "listSignInProviders").mockResolvedValue([]);
   const container = document.createElement("div");
   document.body.append(container);

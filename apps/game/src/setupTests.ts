@@ -2,6 +2,16 @@
 // Intentionally minimal; per-suite setup should live alongside tests.
 
 import { performance as nodePerformance } from "node:perf_hooks";
+import { expect } from "vitest";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const isBytes = (value: unknown): value is Uint8Array =>
+  ArrayBuffer.isView(value) && Object.prototype.toString.call(value) === "[object Uint8Array]";
+expect.addEqualityTesters([
+  (a: unknown, b: unknown) =>
+    isBytes(a) && isBytes(b) && a.constructor === b.constructor ? Buffer.compare(a, b) === 0 : undefined,
+]);
 
 // jsdom has no User Timing (performance.mark, measure and their entries), which every browser has and the scene
 // marks use: Node implements the same API.

@@ -62,7 +62,6 @@ const press = (key: string, on: EventTarget = document.body) =>
 
 describe("the desktop HUD's keys", () => {
   beforeEach(() => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     getShortcutManager();
     host = document.createElement("div");
     document.body.append(host);

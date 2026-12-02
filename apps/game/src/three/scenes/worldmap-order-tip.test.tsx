@@ -211,7 +211,6 @@ describe("the line when the pointer leaves the map for the HUD", () => {
   };
 
   beforeEach(() => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("requestAnimationFrame", (frame: FrameRequestCallback) => ((nextFrame = frame), 1));
     vi.stubGlobal("cancelAnimationFrame", () => (nextFrame = undefined));
     canvas = document.createElement("canvas");

@@ -25,7 +25,6 @@ afterEach(() => {
 
 describe("TickNumber", () => {
   it("rolls from the previous balance to the new one, never through values below it", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);

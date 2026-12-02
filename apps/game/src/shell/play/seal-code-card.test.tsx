@@ -25,7 +25,6 @@ afterEach(async () => {
 });
 
 const mount = async (entry: string, options: { compact?: boolean; embedded?: boolean; owner?: string | null } = {}) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let navigateTo: ((to: string) => void) | null = null;
   const Harness = () => {
     navigateTo = useNavigate();

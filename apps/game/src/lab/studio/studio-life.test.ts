@@ -1,5 +1,6 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
+import { TroopType } from "@bibliothecadao/types";
 
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
@@ -199,7 +200,7 @@ it("plays the battle down the whole line: every pair strikes, and three defender
   expect(stage.status().fallen).toBe(3);
 });
 
-it("marches the column: each of its four armies walks ten hexes east and keeps its place in the column", async () => {
+it("marches the column on foot: each of its twelve armies, in three ranks of four, walks ten hexes east and keeps its place", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
   const armies = {
     place: vi.fn(),
@@ -212,11 +213,18 @@ it("marches the column: each of its four armies walks ten hexes east and keeps i
   void stage.play(STUDIO_TAKES["armies-marching"].path(stage.places())).then(() => (ended = true));
   await rollFrames(stage, 1, () => ended);
   expect(armies.march.mock.calls.map(([, route]) => [route[0], route.at(-1)])).toEqual(
-    [3, 2, 1, 0].map((col) => [
-      { col, row: 15 },
-      { col: col + 10, row: 15 },
-    ]),
+    [14, 15, 16].flatMap((row) =>
+      [2, 1, 0, -1].map((col) => [
+        { col, row },
+        { col: col + 10, row },
+      ]),
+    ),
   );
+  const marchers = armies.place.mock.calls
+    .map(([army]) => army)
+    .filter(({ hex }) => STUDIO_PLACES.routes.some(([from]) => from!.col === hex.col && from!.row === hex.row));
+  expect(new Set(marchers.map(({ hex }) => `${hex.col},${hex.row}`)).size).toBe(12);
+  expect(new Set(marchers.map(({ category }) => category))).toEqual(new Set([TroopType.Knight, TroopType.Archer]));
 });
 
 it("gathers five armies on the hexes round the banner, each from five hexes west of its place", async () => {

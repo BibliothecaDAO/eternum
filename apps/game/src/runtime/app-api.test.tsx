@@ -41,7 +41,6 @@ afterEach(() => {
 it("ends a read that never answers in the screen's failure line, and leaves a write to finish", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   vi.stubGlobal("fetch", hangingFetch);
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -78,7 +77,6 @@ it("does not retry a timed-out useSeasonCalendar read under appQueryClient defau
   vi.useFakeTimers({ toFake: ["setTimeout"] });
   vi.stubGlobal("fetch", hangingFetch);
   appQueryClient.clear();
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () =>

@@ -38,7 +38,6 @@ it("says the map could not be drawn and offers the realm beside Try again, in pl
 });
 
 it("leads a finalized game's boot to its Results, in place of the world not answering", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const ResultsProbe = () => <p data-testid="results">{useParams().id}</p>;
   const container = document.createElement("div");
   const root = createRoot(container);

@@ -41,7 +41,6 @@ const mounted = () => {
 
 describe("a spectator", () => {
   it("watches the season's leader, while a signed-in player is never moved", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useAccountStore.setState({ account: { address: "0x111" } as never });
     mount()();
     expect(startVisit).not.toHaveBeenCalled();
@@ -52,7 +51,6 @@ describe("a spectator", () => {
   });
 
   it("leaves the map nothing to open on when the season has no leader to watch", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     resetEntryDestination();
     useAccountStore.setState({ account: null });
     board.data = [];
@@ -67,7 +65,6 @@ describe("a spectator", () => {
 
   describe("entered to spectate while an account is still held", () => {
     const enterToSpectate = () => {
-      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       resetEntryDestination();
       useAccountStore.setState({ account: { address: "0x111" } as never });
       overrideSpectateIntent(true);
@@ -100,7 +97,6 @@ describe("a spectator", () => {
   });
 
   it("opens the watched realm only when the address names no place", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useAccountStore.setState({ account: null });
     startVisit.mockClear();
     const entered = window.location.href;
@@ -120,7 +116,6 @@ describe("a spectator", () => {
   describe("a signed-in player watching the season they played (Results, See the end map; live-qa-night P3-10)", () => {
     const own = { address: "0x0b0b", structure_id: "42" };
     const enterToSpectate = () => {
-      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       resetEntryDestination();
       useAccountStore.setState({ account: null });
       overrideSpectateIntent(true);

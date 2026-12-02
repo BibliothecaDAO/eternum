@@ -59,7 +59,6 @@ const onOpenChange = vi.fn();
 const draw = (open: boolean) => act(() => root.render(<HudChatWindow open={open} onOpenChange={onOpenChange} />));
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.clearAllMocks();
   fixture.status = "signed-in";
   fixture.connection = "connected";

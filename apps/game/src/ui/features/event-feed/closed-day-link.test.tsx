@@ -38,7 +38,6 @@ const fightAt = (at: number) =>
 let unmount: () => void = () => {};
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const { store } = frontierDay();
   game.store = store;
   installActiveGameClient({ setup: { store }, connect() {}, disconnect() {}, dispose() {}, visit() {} } as never);

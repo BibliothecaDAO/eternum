@@ -40,7 +40,6 @@ let host: HTMLDivElement;
 let root: Root;
 let seen: unknown;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   root = createRoot(host);
   game.fetchRanks.mockClear();

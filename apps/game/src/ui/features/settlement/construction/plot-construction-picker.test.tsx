@@ -25,7 +25,6 @@ import { PlotConstructionPicker } from "./plot-construction-picker";
 afterEach(() => disposeGameSyncSession());
 
 const installPickerGame = (stocked: boolean) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const store = installLabGame("blitz", false);
   installBlitzBuildRealm(store, stocked);
   useUIStore.setState({ useSimpleCost: false, isSpectating: false });

@@ -68,7 +68,6 @@ const mount = () => {
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   Object.assign(world, { chainDay: 1, blockDay: 1, player: "0x1" });
   world.navigate.mockReset();

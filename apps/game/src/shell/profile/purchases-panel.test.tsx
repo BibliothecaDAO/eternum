@@ -78,7 +78,6 @@ const EXPEDITION_CREDIT = {
 };
 
 const render = async (history: AccountHistory) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "accountHistory").mockResolvedValue(history);
   vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
   const container = document.createElement("div");

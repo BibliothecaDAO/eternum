@@ -23,7 +23,6 @@ const loadSwitch = async () => {
 afterEach(() => localStorage.clear());
 
 it("offers Important and All, starts on Important, keeps each player's choice, and shows one choice in Events and the Log", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const { EventsFilterSwitch, signIn } = await loadSwitch();
   const [card, log] = [document.createElement("div"), document.createElement("div")];
   const roots = [createRoot(card), createRoot(log)];
@@ -46,7 +45,6 @@ it("offers Important and All, starts on Important, keeps each player's choice, a
 });
 
 it("opens a player who had chosen Mine on All, which holds everything Mine showed", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   localStorage.setItem(
     "eternum-events-filter",
     JSON.stringify({ state: { byPlayer: { "0xa1": "mine", "0xb2": "important" } }, version: 0 }),
@@ -66,7 +64,6 @@ it("opens a player who had chosen Mine on All, which holds everything Mine showe
 });
 
 it("offers a viewer who entered to spectate the same two lenses", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const { EventsFilterSwitch } = await loadSwitch();
   const host = document.createElement("div");
   const root = createRoot(host);

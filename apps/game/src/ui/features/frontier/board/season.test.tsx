@@ -23,7 +23,6 @@ import {
 const namesALayerBelow = (host: HTMLElement) => LAYER_NAMES.slice(1).some((name) => host.textContent?.includes(name));
 
 const render = (node: ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

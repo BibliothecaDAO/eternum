@@ -60,7 +60,6 @@ const placedStyle = async (anchor: Parameters<typeof PopoverPanel>[0]["anchor"],
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(CONTENT_HEIGHT);
 });
 

@@ -43,7 +43,6 @@ const reinforce = (
   armyBeside?: ReturnType<typeof troops>,
   prepare?: (store: GameClientSetup["store"]) => void,
 ) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = frontierDay();
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   store.applyFacts([

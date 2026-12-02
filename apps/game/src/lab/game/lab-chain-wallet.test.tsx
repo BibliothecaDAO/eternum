@@ -19,7 +19,6 @@ import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { useIdentitySessionStore } from "@/hooks/context/identity-session";
 
 it("keeps the playing ruin scenario clear of wallet onboarding and answers wallet reads locally", async () => {
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   await installLabChain(ruinFightScenario, Date.now());
   network.mockClear();
   const host = document.createElement("div");

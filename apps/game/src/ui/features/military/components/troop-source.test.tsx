@@ -22,7 +22,6 @@ const Probe = () => <p>{useArmyCreation({ structureId: 7, isExplorer: true }).tr
 
 /** The Military window's empty-state line for the fixture realm's Knights T1, once its 420 run out. */
 const sourceLineAfterKnightsRunOut = (store: ReturnType<typeof frontierDay>["store"]) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

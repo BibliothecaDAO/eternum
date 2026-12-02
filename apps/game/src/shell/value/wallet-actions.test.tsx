@@ -20,7 +20,6 @@ const unmounts: (() => Promise<void>)[] = [];
 
 /** The send as a panel opens it once its button is pressed, under the development build's replayed effects. */
 const openSend = async (action?: string) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const landed = vi.fn();
   const container = document.createElement("div");
   document.body.append(container);
@@ -141,7 +140,6 @@ it("leaves one Try again when the wallet declines, which prompts the same wallet
 
 /** The link's picker as the payout wallet panel shows it, with every wallet this browser has. */
 const openPicker = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const proven = vi.fn();
   const container = document.createElement("div");
   document.body.append(container);

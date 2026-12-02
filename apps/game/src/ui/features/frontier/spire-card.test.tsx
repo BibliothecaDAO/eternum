@@ -62,7 +62,6 @@ const spireDay = (options?: Parameters<typeof spireFixture>[0]) => {
 
 /** The HUD's selection card, as both layouts mount it, with Research's door recorded. */
 const renderHud = (store: ReturnType<typeof spireDay>["store"], viewer = "0x111") => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   useAccountStore.setState({ account: { address: viewer } as never });
   const enter = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const research = vi.fn();
@@ -118,7 +117,6 @@ describe("a realm's spire, from the player's path", () => {
    * row, which no card covers. Either panel carries Spire while the army stands at its spire, as both draw it.
    */
   const renderLayoutHud = (store: ReturnType<typeof spireDay>["store"], layout: "desktop" | "phone") => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useAccountStore.setState({ account: { address: "0x111" } as never });
     const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
     const giveBack = attachMapSelectionPositions({
@@ -355,7 +353,6 @@ it("surfaces the settling refusal inside the Spire card and keeps it open for re
     status: "REJECTED",
     revertReason: "Deep is settling, try again",
   });
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   useAccountStore.setState({ account: { address: "0x111" } as never });
   const enter = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });

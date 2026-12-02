@@ -177,7 +177,6 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   world.answers.clear();
   world.applied.length = 0;
   world.scheduled.mockClear();
