@@ -1404,7 +1404,7 @@ it.each([
   async (layout, width) => {
     const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
     const { OPENING_WORDS } = await import("@/ui/design-system/kit/words");
-    const { clearConfirmedTutorial, useOpeningStore } = await import("./opening/opening-store");
+    const { useOpeningStore } = await import("./opening/opening-store");
     const { entityHomeNamespace, expeditionRealmSite, setBuildingCount } = await import("@bibliothecadao/eternum");
     const { nativeResearchConstants } = await import("@bibliothecadao/eternum/game-client");
     const { ResourcesIds, TileOccupier, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
@@ -1610,13 +1610,8 @@ it.each([
       expect(confirmed?.textContent).toContain(OPENING_WORDS.completed.explore.title);
 
       const closeConfirmed = okIn(confirmed!);
-      if (layout === "desktop") {
-        expect(closeConfirmed).not.toBeNull();
-        await act(async () => closeConfirmed!.click());
-      } else {
-        expect(closeConfirmed).toBeNull();
-        await act(async () => clearConfirmedTutorial());
-      }
+      expect(closeConfirmed).not.toBeNull();
+      await act(async () => closeConfirmed!.click());
       const raceNext = host.querySelector<HTMLElement>(
         '[data-tutorial-dock="aspects"][data-tutorial-status="showing"]',
       );
