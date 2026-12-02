@@ -140,7 +140,9 @@ async function holdStill(device) {
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
     longFrameMs: longFrameCost(longFrames),
-    gpuValidationErrors: await device.evaluate("window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? null"),
+    gpuValidationErrors: await device.evaluate(
+      "window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? null",
+    ),
     longFrameScripts: longFrameScripts(longFrames),
     ...(await memory(device)),
   };
