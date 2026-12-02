@@ -18,13 +18,15 @@ vi.mock("./account-deletion", () => ({ finishAccountDeletions: step("deletions")
 vi.mock("./seal-codes", () => ({
   deliverQueuedWelcomePacks: step("packs"),
   deliverSeals: step("seals"),
+  giftSealWorldOf: () => ({}),
+  mintBoughtGiftSeals: step("gifts"),
   sealCodeWorldOf: () => ({}),
 }));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
 import { identityCronSteps, runCronSteps } from "./cron";
 
 const cron = () => runCronSteps(identityCronSteps({} as IdentityEnv));
-const everyStep = ["settle", "notices", "notifiers", "deletions", "seals", "packs", "shares"];
+const everyStep = ["settle", "notices", "notifiers", "deletions", "gifts", "seals", "packs", "shares"];
 
 beforeEach(() => {
   ran.steps.length = 0;

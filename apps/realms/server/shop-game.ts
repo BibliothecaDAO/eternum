@@ -57,32 +57,47 @@ export async function openSeasonGames(
   fetchShard: typeof fetch,
   now: number,
 ): Promise<ShardGame[]> {
-  return openGames(env, fetchShard, (games) => openSeasonGameIds(games, now));
+  const listing = await shardListing(env, fetchShard);
+  if (!listing) return [];
+  return openSeasonGameIds(listing.games, now).map((gameId) => shardGame(listing.shard, gameId));
 }
 
-export const openFrontierGames = (
+export async function openFrontierGames(
   env: Pick<IdentityEnv, "DB">,
   fetchShard: typeof fetch,
   now: number,
-): Promise<ShardGame[]> => openGames(env, fetchShard, (games) => openFrontierGameIds(games, now));
+): Promise<ShardGame[]> {
+  const listing = await shardListing(env, fetchShard);
+  if (!listing) return [];
+  return openFrontierGameIds(listing.games, now).map((gameId) => shardGame(listing.shard, gameId));
+}
+
+export async function frontierGames(env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch): Promise<FrontierGame[]> {
+  const listing = await shardListing(env, fetchShard);
+  if (!listing) return [];
+  return listing.games
+    .filter((game) => game.mode === "frontier")
+    .map((game) => ({ ...shardGame(listing.shard, game.game_id), settled: game.status === "Settled" }));
+}
 
 export interface ShardGame extends NamedGame {
   shardUrl: string;
 }
 
-const openGames = async (
-  env: Pick<IdentityEnv, "DB">,
-  fetchShard: typeof fetch,
-  pick: (games: Awaited<ReturnType<typeof fetchShardGames>>) => number[],
-): Promise<ShardGame[]> => {
+export interface FrontierGame extends ShardGame {
+  settled: boolean;
+}
+
+const shardListing = async (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch) => {
   const shard = await directoryShard(env.DB);
-  if (!shard) return [];
-  return pick(await fetchShardGames(shard, gamesUrl(shard, null), fetchShard)).map((gameId) => ({
-    chainId: gameKey(shard.chainId),
-    gameId,
-    shardUrl: shard.url,
-  }));
+  return shard && { shard, games: await fetchShardGames(shard, gamesUrl(shard, null), fetchShard) };
 };
+
+const shardGame = (shard: { chainId: string; url: string }, gameId: number): ShardGame => ({
+  chainId: gameKey(shard.chainId),
+  gameId,
+  shardUrl: shard.url,
+});
 
 const SHOP_MODELS = ["PlayerEntry", "SliceRules"] as const;
 const ENTITLEMENT_MODELS = ["Seal", "PackClaimed"] as const;
