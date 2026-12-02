@@ -19,7 +19,7 @@ import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
-import { wordCopyGuardConfigs } from "./word-copy-guards.mjs";
+import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCES = ["apps/game/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"];
@@ -318,8 +318,14 @@ const isPlainWords = ({ message }) => message.ruleId === PLAIN_WORDS_RULE;
 const isFixedWait = ({ message }) => message.ruleId === FIXED_WAIT_RULE;
 const isSourceScan = ({ message }) => message.ruleId === SOURCE_SCAN_RULE;
 const isClassSelector = ({ message }) => message.ruleId === CLASS_SELECTOR_RULE;
+const isShortWordCopy = ({ message }) => message.ruleId === SHORT_WORD_COPY_RULE;
 const isBaselined = (error) =>
-  isCatalogCopy(error) || isPlainWords(error) || isFixedWait(error) || isSourceScan(error) || isClassSelector(error);
+  isCatalogCopy(error) ||
+  isPlainWords(error) ||
+  isFixedWait(error) ||
+  isSourceScan(error) ||
+  isClassSelector(error) ||
+  isShortWordCopy(error);
 
 const checkBaseline = (matched, baselineName, flag) => {
   const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), baselineName);
@@ -358,6 +364,11 @@ const classSelectorHits = checkBaseline(
   errors.filter(isClassSelector),
   "class-selectors-baseline.json",
   "--write-class-selectors-baseline",
+);
+const wordCopyHits = checkBaseline(
+  errors.filter(isShortWordCopy),
+  "short-word-copies-baseline.json",
+  "--write-short-word-copies-baseline",
 );
 
 const findDottedThemeKeys = () =>
@@ -437,6 +448,7 @@ const hits = [
   ...fixedWaitHits,
   ...sourceScanHits,
   ...classSelectorHits,
+  ...wordCopyHits,
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,
