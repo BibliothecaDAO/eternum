@@ -14,9 +14,20 @@ const port = arg("--port", "4431");
 const out = resolve(arg("--out", `.context/motion-proof-${Date.now()}`));
 const SCREENS = { desktop: [1600, 900], phone: [390, 844] };
 const STILL_AT = { death: 0.9, default: 0.45 };
+const FIGHT_SECONDS = 2;
+const FIGHT_SIDES = ["attacker", "defender"];
+const FIGHT_EXPECTED = {
+  draw: { strikes: ["attacker", "defender"], falls: [] },
+  clean: { strikes: ["attacker"], falls: ["defender"] },
+  answered: { strikes: ["attacker", "defender"], falls: ["defender"] },
+  repelled: { strikes: ["attacker", "defender"], falls: ["attacker"] },
+  "repelled-unanswered": { strikes: ["defender"], falls: ["attacker"] },
+  both: { strikes: ["attacker", "defender"], falls: ["attacker", "defender"] },
+};
+const FIGHT_READY = `document.querySelector('[data-debug-route="motion"]')?.dataset.ready === 'true' && (window.__motionLab?.status()?.fight?.plays ?? 0) >= 1`;
 
 mkdirSync(out, { recursive: false });
-const transcript = { subjects: [], checks: [], adapter: null };
+const transcript = { subjects: [], fights: [], checks: [], adapter: null };
 const save = (ok, error) =>
   writeFileSync(join(out, "transcript.json"), JSON.stringify({ ok, error, ...transcript }, null, 2) + "\n");
 const check = (condition, claim) => {
@@ -78,6 +89,39 @@ function proveSubject(browser, name, screen) {
   transcript.subjects.push(record);
 }
 
+function proveFight(browser, label) {
+  waitFor(browser, FIGHT_READY);
+  const { fight } = status(browser);
+  const expected = FIGHT_EXPECTED[fight.key.split("/")[2]];
+  const striking = FIGHT_SIDES.filter((side) => fight.plan[side].strike);
+  const falling = FIGHT_SIDES.filter((side) => fight.plan[side].fall);
+  check(striking.join() === expected.strikes.join(), `${label}: ${expected.strikes.join(" and ")} strike`);
+  check(falling.join() === expected.falls.join(), `${label}: ${expected.falls.join(" and ") || "nobody"} falls`);
+  check(fight.plan.endsAt <= FIGHT_SECONDS + 1e-6, `${label} is over within ${FIGHT_SECONDS} s`);
+  const firstBlow = Math.min(...FIGHT_SIDES.map((side) => fight.plan[side].strike?.blowLandsAt ?? Infinity));
+  waitFor(browser, `(window.__motionLab?.status()?.fight?.seconds ?? 0) >= ${firstBlow}`, 10000);
+  const file = `fight-${fight.key.replaceAll("/", "-")}.png`;
+  browser.screenshot(join(out, file));
+  transcript.fights.push({ label, key: fight.key, plan: fight.plan, file });
+  return fight;
+}
+
+function proveFights(browser, urlBase) {
+  press(browser, "Fight");
+  for (const outcome of subjectButtons(browser, "Outcome")) {
+    press(browser, outcome);
+    proveFight(browser, `Knight against Knight, ${outcome}`);
+  }
+  browser.run(["open", `${urlBase}/lab/motion?fight=draw&attacker=knight&defender=archer`]);
+  const ranged = proveFight(browser, "Knight against Archer, draw");
+  check(
+    ranged.plan.defender.strike.at === 0 && ranged.plan.attacker.strike.at > 0,
+    "a ranged defender fires first at a melee attacker, which answers after it",
+  );
+  browser.run(["open", `${urlBase}/lab/motion?fight=answered&attacker=knight&defender=troll`]);
+  proveFight(browser, "Knight against Orc, the beast strikes back then dies");
+}
+
 try {
   await withDevClient({ base, port, out }, async (urlBase) => {
     const profile = mkdtempSync(join(tmpdir(), "motion-proof-"));
@@ -91,6 +135,7 @@ try {
       const subjects = [...subjectButtons(browser, "Troops"), ...subjectButtons(browser, "Beasts")];
       check(subjects.length > 0, `the page lists ${subjects.length} rigged subjects: ${subjects.join(", ")}`);
       for (const name of subjects) proveSubject(browser, name, "desktop");
+      proveFights(browser, urlBase);
       openPage(browser, urlBase, "phone");
       browser.screenshot(join(out, "phone-page.png"));
       const errors = browser.run(["errors"]);

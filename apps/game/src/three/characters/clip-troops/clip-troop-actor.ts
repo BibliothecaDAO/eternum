@@ -20,7 +20,8 @@ import { modelPath } from "../../utils/model-url";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
-import { strikeHitTime } from "../../utils/clip-moments";
+import type { FighterTiming } from "../../combat/fight-choreography";
+import { fallLandsTime, strikeHitTime } from "../../utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 
 export const RESTING_CLIP = TROOP_CLIPS.rest;
@@ -106,6 +107,20 @@ export class ClipTroopActor {
 
   get playingClip(): string | null {
     return this.playing?.getClip().name ?? null;
+  }
+
+  get fightTiming(): Omit<FighterTiming, "reach"> {
+    const clipOf = (name: string) => this.actions.get(name)?.getClip();
+    const death = clipOf(FINAL_CLIP);
+    return {
+      strikes: this.strikeClips.map((name) => ({
+        clip: name,
+        blowAt: this.strikeLandsAt?.[name] ?? strikeHitTime(clipOf(name)!),
+        seconds: clipOf(name)!.duration,
+      })),
+      hitSeconds: clipOf(TROOP_CLIPS.blowTaken)?.duration ?? 0,
+      fallLiesAt: death ? fallLandsTime(death) : 0,
+    };
   }
 
   playOnce(clip: string, onHit?: () => void): void {
