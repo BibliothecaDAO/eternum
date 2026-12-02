@@ -180,3 +180,37 @@ it("routes GET /api/shop/stripe/intent/:id to the Stripe payment status handler 
   );
   expect([webhook.status, await webhook.json()]).toEqual([503, { error: "stripe_disabled" }]);
 });
+
+const BROWSER = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+
+it("answers the session without waiting for its browser's record, and still writes that record", async () => {
+  const user = { id: "user-1", realmsId: "0xabc" };
+  const sessionAuth = {
+    handler: async () => Response.json({ user, session: { userId: user.id } }),
+  } as unknown as IdentityAuth;
+  let finishWrite = () => {};
+  const writes: unknown[][] = [];
+  env.DB = {
+    prepare: () => ({
+      bind: (...values: unknown[]) => ({
+        run: () => {
+          writes.push(values);
+          return new Promise<void>((resolve) => (finishWrite = resolve));
+        },
+      }),
+    }),
+  } as unknown as D1Database;
+  const afterResponse: Promise<unknown>[] = [];
+
+  const response = await routeIdentityRequest(
+    new Request(origin + "/api/auth/get-session", { headers: { cookie: `realms-identity.browser=${BROWSER}` } }),
+    env,
+    sessionAuth,
+    { ...platform, afterResponse: (work) => void afterResponse.push(work) },
+  );
+
+  expect(await response.json()).toEqual({ user, session: { userId: user.id } });
+  expect(writes).toEqual([[user.realmsId, BROWSER]]);
+  finishWrite();
+  await expect(Promise.all(afterResponse)).resolves.toHaveLength(1);
+});

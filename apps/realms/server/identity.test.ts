@@ -55,6 +55,9 @@ const GUARDIAN_KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f
 const CHAIN_ID = "0x5245414c4d535f53484152445f41";
 
 let database: ReturnType<typeof createTestD1>;
+const workAfterResponses: Promise<unknown>[] = [];
+const afterResponse = (work: Promise<unknown>) => void workAfterResponses.push(work);
+const finishWorkAfterResponses = () => Promise.all(workAfterResponses.splice(0));
 /** A cache that keeps nothing, so every directory read in these tests is fresh. */
 const noCache = { match: async () => undefined, put: async () => undefined } as unknown as Cache;
 const OPERATOR_TOKEN = "operator-test-token";
@@ -330,8 +333,10 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
         fetchPage,
         fetchShard,
         readLaunchDirectory: async () => launchDirectory,
+        afterResponse,
       },
     );
+    await finishWorkAfterResponses();
     for (const header of response.headers.getSetCookie()) {
       const [pair = ""] = header.split(";");
       const separator = pair.indexOf("=");
@@ -1013,6 +1018,7 @@ describe("identity Worker", () => {
           fetchPage,
           fetchShard,
           readLaunchDirectory: async () => launchDirectory,
+          afterResponse,
         },
       );
       expect(posted.status).toBe(302);
@@ -1282,6 +1288,7 @@ describe("identity Worker", () => {
         fetchPage,
         fetchShard,
         readLaunchDirectory: async () => launchDirectory,
+        afterResponse,
       });
       expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
       expect(response.headers.get("access-control-allow-origin")).toBe(docs);

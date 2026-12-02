@@ -82,6 +82,7 @@ interface WorkerPlatform {
   readLaunchDirectory: () => Promise<{
     chains: { chainId: string; games: { gameId: number; slotId: number | null }[] }[];
   }>;
+  afterResponse: (work: Promise<unknown>) => void;
 }
 
 export const routeIdentityRequest = async (
@@ -101,7 +102,8 @@ export const routeIdentityRequest = async (
     if (refusal) return refusal;
     if (sendsCode) return sendCodeWithExpiry(request, auth);
   }
-  if (pathname === "/api/auth/get-session" && request.method === "GET") return accountSession(request, auth, env.DB);
+  if (pathname === "/api/auth/get-session" && request.method === "GET")
+    return accountSession(request, auth, env.DB, platform.afterResponse);
   if (pathname === "/api/auth/providers" && request.method === "GET")
     return json({ providers: Object.keys(socialProvidersOf(env)) });
   if (pathname === "/api/auth/sign-in/social" && request.method === "POST")
@@ -381,7 +383,12 @@ const sendCodeWithExpiry = async (request: Request, auth: IdentityAuth): Promise
   );
 };
 
-const accountSession = async (request: Request, auth: IdentityAuth, db: D1Database): Promise<Response> => {
+const accountSession = async (
+  request: Request,
+  auth: IdentityAuth,
+  db: D1Database,
+  afterResponse: WorkerPlatform["afterResponse"],
+): Promise<Response> => {
   const response = await auth.handler(request);
   const body = await response.text();
   const headers = new Headers(response.headers);
@@ -389,6 +396,6 @@ const accountSession = async (request: Request, auth: IdentityAuth, db: D1Databa
   const browser = keepBrowser(request, headers);
   const user = (JSON.parse(body || "null") as { user?: { id?: unknown; realmsId?: unknown } } | null)?.user;
   if (response.ok && typeof user?.id === "string" && typeof user.realmsId === "string")
-    await noteBrowser(db, user.realmsId, browser).run();
+    afterResponse(noteBrowser(db, user.realmsId, browser).run());
   return new Response(body, { status: response.status, headers });
 };
