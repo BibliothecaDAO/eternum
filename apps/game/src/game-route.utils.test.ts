@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GameOnOlderNumbersError, ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
 import { refusalOf, resolveGameRouteView } from "./game-route.utils";
+import { GraphicsBlockedError } from "./three/renderer-backend";
 
 describe("resolveGameRouteView", () => {
   it("returns ready when setup and account are available", () => {
@@ -53,6 +54,7 @@ describe("refusalOf", () => {
   it("names a game on older balance numbers apart from a release the client cannot read", () => {
     expect(refusalOf(new GameOnOlderNumbersError("http://shard.test", "9"))).toBe("older-numbers");
     expect(refusalOf(new ShardReleaseMismatchError("http://shard.test", "11"))).toBe("release");
+    expect(refusalOf(new GraphicsBlockedError(new Error("no context")))).toBe("graphics-blocked");
     expect(refusalOf(new Error("The world did not answer"))).toBeUndefined();
   });
 });

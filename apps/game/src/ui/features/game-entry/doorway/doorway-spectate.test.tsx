@@ -93,6 +93,10 @@ it("tells a refused game's boot plainly and offers no retry, where any other fai
   expect(older).not.toContain("Try again");
   expect(refused).not.toContain("World unavailable.");
   expect(refused).not.toContain("Try again");
+  const blocked = text(doorway("graphics-blocked"));
+  expect(blocked).toContain(DOORWAY_WORDS.graphicsBlocked);
+  expect(blocked).not.toContain("World unavailable.");
+  expect(blocked).not.toContain("Try again");
   const failed = text(doorway(undefined));
   expect(failed).toContain("World unavailable.");
   expect(failed).toContain("Try again");
