@@ -20,6 +20,7 @@ interface MapSelectionSnapshot {
   hovered: { id: number; ownedByViewer: boolean; selectedHolding: boolean } | null;
   /** The camera target in contract hexes, used to check map links and the realm site after a day turn. */
   camera: { col: number; row: number } | null;
+  zooming: boolean;
   /** How many of each site kind the map draws a model for (the Deep's sites by `deep:<position>`), for the sites' proof. */
   drawnSites: Record<string, number>;
   drawnRealmSkin: ((entityId: number) => "base" | "wonder" | null) | null;
