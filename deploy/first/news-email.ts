@@ -3,17 +3,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
-import environments from "../../../deploy/first/environments.json";
-import type { Secrets } from "../../../deploy/first/platform";
-import { PrivateStore } from "../../../deploy/first/private-store";
-import type { Inputs } from "../../../deploy/first/settings";
-import { sendEmail, type Email } from "../../../packages/notifications/src/email";
-import type { EmailArt } from "../../../packages/notifications/src/email-art.gen";
-import { newsEmail, type Line } from "../../../packages/notifications/src/player-emails";
-import { newsEmailOptOutLink } from "../server/news-email-opt-out";
+import environments from "./environments.json";
+import type { Secrets } from "./platform";
+import { PrivateStore } from "./private-store";
+import type { Inputs } from "./settings";
+import { sendEmail, type Email } from "../../packages/notifications/src/email";
+import type { EmailArt } from "../../packages/notifications/src/email-art.gen";
+import { newsEmail, type Line } from "../../packages/notifications/src/player-emails";
+import { newsEmailOptOutLink } from "../../apps/realms/server/news-email-opt-out";
 
 const USAGE =
-  "usage: news-email.ts render <dir> | test <address> | count | send, each with --copy <dir> [--env dev]. The copy folder holds copy.json, its images, and codes.json for test and send.";
+  "usage: pnpm news-email render <dir> | test <address> | count | send, each with --copy <dir> [--env dev]. The copy folder holds copy.json, its images, and codes.json for test and send.";
 
 type CopyLine =
   | string
@@ -102,7 +102,7 @@ function d1(target: Target, query: string): Row[] {
     "pnpm",
     ["exec", "wrangler", "d1", "execute", "DB", "--remote", "--env", target.wranglerEnv, "--json", "--command", query],
     {
-      cwd: new URL("..", import.meta.url).pathname,
+      cwd: new URL("../../apps/realms/", import.meta.url).pathname,
       env: { ...process.env, CLOUDFLARE_API_TOKEN: cloudflareToken },
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
@@ -118,7 +118,7 @@ function wranglerFailure(status: number | null, output: string): string {
 }
 
 function privateRecord<T>(target: Target, name: string): T {
-  const store = new PrivateStore(`${process.env.HOME}/${target.store}`, new URL("../../..", import.meta.url).pathname);
+  const store = new PrivateStore(`${process.env.HOME}/${target.store}`, new URL("../..", import.meta.url).pathname);
   const record = store.read<T>(name);
   if (!record) throw new Error(`${target.store}/${name} is missing`);
   return record;
@@ -214,10 +214,6 @@ async function send(target: Target, copyDir: string, copy: Copy) {
   for (const row of due) {
     const realmsId = String(row.realmsId);
     if (!/^0x[0-9a-f]+$/i.test(realmsId)) continue;
-    if (!d1(target, sendRecord.reserve(copy.campaign, realmsId, Date.now())).length) {
-      counts.taken++;
-      continue;
-    }
     const email = {
       ...buildEmail(copy, lines, {
         to: String(row.email),
@@ -226,7 +222,12 @@ async function send(target: Target, copyDir: string, copy: Copy) {
       }),
       idempotencyKey: `${copy.campaign}:${realmsId}`,
     };
-    const response = await sendEmail(resendKey(target), email).catch(() => null);
+    const key = resendKey(target);
+    if (!d1(target, sendRecord.reserve(copy.campaign, realmsId, Date.now())).length) {
+      counts.taken++;
+      continue;
+    }
+    const response = await sendEmail(key, email).catch(() => null);
     if (!response) counts.unknown++;
     else if (response.ok) {
       const body = (await response.json().catch(() => ({}))) as Row;
