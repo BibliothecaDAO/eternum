@@ -27,6 +27,17 @@ esac
 exit 0`,
   pnpm: `echo "pnpm on PATH $*" >> "$PAYOUT_COSIGNER_ROOT/calls"`,
   npx: `echo "npx $*" >> "$PAYOUT_COSIGNER_ROOT/calls"`,
+  npm: `echo "npm $*" >> "$PAYOUT_COSIGNER_ROOT/calls"
+[ "$1" = install ] && [ "$2" = --prefix ] || exit 0
+mkdir -p "$3/node_modules/.bin"
+cat > "$3/node_modules/.bin/pnpm" <<'PNPM'
+#!/usr/bin/env bash
+[ "$1" = --version ] && { echo ${PINNED}; exit 0; }
+echo "pinned pnpm $*" >> "$PAYOUT_COSIGNER_ROOT/calls"
+[ "$3" = run ] && pnpm nested
+exit 0
+PNPM
+chmod +x "$3/node_modules/.bin/pnpm"`,
 };
 const BUN = `key=$3; [ -f "$key" ] || echo "0xnew" > "$key"; echo "{\\"publicKey\\":\\"pk-$(cat "$key")\\"}"`;
 
@@ -87,8 +98,19 @@ test("a retry after a failed update installs the requested revision, builds it a
   expect(run.code).toBe(0);
   expect(JSON.parse(run.stdout)).toEqual({ publicKey: "pk-0xkept" });
   expect(head()).toBe(NEW);
-  expect(calls()).toContain(`npx --yes pnpm@${PINNED} --dir ${root}/opt/eternum install --frozen-lockfile`);
-  expect(calls()).toContain(`npx --yes pnpm@${PINNED} --dir ${root}/opt/eternum run build:packages`);
-  expect(calls()).not.toContain("pnpm on PATH");
+  expect(calls()).toContain(`pinned pnpm --dir ${root}/opt/eternum install --frozen-lockfile`);
+  expect(calls()).toContain(`pinned pnpm --dir ${root}/opt/eternum run build:packages`);
   expect(readFileSync(join(root, "etc/payout-cosigner/key"), "utf8")).toBe("0xkept\n");
+});
+
+test("a box whose own pnpm comes first on PATH installs and builds with the pinned pnpm alone, fetched once", () => {
+  expect(prepare().code).toBe(0);
+  expect(prepare().code).toBe(0);
+  const lines = calls().split("\n");
+  expect(lines.filter((line) => line.startsWith("npm install"))).toEqual([
+    `npm install --prefix ${root}/opt/pnpm/${PINNED} --no-save --no-audit --no-fund pnpm@${PINNED}`,
+  ]);
+  expect(lines.filter((line) => line === "pinned pnpm nested")).toHaveLength(2);
+  expect(calls()).not.toContain("pnpm on PATH");
+  expect(calls()).not.toContain("npx");
 });
