@@ -134,9 +134,8 @@ Hyperstructure foundation and two armies facing each other, under a sky and haze
 levels (`realmModelIndex`), one level on screen at a time, the lightning through the weather runtime. Armies are drawn
 as the world map draws them (`studio/armies.ts`). A take stands only its own subjects on the set; Reset stands them all.
 
-- **Takes:** Hyperstructure rising, Battle up close, Realm through its tiers. Each resets the set and plays its camera
-  path with its cues on time. `?take=<name>` plays one when the set is up; `[data-take]` reads `idle` again when it
-  ends.
+- **Takes:** one of `takes()`. Each resets the set and plays its camera path with its cues on time. `?take=<name>` plays
+  one when the set is up; `[data-take]` reads `idle` again when it ends.
 - **Frame:** 16:9 or 9:16 (`frame=portrait`). Each take has a framing per ratio (`takePath`), not a crop.
 - **Camera:** drag orbits, right-drag pans, the wheel zooms; W/A/S/D move, Q/E turn, R/F tilt, Z/X zoom. Lens sets the
   field of view, Lens blur the depth of field, focused on what the camera looks at. Mark key adds the current view to a
@@ -144,9 +143,8 @@ as the world map draws them (`studio/armies.ts`). A take stands only its own sub
 - **Clean frame:** H, or `clean=1&capture=1`, hides the lab's header and the panel.
 - **Light:** time of day, weather, world speed (0.25× to 2×, a slowed world films as slow motion, camera and all).
 - **Script:** `window.__studio`: `take(name)`, `path({keys, cues})`, `record({take, frame, fps, sink})`,
-  `trigger(name, args)` (`rise`, `attack`, `defeat`, `realm`, `strike`), `pose(partial)` (`target`, `distance`, `tilt`,
-  `turn`, `fov`, `bokeh`), `places()`, `troops(...)`, `time({scale})`, `light(name)`, `weather(name)`, `clean(on)`,
-  `reset()`, `status()`.
+  `trigger(name, args)` (one of `triggers()`), `pose(partial)` (`target`, `distance`, `tilt`, `turn`, `fov`, `bokeh`),
+  `places()`, `troops(...)`, `time({scale})`, `light(name)`, `weather(name)`, `clean(on)`, `reset()`, `status()`.
 - **Record:**
   `pnpm --dir apps/game studio:record --take <name|all> --frame <landscape|portrait|all> --fps 30 --out <fresh-dir>`
   starts the dev client, opens the set held (`hold=1`: the world's clock stands still until the take starts), steps the

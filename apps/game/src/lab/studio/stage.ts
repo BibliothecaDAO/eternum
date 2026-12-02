@@ -29,6 +29,8 @@ import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
 
+import { ASPECT_HEX } from "@/tokens";
+
 import { installLabGameRules } from "../lab-game-rules";
 import { StudioArmies, type StudioTroop } from "./armies";
 import {
@@ -45,7 +47,17 @@ import { STUDIO_BUILDING_PATHS, STUDIO_PLACES, createStudioTerrainRequest, type 
 type Hex = { col: number; row: number };
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
-export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "found", "march", "muster", "strike"] as const;
+export const STUDIO_TRIGGERS = [
+  "rise",
+  "attack",
+  "defeat",
+  "realm",
+  "found",
+  "march",
+  "muster",
+  "advance",
+  "strike",
+] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
@@ -59,6 +71,7 @@ const STUDIO_SUBJECTS = [
   "banner",
   "buildings",
   "king",
+  "rivals",
 ] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
@@ -67,6 +80,7 @@ const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
 const FIRST_MARCHER = FIRST_GUARD + STUDIO_PLACES.guards.length;
 const FIRST_MUSTER = FIRST_MARCHER + STUDIO_PLACES.routes.length;
 const KING = FIRST_MUSTER + STUDIO_PLACES.musters.length;
+const FIRST_RIVAL = KING + 1;
 const STUDIO_ORDER = 5;
 const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
@@ -161,12 +175,12 @@ export class StudioStage {
     await this.armies.whenReady();
   }
 
-  reset(cast: readonly StudioSubject[] = STUDIO_SUBJECTS): void {
+  reset(cast: readonly StudioSubject[] = STUDIO_SUBJECTS, realmLevel = 0): void {
     this.stop();
     this.cast = new Set(cast);
     this.growth = null;
     this.sweepDust();
-    this.setRealmLevel(0);
+    this.setRealmLevel(realmLevel);
     this.resetHyperstructure();
     for (const castle of this.castles) castle.group.visible = this.cast.has("castles");
     for (const building of this.buildings) building.visible = this.cast.has("buildings");
@@ -183,8 +197,8 @@ export class StudioStage {
     else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
     else if (name === "march") this.march();
     else if (name === "muster") this.muster();
+    else if (name === "advance") this.advance();
     else if (name === "found") this.foundRealm(Number(args.after ?? 0));
-    else if (args.standing) this.setRealmLevel(Number(args.level));
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -199,6 +213,7 @@ export class StudioStage {
       "realm",
       "hyperstructure",
       "king",
+      "faceOff",
       "attacker",
       "defender",
       "firstCastle",
@@ -350,6 +365,10 @@ export class StudioStage {
     STUDIO_PLACES.routes.forEach((route, index) => this.armies?.march(FIRST_MARCHER + index, route));
   }
 
+  private advance(): void {
+    STUDIO_PLACES.rivals.flat().forEach((route, index) => this.armies?.march(FIRST_RIVAL + index, route));
+  }
+
   private muster(): void {
     STUDIO_PLACES.musters.forEach((route, index) => this.armies?.march(FIRST_MUSTER + index, route));
   }
@@ -470,6 +489,15 @@ export class StudioStage {
       const color = catalogOrder(STUDIO_ORDER).color;
       armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color });
     });
+    aspects.forEach(({ id }, side) =>
+      STUDIO_PLACES.rivals[side]!.forEach(([from], rank) => {
+        const entityId = FIRST_RIVAL + side * 3 + rank;
+        if (!this.cast.has("rivals")) return armies.withdraw(entityId);
+        const yaw = facing(from!, STUDIO_PLACES.faceOff);
+        const category = GUARD_TROOPS[(rank + 1) % GUARD_TROOPS.length];
+        armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw, color: ASPECT_HEX[id] });
+      }),
+    );
     if (!this.cast.has("king")) armies.withdraw(KING);
     else {
       const { king, realm } = STUDIO_PLACES;

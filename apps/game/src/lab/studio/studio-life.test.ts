@@ -1,14 +1,17 @@
 import { Matrix4, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { BuildingType, TroopType } from "@bibliothecadao/types";
+import { BuildingType, TroopType, aspects } from "@bibliothecadao/types";
 
 import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
 import { worldYawBetween } from "@/three/utils/unit-facing";
+import { ASPECT_HEX } from "@/tokens";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
 import { STUDIO_BUILDING_PATHS, STUDIO_PLACES } from "./fixture";
+import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
+
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES, takePath } from "./takes";
 
@@ -34,7 +37,7 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
 
 /** Runs frames at the world's speed until `settled` or the frame budget runs out. */
 async function rollFrames(stage: StudioStage, speed: number, settled: () => boolean) {
-  for (let frame = 0; frame < 60 * 60 && !settled(); frame += 1) {
+  for (let frame = 0; frame < 60 * 120 && !settled(); frame += 1) {
     stage.update(FRAME * speed);
     await Promise.resolve();
   }
@@ -168,6 +171,7 @@ describe("the set", () => {
       "banner",
       "buildings",
       "king",
+      "rivals",
     ]);
   });
 
@@ -315,7 +319,11 @@ it("stands each building Frontier draws once, a tiered one at its last tier, eac
 
 it("founds the realm: its site stays empty for the wait, then the Settlement rises out of the ground", () => {
   const stage = stageOnBareLand();
-  const realm = { group: { visible: false }, setMatrixAt: vi.fn((_index: number, _matrix: Matrix4) => {}) };
+  const realm = {
+    group: { visible: false },
+    setMatrixAt: vi.fn((_index: number, _matrix: Matrix4) => {}),
+    updateAnimations: vi.fn(),
+  };
   Object.assign(stage, { realms: [realm], realmHeights: [2] });
   const baseHeight = () => new Vector3().setFromMatrixPosition(realm.setMatrixAt.mock.calls.at(-1)![1]).y;
   const roll = (seconds: number) => {
@@ -330,15 +338,18 @@ it("founds the realm: its site stays empty for the wait, then the Settlement ris
   expect(baseHeight()).toBeCloseTo(0.025);
 });
 
-it("stands one Knight before the realm in the king's take, facing it, with the realm already at its last level", async () => {
+it("stands one Knight before the realm in the king's take, facing it, with the realm standing at its last level from the first frame", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
   const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn() };
-  const realms = [0, 1, 2, 3].map(() => ({ group: { visible: false }, setMatrixAt: vi.fn() }));
-  Object.assign(stage, { armies, realms, realmHeights: [1, 1, 1, 1] });
-  stage.reset(STUDIO_TAKES.king.cast);
-  let ended = false;
-  void stage.play(STUDIO_TAKES.king.path(stage.places())).then(() => (ended = true));
-  await rollFrames(stage, 1, () => ended);
+  const realms = BASE_REALM_KIT_LEVELS.map(() => ({
+    group: { visible: false },
+    setMatrixAt: vi.fn(),
+    updateAnimations: vi.fn(),
+  }));
+  Object.assign(stage, { armies, realms, realmHeights: realms.map(() => 1) });
+  const { bridge } = bridgeOver(stage);
+  void bridge.take("king");
+  stage.update(FRAME);
 
   const { king, realm } = STUDIO_PLACES;
   const atKing = armies.place.mock.calls
@@ -347,6 +358,29 @@ it("stands one Knight before the realm in the king's take, facing it, with the r
   expect(atKing.at(-1)).toMatchObject({ category: TroopType.Knight });
   const yawToRealm = worldYawBetween(terrainHexToWorld(king.col, king.row), terrainHexToWorld(realm.col, realm.row));
   expect(atKing.at(-1).yaw).toBeCloseTo(yawToRealm);
-  expect(stage.status().realmLevel).toBe(3);
-  expect(realms.map(({ group }) => group.visible)).toEqual([false, false, false, true]);
+  const last = BASE_REALM_KIT_LEVELS.length - 1;
+  expect(stage.status().realmLevel).toBe(last);
+  expect(realms.map(({ group }) => group.visible)).toEqual(realms.map((_, level) => level === last));
+});
+
+it("brings three armies of each Aspect, in its colour, two hexes in from its own side to halt facing the clearing", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn() };
+  Object.assign(stage, { armies });
+  stage.reset(STUDIO_TAKES["aspects-face-off"].cast);
+  let ended = false;
+  void stage.play(STUDIO_TAKES["aspects-face-off"].path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+
+  const { faceOff } = STUDIO_PLACES;
+  const reach = ({ col, row }: { col: number; row: number }) =>
+    Math.max(Math.abs(col - faceOff.col), Math.abs(row - faceOff.row));
+  const routes = armies.march.mock.calls.map(([, route]) => route as { col: number; row: number }[]);
+  expect(routes).toHaveLength(12);
+  for (const route of routes) {
+    expect(route).toHaveLength(3);
+    expect(reach(route.at(-1)!)).toBeLessThan(reach(route[0]!));
+  }
+  const colours = armies.place.mock.calls.map(([army]) => army.color);
+  expect(new Set(colours)).toEqual(new Set(aspects.map(({ id }) => ASPECT_HEX[id])));
 });
