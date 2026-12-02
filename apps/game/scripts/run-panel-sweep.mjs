@@ -254,6 +254,30 @@ async function openUrl(browser, url) {
   }
 }
 
+async function openShopConfirm(browser, viewportKey, selector) {
+  if (!(await openShopSheet(browser, viewportKey, "[data-shop-vault]"))) return false;
+  await sleep(SETTLE_MS);
+  const asked = clickElementByExpression(
+    browser,
+    `() => {
+      const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
+      card?.scrollIntoView({ block: "center" });
+      return card;
+    }`,
+  );
+  if (!asked || !(await waitForSelector(browser, selector, SHEET_WAIT_MS))) return false;
+  return waitUntil(() => browser.read(buttonsUnderATap(selector)), Boolean, SHEET_WAIT_MS);
+}
+
+const buttonsUnderATap = (selector) => `JSON.stringify((() => {
+  const buttons = [...document.querySelectorAll(${JSON.stringify(`${selector} button`)})];
+  return buttons.length > 0 && buttons.every((button) => {
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+    return hit !== null && button.contains(hit);
+  });
+})())`;
+
 async function openShopSheet(browser, viewportKey, selector) {
   closeOpenSurfaces(browser);
   await sleep(200);
@@ -496,6 +520,7 @@ async function performAction(browser, devTools, actionSpec, viewportKey, selecto
   if (action === "open-realm") return openRealmSurface(browser, viewportKey);
   if (action === "open-place") return openPlaceSurface(browser, actionSpec.target, viewportKey, selector);
   if (action === "open-shop") return openShopSheet(browser, viewportKey, selector);
+  if (action === "open-shop-confirm") return openShopConfirm(browser, viewportKey, selector);
   if (action === "open-deploy") return openDeploySheet(browser, selector);
   if (action === "open-today") return openTodaySheet(browser, selector);
   if (action === "open-spire") return openSpireSheet(browser, viewportKey, selector);

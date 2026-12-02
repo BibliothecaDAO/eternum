@@ -1,11 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import { FRAGMENT_SPEND_COMMANDS, seasonGameName, testnetGameName } from "@bibliothecadao/types";
+import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 
-import { nativeCommandBits } from "../../../contracts/l3/world-native/schema/commands.gen";
 import { readEnrolledAccounts } from "./day-open";
-import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 import { enteredGamesOf, namedGame, shopAccessOf } from "./shop-game";
 import { createTestD1 } from "./test-d1";
@@ -14,11 +12,6 @@ import { migrationStatements } from "./workerd-harness";
 vi.mock("./day-open", async (original) => ({
   ...(await original<typeof import("./day-open")>()),
   readEnrolledAccounts: vi.fn(),
-}));
-vi.mock("./game-facts", async (original) => ({
-  ...(await original<typeof import("./game-facts")>()),
-  readGameFacts: vi.fn(),
-  readReleaseCatalogue: vi.fn(),
 }));
 
 /** The shop's rule, read from a shard's games directory and its confirmed enrollment. Times are seconds. */
@@ -42,22 +35,17 @@ const gameOf = (id: number, status = "Live", mode = "frontier") => ({
   expedition: { seed: calendar.seed.toString(), day_unit_seconds: UNIT },
 });
 const NOW = START + UNIT * 4;
-const SEASON_ONE_SPENDS = FRAGMENT_SPEND_COMMANDS.reduce(
-  (mask, command) => mask | BigInt(nativeCommandBits[command]),
-  0n,
-);
 const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, GUARDIAN_KEY);
 
 const databases: { close(): Promise<void> }[] = [];
 beforeEach(() => {
   vi.mocked(readEnrolledAccounts).mockReset();
-  vi.mocked(readGameFacts).mockReset();
 });
 afterEach(async () => {
   for (const database of databases.splice(0)) await database.close();
 });
 
-const envOn = async (games: unknown[], enrolled: string[] | Error, commandMask = SEASON_ONE_SPENDS) => {
+const envOn = async (games: unknown[], enrolled: string[] | Error) => {
   const database = createTestD1();
   databases.push(database);
   await database.db.batch(migrationStatements().map((sql) => database.db.prepare(sql)));
@@ -68,22 +56,14 @@ const envOn = async (games: unknown[], enrolled: string[] | Error, commandMask =
     if (enrolled instanceof Error) throw enrolled;
     return enrolled;
   });
-  vi.mocked(readReleaseCatalogue).mockResolvedValue({} as never);
-  vi.mocked(readGameFacts).mockImplementation(async () => {
-    if (enrolled instanceof Error) throw enrolled;
-    return {
-      require: () => ({ command_mask: commandMask }),
-      inGame: () => enrolled.map((owner) => ({ owner: BigInt(owner) })),
-    } as never;
-  });
   const fetchShard = (async () => Response.json({ chain: CHAIN, games })) as typeof fetch;
   const env = { DB: database.db, GUARDIAN: { publicKey: async () => GUARDIAN_KEY } } as unknown as IdentityEnv;
   return { env, fetchShard };
 };
 
-const shopOn = async (games: unknown[], enrolled: string[] | Error, commandMask = SEASON_ONE_SPENDS) => {
-  const { env, fetchShard } = await envOn(games, enrolled, commandMask);
-  return shopAccessOf(env, fetchShard, () => NOW);
+const shopOn = async (games: unknown[], enrolled: string[] | Error, now = NOW) => {
+  const { env, fetchShard } = await envOn(games, enrolled);
+  return shopAccessOf(env, fetchShard, () => now);
 };
 
 it("lists every running Season game the account is enrolled in, and none it is not, nor a testnet game", async () => {
@@ -112,31 +92,20 @@ it("lists a Frontier game the account entered before its first day, and none tha
   expect(await enteredGamesOf(env, fetchShard, () => NOW)("0xa1")).toEqual([{ chainId: CHAIN, gameId: 5 }]);
 });
 
-it("seats an enrolled player of a running Frontier game", async () => {
-  const access = await shopOn([gameOf(1)], [accountOf("0xa1")]);
-  expect(await access("0xa1", { chainId: CHAIN, gameId: 1 })).toBe(true);
-  expect(readGameFacts).toHaveBeenCalledWith(
-    "https://shard.test",
-    1,
-    ["PlayerEntry", "SliceRules"],
-    NOW * 1000,
-    { actor: accountOf("0xa1") },
-    {},
-  );
+it("seats an enrolled player of an open season game from before its first day until its end, and not after", async () => {
+  const game = { chainId: CHAIN, gameId: 1 };
+  for (const now of [START - UNIT, START, calendar.endAt - 1])
+    expect(await (await shopOn([gameOf(1, "Registration")], [accountOf("0xa1")], now))("0xa1", game)).toBe(true);
+  expect(await (await shopOn([gameOf(1)], [accountOf("0xa1")], calendar.endAt))("0xa1", game)).toBe(false);
 });
 
-it("opens no shop in a game whose rules take no Fragment spend, and opens it once one spend is on", async () => {
-  expect(await (await shopOn([gameOf(1)], [accountOf("0xa1")], 0n))("0xa1", { chainId: CHAIN, gameId: 1 })).toBe(false);
-  const reroll = BigInt(nativeCommandBits.RerollOath);
-  expect(await (await shopOn([gameOf(1)], [accountOf("0xa1")], reroll))("0xa1", { chainId: CHAIN, gameId: 1 })).toBe(
-    true,
+it("seats no one who is not enrolled in that game, and no one in a game that is not an open season game", async () => {
+  const access = await shopOn(
+    [gameOf(1), gameOf(2, "Ended"), gameOf(3, "Live", "blitz"), { ...gameOf(4), name: testnetGameName(START) }],
+    [accountOf("0xa1")],
   );
-});
-
-it("seats no one who is not enrolled in that game, and no one in a game that does not run", async () => {
-  const access = await shopOn([gameOf(1), gameOf(2, "Ended"), gameOf(3, "Live", "blitz")], [accountOf("0xa1")]);
   expect(await access("0xb2", { chainId: CHAIN, gameId: 1 })).toBe(false);
-  for (const gameId of [2, 3, 9]) expect(await access("0xa1", { chainId: CHAIN, gameId })).toBe(false);
+  for (const gameId of [2, 3, 4, 9]) expect(await access("0xa1", { chainId: CHAIN, gameId })).toBe(false);
   expect(await access("0xa1", { chainId: "0x2", gameId: 1 })).toBe(false);
 });
 

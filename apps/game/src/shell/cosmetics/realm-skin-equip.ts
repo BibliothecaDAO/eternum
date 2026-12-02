@@ -5,11 +5,11 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { create } from "zustand";
 
 import { resolveEntryContextFromLandingSelection } from "@/game-entry/context";
-import { joinGameplayAccount, markGameplayAccountUnavailable } from "@/hooks/context/gameplay-account-sync";
+import { markGameplayAccountUnavailable } from "@/hooks/context/gameplay-account-sync";
 import { useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { requireOpenShard } from "@/runtime/world/shards";
 
+import { gameplaySignerFor } from "../gameplay-signer";
 import { type DirectoryGame, useAwaitDirectoryBlock, useDirectory } from "../herald";
 
 type EquipRequest = { id: symbol; family: number; sessionId: string } & (
@@ -32,13 +32,6 @@ function updateEquipRequest(scope: string, id: symbol, request?: EquipRequest) {
     return next;
   }, true);
 }
-
-const signerFor = async (chainId: string, realmsId: string, retrying: boolean) => {
-  const { account, owner } = useAccountStore.getState();
-  if (!retrying && account && owner === realmsId && BigInt(await account.getChainId()) === BigInt(chainId))
-    return account;
-  return joinGameplayAccount(await requireOpenShard(chainId), realmsId);
-};
 
 export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlayerStructure | null) => {
   const identity = useIdentitySession();
@@ -94,7 +87,7 @@ export const useRealmSkinEquip = (game: DirectoryGame | null, realm: HeraldPlaye
           try {
             const [{ submitGameCommand }, signer] = await Promise.all([
               import("@/services/game-command"),
-              signerFor(game.chainId, realmsId, previous?.sessionId === sessionId),
+              gameplaySignerFor(game.chainId, realmsId, previous?.sessionId === sessionId),
             ]);
             if (!isCurrent()) {
               updateEquipRequest(scope, id);

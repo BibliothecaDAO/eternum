@@ -13,6 +13,7 @@ import {
   PHONE_TRAY_SWEEP,
   PROFILE_HUB_TAB_SWEEP,
   SELECTION_CARD_SWEEP,
+  SHOP_CONFIRM_SWEEP,
   SHELL_MODAL_SWEEP,
   SHELL_ROUTE_SWEEP,
 } from "./panel-registry";
@@ -30,6 +31,7 @@ describe("panel sweep registry", () => {
       ...Object.values(HUD_SURFACE_SWEEP),
       ...Object.values(SELECTION_CARD_SWEEP).flat(),
       ...Object.values(OVERLAY_SHEET_SWEEP),
+      ...Object.values(SHOP_CONFIRM_SWEEP),
       ...Object.values(PHONE_TRAY_SWEEP),
       ...Object.values(DESKTOP_APP_PLACE_SWEEP),
       ...Object.values(PROFILE_HUB_TAB_SWEEP),
@@ -50,6 +52,7 @@ describe("panel sweep registry", () => {
       "realm",
       "research",
       "shop",
+      "shop-confirm",
       "season",
       "oath-pick",
       "deploy",

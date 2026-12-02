@@ -1,4 +1,6 @@
 .shop-offers {
+  --offer-tile: 158px;
+  --offer-tile-gap: theme(spacing.2);
   display: flex;
   flex-direction: column;
   gap: theme(spacing.5);
@@ -59,7 +61,9 @@
 .shop-offers__card {
   position: relative;
   display: grid;
+  width: 100%;
   overflow: hidden;
+  text-align: start;
   border: 1px solid color-mix(in srgb, var(--offer-gold) 48%, transparent);
   border-radius: var(--offer-radius);
   background:
@@ -120,6 +124,7 @@
 }
 
 .shop-offers__card-title {
+  display: block;
   font-family: var(--offer-face);
   font-size: var(--offer-text-title);
   line-height: 1.05;
@@ -146,16 +151,39 @@
   gap: theme(spacing.1);
 }
 
-.shop-offers__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: theme(spacing.2);
+.shop-offers__card > .shop-offers__price-tag {
+  grid-column: 1 / -1;
+  order: 3;
+  min-height: 48px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.shop-offers__tile > .shop-offers__price-tag {
+  width: calc(100% + 2 * theme(spacing.2));
+  margin: auto calc(-1 * theme(spacing.2)) calc(-1 * theme(spacing.3));
+  border-width: 1px 0 0;
+  border-radius: 0 0 calc(var(--offer-radius) - 1px) calc(var(--offer-radius) - 1px);
+}
+
+.shop-offers__note {
+  color: var(--offer-muted);
+  font-weight: 700;
+  font-size: var(--offer-text-label);
+}
+
+.shop-offers__note[data-tone="good"] {
+  color: var(--offer-good);
+}
+
+.shop-offers__note[data-tone="bad"] {
+  color: var(--offer-bad);
 }
 
 .shop-offers__was {
-  color: var(--offer-muted);
+  opacity: 0.6;
   font-weight: 700;
+  font-size: var(--offer-text-label);
 }
 
 .shop-offers__ribbon {
@@ -234,16 +262,36 @@
 
 .shop-offers__shelf {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(158px, calc(50% - theme(spacing.1))), 1fr));
-  gap: theme(spacing.2);
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--offer-tile), calc(50% - var(--offer-tile-gap) / 2)), 1fr));
+  gap: var(--offer-tile-gap);
+}
+
+.shop-offers__shelves {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 1400px;
+  row-gap: inherit;
+  column-gap: theme(spacing.8);
+}
+
+.shop-offers__shelves > .shop-offers__section {
+  flex: var(--shelf-tiles) 1
+    calc(var(--shelf-tiles) * (var(--offer-tile) + var(--offer-tile-gap)) - var(--offer-tile-gap));
+  min-width: 0;
+}
+
+.shop-offers__shelves .shop-offers__shelf {
+  flex-grow: 1;
 }
 
 .shop-offers__tile {
   position: relative;
   display: flex;
+  width: 100%;
   flex-direction: column;
   align-items: center;
   gap: theme(spacing.2);
+  text-align: center;
   padding: theme(spacing.2) theme(spacing.2) theme(spacing.3);
   border: 1px solid var(--offer-line);
   border-radius: var(--offer-radius);
@@ -296,12 +344,39 @@
   line-height: 1.15;
 }
 
-.shop-offers__tile-name--amount {
+.shop-offers__tile-amount {
   display: inline-flex;
   align-items: center;
   gap: theme(spacing.1);
-  min-height: 0;
   font-size: var(--offer-text-heading);
+}
+
+.shop-offers__tile-icon {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: calc(var(--offer-radius) - 4px);
+  background: radial-gradient(circle, color-mix(in srgb, var(--offer-gold) 18%, transparent), var(--offer-well) 70%);
+}
+
+.shop-offers__tile-detail {
+  color: var(--offer-muted);
+  font-size: var(--offer-text-label);
+  line-height: 1.2;
+}
+
+.shop-offers__held {
+  position: absolute;
+  top: theme(spacing.1);
+  right: theme(spacing.1);
+  padding: 0 theme(spacing.2);
+  border: 1px solid color-mix(in srgb, var(--offer-gold) 50%, transparent);
+  border-radius: 9999px;
+  background: var(--offer-well);
+  color: var(--offer-gold);
+  font-weight: 800;
+  font-size: var(--offer-text-label);
 }
 
 .shop-offers__chips {
@@ -322,10 +397,69 @@
   font-size: var(--offer-text-label);
 }
 
-.shop-offers__tile-actions {
+.shop-offers__price-tag {
+  display: flex;
   width: 100%;
+  min-height: 40px;
   margin-top: auto;
-  display: grid;
+  align-items: center;
+  justify-content: center;
+  gap: theme(spacing.3);
+  padding: 0 theme(spacing.3);
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--offer-gold) 40%, transparent);
+  color: var(--offer-gold);
+  font-weight: 800;
+  font-size: var(--offer-text-heading);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shop-offers__price-fragments {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+[data-offer-buy] .shop-offers__price-tag {
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--offer-gold) 100%, white 12%), var(--offer-gold));
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--offer-dark) 30%, transparent);
+  color: var(--offer-dark);
+}
+
+[data-offer-buy] {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease,
+    filter 120ms ease;
+}
+
+@media (hover: hover) {
+  [data-offer-buy]:hover:not(:disabled) {
+    border-color: var(--offer-gold);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--offer-gold) 30%, transparent);
+    transform: translateY(-2px);
+  }
+}
+
+[data-offer-buy]:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+  filter: brightness(0.92);
+  box-shadow: none;
+}
+
+[data-offer-buy]:focus-visible {
+  outline: 2px solid var(--offer-gold);
+  outline-offset: 3px;
+}
+
+[data-offer-buy]:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
 .shop-offers__price {

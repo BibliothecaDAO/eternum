@@ -18,6 +18,7 @@ export const leaderEarnedCents = (bands: readonly number[]): number =>
 
 export const leaderGiftCents = (fragments: number): number => fragments * FRAGMENT_CENTS * LEADER_FRAGMENT_SHARE;
 export const FRAGMENT_SPEND_COMMANDS = ["BuySeal", "BuyGiftSeal", "BuyItem", "UseItem", "RerollOath"] as const;
+export type FragmentSpendCommand = (typeof FRAGMENT_SPEND_COMMANDS)[number];
 
 /** Every LORDS amount the shop shows or charges is a multiple of this, so a price ends in 5 or 0. */
 const LORDS_STEP = 5;

@@ -16,12 +16,23 @@ const DELIVERY_WAIT_MS = 600_000;
 const POLL_MS = 2_000;
 const FRAGMENTS = 100;
 const PURCHASES = {
-  fragments: { name: "pay", button: `[data-buy-fragments="${FRAGMENTS}"]`, delivers: String(FRAGMENTS), credits: true },
-  welcome: { name: "welcome-pack", button: '[data-direct-buy="pack:Welcome"]', delivers: "pack", credits: false },
-  seal: { name: "ancient-seal", button: '[data-direct-buy="seal"]', delivers: "seal", credits: false },
+  fragments: {
+    name: "pay",
+    button: `[data-offer-buy="fragments:${FRAGMENTS}"]`,
+    delivers: String(FRAGMENTS),
+    credits: true,
+  },
+  welcome: { name: "welcome-pack", button: '[data-offer-buy="pack:Welcome"]', delivers: "pack", credits: false },
+  seal: {
+    name: "ancient-seal",
+    button: '[data-offer-buy="seal"]',
+    confirm: '[role="dialog"] [data-shop-pay="dollars"]',
+    delivers: "seal",
+    credits: false,
+  },
   welcomeGift: {
     name: "welcome-gift",
-    button: '[data-direct-buy="gift:pack:Welcome"]',
+    button: '[data-offer-buy="gift:pack:Welcome"]',
     delivers: "pack",
     credits: false,
     gift: true,
@@ -283,6 +294,8 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
   extraScreenshot("shop-before");
   browser.eval(walletScript(wallets));
   if (!click(browser, purchase.button)) return { blocked: `no ${purchase.button} to press`, before };
+  if (purchase.confirm && !(await until(() => click(browser, purchase.confirm), Date.now() + WAIT_MS)))
+    return { failed: "the Seal's card opened no dollar payment", before };
   await until(() => click(browser, `[data-shop-checkout-drawer] [data-rail="${rail}"]`), Date.now() + WAIT_MS);
   if (!click(browser, "[data-shop-checkout-drawer] .shop-checkout button"))
     return { failed: "no Pay button in the checkout", before };
@@ -492,7 +505,7 @@ const LAB_SHOP = "/lab/app/fragments/shop?capture=1";
 async function captureLabPayPicker({ browser, extraScreenshot }) {
   const origin = browser.read(`JSON.stringify(location.origin)`);
   browser.run(["open", `${origin}${LAB_SHOP}`]);
-  const pack = '[data-buy-fragments="1000"]';
+  const pack = '[data-offer-buy="fragments:1000"]';
   const opened = await until(
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(pack)})))`),
     Date.now() + WAIT_MS,

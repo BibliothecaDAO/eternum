@@ -1,4 +1,4 @@
-import type { AspectId } from "@bibliothecadao/types";
+import type { AspectId, FragmentSpendCommand } from "@bibliothecadao/types";
 
 export type TriumphStage = 1 | 2 | 3 | 4;
 
@@ -86,6 +86,7 @@ export interface HeraldPlayerGameState {
   structures: HeraldPlayerStructure[];
   today_quest?: HeraldPlayerQuest | null;
   fragments: number | null;
+  fragment_spends?: FragmentSpendCommand[];
   ancient_seal: boolean;
   welcome_pack?: boolean;
 }

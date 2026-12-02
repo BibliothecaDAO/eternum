@@ -1,6 +1,6 @@
 import type { IdentityAuth } from "./auth";
-import { ONCE_ONLY_SHOP_PACKS, spendsFragments, type ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts, runningFrontierGameIds } from "./day-open";
+import { ONCE_ONLY_SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
+import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts } from "./day-open";
 import { directoryShard, directoryShardOf, fetchShardGames, gamesUrl } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
@@ -107,7 +107,6 @@ const shardGame = (shard: { chainId: string; url: string }, gameId: number): Sha
   shardUrl: shard.url,
 });
 
-const SHOP_MODELS = ["PlayerEntry", "SliceRules"] as const;
 const ENTITLEMENT_MODELS = ["Seal", "PackClaimed"] as const;
 
 export const shopEntitlementsOf = (
@@ -142,7 +141,6 @@ export const shopEntitlementsOf = (
   };
 };
 
-/** The shop's rule, read from the game's shard: its directory says the game runs, its enrollment says who plays. */
 export const shopAccessOf = (
   env: Pick<IdentityEnv, "DB" | "GUARDIAN">,
   fetchShard: typeof fetch,
@@ -150,26 +148,16 @@ export const shopAccessOf = (
 ): ShopAccess => {
   const accountOf = playerAccounts(env);
   return async (realmsId, { chainId, gameId }) => {
-    const shard = await directoryShardOf(env.DB, chainId);
-    if (!shard) return false;
-    const running = runningFrontierGameIds(await fetchShardGames(shard, gamesUrl(shard, null), fetchShard), now());
-    if (!running.includes(gameId)) return false;
-    const account = await accountOf(realmsId);
-    const catalogue = await readReleaseCatalogue(shard.url);
-    const facts = await readGameFacts(shard.url, gameId, SHOP_MODELS, now() * 1000, { actor: account }, catalogue);
-    if (!spendsFragments(facts.require("SliceRules", { game_id: gameId }))) return false;
-    return [...facts.inGame("PlayerEntry", gameId)].some((entry) => entry.owner === BigInt(account));
+    const open = (await openSeasonGames(env, fetchShard, now())).find(
+      (game) => game.chainId === chainId && game.gameId === gameId,
+    );
+    return open !== undefined && isEnrolled(open.shardUrl, gameId, await accountOf(realmsId));
   };
 };
 
 const isEnrolled = async (shardUrl: string, gameId: number, account: string) =>
   (await readEnrolledAccounts(shardUrl, gameId)).some((owner) => BigInt(owner) === BigInt(account));
 
-/**
- * Every shop read goes through here: the signed-in account and its seat in the game the request names, or the response
- * that refuses it. No session is 401, no valid game 400, a shard that cannot say 503, and a game that does not run or
- * does not have this account as a player 404: there is no shop outside a running Frontier game one plays in.
- */
 export async function authorizeShop(
   request: Request,
   auth: IdentityAuth,

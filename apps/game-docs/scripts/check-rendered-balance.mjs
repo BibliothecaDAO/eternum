@@ -504,7 +504,7 @@ export const frontierPhrases = (
         `Realm NFT (your home settled on it) +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%`,
         `Wonder Realm NFT (your home settled on it) +${n(preset.dailyQuest.bonusPercent - 100)}%`,
         shopWords.sealPaysNext(Math.ceil(nativeFragments.SEAL_FRAGMENTS / nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)),
-        `Gift Pass Code`,
+        shopWords.giftPass,
         staminaRule,
         rerollRule,
         fillRelicsRule,

@@ -7,11 +7,9 @@ import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
 import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
 import {
-  nativeFragmentConstants,
   questBonusFrom,
   questBonusPercent,
   questBonusPercents,
-  SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
@@ -19,21 +17,32 @@ import {
   type QuestBonusPercents,
   type QuestBonusSource,
   type ShopItemKind,
-  type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import { bundleForFragments, formatCharge, formatDollars, formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
+import { payOnce, type SealCall, useInFlight } from "@/hooks/store/use-actions-in-flight";
+import { paySealOnce, type SealPayment, useSealPayment } from "@/hooks/store/use-seal-payment";
+import { untilSettled } from "@/sync/action-outcome";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { invalidateGiftedSealCodes, useGiftedSealCodes, type GiftedSealCode } from "@/shell/play/gifted-seal-codes";
 import { useRedeemSealCode } from "@/shell/play/seal-code";
 import { GiftedSealCodesList, type GiftedSealCodesSurface } from "@/shell/shop/gifted-seal-codes-list";
-import { SEAL_ART_URL, shopItemMeaning, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { SEAL_ART_URL, shopItemMeaning, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudChip, HudField, HudNotice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
+import {
+  HudButton,
+  HudChip,
+  HudConfirm,
+  HudField,
+  HudModalLayer,
+  HudNotice,
+  HudRow,
+  HudSheet,
+  HudTabs,
+} from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
@@ -58,7 +67,29 @@ import {
   purchaseItems,
 } from "../value/shop-items";
 import { RedeemedReveal } from "./reward-reveal";
-import { FragmentTile, OfferCard, OfferSection, OfferShelf, PackTile, ShopOffers } from "./shop-offers";
+import {
+  firstSealFor,
+  ItemConfirm,
+  NO_SEAL_SALES,
+  SEAL_CALL_WORDS,
+  SealConfirm,
+  sealPrices,
+  sealSales,
+  type SealFor,
+  type ShopConfirmSurface,
+} from "./shop-confirm";
+import {
+  FragmentTile,
+  OfferCard,
+  OfferNote,
+  OfferSection,
+  OfferShelf,
+  OfferShelves,
+  offerTarget,
+  OfferTile,
+  PackTile,
+  ShopOffers,
+} from "./shop-offers";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
   keyof typeof STORE_PRODUCTS,
@@ -74,9 +105,6 @@ const SHOP_MODELS = [
   "PackClaimed",
   "GiftSealPurchase",
 ] as const;
-const PASS_PRICE = nativeFragmentConstants.SEAL_FRAGMENTS;
-const PASS_KEY = 0;
-const GIFT_KEY = 1;
 const ITEM_ACTION_KEY = 3;
 
 const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
@@ -91,7 +119,7 @@ const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
   notice: (line) => <HudNotice tone="bad" line={line} />,
 };
 
-export type PassState = { held: true } | { held: false; buying: boolean; onBuy: (() => void) | null };
+export type PassState = { held: true } | { held: false; onBuy: (() => unknown) | null };
 
 export interface ShopViewProps {
   fragments: number;
@@ -101,11 +129,11 @@ export interface ShopViewProps {
   bag: Record<ShopItemKind, number>;
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
-  gifting: boolean;
+  sealPayment: SealPayment;
   gifts: readonly GiftedSealCode[];
-  onBuyItem: ((kind: ShopItemKind) => void) | null;
+  onBuyItem: ((kind: ShopItemKind) => unknown) | null;
   onDirectCheckout: (target: DirectPurchaseTarget) => void;
-  onBuyGiftSeal: (() => void) | null;
+  onBuyGiftSeal: (() => unknown) | null;
   code: ReactNode;
   onGetFragments: (fragments: number | null) => void;
   onClose: () => void;
@@ -184,7 +212,7 @@ export const ShopView = ({
   bag,
   welcomeClaimed,
   buyingItem,
-  gifting,
+  sealPayment,
   gifts,
   onBuyItem,
   onDirectCheckout,
@@ -194,118 +222,172 @@ export const ShopView = ({
   onClose,
 }: ShopViewProps) => {
   const webCheckout = allowsWebCheckout();
+  const [asking, setAsking] = useState<Asking | null>(null);
+  const busy = sealPayment.sending && SEAL_CALL_WORDS[sealPayment.sending].busy;
+  const seal = pass
+    ? sealSales({
+        held: pass.held,
+        me: { spend: pass.held ? null : pass.onBuy, busy },
+        gift: { spend: onBuyGiftSeal, busy },
+        dollars: webCheckout,
+      })
+    : NO_SEAL_SALES;
+  const sealCard = seal.me ?? seal.gift;
   const showWelcome = webCheckout || welcomeClaimed;
   const showPass =
     pass === null || pass.held || pass.onBuy !== null || webCheckout || onBuyGiftSeal !== null || gifts.length > 0;
-  const buyPack = (packId: ShopPackId) => onDirectCheckout({ kind: "pack", packId });
+  const welcome: DirectPurchaseTarget = welcomeClaimed
+    ? { kind: "pack", packId: "Welcome", gift: true }
+    : { kind: "pack", packId: "Welcome" };
+  const payer = {
+    surface: HUD_CONFIRM_SURFACE,
+    fragments,
+    webCheckout,
+    onDone: () => setAsking((current) => (current === asking ? null : current)),
+  };
 
   return (
-    <HudSheet
-      label={SHOP_WORDS.title}
-      beside={
-        <ShopHeaderActions
-          fragments={fragments}
-          webCheckout={webCheckout}
-          onGetFragments={() => onGetFragments(null)}
+    <>
+      <HudSheet
+        label={SHOP_WORDS.title}
+        beside={
+          <ShopHeaderActions
+            fragments={fragments}
+            webCheckout={webCheckout}
+            onGetFragments={() => onGetFragments(null)}
+          />
+        }
+        onClose={onClose}
+        openSound="shop.open"
+      >
+        <div className="shop-vault" data-shop-vault="">
+          <ShopOffers surface="hud">
+            {showWelcome && (
+              <OfferCard
+                offer="Welcome"
+                title={SHOP_WORDS.packs.Welcome}
+                art={shopPackArt("Welcome")}
+                perks={purchaseItems({ kind: "pack", packId: "Welcome" }, questBonus)}
+                owned={welcomeClaimed}
+                savings={packSavingsPercent("Welcome")}
+                wasCents={packRetailCents("Welcome")}
+                prices={webCheckout ? [{ dollars: SHOP_PACK_PRICE_CENTS.Welcome }] : []}
+                note={!welcomeClaimed && bonusNote !== null && <OfferNote tone="good" line={bonusNote} />}
+                buy={
+                  webCheckout ? { target: offerTarget.direct(welcome), onBuy: () => onDirectCheckout(welcome) } : null
+                }
+              />
+            )}
+            {showPass && (
+              <OfferCard
+                offer="seal"
+                title={SHOP_WORDS.pass}
+                art={SEAL_ART_URL}
+                perks={purchaseItems({ kind: "seal" }, questBonus)}
+                owned={pass?.held === true}
+                savings={null}
+                wasCents={null}
+                prices={sealCard ? sealPrices(sealCard) : []}
+                buy={
+                  sealCard && {
+                    target: offerTarget.direct(sealCard.target),
+                    onBuy: () => setAsking({ kind: "seal", sealFor: firstSealFor(seal) }),
+                  }
+                }
+                note={<SealNote refused={sealPayment.refused} bonusNote={pass?.held ? null : bonusNote} />}
+              />
+            )}
+            {(onBuyItem || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0)) && (
+              <SuppliesShelf
+                bag={bag}
+                buyingItem={buyingItem}
+                onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
+              />
+            )}
+            {webCheckout && (
+              <OfferShelves>
+                <OfferSection title={SHOP_WORDS.packsHeading} tiles={REPEATABLE_SHOP_PACKS.length}>
+                  <OfferShelf data-shop-packs="">
+                    {REPEATABLE_SHOP_PACKS.map((packId) => (
+                      <PackTile
+                        key={packId}
+                        packId={packId}
+                        buy={{
+                          target: offerTarget.direct({ kind: "pack", packId }),
+                          onBuy: () => onDirectCheckout({ kind: "pack", packId }),
+                        }}
+                      />
+                    ))}
+                  </OfferShelf>
+                </OfferSection>
+                <OfferSection title={SHOP_WORDS.fragmentsHeading} tiles={FRAGMENT_PRODUCTS.length}>
+                  <OfferShelf data-fragment-packs="">
+                    {FRAGMENT_PRODUCTS.map(([product, pack]) => (
+                      <FragmentTile
+                        key={product}
+                        product={product}
+                        buy={{
+                          target: offerTarget.fragments(pack.fragments),
+                          onBuy: () => onGetFragments(pack.fragments),
+                        }}
+                      />
+                    ))}
+                  </OfferShelf>
+                </OfferSection>
+              </OfferShelves>
+            )}
+          </ShopOffers>
+          {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={HUD_GIFT_SURFACE} />}
+          {code}
+        </div>
+      </HudSheet>
+      {asking?.kind === "seal" && (
+        <SealConfirm
+          {...payer}
+          sales={seal}
+          sealFor={asking.sealFor}
+          onSealFor={(sealFor) => setAsking({ kind: "seal", sealFor })}
+          onCheckout={onDirectCheckout}
         />
-      }
-      onClose={onClose}
-      openSound="shop.open"
-    >
-      <div className="shop-vault" data-shop-vault="">
-        <ShopOffers surface="hud">
-          {showWelcome && (
-            <OfferCard
-              offer="Welcome"
-              title={SHOP_WORDS.packs.Welcome}
-              art={shopPackArt("Welcome")}
-              perks={purchaseItems({ kind: "pack", packId: "Welcome" }, questBonus)}
-              owned={welcomeClaimed}
-              savings={packSavingsPercent("Welcome")}
-              wasCents={packRetailCents("Welcome")}
-              note={!welcomeClaimed && bonusNote !== null && <HudNotice tone="good" line={bonusNote} />}
-              actions={
-                webCheckout &&
-                (welcomeClaimed ? (
-                  <HudButton
-                    kind="secondary"
-                    size="sm"
-                    icon={shopPackMeaning("Welcome")}
-                    data-gift-pack="Welcome"
-                    onClick={() => onDirectCheckout({ kind: "pack", packId: "Welcome", gift: true })}
-                  >
-                    {SHOP_WORDS.giftAction(SHOP_PACK_PRICE_CENTS.Welcome)}
-                  </HudButton>
-                ) : (
-                  <HudButton kind="primary" size="sm" data-buy-pack="Welcome" onClick={() => buyPack("Welcome")}>
-                    {formatDollars(SHOP_PACK_PRICE_CENTS.Welcome)}
-                  </HudButton>
-                ))
-              }
-            />
-          )}
-          {showPass && (
-            <SealOffer
-              pass={pass}
-              fragments={fragments}
-              questBonus={questBonus}
-              bonusNote={bonusNote}
-              gifting={gifting}
-              webCheckout={webCheckout}
-              onDirectBuy={() => onDirectCheckout({ kind: "seal" })}
-              onDirectGift={() => onDirectCheckout({ kind: "seal", gift: true })}
-              onBuyGiftSeal={onBuyGiftSeal}
-            />
-          )}
-          {(onBuyItem || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0)) && (
-            <SuppliesGrid fragments={fragments} bag={bag} buyingItem={buyingItem} onBuyItem={onBuyItem} />
-          )}
-          {webCheckout && (
-            <OfferSection title={SHOP_WORDS.packsHeading}>
-              <OfferShelf data-shop-packs="">
-                {REPEATABLE_SHOP_PACKS.map((packId) => (
-                  <PackTile
-                    key={packId}
-                    packId={packId}
-                    actions={
-                      <HudButton kind="primary" size="sm" data-buy-pack={packId} onClick={() => buyPack(packId)}>
-                        {formatDollars(SHOP_PACK_PRICE_CENTS[packId])}
-                      </HudButton>
-                    }
-                  />
-                ))}
-              </OfferShelf>
-            </OfferSection>
-          )}
-          {webCheckout && (
-            <OfferSection title={SHOP_WORDS.fragmentsHeading}>
-              <OfferShelf data-fragment-packs="">
-                {FRAGMENT_PRODUCTS.map(([product, pack]) => (
-                  <FragmentTile
-                    key={product}
-                    product={product}
-                    fragments={pack.fragments}
-                    actions={
-                      <HudButton
-                        kind="primary"
-                        size="sm"
-                        data-buy-fragments={pack.fragments}
-                        onClick={() => onGetFragments(pack.fragments)}
-                      >
-                        {formatDollars(pack.cents)}
-                      </HudButton>
-                    }
-                  />
-                ))}
-              </OfferShelf>
-            </OfferSection>
-          )}
-        </ShopOffers>
-        {gifts.length > 0 && <GiftedSealCodesList gifts={gifts} surface={HUD_GIFT_SURFACE} />}
-        {code}
-      </div>
-    </HudSheet>
+      )}
+      {asking?.kind === "item" && onBuyItem && <ItemConfirm {...payer} item={asking.item} onBuyItem={onBuyItem} />}
+    </>
   );
+};
+
+const SealNote = ({ refused, bonusNote }: { refused: SealCall | null; bonusNote: string | null }) => {
+  if (refused) return <OfferNote tone="bad" line={SEAL_CALL_WORDS[refused].failed} />;
+  return bonusNote !== null && <OfferNote tone="good" line={bonusNote} />;
+};
+
+type Asking =
+  | { readonly kind: "seal"; readonly sealFor: SealFor }
+  | { readonly kind: "item"; readonly item: ShopItemKind };
+
+const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
+  Frame: ({ question, pay, onPay, onCancel, children }) => (
+    <HudModalLayer onClose={onCancel}>
+      <div data-shop-confirm="" className="shop-confirm">
+        <HudConfirm
+          question={question}
+          verb={pay.verb}
+          busy={pay.busy}
+          disabled={pay.disabled}
+          onConfirm={onPay}
+          onCancel={onCancel}
+        >
+          {children}
+        </HudConfirm>
+      </div>
+    </HudModalLayer>
+  ),
+  SealChoice: ({ tabs, value, onChange }) => <HudTabs tabs={tabs} value={value} onChange={onChange} />,
+  Line: ({ line }) => <span className="text-hud-label text-hud-muted">{line}</span>,
+  OtherPay: ({ pay }) => (
+    <HudButton kind="secondary" data-shop-pay={pay.kind} disabled={pay.disabled} onClick={pay.onPay}>
+      {pay.verb}
+    </HudButton>
+  ),
 };
 
 const ShopHeaderActions = ({
@@ -333,225 +415,42 @@ const ShopHeaderActions = ({
   </div>
 );
 
-const SealOffer = ({
-  pass,
-  fragments,
-  questBonus,
-  bonusNote,
-  gifting,
-  webCheckout,
-  onDirectBuy,
-  onDirectGift,
-  onBuyGiftSeal,
-}: {
-  pass: PassState | null;
-  fragments: number;
-  questBonus: number | null;
-  bonusNote: string | null;
-  gifting: boolean;
-  webCheckout: boolean;
-  onDirectBuy: () => void;
-  onDirectGift: () => void;
-  onBuyGiftSeal: (() => void) | null;
-}) => {
-  const held = pass?.held === true;
-  return (
-    <OfferCard
-      offer="seal"
-      title={SHOP_WORDS.pass}
-      art={SEAL_ART_URL}
-      perks={purchaseItems({ kind: "seal" }, questBonus)}
-      owned={held}
-      savings={null}
-      wasCents={null}
-      actions={
-        held ? (
-          <>
-            {webCheckout && (
-              <HudButton kind="secondary" size="sm" icon="final-seal" data-gift-seal-direct="" onClick={onDirectGift}>
-                {SHOP_WORDS.giftAction(SEAL_PRICE_CENTS)}
-              </HudButton>
-            )}
-            {onBuyGiftSeal && (
-              <HudButton
-                kind="secondary"
-                size="sm"
-                icon="fragment"
-                data-buy-gift-seal=""
-                disabled={fragments < PASS_PRICE}
-                busy={gifting ? SHOP_WORDS.gifting : undefined}
-                onClick={onBuyGiftSeal}
-              >
-                {SHOP_WORDS.giftPass} · {formatCharge(PASS_PRICE)}
-              </HudButton>
-            )}
-          </>
-        ) : (
-          pass && (
-            <SealBuyButtons
-              pass={pass}
-              fragments={fragments}
-              gifting={gifting}
-              webCheckout={webCheckout}
-              onDirectBuy={onDirectBuy}
-              onBuyGiftSeal={onBuyGiftSeal}
-            />
-          )
-        )
-      }
-      note={<SealNote pass={pass} fragments={fragments} bonusNote={bonusNote} />}
-    />
-  );
-};
-
-const SealBuyButtons = ({
-  pass,
-  fragments,
-  gifting,
-  webCheckout,
-  onDirectBuy,
-  onBuyGiftSeal,
-}: {
-  pass: Extract<PassState, { held: false }>;
-  fragments: number;
-  gifting: boolean;
-  webCheckout: boolean;
-  onDirectBuy: () => void;
-  onBuyGiftSeal: (() => void) | null;
-}) => (
-  <>
-    {pass.onBuy && (
-      <HudButton
-        kind="primary"
-        size="sm"
-        icon="fragment"
-        data-buy-seal-fragments=""
-        aria-label={`${formatCharge(PASS_PRICE)} · ${SHOP_WORDS.getSealShort}`}
-        disabled={fragments < PASS_PRICE}
-        busy={pass.buying ? SHOP_WORDS.getting : undefined}
-        onClick={pass.onBuy}
-      >
-        {formatCharge(PASS_PRICE)}
-      </HudButton>
-    )}
-    {webCheckout && (
-      <HudButton kind="secondary" size="sm" data-buy-seal-direct="" onClick={onDirectBuy}>
-        {formatDollars(SEAL_PRICE_CENTS)}
-      </HudButton>
-    )}
-    {onBuyGiftSeal && (
-      <HudButton
-        kind="secondary"
-        size="sm"
-        icon="fragment"
-        data-buy-gift-seal=""
-        aria-label={`${SHOP_WORDS.giftPass} · ${formatCharge(PASS_PRICE)}`}
-        disabled={fragments < PASS_PRICE}
-        busy={gifting ? SHOP_WORDS.gifting : undefined}
-        onClick={onBuyGiftSeal}
-      >
-        {SHOP_WORDS.giftShort} · {formatCharge(PASS_PRICE)}
-      </HudButton>
-    )}
-  </>
-);
-
-const SealNote = ({
-  pass,
-  fragments,
-  bonusNote,
-}: {
-  pass: PassState | null;
-  fragments: number;
-  bonusNote: string | null;
-}) => {
-  if (!pass || pass.held) return null;
-  const more = Math.max(0, PASS_PRICE - fragments);
-  const bundle = pass.onBuy && more > 0 ? bundleForFragments(more) : null;
-  return (
-    <>
-      {bonusNote !== null && <HudNotice tone="good" line={bonusNote} />}
-      {bundle && (
-        <span data-shop-short className="text-hud-label text-hud-muted">
-          {SHOP_WORDS.short(fragments, bundle.fragments, bundle.cents)}
-        </span>
-      )}
-    </>
-  );
-};
-
-const SuppliesGrid = ({
-  fragments,
+const SuppliesShelf = ({
   bag,
   buyingItem,
-  onBuyItem,
+  onAsk,
 }: {
-  fragments: number;
   bag: Record<ShopItemKind, number>;
   buyingItem: ShopItemKind | null;
-  onBuyItem: ((kind: ShopItemKind) => void) | null;
+  onAsk: ((kind: ShopItemKind) => void) | null;
 }) => (
   <OfferSection title={SHOP_WORDS.suppliesHeading} cue={SHOP_WORDS.fragmentsOnly}>
-    <div className="shop-vault-grid" data-shop-items="">
+    <OfferShelf data-shop-items="">
       {SHOP_ITEM_KINDS.map((kind) => (
-        <SupplyTile
+        <OfferTile
           key={kind}
-          kind={kind}
-          held={bag[kind]}
-          fragments={fragments}
-          buying={buyingItem === kind}
-          busyAny={buyingItem !== null}
-          onBuy={onBuyItem && (() => onBuyItem(kind))}
+          data-shop-item={kind}
+          art={
+            <span className="shop-offers__tile-icon">
+              <Icon name={shopItemMeaning(kind)} size={112} />
+            </span>
+          }
+          corner={
+            bag[kind] > 0 && (
+              <span className="shop-offers__held" aria-label={SHOP_WORDS.ownedCount(bag[kind])}>
+                {SHOP_WORDS.bagCount(bag[kind])}
+              </span>
+            )
+          }
+          name={SHOP_WORDS.items[kind].name}
+          details={<span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>}
+          prices={onAsk ? [{ fragments: SHOP_ITEM_PRICE[kind] }] : []}
+          buy={onAsk && { target: offerTarget.item(kind), disabled: buyingItem !== null, onBuy: () => onAsk(kind) }}
         />
       ))}
-    </div>
+    </OfferShelf>
   </OfferSection>
 );
-
-const SupplyTile = ({
-  kind,
-  held,
-  fragments,
-  buying,
-  busyAny,
-  onBuy,
-}: {
-  kind: ShopItemKind;
-  held: number;
-  fragments: number;
-  buying: boolean;
-  busyAny: boolean;
-  onBuy: (() => void) | null;
-}) => {
-  const price = SHOP_ITEM_PRICE[kind];
-  return (
-    <div data-shop-item={kind} className="shop-vault-tile">
-      {held > 0 && (
-        <span className="shop-vault-tile__badge shop-vault-tile__badge--owned" aria-label={SHOP_WORDS.ownedCount(held)}>
-          {SHOP_WORDS.bagCount(held)}
-        </span>
-      )}
-      <Icon name={shopItemMeaning(kind)} size={36} />
-      <span className="shop-vault-tile__name">{SHOP_WORDS.items[kind].name}</span>
-      <span className="shop-vault-tile__detail">{SHOP_WORDS.items[kind].detail}</span>
-      {onBuy && (
-        <div className="shop-vault-tile__cta">
-          <HudButton
-            kind="secondary"
-            size="sm"
-            icon="fragment"
-            data-buy-item={kind}
-            disabled={fragments < price || busyAny}
-            busy={buying ? SHOP_WORDS.buying : undefined}
-            onClick={onBuy}
-          >
-            {formatCharge(price)}
-          </HudButton>
-        </div>
-      )}
-    </div>
-  );
-};
 
 export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind) => void }) => {
   const identity = useIdentitySession();
@@ -636,10 +535,9 @@ function useShopReading(
   const canBuySeal = useFragmentCommandEnabled("BuySeal");
   const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
   const canBuyItem = useFragmentCommandEnabled("BuyItem");
-  const sendingSeal = useInFlight("seal", PASS_KEY) !== undefined;
-  const sendingGift = useInFlight("seal", GIFT_KEY) !== undefined;
   const buyingItem = useInFlight("shopItem", ITEM_ACTION_KEY) ?? null;
   const gameId = configManager.getActiveGameId();
+  const sealPayment = useSealPayment(gameId);
   const owner = BigInt(account.account.address);
   const giftPurchaseCount = readGiftSealPurchaseCount(setup.store, gameId, owner);
   const giftsQuery = useGiftedSealCodes(identityOwner, { gameId, count: giftPurchaseCount });
@@ -652,15 +550,15 @@ function useShopReading(
   const welcomeClaimed = readPackClaimed(setup.store, gameId, owner, "Welcome");
 
   const buySeal = () =>
-    sendOnce("seal", PASS_KEY, true, () =>
-      setup.systemCalls.buy_seal({ signer: account.account as unknown as Account }),
+    paySealOnce(gameId, "buy_seal", () =>
+      untilSettled(setup.systemCalls.buy_seal({ signer: account.account as unknown as Account })),
     )
       .then(playOnApplied("shop.reward"))
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.passFailed));
 
   const buyGiftSeal = () =>
-    sendOnce("seal", GIFT_KEY, true, () =>
-      setup.systemCalls.buy_gift_seal({ signer: account.account as unknown as Account }),
+    paySealOnce(gameId, "buy_gift_seal", () =>
+      untilSettled(setup.systemCalls.buy_gift_seal({ signer: account.account as unknown as Account })),
     )
       .then(playOnApplied("shop.reward"))
       .then(() => {
@@ -669,7 +567,7 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.giftFailed));
 
   const buyItem = (kind: ShopItemKind) =>
-    sendOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
+    payOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
       setup.systemCalls.buy_item({
         signer: account.account as unknown as Account,
         itemKind: kind,
@@ -687,14 +585,14 @@ function useShopReading(
     pass: seal.known
       ? seal.known.present
         ? { held: true }
-        : { held: false, buying: sendingSeal, onBuy: canBuySeal ? buySeal : null }
+        : { held: false, onBuy: canBuySeal ? buySeal : null }
       : null,
     questBonus: percents?.full ?? null,
     bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
     welcomeClaimed,
     buyingItem,
-    gifting: sendingGift,
+    sealPayment,
     gifts: giftsQuery.data?.gifts ?? [],
     onBuyItem: canBuyItem ? buyItem : null,
     onBuyGiftSeal: canBuyGiftSeal ? buyGiftSeal : null,

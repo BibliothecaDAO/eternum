@@ -63,6 +63,7 @@ export {
   type RaceMemberRow,
 } from "./views/race";
 export {
+  fragmentCommandsSold,
   questBonusFrom,
   questBonusPercent,
   questBonusPercents,

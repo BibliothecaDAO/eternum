@@ -24,7 +24,6 @@ import { Loading } from "../loading";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { returnPathOf } from "../return-path";
-import { lordsOf } from "../value/ledger";
 import { invalidateLordsBalance } from "../value/use-lords-balance";
 import { usePayer } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
@@ -53,7 +52,7 @@ import {
   type CheckoutSelection,
   type InGameShopCheckoutRequest,
 } from "./in-game-checkout-store";
-import { quoteSplitOf, type FragmentQuote } from "./pay-tokens";
+import type { FragmentQuote } from "./pay-tokens";
 import { PayWith } from "./pay-with";
 import { CheckoutProduct } from "@/ui/features/frontier/shop/shop-offers";
 import { GiftReveal, RewardReveal } from "@/ui/features/frontier/shop/reward-reveal";
@@ -811,16 +810,11 @@ const Pay = ({
 }) => {
   const [sending, setSending] = useState(false);
   useReportPaymentBusy(sending);
-  const split = quoteSplitOf(paying.quote);
   const summary = purchaseSummary(paying.fragments, paying.target);
-  const label =
-    split.veLordsWei > 0n
-      ? FRAGMENTS_PAGE_WORDS.veLordsSplit(lordsOf(split.treasuryWei), lordsOf(split.veLordsWei))
-      : FRAGMENTS_PAGE_WORDS.treasuryReceives(lordsOf(split.treasuryWei));
   return (
     <AppPanel icon={summary.icon} title={summary.label}>
       <div className="flex flex-col gap-3" data-fragment-quote={paying.quote.id}>
-        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(paying.cents)} label={label} />
+        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(paying.cents)} />
         <PayWith
           payer={payer}
           passkey={passkey}
