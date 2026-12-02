@@ -183,7 +183,6 @@ const openEntry = async () => {
 };
 
 it("renders spectator entry before any head without reading the chain clock", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   useChainTimeStore.setState({ nowMs: null });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const container = document.createElement("div");
@@ -233,7 +232,6 @@ const signIn = (address: string | null) => {
 };
 
 it("starts a holder on their first Realm, wonders first, and founds with it", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(1440);
   signIn("0x456");
   const registered = relay(() => held(3, 538));
@@ -253,7 +251,6 @@ it("starts a holder on their first Realm, wonders first, and founds with it", as
 });
 
 it("lets a refused Realm claimant found with another Realm", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(1440);
   signIn("0x456");
   const sent: unknown[] = [];
@@ -282,7 +279,6 @@ it("lets a refused Realm claimant found with another Realm", async () => {
 });
 
 it("shows each account its own Realms in the same tab, and lets a pick of another wallet go to the new first Realm", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(1440);
   signIn("0x456");
   /** The relay answers for whichever account the session cookie names, by its linked wallet. */
@@ -315,7 +311,6 @@ it.each([
   { holds: "no linked wallet", wallet: null },
   { holds: "a wallet holding no Realm", wallet: "0x456" },
 ])("creates the realm of an account holding $holds without asking: nothing to choose", async ({ wallet }) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   signIn(wallet);
   const asked: string[] = [];
   const registered: unknown[] = [];
@@ -340,7 +335,6 @@ it.each([
 });
 
 it("asks with the failure said when a realm created without asking is refused, and tries no more by itself", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   signIn(null);
   let tries = 0;
   vi.stubGlobal("fetch", async () => {
@@ -363,7 +357,6 @@ it("asks with the failure said when a realm created without asking is refused, a
 it.each([{ width: 1440 }, { width: 390 }])(
   "founds nothing while the Realms cannot be read, then founds the Realm once Try again answers ($width px)",
   async ({ width }) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     setViewportWidth(width);
     signIn("0x456");
     let up = false;
@@ -394,7 +387,6 @@ it.each([{ width: 1440 }, { width: 390 }])(
 );
 
 it("waits to found until it knows what the account holds, then shows their Realm at once, never a free home first", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   signIn("0x456");
   let answer: (response: Response) => void = () => undefined;
   const registered = relay(() => new Promise<Response>((resolve) => (answer = resolve)) as never);
@@ -426,7 +418,6 @@ it("waits to found until it knows what the account holds, then shows their Realm
 });
 
 it("spins while the realm is founded and says so, at full strength, until the founding answers", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   signIn("0x456");
   // The relay holds its answer to the home's registration, the founding's first leg, with the step still on screen.
   const registered: unknown[] = [];
@@ -463,7 +454,6 @@ it.each([
 ])(
   "serves a holder of 61 Realms at $width px: a strip of $strip, then All with search and lazy maps",
   async ({ width, strip }) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     setViewportWidth(width);
     signIn("0x456");
     const many = [...Array.from({ length: 60 }, (_, index) => index + 1), 538];
@@ -510,7 +500,6 @@ it.each([
 );
 
 it("keeps the Realm already registered for this game, shown alone and locked, whatever the holdings then say", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   settlement.heldRealmId = 711;
   signIn("0x456");
   const registered = relay(() => held(3));
@@ -532,7 +521,6 @@ it("keeps the Realm already registered for this game, shown alone and locked, wh
 });
 
 it("marks a Realm already used in the game Taken, starts on another and founds with that one", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   settlement.taken = [711];
   signIn("0x456");
   const registered = relay(() => held(711, 712));
@@ -553,7 +541,6 @@ it("marks a Realm already used in the game Taken, starts on another and founds w
 });
 
 it("takes a founded home straight to the map, offering none of the Realms its wallet holds", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   for (const realms of [[711], [538], [711, 712]]) {
     settlement.settled = true;
     signIn("0x456");
@@ -579,7 +566,6 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     name: "Linden",
   });
   const seasonOneHome = (joined: ReturnType<typeof invite> | null) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     settlement.aspects = true;
     signIn(null);
     relay(() => held());
@@ -710,7 +696,6 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
 
   describe("a held Realm of another Aspect", () => {
     const realmHolder = (joined: ReturnType<typeof invite> | null) => {
-      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       settlement.aspects = true;
       signIn("0x456");
       vi.spyOn(identityClient, "joinedShare").mockResolvedValue(joined);
@@ -923,7 +908,6 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     });
 
     it("disables the Realm / Play Free switch while settlement is in progress", async () => {
-      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       settlement.aspects = true;
       signIn("0x456");
       vi.spyOn(identityClient, "joinedShare").mockResolvedValue(null);
@@ -1036,7 +1020,6 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
 });
 
 it("filters a multi-Realm vault by Aspect on desktop and founds with the chosen Realm", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(1440);
   signIn("0x456");
   const vault = [418, 902, 1241, 2814, 3105, 4490, 5012];
@@ -1064,7 +1047,6 @@ it("filters a multi-Realm vault by Aspect on desktop and founds with the chosen 
 });
 
 it("shows settlement_not_open accurately and clears stale settlementError when switching mode or Realm", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(1440);
   settlement.aspects = true;
   signIn("0x456");

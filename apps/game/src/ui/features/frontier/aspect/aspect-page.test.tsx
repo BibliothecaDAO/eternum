@@ -161,7 +161,6 @@ describe("the Season page before its board can be drawn", () => {
   const shown = (store: NativeFactStore) => {
     context.store = store;
     configManager.setActiveGame(1);
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
     act(() => root.render(<FrontierAspectPage onClose={() => {}} />));

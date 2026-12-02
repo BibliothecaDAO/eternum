@@ -36,7 +36,6 @@ const dropRulesTheTestDomCannotMatch = (rules: CSSStyleSheet) => {
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   sheet = document.createElement("style");
   sheet.textContent = hudSheet();
   document.head.append(sheet);

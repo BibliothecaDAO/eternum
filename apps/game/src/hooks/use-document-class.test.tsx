@@ -10,7 +10,6 @@ const Surface = ({ name }: { name: string }) => {
 
 describe("a surface's class on <html>", () => {
   it("stays on while any surface holds it, and goes when the last one unmounts", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const leaving = createRoot(document.createElement("div"));
     const hud = createRoot(document.createElement("div"));
     const other = createRoot(document.createElement("div"));

@@ -106,7 +106,6 @@ const worldMap = (frontier: boolean) => {
 
 beforeEach(() => {
   setBlockTimestampSource(() => 350);
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // The map's canvas, where a surface over a tile hangs from.
   const canvas = document.createElement("canvas");
   canvas.id = "main-canvas";

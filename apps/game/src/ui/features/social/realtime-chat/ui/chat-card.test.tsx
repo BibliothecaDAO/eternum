@@ -221,7 +221,6 @@ const mount = async ({ map = true } = {}) => {
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   undoLayout = layOutChatLists();
   blocked = [];
   blockVersion = 0;

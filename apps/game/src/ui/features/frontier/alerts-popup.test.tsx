@@ -28,7 +28,6 @@ let service = accountAnswers();
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   service = accountAnswers();
   device.state = "off";
   account.level = "off";

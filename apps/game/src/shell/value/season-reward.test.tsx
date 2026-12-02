@@ -123,7 +123,6 @@ const SESSION: Session = {
 } as unknown as Session;
 
 const mountProvider = async (ledger: SeasonRewardLedgerRead, path = "/") => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
   useIdentitySessionStore.getState().applySession(SESSION);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });

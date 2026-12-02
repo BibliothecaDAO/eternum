@@ -17,7 +17,6 @@ let clock = 0;
 const at = (ms: number) => (clock = ms);
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(performance, "now").mockImplementation(() => clock);
   clearClientActionLatency();
   host = document.createElement("div");

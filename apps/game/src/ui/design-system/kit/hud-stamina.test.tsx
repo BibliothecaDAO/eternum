@@ -6,7 +6,6 @@ import { expect, it } from "vitest";
 import { HudStamina, type StaminaBar } from "./hud-elements";
 
 const barsOf = (stamina: StaminaBar | undefined) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   const root = createRoot(host);
   act(() => root.render(<HudStamina stamina={stamina} />));
@@ -30,7 +29,6 @@ it("leaves a bar of 30 or less uncut, and one empty bar while the stamina is unk
 });
 
 const fillsOf = (stamina: StaminaBar | undefined, gain?: number) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   const root = createRoot(host);
   act(() => root.render(<HudStamina stamina={stamina} gain={gain} />));

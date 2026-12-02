@@ -30,8 +30,6 @@ import { relicDuration } from "./relic-catalog";
 import { ruinRelicState } from "./ruin-relic-choice";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 let unmount = () => {};
 afterEach(() => {
   unmount();

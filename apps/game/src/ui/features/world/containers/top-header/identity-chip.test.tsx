@@ -36,7 +36,6 @@ afterEach(async () => {
 });
 
 const openChip = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.replaceChildren(container);
   const root = createRoot(container);

@@ -44,7 +44,6 @@ const openResearch = () => host.querySelector("button")!.click();
 const open = () => [...host.querySelectorAll("section")].map((panel) => panel.getAttribute("aria-label"));
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   useUIStore.setState({ leftNavigationView: LeftView.None, isSpectating: false });
   host = document.createElement("div");
   document.body.append(host);

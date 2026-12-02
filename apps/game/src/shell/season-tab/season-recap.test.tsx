@@ -100,7 +100,6 @@ const open = async ({
   /** The recap standing in a Results page, not covering the HUD. */
   results?: boolean;
 } = {}) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(width);
   // What mounts the recap: the HUD, whose desktop draws under its own zoom, or a Results page.
   const host = Object.assign(document.createElement("div"), { id: "mount" });
@@ -473,7 +472,6 @@ it("in the iOS app, falls back to the two steps when the sheet does not open, an
  * its page hands them while the directory loads, accounts change and Herald answers.
  */
 const resultsRecap = () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(390);
   const host = document.createElement("div");
   document.body.append(host);

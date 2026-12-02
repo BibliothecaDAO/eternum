@@ -51,7 +51,6 @@ const readers = (address: string, drawn: Record<string, string>) => ({
 });
 
 it("names a player one way on every reader: waiting, then their name, the unclaimed rule, or unavailable (whole-review P3-1)", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
   const host = document.createElement("div");
   document.body.append(host);

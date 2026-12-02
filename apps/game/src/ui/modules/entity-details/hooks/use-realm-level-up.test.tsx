@@ -56,7 +56,6 @@ const realm = (overrides: Record<string, unknown>) => ({
 
 /** Two surfaces offering the same realm's step, as the card and Next up do. */
 const renderSurfaces = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const seen: { card: RealmLevelUp | null; nextUp: RealmLevelUp | null } = { card: null, nextUp: null };
   const Surface = ({ read }: { read: (levelUp: RealmLevelUp | null) => void }) => {
     read(useRealmLevelUp(REALM));

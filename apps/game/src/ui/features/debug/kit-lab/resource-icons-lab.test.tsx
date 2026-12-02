@@ -8,7 +8,6 @@ import history from "../../../../../asset-sources/rss-icons/history.json";
 import { ResourceIconsLab } from "./resource-icons-lab";
 
 it("draws each resource's Pre-Facets art in Inventory: its archived painting, or its glyph where none was kept", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

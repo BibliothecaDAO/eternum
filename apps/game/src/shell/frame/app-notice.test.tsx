@@ -14,7 +14,6 @@ import { useAppNotice } from "./app-notice";
 const Host = (): ReactNode => useAppNotice();
 
 const render = async (page: ReactNode = <Host />) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(page));

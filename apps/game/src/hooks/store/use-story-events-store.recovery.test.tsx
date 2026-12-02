@@ -97,7 +97,6 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   notifyManager.setScheduler(queueMicrotask);
   notifyManager.setNotifyFunction((notify) => act(notify));
   history.mockClear();

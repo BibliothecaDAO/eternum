@@ -3,6 +3,8 @@
 
 import { performance as nodePerformance } from "node:perf_hooks";
 
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
 // jsdom has no User Timing (performance.mark, measure and their entries), which every browser has and the scene
 // marks use: Node implements the same API.
 if (typeof window !== "undefined" && typeof window.performance.mark !== "function") {

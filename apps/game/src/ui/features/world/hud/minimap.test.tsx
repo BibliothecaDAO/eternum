@@ -29,7 +29,6 @@ const root = createRoot(host);
 afterEach(() => act(() => root.render(null)));
 
 it("draws the minimap on the world map, and no empty panel in the realm view", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   view("map");
   act(() => root.render(<HudMinimap />));
   expect(host.querySelector("[data-minimap]")).not.toBeNull();

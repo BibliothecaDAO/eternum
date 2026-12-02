@@ -78,7 +78,6 @@ const egonal = ({ copper }: { copper: number }) => {
 const realm = { entityId: 7, category: StructureType.Realm } as RealmInfo;
 
 const mount = (holdings: Parameters<typeof egonal>[0], { compact = false, workflow = false } = {}) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const store = egonal(holdings);
   const burnResources = vi.fn(async () => {});
   const setup = {

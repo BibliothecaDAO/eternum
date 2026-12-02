@@ -71,7 +71,6 @@ let host: HTMLDivElement;
 let root: Root;
 let client: QueryClient;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   notifyManager.setNotifyFunction((notify) => act(notify));
   for (const call of Object.values(identity.client)) call.mockClear();
   identity.state.session = null;

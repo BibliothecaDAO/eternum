@@ -48,7 +48,6 @@ vi.mock("../profile/profile-pages", () => ({
 vi.mock("../season-tab/results-page", () => ({ ResultsPage: () => null }));
 vi.mock("../season-tab/season-page", () => ({ SeasonPage: () => null }));
 vi.mock("../news/news", () => ({ WhatsNewPage: () => null }));
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root | undefined;
 let container: HTMLDivElement;
 afterEach(async () => {

@@ -176,7 +176,6 @@ const BEFORE_PLAYING_ON = {
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   notifyManager.setNotifyFunction((notify) => act(notify));
   window.localStorage.clear();
   useDayEndStore.setState(RESTING);

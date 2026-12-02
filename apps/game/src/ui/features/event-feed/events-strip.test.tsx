@@ -156,7 +156,6 @@ const rows = () => [...host.querySelectorAll("i")].map((row) => row.textContent)
 const toasts = () => [...host.querySelectorAll("b")].map((toast) => toast.textContent);
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   history.length = 0;
   world.filter = "all";
   useEventFeedStore.setState({ notices: [] });

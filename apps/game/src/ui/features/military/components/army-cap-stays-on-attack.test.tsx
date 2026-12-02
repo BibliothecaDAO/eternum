@@ -26,7 +26,6 @@ const Probe = () => {
 
 describe("the Military window once the field army cap is full", () => {
   it("stays on Attack, where the army just raised is, instead of moving to Defense", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, row } = frontierDay();
     // No field army slot left to fill (the realm's cap reached) and one defense slot free.
     store.applyFacts([

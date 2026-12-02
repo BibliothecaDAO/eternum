@@ -91,7 +91,6 @@ const cards = () => [...host.querySelectorAll<HTMLElement>(".oath-choice")];
 const swear = () => host.querySelector<HTMLButtonElement>("[data-oath-swear]")!;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

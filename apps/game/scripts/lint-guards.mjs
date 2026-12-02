@@ -241,6 +241,13 @@ const NO_RAW_NODE_BUILDER = [
   },
 ];
 
+const ONE_ACT_ENVIRONMENT = [
+  {
+    selector: ":matches(Identifier[name='IS_REACT_ACT_ENVIRONMENT'], Literal[value='IS_REACT_ACT_ENVIRONMENT'])",
+    message: "Every test runs in React's act environment, set once in src/setupTests.ts: a test does not set it again.",
+  },
+];
+
 const eslint = new ESLint({
   cwd: REPO,
   overrideConfigFile: true,
@@ -287,7 +294,7 @@ const eslint = new ESLint({
     {
       files: ["apps/game/src/**/*.test.{ts,tsx}"],
       rules: {
-        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER],
+        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER, ...ONE_ACT_ENVIRONMENT],
       },
     },
     {

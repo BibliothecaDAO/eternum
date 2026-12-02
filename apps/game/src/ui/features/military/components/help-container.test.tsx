@@ -45,7 +45,6 @@ it.each([
   ["a phone", false],
   ["a desktop", true],
 ])("on %s, a sent transfer closes its window and keeps the army selected", (_, desktop) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   screen(desktop);
   vi.spyOn(configManager, "helpTransfers").mockReturnValue(["troops"]);
   useUIStore.getState().selectOnMap({ kind: "army", entityId: ARMY, tile: null });

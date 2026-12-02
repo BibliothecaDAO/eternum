@@ -140,7 +140,6 @@ const ESTIMATES = new Map([
 ]);
 
 const renderBoard = (over: Partial<SeasonLeaderboardProps> = {}, on: "phone" | "desktop" = "phone") => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   layout.value = on;
   const host = document.createElement("div");
   const root = createRoot(host);

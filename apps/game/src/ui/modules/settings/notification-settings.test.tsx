@@ -22,7 +22,6 @@ let host: HTMLDivElement;
 let root: Root;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   useNotificationPreferenceStore.setState({ owner: undefined, status: "loading", saved: null, error: null });
   client.getNotificationPreferences.mockReset();
   client.saveNotificationPreferences.mockReset();

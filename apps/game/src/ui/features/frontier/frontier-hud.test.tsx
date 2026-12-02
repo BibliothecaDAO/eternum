@@ -109,7 +109,6 @@ let root: Root;
 let shownStore: NativeFactStore;
 
 beforeEach(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // These tests play the whole HUD; the opening interface has its own tests.
   await loadOpening(null);
   await skipTutorial();

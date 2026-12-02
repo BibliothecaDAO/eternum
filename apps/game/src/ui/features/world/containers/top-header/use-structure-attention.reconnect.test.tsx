@@ -80,7 +80,6 @@ afterEach(async () => {
 });
 
 it("does not reuse pre-disconnect live hits for an own-sortie cooldown in the replacement snapshot", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   resetGameSyncStoryEvents();
   const host = document.createElement("div");
   root = createRoot(host);
@@ -162,7 +161,6 @@ const historyWithHostileHit =
   });
 
 const attackedAfterReload = async (historyThrough: number) => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   resetGameSyncStoryEvents();
   Object.assign(world, { now: 60, end: 100 });
   // The reload's snapshot read the facts at block 35: the guards' cooldown, set by the hit at 30.
@@ -193,7 +191,6 @@ it("stays silent after a reload while history is behind the snapshot's block", a
 });
 
 const mountProbe = async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const host = document.createElement("div");
   root = createRoot(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });

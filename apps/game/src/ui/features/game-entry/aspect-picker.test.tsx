@@ -6,8 +6,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AspectPicker, aspectOffer, type AspectMembers } from "./aspect-picker";
 import { ASPECT_STEP_WORDS } from "@/ui/design-system/kit/words";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 const MEMBERS: AspectMembers = { 1: 38, 2: 21, 3: 1, 4: 0 };
 const FOX = 4;
 

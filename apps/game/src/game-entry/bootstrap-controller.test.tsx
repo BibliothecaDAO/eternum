@@ -23,7 +23,6 @@ import type { ResolvedEntryContext } from "./context";
 const CONTEXT = { chainId: "0x5245414c4d53", gameId: 1, intent: "play", autoSettle: false, source: "play-route" };
 
 const mountController = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const seen = { renders: 0, state: null as ReturnType<typeof useGameEntryBootstrapController> | null };
   const Probe = () => {
     seen.renders += 1;

@@ -26,7 +26,6 @@ const producing = (resourceId: ResourcesIds, timeRemainingSeconds: number | null
 });
 
 it("reads each ring's full production in the structure details: a long time left, never running out, none known", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const items = [
     producing(ResourcesIds.Wheat, Number.POSITIVE_INFINITY),
     producing(ResourcesIds.Wood, 1000 * 86_400),

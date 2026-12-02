@@ -6,7 +6,6 @@ import { COMPACT_HUD_MEDIA_QUERY, COMPACT_LANDSCAPE_MEDIA_QUERY, useCompactLane 
 const Probe = () => <output>{String(useCompactLane())}</output>;
 
 const render = async () => {
-  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(<Probe />));

@@ -30,7 +30,6 @@ let root: Root;
 const draw = () => act(() => root.render(<PlayerId selectedPlayer={PLAYER} />));
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   fixture.store = new NativeFactStore();
   fixture.store.setSnapshot({ gameId: 23, complete: true, actor: String(PLAYER), timestamp: 150 });
   configManager.setActiveGame(23);

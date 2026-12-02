@@ -18,7 +18,6 @@ afterEach(() => setBlockTimestampSource(null));
 
 /** The fixture realm with one guard slot holding 300 knights, its Dismiss guard control mounted in the given game. */
 const mount = (id: string) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mode.id = id;
   const { store, row } = frontierDay();
   store.applyFacts([

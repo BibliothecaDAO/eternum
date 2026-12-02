@@ -36,7 +36,6 @@ const keyboard = () => ({
 });
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   visual = new Visual();
   Object.defineProperty(window, "visualViewport", { configurable: true, value: visual });
   Object.defineProperty(document.documentElement, "clientHeight", { configurable: true, value: 844 });

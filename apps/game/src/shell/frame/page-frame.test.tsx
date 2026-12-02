@@ -58,7 +58,6 @@ afterEach(async () => {
 });
 
 const renderPath = async (path: string) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.replaceChildren(container);
   root = createRoot(container);
@@ -154,7 +153,6 @@ describe.each(SIZES)("the current place at %i × %i", (width) => {
 
 describe("a stage on a phone", () => {
   const renderFrame = async (stage: boolean) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     setViewportWidth(390);
     const container = document.createElement("div");
     document.body.replaceChildren(container);
@@ -221,7 +219,6 @@ describe("the app's frame sizes itself to the visible screen", () => {
 });
 
 it("redirects /shop/fragments to FRAGMENTS_PATH while preserving query parameters", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let seen = { pathname: "", search: "", hash: "" };
   const Probe = () => {
     const { pathname, search, hash } = useLocation();

@@ -30,7 +30,6 @@ const press = async (label: string) => {
 // Owner, 2026-10-21, after a ranked Blitz with the Frontier season open too: "when the blitz game ends, I wanna click
 // go to the results, it sends me to the results not the blitz game results".
 it("leads from a finished game to that game's Results page, whatever game another tab entered", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setActiveGame(BLITZ);
   await enterInAnotherTab(FRONTIER);
   const container = document.createElement("div");

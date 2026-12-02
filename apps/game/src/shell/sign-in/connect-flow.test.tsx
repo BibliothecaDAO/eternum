@@ -73,7 +73,6 @@ const WalletAsk = ({ session }: { session: Session }) => {
 };
 
 const mount = async (path: string, next?: string, bar = false, page?: ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(390);
   const container = document.createElement("div");
   document.body.append(container);

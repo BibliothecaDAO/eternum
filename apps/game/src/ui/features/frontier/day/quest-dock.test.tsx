@@ -35,7 +35,6 @@ vi.mock("@/sync/action-outcome", () => ({
   untilApplied: async (sent: Promise<{ transaction_hash: string }>) => (await sent).transaction_hash,
 }));
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
 let host: HTMLDivElement;
 afterEach(() => {

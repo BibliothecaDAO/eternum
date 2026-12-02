@@ -17,7 +17,6 @@ vi.mock("@/ui/features/debug/kit-lab/unified-hud-lab", () => ({
 }));
 const { HudRoomView } = await import("./view");
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 let host: HTMLDivElement;
 const Address = () => {

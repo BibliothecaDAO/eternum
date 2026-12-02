@@ -33,7 +33,6 @@ const sceneHex = ({ x, y }: { x: number; y: number }) => ({ col: x - CENTER, row
 const started: (() => void)[] = [];
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(CENTER);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   useUIStore.getState().selectOnMap(null);

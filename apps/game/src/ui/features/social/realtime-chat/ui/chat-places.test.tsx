@@ -246,7 +246,6 @@ const mount = async (mode: "frontier" | "blitz") => {
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   undoLayout = layOutChatLists();
   moved.openOnMap.mockClear();
   moved.selectArmy.mockClear();

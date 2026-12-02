@@ -134,7 +134,6 @@ const startEmpty = async (unread: number, page?: Parameters<typeof serve>[0], la
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   undoLayout = layOutChatLists();
   FakeSocket.made = [];
   vi.stubGlobal("WebSocket", FakeSocket);

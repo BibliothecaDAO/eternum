@@ -12,7 +12,6 @@ afterEach(async () => {
 });
 
 const mount = async (player: Parameters<typeof AppTopBar>[0]["player"]) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () =>

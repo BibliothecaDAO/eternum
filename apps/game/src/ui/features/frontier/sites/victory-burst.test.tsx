@@ -20,7 +20,6 @@ const LIFT = 150;
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(BLOCK.width);
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(BLOCK.height);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);

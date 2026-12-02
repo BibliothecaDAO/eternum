@@ -29,7 +29,6 @@ const Reading = ({ owner }: { owner: string | null }) => {
 };
 
 const read = async (owner: string | null) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   seen.length = 0;
   const host = document.createElement("div");
   const root = createRoot(host);
@@ -73,7 +72,6 @@ it("says the LORDS cannot be read in an environment with no ledger", async () =>
 });
 
 it("fails a ledger read that never answers, instead of reading forever", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   ledger.hang = true;
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);

@@ -19,7 +19,6 @@ import { RealmAutomationPanel } from "./realm-automation-panel";
 import { NOTHING_TO_AUTOMATE } from "@/ui/design-system/kit/words";
 
 const automationOf = (producedResources: ResourcesIds[]) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

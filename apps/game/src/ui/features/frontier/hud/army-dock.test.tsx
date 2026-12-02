@@ -36,7 +36,6 @@ afterEach(() => {
 
 it.each(["phone", "desktop"])("shows every open slot and its start on %s, and opens the chosen slot", (mode) => {
   layout.current = mode;
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, row } = frontierDay();
   // Slot 2 is fresh today; slot 3's army was released this second with 7 stamina left.
   store.applyFacts([
@@ -107,7 +106,6 @@ const ARMIES_OUT = [
 it.each(["phone", "desktop"] as const)(
   "marks on a %s each army in an Ethereal layer with that layer's painting and no words, and an army on the surface with nothing",
   (size) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     layout.current = size;
     useAccountStore.setState({ account: { address: "0x111" } as never });
     const { store, row } = frontierDay();
@@ -138,7 +136,6 @@ it.each(["phone", "desktop"] as const)(
 it.each(["phone", "desktop"] as const)(
   "on a founded Realm with no army on %s, offers open Deploy slots, each with the stamina its army starts on",
   (size) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     layout.current = size;
     useAccountStore.setState({ account: { address: "0x111" } as never });
     const { store, row } = frontierDay();

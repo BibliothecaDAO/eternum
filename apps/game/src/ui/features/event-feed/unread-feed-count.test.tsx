@@ -8,7 +8,6 @@ import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 const row = (at: number) => ({ id: `story:${at}`, timestampMs: at }) as unknown as ProcessedStoryEvent;
 
 it("counts the stories that arrived since the log was last open, and none while it is open", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const mountedAt = Date.now();
   const Probe = ({ rows, logOpen }: { rows: ProcessedStoryEvent[]; logOpen: boolean }) => (
     <p>{useUnreadFeedCount(rows, logOpen)}</p>

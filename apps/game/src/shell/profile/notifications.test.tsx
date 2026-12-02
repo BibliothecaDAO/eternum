@@ -31,7 +31,6 @@ import { levelMeaning } from "./level-meaning";
 import { NotificationsCard } from "./notifications";
 
 it("offers three levels, lights the saved one with what it brings, and saves the level tapped", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(<NotificationsCard />));

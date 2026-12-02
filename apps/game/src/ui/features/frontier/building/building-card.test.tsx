@@ -16,7 +16,6 @@ import { COMBAT_MARK_WORDS, RESEARCH_TREE, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
