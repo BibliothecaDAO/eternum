@@ -15,6 +15,7 @@ CHECKOUT=$ROOT/opt/eternum
 SETTINGS=$ROOT/etc/payout-cosigner
 LOG=$ROOT/var/log/payout-cosigner-install.log
 BUN=$ROOT/usr/local/bin/bun
+PNPM_TOOLS=$ROOT/opt/pnpm
 
 # One install step, its output in the log. Any failure ends the install and names the step: a failed fetch or checkout
 # can never let the install finish on the revision that was there before.
@@ -29,8 +30,17 @@ pinned_pnpm() {
   echo "$pin"
 }
 
+install_pnpm() {
+  local spec=$1 dir=$PNPM_TOOLS/${1#pnpm@}
+  if [ "$("$dir/node_modules/.bin/pnpm" --version 2>>"$LOG")" != "${spec#pnpm@}" ]; then
+    sudo install -d -m 0755 -o "$(id -un)" -g "$(id -gn)" "$dir"
+    step npm install --prefix "$dir" --no-save --no-audit --no-fund "$spec"
+  fi
+  echo "$dir/node_modules/.bin"
+}
+
 prepare() {
-  local revision=$1 pnpm
+  local revision=$1 pnpm pnpm_bin
   [[ $revision =~ ^[0-9a-f]{40}$ ]] || { echo "prepare needs a 40-character commit" >&2; exit 1; }
   id "$USER_NAME" >/dev/null 2>&1 || sudo useradd --system --home-dir /nonexistent --shell /usr/sbin/nologin "$USER_NAME"
   [ -x "$BUN" ] || sudo install -m 0755 "$HOME/.bun/bin/bun" "$BUN"
@@ -41,8 +51,9 @@ prepare() {
   step git -C "$CHECKOUT" checkout --detach "$revision"
   [ "$(git -C "$CHECKOUT" rev-parse HEAD)" = "$revision" ] || { echo "$CHECKOUT is not at $revision" >&2; exit 1; }
   pnpm=$(pinned_pnpm)
-  step npx --yes "$pnpm" --dir "$CHECKOUT" install --frozen-lockfile
-  step npx --yes "$pnpm" --dir "$CHECKOUT" run build:packages
+  pnpm_bin=$(install_pnpm "$pnpm")
+  step env PATH="$pnpm_bin:$PATH" pnpm --dir "$CHECKOUT" install --frozen-lockfile
+  step env PATH="$pnpm_bin:$PATH" pnpm --dir "$CHECKOUT" run build:packages
   sudo install -d -m 0700 -o "$USER_NAME" -g "$USER_NAME" "$SETTINGS"
   sudo -u "$USER_NAME" "$BUN" "$CHECKOUT/deploy/athanor/cosigner/main.ts" init-key "$SETTINGS/key"
 }
