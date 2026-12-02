@@ -32,14 +32,18 @@ export function beginModelPreparation(): () => void {
  * Resolves "settled" once no model load or compile is in flight, "timed-out" after `atMostMs`, so a load or compile
  * that never ends cannot hold its caller.
  */
-export function whenModelPreparationSettles(atMostMs: number): Promise<"settled" | "timed-out"> {
-  if (inFlight === 0) return Promise.resolve("settled");
+export function whenModelPreparationSettles(
+  atMostMs: number,
+  afterWork: Promise<unknown> = Promise.resolve(),
+): Promise<"settled" | "timed-out"> {
   return new Promise((resolve) => {
     const timeout = setTimeout(() => resolve("timed-out"), atMostMs);
-    settleWaiters.push(() => {
+    const settle = () => {
       clearTimeout(timeout);
       resolve("settled");
-    });
+    };
+    const settleOnceIdle = () => (inFlight === 0 ? settle() : settleWaiters.push(settle));
+    void afterWork.then(settleOnceIdle, settleOnceIdle);
   });
 }
 

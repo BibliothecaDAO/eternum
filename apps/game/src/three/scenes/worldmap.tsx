@@ -4399,8 +4399,8 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    if (this.compilePipelines.blocksFrames?.()) await this.warmWhatPlayDrawsNext(0);
-    if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS)) === "timed-out") {
+    const warming = this.compilePipelines.blocksFrames?.() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
+    if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
     await this.compilePipelines(this.scene, this.scene);

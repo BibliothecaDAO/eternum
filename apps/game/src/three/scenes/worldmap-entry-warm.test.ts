@@ -15,7 +15,8 @@ const enterTheMap = async (compilesBlockFrames: boolean) => {
   const order: string[] = [];
   const step = (name: string) => async () => void order.push(name);
   vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
-  preparation.settle.mockImplementation(async () => {
+  preparation.settle.mockImplementation(async (_atMostMs: number, afterWork: Promise<unknown>) => {
+    await afterWork;
     order.push("models settle");
     return "settled";
   });
