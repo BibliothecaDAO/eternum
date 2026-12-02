@@ -47,6 +47,22 @@ describe("the benchmark command", () => {
     expect(options).toMatchObject({ awayMinutes: [1, 5], forwarded: [] });
   });
 
+  it("seeds the player's graphics choice it is given, shadows on unless it is told off", () => {
+    expect(readBenchmarkOptions(["--plan", "device"]).graphics).toBeNull();
+    expect(readBenchmarkOptions(["--plan", "device", "--graphics", "low"]).graphics).toEqual({
+      quality: "low",
+      shadows: true,
+    });
+    expect(readBenchmarkOptions(["--plan", "device", "--graphics", "low", "--shadows", "off"])).toMatchObject({
+      graphics: { quality: "low", shadows: false },
+      forwarded: [],
+    });
+    expect(() => readBenchmarkOptions(["--plan", "device", "--shadows", "off"])).toThrow(/give --graphics too/);
+    expect(() => readBenchmarkOptions(["--plan", "device", "--graphics", "low", "--shadows", "no"])).toThrow(
+      /--shadows takes on or off/,
+    );
+  });
+
   it("refuses a plan it does not know", () => {
     expect(() => readBenchmarkOptions(["--plan", "everything"])).toThrow(/--plan takes/);
   });

@@ -71,6 +71,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     heapMinutes: Number(option("--heap-minutes", "10")),
     games: option("--games", null)?.split(",") ?? null,
     awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
+    graphics: seededGraphicsChoice(option("--graphics", null), option("--shadows", null)),
     forwarded: forwardedArguments(argv),
   };
 }
@@ -85,7 +86,15 @@ const OWN_OPTIONS = new Set([
   "--heap-minutes",
   "--games",
   "--away-minutes",
+  "--graphics",
+  "--shadows",
 ]);
+
+function seededGraphicsChoice(quality, shadows) {
+  if (shadows !== null && !["on", "off"].includes(shadows)) throw new Error(`--shadows takes on or off, not "${shadows}"`);
+  if (shadows !== null && quality === null) throw new Error("--shadows is seeded with a quality: give --graphics too");
+  return quality === null ? null : { quality, shadows: shadows !== "off" };
+}
 
 function forwardedArguments(argv) {
   const forwarded = [];
@@ -134,6 +143,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     awayMinutes: options.awayMinutes,
     labScenarios: PLANS[options.plan].labScenarios ?? null,
     profileEntry: PLANS[options.plan].profileEntry === true,
+    graphics: options.graphics,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 

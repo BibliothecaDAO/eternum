@@ -24,7 +24,10 @@ const PAN_THERE_AND_BACK = ["KeyD", "KeyD", "KeyS", "KeyS", "KeyA", "KeyA", "Key
 const PAN_MS_PER_KEY = 1_500;
 const SNAPSHOT_WAIT_MS = 300_000;
 
-async function openDeviceTab(cdpUrl, owner) {
+const seededGraphics = (choice) =>
+  `localStorage.setItem("eternum-graphics", ${JSON.stringify(JSON.stringify(choice))});`;
+
+async function openDeviceTab(cdpUrl, owner, graphics) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
   const address = new URL(webSocketDebuggerUrl);
   address.host = new URL(cdpUrl).host;
@@ -59,6 +62,7 @@ async function openDeviceTab(cdpUrl, owner) {
   await send("Target.activateTarget", { targetId });
   await tab("Page.bringToFront");
   await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
+  if (graphics) await tab("Page.addScriptToEvaluateOnNewDocument", { source: seededGraphics(graphics) });
   const evaluate = async (expression) =>
     (await tab("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   return {
@@ -103,6 +107,7 @@ const ENTERED = `(() => {
     syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
     renderer: window.__rendererDiagnostics?.activeMode ?? window.__rendererDiagnostics?.mode ?? null,
     fallbackReason: window.__rendererDiagnostics?.fallbackReason ?? null,
+    graphics: localStorage.getItem("eternum-graphics"),
     gpuValidationErrors: window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? 0,
     steps: Object.fromEntries(window.__eternumGameEntryTimeline.map((milestone) => [milestone.name, Math.round(milestone.timestamp)])),
     requests: loads.length,
@@ -426,8 +431,9 @@ async function measureOnDevice({
   distDir,
   evidenceDir,
   profileEntry,
+  graphics,
 }) {
-  const device = await openDeviceTab(cdpUrl, owner);
+  const device = await openDeviceTab(cdpUrl, owner, graphics);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
@@ -509,6 +515,7 @@ export async function runDevicePasses({
   labScenarios,
   benchDir,
   profileEntry = false,
+  graphics = null,
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -532,6 +539,7 @@ export async function runDevicePasses({
         distDir,
         evidenceDir: join(benchDir, `evidence-${game.name}-${iteration}`),
         profileEntry,
+        graphics,
       }).catch(unlessCancelled);
       runs.push({
         iteration,
