@@ -65,6 +65,7 @@ interface RelayEnv extends RelaySettings {
     authenticate(cookie: string): Promise<{ realmsId: string } | null>;
     accountForRealmsId(id: string): Promise<string | null>;
     realmsIdForAccount(account: string): Promise<string | null>;
+    payoutWallets(accounts: string[]): Promise<Record<string, string | null>>;
   };
   RELAY: DurableObjectNamespace<ValueRelay>;
 }
@@ -283,17 +284,13 @@ export class ValueRelay extends DurableObject<RelayEnv> {
       secretsOf(this.env),
     );
   }
-  private async linkedWalletOf(account: string) {
-    const realmsId = await this.env.IDENTITY.realmsIdForAccount(account);
-    return realmsId ? this.env.IDENTITY.linkedWallet(realmsId) : null;
-  }
   async settleRace(settlement: RaceSettlement) {
     return Effect.runPromise(
       this.ledgerPermit(
         relayOperation("settle race rewards", () =>
           settleRace(raceLedgerOf(this.env), settlement, {
             cosigner: cosignerClient(this.env.COSIGNER_URL, this.env.COSIGNER_TOKEN),
-            payoutWallet: (owner) => this.linkedWalletOf(owner),
+            payoutWallets: (owners) => this.env.IDENTITY.payoutWallets([...owners]),
             keepReceipt: (receipt) => this.ctx.storage.put(raceReceiptKey(receipt.chainId, receipt.gameId), receipt),
           }),
         ),

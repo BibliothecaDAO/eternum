@@ -2,6 +2,9 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatMoment } from "@bibliothecadao/types";
+
+import { linkWalletLine } from "./link-wallet";
 import { type WithdrawStep, WithdrawSheet } from "./withdraw-sheet";
 import { SeasonPayoutRow } from "./season-payout";
 import { withdrawalRefusal, withdrawalsCloseAt, withdrawStepOf } from "./withdrawal";
@@ -10,6 +13,7 @@ import {
   LINK_WALLET_FOR_LORDS,
   PAYOUTS_PAUSED,
   WITHDRAWALS_CLOSED,
+  linkWalletBy,
   paidWhenResumed,
 } from "@/ui/design-system/kit/words";
 
@@ -110,6 +114,12 @@ describe("a withdrawal's rules", () => {
     expect(closesAt).toBe(10_000 + 7 * 86_400 - 3_600);
     expect(withdrawalRefusal(open)).toBeNull();
     expect(withdrawalRefusal({ ...open, now: closesAt })).toBe(WITHDRAWALS_CLOSED);
+  });
+
+  it("names after the season the last moment a wallet can be linked and still be paid, a day before the claim deadline", () => {
+    const deadline = 10_000 + 7 * 86_400;
+    expect(linkWalletLine(deadline, 10_000, 10_000)).toBe(linkWalletBy(formatMoment(deadline - 86_400, 10_000)));
+    expect(linkWalletLine(deadline, 10_001, 10_000)).toBe(LINK_WALLET_FOR_LORDS);
   });
 
   it("refuses while the ledger cannot be read or its payouts are paused, the season's close first", () => {
