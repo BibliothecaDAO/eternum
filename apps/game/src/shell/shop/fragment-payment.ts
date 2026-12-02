@@ -1,4 +1,3 @@
-import { createContext, useContext, useEffect } from "react";
 import { IdentityRequestError, type FragmentPayment, type ShopPaymentMethods } from "@realms-world/identity";
 import { isAllowedEvmPaymentChain, isAllowedSolanaPaymentCluster } from "@realms-world/chain";
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
@@ -32,16 +31,6 @@ export interface SentPayment {
 }
 
 export const directTargetCents = directShopTargetCents;
-
-export const PaymentBusyContext = createContext<(busy: boolean) => void>(() => undefined);
-
-export const useReportPaymentBusy = (busy: boolean) => {
-  const report = useContext(PaymentBusyContext);
-  useEffect(() => {
-    report(busy);
-    return () => report(false);
-  }, [busy, report]);
-};
 
 export const cancelCheckoutLabel = (target?: DirectPurchaseTarget): string =>
   target ? FRAGMENTS_PAGE_WORDS.goBack : FRAGMENTS_PAGE_WORDS.cancelCheckout;
@@ -150,6 +139,9 @@ export const forgetPayment = (account: string) => {
     console.error("fragment_payment_not_forgotten", error);
   }
 };
+
+export const reportPayment = (payment: SentPayment) =>
+  void followPayment(payment).catch((error: unknown) => console.error("fragment_payment_not_reported", error));
 
 export const followPayment = async ({ quoteId, hash, rail = "starknet" }: SentPayment): Promise<FragmentPayment> => {
   if (rail === "stripe") return identityClient.stripePayment(hash);

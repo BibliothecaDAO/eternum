@@ -13,14 +13,14 @@ export type CheckoutSelection =
 
 export interface InGameShopCheckoutRequest {
   readonly game: ShopGameRef;
-  readonly selection: CheckoutSelection;
+  readonly selection: CheckoutSelection | null;
   readonly questBonusPercent: number | null;
   readonly nonce: number;
 }
 
 interface InGameShopCheckoutStore {
   request: InGameShopCheckoutRequest | null;
-  open: (game: ShopGameRef, selection: CheckoutSelection, questBonusPercent: number | null) => void;
+  open: (game: ShopGameRef, selection: CheckoutSelection | null, questBonusPercent: number | null) => void;
   close: () => void;
 }
 

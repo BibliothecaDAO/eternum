@@ -1410,7 +1410,7 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   expect(phonePage.querySelectorAll(DIRECT_CARDS)).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
 });
 
-it("closes the drawer from its header on every step, the pay step too, and locks it only while a payment is being signed", async () => {
+it("closes the drawer from its header on every step, a payment being signed too, and goes back from that step", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
@@ -1455,14 +1455,54 @@ it("closes the drawer from its header on every step, the pay step too, and locks
   await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
   await payInChosenToken(signing);
-  await settled(() =>
-    expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).toBeNull(),
-  );
-  await act(async () => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    signing.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click();
+  await press(signing, FRAGMENTS_PAGE_WORDS.goBack);
+  expect(signing.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
+  await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).not.toBeNull();
+  await act(async () => signing.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click());
+  expect(signing.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+});
+
+it("reports and keeps a payment the wallet sends after the in-game checkout closed, and shows its delivery when the checkout opens again", async () => {
+  setViewportWidth(1440);
+  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null };
+  let sign = () => {};
+  installWallet("argentX", { account: WALLET, signs: new Promise<void>((resolve) => (sign = resolve)) });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+    target: { kind: "seal" },
+    quote: QUOTE,
   });
-  expect(signing.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
+  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
+  const report = vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivering" });
+  const container = await mountInGameCheckout();
+  await act(async () =>
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null),
+  );
+  await press(container, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await settled(() => expect(container.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  await payInChosenToken(container);
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
+  );
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+
+  await act(async () => sign());
+  await vi.waitFor(() =>
+    expect(JSON.parse(localStorage.getItem("realms.fragment-payment:realms-1") ?? "null")).toEqual({
+      quoteId: QUOTE.id,
+      hash: "0xtx",
+      fragments: 0,
+      target: { kind: "seal" },
+      rail: "starknet",
+    }),
+  );
+  await vi.waitFor(() => expect(report.mock.calls).toEqual([[QUOTE.id, "0xtx"]]));
+  await act(async () => useInGameShopCheckoutStore.getState().open(GAME, null, null));
+  await settled(() => expect(container.textContent).toContain(FRAGMENTS_PAGE_WORDS.deliveringItem));
 });
 
 it("lets Starknet checkout cancel back to the offer and lets a failing Delivery drawer dismiss without losing the pending payment", async () => {
