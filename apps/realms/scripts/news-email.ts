@@ -4,6 +4,9 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
 import environments from "../../../deploy/first/environments.json";
+import type { Secrets } from "../../../deploy/first/platform";
+import { PrivateStore } from "../../../deploy/first/private-store";
+import type { Inputs } from "../../../deploy/first/settings";
 import { sendEmail, type Email } from "../../../packages/notifications/src/email";
 import type { EmailArt } from "../../../packages/notifications/src/email-art.gen";
 import { newsEmail, type Line } from "../../../packages/notifications/src/player-emails";
@@ -94,13 +97,13 @@ function buildEmail(copy: Copy, lines: Line[], reader: { to: string; app: string
 
 function d1(target: Target, query: string): Row[] {
   if (query.includes(";")) throw new Error("refused: one statement at a time");
-  const store = privateFile<{ cloudflareToken: string }>(target, "inputs.json");
+  const { cloudflareToken } = privateRecord<Inputs>(target, "inputs.json");
   const run = spawnSync(
     "pnpm",
     ["exec", "wrangler", "d1", "execute", "DB", "--remote", "--env", target.wranglerEnv, "--json", "--command", query],
     {
       cwd: new URL("..", import.meta.url).pathname,
-      env: { ...process.env, CLOUDFLARE_API_TOKEN: store.cloudflareToken },
+      env: { ...process.env, CLOUDFLARE_API_TOKEN: cloudflareToken },
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     },
@@ -114,12 +117,16 @@ function wranglerFailure(status: number | null, output: string): string {
   return `wrangler exit ${status}${named ? `: ${named[0]}` : ""}`;
 }
 
-const privateFile = <T>(target: Target, name: string): T =>
-  JSON.parse(readFileSync(`${process.env.HOME}/${target.store}/${name}`, "utf8")) as T;
+function privateRecord<T>(target: Target, name: string): T {
+  const store = new PrivateStore(`${process.env.HOME}/${target.store}`, new URL("../../..", import.meta.url).pathname);
+  const record = store.read<T>(name);
+  if (!record) throw new Error(`${target.store}/${name} is missing`);
+  return record;
+}
 
 const optOutLinkOf = (target: Target, realmsId: string) =>
-  newsEmailOptOutLink(target.app, privateFile<{ auth: string }>(target, "secrets.json").auth, realmsId);
-const resendKey = (target: Target) => privateFile<{ resend: string }>(target, "inputs.json").resend;
+  newsEmailOptOutLink(target.app, privateRecord<Secrets>(target, "secrets.json").auth, realmsId);
+const resendKey = (target: Target) => privateRecord<Inputs>(target, "inputs.json").resend;
 
 const address = (value: string) => `0x${BigInt(value).toString(16)}`;
 
