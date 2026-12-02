@@ -11,8 +11,9 @@ vi.mock("@/hooks/use-fact-view", () => ({
   useFactView: () =>
     new Map([
       ["42", { name: "map-realm", owner: "own" }],
-      ["43", { name: "flame", owner: "enemy", undefended: true, scale: 1.75 }],
-      ["44", { name: "lock", owner: "nobody", scale: 1.45 }],
+      ["43", { name: "flame", owner: "enemy", undefended: true }],
+      ["44", { name: "hyperstructure", owner: "nobody" }],
+      ["45", { name: "map-army", owner: "ally", value: "••" }],
     ]),
 }));
 vi.mock("@/ui/config", async (importOriginal) => ({
@@ -21,12 +22,13 @@ vi.mock("@/ui/config", async (importOriginal) => ({
 }));
 
 /** The minimap drawn with one tile, occupied as the world says, carrying this entity id. */
-const draw = (occupierType: number, occupierId = "0") =>
+const draw = (occupierType: number, occupierId = "0", look?: "classic" | "badges") =>
   renderToStaticMarkup(
     <HexMinimap
       tiles={[{ col: 0, row: 0, biome: 11, occupier_type: occupierType, occupier_id: occupierId }]}
       selectedHex={null}
       cameraTargetHex={null}
+      look={look}
     />,
   );
 
@@ -65,23 +67,51 @@ it("uses the game's category meaning before an encounter's entity facts arrive",
 });
 
 describe("a Deep site marker", () => {
-  const scaleOf = (markup: string, marker: string) =>
-    Number(new RegExp(`scale\\(([\\d.]+)\\)" data-marker="${marker}"`).exec(markup)![1]);
+  const drawn = (markup: string) => {
+    const host = document.createElement("div");
+    host.innerHTML = markup;
+    const marker = host.querySelector("[data-marker]")!;
+    const outline = marker.querySelector("polygon")!;
+    const emblem = marker.querySelector("image")!;
+    const scale = Number(/scale\(([\d.]+)\)/.exec(marker.getAttribute("transform")!)![1]);
+    const reach = (polygon: Element) =>
+      Math.max(
+        ...polygon
+          .getAttribute("points")!
+          .split(" ")
+          .map((point) => Math.hypot(...point.split(",").map(Number))),
+      );
+    return {
+      gridHex: reach(host.querySelector("svg > g > polygon")!),
+      hex: scale * (reach(outline) + Number(outline.getAttribute("stroke-width")) / 2),
+      emblem: scale * Number(emblem.getAttribute("width")),
+    };
+  };
 
-  it("draws open/held sites at 1.75x with a dashed edge when undefended, and locked sites smaller at 1.45x", () => {
+  it.each(["classic", "badges"] as const)(
+    "draws its hex and its emblem at the size every other marker gets, in the %s look",
+    (look) => {
+      const sites = [draw(TileOccupier.DeepSite, "43", look), draw(TileOccupier.DeepSite, "44", look)].map(drawn);
+      const army = drawn(draw(TileOccupier.ExplorerKnightT1, "45", look));
+      const spire = drawn(draw(TileOccupier.Spire, "0", look));
+      for (const site of sites) {
+        expect(site).toEqual(army);
+        expect(site).toEqual(spire);
+        expect(site.hex).toBeLessThanOrEqual(site.gridHex);
+        expect(site.hex).toBeGreaterThan(site.gridHex * 0.95);
+      }
+    },
+  );
+
+  it("dashes the edge of a held site no one defends", () => {
     const site = draw(TileOccupier.DeepSite, "43");
-    const locked = draw(TileOccupier.DeepSite, "44");
-    const realm = draw(TileOccupier.RealmRegularLevel1, "42");
     expect(site).toContain('data-marker="flame" data-owner="enemy"');
     expect(site).toContain('stroke-dasharray="3.4 2.2"');
-    expect(locked).toContain('data-marker="lock" data-owner="nobody"');
-    expect(locked).not.toContain("stroke-dasharray=");
-    expect(realm).not.toContain("stroke-dasharray=");
-    expect(scaleOf(site, "flame")).toBeGreaterThan(scaleOf(locked, "lock"));
-    expect(scaleOf(locked, "lock")).toBeGreaterThan(scaleOf(realm, "map-realm"));
+    expect(draw(TileOccupier.DeepSite, "44")).not.toContain("stroke-dasharray=");
+    expect(draw(TileOccupier.RealmRegularLevel1, "42")).not.toContain("stroke-dasharray=");
   });
 
-  it("paints markers after every terrain tile so enlarged Deep sites sit above neighbouring hexes", () => {
+  it("paints markers after every terrain tile so a Deep site sits above its neighbouring hexes", () => {
     const markup = renderToStaticMarkup(
       <HexMinimap
         tiles={[

@@ -255,16 +255,6 @@ const resolveTileMarker = (
   return null;
 };
 
-const MinimapHexMarker = ({
-  marker: { scale = 1, ...marker },
-  x,
-  y,
-}: {
-  marker: MinimapMarker;
-  x: number;
-  y: number;
-}) => <HexMarker {...marker} x={x} y={y} radius={HEX_SIZE * scale} />;
-
 /**
  * How the minimap draws. "classic" is the shipped look. "badges" (the HUD rework's) draws the hexes larger, so each
  * occupant's painted badge fills its hex at a readable size, over terrain dimmed behind them.
@@ -491,7 +481,7 @@ export const HexMinimap = ({ tiles, selectedHex, cameraTargetHex, look = "classi
       );
       const marker = getTileMarker(tile);
       if (marker) {
-        overlays.push(<MinimapHexMarker key={`m:${key}`} marker={marker} x={pixel.x} y={pixel.y} />);
+        overlays.push(<HexMarker key={`m:${key}`} {...marker} x={pixel.x} y={pixel.y} radius={HEX_SIZE} />);
       } else {
         const occupierColor = getOccupierColor(tile);
         if (occupierColor) {

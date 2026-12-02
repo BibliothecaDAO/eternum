@@ -160,10 +160,10 @@ describe("the Deep's sites on the minimap", () => {
     const markers = minimapMarkersView.read(store, ContractAddress(VIEWER));
     expect(HELD_SITE).toBe("altar");
     expect(Object.fromEntries(deepSites.map((site) => [site.key, markers.get(String(siteEntity(site.key)))]))).toEqual({
-      foundation: { name: DEEP_SITE_MEANINGS.foundation, owner: "nobody", undefended: false, scale: 1.75 },
-      core: { name: DEEP_SITE_MEANINGS.core, owner: "own", undefended: true, scale: 1.75 },
-      mine: { name: DEEP_SITE_MEANINGS.mine, owner: "enemy", undefended: true, scale: 1.75 },
-      altar: { name: DEEP_SITE_MEANINGS.altar, owner: "ally", undefended: false, scale: 1.75 },
+      foundation: { name: DEEP_SITE_MEANINGS.foundation, owner: "nobody", undefended: false },
+      core: { name: DEEP_SITE_MEANINGS.core, owner: "own", undefended: true },
+      mine: { name: DEEP_SITE_MEANINGS.mine, owner: "enemy", undefended: true },
+      altar: { name: DEEP_SITE_MEANINGS.altar, owner: "ally", undefended: false },
     });
   });
 
@@ -177,7 +177,6 @@ describe("the Deep's sites on the minimap", () => {
         name: DEEP_SITE_MEANINGS[site.key],
         owner: "nobody",
         undefended: false,
-        scale: 1.75,
       });
     }
   });
@@ -258,7 +257,6 @@ describe("the Deep's sites on the minimap", () => {
         name: DEEP_SITE_MEANINGS.altar,
         owner: "ally",
         undefended: false,
-        scale: 1.75,
       });
 
       await act(async () => {
@@ -269,7 +267,6 @@ describe("the Deep's sites on the minimap", () => {
         name: DEEP_SITE_MEANINGS.altar,
         owner: "ally",
         undefended: true,
-        scale: 1.75,
       });
 
       await act(async () => {
@@ -280,7 +277,6 @@ describe("the Deep's sites on the minimap", () => {
         name: DEEP_SITE_MEANINGS.altar,
         owner: "nobody",
         undefended: false,
-        scale: 1.75,
       });
     } finally {
       await act(async () => root.unmount());
