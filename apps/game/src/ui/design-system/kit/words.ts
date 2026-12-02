@@ -1684,7 +1684,6 @@ export const VISIT = "Visit";
 export const LEAVE = "Leave";
 
 /** Buying stamina points for LORDS. */
-export const REFILL = "Refill";
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 
@@ -1835,10 +1834,7 @@ export const linkWalletBy = (deadline: string) => `Link a wallet by ${deadline} 
 export const TRANSACTION = "Transaction";
 export const PAYOUTS_PAUSED = "Payouts paused";
 export const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
-/** The season's last hour of withdrawals is kept for paying the ones already made. */
-export const WITHDRAWALS_CLOSED = "Withdrawals have closed";
 export const AUTOMATIC_LORDS_PAYOUT = "LORDS are paid out automatically at season end";
-export const PAYOUTS_UNREADABLE = "Could not load payouts right now";
 /** A withdrawal with no answer from the game: it may still apply, so it is never sent again on its own. */
 export const withdrawalUnknown = (amount: string) => `No answer yet for these ${amount}`;
 

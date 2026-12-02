@@ -141,25 +141,6 @@ export const troopTierIndex = (tier: TroopTier): number => {
   return index;
 };
 
-/// TRADING
-export interface MarketInterface {
-  makerName: string;
-  originName: string;
-  tradeId: ID;
-  makerId: ID;
-  takerId: ID;
-  // brillance, reflection, ...
-  makerOrder: number;
-  makerGivesMinResourceAmount: number;
-  takerPaysMinResourceAmount: number;
-  makerGivesMaxResourceCount: number;
-  expiresAt: number;
-  takerGets: Resource[];
-  makerGets: Resource[];
-  ratio: number;
-  perLords: number;
-}
-
 /// RESOURCES
 export interface Resources {
   trait: string;
