@@ -549,6 +549,9 @@
     push(state.loafs, {
       blockingMs: entry.blockingDuration,
       durationMs: entry.duration,
+      renderMs: entry.renderStart ? entry.startTime + entry.duration - entry.renderStart : 0,
+      scriptMs: entry.scripts.reduce((total, script) => total + script.duration, 0),
+      styleLayoutMs: entry.styleAndLayoutStart ? entry.startTime + entry.duration - entry.styleAndLayoutStart : 0,
       scripts: entry.scripts
         .map((script) => ({
           durationMs: script.duration,

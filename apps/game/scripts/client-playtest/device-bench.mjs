@@ -135,6 +135,8 @@ async function holdStill(device) {
     fps: round(intervals.length / (STILL_MS / 1000)),
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
+    longFrameMs: longFrameCost(longFrames),
+    longFrameScripts: longFrameScripts(longFrames),
     ...(await memory(device)),
   };
 }
@@ -211,10 +213,39 @@ async function switchTimed(device, pressedAt, shownAt) {
 async function holdChatOpen(device) {
   const opened = await device.evaluate(`(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`);
   if (!opened) return { missing: CHAT };
+  console.log(JSON.stringify({ chatHold: "open", at: new Date().toISOString() }));
   const open = await holdStill(device);
+  await device.evaluate(WITHOUT_BACKDROP_BLUR);
+  console.log(JSON.stringify({ chatHold: "open without blur", at: new Date().toISOString() }));
+  const withoutBlur = await holdStill(device);
+  await device.evaluate(`document.getElementById("bench-without-blur")?.remove()`);
   const rows = await device.evaluate(`document.querySelectorAll("[data-message-id]").length`);
   await device.evaluate(`${CHAT_TOGGLE}?.click()`);
-  return { ...open, rows };
+  console.log(JSON.stringify({ chatHold: "closed", at: new Date().toISOString() }));
+  return { ...open, rows, withoutBlur };
+}
+
+const WITHOUT_BACKDROP_BLUR = `(() => {
+  const style = document.createElement("style");
+  style.id = "bench-without-blur";
+  style.textContent = "*, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }";
+  document.head.append(style);
+})()`;
+
+const longFrameCost = (longFrames) => ({
+  script: round(longFrames.reduce((total, loaf) => total + loaf.scriptMs, 0)),
+  styleAndLayout: round(longFrames.reduce((total, loaf) => total + loaf.styleLayoutMs, 0)),
+  render: round(longFrames.reduce((total, loaf) => total + loaf.renderMs, 0)),
+});
+
+function longFrameScripts(longFrames) {
+  const byScript = {};
+  for (const { fn, invoker, source, durationMs } of longFrames.flatMap((loaf) => loaf.scripts)) {
+    const name = `${fn || invoker} ${source}`;
+    byScript[name] = (byScript[name] ?? 0) + durationMs;
+  }
+  const top = Object.entries(byScript).sort((left, right) => right[1] - left[1]).slice(0, 5);
+  return Object.fromEntries(top.map(([name, ms]) => [name, round(ms)]));
 }
 
 async function timeEachLayer(device, keepStill) {
