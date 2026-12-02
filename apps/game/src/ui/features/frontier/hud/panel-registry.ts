@@ -96,22 +96,22 @@ export const PROFILE_HUB_TAB_SWEEP = {
 } as const satisfies Record<ProfileHubTab, PanelSweepId>;
 
 export const SHELL_ROUTE_SWEEP = {
-  play: "shell-play",
-  "shared-link": "shell-shared-link",
-  season: "shell-season",
-  results: "shell-results",
-  profile: "shell-profile",
-  cosmetics: "shell-cosmetics",
-  referrals: "shell-referrals",
-  shop: "shell-shop",
-  player: "shell-player",
-  news: "shell-news",
-  chat: "shell-chat",
-  terms: "shell-terms",
-  privacy: "shell-privacy",
-  "account-delete": "shell-account-delete",
-  credits: "shell-credits",
-} as const satisfies Record<ShellRouteKey, PanelSweepId>;
+  play: ["shell-play"],
+  "shared-link": ["shell-shared-link"],
+  season: ["shell-season"],
+  results: ["shell-results"],
+  profile: ["shell-profile"],
+  cosmetics: ["shell-cosmetics"],
+  referrals: ["shell-referrals", "shell-referrals-leader"],
+  shop: ["shell-shop"],
+  player: ["shell-player"],
+  news: ["shell-news"],
+  chat: ["shell-chat"],
+  terms: ["shell-terms"],
+  privacy: ["shell-privacy"],
+  "account-delete": ["shell-account-delete"],
+  credits: ["shell-credits"],
+} as const satisfies Record<ShellRouteKey, readonly [PanelSweepId, ...PanelSweepId[]]>;
 
 export const SHELL_MODAL_SWEEP = {
   "sign-in": "shell-sign-in",
