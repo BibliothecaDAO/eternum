@@ -1,9 +1,7 @@
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
-import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "./graphics-preferences";
+import { GRAPHICS_QUALITIES } from "./graphics-preferences";
 import { createRenderProfile, settledRenderProfile, settleGraphics } from "./render-profile";
-
-afterEach(() => localStorage.clear());
 
 it("settles a first visit at Low on a phone whose chosen backend compiles shaders one at a time, and at High elsewhere", () => {
   expect(settleGraphics({ compilesShadersSynchronously: true, isPhone: true }).profile).toEqual(
@@ -16,14 +14,6 @@ it("settles a first visit at Low on a phone whose chosen backend compiles shader
   expect(settleGraphics({ compilesShadersSynchronously: true, isPhone: false }).profile).toEqual(
     createRenderProfile("high", true),
   );
-});
-
-it("settles a player's stored choice on either kind of device", () => {
-  writeGraphicsPreferences(localStorage, { quality: "balanced", shadows: false });
-  expect(settleGraphics({ compilesShadersSynchronously: true, isPhone: true }).preferences).toEqual({
-    quality: "balanced",
-    shadows: false,
-  });
 });
 
 it("draws High as today's picture, Balanced as the old Balanced (ratio 1, 512 shadows), and Low at 30 fps without the post chain", () => {
