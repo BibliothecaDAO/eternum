@@ -107,6 +107,7 @@ const ENTERED = `(() => {
     syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
     renderer: window.__rendererDiagnostics?.activeMode ?? window.__rendererDiagnostics?.mode ?? null,
     fallbackReason: window.__rendererDiagnostics?.fallbackReason ?? null,
+    gpuValidationErrors: window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? 0,
     steps: Object.fromEntries(window.__eternumGameEntryTimeline.map((milestone) => [milestone.name, Math.round(milestone.timestamp)])),
     requests: loads.length,
     wireMb: loads.reduce((total, load) => total + (load.transferSize || 0), 0) / ${MB},
@@ -120,8 +121,12 @@ async function enterTheGame(device, url, cold) {
   return entered ? { ...entered, wireMb: round(entered.wireMb) } : { interactiveMs: null };
 }
 
+const gpuValidationErrorCount = async (device) =>
+  (await device.evaluate("window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? 0")) ?? 0;
+
 async function holdStill(device) {
   const from = await device.evaluate("performance.now()");
+  const errorsBefore = await gpuValidationErrorCount(device);
   await device.sleep(STILL_MS);
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${from})`));
   const intervals = probe.frames.slice(1).map((t, index) => t - probe.frames[index]);
@@ -140,9 +145,7 @@ async function holdStill(device) {
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
     longFrameMs: longFrameCost(longFrames),
-    gpuValidationErrors: await device.evaluate(
-      "window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? null",
-    ),
+    gpuValidationErrors: (await gpuValidationErrorCount(device)) - errorsBefore,
     longFrameScripts: longFrameScripts(longFrames),
     ...(await memory(device)),
   };
