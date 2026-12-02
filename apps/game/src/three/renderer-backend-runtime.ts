@@ -5,7 +5,8 @@ import {
   setRendererDiagnosticDegradations,
   syncRendererBackendDiagnostics,
 } from "./renderer-diagnostics";
-import type { RendererBackendFactory, RendererSurfaceLike } from "./renderer-backend";
+import type { RendererSurfaceLike } from "./renderer-backend";
+import type { GraphicsDevice } from "./graphics-preferences";
 import type { RendererBackend, RendererDeviceLostEvent, RendererInitDiagnostics } from "./renderer-backend";
 import {
   removeRetiredRendererModePreference,
@@ -18,12 +19,11 @@ import { createWebGPURendererBackend } from "./webgpu-renderer-backend";
 type RendererBackendRuntimeState = RendererBackend & { renderer: RendererSurfaceLike };
 
 interface InitializeRendererBackendRuntimeInput {
-  backendFactory?: RendererBackendFactory;
   envBuildMode: RendererBuildMode;
   isMobileDevice: boolean;
   onDeviceLost?: (event: RendererDeviceLostEvent) => void;
   pixelRatio: number;
-  postProcessing: boolean;
+  postProcessingOn: (device: GraphicsDevice) => boolean;
   search: string;
 }
 
@@ -31,15 +31,6 @@ export async function initializeRendererBackendRuntime(input: InitializeRenderer
   backend: RendererBackendRuntimeState;
   renderer: RendererSurfaceLike;
 }> {
-  if (input.backendFactory) {
-    const backend = input.backendFactory({
-      isMobileDevice: input.isMobileDevice,
-      pixelRatio: input.pixelRatio,
-    });
-    const diagnostics = await backend.initialize();
-    return completeRendererBackendInitialization(backend, diagnostics);
-  }
-
   const requestedMode = resolveRendererBuildModeFromSearch({
     envBuildMode: input.envBuildMode,
     search: input.search,
@@ -56,7 +47,7 @@ export async function initializeRendererBackendRuntime(input: InitializeRenderer
     isMobileDevice: input.isMobileDevice,
     onDeviceLost: input.onDeviceLost,
     pixelRatio: input.pixelRatio,
-    postProcessing: input.postProcessing,
+    postProcessingOn: input.postProcessingOn,
     requestedMode,
   });
   const diagnostics = await backend.initialize();

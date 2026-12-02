@@ -1,4 +1,9 @@
-import { readGraphicsPreferences, type GraphicsQuality } from "./graphics-preferences";
+import {
+  readGraphicsPreferences,
+  type GraphicsDevice,
+  type GraphicsPreferences,
+  type GraphicsQuality,
+} from "./graphics-preferences";
 
 export interface RenderVisualProfile {
   animationCullDistance: number;
@@ -31,6 +36,23 @@ export function createRenderProfile(quality: GraphicsQuality, shadows: boolean):
 
 const browserStorage = typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage;
 
-export const loadedGraphicsPreferences = readGraphicsPreferences(browserStorage);
+interface SettledGraphics {
+  device: GraphicsDevice;
+  preferences: GraphicsPreferences;
+  profile: RenderProfile;
+}
 
-export const renderProfile = createRenderProfile(loadedGraphicsPreferences.quality, loadedGraphicsPreferences.shadows);
+let settled: SettledGraphics | null = null;
+
+export function settleGraphics(device: GraphicsDevice): SettledGraphics {
+  const preferences = readGraphicsPreferences(browserStorage, device);
+  settled = { device, preferences, profile: createRenderProfile(preferences.quality, preferences.shadows) };
+  return settled;
+}
+
+export const settledGraphics = (): SettledGraphics | null => settled;
+
+export function settledRenderProfile(): RenderProfile {
+  if (!settled) throw new Error("The render profile is read before the renderer chose its backend");
+  return settled.profile;
+}

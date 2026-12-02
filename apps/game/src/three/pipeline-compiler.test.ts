@@ -489,7 +489,7 @@ describe("createPipelineCompiler", () => {
       {
         isMobileDevice: false,
         pixelRatio: 1,
-        postProcessing: true,
+        postProcessingOn: () => true,
         requestedMode: "webgpu-auto",
       },
       {

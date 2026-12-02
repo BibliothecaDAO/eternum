@@ -23,7 +23,7 @@ import { GRAPHICS_DEV_GUI_ENABLED, createGuiFolder } from "@/three/utils/gui-man
 import { LocationManager } from "@/three/utils/location-manager";
 import { MatrixPool } from "@/three/utils/matrix-pool";
 import { PerformanceMonitor } from "@/three/utils/performance-monitor";
-import { renderProfile, type RenderVisualProfile } from "@/three/render-profile";
+import { settledRenderProfile, type RenderVisualProfile } from "@/three/render-profile";
 import { ShadowRefreshPolicy } from "@/three/shadow-refresh-policy";
 import { FLAT_TERRAIN_SURFACE, type TerrainSurface } from "@/three/terrain/terrain-surface";
 import { LeftView } from "@/types";
@@ -135,7 +135,7 @@ export abstract class HexagonScene {
   private cameraTransitionTimeline: gsap.core.Timeline | null = null;
   private cameraTransitionStatus: CameraTransitionStatus = "idle";
   protected shadowsEnabled = true;
-  protected shadowMapSize = renderProfile.visuals.shadowMapSize;
+  protected shadowMapSize = settledRenderProfile().visuals.shadowMapSize;
   private readonly shadowRefreshPolicy = new ShadowRefreshPolicy();
   private sceneOwnershipBootstrapped = false;
   private fogVisualsEnabled = false;
