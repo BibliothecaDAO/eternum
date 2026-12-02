@@ -138,6 +138,9 @@ const WARDROBE_FAMILY_BY_CODE = {
 
 export const BASE_WARDROBE_FAMILY: WardrobeSkinFamily = WARDROBE_FAMILY_BY_CODE[REALM_SKIN_FAMILIES.BASE_REALM_SKIN];
 
+export const SEASON_ONE_WARDROBE_FAMILY: WardrobeSkinFamily =
+  WARDROBE_FAMILY_BY_CODE[REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN];
+
 export const WARDROBE_SKIN_FAMILIES: readonly WardrobeSkinFamily[] = DRAWN_REALM_SKINS.map(
   (code) => WARDROBE_FAMILY_BY_CODE[code],
 ).sort((left, right) => left.order - right.order);
