@@ -62,7 +62,7 @@ const harness = async (
   const solAnswers = new Map<string, SolanaTransferVerification>();
   const credits: FragmentCredit[] = [];
   const recentPaid = { evm: [] as string[], solana: [] as string[] };
-  const namedOnEvm = new Map<string, string>();
+  const namedBy = new Map<string, string>();
   let relayUp = true;
   const world: ExternalPaymentWorld = {
     db,
@@ -74,7 +74,7 @@ const harness = async (
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
     isEvmClaimable: async () => true,
     readRecentTreasuryPayments: async (rail) => recentPaid[rail],
-    isQuoteNamedOnEvm: async ({ quoteId, txHash }) => namedOnEvm.get(txHash) === quoteId,
+    readQuoteNamer: async (_rail, txHash) => (quote) => namedBy.get(txHash) === quote.id,
     readEthUsd: async () => prices.ethUsd,
     readSolUsd: async () => prices.solUsd,
     drawEthTag: () => 123_456_789n,
@@ -122,7 +122,7 @@ const harness = async (
     evmAnswers,
     solAnswers,
     recentPaid,
-    namedOnEvm,
+    namedBy,
     quote,
     pay,
     status,
@@ -936,12 +936,13 @@ it("confirms a payment when its status is read, and says how many blocks an Ethe
 });
 
 it("credits EVM and Solana payments their client never reported, once each, through each rail's own claim", async () => {
-  const { quote, pay, status, evmAnswers, solAnswers, recentPaid, namedOnEvm, credits, world } = await harness();
+  const { quote, pay, status, evmAnswers, solAnswers, recentPaid, namedBy, credits, world } = await harness();
   const [, evmBody] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
   const [, solBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
   const evmOffer = evmBody.quote as { id: string };
   const solOffer = solBody.quote as { id: string };
-  namedOnEvm.set(EVM_HASH, evmOffer.id);
+  namedBy.set(EVM_HASH, evmOffer.id);
+  namedBy.set(SOL_SIG, solOffer.id);
   recentPaid.evm.push(EVM_HASH);
   recentPaid.solana.push(SOL_SIG);
   evmAnswers.set(EVM_HASH, {

@@ -211,6 +211,27 @@ export async function readSolanaTreasuryPayments(options: {
   ];
 }
 
+export async function readSolanaQuoteNamer(options: {
+  rpcUrl: string;
+  signature: string;
+  fetchImpl?: typeof fetch;
+}): Promise<(quote: { token: string; treasury: string; quoteId: string }) => boolean> {
+  const tx = await solanaRpcCall<SolanaTransactionResult | null>(
+    options.rpcUrl,
+    "getTransaction",
+    [options.signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
+    options.fetchImpl,
+  );
+  return (quote) => {
+    if (!tx) return false;
+    try {
+      return verifySolanaTransaction(tx, quote).status === "confirmed";
+    } catch {
+      return false;
+    }
+  };
+}
+
 async function solanaRpcCall<T>(
   rpcUrl: string,
   method: string,

@@ -171,35 +171,33 @@ export async function isEvmTransactionClaimable(options: {
   return tx !== null && (matchesQuote(tx, options) || Boolean(tx.blockNumber));
 }
 
-export async function evmTransactionNamesQuote(options: {
+export async function readEvmQuoteNamer(options: {
   rpcUrl: string;
-  token: string;
-  quoteId: string;
-  quotedUnits: bigint;
   txHash: string;
   fetchImpl?: typeof fetch;
-}): Promise<boolean> {
+}): Promise<(quote: { token: string; quoteId: string; quotedUnits: bigint }) => boolean> {
   const tx = await evmRpcCall<EvmTransaction | null>(
     options.rpcUrl,
     "eth_getTransactionByHash",
     [options.txHash],
     options.fetchImpl,
   );
-  return tx !== null && matchesQuote(tx, options);
+  return (quote) => tx !== null && matchesQuote(tx, quote);
 }
 
-const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const SAFE_RECEIVED_TOPIC = "0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d";
-const RECENT_EVM_BLOCKS = 300;
+const ETHEREUM_BLOCK_SECONDS = 12;
 
 export async function readEvmTreasuryPayments(options: {
   rpcUrl: string;
   usdc: string;
   treasury: string;
+  seconds: number;
   fetchImpl?: typeof fetch;
 }): Promise<string[]> {
   const head = await evmRpcCall<string>(options.rpcUrl, "eth_blockNumber", [], options.fetchImpl);
-  const fromBlock = `0x${Math.max(0, Number(BigInt(head)) - RECENT_EVM_BLOCKS).toString(16)}`;
+  const blocks = Math.ceil(options.seconds / ETHEREUM_BLOCK_SECONDS);
+  const fromBlock = `0x${Math.max(0, Number(BigInt(head)) - blocks).toString(16)}`;
   const topicOf = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
   const [usdc, eth] = await Promise.all([
     evmRpcCall<EvmLog[]>(
@@ -210,7 +208,7 @@ export async function readEvmTreasuryPayments(options: {
           fromBlock,
           toBlock: "latest",
           address: options.usdc,
-          topics: [TRANSFER_TOPIC, null, topicOf(options.treasury)],
+          topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)],
         },
       ],
       options.fetchImpl,
