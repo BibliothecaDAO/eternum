@@ -4,6 +4,12 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
+const directory = vi.hoisted(() => ({ games: undefined as object[] | undefined }));
+vi.mock("../herald", async (original) => ({
+  ...(await original<typeof import("../herald")>()),
+  useDirectory: () => ({ data: directory.games && { games: directory.games } }),
+}));
+
 import { identityClient } from "@/hooks/context/identity-session";
 import { SEAL_CODE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 import { IdentityRequestError, type SealCode } from "@realms-world/identity";
@@ -13,6 +19,7 @@ import { SealCodeCard } from "./seal-code-card";
 const unmounts: (() => Promise<void>)[] = [];
 
 afterEach(async () => {
+  directory.games = undefined;
   for (const unmount of unmounts.splice(0)) await unmount();
   vi.restoreAllMocks();
 });
@@ -145,7 +152,7 @@ it.each(holderForms)(
 );
 
 it.each<[string, SealCode, string]>([
-  ["a Seal", { held: true, redeemed: { kind: "seal", queued: false } }, SEAL_CODE_WORDS.held],
+  ["a Seal not bound yet", { held: true, redeemed: { kind: "seal", queued: false } }, SEAL_CODE_WORDS.heldLine],
   [
     "a Welcome Pack on its way",
     { held: true, redeemed: { kind: "welcome-pack", queued: true } },
@@ -185,4 +192,59 @@ it("keeps the typed code and Try again after the service fails, and empties the 
   await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.welcomePackGranted));
   expect(redeem.mock.calls).toEqual([["WELC2345"], ["WELC2345"]]);
   expect(container.querySelector<HTMLInputElement>("input")!.value).toBe("");
+});
+
+const SEASON = { chainId: "0x1", gameId: 7 };
+const seasonGame = (status: string) => ({
+  chainId: "0x1",
+  game_id: 7,
+  name: "frontier-1900000000",
+  season_number: 3,
+  clock_scale: 1,
+  status,
+  clock: { start_main_at: 1_900_000_000, end_at: 1_950_000_000 },
+});
+
+const shownHeld = async (code: SealCode) => {
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue(code);
+  const { container } = await mount("/shop");
+  await vi.waitFor(() => expect(container.querySelector("[data-seal-code]")).not.toBeNull());
+  return { held: container.querySelector("[data-seal-code]")!.getAttribute("data-seal-code"), container };
+};
+
+it("says whose season a held Seal is for, and asks for a code once the server says none is held, whatever the directory lists", async () => {
+  for (const games of [undefined, [], [seasonGame("Live")], [seasonGame("Ended")]]) {
+    directory.games = games;
+    const unbound = await shownHeld({ held: true });
+    expect([unbound.held, unbound.container.textContent?.includes(SEAL_CODE_WORDS.heldLine)]).toEqual(["held", true]);
+    const bound = await shownHeld({ held: true, season: SEASON });
+    expect([bound.held, bound.container.textContent?.includes(SEAL_CODE_WORDS.boundLine)]).toEqual(["held", true]);
+    expect((await shownHeld({ held: false })).held).toBe("open");
+  }
+});
+
+it("names the season a code typed again was used for", async () => {
+  directory.games = [seasonGame("Live")];
+  const container = await mountForHolder({}, "/shop", "MINE2345");
+  vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({
+    held: true,
+    season: SEASON,
+    redeemed: { kind: "seal", queued: false, season: { ...SEASON, open: true } },
+  });
+  await submitCode(container);
+  await vi.waitFor(() => expect(container.textContent).toContain(SEAL_CODE_WORDS.usedFor("Season 3")));
+});
+
+it.each([
+  ["open, unlisted by the directory", true, SEAL_CODE_WORDS.boundLine],
+  ["ended", false, SEAL_CODE_WORDS.refused.code_unavailable],
+])("says what a code typed again was used for when its season is %s", async (_, open, line) => {
+  directory.games = [];
+  const container = await mountForHolder({}, "/shop", "MINE2345");
+  vi.spyOn(identityClient, "redeemSealCode").mockResolvedValue({
+    held: open,
+    redeemed: { kind: "seal", queued: false, season: { ...SEASON, open } },
+  });
+  await submitCode(container);
+  await vi.waitFor(() => expect(container.textContent).toContain(line));
 });

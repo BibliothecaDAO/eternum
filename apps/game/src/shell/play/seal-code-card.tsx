@@ -8,7 +8,7 @@ import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
-import { useRedeemSealCode, useSealCode } from "./seal-code";
+import { heldLineOf, useRedeemSealCode, useSealCode } from "./seal-code";
 
 const prefilledCode = (search: string): string => new URLSearchParams(search).get("code")?.trim() ?? "";
 
@@ -27,16 +27,17 @@ export const SealCodeCard = ({
   const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
   if (held.isError) return <ServiceFailure service="season" error={held.error} retry={() => void held.refetch()} />;
   if (!held.data) return null;
+  const heldLine = heldLineOf(held.data);
   const form = { owner, initialCode, onGranted: setGranted };
   return (
     <>
       {compact ? (
-        <CompactSealDisclosure held={held.data.held} form={form} />
+        <CompactSealDisclosure heldLine={heldLine} form={form} />
       ) : embedded ? (
-        <EmbeddedSealCard held={held.data.held} form={form} />
+        <EmbeddedSealCard heldLine={heldLine} form={form} />
       ) : (
-        <section data-seal-code={held.data.held ? "held" : "open"} className="app-well w-full gap-3 p-4 text-left">
-          <SealHeading held={held.data.held} />
+        <section data-seal-code={heldLine ? "held" : "open"} className="app-well w-full gap-3 p-4 text-left">
+          <SealHeading heldLine={heldLine} />
           <RedeemForm {...form} />
         </section>
       )}
@@ -51,33 +52,38 @@ type RedeemFormProps = {
   onGranted: (kind: RedeemCodeKind) => void;
 };
 
-const EmbeddedSealCard = ({ held, form }: { held: boolean; form: RedeemFormProps }) => (
-  <section data-seal-code={held ? "held" : "open"} className="app-well shop-code-well w-full gap-2.5 p-3.5 text-left">
+const EmbeddedSealCard = ({ heldLine, form }: { heldLine: string | null; form: RedeemFormProps }) => (
+  <section
+    data-seal-code={heldLine ? "held" : "open"}
+    className="app-well shop-code-well w-full gap-2.5 p-3.5 text-left"
+  >
     <span className="flex items-center gap-2.5">
       <Icon name="final-seal" size={28} />
       <span className="flex flex-col">
-        <span className="text-app-strong text-app-ink">{held ? SEAL_CODE_WORDS.held : SEAL_CODE_WORDS.haveCode}</span>
-        {held && <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.heldLine}</span>}
+        <span className="text-app-strong text-app-ink">
+          {heldLine ? SEAL_CODE_WORDS.held : SEAL_CODE_WORDS.haveCode}
+        </span>
+        {heldLine && <span className="text-app-label text-app-muted">{heldLine}</span>}
       </span>
     </span>
     <RedeemForm {...form} />
   </section>
 );
 
-const CompactSealDisclosure = ({ held, form }: { held: boolean; form: RedeemFormProps }) => {
+const CompactSealDisclosure = ({ heldLine, form }: { heldLine: string | null; form: RedeemFormProps }) => {
   const { initialCode } = form;
   const [expanded, setExpanded] = useState(initialCode !== "");
   useEffect(() => {
     if (initialCode !== "") setExpanded(true);
   }, [initialCode]);
   return (
-    <div data-seal-code={held ? "held" : "open"} className="seal-disclosure">
-      {held && (
+    <div data-seal-code={heldLine ? "held" : "open"} className="seal-disclosure">
+      {heldLine && (
         <div className="seal-disclosure__held">
           <Icon name="final-seal" size={24} />
           <div className="seal-disclosure__held-text">
             <span className="text-app-strong text-app-ink">{SEAL_CODE_WORDS.held}</span>
-            <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.heldLine}</span>
+            <span className="text-app-label text-app-muted">{heldLine}</span>
           </div>
         </div>
       )}
@@ -103,12 +109,12 @@ const CompactSealDisclosure = ({ held, form }: { held: boolean; form: RedeemForm
   );
 };
 
-const SealHeading = ({ held }: { held: boolean }) => (
+const SealHeading = ({ heldLine }: { heldLine: string | null }) => (
   <span className="flex items-center gap-3">
     <Icon name="final-seal" size={48} />
     <span className="flex flex-col">
-      <span className="text-app-heading text-app-ink">{held ? SEAL_CODE_WORDS.held : SEAL_CODE_WORDS.title}</span>
-      <span className="text-app-label text-app-muted">{held ? SEAL_CODE_WORDS.heldLine : SEAL_CODE_WORDS.line}</span>
+      <span className="text-app-heading text-app-ink">{heldLine ? SEAL_CODE_WORDS.held : SEAL_CODE_WORDS.title}</span>
+      <span className="text-app-label text-app-muted">{heldLine ?? SEAL_CODE_WORDS.line}</span>
     </span>
   </span>
 );

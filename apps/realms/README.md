@@ -158,13 +158,22 @@ curl -s -X POST -H "authorization: Bearer $OPERATOR_TOKEN" -H "content-type: app
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/seal-codes
 ```
 
-A player redeems one code per account in the shop (`POST /api/seal-code`, accepting both `XXXX-XXXX` and unhyphenated
-forms, and `/shop?code=<CODE>` prefills the form), within the account's `CODE_RATE_LIMIT` and the address's
-`PUBLIC_RATE_LIMIT` budgets in `wrangler.jsonc`; a code stored before keyed hashes, under its plain SHA-256 hash, still
-redeems once. The relay grants the Seal as soon as the code is redeemed in an open Frontier game the account entered.
-The minute cron's `deliver redeemed Seals` step grants it in any open game entered later: it reads from Herald who
-entered and who holds a Seal, whatever home they picked, and grants to those owed one. Entering a game grants nothing by
-itself.
+A player redeems codes in the shop (`POST /api/seal-code`, accepting both `XXXX-XXXX` and unhyphenated forms, and
+`/shop?code=<CODE>` prefills the form), within the account's `CODE_RATE_LIMIT` and the address's `PUBLIC_RATE_LIMIT`
+budgets in `wrangler.jsonc`; a code stored before keyed hashes, under its plain SHA-256 hash, still redeems once. An
+account holds one Welcome Pack code for good, and one unbound Seal code at a time. A Seal code binds to the first season
+game (`frontier-*`) it grants in, never to a rehearsal. Once it is bound the account may redeem another, refused (409,
+unspent) while every open season game the account entered holds its Seal. The relay grants the Seal as soon as the code
+is redeemed in an open Frontier game the account entered. The minute cron's `deliver redeemed Seals` step grants it in
+an open game entered later that the code may still grant in: every rehearsal, and the one season game it is bound to (or
+binds to now), never a second season game. It reads from Herald who entered and who holds a Seal, whatever home they
+picked, and grants to those owed one, every minute until the Seal is held. Entering a game grants nothing by itself. A
+bound code's Seal is recorded as granted (`season_granted_at`) once the relay confirms it or Herald shows it held. A
+granted code never moves and is held only while its game is open. One never granted moves to the next season game the
+account enters once its game is no longer open, a redeployed chain's game included, without reading that game. The one
+case left: a Seal granted whose every confirmation was lost until its game closed leaves its code free to grant in the
+next season. `GET /api/seal-code` and each redeem answer say whether the account holds a code and, once granted in an
+open season, which one.
 
 ## Fragments paid in LORDS
 

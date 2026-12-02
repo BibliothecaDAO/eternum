@@ -14,6 +14,9 @@ import { shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
+import { type DirectoryGame, useDirectory } from "../herald";
+import { seasonTitle } from "../season";
+
 const sealCodeKey = (owner: string | null) => ["sealCode", owner] as const;
 
 export const useSealCode = (owner: string | null) =>
@@ -23,11 +26,17 @@ export const useSealCode = (owner: string | null) =>
     enabled: owner !== null,
   });
 
+export const heldLineOf = (code: SealCode): string | null => {
+  if (!code.held) return null;
+  return code.season ? SEAL_CODE_WORDS.boundLine : SEAL_CODE_WORDS.heldLine;
+};
+
 export const useRedeemSealCode = (
   owner: string | null,
   { initialCode = "", onGranted }: { initialCode?: string; onGranted?: (kind: RedeemCodeKind) => void } = {},
 ) => {
   const client = useQueryClient();
+  const games = useDirectory().data?.games;
   const [code, setCode] = useState(initialCode);
   const redeem = useMutation({
     mutationFn: (typed: string) => identityClient.redeemSealCode(typed),
@@ -53,17 +62,30 @@ export const useRedeemSealCode = (
     typeCode,
     apply: () => redeem.mutate(code),
     refusalLine: refusalLineOf(redeem.error),
-    notice: noticeOf(redeem.data),
+    notice: noticeOf(redeem.data, games),
   };
 };
 
-const noticeOf = (saved: SealCode | undefined): { icon: IconMeaning; line: string } | undefined => {
+const noticeOf = (
+  saved: SealCode | undefined,
+  games: readonly DirectoryGame[] | undefined,
+): { icon: IconMeaning; line: string } | undefined => {
   if (saved?.granted === "welcome-pack" || (saved?.redeemed?.kind === "welcome-pack" && saved.redeemed.queued))
     return { icon: shopPackMeaning("Welcome"), line: SEAL_CODE_WORDS.welcomePackGranted };
   if (saved?.redeemed?.kind === "welcome-pack")
     return { icon: shopPackMeaning("Welcome"), line: SEAL_CODE_WORDS.refused.welcome_pack_held };
-  if (saved?.redeemed?.kind === "seal") return { icon: "final-seal", line: SEAL_CODE_WORDS.held };
+  if (saved?.redeemed?.kind === "seal")
+    return { icon: "final-seal", line: redeemedSealLine(saved.redeemed.season, games) };
   return undefined;
+};
+
+type RedeemedSeason = NonNullable<NonNullable<SealCode["redeemed"]>["season"]>;
+
+const redeemedSealLine = (season: RedeemedSeason | undefined, games: readonly DirectoryGame[] | undefined): string => {
+  if (!season) return SEAL_CODE_WORDS.heldLine;
+  if (!season.open) return SEAL_CODE_WORDS.refused.code_unavailable;
+  const game = games?.find((listed) => listed.chainId === season.chainId && listed.game_id === season.gameId);
+  return game ? SEAL_CODE_WORDS.usedFor(seasonTitle(game)) : SEAL_CODE_WORDS.boundLine;
 };
 
 const refusalLineOf = (error: unknown): string | undefined => {
