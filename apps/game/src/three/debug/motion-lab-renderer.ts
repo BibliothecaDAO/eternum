@@ -11,6 +11,7 @@ import {
 import { SIDE_HEX } from "@/tokens";
 import { ClipTroopActor, LOOPING_TROOP_CLIPS, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
+import type { PipelineCompiler } from "../pipeline-compiler";
 import { FRONTIER_BEASTS } from "../structures/frontier-beast";
 import { RiggedBeastEffects } from "../structures/rigged-beast-effects";
 import { RiggedBeastActor, disposeRiggedTemplate, isBeastMotionAction } from "../structures/rigged-beasts";
@@ -37,6 +38,7 @@ interface MotionFigure {
   readonly clips: readonly MotionClip[];
   play(clip: string): void;
   update(delta: number): void;
+  warm(compile: PipelineCompiler): Promise<void>;
   dispose(): void;
 }
 
@@ -55,7 +57,7 @@ export interface MotionLabHandle {
   dispose(): void;
 }
 
-async function standTroop(subject: Extract<MotionSubject, { kind: "troop" }>): Promise<MotionFigure> {
+async function standTroop(subject: Extract<MotionSubject, { kind: "troop" }>, scene: Scene): Promise<MotionFigure> {
   const template = await loadClipTroopTemplate(T1_CLIP_TROOP_MODELS[subject.troop]);
   const actor = new ClipTroopActor(template);
   actor.dye(SIDE_HEX.own);
@@ -69,6 +71,7 @@ async function standTroop(subject: Extract<MotionSubject, { kind: "troop" }>): P
     })),
     play: (clip) => (LOOPING_TROOP_CLIPS.has(clip) ? actor.play(clip) : actor.playOnce(clip)),
     update: (delta) => actor.update(delta),
+    warm: (compile) => compile(actor.object, scene),
     dispose: () => {
       actor.dispose();
       template.dispose();
@@ -79,11 +82,10 @@ async function standTroop(subject: Extract<MotionSubject, { kind: "troop" }>): P
 async function standBeast(
   subject: Extract<MotionSubject, { kind: "beast" }>,
   scene: Scene,
-  camera: PerspectiveCamera,
+  effects: RiggedBeastEffects,
 ): Promise<MotionFigure> {
   const template: GLTF = await gltfLoader.loadAsync(FRONTIER_BEASTS[subject.species].path);
   const actor = new RiggedBeastActor(template, subject.species, { castShadow: true });
-  const effects = new RiggedBeastEffects(scene, camera);
   actor.setPlacement(new Vector3(), 0, beastOfModel(subject.species).scale);
   return {
     root: actor.root,
@@ -101,8 +103,12 @@ async function standBeast(
       actor.update(delta, effects, true);
       effects.update(delta);
     },
+    warm: async (compile) => {
+      await compile(actor.root, scene);
+      await effects.compile(compile);
+    },
     dispose: () => {
-      effects.dispose();
+      effects.clear();
       actor.dispose();
       disposeRiggedTemplate(template.scene);
     },
@@ -150,6 +156,7 @@ export async function mountMotionLab(
 ): Promise<MotionLabHandle> {
   const world = await mountLabWorld(container, "motion-lab");
   const { scene, camera, controls, ground } = world;
+  const effects = new RiggedBeastEffects(scene, camera);
   let settings = initial;
   let figure: MotionFigure | null = null;
   let shownSubject = "";
@@ -180,7 +187,10 @@ export async function mountMotionLab(
   };
 
   const replaceFigure = async (subject: MotionSubject, isCurrent: () => boolean) => {
-    const next = subject.kind === "troop" ? await standTroop(subject) : await standBeast(subject, scene, camera);
+    const next =
+      subject.kind === "troop" ? await standTroop(subject, scene) : await standBeast(subject, scene, effects);
+    if (!isCurrent()) return next.dispose();
+    await next.warm(world.compile);
     if (!isCurrent()) return next.dispose();
     figure?.dispose();
     figure = next;
@@ -210,6 +220,7 @@ export async function mountMotionLab(
     disposed = true;
     generation++;
     figure?.dispose();
+    effects.dispose();
     world.dispose();
   };
 
