@@ -15,7 +15,7 @@ import { FRAGMENT_CENTS, FRAGMENTS, formatExact, RealmLevels } from "@bibliothec
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { readSealHolder } from "@/hooks/use-seal-holder";
-import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
+import { realmSkinIcon, SEASON_ONE_WARDROBE_FAMILY, wardrobeFamilySkin } from "@/three/cosmetics/realm-skins";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
@@ -34,8 +34,6 @@ export interface OfferItem {
 }
 
 type ShopPurchase = { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId };
-
-const SEASON_ONE_REALM_SKINS = REALM_SKINS.filter((skin) => skin.family === "season-1");
 
 const benefitItem = (icon: IconMeaning, figure: string, label: string): OfferItem => ({
   icon,
@@ -70,12 +68,11 @@ const packItems = (packId: ShopPackId, questBonusPercent: number | null): readon
 
 const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
   ...benefitItems(questBonusPercent, nativeFragmentConstants.SEAL_DAILY_QUEST_FRAGMENTS, null),
-  {
-    icon: realmSkinIcon(SEASON_ONE_REALM_SKINS[0]!, RealmLevels.Kingdom),
-    figure: formatExact(SEASON_ONE_REALM_SKINS.length),
-    label: SHOP_WORDS.aspectSkins,
-    line: SHOP_WORDS.skinsIncluded(SEASON_ONE_REALM_SKINS.length),
-  },
+  benefitItem(
+    realmSkinIcon(wardrobeFamilySkin(SEASON_ONE_WARDROBE_FAMILY, null), RealmLevels.Kingdom),
+    SEASON_ONE_WARDROBE_FAMILY.name,
+    SHOP_WORDS.realmSkin,
+  ),
 ];
 
 export const fragmentsItem = (fragments: number): OfferItem => ({

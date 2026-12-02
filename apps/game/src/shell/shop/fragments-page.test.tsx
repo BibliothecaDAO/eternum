@@ -156,6 +156,7 @@ import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
 import {
   CANCEL,
   CLOSE,
+  COSMETICS_WORDS,
   FRAGMENTS_PAGE_WORDS,
   SEAL_CODE_WORDS,
   SEASON_ERROR,
@@ -653,7 +654,7 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
   expect(page.textContent).toContain(SEAL_CODE_WORDS.held);
   expect(sounds.play).toHaveBeenCalledWith("shop.reward");
   const reveal = document.querySelector(`[role="dialog"][aria-label="${SHOP_WORDS.sealYours}"]`);
-  expect(reveal?.textContent).toContain(SHOP_WORDS.aspectSkins);
+  expect(reveal?.textContent).toContain(SHOP_WORDS.realmSkin);
   await press(document.body, SHOP_WORDS.collect);
   expect(document.querySelector(`[aria-label="${SHOP_WORDS.sealYours}"]`)).toBeNull();
   expect(price).not.toHaveBeenCalled();
@@ -964,7 +965,7 @@ it.each([
   expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
 });
 
-it("shows the Seal's +50% for the season in the app whatever the player holds", async () => {
+it("shows the Seal's +50% for the season and its one Season 1 Realm skin in the app whatever the player holds", async () => {
   setViewportWidth(1440);
   for (const [ancient_seal, welcome_pack] of [
     [false, false],
@@ -986,9 +987,9 @@ it("shows the Seal's +50% for the season in the app whatever the player holds", 
       },
     ];
     const page = await mount("/shop");
-    expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(
-      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null)),
-    );
+    const seal = page.querySelector('[data-shop-offer="seal"]')?.textContent;
+    expect(seal).toContain(SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null)));
+    expect(seal).toContain(SHOP_WORDS.benefit(COSMETICS_WORDS.families["season-1"], SHOP_WORDS.realmSkin));
   }
 });
 
