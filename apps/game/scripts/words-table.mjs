@@ -6,12 +6,16 @@ const KIT_WORDS = new URL("../src/ui/design-system/kit/words.ts", import.meta.ur
 const bare = (node) =>
   node?.type === "TSAsExpression" || node?.type === "TSSatisfiesExpression" ? bare(node.expression) : node;
 
-const exportsOf = (source) =>
+const constantsOf = (source) =>
   new Map(
     tseslint.parser
       .parseForESLint(source)
       .ast.body.flatMap((node) =>
-        node.type === "ExportNamedDeclaration" ? (node.declaration?.declarations ?? []) : [],
+        node.type === "ExportNamedDeclaration"
+          ? (node.declaration?.declarations ?? [])
+          : node.type === "VariableDeclaration"
+            ? node.declarations
+            : [],
       )
       .map((declaration) => [declaration.id.name, bare(declaration.init)]),
   );
@@ -24,20 +28,22 @@ const propertyOf = (object, key) =>
       )
     : undefined;
 
-const textOf = (node) =>
+const textOf = (node, constants) =>
   node?.type === "Literal" && typeof node.value === "string"
     ? node.value
     : node?.type === "TemplateLiteral" && node.expressions.length === 0
       ? node.quasis[0].value.cooked
-      : undefined;
+      : node?.type === "Identifier"
+        ? textOf(constants.get(node.name), constants)
+        : undefined;
 
 const expressionAt = (path, source) => {
   const [name, ...keys] = path.split(".");
-  return keys.reduce(propertyOf, exportsOf(source).get(name));
+  return keys.reduce(propertyOf, constantsOf(source).get(name));
 };
 
 export const wordAt = (path, source = readFileSync(KIT_WORDS, "utf8")) => {
-  const text = textOf(expressionAt(path, source));
+  const text = textOf(expressionAt(path, source), constantsOf(source));
   if (text === undefined) throw new Error(`No written phrase at ${path} in the words table`);
   return text;
 };
