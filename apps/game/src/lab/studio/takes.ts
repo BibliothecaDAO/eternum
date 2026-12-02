@@ -186,6 +186,22 @@ export const STUDIO_TAKES = {
       cues: [{ at: 0.5, trigger: "muster" }],
     }),
   },
+  founding: {
+    label: "Founding a realm",
+    shot: "A low push-in on an empty hex at the land's edge: dust bursts and a new Settlement rises out of the ground.",
+    cast: ["realm"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 1.1, turn: 0, tilt: -4 },
+    path: ({ realm }) => ({
+      keys: [
+        { t: 0, target: above(realm, 0.3), distance: 7, tilt: 82, turn: -22, fov: 24, bokeh: 1.4 },
+        { t: 3.6, target: above(realm, 0.5), distance: 4.6, tilt: 80, turn: -6, fov: 26, ease: "inOut" },
+        { t: 6.5, target: above(realm, 0.6), distance: 5.3, tilt: 77, turn: 6, fov: 28, bokeh: 0.8, ease: "out" },
+      ],
+      cues: [{ at: 0, trigger: "found", args: { after: 1.6 } }],
+    }),
+  },
   "realm-tiers": {
     label: "Realm through its tiers",
     shot: "A low crane circling one realm in late light: each level sinks in dust and the next rises, the camera backing away to hold it whole.",

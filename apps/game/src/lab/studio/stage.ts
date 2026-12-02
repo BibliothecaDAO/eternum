@@ -45,7 +45,7 @@ import { STUDIO_BUILDING_PATHS, STUDIO_PLACES, createStudioTerrainRequest, type 
 type Hex = { col: number; row: number };
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
-export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "march", "muster", "strike"] as const;
+export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "found", "march", "muster", "strike"] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
@@ -97,7 +97,7 @@ export class StudioStage {
   private standard: OrderStandard | null = null;
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
-  private growth: { to: number; elapsed: number; shown: boolean } | null = null;
+  private growth: { to: number; elapsed: number; shown: boolean; wait: number } | null = null;
   private armies: StudioArmies | null = null;
   private combat: CombatPresentationCoordinator | null = null;
   private combatBridge: WorldmapCombatPresentation | null = null;
@@ -180,6 +180,7 @@ export class StudioStage {
     else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
     else if (name === "march") this.march();
     else if (name === "muster") this.muster();
+    else if (name === "found") this.foundRealm(Number(args.after ?? 0));
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -369,12 +370,23 @@ export class StudioStage {
   private growRealm(level: number): void {
     const to = Math.max(0, Math.min(this.realms.length - 1, level));
     if (to === this.realmLevel && !this.growth) return;
-    this.growth = { to, elapsed: 0, shown: false };
+    this.growth = { to, elapsed: 0, shown: false, wait: 0 };
+  }
+
+  private foundRealm(after: number): void {
+    this.setRealmLevel(0);
+    this.standRealm(0);
+    if (this.realms[0]) this.realms[0].group.visible = false;
+    this.growth = { to: 0, elapsed: REALM_FALL_SECONDS, shown: false, wait: after };
   }
 
   private advanceGrowth(delta: number): void {
     const growth = this.growth;
     if (!growth) return;
+    if (growth.wait > 0) {
+      growth.wait -= delta;
+      return;
+    }
     if (growth.elapsed === 0) this.raiseDust();
     growth.elapsed += delta;
     const risen = growth.elapsed - REALM_FALL_SECONDS;

@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import { Matrix4, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { BuildingType, TroopType } from "@bibliothecadao/types";
 
@@ -309,4 +309,21 @@ it("stands each building Frontier draws once, a tiered one at its last tier, eac
   expect(STUDIO_BUILDING_PATHS).toHaveLength(9);
   expect(new Set(STUDIO_BUILDING_PATHS).size).toBe(9);
   expect(new Set(STUDIO_PLACES.buildings.map(({ col, row }) => `${col},${row}`)).size).toBe(9);
+});
+
+it("founds the realm: its site stays empty for the wait, then the Settlement rises out of the ground", () => {
+  const stage = stageOnBareLand();
+  const realm = { group: { visible: false }, setMatrixAt: vi.fn((_index: number, _matrix: Matrix4) => {}) };
+  Object.assign(stage, { realms: [realm], realmHeights: [2] });
+  const baseHeight = () => new Vector3().setFromMatrixPosition(realm.setMatrixAt.mock.calls.at(-1)![1]).y;
+  const roll = (seconds: number) => {
+    for (let elapsed = 0; elapsed < seconds; elapsed += FRAME) stage.update(FRAME);
+  };
+
+  stage.trigger("found", { after: 1 });
+  roll(0.9);
+  expect(realm.group.visible).toBe(false);
+  roll(1.2);
+  expect(realm.group.visible).toBe(true);
+  expect(baseHeight()).toBeCloseTo(0.025);
 });
