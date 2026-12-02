@@ -148,7 +148,7 @@ describe("createWebGPURendererBackend", () => {
           }),
         })),
         now: vi.fn(() => 0),
-        drawsIn3d: () => false,
+        canDraw3d: () => false,
       },
     );
 
@@ -168,7 +168,7 @@ describe("createWebGPURendererBackend", () => {
           }),
         })),
         now: vi.fn(() => 0),
-        drawsIn3d: () => true,
+        canDraw3d: () => true,
       },
     );
 

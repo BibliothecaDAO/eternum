@@ -106,6 +106,17 @@ export class GraphicsBlockedError extends Error {
   }
 }
 
+export function canDraw3d(): boolean {
+  try {
+    const context = document.createElement("canvas").getContext("webgl2");
+    if (!context) return false;
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class RendererInitTimeoutError extends Error {
   /** Mode of the renderer that was created but never finished initializing; null when creation itself stalled. */
   readonly timedOutMode: RendererActiveMode | null;

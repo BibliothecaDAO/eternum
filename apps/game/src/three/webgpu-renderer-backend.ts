@@ -8,6 +8,7 @@ import type { RendererSurfaceLike } from "./renderer-backend";
 import { markRendererDiagnosticDeviceLost, recordRendererDiagnosticUncapturedError } from "./renderer-diagnostics";
 import {
   createRendererBackendCapabilities,
+  canDraw3d,
   createRendererInitDiagnostics,
   GraphicsBlockedError,
   RendererInitTimeoutError,
@@ -67,7 +68,7 @@ interface WebGPURendererBackendDependencies {
   }): Promise<CreatedWebGPURenderer>;
   createFinish(renderer: RendererSurfaceLike): SceneFinish;
   now(): number;
-  drawsIn3d(): boolean;
+  canDraw3d(): boolean;
 }
 
 type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
@@ -140,7 +141,7 @@ const defaultDependencies: WebGPURendererBackendDependencies = {
   createRenderer: createDefaultWebGPURenderer,
   createFinish: (renderer) => new MapFinish(renderer as unknown as WebGPURenderer),
   now: () => performance.now(),
-  drawsIn3d: () => document.createElement("canvas").getContext("webgl2") !== null,
+  canDraw3d,
 };
 
 // Native initialization takes under 700 ms in the NVIDIA startup captures after
@@ -499,7 +500,7 @@ export function createWebGPURendererBackend(
     try {
       return await startRendererLane(true);
     } catch (error) {
-      if (error instanceof RendererInitTimeoutError || resolvedDependencies.drawsIn3d()) throw error;
+      if (error instanceof RendererInitTimeoutError || resolvedDependencies.canDraw3d()) throw error;
       throw new GraphicsBlockedError(error);
     }
   };
