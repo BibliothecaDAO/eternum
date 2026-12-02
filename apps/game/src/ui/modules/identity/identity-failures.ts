@@ -38,9 +38,10 @@ const NAMED_REFUSALS: Record<string, string> = {
   HANDOFF_NOT_STARTED: "Start signing in here first, then enter the code it shows.",
   WALLET_ALREADY_LINKED: "This account already has a payout wallet. Reload to see it.",
   PASSKEY_INVALID: "This passkey cannot create a wallet. Try again.",
-  // Only a recovery step is sponsored; sends pay their own fee and never meet it.
   SPONSOR_UNAVAILABLE: "Recovery opens soon. Your LORDS stay safe in your wallet.",
   SPONSOR_CAP_REACHED: "Daily recovery limit reached. Try again tomorrow.",
+  SEND_UNAVAILABLE: "Sending opens soon. Your tokens stay safe in your wallet.",
+  SEND_CAP_REACHED: "You have used today's free sends. Try again tomorrow.",
   PAYMASTER_REFUSED: "Transaction rejected. Check you have enough LORDS for the amount and fee.",
   RECOVERY_UNDER_WAY: "Recovery is already in progress on this wallet.",
   // Never "not sent": the paymaster's answer was lost, and it may have gone through.

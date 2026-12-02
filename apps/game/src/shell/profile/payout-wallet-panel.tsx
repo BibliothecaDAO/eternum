@@ -30,7 +30,7 @@ import { l2Provider } from "@/runtime/l2-rpc";
 
 import { Loading } from "../loading";
 import { EmailCodeBoxes, useEmailCode } from "./email-code";
-import { invalidateLordsBalance } from "../value/use-lords-balance";
+import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 import { RealmsWalletFunds } from "./realms-wallet-funds";
 import { RealmsWalletRecovery, RecoverStart } from "./realms-wallet-recovery";
@@ -77,7 +77,7 @@ export const PayoutWalletPanel = ({
   const isDefault = wallet !== null && !!defaultWallet && isSameStarknetAddress(wallet, defaultWallet.address);
   const changed = () => {
     setStep({ kind: "linked" });
-    void invalidateLordsBalance(queryClient);
+    void invalidateWalletBalances(queryClient);
     onChanged();
   };
   const recover = () => setStep({ kind: "recover" });

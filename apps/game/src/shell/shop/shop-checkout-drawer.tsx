@@ -24,7 +24,7 @@ import { Loading } from "../loading";
 import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { returnPathOf } from "../return-path";
-import { invalidateLordsBalance } from "../value/use-lords-balance";
+import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { usePayer } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
 import {
@@ -187,7 +187,7 @@ export function useShopCheckout({
     (payment: PaymentInFlight) => {
       keepPaymentInFlight(account, payment);
       reportPayment(payment);
-      void invalidateLordsBalance(queryClient);
+      void invalidateWalletBalances(queryClient);
       setPaying(null);
       setSelection(null);
       setDeliveryDismissed(false);
@@ -207,7 +207,7 @@ export function useShopCheckout({
   const settlePayment = useCallback(() => {
     const settled = paymentInFlightOf(account);
     if (settled) setRevealing(settled);
-    void invalidateLordsBalance(queryClient);
+    void invalidateWalletBalances(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);
   }, [account, queryClient, awaitDirectoryBlock]);
 

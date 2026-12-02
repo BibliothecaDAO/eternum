@@ -2232,25 +2232,20 @@ export const WALLET_WORDS = {
   sendTo: "To",
   sendToHint: "An exchange deposit address, or your own wallet",
   sendAmount: "Amount",
-  inWallet: (lords: string) => `${lords} LORDS in your wallet`,
+  inWallet: (amount: string, symbol: string) => `${amount} ${symbol} in your wallet`,
+  sendToken: "Token",
   review: "Review",
-  sendLine: (lords: string, to: string) => `Send ${lords} LORDS to ${to}`,
+  sendLine: (amount: string, symbol: string, to: string) => `Send ${amount} ${symbol} to ${to}`,
   sent: "Sent",
   notAnAddress: "Not a Starknet address",
-  notAnAmount: "Enter an amount up to what your wallet holds, less the fee",
+  notAnAmount: "Enter an amount up to what your wallet holds",
   sendMax: "Max",
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
   networkFee: (about: string, most: string) => `Network fee about ${about} LORDS, at most ${most}`,
-  /** The wallet holds less LORDS than its fee may take. */
-  feeShort: (most: string, held: string) => `The network fee needs up to ${most} LORDS. Your wallet holds ${held}.`,
-  /** The wallet holds no LORDS to price its fee with. */
-  noFeeLords: "Sending pays a network fee in LORDS, and your wallet holds none.",
   pricing: "Estimating fee…",
   feeRose: "The network fee went up. Check it and confirm again.",
   /** What a send asks for and its fee's max are more than the wallet holds. */
   leaveForFee: (most: string) => `Leave ${most} LORDS in your wallet for the network fee.`,
-  /** The same send for what the wallet holds less its fee's max. */
-  sendInstead: (lords: string) => `Send ${lords} LORDS instead`,
   walletUnread: "Could not load your Realms wallet.",
   lostPasskey: "Lost your passkey?",
   recoverTitle: "Recover your wallet",

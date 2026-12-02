@@ -25,6 +25,7 @@ import {
   countSponsoredStep,
   SponsoredStepsSpentError,
   startRecovery,
+  type SponsoredKind,
 } from "./wallet-recovery";
 import type { WalletEscape } from "@realms-world/identity/wallet";
 
@@ -37,6 +38,7 @@ interface DefaultWalletOptions {
   guardian: Pick<IdentityEnv["GUARDIAN"], "publicKey" | "signWalletExecution">;
   /** Sends pay their own fee through it; recovery steps need its sponsor key, refused loudly without one. */
   paymaster: Paymaster;
+  sponsoredTokens: readonly string[];
   isDeployed(address: string): Promise<boolean>;
   readEscape(address: string): Promise<WalletEscape>;
   checkCode(context: AuthContext, email: string, otp: string): Promise<unknown>;
@@ -80,15 +82,10 @@ const viewOf = (row: DefaultWalletRow) => ({
 });
 
 const CANCEL_SELECTOR = BigInt(hash.getSelectorFromName(WALLET_RECOVERY.cancel));
+const TRANSFER_SELECTOR = BigInt(hash.getSelectorFromName("transfer"));
 
-/**
- * The default wallet: a Ready 0.5 account owned by a passkey the player makes on this app, with the Realms guardian as
- * its guardian. Making it writes it as the account's payout wallet through the same rows a linked wallet uses. Sending
- * from it goes through the paymaster: it builds the outside execution, the passkey signs it in the browser, the
- * guardian co-signs it here, and the paymaster submits it. A send pays its own fee in LORDS, uncapped; a recovery's
- * cancel, the one call to the wallet itself allowed, is sponsored (gasPayerOf), on one of the account's sponsored steps
- * for the day. A lost passkey's recovery starts here with the emailed code (wallet-recovery.ts), sponsored too.
- */
+const payerOf = (step: SponsoredKind | null): GasPayer => (step ? "sponsor" : "wallet");
+
 export const defaultWallet = (options: DefaultWalletOptions) => {
   const { origin, hostname: rpId } = new URL(options.origin);
 
@@ -103,10 +100,10 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     return row;
   };
   /** A sponsored step needs our key; without it the step is refused, loudly, before anything is spent. */
-  const requirePayer = (payer: GasPayer) => {
-    if (payer === "wallet" || options.paymaster.canSponsor) return;
+  const requireSponsor = (step: SponsoredKind | null) => {
+    if (step === null || options.paymaster.canSponsor) return;
     console.error("default_wallet_sponsor_unavailable");
-    throw new APIError("SERVICE_UNAVAILABLE", { message: "SPONSOR_UNAVAILABLE" });
+    throw new APIError("SERVICE_UNAVAILABLE", { message: SPONSOR_REFUSALS[step].unavailable });
   };
   const pendingDeployment = async (row: DefaultWalletRow) =>
     (await options.isDeployed(row.address)) ? null : walletDeploymentOf(row, await options.guardian.publicKey());
@@ -169,16 +166,15 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     await linkFirstWallet(options, user, address, record);
   };
 
-  /**
-   * Who pays for these calls. A recovery's cancel alone, the one call to the wallet itself allowed (the owner's passkey
-   * signs it), is sponsored: the wallet takes it only as its single call, with no fee call after it. Any other call to
-   * the wallet is refused; everything else pays its own fee.
-   */
-  const gasPayerOf = (row: DefaultWalletRow, calls: { to: string; selector: string }[]): GasPayer => {
-    const selfCalls = calls.filter((call) => BigInt(call.to) === BigInt(row.address));
-    if (selfCalls.length === 0) return "wallet";
-    const [only] = calls;
-    if (calls.length === 1 && BigInt(only?.selector ?? 0) === CANCEL_SELECTOR) return "sponsor";
+  const sponsoredTokens = new Set(options.sponsoredTokens.map(BigInt));
+  const sponsoredStepOf = (row: DefaultWalletRow, calls: { to: string; selector: string }[]): SponsoredKind | null => {
+    const [only, ...others] = calls;
+    const single = only !== undefined && others.length === 0;
+    if (!calls.some((call) => BigInt(call.to) === BigInt(row.address)))
+      return single && BigInt(only.selector) === TRANSFER_SELECTOR && sponsoredTokens.has(BigInt(only.to))
+        ? "send"
+        : null;
+    if (single && BigInt(only.selector) === CANCEL_SELECTOR) return "recovery";
     throw new APIError("FORBIDDEN", { message: "WALLET_SELF_CALL" });
   };
 
@@ -218,18 +214,18 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
         { method: "POST", body: BuildBody, use: [sessionMiddleware] },
         async (ctx) => {
           const row = await requireWallet(ctx);
-          const payer = gasPayerOf(
+          const step = sponsoredStepOf(
             row,
             ctx.body.calls.map((call) => ({
               to: call.contractAddress,
               selector: hash.getSelectorFromName(call.entrypoint),
             })),
           );
-          requirePayer(payer);
-          if (payer === "sponsor" && (await freeSponsoredSteps(options.db, realmsIdOf(ctx))) < 1) throw stepsSpent();
+          requireSponsor(step);
+          if (step && (await freeSponsoredSteps(options.db, realmsIdOf(ctx), step)) < 1) throw stepsSpent(step);
           try {
             return ctx.json(
-              await options.paymaster.build(row.address, ctx.body.calls, await pendingDeployment(row), payer),
+              await options.paymaster.build(row.address, ctx.body.calls, await pendingDeployment(row), payerOf(step)),
             );
           } catch (error) {
             if (error instanceof PaymasterRefusedError) throw refused("default_wallet_build_refused", error);
@@ -246,18 +242,23 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
           const typedData = ctx.body.typedData as unknown as BuiltExecution;
           const execution = walletExecutionOf(typedData, options.chainId);
           if (!execution) throw new APIError("BAD_REQUEST", { message: "NOT_AN_OUTSIDE_EXECUTION" });
-          const payer = gasPayerOf(row, execution.calls);
-          requirePayer(payer);
-          // A sponsored step (the cancel) is counted as one of the day's steps, once per execution, and kept.
-          if (payer === "sponsor" && !(await countSponsoredStep(options.db, realmsId, execution.nonce, 0)))
-            throw stepsSpent();
+          const step = sponsoredStepOf(row, execution.calls);
+          requireSponsor(step);
+          if (step && !(await countSponsoredStep(options.db, realmsId, execution.nonce, 0, step)))
+            throw stepsSpent(step);
           const signature = await cosigned(row, execution, ctx.body.ownerSignature).catch((error: unknown) => {
             throw refused("default_wallet_cosign_failed", error);
           });
           try {
             const deployment = await pendingDeployment(row);
             return ctx.json({
-              transactionHash: await options.paymaster.execute(row.address, typedData, signature, deployment, payer),
+              transactionHash: await options.paymaster.execute(
+                row.address,
+                typedData,
+                signature,
+                deployment,
+                payerOf(step),
+              ),
             });
           } catch (error) {
             if (!(error instanceof PaymasterRefusedError)) throw uncertain(error);
@@ -270,7 +271,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
         { method: "POST", body: RecoveryBody, use: [sessionMiddleware] },
         async (ctx) => {
           const row = await requireWallet(ctx);
-          requirePayer("sponsor");
+          requireSponsor("recovery");
           const passkey = {
             credentialId: ctx.body.passkey.credentialId,
             publicKeyX: publicKeyXOf(ctx.body.passkey.publicKey),
@@ -284,7 +285,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
           } catch (error) {
             if (error instanceof RecoveryUnderWayError)
               throw new APIError("CONFLICT", { message: "RECOVERY_UNDER_WAY" });
-            if (error instanceof SponsoredStepsSpentError) throw stepsSpent();
+            if (error instanceof SponsoredStepsSpentError) throw stepsSpent("recovery");
             if (error instanceof APIError) throw error;
             if (error instanceof RecoveryNotSentError) throw refused("wallet_recovery_start_refused", error);
             throw uncertain(error);
@@ -305,8 +306,13 @@ const publicKeyXOf = (spki: string): string => {
   }
 };
 
-/** The account has used today's sponsored recovery steps (wallet-recovery.ts): the step waits for the next UTC day. */
-const stepsSpent = () => new APIError("TOO_MANY_REQUESTS", { message: "SPONSOR_CAP_REACHED" });
+const SPONSOR_REFUSALS = {
+  recovery: { unavailable: "SPONSOR_UNAVAILABLE", spent: "SPONSOR_CAP_REACHED" },
+  send: { unavailable: "SEND_UNAVAILABLE", spent: "SEND_CAP_REACHED" },
+} satisfies Record<SponsoredKind, { unavailable: string; spent: string }>;
+
+const stepsSpent = (step: SponsoredKind) =>
+  new APIError("TOO_MANY_REQUESTS", { message: SPONSOR_REFUSALS[step].spent });
 
 /** This request was refused by the paymaster (or the guardian), so it reached nothing; a sponsored step stays counted. */
 const refused = (event: string, error: unknown) => {

@@ -1,4 +1,4 @@
-import { encodeChainName, environmentL2 } from "@realms-world/chain";
+import { encodeChainName, environmentL2, MAINNET_TOKENS, valuePlaneAddress } from "@realms-world/chain";
 import { betterAuth, type AuthContext } from "better-auth";
 import { APIError } from "better-auth/api";
 import { emailOTP } from "better-auth/plugins";
@@ -190,6 +190,10 @@ export const createIdentityAuth = (
         db: env.DB,
         guardian: env.GUARDIAN,
         paymaster: services.paymaster,
+        sponsoredTokens: [
+          ...Object.values(MAINNET_TOKENS).map(({ address }) => address),
+          valuePlaneAddress("lords", env.ENVIRONMENT),
+        ],
         isDeployed: services.isDeployed,
         readEscape: services.readEscape,
         checkCode,
