@@ -245,6 +245,15 @@ const NO_RAW_NODE_BUILDER = [
   },
 ];
 
+const THREE_AFTER_RESET = [
+  {
+    selector:
+      "Program:has(CallExpression[callee.object.name='vi'][callee.property.name='resetModules']) > ImportDeclaration[importKind='value'][source.value=/^three(\\/|$)/]",
+    message:
+      'vi.resetModules reloads three, so a class imported before the reset is not the one the code under test uses: import three after the reset, in the test that uses it (await import("three")).',
+  },
+];
+
 const ONE_ACT_ENVIRONMENT = [
   {
     selector: ":matches(Identifier[name='IS_REACT_ACT_ENVIRONMENT'], Literal[value='IS_REACT_ACT_ENVIRONMENT'])",
@@ -298,7 +307,13 @@ const eslint = new ESLint({
     {
       files: ["apps/game/src/**/*.test.{ts,tsx}"],
       rules: {
-        "no-restricted-syntax": ["error", ...SRC_GUARDS, ...NO_RAW_NODE_BUILDER, ...ONE_ACT_ENVIRONMENT],
+        "no-restricted-syntax": [
+          "error",
+          ...SRC_GUARDS,
+          ...NO_RAW_NODE_BUILDER,
+          ...ONE_ACT_ENVIRONMENT,
+          ...THREE_AFTER_RESET,
+        ],
       },
     },
     {

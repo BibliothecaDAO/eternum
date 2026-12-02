@@ -1,13 +1,14 @@
 import { ASPECT_HEX } from "@/tokens";
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { catalogOrder, orders } from "@bibliothecadao/types";
-import { BoxGeometry, Group, ImageLoader, Mesh, MeshStandardMaterial } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+let three: typeof import("three");
 let SettlementAppearance: typeof import("./settlement-appearance").SettlementAppearance;
 
 beforeEach(async () => {
   vi.resetModules();
+  three = await import("three");
   ({ SettlementAppearance } = await import("./settlement-appearance"));
 });
 
@@ -26,17 +27,17 @@ function harness() {
     globalCompositeOperation: "",
   };
   vi.stubGlobal("document", { createElement: () => ({ getContext: () => context }) });
-  const source = new Group();
-  const bannerGeometry = new BoxGeometry();
-  const trimGeometry = new BoxGeometry();
-  const material = new MeshStandardMaterial();
-  const bannerSource = new Mesh(bannerGeometry, material);
+  const source = new three.Group();
+  const bannerGeometry = new three.BoxGeometry();
+  const trimGeometry = new three.BoxGeometry();
+  const material = new three.MeshStandardMaterial();
+  const bannerSource = new three.Mesh(bannerGeometry, material);
   bannerSource.userData.orderCloth = "banner";
-  const trimSource = new Mesh(trimGeometry, material);
+  const trimSource = new three.Mesh(trimGeometry, material);
   trimSource.userData.orderCloth = "trim";
   source.add(bannerSource, trimSource);
-  const banner = new Mesh(bannerGeometry, material.clone());
-  const trim = new Mesh(trimGeometry, material.clone());
+  const banner = new three.Mesh(bannerGeometry, material.clone());
+  const trim = new three.Mesh(trimGeometry, material.clone());
   const appearance = new SettlementAppearance(source, [banner, trim]);
   return {
     appearance,
@@ -63,7 +64,7 @@ describe("realm order heraldry", () => {
   it("dyes realm cloth in the Order's Aspect color instead of owned green and keeps the newest selection when loads overlap", async () => {
     const pending: Array<(image: HTMLImageElement) => void> = [];
     const load = vi
-      .spyOn(ImageLoader.prototype, "loadAsync")
+      .spyOn(three.ImageLoader.prototype, "loadAsync")
       .mockImplementation(() => new Promise((resolve) => pending.push(resolve)));
     const model = harness();
     expect(() => model.appearance.setRelationship("owned")).toThrow(
@@ -91,7 +92,7 @@ describe("realm order heraldry", () => {
 
   it("does not install late artwork after disposal and rejects unknown orders", async () => {
     const finishes: Array<(image: HTMLImageElement) => void> = [];
-    vi.spyOn(ImageLoader.prototype, "loadAsync").mockImplementation(
+    vi.spyOn(three.ImageLoader.prototype, "loadAsync").mockImplementation(
       () =>
         new Promise((done) => {
           finishes.push(done);

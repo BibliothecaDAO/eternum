@@ -25,11 +25,8 @@ const threeWebGpuMock = vi.hoisted(() => ({
   rendererParameters: [] as Array<{ forceWebGL: boolean; powerPreference?: string }>,
 }));
 
-vi.mock("three/webgpu", () => ({
-  ACESFilmicToneMapping: 4,
-  HalfFloatType: 1016,
-  PCFShadowMap: 1,
-  UnsignedByteType: 1009,
+vi.mock("three/webgpu", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("three/webgpu")>()),
   WebGPURenderer: class {
     constructor(parameters: { forceWebGL: boolean }) {
       threeWebGpuMock.rendererParameters.push(parameters);
