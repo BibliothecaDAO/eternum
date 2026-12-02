@@ -1,10 +1,13 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+
 import { createStudioBridge, type StudioWorld } from "./bridge";
-import { pathDuration } from "./camera-path";
+import { cameraPosition, pathDuration, poseAt } from "./camera-path";
+import { STUDIO_PLACES } from "./fixture";
 import { StudioStage } from "./stage";
-import { STUDIO_TAKES } from "./takes";
+import { STUDIO_TAKES, takePath } from "./takes";
 
 const FRAME = 1 / 60;
 
@@ -154,6 +157,38 @@ describe("the set", () => {
     bridge.reset();
     expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle"]);
   });
+
+  it.each(["landscape", "portrait"] as const)(
+    "films the realm in %s with no guard between the lens and it, and a guard still behind it",
+    (frame) => {
+      const stage = stageOnBareLand();
+      const armies = { place: vi.fn(), withdraw: vi.fn() };
+      Object.assign(stage, { armies });
+      const start = stage.pose();
+      const path = takePath(STUDIO_TAKES["realm-tiers"], stage.places(), frame);
+      void stage.play(path);
+      const guards: readonly { col: number; row: number }[] = STUDIO_PLACES.guards;
+      const standing = armies.place.mock.calls.map(([army]) => army.hex).filter((hex) => guards.includes(hex));
+      const realm = terrainHexToWorld(STUDIO_PLACES.realm.col, STUDIO_PLACES.realm.row);
+      const eyes = Array.from({ length: 105 }, (_, tenth) => cameraPosition(poseAt(path, tenth / 10, start)));
+      const towardLens = ({ col, row }: { col: number; row: number }, [eyeX, , eyeZ]: [number, number, number]) => {
+        const guard = terrainHexToWorld(col, row);
+        const lens = { x: eyeX - realm.x, z: eyeZ - realm.z };
+        const reach = Math.hypot(lens.x, lens.z);
+        return {
+          along: ((guard.x - realm.x) * lens.x + (guard.z - realm.z) * lens.z) / reach,
+          aside: Math.abs((guard.x - realm.x) * lens.z - (guard.z - realm.z) * lens.x) / reach,
+        };
+      };
+      const ahead = (hex: { col: number; row: number }, eye: [number, number, number]) => {
+        const { along, aside } = towardLens(hex, eye);
+        return along > 0 && aside < 0.9;
+      };
+      const behind = guards.toSorted((a, b) => towardLens(a, eyes[0]).along - towardLens(b, eyes[0]).along)[0];
+      expect(standing.filter((hex) => eyes.some((eye) => ahead(hex, eye)))).toEqual([]);
+      expect(standing).toContain(behind);
+    },
+  );
 });
 
 describe("a recording", () => {

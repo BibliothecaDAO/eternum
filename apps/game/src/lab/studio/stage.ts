@@ -1,7 +1,7 @@
 import type { BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { TroopTier, TroopType, type ID } from "@bibliothecadao/types";
-import { Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
+import { Box3, Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
 
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Lens } from "@/three/map-finish";
@@ -46,14 +46,13 @@ const FIRST_GUARD = 10;
 const HYPERSTRUCTURE_DESIGN = 17;
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
+const GUARD_SIGHT_CLEARANCE = 1.2;
 const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
-const REALM_DUST_SCALE = 3;
+const REALM_DUST_SCALE = 1.5;
 const REALM_DUST_PUFFS = 6;
 const REALM_DUST_REACH = 0.9;
-const REALM_LEAST_HEIGHT = 0.12;
-const REALM_OVERSHOOT = 1.7;
 
 export interface StudioContext {
   scene: Scene;
@@ -66,6 +65,7 @@ export interface StudioContext {
 export class StudioStage {
   private context: StudioContext | null = null;
   private readonly realms: SettlementModel[] = [];
+  private readonly realmHeights: number[] = [];
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
   private growth: { to: number; elapsed: number; shown: boolean } | null = null;
@@ -77,6 +77,7 @@ export class StudioStage {
     defender: { category: TroopType.Archer, tier: TroopTier.T1 },
   };
   private cast = new Set<StudioSubject>(STUDIO_SUBJECTS);
+  private guardsInSight = new Set<(typeof STUDIO_PLACES.guards)[number]>();
   private realmLevel = 0;
   private hyperstructureProgress = 0;
   private defenderDown = false;
@@ -110,6 +111,7 @@ export class StudioStage {
       await compile(realm.group, scene);
       scene.add(realm.group);
       this.realms.push(realm);
+      this.realmHeights.push(new Box3().setFromObject(realm.group).getSize(new Vector3()).y);
     }
     this.hyperstructure = new HyperstructureModel(1);
     await compile(this.hyperstructure.group, scene);
@@ -136,6 +138,7 @@ export class StudioStage {
     this.resetHyperstructure();
     this.context?.terrain.refreshPropOccupancy(() => false);
     this.defenderDown = false;
+    this.guardsInSight = new Set();
     this.placeArmies();
   }
 
@@ -290,10 +293,13 @@ export class StudioStage {
 
   private clearSightLines(path: StudioPath): void {
     const lines = sightLines(path, this.pose());
-    this.context?.terrain.refreshPropOccupancy((col, row) => {
+    const inSight = ({ col, row }: { col: number; row: number }, clearance: number) => {
       const { x, z } = terrainHexToWorld(col, row);
-      return lines.some(({ eye, target }) => distanceToSegment(x, z, eye, target) < SIGHT_CLEARANCE);
-    });
+      return lines.some(({ eye, target }) => distanceToSegment(x, z, eye, target) < clearance);
+    };
+    this.context?.terrain.refreshPropOccupancy((col, row) => inSight({ col, row }, SIGHT_CLEARANCE));
+    this.guardsInSight = new Set(STUDIO_PLACES.guards.filter((hex) => inSight(hex, GUARD_SIGHT_CLEARANCE)));
+    this.placeArmies();
   }
 
   private growRealm(level: number): void {
@@ -313,8 +319,11 @@ export class StudioStage {
       this.setRealmLevel(growth.to);
       this.raiseDust();
     }
-    const height = risen < 0 ? 1 - (growth.elapsed / REALM_FALL_SECONDS) ** 3 : overshoot(risen / REALM_RISE_SECONDS);
-    this.standRealm(height);
+    const standing =
+      risen < 0
+        ? 1 - (growth.elapsed / REALM_FALL_SECONDS) ** 3
+        : 1 - (1 - Math.min(1, risen / REALM_RISE_SECONDS)) ** 3;
+    this.standRealm(standing);
     if (risen >= REALM_RISE_SECONDS) this.growth = null;
   }
 
@@ -333,14 +342,12 @@ export class StudioStage {
     }
   }
 
-  private standRealm(height: number): void {
+  private standRealm(standing: number): void {
+    const realm = this.realms[this.realmLevel];
+    if (!realm) return;
     const asset = REALM_ASSETS[realmModelIndex(this.realmLevel, false)];
-    const tall = Math.max(REALM_LEAST_HEIGHT, height);
-    const wide = 1 + (1 - Math.min(1, tall)) * 0.12;
-    this.realms[this.realmLevel]?.setMatrixAt(
-      0,
-      this.placementMatrix("realm", facingTheMapCamera(asset.path)).scale(new Vector3(wide, tall, wide)),
-    );
+    const sunk = new Matrix4().makeTranslation(0, -(1 - standing) * this.realmHeights[this.realmLevel]!, 0);
+    realm.setMatrixAt(0, this.placementMatrix("realm", facingTheMapCamera(asset.path)).premultiply(sunk));
   }
 
   private setRealmLevel(level: number): void {
@@ -374,7 +381,7 @@ export class StudioStage {
     else armies.withdraw(DEFENDER);
     STUDIO_PLACES.guards.forEach((hex, index) => {
       const entityId = FIRST_GUARD + index;
-      if (!this.cast.has("guard")) return armies.withdraw(entityId);
+      if (!this.cast.has("guard") || this.guardsInSight.has(hex)) return armies.withdraw(entityId);
       const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
       armies.place({
         entityId,
@@ -450,11 +457,6 @@ function distanceToSegment(
   const along = length === 0 ? 0 : Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / length));
   return Math.hypot(x - ax - along * (bx - ax), z - az - along * (bz - az));
 }
-
-const overshoot = (progress: number): number => {
-  const left = Math.min(1, progress) - 1;
-  return 1 + (REALM_OVERSHOOT + 1) * left ** 3 + REALM_OVERSHOOT * left ** 2;
-};
 
 function facing(from: { col: number; row: number }, to: { col: number; row: number }): number {
   const a = terrainHexToWorld(from.col, from.row);

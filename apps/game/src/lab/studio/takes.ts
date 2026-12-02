@@ -122,10 +122,7 @@ export const STUDIO_TAKES = {
     path: ({ realm }) => ({
       keys: [
         { t: 0, target: above(realm, 0.9), distance: 5.2, tilt: 86, turn: -30, fov: 30, bokeh: 1.6 },
-        { t: 2.2, target: above(realm, 1), distance: 5.8, tilt: 85, turn: -20 },
-        { t: 4.8, target: above(realm, 1.2), distance: 6.8, tilt: 84, turn: -8, ease: "linear" },
-        { t: 7.4, target: above(realm, 1.5), distance: 7.8, tilt: 84, turn: 4, ease: "linear" },
-        { t: 10.4, target: above(realm, 1.6), distance: 8, tilt: 85, turn: 20, ease: "out" },
+        { t: 10.4, target: above(realm, 1.6), distance: 8, tilt: 85, turn: 20 },
       ],
       cues: [2.2, 4.8, 7.4].map((at, index) => ({ at, trigger: "realm", args: { level: index + 1 } })),
     }),
