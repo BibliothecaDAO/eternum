@@ -1,5 +1,4 @@
-import type { AspectId } from "@bibliothecadao/types";
-import type { FragmentSpendCommand } from "../client/views/quests";
+import type { AspectId, FragmentSpendCommand } from "@bibliothecadao/types";
 
 export type TriumphStage = 1 | 2 | 3 | 4;
 

@@ -1,6 +1,7 @@
 import { SCOPE_INPUT_MODELS } from "../../sync/model-manifest";
 import {
   FRAGMENT_SPEND_COMMANDS,
+  type FragmentSpendCommand,
   questCatalog,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -227,7 +228,7 @@ function readQuestBoost(
   };
 }
 
-export type FragmentSpendCommand = (typeof FRAGMENT_SPEND_COMMANDS)[number];
+export type { FragmentSpendCommand };
 
 export function fragmentsSold(store: NativeFactStore, gameId: number): boolean {
   return sellsFragments(store.get("GameRelease", { game_id: gameId }), store.get("SliceRules", { game_id: gameId }));
