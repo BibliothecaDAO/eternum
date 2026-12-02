@@ -2,8 +2,10 @@ import { armyAtItsSpire, expeditionSpires } from "@bibliothecadao/eternum";
 import { getHexesWithinRadius, getNeighborHexes } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
+import { MAP_SITES } from "@/config/map-sites";
 import { chainOf, LAB_GAME, type LabScenario } from "@/testing/frontier/facts";
 import panelRegistry from "@/ui/features/frontier/hud/panel-registry.json";
+import { mapSite } from "@/ui/features/frontier/sites/map-site-plan";
 
 import { PICKED_ARMY, STEP_SETS } from "../../../scripts/client-playtest/steps.mjs";
 import { LANDING_SCENARIOS } from "../../../scripts/run-landing-playtest.mjs";
@@ -21,13 +23,15 @@ const sameTile = (a: { col: number; row: number }, b: { col: number; row: number
 
 const pickedArmyTile = (game: LabScenario) => game.store.entityOccupancy(GAME_ID, PICKED_ARMY);
 
-const ringStructures = (game: LabScenario): number => {
+const MAP_SITE_BY_SHEET = new Map(MAP_SITES.map(({ kind, occupier }) => [mapSite(kind).name, occupier]));
+
+const ringOccupiers = (game: LabScenario): number[] => {
   const army = pickedArmyTile(game);
-  if (!army) return 0;
+  if (!army) return [];
   const ring = getNeighborHexes(army.col, army.row);
-  return [...game.store.rows("TileOccupancy")].filter((tile) =>
-    ring.some((hex) => sameTile(hex, { col: Number(tile.col), row: Number(tile.row) })),
-  ).length;
+  return [...game.store.rows("TileOccupancy")]
+    .filter((tile) => ring.some((hex) => sameTile(hex, { col: Number(tile.col), row: Number(tile.row) })))
+    .map((tile) => Number(tile.category));
 };
 
 const veilArrival = (game: LabScenario) => {
@@ -63,7 +67,12 @@ const spireBesideTheVeilArrival: Need = {
 
 const ringHoldsOnlyWhatTheSweepOpens = (sheets: number): Need => ({
   says: `the ring round army ${PICKED_ARMY} holds the ${sheets} structure(s) the sweep opens there and no other: on a phone another site's sheet stays open over the ring, so the sweep never reaches them`,
-  holds: (game) => ringStructures(game) === sheets,
+  holds: (game) => ringOccupiers(game).length === sheets,
+});
+
+const siteInTheRing = (sheet: string): Need => ({
+  says: `the ${sheet} the sweep opens stands in the ring round army ${PICKED_ARMY}`,
+  holds: (game) => ringOccupiers(game).includes(MAP_SITE_BY_SHEET.get(sheet)!),
 });
 
 const entityOnMap = (entityId: number): Need => ({
@@ -89,21 +98,24 @@ const sheetsTheSweepOpensBeside = (scenario: string) =>
       .map((entry) => entry.label ?? "any sheet"),
   ).size;
 
-const SWEEP_NEEDS: Record<string, (entry: SweepEntry) => Need | null> = {
-  "open-neighbor-sheet": (entry) => ringHoldsOnlyWhatTheSweepOpens(sheetsTheSweepOpensBeside(entry.scenario)),
-  "open-structure": (entry) => entityOnMap(entry.entityId!),
-  "open-spire": () => pickedArmyAtItsSpire,
-  "pick-army": () => pickedArmyOnMap,
-  "open-army": () => pickedArmyOnMap,
-  "open-reinforce": () => pickedArmyOnMap,
-  "trigger-army-lost": () => pickedArmyOnMap,
-  "open-deep-site": () => pickedArmyOnMap,
-  "open-place": () => null,
-  "open-realm": () => null,
-  "open-deploy": () => null,
-  "open-today": () => null,
-  "open-shop": () => null,
-  "open-shop-confirm": () => null,
+const SWEEP_NEEDS: Record<string, (entry: SweepEntry) => Need[]> = {
+  "open-neighbor-sheet": (entry) => [
+    ringHoldsOnlyWhatTheSweepOpens(sheetsTheSweepOpensBeside(entry.scenario)),
+    ...(entry.label ? [siteInTheRing(entry.label)] : []),
+  ],
+  "open-structure": (entry) => [entityOnMap(entry.entityId!)],
+  "open-spire": () => [pickedArmyAtItsSpire],
+  "pick-army": () => [pickedArmyOnMap],
+  "open-army": () => [pickedArmyOnMap],
+  "open-reinforce": () => [pickedArmyOnMap],
+  "trigger-army-lost": () => [pickedArmyOnMap],
+  "open-deep-site": () => [pickedArmyOnMap],
+  "open-place": () => [],
+  "open-realm": () => [],
+  "open-deploy": () => [],
+  "open-today": () => [],
+  "open-shop": () => [],
+  "open-shop-confirm": () => [],
 };
 
 const stepSets = STEP_SETS as Record<string, { game?: { lab?: string }; steps: { name: string }[] }>;
@@ -116,6 +128,10 @@ const landingNeeds = (scenario: string): Need[] =>
 const sweepNeeds = (scenario: string): Need[] =>
   sweepEntries.flatMap((entry) => (entry.scenario === scenario ? (SWEEP_NEEDS[entry.action]?.(entry) ?? []) : []));
 
+const labelledNeighbourSheets = sweepEntries.flatMap((entry) =>
+  entry.action === "open-neighbor-sheet" && entry.label ? [entry.label] : [],
+);
+
 const playedScenarios = [
   ...new Set([
     ...(LANDING_SCENARIOS as string[]).map((list) => stepSets[list]!.game!.lab!),
@@ -126,6 +142,10 @@ const playedScenarios = [
 describe("the lab games the landing and the panel sweep play", () => {
   it("names what each sweep action needs of its game", () => {
     expect(sweepEntries.map(({ action }) => action).filter((action) => !(action in SWEEP_NEEDS))).toEqual([]);
+  });
+
+  it("finds each sheet the sweep names beside an army through its map site's card", () => {
+    expect(labelledNeighbourSheets.filter((sheet) => !MAP_SITE_BY_SHEET.has(sheet))).toEqual([]);
   });
 
   it("checks only steps the landing still plays", () => {
