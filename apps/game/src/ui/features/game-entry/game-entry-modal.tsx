@@ -34,7 +34,7 @@ import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/worl
 import { isGameOver } from "@/runtime/world/directory";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
 import { resultsHref } from "@/shell/season-tab/results-link";
-import { questBonusPercentOf } from "@/shell/season";
+import { questBonusOf } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
 import { doorwayRealmFromId, toPaddedFeltAddress } from "./doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "./doorway/doorway-screen";
@@ -172,15 +172,10 @@ export const GameEntryModal = ({
   const [settledRealmCount, setSettledRealmCount] = useState(0);
   const [needsSettlement, setNeedsSettlement] = useState(false);
   const [canPlay, setCanPlay] = useState(false);
-  const [sourceLessHome, setSourceLessHome] = useState(false);
-  const [sourceAvailable, setSourceAvailable] = useState<boolean | null>(null);
   const [takenRealmIds, setTakenRealmIds] = useState<number[]>([]);
-  const choosingSource = sourceLessHome && sourceAvailable !== false;
   const choosesAspect = isFrontierMode && worldMeta?.aspect_members != null;
   const foundedRealm = worldMeta ? seasonRealm(worldMeta)?.realm_id : undefined;
-  const homeAspect =
-    choosesAspect && foundedRealm !== undefined ? aspectOfOrder(canonicalRealm(foundedRealm).order) : null;
-  const chosenRealm = useChosenRealm(heldRealmNumber, takenRealmIds, choosingSource ? homeAspect : null);
+  const chosenRealm = useChosenRealm(heldRealmNumber, takenRealmIds);
   const chosenRealmNumber = sideAnswer === "free" || !isFrontierMode ? "" : chosenRealm;
   const validHeldRealm = chosenRealmNumber === "" || isRealmNumber(chosenRealmNumber);
 
@@ -197,8 +192,6 @@ export const GameEntryModal = ({
     setPreflightError(null);
     setNeedsSettlement(false);
     setCanPlay(false);
-    setSourceLessHome(false);
-    setSourceAvailable(null);
     setTakenRealmIds([]);
     setSettlementCheckComplete(false);
     setSettleStage("idle");
@@ -293,8 +286,8 @@ export const GameEntryModal = ({
       hasAccount: account != null,
       isSeasonMode,
       checksComplete: settlementCheckComplete,
-      needsSettlement: needsSettlement || choosingSource,
-      canPlay: canPlay && !choosingSource,
+      needsSettlement,
+      canPlay,
       isEternumDevMode,
       isSettlingAdditionalRealm: devSettlementTarget !== null,
       isSettlementUnlocked: seasonTimingValid,
@@ -311,7 +304,6 @@ export const GameEntryModal = ({
     settlementCheckComplete,
     needsSettlement,
     canPlay,
-    choosingSource,
     seasonTimingValid,
     isSeasonMode,
     isCheckingWorldAvailability,
@@ -393,7 +385,6 @@ export const GameEntryModal = ({
           setSettlementCheckComplete(true);
           return;
         }
-        setSourceLessHome(isFrontierMode && snapshot.hasSettledStructure && !snapshot.hasHomeSource && !gameOver);
         syncSettlementStateFromSnapshot(snapshot);
 
         setSettlementCheckComplete(true);
@@ -486,22 +477,6 @@ export const GameEntryModal = ({
     [autoSettleEnabled, autoSettleEntryKey, markFailed, worldName],
   );
 
-  const attachChosenSource = useCallback(async () => {
-    const pickedRealmNumber = chosenRealmNumber === "" ? null : Number(chosenRealmNumber);
-    if (pickedRealmNumber === null) return;
-    setSettleStage("settling");
-    await registerHomeSource(game, pickedRealmNumber);
-    setSettleStage("syncing");
-    await waitForSelectedWorldEntityState({
-      ...game,
-      description: "daily claim indexing",
-      isTarget: (snapshot) => snapshot?.hasHomeSource === true,
-      read: readSettlementSnapshot,
-      signal: beginEntityWait(),
-      slowAfterMs: SETTLEMENT_SYNC_TIMEOUT_MS,
-    });
-  }, [beginEntityWait, game, chosenRealmNumber, readSettlementSnapshot]);
-
   // Settlement is an authenticated, recorded action.
   const handleSettle = useCallback(
     async (chosenOrder: number | null = null) => {
@@ -527,10 +502,6 @@ export const GameEntryModal = ({
         if (initialSnapshot) {
           const initialStatus = syncSettlementStateFromSnapshot(initialSnapshot);
           if (initialStatus.canPlay && !isEternumDevMode) {
-            if (choosingSource && !initialSnapshot.hasHomeSource) {
-              await attachChosenSource();
-            }
-            setSourceLessHome(false);
             finalizeSuccessfulSettlement();
             return;
           }
@@ -575,8 +546,6 @@ export const GameEntryModal = ({
       expectedSettlementCount,
       game,
       chosenRealmNumber,
-      choosingSource,
-      attachChosenSource,
       isFrontierMode,
       finalizeFailedSettlement,
       finalizeSuccessfulSettlement,
@@ -604,12 +573,7 @@ export const GameEntryModal = ({
   const nothingToChoose = useNothingToChoose();
   const foundsOnItsOwn =
     (isEternumMode && autoSettleEnabled) ||
-    (isFrontierMode &&
-      worldMeta !== null &&
-      nothingToChoose &&
-      !choosingSource &&
-      registeredRealmId === null &&
-      !choosesAspect);
+    (isFrontierMode && worldMeta !== null && nothingToChoose && registeredRealmId === null && !choosesAspect);
   useEffect(() => {
     if (!foundsOnItsOwn || phase !== "settlement" || isSettling || autoSettleAttemptedRef.current) {
       return;
@@ -637,19 +601,15 @@ export const GameEntryModal = ({
   const homeRealm =
     registeredRealmId ?? (chosenRealmNumber !== "" && validHeldRealm ? Number(chosenRealmNumber) : null);
   const realmOrder = homeRealm === null ? null : canonicalRealm(homeRealm).order;
-  const tapsAspect = choosesAspect && !choosingSource && realmOrder === null;
+  const tapsAspect = choosesAspect && realmOrder === null;
   // A friend's Aspect invite for this game is offered first; identity's answer is read for the signed-in account only.
   const offered = joinedShare.status === "ready" ? aspectOffer(joinedShare.joined, game) : null;
   const keptOrder = keptIntent.intent.data?.order ?? null;
   const side = seasonSide(keptOrder, offered);
-  const keptKnown = !choosesAspect || choosingSource || keptIntent.intent.isSuccess;
-  const inviteKnown = !choosesAspect || choosingSource || joinedShare.status === "ready";
+  const keptKnown = !choosesAspect || keptIntent.intent.isSuccess;
+  const inviteKnown = !choosesAspect || joinedShare.status === "ready";
   const warnsOfSide =
-    choosesAspect &&
-    !choosingSource &&
-    registeredRealmId === null &&
-    sideAnswer === null &&
-    isRealmElsewhere(side, realmOrder);
+    choosesAspect && registeredRealmId === null && sideAnswer === null && isRealmElsewhere(side, realmOrder);
   const clearSettlementFailure = () => {
     setSettlementError(null);
     setSettleStage((stage) => (stage === "error" ? "idle" : stage));
@@ -703,7 +663,6 @@ export const GameEntryModal = ({
   const foundButton =
     choosingHome && !warnsOfSide ? (
       <FoundButton
-        upgrading={choosingSource}
         founding={isSettling}
         ready={
           (!isEternumDevMode || validDevRealmNumber) &&
@@ -715,12 +674,7 @@ export const GameEntryModal = ({
     ) : undefined;
   const showsHomePicker = choosingHome && !warnsOfSide && isFrontierMode && worldMeta !== null && sideAnswer !== "free";
   const showsEntryModeSwitch =
-    choosingHome &&
-    !warnsOfSide &&
-    choosesAspect &&
-    !choosingSource &&
-    registeredRealmId === null &&
-    heldRealmsCount > 0;
+    choosingHome && !warnsOfSide && choosesAspect && registeredRealmId === null && heldRealmsCount > 0;
 
   return (
     <DoorwayScreen
@@ -737,14 +691,14 @@ export const GameEntryModal = ({
       onSignIn={() => requestSignIn()}
       results={resultsHref(game)}
       asking={choosingHome}
-      wide={choosingHome && !warnsOfSide && (choosesAspect || isFrontierMode) && !choosingSource}
+      wide={choosingHome && !warnsOfSide && (choosesAspect || isFrontierMode)}
       verb={showsHomePicker && !tapsAspect ? undefined : foundButton}
     >
       {choosingHome && warnsOfSide && side && homeRealm !== null && (
         <RealmSideWarning
           side={side}
           realmId={homeRealm}
-          questBonusPercent={questBonusPercentOf(worldMeta)}
+          questBonus={questBonusOf(worldMeta)}
           onPlayRealm={() => setSideAnswer("realm")}
           onJoinFree={() => joinSideFree(sideAspect(side))}
         />
@@ -755,7 +709,7 @@ export const GameEntryModal = ({
             <EntryModeSwitch
               heldCount={heldRealmsCount}
               playingFree={sideAnswer === "free"}
-              questBonusPercent={questBonusPercentOf(worldMeta)}
+              questBonus={questBonusOf(worldMeta)}
               disabled={isSettling}
               onChange={(mode) => {
                 if (mode === "free") joinSideFree(null);
@@ -766,12 +720,8 @@ export const GameEntryModal = ({
           {showsEntryModeSwitch && sideAnswer !== "free" && doorwayRealm && <RealmRising realm={doorwayRealm} />}
           {showsHomePicker && (
             <HomeSourcePicker
-              title={choosingSource ? HOME_STEP_WORDS.attachTitle : undefined}
               takenRealmIds={takenRealmIds}
-              requireSource={choosingSource}
-              aspect={choosingSource ? homeAspect : null}
-              questBonusPercent={questBonusPercentOf(worldMeta)}
-              onSourceAvailable={setSourceAvailable}
+              questBonus={questBonusOf(worldMeta)}
               registered={registeredRealmId}
               value={chosenRealmNumber}
               onChange={(next) => {
@@ -783,10 +733,10 @@ export const GameEntryModal = ({
               action={tapsAspect ? undefined : foundButton}
             />
           )}
-          {choosesAspect && !choosingSource && joinedShare.status === "failed" && (
+          {choosesAspect && joinedShare.status === "failed" && (
             <HudNotice tone="warn" line={ASPECT_STEP_WORDS.inviteUnread} retry={joinedShare.retry} />
           )}
-          {choosesAspect && !choosingSource && keptIntent.intent.isError && (
+          {choosesAspect && keptIntent.intent.isError && (
             <HudNotice tone="warn" line={ASPECT_STEP_WORDS.keptUnread} retry={() => void keptIntent.intent.refetch()} />
           )}
           {tapsAspect && (
@@ -803,20 +753,9 @@ export const GameEntryModal = ({
               onSelectOrder={selectOrder}
             />
           )}
-          {choosingSource && <p>{HOME_STEP_WORDS.attachLine}</p>}
           {settlementError && <HudNotice tone="bad" line={settlementError} />}
           {isEternumDevMode && (
             <RealmNumberPicker value={devRealmNumber} onChange={setDevRealmNumber} disabled={isSettling} />
-          )}
-          {choosingSource && (
-            <button
-              type="button"
-              className="home-picker__link"
-              disabled={isSettling}
-              onClick={() => setSourceLessHome(false)}
-            >
-              {HOME_STEP_WORDS.keepFree}
-            </button>
           )}
         </>
       )}
@@ -844,12 +783,10 @@ export const FoundButton = ({
   founding,
   ready,
   onFound,
-  upgrading = false,
 }: {
   founding: boolean;
   ready: boolean;
   onFound: () => void;
-  upgrading?: boolean;
 }) => (
   <AppButton
     kind="primary"
@@ -858,9 +795,9 @@ export const FoundButton = ({
     step
     className="w-full"
     disabled={!ready}
-    busy={founding ? (upgrading ? HOME_STEP_WORDS.attaching : HOME_STEP_WORDS.founding) : undefined}
+    busy={founding ? HOME_STEP_WORDS.founding : undefined}
     onClick={onFound}
   >
-    {upgrading ? HOME_STEP_WORDS.attach : HOME_STEP_WORDS.found}
+    {HOME_STEP_WORDS.found}
   </AppButton>
 );

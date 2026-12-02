@@ -15,11 +15,11 @@ fn aspect_orders_pack_without_losing_the_first_or_last_order() {
 }
 
 #[test]
-fn quest_rewards_scale_by_level_and_only_labor_receives_its_bonus() {
+fn quest_rewards_scale_by_level_and_labor_and_essence_both_receive_the_bonus() {
     assert_eq!(reward(1000, 200, 100, 1), (1000, 200));
-    assert_eq!(reward(1000, 200, 125, 2), (2500, 400));
-    assert_eq!(reward(1000, 200, 125, 3), (5000, 800));
-    assert_eq!(reward(1000, 200, 125, 4), (10000, 1600));
+    assert_eq!(reward(1000, 200, 125, 2), (2500, 500));
+    assert_eq!(reward(1000, 200, 125, 3), (5000, 1000));
+    assert_eq!(reward(1000, 200, 125, 4), (10000, 2000));
 }
 
 #[test]

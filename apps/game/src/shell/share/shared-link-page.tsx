@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { aspectName, catalogAspectId, orders, ordersOfAspect } from "@bibliothecadao/types";
+import { aspectName, catalogAspectId, orders, ordersOfAspect, type AspectId } from "@bibliothecadao/types";
 import { isShareChannel, sharedMomentOf, type OpenedShare } from "@realms-world/identity";
 import { useParams, useSearchParams } from "react-router-dom";
 
@@ -64,7 +64,7 @@ export const SharedLinkPage = () => {
       ) : (
         shared && (
           <h1 className="text-app-title text-app-ink">
-            {SHARED_LINK_WORDS.title(shared.name, sharedMomentOf(shared, aspectName))}
+            {SHARED_LINK_WORDS.title(shared.name, sharedMomentOf(shared))}
           </h1>
         )
       )}
@@ -76,15 +76,24 @@ export const SharedLinkPage = () => {
   );
 };
 
-const InviteCard = ({ invite }: { invite: Invite }) => {
-  const aspect = catalogAspectId(invite.moment);
+const InviteCard = ({ invite }: { invite: Invite }) =>
+  invite.moment == null ? (
+    <section data-shared-invite className="app-well flex w-full flex-col gap-1 p-4 text-left">
+      <h1 className="text-app-title text-app-ink">{SHARED_LINK_WORDS.invites(invite.name)}</h1>
+      {invite.moment === null && <span className="text-app-label text-app-muted">{SHARED_LINK_WORDS.pickAspect}</span>}
+    </section>
+  ) : (
+    <AspectInviteCard invite={invite} aspect={catalogAspectId(invite.moment)} />
+  );
+
+const AspectInviteCard = ({ invite, aspect }: { invite: Invite; aspect: AspectId }) => {
   const aspectOrders = ordersOfAspect(aspect);
   return (
     <section data-shared-invite className="app-well flex w-full items-center gap-3 p-4 text-left">
       <AspectMark aspect={aspect} size={64} decorative />
       <span className="flex min-w-0 flex-col gap-1">
         <span className="text-app-label text-app-muted">{SHARED_LINK_WORDS.invites(invite.name)}</span>
-        <h1 className="text-app-title text-app-ink">{ASPECT_STEP_WORDS.join(aspectName(invite.moment))}</h1>
+        <h1 className="text-app-title text-app-ink">{ASPECT_STEP_WORDS.join(aspectName(aspect))}</h1>
         <span className="flex items-center gap-1.5">
           {aspectOrders.map(({ orderId }) => (
             <Icon key={orderId} name={orderMeaning(orderId)} size={20} />

@@ -8,6 +8,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { HudButton, HudLoading, HudMeter } from "@/ui/design-system/kit/hud-elements";
 import { CANCEL, DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import type { QuestFragmentDrip, QuestRewardOverflow } from "@bibliothecadao/eternum";
+import type { QuestBonusSource } from "@bibliothecadao/eternum/game-client";
 import { type AspectId, formatAmount, type QuestLine, questLine, ResourcesIds } from "@bibliothecadao/types";
 
 import { EmissaryCard, EmissaryOk } from "../tutorial/aspect-emissary-dock";
@@ -27,12 +28,13 @@ export interface DayQuestReading {
   boost?: QuestBoost | null;
 }
 
-type QuestBoost = { source: "seal" | "realm" | "boost"; percent: number };
+type QuestBoost = { source: QuestBonusSource; percent: number };
 
 const QUEST_BOOST_ICON = {
   seal: "final-seal",
   boost: "pack-welcome",
   realm: "realm",
+  wonder: "realm",
 } as const satisfies Record<QuestBoost["source"], IconMeaning>;
 
 export interface BaneStanding extends BaneFace {

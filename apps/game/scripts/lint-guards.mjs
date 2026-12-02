@@ -13,7 +13,7 @@ import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
-import { PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
+import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import { wordCopyGuardConfigs } from "./word-copy-guards.mjs";
@@ -408,6 +408,10 @@ const hits = [
   ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
   ...catalogHits,
   ...plainWordsHits,
+  ...findBannedInDocs(REPO).map(
+    ({ file, line, rule }) =>
+      `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,
+  ),
   ...findUnownedKitSheetClasses(),
   ...findDottedThemeKeys(),
   ...findShortInAmber(),

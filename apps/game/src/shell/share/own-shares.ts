@@ -1,13 +1,15 @@
 import {
+  IdentityRequestError,
   sharePathVia,
+  type DayShareMoment,
   type InvitedFriends,
   type JoinedShare,
+  type LeaderGift,
   type ShareChannel,
-  type DayShareMoment,
   type ShareTally,
 } from "@realms-world/identity";
 import { catalogAspectId } from "@bibliothecadao/types";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
@@ -37,13 +39,17 @@ const useShareOwner = (): string | null => {
  * again gets the same one. `posted` records the post; `publish` hands identity the card the link then unfurls as;
  * `failed` says identity refused or could not make it, and `retry` asks again.
  */
-const useMadeLink = <Made extends { code: string }>(key: readonly unknown[], make: () => Promise<Made | null>) => {
+const useMadeLink = <Made extends { code: string }>(
+  key: readonly unknown[],
+  make: () => Promise<Made>,
+  staleTime: number,
+) => {
   const owner = useShareOwner();
   const made = useQuery({
     queryKey: [OWN_SHARES, owner, ...key],
     queryFn: make,
     enabled: owner !== null,
-    staleTime: ({ state }) => (state.data === null ? 0 : Number.POSITIVE_INFINITY),
+    staleTime,
     retry: 1,
   });
   const link = owner === null ? undefined : made.data;
@@ -61,17 +67,23 @@ const useMadeLink = <Made extends { code: string }>(key: readonly unknown[], mak
 };
 
 export const useShareLink = (moment: DayShareMoment) =>
-  useMadeLink(["link", moment.kind, moment.chainId, moment.gameId, moment.moment], async () => ({
-    code: await identityClient.createShare(moment),
-  }));
+  useMadeLink(
+    ["link", moment.kind, moment.chainId, moment.gameId, moment.moment],
+    async () => ({ code: await identityClient.createShare(moment) }),
+    Number.POSITIVE_INFINITY,
+  );
 
 export const useOwnInvite = () => {
   const pledged = useOrderIntent().intent.data?.order ?? null;
-  const invite = useMadeLink(["invite", pledged], async () => {
-    const made = await identityClient.createInvite();
-    return made && { ...made, aspect: catalogAspectId(made.aspect) };
-  });
-  return { ...invite, aspect: invite.link?.aspect ?? null, none: invite.link === null };
+  const invite = useMadeLink(
+    ["invite", pledged],
+    async () => {
+      const made = await identityClient.createInvite();
+      return { ...made, aspect: made.aspect == null ? made.aspect : catalogAspectId(made.aspect) };
+    },
+    0,
+  );
+  return { ...invite, aspect: invite.link?.aspect };
 };
 
 /** What the account's shared links brought; null without an account, while it is read, or when identity cannot say. */
@@ -86,15 +98,53 @@ export const useShareTally = (): ShareTally | null => {
   return owner !== null && tally.status === "success" ? tally.data : null;
 };
 
-export const useInvitedFriends = (): InvitedFriends["friends"] | null => {
+export const useInvitedFriends = () => {
   const owner = useShareOwner();
-  const friends = useQuery({
+  return useQuery({
     queryKey: [OWN_SHARES, owner, "friends"],
     queryFn: () => identityClient.invitedFriends(),
     enabled: owner !== null,
     retry: false,
   });
-  return owner !== null && friends.status === "success" ? friends.data.friends : null;
+};
+
+const isRefused = (error: unknown) =>
+  error instanceof IdentityRequestError && error.status >= 400 && error.status < 500 && error.status !== 429;
+
+export const useGiveFragments = () => {
+  const owner = useShareOwner();
+  const client = useQueryClient();
+  const friendsKey = [OWN_SHARES, owner, "friends"];
+  const unansweredKey = [OWN_SHARES, owner, "unanswered-gift"];
+  const sendingKey = [OWN_SHARES, owner, "give"];
+  const { data: unanswered } = useQuery<LeaderGift | null>({
+    queryKey: unansweredKey,
+    queryFn: () => null,
+    initialData: null,
+    enabled: false,
+    gcTime: Infinity,
+  });
+  const give = useMutation({
+    mutationKey: sendingKey,
+    mutationFn: async (gift: LeaderGift) => {
+      const held = client.getQueryData<LeaderGift | null>(unansweredKey);
+      const sent = held && held.friend === gift.friend && held.fragments === gift.fragments ? held : gift;
+      client.setQueryData(unansweredKey, sent);
+      return identityClient.giveFragments(sent);
+    },
+    onSuccess: ({ bank }) => {
+      client.setQueryData(unansweredKey, null);
+      client.setQueryData<InvitedFriends>(
+        friendsKey,
+        (read) => read && { ...read, leader: read.leader && { ...read.leader, ...bank } },
+      );
+    },
+    onError: (error) => {
+      if (isRefused(error)) client.setQueryData(unansweredKey, null);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: friendsKey }),
+  });
+  return { give, unanswered, sending: useIsMutating({ mutationKey: sendingKey }) > 0 };
 };
 
 /** What is known of the link the account came by: being read, unreadable (with a way to ask again), or read. */

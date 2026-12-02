@@ -7,7 +7,6 @@ export interface SettlementSnapshot {
   hasSettledStructure: boolean;
   settledCount: number;
   heldRealmId: number | null;
-  hasHomeSource: boolean;
   takenRealmIds: number[];
 }
 
@@ -19,17 +18,13 @@ const fetchPlayerGameState = async (game: GameRef, player: string): Promise<Hera
 };
 
 export const fetchSettlementSnapshot = async (game: GameRef, player: string): Promise<SettlementSnapshot> => {
-  const { registered, structures, held_realm_id, has_home_source, taken_realm_ids } = await fetchPlayerGameState(
-    game,
-    player,
-  );
-  if (typeof has_home_source !== "boolean" || !Array.isArray(taken_realm_ids)) {
+  const { registered, structures, held_realm_id, taken_realm_ids } = await fetchPlayerGameState(game, player);
+  if (!Array.isArray(taken_realm_ids)) {
     throw new Error("Herald has not published home sources for this game yet.");
   }
   return {
     hasSettlementRecord: registered,
     heldRealmId: held_realm_id,
-    hasHomeSource: has_home_source,
     takenRealmIds: taken_realm_ids,
     hasSettledStructure: structures.length > 0,
     settledCount: structures.length,

@@ -8,7 +8,6 @@ import { newPublicCode } from "./public-codes";
 export interface SharedLink {
   sharer: string;
   kind: ShareKind;
-  chainId: string | null;
   moment: number;
   name: string | null;
 }
@@ -16,9 +15,6 @@ export interface SharedLink {
 export interface PendingJoin {
   friend: string;
   sharer: string;
-  kind: ShareKind;
-  chainId: string | null;
-  gameId: number | null;
 }
 
 export interface ShareGame {
@@ -35,7 +31,8 @@ export interface SharePayout extends ShareGame {
 type ShareFunnel = Omit<ShareTally, "friendsPaid" | "fragmentsEarned">;
 
 export interface InvitedFriend {
-  realmsId: string;
+  id: number;
+  accounts: string[];
   name: string | null;
   joinedAt: number;
   state: InvitedFriendState;
@@ -43,7 +40,7 @@ export interface InvitedFriend {
 
 const GMAIL = new Set(["gmail.com", "googlemail.com"]);
 
-const mailboxOf = (email: string): string => {
+export const mailboxOf = (email: string): string => {
   const [local = "", domain = ""] = email.trim().toLowerCase().split("@");
   const base = local.split("+")[0]!;
   return GMAIL.has(domain) ? `${base.replaceAll(".", "")}@gmail.com` : `${base}@${domain}`;
@@ -54,7 +51,7 @@ export interface MomentReport extends ShareFunnel {
   kind: ShareKind;
   chainId: string | null;
   gameId: number | null;
-  moment: number;
+  moment: number | null;
 }
 
 /** One sharer's row of the operator's report. */
@@ -64,13 +61,27 @@ export interface SharerReport extends ShareFunnel {
 }
 
 const INVITE: ShareKind = "aspect";
+const INVITE_MOMENT = 0;
 
-const NAMED_LINK = `l."kind", l."chain_id" AS "chainId", l."game_id" AS "gameId", l."moment", u."id", u."name", u."image"`;
-type NamedLinkRow = ShareMoment & { id: string; name: string; image: string | null };
+const OF_A_DAY = (column: "chain_id" | "game_id" | "moment") =>
+  `CASE WHEN l."kind" = '${INVITE}' THEN NULL ELSE l."${column}" END`;
 
-const namedLink = (row: NamedLinkRow | null) =>
+const NAMED_LINK = `l."sharer", l."kind", l."chain_id" AS "chainId", l."game_id" AS "gameId", l."moment", u."id", u."name", u."image"`;
+type NamedLinkRow = ShareMoment & { sharer: string; id: string; name: string; image: string | null };
+
+interface NamedLink {
+  sharer: string;
+  kind: ShareKind;
+  chainId: string | null;
+  gameId: number | null;
+  moment: number;
+  name: string | null;
+}
+
+const namedLink = (row: NamedLinkRow | null): NamedLink | null =>
   row
     ? {
+        sharer: row.sharer,
         kind: row.kind,
         chainId: row.chainId,
         gameId: row.gameId,
@@ -134,11 +145,29 @@ export function createShareStore(db: D1Database) {
     throw new Error("share_code_unavailable");
   };
 
-  const followAspect = (sharer: string, aspect: number) =>
+  const inviteOf = (sharer: string) =>
     db
-      .prepare(`UPDATE "share_links" SET "moment" = ? WHERE "sharer" = ? AND "kind" = ? AND "chain_id" IS NULL`)
-      .bind(aspect, sharer, INVITE)
-      .run();
+      .prepare(
+        `SELECT "code" FROM "share_links" WHERE "sharer" = ? AND "kind" = ? AND "chain_id" IS NULL
+         ORDER BY "created_at", "code" LIMIT 1`,
+      )
+      .bind(sharer, INVITE)
+      .first<{ code: string }>();
+
+  const inviteFor = async (sharer: string, now: number): Promise<string> => {
+    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+      const held = await inviteOf(sharer);
+      if (held) return held.code;
+      await db
+        .prepare(
+          `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at")
+           VALUES (?, ?, ?, NULL, NULL, ?, ?) ON CONFLICT DO NOTHING`,
+        )
+        .bind(newPublicCode(), sharer, INVITE, INVITE_MOMENT, now)
+        .run();
+    }
+    throw new Error("share_code_unavailable");
+  };
 
   /** Marks the sharer's own link posted, once; false when the link is not theirs. */
   const markPosted = async (sharer: string, code: string, now: number): Promise<boolean> => {
@@ -158,14 +187,13 @@ export function createShareStore(db: D1Database) {
   const sharedLink = (code: string) =>
     db
       .prepare(
-        `SELECT l."sharer", l."kind", l."chain_id" AS "chainId", l."moment", u."id", u."name", u."image" FROM "share_links" l
+        `SELECT l."sharer", l."kind", l."moment", u."id", u."name", u."image" FROM "share_links" l
          JOIN "user" u ON u."realmsId" = l."sharer" WHERE l."code" = ?`,
       )
       .bind(code)
       .first<{
         sharer: string;
         kind: ShareKind;
-        chainId: string | null;
         moment: number;
         id: string;
         name: string;
@@ -176,7 +204,6 @@ export function createShareStore(db: D1Database) {
           ? {
               sharer: row.sharer,
               kind: row.kind,
-              chainId: row.chainId,
               moment: row.moment,
               name: profileOfIdentityUser(row).name,
             }
@@ -241,7 +268,7 @@ export function createShareStore(db: D1Database) {
     (
       await db
         .prepare(
-          `SELECT j."friend", l."sharer", l."kind", l."chain_id" AS "chainId", l."game_id" AS "gameId"
+          `SELECT j."friend", l."sharer"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            WHERE j."activated_at" IS NULL AND (?1 IS NULL OR l."sharer" = ?1)
              AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
@@ -251,32 +278,25 @@ export function createShareStore(db: D1Database) {
     ).results;
 
   const recordFriendPayout = async ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) => {
-    if (!(await isOwnMailbox(sharer, friend, game))) return;
+    if (!(await isOwnMailbox(sharer, friend))) return;
     await db
       .prepare(
         `INSERT OR IGNORE INTO "share_payouts" ("id", "sharer", "friend", "chain_id", "game_id", "amount", "created_at")
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+         WHERE NOT EXISTS (SELECT 1 FROM "share_payouts" WHERE "friend" = ?3)`,
       )
-      .bind(
-        `friend:${game.chainId}:${game.gameId}:${friend}`,
-        sharer,
-        friend,
-        game.chainId,
-        game.gameId,
-        FRIEND_FRAGMENTS,
-        now,
-      )
+      .bind(`friend:${friend}`, sharer, friend, game.chainId, game.gameId, FRIEND_FRAGMENTS, now)
       .run();
   };
 
-  const isOwnMailbox = async (sharer: string, friend: string, game: ShareGame) => {
+  const isOwnMailbox = async (sharer: string, friend: string) => {
     const others = await db
       .prepare(
         `SELECT u."email" FROM "user" u WHERE u."realmsId" = ?1
          UNION ALL SELECT u."email" FROM "share_payouts" p JOIN "user" u ON u."realmsId" = p."friend"
-         WHERE p."sharer" = ?1 AND p."chain_id" = ?2 AND p."game_id" = ?3 AND p."friend" <> ?4`,
+         WHERE p."sharer" = ?1 AND p."friend" <> ?2`,
       )
-      .bind(sharer, game.chainId, game.gameId, friend)
+      .bind(sharer, friend)
       .all<{ email: string }>();
     const own = await db
       .prepare('SELECT "email" FROM "user" WHERE "realmsId" = ?')
@@ -325,17 +345,20 @@ export function createShareStore(db: D1Database) {
     (
       await db
         .prepare(
-          `SELECT j."friend" AS "realmsId", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
-                  j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt"
+          `SELECT j."rowid" AS "join", u."id", u."name", u."image", j."joined_at" AS "joinedAt",
+                  j."activated_at" AS "activatedAt", p."paid_at" AS "paidAt",
+                  (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            JOIN "user" u ON u."realmsId" = j."friend"
            LEFT JOIN "share_payouts" p ON p."sharer" = l."sharer" AND p."friend" = j."friend"
-           WHERE l."sharer" = ?1 AND l."kind" = ?2
+           WHERE l."sharer" = ?1
+             AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = j."friend")
            ORDER BY j."joined_at" DESC, j."rowid" DESC`,
         )
-        .bind(sharer, INVITE)
+        .bind(sharer)
         .all<{
-          realmsId: string;
+          join: number;
+          accounts: string | null;
           id: string;
           name: string;
           image: string | null;
@@ -344,7 +367,8 @@ export function createShareStore(db: D1Database) {
           paidAt: number | null;
         }>()
     ).results.map((row) => ({
-      realmsId: row.realmsId,
+      id: row.join,
+      accounts: row.accounts?.split(",") ?? [],
       name: profileOfIdentityUser(row).name,
       joinedAt: row.joinedAt,
       state: row.paidAt !== null ? "paid" : row.activatedAt !== null ? "reached" : "joined",
@@ -362,10 +386,7 @@ export function createShareStore(db: D1Database) {
     const paid = await db
       .prepare(
         `SELECT COUNT("friend") AS "friendsPaid", COALESCE(SUM("amount"), 0) AS "fragmentsEarned"
-         FROM "share_payouts" WHERE "sharer" = ?1 AND "paid_at" IS NOT NULL
-           AND ("chain_id", "game_id") = (SELECT "chain_id", "game_id" FROM "share_payouts"
-                                          WHERE "sharer" = ?1 AND "paid_at" IS NOT NULL
-                                          ORDER BY "paid_at" DESC, "game_id" DESC LIMIT 1)`,
+         FROM "share_payouts" WHERE "sharer" = ?1 AND "paid_at" IS NOT NULL`,
       )
       .bind(sharer)
       .first<{ friendsPaid: number; fragmentsEarned: number }>();
@@ -378,9 +399,8 @@ export function createShareStore(db: D1Database) {
       await db
         .prepare(
           tallySelect(
-            `l."kind", l."chain_id" AS "chainId", l."game_id" AS "gameId", l."moment"`,
-            `GROUP BY l."kind", l."chain_id", l."game_id", l."moment"
-             ORDER BY l."game_id" DESC, l."moment" DESC`,
+            `l."kind", ${OF_A_DAY("chain_id")} AS "chainId", ${OF_A_DAY("game_id")} AS "gameId", ${OF_A_DAY("moment")} AS "moment"`,
+            "GROUP BY 1, 2, 3, 4 ORDER BY 3 DESC, 4 DESC",
           ),
         )
         .all<MomentReport>()
@@ -422,7 +442,7 @@ export function createShareStore(db: D1Database) {
     sharedLink,
     joinedLink,
     openedInvite,
-    followAspect,
+    inviteFor,
     recordVisit,
     settleJoins,
     pendingJoins,

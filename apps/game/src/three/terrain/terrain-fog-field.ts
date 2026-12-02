@@ -49,6 +49,7 @@ import {
 import { TERRAIN_DEEP_FOG_OPACITY, type TerrainFogStyle } from "./terrain-fog-style";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import type { TerrainShroudInstance } from "./terrain-types";
+import { WORLD_FOG } from "./terrain-world-fog";
 
 export const TERRAIN_FOG_CELL_CAPACITY = 12_288;
 export { TERRAIN_FOG_REVEAL_DURATION_SECONDS } from "./terrain-fog-reveal";
@@ -122,6 +123,7 @@ export class TerrainFogField {
   enableStreaming(): void {
     this.streaming = true;
     this.materials.streaming.value = 1;
+    this.publishWorldFog();
     this.fogMesh.position.set(0, FOG_PLANE_HEIGHT, 0);
     const cameraWorldPosition = new Vector3();
     this.fogMesh.onBeforeRender = (_renderer, _scene, camera) => {
@@ -174,6 +176,7 @@ export class TerrainFogField {
       this.textureData.fill(0);
       this.maskTexture.needsUpdate = true;
       this.fogMesh.visible = this.streaming;
+      this.publishWorldFog();
       return;
     }
     if (this.mask && isSameTerrainFogMaskLayout(this.mask, layout)) this.writeDirtyRegions(this.mask);
@@ -221,6 +224,7 @@ export class TerrainFogField {
 
   updateAnimation(deltaSeconds: number): void {
     this.reveal.update(deltaSeconds);
+    if (this.streaming) WORLD_FOG.follow(this.reveal);
   }
 
   setStyle(style: TerrainFogStyle): void {
@@ -252,6 +256,7 @@ export class TerrainFogField {
   dispose(): void {
     this.fogMesh.geometry.dispose();
     this.materials.material.dispose();
+    if (this.streaming) WORLD_FOG.release(this.maskTexture);
     this.maskTexture.dispose();
     this.reveal.dispose();
     this.queuedReveals.clear();
@@ -320,6 +325,13 @@ export class TerrainFogField {
     this.resizeFogMaskTexture(this.mask.width, this.mask.height);
     this.textureData.set(this.mask.data);
     this.maskTexture.needsUpdate = true;
+    this.publishWorldFog();
+  }
+
+  private publishWorldFog(): void {
+    if (!this.streaming) return;
+    WORLD_FOG.show(this.maskTexture, this.materials.bounds.value);
+    WORLD_FOG.follow(this.reveal);
   }
 
   private resizeFogMaskTexture(width: number, height: number): void {

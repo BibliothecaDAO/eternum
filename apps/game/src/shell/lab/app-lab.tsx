@@ -1,6 +1,14 @@
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import type { HeraldAspectRoster } from "@bibliothecadao/eternum/game-sync";
-import { aspects, catalogOrder, FRAGMENT_CENTS, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
+import {
+  aspects,
+  catalogOrder,
+  FRAGMENT_CENTS,
+  leaderEarnedCents,
+  leaderGiftCents,
+  RESOURCE_PRECISION,
+  type AspectId,
+} from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -12,6 +20,7 @@ import {
   IdentityRequestError,
   SOCIAL_PROVIDERS,
   type InvitedFriends,
+  type LeaderBank,
   type SealCodeRefusal,
 } from "@realms-world/identity";
 
@@ -27,6 +36,7 @@ import { PlayPage } from "../play/play-page";
 import { SharedLinkPage } from "../share/shared-link-page";
 import { FragmentsPage } from "../shop/fragments-page";
 import { CosmeticsPage } from "../cosmetics/cosmetics-page";
+import { ReferralsPage } from "../referrals/referrals-page";
 import { answerEkuboRead, answerTokenBalances, isEkuboRead } from "./lab-pay-tokens";
 import { PlayerPage, ProfilePage, SettingsRedirect } from "../profile/profile-pages";
 import { PROFILE_PATH } from "../profile/settings-route";
@@ -64,6 +74,8 @@ import {
   labJoinedShare,
   labAccountHistory,
   labGiftedCodes,
+  labLeaderEvent,
+  LAB_LEADER_CODES,
   labSealCode,
   LAB_FRAGMENT_QUOTE,
   LAB_SEAL_CODE,
@@ -137,6 +149,7 @@ const LabPages = ({ screen }: { screen: LabScreen }) => {
           <Route path={SHELL_ROUTE_PATHS["shared-link"].slice(1)} element={<SharedLinkPage />} />
           <Route path="share/day" element={<LabDayShare />} />
           <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
+          <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
           <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
@@ -302,6 +315,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
     "linkWallet",
     "shareTally",
     "invitedFriends",
+    "giveFragments",
     "chooseOrder",
     "createInvite",
     "readDefaultWallet",
@@ -372,20 +386,30 @@ const answerAppReads = (screen: LabScreen, field: number | null) => {
 };
 
 const LAB_INVITED_FRIENDS: InvitedFriends["friends"] = [
-  { name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
-  { name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
-  { name: "Aldric", joinedAt: 1_763_772_800, glory: 45, state: "joined" },
+  { id: 3, name: "Rowan", joinedAt: 1_763_600_000, glory: 140, state: "paid" },
+  { id: 2, name: "Rhoswen the Unbowed", joinedAt: 1_763_686_400, glory: 105, state: "reached" },
+  { id: 1, name: "Aldric", joinedAt: 1_763_772_800, glory: 0, state: "joined" },
 ];
+
+const LAB_LEADER_BANDS = [40, 7, 0];
+const LAB_LEADER_BANK: LeaderBank = {
+  open: true,
+  codes: LAB_LEADER_CODES.map(labLeaderEvent),
+  bands: LAB_LEADER_BANDS,
+  earnedCents: leaderEarnedCents(LAB_LEADER_BANDS),
+  leftCents: leaderEarnedCents(LAB_LEADER_BANDS) - 1_250,
+  gifts: 5,
+};
 
 const labInviteOf = (screen: LabScreen, order: number | null) => {
   const games: DirectoryGame[] = LAB_SCREENS[screen].games.map((game) => ({ ...game, chainId: LAB_CHAIN }));
   const season = chooseSeason(games, LAB_SCREENS[screen].signedIn);
   const seasonAspect = seasonPlayerAspect(season);
   if (season && seasonAspect !== null) {
-    return { code: LAB_SHARE_CODE, aspect: seasonAspect, chainId: season.chainId, gameId: season.game_id };
+    return { code: LAB_SHARE_CODE, aspect: seasonAspect };
   }
   const intentAspect = order !== null ? catalogOrder(order)?.aspect : undefined;
-  return { code: LAB_SHARE_CODE, aspect: intentAspect ?? LAB_INVITE.moment, chainId: null, gameId: null };
+  return { code: LAB_SHARE_CODE, aspect: intentAspect ?? LAB_INVITE.moment };
 };
 
 const answerIdentity = (screen: LabScreen) => {
@@ -396,9 +420,15 @@ const answerIdentity = (screen: LabScreen) => {
     if (code !== LAB_EMAIL_CODE) throw new IdentityRequestError(400, "INVALID_OTP");
   };
   identityClient.shareTally = async () => LAB_SHARE_TALLIES[screen] ?? LAB_NO_SHARES;
+  let bank = LAB_SHARE_TALLIES[screen] ? LAB_LEADER_BANK : null;
   identityClient.invitedFriends = async () => ({
     friends: LAB_SHARE_TALLIES[screen] ? LAB_INVITED_FRIENDS : [],
+    leader: bank,
   });
+  identityClient.giveFragments = async ({ fragments, after }) => {
+    bank = bank && { ...bank, leftCents: bank.leftCents - leaderGiftCents(fragments), gifts: after + 1 };
+    return { id: `gift:lab:${after + 1}`, fragments, bank: bank! };
+  };
   const baseIntent = labOrderIntent(screen);
   let intent =
     LAB_SHARE_TALLIES[screen] && baseIntent.order === null ? { ...baseIntent, order: LAB_INVITE.order } : baseIntent;

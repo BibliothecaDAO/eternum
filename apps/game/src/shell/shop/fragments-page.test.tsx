@@ -964,6 +964,34 @@ it.each([
   expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
 });
 
+it("shows the Seal's +50% for the season in the app whatever the player holds", async () => {
+  setViewportWidth(1440);
+  for (const [ancient_seal, welcome_pack] of [
+    [false, false],
+    [false, true],
+    [true, false],
+  ]) {
+    directoryGames.games = [
+      {
+        chainId: GAME.chainId,
+        game_id: GAME.gameId,
+        name: "frontier-1795248000",
+        season_number: 1,
+        mode: "frontier",
+        status: "Live",
+        clock_scale: 1,
+        quest_bonus_percent: 50,
+        clock: { start_main_at: 100, end_at: 9_999_999_999 },
+        player_state: { ancient_seal, welcome_pack, structures: [] as never[], fragments: null },
+      },
+    ];
+    const page = await mount("/shop");
+    expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(
+      SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null)),
+    );
+  }
+});
+
 it("marks the Welcome Pack and the Ancient Seal owned from the player's directory state, and offers each as a gift", async () => {
   setViewportWidth(1440);
   directoryGames.games = [

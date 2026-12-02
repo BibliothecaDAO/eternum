@@ -174,7 +174,7 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
 - **Season 1 rehearsal.** `--steps s1-rehearsal` plays Season 1 on the dev chain, `--player` hosting and `--ally` the
   friend, in the Frontier game the dev calendar's phase made (preset 7):
   `pnpm --dir apps/game playtest --steps s1-rehearsal --player <host> --ally <friend> --chain-id <dev chain> --game-id <game> --base-url https://play.dev-realms.party --client-at-origin --iterations 1 --renderer-modes webgpu-force-webgl`.
-  The host founds and copies their Aspect's invite link; the friend opens it, founds in that Aspect (its card tagged
+  The host founds and copies their invite link on Referrals; the friend opens it, founds in that Aspect (its card tagged
   Invited, recorded as `tagged`), reads it as their own, sends an army into the mist, attacks a site beside it as the
   host does below and builds a Barracks (the Build sheet's offers and their prices are recorded as `offers`); the host
   builds a Barracks, sends an army into the mist, attacks a site beside one of its armies (revealing up to six tiles to
@@ -599,9 +599,6 @@ refusal and UI, observes submission attempts for ten seconds, and writes `<step>
 before/after and actual fees from included receipts (a validation refusal has no inclusion fee). It retains no signature
 or account address in those measurements and never fabricates an RPC reply or applies a release. Use a fresh evidence
 directory for each run; the handshake expires after three minutes.
-
-A founded free home's daily source is self-serve at game entry → Choose a quest bonus → Add this quest bonus. The picker
-uses the same linked-wallet holdings as founding.
 
 The discovered-Spire path is `/lab/game?scenario=discovered-spire`: select the realm's first army, open Spire, then
 Enter Ethereal II. `pnpm --dir apps/game playtest:landing lab-discovered-spire` drives that path at desktop and phone

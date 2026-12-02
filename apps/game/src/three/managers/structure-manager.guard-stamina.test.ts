@@ -252,7 +252,7 @@ describe("Frontier camp and supply post models", () => {
       owner: { address: 0n, ownerName: "", guildName: "" },
       structureType: StructureType.Camp,
       hasWonder: false,
-      frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 0.85, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 0.85 },
     };
     expect(manager.getStructureModelIndices(structure)).toEqual([
       SITE_LANDMARK_MODEL_INDEX,
@@ -292,11 +292,11 @@ describe("Frontier camp and supply post models", () => {
       owner: { address: 0n, ownerName: "", guildName: "" },
       structureType: StructureType.Ruin,
       hasWonder: false,
-      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
     };
     const guardedStatic = {
       ...guardedRigged,
-      frontierBeast: { beast: "ammit" as const, name: "Ammit", scale: 1.2, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "ammit" as const, name: "Ammit", scale: 1.2 },
     };
     const cleared = { ...guardedRigged, frontierBeast: undefined };
     expect(manager.getStructureModelIndices(guardedRigged)).toEqual([expectedIndex]);
@@ -357,7 +357,7 @@ describe("Frontier camp and supply post models", () => {
       owner: { address: 0n, ownerName: "", guildName: "" },
       structureType: StructureType.Ruin,
       hasWonder: false,
-      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
     };
 
     manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [], entering: [guardedWyvern] });
@@ -433,7 +433,7 @@ describe("Frontier camp and supply post models", () => {
       owner: { address: 0n, ownerName: "", guildName: "" },
       structureType: StructureType.Camp,
       hasWonder: false,
-      frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 1.25, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "ettin" as const, name: "Ettin", scale: 1.25 },
     };
     const guardedRuinRigged = {
       ...guardedCamp,
@@ -441,7 +441,7 @@ describe("Frontier camp and supply post models", () => {
       structureName: "Wyvern Ruin",
       hexCoords: { col: 13, row: 19 },
       structureType: StructureType.Ruin,
-      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35, idle: { motion: "breath" as const } },
+      frontierBeast: { beast: "wyvern" as const, name: "Wyvern", scale: 1.35 },
     };
     const guardedRuinStatic = {
       ...guardedCamp,

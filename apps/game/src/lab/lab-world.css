@@ -1,4 +1,4 @@
-.biomes-lab {
+.lab-world {
   position: relative;
   width: 100%;
   height: 100%;
@@ -11,12 +11,12 @@
     sans-serif;
 }
 
-.biomes-lab-stage {
+.lab-world-stage {
   position: absolute;
   inset: 0;
 }
 
-.biomes-lab-rail {
+.lab-world-rail {
   position: absolute;
   z-index: 20;
   top: 12px;
@@ -33,13 +33,13 @@
   background: rgba(18, 16, 13, 0.84);
 }
 
-.biomes-lab-rail section {
+.lab-world-rail section {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
 }
 
-.biomes-lab-rail h2 {
+.lab-world-rail h2 {
   flex-basis: 100%;
   margin: 0;
   font-size: 11px;
@@ -48,7 +48,7 @@
   opacity: 0.7;
 }
 
-.biomes-lab-rail button {
+.lab-world-rail button {
   padding: 4px 8px;
   border: 1px solid rgba(226, 198, 146, 0.35);
   border-radius: 6px;
@@ -58,21 +58,21 @@
   cursor: pointer;
 }
 
-.biomes-lab-rail button[aria-pressed="true"] {
+.lab-world-rail button[aria-pressed="true"] {
   background: #d6a44e;
   color: #18140d;
 }
 
-.biomes-lab-readout p {
+.lab-world-readout p {
   margin: 0;
 }
 
-.biomes-lab-readout [data-height-plane="fail"] {
+.lab-world-readout [data-height-plane="fail"] {
   color: #ff8a7a;
 }
 
 @media (max-width: 720px) {
-  .biomes-lab-rail {
+  .lab-world-rail {
     top: auto;
     left: 8px;
     right: 8px;

@@ -4177,7 +4177,7 @@ const RACE_BOARD_STATE = `JSON.stringify((() => {
     return { text: [node?.textContent ?? "", ...pictures].join(" "), visible: Boolean(rect && rect.width > 0 && rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight) };
   };
   return { race: read('[data-season-board] .season-board__aspects'), members: read('[data-season-board] .season-board__rows'),
-    invite: read('[aria-label^="Invite a friend"]'), banner: read('[data-daily-quest]'),
+    invite: read('[aria-label="Invite friends"]'), banner: read('[data-daily-quest]'),
     scopes: window.__labChain?.scopes ?? [], ended: document.querySelector('[data-season-board] [data-race-ended]')?.dataset.raceEnded ?? null };
 })())`;
 
@@ -4310,7 +4310,7 @@ function raceBoardSteps(result) {
         );
         extraScreenshot("aspect-members");
         browser.read(
-          `(() => { document.querySelector('[aria-label^="Invite a friend"]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
+          `(() => { document.querySelector('[aria-label="Invite friends"]')?.scrollIntoView({ block: 'nearest' }); return true; })()`,
         );
         const invite = await readUntil(
           () => browser.read(RACE_BOARD_STATE),
@@ -4335,8 +4335,7 @@ function raceBoardSteps(result) {
           race.text.includes("Insight") &&
           race.text.includes(result === "won" ? "10,000/10K" : "6,400/10K") &&
           (result !== "expired" || played.race.ended === "none") &&
-          played.invite?.invite.text.includes("Invite a friend to Prowess") &&
-          !played.invite?.invite.text.includes(REHEARSAL_WORDS.inviteFailed) &&
+          played.invite?.invite.text.includes(REHEARSAL_WORDS.inviteFriends) &&
           members.text.includes("1,250") &&
           members.text.includes("3,750") &&
           scoped.includes(7) &&
@@ -6424,8 +6423,7 @@ const BUILD_BARRACKS_STEP = {
 export const REHEARSAL_WORDS = {
   startAdventure: "Start your adventure",
   copyLink: "Copy link",
-  inviteFailed: "Could not create invite link.",
-  inviteTo: (aspect) => `Invite a friend to ${aspect}`,
+  inviteFriends: "Invite friends",
   join: (aspect) => `Join ${aspect}`,
   invited: "Invited",
   enter: "Enter",
@@ -6439,7 +6437,6 @@ export const REHEARSAL_WORDS = {
   },
   take: "Take",
 };
-const INVITE_PREFIX = REHEARSAL_WORDS.inviteTo("");
 const JOIN_PREFIX = REHEARSAL_WORDS.join("");
 
 const DEEP_SITE_KEYS = new Set(DEEP_SITE_NAMES.map(({ name }) => name));
@@ -6632,28 +6629,35 @@ async function openTheSeason(browser) {
   );
 }
 
-const INVITE_TITLE = `JSON.stringify((() => {
-  const panel = document.querySelector('[aria-label^=${JSON.stringify(INVITE_PREFIX)}]');
-  panel?.scrollIntoView({ block: "nearest" });
-  return panel?.getAttribute("aria-label") ?? null;
-})())`;
+const REFERRALS_INVITE = "[data-referrals-invite]";
+const REFERRALS_LINES = `JSON.stringify([...document.querySelectorAll(${JSON.stringify(`${REFERRALS_INVITE} p`)})].map((line) => line.textContent))`;
+
+function readerOfTheAspectFriendsStartIn() {
+  const startsIn = aspects.map(({ name }) => ({ name, line: wordTemplateAt("REFERRALS_WORDS.startsIn", [name]) }));
+  return (lines) => startsIn.find(({ line }) => lines?.includes(line))?.name ?? null;
+}
 
 async function copyInviteLink({ browser, extraScreenshot }, shared) {
-  await openTheSeason(browser);
-  const title = await readUntil(() => browser.read(INVITE_TITLE), Boolean, PLAYABLE_WAIT_MS);
-  if (!title) return { blocked: "the season board offers no invite" };
-  shared.aspect ??= title.slice(INVITE_PREFIX.length);
+  const game = browser.read("JSON.stringify(location.href)");
+  browser.run(["open", `${new URL(game).origin}/referrals`]);
+  const aspectFriendsStartIn = readerOfTheAspectFriendsStartIn();
+  const lines = await readUntil(() => browser.read(REFERRALS_LINES), aspectFriendsStartIn, PLAYABLE_WAIT_MS);
+  const aspect = aspectFriendsStartIn(lines);
+  if (!aspect) return { lines, failed: "the referrals page does not say which Aspect friends start in" };
+  if (shared.aspect && shared.aspect !== aspect)
+    return { lines, failed: `the referrals page does not say friends start in ${shared.aspect}` };
+  shared.aspect = aspect;
   browser.read(`(() => {
     const write = navigator.clipboard.writeText.bind(navigator.clipboard);
     navigator.clipboard.writeText = (text) => { window.__copiedInvite = text; return write(text); };
     return true;
   })()`);
   const copy = await readUntil(
-    () => browser.read(buttonIn(`[aria-label^="${INVITE_PREFIX}"]`, `^${REHEARSAL_WORDS.copyLink}$`)),
+    () => browser.read(buttonIn(REFERRALS_INVITE, `^${REHEARSAL_WORDS.copyLink}$`)),
     Boolean,
     PLAYABLE_WAIT_MS,
   );
-  if (!copy) return { title, failed: "the invite's link was never made" };
+  if (!copy) return { lines, failed: "the invite's link was never made" };
   browser.tap(copy.offset);
   shared.link = await readUntil(
     () => browser.read("JSON.stringify(window.__copiedInvite ?? null)"),
@@ -6661,10 +6665,11 @@ async function copyInviteLink({ browser, extraScreenshot }, shared) {
     SHEET_WAIT_MS,
   );
   extraScreenshot("invite-copied");
-  browser.press("Escape");
+  browser.run(["open", game]);
+  await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
   if (!shared.link || !/\/s\/[A-Za-z0-9]{8}\?via=system$/.test(shared.link))
-    return { title, link: shared.link, failed: "Copy link wrote no invite link" };
-  return { title, aspect: shared.aspect, link: shared.link };
+    return { lines, link: shared.link, failed: "Copy link wrote no invite link" };
+  return { lines, aspect: shared.aspect, link: shared.link };
 }
 
 const SHARED_LINK_TITLE = `JSON.stringify(document.querySelector("h1")?.textContent ?? null)`;
@@ -6696,13 +6701,15 @@ async function foundFromInvite({ browser, owner, extraScreenshot }, shared) {
   return { landing, cards, invited, tagged, orders, ...(await knightsAtHome(browser)) };
 }
 
+const OWN_ASPECT = `JSON.stringify(document.querySelector("[data-season-standing] .season-standing__aspect")?.textContent ?? null)`;
+
 async function readOwnAspect({ browser }, shared) {
   await openTheSeason(browser);
-  const title = await readUntil(() => browser.read(INVITE_TITLE), Boolean, PLAYABLE_WAIT_MS);
+  const standing = await readUntil(() => browser.read(OWN_ASPECT), Boolean, PLAYABLE_WAIT_MS);
   browser.press("Escape");
-  return title === REHEARSAL_WORDS.inviteTo(shared.aspect)
-    ? { title }
-    : { title, failed: `the friend's home is not in ${shared.aspect}` };
+  return standing?.startsWith(shared.aspect)
+    ? { standing }
+    : { standing, failed: `the friend's home is not in ${shared.aspect}` };
 }
 
 function secondDeepArrival(size, gate, spacing) {

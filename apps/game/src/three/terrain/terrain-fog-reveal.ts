@@ -12,6 +12,7 @@ import {
   uniform,
   vec2,
 } from "three/tsl";
+import type TextureNode from "three/src/nodes/accessors/TextureNode.js";
 import type Node from "three/src/nodes/core/Node.js";
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 
@@ -37,10 +38,10 @@ export class TerrainFogReveal {
   private readonly reveals = new Map<string, Reveal>();
   /** Who waits, by cell, for its reveal to clear half its fog: when its explored ground reads as explored. */
   private readonly waiting = new Map<string, Array<() => void>>();
-  private readonly clock = uniform(0);
-  private readonly count = uniform(0);
-  private readonly bounds = uniform(new Vector4(0, 0, 1, 1));
-  private readonly map = new DataTexture(new Float32Array(4), 1, 1, RGBAFormat, FloatType);
+  readonly clock = uniform(0);
+  readonly count = uniform(0);
+  readonly bounds = uniform(new Vector4(0, 0, 1, 1));
+  readonly map = new DataTexture(new Float32Array(4), 1, 1, RGBAFormat, FloatType);
   private reducedMotion = false;
 
   constructor() {
@@ -114,12 +115,8 @@ export class TerrainFogReveal {
         const samplePosition = positionWorld.xz.sub(normalWorldGeometry.xz.mul(wall));
         const local = nearestHexLocalPosition(samplePosition);
         const center = samplePosition.sub(local);
-        const row = center.y.div(1.5).round();
-        const col = center.x.div(Math.sqrt(3)).add(row.mod(2).abs().mul(0.5)).round();
-        const mapUv = vec2(col, row).sub(this.bounds.xy).add(0.5).div(this.bounds.zw);
-        const inside = mapUv.greaterThanEqual(0).all().and(mapUv.lessThan(1).all());
+        const { inside, cell: reveal } = fogRevealCellAt(this.bounds, center, (uv) => texture(this.map, uv));
         If(inside, () => {
-          const reveal = texture(this.map, mapUv).level(float(0));
           If(reveal.w.greaterThan(0), () => {
             const progress = this.clock.sub(reveal.x).div(TERRAIN_FOG_REVEAL_DURATION_SECONDS).clamp(0, 1);
             const arrival = createFogDissolveThreshold(samplePosition, local, reveal.yz);
@@ -177,6 +174,17 @@ export class TerrainFogReveal {
     this.map.image = { data, width, height };
     this.map.needsUpdate = true;
   }
+}
+
+export function fogRevealCellAt(
+  bounds: Node<"vec4">,
+  centre: Node<"vec2">,
+  read: (uv: Node<"vec2">) => TextureNode,
+): { inside: Node<"bool">; cell: Node<"vec4"> } {
+  const row = centre.y.div(1.5).round();
+  const col = centre.x.div(Math.sqrt(3)).add(row.mod(2).abs().mul(0.5)).round();
+  const uv = vec2(col, row).sub(bounds.xy).add(0.5).div(bounds.zw);
+  return { inside: uv.greaterThanEqual(0).all().and(uv.lessThan(1).all()), cell: read(uv).level(float(0)) };
 }
 
 function createFogDissolveThreshold(

@@ -5,7 +5,8 @@ import { formatDate, formatDuration, formatExact } from "@bibliothecadao/types";
 import { Icon } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppLink } from "@/ui/design-system/kit/app-elements";
-import { SEASON_REWARD_WORDS, TRANSACTION } from "@/ui/design-system/kit/words";
+import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
+import { SEASON_REWARD_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 import { WALLET_PATH } from "../profile/settings-route";
 import { type SeasonRewardState, useCurrentSeasonReward } from "./season-reward-context";
@@ -67,7 +68,7 @@ export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState
           </span>
         </div>
         <p className="reward-banner__body">{SEASON_REWARD_WORDS.waitingPanelNote(formattedLords, deadline)}</p>
-        <p className="reward-banner__sub">{SEASON_REWARD_WORDS.firstWalletZeroHold}</p>
+        <p className="reward-banner__sub">{WALLET_WORDS.newWalletWaits(PAYOUT_WALLET_CHANGE_SECONDS / 3600)}</p>
       </section>
     );
   }

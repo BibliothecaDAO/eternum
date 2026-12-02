@@ -111,7 +111,7 @@ for (const hostname of ["127.0.0.1", "::1"]) {
         if (url.pathname === "/api/operator/payout-identity") {
           expect(BigInt(url.searchParams.get("account")!)).toBe(0x456n);
           expect(request.headers.get("authorization")).toBe("Bearer identity-token");
-          return Response.json({ identity: { realmsId: "0x1", wallet } });
+          return Response.json({ identity: { realmsId: "0x1", wallet, linkedAt: 1_700_000_000_000 } });
         }
         if (url.pathname === "/redirect-target") {
           targetReads++;
@@ -187,7 +187,8 @@ for (const hostname of ["127.0.0.1", "::1"]) {
         pendingWalletChanges: { count: 0, oldestSince: null },
       });
       wallet = "0x999";
-      expect((await send({ ...payment, wallet })).status).toBe(503);
+      const held = await send({ ...payment, wallet });
+      expect([held.status, await held.json()]).toEqual([409, { error: "cosigner_wallet_change_waiting" }]);
       expect((await health()).pendingWalletChanges).toEqual({ count: 1, oldestSince: 1000 });
       wallet = "0x123";
       expect((await send(payment)).status).toBe(200);

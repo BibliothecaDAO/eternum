@@ -40,8 +40,14 @@ type PopoverCoords = { x: number; top?: number; bottom?: number };
 
 export const HudPopoverRoot = createContext<{ node: HTMLElement | null; scale: number }>({ node: null, scale: 1 });
 
+export const useHudPixels = (): ((pagePixels: number) => number) => {
+  const { scale } = useContext(HudPopoverRoot);
+  return useCallback((pagePixels: number) => pagePixels / scale, [scale]);
+};
+
 export const useHudPopover = (placement: PopoverPlacement = "below") => {
   const root = useContext(HudPopoverRoot);
+  const toHud = useHudPixels();
   const id = useId();
   const open = useOpenPopover((state) => state.open === id);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -50,7 +56,7 @@ export const useHudPopover = (placement: PopoverPlacement = "below") => {
     () => useOpenPopover.setState((state) => (state.open === id ? { open: null } : state)),
     [id],
   );
-  const anchor = useTriggerAnchor(trigger, open, root.scale, placement);
+  const anchor = useTriggerAnchor(trigger, open, toHud, placement);
   useClosesOnPressOutside(open, close, trigger, layer);
   useEffect(() => {
     return close;
@@ -140,7 +146,7 @@ const PopoverLayer = ({
 const useTriggerAnchor = (
   trigger: RefObject<HTMLElement>,
   open: boolean,
-  scale: number,
+  toHud: (pagePixels: number) => number,
   placement: PopoverPlacement,
 ) => {
   const [anchor, setAnchor] = useState<PopoverCoords | null>(null);
@@ -154,10 +160,10 @@ const useTriggerAnchor = (
       if (!rect) return;
       if (placement === "above") {
         const { x, bottom } = popoverAboveAnchor(rect, window.innerHeight || 768);
-        setAnchor({ x: x / scale, bottom: bottom / scale });
+        setAnchor({ x: toHud(x), bottom: toHud(bottom) });
       } else {
         const { x, top } = popoverAnchor(rect);
-        setAnchor({ x: x / scale, top: top / scale });
+        setAnchor({ x: toHud(x), top: toHud(top) });
       }
     };
     update();
@@ -167,7 +173,7 @@ const useTriggerAnchor = (
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [open, trigger, scale, placement]);
+  }, [open, trigger, toHud, placement]);
   return anchor;
 };
 

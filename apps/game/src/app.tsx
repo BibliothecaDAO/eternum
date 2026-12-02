@@ -25,6 +25,7 @@ import { SeasonPage } from "./shell/season-tab/season-page";
 import { SharedLinkPage } from "./shell/share/shared-link-page";
 import { FragmentsPage } from "./shell/shop/fragments-page";
 import { CosmeticsPage } from "./shell/cosmetics/cosmetics-page";
+import { ReferralsPage } from "./shell/referrals/referrals-page";
 import { FirstFrame } from "./shell/first-frame";
 import { ConnectFlow } from "./shell/sign-in/connect-flow";
 import { LAB_GAME_ROUTE } from "./lab/game/lab-shard";
@@ -74,6 +75,7 @@ export const appRoutes = (
       <Route path={SHELL_ROUTE_PATHS.profile.slice(1)} element={<ProfilePage />} />
       <Route path={`${PROFILE_PATH.slice(1)}/settings`} element={<SettingsRedirect />} />
       <Route path={SHELL_ROUTE_PATHS.cosmetics.slice(1)} element={<CosmeticsPage />} />
+      <Route path={SHELL_ROUTE_PATHS.referrals.slice(1)} element={<ReferralsPage />} />
       <Route path={SHELL_ROUTE_PATHS.shop.slice(1)} element={<FragmentsPage />} />
       <Route path={SHELL_ROUTE_PATHS.player.slice(1)} element={<PlayerPage />} />
       <Route path={SHELL_ROUTE_PATHS.news.slice(1)} element={<WhatsNewPage />} />

@@ -53,7 +53,7 @@ import {
 import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { HyperstructureRaceStage } from "../play/hyperstructure-stage";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
 import {
   RACE_STAGE_COUNT,
   type AspectRaceStanding,
@@ -247,22 +247,16 @@ const AspectPlayerStanding = ({
   );
 };
 
-const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => {
-  const invite = useSeasonInvite();
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {season.status === "Live" && (
-          <AppButton kind="primary" icon="play" to={entryHref(season, "play")} className="flex-1">
-            {WORDS.enterRealm}
-          </AppButton>
-        )}
-        <CopySeasonInvite invite={invite} size="md" className="flex-1" />
-      </div>
-      <SeasonInviteAlerts invite={invite} />
-    </div>
-  );
-};
+const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
+  <div className="flex flex-wrap gap-2">
+    {season.status === "Live" && (
+      <AppButton kind="primary" icon="play" to={entryHref(season, "play")} className="flex-1">
+        {WORDS.enterRealm}
+      </AppButton>
+    )}
+    <InviteFriendsButton className="flex-1" />
+  </div>
+);
 
 const FrontierDay = ({ season }: { season: DirectoryGame }) => {
   const now = useNowSeconds();

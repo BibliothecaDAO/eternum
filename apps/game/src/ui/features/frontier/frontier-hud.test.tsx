@@ -1348,14 +1348,16 @@ it("moves to the World map at the Deep hex when Go to Deep is pressed from the R
     useAccountStore.setState({ account: { address: scenario.player } as never });
     await act(async () =>
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <GameProvider
-            value={{ store: scenario.store } as unknown as GameClientSetup}
-            account={{ address: scenario.player } as never}
-          >
-            <FrontierAspectPage onClose={onClose} />
-          </GameProvider>
-        </QueryClientProvider>,
+        <MemoryRouter>
+          <QueryClientProvider client={new QueryClient()}>
+            <GameProvider
+              value={{ store: scenario.store } as unknown as GameClientSetup}
+              account={{ address: scenario.player } as never}
+            >
+              <FrontierAspectPage onClose={onClose} />
+            </GameProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
       ),
     );
     return scenario;

@@ -235,6 +235,9 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   );
   expect(waiting.textContent).toContain(formatDuration(5 * 86_400));
   expect(waiting.textContent).toContain(SEASON_REWARD_WORDS.waitingPanelNote(formatExact(1_420), formatDate(deadline)));
+  expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
+    WALLET_WORDS.newWalletWaits(24),
+  );
 
   const sendingReward: SeasonRewardState = {
     status: "sending",

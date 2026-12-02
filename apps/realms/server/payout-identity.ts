@@ -5,12 +5,12 @@ import type { IdentityEnv } from "./env";
 export async function readPayoutIdentity(db: D1Database, account: string) {
   return db
     .prepare(
-      `SELECT u."realmsId", u.address AS wallet FROM realms_accounts a
+      `SELECT u."realmsId", u.address AS wallet, u."walletLinkedAt" AS "linkedAt" FROM realms_accounts a
     JOIN "user" u ON u."realmsId" = a."realmsId"
     WHERE a.address = ? AND u."emailVerified" = 1 AND u.address IS NOT NULL`,
     )
     .bind(normalizeStarknetAddress(account))
-    .first<{ realmsId: string; wallet: string }>();
+    .first<{ realmsId: string; wallet: string; linkedAt: number }>();
 }
 export async function handlePayoutIdentity(request: Request, env: IdentityEnv) {
   if (!(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))

@@ -1,4 +1,3 @@
-import { aspectName } from "@bibliothecadao/types";
 import {
   SHARE_CARD,
   SHARE_PATH,
@@ -76,7 +75,7 @@ export async function handleSharedPage(
   if (!link || !shared || !page.ok || !page.headers.get("content-type")?.includes("text/html")) return page;
   const card = await cards.head(cardKey(link));
   const html = withShareUnfurl(await page.text(), {
-    title: SHARED_MOMENT_WORDS.title(shared.name, sharedMomentOf(shared, aspectName)),
+    title: SHARED_MOMENT_WORDS.title(shared.name, sharedMomentOf(shared)),
     description: SHARED_MOMENT_WORDS.pitch,
     url: `${origin}${sharePath(link)}`,
     image: card ? `${origin}${shareCardPath(link)}` : null,

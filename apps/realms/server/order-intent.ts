@@ -3,7 +3,6 @@ import { Data, Effect } from "effect";
 
 import type { IdentityAuth } from "./auth";
 import { json, readBody } from "./http";
-import { createShareStore } from "./share-store";
 
 const BODY_BYTES = 256;
 
@@ -51,7 +50,6 @@ function serveOrderIntent(
     yield* chooseOrder(db, owner, order, start === null || Date.now() < start);
     const intent = yield* readIntent(db, owner);
     if (intent.order !== order) return json({ error: "aspect_chosen" }, 409);
-    yield* followAspect(db, owner, order);
     return json(intent);
   });
 }
@@ -88,12 +86,6 @@ const chooseOrder = (db: D1Database, owner: string, order: number, beforeSeason:
   });
 
 const anyOrder = () => orders.filter(({ aspect }) => aspect !== null).map(({ orderId }) => orderId);
-
-const followAspect = (db: D1Database, owner: string, order: number) =>
-  Effect.tryPromise({
-    try: () => createShareStore(db).followAspect(owner, aspectOf(order)),
-    catch: () => new OrderIntentError({ code: "order_intent_unavailable", status: 503 }),
-  });
 
 const aspectOf = (order: number) => {
   const aspect = orders.find(({ orderId }) => orderId === order)?.aspect;

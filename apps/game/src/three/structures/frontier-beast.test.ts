@@ -14,7 +14,6 @@ import {
   StructureType,
   beastModel,
   beastsOfFamily,
-  type BeastRow,
 } from "@bibliothecadao/types";
 import { getStructureModelPaths } from "../constants/scene-constants";
 import { getGameModeConfig } from "@/config/game-modes";
@@ -154,58 +153,31 @@ describe("Frontier guard identity", () => {
       beast: "troll",
       name: "Orc",
       scale: 0.85,
-      idle: BEASTS.troll.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Rift), 1, 9)).toEqual({
       beast: "dark-fey",
       name: "Dark fey",
       scale: 0.75,
-      idle: { motion: "hover" },
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Ruin), 1, 9)).toEqual({
       beast: "hydra",
       name: "Hydra",
       scale: 1.2,
-      idle: BEASTS.hydra.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 6_500), 1, 9)).toEqual({
       beast: "cyclops",
       name: "Cyclops",
       scale: 1,
-      idle: BEASTS.cyclops.idle,
     });
     expect(readStandingFrontierBeast(fourth(StructureType.Beasts, 10_000), 1, 9)).toEqual({
       beast: "wraith",
       name: "Wraith",
       scale: 1,
-      idle: BEASTS.wraith.idle,
     });
     expect(() => readStandingFrontierBeast(withDeep(fourth(StructureType.Ruin)), 1, 9)).toThrow(
       "No ruin beast on layer 3",
     );
     expect(readStandingFrontierBeast(withDeep(facts(StructureType.Ruin, 2)), 1, 9)?.name).toBe("Minotaur");
-  });
-  it("gives every beast its own idle line, the fey hovering and the beasts standing in for it breathing", () => {
-    const rows = Object.values<BeastRow>(BEASTS);
-    expect(rows.map(({ name, idle }) => `${name} ${idle.motion}`)).toEqual([
-      "Cyclops breath",
-      "Hydra breath",
-      "Tarrasque breath",
-      "Wraith lift",
-      "Banshee lift",
-      "Lich lift",
-      "Orc breath",
-      "Golem breath",
-      "Ettin breath",
-      "Fairy hover",
-      "Kappa breath",
-      "Kitsune breath",
-      "Wyvern breath",
-      "Ammit breath",
-      "Minotaur breath",
-    ]);
-    expect([BEASTS.kappa, BEASTS.kitsune].map(beastModel)).toEqual(["kappa", "kitsune"]);
-    for (const { idle } of rows) if (idle.motion !== "hover") expect(idle.height).toBeLessThanOrEqual(0.028);
   });
   it("names each family's beast by layer, a stronger Loot Survivor tier deeper", () => {
     const named = (family: Parameters<typeof beastsOfFamily>[0]) => beastsOfFamily(family).map(({ name }) => name);
@@ -239,7 +211,6 @@ describe("Frontier guard identity", () => {
         beast: beastModel(camp),
         name: camp.name,
         scale: 0.85,
-        idle: camp.idle,
       });
       expect(frontierSiteComposition(StructureType.Camp)).toEqual({
         baseScale: 1,
@@ -251,7 +222,6 @@ describe("Frontier guard identity", () => {
         beast: beastModel(rift),
         name: rift.name,
         scale: 0.75,
-        idle: rift.idle,
       });
       expect(frontierSiteComposition(StructureType.Rift)).toEqual({
         baseScale: 1,
@@ -266,7 +236,7 @@ describe("Frontier guard identity", () => {
     ({ depth, bounds }) => {
       const herd = beastsOfFamily("herd")[depth];
       const band = beastsOfFamily("band")[depth];
-      for (const [low, high, { name, scale, idle }, species] of [
+      for (const [low, high, { name, scale }, species] of [
         [bounds.beast_weak_lower, bounds.beast_weak_upper, herd, beastModel(herd)],
         [bounds.beast_strong_lower, bounds.beast_strong_upper, band, beastModel(band)],
       ] as const) {
@@ -274,7 +244,7 @@ describe("Frontier guard identity", () => {
           const read = (remaining: number, cleared = false) =>
             readStandingFrontierBeast(facts(StructureType.Beasts, depth, initial, remaining, cleared), 1, 9);
           const identity = read(initial)!;
-          expect(identity).toEqual({ beast: species, name, scale, idle });
+          expect(identity).toEqual({ beast: species, name, scale });
           expect(getStructureModelPaths()[StructureType.Beasts][frontierBeastModelIndex(identity.beast)]).toBe(
             FRONTIER_BEASTS[species].path,
           );

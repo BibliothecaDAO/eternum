@@ -1,6 +1,7 @@
 import "./profile-view.css";
 
 import { canonicalRealm } from "@bibliothecadao/eternum";
+import { settledRealmBonus } from "@bibliothecadao/eternum/game-client";
 import { aspectName, catalogOrder, formatAmount } from "@bibliothecadao/types";
 import { profileOfIdentityUser } from "@realms-world/identity";
 import { useState, type CSSProperties } from "react";
@@ -20,7 +21,6 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import {
   FRAGMENTS_PAGE_WORDS,
   HOME_STEP_WORDS,
-  INVITE_WORDS,
   LORDS_EARNED,
   PROFILE_WORDS,
   RANK,
@@ -37,8 +37,8 @@ import { isAspectSeason, useDirectory, useLeaderboard, useRecentResults } from "
 import { Loading } from "../loading";
 import { ageOf } from "../play/ages";
 import { useOrderIntent } from "../play/order-intent";
-import { CopySeasonInvite, SeasonInviteAlerts, useSeasonInvite } from "../play/season-invite";
-import { questBonusPercentOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
+import { InviteFriendsButton } from "../referrals/invite-friends-button";
+import { questBonusOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../season";
 import { chooseSeason } from "../season-pick";
 import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
@@ -76,8 +76,7 @@ export const useOwnSeasonStanding = (account: string) => {
   const chosenOrder = chosenOrderId !== null ? catalogOrder(chosenOrderId) : null;
   const order = standing.order ?? chosenOrder;
   const aspect = standing.aspect ?? order?.aspect ?? null;
-  const aspectPending = aspect === null && intent.isPending;
-  return { ...standing, order, aspect, aspectPending };
+  return { ...standing, order, aspect };
 };
 
 export const ProfileView = ({ account, own }: { account: string; own: boolean }) => {
@@ -99,12 +98,10 @@ export const PlayerCard = ({
   account,
   own,
   standing: seasonStanding,
-  hideInvite = false,
 }: {
   account: string;
   own: boolean;
   standing: SeasonStanding;
-  hideInvite?: boolean;
 }) => {
   const profile = useCardProfile(account, own);
   const { standing, field, order, aspect, realm } = seasonStanding;
@@ -209,28 +206,11 @@ export const PlayerCard = ({
                   {FRAGMENTS_PAGE_WORDS.title}
                 </AppButton>
               )}
-              {!hideInvite &&
-                (aspect !== null ? (
-                  <InviteAction />
-                ) : (
-                  <AppButton kind="secondary" icon="play" to="/" className="w-full">
-                    {PROFILE_WORDS.joinAspect}
-                  </AppButton>
-                ))}
+              <InviteFriendsButton className="w-full" />
             </div>
           )}
         </div>
       </AppPanel>
-    </div>
-  );
-};
-
-const InviteAction = () => {
-  const invite = useSeasonInvite();
-  return (
-    <div className="flex flex-col gap-2">
-      <CopySeasonInvite invite={invite} size="md" icon="share" label={INVITE_WORDS.copy} className="w-full" />
-      <SeasonInviteAlerts invite={invite} />
     </div>
   );
 };
@@ -240,7 +220,7 @@ const SHOWCASE_REALMS = 9;
 export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) => {
   const { wallet, held } = useHeldRealms();
   const directory = useDirectory();
-  const questBonusPercent = questBonusPercentOf(chooseSeason(directory.data?.games ?? [], true));
+  const questBonus = questBonusOf(chooseSeason(directory.data?.games ?? [], true));
   const [allOpen, setAllOpen] = useState(false);
   if (wallet === null) {
     return (
@@ -296,10 +276,10 @@ export const RealmsShowcase = ({ onLinkWallet }: { onLinkWallet?: () => void }) 
                       <span className="truncate">{order.orderName}</span>
                     </span>
                   )}
-                  {questBonusPercent !== null && questBonusPercent > 0 && (
+                  {questBonus !== null && settledRealmBonus(questBonus, realmId) > 0 && (
                     <span className="profile-realm-tile__bonus">
-                      <Icon name="labor" size={12} />
-                      {HOME_STEP_WORDS.questBonus(questBonusPercent)}
+                      <Icon name="reward" size={12} />
+                      {HOME_STEP_WORDS.questBonus(settledRealmBonus(questBonus, realmId))}
                     </span>
                   )}
                 </div>

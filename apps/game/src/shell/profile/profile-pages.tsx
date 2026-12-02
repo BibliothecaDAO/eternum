@@ -25,6 +25,7 @@ import { PageFrame } from "../frame/page-frame";
 import { useRealmsPlayer } from "../herald";
 import { NothingHere } from "../not-found";
 import { nextOf } from "../return-path";
+import { REFERRALS_PATH } from "../referrals/referrals-route";
 import { useRequestSignIn } from "../sign-in/connect";
 import { AccountCard, SignOut } from "./account-card";
 import { DeleteAccount } from "./account-deletion";
@@ -34,11 +35,12 @@ import { PayoutWalletPanel } from "./payout-wallet-panel";
 import { BoughtPanel, CreditedPanel, GiftCodesPanel } from "./purchases-panel";
 import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStanding } from "./profile-view";
 import { hubTabFromLocation, PROFILE_TAB_HASH, PURCHASES_ID, type ProfileHubTab } from "./settings-route";
-import { SharedDaysPanel } from "./shared-days-panel";
 import { useCurrentSeasonReward } from "../value/season-reward-context";
 import { WhatsNewRow } from "../news/whats-new-row";
 
-const HUB_TABS: readonly { key: ProfileHubTab; label: string; short: string; icon: IconMeaning; phone?: true }[] = [
+type HubEntry = ProfileHubTab | "referrals";
+
+const HUB_TABS: readonly { key: HubEntry; label: string; short: string; icon: IconMeaning; phone?: true }[] = [
   { key: "overview", label: PROFILE_WORDS.overviewTab, short: PROFILE_WORDS.overviewShort, icon: "person" },
   { key: "cosmetics", label: COSMETICS_WORDS.title, short: COSMETICS_WORDS.title, icon: "crown", phone: true },
   { key: "wallet", label: PROFILE_WORDS.walletTab, short: PROFILE_WORDS.walletShort, icon: "backpack" },
@@ -98,7 +100,10 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
   }, [hash, tab, desktop]);
   if (identity.status !== "signed-in") return null;
   const { session } = identity;
-  const openTab = (next: ProfileHubTab) => navigate({ hash: PROFILE_TAB_HASH[next], search }, { replace: true });
+  const openTab = (next: HubEntry) =>
+    next === "referrals"
+      ? navigate(REFERRALS_PATH)
+      : navigate({ hash: PROFILE_TAB_HASH[next], search }, { replace: true });
   const owner = session.user.realmsId;
   const workspace = (
     <div className="you-workspace" data-you-tab={tab}>
@@ -133,7 +138,6 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
           }
         />
       )}
-      {tab === "referrals" && <SharedDaysPanel aspect={standing.aspect} aspectPending={standing.aspectPending} />}
       {tab === "settings" && (
         <TwoStacks
           left={
@@ -168,7 +172,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
   if (!desktop) {
     return (
       <div className="flex flex-col gap-4" data-you-hub>
-        <PlayerCard account={account} own standing={standing} hideInvite={tab === "referrals"} />
+        <PlayerCard account={account} own standing={standing} />
         <AppTabs
           label={PROFILE_WORDS.tabsLabel}
           value={tab}
@@ -183,7 +187,7 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
   return (
     <div className="you-hub" data-you-hub>
       <aside className="you-rail">
-        <PlayerCard account={account} own standing={standing} hideInvite={tab === "referrals"} />
+        <PlayerCard account={account} own standing={standing} />
         <nav className="you-rail__nav" role="tablist" aria-label={PROFILE_WORDS.tabsLabel}>
           {HUB_TABS.filter((each) => !each.phone).map(({ key, label, icon }) => (
             <button

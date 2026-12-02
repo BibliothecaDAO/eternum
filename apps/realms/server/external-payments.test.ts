@@ -584,6 +584,67 @@ it("claims no transaction the chain has not shown for the quote, and says the qu
   expect(await pay(evmOffer.id, EVM_HASH)).toEqual([410, { error: "quote_expired" }]);
 });
 
+it("never says a quote expired while its chain cannot be read, and takes the payment once it can", async () => {
+  const { world, quote, pay, evmAnswers, solAnswers, credits } = await harness();
+  const offerOn = async (rail: string) =>
+    (await quote({ chain: "0x1", game: 7, fragments: 500, rail }))[1].quote as { id: string; expiresAt: number };
+  const [evm, sol] = [await offerOn("evm"), await offerOn("solana")];
+  const evmRail = world.evm;
+  const verifySolana = world.verifySolana!;
+  const down = async () => {
+    throw new Error("evm_rpc_http_503");
+  };
+  world.now = () => evm.expiresAt + 1;
+  world.isEvmClaimable = down;
+  world.verifySolana = down;
+  expect(await pay(evm.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  expect(await pay(sol.id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
+  world.evm = null;
+  expect(await pay(evm.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+
+  world.evm = evmRail;
+  world.isEvmClaimable = async () => true;
+  world.verifySolana = verifySolana;
+  const paid = {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+  } as const;
+  evmAnswers.set(EVM_HASH, { ...paid, timestamp: evm.expiresAt });
+  solAnswers.set(SOL_SIG, { ...paid, timestamp: sol.expiresAt });
+  expect(await pay(evm.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(await pay(sol.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(credits.map(({ id }) => id)).toEqual([`evm:1:${EVM_HASH}`, `sol:${SOL_SIG}`]);
+});
+
+it("keeps for review a claimed payment its chain never showed within the hour, and still credits it if it lands in time", async () => {
+  const { world, quote, pay, evmAnswers, credits } = await harness();
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
+  const offer = body.quote as { id: string; expiresAt: number };
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  const reviewed = async () =>
+    ((await (await handleShopRefunds(world.db)).json()) as { reviews: Record<string, unknown>[] }).reviews.map(
+      ({ rail, transactionHash, reason }) => [rail, transactionHash, reason],
+    );
+  world.now = () => offer.expiresAt + 3_600;
+  await settleExternalPayments(world);
+  expect(await reviewed()).toEqual([]);
+  world.now = () => offer.expiresAt + 3_601;
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(await reviewed()).toEqual([["evm", EVM_HASH, "refused"]]);
+  expect(credits).toEqual([]);
+
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 5_000_000n,
+    timestamp: offer.expiresAt,
+  });
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(await reviewed()).toEqual([]);
+});
+
 it("enforces the daily Fragment cap atomically when two external settlements race", async () => {
   const { world, quote, pay, evmAnswers, credits } = await harness();
   await seedSettledFragments(world.db, OWNER, 9_000, NOW);

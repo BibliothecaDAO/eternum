@@ -69,7 +69,9 @@ import {
   handleShareFriends,
   handleShareVisit,
   shareWorldOf,
+  signedInRealmsId,
 } from "./shares";
+import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
 interface WorkerPlatform {
@@ -179,6 +181,23 @@ export const routeIdentityRequest = async (
       mintAwardCode: awardCodeMinterOf(env),
       now: nowSeconds,
     });
+  }
+  if (pathname === "/api/operator/referral-leaders") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleOperatorLeaders(request, {
+      ...shareWorldOf(env, platform.fetchShard),
+      mintAwardCode: awardCodeMinterOf(env),
+      now: nowSeconds,
+    });
+  }
+  if (pathname === "/api/operator/referral-cashouts") {
+    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
+    return handleReferralCashouts(request, { db: env.DB, now: nowSeconds });
+  }
+  if (pathname === "/api/referrals/gifts" && request.method === "POST") {
+    const leader = await signedInRealmsId(request, auth);
+    if (typeof leader !== "string") return leader;
+    return handleLeaderGift(leader, request, { ...shareWorldOf(env, platform.fetchShard), now: nowSeconds });
   }
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));
@@ -311,7 +330,8 @@ const routeShares = async (
     return handleCreateInvite(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares/friends" && request.method === "GET")
     return handleShareFriends(request, auth, shareWorldOf(env, platform.fetchShard));
-  if (pathname === "/api/shares/joined" && request.method === "GET") return handleJoinedShare(request, auth, env.DB);
+  if (pathname === "/api/shares/joined" && request.method === "GET")
+    return handleJoinedShare(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares" && request.method === "GET")
     return handleShareTally(request, auth, shareWorldOf(env, platform.fetchShard));
   if (code && action === "posted" && request.method === "POST") return handleSharePosted(request, auth, env.DB, code);
@@ -320,7 +340,7 @@ const routeShares = async (
   if (code && action === "card" && request.method === "GET") return handleShareCard(env.DB, env.SHARE_CARDS, code);
   if (code && action === "visit" && request.method === "POST") {
     if (!(await withinPublicBudget(env, "share", request))) return json({ error: "too_many_requests" }, 429);
-    return handleShareVisit(request, env.DB, code);
+    return handleShareVisit(request, shareWorldOf(env, platform.fetchShard), code);
   }
   return json({ error: "not_found" }, 404);
 };

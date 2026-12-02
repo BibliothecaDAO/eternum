@@ -25,8 +25,6 @@ it("lets no route open the game before the tab answers the lab's directory, howe
   expect(await identityClient.createInvite()).toEqual({
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,
-    chainId: LAB_GAME.chainId,
-    gameId: LAB_GAME.gameId,
   });
 });
 

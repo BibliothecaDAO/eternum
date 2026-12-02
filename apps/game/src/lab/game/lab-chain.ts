@@ -366,8 +366,6 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare) => {
   identityClient.createInvite = async () => ({
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,
-    chainId: LAB_GAME.chainId,
-    gameId: LAB_GAME.gameId,
   });
   identityClient.sharePosted = async () => undefined;
   identityClient.getOrderIntent = async () => ({ order: null, members: {} });

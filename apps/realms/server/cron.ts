@@ -6,6 +6,7 @@ import { superviseNotifiers } from "./directory";
 import type { IdentityEnv } from "./env";
 import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
 import { identityL2Configuration } from "./l2";
+import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
 import {
   deliverQueuedWelcomePacks,
   deliverSeals,
@@ -14,6 +15,8 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { settleShareInvites, shareWorldOf } from "./shares";
+import { raceEndedAt } from "./player-accounts";
+import type { NamedGame } from "./shop-game";
 import { deliverWalletNotices } from "./wallet-changes";
 import { resendWalletNotices } from "./wallet-notices";
 import { finishRecoveries } from "./wallet-recovery";
@@ -31,6 +34,16 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "deliver redeemed Seals": () => deliverSeals(sealCodeWorldOf(env, fetch)),
   "deliver queued Welcome Packs": () => deliverQueuedWelcomePacks(sealCodeWorldOf(env, fetch)),
   "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
+  "settle leader friends": () => settleLeaderFriends(leaderWorldOf(env)),
+  "deliver leader gifts": () => deliverLeaderGifts(leaderWorldOf(env)),
+});
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+const leaderWorldOf = (env: IdentityEnv) => ({
+  ...shareWorldOf(env, fetch),
+  raceEndedAt: (season: NamedGame) => raceEndedAt(env, fetch, season),
+  now: nowSeconds,
 });
 
 export async function runCronSteps(steps: CronSteps): Promise<void> {

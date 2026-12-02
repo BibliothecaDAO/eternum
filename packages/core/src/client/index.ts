@@ -62,7 +62,17 @@ export {
   type RaceBoard,
   type RaceMemberRow,
 } from "./views/race";
-export { fragmentCommandsSold, questBonusPercent, sellsFragments, visibleFragmentsBalance } from "./views/quests";
+export {
+  fragmentCommandsSold,
+  questBonusFrom,
+  questBonusPercent,
+  questBonusPercents,
+  sellsFragments,
+  settledRealmBonus,
+  visibleFragmentsBalance,
+  type QuestBonusPercents,
+  type QuestBonusSource,
+} from "./views/quests";
 export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
 export {
   deepAxialToTile,

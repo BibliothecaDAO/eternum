@@ -189,12 +189,16 @@ export const armyProgress = (store: NativeFactStore, explorerId: number, logisti
   },
 });
 
+type LabHex = { col: number; row: number };
+
 /** A discovered Ethereal I portal opens only Ethereal II, using the same card and movement answer. */
-export const discoveredSpireScenario = (): LabScenario => {
+export const discoveredSpireScenario = (
+  revealedRound: (spire: LabHex) => LabHex[] = ({ col, row }) => getHexesWithinRadius(col, row, 4),
+): LabScenario => {
   const scenario = spireScenario();
   const { spire, rules } = applySpireDiscovery(scenario.store, 1);
   scenario.store.applyFacts(
-    [spire, ...getHexesWithinRadius(spire.col, spire.row, 4)].map((hex, index) =>
+    [spire, ...revealedRound(spire)].map((hex, index) =>
       revealedTile(`0x5ff${index.toString(16)}`, hex, BiomeType.Underground),
     ) as never,
   );

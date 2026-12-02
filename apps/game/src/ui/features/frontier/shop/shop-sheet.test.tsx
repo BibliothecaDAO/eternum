@@ -37,6 +37,8 @@ import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
+import { wire } from "@/testing/frontier/facts";
+import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
 import { transferArmies } from "../army/transfer-fixture";
 import {
   BEST_VALUE_PACK,
@@ -51,6 +53,7 @@ import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-s
 import { ANCIENT_SEAL, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   CANCEL,
+  QUEST_BONUS_HOLDERS,
   FRAGMENTS_PAGE_WORDS,
   INVITE_WORDS,
   SEAL_CODE_WORDS,
@@ -117,7 +120,7 @@ const view = (over: Partial<ShopViewProps>) => {
         fragments={340}
         pass={{ held: false, onBuy }}
         questBonus={50}
-        bonusHeld={null}
+        bonusNote={null}
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0 }}
         welcomeClaimed={false}
         buyingItem={null}
@@ -644,10 +647,13 @@ describe("the shop", () => {
     expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(990, 100, 100));
   });
 
-  it("tells an account whose Realm already pays the quest bonus that it does, beside the Seal's offer", () => {
-    view({ bonusHeld: "Realm" });
-    expect(card("seal")?.textContent).toContain(SHOP_WORDS.bonusHeld("Realm"));
+  it("tells an account whose Realm pays a smaller quest bonus what the Seal raises it to, beside the Seal's offer", () => {
+    view({ bonusNote: SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50) });
+    expect(card("seal")?.textContent).toContain(SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50));
     expect(priceOf("seal")).toContain(formatCharge(PASS_PRICE));
+    act(() => buyCard("seal")!.click());
+    expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 1_000, 1_000));
+    expect(payFragments(PASS_PRICE)).toBeDefined();
   });
 
   it("sends the purchase from the Seal's confirm step once the Fragments cover it", async () => {
@@ -675,11 +681,59 @@ describe("the shop", () => {
     expect(host.querySelector("[data-shop=code] input")).not.toBeNull();
   });
 
-  it("tells the holder of a Realm settled as this home that its Realm pays the quest bonus already", () => {
-    renderShop([{ model: "SettledRealm", key: "0x5e7", value: { game_id: 1, realm_id: 42, home: "7" } }]);
-    expect(card("seal")?.textContent).toContain(SHOP_WORDS.bonusHeld("Realm"));
-    expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.bonusHeld("Realm"));
+  const settledRealm = (realm_id: number) => ({
+    model: "SettledRealm" as const,
+    key: "0x5e7",
+    value: { game_id: 1, realm_id, home: "7" },
+  });
+
+  it("tells the holder of a plain Realm what the Seal and the Welcome Pack raise its bonus to", () => {
+    renderShop([settledRealm(42), homeOn(42, false)]);
+    const raised = SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50);
+    expect(card("seal")?.textContent).toContain(raised);
+    expect(card("Welcome")?.textContent).toContain(raised);
     expect(buyCard("seal")).toBeDefined();
+  });
+
+  const homeOn = (realm_id: number, has_wonder: boolean) => {
+    const home = transferArmies().require("Structure", { game_id: 1, entity_id: 7 });
+    const metadata = { ...home.metadata, realm_id, has_wonder };
+    return { model: "Structure" as const, key: "0x7", value: wire({ ...home, metadata }) };
+  };
+
+  it("reads no bonus from a Realm attached to a home founded free", () => {
+    for (const realm of [42, 538]) {
+      renderShop([settledRealm(realm)]);
+      expect(card("seal")?.textContent).not.toContain(SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50));
+      expect(card("seal")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(QUEST_BONUS_HOLDERS.wonder));
+    }
+  });
+
+  it("tells the holder of a home settled on a Wonder that it pays the whole bonus already", () => {
+    renderShop([settledRealm(538), homeOn(538, true)]);
+    const held = SHOP_WORDS.bonusHeld(QUEST_BONUS_HOLDERS.wonder);
+    expect(card("seal")?.textContent).toContain(held);
+    expect(card("Welcome")?.textContent).toContain(held);
+  });
+
+  it("shows the Seal's +50% for the season whatever the player holds", () => {
+    const welcomeDays = {
+      model: "QuestBoost" as const,
+      key: "0x5e8",
+      value: { game_id: 1, account: PLAYER, expires_at: 99_999_999_999 },
+    };
+    const perk = SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null));
+    for (const held of [
+      [],
+      [welcomeDays],
+      [settledRealm(42), homeOn(42, false)],
+      [settledRealm(42), homeOn(42, false), welcomeDays],
+      [settledRealm(538), homeOn(538, true)],
+      [SEAL_ROW],
+    ]) {
+      renderShop(held);
+      expect(card("seal")?.textContent).toContain(perk);
+    }
   });
 
   it("tells a Seal holder on the Welcome Pack that the Seal gives its quest bonus already, and nobody without one", () => {
@@ -687,12 +741,12 @@ describe("the shop", () => {
     expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
     renderShop([]);
     expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
-    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld("Realm"));
+    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusRaised(QUEST_BONUS_HOLDERS.realm, 25, 50));
   });
 
   it("gives no such notice on a Welcome Pack the player owns, which only offers a gift", () => {
-    view({ bonusHeld: "Realm", welcomeClaimed: true });
-    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld("Realm"));
+    view({ bonusNote: SHOP_WORDS.bonusHeld(ANCIENT_SEAL), welcomeClaimed: true });
+    expect(card("Welcome")?.textContent).not.toContain(SHOP_WORDS.bonusHeld(ANCIENT_SEAL));
   });
 
   it("offers only fragment-spend actions whose command bit is enabled in SliceRules.command_mask while keeping cash-only packs", () => {
@@ -947,7 +1001,7 @@ const renderShop = (
   systemCalls: Record<string, unknown> = {},
 ) => {
   const store = transferArmies();
-  store.applyFacts([...facts, ...sellingFragments(store, selling)] as never);
+  store.applyFacts([labQuestRulesFact(), ...facts, ...sellingFragments(store, selling)] as never);
   renderRun += 1;
   act(() =>
     root.render(

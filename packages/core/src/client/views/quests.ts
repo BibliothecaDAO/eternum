@@ -18,7 +18,7 @@ import type { NativeFactResult, NativeFactStore } from "../native-fact-store";
 import { dayAtIndex, dayOf, type SeasonCalendar } from "../../utils/days";
 import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
 import { dailyQuest } from "../../utils/daily-quest";
-import { heldRealmForHome } from "../../utils/home-claim";
+import { canonicalRealm } from "../../utils/canonical-realm";
 import { BANE_MODELS, readBaneDay, type BaneDay } from "./banes";
 
 export const DAILY_QUEST_MODELS = [
@@ -35,8 +35,28 @@ export const DAILY_QUEST_MODELS = [
 
 export const QUEST_DOCK_MODELS = [...DAILY_QUEST_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
 
+export interface QuestBonusPercents {
+  full: number;
+  realm: number;
+}
+
+export type QuestBonusSource = "seal" | "wonder" | "boost" | "realm";
+
 export const questBonusPercent = (rules: Pick<NativeRows["QuestRules"], "bonus_percent">): number =>
   Number(rules.bonus_percent) - 100;
+
+export const questBonusPercents = (full: number): QuestBonusPercents => ({
+  full,
+  realm: nativeQuestConstants.REALM_BONUS_PERCENT - 100,
+});
+
+export const questBonusFrom = (percents: QuestBonusPercents, source: QuestBonusSource): number =>
+  source === "realm" ? percents.realm : percents.full;
+
+export const settledRealmBonus = (percents: QuestBonusPercents, realmId: number): number =>
+  questBonusFrom(percents, canonicalRealm(realmId).wonder === null ? "realm" : "wonder");
+
+type QuestHome = Pick<NativeRows["Structure"], "game_id" | "entity_id" | "metadata">;
 
 /** Unknown recorded rolls leave the quest itself unknown; no ordinary quest is invented while loading. */
 export function readDailyQuest(store: NativeFactStore, gameId: number, home: number, timestamp: number) {
@@ -89,7 +109,7 @@ interface QuestReading {
   reward: Reward;
   /** The actual amounts, in resource precision, including storage-cap clipping. */
   receipts: { ordinary: NativeRows["LaborGrant"] | undefined; bonus: NativeRows["BaneGrant"] | undefined };
-  boost: { source: Exclude<LaborBonusSource, null>; percent: number } | null;
+  boost: { source: QuestBonusSource; percent: number } | null;
 }
 
 function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<QuestReading> {
@@ -102,6 +122,10 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
   const facts = readQuestFacts(store, at, bane);
   if (!facts.known) return facts;
   const { progress, receipts, bonus, fragments } = facts.known;
+  const boost =
+    bonus === null
+      ? null
+      : { source: bonus, percent: questBonusFrom(questBonusPercents(questBonusPercent(at.rules)), bonus) };
   const level = progress.completed_level || at.structure.base.level + 1;
   const won = bane?.type === "world" && bane.endedAt !== 0 && bane.endedAt <= at.timestamp;
   const grants = (receipts.ordinary ? 0 : 1) + (won && !receipts.bonus ? 1 : 0);
@@ -113,7 +137,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
       : questReward(
           at.rules,
           level,
-          bonus !== null,
+          boost?.percent ?? 0,
           grants,
           state === "running" || state === "done" ? fragments : NO_FRAGMENT_DRIP,
         );
@@ -126,7 +150,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
       state,
       reward,
       receipts,
-      boost: bonus === null ? null : { source: bonus, percent: questBonusPercent(at.rules) },
+      boost,
     },
   };
 }
@@ -153,7 +177,7 @@ function readQuestFacts(store: NativeFactStore, at: QuestAt, bane: BaneDay | nul
   const extra: NativeFactResult<{ row: NativeRows["BaneGrant"] | undefined }> =
     bane?.type === "world" ? readReceipt(store, "BaneGrant", key, at.structure.owner) : { known: { row: undefined } };
   if (!extra.known) return extra;
-  const bonus = readLaborBonus(store, game_id, home, at.structure.owner, at.timestamp);
+  const bonus = readQuestBonus(store, at.structure, at.structure.owner, at.timestamp);
   if (!bonus.known) return bonus;
   const fragments = ordinary.known.row
     ? { known: NO_FRAGMENT_DRIP }
@@ -181,24 +205,26 @@ function readReceipt(
   return absent.known ? { known: { row: undefined } } : { unknown: absent.unknown };
 }
 
-export type LaborBonusSource = "seal" | "realm" | "boost" | null;
-
-export function readLaborBonus(
+export function readQuestBonus(
   store: NativeFactStore,
-  gameId: number,
-  home: number,
+  home: QuestHome,
   owner: bigint,
   timestamp?: number,
-): NativeFactResult<{ source: LaborBonusSource }> {
+): NativeFactResult<{ source: QuestBonusSource | null }> {
+  const gameId = home.game_id;
   const seal = readSeasonPass(store, gameId, owner);
   if (!seal.known) return seal;
   if (seal.known.present) return { known: { source: "seal" } };
-  const held = heldRealmForHome(store, { gameId, entityId: home }) !== null;
-  const realm = presentOrKnownAbsent(store, "SettledRealm", held || undefined, { game_id: gameId, home });
+  const { realm_id, has_wonder } = home.metadata;
+  const settled = store.get("SettledRealm", { game_id: gameId, realm_id })?.home === BigInt(home.entity_id);
+  const realm = presentOrKnownAbsent(store, "SettledRealm", settled || undefined, {
+    game_id: gameId,
+    home: Number(home.entity_id),
+  });
   if (!realm.known) return realm;
-  if (realm.known.present) return { known: { source: "realm" } };
+  if (settled && has_wonder) return { known: { source: "wonder" } };
   const boost = readQuestBoost(store, gameId, owner, timestamp);
-  return boost.known ? { known: { source: boost.known.present ? "boost" : null } } : boost;
+  return boost.known ? { known: { source: boost.known.present ? "boost" : settled ? "realm" : null } } : boost;
 }
 
 function readQuestBoostRow(
@@ -390,17 +416,17 @@ function resourceOverflow(manager: ResourceManager, resource: ResourcesIds, amou
 }
 
 function questReward(
-  rules: { labor: bigint; essence: bigint; bonus_percent: number },
+  rules: { labor: bigint; essence: bigint },
   level: number,
-  bonus: boolean,
+  bonusPercent: number,
   grants: number,
   fragments: QuestFragmentDrip,
 ): Reward {
   const multiplier = 1n << BigInt(level - 1);
-  const percent = BigInt(bonus ? rules.bonus_percent : 100);
+  const percent = BigInt(100 + bonusPercent);
   return {
     labor: ((rules.labor * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
-    essence: rules.essence * multiplier * BigInt(grants) * BigInt(RESOURCE_PRECISION),
+    essence: ((rules.essence * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
     fragments,
   };
 }

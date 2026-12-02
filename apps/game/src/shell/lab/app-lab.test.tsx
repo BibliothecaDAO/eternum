@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { AppLabView } from "./app-lab";
-import { LAB_CHAIN, LAB_SHARE_CODE } from "./app-lab-fixtures";
+import { LAB_SHARE_CODE } from "./app-lab-fixtures";
 import { APP_STATE_WORDS, DOORWAY_WORDS, FOOTER_WORDS, SIGN_IN_WORDS } from "@/ui/design-system/kit/words";
 
 const identity = vi.hoisted(() => {
@@ -165,7 +165,7 @@ it.each([
 it("derives createInvite aspect from the active Season player Aspect on home and from chosen order on pre-season screens", async () => {
   await renderLab("/lab/app/home");
   const homeInvite = await identity.client.createInvite();
-  expect(homeInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 3, chainId: LAB_CHAIN, gameId: 1 });
+  expect(homeInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 3 });
   expect(aspectName(homeInvite.aspect)).toBe("Havoc");
   await act(async () => root?.unmount());
   root = undefined;
@@ -173,11 +173,11 @@ it("derives createInvite aspect from the active Season player Aspect on home and
 
   await renderLab("/lab/app/preseason-chosen");
   const chosenInvite = await identity.client.createInvite();
-  expect(chosenInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 1, chainId: null, gameId: null });
+  expect(chosenInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 1 });
   expect(aspectName(chosenInvite.aspect)).toBe("Prowess");
   await identity.client.chooseOrder(ordersOfAspect(2)[0]!.orderId);
   const switchedInvite = await identity.client.createInvite();
-  expect(switchedInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 2, chainId: null, gameId: null });
+  expect(switchedInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 2 });
   expect(aspectName(switchedInvite.aspect)).toBe("Luminary");
   await act(async () => root?.unmount());
   root = undefined;
@@ -185,5 +185,5 @@ it("derives createInvite aspect from the active Season player Aspect on home and
 
   await renderLab("/lab/app/realm-vault");
   const vaultInvite = await identity.client.createInvite();
-  expect(vaultInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 1, chainId: null, gameId: null });
+  expect(vaultInvite).toEqual({ code: LAB_SHARE_CODE, aspect: 1 });
 });

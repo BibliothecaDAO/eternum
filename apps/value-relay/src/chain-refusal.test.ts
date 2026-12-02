@@ -125,13 +125,7 @@ it("stays in exact bidirectional parity with every assert! string in the Cairo a
         "checked_item_sum",
       ]),
       ...extractFunctionAsserts(settlementDomain, ["register_entitlement"]),
-      ...extractFunctionAsserts(settlement, [
-        "register_entitlement",
-        "owned_open_home",
-        "attach_source_to_founded_home",
-        "reserve_held_realm",
-        "claim_held_realm",
-      ]),
+      ...extractFunctionAsserts(settlement, ["register_entitlement", "reserve_held_realm", "claim_held_realm"]),
     ]),
   ].sort();
 

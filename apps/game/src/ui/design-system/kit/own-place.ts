@@ -37,7 +37,8 @@ const scrollAreaOf = (row: HTMLElement): HTMLElement | null => {
 const placeOf = (row: HTMLElement, area: HTMLElement): number => {
   const sticky = row.style.position;
   row.style.position = "static";
-  const top = row.getBoundingClientRect().top;
+  const { top, height } = row.getBoundingClientRect();
   row.style.position = sticky;
-  return top - area.getBoundingClientRect().top + area.scrollTop;
+  const drawnScale = height / row.offsetHeight || 1;
+  return (top - area.getBoundingClientRect().top) / drawnScale + area.scrollTop;
 };

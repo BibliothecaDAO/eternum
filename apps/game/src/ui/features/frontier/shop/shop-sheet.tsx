@@ -5,16 +5,20 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
-import { configManager, readLaborBonus, readSeasonPass } from "@bibliothecadao/eternum";
+import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
 import {
+  questBonusFrom,
   questBonusPercent,
+  questBonusPercents,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   type NativeRows,
+  type QuestBonusPercents,
+  type QuestBonusSource,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
-import { ANCIENT_SEAL, formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -40,7 +44,7 @@ import {
   HudTabs,
 } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS, REALM, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import {
@@ -121,7 +125,7 @@ export interface ShopViewProps {
   fragments: number;
   pass: PassState | null;
   questBonus: number | null;
-  bonusHeld: string | null;
+  bonusNote: string | null;
   bag: Record<ShopItemKind, number>;
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
@@ -204,7 +208,7 @@ export const ShopView = ({
   fragments,
   pass,
   questBonus,
-  bonusHeld,
+  bonusNote,
   bag,
   welcomeClaimed,
   buyingItem,
@@ -268,7 +272,7 @@ export const ShopView = ({
                 savings={packSavingsPercent("Welcome")}
                 wasCents={packRetailCents("Welcome")}
                 prices={webCheckout ? [{ dollars: SHOP_PACK_PRICE_CENTS.Welcome }] : []}
-                note={!welcomeClaimed && bonusHeld !== null && <BonusNote holder={bonusHeld} />}
+                note={!welcomeClaimed && bonusNote !== null && <OfferNote tone="good" line={bonusNote} />}
                 buy={
                   webCheckout ? { target: offerTarget.direct(welcome), onBuy: () => onDirectCheckout(welcome) } : null
                 }
@@ -290,7 +294,7 @@ export const ShopView = ({
                     onBuy: () => setAsking({ kind: "seal", sealFor: firstSealFor(seal) }),
                   }
                 }
-                note={<SealNote refused={sealPayment.refused} bonusHeld={pass?.held ? null : bonusHeld} />}
+                note={<SealNote refused={sealPayment.refused} bonusNote={pass?.held ? null : bonusNote} />}
               />
             )}
             {(onBuyItem || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0)) && (
@@ -351,9 +355,9 @@ export const ShopView = ({
   );
 };
 
-const SealNote = ({ refused, bonusHeld }: { refused: SealCall | null; bonusHeld: string | null }) => {
+const SealNote = ({ refused, bonusNote }: { refused: SealCall | null; bonusNote: string | null }) => {
   if (refused) return <OfferNote tone="bad" line={SEAL_CALL_WORDS[refused].failed} />;
-  return bonusHeld !== null && <BonusNote holder={bonusHeld} />;
+  return bonusNote !== null && <OfferNote tone="good" line={bonusNote} />;
 };
 
 type Asking =
@@ -385,8 +389,6 @@ const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
     </HudButton>
   ),
 };
-
-const BonusNote = ({ holder }: { holder: string }) => <OfferNote tone="good" line={SHOP_WORDS.bonusHeld(holder)} />;
 
 const ShopHeaderActions = ({
   fragments,
@@ -510,9 +512,14 @@ const useOpenShopCheckout = (questBonusPercent: number | null) => {
   };
 };
 
-const bonusHolderOf = (source: string | null | undefined): string | null => {
-  if (source === "realm") return REALM;
-  return source === "seal" ? ANCIENT_SEAL : null;
+const bonusNoteOf = (
+  percents: QuestBonusPercents | null,
+  source: QuestBonusSource | null | undefined,
+): string | null => {
+  if (percents === null || !source || source === "boost") return null;
+  const held = questBonusFrom(percents, source);
+  const holder = QUEST_BONUS_HOLDERS[source];
+  return held < percents.full ? SHOP_WORDS.bonusRaised(holder, held, percents.full) : SHOP_WORDS.bonusHeld(holder);
 };
 
 function useShopReading(
@@ -571,7 +578,8 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
 
   if (fragments === null) return null;
-  const bonusSource = readLaborBonus(setup.store, realm.game_id, Number(realm.entity_id), owner, now).known?.source;
+  const percents = quest ? questBonusPercents(questBonusPercent(quest)) : null;
+  const bonusSource = readQuestBonus(setup.store, realm, owner, now).known?.source;
   return {
     fragments,
     pass: seal.known
@@ -579,8 +587,8 @@ function useShopReading(
         ? { held: true }
         : { held: false, onBuy: canBuySeal ? buySeal : null }
       : null,
-    questBonus: quest ? questBonusPercent(quest) : null,
-    bonusHeld: bonusHolderOf(bonusSource),
+    questBonus: percents?.full ?? null,
+    bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
     welcomeClaimed,
     buyingItem,

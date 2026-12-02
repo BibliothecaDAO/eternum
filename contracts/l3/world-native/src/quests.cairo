@@ -11,6 +11,7 @@ pub const QUEST_COUNT: u8 = 7;
 pub const STAND: u8 = 7;
 pub const LIGHTS: u8 = 8;
 pub const CULL: u8 = 9;
+pub const REALM_BONUS_PERCENT: u8 = 125;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ClaimDailyQuest {
@@ -22,6 +23,13 @@ pub struct ClaimDailyQuest {
 pub struct QuestProgress {
     pub progress: u128,
     pub completed_level: u8,
+}
+
+#[derive(Copy, Drop, Debug, PartialEq)]
+pub enum QuestBonus {
+    Nothing,
+    Realm,
+    Highest,
 }
 
 #[starknet::interface]
@@ -77,11 +85,11 @@ fn shuffled_bag(seed: felt252, week: u64) -> Array<u8> {
     bag
 }
 
-pub fn reward(labor: u128, essence: u128, labor_percent: u16, level: u8) -> (u128, u128) {
+pub fn reward(labor: u128, essence: u128, percent: u16, level: u8) -> (u128, u128) {
     assert!(level >= 1 && level <= 4, "invalid quest reward level");
-    let mut multiplier = 1_u128;
+    let mut multiplier: u128 = percent.into();
     for _ in 1..level {
         multiplier *= 2;
     }
-    (labor * multiplier * Into::<u16, u128>::into(labor_percent) / 100, essence * multiplier)
+    (labor * multiplier / 100, essence * multiplier / 100)
 }

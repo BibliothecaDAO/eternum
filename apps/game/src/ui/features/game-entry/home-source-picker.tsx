@@ -3,6 +3,7 @@ import "./home-source-picker.css";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { canonicalRealm } from "@bibliothecadao/eternum";
+import { type QuestBonusPercents, settledRealmBonus } from "@bibliothecadao/eternum/game-client";
 import { aspectName, aspects, catalogOrder, type AspectId } from "@bibliothecadao/types";
 import type { HeldRealm } from "@realms-world/identity";
 
@@ -26,20 +27,18 @@ import {
 } from "@/ui/design-system/kit/words";
 import { HomeArt } from "@/ui/shared/components/home-art";
 
-import { aspectOfOrder } from "./aspect-picker";
-
 const DESKTOP_VAULT_MAX = 9;
 
 export function EntryModeSwitch({
   heldCount,
   playingFree,
-  questBonusPercent = null,
+  questBonus = null,
   disabled = false,
   onChange,
 }: {
   heldCount: number;
   playingFree: boolean;
-  questBonusPercent?: number | null;
+  questBonus?: QuestBonusPercents | null;
   disabled?: boolean;
   onChange: (mode: "realm" | "free") => void;
 }) {
@@ -56,8 +55,8 @@ export function EntryModeSwitch({
           { key: "free", label: HOME_STEP_WORDS.playFreeTab },
         ]}
       />
-      {playingFree && questBonusPercent !== null && questBonusPercent > 0 && (
-        <p className="home-picker__free-note text-center">{HOME_STEP_WORDS.playFreeNote(questBonusPercent)}</p>
+      {playingFree && questBonus !== null && questBonus.full > 0 && (
+        <p className="home-picker__free-note text-center">{HOME_STEP_WORDS.playFreeNote(questBonus.full)}</p>
       )}
     </div>
   );
@@ -69,20 +68,12 @@ export function HomeSourcePicker({
   onChange,
   onSettled,
   disabled,
-  title = HOME_STEP_WORDS.title,
   takenRealmIds = [],
-  onSourceAvailable,
-  requireSource = false,
-  aspect = null,
-  questBonusPercent = null,
+  questBonus = null,
   action,
 }: {
-  title?: string;
-  requireSource?: boolean;
-  aspect?: AspectId | null;
-  questBonusPercent?: number | null;
+  questBonus?: QuestBonusPercents | null;
   takenRealmIds?: readonly number[];
-  onSourceAvailable?: (available: boolean) => void;
   registered: number | null;
   value: string;
   onChange: (value: string) => void;
@@ -93,27 +84,23 @@ export function HomeSourcePicker({
   const layout = useLayout();
   const desktop = layout === "desktop";
   const sources = useHomeSources();
-  const choices = homeChoices(sources, takenRealmIds, aspect);
+  const choices = homeChoices(sources, takenRealmIds);
   const available = choices.filter((choice) => !isTaken(choice));
-  const hasSource = available.length > 0;
-  const hasChoices = choices.length > 0;
-  useEffect(() => {
-    if (sources.ready) onSourceAvailable?.(hasChoices);
-  }, [sources.ready, hasChoices, onSourceAvailable]);
   const offered = pickedChoice(available, value) !== undefined || (value === "" && available.length === 0);
-  const settled = registered !== null || (sources.ready && offered && (!requireSource || hasSource));
+  const settled = registered !== null || (sources.ready && offered);
   useEffect(() => {
     onSettled(settled);
   }, [settled, onSettled]);
   const picked = registered !== null ? realmChoice({ realmId: registered, map: null }) : pickedChoice(available, value);
+  const pickedBonus = picked && questBonus ? settledRealmBonus(questBonus, picked.realmId) : 0;
   const showChoices = registered === null && (choices.length > 1 || choices.some(isTaken));
   const splitDesktop = desktop && showChoices && picked !== undefined;
   return (
-    <section data-home-picker className="home-picker" aria-label={title}>
+    <section data-home-picker className="home-picker" aria-label={HOME_STEP_WORDS.title}>
       {!splitDesktop && (
         <header className="home-picker__top">
           <div className="home-picker__titles">
-            <h2>{title}</h2>
+            <h2>{HOME_STEP_WORDS.title}</h2>
             {registered === null && choices.length > 0 && (
               <p className="home-picker__subtitle">{HOME_STEP_WORDS.pickForBonus(choices.length)}</p>
             )}
@@ -132,7 +119,7 @@ export function HomeSourcePicker({
             choice={picked}
             locked={registered !== null}
             split={splitDesktop}
-            questBonusPercent={questBonusPercent}
+            bonusPercent={pickedBonus}
             action={action}
           />
         ) : sources.ready ? (
@@ -151,8 +138,8 @@ export function HomeSourcePicker({
         )}
         {showChoices && (
           <Choices
-            title={splitDesktop ? title : undefined}
-            stripLabel={title}
+            title={splitDesktop ? HOME_STEP_WORDS.title : undefined}
+            stripLabel={HOME_STEP_WORDS.title}
             choices={choices}
             value={value}
             onChange={onChange}
@@ -193,13 +180,11 @@ const byRealmOrder = (a: Choice, b: Choice) =>
 
 const pickedChoice = (choices: Choice[], value: string) => choices.find((choice) => valueOf(choice) === value);
 
-const homeChoices = (sources: HomeSources, takenRealmIds: readonly number[], aspect: AspectId | null): Choice[] =>
-  choicesOf(sources)
-    .filter((choice) => aspect === null || aspectOfOrder(choice.order) === aspect)
-    .map((choice) => ({ ...choice, taken: takenRealmIds.includes(choice.realmId) }));
+const homeChoices = (sources: HomeSources, takenRealmIds: readonly number[]): Choice[] =>
+  choicesOf(sources).map((choice) => ({ ...choice, taken: takenRealmIds.includes(choice.realmId) }));
 
-export function useChosenRealm(picked: string, takenRealmIds: readonly number[], aspect: AspectId | null): string {
-  const available = homeChoices(useHomeSources(), takenRealmIds, aspect).filter((choice) => !isTaken(choice));
+export function useChosenRealm(picked: string, takenRealmIds: readonly number[]): string {
+  const available = homeChoices(useHomeSources(), takenRealmIds).filter((choice) => !isTaken(choice));
   if (available.some((choice) => valueOf(choice) === picked)) return picked;
   return available[0] ? valueOf(available[0]) : "";
 }
@@ -208,13 +193,13 @@ function Featured({
   choice,
   locked,
   split,
-  questBonusPercent,
+  bonusPercent,
   action,
 }: {
   choice: Choice;
   locked: boolean;
   split: boolean;
-  questBonusPercent: number | null;
+  bonusPercent: number;
   action?: ReactNode;
 }) {
   const entry = catalogOrder(choice.order);
@@ -276,11 +261,11 @@ function Featured({
           {locked && <p className="home-picker__sub">{HOME_STEP_WORDS.registered}</p>}
         </div>
       </div>
-      {questBonusPercent !== null && questBonusPercent > 0 && (
+      {bonusPercent > 0 && (
         <div className="home-picker__bonus">
           <span className="home-picker__bonus-value">
-            <Icon name="labor" size={18} />
-            {HOME_STEP_WORDS.questBonus(questBonusPercent)}
+            <Icon name="reward" size={18} />
+            {HOME_STEP_WORDS.questBonus(bonusPercent)}
           </span>
         </div>
       )}
@@ -334,7 +319,7 @@ function Choices({
       <div className="home-picker__vault-head">
         {title ? (
           <div className="home-picker__titles">
-            <h2>{title}</h2>
+            <h2>{HOME_STEP_WORDS.title}</h2>
             <p className="home-picker__subtitle">{HOME_STEP_WORDS.orderDecidesAspect(choices.length)}</p>
           </div>
         ) : (

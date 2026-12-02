@@ -1,5 +1,6 @@
 import {
   questBonusPercent,
+  questBonusPercents,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
   triumphPercentsOf,
@@ -104,7 +105,8 @@ const owned = {
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
 };
 
-export const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
+const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
+export const LAB_QUEST_BONUS = questBonusPercents(LAB_QUEST_BONUS_PERCENT);
 
 /** Frontier's season on Day 12, the player's realm in it or not. */
 const frontier = (withRealm: boolean) =>
@@ -468,21 +470,36 @@ export const labAccountHistory = (screen: LabScreen): AccountHistory =>
       }
     : { purchases: [], credits: [], redeemed: [] };
 
+export const labLeaderEvent = (_code: string, index: number) => `award:0x1ab9:1:${index + 1}`;
+
+export const LAB_LEADER_CODES = ["K7QM4RXT", "P2WD8HLN", "T5CV9KJB", "X3GF6MZR", "D8NS2QHW"];
+
 export const labGiftedCodes = (screen: LabScreen) =>
-  screen === "preseason-sealed" || screen === "season-running"
-    ? [
-        {
-          eventId: "bought:0x1ab9:1:42",
-          chainId: "0x1ab9",
-          gameId: 1,
-          purchaseId: "42",
-          kind: "seal" as const,
-          redeemed: false,
-          redeemedAt: null,
-          code: "K7QM4RXT",
-        },
-      ]
-    : [];
+  screen === "shared-days"
+    ? LAB_LEADER_CODES.map((code, index) => ({
+        eventId: labLeaderEvent(code, index),
+        chainId: "0x1ab9",
+        gameId: 1,
+        purchaseId: String(index + 1),
+        kind: "seal" as const,
+        redeemed: false,
+        redeemedAt: null,
+        code,
+      }))
+    : screen === "preseason-sealed" || screen === "season-running"
+      ? [
+          {
+            eventId: "bought:0x1ab9:1:42",
+            chainId: "0x1ab9",
+            gameId: 1,
+            purchaseId: "42",
+            kind: "seal" as const,
+            redeemed: false,
+            redeemedAt: null,
+            code: "K7QM4RXT",
+          },
+        ]
+      : [];
 const LAB_FRAGMENT_LORDS_WEI = 2_750n * 10n ** 18n;
 const LAB_FRAGMENT_SPLIT = splitLordsPayment(LAB_FRAGMENT_LORDS_WEI);
 export const LAB_FRAGMENT_QUOTE = {

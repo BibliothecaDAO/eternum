@@ -95,7 +95,6 @@ export const DESKTOP_APP_PLACE_SWEEP = {
 export const PROFILE_HUB_TAB_SWEEP = {
   overview: "shell-profile",
   cosmetics: "shell-cosmetics",
-  referrals: "shell-profile-referrals",
   wallet: "shell-profile-wallet",
   settings: "shell-profile-settings",
 } as const satisfies Record<ProfileHubTab, PanelSweepId>;
@@ -107,6 +106,7 @@ export const SHELL_ROUTE_SWEEP = {
   results: "shell-results",
   profile: "shell-profile",
   cosmetics: "shell-cosmetics",
+  referrals: "shell-referrals",
   shop: "shell-shop",
   player: "shell-player",
   news: "shell-news",

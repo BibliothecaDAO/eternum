@@ -138,14 +138,11 @@ fn grant_seal(d: Deployment, game_id: u32, account: starknet::ContractAddress) -
     granted
 }
 
-fn quest_labor(
-    d: Deployment, game_id: u32, entitlement: Option<world_test_support::tests::entry::EntryEntitlement>, seal: bool,
-) -> u128 {
+fn settle(
+    d: Deployment, game_id: u32, entitlement: Option<world_test_support::tests::entry::EntryEntitlement>,
+) -> ResourceKey {
     if let Some(entitlement) = entitlement {
         register(d, game_id, entitlement);
-    }
-    if seal {
-        assert!(grant_seal(d, game_id, d.actor));
     }
     let held = entitlement.map(|source| source.pass_kind == crate::settlement::HELD_REALM_KIND) == Some(true);
     assert!(
@@ -165,33 +162,231 @@ fn quest_labor(
             FIXTURE_START,
         ),
     );
-    let home = ResourceKey {
+    ResourceKey {
         game_id, entity_id: interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, d.actor)),
-    };
-    observe(d, home, crate::quests::REVEALS, 15);
+    }
+}
+
+fn collect_at(d: Deployment, home: ResourceKey, castle: u8) -> (u128, u128) {
+    for level in 1_u8..castle {
+        upgrade(d, home, level);
+    }
+    observe(d, home, crate::quests::REVEALS, 15 * castle.into());
     assert!(
         execute_in_game(
             d,
-            game_id,
+            home.game_id,
             Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home: home.entity_id, day: 0 }),
             FIXTURE_START,
         ),
     );
     let (_, labor, essence) = interact_with_state(
-        d.games, || crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)).unwrap(),
+        d.games, || crate::state::read().entry.home_labor_grants.read((home.game_id, home.entity_id, 0)).unwrap(),
     );
-    assert_eq!(essence, 1000 * crate::rules::RESOURCE_PRECISION);
-    labor / crate::rules::RESOURCE_PRECISION
+    (labor / crate::rules::RESOURCE_PRECISION, essence / crate::rules::RESOURCE_PRECISION)
+}
+
+const PLAIN: [u128; 4] = [1000, 2000, 4000, 8000];
+const REALM: [u128; 4] = [1250, 2500, 5000, 10000];
+const HIGHEST: [u128; 4] = [1500, 3000, 6000, 12000];
+
+#[derive(Copy, Drop, PartialEq)]
+enum Held {
+    Nothing,
+    Realm,
+    Wonder,
+}
+
+fn write_traits(d: Deployment, realm_id: u32, held: Held) {
+    let wonder: felt252 = if held == Held::Wonder {
+        2
+    } else {
+        1
+    };
+    world_test_support::tests::resource_commands::set_fixture(
+        d.games, selector!("realms"), selector!("traits"), array![realm_id.into()].span(), wonder * 0x4000000 + 1,
+    );
+}
+
+fn assert_rewards(rewards: [u128; 4], held: Held, seal: bool, welcome: bool) {
+    let mut castle = 1_u8;
+    for reward in rewards.span() {
+        let (d, game_id) = quest_game();
+        write_traits(d, 1, held);
+        let home = settle(d, game_id, if held == Held::Nothing {
+            None
+        } else {
+            Some(held_realm())
+        });
+        let metadata = interact_with_state(d.games, || crate::logic::structures::record(home).metadata);
+        assert_eq!(metadata.has_wonder, held == Held::Wonder);
+        if seal {
+            assert!(grant_seal(d, game_id, d.actor));
+        }
+        if welcome {
+            credit_welcome_pack(d, game_id, FIXTURE_START);
+        }
+        assert_eq!(collect_at(d, home, castle), (*reward, *reward));
+        castle += 1;
+    }
 }
 
 #[test]
-fn a_seal_or_a_held_realm_pays_the_labor_bonus() {
+fn a_home_without_a_source_collects_plain_labor_and_essence_at_every_castle_level() {
+    assert_rewards(PLAIN, Held::Nothing, false, false);
+}
+
+#[test]
+fn a_home_settled_on_a_realm_raises_labor_and_essence_by_a_quarter_at_every_castle_level() {
+    assert_rewards(REALM, Held::Realm, false, false);
+}
+
+#[test]
+fn a_home_settled_on_a_wonder_raises_labor_and_essence_by_half_at_every_castle_level() {
+    assert_rewards(HIGHEST, Held::Wonder, false, false);
+}
+
+#[test]
+fn a_seal_raises_labor_and_essence_by_half_at_every_castle_level() {
+    assert_rewards(HIGHEST, Held::Nothing, true, false);
+}
+
+#[test]
+fn the_welcome_days_raise_labor_and_essence_by_half_at_every_castle_level() {
+    assert_rewards(HIGHEST, Held::Nothing, false, true);
+}
+
+#[test]
+fn a_seal_over_a_held_realm_pays_the_seal_alone_at_every_castle_level() {
+    assert_rewards(HIGHEST, Held::Realm, true, false);
+}
+
+#[test]
+fn the_welcome_days_over_a_held_realm_pay_their_own_bonus_at_every_castle_level() {
+    assert_rewards(HIGHEST, Held::Realm, false, true);
+}
+
+#[test]
+fn every_source_together_pays_the_highest_once_at_every_castle_level() {
+    assert_rewards(HIGHEST, Held::Wonder, true, true);
+}
+
+fn found_free(d: Deployment, game_id: u32) -> (ResourceKey, u32) {
+    assert!(
+        execute_in_game(
+            d,
+            game_id,
+            Command::SettleSeason(crate::realms::SettleSeason { selected_realm: None, order: Some(1) }),
+            FIXTURE_START,
+        ),
+    );
+    let home = ResourceKey {
+        game_id, entity_id: interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, d.actor)),
+    };
+    let drawn = interact_with_state(d.games, || crate::logic::structures::record(home).metadata.realm_id);
+    (home, if drawn == 1 {
+        2
+    } else {
+        1
+    })
+}
+
+fn attached_before_this_release(d: Deployment, game_id: u32, home: ResourceKey, realm_id: u32) {
+    interact_with_state(
+        d.games,
+        || {
+            let mut state = crate::state::write();
+            state
+                .settlements
+                .entitlements
+                .write(
+                    (game_id, d.actor),
+                    Some(
+                        crate::settlement::EntryEntitlement {
+                            realm_id: realm_id.into(),
+                            metadata_1: 0,
+                            metadata_2: 0,
+                            metadata_3: 0,
+                            pass_kind: crate::settlement::HELD_REALM_KIND,
+                        },
+                    ),
+                );
+            state.settlements.held_realm_owners.write((game_id, realm_id), d.actor);
+            state.settlements.held_realm_homes.write((game_id, realm_id), home.entity_id);
+        },
+    );
+}
+
+#[test]
+fn a_realm_attached_before_this_release_leaves_the_home_playing_and_pays_no_bonus() {
+    for held in array![Held::Realm, Held::Wonder] {
+        let (d, game_id) = quest_game();
+        let (home, realm_id) = found_free(d, game_id);
+        write_traits(d, realm_id, held);
+        attached_before_this_release(d, game_id, home, realm_id);
+        assert_eq!(collect_at(d, home, 2), (2000, 2000));
+        register(
+            d,
+            game_id,
+            world_test_support::tests::entry::EntryEntitlement { realm_id: realm_id.into(), ..held_realm() },
+        );
+        assert_eq!(
+            interact_with_state(d.games, || crate::logic::quests::quest_bonus(home, d.actor, FIXTURE_START)),
+            crate::quests::QuestBonus::Nothing,
+        );
+    }
+}
+
+#[test]
+fn a_realm_held_without_an_entry_pays_a_free_home_nothing() {
+    for held in array![Held::Realm, Held::Wonder] {
+        let (d, game_id) = quest_game();
+        let (home, realm_id) = found_free(d, game_id);
+        write_traits(d, realm_id, held);
+        assert_eq!(collect_at(d, home, 1), (1000, 1000));
+    }
+}
+
+#[feature("safe_dispatcher")]
+fn registers(d: Deployment, game_id: u32, realm_id: u32) -> bool {
+    snforge_std::start_cheat_caller_address(d.games, world_test_support::tests::authority());
+    let registered = world_test_support::tests::entry::ledger(d)
+        .register_entitlement(
+            world_test_support::tests::entry::EntryKey { game_id, owner: d.actor },
+            world_test_support::tests::entry::EntryEntitlement { realm_id: realm_id.into(), ..held_realm() },
+        )
+        .is_ok();
+    snforge_std::stop_cheat_caller_address(d.games);
+    registered
+}
+
+#[test]
+fn a_home_founded_free_takes_no_realm_afterwards() {
     let (d, game_id) = quest_game();
-    assert_eq!(quest_labor(d, game_id, None, true), 1500);
+    let (home, realm_id) = found_free(d, game_id);
+    for held in array![Held::Realm, Held::Wonder] {
+        write_traits(d, realm_id, held);
+        assert!(!registers(d, game_id, realm_id));
+    }
+    interact_with_state(
+        d.games,
+        || {
+            let state = crate::state::read();
+            assert!(state.settlements.entitlements.read((game_id, d.actor)).is_none());
+            assert_eq!(state.settlements.held_realm_homes.read((game_id, realm_id)), 0);
+        },
+    );
+    assert_eq!(collect_at(d, home, 1), (1000, 1000));
+}
+
+#[test]
+fn a_wonder_held_beside_a_home_on_another_realm_leaves_that_realms_bonus() {
     let (d, game_id) = quest_game();
-    assert_eq!(quest_labor(d, game_id, Some(held_realm()), false), 1500);
-    let (d, game_id) = quest_game();
-    assert_eq!(quest_labor(d, game_id, None, false), 1000);
+    write_traits(d, 1, Held::Realm);
+    let home = settle(d, game_id, Some(held_realm()));
+    write_traits(d, 2, Held::Wonder);
+    assert!(!registers(d, game_id, 2));
+    assert_eq!(collect_at(d, home, 1), (1250, 1250));
 }
 
 #[test]
@@ -355,7 +550,7 @@ fn a_late_seal_attaches_the_bonus_without_bypassing_any_quest() {
     interact_with_state(
         d.games,
         || {
-            assert!(crate::logic::quests::labor_bonus(home, d.actor, tomorrow));
+            assert_eq!(crate::logic::quests::quest_bonus(home, d.actor, tomorrow), crate::quests::QuestBonus::Highest);
             assert!(crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)).is_none());
             assert!(crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 1)).is_none());
         },
@@ -390,16 +585,25 @@ fn credit_welcome_pack(d: super::Deployment, game_id: u32, at: u64) {
 fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires() {
     let (d, game_id) = quest_game();
     let home = found(d, game_id);
-    assert!(!interact_with_state(d.games, || crate::logic::quests::labor_bonus(home, d.actor, FIXTURE_START)));
+    assert_eq!(
+        interact_with_state(d.games, || crate::logic::quests::quest_bonus(home, d.actor, FIXTURE_START)),
+        crate::quests::QuestBonus::Nothing,
+    );
     credit_welcome_pack(d, game_id, FIXTURE_START);
     interact_with_state(
         d.games,
         || {
             let expires_at = FIXTURE_START + crate::fragments::WELCOME_PACK_BOOST_SECONDS.into();
             assert_eq!(crate::logic::fragments::quest_boost_expires_at(game_id, d.actor), expires_at);
-            assert!(crate::logic::quests::labor_bonus(home, d.actor, FIXTURE_START));
-            assert!(crate::logic::quests::labor_bonus(home, d.actor, expires_at - 1));
-            assert!(!crate::logic::quests::labor_bonus(home, d.actor, expires_at));
+            assert_eq!(
+                crate::logic::quests::quest_bonus(home, d.actor, FIXTURE_START), crate::quests::QuestBonus::Highest,
+            );
+            assert_eq!(
+                crate::logic::quests::quest_bonus(home, d.actor, expires_at - 1), crate::quests::QuestBonus::Highest,
+            );
+            assert_eq!(
+                crate::logic::quests::quest_bonus(home, d.actor, expires_at), crate::quests::QuestBonus::Nothing,
+            );
         },
     );
     observe(d, home, crate::quests::REVEALS, 15);
@@ -416,7 +620,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1000 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -438,19 +642,18 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id2, home2.entity_id, 0)),
-                Some((d2.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1000 * crate::rules::RESOURCE_PRECISION)),
+                Some((d2.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
 }
 
-fn held_quest_fragments(wonder: u32) -> u128 {
+fn held_quest_fragments(held: Held, reward: u128) -> u128 {
     let (d, game_id) = quest_game();
-    world_test_support::tests::resource_commands::set_fixture(
-        d.games, selector!("realms"), selector!("traits"), array![1].span(), wonder * 0x4000000 + 1,
-    );
-    assert_eq!(quest_labor(d, game_id, Some(held_realm()), false), 1500);
-    let home = interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, d.actor));
+    write_traits(d, 1, held);
+    let key = settle(d, game_id, Some(held_realm()));
+    assert_eq!(collect_at(d, key, 1), (reward, reward));
+    let home = key.entity_id;
     assert!(
         execute_in_game(
             d, game_id, Command::ClaimDailyQuest(crate::quests::ClaimDailyQuest { home, day: 0 }), FIXTURE_START,
@@ -461,8 +664,8 @@ fn held_quest_fragments(wonder: u32) -> u128 {
 
 #[test]
 fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_per_day() {
-    assert_eq!(held_quest_fragments(2), 0);
-    assert_eq!(held_quest_fragments(1), 0);
+    assert_eq!(held_quest_fragments(Held::Wonder, 1500), 0);
+    assert_eq!(held_quest_fragments(Held::Realm, 1250), 0);
 
     let (d_seal, game_seal) = quest_game();
     let home_seal = found(d_seal, game_seal);
