@@ -515,6 +515,10 @@ h6,
 * {
   user-select: none;
 }
+[data-reading],
+[data-reading] * {
+  user-select: text;
+}
 *::-webkit-scrollbar-track {
   /* border: 1px solid var(--gray-gold, #776756); */
   margin-bottom: 2px;

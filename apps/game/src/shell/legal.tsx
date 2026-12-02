@@ -58,7 +58,7 @@ const LEGAL_PAGES = [
 const LegalPage = ({ title, updated, sections }: { title: string; updated: string; sections: LegalSection[] }) => {
   const desktop = useLayout() === "desktop";
   const reading = (
-    <article className="flex max-w-prose flex-col gap-5">
+    <article className="flex max-w-prose flex-col gap-5" data-reading>
       <p className="flex items-center gap-2 text-app-label text-app-muted">
         <SemanticIcon name="clock" size={18} />
         {NEWS_WORDS.updated} {updated}
