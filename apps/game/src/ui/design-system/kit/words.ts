@@ -2104,6 +2104,7 @@ export const DOORWAY_WORDS = {
   ended: "This game has ended.",
   gameRefused: "This game uses another version and cannot open here.",
   gameOnOlderNumbers: "This game uses older balance rules and cannot open here.",
+  graphicsBlocked: "Your browser blocks 3D. Turn off Lockdown Mode or turn on hardware acceleration.",
   deviceLimit: "Signed in on 8 devices (max).",
   removeDevice: "Remove a device",
   /** A scene that could not be set up, named for what the player does not see; the cause is in the console. */

@@ -26,10 +26,11 @@ type DoorwayBlocker =
   | { kind: "refused"; line: string }
   | { kind: "devices" };
 
-export type GameRefusal = "release" | "older-numbers";
+export type GameRefusal = "release" | "older-numbers" | "graphics-blocked";
 const REFUSAL_LINES: Record<GameRefusal, string> = {
   release: DOORWAY_WORDS.gameRefused,
   "older-numbers": DOORWAY_WORDS.gameOnOlderNumbers,
+  "graphics-blocked": DOORWAY_WORDS.graphicsBlocked,
 };
 
 export interface DoorwayView {

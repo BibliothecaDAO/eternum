@@ -99,6 +99,13 @@ export function createRendererBackendCapabilities(
   };
 }
 
+export class GraphicsBlockedError extends Error {
+  constructor(cause: unknown) {
+    super("The browser gives no WebGPU or WebGL2 context", { cause });
+    this.name = "GraphicsBlockedError";
+  }
+}
+
 export class RendererInitTimeoutError extends Error {
   /** Mode of the renderer that was created but never finished initializing; null when creation itself stalled. */
   readonly timedOutMode: RendererActiveMode | null;
