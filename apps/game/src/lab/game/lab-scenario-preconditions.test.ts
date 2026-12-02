@@ -121,10 +121,12 @@ const SWEEP_NEEDS: Record<string, (entry: SweepEntry) => Need[]> = {
 
 const stepSets = STEP_SETS as Record<string, { game?: { lab?: string }; steps: { name: string }[] }>;
 
+const landingLists = (LANDING_SCENARIOS as string[]).map((list) => stepSets[list]!);
+
 const landingNeeds = (scenario: string): Need[] =>
-  (LANDING_SCENARIOS as string[])
-    .filter((list) => stepSets[list]!.game?.lab === scenario)
-    .flatMap((list) => stepSets[list]!.steps.flatMap(({ name }) => STEP_NEEDS[name] ?? []));
+  landingLists
+    .filter(({ game }) => game?.lab === scenario)
+    .flatMap(({ steps }) => steps.flatMap(({ name }) => STEP_NEEDS[name] ?? []));
 
 const sweepNeeds = (scenario: string): Need[] =>
   sweepEntries.flatMap((entry) => (entry.scenario === scenario ? (SWEEP_NEEDS[entry.action]?.(entry) ?? []) : []));
@@ -134,10 +136,7 @@ const labelledNeighbourSheets = sweepEntries.flatMap((entry) =>
 );
 
 const playedScenarios = [
-  ...new Set([
-    ...(LANDING_SCENARIOS as string[]).map((list) => stepSets[list]!.game!.lab!),
-    ...sweepEntries.map(({ scenario }) => scenario),
-  ]),
+  ...new Set([...landingLists.map(({ game }) => game!.lab!), ...sweepEntries.map(({ scenario }) => scenario)]),
 ];
 
 describe("the lab games the landing and the panel sweep play", () => {
@@ -150,7 +149,7 @@ describe("the lab games the landing and the panel sweep play", () => {
   });
 
   it("checks only steps the landing still plays", () => {
-    const played = new Set(Object.values(stepSets).flatMap(({ steps }) => steps.map(({ name }) => name)));
+    const played = new Set(landingLists.flatMap(({ steps }) => steps.map(({ name }) => name)));
     expect(Object.keys(STEP_NEEDS).filter((name) => !played.has(name))).toEqual([]);
   });
 
