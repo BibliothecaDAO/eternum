@@ -9,6 +9,7 @@ import { markRendererDiagnosticDeviceLost, recordRendererDiagnosticUncapturedErr
 import {
   createRendererBackendCapabilities,
   createRendererInitDiagnostics,
+  GraphicsBlockedError,
   RendererInitTimeoutError,
   type RendererAdapterInfo,
   type RendererActiveMode,
@@ -66,6 +67,7 @@ interface WebGPURendererBackendDependencies {
   }): Promise<CreatedWebGPURenderer>;
   createFinish(renderer: RendererSurfaceLike): SceneFinish;
   now(): number;
+  drawsIn3d(): boolean;
 }
 
 type SceneFinish = Pick<MapFinish, "compileObjectAsync" | "render" | "dispose"> & Partial<Pick<MapFinish, "setLens">>;
@@ -138,6 +140,7 @@ const defaultDependencies: WebGPURendererBackendDependencies = {
   createRenderer: createDefaultWebGPURenderer,
   createFinish: (renderer) => new MapFinish(renderer as unknown as WebGPURenderer),
   now: () => performance.now(),
+  drawsIn3d: () => document.createElement("canvas").getContext("webgl2") !== null,
 };
 
 // Native initialization takes under 700 ms in the NVIDIA startup captures after
@@ -492,10 +495,19 @@ export function createWebGPURendererBackend(
     });
   };
 
+  const startWebGl2Lane = async (): Promise<InitializedRendererLane> => {
+    try {
+      return await startRendererLane(true);
+    } catch (error) {
+      if (error instanceof RendererInitTimeoutError || resolvedDependencies.drawsIn3d()) throw error;
+      throw new GraphicsBlockedError(error);
+    }
+  };
+
   const startRendererLaneWithWebGlFallback = async (): Promise<InitializedRendererLane> => {
     const forceWebGL = options.requestedMode === "webgpu-force-webgl";
     try {
-      const lane = await startRendererLane(forceWebGL);
+      const lane = await (forceWebGL ? startWebGl2Lane() : startRendererLane(false));
       if (lane.activeMode === "webgpu") {
         return { ...lane, fallbackReason: null };
       }
@@ -517,7 +529,7 @@ export function createWebGPURendererBackend(
         event: "webgpu-init-failed",
         fallbackReason,
       });
-      return { ...(await startRendererLane(true)), fallbackReason };
+      return { ...(await startWebGl2Lane()), fallbackReason };
     }
   };
 
