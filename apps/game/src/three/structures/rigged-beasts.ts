@@ -18,7 +18,8 @@ import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
-import { fallLandsTime } from "@/three/utils/clip-moments";
+import type { FighterTiming, Reach } from "@/three/combat/fight-choreography";
+import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
 import { worldYawBetween } from "@/three/utils/unit-facing";
@@ -225,6 +226,7 @@ export interface RiggedBeastActionOptions {
   readonly returnToIdle?: boolean;
   readonly forceRestart?: boolean;
   readonly clip?: string;
+  readonly rate?: number;
 }
 
 export interface BeastFall {
@@ -232,6 +234,12 @@ export interface BeastFall {
   readonly strikesBack?: boolean;
   readonly onFall?: () => void;
 }
+
+const blowMoment = (attack: RiggedAttackEffect | undefined): number | undefined => {
+  if (!attack) return undefined;
+  if (attack.kind === "blow") return attack.at;
+  return attack.kind === "breath" ? attack.from : attack.releaseAt;
+};
 
 export class RiggedBeastActor {
   public readonly spec: RiggedBeastSpec;
@@ -323,11 +331,32 @@ export class RiggedBeastActor {
     next.setLoop(looping ? LoopRepeat : LoopOnce, looping ? Infinity : 1);
     next.clampWhenFinished = !looping;
     if (this.playing && this.playing !== next) next.crossFadeFrom(this.playing, CROSSFADE_SECONDS, false);
+    next.timeScale = options.rate ?? 1;
     next.play();
     this.playing = next;
     this.activeAction = next === this.clips.get(variant) ? action : "idle";
     this.effectShown = false;
     this.returnToIdleAfterOneShot = Boolean(options.returnToIdle && !looping && action !== "death");
+  }
+
+  public get reachByLook(): Reach {
+    return this.spec.attack.kind === "blow" ? "melee" : "ranged";
+  }
+
+  public get fightTiming(): Omit<FighterTiming, "reach"> {
+    const clipOf = (name: string) => this.clips.get(name)?.getClip();
+    const death = clipOf("death");
+    return {
+      strikes: clipVariantsOf([...this.clips.keys()], "attack").map((name) => ({
+        clip: name,
+        blowAt:
+          blowMoment(name === "attack" ? this.spec.attack : this.spec.attackVariants?.[name]) ??
+          strikeHitTime(clipOf(name)!),
+        seconds: clipOf(name)!.duration,
+      })),
+      hitSeconds: clipOf("hit")?.duration ?? 0,
+      fallLiesAt: death ? fallLandsTime(death) : 0,
+    };
   }
 
   public abandonFight(): void {

@@ -3,7 +3,18 @@ import { useSearchParams } from "react-router-dom";
 import { mountMotionLab, type MotionLabHandle, type MotionLabStatus } from "@/three/debug/motion-lab-renderer";
 import { BIOMES_LAB_BIOMES } from "../biomes/biomes-lab-catalog";
 import { ChoiceButton } from "../choice-button";
-import { MOTION_SUBJECTS, readMotionSettings, writeMotionSettings, type MotionSettings } from "./motion-catalog";
+import {
+  BEAST_REACH_RULES,
+  FIGHT_PRESETS,
+  MOTION_SUBJECTS,
+  TROOP_SUBJECTS,
+  defaultFight,
+  fightKey,
+  readMotionSettings,
+  writeMotionSettings,
+  type FightSettings,
+  type MotionSettings,
+} from "./motion-catalog";
 import "../lab-world.css";
 
 const STATUS_REFRESH_MS = 250;
@@ -11,6 +22,7 @@ const CASTS = [
   { kind: "troop", title: "Troops" },
   { kind: "beast", title: "Beasts" },
 ] as const;
+const REACH_RULE_NAMES = { look: "By its look", troop: "By its guard's troop kind" } as const;
 
 declare global {
   interface Window {
@@ -59,7 +71,10 @@ export function MotionView() {
 
   const change = (patch: Partial<MotionSettings>) =>
     setSearch(writeMotionSettings({ ...settings, ...patch }), { replace: true });
-  const standing = status?.subject === settings.subject.id;
+  const changeFight = (patch: Partial<FightSettings>) =>
+    change({ fight: { ...(settings.fight ?? defaultFight()), ...patch } });
+  const fight = settings.fight;
+  const standing = fight ? status?.fight?.key === fightKey(fight) : status?.subject === settings.subject.id;
 
   return (
     <div
@@ -71,33 +86,20 @@ export function MotionView() {
     >
       <div ref={stageRef} className="lab-world-stage" />
       <aside className="lab-world-rail" aria-label="Motion lab controls">
-        {CASTS.map(({ kind, title }) => (
-          <section key={kind} aria-label={title}>
-            <h2>{title}</h2>
-            {MOTION_SUBJECTS.filter((subject) => subject.kind === kind).map((subject) => (
-              <ChoiceButton
-                key={subject.id}
-                pressed={settings.subject.id === subject.id}
-                onClick={() => change({ subject, clip: settings.clip })}
-              >
-                {subject.name}
-              </ChoiceButton>
-            ))}
-          </section>
-        ))}
-        <section aria-label="Animation">
-          <h2>{`Animation (${standing ? status.clips.length : "…"})`}</h2>
-          {standing &&
-            status.clips.map((clip) => (
-              <ChoiceButton
-                key={clip.name}
-                pressed={status.clip === clip.name}
-                onClick={() => change({ clip: clip.name })}
-              >
-                {`${clip.name} · ${clip.seconds.toFixed(1)} s`}
-              </ChoiceButton>
-            ))}
+        <section aria-label="Mode">
+          <h2>Mode</h2>
+          <ChoiceButton pressed={!fight} onClick={() => change({ fight: null })}>
+            Clips
+          </ChoiceButton>
+          <ChoiceButton pressed={Boolean(fight)} onClick={() => changeFight({})}>
+            Fight
+          </ChoiceButton>
         </section>
+        {fight ? (
+          <FightControls fight={fight} onChange={changeFight} />
+        ) : (
+          <ClipControls settings={settings} status={standing ? status : null} onChange={change} />
+        )}
         <section aria-label="Ground">
           <h2>Ground</h2>
           {BIOMES_LAB_BIOMES.map((biome) => (
@@ -108,10 +110,118 @@ export function MotionView() {
         </section>
         <section aria-label="Frame" className="lab-world-readout">
           {error && <p role="alert">{error}</p>}
-          {status && <p>{`${status.drawCalls} draws · ${status.triangles} triangles · played ${status.plays}×`}</p>}
+          {status && (
+            <p>{`${status.drawCalls} draws · ${status.triangles} triangles · played ${status.fight?.plays ?? status.plays}×`}</p>
+          )}
           <p>Drag orbits, right-drag pans, the wheel zooms.</p>
         </section>
       </aside>
     </div>
+  );
+}
+
+function FightControls({
+  fight,
+  onChange,
+}: {
+  fight: FightSettings;
+  onChange: (patch: Partial<FightSettings>) => void;
+}) {
+  return (
+    <>
+      <section aria-label="Attacker">
+        <h2>Attacker</h2>
+        {TROOP_SUBJECTS.map((subject) => (
+          <ChoiceButton
+            key={subject.id}
+            pressed={fight.attacker.id === subject.id}
+            onClick={() => onChange({ attacker: subject })}
+          >
+            {subject.name}
+          </ChoiceButton>
+        ))}
+      </section>
+      <section aria-label="Defender">
+        <h2>Defender</h2>
+        {MOTION_SUBJECTS.map((subject) => (
+          <ChoiceButton
+            key={subject.id}
+            pressed={fight.defender.id === subject.id}
+            onClick={() => onChange({ defender: subject })}
+          >
+            {subject.name}
+          </ChoiceButton>
+        ))}
+      </section>
+      <section aria-label="Outcome">
+        <h2>Outcome</h2>
+        {FIGHT_PRESETS.map((preset) => (
+          <ChoiceButton key={preset.id} pressed={fight.preset.id === preset.id} onClick={() => onChange({ preset })}>
+            {preset.name}
+          </ChoiceButton>
+        ))}
+      </section>
+      {fight.defender.kind === "beast" && (
+        <section aria-label="Beast reach">
+          <h2>Beast reach</h2>
+          {BEAST_REACH_RULES.map((rule) => (
+            <ChoiceButton key={rule} pressed={fight.beastReach === rule} onClick={() => onChange({ beastReach: rule })}>
+              {REACH_RULE_NAMES[rule]}
+            </ChoiceButton>
+          ))}
+          {fight.beastReach === "troop" &&
+            TROOP_SUBJECTS.map((subject) => (
+              <ChoiceButton
+                key={subject.id}
+                pressed={fight.guard === subject.troop}
+                onClick={() => onChange({ guard: subject.troop })}
+              >
+                {`Guard: ${subject.name}`}
+              </ChoiceButton>
+            ))}
+        </section>
+      )}
+    </>
+  );
+}
+
+function ClipControls({
+  settings,
+  status,
+  onChange,
+}: {
+  settings: MotionSettings;
+  status: MotionLabStatus | null;
+  onChange: (patch: Partial<MotionSettings>) => void;
+}) {
+  return (
+    <>
+      {CASTS.map(({ kind, title }) => (
+        <section key={kind} aria-label={title}>
+          <h2>{title}</h2>
+          {MOTION_SUBJECTS.filter((subject) => subject.kind === kind).map((subject) => (
+            <ChoiceButton
+              key={subject.id}
+              pressed={settings.subject.id === subject.id}
+              onClick={() => onChange({ subject, clip: settings.clip })}
+            >
+              {subject.name}
+            </ChoiceButton>
+          ))}
+        </section>
+      ))}
+      <section aria-label="Animation">
+        <h2>{`Animation (${status ? status.clips.length : "…"})`}</h2>
+        {status?.clips.map((clip) => (
+          <ChoiceButton
+            key={clip.name}
+            pressed={status.clip === clip.name}
+            onClick={() => onChange({ clip: clip.name })}
+          >
+            {`${clip.name} · ${clip.seconds.toFixed(1)} s`}
+          </ChoiceButton>
+        ))}
+      </section>
+    </>
   );
 }
