@@ -13,7 +13,7 @@ import { SETTINGS_WORDS } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { useState } from "react";
 
-const NO_RENDERER_YET: GraphicsDevice = { compilesShadersSynchronously: false };
+const NO_RENDERER_YET: GraphicsDevice = { compilesShadersSynchronously: false, isPhone: false };
 
 export function VideoSettings() {
   const graphics = settledGraphics();

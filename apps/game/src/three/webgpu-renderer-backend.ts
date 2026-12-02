@@ -593,7 +593,10 @@ export function createWebGPURendererBackend(
         renderer = lane.renderer;
         maxTextureSize = readMaxTextureSize(lane.renderer);
         sizeRenderer(window.innerWidth, window.innerHeight);
-        const device = { compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer) };
+        const device = {
+          compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
+          isPhone: options.isMobileDevice,
+        };
         finish = options.postProcessingOn(device)
           ? resolvedDependencies.createFinish(lane.renderer)
           : drawsPlain(lane.renderer);

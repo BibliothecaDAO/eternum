@@ -5,15 +5,22 @@ import { createRenderProfile, settledRenderProfile, settleGraphics } from "./ren
 
 afterEach(() => localStorage.clear());
 
-it("settles a first visit at Low where the chosen backend compiles shaders one at a time, and at High elsewhere", () => {
-  expect(settleGraphics({ compilesShadersSynchronously: true }).profile).toEqual(createRenderProfile("low", true));
+it("settles a first visit at Low on a phone whose chosen backend compiles shaders one at a time, and at High elsewhere", () => {
+  expect(settleGraphics({ compilesShadersSynchronously: true, isPhone: true }).profile).toEqual(
+    createRenderProfile("low", true),
+  );
   expect(settledRenderProfile()).toEqual(createRenderProfile("low", true));
-  expect(settleGraphics({ compilesShadersSynchronously: false }).profile).toEqual(createRenderProfile("high", true));
+  expect(settleGraphics({ compilesShadersSynchronously: false, isPhone: true }).profile).toEqual(
+    createRenderProfile("high", true),
+  );
+  expect(settleGraphics({ compilesShadersSynchronously: true, isPhone: false }).profile).toEqual(
+    createRenderProfile("high", true),
+  );
 });
 
 it("settles a player's stored choice on either kind of device", () => {
   writeGraphicsPreferences(localStorage, { quality: "balanced", shadows: false });
-  expect(settleGraphics({ compilesShadersSynchronously: true }).preferences).toEqual({
+  expect(settleGraphics({ compilesShadersSynchronously: true, isPhone: true }).preferences).toEqual({
     quality: "balanced",
     shadows: false,
   });

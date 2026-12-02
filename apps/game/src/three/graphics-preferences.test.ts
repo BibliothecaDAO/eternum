@@ -10,8 +10,9 @@ const storageWith = (entries: Record<string, string>) => {
   };
 };
 
-const ASYNC_COMPILES = { compilesShadersSynchronously: false };
-const SYNC_COMPILES = { compilesShadersSynchronously: true };
+const ASYNC_COMPILES = { compilesShadersSynchronously: false, isPhone: true };
+const SYNC_COMPILES = { compilesShadersSynchronously: true, isPhone: true };
+const SYNC_COMPILING_DESKTOP = { compilesShadersSynchronously: true, isPhone: false };
 
 it("draws a first visit at High with shadows, and keeps a chosen quality and shadows across reloads", () => {
   const storage = storageWith({});
@@ -20,7 +21,11 @@ it("draws a first visit at High with shadows, and keeps a chosen quality and sha
   expect(readGraphicsPreferences(storage, ASYNC_COMPILES)).toEqual({ quality: "low", shadows: false });
 });
 
-it("draws a first visit at Low on a device that compiles shaders one at a time, and keeps a chosen quality there", () => {
+it("draws a first visit at High on a desktop that compiles shaders one at a time, as Firefox does on WebGL2", () => {
+  expect(readGraphicsPreferences(storageWith({}), SYNC_COMPILING_DESKTOP)).toEqual({ quality: "high", shadows: true });
+});
+
+it("draws a first visit at Low on a phone that compiles shaders one at a time, and keeps a chosen quality there", () => {
   const storage = storageWith({});
   expect(readGraphicsPreferences(storage, SYNC_COMPILES)).toEqual({ quality: "low", shadows: true });
   writeGraphicsPreferences(storage, { quality: "high", shadows: true });
