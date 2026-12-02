@@ -12,6 +12,7 @@ import {
 } from "@bibliothecadao/types";
 import { useState } from "react";
 
+import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
@@ -68,14 +69,9 @@ const Referrals = ({ owner }: { owner: string }) => {
 
 const InviteCard = () => {
   const link = useOwnInvite();
-  const [copied, setCopied] = useState<"copied" | "failed" | null>(null);
+  const { copy, copied, failed } = useCopy<"link">();
   const aspect = link.aspect == null ? null : aspectName(link.aspect);
   const making = link.code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
-  const copy = () =>
-    navigator.clipboard.writeText(link.url("system")).then(
-      () => setCopied("copied"),
-      () => setCopied("failed"),
-    );
   const post = () => {
     openXPost(INVITE_WORDS.line(aspect), link.url("x"));
     link.posted();
@@ -96,9 +92,9 @@ const InviteCard = () => {
             icon="copy"
             busy={making}
             disabled={link.code === undefined}
-            onClick={() => void copy()}
+            onClick={() => copy("link", link.url("system"))}
           >
-            {copied === "copied" ? INVITE_WORDS.copied : INVITE_WORDS.copy}
+            {copied("link") ? INVITE_WORDS.copied : INVITE_WORDS.copy}
           </AppButton>
           <AppButton
             kind="secondary"
@@ -122,7 +118,7 @@ const InviteCard = () => {
             }
           />
         )}
-        {copied === "failed" && <AppNotice tone="bad" line={INVITE_WORDS.copyFailed} />}
+        {failed && <AppNotice tone="bad" line={INVITE_WORDS.copyFailed} />}
       </div>
     </AppPanel>
   );

@@ -1,7 +1,7 @@
 import "./settings.css";
 
 import { pageNavigation } from "@/utils/page-navigation";
-import { PROFILE_WORDS, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { PROFILE_WORDS, SETTINGS_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AudioCategory, useAudio } from "@/audio";
 import {
@@ -11,6 +11,7 @@ import {
   useIdentitySessionStore,
 } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useCopy } from "@/hooks/use-copy";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import {
@@ -175,7 +176,7 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
 
 function AddressRow() {
   const address = useAccountStore((state) => state.account?.address ?? null);
-  const [error, setError] = useState<string | null>(null);
+  const { copy, failed } = useCopy<"address">();
   if (!address) return null;
   return (
     <>
@@ -184,13 +185,13 @@ function AddressRow() {
           kind="secondary"
           size="sm"
           icon="copy"
-          aria-label="Copy address"
-          onClick={() => navigator.clipboard.writeText(address).catch(() => setError("Could not copy address"))}
+          aria-label={WALLET_WORDS.copyAddress}
+          onClick={() => copy("address", address)}
         >
           {SETTINGS_WORDS.copy}
         </HudButton>
       </HudSetting>
-      {error && <HudNotice tone="bad" line={error} />}
+      {failed && <HudNotice tone="bad" line={WALLET_WORDS.copyAddressFailed} />}
     </>
   );
 }

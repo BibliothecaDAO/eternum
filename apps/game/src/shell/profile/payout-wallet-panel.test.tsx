@@ -40,7 +40,7 @@ import { IdentityRequestError } from "@realms-world/identity";
 
 import { PayoutWalletPanel } from "./payout-wallet-panel";
 import type { SeasonRewardState } from "../value/season-reward-context";
-import { SEASON_REWARD_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { SEASON_REWARD_WORDS, SHOP_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
 import { formatDate, formatDuration, formatExact } from "@bibliothecadao/types";
 import { shortAddress } from "@/ui/design-system/kit/address";
 
@@ -109,6 +109,29 @@ it("shows a linked wallet, the co-signer's hold on a replacement, and a player w
   expect(none.textContent).toContain(WALLET_WORDS.haveOne);
   expect(none.textContent).toContain(WALLET_WORDS.haveOneLine);
   expect(none.textContent).not.toContain("I need one");
+});
+
+it("copies the linked wallet's full address from its card, beside Ready, and says when it could not", async () => {
+  const address = "0x04a1000000000000000000000000000000000000000000000000000000009c2e";
+  const writeText = vi.fn(async (_text: string) => {});
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  try {
+    const linked = await mount(address);
+    const card = linked.querySelector("[data-copy-address]")!.parentElement!.parentElement!;
+    expect(card.textContent).toBe(`${shortAddress(address)}${WALLET_WORDS.canReceive}`);
+    const button = () => linked.querySelector<HTMLButtonElement>("[data-copy-address]")!;
+    expect(button().getAttribute("aria-label")).toBe(WALLET_WORDS.copyAddress);
+
+    await act(async () => button().click());
+    expect(writeText.mock.calls).toEqual([[address]]);
+    expect(button().getAttribute("aria-label")).toBe(SHOP_WORDS.copied);
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    await act(async () => button().click());
+    expect(linked.textContent).toContain(WALLET_WORDS.copyAddressFailed);
+  } finally {
+    Reflect.deleteProperty(navigator, "clipboard");
+  }
 });
 
 it("unlinks only with the emailed code, and names a wrong code", async () => {
