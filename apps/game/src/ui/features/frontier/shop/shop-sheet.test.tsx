@@ -8,11 +8,12 @@ vi.mock("@/runtime/distribution-channel", () => ({
   allowsWebCheckout: () => appChannel.current === "web",
 }));
 
+const settling = vi.hoisted(() => ({ answer: null as Promise<string> | null }));
 vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
-  untilApplied: async (sent: Promise<unknown>) => {
+  untilSettled: async (sent: Promise<unknown>) => {
     await sent;
-    return "0x1";
+    return settling.answer ?? "0x1";
   },
 }));
 
@@ -32,6 +33,7 @@ import { sellingFragments } from "../../../../testing/frontier/fragments-fixture
 import { IdentityRequestError } from "@realms-world/identity";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { GameProvider } from "@/hooks/context/game-context";
+import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
 import { transferArmies } from "../army/transfer-fixture";
@@ -261,6 +263,60 @@ describe("the shop", () => {
       expect(onDirectCheckout).not.toHaveBeenCalled();
       cancelConfirm();
     }
+  });
+
+  const sealConfirmHeld = (busy: string) => {
+    act(() => buyCard("seal")!.click());
+    for (const label of [SHOP_WORDS.forMe, SHOP_WORDS.asGift]) {
+      act(() => sealFor(label).click());
+      const main = host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
+      expect(main?.disabled).toBe(true);
+      expect(main?.textContent).toContain(busy);
+      expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))?.disabled).toBe(true);
+    }
+    cancelConfirm();
+  };
+
+  it("holds the Seal's payments in game while a Seal payment from the app's Shop waits for its answer", async () => {
+    let answer = () => {};
+    const app = holdOnce("seal", 1, "buy_gift_seal", () => new Promise<void>((resolve) => (answer = resolve)));
+    renderShop([{ model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "1500" } }]);
+    sealConfirmHeld(SHOP_WORDS.gifting);
+    await act(async () => {
+      answer();
+      await app;
+    });
+    act(() => buyCard("seal")!.click());
+    expect(payFragments(PASS_PRICE)?.disabled).toBe(false);
+    expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))?.disabled).toBe(false);
+  });
+
+  it("holds a Seal payment in game, and the dollar one, until it is answered, and sends it once", async () => {
+    const buy_gift_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
+    let answer = (_hash: string) => {};
+    settling.answer = new Promise<string>((resolve) => (answer = resolve));
+    renderShop(
+      [SEAL_ROW, { model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "2500" } }],
+      true,
+      { buy_gift_seal },
+    );
+    act(() => buyCard("gift:seal")!.click());
+    await act(async () => {
+      payFragments(PASS_PRICE)!.click();
+      await Promise.resolve();
+    });
+    sealConfirmHeld(SHOP_WORDS.gifting);
+    act(() => buyCard("gift:seal")!.click());
+    act(() => host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type")!.click());
+    expect(buy_gift_seal).toHaveBeenCalledOnce();
+    cancelConfirm();
+    await act(async () => {
+      answer("0x2");
+      await settling.answer;
+    });
+    settling.answer = null;
+    act(() => buyCard("gift:seal")!.click());
+    expect(payFragments(PASS_PRICE)?.disabled).toBe(false);
   });
 
   it("holds the Fragment payment while the Fragments fall short, says how many more, and still takes dollars", () => {

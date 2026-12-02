@@ -133,6 +133,7 @@ import {
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
 import { identityClient } from "@/hooks/context/identity-session";
+import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { packContents, REPEATABLE_SHOP_PACKS, purchaseItems } from "@/ui/features/frontier/value/shop-items";
 import { installWallet } from "@/ui/modules/identity/test-wallet";
@@ -847,6 +848,22 @@ it("says a Seal payment was refused to a player who left the Shop before the gam
   await unmounts.pop()!();
   const later = await mount("/shop");
   expect(later.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(SHOP_WORDS.giftFailed);
+});
+
+it("holds the app's Seal payments, dollars too, while a Seal payment sent in the game waits for its answer", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, 2 * SEAL_FRAGMENTS)];
+  let answer = () => {};
+  const inGame = holdOnce("seal", GAME.gameId, "buy_seal", () => new Promise<void>((resolve) => (answer = resolve)));
+  const page = await mount("/shop");
+  await openSealConfirm(page);
+  for (const kind of ["fragments", "dollars"] as const) expect(payInConfirm(kind)?.disabled).toBe(true);
+  expect(payInConfirm("fragments")?.textContent).toBe(SHOP_WORDS.getting);
+  await act(async () => {
+    answer();
+    await inGame;
+  });
+  for (const kind of ["fragments", "dollars"] as const) expect(payInConfirm(kind)?.disabled).toBe(false);
+  expect(gameCommands.submitted).toEqual([]);
 });
 
 it("sends one Seal payment for a double press", async () => {

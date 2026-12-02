@@ -1,4 +1,5 @@
-import { TransactionNoAnswerError, type waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
+import type { GameClient } from "@bibliothecadao/eternum";
+import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 import { TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { requireActiveGameClient } from "./active-game-client";
@@ -62,6 +63,22 @@ const receiptOnceGiven = async (
     if (receipt) return receipt;
     await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
   }
+};
+
+export const receiptOf = (client: GameClient) => (transactionHash: string) =>
+  waitForConfirmedActionReceipt(client.setup.network.provider.provider, client.shard.worldAddress, transactionHash);
+
+export const outcomeOrNoAnswer = (client: GameClient, transactionHash: string) =>
+  client.waitForAction(transactionHash).catch(() => {
+    throw new TransactionNoAnswerError(transactionHash);
+  });
+
+export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> => {
+  const transactionHash = sentTransactionHash(await sent);
+  const client = requireActiveGameClient();
+  const outcome = await untilAnswered(outcomeOrNoAnswer(client, transactionHash), receiptOf(client));
+  if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
+  return transactionHash;
 };
 
 /**

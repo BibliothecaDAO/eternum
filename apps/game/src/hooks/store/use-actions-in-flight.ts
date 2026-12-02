@@ -1,4 +1,4 @@
-import { type SentCommand, untilApplied } from "@/sync/action-outcome";
+import { type SentCommand, untilApplied, untilSettled } from "@/sync/action-outcome";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
 import { useMemo } from "react";
@@ -25,10 +25,11 @@ interface InFlight {
   refill: true;
   tier: true;
   shipment: true;
-  seal: true;
+  seal: SealCall;
   relics: true;
   shopItem: ShopItemKind;
 }
+export type SealCall = "buy_seal" | "buy_gift_seal";
 type Subject = keyof InFlight;
 type Key = string | number;
 
@@ -89,19 +90,33 @@ export const onOutcome = (subject: Subject, heard: (key: string, applied: boolea
  * for the same subject, never becomes a second transaction. Rejects with the reason when the action was refused,
  * could not be sent, or got no answer; either way the subject is free again.
  */
-export const sendOnce = async <S extends Subject>(
+export const sendOnce = <S extends Subject>(
   subject: S,
   key: Key,
   what: InFlight[S],
   send: () => Promise<SentCommand>,
-): Promise<string | null> => {
+): Promise<string | null> => holdOnce(subject, key, what, () => untilApplied(send()));
+
+export const payOnce = <S extends Subject>(
+  subject: S,
+  key: Key,
+  what: InFlight[S],
+  send: () => Promise<SentCommand>,
+): Promise<string | null> => holdOnce(subject, key, what, () => untilSettled(send()));
+
+export const holdOnce = async <S extends Subject, T>(
+  subject: S,
+  key: Key,
+  what: InFlight[S],
+  act: () => Promise<T>,
+): Promise<T | null> => {
   const id = idOf(subject, key);
   if (!take(id, what)) return null;
   let applied = false;
   try {
-    const hash = await untilApplied(send());
+    const result = await act();
     applied = true;
-    return hash;
+    return result;
   } finally {
     free(id, applied);
   }

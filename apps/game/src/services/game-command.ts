@@ -1,6 +1,6 @@
 import type { ResolvedEntryContext } from "@/game-entry/context";
 import { attachGameClient } from "@/init/bootstrap";
-import { untilAnswered } from "@/sync/action-outcome";
+import { outcomeOrNoAnswer, receiptOf, untilAnswered } from "@/sync/action-outcome";
 import type { GameClient } from "@bibliothecadao/eternum";
 import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 
@@ -26,20 +26,11 @@ export async function submitGamePayment(
   submit: (client: GameClient) => Promise<unknown>,
 ): Promise<number | null> {
   const client = await attachGameClient(context);
-  const answer = submit(client)
-    .then(transactionHashOf)
-    .then((hash) => outcomeOrNoAnswer(client, hash));
-  const outcome = await untilAnswered(answer, (hash) =>
-    waitForConfirmedActionReceipt(client.setup.network.provider.provider, client.shard.worldAddress, hash),
-  );
+  const answer = submit(client).then((sent) => outcomeOrNoAnswer(client, transactionHashOf(sent)));
+  const outcome = await untilAnswered(answer, receiptOf(client));
   if (outcome.status !== "SUCCEEDED") throw new Error(outcome.revertReason ?? outcome.status);
   return outcome.block;
 }
-
-const outcomeOrNoAnswer = (client: GameClient, hash: string) =>
-  client.waitForAction(hash).catch(() => {
-    throw new TransactionNoAnswerError(hash);
-  });
 
 function transactionHashOf(sent: unknown): string {
   if (

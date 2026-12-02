@@ -19,7 +19,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
+import { payOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { invalidateGiftedSealCodes, useGiftedSealCodes, type GiftedSealCode } from "@/shell/play/gifted-seal-codes";
 import { useRedeemSealCode } from "@/shell/play/seal-code";
@@ -98,8 +98,6 @@ const SHOP_MODELS = [
   "PackClaimed",
   "GiftSealPurchase",
 ] as const;
-const PASS_KEY = 0;
-const GIFT_KEY = 1;
 const ITEM_ACTION_KEY = 3;
 
 const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
@@ -528,10 +526,9 @@ function useShopReading(
   const canBuySeal = useFragmentCommandEnabled("BuySeal");
   const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
   const canBuyItem = useFragmentCommandEnabled("BuyItem");
-  const sendingSeal = useInFlight("seal", PASS_KEY) !== undefined;
-  const sendingGift = useInFlight("seal", GIFT_KEY) !== undefined;
   const buyingItem = useInFlight("shopItem", ITEM_ACTION_KEY) ?? null;
   const gameId = configManager.getActiveGameId();
+  const sendingSeal = useInFlight("seal", gameId);
   const owner = BigInt(account.account.address);
   const giftPurchaseCount = readGiftSealPurchaseCount(setup.store, gameId, owner);
   const giftsQuery = useGiftedSealCodes(identityOwner, { gameId, count: giftPurchaseCount });
@@ -544,14 +541,14 @@ function useShopReading(
   const welcomeClaimed = readPackClaimed(setup.store, gameId, owner, "Welcome");
 
   const buySeal = () =>
-    sendOnce("seal", PASS_KEY, true, () =>
+    payOnce("seal", gameId, "buy_seal", () =>
       setup.systemCalls.buy_seal({ signer: account.account as unknown as Account }),
     )
       .then(playOnApplied("shop.reward"))
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.passFailed));
 
   const buyGiftSeal = () =>
-    sendOnce("seal", GIFT_KEY, true, () =>
+    payOnce("seal", gameId, "buy_gift_seal", () =>
       setup.systemCalls.buy_gift_seal({ signer: account.account as unknown as Account }),
     )
       .then(playOnApplied("shop.reward"))
@@ -561,7 +558,7 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.giftFailed));
 
   const buyItem = (kind: ShopItemKind) =>
-    sendOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
+    payOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
       setup.systemCalls.buy_item({
         signer: account.account as unknown as Account,
         itemKind: kind,
@@ -578,14 +575,14 @@ function useShopReading(
     pass: seal.known
       ? seal.known.present
         ? { held: true }
-        : { held: false, buying: sendingSeal, onBuy: canBuySeal ? buySeal : null }
+        : { held: false, buying: sendingSeal !== undefined, onBuy: canBuySeal ? buySeal : null }
       : null,
     questBonus: quest ? questBonusPercent(quest) : null,
     bonusHeld: bonusHolderOf(bonusSource),
     bag,
     welcomeClaimed,
     buyingItem,
-    gifting: sendingGift,
+    gifting: sendingSeal === "buy_gift_seal",
     gifts: giftsQuery.data?.gifts ?? [],
     onBuyItem: canBuyItem ? buyItem : null,
     onBuyGiftSeal: canBuyGiftSeal ? buyGiftSeal : null,

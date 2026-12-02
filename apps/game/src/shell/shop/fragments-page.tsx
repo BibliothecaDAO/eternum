@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ANCIENT_SEAL, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 
+import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -55,7 +56,7 @@ import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragme
 import { APP_CONFIRM_SURFACE } from "./app-confirm-surface";
 import { APP_GIFT_SURFACE } from "./app-gift-surface";
 import { GiftedSealCodesList } from "./gifted-seal-codes-list";
-import { useSealFragments, type SealCall, type SealFragments } from "./seal-fragments";
+import { useSealFragments, type SealFragments } from "./seal-fragments";
 import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [

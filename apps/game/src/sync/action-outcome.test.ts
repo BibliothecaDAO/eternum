@@ -1,15 +1,28 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const waitForAction = vi.fn();
-vi.mock("./active-game-client", () => ({ requireActiveGameClient: () => ({ waitForAction }) }));
+const askReceipt = vi.hoisted(() => vi.fn());
+const CLIENT = {
+  waitForAction,
+  setup: { network: { provider: { provider: { node: "game A" } } } },
+  shard: { worldAddress: "0x1ab" },
+};
+vi.mock("./active-game-client", () => ({ requireActiveGameClient: () => CLIENT }));
+vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
+  ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
+  waitForConfirmedActionReceipt: askReceipt,
+}));
 
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
 
-import { ActionNotAppliedError, untilAnswered, untilApplied } from "./action-outcome";
+import { ActionNotAppliedError, untilAnswered, untilApplied, untilSettled } from "./action-outcome";
 
 const CHAIN_REASON = "stamina 4 < 20";
 
-afterEach(() => waitForAction.mockReset());
+afterEach(() => {
+  waitForAction.mockReset();
+  askReceipt.mockReset();
+});
 
 const sent = Promise.resolve({ transaction_hash: "0xabc", statusReceipt: "PENDING" });
 
@@ -86,5 +99,19 @@ describe("an action no answer came for", () => {
     expect(await untilAnswered(Promise.resolve({ block: 7 }), askReceipt)).toEqual({ block: 7 });
     await expect(untilAnswered(Promise.reject(new Error("not sent")), askReceipt)).rejects.toThrow("not sent");
     expect(askReceipt).not.toHaveBeenCalled();
+  });
+});
+
+describe("a payment's own outcome", () => {
+  it.each([
+    ["no answer came in time", new TransactionNoAnswerError("0xabc")],
+    ["the game's client was closed first", new Error("Game client disposed")],
+  ])("is settled by the active client's receipt when %s", async (_when, lost) => {
+    waitForAction.mockRejectedValue(lost);
+    askReceipt.mockResolvedValueOnce({ hash: "0xabc", block: 9, status: "SUCCEEDED" });
+    expect(await untilSettled(sent)).toBe("0xabc");
+    expect(askReceipt).toHaveBeenCalledWith(CLIENT.setup.network.provider.provider, CLIENT.shard.worldAddress, "0xabc");
+    askReceipt.mockResolvedValueOnce({ hash: "0xabc", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
+    await expect(untilSettled(sent)).rejects.toThrow(new ActionNotAppliedError(CHAIN_REASON));
   });
 });
