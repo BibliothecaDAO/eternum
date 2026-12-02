@@ -78,15 +78,6 @@ export const followOpenMapArea = (follow: (area: ScreenArea) => void): (() => vo
   };
 };
 
-/** Whether a point on screen stands in the map's open area: what the HUD sends the camera to is already in sight there. */
-export const inOpenMapArea = (
-  point: { x: number; y: number },
-  viewport: { width: number; height: number },
-): boolean => {
-  const area = openMapArea(viewport);
-  return point.x >= area.left && point.x <= area.right && point.y >= area.top && point.y <= area.bottom;
-};
-
 /** The HUD's side columns on screen. */
 export const hudColumnRects = (root: ParentNode = document): DOMRect[] =>
   [...root.querySelectorAll(`[${HUD_COLUMN_ATTRIBUTE}]`)].map((column) => column.getBoundingClientRect());
