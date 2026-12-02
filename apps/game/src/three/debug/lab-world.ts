@@ -158,7 +158,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
     isMobileDevice: isCoarsePointer(),
     pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
-    postProcessing: true,
+    postProcessingOn: () => true,
     search: window.location.search,
   });
   const renderer = runtime.renderer as LoopRenderer;

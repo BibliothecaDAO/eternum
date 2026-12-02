@@ -1,31 +1,22 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it } from "vitest";
 
-import { GRAPHICS_QUALITIES } from "./graphics-preferences";
-import { compilesShadersSynchronously, createRenderProfile } from "./render-profile";
+import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "./graphics-preferences";
+import { createRenderProfile, settledRenderProfile, settleGraphics } from "./render-profile";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => localStorage.clear());
 
-const canvasWhoseWebGl2 = (extensions: string[] | null) => {
-  const lost = vi.fn();
-  const context =
-    extensions &&
-    ({
-      getExtension: (name: string) =>
-        name === "WEBGL_lose_context" ? { loseContext: lost } : extensions.includes(name) ? {} : null,
-    } as unknown as WebGL2RenderingContext);
-  const canvas = { getContext: (kind: string) => (kind === "webgl2" ? context : null) } as unknown as HTMLCanvasElement;
-  return { canvas, lost };
-};
+it("settles a first visit at Low where the chosen backend compiles shaders one at a time, and at High elsewhere", () => {
+  expect(settleGraphics({ compilesShadersSynchronously: true }).profile).toEqual(createRenderProfile("low", true));
+  expect(settledRenderProfile()).toEqual(createRenderProfile("low", true));
+  expect(settleGraphics({ compilesShadersSynchronously: false }).profile).toEqual(createRenderProfile("high", true));
+});
 
-it("reads a device as compiling shaders one at a time only where its WebGL2 lacks parallel compile, and frees its probe", () => {
-  vi.stubGlobal("WebGL2RenderingContext", class {});
-  const mali = canvasWhoseWebGl2([]);
-  const desktop = canvasWhoseWebGl2(["KHR_parallel_shader_compile"]);
-
-  expect(compilesShadersSynchronously(() => mali.canvas)).toBe(true);
-  expect(compilesShadersSynchronously(() => desktop.canvas)).toBe(false);
-  expect(compilesShadersSynchronously(() => canvasWhoseWebGl2(null).canvas)).toBe(false);
-  expect([mali.lost, desktop.lost].map((lose) => lose.mock.calls.length)).toEqual([1, 1]);
+it("settles a player's stored choice on either kind of device", () => {
+  writeGraphicsPreferences(localStorage, { quality: "balanced", shadows: false });
+  expect(settleGraphics({ compilesShadersSynchronously: true }).preferences).toEqual({
+    quality: "balanced",
+    shadows: false,
+  });
 });
 
 it("draws High as today's picture, Balanced as the old Balanced (ratio 1, 512 shadows), and Low at 30 fps without the post chain", () => {

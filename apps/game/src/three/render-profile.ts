@@ -1,4 +1,9 @@
-import { readGraphicsPreferences, type GraphicsDevice, type GraphicsQuality } from "./graphics-preferences";
+import {
+  readGraphicsPreferences,
+  type GraphicsDevice,
+  type GraphicsPreferences,
+  type GraphicsQuality,
+} from "./graphics-preferences";
 
 export interface RenderVisualProfile {
   animationCullDistance: number;
@@ -31,19 +36,23 @@ export function createRenderProfile(quality: GraphicsQuality, shadows: boolean):
 
 const browserStorage = typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage;
 
-export function compilesShadersSynchronously(createCanvas: () => HTMLCanvasElement): boolean {
-  if (typeof WebGL2RenderingContext === "undefined") return false;
-  const gl = createCanvas().getContext("webgl2");
-  if (!gl) return false;
-  const synchronous = gl.getExtension("KHR_parallel_shader_compile") === null;
-  gl.getExtension("WEBGL_lose_context")?.loseContext();
-  return synchronous;
+interface SettledGraphics {
+  device: GraphicsDevice;
+  preferences: GraphicsPreferences;
+  profile: RenderProfile;
 }
 
-export const graphicsDevice: GraphicsDevice = {
-  compilesShadersSynchronously: compilesShadersSynchronously(() => document.createElement("canvas")),
-};
+let settled: SettledGraphics | null = null;
 
-export const loadedGraphicsPreferences = readGraphicsPreferences(browserStorage, graphicsDevice);
+export function settleGraphics(device: GraphicsDevice): SettledGraphics {
+  const preferences = readGraphicsPreferences(browserStorage, device);
+  settled = { device, preferences, profile: createRenderProfile(preferences.quality, preferences.shadows) };
+  return settled;
+}
 
-export const renderProfile = createRenderProfile(loadedGraphicsPreferences.quality, loadedGraphicsPreferences.shadows);
+export const settledGraphics = (): SettledGraphics | null => settled;
+
+export function settledRenderProfile(): RenderProfile {
+  if (!settled) throw new Error("The render profile is read before the renderer chose its backend");
+  return settled.profile;
+}

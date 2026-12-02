@@ -7,6 +7,8 @@ import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 import type { RendererSurfaceLike } from "./renderer-backend";
 import { markRendererDiagnosticDeviceLost, recordRendererDiagnosticUncapturedError } from "./renderer-diagnostics";
 import { reportRendererValidationError } from "./renderer-failure-reporting";
+import type { GraphicsDevice } from "./graphics-preferences";
+import { compilesShadersSynchronously } from "./pipeline-compiler";
 import {
   createRendererBackendCapabilities,
   canDraw3d,
@@ -420,7 +422,7 @@ export function createWebGPURendererBackend(
     isMobileDevice: boolean;
     onDeviceLost?: (event: RendererDeviceLostEvent) => void;
     pixelRatio: number;
-    postProcessing: boolean;
+    postProcessingOn: (device: GraphicsDevice) => boolean;
     requestedMode: RendererBuildMode;
   },
   dependencies: Partial<WebGPURendererBackendDependencies> = defaultDependencies,
@@ -591,7 +593,10 @@ export function createWebGPURendererBackend(
         renderer = lane.renderer;
         maxTextureSize = readMaxTextureSize(lane.renderer);
         sizeRenderer(window.innerWidth, window.innerHeight);
-        finish = options.postProcessing ? resolvedDependencies.createFinish(lane.renderer) : drawsPlain(lane.renderer);
+        const device = { compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer) };
+        finish = options.postProcessingOn(device)
+          ? resolvedDependencies.createFinish(lane.renderer)
+          : drawsPlain(lane.renderer);
 
         return createRendererInitDiagnostics({
           activeMode: lane.activeMode,

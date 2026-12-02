@@ -4,16 +4,22 @@ import {
   GRAPHICS_QUALITIES,
   readGraphicsPreferences,
   writeGraphicsPreferences,
+  type GraphicsDevice,
   type GraphicsPreferences,
 } from "@/three/graphics-preferences";
-import { graphicsDevice, loadedGraphicsPreferences } from "@/three/render-profile";
+import { settledGraphics } from "@/three/render-profile";
 import { HudButton, HudSetting, HudSwitch, HudTabs } from "@/ui/design-system/kit/hud-elements";
 import { SETTINGS_WORDS } from "@/ui/design-system/kit/words";
 import { canPlayHaptics } from "@/ui/motion/motion-settings";
 import { useState } from "react";
 
+const NO_RENDERER_YET: GraphicsDevice = { compilesShadersSynchronously: false };
+
 export function VideoSettings() {
-  const [preferences, setPreferences] = useState(() => readGraphicsPreferences(localStorage, graphicsDevice));
+  const graphics = settledGraphics();
+  const [preferences, setPreferences] = useState(() =>
+    readGraphicsPreferences(localStorage, graphics?.device ?? NO_RENDERER_YET),
+  );
   const { reducedMotion, setReducedMotion, haptics, setHaptics } = useWorldAppearanceStore();
   const changeGraphics = (change: Partial<GraphicsPreferences>) => {
     const next = { ...preferences, ...change };
@@ -21,8 +27,8 @@ export function VideoSettings() {
     setPreferences(next);
   };
   const waiting =
-    preferences.quality !== loadedGraphicsPreferences.quality ||
-    preferences.shadows !== loadedGraphicsPreferences.shadows;
+    graphics !== null &&
+    (preferences.quality !== graphics.preferences.quality || preferences.shadows !== graphics.preferences.shadows);
   return (
     <>
       <div className="ui-settings__choices">

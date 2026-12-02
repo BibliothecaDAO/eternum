@@ -81,7 +81,7 @@ function createRendererSurface(activeMode: "webgpu" | "webgl2-fallback" = "webgp
 describe("createWebGPURendererBackend", () => {
   it("advertises only the renderer capabilities it actually implements", () => {
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1.5, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1.5, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(),
@@ -110,7 +110,7 @@ describe("createWebGPURendererBackend", () => {
       init: vi.fn(async () => {}),
     });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async ({ forceWebGL }) => ({
@@ -137,7 +137,7 @@ describe("createWebGPURendererBackend", () => {
     { requestedMode: "webgpu-force-webgl" as const, lanes: "WebGL2" },
   ])("names a browser that gives no 3D context when $requestedMode fails on $lanes", async ({ requestedMode }) => {
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -157,7 +157,7 @@ describe("createWebGPURendererBackend", () => {
 
   it("keeps the WebGL2 lane's own failure when the browser does give a 3D context", async () => {
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -180,7 +180,7 @@ describe("createWebGPURendererBackend", () => {
   it("reports and remembers Three's silent WebGL2 fallback from a WebGPU request", async () => {
     const renderer = Object.assign(createRendererSurface("webgl2-fallback"), { init: vi.fn(async () => {}) });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({ renderer })),
@@ -210,7 +210,7 @@ describe("createWebGPURendererBackend", () => {
         : { activeMode: "webgpu" as const, renderer: webGpuRenderer },
     );
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       { createRenderer, now: vi.fn(() => 0) },
     );
 
@@ -245,7 +245,7 @@ describe("createWebGPURendererBackend", () => {
     });
     const glRenderer = Object.assign(createRendererSurface("webgl2-fallback"), { init: vi.fn(async () => {}) });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: async ({ forceWebGL }) => ({ renderer: forceWebGL ? glRenderer : gpuRenderer }),
@@ -271,7 +271,7 @@ describe("createWebGPURendererBackend", () => {
       return { activeMode: forceWebGL ? ("webgl2-fallback" as const) : ("webgpu" as const), renderer };
     });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       { createRenderer, now: vi.fn(() => 0) },
     );
 
@@ -293,7 +293,7 @@ describe("createWebGPURendererBackend", () => {
     });
     const createRenderer = vi.fn(async () => ({ activeMode: "webgl2-fallback" as const, renderer }));
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
       { createRenderer, now: vi.fn(() => 0) },
     );
 
@@ -310,7 +310,7 @@ describe("createWebGPURendererBackend", () => {
 
   it.each([false, true])("boots WebGPU with supported PCF shadows (mobile: %s)", async (isMobileDevice) => {
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         now: vi.fn(() => 0),
       },
@@ -337,7 +337,7 @@ describe("createWebGPURendererBackend", () => {
       });
     });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createRenderer,
         now: vi.fn().mockReturnValueOnce(0).mockReturnValue(3_200),
@@ -366,7 +366,7 @@ describe("createWebGPURendererBackend", () => {
     });
     const webGlRenderer = Object.assign(createRendererSurface("webgl2-fallback"), { init: vi.fn(async () => {}) });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(({ forceWebGL, signal }: { forceWebGL: boolean; signal: AbortSignal }) => {
@@ -418,7 +418,7 @@ describe("createWebGPURendererBackend", () => {
       onDeviceLost: stopDrawing as (info: { message?: string }) => void,
     });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, onDeviceLost, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, onDeviceLost, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -476,7 +476,7 @@ describe("createWebGPURendererBackend", () => {
       onDeviceLost: stopDrawing as (info: { message?: string }) => void,
     });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: true, onDeviceLost, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
+      { postProcessingOn: () => true, isMobileDevice: true, onDeviceLost, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
       { createFinish: drawsThrough, createRenderer: vi.fn(async () => ({ renderer })), now: vi.fn(() => 10) },
     );
 
@@ -493,7 +493,7 @@ describe("createWebGPURendererBackend", () => {
     const renderer = createRendererSurface();
     const init = vi.fn(async () => {});
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1.5, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1.5, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async ({ forceWebGL }) => ({
@@ -526,7 +526,7 @@ describe("createWebGPURendererBackend", () => {
 
   it("uses the forced webgl fallback lane when requested", async () => {
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-force-webgl" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async ({ forceWebGL }) => ({
@@ -550,7 +550,7 @@ describe("createWebGPURendererBackend", () => {
 
   it("reports when automatic selection uses WebGL2 because WebGPU is unavailable", async () => {
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -574,7 +574,7 @@ describe("createWebGPURendererBackend", () => {
     const renderer = Object.assign(createRendererSurface(), { init: vi.fn(async () => {}) });
     const createFinish = vi.fn(drawsThrough);
     const backend = createWebGPURendererBackend(
-      { isMobileDevice: false, pixelRatio: 1, postProcessing: false, requestedMode: "webgpu-auto" },
+      { isMobileDevice: false, pixelRatio: 1, postProcessingOn: () => false, requestedMode: "webgpu-auto" },
       {
         createFinish,
         createRenderer: vi.fn(async () => ({ activeMode: "webgpu" as const, renderer })),
@@ -597,7 +597,7 @@ describe("createWebGPURendererBackend", () => {
       init: vi.fn(async () => {}),
     });
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({ activeMode: "webgpu" as const, renderer })),
@@ -627,7 +627,7 @@ describe("createWebGPURendererBackend", () => {
     const clearPolicies: boolean[] = [];
     renderer.render.mockImplementation(() => clearPolicies.push(renderer.autoClear));
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -687,7 +687,7 @@ describe("createWebGPURendererBackend", () => {
       })
       .mockImplementation(() => clearPolicies.push(renderer.autoClear));
     const backend = createWebGPURendererBackend(
-      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
       {
         createFinish: drawsThrough,
         createRenderer: vi.fn(async () => ({
@@ -726,7 +726,7 @@ describe("createWebGPURendererBackend", () => {
         throw failure;
       });
       const backend = createWebGPURendererBackend(
-        { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+        { postProcessingOn: () => true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
         {
           createFinish: drawsThrough,
           createRenderer: vi.fn(async () => ({
@@ -755,7 +755,7 @@ const startOnDevice = async (maxStorageBuffersInVertexStage: number) => {
   });
   const webGlRenderer = Object.assign(createRendererSurface("webgl2-fallback"), { init: vi.fn(async () => {}) });
   const backend = createWebGPURendererBackend(
-    { postProcessing: true, isMobileDevice: true, pixelRatio: 1, requestedMode: "webgpu-auto" },
+    { postProcessingOn: () => true, isMobileDevice: true, pixelRatio: 1, requestedMode: "webgpu-auto" },
     {
       createFinish: drawsThrough,
       createRenderer: vi.fn(async ({ forceWebGL }: { forceWebGL: boolean }) => ({
@@ -799,4 +799,52 @@ it("reports the device's first GPU validation error loudly, once", async () => {
     ['[RendererFailure] kind="validation_error" renderer_mode="webgpu" error="bind group layout is invalid"'],
   ]);
   errors.mockRestore();
+});
+
+it("asks for the post chain with the device the chosen backend draws with: core WebGPU never compiles one at a time", async () => {
+  const devices: unknown[] = [];
+  const startedOn = async (lane: "webgpu" | "webgl2-fallback", parallel: unknown, vertexStorage: number) => {
+    const device = Object.assign(new EventTarget(), { limits: { maxStorageBuffersInVertexStage: vertexStorage } });
+    const webGpuRenderer = Object.assign(createRendererSurface(), {
+      backend: { device: undefined as typeof device | undefined, isWebGPUBackend: true },
+      init: vi.fn(async () => {
+        webGpuRenderer.backend.device = device;
+      }),
+    });
+    const webGlRenderer = Object.assign(createRendererSurface("webgl2-fallback"), {
+      backend: { isWebGPUBackend: false, parallel },
+      init: vi.fn(async () => {}),
+    });
+    const backend = createWebGPURendererBackend(
+      {
+        isMobileDevice: true,
+        pixelRatio: 1,
+        postProcessingOn: (seen) => {
+          devices.push(seen);
+          return false;
+        },
+        requestedMode: lane === "webgpu" ? "webgpu-auto" : "webgpu-force-webgl",
+      },
+      {
+        createFinish: drawsThrough,
+        createRenderer: vi.fn(async ({ forceWebGL }: { forceWebGL: boolean }) => ({
+          renderer: forceWebGL ? webGlRenderer : webGpuRenderer,
+        })),
+        now: vi.fn(() => 10),
+      },
+    );
+    await backend.initialize();
+  };
+  const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+  await startedOn("webgpu", null, 8);
+  await startedOn("webgpu", null, 0);
+  await startedOn("webgl2-fallback", { COMPLETION_STATUS_KHR: 0x91b1 }, 8);
+
+  expect(devices).toEqual([
+    { compilesShadersSynchronously: false },
+    { compilesShadersSynchronously: true },
+    { compilesShadersSynchronously: false },
+  ]);
+  warnings.mockRestore();
 });

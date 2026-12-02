@@ -16,7 +16,7 @@ import {
   type RendererFrameFailureCircuit,
 } from "./renderer-animation-runtime";
 import { resolveRendererTargetPixelRatio, resizeRendererDisplay } from "./renderer-display-runtime";
-import { type RendererBackendFactory, type RendererSurfaceLike } from "./renderer-backend";
+import { type RendererSurfaceLike } from "./renderer-backend";
 import { initializeRendererBackendRuntime } from "./renderer-backend-runtime";
 import { rebootAfterDeviceLoss } from "./renderer-device-loss-recovery";
 import { createRendererFoundationRuntime } from "./renderer-foundation-runtime";
@@ -24,7 +24,7 @@ import { runRendererFrame } from "./renderer-frame-runtime";
 import { discardGpuBackendFrame, startGpuBackendFrame } from "./gpu-backend-hot-path-instrumentation";
 import type { RendererInteractionRuntime } from "./renderer-interaction-runtime";
 import type { RendererLabelRuntime } from "./renderer-label-runtime";
-import { renderProfile } from "./render-profile";
+import { settleGraphics, settledRenderProfile } from "./render-profile";
 import { prepareGameRendererScenes } from "./renderer-scene-orchestration";
 import { destroyRendererRuntime } from "./renderer-destroy-runtime";
 import { bootstrapRendererStartupRuntime } from "./renderer-startup-runtime";
@@ -146,14 +146,13 @@ export default class GameRenderer {
     this.mouse = foundationRuntime.pointer;
   }
 
-  private async initializeRendererBackend(backendFactory?: RendererBackendFactory): Promise<void> {
+  private async initializeRendererBackend(): Promise<void> {
     const { backend, renderer } = await initializeRendererBackendRuntime({
-      backendFactory,
       envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
       isMobileDevice: this.isMobileDevice,
       onDeviceLost: (event) => this.handleRendererDeviceLost(event),
-      pixelRatio: this.getTargetPixelRatio(),
-      postProcessing: renderProfile.visuals.postProcessing,
+      pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: 1 }),
+      postProcessingOn: (device) => settleGraphics(device).profile.visuals.postProcessing,
       search: window.location.search,
     });
     if (this.isDestroyed) {
@@ -278,7 +277,7 @@ export default class GameRenderer {
       compilePipelines: this.pipelineCompiler,
       markLabelsDirty: () => this.labelRuntime?.markDirty(),
       mouse: this.mouse,
-      renderVisuals: renderProfile.visuals,
+      renderVisuals: settledRenderProfile().visuals,
       raycaster: this.raycaster,
     });
   }
@@ -293,12 +292,6 @@ export default class GameRenderer {
     this.sceneManager = input.sceneManager;
     this.worldmapScene = input.worldmapScene;
     this.hexceptionScene = input.hexceptionScene;
-  }
-  private getTargetPixelRatio() {
-    return resolveRendererTargetPixelRatio({
-      devicePixelRatio: window.devicePixelRatio,
-      cap: renderProfile.visuals.pixelRatio,
-    });
   }
 
   onWindowResize() {
@@ -371,7 +364,7 @@ export default class GameRenderer {
         return rendered;
       },
       requestNextFrame: () => this.scheduleNextAnimationFrame(),
-      targetFPS: renderProfile.maxFps,
+      targetFPS: settledRenderProfile().maxFps,
       updateControls: () => {
         this.controls?.update();
       },
