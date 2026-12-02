@@ -1975,13 +1975,7 @@ fn a_midday_timeout_pays_its_final_ticks_and_does_not_prepare_another_day() {
 fn final_day_catch_up_finishes_after_the_last_tick_without_a_growth_roll() {
     let (d, game_id, guards, owner, homes) = held_deep_in(20, every_site_at_the_empire_cap());
     let end = day_start(d, game_id, 1) - TICK;
-    interact_with_state(
-        d.games,
-        || {
-            let game = crate::logic::game::game(game_id);
-            crate::logic::game::write_game(game_id, crate::game::GameRegistry { end_at: end, ..game });
-        },
-    );
+    end_season_at(d, game_id, end);
     set_entries(d, game_id, 0, 230);
     set_paid(d, game_id, end / TICK - 40);
     let home = *homes.at(0);
@@ -2004,13 +1998,7 @@ fn final_day_catch_up_finishes_after_the_last_tick_without_a_growth_roll() {
 fn settlement_waits_until_the_deep_catch_up_writes_the_race_result() {
     let (d, game_id, _, owner, _) = held_deep_in(22, every_site_at_the_empire_cap());
     let end = day_start(d, game_id, 1) - TICK;
-    interact_with_state(
-        d.games,
-        || {
-            let game = crate::logic::game::game(game_id);
-            crate::logic::game::write_game(game_id, crate::game::GameRegistry { end_at: end, ..game });
-        },
-    );
+    end_season_at(d, game_id, end);
     set_entries(d, game_id, 0, 230);
     set_paid(d, game_id, end / TICK - 40);
     let mut plays: u32 = 0;
@@ -2030,4 +2018,103 @@ fn settlement_waits_until_the_deep_catch_up_writes_the_race_result() {
         assert!(cost.paid_ticks < end / TICK);
     }
     assert!(plays > 1);
+}
+
+fn end_season_at(d: Deployment, game_id: u32, end: u64) {
+    interact_with_state(
+        d.games,
+        || {
+            let game = crate::logic::game::game(game_id);
+            crate::logic::game::write_game(game_id, crate::game::GameRegistry { end_at: end, ..game });
+        },
+    );
+}
+
+fn settle_once(owner: Deployment, game_id: u32, now: u64) -> bool {
+    let cost = measured(owner, game_id, Command::MarkGameSettled(()), now);
+    assert_eq!(cost.refusal, "");
+    interact_with_state(owner.games, || crate::logic::game::game(game_id).settled)
+}
+
+fn race_standing(d: Deployment, game_id: u32, homes: Span<u64>) -> Span<u128> {
+    interact_with_state(
+        d.games,
+        || {
+            let mut values = array![];
+            for home in homes {
+                let member = crate::logic::race::member(ResourceKey { game_id, entity_id: *home });
+                values.append(member.glory);
+                values.append(member.contribution);
+            }
+            values.span()
+        },
+    )
+}
+
+fn idle_after_the_first_days_last_command(seed: felt252) -> (Deployment, u32, Deployment, Span<u64>, u64) {
+    let (d, game_id, _, owner, homes) = held_deep_in(seed, one_guard_on_every_site());
+    let day_end = day_start(d, game_id, 1);
+    set_entries(d, game_id, 0, 230);
+    set_paid(d, game_id, day_end / TICK - 40);
+    (d, game_id, owner, homes, day_end)
+}
+
+#[test]
+fn live_garrisons_left_a_day_before_the_end_still_write_the_race_result_and_their_last_glory() {
+    let (d, game_id, owner, homes, day_end) = idle_after_the_first_days_last_command(26);
+    let end = day_start(d, game_id, 2) + 5 * TICK;
+    end_season_at(d, game_id, end);
+    let before = race_standing(d, game_id, homes);
+    let now = end + 2 * TICK;
+    assert!(!settle_once(owner, game_id, now));
+    assert_eq!(paid(d, game_id), day_end / TICK);
+    let at_day_end = race_standing(d, game_id, homes);
+    assert!(*at_day_end.at(0) > *before.at(0));
+    assert!(settle_once(owner, game_id, now));
+    let result = interact_with_state(d.games, || crate::logic::race::result(game_id)).unwrap();
+    assert_eq!((result.winner, result.ended_at), (None, end));
+    assert_eq!(paid(d, game_id), end / TICK);
+    assert_eq!(race_standing(d, game_id, homes), at_day_end);
+
+    let (twin, twin_game, twin_owner, twin_homes, _) = idle_after_the_first_days_last_command(26);
+    end_season_at(twin, twin_game, day_end);
+    assert!(settle_once(twin_owner, twin_game, day_end + 2 * TICK));
+    assert_eq!(race_standing(twin, twin_game, twin_homes), at_day_end);
+}
+
+#[feature("safe_dispatcher")]
+fn credited(d: Deployment, game_id: u32, account: starknet::ContractAddress, now: u64) -> bool {
+    snforge_std::start_cheat_caller_address(d.games, world_test_support::tests::authority());
+    snforge_std::start_cheat_block_timestamp(d.games, now);
+    let accepted = world_test_support::tests::entry::IHomeGrantsSafeDispatcherTrait::credit_fragments(
+        world_test_support::tests::entry::IHomeGrantsSafeDispatcher { contract_address: d.games },
+        game_id,
+        crate::fragments::FragmentCredit { id: 'idle-deep', account, amount: 100 },
+    )
+        .is_ok();
+    snforge_std::stop_cheat_caller_address(d.games);
+    accepted
+}
+
+#[test]
+fn refused_settle_commands_keep_a_long_gaps_walks_until_a_credit_is_accepted() {
+    let (d, game_id, _, owner, _) = held_deep(32, full_race(), every_site_at_the_empire_cap());
+    world_test_support::tests::entry::set_operator(d, world_test_support::tests::authority());
+    let now = START + 200 * TICK;
+    set_paid(d, game_id, now / TICK - 34);
+    assert!(!credited(d, game_id, owner.actor, now));
+    let mut plays: u32 = 0;
+    while paid(d, game_id) < now / TICK {
+        let before = paid(d, game_id);
+        let cost = measured(owner, game_id, Command::MarkGameSettled(()), now);
+        assert_eq!(cost.refusal, "game has not ended");
+        assert!(cost.paid_ticks > before);
+        plays += 1;
+    }
+    assert_eq!(plays, 2);
+    let (settled, result) = interact_with_state(
+        d.games, || (crate::logic::game::game(game_id).settled, crate::logic::race::result(game_id)),
+    );
+    assert!(!settled && result.is_none());
+    assert!(credited(d, game_id, owner.actor, now));
 }
