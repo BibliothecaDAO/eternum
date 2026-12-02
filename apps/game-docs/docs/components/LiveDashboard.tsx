@@ -1,3 +1,4 @@
+import { formatDollars } from "@bibliothecadao/types";
 import { useCallback, useEffect, useState } from "react";
 import { GameIcon } from "./GameIcon";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
@@ -11,6 +12,7 @@ import {
   writeCachedDashboard,
   type ChartPoint,
   type DashboardSnapshot,
+  type RevenueRow,
 } from "../utils/dashboard-data";
 
 const n = (value: number | bigint) => value.toLocaleString("en-US");
@@ -22,11 +24,13 @@ function BarChart({
   points,
   color,
   emptyLabel,
+  format = n,
 }: {
   title: string;
   points: readonly ChartPoint[];
   color: string;
   emptyLabel: string;
+  format?: (value: number) => string;
 }) {
   const recent = points.slice(-7);
   if (recent.length === 0) {
@@ -66,10 +70,10 @@ function BarChart({
           0
         </text>
         <text x={chartLeft - 6} y={chartTop + chartHeight / 2 + 4} textAnchor="end">
-          {n(midValue)}
+          {format(midValue)}
         </text>
         <text x={chartLeft - 6} y={chartTop + 4} textAnchor="end">
-          {n(maxValue)}
+          {format(maxValue)}
         </text>
         {recent.map((point, index) => {
           const height = Math.max(2, Math.round((point.value / maxValue) * chartHeight));
@@ -88,7 +92,7 @@ function BarChart({
                 opacity={index === recent.length - 1 ? 0.8 : 1}
               />
               <text className="docs-dash-svg-val" x={center} y={Math.max(14, y - 6)} textAnchor="middle">
-                {n(point.value)}
+                {format(point.value)}
               </text>
               <text x={center} y={172} textAnchor="middle">
                 {point.label}
@@ -97,6 +101,28 @@ function BarChart({
           );
         })}
       </svg>
+    </div>
+  );
+}
+
+function RevenueTable({ title, rows }: { title: string; rows: readonly RevenueRow[] | null }) {
+  return (
+    <div className="docs-dash-card">
+      <h3>{title}</h3>
+      {rows && rows.length > 0 ? (
+        <ul className="docs-dash-list">
+          {rows.map((row) => (
+            <li key={row.key}>
+              <span>
+                {row.label} ({n(row.count)})
+              </span>
+              <span>{formatDollars(row.cents)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="docs-dash-empty">{rows === null ? "—" : "No paid purchases yet."}</div>
+      )}
     </div>
   );
 }
@@ -200,6 +226,7 @@ export function LiveDashboard() {
   };
 
   const standings = snapshot?.aspectStandings ?? initialStandings;
+  const revenue = snapshot?.revenue ?? null;
   const gameStatusLabel = snapshot
     ? snapshot.dayIndex !== null && snapshot.seasonDays !== null
       ? `${snapshot.status} · Day ${snapshot.dayIndex + 1} / ${snapshot.seasonDays}`
@@ -267,6 +294,10 @@ export function LiveDashboard() {
               <span>{snapshot ? formatMaybe(snapshot.seals) : "—"}</span>
             </li>
             <li>
+              <span>Welcome Packs claimed</span>
+              <span>{snapshot ? formatMaybe(snapshot.welcomePacksClaimed) : "—"}</span>
+            </li>
+            <li>
               <span>Active today</span>
               <span>{snapshot ? formatMaybe(snapshot.activeToday) : "—"}</span>
             </li>
@@ -288,6 +319,21 @@ export function LiveDashboard() {
             <li>
               <span>Realms created</span>
               <span>{snapshot ? formatMaybe(snapshot.realmsCreatedTotal) : "—"}</span>
+            </li>
+          </ul>
+        </article>
+
+        <article className="docs-dash-tile">
+          <div className="docs-dash-label">Revenue</div>
+          <div className="docs-dash-fig">{revenue ? formatDollars(revenue.paid.cents) : "—"}</div>
+          <ul>
+            <li>
+              <span>Paid purchases</span>
+              <span>{revenue ? n(revenue.paid.count) : "—"}</span>
+            </li>
+            <li>
+              <span>Paying accounts</span>
+              <span>{revenue ? n(revenue.paid.payers) : "—"}</span>
             </li>
           </ul>
         </article>
@@ -387,6 +433,19 @@ export function LiveDashboard() {
               : "Daily player action rollups appear once actions are recorded."
           }
         />
+      </div>
+
+      <h2>Revenue</h2>
+      <div className="docs-dash-charts">
+        <BarChart
+          title="Revenue per UTC day"
+          points={revenue?.centsByUtcDay ?? []}
+          color="var(--gold)"
+          format={formatDollars}
+          emptyLabel={snapshot && revenue === null ? "Could not load revenue." : "No paid purchases yet."}
+        />
+        <RevenueTable title="By payment rail" rows={revenue?.byRail ?? null} />
+        <RevenueTable title="By item" rows={revenue?.byItem ?? null} />
       </div>
 
       <h2>Top Glory earners by Aspect</h2>

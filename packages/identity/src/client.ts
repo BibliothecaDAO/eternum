@@ -15,6 +15,7 @@ import {
 } from "@bibliothecadao/notifications";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
+import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
@@ -214,7 +215,7 @@ export type GiftedSealCode = typeof giftedSealCodeSchema.Type;
 const giftedSealCodesSchema = Schema.Struct({ gifts: Schema.Array(giftedSealCodeSchema) });
 const accountPurchaseSchema = Schema.Struct({
   id: Schema.String,
-  rail: Schema.Literals(["starknet", "evm", "solana", "stripe"]),
+  rail: Schema.Literals(PURCHASE_RAILS),
   target: Schema.Union([
     Schema.Struct({ kind: Schema.Literal("fragments"), fragments: Schema.Number }),
     Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.Boolean }),

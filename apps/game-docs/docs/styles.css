@@ -1261,13 +1261,15 @@ article.vocs_Content,
   margin: 0.2rem 0 0.4rem;
 }
 
-.docs-dash-tile ul {
+.docs-dash-tile ul,
+.docs-dash-list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.docs-dash-tile li {
+.docs-dash-tile li,
+.docs-dash-list li {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
@@ -1279,7 +1281,8 @@ article.vocs_Content,
   color: var(--muted);
 }
 
-.docs-dash-tile li span:last-child {
+.docs-dash-tile li span:last-child,
+.docs-dash-list li span:last-child {
   color: var(--cream);
   font-variant-numeric: tabular-nums;
 }

@@ -54,7 +54,7 @@ import {
 import { handleNotificationPreferences } from "./notification-preferences";
 import { handleNewsEmailOptOut, NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
-import { handleAccountCount, readableByDocs } from "./public-stats";
+import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
 import { handleRatingTop } from "./rating-top";
 import { handleAccountsHealth, handleChatHealth } from "./health";
 import { handlePushSubscriptions } from "./push-notifications";
@@ -154,6 +154,10 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/stats/accounts" && request.method === "GET") {
     if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
     return readableByDocs(await handleAccountCount(request, env.DB, platform.cache), env.ENVIRONMENT);
+  }
+  if (pathname === "/api/stats/revenue" && request.method === "GET") {
+    if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
+    return readableByDocs(await handleRevenue(request, env.DB, platform.cache), env.ENVIRONMENT);
   }
   if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
