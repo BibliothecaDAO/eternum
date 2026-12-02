@@ -6,20 +6,26 @@ export const patchNotes = [
   {
     "date": "2026-12-02",
     "title": "Season 1",
-    "summary": "Frontier's first season opens on release 36. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
+    "summary": "Frontier's first season opens on release 38. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
     "modes": {
       "all": [
         {
           "kind": "new",
           "icon": "shop",
           "title": "Shop",
-          "line": "Fragments buy the Ancient Seal, Stamina Refills, Oath Rerolls and Fill Relics, in the app and in a game. Fragments are paid by card, Apple Pay or Google Pay, or with Starknet, Ethereum or Solana."
+          "line": "Fragments buy the Ancient Seal, Stamina Refills, Oath Rerolls and Fill Relics, in the app and in a game. Buy Fragments with Starknet, Ethereum or Solana."
         },
         {
           "kind": "new",
           "icon": "person",
           "title": "You, in four tabs",
           "line": "Profile, Wallet, Referral program and Settings. Wallet shows your payout wallet beside everything you bought and were credited; Settings ends with Sign out and Delete account."
+        },
+        {
+          "kind": "new",
+          "icon": "lords",
+          "title": "Payout wallets wait a day",
+          "line": "A payout wallet is paid once linked for 24 hours, your first wallet too. One that replaces another also waits 24 hours from its first payout request."
         },
         {
           "kind": "new",
@@ -30,8 +36,14 @@ export const patchNotes = [
         {
           "kind": "new",
           "icon": "final-seal",
-          "title": "The same words for the same reward",
-          "line": "The Ancient Seal and the Welcome Pack name their daily quest rewards alike: +50% daily quest rewards and +20 Fragments per daily quest, for the season or for 5 days."
+          "title": "One daily quest benefit",
+          "line": "The Ancient Seal and the Welcome Pack give the same benefit: +50% daily quest rewards and +20 Fragments per daily quest, for the season or for 5 days."
+        },
+        {
+          "kind": "new",
+          "icon": "lords",
+          "title": "Balances in medallions",
+          "line": "The top bar shows your LORDS and Fragments each in a gold-rimmed medallion."
         }
       ],
       "frontier": [
@@ -70,6 +82,20 @@ export const patchNotes = [
         },
         {
           "kind": "new",
+          "group": "Armies and combat",
+          "icon": "move",
+          "title": "Armies always run",
+          "line": "Every march runs, over explored land and into the mist alike."
+        },
+        {
+          "kind": "new",
+          "group": "Armies and combat",
+          "icon": "map-army",
+          "title": "No markers over armies",
+          "line": "The Traveling, Exploring and Defeated markers are gone from the map."
+        },
+        {
+          "kind": "new",
           "group": "Exploration and layers",
           "icon": "camp",
           "title": "Supply posts",
@@ -98,6 +124,13 @@ export const patchNotes = [
         },
         {
           "kind": "new",
+          "group": "Oaths",
+          "icon": "order-power",
+          "title": "Oath cards",
+          "line": "A card that changes one of your army's figures shows it before and after; Enlightenment shows the share it adds."
+        },
+        {
+          "kind": "new",
           "group": "Relics",
           "icon": "relic-antidote",
           "title": "Antidote",
@@ -122,7 +155,14 @@ export const patchNotes = [
           "group": "Shop and Fragments",
           "icon": "pack-welcome",
           "title": "Welcome Pack",
-          "line": "$4.99, once per account: 500 Fragments, 1 Stamina Refill, 1 Oath Reroll, and 5 days of +50% daily quest Labor and +20 Fragments per daily quest."
+          "line": "$4.99, once per account: 500 Fragments, 1 Stamina Refill, 1 Oath Reroll, and 5 days of +50% daily quest Labor and Essence and +20 Fragments per daily quest."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "pack-welcome",
+          "title": "Welcome Pack before the start",
+          "line": "Its 5 days count from the season's start if you buy it earlier."
         },
         {
           "kind": "new",
@@ -136,7 +176,21 @@ export const patchNotes = [
           "group": "Shop and Fragments",
           "icon": "final-seal",
           "title": "The Seal pays back",
-          "line": "With the Ancient Seal, each daily quest also pays 20 Fragments, and your Realm wears the Season 1 skin. Gift a Seal with a pass code."
+          "line": "With the Ancient Seal, each daily quest pays 50% more Labor and Essence and 20 Fragments, and your Realm wears the Season 1 skin. Gift an Ancient Seal to a friend with a code."
+        },
+        {
+          "kind": "new",
+          "group": "Shop and Fragments",
+          "icon": "final-seal",
+          "title": "Seals before the start",
+          "line": "The Ancient Seal, for you or as a gift, sells for Fragments before the season starts; Stamina Refills, Oath Rerolls and Fill Relics wait for the start."
+        },
+        {
+          "kind": "new",
+          "group": "Season and rewards",
+          "icon": "lords",
+          "title": "A shared finish",
+          "line": "Aspects that reach a height of 10,000 on the same tick split the 100,000 LORDS finish bonus equally."
         },
         {
           "kind": "balance",
@@ -501,6 +555,24 @@ export const patchNotes = [
         {
           "kind": "balance",
           "group": "Quests",
+          "icon": "realm",
+          "title": "Realm bonus",
+          "line": "A home settled on a Realm NFT gets +25% daily quest Labor and Essence, in place of +50% Labor alone.",
+          "from": "+50% Labor",
+          "to": "+25% both"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
+          "icon": "reward",
+          "title": "Wonder and Seal bonus",
+          "line": "A home settled on a Wonder Realm, or the Ancient Seal, gives its +50% on Essence too. The highest bonus applies; they never add up.",
+          "from": "+50% Labor",
+          "to": "+50% both"
+        },
+        {
+          "kind": "balance",
+          "group": "Quests",
           "icon": "essence",
           "title": "Daily quest Essence",
           "line": "A daily quest pays as much Essence as Labor.",
@@ -548,6 +620,24 @@ export const patchNotes = [
           "icon": "skull",
           "title": "Poisoned armies leave",
           "line": "An army the Deep's poison killed frees its slot the same day."
+        },
+        {
+          "kind": "fix",
+          "icon": "build",
+          "title": "Ground under a new building",
+          "line": "A realm's ground and paths change as a building lands or goes."
+        },
+        {
+          "kind": "fix",
+          "icon": "archer-t1",
+          "title": "Archers loose on time",
+          "line": "Arrows leave as the string does, in an Archer's shooting moves only."
+        },
+        {
+          "kind": "fix",
+          "icon": "final-seal",
+          "title": "Codes deliver once",
+          "line": "A Seal or Welcome Pack code is delivered exactly once."
         }
       ],
       "blitz": [],
