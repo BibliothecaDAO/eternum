@@ -18,14 +18,16 @@ export const PayTokenPicker = <T extends { readonly key: string; readonly symbol
   iconOf,
   priceOf,
   detailOf,
+  isOut,
   onChoose,
 }: {
   tokens: readonly T[];
   chosenKey: string;
   disabled?: boolean;
   iconOf: (token: T) => IconMeaning;
-  priceOf?: (token: T) => string;
-  detailOf?: (token: T) => string;
+  priceOf?: (token: T) => string | undefined;
+  detailOf?: (token: T) => string | undefined;
+  isOut?: (token: T) => boolean;
   onChoose: (token: T) => void;
 }) => (
   <div className="flex flex-col gap-2" data-pay-tokens>
@@ -39,7 +41,7 @@ export const PayTokenPicker = <T extends { readonly key: string; readonly symbol
           price={priceOf?.(token)}
           detail={detailOf?.(token)}
           selected={token.key === chosenKey}
-          disabled={disabled}
+          disabled={disabled || (isOut?.(token) ?? false)}
           onClick={() => onChoose(token)}
         />
       ))}

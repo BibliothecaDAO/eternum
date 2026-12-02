@@ -53,20 +53,8 @@ export const PayWith = ({
   );
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
-  if (reading.affordable.length === 0 && reading.failure)
-    return <ServiceFailure service={reading.failure.service} error={reading.failure.error} retry={reading.retry} />;
-  if (reading.affordable.length === 0 || !reading.paying)
-    return (
-      <AppNotice
-        tone="warn"
-        line={FRAGMENTS_PAGE_WORDS.tooLittle(
-          cents,
-          tokens.map(({ symbol }) => symbol),
-        )}
-      />
-    );
   const paying = reading.paying;
-  const options = reading.affordable.map((option) => ({
+  const options = reading.options.map((option) => ({
     ...option,
     key: option.token.key,
     symbol: option.token.symbol,
@@ -76,23 +64,42 @@ export const PayWith = ({
       <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(payer))}</span>
       <PayTokenPicker
         tokens={options}
-        chosenKey={paying.key}
+        chosenKey={paying?.key ?? ""}
         disabled={sending}
+        isOut={(option) => !isAffordable(option)}
         iconOf={({ key }) => PAY_TOKEN_ICONS[key]}
         priceOf={({ token, estimate }) =>
-          costOf(token, token.key === paying.key && reading.payment ? reading.payment.cost : estimate)
+          estimate === null
+            ? undefined
+            : costOf(token, token.key === paying?.key && reading.payment ? reading.payment.cost : estimate)
         }
-        detailOf={({ token, held }) => FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))}
+        detailOf={({ token, held }) =>
+          held === undefined ? undefined : FRAGMENTS_PAGE_WORDS.holds(unitsOf(held, token))
+        }
         onChoose={({ key }) => setChosen(key)}
       />
-      <ChosenPayment
-        reading={reading}
-        token={paying}
-        cents={cents}
-        payer={payer}
-        onSent={onSent}
-        onSendingChange={reportSending}
-      />
+      {reading.failure && (
+        <ServiceFailure service={reading.failure.service} error={reading.failure.error} retry={reading.retry} />
+      )}
+      {!paying && !reading.failure && (
+        <AppNotice
+          tone="warn"
+          line={FRAGMENTS_PAGE_WORDS.tooLittle(
+            cents,
+            tokens.map(({ symbol }) => symbol),
+          )}
+        />
+      )}
+      {paying && (
+        <ChosenPayment
+          reading={reading}
+          token={paying}
+          cents={cents}
+          payer={payer}
+          onSent={onSent}
+          onSendingChange={reportSending}
+        />
+      )}
     </div>
   );
 };
@@ -153,11 +160,12 @@ const useTokenPayments = (
     enabled: holdsSwappable,
     retry: false,
   });
-  const affordable = tokens.flatMap((token, index) => {
-    const held = balances[index]?.data;
-    const estimate = estimateOf(token, quote, costs.data);
-    return held !== undefined && estimate !== null && held >= estimate ? [{ token, estimate, held }] : [];
-  });
+  const options = tokens.map((token, index) => ({
+    token,
+    held: balances[index]?.data,
+    estimate: estimateOf(token, quote, costs.data),
+  }));
+  const affordable = options.filter(isAffordable);
   const choice = affordable.find(({ token }) => token.key === chosen) ?? affordable[0];
   const payment = useQuery({
     queryKey: ["payTokenPayment", choice?.token.address, quote.id, payer, passkey],
@@ -177,7 +185,7 @@ const useTokenPayments = (
   };
   return {
     pending,
-    affordable,
+    options,
     paying: choice?.token ?? null,
     payingHeld: choice?.held ?? 0n,
     payment: payment.data ?? null,
@@ -186,6 +194,15 @@ const useTokenPayments = (
     retry,
   };
 };
+
+interface TokenOption {
+  token: PayToken;
+  held: bigint | undefined;
+  estimate: bigint | null;
+}
+
+const isAffordable = (option: TokenOption): option is TokenOption & { held: bigint; estimate: bigint } =>
+  option.held !== undefined && option.estimate !== null && option.held >= option.estimate;
 
 const estimateOf = (token: PayToken, quote: Quote, costs: Record<string, bigint> | undefined): bigint | null =>
   token.key === "lords" ? BigInt(quote.lordsWei) : (costs?.[token.address] ?? null);

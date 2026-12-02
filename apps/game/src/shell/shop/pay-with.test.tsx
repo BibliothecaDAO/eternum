@@ -18,6 +18,9 @@ vi.mock("@/shell/value/wallet-actions", () => ({ WalletSign: () => null }));
 
 import { MAINNET_TOKENS, splitLordsPayment } from "@realms-world/chain";
 
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
+import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
+
 import { PayWith } from "./pay-with";
 
 const WEI = 10n ** 18n;
@@ -58,12 +61,27 @@ const mount = async () => {
   return container;
 };
 
-it("offers native USDC to a wallet that holds enough of it, and not the bridged USDC.e it does not hold", async () => {
+it("lists every token it takes, native USDC open to a wallet holding enough, the rest greyed with what the wallet holds", async () => {
   held.set(BigInt(MAINNET_TOKENS.usdc.address), 20_000_000n);
   cost.mockResolvedValue(10_164_679n);
   const page = await mount();
-  const offered = [...page.querySelectorAll("[data-pay-tokens] button")].map((button) => button.textContent);
-  expect(offered).toHaveLength(1);
-  expect(offered[0]).toContain(MAINNET_TOKENS.usdc.symbol);
-  expect(offered[0]).not.toContain(MAINNET_TOKENS.usdcE.symbol);
+  const offered = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")];
+  expect(offered).toHaveLength(Object.keys(MAINNET_TOKENS).length);
+  const open = offered.filter((button) => !button.disabled).map((button) => button.textContent);
+  expect(open).toHaveLength(1);
+  expect(open[0]).toContain(MAINNET_TOKENS.usdc.symbol);
+  expect(open[0]).not.toContain(MAINNET_TOKENS.usdcE.symbol);
+  const greyed = offered.filter((button) => button.disabled);
+  expect(greyed.every((button) => button.textContent?.includes(FRAGMENTS_PAGE_WORDS.holds(0)))).toBe(true);
+  expect(page.textContent).not.toContain(failureLine("market"));
+});
+
+it("says when the prices could not be read, even while the wallet can pay in LORDS", async () => {
+  held.set(BigInt(MAINNET_TOKENS.lords.address), 10_000n * WEI);
+  held.set(BigInt(MAINNET_TOKENS.eth.address), 10n ** 17n);
+  cost.mockRejectedValue(new Error("Ekubo quoter: 503"));
+  const page = await mount();
+  const open = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].filter((b) => !b.disabled);
+  expect(open.map((button) => button.textContent)).toEqual([expect.stringContaining(MAINNET_TOKENS.lords.symbol)]);
+  expect(page.textContent).toContain(failureLine("market"));
 });
