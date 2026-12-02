@@ -402,11 +402,7 @@ look) within that window, whatever changed round it; a season's entry names the 
 doorway's steps, which turns from the doorway's painting to the map; a demolished building's proof is open (the Build
 sheet's ghost fills its plot next, and the proof reads the plot's last look), so a capture run fails it. A result's
 place past the screen's edge fails the step. The frames around it are kept. Each run writes `click-to-result.md`, each
-action's segments and total as median (min–max) over its quiet runs), `--compare <summary.json>` (fails when boot
-regresses, when an action the baseline timed has no timed run or a renderer mode it timed is missing, or when an
-action's press-to-result median is past the slowest run of that baseline by more than a frame; actions the baseline
-never timed are listed as new; `scripts/client-playtest/baselines/` keeps the lab's, one per step list and device,
-measured on the lanes' machine), `--headed`.
+action's segments and total as median (min–max) over its quiet runs), `--headed`.
 
 Each invocation writes to a new directory, `<root>/<time>-<role>`, and never into an existing one:
 
