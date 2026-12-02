@@ -194,6 +194,7 @@ AREAS = {
         # The relay's Realm-entry test runs the identity Worker's holdings reader, as the IDENTITY binding serves it.
         "apps/realms/server/realm-holdings.ts",
         "apps/realms/server/l2.ts",
+        "apps/realms/server/news-email-link.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
         "deploy/release/**",
@@ -225,6 +226,7 @@ AREAS = {
         # The relay's Realm-entry test runs the identity Worker's holdings reader, as the IDENTITY binding serves it.
         "apps/realms/server/realm-holdings.ts",
         "apps/realms/server/l2.ts",
+        "apps/realms/server/news-email-link.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
         # The release files this area reads: the release id (deploy/first) and the shard settings (deploy/athanor).

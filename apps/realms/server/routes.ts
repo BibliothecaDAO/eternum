@@ -52,7 +52,8 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { handleNotificationPreferences } from "./notification-preferences";
-import { handleNewsEmailOptOut, NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-opt-out";
+import { NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-link";
+import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
 import { handleAccountCount, readableByDocs } from "./public-stats";
 import { handleRatingTop } from "./rating-top";

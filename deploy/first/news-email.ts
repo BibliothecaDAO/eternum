@@ -5,15 +5,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 import sharp from "sharp";
 import environments from "./environments.json";
 import type { Secrets } from "./platform";
+import { deploymentEnvironment } from "./deploy";
 import { PrivateStore } from "./private-store";
 import type { Inputs } from "./settings";
 import { sendEmail, type Email } from "../../packages/notifications/src/email";
 import type { EmailArt } from "../../packages/notifications/src/email-art.gen";
 import { newsEmail, type Line } from "../../packages/notifications/src/player-emails";
-import { newsEmailOptOutLink } from "../../apps/realms/server/news-email-opt-out";
+import { newsEmailOptOutLink } from "../../apps/realms/server/news-email-link";
 
 const USAGE =
-  "usage: pnpm news-email render <dir> | test <address> | count | send, each with --copy <dir> [--env dev]. The copy folder holds copy.json, its images, and codes.json for test and send.";
+  "usage: pnpm news-email render <dir> | test <address> | count | send, each with --env <dev|production> --private <owner's private directory> --copy <dir>. The copy folder holds copy.json, its images, and codes.json for test and send.";
 
 type CopyLine =
   | string
@@ -31,16 +32,21 @@ interface Copy {
   lines: CopyLine[];
 }
 
-const TARGETS = {
-  production: { ...addressesOf("production"), store: ".realms-production" },
-  dev: { ...addressesOf("dev"), store: ".realms-dev" },
-} as const;
-type Target = (typeof TARGETS)[keyof typeof TARGETS];
+interface Target {
+  app: string;
+  wranglerEnv: string;
+  store: PrivateStore;
+}
 type Row = Record<string, unknown>;
 
-function addressesOf(name: keyof typeof environments) {
-  const environment = environments[name];
-  return { app: environment.origin, wranglerEnv: environment.worker };
+function targetOf(name: string | undefined, privateDirectory: string | undefined): Target {
+  if (!privateDirectory) throw new Error(USAGE);
+  const environment = environments[deploymentEnvironment(name)];
+  return {
+    app: environment.origin,
+    wranglerEnv: environment.worker,
+    store: new PrivateStore(privateDirectory, new URL("../..", import.meta.url).pathname),
+  };
 }
 
 const NAME = /^[a-z0-9-]{1,40}$/;
@@ -118,9 +124,8 @@ function wranglerFailure(status: number | null, output: string): string {
 }
 
 function privateRecord<T>(target: Target, name: string): T {
-  const store = new PrivateStore(`${process.env.HOME}/${target.store}`, new URL("../..", import.meta.url).pathname);
-  const record = store.read<T>(name);
-  if (!record) throw new Error(`${target.store}/${name} is missing`);
+  const record = target.store.read<T>(name);
+  if (!record) throw new Error(`${target.store.directory}/${name} is missing`);
   return record;
 }
 
@@ -149,10 +154,10 @@ function audienceOf(target: Target, copy: Copy) {
   return { wallets: wallets.size, accounts: accounts.size, rows: [...accounts.values()] };
 }
 
-async function render(dir: string, copyDir: string, copy: Copy) {
+async function render(target: Target, dir: string, copyDir: string, copy: Copy) {
   const lines = await linesOf(copy, copyDir, {}, false);
-  const optOut = await newsEmailOptOutLink(TARGETS.production.app, "render-only", "0x0");
-  const email = buildEmail(copy, lines, { to: "player@example.com", app: TARGETS.production.app, optOut });
+  const optOut = await newsEmailOptOutLink(target.app, "render-only", "0x0");
+  const email = buildEmail(copy, lines, { to: "player@example.com", app: target.app, optOut });
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "email.html"), inlinedHtml(email));
   writeFileSync(join(dir, "email.txt"), `Subject: ${email.subject}\n\n${email.text}\n`);
@@ -245,12 +250,12 @@ async function send(target: Target, copyDir: string, copy: Copy) {
 
 const args = process.argv.slice(2);
 const valueOf = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
-const target = valueOf("--env") ? TARGETS[valueOf("--env") as keyof typeof TARGETS] : TARGETS.production;
+const target = targetOf(valueOf("--env"), valueOf("--private"));
 const copyDir = valueOf("--copy");
 const [mode, argument] = args;
-if (!target || !copyDir) throw new Error(USAGE);
+if (!copyDir) throw new Error(USAGE);
 const copy = loadCopy(copyDir);
-if (mode === "render" && argument) await render(argument, copyDir, copy);
+if (mode === "render" && argument) await render(target, argument, copyDir, copy);
 else if (mode === "test" && argument) await test(target, argument, copyDir, copy);
 else if (mode === "count") count(target, copy);
 else if (mode === "send") await send(target, copyDir, copy);

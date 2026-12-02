@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import type { IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
-import { newsEmailOptOutLink } from "./news-email-opt-out";
+import { newsEmailOptOutLink } from "./news-email-link";
 import { routeIdentityRequest } from "./routes";
 
 const ORIGIN = "https://play.realms.party";
