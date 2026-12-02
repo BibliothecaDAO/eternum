@@ -55,6 +55,9 @@ const GUARDIAN_KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f
 const CHAIN_ID = "0x5245414c4d535f53484152445f41";
 
 let database: ReturnType<typeof createTestD1>;
+const workAfterResponses: Promise<unknown>[] = [];
+const afterResponse = (work: Promise<unknown>) => void workAfterResponses.push(work);
+const finishWorkAfterResponses = () => Promise.all(workAfterResponses.splice(0));
 /** A cache that keeps nothing, so every directory read in these tests is fresh. */
 const noCache = { match: async () => undefined, put: async () => undefined } as unknown as Cache;
 const OPERATOR_TOKEN = "operator-test-token";
@@ -330,8 +333,10 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
         fetchPage,
         fetchShard,
         readLaunchDirectory: async () => launchDirectory,
+        afterResponse,
       },
     );
+    await finishWorkAfterResponses();
     for (const header of response.headers.getSetCookie()) {
       const [pair = ""] = header.split(";");
       const separator = pair.indexOf("=");
@@ -1013,6 +1018,7 @@ describe("identity Worker", () => {
           fetchPage,
           fetchShard,
           readLaunchDirectory: async () => launchDirectory,
+          afterResponse,
         },
       );
       expect(posted.status).toBe(302);
@@ -1282,6 +1288,7 @@ describe("identity Worker", () => {
         fetchPage,
         fetchShard,
         readLaunchDirectory: async () => launchDirectory,
+        afterResponse,
       });
       expect(response.headers.get("cache-control")).toBe("public, max-age=3600");
       expect(response.headers.get("access-control-allow-origin")).toBe(docs);
@@ -3120,10 +3127,22 @@ describe("shared links", () => {
     await env.DB.prepare("DELETE FROM shards WHERE url = ?").bind(shard).run();
   });
 
+  type Browser = ReturnType<typeof createBrowser>;
+  const carriedCodes = new Map<Browser, string>();
+  const signedInBrowsers = new Set<Browser>();
+  const claimCarriedCode = async (browser: Browser) => {
+    const code = carriedCodes.get(browser);
+    if (code === undefined) return;
+    const response = await browser.request("/api/seal-code", { body: { code } });
+    if (response.status < 500) carriedCodes.delete(browser);
+  };
+
   /** A player signed in on their own browser, which the app opened (so the browser is known for the account). */
   const player = async (name: string, browser = createBrowser()) => {
     await signInWithCode(browser, `${name}@share.test`);
     const { realmsId } = (await browser.session())!.user;
+    signedInBrowsers.add(browser);
+    await claimCarriedCode(browser);
     const account = accountKey(realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, await env.GUARDIAN.publicKey()));
     await recordApprovedAccount(env.DB, account, realmsId);
     return {
@@ -3153,8 +3172,16 @@ describe("shared links", () => {
       },
     };
   };
-  const visit = async (browser: ReturnType<typeof createBrowser>, code: string) => {
+  const pastFirstWeek = (who: { realmsId: string }) =>
+    env.DB.prepare(
+      `UPDATE "user" SET "createdAt" = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-8 days') WHERE "realmsId" = ?`,
+    )
+      .bind(who.realmsId)
+      .run();
+  const visit = async (browser: Browser, code: string) => {
     const response = await browser.request(`/api/shares/${code}/visit`, { method: "POST" });
+    if (response.ok && !carriedCodes.has(browser)) carriedCodes.set(browser, code);
+    if (signedInBrowsers.has(browser)) await claimCarriedCode(browser);
     return [response.status, await response.json()] as [number, any];
   };
 
@@ -3285,19 +3312,15 @@ describe("shared links", () => {
     expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
   });
 
-  it("gives a new account to the first link its browser opened, and never an account older than the visit", async () => {
+  it("joins the account that signs in on a browser to the first link that browser opened, once", async () => {
     const first = await player("sharer-first");
     const second = await player("sharer-second");
-    const already = await player("already-playing");
     const browser = createBrowser();
     await visit(browser, await first.share(4));
     await visit(browser, await second.share(4));
-    await signInWithCode(browser, "already-playing@share.test");
-    await browser.session();
     await player("friend-first-touch", browser);
-    expect((await first.tally()).joined).toBe(1);
-    expect((await second.tally()).joined).toBe(0);
-    expect(already.realmsId).not.toBe("");
+    await player("friend-second-touch", browser);
+    expect([(await first.tally()).joined, (await second.tally()).joined]).toEqual([1, 0]);
   });
 
   it("joins no one's link to the sharer's own new account on their own browser", async () => {
@@ -3305,6 +3328,91 @@ describe("shared links", () => {
     const code = await sharer.share(5);
     await visit(sharer.browser, code);
     await player("sharer-alt-second", sharer.browser);
+    expect((await sharer.tally()).joined).toBe(0);
+  });
+
+  const typeCode = async (who: Awaited<ReturnType<typeof player>>, code: string) => {
+    const response = await who.browser.request("/api/seal-code", { body: { code } });
+    return [response.status, await response.json()] as [number, unknown];
+  };
+  const typedInvite = async (who: Awaited<ReturnType<typeof player>>) =>
+    ((await (await who.browser.request("/api/shares/invite", { method: "POST" })).json()) as { code: string }).code;
+
+  it("joins a new account to the sharer whose invite code it types into the code field, once, and names them", async () => {
+    const sharer = await player("typed-sharer");
+    await env.DB.prepare(`UPDATE "user" SET "name" = 'Emberhand' WHERE "realmsId" = ?`).bind(sharer.realmsId).run();
+    const friend = await player("typed-friend");
+    const code = await typedInvite(sharer);
+    expect(await typeCode(friend, code.toLowerCase())).toEqual([
+      200,
+      expect.objectContaining({ invite: { name: "Emberhand" } }),
+    ]);
+    expect((await sharer.tally()).joined).toBe(1);
+    expect(await typeCode(friend, code)).toEqual([409, { error: "referrer_held" }]);
+    expect((await sharer.tally()).joined).toBe(1);
+  });
+
+  it("joins a signed-in account to a link it opens right away, and names an unnamed sharer as no one", async () => {
+    const sharer = await player("opened-sharer");
+    const friend = await player("opened-friend");
+    expect((await visit(friend.browser, await sharer.share(11)))[0]).toBe(200);
+    expect((await sharer.tally()).joined).toBe(1);
+    const own = await player("opened-own");
+    await visit(own.browser, await own.share(11));
+    expect((await own.tally()).joined).toBe(0);
+    const unnamed = await player("typed-unnamed-sharer");
+    const late = await player("typed-unnamed-friend");
+    expect(await typeCode(late, await typedInvite(unnamed))).toEqual([
+      200,
+      expect.objectContaining({ invite: { name: null } }),
+    ]);
+  });
+
+  it("refuses a typed invite code to its own sharer, and to an account on a browser the sharer signed in on, which may still type another's", async () => {
+    const sharer = await player("typed-own");
+    const code = await typedInvite(sharer);
+    expect(await typeCode(sharer, code)).toEqual([409, { error: "own_invite_code" }]);
+    const alt = await player("typed-own-alt", sharer.browser);
+    expect(await typeCode(alt, code)).toEqual([409, { error: "own_invite_code" }]);
+    expect((await sharer.tally()).joined).toBe(0);
+    const other = await player("typed-own-other");
+    expect((await typeCode(alt, await typedInvite(other)))[0]).toBe(200);
+    expect((await other.tally()).joined).toBe(1);
+  });
+
+  it("keeps the referrer a link gave an account when it types another sharer's invite code", async () => {
+    const first = await player("typed-first-link");
+    const second = await player("typed-second-code");
+    const browser = createBrowser();
+    await visit(browser, await first.share(17));
+    const friend = await player("typed-linked-friend", browser);
+    expect(await typeCode(friend, await typedInvite(second))).toEqual([409, { error: "referrer_held" }]);
+    expect((await first.tally()).joined).toBe(1);
+    expect((await second.tally()).joined).toBe(0);
+  });
+
+  it("takes a typed invite code only in an account's first week, and only before it earns Glory", async () => {
+    const sharer = await player("typed-window");
+    const code = await typedInvite(sharer);
+    const old = await player("typed-old-friend");
+    await pastFirstWeek(old);
+    expect(await typeCode(old, code)).toEqual([409, { error: "account_too_old" }]);
+    const playing = await player("typed-playing-friend");
+    playing.earn(10);
+    expect(await typeCode(playing, code)).toEqual([409, { error: "already_playing" }]);
+    expect((await sharer.tally()).joined).toBe(0);
+  });
+
+  it("answers a typed invite code and an opened link while Herald's games are down, and joins neither", async () => {
+    const sharer = await player("outage-sharer");
+    const code = await typedInvite(sharer);
+    const link = await sharer.share(8);
+    const friend = await player("outage-friend");
+    const games = heralds.get(`${shard}/games`);
+    heralds.delete(`${shard}/games`);
+    expect(await typeCode(friend, code)).toEqual([503, { error: "season_unavailable" }]);
+    expect((await visit(friend.browser, link))[0]).toBe(200);
+    heralds.set(`${shard}/games`, games);
     expect((await sharer.tally()).joined).toBe(0);
   });
 
@@ -3594,6 +3702,9 @@ describe("shared links", () => {
     const titans = orders.find(({ fullOrderName }) => fullOrderName === "Order of Titans")!;
     await sharer.browser.request("/api/order-intent", { body: { order: titans.orderId } });
     const code = await inviteCode(sharer);
+    const first = await joinBy(code, "two-games-first");
+    const third = await joinBy(code, "two-games-third");
+    const second = await joinBy(code, "two-games-second");
     heralds.set(`${shard}/games`, {
       chain: chainId,
       games: [gameId, otherGame].map((id) => ({
@@ -3608,9 +3719,6 @@ describe("shared links", () => {
       publishGames();
       heralds.delete(`${shard}/games/${otherGame}/snapshot?models=RaceMember%2CStructure`);
     });
-    const first = await joinBy(code, "two-games-first");
-    const third = await joinBy(code, "two-games-third");
-    const second = await joinBy(code, "two-games-second");
     first.earn(FRIEND_GLORY);
     third.earn(FRIEND_GLORY);
     await minuteCron();
@@ -3697,12 +3805,13 @@ describe("shared links", () => {
     expect((await createBrowser().request("/api/shares/joined")).status).toBe(401);
   });
 
-  it("offers an account made before it opened a friend's invite that invite's Aspect, the latest it opened, and counts no join for it", async () => {
+  it("offers an account past its first week the Aspect of the first invite it opened, and counts no join for it", async () => {
     const sharer = await player("inviter-of-old-hand");
     await env.DB.prepare(`UPDATE "user" SET "name" = 'Maren' WHERE "realmsId" = ?`).bind(sharer.realmsId).run();
     publishAspects(sharer.account, 2);
     const code = await inviteCode(sharer);
     const oldHand = await player("old-hand");
+    await pastFirstWeek(oldHand);
     expect(await (await oldHand.browser.request("/api/shares/joined")).json()).toBeNull();
     await visit(sharer.browser, code);
     expect(await (await sharer.browser.request("/api/shares/joined")).json()).toBeNull();
@@ -3716,14 +3825,8 @@ describe("shared links", () => {
     publishAspects(later.account, 4);
     const laterCode = await inviteCode(later);
     await visit(oldHand.browser, laterCode);
-    const future = `UPDATE "share_visits" SET "at" = '2099-01-01T00:00:00.000Z' WHERE "code" = ?`;
-    await env.DB.prepare(future).bind(laterCode).run();
     expect(await sharer.tally()).toMatchObject({ visits: 1, joined: 0 });
-    expect(await (await oldHand.browser.request("/api/shares/joined")).json()).toEqual({
-      ...offered,
-      moment: 4,
-      name: "Corin",
-    });
+    expect(await (await oldHand.browser.request("/api/shares/joined")).json()).toEqual(offered);
   });
 
   it("unfurls an invite as the sharer inviting to Frontier, whatever their Aspect", async () => {

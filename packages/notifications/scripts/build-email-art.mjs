@@ -75,9 +75,7 @@ const mark = await lettered();
 const entries = [];
 for (const [id, art] of Object.entries(ART)) {
   const jpeg = await header(art, mark);
-  entries.push(
-    `  /** ${art.painting}, ${Math.round(jpeg.length / 1024)} KB. */\n  "${id}": { title: ${JSON.stringify(art.title)}, jpeg: "${jpeg.toString("base64")}" },`,
-  );
+  entries.push(`  "${id}": { title: ${JSON.stringify(art.title)}, jpeg: "${jpeg.toString("base64")}" },`);
 }
 await writeFile(
   out,

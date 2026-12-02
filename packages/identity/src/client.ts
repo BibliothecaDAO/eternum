@@ -15,6 +15,7 @@ import {
 } from "@bibliothecadao/notifications";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
+import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
 import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
@@ -192,6 +193,7 @@ const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
   season: Schema.optional(codeSeasonSchema),
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  invite: Schema.optional(Schema.Struct({ name: Schema.NullOr(Schema.String) })),
   redeemed: Schema.optional(
     Schema.Struct({
       kind: Schema.Literals(REDEEM_CODE_KINDS),
@@ -214,7 +216,7 @@ export type GiftedSealCode = typeof giftedSealCodeSchema.Type;
 const giftedSealCodesSchema = Schema.Struct({ gifts: Schema.Array(giftedSealCodeSchema) });
 const accountPurchaseSchema = Schema.Struct({
   id: Schema.String,
-  rail: Schema.Literals(["starknet", "evm", "solana", "stripe"]),
+  rail: Schema.Literals(PURCHASE_RAILS),
   target: Schema.Union([
     Schema.Struct({ kind: Schema.Literal("fragments"), fragments: Schema.Number }),
     Schema.Struct({ kind: Schema.Literal("pack"), packId: Schema.String, gift: Schema.Boolean }),
@@ -243,7 +245,19 @@ const accountHistorySchema = Schema.Struct({
   redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
 });
 export type AccountHistory = typeof accountHistorySchema.Type;
-export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable", "welcome_pack_held"] as const;
+export const SEAL_CODE_REFUSALS = [
+  "invalid_code",
+  "code_unavailable",
+  "welcome_pack_held",
+  "own_invite_code",
+  "referrer_held",
+  "account_too_old",
+  "already_playing",
+] as const;
+export type InviteRefusal = Extract<
+  SealCodeRefusal,
+  "own_invite_code" | "referrer_held" | "account_too_old" | "already_playing"
+>;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
   (SEAL_CODE_REFUSALS as readonly (string | undefined)[]).includes(code);
@@ -382,7 +396,7 @@ const fragmentPriceSchema = Schema.Struct({
 });
 export type FragmentPrice = typeof fragmentPriceSchema.Type;
 const fragmentPaymentSchema = Schema.Struct({
-  state: Schema.Literals(["delivering", "delivered"]),
+  state: Schema.Literals(["awaiting", "delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
   giftEventId: Schema.optional(Schema.String),
@@ -813,7 +827,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(openedShareSchema),
     );
 
-  /** The link this account came by (the first another player's that its browser opened before it was made); null for none. */
   const joinedShare = async (): Promise<JoinedShare> =>
     readJson(await request("/shares/joined", { method: "GET", cache: "no-store" }), decode(joinedShareSchema));
 
@@ -843,9 +856,9 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(fragmentPaymentSchema),
     );
 
-  const fragmentPayment = async (transactionHash: string): Promise<FragmentPayment> =>
+  const fragmentQuoteStatus = async (quoteId: string): Promise<FragmentPayment> =>
     readJson(
-      await request(`/shop/fragments/pay/${encodeURIComponent(transactionHash)}`, { method: "GET", cache: "no-store" }),
+      await request(`/shop/fragments/quote/${encodeURIComponent(quoteId)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPaymentSchema),
     );
 
@@ -885,9 +898,9 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(fragmentPaymentSchema),
     );
 
-  const externalPayment = async (txHash: string): Promise<FragmentPayment> =>
+  const externalQuoteStatus = async (quoteId: string): Promise<FragmentPayment> =>
     readJson(
-      await request(`/shop/external/pay/${encodeURIComponent(txHash)}`, { method: "GET", cache: "no-store" }),
+      await request(`/shop/external/quote/${encodeURIComponent(quoteId)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPaymentSchema),
     );
 
@@ -994,11 +1007,11 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     giveFragments,
     priceFragments,
     payFragments,
-    fragmentPayment,
+    fragmentQuoteStatus,
     shopPaymentMethods,
     quoteExternalPayment,
     payExternalPayment,
-    externalPayment,
+    externalQuoteStatus,
     createStripeIntent,
     stripePayment,
     getPushConfiguration: () => pushRequest("config", decode(pushConfigurationSchema)),

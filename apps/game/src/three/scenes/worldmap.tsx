@@ -639,6 +639,7 @@ const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 // The entry's models took up to ~3 s to prepare on a phone stand-in (CPU 4×); a slower phone keeps headroom before the
 // doorway gives up waiting for them.
 const ENTRY_MODELS_WAIT_MS = 10_000;
+const EXPLORE_PREWARM_STEP_GAP_MS = 200;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
 const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
 /** What a refused order says when its error names no reason. */
@@ -4398,7 +4399,8 @@ export default class WorldmapScene extends WarpTravel {
    */
   private async waitForEntryModels(): Promise<void> {
     this.armyManager.prepareCharacterRuntime();
-    if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS)) === "timed-out") {
+    const warming = this.compilePipelines.blocksFrames?.() ? this.warmWhatPlayDrawsNext(0) : Promise.resolve();
+    if ((await whenModelPreparationSettles(ENTRY_MODELS_WAIT_MS, warming)) === "timed-out") {
       console.warn(`[Worldmap] entry models still preparing after ${ENTRY_MODELS_WAIT_MS}ms; entering anyway`);
     }
     await this.compilePipelines(this.scene, this.scene);
@@ -7745,16 +7747,20 @@ export default class WorldmapScene extends WarpTravel {
 
   private scheduleExploreAssetPrewarm(): void {
     afterWorldInteractive(() => {
-      if (this.explorePrewarmCancelled) return;
+      if (this.explorePrewarmCancelled || this.compilePipelines.blocksFrames?.()) return;
       this.explorePrewarmHandle = window.setTimeout(() => {
         this.explorePrewarmHandle = null;
-        this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareWhileIdle();
-        if (!this.compilePipelines.blocksFrames?.()) void this.runExploreAssetPrewarm();
+        void this.warmWhatPlayDrawsNext(EXPLORE_PREWARM_STEP_GAP_MS);
       }, 1_500);
     });
   }
 
-  private async runExploreAssetPrewarm(): Promise<void> {
+  private async warmWhatPlayDrawsNext(stepGapMs: number): Promise<void> {
+    this.sceneManager.getSceneByName(SceneName.Hexception)?.prepareAhead();
+    await this.runExploreAssetPrewarm(stepGapMs);
+  }
+
+  private async runExploreAssetPrewarm(stepGapMs: number): Promise<void> {
     const steps: Array<() => Promise<void>> = [
       () => this.mapSiteManager.prewarmExploreSites(),
       () => this.structureManager.prewarmExploreModels(),
@@ -7770,6 +7776,7 @@ export default class WorldmapScene extends WarpTravel {
           console.warn("[WorldMap] Idle explore asset prewarm step failed", error);
         }
       }
+      if (stepGapMs === 0) continue;
       await new Promise<void>((resolve) => {
         if (this.explorePrewarmCancelled) {
           resolve();
@@ -7778,7 +7785,7 @@ export default class WorldmapScene extends WarpTravel {
         this.explorePrewarmHandle = window.setTimeout(() => {
           this.explorePrewarmHandle = null;
           resolve();
-        }, 200);
+        }, stepGapMs);
       });
     }
   }

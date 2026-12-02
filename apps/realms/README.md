@@ -65,13 +65,16 @@ picked before the season, else none (the friend picks); while Herald cannot read
 `moment`, and `GET /api/shares/joined`, which founding reads, answers `503 aspect_unavailable`. Links shared under the
 earlier per-game invite keep working and resolve the same way.
 
-Sign-up reports nothing of its own. Settlement gives each account made after one of its browsers opened another player's
-link to the first such link (first touch), never to the sharer's own accounts or any account on a browser the sharer was
-signed in on, joined when the account was made. A join counts as activated the first time the account's homes hold
-`FRIEND_GLORY` Glory in any of the listed shard's open Season games, as its Herald's `RaceMember` rows say, whatever
-kind of link brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer
-leaves its joins for the next read. A sharer's tally read settles that sharer's joins; the operator's report and the
-minute cron settle every join.
+A friend joins through one claim, `POST /api/seal-code` with a share code: typed in the code field, or carried by the
+landing, which keeps the first code its browser opened and posts it once an account is signed in there (at once when one
+already is), again only while identity cannot answer. The claim joins an account in its first `INVITE_CODE_DAYS` days
+(`@realms-world/identity`) with no referrer and no Glory, never the sharer's own and never an account on a browser the
+sharer was signed in on, once, dated when the account was made; a Herald that cannot say whether the account holds Glory
+answers `503 season_unavailable`. A join counts as activated the first time the account's homes hold `FRIEND_GLORY`
+Glory in any of the listed shard's open Season games, as its Herald's `RaceMember` rows say, whatever kind of link
+brought it (a shared day or the invite). Only games that have not ended settle. A Herald that cannot answer leaves its
+joins for the next read. A sharer's tally read settles that sharer's activations; the operator's report and the minute
+cron settle every one.
 
 Every link pays its sharer `FRIEND_FRAGMENTS` once per activated friend, in the game the friend reached the Glory in,
 with no cap (in `packages/types/src/constants/shop.ts`). A friend on the sharer's mailbox, or on one any already paid
@@ -80,7 +83,7 @@ is the credit's id on chain (`friend:<friend>`); settlement sends unpaid rows to
 `ValueOperator.creditFragments`, which calls `credit_fragments`, and marks a row paid once the relay accepts it. A
 refused or lost delivery is retried on the next settle, and the chain pays an id once. A visit from the sharer's own
 browsers is never counted. A friend who opens the link in one browser (X's in-app browser) and signs up in another is
-not the link's: the browser id is the only tie.
+not the link's unless they type its code: the landing keeps the code in the browser that opened it.
 
 The link unfurls as its own. The Worker also takes the app's `/s/*` route. It serves the page the host serves, with its
 title, description and address saying who shared which moment (`SHARED_MOMENT_WORDS`), and its `og:image` and

@@ -5,11 +5,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 /** The identity service: a shared link's visit, as its route answers it. */
-const service = vi.hoisted(() => ({ openShare: vi.fn() }));
+const service = vi.hoisted(() => ({ openShare: vi.fn(), redeemSealCode: vi.fn() }));
+const identity = vi.hoisted(() => ({
+  current: { status: "signed-out", session: null } as { status: string; session: unknown },
+}));
 vi.mock("@/hooks/context/identity-session", async (original) => ({
   ...(await original<typeof import("@/hooks/context/identity-session")>()),
   identityClient: service,
-  useIdentitySession: () => ({ status: "signed-out", session: null }),
+  useIdentitySession: () => identity.current,
 }));
 
 const season = vi.hoisted(() => ({ calendar: { data: undefined as unknown } }));
@@ -23,6 +26,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import { setViewportWidth } from "../frame/test-viewport";
 import { SharedLinkPage } from "./shared-link-page";
+import { useClaimCarriedShareCode } from "./own-shares";
 import { COUNTDOWN_WORDS, SHARED_LINK_WORDS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -31,6 +35,9 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(390);
   service.openShare.mockReset();
+  service.redeemSealCode.mockReset();
+  identity.current = { status: "signed-out", session: null };
+  localStorage.clear();
   season.calendar = { data: undefined };
   host = document.createElement("div");
   document.body.append(host);
@@ -155,4 +162,53 @@ it("names Frontier once, as its crest, with the shared day as the page's one hea
     await open("/s/ABCD2345");
     expect(frontierNames()).toEqual(["Ashwalker shared Day 12 of Frontier", "Frontier"]);
   }
+});
+
+const CarriedCodeClaim = () => {
+  useClaimCarriedShareCode();
+  return null;
+};
+const signIn = async () => {
+  identity.current = { status: "signed-in", session: { user: { realmsId: "friend-realms-id" } } };
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <CarriedCodeClaim />
+      </QueryClientProvider>,
+    ),
+  );
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+};
+
+it("hands the first link a browser opened to the account that signs in on it, once, and again only while identity cannot answer", async () => {
+  service.openShare.mockResolvedValue({ kind: "frontier-day", moment: 12, name: "Ashwalker" });
+  await open("/s/ABCD2345");
+  await open("/s/WXYZ2345");
+  expect(service.redeemSealCode).not.toHaveBeenCalled();
+
+  service.redeemSealCode.mockRejectedValueOnce(new IdentityRequestError(503, "season_unavailable"));
+  await signIn();
+  service.redeemSealCode.mockResolvedValueOnce({ held: false, invite: { name: "Ashwalker" } });
+  await signIn();
+  await signIn();
+  expect(service.redeemSealCode.mock.calls).toEqual([["ABCD2345"], ["ABCD2345"]]);
+});
+
+it("drops a carried code identity refused, so the next account on the browser is not offered it", async () => {
+  service.openShare.mockResolvedValue({ kind: "frontier-day", moment: 12, name: "Ashwalker" });
+  await open("/s/ABCD2345");
+  service.redeemSealCode.mockRejectedValueOnce(new IdentityRequestError(409, "own_invite_code"));
+  await signIn();
+  await signIn();
+  expect(service.redeemSealCode.mock.calls).toEqual([["ABCD2345"]]);
+});
+
+it("hands a link opened by an account already signed in to that account at once", async () => {
+  identity.current = { status: "signed-in", session: { user: { realmsId: "friend-realms-id" } } };
+  service.openShare.mockResolvedValue({ kind: "frontier-day", moment: 12, name: "Ashwalker" });
+  service.redeemSealCode.mockResolvedValue({ held: false, invite: { name: "Ashwalker" } });
+  await open("/s/ABCD2345");
+  expect(service.redeemSealCode.mock.calls).toEqual([["ABCD2345"]]);
 });

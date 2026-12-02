@@ -5,7 +5,9 @@ import {
   normalizeSolanaSignature,
   readSolanaRecentBlockhash,
   lamportsFor,
+  readSolanaQuoteNamer,
   readSolanaTransfer,
+  readSolanaTreasuryPayments,
   readSolUsd,
   verifySolanaTransaction,
   type SolanaTransactionResult,
@@ -284,5 +286,54 @@ describe("Solana mainnet USDC verification", () => {
     await expect(read(pyth, publishedAt + 60, btoa(String.fromCharCode(...otherFeed)))).rejects.toThrow(
       "sol_usd_feed_wrong_feed",
     );
+  });
+});
+
+const answering = (answers: Record<string, (params: unknown[]) => unknown>) => {
+  const asked: { method: string; params: unknown[] }[] = [];
+  const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
+    asked.push({ method, params });
+    return Response.json({ jsonrpc: "2.0", id: 1, result: answers[method]!(params) });
+  }) as typeof fetch;
+  return { fetchImpl, asked };
+};
+
+describe("unreported payments to the Solana treasury", () => {
+  it("lists the treasury's and its USDC account's succeeded signatures since the window opened, each once", async () => {
+    const { fetchImpl, asked } = answering({
+      getTokenAccountsByOwner: () => ({ value: [{ pubkey: "UsdcAccount" }] }),
+      getSignaturesForAddress: ([address]) =>
+        address === RAIL.treasury
+          ? [
+              { signature: "a", err: null, blockTime: 2_000 },
+              { signature: "old", err: null, blockTime: 999 },
+              { signature: "failed", err: { InstructionError: [0, "x"] }, blockTime: 2_000 },
+            ]
+          : [
+              { signature: "b", err: null, blockTime: 1_500 },
+              { signature: "a", err: null, blockTime: 2_000 },
+            ],
+    });
+    const paid = await readSolanaTreasuryPayments({
+      rpcUrl: "https://sol.test",
+      usdc: RAIL.usdc,
+      treasury: RAIL.treasury,
+      since: 1_000,
+      fetchImpl,
+    });
+    expect(paid).toEqual(["a", "b"]);
+    expect(asked.filter(({ method }) => method === "getSignaturesForAddress").map(({ params }) => params[0])).toEqual([
+      RAIL.treasury,
+      "UsdcAccount",
+    ]);
+  });
+
+  it("names the quote its memo carries, from one read of the transaction", async () => {
+    const { fetchImpl, asked } = answering({ getTransaction: () => buildSolanaTx() });
+    const names = await readSolanaQuoteNamer({ rpcUrl: "https://sol.test", signature: SIGNATURE, fetchImpl });
+    expect(names({ token: RAIL.usdc, treasury: RAIL.treasury, quoteId: QUOTE_ID })).toBe(true);
+    expect(names({ token: RAIL.usdc, treasury: RAIL.treasury, quoteId: "another" })).toBe(false);
+    expect(asked).toHaveLength(1);
   });
 });

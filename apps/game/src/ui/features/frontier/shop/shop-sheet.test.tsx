@@ -8,6 +8,12 @@ vi.mock("@/runtime/distribution-channel", () => ({
   allowsWebCheckout: () => appChannel.current === "web",
 }));
 
+const signedInPlayer = vi.hoisted(() => ({ current: null as string | null }));
+vi.mock("@/shell/herald", async (original) => ({
+  ...(await original<typeof import("@/shell/herald")>()),
+  useRealmsPlayer: () => ({ data: signedInPlayer.current }),
+}));
+
 const settling = vi.hoisted(() => ({ answer: null as Promise<string> | null }));
 vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
@@ -79,6 +85,8 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   appChannel.current = "web";
+  signedInPlayer.current = null;
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -494,6 +502,33 @@ describe("the shop", () => {
         selection: { kind: "direct", target: { kind: "pack", packId } },
       });
     }
+    useInGameShopCheckoutStore.getState().close();
+  });
+
+  it("opens the in-game checkout on its own only for a payment the player sent and the shop has not delivered", () => {
+    useInGameShopCheckoutStore.getState().close();
+    signedInPlayer.current = "0xpayer";
+    renderShop([]);
+    expect(useInGameShopCheckoutStore.getState().request).toBeNull();
+
+    localStorage.setItem(
+      "realms.payment-in-flight:0xpayer",
+      JSON.stringify({
+        quoteId: "quote-1",
+        rail: "starknet",
+        fragments: 500,
+        owner: null,
+        nonce: null,
+        hash: "0xsent",
+        expiresAt: null,
+        at: 1,
+      }),
+    );
+    renderShop([]);
+    expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
+      game: { chainId: "0x1", gameId: 1 },
+      selection: null,
+    });
     useInGameShopCheckoutStore.getState().close();
   });
 

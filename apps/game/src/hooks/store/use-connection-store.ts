@@ -1,6 +1,6 @@
 import { create } from "zustand";
 
-type StreamStatus = "connected" | "reconnecting" | "failed";
+type StreamStatus = "connected" | "reconnecting" | "failed" | "outdated";
 
 interface ConnectionState {
   /** Herald's stream: greeted, being retried, or failed to apply what it sent. */

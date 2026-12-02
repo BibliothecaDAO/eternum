@@ -1,6 +1,7 @@
 import { GameOnOlderNumbersError, ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
 import type { GameRefusal } from "@/ui/features/game-entry/doorway/doorway-view";
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
+import { GraphicsBlockedError } from "@/three/renderer-backend";
 
 type GameRouteView = "error" | "loading" | "ready" | "reconnect" | "redirect";
 
@@ -42,5 +43,6 @@ export const resolveGameRouteView = ({
 export const refusalOf = (error: unknown): GameRefusal | undefined => {
   if (error instanceof GameOnOlderNumbersError) return "older-numbers";
   if (error instanceof ShardReleaseMismatchError) return "release";
+  if (error instanceof GraphicsBlockedError) return "graphics-blocked";
   return undefined;
 };

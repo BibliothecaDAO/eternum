@@ -38,9 +38,9 @@ const withSplit = (
 describe("Ekubo LORDS price", () => {
   it("asks what LORDS buys exactly the dollars asked in USDC, and answers the LORDS it takes", async () => {
     const { get, asked } = answering(lordsForUsdc);
-    expect(await ekuboLordsWeiFor(100, get)).toBe(272_351_834_878_586_029_200n);
+    expect(await ekuboLordsWeiFor(100, get)).toBe(263_622_703_454_300_439_000n);
     expect(asked[0]!.url).toBe(
-      `${QUOTER}/-1000000/${MAINNET_TOKENS.usdcE.address}/${LORDS_ADDRESS}`,
+      `${QUOTER}/-1000000/${MAINNET_TOKENS.usdc.address}/${LORDS_ADDRESS}`,
     );
     expect(asked[0]!.init?.redirect).toBe("manual");
   });
@@ -52,7 +52,7 @@ describe("Ekubo LORDS price", () => {
       splits: [0, 1].map(() => ({ ...split, amount_specified: "-500000" })),
     };
     expect(await ekuboLordsWeiFor(100, answering(halves).get)).toBe(
-      272_351_834_878_586_029_200n,
+      263_622_703_454_300_439_000n,
     );
   });
 });

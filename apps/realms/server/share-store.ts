@@ -1,5 +1,5 @@
 import { FRIEND_FRAGMENTS } from "@bibliothecadao/types";
-import { profileOfIdentityUser } from "@realms-world/identity";
+import { INVITE_CODE_DAYS, profileOfIdentityUser } from "@realms-world/identity";
 import type { InvitedFriendState, ShareKind, ShareChannel, ShareMoment, ShareTally } from "@realms-world/identity";
 
 import { newPublicCode } from "./public-codes";
@@ -93,6 +93,13 @@ const namedLink = (row: NamedLinkRow | null): NamedLink | null =>
 /** A new code takes another try only when it collides with another link's; eight letters make that rare. */
 const CODE_ATTEMPTS = 4;
 
+type CodeTaken = (code: string) => Promise<boolean>;
+
+const freshCode = async (taken: CodeTaken): Promise<string | null> => {
+  const code = newPublicCode();
+  return (await taken(code)) ? null : code;
+};
+
 /**
  * A visit counts for a link only from a browser its sharer was never signed in on: the sharer opening their own post
  * is no reach. `v` is the visit, `l` its link.
@@ -130,16 +137,18 @@ export function createShareStore(db: D1Database) {
       .first<{ code: string }>();
 
   /** The sharer's link for one moment, made on first ask and the same ever after. Safe to repeat, and to race. */
-  const linkFor = async (sharer: string, moment: ShareMoment, now: number): Promise<string> => {
+  const linkFor = async (sharer: string, moment: ShareMoment, now: number, taken: CodeTaken): Promise<string> => {
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
       const held = await linkOf(sharer, moment);
       if (held) return held.code;
+      const code = await freshCode(taken);
+      if (code === null) continue;
       await db
         .prepare(
           `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at")
            VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
         )
-        .bind(newPublicCode(), sharer, moment.kind, moment.chainId, moment.gameId, moment.moment, now)
+        .bind(code, sharer, moment.kind, moment.chainId, moment.gameId, moment.moment, now)
         .run();
     }
     throw new Error("share_code_unavailable");
@@ -154,16 +163,18 @@ export function createShareStore(db: D1Database) {
       .bind(sharer, INVITE)
       .first<{ code: string }>();
 
-  const inviteFor = async (sharer: string, now: number): Promise<string> => {
+  const inviteFor = async (sharer: string, now: number, taken: CodeTaken): Promise<string> => {
     for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
       const held = await inviteOf(sharer);
       if (held) return held.code;
+      const code = await freshCode(taken);
+      if (code === null) continue;
       await db
         .prepare(
           `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at")
            VALUES (?, ?, ?, NULL, NULL, ?, ?) ON CONFLICT DO NOTHING`,
         )
-        .bind(newPublicCode(), sharer, INVITE, INVITE_MOMENT, now)
+        .bind(code, sharer, INVITE, INVITE_MOMENT, now)
         .run();
     }
     throw new Error("share_code_unavailable");
@@ -228,7 +239,7 @@ export function createShareStore(db: D1Database) {
          JOIN "account_browsers" b ON b."browser" = v."browser"
          JOIN "user" u ON u."realmsId" = l."sharer"
          WHERE b."realmsId" = ?1 AND l."sharer" <> ?1 AND l."kind" = ?2
-         ORDER BY julianday(v."at") DESC LIMIT 1`,
+         ORDER BY julianday(v."at") LIMIT 1`,
       )
       .bind(account, INVITE)
       .first<NamedLinkRow>()
@@ -244,25 +255,31 @@ export function createShareStore(db: D1Database) {
       .bind(code, browser, via)
       .run();
 
-  /**
-   * Gives each account made after one of its browsers opened another player's link to that link: the first such visit
-   * (first touch) and only once, joined when the account was made, however late a read settles it. The sharer's own
-   * accounts, and any account on a browser the sharer was signed in on, join no one's link.
-   */
-  const settleJoins = () =>
+  const recordJoin = (friend: string, code: string) =>
     db
       .prepare(
         `INSERT OR IGNORE INTO "share_joins" ("friend", "code", "joined_at")
-         SELECT b."realmsId", v."code", CAST(strftime('%s', u."createdAt") AS INTEGER)
-         FROM "share_visits" v
-         JOIN "share_links" l ON l."code" = v."code"
-         JOIN "account_browsers" b ON b."browser" = v."browser"
-         JOIN "user" u ON u."realmsId" = b."realmsId"
-         WHERE julianday(v."at") < julianday(u."createdAt") AND b."realmsId" <> l."sharer" AND ${OTHERS_VISIT}
-           AND NOT EXISTS (SELECT 1 FROM "share_joins" j WHERE j."friend" = b."realmsId")
-         ORDER BY julianday(v."at")`,
+         SELECT "realmsId", ?2, CAST(strftime('%s', "createdAt") AS INTEGER) FROM "user" WHERE "realmsId" = ?1`,
       )
+      .bind(friend, code)
       .run();
+
+  const sharesBrowserWith = async (code: string, friend: string) =>
+    (await db
+      .prepare(
+        `SELECT 1 AS "shared" FROM "share_links" l JOIN "account_browsers" s ON s."realmsId" = l."sharer"
+         JOIN "account_browsers" f ON f."browser" = s."browser" WHERE l."code" = ?1 AND f."realmsId" = ?2`,
+      )
+      .bind(code, friend)
+      .first()) !== null;
+
+  const isNewAccount = async (friend: string) =>
+    (await db
+      .prepare(
+        `SELECT 1 AS "fresh" FROM "user" WHERE "realmsId" = ? AND julianday('now') <= julianday("createdAt") + ?`,
+      )
+      .bind(friend, INVITE_CODE_DAYS)
+      .first()) !== null;
 
   const pendingJoins = async (sharer?: string): Promise<PendingJoin[]> =>
     (
@@ -444,7 +461,9 @@ export function createShareStore(db: D1Database) {
     openedInvite,
     inviteFor,
     recordVisit,
-    settleJoins,
+    recordJoin,
+    sharesBrowserWith,
+    isNewAccount,
     pendingJoins,
     recordFriendPayout,
     unpaidPayouts,

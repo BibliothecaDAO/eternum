@@ -1,6 +1,7 @@
 ---
 title: Live dashboard
-description: Live Frontier counts for realms, Aspect standings, daily activity, player actions, and top Glory earners
+description:
+  Live Frontier counts for realms, revenue, Aspect standings, daily activity, player actions, and top Glory earners
 ---
 
 import { LiveDashboard } from "@/components/LiveDashboard";
@@ -13,7 +14,8 @@ This dashboard reads confirmed Frontier counts directly in your browser from **{
 {DASHBOARD_CONFIG.cacheHours} hour, or you can click **Refresh now** to fetch the latest block.
 
 The selector defaults to the Season 1 game once it opens and shows the active testnet before launch. **Player actions**
-count confirmed transactions that recorded a timed story or battle once each.
+count confirmed transactions that recorded a timed story or battle once each. **Revenue** counts paid purchases only, in
+US dollars at the price each buyer was quoted; refunded and undelivered payments are left out.
 
 <LiveDashboard />
 

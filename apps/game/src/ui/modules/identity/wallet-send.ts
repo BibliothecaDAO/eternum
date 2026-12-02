@@ -51,6 +51,7 @@ export const sendFromWallet = async (
   provider: ProviderInterface,
   onSigned: (hash: string) => void,
   closed: AbortSignal,
+  onAsking?: (nonce: string) => (() => void) | void,
 ): Promise<WalletSendOutcome> => {
   if (!isSameStarknetAddress(account.address, owner)) throw new WrongWalletError(owner);
   const gas = await feeBalanceOf(provider, account.address);
@@ -65,21 +66,18 @@ export const sendFromWallet = async (
   }
   if (gas < fee) return { kind: "no-strk" };
   if (closed.aborted) return { kind: "abandoned" };
-  // Kept before the wallet opens: nothing is sent if this browser cannot keep it.
-  const intent = { via: "wallet", owner, calls: JSON.stringify(calls), hash: null, at: Date.now() } as const;
-  rememberUncertain(intent);
+  const release = onAsking?.(await provider.getNonceForAddress(owner, "latest"));
   let sent: string;
   try {
     ({ transaction_hash: sent } = await account.execute(calls));
   } catch (error) {
     // Only the wallet's own refusal proves nothing went; a lost answer may have been sent, and stays uncertain.
     if (!isWalletRefusal(error)) return { kind: "unconfirmed" };
-    forgetUncertain(owner);
+    release?.();
     throw error;
   }
-  rememberUncertain({ ...intent, hash: sent });
   onSigned(sent);
-  return settled(owner, await landedOrRefused(provider, sent));
+  return landedOrRefused(provider, sent);
 };
 
 /** The paymaster built something other than these calls on this chain, or a fee over the one shown: nothing is signed. */
@@ -180,7 +178,6 @@ const SPENDING = new Set(["transfer", "approve"]);
 export const sendFromDefaultWallet = async (
   wallet: DefaultWallet,
   prepared: TypedData,
-  calls: string,
   provider: ProviderInterface,
   onSigned: (hash: string) => void,
   closed: AbortSignal,
@@ -191,7 +188,6 @@ export const sendFromDefaultWallet = async (
   const asked = {
     via: "passkey",
     owner: wallet.address,
-    calls,
     execution: prepared,
     ownerSignature: null,
     hash: null,

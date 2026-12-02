@@ -394,7 +394,7 @@ describe("decoded identity boundary", () => {
       }),
     ).toEqual(externalQuote);
     expect(await client.payExternalPayment("q-ext", "0x" + "aa".repeat(32))).toEqual({ state: "delivering" });
-    expect(await client.externalPayment("0x" + "aa".repeat(32))).toEqual({ state: "delivered", fragments: 500 });
+    expect(await client.externalQuoteStatus("q-ext")).toEqual({ state: "delivered", fragments: 500 });
     expect(await client.createStripeIntent({ chainId: "0x1", gameId: 7, fragments: 500 })).toEqual(stripeIntent);
     expect(await client.stripePayment("pi_123")).toEqual({ state: "delivered", fragments: 500 });
   });

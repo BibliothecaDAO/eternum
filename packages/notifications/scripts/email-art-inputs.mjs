@@ -13,6 +13,7 @@ export const ART = {
   "wallet-changed": { painting: "season-citadel", focus: 0.45, title: "Wallet changed" },
   "wallet-unlinked": { painting: "season-citadel", focus: 0.45, title: "Wallet unlinked" },
   "wallet-recovery": { painting: "season-citadel", focus: 0.45, title: "Recovery started" },
+  "frontier-back": { painting: "frontier-mist", focus: 0.35, title: "Frontier is back" },
 };
 
 export const paintingFile = (name) => new URL(`images/landscapes/${name}-1536.webp`, publicDir);

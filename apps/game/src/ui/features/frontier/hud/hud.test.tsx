@@ -25,7 +25,8 @@ import { DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
-import { SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { OFFLINE_BANNER, SETTINGS_WORDS, SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import { pageNavigation } from "@/utils/page-navigation";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { readRealmBag } from "../value/shop-items";
 import { OfflineBanner, OfflineNotice } from "./offline-notice";
@@ -797,15 +798,27 @@ describe("the offline banner", () => {
 
   it("offers no retry while the client retries by itself, and one that retries once it gave up", () => {
     const onRetry = vi.fn();
-    act(() => root.render(<OfflineBanner onRetry={onRetry} />));
+    act(() => root.render(<OfflineBanner state="reconnecting" onAct={onRetry} />));
     const reconnecting = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
     expect(reconnecting.dataset.state).toBe("reconnecting");
     expect(reconnecting.querySelector("button")).toBeNull();
-    act(() => root.render(<OfflineBanner onRetry={onRetry} reconnecting={false} />));
+    act(() => root.render(<OfflineBanner state="lost" onAct={onRetry} />));
     const lost = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
     expect(lost.dataset.state).toBe("lost");
     act(() => lost.querySelector<HTMLButtonElement>("button")!.click());
     expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells a player whose game moved to a release this client cannot read that a new version is out, and reloads on its button", () => {
+    const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => undefined);
+    useConnectionStore.getState().setGlobalStatus("outdated");
+    act(() => root.render(<OfflineNotice />));
+    const notice = host.querySelector<HTMLElement>('[data-offline-banner][role="alert"]')!;
+    expect(notice.dataset.state).toBe("outdated");
+    expect(notice.textContent).toBe(`${OFFLINE_BANNER.newVersion}${SETTINGS_WORDS.reload}`);
+    act(() => notice.querySelector<HTMLButtonElement>("button")!.click());
+    expect(reload).toHaveBeenCalledWith("new-version");
+    reload.mockRestore();
   });
 
   it("draws one notice that follows the stream: none while connected, reconnecting, then lost", () => {

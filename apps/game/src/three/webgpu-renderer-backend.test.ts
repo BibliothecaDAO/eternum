@@ -5,7 +5,7 @@ import {
   snapshotRendererDiagnostics,
   syncRendererBackendDiagnostics,
 } from "./renderer-diagnostics";
-import { RendererInitTimeoutError } from "./renderer-backend";
+import { GraphicsBlockedError, RendererInitTimeoutError } from "./renderer-backend";
 import { resetRendererStartupTimings, snapshotRendererStartupTimings } from "./perf/renderer-startup-telemetry";
 import { createWebGPURendererBackend } from "./webgpu-renderer-backend";
 import { createRenderableOverlayScene } from "./renderer-overlay-passes.test-fixture";
@@ -130,6 +130,51 @@ describe("createWebGPURendererBackend", () => {
     expect(webGpuRenderer.dispose).toHaveBeenCalledTimes(1);
     expect(webGlRenderer.dispose).not.toHaveBeenCalled();
     expect(backend.renderer).toBe(webGlRenderer);
+  });
+
+  it.each([
+    { requestedMode: "webgpu-auto" as const, lanes: "WebGPU, then WebGL2," },
+    { requestedMode: "webgpu-force-webgl" as const, lanes: "WebGL2" },
+  ])("names a browser that gives no 3D context when $requestedMode fails on $lanes", async ({ requestedMode }) => {
+    const backend = createWebGPURendererBackend(
+      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode },
+      {
+        createFinish: drawsThrough,
+        createRenderer: vi.fn(async () => ({
+          renderer: Object.assign(createRendererSurface(), {
+            init: vi.fn(async () => {
+              throw new Error("no context");
+            }),
+          }),
+        })),
+        now: vi.fn(() => 0),
+        drawsIn3d: () => false,
+      },
+    );
+
+    await expect(backend.initialize()).rejects.toBeInstanceOf(GraphicsBlockedError);
+  });
+
+  it("keeps the WebGL2 lane's own failure when the browser does give a 3D context", async () => {
+    const backend = createWebGPURendererBackend(
+      { postProcessing: true, isMobileDevice: false, pixelRatio: 1, requestedMode: "webgpu-auto" },
+      {
+        createFinish: drawsThrough,
+        createRenderer: vi.fn(async () => ({
+          renderer: Object.assign(createRendererSurface(), {
+            init: vi.fn(async () => {
+              throw new Error("shader compile failed");
+            }),
+          }),
+        })),
+        now: vi.fn(() => 0),
+        drawsIn3d: () => true,
+      },
+    );
+
+    const failure = await backend.initialize().catch((error: unknown) => error);
+    expect(failure).not.toBeInstanceOf(GraphicsBlockedError);
+    expect(failure).toEqual(new Error("shader compile failed"));
   });
 
   it("reports and remembers Three's silent WebGL2 fallback from a WebGPU request", async () => {

@@ -1,4 +1,4 @@
-import type { Email } from "./email";
+import type { Email, InlineImage } from "./email";
 import BRAND from "./brand.gen.json";
 import { EMAIL_ART, type EmailArt } from "./email-art.gen";
 
@@ -81,6 +81,39 @@ export const walletRecoveryEmail = (options: {
   });
 };
 
+export const newsEmail = (options: {
+  to: string;
+  appUrl: string;
+  optOut: string;
+  subject: string;
+  preheader: string;
+  art: EmailArt;
+  lines: readonly Line[];
+}): Email =>
+  playerEmail({
+    ...options,
+    because: `Sent to ${options.to} for your Realms account.`,
+    text: [...options.lines.flatMap(plainLine), `Stop these emails: ${options.optOut}`].join("\n\n"),
+  });
+
+type Link = { text: string; link: string };
+
+export type Line =
+  | string
+  | { parts: readonly (string | Link)[] }
+  | { image: InlineImage; alt: string }
+  | { label: string; codes: readonly string[] }
+  | { button: string; link: string };
+
+const plainLine = (line: Line): string[] => {
+  if (typeof line === "string") return [line];
+  if ("parts" in line)
+    return [line.parts.map((part) => (typeof part === "string" ? part : `${part.text} (${part.link})`)).join("")];
+  if ("codes" in line) return [`${line.label}: ${line.codes.join(", ")}`];
+  if ("button" in line) return [`${line.button}: ${line.link}`];
+  return [];
+};
+
 interface PlayerMessage {
   to: string;
   appUrl: string;
@@ -88,18 +121,19 @@ interface PlayerMessage {
   /** The inbox preview after the subject, in place of the email's first words. */
   preheader: string;
   art: EmailArt;
-  lines: string[];
+  lines: readonly Line[];
   /** A code to type: drawn large, one run of digits, so a copy gives exactly the code. */
   code?: string;
   /** A value to check, such as an address, drawn whole. */
   detail?: string;
   /** The one button, to the app. */
   action?: string;
-  note: string;
+  note?: string;
   /** Why this email came, in the footer. */
   because: string;
   text: string;
   idempotencyKey?: string;
+  optOut?: string;
 }
 
 // The brand's colours and reading face, written from the game's token file (apps/game/src/brand/surfaces.ts), after
@@ -116,9 +150,22 @@ const playerEmail = (message: PlayerMessage): Email => ({
   subject: message.subject,
   text: message.text,
   html: playerHtml(message),
-  images: [{ id: ART_ID, filename: `${message.art}.jpg`, content: EMAIL_ART[message.art].jpeg }],
+  images: inlineImages(message),
   ...(message.idempotencyKey ? { idempotencyKey: message.idempotencyKey } : {}),
+  ...(message.optOut
+    ? { headers: { "List-Unsubscribe": `<${message.optOut}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
+    : {}),
 });
+
+function inlineImages(message: PlayerMessage): InlineImage[] {
+  const images = [
+    { id: ART_ID, filename: `${message.art}.jpg`, content: EMAIL_ART[message.art].jpeg },
+    ...message.lines.flatMap((line) => (typeof line === "object" && "image" in line ? [line.image] : [])),
+  ];
+  if (new Set(images.map((image) => image.id)).size !== images.length)
+    throw new Error("two inline images share an id: each picture needs its own");
+  return images;
+}
 
 const escape = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -132,10 +179,41 @@ const box = (content: string, style: string) =>
 const text = `font-family:${BODY};font-size:17px;line-height:26px;color:${CREAM}`;
 const small = `font-family:${BODY};font-size:15px;line-height:23px;color:${MUTED}`;
 
+const button = (label: string, href: string) =>
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${GOLD};border-radius:8px"><a href="${escape(href)}" style="display:inline-block;padding:14px 28px;font-family:${BODY};font-size:16px;font-weight:700;color:${INK};text-decoration:none">${escape(label)}</a></td></tr></table>`;
+
+const linked = (part: string | Link) =>
+  typeof part === "string"
+    ? escape(part)
+    : `<a href="${escape(part.link)}" style="color:${GOLD};font-weight:700">${escape(part.text)}</a>`;
+
+function lineRow(line: Line, padding: string): string {
+  if (typeof line === "string") return row(padding, escape(line), text);
+  if ("parts" in line) return row(padding, line.parts.map(linked).join(""), text);
+  if ("button" in line) return row("24px 40px 0", button(line.button, line.link));
+  if ("image" in line)
+    return row(
+      "24px 40px 0",
+      `<img src="cid:${escape(line.image.id)}" width="520" alt="${escape(line.alt)}" style="width:100%;max-width:520px;height:auto;display:block;border-radius:10px">`,
+    );
+  return row(
+    "20px 40px 0",
+    box(
+      `<div style="${small}">${escape(line.label)}</div>${line.codes
+        .map(
+          (code) =>
+            `<div style="font-family:${MONO};font-size:24px;line-height:36px;font-weight:700;letter-spacing:2px;color:${GOLD2}">${escape(code)}</div>`,
+        )
+        .join("")}`,
+      "padding:12px 16px",
+    ),
+  );
+}
+
 function playerHtml(message: PlayerMessage): string {
   const rows = [
     `<tr><td style="padding:0;line-height:0;font-size:0"><img src="cid:${ART_ID}" width="600" alt="Realms: ${escape(EMAIL_ART[message.art].title)}" style="width:100%;max-width:600px;height:auto;display:block;border-radius:12px 12px 0 0"></td></tr>`,
-    ...message.lines.map((line, index) => row(`${index === 0 ? 28 : 16}px 40px 0`, escape(line), text)),
+    ...message.lines.map((line, index) => lineRow(line, `${index === 0 ? 28 : 16}px 40px 0`)),
   ];
   if (message.code)
     rows.push(
@@ -157,19 +235,13 @@ function playerHtml(message: PlayerMessage): string {
         ),
       ),
     );
-  if (message.action)
-    rows.push(
-      row(
-        "24px 40px 0",
-        `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td style="background:${GOLD};border-radius:8px"><a href="${escape(message.appUrl)}" style="display:inline-block;padding:14px 28px;font-family:${BODY};font-size:16px;font-weight:700;color:${INK};text-decoration:none">${escape(message.action)}</a></td></tr></table>`,
-      ),
-    );
+  if (message.action) rows.push(row("24px 40px 0", button(message.action, message.appUrl)));
+  if (message.note) rows.push(row("24px 40px 0", escape(message.note), small));
   rows.push(
-    row("24px 40px 0", escape(message.note), small),
     row("32px 40px 0", `<div style="height:1px;line-height:1px;font-size:0;background:${LINE}">&nbsp;</div>`),
     row(
       "18px 40px 36px",
-      `<a href="${escape(message.appUrl)}" style="color:${GOLD};text-decoration:none;font-weight:700">Realms</a> · fully onchain strategy<br>${escape(message.because)}`,
+      `<a href="${escape(message.appUrl)}" style="color:${GOLD};text-decoration:none;font-weight:700">Realms</a> · fully onchain strategy<br>${escape(message.because)}${message.optOut ? ` <a href="${escape(message.optOut)}" style="color:${MUTED}">Stop these emails</a>` : ""}`,
       `font-family:${BODY};font-size:13px;line-height:20px;color:${MUTED}`,
     ),
   );

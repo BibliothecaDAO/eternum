@@ -78,3 +78,21 @@ it("gives up after its bound while a compile never ends", async () => {
   await finish();
   await compiling;
 });
+
+it("waits for the work it is handed before it settles, within the same bound", async () => {
+  const { whenModelPreparationSettles } = await import("./model-preparation");
+  let workDone: () => void = () => {};
+  const work = new Promise<void>((resolve) => (workDone = resolve));
+  let settled: string | null = null;
+  void whenModelPreparationSettles(5_000, work).then((result) => (settled = result));
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  expect(settled).toBeNull();
+
+  workDone();
+  await vi.waitFor(() => expect(settled).toBe("settled"));
+});
+
+it("gives up after its bound while the work it is handed never ends", async () => {
+  const { whenModelPreparationSettles } = await import("./model-preparation");
+  await expect(whenModelPreparationSettles(20, new Promise(() => {}))).resolves.toBe("timed-out");
+});

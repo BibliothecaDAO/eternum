@@ -323,6 +323,7 @@ import type { ResolvedGameMode } from "../../../config/game-modes/resolved-mode"
 import {
   PRINTED_CODE_LENGTH,
   SHARED_MOMENT_WORDS,
+  INVITE_CODE_DAYS,
   sharerName,
   type InvitedFriendState,
   type SealCodeRefusal,
@@ -506,6 +507,7 @@ export const OF = "of";
 export const OFFLINE = "Offline";
 export const OFFLINE_BANNER = {
   connectionLost: "Connection lost",
+  newVersion: "A new version of the game is out",
   reconnecting: "Reconnecting…",
   retry: "Retry",
 } as const;
@@ -654,7 +656,7 @@ const SHOP_PACK_WORDS = {
 export const SEAL_CODE_WORDS = {
   title: `Free ${ANCIENT_SEAL}?`,
   haveCode: "Have a code?",
-  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}.`,
+  line: `A code gives the ${ANCIENT_SEAL} or the ${SHOP_PACK_WORDS.Welcome}, or joins a friend's invite.`,
   label: "Your code",
   placeholder: `${PRINTED_CODE_LENGTH} letters and digits`,
   redeem: "Apply",
@@ -667,7 +669,12 @@ export const SEAL_CODE_WORDS = {
     invalid_code: `A code is ${PRINTED_CODE_LENGTH} letters and digits.`,
     code_unavailable: "Code is used, expired, or invalid.",
     welcome_pack_held: `You already have the ${SHOP_PACK_WORDS.Welcome}.`,
+    own_invite_code: "That is your own invite code.",
+    referrer_held: "You already joined through a friend's invite.",
+    account_too_old: `An invite code only works in an account's first ${INVITE_CODE_DAYS} days.`,
+    already_playing: "An invite code only works before you earn Glory.",
   } satisfies Record<SealCodeRefusal, string>,
+  joinedInvite: (friend: string | null) => `You joined through ${friend === null ? "a friend" : friend}'s invite.`,
   welcomePackGranted: `${SHOP_PACK_WORDS.Welcome} redeemed: it arrives in your season game.`,
 } as const;
 
@@ -1709,6 +1716,7 @@ export const SHOP_WORDS = {
   benefit: (figure: string, label: string) => `${figure} ${label}`,
   aspectSkins: "Aspect skins",
   packsHeading: "Packs",
+  giftsHeading: "Gifts",
   fragmentsHeading: FRAGMENTS,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,
@@ -2087,6 +2095,7 @@ export const DOORWAY_WORDS = {
   ended: "This game has ended.",
   gameRefused: "This game uses another version and cannot open here.",
   gameOnOlderNumbers: "This game uses older balance rules and cannot open here.",
+  graphicsBlocked: "Your browser blocks 3D. Turn off Lockdown Mode or turn on hardware acceleration.",
   deviceLimit: "Signed in on 8 devices (max).",
   removeDevice: "Remove a device",
   /** A scene that could not be set up, named for what the player does not see; the cause is in the console. */

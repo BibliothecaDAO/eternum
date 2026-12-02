@@ -1,4 +1,4 @@
-const TRANSFER_SELECTOR =
+export const TRANSFER_SELECTOR =
   "0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9";
 const SETTLED = ["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"];
 
@@ -8,7 +8,7 @@ export interface PaymentReceipt {
   events?: readonly PaymentEvent[];
 }
 
-interface PaymentEvent {
+export interface PaymentEvent {
   from_address: string;
   keys: readonly string[];
   data: readonly string[];

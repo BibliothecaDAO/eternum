@@ -21,7 +21,8 @@ import {
   evmHexChainId,
   type Eip1193Provider,
 } from "./evm-wallet";
-import { availableRails, followPayment, shopRefusalOf } from "./fragment-payment";
+import { availableRails, shopRefusalOf } from "./fragment-payment";
+import { paymentStatusOf, reportPayment } from "./payment-in-flight";
 import SolanaCheckout from "./solana-checkout";
 import {
   buildSolanaPaymentTransaction,
@@ -342,6 +343,10 @@ describe("EVM USDC checkout", () => {
         hash: EVM_TX_HASH,
         fragments: 1_000,
         rail: "evm",
+        owner: null,
+        nonce: null,
+        expiresAt: 9999999999,
+        at: expect.any(Number),
       });
     },
   );
@@ -526,6 +531,10 @@ describe("Solana USDC checkout", () => {
         hash: encodeBase58(SOL_SIGNATURE),
         fragments: 1_000,
         rail: "solana",
+        owner: null,
+        nonce: null,
+        expiresAt: 9999999999,
+        at: expect.any(Number),
       });
     },
   );
@@ -575,6 +584,10 @@ describe("Stripe Payment Element checkout", () => {
       hash: "pi_123",
       fragments: 1_000,
       rail: "stripe",
+      owner: null,
+      nonce: null,
+      expiresAt: null,
+      at: expect.any(Number),
     });
   });
 
@@ -690,6 +703,10 @@ describe("Stripe Payment Element checkout", () => {
       fragments: 0,
       target: { kind: "pack", packId: "FillRelics10" },
       rail: "evm",
+      owner: null,
+      nonce: null,
+      expiresAt: 9999999999,
+      at: expect.any(Number),
     });
   });
 });
@@ -828,37 +845,36 @@ describe("native coin checkouts", () => {
 });
 
 describe("rail-aware payment delivery polling", () => {
-  it("routes EVM, Solana, and Stripe payments to their server status endpoints and never calls Starknet payFragments", async () => {
-    const starknetGet = vi.spyOn(identityClient, "fragmentPayment");
+  it("asks each rail's server for a payment by its quote, and reports a sent payment once, on its own rail", async () => {
+    const starknetStatus = vi.spyOn(identityClient, "fragmentQuoteStatus");
     const starknetPay = vi.spyOn(identityClient, "payFragments");
-    const externalGet = vi
-      .spyOn(identityClient, "externalPayment")
-      .mockRejectedValueOnce(new IdentityRequestError(404, "unknown_payment"));
-    const externalPay = vi
-      .spyOn(identityClient, "payExternalPayment")
+    const externalStatus = vi
+      .spyOn(identityClient, "externalQuoteStatus")
       .mockResolvedValueOnce({ state: "delivered", fragments: 1_000 });
-    const stripeGet = vi
+    const externalPay = vi.spyOn(identityClient, "payExternalPayment").mockResolvedValueOnce({ state: "delivering" });
+    const stripeStatus = vi
       .spyOn(identityClient, "stripePayment")
-      .mockResolvedValueOnce({ state: "delivering", fragments: 1_000 })
       .mockResolvedValueOnce({ state: "delivered", fragments: 1_000 });
-
-    await expect(
-      followPayment({ quoteId: EVM_QUOTE_ID, hash: EVM_TX_HASH, fragments: 1_000, rail: "evm" }),
-    ).resolves.toEqual({ state: "delivered", fragments: 1_000 });
-    expect(externalGet).toHaveBeenCalledWith(EVM_TX_HASH);
-    expect(externalPay).toHaveBeenCalledWith(EVM_QUOTE_ID, EVM_TX_HASH);
-    expect(starknetGet).not.toHaveBeenCalled();
-    expect(starknetPay).not.toHaveBeenCalled();
-
-    await expect(
-      followPayment({ quoteId: "pi_123", hash: "pi_123", fragments: 1_000, rail: "stripe" }),
-    ).resolves.toEqual({ state: "delivering", fragments: 1_000 });
-    await expect(
-      followPayment({ quoteId: "pi_123", hash: "pi_123", fragments: 1_000, rail: "stripe" }),
-    ).resolves.toEqual({ state: "delivered", fragments: 1_000 });
-    expect(stripeGet).toHaveBeenCalledTimes(2);
-    expect(stripeGet).toHaveBeenCalledWith("pi_123");
-    expect(starknetGet).not.toHaveBeenCalled();
+    const evm = {
+      quoteId: EVM_QUOTE_ID,
+      rail: "evm" as const,
+      fragments: 1_000,
+      owner: null,
+      nonce: null,
+      hash: EVM_TX_HASH,
+      expiresAt: 1,
+      at: 1,
+    };
+    reportPayment(evm);
+    expect(externalPay.mock.calls).toEqual([[EVM_QUOTE_ID, EVM_TX_HASH]]);
+    await expect(paymentStatusOf(evm)).resolves.toEqual({ state: "delivered", fragments: 1_000 });
+    expect(externalStatus).toHaveBeenCalledWith(EVM_QUOTE_ID);
+    const stripe = { ...evm, quoteId: "pi_123", rail: "stripe" as const, hash: "pi_123", expiresAt: null };
+    reportPayment(stripe);
+    await expect(paymentStatusOf(stripe)).resolves.toEqual({ state: "delivered", fragments: 1_000 });
+    expect(stripeStatus).toHaveBeenCalledWith("pi_123");
+    expect(externalPay).toHaveBeenCalledOnce();
+    expect(starknetStatus).not.toHaveBeenCalled();
     expect(starknetPay).not.toHaveBeenCalled();
   });
 

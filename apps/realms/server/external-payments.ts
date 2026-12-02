@@ -22,7 +22,9 @@ import {
   isNativeEth,
   normalizeEvmTxHash,
   readEthUsd,
+  readEvmQuoteNamer,
   readEvmTransfer,
+  readEvmTreasuryPayments,
   taggedEthQuote,
   type EvmTransferVerification,
 } from "./evm-payments";
@@ -55,6 +57,7 @@ import {
   type TokenUnitsReader,
 } from "./shop-quote";
 import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
+import { claimUnreported, openQuotesOf, type UnreportedRail } from "./unreported-payments";
 import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import {
   deliverDirectShopFulfillments,
@@ -69,7 +72,9 @@ import {
   lamportsFor,
   normalizeSolanaSignature,
   readSolanaRecentBlockhash,
+  readSolanaQuoteNamer,
   readSolanaTransfer,
+  readSolanaTreasuryPayments,
   readSolUsd,
   type SolanaTransferVerification,
   type SolUsdPrice,
@@ -106,6 +111,8 @@ export interface ExternalPaymentWorld {
     signature: string;
   }) => Promise<SolanaTransferVerification>;
   readSolanaBlockhash?: (rpcUrl: string) => Promise<string>;
+  readRecentTreasuryPayments: (rail: ExternalRail) => Promise<readonly string[]>;
+  readQuoteNamer: (rail: ExternalRail, txHash: string) => Promise<QuoteNamer>;
   isEvmClaimable?: (options: {
     rpcUrl: string;
     token: string;
@@ -175,6 +182,8 @@ export const externalPaymentWorldOf = (
     readEntitlements: shopEntitlementsOf(env, now),
     evm: evmRpcUrl ? { ...evmPaymentRail(env.ENVIRONMENT), rpcUrl: evmRpcUrl } : null,
     solana: solanaRpcUrl ? { ...solanaPaymentRail(env.ENVIRONMENT), rpcUrl: solanaRpcUrl } : null,
+    readRecentTreasuryPayments: (rail) => readTreasuryPaymentsOf(env, rail, now()),
+    readQuoteNamer: (rail, txHash) => readQuoteNamerOf(env, rail, txHash),
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
@@ -372,7 +381,7 @@ const isClaimable = async (world: ExternalPaymentWorld, quote: ExternalQuoteRow,
   });
 };
 
-export async function handleExternalPayment(
+export async function handleExternalQuoteStatus(
   request: Request,
   auth: IdentityAuth,
   world: ExternalPaymentWorld,
@@ -380,14 +389,18 @@ export async function handleExternalPayment(
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const owner = await signedInOwner(request, auth);
   if (!owner) return json({ error: "unauthorized" }, 401);
-  const raw = decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? "");
-  const txHash = normalizeEvmTxHash(raw) ?? normalizeSolanaSignature(raw);
-  const quote = txHash ? await quoteByHash(world.db, txHash) : null;
-  if (!quote || quote.owner !== owner) return json({ error: "unknown_payment" }, 404);
-  return answerFor(world, await confirmedOrAsRecorded(world, quote));
+  const quote = await quoteById(world.db, decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? ""));
+  if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
+  if (quote.txHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
+  return isOverdue(world, quote) ? json({ error: "quote_expired" }, 410) : json({ state: "awaiting" }, 202);
 }
 
 export async function settleExternalPayments(world: ExternalPaymentWorld) {
+  for (const rail of ["evm", "solana"] as const)
+    if (world[rail])
+      await claimUnreported(externalRail(world, rail)).catch((error: unknown) => {
+        console.warn("[shop] unreported external payments wait for the next minute", rail, error);
+      });
   for (const quote of await unsettledExternalQuotes(world.db)) {
     try {
       const confirmed = await confirmExternalPayment(world, quote);
@@ -670,6 +683,60 @@ const quoteByHash = (db: D1Database, txHash: string) =>
     .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE "tx_hash" = ?`)
     .bind(txHash)
     .first<ExternalQuoteRow>();
+
+const readTreasuryPaymentsOf = async (
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL" | "SOLANA_RPC_URL">,
+  rail: ExternalRail,
+  now: number,
+): Promise<string[]> => {
+  const rpcUrl = rail === "evm" ? evmRpcUrlOf(env) : solanaRpcUrlOf(env);
+  if (!rpcUrl) return [];
+  if (rail === "evm")
+    return readEvmTreasuryPayments({ rpcUrl, ...evmPaymentRail(env.ENVIRONMENT), seconds: UNSEEN_PAYMENT_SECONDS });
+  return readSolanaTreasuryPayments({
+    rpcUrl,
+    ...solanaPaymentRail(env.ENVIRONMENT),
+    since: now - UNSEEN_PAYMENT_SECONDS,
+  });
+};
+
+type QuoteNamer = (quote: ExternalQuoteRow) => boolean;
+
+const readQuoteNamerOf = async (
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL" | "SOLANA_RPC_URL">,
+  rail: ExternalRail,
+  txHash: string,
+): Promise<QuoteNamer> => {
+  const rpcUrl = rail === "evm" ? evmRpcUrlOf(env) : solanaRpcUrlOf(env);
+  if (!rpcUrl) return () => false;
+  if (rail === "evm") {
+    const names = await readEvmQuoteNamer({ rpcUrl, txHash });
+    return (quote) => names({ token: quote.token, quoteId: quote.id, quotedUnits: BigInt(quote.units) });
+  }
+  const names = await readSolanaQuoteNamer({ rpcUrl, signature: txHash });
+  return (quote) => names({ token: quote.token, treasury: quote.treasury, quoteId: quote.id });
+};
+
+const externalRail = (world: ExternalPaymentWorld, rail: ExternalRail): UnreportedRail<ExternalQuoteRow> => ({
+  name: rail,
+  openQuotes: async () =>
+    (
+      await openQuotesOf<ExternalQuoteRow>(
+        world.db,
+        { table: "external_payment_quotes", columns: COLUMNS, paidBy: "tx_hash" },
+        world.now(),
+      )
+    ).filter((quote) => quote.rail === rail),
+  recentPayments: async () =>
+    (await world.readRecentTreasuryPayments(rail)).flatMap((paid) => {
+      const txHash = normalizeHashForRail(rail, paid);
+      return txHash
+        ? [{ id: txHash, quoteFor: async (open) => open.find(await world.readQuoteNamer(rail, txHash)) ?? null }]
+        : [];
+    }),
+  isHeld: async (txHash) => (await quoteByHash(world.db, txHash)) !== null,
+  claim: (quote, txHash) => claimExternalQuote(world.db, quote, txHash),
+});
 
 const unsettledExternalQuotes = async (db: D1Database) =>
   (

@@ -9,6 +9,10 @@ const app = fileURLToPath(new URL("..", import.meta.url));
 const server = await createServer({ configFile: false, logLevel: "silent", appType: "custom" });
 const mod = await server.ssrLoadModule(join(app, "docs/utils/dashboard-data.ts"));
 const { ASPECT_HEX } = await server.ssrLoadModule(join(app, "../game/src/tokens.ts"));
+const { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } = await server.ssrLoadModule(
+  join(app, "../game/src/ui/design-system/kit/words.ts"),
+);
+const { ANCIENT_SEAL } = await server.ssrLoadModule(join(app, "../../packages/types/src/words/nouns.ts"));
 await server.close();
 
 const devRelease = JSON.parse(readFileSync(join(app, "../../deploy/release/dev.json"), "utf8"));
@@ -25,6 +29,7 @@ const {
   loadDashboardData,
   pickDefaultGame,
   readCachedDashboard,
+  summarizeRevenue,
   summarizeSnapshot,
   writeCachedDashboard,
 } = mod;
@@ -112,6 +117,14 @@ test("summarizeSnapshot counts armies, Deep sites, Seals, and active World Banes
         ],
       },
       { model: "Seal", rows: [{ key: "1", value: {} }] },
+      {
+        model: "PackClaimed",
+        rows: [
+          { key: "1", value: { pack_id: "Welcome", claimed: true } },
+          { key: "2", value: { pack_id: "Welcome", claimed: false } },
+          { key: "3", value: { pack_id: "Expedition", claimed: true } },
+        ],
+      },
       { model: "WorldBane", rows: [{ key: "1", value: { day: "0x3", kind: "0x1" } }] },
     ],
     3,
@@ -121,8 +134,48 @@ test("summarizeSnapshot counts armies, Deep sites, Seals, and active World Banes
   assert.equal(summary.expeditionArmies, 2);
   assert.equal(summary.deepSites, 2);
   assert.equal(summary.seals, 1);
+  assert.equal(summary.welcomePacksClaimed, 1);
   assert.equal(summary.activeWorldBanes, 1);
   assert.equal(summary.activeToday, 4);
+});
+
+const paidRevenue = {
+  game: 1,
+  paid: { count: 3, cents: 2_497, payers: 2 },
+  days: [
+    { day: "2026-12-02", count: 2, cents: 1_998 },
+    { day: "2026-12-03", count: 1, cents: 499 },
+  ],
+  rails: [
+    { rail: "solana", count: 1, cents: 499 },
+    { rail: "starknet", count: 2, cents: 1_998 },
+    { rail: "stripe", count: 1, cents: 999 },
+  ],
+  items: [
+    { item: "gift", count: 1, cents: 999 },
+    { item: "pack", count: 1, cents: 499 },
+    { item: "seal", count: 1, cents: 999 },
+  ],
+};
+
+test("summarizeRevenue keeps the public route's dollars and names each rail and item as the shop does", () => {
+  assert.deepEqual(summarizeRevenue(paidRevenue), {
+    paid: { count: 3, cents: 2_497, payers: 2 },
+    centsByUtcDay: [
+      { key: "2026-12-02", label: "Dec 2", value: 1_998 },
+      { key: "2026-12-03", label: "Dec 3", value: 499 },
+    ],
+    byRail: [
+      { key: "solana", label: FRAGMENTS_PAGE_WORDS.rails.solana, count: 1, cents: 499 },
+      { key: "starknet", label: FRAGMENTS_PAGE_WORDS.rails.starknet, count: 2, cents: 1_998 },
+      { key: "stripe", label: FRAGMENTS_PAGE_WORDS.rails.stripe, count: 1, cents: 999 },
+    ],
+    byItem: [
+      { key: "gift", label: SHOP_WORDS.giftsHeading, count: 1, cents: 999 },
+      { key: "pack", label: SHOP_WORDS.packsHeading, count: 1, cents: 499 },
+      { key: "seal", label: ANCIENT_SEAL, count: 1, cents: 999 },
+    ],
+  });
 });
 
 test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with graceful fallbacks", async () => {
@@ -152,6 +205,9 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
     }
     if (url.endsWith("/api/stats/accounts")) {
       return { ok: true, json: async () => ({ accounts: 99 }) };
+    }
+    if (url.endsWith("/api/stats/revenue?game=1")) {
+      return { ok: true, json: async () => paidRevenue };
     }
     if (url.includes("/api/profiles")) {
       return { ok: true, json: async () => ({ profiles: { [owner]: { name: "Nexonik" } } }) };
@@ -191,6 +247,7 @@ test("loadDashboardData combines Herald, stats, accounts, profiles, and RPC with
   assert.equal(result.tilesExplored, 17);
   assert.equal(result.actionsByUtcDay[0].value, 42);
   assert.equal(result.topGlory[0].displayName, "Nexonik");
+  assert.deepEqual(result.revenue, summarizeRevenue(paidRevenue));
   assert.equal(formatShortAddress(owner), "0x57b9…4340");
 });
 
@@ -219,6 +276,8 @@ test("failed Herald reads return null instead of silent zeros and are never cach
   assert.equal(degraded.realmsByUtcDay, null);
   assert.equal(degraded.actionsByUtcDay, null);
   assert.equal(degraded.topGlory, null);
+  assert.equal(degraded.revenue, null);
+  assert.equal(degraded.welcomePacksClaimed, null);
   for (const standing of degraded.aspectStandings) {
     assert.equal(standing.gloryTotal, null);
   }

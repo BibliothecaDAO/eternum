@@ -215,6 +215,30 @@ describe("GameSyncRuntime recovery", () => {
     expect(runtime.getStatus()).toBe("stopped");
   });
 
+  it("recovers a live session stopped by a failed apply when the player retries, from a fresh snapshot", async () => {
+    const memory = createMemoryStore();
+    const applyFacts = memory.store.applyFacts;
+    const harness = createSessionHarness({
+      store: memory.store,
+      snapshot: { Position: [fact("army", "Position", { x: 1 })] },
+    });
+    const runtime = new GameSyncRuntime();
+    await runtime.startSession(harness.session);
+    memory.store.applyFacts = () => {
+      throw new Error("native store write failed");
+    };
+    harness.emitFacts({ facts: [fact("army", "Position", { x: 2 })], preconfirmed: false });
+    await flushMicrotasks();
+    expect(runtime.getStatus()).toBe("stopped");
+
+    memory.store.applyFacts = applyFacts;
+    harness.resetSnapshot({ Position: [fact("army", "Position", { x: 3 })] });
+    await runtime.recover();
+
+    expect(runtime.getStatus()).toBe("running");
+    expect(memory.rows.get("Position:army")).toEqual({ x: 3 });
+  });
+
   it("applies the diffs that follow the snapshot in stream order", async () => {
     const memory = createMemoryStore();
     const harness = createSessionHarness({

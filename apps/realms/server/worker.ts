@@ -9,7 +9,7 @@ import { routeIdentityRequest } from "./routes";
  * where a shared link's page unfurls as the link's own (share-cards.ts).
  */
 export default {
-  fetch(request: Request, rawEnv: Record<string, unknown>): Promise<Response> {
+  fetch(request: Request, rawEnv: Record<string, unknown>, context: ExecutionContext): Promise<Response> {
     const env = decodeIdentityEnv(rawEnv);
     return routeIdentityRequest(request, env, identityAuthOf(rawEnv, env), {
       cache: caches.default,
@@ -17,6 +17,7 @@ export default {
       fetchPage: (page) => fetch(page),
       fetchShard: fetch,
       readLaunchDirectory: () => fetchLaunchDirectory(env.LAUNCH),
+      afterResponse: (work) => context.waitUntil(work),
     });
   },
   scheduled(_controller: ScheduledController, rawEnv: Record<string, unknown>): Promise<void> {

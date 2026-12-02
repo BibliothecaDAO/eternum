@@ -25,7 +25,7 @@ import { handleFragmentPrice } from "./fragment-price";
 import {
   fragmentPaymentWorldOf,
   handleFragmentPay,
-  handleFragmentPayment,
+  handleFragmentQuoteStatus,
   handleShopRefunded,
   handleShopRefunds,
   lordsPayeeOf,
@@ -33,7 +33,7 @@ import {
 import {
   externalPaymentWorldOf,
   handleExternalPay,
-  handleExternalPayment,
+  handleExternalQuoteStatus,
   handleExternalQuote,
 } from "./external-payments";
 import { handlePaymentMethods } from "./payment-methods";
@@ -52,9 +52,10 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { handleNotificationPreferences } from "./notification-preferences";
-import { handleNewsEmailOptOut, NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-opt-out";
+import { NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-link";
+import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
-import { handleAccountCount, readableByDocs } from "./public-stats";
+import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
 import { handleRatingTop } from "./rating-top";
 import { handleAccountsHealth, handleChatHealth } from "./health";
 import { handlePushSubscriptions } from "./push-notifications";
@@ -68,6 +69,7 @@ import {
   handleCreateInvite,
   handleShareFriends,
   handleShareVisit,
+  claimShareCode,
   shareWorldOf,
   signedInRealmsId,
 } from "./shares";
@@ -82,6 +84,7 @@ interface WorkerPlatform {
   readLaunchDirectory: () => Promise<{
     chains: { chainId: string; games: { gameId: number; slotId: number | null }[] }[];
   }>;
+  afterResponse: (work: Promise<unknown>) => void;
 }
 
 export const routeIdentityRequest = async (
@@ -101,7 +104,8 @@ export const routeIdentityRequest = async (
     if (refusal) return refusal;
     if (sendsCode) return sendCodeWithExpiry(request, auth);
   }
-  if (pathname === "/api/auth/get-session" && request.method === "GET") return accountSession(request, auth, env.DB);
+  if (pathname === "/api/auth/get-session" && request.method === "GET")
+    return accountSession(request, auth, env.DB, platform.afterResponse);
   if (pathname === "/api/auth/providers" && request.method === "GET")
     return json({ providers: Object.keys(socialProvidersOf(env)) });
   if (pathname === "/api/auth/sign-in/social" && request.method === "POST")
@@ -155,6 +159,10 @@ export const routeIdentityRequest = async (
     if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
     return readableByDocs(await handleAccountCount(request, env.DB, platform.cache), env.ENVIRONMENT);
   }
+  if (pathname === "/api/stats/revenue" && request.method === "GET") {
+    if (!(await withinPublicBudget(env, "stats", request))) return json({ error: "too_many_requests" }, 429);
+    return readableByDocs(await handleRevenue(request, env.DB, platform.cache), env.ENVIRONMENT);
+  }
   if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
   if (pathname === "/api/operator/chat-retention" && request.method === "POST") {
@@ -169,7 +177,9 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/seal-code") {
     if (request.method === "POST" && !(await withinPublicBudget(env, "seal-code", request)))
       return json({ error: "too_many_attempts" }, 429);
-    return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard));
+    return handleSealCode(request, auth, sealCodeWorldOf(env, platform.fetchShard), (friend, code) =>
+      claimShareCode(shareWorldOf(env, platform.fetchShard), friend, code),
+    );
   }
   if (pathname === "/api/account/history") return handleAccountHistory(request, auth, env.DB);
   if (pathname === "/api/operator/awards") {
@@ -213,8 +223,8 @@ export const routeIdentityRequest = async (
       externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
     );
   if (pathname === "/api/shop/external/pay") return handleExternalPay(request, auth, externalPaymentWorldOf(env));
-  if (pathname.startsWith("/api/shop/external/pay/"))
-    return handleExternalPayment(request, auth, externalPaymentWorldOf(env));
+  if (pathname.startsWith("/api/shop/external/quote/"))
+    return handleExternalQuoteStatus(request, auth, externalPaymentWorldOf(env));
   if (pathname === "/api/shop/stripe/intent")
     return handleStripeIntent(
       request,
@@ -234,8 +244,8 @@ export const routeIdentityRequest = async (
       now: nowSeconds,
     });
   if (pathname === "/api/shop/fragments/pay") return handleFragmentPay(request, auth, fragmentPaymentWorldOf(env));
-  if (pathname.startsWith("/api/shop/fragments/pay/"))
-    return handleFragmentPayment(request, auth, fragmentPaymentWorldOf(env));
+  if (pathname.startsWith("/api/shop/fragments/quote/"))
+    return handleFragmentQuoteStatus(request, auth, fragmentPaymentWorldOf(env));
   if (pathname === "/api/operator/shop/refunds" && (request.method === "GET" || request.method === "POST")) {
     if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return request.method === "GET" ? handleShopRefunds(env.DB) : handleShopRefunded(request, env.DB);
@@ -381,7 +391,12 @@ const sendCodeWithExpiry = async (request: Request, auth: IdentityAuth): Promise
   );
 };
 
-const accountSession = async (request: Request, auth: IdentityAuth, db: D1Database): Promise<Response> => {
+const accountSession = async (
+  request: Request,
+  auth: IdentityAuth,
+  db: D1Database,
+  afterResponse: WorkerPlatform["afterResponse"],
+): Promise<Response> => {
   const response = await auth.handler(request);
   const body = await response.text();
   const headers = new Headers(response.headers);
@@ -389,6 +404,6 @@ const accountSession = async (request: Request, auth: IdentityAuth, db: D1Databa
   const browser = keepBrowser(request, headers);
   const user = (JSON.parse(body || "null") as { user?: { id?: unknown; realmsId?: unknown } } | null)?.user;
   if (response.ok && typeof user?.id === "string" && typeof user.realmsId === "string")
-    await noteBrowser(db, user.realmsId, browser).run();
+    afterResponse(noteBrowser(db, user.realmsId, browser).run());
   return new Response(body, { status: response.status, headers });
 };

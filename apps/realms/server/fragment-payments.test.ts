@@ -3,16 +3,18 @@ import { splitLordsPayment } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
+import type { RecentTransfer } from "./l2";
 import { handleFragmentPrice } from "./fragment-price";
 import {
   handleFragmentPay,
-  handleFragmentPayment,
+  handleFragmentQuoteStatus,
   handleShopRefunded,
   handleShopRefunds,
   settleFragmentPayments,
   type FragmentPaymentWorld,
   type SettledReceipt,
 } from "./fragment-payments";
+import { UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -102,6 +104,7 @@ const swappedThenSent = (wei: bigint, sentBy: string): SettledReceipt["receipt"]
 const shop = async () => {
   const db = await migrated();
   const receipts = new Map<string, SettledReceipt>();
+  const recent: RecentTransfer[] = [];
   const credits: FragmentCredit[] = [];
   let relayUp = true;
   const market = { lordsPerDollar: 50 };
@@ -110,6 +113,7 @@ const shop = async () => {
   const world: FragmentPaymentWorld = {
     db,
     readReceipt: async (hash) => receipts.get(hash) ?? null,
+    readRecentTransfers: async () => recent,
     readLordsQuote,
     payersOf: async (realmsId) => (realmsId === OWNER ? [WALLET] : []),
     creditFragments: async (credit) => {
@@ -145,8 +149,12 @@ const shop = async () => {
     return [response.status, await response.json()];
   };
   const status = async (transactionHash: string, realmsId = OWNER) => {
-    const response = await handleFragmentPayment(
-      new Request(`https://realms.test/api/shop/fragments/pay/${transactionHash}`),
+    const paid = await db
+      .prepare(`SELECT "id" FROM "fragment_quotes" WHERE "transaction_hash" = ?`)
+      .bind(transactionHash)
+      .first<{ id: string }>();
+    const response = await handleFragmentQuoteStatus(
+      new Request(`https://realms.test/api/shop/fragments/quote/${paid?.id}`),
       signedIn(realmsId),
       world,
     );
@@ -158,6 +166,7 @@ const shop = async () => {
     world,
     market,
     receipts,
+    recent,
     credits,
     quote,
     pay,
@@ -646,7 +655,7 @@ it("keeps a quote and its payment to the account that asked, and a transaction t
   receipts.set("0xb", settle(paying(BigInt(mine.lordsWei))));
   expect(await pay(mine.id, "0xb", OTHER)).toEqual([404, { error: "unknown_quote" }]);
   await pay(mine.id, "0xb");
-  expect(await status("0xb", OTHER)).toEqual([404, { error: "unknown_payment" }]);
+  expect(await status("0xb", OTHER)).toEqual([404, { error: "unknown_quote" }]);
   expect(await pay(second.id, "0xb")).toEqual([409, { error: "transaction_used" }]);
 });
 
@@ -721,4 +730,80 @@ it("credits a LORDS payment as soon as its status is read after it lands, withou
   receipts.set("0xa1", settle(paying(BigInt(offer.lordsWei))));
   expect(await status("0xa1")).toEqual([200, deliveredFragments(100)]);
   expect(credits).toHaveLength(1);
+});
+
+const unreported = (hash: string, receipt: SettledReceipt["receipt"]): RecentTransfer[] =>
+  (receipt.events ?? []).map((event) => ({ ...event, transaction_hash: hash }));
+
+it("credits a paid quote its client never reported, once, on the minute, and answers the client that reports it later", async () => {
+  const { quote, pay, status, world, receipts, recent, credits, settle } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  const receipt = paying(BigInt(offer.lordsWei));
+  receipts.set("0xe", settle(receipt));
+  recent.push(...unreported("0xe", receipt));
+  await settleFragmentPayments(world);
+  await settleFragmentPayments(world);
+  expect(credits).toHaveLength(1);
+  expect(await status("0xe")).toEqual([200, deliveredFragments(100)]);
+  expect(await pay(offer.id, "0xe")).toEqual([200, deliveredFragments(100)]);
+  expect(credits).toHaveLength(1);
+});
+
+it("claims no quote for a transfer from a wallet the account does not hold, or for an amount no open quote asked", async () => {
+  const { quote, status, world, receipts, recent, credits, settle } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  const stranger = paying(BigInt(offer.lordsWei), OTHER);
+  const short = paying(BigInt(offer.lordsWei) - WEI_PER_LORDS);
+  receipts.set("0xa", settle(stranger));
+  receipts.set("0xb", settle(short));
+  recent.push(...unreported("0xa", stranger), ...unreported("0xb", short));
+  await settleFragmentPayments(world);
+  expect(credits).toEqual([]);
+  expect((await status("0xa"))[0]).toBe(404);
+  expect((await status("0xb"))[0]).toBe(404);
+});
+
+it("claims none of an account's open quotes for different purchases at one price, as the chain cannot say which was paid", async () => {
+  const { db, quote, status, world, receipts, recent, credits, settle } = await shop();
+  const [, { quote: fragments }] = await quote(100);
+  const [, { quote: pack }] = await quote(100);
+  await db
+    .prepare(`UPDATE "fragment_quotes" SET "target_kind" = 'pack', "pack_id" = 'Welcome' WHERE "id" = ?`)
+    .bind(pack.id)
+    .run();
+  const receipt = paying(BigInt(fragments.lordsWei));
+  receipts.set("0xe", settle(receipt));
+  recent.push(...unreported("0xe", receipt));
+  await settleFragmentPayments(world);
+  expect((await status("0xe"))[0]).toBe(404);
+  expect(credits).toEqual([]);
+});
+
+it("claims one of an account's open quotes for the same purchase at one price, once", async () => {
+  const { quote, status, world, receipts, recent, credits, settle } = await shop();
+  const [, { quote: first }] = await quote(100);
+  await quote(100);
+  const receipt = paying(BigInt(first.lordsWei));
+  receipts.set("0xe", settle(receipt));
+  recent.push(...unreported("0xe", receipt));
+  await settleFragmentPayments(world);
+  await settleFragmentPayments(world);
+  expect(await status("0xe")).toEqual([200, deliveredFragments(100)]);
+  expect(credits).toHaveLength(1);
+});
+
+it("answers a quote no payment has reached as awaiting, and as expired once its payment window has closed", async () => {
+  const { quote, world } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  const ask = async () => {
+    const response = await handleFragmentQuoteStatus(
+      new Request(`https://realms.test/api/shop/fragments/quote/${offer.id}`),
+      signedIn(OWNER),
+      world,
+    );
+    return [response.status, await response.json()];
+  };
+  expect(await ask()).toEqual([202, { state: "awaiting" }]);
+  world.now = () => offer.expiresAt + UNSEEN_PAYMENT_SECONDS + 1;
+  expect(await ask()).toEqual([410, { error: "quote_expired" }]);
 });
