@@ -24,7 +24,6 @@ import { gltfLoader } from "@/three/utils/gltf-loader";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
 import {
-  RIGGED_BEAST_LIST,
   RIGGED_BEAST_SPECS,
   RiggedBeastLayer,
   riggedBeastCatalogName,
@@ -88,8 +87,9 @@ afterEach(() => {
 
 describe("rigged Frontier beasts runtime", () => {
   it("maps every rigged species from the catalog with positive scale and height", () => {
-    expect(RIGGED_BEAST_LIST.map((spec) => spec.species).sort()).toEqual([...RIGGED_FRONTIER_BEAST_SPECIES].sort());
-    for (const spec of RIGGED_BEAST_LIST) {
+    const specs = Object.values(RIGGED_BEAST_SPECS);
+    expect(specs.map((spec) => spec.species).sort()).toEqual([...RIGGED_FRONTIER_BEAST_SPECIES].sort());
+    for (const spec of specs) {
       const row = beastOfModel(spec.species);
       expect(spec.path).toBe(FRONTIER_BEASTS[spec.species].path);
       expect(riggedBeastCatalogName(spec.species)).toBe(row.name);
@@ -100,7 +100,7 @@ describe("rigged Frontier beasts runtime", () => {
 
   it("prewarms all rigged species, depth materials and VFX pipelines through PipelineCompiler", async () => {
     const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (path: string) => {
-      const match = RIGGED_BEAST_LIST.find((spec) => spec.path === path);
+      const match = Object.values(RIGGED_BEAST_SPECS).find((spec) => spec.path === path);
       if (!match) throw new Error(`Unexpected path ${path}`);
       return makeRiggedGltf(match.species);
     });

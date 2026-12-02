@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getChunkKeysContainingHexInRenderBounds, getRenderBounds } from "../utils/chunk-geometry";
+import { getChunkKeysContainingHexInRenderBoundsAnalytically, getRenderBounds } from "../utils/chunk-geometry";
 import { getRenderOverlapChunkKeys, getRenderOverlapStrideRadius } from "./worldmap-chunk-neighbors";
 
 const CHUNK_SIZE = 24;
@@ -52,12 +52,12 @@ describe("cache invalidation overlap behavior", () => {
     });
 
     const bounds = getRenderBounds(0, 0, { width: size, height: size }, CHUNK_SIZE);
-    const overlaps = getChunkKeysContainingHexInRenderBounds({
-      chunkKeys,
+    const overlaps = getChunkKeysContainingHexInRenderBoundsAnalytically({
       col: bounds.maxCol,
       row: Math.floor((bounds.minRow + bounds.maxRow) / 2),
       renderSize: { width: size, height: size },
       chunkSize: CHUNK_SIZE,
+      hasChunkKey: (chunkKey) => chunkKeys.includes(chunkKey),
     });
 
     expect(overlaps).toContain("0,0");

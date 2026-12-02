@@ -26,8 +26,6 @@ import {
 import {
   SEASON_ONE_REALM_KIT_LEVELS,
   aspectWonderKitPath,
-  createAspectWonderKit,
-  createSeasonOneRealmKit,
   isProceduralRealmKitPath,
   parseAspectWonderKitPath,
   parseSeasonOneRealmKitPath,
@@ -187,14 +185,14 @@ describe("Season 1 procedural Aspect Realm kit", () => {
     expect(resolveProceduralRealmKit("procedural:season-1-realm:99:0")).toBeNull();
     expect(resolveProceduralRealmKit("procedural:aspect-wonder:99:0")).toBeNull();
     for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
-      const direct = createSeasonOneRealmKit(1, level);
+      const direct = resolveProceduralRealmKit(seasonOneRealmKitPath(1, level))!;
       expect(direct.scene.children.length).toBeGreaterThanOrEqual(2);
       direct.scene.traverse((node) => {
         if (node instanceof Mesh) node.geometry.dispose();
       });
     }
     for (const level of SEASON_ONE_REALM_KIT_LEVELS) {
-      const direct = createAspectWonderKit(1, level);
+      const direct = resolveProceduralRealmKit(aspectWonderKitPath(1, level))!;
       expect(direct.scene.children.length).toBeGreaterThanOrEqual(2);
       direct.scene.traverse((node) => {
         if (node instanceof Mesh) node.geometry.dispose();

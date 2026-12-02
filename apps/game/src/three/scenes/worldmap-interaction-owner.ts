@@ -19,7 +19,3 @@ export function isWorldmapInteractionOwner(instanceId: number): boolean {
 export function getWorldmapInteractionOwnerInstanceId(): number | null {
   return activeWorldmapInteractionOwnerInstanceId;
 }
-
-export function resetWorldmapInteractionOwnerForTests(): void {
-  activeWorldmapInteractionOwnerInstanceId = null;
-}

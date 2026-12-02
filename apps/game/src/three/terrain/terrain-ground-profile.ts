@@ -2,17 +2,6 @@ import { BiomeType } from "@bibliothecadao/types/terrain";
 
 import type { TerrainVegetationField } from "./terrain-field";
 
-export const TERRAIN_GROUND_SURFACE_IDS = Object.freeze([
-  "sand",
-  "dry-earth",
-  "soil",
-  "grass",
-  "litter",
-  "stone",
-  "snow",
-  "ash",
-] as const);
-
 export type TerrainGroundWeights = readonly [number, number, number, number, number, number, number, number];
 
 const SAND = 0;

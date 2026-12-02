@@ -1,11 +1,32 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  createManagerChunkRuntimeState,
+  bindManagerChunkRuntimeState,
   recoverManagerChunkRuntimeAfterStall,
   runManagerChunkUpdateRuntime,
   type ManagerChunkUpdateOptions,
 } from "./manager-chunk-runtime";
+
+const chunkRuntimeAt = (currentChunk: string | null) => {
+  let chunk = currentChunk;
+  let inFlight: Promise<void> | null = null;
+  let latestToken = 0;
+  return bindManagerChunkRuntimeState({
+    getCurrentChunk: () => chunk,
+    setCurrentChunk: (chunkKey) => {
+      chunk = chunkKey;
+    },
+    getInFlightPromise: () => inFlight,
+    setInFlightPromise: (promise) => {
+      inFlight = promise;
+    },
+    getLatestTransitionToken: () => latestToken,
+    setLatestTransitionToken: (transitionToken) => {
+      latestToken = transitionToken;
+    },
+    transitionChunkByToken: new Map(),
+  });
+};
 
 describe("runManagerChunkUpdateRuntime", () => {
   const shouldAcceptRequest: Parameters<typeof runManagerChunkUpdateRuntime>[0]["shouldAcceptRequest"] = vi.fn(
@@ -13,7 +34,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   );
 
   it("tracks a forced stride crossing without refreshing staying manager entities", async () => {
-    const state = createManagerChunkRuntimeState("uncommitted");
+    const state = chunkRuntimeAt("uncommitted");
     const executeChunkUpdate = vi.fn(async (chunkKey: string, options?: ManagerChunkUpdateOptions) => {
       expect(state.currentChunk).toBe(chunkKey);
       expect(options).toEqual({ force: true, refreshExisting: false, transitionToken: 3 });
@@ -36,7 +57,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("waits for the previous in-flight update and reports failures before continuing", async () => {
-    const state = createManagerChunkRuntimeState("0,0");
+    const state = chunkRuntimeAt("0,0");
     state.inFlightPromise = Promise.reject(new Error("previous failed"));
     const onPreviousUpdateFailed = vi.fn();
     const executeChunkUpdate = vi.fn(async () => undefined);
@@ -56,7 +77,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("skips execution when the chunk is unchanged and the request is not forced", async () => {
-    const state = createManagerChunkRuntimeState("24,24");
+    const state = chunkRuntimeAt("24,24");
     const prepareForUpdate = vi.fn(async () => undefined);
     const executeChunkUpdate = vi.fn(async () => undefined);
 
@@ -75,7 +96,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("skips settle work when the update executor reports that no chunk update ran", async () => {
-    const state = createManagerChunkRuntimeState("0,0");
+    const state = chunkRuntimeAt("0,0");
     const waitForSettle = vi.fn(async () => undefined);
 
     await runManagerChunkUpdateRuntime({
@@ -92,7 +113,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("releases stale chunk ownership after a stalled manager update", async () => {
-    const state = createManagerChunkRuntimeState("24,24");
+    const state = chunkRuntimeAt("24,24");
     state.latestTransitionToken = 7;
     state.transitionChunkByToken.set(6, "0,0");
     state.transitionChunkByToken.set(7, "24,24");
@@ -112,7 +133,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("allows a forced same-chunk update after stalled ownership is released", async () => {
-    const state = createManagerChunkRuntimeState("24,24");
+    const state = chunkRuntimeAt("24,24");
     state.inFlightPromise = new Promise<void>(() => undefined);
     recoverManagerChunkRuntimeAfterStall(state, {
       chunkKey: "24,24",
@@ -136,7 +157,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("clears stalled ownership without adopting an invalid recovery chunk", () => {
-    const state = createManagerChunkRuntimeState("24,24");
+    const state = chunkRuntimeAt("24,24");
     state.inFlightPromise = new Promise<void>(() => undefined);
 
     recoverManagerChunkRuntimeAfterStall(state, {
@@ -151,7 +172,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("does not overwrite currentChunk when a newer transition has already advanced past the recovery token", () => {
-    const state = createManagerChunkRuntimeState("0,0");
+    const state = chunkRuntimeAt("0,0");
     state.latestTransitionToken = 9;
     state.currentChunk = "24,24";
     state.inFlightPromise = new Promise<void>(() => undefined);
@@ -166,7 +187,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("preserves the in-flight promise of a newer transition when recovering a stale token", () => {
-    const state = createManagerChunkRuntimeState("24,24");
+    const state = chunkRuntimeAt("24,24");
     state.latestTransitionToken = 9;
     const newerPromise = new Promise<void>(() => undefined);
     state.inFlightPromise = newerPromise;
@@ -180,7 +201,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("returns didApply=true when the recovery is non-stale", () => {
-    const state = createManagerChunkRuntimeState("0,0");
+    const state = chunkRuntimeAt("0,0");
     const result = recoverManagerChunkRuntimeAfterStall(state, {
       chunkKey: "24,24",
       transitionToken: 5,
@@ -190,7 +211,7 @@ describe("runManagerChunkUpdateRuntime", () => {
   });
 
   it("returns didApply=false when the recovery is stale", () => {
-    const state = createManagerChunkRuntimeState("24,24");
+    const state = chunkRuntimeAt("24,24");
     state.latestTransitionToken = 9;
 
     const result = recoverManagerChunkRuntimeAfterStall(state, {

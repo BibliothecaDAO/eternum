@@ -6,8 +6,6 @@ import { type ChatRoom, GLOBAL_ROOM, newestAspectRoom } from "@/ui/features/soci
 
 /** Where the app's chat stands. */
 type AppChatPlace = {
-  /** The room a page adds: a Blitz lobby's, while its page is open. */
-  lobby: ChatRoom | null;
   /** How many pages draw the chat themselves now (Chat's own page, a lobby's): while one does, there is no pane. */
   pages: number;
   /** How many chats are drawn now, a page's or the pane: chat is open, the room it shows read, while one is. */
@@ -16,13 +14,11 @@ type AppChatPlace = {
   paneOpen: boolean;
 };
 
-export const useAppChatPlace = create<AppChatPlace>(() => ({ lobby: null, pages: 0, shown: 0, paneOpen: false }));
+export const useAppChatPlace = create<AppChatPlace>(() => ({ pages: 0, shown: 0, paneOpen: false }));
 
-/** The app's rooms where the player stands: a lobby's room first on its page, and Global everywhere. */
 export const useAppChatRooms = (): ChatRoom[] => {
-  const lobby = useAppChatPlace((state) => state.lobby);
   const granted = useGrantedRooms();
-  return useMemo(() => [...(lobby ? [lobby] : []), ...newestAspectRoom(granted), GLOBAL_ROOM], [lobby, granted]);
+  return useMemo(() => [...newestAspectRoom(granted), GLOBAL_ROOM], [granted]);
 };
 
 /** Whether the page draws the chat itself (Chat's page, a lobby's), so no pane stands over it. */

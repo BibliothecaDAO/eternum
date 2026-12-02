@@ -3,13 +3,6 @@ export interface VisibleArmyOrderState<TId> {
   indices: Map<TId, number>;
 }
 
-export function createVisibleArmyOrderState<TId>(): VisibleArmyOrderState<TId> {
-  return {
-    order: [],
-    indices: new Map(),
-  };
-}
-
 export function addVisibleArmyOrderEntry<TId>(state: VisibleArmyOrderState<TId>, entityId: TId): boolean {
   if (state.indices.has(entityId)) {
     return false;

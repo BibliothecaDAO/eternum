@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { TERRAIN_BIOME_ORDER } from "../terrain-palette";
 import {
   ALL_BIOMES_COLUMNS,
   ALL_BIOMES_FIXTURE_ID,
@@ -20,7 +19,7 @@ describe("game-scale all-biomes fixture", () => {
 
     expect(request.pageKey).toBe(ALL_BIOMES_FIXTURE_ID);
     expect(request.cells).toHaveLength(ALL_BIOMES_COLUMNS * ALL_BIOMES_ROWS);
-    expect(new Set(request.cells.map(({ biome }) => biome)).size).toBe(TERRAIN_BIOME_ORDER.length);
+    expect(new Set(request.cells.map(({ biome }) => biome)).size).toBe(16);
     expect(Math.min(...biomeCounts.values())).toBeGreaterThanOrEqual(10);
     expect(request.cells.at(-1)).toMatchObject({ col: ALL_BIOMES_COLUMNS - 1, row: ALL_BIOMES_ROWS - 1 });
     expect(createAllBiomesTerrainRequest()).toEqual(request);

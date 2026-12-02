@@ -1,29 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  incrementRendererDiagnosticError,
-  resetRendererDiagnostics,
-  setRendererDiagnosticCapabilities,
-  setRendererDiagnosticDegradations,
-  setRendererDiagnosticSceneName,
-  snapshotRendererDiagnostics,
-  syncRendererBackendDiagnostics,
-} from "./renderer-diagnostics";
+
+let diagnostics: typeof import("./renderer-diagnostics");
 
 describe("renderer-diagnostics", () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     vi.stubGlobal("window", {});
-    resetRendererDiagnostics();
+    vi.resetModules();
+    diagnostics = await import("./renderer-diagnostics");
   });
 
   it("tracks backend mode, fallback reason, scene name, and error counters", () => {
-    syncRendererBackendDiagnostics({
+    diagnostics.syncRendererBackendDiagnostics({
       activeMode: "webgl2-fallback",
       buildMode: "webgpu-auto",
       fallbackReason: "webgpu-device-lost",
       initTimeMs: 42,
       requestedMode: "webgpu-auto",
     });
-    setRendererDiagnosticCapabilities({
+    diagnostics.setRendererDiagnosticCapabilities({
       supportsBloom: false,
       supportsChromaticAberration: false,
       supportsColorGrade: false,
@@ -32,7 +26,7 @@ describe("renderer-diagnostics", () => {
       supportsVignette: false,
       supportsWideLines: false,
     });
-    setRendererDiagnosticDegradations([
+    diagnostics.setRendererDiagnosticDegradations([
       {
         detail: "webgpu backend does not own PMREM-based environment yet",
         feature: "environmentIbl",
@@ -43,11 +37,9 @@ describe("renderer-diagnostics", () => {
         reason: "disabled-by-profile",
       },
     ]);
-    setRendererDiagnosticSceneName("worldmap");
-    incrementRendererDiagnosticError("fallbacks");
-    incrementRendererDiagnosticError("initErrors", 2);
+    diagnostics.setRendererDiagnosticSceneName("worldmap");
 
-    expect(snapshotRendererDiagnostics()).toEqual({
+    expect(diagnostics.snapshotRendererDiagnostics()).toEqual({
       activeMode: "webgl2-fallback",
       adapterInfo: null,
       buildMode: "webgpu-auto",
@@ -76,17 +68,11 @@ describe("renderer-diagnostics", () => {
         activeMode: "webgl2-fallback",
         deviceLossMessage: null,
         deviceStatus: "unknown",
-        gpuFrameTimeMs: null,
         initTimeMs: 42,
         lastUncapturedErrorMessage: null,
-        lastUploadLabel: null,
-        totalUploadBytes: 0,
         uncapturedErrorCount: 0,
-        uploadBytesByLabel: {},
       },
-      initErrors: 2,
       initTimeMs: 42,
-      fallbacks: 1,
       requestedMode: "webgpu-auto",
       sceneName: "worldmap",
       startupTimings: {},
@@ -94,14 +80,14 @@ describe("renderer-diagnostics", () => {
   });
 
   it("mirrors the latest diagnostics snapshot onto the debug window", () => {
-    syncRendererBackendDiagnostics({
+    diagnostics.syncRendererBackendDiagnostics({
       activeMode: "webgl2-fallback",
       buildMode: "webgpu-force-webgl",
       fallbackReason: "webgpu-device-lost",
       initTimeMs: 12,
       requestedMode: "webgpu-force-webgl",
     });
-    setRendererDiagnosticCapabilities({
+    diagnostics.setRendererDiagnosticCapabilities({
       supportsBloom: true,
       supportsChromaticAberration: true,
       supportsColorGrade: true,
@@ -126,20 +112,14 @@ describe("renderer-diagnostics", () => {
       },
       degradations: [],
       fallbackReason: "webgpu-device-lost",
-      fallbacks: 0,
       gpuTelemetry: {
         activeMode: "webgl2-fallback",
         deviceLossMessage: null,
         deviceStatus: "unknown",
-        gpuFrameTimeMs: null,
         initTimeMs: 12,
         lastUncapturedErrorMessage: null,
-        lastUploadLabel: null,
-        totalUploadBytes: 0,
         uncapturedErrorCount: 0,
-        uploadBytesByLabel: {},
       },
-      initErrors: 0,
       initTimeMs: 12,
       requestedMode: "webgpu-force-webgl",
       sceneName: null,
@@ -148,7 +128,7 @@ describe("renderer-diagnostics", () => {
   });
 
   it("publishes device readiness atomically with initialized WebGPU diagnostics", () => {
-    syncRendererBackendDiagnostics({
+    diagnostics.syncRendererBackendDiagnostics({
       activeMode: "webgpu",
       buildMode: "webgpu-auto",
       deviceStatus: "ready",
@@ -157,7 +137,7 @@ describe("renderer-diagnostics", () => {
       requestedMode: "webgpu-auto",
     });
 
-    expect(snapshotRendererDiagnostics().gpuTelemetry).toMatchObject({
+    expect(diagnostics.snapshotRendererDiagnostics().gpuTelemetry).toMatchObject({
       activeMode: "webgpu",
       deviceStatus: "ready",
       initTimeMs: 12,
@@ -168,16 +148,16 @@ describe("renderer-diagnostics", () => {
   // scene name almost never changes. Skip the deep window snapshot when it is
   // unchanged instead of re-mirroring ~1000 times/second.
   it("does not re-mirror the window diagnostics when the scene name is unchanged", () => {
-    setRendererDiagnosticSceneName("worldmap");
+    diagnostics.setRendererDiagnosticSceneName("worldmap");
     const firstMirror = (window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics;
-    setRendererDiagnosticSceneName("worldmap");
+    diagnostics.setRendererDiagnosticSceneName("worldmap");
     expect((window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics).toBe(firstMirror);
   });
 
   it("re-mirrors the window diagnostics when the scene name changes", () => {
-    setRendererDiagnosticSceneName("worldmap");
+    diagnostics.setRendererDiagnosticSceneName("worldmap");
     const firstMirror = (window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics;
-    setRendererDiagnosticSceneName("hexception");
+    diagnostics.setRendererDiagnosticSceneName("hexception");
     const secondMirror = (window as { __rendererDiagnostics?: { sceneName?: string } }).__rendererDiagnostics;
     expect(secondMirror).not.toBe(firstMirror);
     expect(secondMirror?.sceneName).toBe("hexception");

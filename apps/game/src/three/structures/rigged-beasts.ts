@@ -125,10 +125,6 @@ export const RIGGED_BEAST_SPECS = {
   },
 } as const satisfies Record<RiggedBeastSpecies, RiggedBeastSpec>;
 
-export const RIGGED_BEAST_LIST: readonly RiggedBeastSpec[] = RIGGED_FRONTIER_BEAST_SPECIES.map(
-  (species) => RIGGED_BEAST_SPECS[species],
-);
-
 export function riggedBeastRenderScale(species: RiggedBeastSpecies, catalogScale: number): number {
   return catalogScale * RIGGED_BEAST_SPECS[species].fitScale;
 }

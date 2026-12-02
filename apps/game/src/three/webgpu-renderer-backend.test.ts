@@ -1,12 +1,8 @@
 import { PCFShadowMap } from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  resetRendererDiagnostics,
-  snapshotRendererDiagnostics,
-  syncRendererBackendDiagnostics,
-} from "./renderer-diagnostics";
+import { snapshotRendererDiagnostics, syncRendererBackendDiagnostics } from "./renderer-diagnostics";
 import { GraphicsBlockedError, RendererInitTimeoutError } from "./renderer-backend";
-import { resetRendererStartupTimings, snapshotRendererStartupTimings } from "./perf/renderer-startup-telemetry";
+import { getGameEntryTimelineSnapshot } from "@/ui/layouts/game-entry-timeline";
 import { createWebGPURendererBackend } from "./webgpu-renderer-backend";
 import { createRenderableOverlayScene } from "./renderer-overlay-passes.test-fixture";
 
@@ -45,8 +41,6 @@ beforeEach(() => {
   vi.stubGlobal("document", {
     createElement: vi.fn(() => Object.assign(new EventTarget(), { nodeName: "CANVAS" })),
   });
-  resetRendererDiagnostics();
-  resetRendererStartupTimings();
   threeWebGpuMock.rendererParameters.length = 0;
 });
 
@@ -349,9 +343,9 @@ describe("createWebGPURendererBackend", () => {
     );
     expect(receivedSignal?.aborted).toBe(true);
     expect(createRenderer.mock.calls.map(([input]) => input.forceWebGL)).toEqual([false, true]);
-    expect(snapshotRendererStartupTimings()).toEqual({
-      "webgpu-backend-total": 3200,
-      "webgpu-renderer-init": 0,
+    expect(getGameEntryTimelineSnapshot().durations).toEqual({
+      "renderer-init-webgpu-backend-total": 3200,
+      "renderer-init-webgpu-renderer-init": 0,
     });
     vi.useRealTimers();
   });

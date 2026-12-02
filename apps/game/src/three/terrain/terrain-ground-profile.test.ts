@@ -5,14 +5,12 @@ import {
   applyTerrainGroundSlope,
   resolveTerrainGroundEcology,
   resolveTerrainGroundRecipe,
-  TERRAIN_GROUND_SURFACE_IDS,
 } from "./terrain-ground-profile";
 
 describe("terrain ground profiles", () => {
   it("defines finite normalized recipes for every gameplay biome", () => {
     Object.values(BiomeType).forEach((biome) => {
       const recipe = resolveTerrainGroundRecipe(biome, { elevation: 0.5, moisture: 0.5 });
-      expect(recipe).toHaveLength(TERRAIN_GROUND_SURFACE_IDS.length);
       expect(recipe.every((weight) => Number.isFinite(weight) && weight >= 0 && weight <= 1)).toBe(true);
       expect(recipe.reduce((total, weight) => total + weight, 0)).toBeCloseTo(1, 12);
     });

@@ -65,15 +65,3 @@ export function resolveArmyVisibilityBoundsDecision(
     visibleBy: "none",
   };
 }
-
-export function shouldArmyRemainVisibleInBounds(
-  destination: ArmyHexPosition,
-  bounds: ArmyRenderBounds,
-  source?: ArmyHexPosition,
-): boolean {
-  return resolveArmyVisibilityBoundsDecision({
-    destination,
-    bounds,
-    source,
-  }).shouldRemainVisible;
-}

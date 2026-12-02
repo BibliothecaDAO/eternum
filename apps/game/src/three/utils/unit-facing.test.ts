@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { Group, Matrix4, Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
-import { RIGGED_BEAST_LIST } from "../structures/rigged-beasts";
+import { RIGGED_BEAST_SPECS } from "../structures/rigged-beasts";
 import { worldYawBetween, worldYawFromDirection } from "./unit-facing";
 
 interface GltfNodeJson {
@@ -74,7 +74,7 @@ describe("unit facing convention", () => {
   it("matches the +Z forward axis of every shipped rigged T1 troop and Frontier beast GLB", () => {
     const riggedAssets = [
       ...Object.values(T1_CLIP_TROOP_MODELS).map((model) => `models/${model.file}`),
-      ...RIGGED_BEAST_LIST.map((spec) => spec.path.replace(/^\//, "")),
+      ...Object.values(RIGGED_BEAST_SPECS).map((spec) => spec.path.replace(/^\//, "")),
     ];
 
     for (const assetPath of riggedAssets) {

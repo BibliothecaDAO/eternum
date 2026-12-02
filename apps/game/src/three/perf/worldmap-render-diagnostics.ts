@@ -51,7 +51,6 @@ export type WorldmapRenderGauge =
   | "structureCompactLabelsShown"
   | "strategicStructureMarkers"
   | "strategicArmyMarkers";
-export type WorldmapRenderUploadMetric = "cachedChunkReplay";
 
 export type WorldmapRenderCounter =
   | "workerFindPathCalls"
@@ -103,17 +102,6 @@ export type WorldmapRenderCounter =
   | "biomeMismatchCount"
   | "frameBudgetLongTasks";
 
-export interface WorldmapZoomTelemetrySummary {
-  controlsChangeEvents: number;
-  chunkRefreshRequests: number;
-  updateVisibleChunksCalls: number;
-  zoomTransitions: {
-    started: number;
-    completed: number;
-    cancelled: number;
-  };
-}
-
 export type WorldmapForceRefreshReason =
   | "default"
   | "visibility_recovery"
@@ -134,7 +122,6 @@ interface WorldmapRenderDurationStats {
 export interface WorldmapRenderDiagnosticsSnapshot {
   durations: Record<WorldmapRenderDurationMetric, WorldmapRenderDurationStats>;
   gauges: Record<WorldmapRenderGauge, number>;
-  uploadBytes: Record<WorldmapRenderUploadMetric, number>;
   counters: Record<WorldmapRenderCounter, number>;
   forceRefreshReasons: Record<WorldmapForceRefreshReason, number>;
   terrainPresentation: WorldmapTerrainPresentationMetricsSnapshot;
@@ -194,9 +181,6 @@ const createDiagnosticsState = (): WorldmapRenderDiagnosticsSnapshot => ({
     structureCompactLabelsShown: 0,
     strategicStructureMarkers: 0,
     strategicArmyMarkers: 0,
-  },
-  uploadBytes: {
-    cachedChunkReplay: 0,
   },
   counters: {
     workerFindPathCalls: 0,
@@ -293,11 +277,6 @@ export function incrementWorldmapRenderCounter(counter: WorldmapRenderCounter, a
   diagnosticsState.updatedAtMs = Date.now();
 }
 
-export function incrementWorldmapRenderUploadBytes(metric: WorldmapRenderUploadMetric, amount: number): void {
-  diagnosticsState.uploadBytes[metric] += Math.max(0, Math.floor(amount));
-  diagnosticsState.updatedAtMs = Date.now();
-}
-
 export function incrementWorldmapForceRefreshReason(reason: WorldmapForceRefreshReason): void {
   diagnosticsState.forceRefreshReasons[reason] += 1;
   diagnosticsState.updatedAtMs = Date.now();
@@ -315,26 +294,10 @@ export function snapshotWorldmapRenderDiagnostics(): WorldmapRenderDiagnosticsSn
       ]),
     ) as WorldmapRenderDiagnosticsSnapshot["durations"],
     gauges: { ...diagnosticsState.gauges },
-    uploadBytes: { ...diagnosticsState.uploadBytes },
     counters: { ...diagnosticsState.counters },
     forceRefreshReasons: { ...diagnosticsState.forceRefreshReasons },
     terrainPresentation: snapshotActiveWorldmapTerrainPresentationMetrics(),
     updatedAtMs: diagnosticsState.updatedAtMs,
-  };
-}
-
-export function createWorldmapZoomTelemetrySummary(
-  snapshot: WorldmapRenderDiagnosticsSnapshot,
-): WorldmapZoomTelemetrySummary {
-  return {
-    controlsChangeEvents: snapshot.counters.controlsChangeEvents,
-    chunkRefreshRequests: snapshot.counters.chunkRefreshRequests,
-    updateVisibleChunksCalls: snapshot.counters.updateVisibleChunksCalls,
-    zoomTransitions: {
-      started: snapshot.counters.zoomTransitionsStarted,
-      completed: snapshot.counters.zoomTransitionsCompleted,
-      cancelled: snapshot.counters.zoomTransitionsCancelled,
-    },
   };
 }
 

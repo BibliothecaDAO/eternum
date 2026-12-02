@@ -240,14 +240,6 @@ export function isProceduralRealmKitPath(path: string): boolean {
   );
 }
 
-export function createSeasonOneRealmKit(aspect: AspectId, level: RealmLevels): GLTF {
-  return resolveProceduralRealmKit(seasonOneRealmKitPath(aspect, level))!;
-}
-
-export function createAspectWonderKit(aspect: AspectId, level: RealmLevels): GLTF {
-  return resolveProceduralRealmKit(aspectWonderKitPath(aspect, level))!;
-}
-
 export function realmKitBlueprint(path: string): RealmKitBlueprint | null {
   const baseLevel = parseBaseRealmKitPath(path);
   if (baseLevel !== null) return baseRealmKitBlueprint(baseLevel);
