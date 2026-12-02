@@ -2871,7 +2871,6 @@ export const REALM_SIDE_WORDS = {
   playRealm: "Play my Realm",
   keeps: "You keep the quest bonus.",
   apart: (sender: string | null) => `${sharerName(sender)} is in another Aspect.`,
-  joinFree: (aspect: string) => `Join ${aspect} for free`,
   loses: "You lose the quest bonus.",
 } as const;
 const INVITED = "Invited";
@@ -2888,7 +2887,7 @@ export const ASPECT_STEP_WORDS = {
   foundingAs: (order: string) => `Creating Realm as ${order}…`,
   /** A held Realm's home: its Aspect is its Order's, so the step shows it and asks nothing. */
   realmsAspect: (order: string, aspect: string) => `Your Realm's ${order} plays for ${aspect}`,
-  keptAspect: (aspect: string) => `You chose ${aspect} before the season. Choose your Order in it.`,
+  keptAspect: (aspect: string) => `You chose ${aspect} before the season. Keep it or pick any Aspect.`,
   keptUnread: "Could not load your Season Aspect. Try again.",
   /** The step's line for a friend's invite, and the invited card's tag; a sender with no name yet is not named. */
   invitedTo: (sender: string | null, aspect: string) =>
