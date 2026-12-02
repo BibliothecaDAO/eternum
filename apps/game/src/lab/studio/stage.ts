@@ -47,6 +47,7 @@ const HYPERSTRUCTURE_DESIGN = 17;
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
 const GUARD_SIGHT_CLEARANCE = 1.2;
+const GUARD_SIGHT_REACH = 2;
 const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
@@ -293,12 +294,14 @@ export class StudioStage {
 
   private clearSightLines(path: StudioPath): void {
     const lines = sightLines(path, this.pose());
-    const inSight = ({ col, row }: { col: number; row: number }, clearance: number) => {
+    const inSight = ({ col, row }: { col: number; row: number }, clearance: number, reach: number) => {
       const { x, z } = terrainHexToWorld(col, row);
-      return lines.some(({ eye, target }) => distanceToSegment(x, z, eye, target) < clearance);
+      return lines.some(({ eye, target }) => distanceToSegment(x, z, eye, pastTarget(eye, target, reach)) < clearance);
     };
-    this.context?.terrain.refreshPropOccupancy((col, row) => inSight({ col, row }, SIGHT_CLEARANCE));
-    this.guardsInSight = new Set(STUDIO_PLACES.guards.filter((hex) => inSight(hex, GUARD_SIGHT_CLEARANCE)));
+    this.context?.terrain.refreshPropOccupancy((col, row) => inSight({ col, row }, SIGHT_CLEARANCE, 1));
+    this.guardsInSight = new Set(
+      STUDIO_PLACES.guards.filter((hex) => inSight(hex, GUARD_SIGHT_CLEARANCE, GUARD_SIGHT_REACH)),
+    );
     this.placeArmies();
   }
 
@@ -447,6 +450,14 @@ function facingTheMapCamera(modelPath: string): number {
 }
 
 /** The yaw that turns a model on hex `from` to face hex `to`. */
+function pastTarget(
+  eye: [number, number, number],
+  target: [number, number, number],
+  reach: number,
+): [number, number, number] {
+  return [0, 1, 2].map((axis) => eye[axis] + (target[axis] - eye[axis]) * reach) as [number, number, number];
+}
+
 function distanceToSegment(
   x: number,
   z: number,

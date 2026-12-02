@@ -159,7 +159,7 @@ describe("the set", () => {
   });
 
   it.each(["landscape", "portrait"] as const)(
-    "films the realm in %s with no guard between the lens and it, and a guard still behind it",
+    "films the realm in %s with no guard in front of it or behind it on screen, and guards still beside it",
     (frame) => {
       const stage = stageOnBareLand();
       const armies = { place: vi.fn(), withdraw: vi.fn() };
@@ -171,22 +171,14 @@ describe("the set", () => {
       const standing = armies.place.mock.calls.map(([army]) => army.hex).filter((hex) => guards.includes(hex));
       const realm = terrainHexToWorld(STUDIO_PLACES.realm.col, STUDIO_PLACES.realm.row);
       const eyes = Array.from({ length: 105 }, (_, tenth) => cameraPosition(poseAt(path, tenth / 10, start)));
-      const towardLens = ({ col, row }: { col: number; row: number }, [eyeX, , eyeZ]: [number, number, number]) => {
+      const asideOfLens = ({ col, row }: { col: number; row: number }, [eyeX, , eyeZ]: [number, number, number]) => {
         const guard = terrainHexToWorld(col, row);
         const lens = { x: eyeX - realm.x, z: eyeZ - realm.z };
-        const reach = Math.hypot(lens.x, lens.z);
-        return {
-          along: ((guard.x - realm.x) * lens.x + (guard.z - realm.z) * lens.z) / reach,
-          aside: Math.abs((guard.x - realm.x) * lens.z - (guard.z - realm.z) * lens.x) / reach,
-        };
+        return Math.abs((guard.x - realm.x) * lens.z - (guard.z - realm.z) * lens.x) / Math.hypot(lens.x, lens.z);
       };
-      const ahead = (hex: { col: number; row: number }, eye: [number, number, number]) => {
-        const { along, aside } = towardLens(hex, eye);
-        return along > 0 && aside < 0.9;
-      };
-      const behind = guards.toSorted((a, b) => towardLens(a, eyes[0]).along - towardLens(b, eyes[0]).along)[0];
-      expect(standing.filter((hex) => eyes.some((eye) => ahead(hex, eye)))).toEqual([]);
-      expect(standing).toContain(behind);
+      const overRealm = (hex: { col: number; row: number }) => eyes.some((eye) => asideOfLens(hex, eye) < 0.9);
+      expect(standing.filter(overRealm)).toEqual([]);
+      expect(standing.length).toBeGreaterThanOrEqual(2);
     },
   );
 });
