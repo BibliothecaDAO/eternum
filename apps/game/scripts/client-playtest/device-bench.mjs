@@ -145,11 +145,8 @@ async function memory(device) {
   return { heapMb: round(metric("JSHeapUsedSize") / MB), domNodes: metric("Nodes") };
 }
 
-const pressPlace = (names) => `(() => {
-  const names = ${JSON.stringify(names)};
-  const control = [...document.querySelectorAll("button, [role=tab], a")].find((element) =>
-    names.some((name) => element.textContent.trim().startsWith(name) || element.getAttribute("aria-label")?.startsWith(name)),
-  );
+const pressAt = (selector) => `(() => {
+  const control = document.querySelector(${JSON.stringify(selector)});
   if (!control) return null;
   performance.clearMarks("scene:hex:presentable");
   performance.clearMarks("scene:map:presentable");
@@ -158,14 +155,29 @@ const pressPlace = (names) => `(() => {
   return pressedAt;
 })()`;
 
+const REALM = wordAt("REALM");
+const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
+const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;
+const OPEN_LAYER_MENU = `document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`;
+const layerRow = (word) => `[data-surface-deep-switch] [role="tab"][aria-label="${word}"]:not(:disabled)`;
+
+async function pressLayerRow(device, word) {
+  await device.evaluate(OPEN_LAYER_MENU);
+  await device.sleep(500);
+  return device.evaluate(pressAt(layerRow(word)));
+}
+
 const presentedAt = (scene) => `performance.getEntriesByName("scene:${scene}:presentable").at(-1)?.startTime ?? null`;
 
-async function switchScene(device, names, scene) {
-  const pressedAt = await device.evaluate(pressPlace(names));
-  if (pressedAt === null) return { switchMs: null, missing: names[0] };
+async function sceneShown(device, pressedAt, scene, missing) {
+  if (pressedAt === null) return { switchMs: null, missing };
   const shownAt = await waitFor(device, presentedAt(scene), SCENE_WAIT_MS);
   return switchTimed(device, pressedAt, shownAt);
 }
+
+const goToRealm = async (device) => sceneShown(device, await device.evaluate(pressAt(REALM_BUTTON)), "hex", REALM);
+
+const goToSurface = async (device) => sceneShown(device, await pressLayerRow(device, SURFACE), "map", SURFACE);
 
 const lastWorkerAnswer = (workers, pressedAt, shownAt) => {
   const answers = workers.filter((work) => work.kind === "answered" && work.t <= shownAt).map((work) => work.t);
@@ -194,8 +206,6 @@ async function switchTimed(device, pressedAt, shownAt) {
   };
 }
 
-const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
-
 async function timeEachLayer(device, keepStill) {
   const layers = {};
   for (const layer of LOWER_LAYERS) {
@@ -210,15 +220,7 @@ async function timeEachLayer(device, keepStill) {
 const PLACE_NOW = `document.querySelector("[data-place-switch]")?.dataset.place ?? document.querySelector('[data-surface-deep-switch] [role="tab"][aria-selected="true"]')?.textContent.trim() ?? null`;
 
 async function switchLayer(device, word) {
-  await device.evaluate(`document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`);
-  await device.sleep(500);
-  const pressedAt = await device.evaluate(`(() => {
-    const tab = [...document.querySelectorAll('[role="tab"], button')].find((element) => element.textContent.trim().startsWith(${JSON.stringify(word)}));
-    if (!tab) return null;
-    const pressedAt = performance.now();
-    tab.click();
-    return pressedAt;
-  })()`);
+  const pressedAt = await pressLayerRow(device, word);
   if (pressedAt === null) return { switchMs: null, missing: word };
   const shownAt = await waitFor(
     device,
@@ -290,9 +292,9 @@ async function heapOverPlay(device, minutes, evidenceDir) {
 }
 
 async function playAMinute(device) {
-  const realm = await switchScene(device, [wordAt("REALM")], "hex");
+  const realm = await goToRealm(device);
   await device.sleep(SCENE_HOLD_MS);
-  await switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map");
+  await goToSurface(device);
   await device.evaluate(`window.__playtest.pan(${JSON.stringify(PAN_THERE_AND_BACK)}, ${PAN_MS_PER_KEY})`);
   return realm;
 }
@@ -346,10 +348,10 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
     const layers = await timeEachLayer(device, keepStill);
-    const realm = await attempt(() => switchScene(device, [wordAt("REALM")], "hex"));
+    const realm = await attempt(() => goToRealm(device));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
-    const map = await attempt(() => switchScene(device, [wordAt("WORLD"), LAYER_NAMES[0]], "map"));
+    const map = await attempt(() => goToSurface(device));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
     const returns = {};

@@ -331,7 +331,7 @@ export class StructureManager {
     renderChunkSize: { width: number; height: number },
     worldSpatialProjection: WorldSpatialProjection,
     plates: MapPlateScope,
-    hexagonScene?: HexagonScene,
+    hexagonScene: HexagonScene,
     fxManager?: FXManager,
     gameContext?: SetupResult,
     visibilityManager?: CentralizedVisibilityManager,
@@ -346,12 +346,12 @@ export class StructureManager {
     );
     this.renderChunkSize = renderChunkSize;
     this.hexagonScene = hexagonScene;
-    this.currentCameraView = hexagonScene?.getCurrentCameraView() ?? CameraView.Medium;
+    this.currentCameraView = hexagonScene.getCurrentCameraView();
     this.fxManager = fxManager || new FXManager(scene);
     this.riggedBeasts = new RiggedBeastLayer(scene, {
-      getCamera: () => this.hexagonScene?.getCamera(),
+      camera: hexagonScene.getCamera(),
       compilePipelines,
-      shadowsEnabled: hexagonScene?.getShadowsEnabled() ?? true,
+      shadowsEnabled: hexagonScene.getShadowsEnabled(),
     });
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.visibilityManager = visibilityManager;
@@ -364,10 +364,7 @@ export class StructureManager {
     });
     this.subscribeToStructurePresentationComponents();
 
-    // Subscribe to camera view changes if scene is provided
-    if (hexagonScene) {
-      hexagonScene.addCameraViewListener(this.handleCameraViewChange);
-    }
+    hexagonScene.addCameraViewListener(this.handleCameraViewChange);
 
     this.unsubscribeAccountStore = useAccountStore.subscribe(() => {
       // isMine is folded into every cached record.

@@ -49,6 +49,32 @@ describe("the map's finish", () => {
     expect(releases()).toEqual([0, 0, 0]);
   });
 
+  it("compiles a model before the map's first frame in the render context its scene pass draws in", async () => {
+    const passes = watchPasses();
+    const compileAsync = vi.fn(async () => undefined);
+    const renderer = {
+      getRenderTarget: () => null,
+      setRenderTarget: () => undefined,
+      getMRT: () => null,
+      setMRT: () => undefined,
+      compileAsync,
+    };
+    const finish = new MapFinish(renderer as unknown as WebGPURenderer);
+    const map = { scene: new Scene(), camera: new PerspectiveCamera() };
+    const model = new Scene();
+    const passClass = classOf(pass(new Scene(), new PerspectiveCamera()));
+    Object.defineProperty(passClass, "renderContextKey", { value: "pass-7", configurable: true });
+
+    try {
+      await finish.compileObjectAsync(model, map.camera, map.scene);
+    } finally {
+      Reflect.deleteProperty(passClass, "renderContextKey");
+    }
+
+    expect(passes).toHaveLength(1);
+    expect(compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene, null, "pass-7");
+  });
+
   it("releases its offscreen passes once when the map leaves, however often it leaves", () => {
     const releases = watchReleases();
     const finish = new MapFinish({} as WebGPURenderer);

@@ -153,6 +153,7 @@ export abstract class HexagonScene {
     protected sceneManager: SceneManager,
   ) {
     this.initializeScene();
+    this.setupLighting();
   }
 
   protected bootstrapSceneOwnership(): void {
@@ -165,7 +166,6 @@ export abstract class HexagonScene {
       animationMaxDistance: this.animationVisibilityDistance,
     });
     this.visibilityManager.initialize(this.camera, this.controls);
-    this.setupLighting();
     this.applyResolvedCameraView(this.currentCameraView);
     this.syncResolvedCameraViewFromDistance(this.controls.object.position.distanceTo(this.controls.target));
     this.setupInputHandlers();
@@ -1314,7 +1314,7 @@ export abstract class HexagonScene {
 
   public abstract setup(context?: SceneSetupContext): void | Promise<void>;
   public prepareWhileFlying(): void {}
-  public prepareWhileIdle(): void {}
+  public prepareAhead(): void {}
   /** Resolves once the scene has something worth showing; a flight holds the outgoing frame until then. */
   public whenPresentable(): Promise<void> {
     return Promise.resolve();
