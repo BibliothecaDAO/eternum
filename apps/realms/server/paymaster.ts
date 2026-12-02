@@ -34,6 +34,10 @@ export interface WalletFee {
  */
 export class PaymasterRefusedError extends Error {}
 
+export class SponsoredFeeTooHighError extends Error {}
+
+const SPONSORED_FEE_CEILING_STRK = 10n * 10n ** 18n;
+
 /**
  * Builds a default wallet's outside execution (deploying the wallet first while it has never sent anything) and submits
  * it signed. `canSponsor` says whether the sponsor may pay: without our key only the wallet can, and a "sponsor" step
@@ -97,7 +101,11 @@ export const avnuPaymaster = (apiKey: string | undefined, l2GasPrice: () => Prom
         throw error;
       }
       if (built.type === "deploy") throw new Error("paymaster_built_no_invoke");
-      if (payer === "sponsor") return { typedData: built.typed_data, fee: null };
+      if (payer === "sponsor") {
+        if (sponsoredCostOf(built.fee, await l2GasPrice()) > SPONSORED_FEE_CEILING_STRK)
+          throw new SponsoredFeeTooHighError();
+        return { typedData: built.typed_data, fee: null };
+      }
       const fee = walletFeeOf(built.fee, await l2GasPrice());
       return { typedData: withFeeCap(built.typed_data, built.fee, fee.max), fee: hexFee(fee) };
     },
@@ -146,6 +154,13 @@ const walletFeeOf = (fee: AvnuFee, l2GasPrice: bigint) => {
 const WALLET_GAS_TOKEN_UNIT = 10n ** 18n;
 
 const ceilDiv = (numerator: bigint, denominator: bigint) => (numerator + denominator - 1n) / denominator;
+
+const sponsoredCostOf = (fee: AvnuFee, l2GasPrice: bigint) =>
+  BigInt(fee.suggested_max_fee_in_strk) +
+  ceilDiv(
+    SIGNATURE_CHECK_L2_GAS * l2GasPrice * BigInt(fee.suggested_max_fee_in_strk),
+    BigInt(fee.estimated_fee_in_strk),
+  );
 
 const hexFee = (fee: { estimated: bigint; max: bigint }): WalletFee => ({
   estimated: `0x${fee.estimated.toString(16)}`,

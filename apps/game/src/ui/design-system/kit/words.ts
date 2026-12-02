@@ -2223,6 +2223,13 @@ export const ACCOUNT_DELETION_WORDS = {
 export const WALLET_WORDS = {
   receive: "Receive",
   holdings: "Holdings",
+  convert: "Convert",
+  convertInto: "Into",
+  convertAbout: (amount: string, symbol: string) => `about ${amount} ${symbol}`,
+  convertTo: (symbol: string) => `Convert to ${symbol}`,
+  convertLine: (amount: string, symbol: string) => `Convert your tokens into about ${amount} ${symbol}`,
+  convertNoRoute: "No route right now",
+  convertNothing: (symbol: string) => `Nothing else to convert into ${symbol}`,
   payoutWallet: "Payout wallet",
   prizesGoHere: "Prizes go here",
   stepWallet: "Wallet",

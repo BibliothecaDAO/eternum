@@ -1,3 +1,4 @@
+import { CONVERT_CALLS_PER_SELL, CONVERT_MAX_SELLS } from "@realms-world/chain";
 import { SIGN_IN_CODE_LENGTH } from "@realms-world/identity";
 import { Effect } from "effect";
 import {
@@ -14,7 +15,8 @@ import { z } from "zod";
 import { readDefaultWallet, walletDeploymentOf } from "./default-wallets";
 import type { DefaultWalletRow } from "./default-wallets";
 import type { IdentityEnv } from "./env";
-import { PaymasterRefusedError, walletExecutionOf } from "./paymaster";
+import { PaymasterRefusedError, SponsoredFeeTooHighError, walletExecutionOf } from "./paymaster";
+import { isWalletConvert, type WalletCall } from "./wallet-convert";
 import type { BuiltExecution, GasPayer, Paymaster } from "./paymaster";
 import { changeWallet, deliverWalletNotices, linkFirstWallet, spendSignInCode } from "./wallet-changes";
 import type { SendWalletNotice } from "./wallet-changes";
@@ -61,9 +63,10 @@ const BuildBody = z
       .strict()
       .array()
       .min(1)
-      .max(5),
+      .max(CONVERT_MAX_SELLS * CONVERT_CALLS_PER_SELL),
   })
   .strict();
+const PLAIN_CALLS = 5;
 const ExecuteBody = z
   .object({ typedData: z.record(z.string(), z.unknown()), ownerSignature: Felt.array().max(400) })
   .strict();
@@ -167,11 +170,12 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
   };
 
   const sponsoredTokens = new Set(options.sponsoredTokens.map(BigInt));
-  const sponsoredStepOf = (row: DefaultWalletRow, calls: { to: string; selector: string }[]): SponsoredKind | null => {
+  const sponsoredStepOf = (row: DefaultWalletRow, calls: WalletCall[]): SponsoredKind | null => {
     const [only, ...others] = calls;
     const single = only !== undefined && others.length === 0;
     if (!calls.some((call) => BigInt(call.to) === BigInt(row.address)))
-      return single && BigInt(only.selector) === TRANSFER_SELECTOR && sponsoredTokens.has(BigInt(only.to))
+      return (single && BigInt(only.selector) === TRANSFER_SELECTOR && sponsoredTokens.has(BigInt(only.to))) ||
+        isWalletConvert(calls, sponsoredTokens)
         ? "send"
         : null;
     if (single && BigInt(only.selector) === CANCEL_SELECTOR) return "recovery";
@@ -219,8 +223,11 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
             ctx.body.calls.map((call) => ({
               to: call.contractAddress,
               selector: hash.getSelectorFromName(call.entrypoint),
+              calldata: call.calldata,
             })),
           );
+          if (ctx.body.calls.length > PLAIN_CALLS && step !== "send")
+            throw new APIError("BAD_REQUEST", { message: "TOO_MANY_CALLS" });
           requireSponsor(step);
           if (step && (await freeSponsoredSteps(options.db, realmsIdOf(ctx), step)) < 1) throw stepsSpent(step);
           try {
@@ -228,6 +235,8 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
               await options.paymaster.build(row.address, ctx.body.calls, await pendingDeployment(row), payerOf(step)),
             );
           } catch (error) {
+            if (error instanceof SponsoredFeeTooHighError)
+              throw new APIError("BAD_REQUEST", { message: "SEND_TOO_COSTLY" });
             if (error instanceof PaymasterRefusedError) throw refused("default_wallet_build_refused", error);
             throw error;
           }

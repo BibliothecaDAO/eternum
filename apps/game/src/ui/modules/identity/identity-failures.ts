@@ -42,6 +42,7 @@ const NAMED_REFUSALS: Record<string, string> = {
   SPONSOR_CAP_REACHED: "Daily recovery limit reached. Try again tomorrow.",
   SEND_UNAVAILABLE: "Sending opens soon. Your tokens stay safe in your wallet.",
   SEND_CAP_REACHED: "You have used today's free sends. Try again tomorrow.",
+  SEND_TOO_COSTLY: "This costs too much to send right now. Try fewer tokens, or later.",
   PAYMASTER_REFUSED: "Transaction rejected. Check you have enough LORDS for the amount and fee.",
   RECOVERY_UNDER_WAY: "Recovery is already in progress on this wallet.",
   // Never "not sent": the paymaster's answer was lost, and it may have gone through.
