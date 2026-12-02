@@ -85,3 +85,16 @@ it("says when the prices could not be read, even while the wallet can pay in LOR
   expect(open.map((button) => button.textContent)).toEqual([expect.stringContaining(MAINNET_TOKENS.lords.symbol)]);
   expect(page.textContent).toContain(failureLine("market"));
 });
+
+it("says when one token's price could not be read, while another it holds is payable", async () => {
+  held.set(BigInt(MAINNET_TOKENS.strk.address), 1_000n * WEI);
+  held.set(BigInt(MAINNET_TOKENS.survivor.address), 1_000n * WEI);
+  cost.mockImplementation(async (address: string) => {
+    if (address === MAINNET_TOKENS.strk.address) return 400n * WEI;
+    throw new Error("Ekubo quoter: 503");
+  });
+  const page = await mount();
+  const open = [...page.querySelectorAll<HTMLButtonElement>("[data-pay-tokens] button")].filter((b) => !b.disabled);
+  expect(open.map((button) => button.textContent)).toEqual([expect.stringContaining(MAINNET_TOKENS.strk.symbol)]);
+  expect(page.textContent).toContain(failureLine("market"));
+});

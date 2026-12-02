@@ -175,13 +175,15 @@ const useTokenPayments = (
   });
   const pending = balances.some(({ isPending }) => isPending) || costs.isLoading;
   const unread = balances.find(({ error }) => error);
+  const unpriced = costs.data !== undefined && options.some(isHeldButUnpriced);
   const failure = unread
     ? { service: "ledger" as const, error: unread.error }
-    : costs.error
-      ? { service: "market" as const, error: costs.error }
+    : costs.error || unpriced
+      ? { service: "market" as const, error: costs.error ?? new Error("pay_token_unpriced") }
       : null;
   const retry = () => {
     for (const query of [...balances, costs, payment]) if (query.error) void query.refetch();
+    if (unpriced) void costs.refetch();
   };
   return {
     pending,
@@ -200,6 +202,9 @@ interface TokenOption {
   held: bigint | undefined;
   estimate: bigint | null;
 }
+
+const isHeldButUnpriced = (option: TokenOption) =>
+  option.token.key !== "lords" && (option.held ?? 0n) > 0n && option.estimate === null;
 
 const isAffordable = (option: TokenOption): option is TokenOption & { held: bigint; estimate: bigint } =>
   option.held !== undefined && option.estimate !== null && option.held >= option.estimate;
