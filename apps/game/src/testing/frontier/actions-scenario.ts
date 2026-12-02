@@ -94,7 +94,7 @@ const moveArmy: Answer = (command, chain, now) => {
 };
 
 /** Explore: the tile beyond the army revealed, the army on it, explore stamina paid. */
-const exploreTile: Answer = (command, chain, now) => {
+export const exploreTile: Answer = (command, chain, now) => {
   const explorerId = BigInt(command.fields.explorer_id);
   const from = chain.entityOccupancy(1, Number(explorerId))!;
   const to = walk(from, [Number(command.fields.direction)]);
