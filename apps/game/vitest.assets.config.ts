@@ -12,6 +12,7 @@ export default defineConfig({
     // Few files, each a long decode or build: a process per file costs them nothing, and a vm context ran them 5×
     // slower (19 s → 93 s) and could not load the CLI scripts' ES modules.
     pool: "forks",
+    reporters: ["default"],
     // A process per file needs none of the vm pool's file boundary.
     setupFiles: [CLIENT_TEST_SETUP],
   },

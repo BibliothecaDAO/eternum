@@ -1,4 +1,4 @@
-import { Box3, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { Box3, BufferGeometry, Float32BufferAttribute, Mesh, Raycaster, Vector3, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 import { REALM_PATHS } from "./realm-design";
 import { resolveProceduralRealmKit } from "./realm-kit";
@@ -51,20 +51,22 @@ describe("the realm view's castle and walls, cut from each realm's world model",
   });
 
   it.each(REALM_PATHS.map((path) => [path]))(
-    "rings %s's board edge with its walls, moving them out with each rank and opening the gate to the camera",
+    "rings %s's board edge with its walls at every rank, joining its gatehouse to both wall ends and flying its banners past the plots",
     (path) => {
-      const reaches = RANK_RADII.map((radius) => {
-        const walls = resolveRealmViewKit(realmWallKitPath(path, radius))!;
-        const bounds = boundsOf(walls.scene);
-        expect(bounds.isEmpty()).toBe(false);
-        const southEdge = southEdgeOfPlots(radius);
-        expect(bounds.max.z).toBeGreaterThan(southEdge - 0.25);
-        expect(bounds.max.z).toBeLessThan(southEdge + 0.6);
-        expect(bounds.min.z).toBeLessThan(-(southEdge - 0.25));
-        return bounds.max.x;
-      });
+      const ranks = RANK_RADII.map((radius) => ({
+        radius,
+        walls: resolveRealmViewKit(realmWallKitPath(path, radius))!.scene,
+      }));
+      for (const { radius, walls } of ranks) {
+        expectWallsOnTheBoardEdge(walls, radius);
+        expectGatehouseJoined(path, radius, walls);
+      }
+      const reaches = ranks.map(({ walls }) => boundsOf(walls).max.x);
       for (let rank = 1; rank < reaches.length; rank += 1) {
         expect(reaches[rank]! - reaches[rank - 1]!).toBeGreaterThan(1.4);
+      }
+      for (const { top } of flagAnchorsOf(ranks[2]!.walls)) {
+        expect(Math.hypot(top[0]!, top[2]!)).toBeGreaterThan(southEdgeOfPlots(2));
       }
     },
   );
@@ -78,30 +80,12 @@ describe("the realm view's castle and walls, cut from each realm's world model",
     },
   );
 
-  it.each(REALM_PATHS.map((path) => [path]))(
-    "joins %s's gatehouse to both wall ends with no gap at every rank",
-    (path) => {
-      for (const radius of RANK_RADII) {
-        const walls = resolveRealmViewKit(realmWallKitPath(path, radius))!.scene;
-        const joint = realmGateJoint(path, radius)!;
-        expect(joint.ends).toHaveLength(2);
-        for (const end of joint.ends) {
-          expect(longestGapAlong(walls, gateToWall(joint.house, joint.opening, end))).toBeLessThan(GAP_TOLERANCE);
-        }
-      }
-    },
-  );
-
-  it("flies each realm's banners on its walls, near the board's edge, and names the realm model both were cut from", () => {
-    const flown = REALM_PATHS.filter((path) => {
-      const walls = resolveRealmViewKit(realmWallKitPath(path, 3))!;
-      const anchors = walls.scene.userData.flagAnchors as { top: number[] }[];
-      for (const { top } of anchors) expect(Math.hypot(top[0]!, top[2]!)).toBeGreaterThan(southEdgeOfPlots(2));
-      expect(realmViewSource(realmCastleKitPath(path))).toBe(path);
-      expect(realmViewSource(realmWallKitPath(path, 3))).toBe(path);
-      return anchors.length > 0;
-    });
-    expect(flown.length).toBeGreaterThan(0);
+  it("flies banners on some realm's walls and names the realm model each castle and wall ring was cut from", () => {
+    expect(
+      REALM_PATHS.some((path) => flagAnchorsOf(resolveRealmViewKit(realmWallKitPath(path, 3))!.scene).length > 0),
+    ).toBe(true);
+    expect(REALM_PATHS.map((path) => realmViewSource(realmCastleKitPath(path)))).toEqual(REALM_PATHS);
+    expect(REALM_PATHS.map((path) => realmViewSource(realmWallKitPath(path, 3)))).toEqual(REALM_PATHS);
     expect(realmViewSource(REALM_PATHS[0]!)).toBeNull();
   });
 
@@ -110,6 +94,27 @@ describe("the realm view's castle and walls, cut from each realm's world model",
     expect(resolveRealmViewKit(realmCastleKitPath("procedural:camp:freed"))).toBeNull();
   });
 });
+
+function expectWallsOnTheBoardEdge(walls: Object3D, radius: number): void {
+  const bounds = boundsOf(walls);
+  expect(bounds.isEmpty()).toBe(false);
+  const southEdge = southEdgeOfPlots(radius);
+  expect(bounds.max.z).toBeGreaterThan(southEdge - 0.25);
+  expect(bounds.max.z).toBeLessThan(southEdge + 0.6);
+  expect(bounds.min.z).toBeLessThan(-(southEdge - 0.25));
+}
+
+function expectGatehouseJoined(path: string, radius: number, walls: Object3D): void {
+  const joint = realmGateJoint(path, radius)!;
+  expect(joint.ends).toHaveLength(2);
+  for (const end of joint.ends) {
+    expect(longestGapAlong(walls, gateToWall(joint.house, joint.opening, end))).toBeLessThan(GAP_TOLERANCE);
+  }
+}
+
+function flagAnchorsOf(walls: Object3D): { top: number[] }[] {
+  return walls.userData.flagAnchors as { top: number[] }[];
+}
 
 const GAP_TOLERANCE = 0.05;
 const MARCH_STEP = 0.01;
@@ -137,11 +142,7 @@ function line(from: Point, to: Point): Point[] {
 }
 
 function longestGapAlong(scene: Object3D, path: readonly Point[]): number {
-  scene.updateMatrixWorld(true);
-  const meshes: Object3D[] = [];
-  scene.traverse((object) => {
-    if (object instanceof Mesh) meshes.push(object);
-  });
+  const meshes = meshesAround(scene, path);
   const ray = new Raycaster();
   let gap = 0;
   let longest = 0;
@@ -161,4 +162,40 @@ function longestGapAlong(scene: Object3D, path: readonly Point[]): number {
     longest = Math.max(longest, gap);
   });
   return longest;
+}
+
+function meshesAround(scene: Object3D, path: readonly Point[]): Mesh[] {
+  scene.updateMatrixWorld(true);
+  const reach = ACROSS_REACH + MARCH_STEP;
+  const area = new Box3(
+    new Vector3(Math.min(...path.map(({ x }) => x)) - reach, -Infinity, Math.min(...path.map(({ z }) => z)) - reach),
+    new Vector3(Math.max(...path.map(({ x }) => x)) + reach, Infinity, Math.max(...path.map(({ z }) => z)) + reach),
+  );
+  const meshes: Mesh[] = [];
+  scene.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    const near = trianglesWithin(object, area);
+    if (near.length > 0) {
+      meshes.push(
+        new Mesh(new BufferGeometry().setAttribute("position", new Float32BufferAttribute(near, 3)), object.material),
+      );
+    }
+  });
+  return meshes;
+}
+
+function trianglesWithin(mesh: Mesh, area: Box3): number[] {
+  const position = mesh.geometry.getAttribute("position");
+  const index = mesh.geometry.getIndex();
+  const count = index ? index.count : position.count;
+  const corner = (at: number) =>
+    new Vector3().fromBufferAttribute(position, index ? index.getX(at) : at).applyMatrix4(mesh.matrixWorld);
+  const kept: number[] = [];
+  for (let at = 0; at < count; at += 3) {
+    const triangle = [corner(at), corner(at + 1), corner(at + 2)];
+    if (area.intersectsBox(new Box3().setFromPoints(triangle))) {
+      kept.push(...triangle.flatMap(({ x, y, z }) => [x, y, z]));
+    }
+  }
+  return kept;
 }
