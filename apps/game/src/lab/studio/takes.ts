@@ -138,16 +138,16 @@ export const STUDIO_TAKES = {
   },
   "armies-marching": {
     label: "Armies on the march",
-    shot: "A tracking shot beside a column of four armies walking the map, low on a long lens, craning up as they pass.",
+    shot: "A tracking shot close beside a column of twelve armies in three ranks walking the map, low on a long lens, craning up as they pass.",
     cast: ["column"],
     light: "afternoon",
     sun: [-11, 7, 5],
-    portrait: { distance: 0.9, turn: 0, tilt: -6 },
+    portrait: { distance: 1.2, turn: 60, tilt: -4 },
     path: ({ columnFrom, columnTo }) => ({
       keys: [
-        { t: 0, target: above(columnFrom, 0.5), distance: 9, tilt: 81, turn: -12, fov: 28, bokeh: 1.4 },
-        { t: 6, target: above(columnTo, 0.5), distance: 10, tilt: 76, turn: 4, fov: 28, ease: "linear" },
-        { t: 8.5, target: above(columnTo, 0.7), distance: 13, tilt: 66, turn: 14, fov: 30, bokeh: 0.8, ease: "out" },
+        { t: 0, target: above(columnFrom, 0.5), distance: 6, tilt: 81, turn: -12, fov: 28, bokeh: 1.4 },
+        { t: 6, target: above(columnTo, 0.5), distance: 6.5, tilt: 76, turn: 4, fov: 28, ease: "linear" },
+        { t: 8.5, target: above(columnTo, 0.7), distance: 9, tilt: 66, turn: 14, fov: 30, bokeh: 0.8, ease: "out" },
       ],
       cues: [{ at: 0.6, trigger: "march" }],
     }),
