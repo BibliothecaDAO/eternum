@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { Vector3 } from "three";
 import {
   buildMovementSpline,
@@ -376,7 +377,7 @@ describe("resolveAfterimagePositions", () => {
       trailOffsets: [0.02, 0.04, 0.06],
     });
     const startPos = spline.getPointAt(0);
-    for (const ghost of result) {
+    for (const ghost of nonEmpty(result)) {
       expect(ghost.position.x).toBeCloseTo(startPos.x, 2);
       expect(ghost.position.y).toBeCloseTo(startPos.y, 2);
       expect(ghost.position.z).toBeCloseTo(startPos.z, 2);

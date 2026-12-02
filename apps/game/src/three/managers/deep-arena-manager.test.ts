@@ -1,5 +1,6 @@
 import { Color, Mesh, type Material, Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { configManager, dayAtIndex, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { deepGateTiles } from "@bibliothecadao/eternum/game-client";
 import { aspects } from "@bibliothecadao/types";
@@ -136,8 +137,8 @@ describe("the Deep arena", () => {
       return edge;
     };
     const gates = deepGateTiles(rules, dayOne, spacing);
-    await vi.waitFor(() => expect(gates.every((gate) => portalEdge(gate.aspect))).toBe(true));
-    for (const gate of gates) {
+    await vi.waitFor(() => expect(nonEmpty(gates).every((gate) => portalEdge(gate.aspect))).toBe(true));
+    for (const gate of nonEmpty(gates)) {
       expect(portalEdge(gate.aspect)!.getHex()).toBe(
         new Color(gate.aspect === 2 ? SIDE_HEX.own : ASPECT_HEX[gate.aspect]).getHex(),
       );

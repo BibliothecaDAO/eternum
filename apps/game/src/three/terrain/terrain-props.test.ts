@@ -1,6 +1,7 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
@@ -210,7 +211,7 @@ describe("terrain prop placement", () => {
             .filter(({ occupied }) => occupied)
             .flatMap(({ col, row }) => terrainNeighborCoordinates(col, row).map((hex) => `${hex.col}:${hex.row}`)),
         );
-        for (const prop of prepareTerrainPropInstances(page, new TerrainField(page))) {
+        for (const prop of nonEmpty(prepareTerrainPropInstances(page, new TerrainField(page)))) {
           if (getTerrainPropPlacementLayer(prop.archetype) === "canopy") {
             expect(besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`)).toBe(false);
           }
