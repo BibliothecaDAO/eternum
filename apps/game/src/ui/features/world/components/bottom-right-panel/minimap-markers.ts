@@ -31,9 +31,7 @@ export interface MinimapMarker {
   owner: MarkerOwner;
   value?: string;
   undefended?: boolean;
-  scale?: number;
 }
-const DEEP_SITE_SCALE = 1.75;
 export const gateMarkerKey = (col: number, row: number) => `gate:${col}:${row}`;
 const lastDeepMarkers = new WeakMap<NativeFactStore, Map<string, MinimapMarker>>();
 export const minimapMarkersView: FactView<Map<string, MinimapMarker>> = {
@@ -131,7 +129,6 @@ const deepSiteMarker = (
     name: deepSiteMeaning(site.kind),
     owner: held ? ownership(site.holder, aspects.has(site.aspect)) : "nobody",
     undefended: held && site.garrisons.length === 0,
-    scale: DEEP_SITE_SCALE,
   };
 };
 
