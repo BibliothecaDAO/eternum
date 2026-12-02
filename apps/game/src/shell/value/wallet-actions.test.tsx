@@ -8,6 +8,7 @@ vi.mock("@/hooks/context/starknet-provider", async () => ({
 }));
 
 import { installWallet } from "@/ui/modules/identity/test-wallet";
+import * as uncertainSends from "@/ui/modules/identity/uncertain-sends";
 import { WalletPicker, WalletSign } from "./wallet-actions";
 import { rememberOpened } from "@/ui/modules/identity/wallet-holder";
 import { FRAGMENTS_PAGE_WORDS, VALUE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
@@ -454,4 +455,22 @@ it("on re-entry with a connected wallet's send it never heard back from, opens n
     uncertain.forgetUncertain(LINKED);
     vi.restoreAllMocks();
   }
+});
+
+it("hands the shop the hash of a send whose answer was lost once the chain shows it landed, so the payment is still reported", async () => {
+  uncertainSends.rememberUncertain({ via: "wallet", owner: LINKED, calls: JSON.stringify(CALLS), hash: "0xtx", at: 1 });
+  vi.spyOn(uncertainSends, "standingOf").mockResolvedValue({ kind: "landed" });
+  const sent = vi.fn();
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const landed = vi.fn();
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  await act(async () => root.render(<WalletSign owner={LINKED} calls={CALLS} onLanded={landed} onSent={sent} />));
+  unmounts.push(async () => {
+    await act(async () => root.unmount());
+    container.remove();
+  });
+  await settled(() => expect(landed).toHaveBeenCalledOnce());
+  expect(sent.mock.calls).toEqual([["0xtx"]]);
 });

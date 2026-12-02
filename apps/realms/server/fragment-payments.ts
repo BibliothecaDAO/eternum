@@ -23,12 +23,12 @@ import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
-import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
+import { isPaymentPendingOnL2, readPaymentReceipt, readRecentTransfers, type RecentTransfer } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
 import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
-import { isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { isInPaymentWindow, isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import {
   deliverDirectShopFulfillments,
   directTargetConflict,
@@ -69,6 +69,7 @@ export interface FragmentPaymentWorld {
   db: D1Database;
   readReceipt: (transactionHash: string) => Promise<SettledReceipt | null>;
   isTransactionSeen?: ((transactionHash: string) => Promise<boolean>) | undefined;
+  readRecentTransfers?: ((token: string) => Promise<readonly RecentTransfer[]>) | undefined;
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
@@ -105,6 +106,7 @@ export const fragmentPaymentWorldOf = (
     db: env.DB,
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
     isTransactionSeen: (transactionHash) => isPaymentPendingOnL2(env, transactionHash),
+    readRecentTransfers: (token) => readRecentTransfers(env, token),
     payersOf: async (realmsId) =>
       [
         (await readDefaultWallet(env.DB, realmsId))?.address,
@@ -204,6 +206,9 @@ export async function handleFragmentPayment(request: Request, auth: IdentityAuth
 }
 
 export async function settleFragmentPayments(world: FragmentPaymentWorld) {
+  await claimUnreportedPayments(world).catch((error: unknown) => {
+    console.warn("[shop] unreported LORDS payments wait for the next minute", error);
+  });
   for (const quote of await unsettledQuotes(world.db)) {
     try {
       const confirmed = await confirmPayment(world, quote);
@@ -219,6 +224,72 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   await deliverFragmentCredits(world);
   await deliverDirectShopFulfillments(world);
 }
+
+async function claimUnreportedPayments(world: FragmentPaymentWorld) {
+  if (!world.readRecentTransfers) return;
+  const open = await openQuotes(world.db, world.now() - UNSEEN_PAYMENT_SECONDS);
+  for (const token of new Set(open.map((quote) => quote.token))) {
+    for (const [transactionHash, paid] of treasuryPayments(await world.readRecentTransfers(token), open)) {
+      if (await quoteByTransaction(world.db, transactionHash)) continue;
+      const match = await quotePaidBy(world, open, transactionHash, paid);
+      if (!match || !(await claimQuote(world.db, match.quote.id, transactionHash, match.payers))) continue;
+      open.splice(open.indexOf(match.quote), 1);
+    }
+  }
+}
+
+interface TreasuryPayment {
+  from: bigint;
+  to: bigint;
+  wei: bigint;
+}
+
+const treasuryPayments = (transfers: readonly RecentTransfer[], open: readonly Quote[]) => {
+  const treasuries = new Set(open.map((quote) => BigInt(quote.treasury)));
+  const payments = new Map<string, TreasuryPayment>();
+  for (const event of transfers) {
+    const transfer = transferOf(event);
+    const transactionHash = transactionSpelling(event.transaction_hash);
+    if (!transfer || !transactionHash || !treasuries.has(transfer.to)) continue;
+    const held = payments.get(transactionHash);
+    payments.set(transactionHash, held ? { ...held, wei: held.wei + transfer.wei } : transfer);
+  }
+  return payments;
+};
+
+const quotePaidBy = async (
+  world: FragmentPaymentWorld,
+  open: readonly Quote[],
+  transactionHash: string,
+  paid: TreasuryPayment,
+) => {
+  const priced = open.filter(
+    (quote) => quote.owner && BigInt(quote.treasury) === paid.to && BigInt(quote.treasuryWei) === paid.wei,
+  );
+  if (priced.length === 0) return null;
+  const settled = await world.readReceipt(transactionHash);
+  if (!settled) return null;
+  for (const owner of new Set(priced.map((quote) => quote.owner!))) {
+    const payers = await world.payersOf(owner);
+    if (!payers.some((payer) => BigInt(payer) === paid.from)) continue;
+    const quote = priced
+      .filter((candidate) => candidate.owner === owner && isInPaymentWindow(settled.timestamp, candidate))
+      .sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (quote) return { quote, payers };
+  }
+  return null;
+};
+
+const openQuotes = async (db: D1Database, expiringSince: number) =>
+  (
+    await db
+      .prepare(
+        `SELECT ${QUOTE_COLUMNS} FROM "fragment_quotes" WHERE "transaction_hash" IS NULL AND "owner" IS NOT NULL
+         AND "expires_at" >= ?`,
+      )
+      .bind(expiringSince)
+      .all<Quote>()
+  ).results;
 
 const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
 

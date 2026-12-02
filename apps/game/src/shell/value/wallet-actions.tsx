@@ -90,7 +90,7 @@ export const WalletSign = (props: {
   lordsBought?: bigint;
 }) => {
   const { wallet: defaultWallet, failed, retry } = useDefaultWallet();
-  const uncertain = useUncertainSend(props.owner, JSON.stringify(props.calls), props.onLanded);
+  const uncertain = useUncertainSend(props.owner, JSON.stringify(props.calls), props.onLanded, props.onSent);
   if (defaultWallet === undefined) return failed ? <WalletUnread onRetry={retry} /> : <Loading />;
   if (uncertain.state.kind === "checking") return <Loading />;
   if (uncertain.state.kind === "pending")
@@ -133,11 +133,11 @@ export const WalletSign = (props: {
  * The wallet's uncertain send (uncertain-sends.ts), if any, asked of the chain before anything new is sent from it:
  * landed (the same send: done), failed or never sendable (forgotten, a new send may go), or still pending.
  */
-const useUncertainSend = (owner: string, asked: string, onLanded: () => void) => {
+const useUncertainSend = (owner: string, asked: string, onLanded: () => void, onSent?: (hash: string) => void) => {
   const [state, setState] = useState<
     { kind: "checking" } | { kind: "clear"; lastFailed: boolean } | { kind: "pending"; send: UncertainSend }
   >(() => (uncertainSendOf(owner) ? { kind: "checking" } : { kind: "clear", lastFailed: false }));
-  const latest = useLatest({ asked, onLanded });
+  const latest = useLatest({ asked, onLanded, onSent });
   /** Asks the chain where the send stands, and shows its answer once it comes. */
   const ask = useCallback(() => {
     const send = uncertainSendOf(owner);
@@ -146,7 +146,10 @@ const useUncertainSend = (owner: string, asked: string, onLanded: () => void) =>
         if (!send || !standing) return setState({ kind: "clear", lastFailed: false });
         if (standing.kind === "pending") return setState({ kind: "pending", send });
         forgetUncertain(owner);
-        if (standing.kind === "landed" && send.calls === latest.current.asked) return latest.current.onLanded();
+        if (standing.kind === "landed" && send.calls === latest.current.asked) {
+          if (send.hash) latest.current.onSent?.(send.hash);
+          return latest.current.onLanded();
+        }
         setState({ kind: "clear", lastFailed: standing.kind === "failed" });
       },
       (error: unknown) => {

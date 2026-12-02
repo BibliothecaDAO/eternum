@@ -1,4 +1,10 @@
-import { encodeChainName, environmentL2, type PaymentReceipt } from "@realms-world/chain";
+import {
+  encodeChainName,
+  environmentL2,
+  TRANSFER_SELECTOR,
+  type PaymentEvent,
+  type PaymentReceipt,
+} from "@realms-world/chain";
 import { RpcProvider } from "starknet";
 
 interface L2Environment {
@@ -91,6 +97,35 @@ export const readPaymentReceipt = async (env: L2Environment, transactionHash: st
   });
   if (!block) throw new Error("identity_l2_block_missing");
   return { receipt, timestamp: block.timestamp };
+};
+
+const RECENT_BLOCKS = 2_000;
+
+export interface RecentTransfer extends PaymentEvent {
+  transaction_hash: string;
+}
+
+export const readRecentTransfers = async (env: L2Environment, token: string): Promise<RecentTransfer[]> => {
+  const head = await l2Call<number>(env, "starknet_blockNumber", {});
+  if (head === null) throw new Error("identity_l2_head_missing");
+  const transfers: RecentTransfer[] = [];
+  let continuation: string | undefined;
+  do {
+    const page = await l2Call<{ events: RecentTransfer[]; continuation_token?: string }>(env, "starknet_getEvents", {
+      filter: {
+        from_block: { block_number: Math.max(0, head - RECENT_BLOCKS) },
+        to_block: "latest",
+        address: token,
+        keys: [[TRANSFER_SELECTOR]],
+        chunk_size: 1_000,
+        ...(continuation ? { continuation_token: continuation } : {}),
+      },
+    });
+    if (!page) throw new Error("identity_l2_events_missing");
+    transfers.push(...page.events);
+    continuation = page.continuation_token;
+  } while (continuation);
+  return transfers;
 };
 
 export const isPaymentPendingOnL2 = async (env: L2Environment, transactionHash: string): Promise<boolean> => {
