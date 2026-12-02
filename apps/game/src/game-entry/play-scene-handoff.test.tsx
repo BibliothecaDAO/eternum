@@ -197,6 +197,22 @@ it("keeps an entry that opens the map at a site on the map while the boot runs, 
   }
 });
 
+it("keeps an entry at the player's own Realm site on the map, as a lab world or a link enters, though the Realm has no first build", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+  vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  overrideSpectateIntent(false);
+  usePlayRouteReadinessStore.getState().startBoot();
+  facts.own = [OWN_REALM];
+  const atOwnSite = `${GAME}/map?col=${siteOf(OWN_REALM).x}&row=${siteOf(OWN_REALM).y}`;
+  const ui = await mountHandoff(atOwnSite);
+  try {
+    expect(`${ui.where().pathname}${ui.where().search}`).toBe(atOwnSite);
+  } finally {
+    await ui.unmount();
+  }
+});
+
 it("keeps a player whose realm has its Barracks on the map at their realm's site", async () => {
   realmStanding(1);
   const ui = await enterFromPlay();

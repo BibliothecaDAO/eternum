@@ -14,7 +14,7 @@ type ResolveGameEntryTargetInput = GameRef & {
   structureEntityId: number;
   worldMapReturnPosition: WorldMapPosition | null;
   isSpectateMode: boolean;
-  opensRealm?: boolean;
+  founded?: boolean;
   renderer?: RendererRequest;
 };
 
@@ -32,21 +32,19 @@ const buildCanonicalGameEntryUrl = ({
   gameId,
   isSpectateMode,
   worldMapPosition,
-  opensRealm = false,
   renderer,
 }: GameRef & {
   isSpectateMode: boolean;
   worldMapPosition: WorldMapPosition | null;
-  opensRealm?: boolean;
   renderer?: RendererRequest;
 }) => {
   return buildPlayHref({
     ...renderer,
-    bootMode: opensRealm ? "map-first" : "direct",
+    bootMode: "direct",
     chainId,
     gameId,
     col: worldMapPosition?.col ?? null,
-    resumeScene: opensRealm ? "hex" : null,
+    resumeScene: null,
     row: worldMapPosition?.row ?? null,
     scene: "map",
     spectate: isSpectateMode,
@@ -84,7 +82,6 @@ const buildWorldMapEntryTargetFromBootstrappedSelection = (
       gameId: input.gameId,
       worldMapPosition: target.worldMapPosition,
       isSpectateMode: input.isSpectateMode,
-      opensRealm: input.opensRealm,
       renderer: input.renderer,
     }),
     worldMapPosition: target.worldMapPosition,
@@ -112,7 +109,7 @@ export const resolveGameEntryTarget = ({
   structureEntityId,
   worldMapReturnPosition,
   isSpectateMode,
-  opensRealm,
+  founded = false,
   renderer,
 }: ResolveGameEntryTargetInput): ResolvedGameEntryTarget => {
   const input = {
@@ -121,10 +118,9 @@ export const resolveGameEntryTarget = ({
     structureEntityId,
     worldMapReturnPosition,
     isSpectateMode,
-    opensRealm,
     renderer,
   };
-  const bootstrappedWorldMapTarget = resolveBootstrappedWorldMapTarget(input);
+  const bootstrappedWorldMapTarget = founded ? null : resolveBootstrappedWorldMapTarget(input);
 
   if (bootstrappedWorldMapTarget) {
     return buildWorldMapEntryTargetFromBootstrappedSelection(input, bootstrappedWorldMapTarget);
