@@ -49,11 +49,8 @@ describe("the map's finish", () => {
     expect(releases()).toEqual([0, 0, 0]);
   });
 
-  it("compiles a model in the render context its scene pass last drew in, so the frame reuses the compiled shaders", async () => {
+  it("compiles a model before the map's first frame in the render context its scene pass draws in", async () => {
     const passes = watchPasses();
-    vi.spyOn(RenderPipeline.prototype, "render").mockImplementation(() => {
-      (passes[0] as { renderCallDepth?: number }).renderCallDepth = 3;
-    });
     const compileAsync = vi.fn(async () => undefined);
     const renderer = {
       getRenderTarget: () => null,
@@ -66,10 +63,11 @@ describe("the map's finish", () => {
     const map = { scene: new Scene(), camera: new PerspectiveCamera() };
     const model = new Scene();
 
-    finish.render(map.scene, map.camera);
     await finish.compileObjectAsync(model, map.camera, map.scene);
 
-    expect(compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene, null, 3);
+    const { renderContextKey } = passes[0] as unknown as { renderContextKey: string };
+    expect(renderContextKey).toMatch(/^pass-\d+$/);
+    expect(compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene, null, renderContextKey);
   });
 
   it("releases its offscreen passes once when the map leaves, however often it leaves", () => {

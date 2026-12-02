@@ -93,15 +93,15 @@ interface FinishCompilingRenderer {
     camera: Camera,
     targetScene: Scene | null,
     onProgress: null,
-    callDepth: number,
+    contextKey: string,
   ): Promise<unknown>;
 }
 
-type ScenePass = ReturnType<typeof pass> & { renderCallDepth?: number };
+type ScenePass = ReturnType<typeof pass> & { readonly renderContextKey: string };
 
 function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera, lens: LensUniforms | null): Finish {
   const compilingRenderer = renderer as unknown as FinishCompilingRenderer;
-  const scenePass: ScenePass = pass(scene, camera);
+  const scenePass = pass(scene, camera) as ScenePass;
   scenePass.setMRT(mrt({ output, emissive }));
   const colour = scenePass.getTextureNode("output");
   const glow = bloom(scenePass.getTextureNode("emissive"), GLOW.strength, GLOW.radius, GLOW.threshold);
@@ -123,7 +123,7 @@ function createFinish(renderer: WebGPURenderer, scene: Object3D, camera: Camera,
       compilingRenderer.setRenderTarget(scenePass.renderTarget);
       compilingRenderer.setMRT(scenePass.getMRT());
       try {
-        await compilingRenderer.compileAsync(object, viewer, targetScene, null, scenePass.renderCallDepth ?? 0);
+        await compilingRenderer.compileAsync(object, viewer, targetScene, null, scenePass.renderContextKey);
       } finally {
         compilingRenderer.setRenderTarget(previousTarget);
         compilingRenderer.setMRT(previousMRT);
