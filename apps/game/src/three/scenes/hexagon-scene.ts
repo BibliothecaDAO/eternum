@@ -138,7 +138,6 @@ export abstract class HexagonScene {
   protected shadowMapSize = renderProfile.visuals.shadowMapSize;
   private readonly shadowRefreshPolicy = new ShadowRefreshPolicy();
   private sceneOwnershipBootstrapped = false;
-  private lightingSetUp = false;
   private fogVisualsEnabled = false;
   private fogEnabledByUser = true;
 
@@ -154,6 +153,7 @@ export abstract class HexagonScene {
     protected sceneManager: SceneManager,
   ) {
     this.initializeScene();
+    this.setupLighting();
   }
 
   protected bootstrapSceneOwnership(): void {
@@ -166,7 +166,6 @@ export abstract class HexagonScene {
       animationMaxDistance: this.animationVisibilityDistance,
     });
     this.visibilityManager.initialize(this.camera, this.controls);
-    this.ensureLighting();
     this.applyResolvedCameraView(this.currentCameraView);
     this.syncResolvedCameraViewFromDistance(this.controls.object.position.distanceTo(this.controls.target));
     this.setupInputHandlers();
@@ -182,12 +181,6 @@ export abstract class HexagonScene {
     }
 
     this.sceneOwnershipBootstrapped = true;
-  }
-
-  protected ensureLighting(): void {
-    if (this.lightingSetUp) return;
-    this.lightingSetUp = true;
-    this.setupLighting();
   }
 
   protected notifyControlsChanged(): void {

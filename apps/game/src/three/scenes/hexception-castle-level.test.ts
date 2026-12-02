@@ -102,10 +102,8 @@ const preparationAhead = () => {
   } as unknown as GameClient);
   const modelsFor: unknown[] = [];
   const pagesFor: unknown[] = [];
-  const lit: boolean[] = [];
   const scene = Object.assign(Object.create(HexceptionScene.prototype), {
     game: { store: fixture.store },
-    ensureLighting: () => lit.push(true),
     startLocalAssets: () => {},
     loadRealmModels: (realm: unknown) => modelsFor.push(realm),
     preparePageAhead: (realm: unknown) => pagesFor.push(realm),
@@ -119,13 +117,12 @@ const preparationAhead = () => {
     fixture.store,
     fixture.store.require("Structure", { game_id: 1, entity_id: REALM }),
   );
-  return { modelsFor, pagesFor, lit, center: { col: site!.x, row: site!.y } };
+  return { modelsFor, pagesFor, center: { col: site!.x, row: site!.y } };
 };
 
-it("prepares the selected realm ahead of its first press: its scene lit, realm 7 at its map site, models and page", () => {
-  const { modelsFor, pagesFor, lit, center } = preparationAhead();
+it("prepares the selected realm ahead of its first press: realm 7 at its map site, models and page", () => {
+  const { modelsFor, pagesFor, center } = preparationAhead();
 
-  expect(lit).toEqual([true]);
   expect(pagesFor).toEqual([expect.objectContaining({ realmId: REALM, center })]);
   expect(modelsFor).toEqual(pagesFor);
 });

@@ -514,7 +514,7 @@ export interface WorldRiggedBeastPlacement {
 }
 
 export interface RiggedBeastLayerOptions {
-  readonly getCamera: () => Camera | undefined;
+  readonly camera: Camera;
   readonly compilePipelines?: PipelineCompiler;
   readonly shadowsEnabled?: boolean;
 }
@@ -528,7 +528,7 @@ export class RiggedBeastLayer {
   private readonly actors = new Map<ID, RiggedBeastActor>();
   private readonly dying = new Set<RiggedBeastActor>();
   private readonly compilePipelines?: PipelineCompiler;
-  private effects: RiggedBeastEffects | null = null;
+  private readonly effects: RiggedBeastEffects;
   private effectsCompiled = false;
   private visible = true;
   private shadowsEnabled: boolean;
@@ -536,13 +536,13 @@ export class RiggedBeastLayer {
 
   constructor(
     private readonly scene: Scene,
-    private readonly options: RiggedBeastLayerOptions,
+    options: RiggedBeastLayerOptions,
   ) {
     this.group.name = "rigged-frontier-beasts";
     this.compilePipelines = options.compilePipelines;
     this.shadowsEnabled = options.shadowsEnabled ?? true;
     scene.add(this.group);
-    this.ensureEffects();
+    this.effects = new RiggedBeastEffects(scene, options.camera);
   }
 
   public hasSpecies(species: RiggedBeastSpecies): boolean {
@@ -650,7 +650,7 @@ export class RiggedBeastLayer {
     this.visible = visible;
     this.group.visible = visible;
     if (!visible) for (const actor of [...this.actors.values(), ...this.dying]) actor.abandonFight();
-    this.effects?.setVisible(visible);
+    this.effects.setVisible(visible);
     if (!visible) this.clearDying();
   }
 
@@ -664,7 +664,6 @@ export class RiggedBeastLayer {
     if (this.disposed || animationsPaused || !this.visible) return;
     if (this.actors.size === 0 && this.dying.size === 0) return;
 
-    const effects = this.ensureEffects();
     const maxDistSq =
       visibility?.maxDistance !== undefined ? visibility.maxDistance * visibility.maxDistance : Infinity;
     const cameraPos = visibility?.cameraPosition;
@@ -674,31 +673,30 @@ export class RiggedBeastLayer {
         continue;
       }
       const emitAura = !cameraPos || cameraPos.distanceToSquared(actor.position) <= AURA_CULL_DISTANCE_SQ;
-      actor.update(deltaSeconds, effects, emitAura);
+      actor.update(deltaSeconds, this.effects, emitAura);
     }
     for (const actor of this.dying) {
-      actor.update(deltaSeconds, effects, false);
+      actor.update(deltaSeconds, this.effects, false);
       if (actor.isDeathFinished()) {
         actor.dispose();
         this.dying.delete(actor);
       }
     }
-    effects?.update(deltaSeconds);
+    this.effects.update(deltaSeconds);
   }
 
   public clear(): void {
     for (const actor of this.actors.values()) actor.dispose();
     this.actors.clear();
     this.clearDying();
-    this.effects?.clear();
+    this.effects.clear();
   }
 
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.clear();
-    this.effects?.dispose();
-    this.effects = null;
+    this.effects.dispose();
     for (const template of this.templates.values()) disposeRiggedTemplate(template.scene);
     this.templates.clear();
     this.templatePromises.clear();
@@ -729,21 +727,10 @@ export class RiggedBeastLayer {
     }
   }
 
-  private ensureEffects(): RiggedBeastEffects | null {
-    if (this.effects || this.disposed) return this.effects;
-    const camera = this.options.getCamera();
-    if (!camera) return null;
-    this.effects = new RiggedBeastEffects(this.scene, camera);
-    this.effects.setVisible(this.visible);
-    return this.effects;
-  }
-
   private async ensureEffectsCompiled(): Promise<void> {
     if (this.effectsCompiled) return;
-    const effects = this.ensureEffects();
-    if (!effects) return;
     this.effectsCompiled = true;
-    await effects.compile(this.compilePipelines);
+    await this.effects.compile(this.compilePipelines);
   }
 
   private clearDying(): void {

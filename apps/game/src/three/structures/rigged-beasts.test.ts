@@ -108,7 +108,7 @@ describe("rigged Frontier beasts runtime", () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const layer = new RiggedBeastLayer(scene, {
-      getCamera: () => camera,
+      camera,
       compilePipelines,
     });
 
@@ -127,7 +127,7 @@ describe("rigged Frontier beasts runtime", () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const layer = new RiggedBeastLayer(scene, {
-      getCamera: () => camera,
+      camera,
       compilePipelines: async () => {},
     });
 
@@ -164,7 +164,7 @@ describe("rigged Frontier beasts runtime", () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const layer = new RiggedBeastLayer(scene, {
-      getCamera: () => camera,
+      camera,
       compilePipelines: async () => {},
     });
 
@@ -209,7 +209,7 @@ describe("rigged Frontier beasts runtime", () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
     const layer = new RiggedBeastLayer(scene, {
-      getCamera: () => new PerspectiveCamera(),
+      camera: new PerspectiveCamera(),
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("wyvern");
@@ -246,7 +246,7 @@ describe("rigged Frontier beasts runtime", () => {
     }));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
-    const layer = new RiggedBeastLayer(scene, { getCamera: () => camera, compilePipelines: async () => {} });
+    const layer = new RiggedBeastLayer(scene, { camera, compilePipelines: async () => {} });
     await layer.ensureSpecies("troll");
     layer.mount(1, {
       species: "troll",
@@ -279,7 +279,7 @@ describe("rigged Frontier beasts runtime", () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
-    const layer = new RiggedBeastLayer(scene, { getCamera: () => camera, compilePipelines: async () => {} });
+    const layer = new RiggedBeastLayer(scene, { camera, compilePipelines: async () => {} });
     const wyvern = {
       species: "wyvern" as const,
       position: new Vector3(0, 0, 0),
@@ -328,7 +328,7 @@ describe("rigged Frontier beasts runtime", () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const layer = new RiggedBeastLayer(scene, {
-      getCamera: () => camera,
+      camera,
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("wyvern");
@@ -364,7 +364,7 @@ describe("rigged Frontier beasts runtime", () => {
       animations: Object.entries(clips).map(([name, mark]) => marked(name, mark)),
     }));
     const layer = new RiggedBeastLayer(new Scene(), {
-      getCamera: () => new PerspectiveCamera(),
+      camera: new PerspectiveCamera(),
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("troll");
@@ -409,7 +409,7 @@ describe("rigged Frontier beasts runtime", () => {
   it("ends a defeated beast's coming fall when the map is hidden before the blow lands", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const layer = new RiggedBeastLayer(new Scene(), {
-      getCamera: () => new PerspectiveCamera(),
+      camera: new PerspectiveCamera(),
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("wyvern");
@@ -439,7 +439,7 @@ describe("rigged Frontier beasts runtime", () => {
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const layer = new RiggedBeastLayer(scene, {
-      getCamera: () => camera,
+      camera,
       compilePipelines: async () => {},
     });
 
