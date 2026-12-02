@@ -1,3 +1,4 @@
+import type { MainnetToken } from "./tokens";
 import { readJsonWithin } from "./read-json";
 import { MAINNET_TOKENS } from "./tokens";
 
@@ -5,6 +6,19 @@ const QUOTER_URL = "https://prod-api-quoter.ekubo.org";
 const STARKNET_MAINNET = "23448594291968334";
 export const EKUBO_ROUTER =
   "0x0199741822c2dc722f6f605204f35e56dbc23bceed54818168c4c49e4fb8737e";
+export const EKUBO_SURVIVOR_POOL_EXTENSION =
+  "0x043e4f09c32d13d43a880e85f69f7de93ceda62d6cf2581a582c6db635548fdc";
+export const EKUBO_BRIDGED_USDC =
+  "0x053c91253bc9682c04929ca02ed00b3e423f6710d2ee7e0d5ebb06f3ecf368a8";
+export const CONVERT_TARGETS = [
+  "usdc",
+  "strk",
+  "lords",
+] as const satisfies readonly MainnetToken[];
+export const CONVERT_MAX_SELLS = 4;
+export const CONVERT_CALLS_PER_SELL = 4;
+export const CONVERT_MAX_ROUTES = 2;
+export const CONVERT_MAX_POOLS = 3;
 export const LORDS_ADDRESS = MAINNET_TOKENS.lords.address;
 const USDC_ADDRESS = MAINNET_TOKENS.usdc.address;
 const USDC_PER_CENT = 10_000n;
@@ -17,7 +31,7 @@ export interface EkuboCall {
   calldata: string[];
 }
 
-interface PoolKey {
+export interface PoolKey {
   token0: string;
   token1: string;
   fee: bigint;
@@ -89,6 +103,85 @@ export const ekuboLordsPurchase = async (
 
 export const withSlippage = (amount: bigint, slippageBps: bigint): bigint =>
   (amount * (BPS + slippageBps) + BPS - 1n) / BPS;
+
+export const withSlippageDown = (amount: bigint, slippageBps: bigint): bigint =>
+  (amount * (BPS - slippageBps)) / BPS;
+
+export interface ConvertRoute {
+  pools: readonly PoolKey[];
+  amountIn: bigint;
+}
+
+export interface ConvertSell {
+  token: string;
+  amount: bigint;
+  routes: readonly ConvertRoute[];
+  minimum: bigint;
+}
+
+export const ekuboExactIn = async (
+  swap: { input: string; amountIn: bigint; output: string },
+  get: typeof fetch = fetch,
+): Promise<{ routes: ConvertRoute[]; amountOut: bigint }> => {
+  if (swap.amountIn <= 0n || swap.amountIn > U128)
+    throw new Error("Ekubo: the amount sold is out of range");
+  const answer = await readJsonWithin(
+    "Ekubo",
+    get,
+    `${QUOTER_URL}/${STARKNET_MAINNET}/${swap.amountIn}/${swap.input}/${swap.output}`,
+  );
+  const quote = exactInQuoteOf(answer, swap);
+  if (quote === null) throw new Error("Ekubo: no quote sells the amount");
+  return quote;
+};
+
+export const isConvertPool = (
+  pool: PoolKey,
+  walletTokens: ReadonlySet<bigint>,
+): boolean =>
+  [pool.token0, pool.token1].every(
+    (token) =>
+      walletTokens.has(BigInt(token)) ||
+      BigInt(token) === BigInt(EKUBO_BRIDGED_USDC),
+  ) &&
+  (BigInt(pool.extension) === 0n ||
+    BigInt(pool.extension) === BigInt(EKUBO_SURVIVOR_POOL_EXTENSION));
+
+export const convertCalls = (
+  sells: readonly ConvertSell[],
+  target: string,
+): EkuboCall[] =>
+  sells.flatMap((sell) => [
+    {
+      contractAddress: sell.token,
+      entrypoint: "transfer",
+      calldata: [EKUBO_ROUTER, ...u256(sell.amount)],
+    },
+    {
+      contractAddress: EKUBO_ROUTER,
+      entrypoint: "multi_multihop_swap",
+      calldata: [
+        hex(BigInt(sell.routes.length)),
+        ...sell.routes.flatMap((route) => [
+          hex(BigInt(route.pools.length)),
+          ...route.pools.flatMap(routeNode),
+          sell.token,
+          hex(route.amountIn),
+          "0x0",
+        ]),
+      ],
+    },
+    {
+      contractAddress: EKUBO_ROUTER,
+      entrypoint: "clear_minimum",
+      calldata: [target, ...u256(sell.minimum)],
+    },
+    {
+      contractAddress: EKUBO_ROUTER,
+      entrypoint: "clear",
+      calldata: [sell.token],
+    },
+  ]);
 
 export const lordsPurchaseCalls = (
   purchase: LordsPurchase,
@@ -194,6 +287,46 @@ const exactOutQuoteOf = (
           lordsWei: -specified!,
         })),
         amountIn: -amountIn,
+      }
+    : null;
+};
+
+const exactInQuoteOf = (
+  answer: unknown,
+  swap: { input: string; amountIn: bigint; output: string },
+): { routes: ConvertRoute[]; amountOut: bigint } | null => {
+  const { splits, total_calculated: total } = (answer ?? {}) as {
+    splits?: unknown;
+    total_calculated?: unknown;
+  };
+  if (!Array.isArray(splits) || splits.length === 0) return null;
+  const routes = (
+    splits as { amount_specified?: unknown; route?: unknown }[]
+  ).map((split) => ({
+    specified: integer(split.amount_specified),
+    pools: Array.isArray(split.route) ? split.route.map(poolOf) : [],
+  }));
+  const specified = routes.reduce(
+    (sum, { specified }) => sum + (specified ?? 0n),
+    0n,
+  );
+  const isExactIn =
+    specified === swap.amountIn &&
+    routes.every(({ specified }) => specified !== null && specified > 0n);
+  const isConnected = routes.every(
+    ({ pools }) =>
+      pools.length > 0 &&
+      pools.every((pool) => pool !== null) &&
+      joins(pools as PoolKey[], { output: swap.input, input: swap.output }),
+  );
+  const amountOut = integer(total);
+  return isExactIn && isConnected && amountOut !== null && amountOut > 0n
+    ? {
+        routes: routes.map(({ pools, specified }) => ({
+          pools: pools as PoolKey[],
+          amountIn: specified!,
+        })),
+        amountOut,
       }
     : null;
 };

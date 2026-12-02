@@ -3,13 +3,21 @@ import { describe, expect, it } from "vitest";
 
 import type { MainnetToken } from "./tokens";
 import {
+  CONVERT_CALLS_PER_SELL,
+  convertCalls,
+  EKUBO_BRIDGED_USDC,
   EKUBO_ROUTER,
+  EKUBO_SURVIVOR_POOL_EXTENSION,
+  ekuboExactIn,
   ekuboLordsCost,
   ekuboLordsPurchase,
   ekuboLordsWeiFor,
+  isConvertPool,
   LORDS_ADDRESS,
   withSlippage,
 } from "./ekubo";
+import strkIntoUsdc from "./fixtures/ekubo-exact-in/strk-usdc.json";
+import survivorIntoUsdc from "./fixtures/ekubo-exact-in/survivor-usdc.json";
 import lordsForUsdc from "./fixtures/ekubo-lords-usdc-quote.json";
 import strkForLords from "./fixtures/ekubo-strk-lords-quote.json";
 import { MAINNET_TOKENS } from "./tokens";
@@ -239,4 +247,105 @@ describe("every token the shop swaps to LORDS", () => {
       );
     },
   );
+});
+
+describe("converting a wallet's tokens", () => {
+  const USDC = MAINNET_TOKENS.usdc.address;
+  const SURVIVOR = MAINNET_TOKENS.survivor.address;
+  const walletTokens = new Set(
+    Object.values(MAINNET_TOKENS).map(({ address }) => BigInt(address)),
+  );
+
+  it("asks the quoter what an exact amount sold buys, and reads its routes from the token sold to the one bought", async () => {
+    const { get, asked } = answering(strkIntoUsdc);
+    const quote = await ekuboExactIn(
+      { input: STRK, amountIn: 100n * 10n ** 18n, output: USDC },
+      get,
+    );
+    expect(asked.map(({ url }) => url)).toEqual([
+      `${QUOTER}/100000000000000000000/${STRK}/${USDC}`,
+    ]);
+    expect(quote.amountOut).toBe(2_611_214n);
+    expect(quote.routes.map(({ amountIn }) => amountIn)).toEqual([
+      100n * 10n ** 18n,
+    ]);
+  });
+
+  it("refuses a quote whose routes sell another amount than asked", async () => {
+    const { get } = answering(strkIntoUsdc);
+    await expect(
+      ekuboExactIn(
+        { input: STRK, amountIn: 99n * 10n ** 18n, output: USDC },
+        get,
+      ),
+    ).rejects.toThrow("no quote sells the amount");
+  });
+
+  it("writes each token sold as its transfer to the router, its exact-input swap, the target's minimum and its clear", async () => {
+    const { get } = answering(survivorIntoUsdc);
+    const sold = 400n * 10n ** 18n;
+    const { routes } = await ekuboExactIn(
+      { input: SURVIVOR, amountIn: sold, output: USDC },
+      get,
+    );
+    const [transfer, swap, minimum, clear] = convertCalls(
+      [{ token: SURVIVOR, amount: sold, routes, minimum: 16_000_000n }],
+      USDC,
+    );
+    expect(transfer).toEqual({
+      contractAddress: SURVIVOR,
+      entrypoint: "transfer",
+      calldata: [EKUBO_ROUTER, `0x${sold.toString(16)}`, "0x0"],
+    });
+    expect(swap!.contractAddress).toBe(EKUBO_ROUTER);
+    expect(swap!.entrypoint).toBe("multi_multihop_swap");
+    expect(swap!.calldata.slice(-3)).toEqual([
+      SURVIVOR,
+      `0x${sold.toString(16)}`,
+      "0x0",
+    ]);
+    expect(swap!.calldata).toHaveLength(1 + 1 + 8 + 3);
+    expect(minimum).toEqual({
+      contractAddress: EKUBO_ROUTER,
+      entrypoint: "clear_minimum",
+      calldata: [USDC, "0xf42400", "0x0"],
+    });
+    expect(clear).toEqual({
+      contractAddress: EKUBO_ROUTER,
+      entrypoint: "clear",
+      calldata: [SURVIVOR],
+    });
+    expect(
+      convertCalls(
+        [{ token: SURVIVOR, amount: sold, routes, minimum: 1n }],
+        USDC,
+      ),
+    ).toHaveLength(CONVERT_CALLS_PER_SELL);
+  });
+
+  it("takes a pool of the wallet's tokens or bridged USDC, with no extension but SURVIVOR's pool's", async () => {
+    const pool = {
+      token0: USDC,
+      token1: SURVIVOR,
+      fee: 1n,
+      tickSpacing: 1n,
+      extension: "0x0",
+    };
+    expect(isConvertPool(pool, walletTokens)).toBe(true);
+    expect(
+      isConvertPool(
+        { ...pool, extension: EKUBO_SURVIVOR_POOL_EXTENSION },
+        walletTokens,
+      ),
+    ).toBe(true);
+    expect(
+      isConvertPool({ ...pool, token1: EKUBO_BRIDGED_USDC }, walletTokens),
+    ).toBe(true);
+    expect(isConvertPool({ ...pool, extension: "0x1234" }, walletTokens)).toBe(
+      false,
+    );
+    expect(isConvertPool({ ...pool, token1: "0x5ca1ab1e" }, walletTokens)).toBe(
+      false,
+    );
+  });
 });

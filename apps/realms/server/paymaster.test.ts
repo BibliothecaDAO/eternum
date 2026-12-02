@@ -1,7 +1,7 @@
 import { WALLET_GAS_TOKEN } from "@realms-world/identity/wallet";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { avnuPaymaster, PaymasterRefusedError } from "./paymaster";
+import { avnuPaymaster, PaymasterRefusedError, SponsoredFeeTooHighError } from "./paymaster";
 
 const WALLET = "0x4385558e8d2d34d5e80f66228810e228ab34f649480631ed8aa25f1b7ade15e";
 const CALLS = [{ contractAddress: WALLET_GAS_TOKEN, entrypoint: "transfer", calldata: ["0x5", "0x64", "0x0"] }];
@@ -125,6 +125,19 @@ it("submits a wallet's send gasless, its fee in LORDS, without our key", async (
     params: { parameters: { fee_mode: { mode: "default", gas_token: WALLET_GAS_TOKEN } } },
     apiKey: null,
   });
+});
+
+it("refuses a sponsored build whose most, with the passkey check, is over our ceiling of 10 STRK, and builds one under it", async () => {
+  const paymaster = avnuPaymaster("our-key", gasPrice);
+  avnuAnswering(builtInvoke({ mode: "sponsored" }));
+  expect((await paymaster.build(WALLET, CALLS, null, "sponsor")).fee).toBeNull();
+  avnuAnswering({
+    result: {
+      ...builtInvoke({ mode: "sponsored" }).result,
+      fee: { ...AVNU_FEE, suggested_max_fee_in_strk: `0x${(9n * 10n ** 18n).toString(16)}` },
+    },
+  });
+  await expect(paymaster.build(WALLET, CALLS, null, "sponsor")).rejects.toBeInstanceOf(SponsoredFeeTooHighError);
 });
 
 it("cannot sponsor without our key, and asks AVNU nothing for a sponsored step", async () => {

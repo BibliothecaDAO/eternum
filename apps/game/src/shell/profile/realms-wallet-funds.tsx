@@ -15,6 +15,7 @@ import { tokenTextOf, tokenUnitsOf, transferCall } from "../value/ledger";
 import { invalidateWalletBalances, useWalletFunds } from "../value/use-lords-balance";
 import { tokenBalanceQuery } from "../value/token-balance";
 import { WalletUnread } from "../value/wallet-unread";
+import { ConvertForm, convertLineOf, isConvertible, type ConvertReview } from "./realms-wallet-convert";
 
 const WalletSign = lazy(() =>
   import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
@@ -30,6 +31,8 @@ type Stage =
   | { kind: "view" }
   | { kind: "form" }
   | { kind: "confirm"; holding: Holding; to: string; amount: bigint }
+  | { kind: "convert" }
+  | { kind: "confirm-convert"; review: ConvertReview }
   | { kind: "sent" };
 
 const OTHER_TOKENS = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== "lords");
@@ -45,7 +48,7 @@ export const RealmsWalletFunds = ({
   const queryClient = useQueryClient();
   const reading = useHoldings(address);
   const [stage, setStage] = useState<Stage>({ kind: "view" });
-  const sending = stage.kind === "form" || stage.kind === "confirm";
+  const sending = stage.kind !== "view" && stage.kind !== "sent";
   useEffect(() => {
     onSending?.(sending);
   }, [onSending, sending]);
@@ -60,6 +63,33 @@ export const RealmsWalletFunds = ({
           onReview={(holding, to, amount) => setStage({ kind: "confirm", holding, to, amount })}
           onCancel={() => setStage({ kind: "view" })}
         />
+      );
+    case "convert":
+      return (
+        <ConvertForm
+          holdings={reading.holdings}
+          onReview={(review) => setStage({ kind: "confirm-convert", review })}
+          onCancel={() => setStage({ kind: "view" })}
+        />
+      );
+    case "confirm-convert":
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-app-body text-app-ink">{convertLineOf(stage.review)}</p>
+          <Suspense fallback={null}>
+            <WalletSign
+              owner={address}
+              calls={stage.review.calls}
+              onLanded={() => {
+                setStage({ kind: "sent" });
+                void invalidateWalletBalances(queryClient);
+              }}
+            />
+          </Suspense>
+          <AppButton kind="quiet" onClick={() => setStage({ kind: "view" })}>
+            {CANCEL}
+          </AppButton>
+        </div>
       );
     case "confirm":
       return (
@@ -113,6 +143,11 @@ export const RealmsWalletFunds = ({
               </div>
             ))}
           </section>
+          {reading.holdings.some(isConvertible) && (
+            <AppButton kind="quiet" icon="swap" onClick={() => setStage({ kind: "convert" })}>
+              {WALLET_WORDS.convert}
+            </AppButton>
+          )}
           {reading.unread && <WalletUnread onRetry={reading.retry} />}
         </div>
       );

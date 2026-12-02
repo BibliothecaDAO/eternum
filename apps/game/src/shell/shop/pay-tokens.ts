@@ -21,7 +21,7 @@ export const PAY_TOKEN_ICONS = {
   usdc: "brand-usdc",
 } as const satisfies Record<MainnetToken, IconMeaning>;
 
-const SLIPPAGE_BPS = 50n;
+export const SLIPPAGE_BPS = 50n;
 const FEE_ROOM_PER_FEE_PRICED = 2n;
 
 export type FragmentQuote = NonNullable<FragmentPrice["quote"]>;

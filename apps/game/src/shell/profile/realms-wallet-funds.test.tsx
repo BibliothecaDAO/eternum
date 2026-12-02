@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
+import { EKUBO_ROUTER, MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
@@ -36,6 +36,11 @@ vi.mock("../value/ledger", async (actual) => ({
     lordsToken: async () => ledger.token,
     balanceOf: (token: string) => balanceOf(token),
   }),
+}));
+const quoting = vi.hoisted(() => vi.fn());
+vi.mock("@realms-world/chain", async (actual) => ({
+  ...(await actual<typeof import("@realms-world/chain")>()),
+  ekuboExactIn: quoting,
 }));
 vi.mock("@/ui/modules/identity/wallet-send", () => ({
   tokenBalanceOf: (_provider: unknown, token: string) => balanceOf(token),
@@ -245,4 +250,66 @@ it("keeps the chosen token when its balance runs out while the form is open, and
   expect(tokenChoices(funds)).toEqual(["LORDS", "USDC"]);
   expect(funds.querySelector('[data-send-tokens] [aria-pressed="true"]')?.textContent).toBe("USDC");
   expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
+});
+
+const ETH = MAINNET_TOKENS.eth.address;
+const SURVIVOR = MAINNET_TOKENS.survivor.address;
+const USDC = MAINNET_TOKENS.usdc.address;
+const quoteInto = (extensions: Record<string, string> = {}) =>
+  quoting.mockImplementation(async ({ input, amountIn }: { input: string; amountIn: bigint }) => ({
+    amountOut: input === ETH ? 20_000_000n : 16_000_000n,
+    routes: [
+      {
+        pools: [{ token0: USDC, token1: input, fee: 1n, tickSpacing: 200n, extension: extensions[input] ?? "0x0" }],
+        amountIn,
+      },
+    ],
+  }));
+const sellRows = (container: HTMLElement) =>
+  [...container.querySelectorAll("[data-convert-sell]")].map((row) => row.getAttribute("data-convert-sell"));
+
+it("converts every other held token into USDC in one transaction, each sold whole, and never swaps the USDC held", async () => {
+  holding(LORDS, { [LORDS]: [0n], [ETH]: [12n * 10n ** 15n], [SURVIVOR]: [400n * WEI], [USDC]: [25_000_000n] });
+  quoteInto();
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="usdc"]')).not.toBeNull());
+  await press(funds, WALLET_WORDS.convert);
+  expect(sellRows(funds)).toEqual(["eth", "survivor"]);
+  await vi.waitFor(() => expect(button(funds, WALLET_WORDS.convertTo("USDC"))!.disabled).toBe(false));
+  await press(funds, WALLET_WORDS.convertTo("USDC"));
+  expect(funds.textContent).toContain(WALLET_WORDS.convertLine("36", "USDC"));
+  const calls = signs.at(-1)!.calls as { contractAddress: string; entrypoint: string; calldata: string[] }[];
+  expect(calls.map(({ contractAddress, entrypoint }) => [contractAddress, entrypoint])).toEqual([
+    [ETH, "transfer"],
+    [EKUBO_ROUTER, "multi_multihop_swap"],
+    [EKUBO_ROUTER, "clear_minimum"],
+    [EKUBO_ROUTER, "clear"],
+    [SURVIVOR, "transfer"],
+    [EKUBO_ROUTER, "multi_multihop_swap"],
+    [EKUBO_ROUTER, "clear_minimum"],
+    [EKUBO_ROUTER, "clear"],
+  ]);
+  expect(calls[0]!.calldata).toEqual([EKUBO_ROUTER, `0x${(12n * 10n ** 15n).toString(16)}`, "0x0"]);
+  expect(calls[2]!.calldata).toEqual([USDC, `0x${19_900_000n.toString(16)}`, "0x0"]);
+  await press(funds, WALLET_WORDS.confirmPasskey);
+  await vi.waitFor(() => expect(funds.textContent).toContain(WALLET_WORDS.sent));
+});
+
+it("shows a token whose only route leaves the sponsored pools as having no route, and converts the rest without it", async () => {
+  holding(LORDS, { [LORDS]: [0n], [ETH]: [12n * 10n ** 15n], [SURVIVOR]: [400n * WEI] });
+  quoteInto({ [SURVIVOR]: "0x1234" });
+  const funds = await mount();
+  await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="survivor"]')).not.toBeNull());
+  await press(funds, WALLET_WORDS.convert);
+  await vi.waitFor(() =>
+    expect(funds.querySelector('[data-convert-sell="survivor"]')?.textContent).toContain(WALLET_WORDS.convertNoRoute),
+  );
+  await vi.waitFor(() => expect(button(funds, WALLET_WORDS.convertTo("USDC"))!.disabled).toBe(false));
+  await press(funds, WALLET_WORDS.convertTo("USDC"));
+  expect((signs.at(-1)!.calls as { contractAddress: string }[]).map(({ contractAddress }) => contractAddress)).toEqual([
+    ETH,
+    EKUBO_ROUTER,
+    EKUBO_ROUTER,
+    EKUBO_ROUTER,
+  ]);
 });
