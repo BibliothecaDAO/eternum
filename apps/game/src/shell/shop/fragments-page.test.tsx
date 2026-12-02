@@ -751,6 +751,17 @@ it.each([["BuySeal"], ["BuyGiftSeal"]] as const)(
   },
 );
 
+it("leads the app's Seal confirm with its dollar price and offers its Fragments price beside it, for me and as a gift", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  const page = await mount("/shop");
+  await openSealConfirm(page);
+  for (const sealFor of [SHOP_WORDS.forMe, SHOP_WORDS.asGift]) {
+    await chooseSealFor(sealFor);
+    expect(payInConfirm("dollars")?.dataset.kind).toBe("primary");
+    expect(payInConfirm("fragments")?.dataset.kind).toBe("secondary");
+  }
+});
+
 it("sells the Ancient Seal for Fragments from the app Shop in a game before its start, as the game's own command, after showing its price", async () => {
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
   const page = await mount("/shop");

@@ -196,20 +196,12 @@ const PayConfirm = ({
   pays: readonly ShopPay[];
   children?: ReactNode;
 }) => {
-  const [main, ...others] = pays;
+  const [main, ...others] = dollarsFirst(pays).map((pay) => closingOnPay(pay, onDone));
   if (!main) return null;
   const spendsFragments = pays.some(({ kind }) => kind === "fragments");
   const shortLine = spendsFragments && webCheckout ? fragmentsShortLine(price, fragments) : null;
   return (
-    <Frame
-      question={question}
-      pay={main}
-      onPay={async () => {
-        await main.onPay();
-        onDone();
-      }}
-      onCancel={onDone}
-    >
+    <Frame question={question} pay={main} onPay={main.onPay} onCancel={onDone}>
       <span className="shop-confirm-art">{art}</span>
       {children}
       {note && <Line line={note} />}
@@ -224,6 +216,19 @@ const PayConfirm = ({
     </Frame>
   );
 };
+
+const dollarsFirst = (pays: readonly ShopPay[]): ShopPay[] => [
+  ...pays.filter(({ kind }) => kind === "dollars"),
+  ...pays.filter(({ kind }) => kind !== "dollars"),
+];
+
+const closingOnPay = (pay: ShopPay, onDone: () => void): ShopPay => ({
+  ...pay,
+  onPay: async () => {
+    await pay.onPay();
+    onDone();
+  },
+});
 
 const fragmentsShortLine = (price: number, fragments: number): string | null => {
   const bundle = fragments < price ? bundleForFragments(price - fragments) : null;

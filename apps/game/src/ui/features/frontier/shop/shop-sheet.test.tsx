@@ -92,6 +92,8 @@ const confirmButton = (label: string) =>
     (button) => button.textContent === label,
   );
 const payFragments = (price: number) => confirmButton(SHOP_WORDS.payFragments(price));
+const fragmentsPay = () => host.querySelector<HTMLButtonElement>('[data-shop-confirm] [data-shop-pay="fragments"]');
+const primaryPay = () => host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
 const pay = (price: number) => act(async () => payFragments(price)!.click());
 const cancelConfirm = () => act(() => confirmButton(CANCEL)!.click());
 const sealFor = (label: string) =>
@@ -223,6 +225,25 @@ describe("the shop", () => {
     expect(host.querySelector("[data-shop-confirm]")).toBeNull();
   });
 
+  it("leads the Seal's confirm with its dollar price and offers its Fragments price beside it, for me, as a gift and once held", () => {
+    const leadsWithDollars = () => {
+      expect(primaryPay()?.textContent).toBe(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+      expect(primaryPay()?.dataset.kind).toBe("primary");
+      expect(fragmentsPay()?.textContent).toBe(SHOP_WORDS.payFragments(PASS_PRICE));
+      expect(fragmentsPay()?.dataset.kind).toBe("secondary");
+    };
+    view({ fragments: 1_500 });
+    act(() => buyCard("seal")!.click());
+    leadsWithDollars();
+    act(() => sealFor(SHOP_WORDS.asGift).click());
+    leadsWithDollars();
+    cancelConfirm();
+
+    view({ fragments: 1_500, pass: { held: true } });
+    act(() => buyCard("gift:seal")!.click());
+    leadsWithDollars();
+  });
+
   it("asks For me or As a gift on the Seal's confirm step until the Seal is held, then sells only its gift", async () => {
     const { onBuy, onBuyGiftSeal, onDirectCheckout } = view({ fragments: 1_500 });
     act(() => buyCard("seal")!.click());
@@ -260,9 +281,8 @@ describe("the shop", () => {
         const dollars = confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
         expect(dollars?.disabled).toBe(true);
         act(() => dollars!.click());
-        const main = host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
-        expect(main?.disabled).toBe(true);
-        expect(main?.textContent).toContain(busy);
+        expect(fragmentsPay()?.disabled).toBe(true);
+        expect(fragmentsPay()?.textContent).toContain(busy);
       }
       expect(onDirectCheckout).not.toHaveBeenCalled();
       cancelConfirm();
@@ -273,9 +293,8 @@ describe("the shop", () => {
     act(() => buyCard(offer)!.click());
     for (const label of offer === "seal" ? [SHOP_WORDS.forMe, SHOP_WORDS.asGift] : [null]) {
       if (label) act(() => sealFor(label).click());
-      const main = host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
-      expect(main?.disabled).toBe(true);
-      expect(main?.textContent).toContain(busy);
+      expect(fragmentsPay()?.disabled).toBe(true);
+      expect(fragmentsPay()?.textContent).toContain(busy);
       expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))?.disabled).toBe(true);
     }
     cancelConfirm();
@@ -320,7 +339,7 @@ describe("the shop", () => {
     });
     sealConfirmHeld(SHOP_WORDS.gifting, "gift:seal");
     act(() => buyCard("gift:seal")!.click());
-    act(() => host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type")!.click());
+    act(() => fragmentsPay()!.click());
     expect(buy_gift_seal).toHaveBeenCalledOnce();
     cancelConfirm();
     await act(async () => {
@@ -336,10 +355,10 @@ describe("the shop", () => {
     view({});
     act(() => buyCard("seal")!.click());
     expect(payFragments(PASS_PRICE)?.disabled).toBe(true);
-    expect(payFragments(PASS_PRICE)?.closest("footer")).not.toBeNull();
+    expect(payFragments(PASS_PRICE)?.closest("footer")).toBeNull();
     const dollars = confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
     expect(dollars?.disabled).toBe(false);
-    expect(dollars?.closest("footer")).toBeNull();
+    expect(dollars?.closest("footer")).not.toBeNull();
     expect(host.querySelector("[data-shop-short]")?.textContent).toBe(SHOP_WORDS.short(340, 1_000, 1_000));
   });
 

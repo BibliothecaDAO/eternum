@@ -28,7 +28,7 @@ export const APP_CONFIRM_SURFACE: ShopConfirmSurface = {
   ),
   Line: ({ line }) => <span className="text-app-label text-app-muted">{line}</span>,
   OtherPay: ({ pay }) => (
-    <AppButton kind="secondary" data-shop-pay={pay.kind} disabled={pay.disabled} onClick={pay.onPay}>
+    <AppButton kind="secondary" data-shop-pay={pay.kind} disabled={pay.disabled} busy={pay.busy} onClick={pay.onPay}>
       {pay.verb}
     </AppButton>
   ),
