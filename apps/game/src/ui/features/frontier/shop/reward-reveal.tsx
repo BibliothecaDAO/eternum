@@ -1,11 +1,12 @@
 import "./reward-reveal.css";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
+import { useCopy } from "@/hooks/use-copy";
 import { giftSealShareUrl, invalidateGiftedSealCodes, useGiftedSealCodes } from "@/shell/play/gifted-seal-codes";
 import { purchaseShowcase } from "@/shell/shop/fragment-payment";
 import { Icon } from "@/ui/design-system/icon";
@@ -92,12 +93,10 @@ export const GiftReveal = ({
   const queryClient = useQueryClient();
   const gifts = useGiftedSealCodes(owner).data?.gifts ?? [];
   const code = gifts.find((gift) => gift.eventId === giftEventId)?.code ?? null;
-  const [copied, setCopied] = useState<"code" | "link" | null>(null);
+  const { copy, copied } = useCopy<"code" | "link">();
   useEffect(() => {
     void invalidateGiftedSealCodes(queryClient, owner);
   }, [queryClient, owner]);
-  const copy = (what: "code" | "link", text: string) =>
-    void navigator.clipboard.writeText(text).then(() => setCopied(what));
   return (
     <RevealStage title={title} art={art} delivered={delivered}>
       <div className="reward-reveal__code" data-gift-code={code ?? ""}>
@@ -106,10 +105,10 @@ export const GiftReveal = ({
         {code && (
           <span className="reward-reveal__code-actions">
             <HudButton kind="secondary" icon="copy" onClick={() => copy("code", code)}>
-              {copied === "code" ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
+              {copied("code") ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
             </HudButton>
             <HudButton kind="secondary" icon="share" onClick={() => copy("link", giftSealShareUrl(code))}>
-              {copied === "link" ? SHOP_WORDS.copied : SHOP_WORDS.copyLink}
+              {copied("link") ? SHOP_WORDS.copied : SHOP_WORDS.copyLink}
             </HudButton>
           </span>
         )}

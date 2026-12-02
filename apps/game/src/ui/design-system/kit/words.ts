@@ -2280,6 +2280,8 @@ export const WALLET_WORDS = {
   newCode: "New code",
   confirmInWallet: "Confirm in your wallet",
   canReceive: "Ready",
+  copyAddress: "Copy address",
+  copyAddressFailed: "Could not copy address",
   newWalletWaits: (hours: number) =>
     `A wallet is paid once linked for ${hours} hours, your first too. One that replaces another also waits ${hours} hours from its first payout request`,
   replace: "Replace",

@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
 
+import { useCopy } from "@/hooks/use-copy";
 import { INVITE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { giftSealShareUrl, type GiftedSealCode } from "../play/gifted-seal-codes";
@@ -26,18 +27,7 @@ export const GiftedSealCodesList = ({
   surface: GiftedSealCodesSurface;
   title?: string;
 }) => {
-  const [copyState, setCopyState] = useState<{ key: string; state: "copied" | "failed" } | null>(null);
-  const copy = (key: string, text: string) => {
-    const clipboard = typeof navigator !== "undefined" ? navigator.clipboard : undefined;
-    if (!clipboard?.writeText) {
-      setCopyState({ key, state: "failed" });
-      return;
-    }
-    void clipboard.writeText(text).then(
-      () => setCopyState({ key, state: "copied" }),
-      () => setCopyState({ key, state: "failed" }),
-    );
-  };
+  const { copy, copied: isCopied, failed } = useCopy<string>();
   const renderRow = (gift: GiftedSealCode) => {
     const label = gift.code ?? (gift.redeemed ? SHOP_WORDS.giftCodeUsed : SHOP_WORDS.gifting);
     const tone = gift.redeemed ? "good" : "gold";
@@ -49,7 +39,6 @@ export const GiftedSealCodesList = ({
     const codeClass = surface.kind === "hud" ? "shop-sheet-gift-row__code" : "shop-gift-row__code";
     const actionsClass = surface.kind === "hud" ? "shop-sheet-gift-row__actions" : "shop-gift-row__actions";
     const RowTag = surface.kind === "hud" ? "div" : "li";
-    const isCopied = (key: string) => copyState?.key === key && copyState.state === "copied";
     return (
       <RowTag
         key={gift.eventId}
@@ -74,7 +63,7 @@ export const GiftedSealCodesList = ({
       </RowTag>
     );
   };
-  const copyFailed = copyState?.state === "failed" ? surface.notice(INVITE_WORDS.copyFailed) : null;
+  const copyFailed = failed ? surface.notice(INVITE_WORDS.copyFailed) : null;
 
   if (surface.kind === "hud") {
     return (
