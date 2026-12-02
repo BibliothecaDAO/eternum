@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
@@ -11,6 +11,9 @@ const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8"
 const ENTRY_WAIT_MS = 120_000;
 const SCENE_WAIT_MS = 30_000;
 const STILL_MS = 20_000;
+const PROFILE_MS = 5_000;
+const PROFILE_SAMPLE_US = 500;
+const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
 const MB = 1024 * 1024;
@@ -210,7 +213,7 @@ async function switchTimed(device, pressedAt, shownAt) {
   };
 }
 
-async function holdChatOpen(device) {
+async function holdChatOpen(device, evidenceDir, distDir) {
   const opened = await device.evaluate(`(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`);
   if (!opened) return { missing: CHAT };
   console.log(JSON.stringify({ chatHold: "open", at: new Date().toISOString() }));
@@ -219,10 +222,32 @@ async function holdChatOpen(device) {
   console.log(JSON.stringify({ chatHold: "open without blur", at: new Date().toISOString() }));
   const withoutBlur = await holdStill(device);
   await device.evaluate(`document.getElementById("bench-without-blur")?.remove()`);
+  const profiled = await attempt(() => profileOpenChat(device, evidenceDir, distDir));
   const rows = await device.evaluate(`document.querySelectorAll("[data-message-id]").length`);
   await device.evaluate(`${CHAT_TOGGLE}?.click()`);
   console.log(JSON.stringify({ chatHold: "closed", at: new Date().toISOString() }));
-  return { ...open, rows, withoutBlur };
+  return { ...open, rows, withoutBlur, profiled };
+}
+
+async function profileOpenChat(device, evidenceDir, distDir) {
+  await device.tab("Profiler.enable");
+  await device.tab("Profiler.setSamplingInterval", { interval: PROFILE_SAMPLE_US });
+  await device.tab("Profiler.start");
+  await device.sleep(PROFILE_MS);
+  const { profile } = await device.tab("Profiler.stop", {}, PROFILE_WAIT_MS);
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(join(evidenceDir, "chat-open.cpuprofile"), JSON.stringify(profile));
+  const scripts = [...new Set(profile.nodes.map((node) => node.callFrame.url).filter(isBuiltScript))];
+  for (const url of distDir ? scripts : []) copySourceMap(url, distDir, evidenceDir);
+  return { samples: profile.samples.length, scripts: scripts.length };
+}
+
+const isBuiltScript = (url) => /\/assets\/[^/]+\.js$/.test(url);
+
+function copySourceMap(url, distDir, evidenceDir) {
+  const file = basename(new URL(url).pathname);
+  const map = join(distDir, "assets", `${file}.map`);
+  if (existsSync(map)) copyFileSync(map, join(evidenceDir, `${file}.map`));
 }
 
 const WITHOUT_BACKDROP_BLUR = `(() => {
@@ -389,7 +414,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       : null;
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
-    const chatOpen = await attempt(() => holdChatOpen(device));
+    const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => goToRealm(device));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
