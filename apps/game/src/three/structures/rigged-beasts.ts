@@ -542,6 +542,7 @@ export class RiggedBeastLayer {
     this.compilePipelines = options.compilePipelines;
     this.shadowsEnabled = options.shadowsEnabled ?? true;
     scene.add(this.group);
+    this.ensureEffects();
   }
 
   public hasSpecies(species: RiggedBeastSpecies): boolean {

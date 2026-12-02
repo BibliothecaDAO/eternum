@@ -275,7 +275,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("lights a Wyvern's breath without changing the scene's lights, so no lit material is rebuilt mid-fight", async () => {
+  it("lights a Wyvern's breath with the light its layer put in the scene when made, so no lit material is rebuilt when a beast shows or fights", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
@@ -297,6 +297,7 @@ describe("rigged Frontier beasts runtime", () => {
     const play = (seconds: number) => {
       for (let frame = 0; frame < seconds * 60; frame += 1) layer.update(1 / 60);
     };
+    const made = visibleLights();
     await layer.ensureSpecies("wyvern");
     layer.mount(1, wyvern);
     layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), defeated: false });
@@ -311,7 +312,8 @@ describe("rigged Frontier beasts runtime", () => {
     const after = visibleLights();
     layer.setVisible(false);
 
-    expect(before).toHaveLength(1);
+    expect(made).toHaveLength(1);
+    expect(before).toEqual(made);
     expect(before[0].intensity).toBe(0);
     expect(breathing).toEqual(before);
     expect(breathIntensity).toBeGreaterThan(0);
