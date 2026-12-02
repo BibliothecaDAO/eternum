@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { canDraw3d } from "@/three/renderer-backend";
 import type { AspectRaceRendererHandle } from "@/three/race/aspect-race-renderer";
 import type { RaceDeep, RaceTowerEntry, TowerPlateAnchor } from "@/three/race/aspect-race-world";
 
@@ -27,20 +28,7 @@ interface RaceScene {
 
 let scene: RaceScene | null = null;
 
-export const canShowRaceScene = (): boolean => scene !== null || probeRenderer();
-
-function probeRenderer(): boolean {
-  if (typeof window === "undefined" || typeof ResizeObserver === "undefined") return false;
-  try {
-    const probe = document.createElement("canvas");
-    const context = probe.getContext("webgl2") || probe.getContext("webgl");
-    if (!context) return false;
-    context.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const canShowRaceScene = (): boolean => scene !== null || (typeof ResizeObserver !== "undefined" && canDraw3d());
 
 export function showRaceScene(
   host: HTMLElement,
