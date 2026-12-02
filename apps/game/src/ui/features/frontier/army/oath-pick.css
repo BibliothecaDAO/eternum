@@ -191,25 +191,17 @@
   justify-content: center;
   gap: 3px;
   color: rgb(var(--hud-ink));
-  font-size: min(var(--hud-text-display), 16.5cqi);
+  font-size: min(var(--hud-text-display), 16.5cqi, calc((100cqi - 32px) / (var(--hero-chars) * 0.62)));
   line-height: 1.1;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-shadow: 0 0 12px rgb(var(--hud-aspect, var(--hud-gold)) / 0.45);
 }
-.oath-choice__effect[data-long] {
-  gap: 2px;
-  font-size: min(var(--hud-text-body), 11.5cqi);
-}
 .oath-choice__effect > img {
   width: 16px;
   height: 16px;
   flex: none;
-}
-.oath-choice__effect[data-long] > img {
-  width: 13px;
-  height: 13px;
 }
 .oath-choice__unit {
   color: rgb(var(--hud-ink) / 0.88);
@@ -397,13 +389,9 @@
 }
 .oath-pick[data-spread] .oath-choice__effect {
   gap: 8px;
-  font-size: var(--hud-text-hero);
+  font-size: min(var(--hud-text-hero), calc((100cqi - 64px) / (var(--hero-chars) * 0.62)));
   line-height: var(--hud-leading-hero);
   text-shadow: 0 0 14px rgb(var(--hud-aspect, var(--hud-gold)) / 0.45);
-}
-.oath-pick[data-spread] .oath-choice__effect[data-long="wide"] {
-  font-size: var(--hud-text-display);
-  line-height: var(--hud-leading-display);
 }
 .oath-pick[data-spread] .oath-choice__effect > img {
   width: 28px;

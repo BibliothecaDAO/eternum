@@ -303,7 +303,7 @@ it("pairs compact Discard with a single-line truncatable Swear button across hud
   }
 });
 
-it("tags 7 to 9 character arrow and word hero badges as compact long while keeping Selected on the chosen card", () => {
+it("sizes each Oath's figure by its own length, so a long arrow figure keeps one row, and keeps Selected on the chosen card", () => {
   state.pickBase.deepLossPerTick = 2_000;
   state.progress.oath_pick = oaths.DETECTION - 1 + ((oaths.VITRIOL - 1) << 4) + ((oaths.REFLECTION - 1) << 8);
   draw();
@@ -312,11 +312,11 @@ it("tags 7 to 9 character arrow and word hero badges as compact long while keepi
     null,
     null,
   ]);
-  expect(cards().map((card) => card.querySelector(".oath-choice__effect")?.getAttribute("data-long"))).toEqual([
-    "compact",
-    "wide",
-    "compact",
-  ]);
+  const effects = cards().map((card) => card.querySelector<HTMLElement>(".oath-choice__effect")!);
+  expect(effects.map((effect) => Number(effect.style.getPropertyValue("--hero-chars")))).toEqual(
+    effects.map((effect) => effect.textContent!.length),
+  );
+  expect(effects[1]!.textContent).toContain("→");
   expect(cards().every((card) => card.querySelector(".oath-choice__well") !== null)).toBe(true);
 });
 

@@ -2,8 +2,8 @@
   display: inline-flex;
   min-width: 0;
   max-width: 100%;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
+  flex: none;
+  flex-wrap: nowrap;
   align-items: baseline;
   justify-content: center;
   column-gap: 0.3em;
