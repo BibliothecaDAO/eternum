@@ -253,11 +253,14 @@ function fragmentsOf(game: Row, facts: DirectoryRows, player: string): number | 
   return visibleFragmentsBalance(balance, sellsFragments(...fragmentRulesOf(game, facts)));
 }
 
-function fragmentRulesOf(game: Row, facts: DirectoryRows) {
+function fragmentRulesOf(
+  game: Row,
+  facts: DirectoryRows,
+): [{ release_id: number } | undefined, { command_mask: bigint } | undefined] {
   const release = gameRows(facts.releases, game.game_id)[0];
   const rules = gameRows(facts.rules, game.game_id)[0];
-  if (release === undefined || rules === undefined) return [undefined, undefined] as const;
-  return [{ release_id: number(release.release_id) }, { command_mask: integer(rules.command_mask) }] as const;
+  if (release === undefined || rules === undefined) return [undefined, undefined];
+  return [{ release_id: number(release.release_id) }, { command_mask: integer(rules.command_mask) }];
 }
 
 function todayQuestOf(
