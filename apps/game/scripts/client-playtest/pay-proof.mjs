@@ -34,7 +34,7 @@ const PURCHASES = {
   sealGift: {
     name: "seal-gift",
     button: '[data-offer-buy="seal"]',
-    choose: wordAt("SHOP_WORDS.asGift"),
+    choose: "SHOP_WORDS.asGift",
     confirm: '[role="dialog"] [data-shop-pay="dollars"]',
     delivers: "seal",
     credits: false,
@@ -297,11 +297,9 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
   extraScreenshot("shop-before");
   browser.eval(walletScript(wallets));
   if (!click(browser, purchase.button)) return { blocked: `no ${purchase.button} to press`, before };
-  if (
-    purchase.choose &&
-    !(await until(() => click(browser, '[role="dialog"] [role="tab"]', purchase.choose), Date.now() + WAIT_MS))
-  )
-    return { failed: `the Seal's card offers no ${purchase.choose}`, before };
+  const choice = purchase.choose && wordAt(purchase.choose);
+  if (choice && !(await until(() => click(browser, '[role="dialog"] [role="tab"]', choice), Date.now() + WAIT_MS)))
+    return { failed: `the Seal's card offers no ${choice}`, before };
   if (purchase.confirm && !(await until(() => click(browser, purchase.confirm), Date.now() + WAIT_MS)))
     return { failed: "the Seal's card opened no dollar payment", before };
   await until(() => click(browser, `[data-shop-checkout-drawer] [data-rail="${rail}"]`), Date.now() + WAIT_MS);
