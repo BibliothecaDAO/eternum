@@ -1,6 +1,7 @@
 import { BiomeType } from "@bibliothecadao/types";
 import { type EventDispatcher, type Group, type Mesh, type Object3D, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { createCreatureAnimator } from "./creatures/biome-creature-animator.js";
 import { creatureTraits } from "./creatures/biome-creature-catalog";
 import { BiomeCreaturePopulation, type RoamingCreature, wildlifeRegion } from "./creatures/biome-creature-population";
@@ -117,13 +118,18 @@ describe("biome creature population", () => {
     const terrain = cells().map((cell) => ({ ...cell, biome: cell.col < 4 ? BiomeType.Ocean : BiomeType.Grassland }));
     const population = new BiomeCreaturePopulation();
     population.sync(terrain);
-    for (let i = 0; i < 3000; i++) {
+    expect(population.creatures.size).toBeGreaterThan(0);
+    let firstStray: object | null = null;
+    for (let frame = 0; frame < 3000; frame++) {
       population.update(0.05);
       for (const creature of population.creatures.values()) {
-        expect(creature.cell.col < 4).toBe(creature.species === "green-sea-turtle");
-        if (creature.target) expect(creature.target.col < 4).toBe(creature.species === "green-sea-turtle");
+        const swims = creature.species === "green-sea-turtle";
+        const strays =
+          creature.cell.col < 4 !== swims || (creature.target !== null && creature.target.col < 4 !== swims);
+        if (strays) firstStray ??= { frame, species: creature.species, cell: creature.cell, target: creature.target };
       }
     }
+    expect(firstStray).toBeNull();
   });
 
   it("can enter a vacant neighboring region without letting a refresh double-spawn there", () => {
@@ -163,15 +169,18 @@ describe("biome creature roaming", () => {
     const population = new BiomeCreaturePopulation();
     population.sync(terrainOfEveryPace());
     const fastest = new Map<string, number>();
+    let firstJump: object | null = null;
     for (let frame = 0; frame < 4000; frame++) {
       const before = [...population.creatures.values()].map((creature) => ({ creature, x: creature.x, z: creature.z }));
       population.update(0.05);
       for (const { creature, x, z } of before) {
         const speed = Math.hypot(creature.x - x, creature.z - z) / 0.05;
-        expect(speed).toBeLessThanOrEqual(creatureTraits(creature.species).pace * 1.001);
+        const pace = creatureTraits(creature.species).pace;
+        if (speed > pace * 1.001) firstJump ??= { frame, species: creature.species, speed, pace };
         fastest.set(creature.species, Math.max(fastest.get(creature.species) ?? 0, speed));
       }
     }
+    expect(firstJump).toBeNull();
     expect(fastest.get("arctic-fox")).toBeGreaterThan(fastest.get("mediterranean-tortoise")! * 2);
     expect(fastest.get("mediterranean-tortoise")).toBeGreaterThan(0);
   });
@@ -179,33 +188,43 @@ describe("biome creature roaming", () => {
   it("turns to face its way before it moves off, and never travels sideways", () => {
     const population = new BiomeCreaturePopulation();
     population.sync(cells());
+    let moves = 0;
+    let firstSideways: object | null = null;
     for (let frame = 0; frame < 2400; frame++) {
       const before = [...population.creatures.values()].map((creature) => ({ creature, x: creature.x, z: creature.z }));
       population.update(0.05);
       for (const { creature, x, z } of before) {
         const moved = Math.hypot(creature.x - x, creature.z - z);
         if (moved < 1e-6) continue;
+        moves++;
         const alongHeading = (creature.x - x) * Math.sin(creature.yaw) + (creature.z - z) * Math.cos(creature.yaw);
-        expect(alongHeading / moved).toBeGreaterThan(0.999);
+        if (alongHeading / moved <= 0.999)
+          firstSideways ??= { frame, species: creature.species, along: alongHeading / moved };
       }
     }
+    expect(moves).toBeGreaterThan(0);
+    expect(firstSideways).toBeNull();
   });
 
   it("stops to do what its species does, and steps only for the ground it covers", () => {
     const population = new BiomeCreaturePopulation();
     population.sync(cells());
     const seen = new Set<string>();
+    let firstSlide: object | null = null;
     for (let frame = 0; frame < 6000; frame++) {
       const strides = [...population.creatures.values()].map((creature) => ({ creature, stride: creature.stride }));
       population.update(0.05);
       for (const { creature, stride } of strides) {
-        if (creature.speed === 0 && creature.turn === 0) expect(creature.stride).toBe(stride);
+        if (creature.speed === 0 && creature.turn === 0 && creature.stride !== stride)
+          firstSlide ??= { frame, species: creature.species, stride: creature.stride, before: stride };
         if (!creature.target) {
-          expect(creatureTraits(creature.species).idle).toContain(creature.action);
+          if (!creatureTraits(creature.species).idle.includes(creature.action))
+            firstSlide ??= { frame, species: creature.species, action: creature.action };
           seen.add(creature.action);
         }
       }
     }
+    expect(firstSlide).toBeNull();
     expect(seen).toEqual(new Set(["stand", "forage", "watch", "rest"]));
   });
 
@@ -591,7 +610,10 @@ describe("a hunt within a frame", () => {
   };
 
   it("hunts wherever the map lies: a hunt ends in a catch, and the herd keeps a leader after it", () => {
-    for (let offset = 1; offset <= 16; offset += 1) {
+    const regionSize = Array.from({ length: 64 }, (_, col) => col).find(
+      (col) => wildlifeRegion({ col, row: 0 }) !== wildlifeRegion({ col: 0, row: 0 }),
+    )!;
+    for (const offset of nonEmpty(Array.from({ length: regionSize }, (_, index) => index + 1))) {
       const population = huntedPopulation(offset);
       expect({ offset, ...play(population, 12_000, { untilACatch: true }) }).toEqual({
         offset,
