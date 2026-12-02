@@ -24,6 +24,7 @@ export type StudioFrame = keyof typeof STUDIO_FRAMES;
 interface PortraitFraming {
   distance: number;
   turn: number;
+  tilt: number;
 }
 
 interface StudioTake {
@@ -47,6 +48,7 @@ const reframe = (key: StudioKey, portrait: PortraitFraming): StudioKey => ({
   ...key,
   ...(key.distance !== undefined && { distance: key.distance * portrait.distance }),
   ...(key.turn !== undefined && { turn: key.turn + portrait.turn }),
+  ...(key.tilt !== undefined && { tilt: key.tilt + portrait.tilt }),
 });
 
 export function takePath(take: StudioTake, places: Places, frame: StudioFrame): StudioPath {
@@ -62,7 +64,7 @@ export const STUDIO_TAKES = {
     cast: ["hyperstructure"],
     light: "noon",
     sun: null,
-    portrait: { distance: 1.15, turn: 0 },
+    portrait: { distance: 1.1, turn: 0, tilt: -4 },
     path: ({ hyperstructure }) => ({
       keys: [
         { t: 0, target: above(hyperstructure, 0.8), distance: 11, tilt: 82, turn: -28, fov: 22, bokeh: 1.6 },
@@ -70,8 +72,8 @@ export const STUDIO_TAKES = {
         {
           t: 9,
           target: above(hyperstructure, 2.6),
-          distance: 16,
-          tilt: 58,
+          distance: 12,
+          tilt: 62,
           turn: 14,
           fov: 32,
           bokeh: 0.4,
@@ -92,19 +94,19 @@ export const STUDIO_TAKES = {
     cast: ["battle"],
     light: "afternoon",
     sun: null,
-    portrait: { distance: 1.25, turn: 0 },
+    portrait: { distance: 0.85, turn: 0, tilt: -8 },
     path: ({ attacker, defender }) => ({
       keys: [
         {
           t: 0,
           target: above(between(attacker, defender), 0.4),
-          distance: 17,
+          distance: 12,
           tilt: 80,
           turn: -14,
-          fov: 17,
+          fov: 18,
           bokeh: 1.8,
         },
-        { t: 7, distance: 12, turn: -6, fov: 21, bokeh: 2.2 },
+        { t: 7, distance: 9, turn: -6, fov: 21, bokeh: 2.2 },
       ],
       cues: [
         ...[2, 1, 3, 0, 4].map((pair, order) => ({ at: 1 + order * 0.3, trigger: "attack", args: { pair } })),
@@ -118,11 +120,11 @@ export const STUDIO_TAKES = {
     cast: ["castles"],
     light: "afternoon",
     sun: [-11, 7, 5],
-    portrait: { distance: 1.5, turn: 0 },
+    portrait: { distance: 0.8, turn: 0, tilt: -4 },
     path: ({ firstCastle, lastCastle }) => ({
       keys: [
-        { t: 0, target: above(firstCastle, 1.1), distance: 13, tilt: 82, turn: -10, fov: 26, bokeh: 1.2 },
-        { t: 12, target: above(lastCastle, 1.1), distance: 13, tilt: 82, turn: 10, fov: 26 },
+        { t: 0, target: above(firstCastle, 1), distance: 9, tilt: 82, turn: -10, fov: 24, bokeh: 1.2 },
+        { t: 12, target: above(lastCastle, 1), distance: 9, tilt: 82, turn: 10, fov: 24 },
       ],
       cues: [],
     }),
@@ -133,7 +135,7 @@ export const STUDIO_TAKES = {
     cast: ["column"],
     light: "afternoon",
     sun: [-11, 7, 5],
-    portrait: { distance: 1.4, turn: 0 },
+    portrait: { distance: 0.9, turn: 0, tilt: -6 },
     path: ({ columnFrom, columnTo }) => ({
       keys: [
         { t: 0, target: above(columnFrom, 0.5), distance: 9, tilt: 81, turn: -12, fov: 28, bokeh: 1.4 },
@@ -149,7 +151,7 @@ export const STUDIO_TAKES = {
     cast: ["realm", "guard"],
     light: "afternoon",
     sun: [-11, 7, 5],
-    portrait: { distance: 1.2, turn: 0 },
+    portrait: { distance: 1.2, turn: 0, tilt: 0 },
     path: ({ realm }) => ({
       keys: [
         { t: 0, target: above(realm, 0.9), distance: 5.2, tilt: 86, turn: -30, fov: 30, bokeh: 1.6 },
