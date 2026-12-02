@@ -112,6 +112,21 @@ export const STUDIO_TAKES = {
       ],
     }),
   },
+  "aspect-castles": {
+    label: "The four Aspects' castles",
+    shot: "A slow dolly along the four Season 1 castles at their last level, each under its Aspect's banners, on a long lens low to the grass.",
+    cast: ["castles"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 1.5, turn: 0 },
+    path: ({ firstCastle, lastCastle }) => ({
+      keys: [
+        { t: 0, target: above(firstCastle, 1.1), distance: 13, tilt: 82, turn: -10, fov: 26, bokeh: 1.2 },
+        { t: 12, target: above(lastCastle, 1.1), distance: 13, tilt: 82, turn: 10, fov: 26 },
+      ],
+      cues: [],
+    }),
+  },
   "realm-tiers": {
     label: "Realm through its tiers",
     shot: "A low crane circling one realm in late light: each level sinks in dust and the next rises, the camera backing away to hold it whole.",

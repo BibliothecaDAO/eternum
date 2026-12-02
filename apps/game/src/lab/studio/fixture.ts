@@ -21,6 +21,7 @@ export const STUDIO_PLACES = (() => {
   const realm = { col: 7, row: 5 };
   const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
   const centre = battleLine[2]!;
+  const castles = [1, 4, 7, 10].map((col) => ({ col, row: 17 }));
   return {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
@@ -28,10 +29,13 @@ export const STUDIO_PLACES = (() => {
     attacker: centre.attacker,
     defender: centre.defender,
     battleLine,
+    castles,
+    firstCastle: castles[0]!,
+    lastCastle: castles.at(-1)!,
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards" | "battleLine">;
+export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards" | "battleLine" | "castles">;
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
   const occupied = new Set(
@@ -39,6 +43,7 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
       STUDIO_PLACES.realm,
       STUDIO_PLACES.hyperstructure,
       ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
+      ...STUDIO_PLACES.castles,
     ].map(hexKey),
   );
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {
@@ -74,6 +79,7 @@ export function studioBiomeAt({ col, row }: Hex): BiomeType {
   if (Math.hypot(x - 17, y - 6) < 2.4) return BiomeType.TemperateDesert;
   if (x > 19 || y < 2) return BiomeType.Taiga;
   if (Math.hypot(x - 13.5, y - 12) < 4.5) return BiomeType.Grassland;
+  if (Math.abs(x - 5.5) < 7 && Math.abs(y - 17) < 3.5) return BiomeType.Grassland;
   return BiomeType.TemperateDeciduousForest;
 }
 

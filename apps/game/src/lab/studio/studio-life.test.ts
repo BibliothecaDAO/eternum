@@ -155,7 +155,7 @@ describe("the set", () => {
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles"]);
   });
 
   it.each(["landscape", "portrait"] as const)(
