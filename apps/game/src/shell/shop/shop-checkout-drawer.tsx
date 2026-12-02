@@ -205,11 +205,15 @@ export function useShopCheckout({
   }, [account, onDismiss]);
 
   const settlePayment = useCallback(() => {
-    setRevealing((shown) => paymentInFlightOf(account) ?? shown);
-    forgetPaymentInFlight(account);
+    const settled = paymentInFlightOf(account);
+    if (settled) setRevealing(settled);
     void invalidateLordsBalance(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);
   }, [account, queryClient, awaitDirectoryBlock]);
+
+  useEffect(() => {
+    if (revealing && stored?.quoteId === revealing.quoteId) forgetPaymentInFlight(account);
+  }, [account, revealing, stored]);
 
   return {
     selection,

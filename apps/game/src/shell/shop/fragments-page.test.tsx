@@ -163,6 +163,7 @@ import {
   SEASON_ERROR,
   SHOP_WORDS,
   TRY_AGAIN,
+  VALUE_WORDS,
   WALLET_WORDS,
 } from "@/ui/design-system/kit/words";
 
@@ -459,6 +460,25 @@ it("asks the wallet nothing until the player presses Pay in the token it chose",
   expect(wallet.transactions()).toEqual([]);
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
+});
+
+it("keeps a payment whose wallet answer was lost in flight, and offers no second Pay for it", async () => {
+  const lost = Promise.reject(new Error("the answer was lost"));
+  lost.catch(() => {});
+  const wallet = installWallet("argentX", { account: WALLET, signs: lost });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  const page = await mountOpenDrawer();
+  await press(page, "Pay $5.00");
+  await payInChosenToken(page);
+  await settled(() => expect(page.textContent).toContain(VALUE_WORDS.onItsWay));
+  expect(page.querySelector("[data-wallet-action]")).toBeNull();
+  expect(wallet.transactions()).toHaveLength(1);
+  expect(JSON.parse(localStorage.getItem("realms.payment-in-flight:realms-1")!)).toMatchObject({
+    quoteId: QUOTE.id,
+    hash: null,
+    nonce: "0x5",
+  });
 });
 
 it("offers to read the account's wallet again when its read failed, rather than waiting on it", async () => {
@@ -1421,7 +1441,7 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   expect(phonePage.querySelectorAll(DIRECT_CARDS)).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
 });
 
-it("closes the drawer from its header on every step, a payment being signed too, and goes back from that step", async () => {
+it("closes the drawer from its header on every step, and once the wallet is asked shows the payment pending, never a second Pay", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
@@ -1465,11 +1485,10 @@ it("closes the drawer from its header on every step, a payment being signed too,
   await openSealCheckout(signing);
   await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
   await payInChosenToken(signing);
-  await press(signing, FRAGMENTS_PAGE_WORDS.goBack);
-  expect(signing.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
-  await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
-  await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  await settled(() => expect(signing.textContent).toContain(VALUE_WORDS.onItsWay));
+  expect(signing.querySelector("[data-wallet-action]")).toBeNull();
   expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).not.toBeNull();
   await act(async () => signing.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click());
   expect(signing.querySelector("[data-shop-checkout-drawer]")).toBeNull();
