@@ -214,6 +214,14 @@ const UNUSED = {
 // lists useNativeFacts' `facts` and reads `facts.store`; an effect that runs on its own trigger reads useLatest.
 const HOOK_DEPENDENCIES = { "react-hooks/exhaustive-deps": "error" };
 
+const ONE_VERTEX_WELD = [
+  {
+    selector: "ImportSpecifier[imported.name='mergeVertices']",
+    message:
+      "three's mergeVertices builds a string key per vertex and was most of a wall ring's build: weld with weldVertices (three/structures/procgen-geometry.ts).",
+  },
+];
+
 const SRC_GUARDS = [
   ...NO_BITWISE_ID,
   ...HUD_ROLE_OPACITY,
@@ -222,6 +230,7 @@ const SRC_GUARDS = [
   ...SHORT_IN_CHIPS,
   ...STAMINA_IS_SEGMENTED,
   ...WONDER_LOOK_IS_THE_SKIN,
+  ...ONE_VERTEX_WELD,
 ];
 
 const NO_RAW_NODE_BUILDER = [

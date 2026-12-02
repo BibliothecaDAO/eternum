@@ -1,5 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
-import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
+import { weldVertices } from "../structures/procgen-geometry";
 import {
   addFrond,
   addFluffyCrown,
@@ -706,7 +706,7 @@ export function buildFloraSpeciesGeometry(id: ProceduralFloraId, seed = 0): Buff
   raw.setAttribute("_wind_weight", new Float32BufferAttribute(data.foliage, 1));
   raw.setAttribute("_wind_bend", new Float32BufferAttribute(data.bend, 1));
   raw.setAttribute("_glow", new Float32BufferAttribute(data.glow, 1));
-  const indexed = mergeVertices(raw, 1e-4);
+  const indexed = weldVertices(raw, 1e-4);
   indexed.name = id;
   raw.dispose();
   indexed.computeBoundingBox();
