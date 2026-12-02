@@ -4,7 +4,7 @@ import { useLocation } from "react-router-dom";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
+import { REFERRALS_WORDS, SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
@@ -16,10 +16,12 @@ export const SealCodeCard = ({
   owner,
   compact = false,
   embedded = false,
+  friend = false,
 }: {
   owner: string | null;
   compact?: boolean;
   embedded?: boolean;
+  friend?: boolean;
 }) => {
   const { search } = useLocation();
   const initialCode = prefilledCode(search);
@@ -31,7 +33,9 @@ export const SealCodeCard = ({
   const form = { owner, initialCode, onGranted: setGranted };
   return (
     <>
-      {compact ? (
+      {friend ? (
+        <RedeemForm {...form} label={REFERRALS_WORDS.friendCode} />
+      ) : compact ? (
         <CompactSealDisclosure heldLine={heldLine} form={form} />
       ) : embedded ? (
         <EmbeddedSealCard heldLine={heldLine} form={form} />
@@ -50,6 +54,7 @@ type RedeemFormProps = {
   owner: string | null;
   initialCode: string;
   onGranted: (kind: RedeemCodeKind) => void;
+  label?: string;
 };
 
 const EmbeddedSealCard = ({ heldLine, form }: { heldLine: string | null; form: RedeemFormProps }) => (
@@ -119,7 +124,7 @@ const SealHeading = ({ heldLine }: { heldLine: string | null }) => (
   </span>
 );
 
-const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
+const RedeemForm = ({ owner, initialCode, onGranted, label = SEAL_CODE_WORDS.label }: RedeemFormProps) => {
   const { redeem, code, typeCode, apply, refusalLine, notice } = useRedeemSealCode(owner, { initialCode, onGranted });
   useEffect(() => {
     if (initialCode !== "") typeCode(initialCode);
@@ -133,7 +138,7 @@ const RedeemForm = ({ owner, initialCode, onGranted }: RedeemFormProps) => {
       <span className="flex items-end gap-2">
         <span className="min-w-0 flex-1">
           <AppField
-            label={SEAL_CODE_WORDS.label}
+            label={label}
             placeholder={SEAL_CODE_WORDS.placeholder}
             autoCapitalize="characters"
             autoComplete="off"

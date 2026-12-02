@@ -15,6 +15,7 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 import { SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { type DirectoryGame, useDirectory } from "../herald";
+import { invalidateOwnShares } from "../share/own-shares";
 import { seasonTitle } from "../season";
 
 const sealCodeKey = (owner: string | null) => ["sealCode", owner] as const;
@@ -44,6 +45,7 @@ export const useRedeemSealCode = (
       client.setQueryData(sealCodeKey(owner), saved);
       if (!saved.granted && !saved.invite) return;
       setCode((typed) => (typed === sent ? "" : typed));
+      if (saved.invite) void invalidateOwnShares(client);
       if (!saved.granted) return;
       playSound("shop.reward");
       onGranted?.(saved.granted);

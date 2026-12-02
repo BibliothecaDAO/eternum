@@ -368,6 +368,7 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare) => {
     aspect: 1,
   });
   identityClient.sharePosted = async () => undefined;
+  identityClient.inviteClaimOpen = async () => false;
   identityClient.getOrderIntent = async () => ({ order: null, members: {} });
   answerLabOpening();
   useIdentitySessionStore.getState().applySession(session);

@@ -440,6 +440,7 @@ const answerIdentity = (screen: LabScreen) => {
   identityClient.createShare = async () => LAB_SHARE_CODE;
   identityClient.createInvite = async () => labInviteOf(screen, intent.order);
   identityClient.joinedShare = async () => labJoinedShare(screen);
+  identityClient.inviteClaimOpen = async () => labJoinedShare(screen) === null;
   identityClient.openShare = async (code) => {
     if (code !== LAB_SHARE_CODE) throw new IdentityRequestError(404, "share_unknown");
     return LAB_INVITE;

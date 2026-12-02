@@ -638,7 +638,6 @@
     justify-content: flex-start;
   }
 
-  .play-invite,
   .play-rehearsal {
     flex-direction: row;
     align-items: center;

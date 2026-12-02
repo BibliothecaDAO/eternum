@@ -26,6 +26,7 @@ it("lets no route open the game before the tab answers the lab's directory, howe
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,
   });
+  expect(await identityClient.inviteClaimOpen()).toBe(false);
 });
 
 it("serializes /games and /api/directory cleanly when RaceRules and QuestRules are present", async () => {
