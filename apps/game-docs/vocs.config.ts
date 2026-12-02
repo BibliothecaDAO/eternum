@@ -2,7 +2,7 @@ import { defineConfig, type SidebarItem } from "vocs";
 import { docsAliases, publicDir } from "./paths";
 import llmTxtPlugin from "./vite-plugin-llm-txt.mjs";
 import BRAND from "./docs/brand.gen.json";
-import { linkPreviewUrl } from "../game/src/brand/link-preview";
+import { linkPreviewUrl } from "../game/build/link-preview";
 import { isDevEnvironment } from "../game/src/shell/frame/environment";
 import SIDEBAR from "./sidebar.json";
 

@@ -1,0 +1,34 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { exportsOnlyTestsReach, filesGainingExports } from "./check-production-exports.mjs";
+
+test("counts each game file's exports that only tests reach, and a game file only tests import as one, leaving out files with none, test support and tools", () => {
+  const report = {
+    files: [
+      "apps/game/src/hooks/use-pending-orders.ts",
+      "apps/game/src/three/scenes/worldmap-test-harness.ts",
+      "apps/game/src/testing/frontier/deep-test-read.ts",
+      "apps/game/src/ui/features/frontier/deep/deep-site-fixtures.ts",
+      "apps/game/scripts/live-data/read.mjs",
+    ],
+    issues: [
+      { file: "apps/game/src/b.ts", exports: [{ name: "helper" }, { name: "SIZE" }], types: [] },
+      { file: "apps/game/src/a.ts", exports: [{ name: "only" }], types: [] },
+      { file: "apps/game/src/c.ts", exports: [], types: [{ name: "Shape" }] },
+      { file: "apps/game/scripts/tool.mjs", exports: [{ name: "run" }], types: [] },
+    ],
+  };
+  assert.deepEqual(exportsOnlyTestsReach(report), {
+    "apps/game/src/a.ts": 1,
+    "apps/game/src/b.ts": 2,
+    "apps/game/src/hooks/use-pending-orders.ts": 1,
+  });
+});
+
+test("refuses a file that gains such an export, and a new file that has one, but not one that loses some", () => {
+  const baseline = { "apps/game/src/a.ts": 2, "apps/game/src/b.ts": 1 };
+  const counts = { "apps/game/src/a.ts": 1, "apps/game/src/b.ts": 2, "apps/game/src/new.ts": 1 };
+  assert.deepEqual(filesGainingExports(counts, baseline), ["apps/game/src/b.ts", "apps/game/src/new.ts"]);
+  assert.deepEqual(filesGainingExports({ "apps/game/src/a.ts": 2 }, baseline), []);
+});
