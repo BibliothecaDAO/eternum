@@ -40,12 +40,12 @@ export const PlaySceneHandoff = () => {
     }
 
     const first = playerStructures[0];
-    if (playRoute.scene !== "map" || first === undefined) return;
-    const placed = playRoute.col !== null || playRoute.row !== null;
-    if (placed && (snapshot.phase === "ready" || playRoute.resumeScene !== null)) return;
+    if (playRoute.scene !== "map" || playRoute.col !== null || playRoute.row !== null || first === undefined) {
+      return;
+    }
 
     const realmFirst = opensRealmFirst(setup.store, first);
-    if (realmFirst === undefined || (placed && !realmFirst)) return;
+    if (realmFirst === undefined) return;
 
     const site = Position.fromContract({ x: first.position.x, y: first.position.y }).getNormalized();
     navigate(
@@ -58,7 +58,7 @@ export const PlaySceneHandoff = () => {
       { replace: true },
     );
     window.dispatchEvent(new Event("urlChanged"));
-  }, [navigate, playRoute, playerStructures, snapshot.phase, snapshot.resolvedRequest, setup.store, buildingsRevision]);
+  }, [navigate, playRoute, playerStructures, snapshot.resolvedRequest, setup.store, buildingsRevision]);
 
   useEffect(() => {
     if (!readiness.worldmapReady || worldmapReadyMilestoneRef.current) {

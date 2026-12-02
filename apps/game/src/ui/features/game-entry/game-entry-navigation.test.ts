@@ -49,6 +49,32 @@ describe("resolveGameEntryTarget", () => {
     });
   });
 
+  it("hands a player who just founded their realm from the map into it, at its site, and nobody else", () => {
+    const entry = (opensRealm: boolean) =>
+      new URL(
+        resolveGameEntryTarget({
+          chainId: "0xa1",
+          gameId: 3,
+          structureEntityId: 77,
+          worldMapReturnPosition: { col: 12, row: 34 },
+          isSpectateMode: false,
+          opensRealm,
+        }).url,
+        "https://game.test",
+      );
+    const founded = entry(true);
+    expect(founded.pathname).toBe("/g/0xa1/3/map");
+    expect([...founded.searchParams.entries()]).toEqual(
+      expect.arrayContaining([
+        ["col", "12"],
+        ["row", "34"],
+        ["boot", "map-first"],
+        ["resumeScene", "hex"],
+      ]),
+    );
+    expect(`${entry(false).pathname}${entry(false).search}`).toBe("/g/0xa1/3/map?col=12&row=34");
+  });
+
   it("builds a canonical spectator map target from the bootstrapped world-map selection", () => {
     expect(
       resolveGameEntryTarget({

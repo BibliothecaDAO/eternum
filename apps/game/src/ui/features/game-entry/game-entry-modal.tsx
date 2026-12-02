@@ -442,6 +442,7 @@ export const GameEntryModal = ({
         structureEntityId: useUIStore.getState().structureEntityId,
         worldMapReturnPosition: useUIStore.getState().worldMapReturnPosition,
         isSpectateMode: spectate,
+        opensRealm: !spectate && isFrontierMode && settleStage === "done",
         renderer: parseRendererOptions(new URLSearchParams(window.location.search)),
       });
 
@@ -450,7 +451,7 @@ export const GameEntryModal = ({
       navigate(entryTarget.url, { replace: true });
       window.dispatchEvent(new Event("urlChanged"));
     },
-    [navigate, navigationEntryContext],
+    [navigate, navigationEntryContext, isFrontierMode, settleStage],
   );
   const handleEnterGame = useCallback(
     () => enterGame(navigationEntryContext?.intent === "spectate"),

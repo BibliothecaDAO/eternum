@@ -156,17 +156,15 @@ const realmStanding = (barracks: number) => {
   game.rows = { StructureBuildings: { packed_counts_1, packed_counts_2, packed_counts_3 } };
 };
 
-const enterFromPlay = async (entryAt: () => string = () => `${GAME}/map`) => {
+const enterFromPlay = async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   overrideSpectateIntent(false);
   usePlayRouteReadinessStore.getState().startBoot();
   facts.own = [OWN_REALM];
-  return mountHandoff(entryAt());
+  return mountHandoff(`${GAME}/map`);
 };
-
-const atRealmSite = () => `${GAME}/map?col=${siteOf(OWN_REALM).x}&row=${siteOf(OWN_REALM).y}`;
 
 it("opens a new Frontier player's realm first, where its Barracks plot is lit, through the map's hand-off", async () => {
   const ui = await enterFromPlay();
@@ -183,29 +181,18 @@ it("opens a new Frontier player's realm first, where its Barracks plot is lit, t
   }
 });
 
-it("opens the realm first for a player who just settled it, whose entry already names its site", async () => {
-  const ui = await enterFromPlay(atRealmSite);
+it("keeps an entry that opens the map at a site on the map while the boot runs, Barracks or not", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+  vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  overrideSpectateIntent(false);
+  usePlayRouteReadinessStore.getState().startBoot();
+  facts.own = [OWN_REALM];
+  const atSite = `${GAME}/map?col=12&row=34`;
+  const ui = await mountHandoff(atSite);
   try {
-    expect(ui.where().pathname).toBe(`${GAME}/map`);
-    expect(ui.where().searchParams.get("boot")).toBe("map-first");
-    expect(ui.where().searchParams.get("resumeScene")).toBe("hex");
-    expect([ui.where().searchParams.get("col"), ui.where().searchParams.get("row")]).toEqual([
-      String(siteOf(OWN_REALM).x),
-      String(siteOf(OWN_REALM).y),
-    ]);
+    expect(`${ui.where().pathname}${ui.where().search}`).toBe(atSite);
   } finally {
-    await ui.unmount();
-  }
-});
-
-it("leaves a running game's map where the player opened it, Barracks or not", async () => {
-  const phase = boot.snapshot.phase;
-  boot.snapshot.phase = "ready";
-  const ui = await enterFromPlay(atRealmSite);
-  try {
-    expect(`${ui.where().pathname}${ui.where().search}`).toBe(atRealmSite());
-  } finally {
-    boot.snapshot.phase = phase;
     await ui.unmount();
   }
 });
