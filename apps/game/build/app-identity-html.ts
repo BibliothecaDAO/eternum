@@ -1,5 +1,5 @@
 import type { Plugin } from "vite";
-import { linkPreviewUrl } from "../src/brand/link-preview";
+import { linkPreviewUrl } from "./link-preview";
 import { APP_ADDRESS } from "../src/config/app-address";
 import { REALMS_MARK } from "../src/ui/design-system/icon-meaning";
 import { paintingSources } from "../src/ui/design-system/kit/paintings";

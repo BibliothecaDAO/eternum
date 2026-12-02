@@ -51,6 +51,7 @@ export default defineConfig({
       ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
       ["src/three/**/*.test.ts", "node"],
       ["src/three/**/__tests__/*.test.ts", "node"],
+      ["build/**/*.test.ts", "node"],
       ["scripts/**/*.test.mjs", "node"],
     ],
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
