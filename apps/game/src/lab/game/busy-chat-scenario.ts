@@ -25,7 +25,10 @@ export const busyChatScenario = (): LabScenario => {
   const army = game.store.require("ExplorerTroops", key);
   const armyKey = game.store.wireKeyOf("ExplorerTroops", key)!;
   const shared = game.chat?.(GLOBAL_CHAT_CHANNEL_ID) ?? [];
-  const messages = [...Array.from({ length: ROOM_MESSAGES - shared.length }, (_, index) => speakerMessage(index)), ...shared];
+  const messages = [
+    ...Array.from({ length: ROOM_MESSAGES - shared.length }, (_, index) => speakerMessage(index)),
+    ...shared,
+  ];
   let changes = 0;
   const changeTheArmy = () => {
     changes += 1;

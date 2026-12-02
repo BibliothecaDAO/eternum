@@ -214,7 +214,9 @@ async function switchTimed(device, pressedAt, shownAt) {
 }
 
 async function holdChatOpen(device, evidenceDir, distDir) {
-  const opened = await device.evaluate(`(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`);
+  const opened = await device.evaluate(
+    `(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`,
+  );
   if (!opened) return { missing: CHAT };
   console.log(JSON.stringify({ chatHold: "open", at: new Date().toISOString() }));
   const open = await holdStill(device);
@@ -257,11 +259,14 @@ const WITHOUT_BACKDROP_BLUR = `(() => {
   document.head.append(style);
 })()`;
 
-const longFrameCost = (longFrames) => ({
-  script: round(longFrames.reduce((total, loaf) => total + loaf.scriptMs, 0)),
-  styleAndLayout: round(longFrames.reduce((total, loaf) => total + loaf.styleLayoutMs, 0)),
-  render: round(longFrames.reduce((total, loaf) => total + loaf.renderMs, 0)),
-});
+const longFrameCost = (longFrames) => {
+  const sum = (part) => longFrames.reduce((total, loaf) => total + part(loaf), 0);
+  return {
+    script: round(sum((loaf) => loaf.scriptMs)),
+    styleAndLayout: round(sum((loaf) => loaf.styleLayoutMs)),
+    rest: round(sum((loaf) => Math.max(0, loaf.durationMs - loaf.scriptMs - loaf.styleLayoutMs))),
+  };
+};
 
 function longFrameScripts(longFrames) {
   const byScript = {};
@@ -269,7 +274,9 @@ function longFrameScripts(longFrames) {
     const name = `${fn || invoker} ${source}`;
     byScript[name] = (byScript[name] ?? 0) + durationMs;
   }
-  const top = Object.entries(byScript).sort((left, right) => right[1] - left[1]).slice(0, 5);
+  const top = Object.entries(byScript)
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, 5);
   return Object.fromEntries(top.map(([name, ms]) => [name, round(ms)]));
 }
 
