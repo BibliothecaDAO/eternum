@@ -218,7 +218,7 @@ const OWNED_REFUSALS = {
 const answerUnheldCode = (db: D1Database, owner: string, hashes: SealCodeHashes) =>
   Effect.gen(function* () {
     const kind = yield* unspentKindOf(db, hashes);
-    if (kind && (yield* holdsUnboundCode(db, owner, kind))) return refuse(OWNED_REFUSALS[kind], 409);
+    if (kind && (yield* holdsUngrantedCode(db, owner, kind))) return refuse(OWNED_REFUSALS[kind], 409);
     return refuse("code_unavailable", 410);
   });
 
@@ -335,7 +335,7 @@ const recordGranted = async (db: D1Database, code: HeldSealCode, game: NamedGame
 const releaseCode = async (db: D1Database, code: HeldSealCode, game: NamedGame) => {
   await db
     .prepare(
-      `UPDATE OR IGNORE "seal_codes" SET "season_chain" = NULL, "season_game" = NULL
+      `UPDATE "seal_codes" SET "season_chain" = NULL, "season_game" = NULL
        WHERE "code_hash" = ?1 AND "season_chain" = ?2 AND "season_game" = ?3 AND "season_granted_at" IS NULL`,
     )
     .bind(code.hash, game.chainId, game.gameId)
@@ -512,11 +512,11 @@ const alreadyOwns = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind) 
     return OWNED_IN_GAMES[kind](await Promise.all(games.map((game) => world.readEntitlements(owner, game))));
   });
 
-const holdsUnboundCode = (db: D1Database, owner: string, kind: RedeemCodeKind) =>
+const holdsUngrantedCode = (db: D1Database, owner: string, kind: RedeemCodeKind) =>
   sealStorage(
     async () =>
       (await db
-        .prepare('SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = ? AND "season_game" IS NULL')
+        .prepare('SELECT 1 FROM "seal_codes" WHERE "owner" = ? AND "kind" = ? AND "season_granted_at" IS NULL')
         .bind(owner, kind)
         .first()) !== null,
   );
@@ -561,7 +561,7 @@ const holdAndQueueCode = (db: D1Database, owner: string, hashes: SealCodeHashes)
            WHERE "code_hash" IN (?3, ?4) AND "owner" IS NULL AND ("expires_at" IS NULL OR "expires_at" > ?2)
            AND NOT EXISTS (
              SELECT 1 FROM "seal_codes" AS "held"
-             WHERE "held"."owner" = ?1 AND "held"."kind" = "seal_codes"."kind" AND "held"."season_game" IS NULL
+             WHERE "held"."owner" = ?1 AND "held"."kind" = "seal_codes"."kind" AND "held"."season_granted_at" IS NULL
            )`,
         )
         .bind(owner, now, hashes.keyed, hashes.legacy),
