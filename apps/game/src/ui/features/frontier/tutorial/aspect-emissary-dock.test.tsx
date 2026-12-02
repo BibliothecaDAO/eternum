@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aspectName, aspects } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
+import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 import { AspectEmissaryDock } from "./aspect-emissary-dock";
@@ -394,6 +394,32 @@ describe("AspectEmissaryDock", () => {
       vi.useRealTimers();
     }
   });
+
+  const COMPLETING_MOMENTS = OPENING_MOMENTS.filter(
+    (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
+  );
+  const sheetsOver = (moment: OpeningMoment) => {
+    const spec = OPENING[moment];
+    return [null, SETTINGS, ...("asks" in spec ? [spec.asks.sheet] : [])];
+  };
+
+  it.each(COMPLETING_MOMENTS)(
+    "gives the done %s lesson its title and an OK that closes it, on a phone and a desktop, over every sheet",
+    (moment) => {
+      expect(moment in OPENING_WORDS.completed).toBe(true);
+      const done = OPENING_WORDS.completed[moment as keyof typeof OPENING_WORDS.completed];
+      for (const layout of ["phone", "desktop"] as const) {
+        for (const sheet of sheetsOver(moment)) {
+          const { dock, onDismiss } = renderOverSheet(moment, sheet, layout, "completed");
+          const where = `${layout} over ${sheet ?? "no sheet"}`;
+          expect(dock().dataset.tutorialForm, where).not.toBe("reminder");
+          expect(dock().textContent, where).toContain(done.title);
+          act(() => okOf(dock())!.click());
+          expect(onDismiss, where).toHaveBeenCalledTimes(1);
+        }
+      }
+    },
+  );
 
   it("closes the lesson from the reminder's OK", () => {
     const { onDismiss } = renderOverSheet("deploy", SETTINGS);
