@@ -757,3 +757,32 @@ it("claims no quote for a transfer from a wallet the account does not hold, or f
   expect((await status("0xa"))[0]).toBe(404);
   expect((await status("0xb"))[0]).toBe(404);
 });
+
+it("claims none of an account's open quotes for different purchases at one price, as the chain cannot say which was paid", async () => {
+  const { db, quote, status, world, receipts, recent, credits, settle } = await shop();
+  const [, { quote: fragments }] = await quote(100);
+  const [, { quote: pack }] = await quote(100);
+  await db
+    .prepare(`UPDATE "fragment_quotes" SET "target_kind" = 'pack', "pack_id" = 'Welcome' WHERE "id" = ?`)
+    .bind(pack.id)
+    .run();
+  const receipt = paying(BigInt(fragments.lordsWei));
+  receipts.set("0xe", settle(receipt));
+  recent.push(...unreported("0xe", receipt));
+  await settleFragmentPayments(world);
+  expect((await status("0xe"))[0]).toBe(404);
+  expect(credits).toEqual([]);
+});
+
+it("claims one of an account's open quotes for the same purchase at one price, once", async () => {
+  const { quote, status, world, receipts, recent, credits, settle } = await shop();
+  const [, { quote: first }] = await quote(100);
+  await quote(100);
+  const receipt = paying(BigInt(first.lordsWei));
+  receipts.set("0xe", settle(receipt));
+  recent.push(...unreported("0xe", receipt));
+  await settleFragmentPayments(world);
+  await settleFragmentPayments(world);
+  expect(await status("0xe")).toEqual([200, deliveredFragments(100)]);
+  expect(credits).toHaveLength(1);
+});

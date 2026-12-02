@@ -272,13 +272,22 @@ const quotePaidBy = async (
   for (const owner of new Set(priced.map((quote) => quote.owner!))) {
     const payers = await world.payersOf(owner);
     if (!payers.some((payer) => BigInt(payer) === paid.from)) continue;
-    const quote = priced
+    const inWindow = priced
       .filter((candidate) => candidate.owner === owner && isInPaymentWindow(settled.timestamp, candidate))
-      .sort((a, b) => b.createdAt - a.createdAt)[0];
-    if (quote) return { quote, payers };
+      .sort((a, b) => b.createdAt - a.createdAt);
+    const [quote] = inWindow;
+    if (quote && inWindow.every((other) => isSamePurchase(other, quote))) return { quote, payers };
   }
   return null;
 };
+
+const isSamePurchase = (a: Quote, b: Quote) =>
+  a.chainId === b.chainId &&
+  a.gameId === b.gameId &&
+  a.fragments === b.fragments &&
+  a.targetKind === b.targetKind &&
+  a.packId === b.packId &&
+  a.gift === b.gift;
 
 const openQuotes = async (db: D1Database, expiringSince: number) =>
   (
