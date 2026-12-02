@@ -24,6 +24,7 @@ import {
 } from "@/ui/features/frontier/shop/shop-offers";
 import {
   firstSealFor,
+  SEAL_CALL_WORDS,
   SealConfirm,
   sealPrices,
   sealSales,
