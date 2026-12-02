@@ -7086,7 +7086,7 @@ export const STEP_SETS = {
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "welcomeGift" })),
+    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "sealGift" })),
   },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },

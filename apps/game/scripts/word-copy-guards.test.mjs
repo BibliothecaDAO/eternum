@@ -8,8 +8,10 @@ import { copiesAPhrase, readPlayerPhrases, wordCopyGuardConfigs } from "./word-c
 import { wordAt } from "./words-table.mjs";
 import {
   CLOSE,
+  COSMETICS_WORDS,
   DAY_BANNER_WORDS,
   FIGHT_WORDS,
+  HOME_STEP_WORDS,
   NO_TROOPS_AT_HOME,
   WALLET_WORDS,
 } from "../src/ui/design-system/kit/words";
@@ -100,9 +102,11 @@ describe("the em-dash guard", () => {
 });
 
 describe("a playtest step's word", () => {
-  it("is read from the words table as the screens spell it, and a missing one fails loudly", () => {
+  it("is read from the words table as the screens spell it, through a shared constant too, and a missing one fails loudly", () => {
     expect(wordAt("FIGHT_WORDS.armyLost")).toBe(FIGHT_WORDS.armyLost);
     expect(wordAt("NO_TROOPS_AT_HOME")).toBe(NO_TROOPS_AT_HOME);
+    expect(wordAt("HOME_STEP_WORDS.found")).toBe(HOME_STEP_WORDS.found);
+    expect(wordAt("COSMETICS_WORDS.yours")).toBe(COSMETICS_WORDS.yours);
     expect(() => wordAt("FIGHT_WORDS.noSuchWord")).toThrow("No written phrase at FIGHT_WORDS.noSuchWord");
   });
 });
