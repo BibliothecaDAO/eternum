@@ -18,11 +18,13 @@ import {
   ETH_QUOTE_TAG,
   EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
+  evmTransactionNamesQuote,
   isEvmTransactionClaimable,
   isNativeEth,
   normalizeEvmTxHash,
   readEthUsd,
   readEvmTransfer,
+  readEvmTreasuryPayments,
   taggedEthQuote,
   type EvmTransferVerification,
 } from "./evm-payments";
@@ -70,6 +72,7 @@ import {
   normalizeSolanaSignature,
   readSolanaRecentBlockhash,
   readSolanaTransfer,
+  readSolanaTreasuryPayments,
   readSolUsd,
   type SolanaTransferVerification,
   type SolUsdPrice,
@@ -106,6 +109,14 @@ export interface ExternalPaymentWorld {
     signature: string;
   }) => Promise<SolanaTransferVerification>;
   readSolanaBlockhash?: (rpcUrl: string) => Promise<string>;
+  readRecentTreasuryPayments?: ((rail: ExternalRail) => Promise<readonly string[]>) | undefined;
+  isQuoteNamedOnEvm?: (options: {
+    rpcUrl: string;
+    token: string;
+    quoteId: string;
+    quotedUnits: bigint;
+    txHash: string;
+  }) => Promise<boolean>;
   isEvmClaimable?: (options: {
     rpcUrl: string;
     token: string;
@@ -175,6 +186,7 @@ export const externalPaymentWorldOf = (
     readEntitlements: shopEntitlementsOf(env, now),
     evm: evmRpcUrl ? { ...evmPaymentRail(env.ENVIRONMENT), rpcUrl: evmRpcUrl } : null,
     solana: solanaRpcUrl ? { ...solanaPaymentRail(env.ENVIRONMENT), rpcUrl: solanaRpcUrl } : null,
+    readRecentTreasuryPayments: (rail) => readTreasuryPaymentsOf(env, rail, now()),
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
@@ -388,6 +400,9 @@ export async function handleExternalPayment(
 }
 
 export async function settleExternalPayments(world: ExternalPaymentWorld) {
+  await claimUnreportedExternalPayments(world).catch((error: unknown) => {
+    console.warn("[shop] unreported external payments wait for the next minute", error);
+  });
   for (const quote of await unsettledExternalQuotes(world.db)) {
     try {
       const confirmed = await confirmExternalPayment(world, quote);
@@ -670,6 +685,63 @@ const quoteByHash = (db: D1Database, txHash: string) =>
     .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE "tx_hash" = ?`)
     .bind(txHash)
     .first<ExternalQuoteRow>();
+
+const readTreasuryPaymentsOf = async (
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL" | "SOLANA_RPC_URL">,
+  rail: ExternalRail,
+  now: number,
+): Promise<string[]> => {
+  const rpcUrl = rail === "evm" ? evmRpcUrlOf(env) : solanaRpcUrlOf(env);
+  if (!rpcUrl) return [];
+  if (rail === "evm") return readEvmTreasuryPayments({ rpcUrl, ...evmPaymentRail(env.ENVIRONMENT) });
+  return readSolanaTreasuryPayments({
+    rpcUrl,
+    ...solanaPaymentRail(env.ENVIRONMENT),
+    since: now - UNSEEN_PAYMENT_SECONDS,
+  });
+};
+
+async function claimUnreportedExternalPayments(world: ExternalPaymentWorld) {
+  if (!world.readRecentTreasuryPayments) return;
+  const open = await openExternalQuotes(world.db, world.now() - UNSEEN_PAYMENT_SECONDS);
+  for (const rail of new Set(open.map((quote) => quote.rail))) {
+    const waiting = open.filter((quote) => quote.rail === rail);
+    for (const paid of await world.readRecentTreasuryPayments(rail)) {
+      const txHash = normalizeHashForRail(rail, paid);
+      if (!txHash || (await quoteByHash(world.db, txHash))) continue;
+      const named = await quoteNamedBy(world, waiting, txHash);
+      if (named && (await claimExternalQuote(world.db, named, txHash))) waiting.splice(waiting.indexOf(named), 1);
+    }
+  }
+}
+
+const quoteNamedBy = async (world: ExternalPaymentWorld, waiting: readonly ExternalQuoteRow[], txHash: string) => {
+  for (const quote of waiting) if (await namesQuote(world, quote, txHash)) return quote;
+  return null;
+};
+
+const namesQuote = async (world: ExternalPaymentWorld, quote: ExternalQuoteRow, txHash: string) => {
+  if (quote.rail === "solana") return (await verifyExternalTransfer(world, quote, txHash)).status === "confirmed";
+  if (!world.evm) return false;
+  return (world.isQuoteNamedOnEvm ?? evmTransactionNamesQuote)({
+    rpcUrl: world.evm.rpcUrl,
+    token: quote.token,
+    quoteId: quote.id,
+    quotedUnits: BigInt(quote.units),
+    txHash,
+  });
+};
+
+const openExternalQuotes = async (db: D1Database, expiringSince: number) =>
+  (
+    await db
+      .prepare(
+        `SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE "tx_hash" IS NULL AND "owner" IS NOT NULL
+         AND "expires_at" >= ?`,
+      )
+      .bind(expiringSince)
+      .all<ExternalQuoteRow>()
+  ).results;
 
 const unsettledExternalQuotes = async (db: D1Database) =>
   (

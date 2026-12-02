@@ -61,6 +61,8 @@ const harness = async (
   const evmAnswers = new Map<string, EvmTransferVerification>();
   const solAnswers = new Map<string, SolanaTransferVerification>();
   const credits: FragmentCredit[] = [];
+  const recentPaid = { evm: [] as string[], solana: [] as string[] };
+  const namedOnEvm = new Map<string, string>();
   let relayUp = true;
   const world: ExternalPaymentWorld = {
     db,
@@ -71,6 +73,8 @@ const harness = async (
     verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
     isEvmClaimable: async () => true,
+    readRecentTreasuryPayments: async (rail) => recentPaid[rail],
+    isQuoteNamedOnEvm: async ({ quoteId, txHash }) => namedOnEvm.get(txHash) === quoteId,
     readEthUsd: async () => prices.ethUsd,
     readSolUsd: async () => prices.solUsd,
     drawEthTag: () => 123_456_789n,
@@ -117,6 +121,8 @@ const harness = async (
     credits,
     evmAnswers,
     solAnswers,
+    recentPaid,
+    namedOnEvm,
     quote,
     pay,
     status,
@@ -927,4 +933,49 @@ it("confirms a payment when its status is read, and says how many blocks an Ethe
   });
   expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(500)]);
   expect(credits).toHaveLength(1);
+});
+
+it("credits EVM and Solana payments their client never reported, once each, through each rail's own claim", async () => {
+  const { quote, pay, status, evmAnswers, solAnswers, recentPaid, namedOnEvm, credits, world } = await harness();
+  const [, evmBody] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
+  const [, solBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
+  const evmOffer = evmBody.quote as { id: string };
+  const solOffer = solBody.quote as { id: string };
+  namedOnEvm.set(EVM_HASH, evmOffer.id);
+  recentPaid.evm.push(EVM_HASH);
+  recentPaid.solana.push(SOL_SIG);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 10,
+  });
+  solAnswers.set(SOL_SIG, {
+    status: "confirmed",
+    payer: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+    paidUnits: 5_000_000n,
+    timestamp: NOW + 5,
+  });
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(await pay(evmOffer.id, EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(solOffer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
+  expect(credits.map(({ id }) => id).sort()).toEqual([`evm:1:${EVM_HASH}`, `sol:${SOL_SIG}`]);
+});
+
+it("claims no quote for a treasury payment that names none of the open quotes", async () => {
+  const { quote, status, evmAnswers, recentPaid, credits, world } = await harness();
+  await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
+  recentPaid.evm.push(EVM_HASH);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 10,
+  });
+  await settleExternalPayments(world);
+  expect((await status(EVM_HASH))[0]).toBe(404);
+  expect(credits).toEqual([]);
 });
