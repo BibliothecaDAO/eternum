@@ -28,7 +28,7 @@ const base64url = (bytes: Uint8Array) =>
     .replaceAll("/", "_")
     .replace(/=+$/, "");
 
-const fromBase64url = (token: string): Uint8Array | null => {
+const fromBase64url = (token: string): Uint8Array<ArrayBuffer> | null => {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   return Uint8Array.from(atob(token.replaceAll("-", "+").replaceAll("_", "/")), (char) => char.charCodeAt(0));
 };
