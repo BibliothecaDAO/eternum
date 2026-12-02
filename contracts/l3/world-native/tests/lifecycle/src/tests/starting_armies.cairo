@@ -56,15 +56,16 @@ fn free_and_held_homes_start_with_their_knights_at_home_and_no_army_then_deploy_
         for held in array![false, true] {
             let (d, game_id) = super::aspects::setup_aspects(42);
             if held {
-                attach_realm(d, game_id);
+                register_realm(d, game_id);
             }
             assert!(settle(d, game_id, held, timestamp));
             assert_start(d, game_id);
             assert!(!settle(d, game_id, held, timestamp));
             assert_start(d, game_id);
-            attach_realm(d, game_id);
-            attach_realm(d, game_id);
-            assert_start(d, game_id);
+            if held {
+                register_realm(d, game_id);
+                assert_start(d, game_id);
+            }
             let home = interact_with_state(d.games, || crate::entity_ids::home_for_actor(game_id, d.actor));
             let knights = realm_grant(crate::troops::troop_resource(TroopType::Knight, 0)) / RESOURCE_PRECISION;
             assert!(execute_in_game(d, game_id, super::army_activity::muster(home, 0, 0, knights), timestamp));
@@ -74,7 +75,7 @@ fn free_and_held_homes_start_with_their_knights_at_home_and_no_army_then_deploy_
 }
 
 #[feature("safe_dispatcher")]
-fn attach_realm(d: Deployment, game_id: u32) {
+fn register_realm(d: Deployment, game_id: u32) {
     start_cheat_caller_address(d.games, authority());
     ledger(d)
         .register_entitlement(

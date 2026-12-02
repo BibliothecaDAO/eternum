@@ -45,7 +45,8 @@ export const nativeQuestConstants = {
   "QUEST_COUNT": 7,
   "STAND": 7,
   "LIGHTS": 8,
-  "CULL": 9
+  "CULL": 9,
+  "REALM_BONUS_PERCENT": 125
 } as const;
 export const nativeBaneConstants = {
   "BLOOD_MOON": 1,
@@ -182,4 +183,4 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
-export const nativeBalanceIdentity = "3d02ed88d3539fb8bb5ae886714b369940c219a9854403ad793bddd808441aed";
+export const nativeBalanceIdentity = "096a54586460c24b0c090ad6eb28cb6229812db77813dfda34e16e8c8a6c10f0";

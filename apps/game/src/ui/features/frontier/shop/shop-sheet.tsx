@@ -5,26 +5,23 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
-import { configManager, readLaborBonus, readSeasonPass } from "@bibliothecadao/eternum";
+import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
 import {
   nativeFragmentConstants,
+  questBonusFrom,
   questBonusPercent,
+  questBonusPercents,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   type NativeRows,
+  type QuestBonusPercents,
+  type QuestBonusSource,
   type ShopItemKind,
   type ShopPackId,
 } from "@bibliothecadao/eternum/game-client";
-import {
-  ANCIENT_SEAL,
-  bundleForFragments,
-  formatCharge,
-  formatDollars,
-  formatShort,
-  STORE_PRODUCTS,
-} from "@bibliothecadao/types";
+import { bundleForFragments, formatCharge, formatDollars, formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -38,7 +35,7 @@ import { SEAL_ART_URL, shopItemMeaning, shopPackArt, shopPackMeaning } from "@/u
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudChip, HudField, HudNotice, HudRow, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS, REALM, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import {
@@ -100,7 +97,7 @@ export interface ShopViewProps {
   fragments: number;
   pass: PassState | null;
   questBonus: number | null;
-  bonusHeld: string | null;
+  bonusNote: string | null;
   bag: Record<ShopItemKind, number>;
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
@@ -183,7 +180,7 @@ export const ShopView = ({
   fragments,
   pass,
   questBonus,
-  bonusHeld,
+  bonusNote,
   bag,
   welcomeClaimed,
   buyingItem,
@@ -226,10 +223,7 @@ export const ShopView = ({
               owned={welcomeClaimed}
               savings={packSavingsPercent("Welcome")}
               wasCents={packRetailCents("Welcome")}
-              note={
-                !welcomeClaimed &&
-                bonusHeld !== null && <HudNotice tone="good" line={SHOP_WORDS.bonusHeld(bonusHeld)} />
-              }
+              note={!welcomeClaimed && bonusNote !== null && <HudNotice tone="good" line={bonusNote} />}
               actions={
                 webCheckout &&
                 (welcomeClaimed ? (
@@ -255,7 +249,7 @@ export const ShopView = ({
               pass={pass}
               fragments={fragments}
               questBonus={questBonus}
-              bonusHeld={bonusHeld}
+              bonusNote={bonusNote}
               gifting={gifting}
               webCheckout={webCheckout}
               onDirectBuy={() => onDirectCheckout({ kind: "seal" })}
@@ -343,7 +337,7 @@ const SealOffer = ({
   pass,
   fragments,
   questBonus,
-  bonusHeld,
+  bonusNote,
   gifting,
   webCheckout,
   onDirectBuy,
@@ -353,7 +347,7 @@ const SealOffer = ({
   pass: PassState | null;
   fragments: number;
   questBonus: number | null;
-  bonusHeld: string | null;
+  bonusNote: string | null;
   gifting: boolean;
   webCheckout: boolean;
   onDirectBuy: () => void;
@@ -405,7 +399,7 @@ const SealOffer = ({
           )
         )
       }
-      note={<SealNote pass={pass} fragments={fragments} bonusHeld={bonusHeld} />}
+      note={<SealNote pass={pass} fragments={fragments} bonusNote={bonusNote} />}
     />
   );
 };
@@ -465,18 +459,18 @@ const SealBuyButtons = ({
 const SealNote = ({
   pass,
   fragments,
-  bonusHeld,
+  bonusNote,
 }: {
   pass: PassState | null;
   fragments: number;
-  bonusHeld: string | null;
+  bonusNote: string | null;
 }) => {
   if (!pass || pass.held) return null;
   const more = Math.max(0, PASS_PRICE - fragments);
   const bundle = pass.onBuy && more > 0 ? bundleForFragments(more) : null;
   return (
     <>
-      {bonusHeld !== null && <HudNotice tone="good" line={SHOP_WORDS.bonusHeld(bonusHeld)} />}
+      {bonusNote !== null && <HudNotice tone="good" line={bonusNote} />}
       {bundle && (
         <span data-shop-short className="text-hud-label text-hud-muted">
           {SHOP_WORDS.short(fragments, bundle.fragments, bundle.cents)}
@@ -619,9 +613,14 @@ const useOpenShopCheckout = (questBonusPercent: number | null) => {
   };
 };
 
-const bonusHolderOf = (source: string | null | undefined): string | null => {
-  if (source === "realm") return REALM;
-  return source === "seal" ? ANCIENT_SEAL : null;
+const bonusNoteOf = (
+  percents: QuestBonusPercents | null,
+  source: QuestBonusSource | null | undefined,
+): string | null => {
+  if (percents === null || !source || source === "boost") return null;
+  const held = questBonusFrom(percents, source);
+  const holder = QUEST_BONUS_HOLDERS[source];
+  return held < percents.full ? SHOP_WORDS.bonusRaised(holder, held, percents.full) : SHOP_WORDS.bonusHeld(holder);
 };
 
 function useShopReading(
@@ -681,7 +680,8 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
 
   if (fragments === null) return null;
-  const bonusSource = readLaborBonus(setup.store, realm.game_id, Number(realm.entity_id), owner, now).known?.source;
+  const percents = quest ? questBonusPercents(questBonusPercent(quest)) : null;
+  const bonusSource = readQuestBonus(setup.store, realm, owner, now).known?.source;
   return {
     fragments,
     pass: seal.known
@@ -689,8 +689,8 @@ function useShopReading(
         ? { held: true }
         : { held: false, buying: sendingSeal, onBuy: canBuySeal ? buySeal : null }
       : null,
-    questBonus: quest ? questBonusPercent(quest) : null,
-    bonusHeld: bonusHolderOf(bonusSource),
+    questBonus: percents?.full ?? null,
+    bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
     welcomeClaimed,
     buyingItem,

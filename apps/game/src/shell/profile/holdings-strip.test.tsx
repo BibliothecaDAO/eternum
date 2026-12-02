@@ -145,7 +145,7 @@ it("shows one Try again notice when Realms fail to load, and reloads into the sh
     expect(you.container.querySelector(".profile-realm-tile__name")?.textContent).toBe(named(4786)),
   );
   expect(you.container.querySelector(".profile-realm-tile__bonus")?.textContent).toContain(
-    HOME_STEP_WORDS.questBonus(50),
+    HOME_STEP_WORDS.questBonus(25),
   );
 });
 

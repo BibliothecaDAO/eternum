@@ -331,7 +331,7 @@ import {
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
-import type { ShopItemKind, ShopPackId } from "@bibliothecadao/eternum/game-client";
+import type { QuestBonusSource, ShopItemKind, ShopPackId } from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KIND_NAMES,
   aspectName,
@@ -1031,6 +1031,13 @@ export const DEEP_WORDS = {
   order: "Open site",
 } as const;
 /** The day's banner: today's quest, its count and reward, the bane or Triumph heading it, the Aspect's members. */
+export const QUEST_BONUS_HOLDERS = {
+  seal: ANCIENT_SEAL,
+  wonder: `Wonder ${REALM}`,
+  boost: SHOP_PACK_WORDS.Welcome,
+  realm: REALM,
+} as const satisfies Record<QuestBonusSource, string>;
+
 export const DAY_BANNER_WORDS = {
   today: "Today",
   quest: "Quest",
@@ -1086,8 +1093,8 @@ export const DAY_BANNER_WORDS = {
         ? `+${formatExact(min)}–${formatCount(max, FRAGMENT, FRAGMENTS)}`
         : `Up to +${formatCount(max, FRAGMENT, FRAGMENTS)}`,
   questBoost: (percent: number) => `+${formatExact(percent)}%`,
-  questBoostFrom: (percent: number, source: "seal" | "realm" | "boost") =>
-    `+${formatExact(percent)}% from your ${source === "seal" ? ANCIENT_SEAL : source === "boost" ? SHOP_PACK_WORDS.Welcome : REALM}`,
+  questBoostFrom: (percent: number, source: keyof typeof QUEST_BONUS_HOLDERS) =>
+    `+${formatExact(percent)}% from your ${QUEST_BONUS_HOLDERS[source]}`,
   fragmentRewardShort: ({ min, max }: { min: number; max: number }) =>
     min === max
       ? `+${formatExact(max)}`
@@ -1740,6 +1747,8 @@ export const SHOP_WORDS = {
   fragmentsOnly: `${FRAGMENTS} only`,
   skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
+  bonusRaised: (holder: string, from: number, to: number) =>
+    `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
   getting: "Getting…",
   passFailed: `Could not buy ${ANCIENT_SEAL}.`,
   short: (held: number, more: number, cents: number) =>
@@ -1874,18 +1883,13 @@ export const HOME_STEP_WORDS = {
   founding: "Creating your Realm…",
   loading: "Reading what you hold…",
   freeHome: "A free home",
-  freeHomeLine: "Hold a Realm for a quest bonus.",
+  freeHomeLine: "Settle with a Realm for a quest bonus.",
   myRealmTab: (count: number) => `Use My Realm (${formatExact(count)})`,
   playFreeTab: "Play Free (Pick Any Aspect)",
   playFreeNote: (percent: number) =>
-    `Pick any Aspect & Order. No +${formatExact(percent)}% daily quest labor bonus unless you get an ${ANCIENT_SEAL}.`,
-  questBonus: (percent: number) => `+${formatExact(percent)}% daily quest labor`,
+    `Pick any Aspect & Order. No ${REALM} bonus, now or later; an ${ANCIENT_SEAL} gives +${formatExact(percent)}% daily quest rewards.`,
+  questBonus: (percent: number) => `+${formatExact(percent)}% daily quest rewards`,
   taken: "Taken",
-  keepFree: "Continue with my free home",
-  attachTitle: "Choose a quest bonus",
-  attach: "Add this quest bonus",
-  attaching: "Adding quest bonus…",
-  attachLine: "One source per home. Your home keeps its existing traits.",
   linkWallet: "Link the wallet that holds your Realms",
   registered: "Registered for this game",
   noMatch: "No Realm matches",

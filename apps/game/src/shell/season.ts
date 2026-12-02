@@ -5,7 +5,9 @@ import {
   raceStage,
   raceStageHeight,
   rankRaceStandings,
+  questBonusPercents,
   spendsFragments,
+  type QuestBonusPercents,
   type TriumphStage,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldAspectRace } from "@bibliothecadao/eternum/game-sync";
@@ -99,9 +101,10 @@ export const SEASON_DEEP: RaceDeep = {
 };
 export const RACE_STAGE_COUNT = nativeRaceConstants.STAGE_COUNT;
 
-export const questBonusPercentOf = (
+export const questBonusOf = (
   game: Pick<DirectoryGame, "quest_bonus_percent"> | null | undefined,
-): number | null => game?.quest_bonus_percent ?? null;
+): QuestBonusPercents | null =>
+  typeof game?.quest_bonus_percent === "number" ? questBonusPercents(game.quest_bonus_percent) : null;
 
 export const seasonDaysOf = (game: Pick<DirectoryGame, "aspect_race"> | null | undefined): number | null =>
   game?.aspect_race?.season_days ?? null;

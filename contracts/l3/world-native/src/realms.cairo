@@ -39,6 +39,8 @@ pub trait ISeasonRealms<T> {
     );
 }
 
+pub const NO_WONDER: u8 = 1;
+
 pub fn decode_traits(packed: u32) -> RealmTraits {
     let wonder = (packed / 0x4000000).try_into().unwrap();
     assert!(wonder >= 1 && wonder <= 51, "invalid realm wonder");

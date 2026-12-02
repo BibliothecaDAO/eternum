@@ -1,5 +1,6 @@
 import {
   questBonusPercent,
+  questBonusPercents,
   SEAL_PRICE_CENTS,
   SHOP_PACK_PRICE_CENTS,
   triumphPercentsOf,
@@ -104,7 +105,8 @@ const owned = {
   today_quest: { quest_id: 2, progress: 0, target: 1, labor: 1_500 },
 };
 
-export const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
+const LAB_QUEST_BONUS_PERCENT = questBonusPercent(release.definition.economy.quests.Some);
+export const LAB_QUEST_BONUS = questBonusPercents(LAB_QUEST_BONUS_PERCENT);
 
 /** Frontier's season on Day 12, the player's realm in it or not. */
 const frontier = (withRealm: boolean) =>

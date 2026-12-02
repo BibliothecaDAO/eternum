@@ -31,7 +31,7 @@ import {
   LAB_INVITE,
   LAB_NEW_ACCOUNTS,
   LAB_PLAYER,
-  LAB_QUEST_BONUS_PERCENT,
+  LAB_QUEST_BONUS,
   LAB_SIGN_IN_EMAIL,
   LAB_SEASON_WAIT,
   labCodeExpiry,
@@ -224,7 +224,7 @@ const LabHomeStep = () => {
   const [playingFree, setPlayingFree] = useState(false);
   const { held } = useHeldRealms();
   const heldCount = held.data?.length ?? 0;
-  const chosenRealm = useChosenRealm(value, [], null);
+  const chosenRealm = useChosenRealm(value, []);
   const chosen = playingFree ? "" : chosenRealm;
   const realm = chosen !== "" ? doorwayRealmFromId(Number(chosen)) : null;
   return (
@@ -232,7 +232,7 @@ const LabHomeStep = () => {
       <EntryModeSwitch
         heldCount={heldCount}
         playingFree={playingFree}
-        questBonusPercent={LAB_QUEST_BONUS_PERCENT}
+        questBonus={LAB_QUEST_BONUS}
         onChange={(mode) => setPlayingFree(mode === "free")}
       />
       {realm && <RealmRising realm={realm} />}
@@ -241,7 +241,7 @@ const LabHomeStep = () => {
       ) : (
         <HomeSourcePicker
           registered={null}
-          questBonusPercent={LAB_QUEST_BONUS_PERCENT}
+          questBonus={LAB_QUEST_BONUS}
           value={chosen}
           onChange={setValue}
           onSettled={noop}

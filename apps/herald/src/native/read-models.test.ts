@@ -727,7 +727,12 @@ describe("native directory", () => {
             essence: 1500n,
             bonus_percent: 150,
           }),
-          structure("7", "1", "0x111", "0"),
+          rowEvent("Structure", ["1", "7"], {
+            ...structureValue,
+            owner: "0x111",
+            base: { ...structureValue.base, category: "1", level: "0" },
+            metadata: { ...structureValue.metadata, realm_id: 538 },
+          }),
           rowEvent("EntryEntitlement", ["1", "0x111"], {
             realm_id: 538n,
             pass_kind: 2n,
@@ -756,7 +761,7 @@ describe("native directory", () => {
       quest_id: expectedQuest,
       progress: 1,
       target: expectedTarget,
-      labor: 1500,
+      labor: 1250,
     });
 
     native.applyReceipt(
