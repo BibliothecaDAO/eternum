@@ -60,7 +60,14 @@ it("draws every token the shop takes with an icon the app ships", () => {
 });
 
 it("offers every token on production's LORDS, and only the quote's own token elsewhere", () => {
-  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual(["LORDS", "ETH", "STRK", "SURVIVOR", "USDC"]);
+  expect(payTokensFor(quote()).map(({ symbol }) => symbol)).toEqual([
+    "LORDS",
+    "ETH",
+    "STRK",
+    "SURVIVOR",
+    "USDC",
+    "USDC.e",
+  ]);
   expect(payTokensFor(quote("0x10e5"))).toEqual([{ ...MAINNET_TOKENS.lords, key: "lords", address: "0x10e5" }]);
 });
 
@@ -156,8 +163,15 @@ it("costs every swapped token Ekubo's input for exactly the quoted LORDS, with t
     [MAINNET_TOKENS.strk.address]: 20_100n,
     [MAINNET_TOKENS.survivor.address]: 20_100n,
     [MAINNET_TOKENS.usdc.address]: 20_100n,
+    [MAINNET_TOKENS.usdcE.address]: 20_100n,
   });
-  expect(cost.mock.calls.map(([, lords]) => lords)).toEqual([2_750n * WEI, 2_750n * WEI, 2_750n * WEI, 2_750n * WEI]);
+  expect(cost.mock.calls.map(([, lords]) => lords)).toEqual([
+    2_750n * WEI,
+    2_750n * WEI,
+    2_750n * WEI,
+    2_750n * WEI,
+    2_750n * WEI,
+  ]);
   expect(purchase).not.toHaveBeenCalled();
 });
 

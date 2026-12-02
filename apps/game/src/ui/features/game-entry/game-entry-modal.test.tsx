@@ -646,25 +646,42 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     }
   });
 
-  it("founds a home whose Order was kept before the season in that Order's Aspect, whatever a friend invited it to", async () => {
+  const aspectCards = (host: HTMLElement) =>
+    [...host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")].map((card) => ({
+      label: card.getAttribute("aria-label"),
+      open: !card.disabled,
+      chosen: card.getAttribute("aria-pressed") === "true",
+    }));
+  const pressedOrder = (host: HTMLElement) =>
+    host.querySelector('.aspect-picker__order[aria-pressed="true"]')?.getAttribute("data-order") ?? null;
+
+  it("opens every Aspect to an account that chose one before the season, its Order chosen until another is tapped", async () => {
     seasonOneHome(invite(GAME));
     keptOrder.order = 13;
     const entry = await openEntry();
     try {
-      await vi.waitFor(() => expect(entry.host.querySelectorAll(".aspect-picker__order")).toHaveLength(4));
+      await vi.waitFor(() => expect(pressedOrder(entry.host)).toBe("13"));
       expect(entry.host.textContent).toContain(ASPECT_STEP_WORDS.keptAspect("Prowess"));
       expect(cards(entry.host)).toEqual(plainOrder);
-      expect(
-        [...entry.host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")].every((card) => card.disabled),
-      ).toBe(true);
-      const titans = await vi.waitFor(() => {
-        const found = entry.host.querySelector<HTMLButtonElement>('.aspect-picker__order[data-order="13"]');
-        expect(found?.disabled).toBe(false);
-        return found!;
-      });
-      await act(async () => titans.click());
-      expect(titans.getAttribute("aria-pressed")).toBe("true");
-      expect(settlement.calls).toEqual([]);
+      expect(aspectCards(entry.host)).toEqual([
+        { label: "Join Prowess", open: true, chosen: true },
+        { label: "Join Luminary", open: true, chosen: false },
+        { label: "Join Havoc", open: true, chosen: false },
+        { label: "Join Insight", open: true, chosen: false },
+      ]);
+      await join(entry.host, "Luminary");
+      await vi.waitFor(() => expect(settlement.calls).toEqual([firstOrderOf(2)]));
+    } finally {
+      await entry.close();
+    }
+  });
+
+  it("founds in the Order chosen before the season when the account keeps it", async () => {
+    seasonOneHome(null);
+    keptOrder.order = 13;
+    const entry = await openEntry();
+    try {
+      await vi.waitFor(() => expect(pressedOrder(entry.host)).toBe("13"));
       await entry.press(HOME_STEP_WORDS.found);
       await vi.waitFor(() => expect(settlement.calls).toEqual([expect.objectContaining({ order: 13 })]));
     } finally {
@@ -725,25 +742,25 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       }
     });
 
-    it("founds a free home in the Order kept before the season on Join for free, with no Realm sent", async () => {
+    it("opens every Aspect for a free home on Play Free, the one chosen before the season first, with no Realm sent", async () => {
       keptOrder.order = 13;
       const registered = realmHolder(null);
       const entry = await openEntry();
       try {
         await vi.waitFor(() => expect(warning(entry.host)).not.toBeNull());
         expect(warning(entry.host)?.querySelector("h2")?.textContent).toBe(REALM_SIDE_WORDS.kept("Prowess", "Havoc"));
-        await entry.press(REALM_SIDE_WORDS.joinFree("Prowess"));
+        await entry.press(HOME_STEP_WORDS.playFreeTab);
         expect(warning(entry.host)).toBeNull();
         expect(entry.host.querySelector(".home-picker__featured")).toBeNull();
-        const titans = await vi.waitFor(() => {
-          const found = entry.host.querySelector<HTMLButtonElement>('.aspect-picker__order[data-order="13"]');
-          expect(found?.disabled).toBe(false);
-          return found!;
-        });
-        await act(async () => titans.click());
-        expect(settlement.calls).toEqual([]);
-        await entry.press(HOME_STEP_WORDS.found);
-        await vi.waitFor(() => expect(settlement.calls).toEqual([expect.objectContaining({ order: 13 })]));
+        await vi.waitFor(() => expect(pressedOrder(entry.host)).toBe("13"));
+        expect(aspectCards(entry.host).map(({ open, chosen }) => ({ open, chosen }))).toEqual([
+          { open: true, chosen: true },
+          { open: true, chosen: false },
+          { open: true, chosen: false },
+          { open: true, chosen: false },
+        ]);
+        await join(entry.host, "Insight");
+        await vi.waitFor(() => expect(settlement.calls).toEqual([firstOrderOf(4)]));
         expect(registered).toEqual([]);
       } finally {
         await entry.close();

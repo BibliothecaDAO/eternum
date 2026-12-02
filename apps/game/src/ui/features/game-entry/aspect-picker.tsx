@@ -55,11 +55,11 @@ export function AspectPicker({
   onSelectOrder: (order: number) => void;
 }) {
   const realm = realmOrder === null ? null : catalogOrder(realmOrder);
-  const kept = realm === null && keptOrder !== null ? catalogOrder(keptOrder) : null;
-  const fixedOrder = realm ?? kept;
-  const fixed = fixedOrder === null ? null : aspectOfOrder(fixedOrder.orderId);
-  const ordersOf = kept === null ? (fixed === null ? chosen : null) : fixed;
-  const invite = fixed === null ? offered : null;
+  const fixed = realm === null ? null : aspectOfOrder(realm.orderId);
+  const kept = realm === null && keptOrder !== null ? aspectOfOrder(keptOrder) : null;
+  const picked = fixed ?? chosen ?? kept;
+  const ordersOf = fixed === null ? picked : null;
+  const invite = fixed === null && kept === null ? offered : null;
   const title = fixed === null ? ASPECT_STEP_WORDS.title : ASPECT_STEP_WORDS.yours;
   const foundingAspect = joining === null ? null : aspectOfOrder(joining);
   return (
@@ -74,8 +74,8 @@ export function AspectPicker({
         <p>
           {realm && fixed !== null
             ? ASPECT_STEP_WORDS.realmsAspect(realm.fullOrderName, aspectName(fixed))
-            : kept && fixed !== null
-              ? ASPECT_STEP_WORDS.keptAspect(aspectName(fixed))
+            : kept !== null
+              ? ASPECT_STEP_WORDS.keptAspect(aspectName(kept))
               : ASPECT_STEP_WORDS.line}
         </p>
       </header>
@@ -89,7 +89,7 @@ export function AspectPicker({
                 aspect={id}
                 name={name}
                 invited={invite?.aspect === id ? ASPECT_STEP_WORDS.invited : undefined}
-                chosen={(fixed ?? chosen) === id}
+                chosen={picked === id}
                 busy={isJoining}
                 disabled={waiting || fixed !== null || joining !== null}
                 label={isJoining ? ASPECT_STEP_WORDS.joining(name) : ASPECT_STEP_WORDS.join(name)}

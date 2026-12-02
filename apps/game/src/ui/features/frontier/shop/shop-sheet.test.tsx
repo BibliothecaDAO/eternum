@@ -53,6 +53,7 @@ import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-s
 import { ANCIENT_SEAL, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   CANCEL,
+  CLOSE,
   QUEST_BONUS_HOLDERS,
   FRAGMENTS_PAGE_WORDS,
   INVITE_WORDS,
@@ -174,8 +175,6 @@ describe("the shop", () => {
       [...host.querySelectorAll("[data-fragment-bundle]")].map((el) => Number(el.getAttribute("data-fragment-bundle"))),
     ).toEqual(Object.values(STORE_PRODUCTS).map((product) => product.fragments));
 
-    act(() => host.querySelector<HTMLButtonElement>("[data-shop-get-fragments]")!.click());
-    expect(onGetFragments).toHaveBeenLastCalledWith(null);
     act(() => buyCard("fragments:1000")!.click());
     expect(onGetFragments).toHaveBeenLastCalledWith(1_000);
   });
@@ -457,10 +456,10 @@ describe("the shop", () => {
     expect(onBuyItem).not.toHaveBeenCalled();
   });
 
-  it("opens in-game checkout drawer state with active game context for +Get, Direct Seal, and every Pack without leaving the game route", () => {
+  it("opens in-game checkout drawer state with active game context for a Fragment bundle, Direct Seal, and every Pack without leaving the game route", () => {
     useInGameShopCheckoutStore.getState().close();
     renderShop([]);
-    act(() => host.querySelector<HTMLButtonElement>("[data-shop-get-fragments]")!.click());
+    act(() => buyCard(`fragments:${DEFAULT_FRAGMENT_BUNDLE}`)!.click());
     expect(host.querySelector("[data-opened]")).toBeNull();
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
       game: { chainId: "0x1", gameId: 1 },
@@ -813,25 +812,24 @@ describe("the shop", () => {
     expect(host.querySelector(".ui-chip")).toBeNull();
     expect(closed?.querySelector("[data-shop=code]")).not.toBeNull();
     expect(card("seal")).toBeNull();
-    expect(host.querySelector("[data-shop-get-fragments]")).toBeNull();
   });
 
-  it("shows held Fragments in the closed shop when the player holds a positive balance, without unlocking any spend or purchase action", () => {
-    renderShop([{ model: "Fragments", key: "0x1", value: { game_id: 1, account: PLAYER, balance: "15" } }], false);
+  it("heads the shop, open or closed, with its title and close only, whatever Fragments the player holds", () => {
+    const headHoldsTitleAndClose = () => {
+      const head = document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head`)!;
+      expect(head.querySelector(".ui-panel__name")?.textContent).toBe(SHOP_WORDS.title);
+      expect(head.querySelector(".ui-panel__lead")).toBeNull();
+      expect(head.querySelector(".ui-chip")).toBeNull();
+      expect([...head.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).toEqual([CLOSE]);
+    };
+    const holding = [{ model: "Fragments", key: "0x1", value: { game_id: 1, account: PLAYER, balance: "15" } }];
+    renderShop(holding, false);
     expect(host.querySelector("[data-shop=closed]")).not.toBeNull();
-    const chip = host.querySelector(".ui-chip");
-    expect(chip?.textContent).toBe("15");
-    expect(chip?.getAttribute("aria-label")).toContain(SHOP_WORDS.fragments(15));
-    expect(host.querySelector("[data-shop=code]")).not.toBeNull();
-    expect(card("seal")).toBeNull();
-    expect(host.querySelector("[data-shop-get-fragments]")).toBeNull();
+    headHoldsTitleAndClose();
     expect(host.querySelector("[data-offer-buy]")).toBeNull();
-    expect(host.querySelector("[data-shop-items]")).toBeNull();
-    expect(host.querySelector("[data-shop-packs]")).toBeNull();
-
-    renderShop([{ model: "Fragments", key: "0x1", value: { game_id: 1, account: PLAYER, balance: "0" } }], false);
-    expect(host.querySelector("[data-shop=closed]")).not.toBeNull();
-    expect(host.querySelector(".ui-chip")).toBeNull();
+    renderShop(holding);
+    expect(host.querySelector("[data-offer-buy]")).not.toBeNull();
+    headHoldsTitleAndClose();
   });
 
   it("names no free bonus for a home with neither a Realm nor a ticket", () => {
@@ -840,7 +838,7 @@ describe("the shop", () => {
   });
 
   it.each(["play", "app-store"] as const)(
-    "hides +Get, Get Fragments, cash-only packs, and direct web checkout inside the %s store shell while keeping in-game Seal spend, claimed Welcome status, and code redemption",
+    "hides Get Fragments, cash-only packs, and direct web checkout inside the %s store shell while keeping in-game Seal spend, claimed Welcome status, and code redemption",
     (channel) => {
       appChannel.current = channel;
       view({ fragments: 1_250 });
@@ -848,7 +846,6 @@ describe("the shop", () => {
       act(() => buyCard("seal")!.click());
       expect(confirmButton(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS))).toBeUndefined();
       cancelConfirm();
-      expect(host.querySelector("[data-shop-get-fragments]")).toBeNull();
       expect(host.querySelector("[data-code]")).not.toBeNull();
       expect(host.querySelector("[data-shop-packs]")).toBeNull();
       expect(card("Welcome")).toBeNull();

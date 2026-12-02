@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
 
-import { AccountDeletionPage, PrivacyPage, TermsPage } from "./legal";
+import { installSelectionRules, isSelectable } from "./frame/test-selection";
+import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "./legal";
 import { ACCOUNT_DELETION_WORDS } from "@/ui/design-system/kit/words";
 
 /** The document's own text, without the frame around it (the footer links realms.world, the DAO's site). */
@@ -60,4 +61,22 @@ it("explains account deletion in public, links to Settings' row, and says what s
   expect(text).toContain("email recovery ends");
   expect(text).toContain(ACCOUNT_DELETION_WORDS.stays[2]);
   expect(textOf(<PrivacyPage />)).toContain("You can delete your Realms account yourself, in Settings.");
+});
+
+it("lets a reader select and copy every legal page's text", () => {
+  const removeRules = installSelectionRules();
+  try {
+    for (const page of [<TermsPage />, <PrivacyPage />, <CreditsPage />, <AccountDeletionPage />]) {
+      const container = document.createElement("div");
+      container.innerHTML = renderToStaticMarkup(<MemoryRouter>{page}</MemoryRouter>);
+      document.body.append(container);
+      const reading = container.querySelector("article")!;
+      const holders = [...reading.querySelectorAll("h2, p, li")];
+      expect(holders.length).toBeGreaterThan(0);
+      expect(holders.filter((holder) => !isSelectable(holder))).toEqual([]);
+      container.remove();
+    }
+  } finally {
+    removeRules();
+  }
 });

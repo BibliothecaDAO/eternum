@@ -6,7 +6,7 @@ const STARKNET_MAINNET = "23448594291968334";
 export const EKUBO_ROUTER =
   "0x0199741822c2dc722f6f605204f35e56dbc23bceed54818168c4c49e4fb8737e";
 export const LORDS_ADDRESS = MAINNET_TOKENS.lords.address;
-const USDC_ADDRESS = MAINNET_TOKENS.usdc.address;
+const USDC_ADDRESS = MAINNET_TOKENS.usdcE.address;
 const USDC_PER_CENT = 10_000n;
 const BPS = 10_000n;
 const U128 = (1n << 128n) - 1n;
@@ -27,7 +27,7 @@ interface PoolKey {
 
 export interface EkuboRoute {
   pools: readonly PoolKey[];
-  amountIn: bigint;
+  lordsWei: bigint;
 }
 
 export interface LordsPurchase {
@@ -56,11 +56,11 @@ export const ekuboLordsCost = async (
   lordsWei: bigint,
   get: typeof fetch = fetch,
 ): Promise<bigint> =>
-  singleRouteOf(
+  (
     await ekuboExactOut(
       { output: LORDS_ADDRESS, amountOut: lordsWei, input: sellToken },
       get,
-    ),
+    )
   ).amountIn;
 
 export const ekuboLordsPurchase = async (
@@ -71,21 +71,19 @@ export const ekuboLordsPurchase = async (
   maxSellAmount: bigint;
   calls: EkuboCall[];
 }> => {
-  const route = singleRouteOf(
-    await ekuboExactOut(
-      {
-        output: LORDS_ADDRESS,
-        amountOut: purchase.lordsWei,
-        input: purchase.sellToken,
-      },
-      get,
-    ),
+  const quote = await ekuboExactOut(
+    {
+      output: LORDS_ADDRESS,
+      amountOut: purchase.lordsWei,
+      input: purchase.sellToken,
+    },
+    get,
   );
-  const maxSellAmount = withSlippage(route.amountIn, purchase.slippageBps);
+  const maxSellAmount = withSlippage(quote.amountIn, purchase.slippageBps);
   return {
-    sellAmount: route.amountIn,
+    sellAmount: quote.amountIn,
     maxSellAmount,
-    calls: lordsPurchaseCalls(purchase, route, maxSellAmount),
+    calls: lordsPurchaseCalls(purchase, quote.routes, maxSellAmount),
   };
 };
 
@@ -94,7 +92,7 @@ export const withSlippage = (amount: bigint, slippageBps: bigint): bigint =>
 
 export const lordsPurchaseCalls = (
   purchase: LordsPurchase,
-  route: EkuboRoute,
+  routes: readonly EkuboRoute[],
   maxSellAmount: bigint,
 ): EkuboCall[] => [
   {
@@ -104,13 +102,16 @@ export const lordsPurchaseCalls = (
   },
   {
     contractAddress: EKUBO_ROUTER,
-    entrypoint: "multihop_swap",
+    entrypoint: "multi_multihop_swap",
     calldata: [
-      hex(BigInt(route.pools.length)),
-      ...route.pools.flatMap(routeNode),
-      LORDS_ADDRESS,
-      hex(purchase.lordsWei),
-      "0x1",
+      hex(BigInt(routes.length)),
+      ...routes.flatMap((route) => [
+        hex(BigInt(route.pools.length)),
+        ...route.pools.flatMap(routeNode),
+        LORDS_ADDRESS,
+        hex(route.lordsWei),
+        "0x1",
+      ]),
     ],
   },
   {
@@ -137,7 +138,7 @@ const routeNode = (pool: PoolKey) => [
 ];
 
 interface ExactOutQuote {
-  routes: readonly (readonly PoolKey[])[];
+  routes: readonly EkuboRoute[];
   amountIn: bigint;
 }
 
@@ -156,13 +157,6 @@ async function ekuboExactOut(
   if (quote === null) throw new Error("Ekubo: no quote buys the amount asked");
   return quote;
 }
-
-const singleRouteOf = (quote: ExactOutQuote): EkuboRoute => {
-  const [pools] = quote.routes;
-  if (quote.routes.length !== 1 || !pools)
-    throw new Error("Ekubo: no single route buys the amount asked");
-  return { pools, amountIn: quote.amountIn };
-};
 
 const exactOutQuoteOf = (
   answer: unknown,
@@ -195,7 +189,10 @@ const exactOutQuoteOf = (
   const amountIn = integer(total);
   return isExactOut && isConnected && amountIn !== null && amountIn < 0n
     ? {
-        routes: routes.map(({ pools }) => pools as PoolKey[]),
+        routes: routes.map(({ pools, specified }) => ({
+          pools: pools as PoolKey[],
+          lordsWei: -specified!,
+        })),
         amountIn: -amountIn,
       }
     : null;

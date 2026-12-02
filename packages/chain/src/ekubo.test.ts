@@ -40,7 +40,7 @@ describe("Ekubo LORDS price", () => {
     const { get, asked } = answering(lordsForUsdc);
     expect(await ekuboLordsWeiFor(100, get)).toBe(272_351_834_878_586_029_200n);
     expect(asked[0]!.url).toBe(
-      `${QUOTER}/-1000000/${MAINNET_TOKENS.usdc.address}/${LORDS_ADDRESS}`,
+      `${QUOTER}/-1000000/${MAINNET_TOKENS.usdcE.address}/${LORDS_ADDRESS}`,
     );
     expect(asked[0]!.init?.redirect).toBe("manual");
   });
@@ -58,7 +58,7 @@ describe("Ekubo LORDS price", () => {
 });
 
 describe("Ekubo LORDS purchase", () => {
-  it("buys exactly the LORDS asked on one route, capped at the quote plus the slippage bound, and returns what is left", async () => {
+  it("buys exactly the LORDS asked, capped at the quote plus the slippage bound, and returns what is left", async () => {
     const { get, asked } = answering(strkForLords);
     const bought = await ekuboLordsPurchase(
       { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
@@ -79,8 +79,9 @@ describe("Ekubo LORDS purchase", () => {
         },
         {
           contractAddress: EKUBO_ROUTER,
-          entrypoint: "multihop_swap",
+          entrypoint: "multi_multihop_swap",
           calldata: [
+            "0x1",
             "0x1",
             "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49",
             "0x4718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
@@ -115,20 +116,39 @@ describe("Ekubo LORDS purchase", () => {
     ).toBe(STRK_IN);
   });
 
-  it("refuses a split answer for a swap, which builds one route", async () => {
+  it("buys a split answer through every route, each for its own share of the LORDS, in one swap call", async () => {
+    const half = 150n * 10n ** 18n;
     const halves = {
       ...strkForLords,
       splits: [0, 1].map(() => ({
         ...strkForLords.splits[0],
-        amount_specified: "-150000000000000000000",
+        amount_specified: `-${half}`,
       })),
     };
-    await expect(
-      ekuboLordsPurchase(
-        { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
-        answering(halves).get,
-      ),
-    ).rejects.toThrow("no single route");
+    const bought = await ekuboLordsPurchase(
+      { sellToken: STRK, lordsWei: LORDS_300, slippageBps: 50n },
+      answering(halves).get,
+    );
+    const swap = bought.calls[1]!;
+    expect(swap.entrypoint).toBe("multi_multihop_swap");
+    expect(swap.calldata[0]).toBe("0x2");
+    const route = (offset: number) => swap.calldata.slice(offset, offset + 12);
+    expect(route(1).slice(-3)).toEqual([
+      LORDS_ADDRESS,
+      `0x${half.toString(16)}`,
+      "0x1",
+    ]);
+    expect(route(13).slice(-3)).toEqual([
+      LORDS_ADDRESS,
+      `0x${half.toString(16)}`,
+      "0x1",
+    ]);
+    expect(swap.calldata).toHaveLength(25);
+    expect(bought.calls[2]!.calldata).toEqual([
+      LORDS_ADDRESS,
+      `0x${LORDS_300.toString(16)}`,
+      "0x0",
+    ]);
   });
 
   it("refuses another amount, a route that does not join the tokens, and a quote that pays nothing", async () => {
@@ -193,10 +213,13 @@ const recordedRoute = (key: MainnetToken) =>
 
 describe("every token the shop swaps to LORDS", () => {
   it.each(SWAPPED)(
-    "has Ekubo's single route from %s to the LORDS of a $10 purchase, recorded from mainnet, which the swap builds",
+    "has Ekubo's routes from %s to the LORDS of a $10 purchase, recorded from mainnet, which the swap builds",
     async (key) => {
       const answer = recordedRoute(key);
-      const lordsWei = -BigInt(answer.splits[0]!.amount_specified);
+      const lordsWei = answer.splits.reduce(
+        (sum, split) => sum - BigInt(split.amount_specified),
+        0n,
+      );
       const bought = await ekuboLordsPurchase(
         {
           sellToken: MAINNET_TOKENS[key].address,
@@ -207,7 +230,7 @@ describe("every token the shop swaps to LORDS", () => {
       );
       expect(bought.calls.map(({ entrypoint }) => entrypoint)).toEqual([
         "transfer",
-        "multihop_swap",
+        "multi_multihop_swap",
         "clear_minimum",
         "clear",
       ]);

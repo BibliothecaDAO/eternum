@@ -363,7 +363,6 @@ import {
   asRanked,
   type RankedWords,
   type QuestUnit,
-  ASPECT_REWARD,
   COMBAT_CLASS_WORDS,
   formatOrdinal,
   UNKNOWN,
@@ -1290,25 +1289,11 @@ export const SEASON_BOARD_WORDS = {
   title: `${COUNTDOWN_WORDS.title} Leaderboard`,
   phoneTitle: COUNTDOWN_WORDS.title,
   noRace: "No Season race in this world.",
-  day: (day: number, lastDay: number) => `Day ${formatExact(day)} of ${formatExact(lastDay)}`,
-  poolRule: `${formatExact(ASPECT_REWARD.lordsPerHeight)} LORDS per height · +${formatShort(ASPECT_REWARD.finishBonus)} for 1st, shared if tied`,
   pool: (lords: number) => `${formatShort(lords)} LORDS`,
-  yourGlory: (rank: number) => `Your Glory · ${formatOrdinal(rank)}`,
-  aspectPlace: (aspect: string, rank: number) => `${aspect} · ${formatOrdinal(rank)}`,
   place: (rank: number) => formatOrdinal(rank),
-  qualifies: `${formatExact(ASPECT_REWARD.gloryToShare)}+ qualifies`,
-  aspectPool: (aspect: string) => `${aspect} pool`,
-  yourShare: (lords: number) => `Est. ~${formatShort(lords)} yours`,
-  triumphs: (stage: number, stages: number) => `Aspect Triumphs · ${ASPECT_PAGE_WORDS.stage(stage, stages)}`,
   altar: `${DEEP} Altar charge`,
   altarCharge: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
-  standing: "Standing",
   player: "Player",
-  order: "Order",
-  footer: (rank: number, realm: string, glory: number) =>
-    `${formatOrdinal(rank)} · ${realm} · ${formatExact(glory)} Glory`,
-  footerPool: (pool: number, share: number) => `Pool ${formatShort(pool)} LORDS · ~${formatShort(share)} yours`,
-  deep: DEEP,
 } as const;
 export const RESEARCHING = "Researching…";
 export const BUILDING = "Building…";
@@ -1754,7 +1739,6 @@ export const SHOP_WORDS = {
   passFailed: `Could not buy ${ANCIENT_SEAL}.`,
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
-  getFragmentsShort: "+ Get",
   gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
@@ -2872,7 +2856,6 @@ export const REALM_SIDE_WORDS = {
   playRealm: "Play my Realm",
   keeps: "You keep the quest bonus.",
   apart: (sender: string | null) => `${sharerName(sender)} is in another Aspect.`,
-  joinFree: (aspect: string) => `Join ${aspect} for free`,
   loses: "You lose the quest bonus.",
 } as const;
 const INVITED = "Invited";
@@ -2889,7 +2872,7 @@ export const ASPECT_STEP_WORDS = {
   foundingAs: (order: string) => `Creating Realm as ${order}…`,
   /** A held Realm's home: its Aspect is its Order's, so the step shows it and asks nothing. */
   realmsAspect: (order: string, aspect: string) => `Your Realm's ${order} plays for ${aspect}`,
-  keptAspect: (aspect: string) => `You chose ${aspect} before the season. Choose your Order in it.`,
+  keptAspect: (aspect: string) => `You chose ${aspect} before the season. Keep it or pick any Aspect.`,
   keptUnread: "Could not load your Season Aspect. Try again.",
   /** The step's line for a friend's invite, and the invited card's tag; a sender with no name yet is not named. */
   invitedTo: (sender: string | null, aspect: string) =>

@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
@@ -155,7 +155,7 @@ describe("the set", () => {
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"]);
   });
 
   it.each(["landscape", "portrait"] as const)(
@@ -181,6 +181,62 @@ describe("the set", () => {
       expect(standing.length).toBeGreaterThanOrEqual(2);
     },
   );
+});
+
+it("plays the battle down the whole line: every pair strikes, and three defenders fall", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), defeat: vi.fn((_entityId: number) => true) };
+  const strikers: number[] = [];
+  const combatBridge = {
+    replayIndexed: ({ battleData }: { battleData: { attackerId: number } }) => strikers.push(battleData.attackerId),
+  };
+  Object.assign(stage, { armies, combatBridge });
+  let ended = false;
+  void stage.play(STUDIO_TAKES.battle.path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+  expect(strikers.toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
+  expect(armies.defeat.mock.calls.map(([id]) => id).toSorted((a, b) => a - b)).toEqual([2, 6, 8]);
+  expect(stage.status().fallen).toBe(3);
+});
+
+it("marches the column: each of its four armies walks ten hexes east and keeps its place in the column", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn((_entityId: number, _route: { col: number; row: number }[]) => {}),
+  };
+  Object.assign(stage, { armies });
+  let ended = false;
+  void stage.play(STUDIO_TAKES["armies-marching"].path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+  expect(armies.march.mock.calls.map(([, route]) => [route[0], route.at(-1)])).toEqual(
+    [3, 2, 1, 0].map((col) => [
+      { col, row: 15 },
+      { col: col + 10, row: 15 },
+    ]),
+  );
+});
+
+it("gathers five armies on the hexes round the banner, each from five hexes west of its place", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn((_entityId: number, _route: { col: number; row: number }[]) => {}),
+  };
+  Object.assign(stage, { armies });
+  let ended = false;
+  void stage.play(STUDIO_TAKES["under-banners"].path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+  const banner = STUDIO_PLACES.banner;
+  const arrivals = armies.march.mock.calls.map(([, route]) => route.at(-1)!);
+  expect(arrivals).toHaveLength(5);
+  for (const arrival of arrivals) expect(terrainNeighborCoordinates(banner.col, banner.row)).toContainEqual(arrival);
+  for (const [, route] of armies.march.mock.calls)
+    expect(route[0]).toEqual({ col: route.at(-1)!.col - 5, row: route.at(-1)!.row });
 });
 
 describe("a recording", () => {
@@ -214,7 +270,10 @@ describe("a recording", () => {
     expect(result.frames).toBe(frames);
     expect(vi.mocked(world.frame).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
-    expect(played).toEqual(["attack", "defeat"]);
+    expect(played).toEqual([
+      ...Array.from({ length: 5 }, () => "attack"),
+      ...Array.from({ length: 3 }, () => "defeat"),
+    ]);
     expect(vi.mocked(world.hold).mock.calls).toEqual([[true], [false]]);
     expect(
       stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&
