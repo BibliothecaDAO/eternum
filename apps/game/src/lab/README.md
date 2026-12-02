@@ -129,11 +129,12 @@ screenshots and a JSON transcript. It uses the existing isolated browser driver 
 lens: the biomes lab's hexless land, light and weather (`src/three/debug/lab-world.ts`), a realm and its guard, a
 Hyperstructure foundation and two armies facing each other, under a sky and haze only the studio draws
 (`src/three/debug/lab-sky.ts`). Every moment plays through the production code: the tower through
-`HyperstructureModel.setConstructionAt`, the attack through the world map's combat bridge
-(`WorldmapCombatPresentation.replayIndexed`), the fall through the map's defeat, the tiers through one realm kit's four
-levels (`realmModelIndex`), one level on screen at a time, the lightning through the weather runtime. Armies are drawn
-as the world map draws them (`studio/armies.ts`). A take stands only its own subjects on the set; Reset stands them all
-but the lone explorer, whose take alone lays the Mist.
+`HyperstructureModel.setConstructionAt`, each fight from its battle's troop counts through the world map's combat bridge
+(`WorldmapCombatPresentation.replayIndexed`, which plays it on the fight player, falls included; two of the line's
+defenders are beasts fighting as the map's do), the tiers through one realm kit's four levels (`realmModelIndex`), one
+level on screen at a time, the lightning through the weather runtime. Armies are drawn as the world map draws them
+(`studio/armies.ts`). A take stands only its own subjects on the set; Reset stands them all but the lone explorer, whose
+take alone lays the Mist.
 
 - **Takes:** one of `takes()`. Each resets the set and plays its camera path with its cues on time. `?take=<name>` plays
   one when the set is up; `[data-take]` reads `idle` again when it ends.

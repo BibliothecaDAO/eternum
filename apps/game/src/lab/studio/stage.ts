@@ -8,6 +8,7 @@ import {
   TroopTier,
   TroopType,
   aspects,
+  beastOfModel,
   catalogOrder,
   type AspectId,
   type ID,
@@ -18,7 +19,15 @@ import { CombatPresentationCoordinator } from "@/three/combat/combat-presentatio
 import type { Lens } from "@/three/map-finish";
 import { RiggedBeastEffects } from "@/three/structures/rigged-beast-effects";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
-import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-presentation";
+import {
+  WorldmapCombatPresentation,
+  type WorldmapCombatPresentationDeps,
+} from "@/three/scenes/worldmap-combat-presentation";
+import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
+import { riggedBeastFighter } from "@/three/combat/fighters";
+import { FRONTIER_BEASTS, type RiggedBeastSpecies } from "@/three/structures/frontier-beast";
+import { RiggedBeastActor, disposeRiggedTemplate } from "@/three/structures/rigged-beasts";
+import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
@@ -66,7 +75,6 @@ type PreparedLand = {
 export const STUDIO_TRIGGERS = [
   "rise",
   "attack",
-  "defeat",
   "realm",
   "found",
   "march",
@@ -110,11 +118,44 @@ const GUARD_SIGHT_REACH = 2;
 const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
 const FOOT_TROOPS = [TroopType.Knight, TroopType.Archer] as const;
 const KNIGHT = { category: TroopType.Knight, tier: TroopTier.T1 };
+const BATTLE_BEASTS = [
+  [1, "wyvern"],
+  [3, "cyclops"],
+] as const satisfies readonly (readonly [number, RiggedBeastSpecies])[];
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
 const REALM_DUST_SCALE = 1.5;
 const REALM_DUST_PUFFS = 6;
 const REALM_DUST_REACH = 0.9;
+
+export interface StudioBattleResult {
+  attacker: BattleSideCount;
+  defender: BattleSideCount;
+}
+
+const STUDIO_STRIKE: StudioBattleResult = {
+  attacker: { before: 100, after: 100 },
+  defender: { before: 100, after: 60 },
+};
+
+export const STUDIO_DEFEAT: StudioBattleResult = {
+  attacker: { before: 100, after: 90 },
+  defender: { before: 100, after: 0 },
+};
+
+const isSideCount = (side: unknown): side is BattleSideCount =>
+  typeof side === "object" &&
+  side !== null &&
+  typeof (side as BattleSideCount).before === "number" &&
+  typeof (side as BattleSideCount).after === "number";
+
+const battleResultOf = (result: unknown): StudioBattleResult => {
+  if (result === undefined) return STUDIO_STRIKE;
+  const { attacker, defender } = result as Partial<StudioBattleResult>;
+  if (!isSideCount(attacker) || !isSideCount(defender))
+    throw new Error("A studio fight needs both sides' troop counts");
+  return { attacker, defender };
+};
 
 export interface StudioContext {
   scene: Scene;
@@ -150,7 +191,14 @@ export class StudioStage {
   private guardsInSight = new Set<(typeof STUDIO_PLACES.guards)[number]>();
   private realmLevel = 0;
   private hyperstructureProgress = 0;
-  private readonly fallen = new Set<number>();
+  private readonly fallenPairs = new Set<number>();
+  private readonly beasts: {
+    pair: number;
+    species: RiggedBeastSpecies;
+    template: GLTF;
+    hex: Hex;
+    actor: RiggedBeastActor | null;
+  }[] = [];
   private take: {
     path: StudioPath;
     start: StudioPose;
@@ -199,12 +247,8 @@ export class StudioStage {
     this.armies = new StudioArmies(scene, terrain, compile);
     await this.armies.prepare();
     this.combat = new CombatPresentationCoordinator(scene);
-    this.combatBridge = new WorldmapCombatPresentation({
-      armyManager: this.armies.roster(),
-      getCombatPresentation: () => this.combat ?? undefined,
-      getArmyDisplayPosition: (entityId) => this.armyHex(entityId),
-      getStructureHexPosition: () => undefined,
-    });
+    await this.loadBeasts();
+    this.combatBridge = new WorldmapCombatPresentation(this.combatDeps(this.armies.roster()));
     this.reset();
     await this.armies.whenReady();
   }
@@ -224,15 +268,16 @@ export class StudioStage {
     for (const { model } of this.finds) model.visible = false;
     if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
-    this.fallen.clear();
+    this.fallenPairs.clear();
+    this.standBeasts();
+    this.armies?.clearFallen();
     this.guardsInSight = new Set();
     this.placeArmies();
   }
 
   trigger(name: Exclude<StudioTrigger, "strike">, args: Record<string, unknown> = {}): void {
     if (name === "rise") this.rise(Number(args.progress ?? 100));
-    else if (name === "attack") this.attack(Number(args.pair ?? CENTRE_PAIR));
-    else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
+    else if (name === "attack") this.attack(Number(args.pair ?? CENTRE_PAIR), battleResultOf(args.result));
     else if (name === "march") this.march();
     else if (name === "muster") this.muster();
     else if (name === "advance") this.advance();
@@ -317,7 +362,6 @@ export class StudioStage {
       takeSeconds: this.take?.elapsed ?? 0,
       realmLevel: this.realmLevel,
       hyperstructureProgress: this.hyperstructureProgress,
-      fallen: this.fallen.size,
       troops: this.troops,
       cast: [...this.cast],
     };
@@ -332,6 +376,7 @@ export class StudioStage {
     this.advanceGrowth(delta);
     this.dust?.update(delta);
     this.armies?.update(delta);
+    for (const { actor } of this.beasts) actor?.update(delta, this.dust, true);
     this.advanceExploration();
     this.combat?.update(delta);
     this.combatBridge?.update(delta);
@@ -346,6 +391,11 @@ export class StudioStage {
     this.standard?.dispose();
     this.combat?.dispose();
     this.armies?.dispose();
+    for (const beast of this.beasts) {
+      beast.actor?.root.removeFromParent();
+      beast.actor?.dispose();
+      disposeRiggedTemplate(beast.template.scene);
+    }
     for (const model of [...this.realms, ...this.castles, this.hyperstructure]) {
       model?.group.removeFromParent();
       model?.dispose();
@@ -383,10 +433,12 @@ export class StudioStage {
   }
 
   /** The attacker strikes the defender as a confirmed battle replays on the world map. */
-  private attack(pair: number): void {
+  private attack(pair: number, result: StudioBattleResult): void {
+    if (this.fallenPairs.has(pair)) return;
+    const { attackerFalls, defenderFalls } = fightOutcome(result.attacker, result.defender);
+    if (attackerFalls || defenderFalls) this.fallenPairs.add(pair);
     const attackerId = attackerOf(pair);
     const defenderId = defenderOf(pair);
-    if (this.fallen.has(attackerId) || this.fallen.has(defenderId)) return;
     const battle: BattleEventSystemUpdate = {
       entityId: attackerId,
       battleData: {
@@ -394,8 +446,7 @@ export class StudioStage {
         defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
-        attacker: { before: 100, after: 100 },
-        defender: { before: 100, after: 60 },
+        ...result,
         maxReward: [],
         timestamp: 0,
       },
@@ -460,11 +511,6 @@ export class StudioStage {
 
   private muster(): void {
     STUDIO_PLACES.musters.forEach((route, index) => this.armies?.march(FIRST_MUSTER + index, route));
-  }
-
-  private defeat(pair: number): void {
-    const defenderId = defenderOf(pair);
-    if (this.armies?.defeat(defenderId)) this.fallen.add(defenderId);
   }
 
   private clearSightLines(path: StudioPath): void {
@@ -600,8 +646,47 @@ export class StudioStage {
   }
 
   private placeFighter(entityId: number, troop: StudioTroop, hex: Hex, foe: Hex, color: string): void {
-    if (!this.cast.has("battle") || this.fallen.has(entityId)) this.armies?.withdraw(entityId);
+    if (!this.cast.has("battle") || this.beastAt(entityId)) this.armies?.withdraw(entityId);
     else this.armies?.place({ entityId, ...troop, hex, yaw: facing(hex, foe), color });
+  }
+
+  private combatDeps(armyManager: WorldmapCombatPresentationDeps["armyManager"]): WorldmapCombatPresentationDeps {
+    return {
+      armyManager,
+      getCombatPresentation: () => this.combat ?? undefined,
+      getArmyDisplayPosition: (entityId) => this.armyHex(entityId),
+      getStructureHexPosition: (entityId) => this.beastAt(Number(entityId))?.hex,
+      structureFighter: (entityId, foe) => {
+        const beast = this.beastAt(Number(entityId));
+        return beast?.actor ? riggedBeastFighter(beast.actor, beast.actor.reachByLook, foe) : undefined;
+      },
+    };
+  }
+
+  private beastAt(entityId: number) {
+    return this.beasts.find((beast) => defenderOf(beast.pair) === entityId);
+  }
+
+  private async loadBeasts(): Promise<void> {
+    for (const [pair, species] of BATTLE_BEASTS) {
+      const template = await gltfLoader.loadAsync(FRONTIER_BEASTS[species].path);
+      this.beasts.push({ pair, species, template, hex: STUDIO_PLACES.battleLine[pair]!.defender, actor: null });
+    }
+  }
+
+  private standBeasts(): void {
+    const { scene } = this.context ?? {};
+    for (const beast of this.beasts) {
+      beast.actor?.root.removeFromParent();
+      beast.actor?.dispose();
+      beast.actor = null;
+      if (!scene || !this.cast.has("battle")) continue;
+      const actor = new RiggedBeastActor(beast.template, beast.species, { castShadow: true });
+      const { attacker } = STUDIO_PLACES.battleLine[beast.pair]!;
+      actor.setPlacement(this.hexPosition(beast.hex), facing(beast.hex, attacker), beastOfModel(beast.species).scale);
+      scene.add(actor.root);
+      beast.actor = actor;
+    }
   }
 
   private advanceTake(delta: number): void {

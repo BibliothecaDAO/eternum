@@ -5,7 +5,7 @@ import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 
 import type { StudioKey, StudioPath } from "./camera-path";
 import { STUDIO_PLACES, type StudioPlace } from "./fixture";
-import type { StudioSubject } from "./stage";
+import type { StudioBattleResult, StudioSubject } from "./stage";
 
 export const STUDIO_LIGHTS = {
   night: 0,
@@ -62,6 +62,13 @@ export function takePath(take: StudioTake, places: Places, frame: StudioFrame): 
   return { ...path, keys: path.keys.map((key) => reframe(key, take.portrait)) };
 }
 
+const BATTLE_RESULTS: readonly StudioBattleResult[] = [
+  { attacker: { before: 100, after: 80 }, defender: { before: 60, after: 0 } },
+  { attacker: { before: 100, after: 0 }, defender: { before: 120, after: 70 } },
+  { attacker: { before: 100, after: 70 }, defender: { before: 100, after: 0 } },
+  { attacker: { before: 80, after: 60 }, defender: { before: 90, after: 0 } },
+  { attacker: { before: 100, after: 60 }, defender: { before: 100, after: 40 } },
+];
 const ASPECT_INTRO_SECONDS = 5;
 
 export const STUDIO_TAKES = {
@@ -97,7 +104,7 @@ export const STUDIO_TAKES = {
   },
   battle: {
     label: "Battle lines",
-    shot: "A long lens down two battle lines: the attacks run along the line from its middle out and defenders fall, as the camera pushes in low.",
+    shot: "A long lens down a battle line of five fights, armies against armies and against beasts, run from its middle out; both sides strike and the beaten fall, as the camera pushes in low.",
     cast: ["battle"],
     light: "afternoon",
     sun: null,
@@ -115,10 +122,11 @@ export const STUDIO_TAKES = {
         },
         { t: 7, distance: 9, tilt: 77, turn: -6, fov: 21, bokeh: 2.2 },
       ],
-      cues: [
-        ...[2, 1, 3, 0, 4].map((pair, order) => ({ at: 1 + order * 0.3, trigger: "attack", args: { pair } })),
-        ...[2, 0, 3].map((pair, order) => ({ at: 3.4 + order * 0.4, trigger: "defeat", args: { pair } })),
-      ],
+      cues: [2, 1, 3, 0, 4].map((pair, order) => ({
+        at: 1 + order * 0.4,
+        trigger: "attack",
+        args: { pair, result: BATTLE_RESULTS[pair] },
+      })),
     }),
   },
   "aspect-castles": {

@@ -92,15 +92,6 @@ export class StudioArmies {
     this.model.startMovement(entityId, points, slot, army.category, army.tier);
   }
 
-  /** The army falls as a defeated army leaves the map. False when it is not on the set. */
-  defeat(entityId: number): boolean {
-    const army = this.armies.get(entityId);
-    if (!army) return false;
-    this.clipTroops.fall(entityId);
-    this.withdraw(entityId);
-    return true;
-  }
-
   /** What the world map's combat bridge asks of the army manager, answered for these armies. */
   roster() {
     return {
@@ -108,6 +99,10 @@ export class StudioArmies {
       combatFighter: (entityId: ID, foe: Vector3, fallsInFight: boolean) =>
         this.clipTroops.fighter(Number(entityId), foe, fallsInFight),
     };
+  }
+
+  clearFallen(): void {
+    this.clipTroops.clearFallen();
   }
 
   positionOf(entityId: number): Vector3 | undefined {

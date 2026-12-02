@@ -21,6 +21,7 @@ import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES, takePath } from "./takes";
+import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
 
 const FRAME = 1 / 60;
 
@@ -189,7 +190,7 @@ describe("the set", () => {
     "films the realm in %s with no guard in front of it or behind it on screen, and guards still beside it",
     (frame) => {
       const stage = stageOnBareLand();
-      const armies = { place: vi.fn(), withdraw: vi.fn() };
+      const armies = { place: vi.fn(), withdraw: vi.fn(), clearFallen: vi.fn() };
       Object.assign(stage, { armies });
       const start = stage.pose();
       const path = takePath(STUDIO_TAKES["realm-tiers"], stage.places(), frame);
@@ -210,21 +211,24 @@ describe("the set", () => {
   );
 });
 
-it("plays the battle down the whole line: every pair strikes, and three defenders fall", async () => {
+it("plays the battle down the whole line as confirmed battles from their troop counts, two of its defenders beasts", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), defeat: vi.fn((_entityId: number) => true) };
-  const strikers: number[] = [];
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), clearFallen: vi.fn() };
+  const battles: { attackerId: number; attacker: BattleSideCount; defender: BattleSideCount }[] = [];
   const combatBridge = {
-    replayIndexed: ({ battleData }: { battleData: { attackerId: number } }) => strikers.push(battleData.attackerId),
+    replayIndexed: ({ battleData }: { battleData: (typeof battles)[number] }) => battles.push(battleData),
     update: vi.fn(),
   };
   Object.assign(stage, { armies, combatBridge });
   let ended = false;
   void stage.play(STUDIO_TAKES.battle.path(stage.places())).then(() => (ended = true));
   await rollFrames(stage, 1, () => ended);
-  expect(strikers.toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
-  expect(armies.defeat.mock.calls.map(([id]) => id).toSorted((a, b) => a - b)).toEqual([2, 6, 8]);
-  expect(stage.status().fallen).toBe(3);
+
+  expect(battles.map(({ attackerId }) => attackerId).toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
+  const outcomes = battles.map(({ attacker, defender }) => fightOutcome(attacker, defender));
+  expect(outcomes.filter(({ defenderFalls }) => defenderFalls)).toHaveLength(3);
+  expect(outcomes.filter(({ attackerFalls }) => attackerFalls)).toHaveLength(1);
+  expect(outcomes.every(({ attackerStruck, defenderStruck }) => attackerStruck && defenderStruck)).toBe(true);
 });
 
 it("marches the column on foot: each of its twelve armies, in three ranks of four, walks ten hexes east and keeps its place", async () => {
@@ -305,10 +309,7 @@ describe("a recording", () => {
     expect(result.frames).toBe(frames);
     expect(vi.mocked(world.frame).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
-    expect(played).toEqual([
-      ...Array.from({ length: 5 }, () => "attack"),
-      ...Array.from({ length: 3 }, () => "defeat"),
-    ]);
+    expect(played).toEqual(Array.from({ length: 5 }, () => "attack"));
     expect(vi.mocked(world.hold).mock.calls).toEqual([[true], [false]]);
     expect(
       stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&
@@ -350,7 +351,7 @@ it("founds the realm: its site stays empty for the wait, then the Settlement ris
 
 it("stands one Knight before the realm in the king's take, facing it, with the realm standing at its last level from the first frame", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn() };
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
   const realms = BASE_REALM_KIT_LEVELS.map(() => ({
     group: { visible: false },
     setMatrixAt: vi.fn(),
@@ -375,7 +376,7 @@ it("stands one Knight before the realm in the king's take, facing it, with the r
 
 it("brings three armies of each Aspect, in its colour, two hexes in from its own side to halt facing the clearing", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn() };
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
   Object.assign(stage, { armies });
   stage.reset(STUDIO_TAKES["aspects-face-off"].cast);
   let ended = false;
