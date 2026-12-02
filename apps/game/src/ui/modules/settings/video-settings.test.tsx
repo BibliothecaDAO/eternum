@@ -124,10 +124,7 @@ it("reloads the page as it is, a recovery's renderer in its address kept", async
 it("shows a phone that settled at Low its Low, and says a change to High applies after a reload", async () => {
   settleGraphics({ compilesShadersSynchronously: true, isPhone: true });
   await remount();
-  const quality = [...host.querySelectorAll(".ui-setting")].find(
-    (row) => row.querySelector(".ui-setting__name")?.textContent === "Quality",
-  )!;
-  expect(quality.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Low");
+  expect(host.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("data-tab")).toBe("low");
   expect(reloadRow()).toBe(false);
   await choose("Quality", "High");
   expect(reloadRow()).toBe(true);
