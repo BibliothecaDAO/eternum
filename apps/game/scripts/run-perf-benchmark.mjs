@@ -30,6 +30,7 @@ const PLANS = {
     scenarios: [scenario("lab-game", "lab-perf-session"), scenario("biomes-lab", "biomes-lab-perf")],
   },
   device: { iterations: 3, scenarios: [] },
+  "device-profile": { iterations: 1, scenarios: [], profileEntry: true },
   "device-layers": { iterations: 3, scenarios: [], labScenarios: ["ethereal-depths", "deep-grown"] },
   "device-chat": { iterations: 3, scenarios: [], labScenarios: ["busy-chat"] },
   "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
@@ -132,6 +133,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     games: options.games,
     awayMinutes: options.awayMinutes,
     labScenarios: PLANS[options.plan].labScenarios ?? null,
+    profileEntry: PLANS[options.plan].profileEntry === true,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 

@@ -235,16 +235,23 @@ async function holdChatOpen(device, evidenceDir, distDir) {
 }
 
 async function profileOpenChat(device, evidenceDir, distDir) {
+  const { samples, scripts } = await profiled(device, { evidenceDir, distDir, name: "chat-open" }, () =>
+    device.sleep(PROFILE_MS),
+  );
+  return { samples, scripts };
+}
+
+async function profiled(device, { evidenceDir, distDir, name }, work) {
   await device.tab("Profiler.enable");
   await device.tab("Profiler.setSamplingInterval", { interval: PROFILE_SAMPLE_US });
   await device.tab("Profiler.start");
-  await device.sleep(PROFILE_MS);
+  const result = await work();
   const { profile } = await device.tab("Profiler.stop", {}, PROFILE_WAIT_MS);
   mkdirSync(evidenceDir, { recursive: true });
-  writeFileSync(join(evidenceDir, "chat-open.cpuprofile"), JSON.stringify(profile));
+  writeFileSync(join(evidenceDir, `${name}.cpuprofile`), JSON.stringify(profile));
   const scripts = [...new Set(profile.nodes.map((node) => node.callFrame.url).filter(isBuiltScript))];
   for (const url of distDir ? scripts : []) copySourceMap(url, distDir, evidenceDir);
-  return { samples: profile.samples.length, scripts: scripts.length };
+  return { result, samples: profile.samples.length, scripts: scripts.length };
 }
 
 const isBuiltScript = (url) => /\/assets\/[^/]+\.js$/.test(url);
@@ -404,7 +411,16 @@ const unlessCancelled = (error) => {
 
 const attempt = (measure) => measure().catch(unlessCancelled);
 
-async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinutes, distDir, evidenceDir }) {
+async function measureOnDevice({
+  owner,
+  cdpUrl,
+  gameUrl,
+  heapMinutes,
+  awayMinutes,
+  distDir,
+  evidenceDir,
+  profileEntry,
+}) {
   const device = await openDeviceTab(cdpUrl, owner);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
   const build = distDir
@@ -417,8 +433,10 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       })
     : null;
   try {
-    const cold = await attempt(() => enterTheGame(device, gameUrl, true));
-    const mapStill = await attempt(() => holdStill(device));
+    const inProfile = (name, work) =>
+      profileEntry ? profiled(device, { evidenceDir, distDir, name }, work).then(({ result }) => result) : work();
+    const cold = await attempt(() => inProfile("entry", () => enterTheGame(device, gameUrl, true)));
+    const mapStill = await attempt(() => inProfile("map-still", () => holdStill(device)));
     const entryPrograms = cold.interactiveMs
       ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
       : null;
@@ -484,6 +502,7 @@ export async function runDevicePasses({
   distDir,
   labScenarios,
   benchDir,
+  profileEntry = false,
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -506,6 +525,7 @@ export async function runDevicePasses({
         awayMinutes,
         distDir,
         evidenceDir: join(benchDir, `evidence-${game.name}-${iteration}`),
+        profileEntry,
       }).catch(unlessCancelled);
       runs.push({
         iteration,
