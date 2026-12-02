@@ -11,7 +11,6 @@ import { HUD_GLORY_WORDS, SEASON } from "@/ui/design-system/kit/words";
 import { OpeningProvider } from "../opening/opening-context";
 import { FrontierPlaces } from "./frontier-desktop";
 import { hudGloryTip, readActiveGloryPerMinute, readHudGlory, showHudGlory, type HudGloryState } from "./hud-glory";
-import { TopBarView } from "./phone-top-bar";
 
 vi.mock("@/ui/features/event-feed/quick-feed", () => ({
   FeedToasts: () => null,
@@ -274,42 +273,5 @@ describe("HUD Glory Option A surfaces", () => {
     expect(season.querySelector("[data-glory-value]")?.textContent).toBe(formatShort(148));
     expect(season.querySelector("[data-glory-live]")).not.toBeNull();
     expect(season.getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(148, 3.9));
-  });
-
-  it("renders compact crown + Glory pill in phone top bar, with live dot only while earning, opening Season directly", () => {
-    const onOpen = vi.fn();
-    const stocks = {
-      stores: [
-        { kind: "essence" as const, amount: 1200, limit: undefined, tone: "calm" as const, flyTarget: "essence" },
-      ],
-    };
-
-    act(() => root.render(<TopBarView stocks={stocks} clock={<span>D15</span>} />));
-    expect(host.querySelector(".frontier-bar__glory")).toBeNull();
-
-    const idle: HudGloryState = { glory: 148, earningPerMin: 0, active: false };
-    act(() =>
-      root.render(
-        <TopBarView stocks={stocks} clock={<span>D15</span>} season={{ glory: idle, open: false, onOpen }} />,
-      ),
-    );
-    const idlePill = host.querySelector<HTMLButtonElement>(".frontier-bar__glory")!;
-    expect(idlePill.getAttribute("aria-label")).toBe(SEASON);
-    expect(idlePill.querySelector("[data-glory-value]")?.textContent).toBe(formatShort(148));
-    expect(idlePill.querySelector("[data-glory-live]")).toBeNull();
-    expect(idlePill.getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.tip(148));
-
-    const earning: HudGloryState = { glory: 148, earningPerMin: 3.9, active: true };
-    act(() =>
-      root.render(
-        <TopBarView stocks={stocks} clock={<span>D15</span>} season={{ glory: earning, open: false, onOpen }} />,
-      ),
-    );
-    const livePill = host.querySelector<HTMLButtonElement>(".frontier-bar__glory")!;
-    expect(livePill.querySelector("[data-glory-value]")?.textContent).toBe(formatShort(148));
-    expect(livePill.querySelector("[data-glory-live]")).not.toBeNull();
-    expect(livePill.getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(148, 3.9));
-    act(() => livePill.click());
-    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });

@@ -46,7 +46,7 @@ import { BaneDayProvider } from "./day/bane-mark";
 import { closeQuestDock, QuestDock, useQuestDockOpen } from "./day/quest-dock";
 import { FrontierDesktop, FrontierPlaces } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
-import { showHudGlory, useHudGlory } from "./hud/hud-glory";
+import { useHudGlory } from "./hud/hud-glory";
 import { RealmCard } from "./hud/realm-card";
 import { useResearchTree } from "./research/research-facts";
 import { canResearchNow } from "./research/research-tree";
@@ -359,15 +359,6 @@ const FrontierHudBody = ({
         realmOpen: realmVisible,
         onOpenRealm: () => setSurface(surface === "realm" ? null : "realm"),
       }}
-      season={
-        showHudGlory(hudGlory)
-          ? {
-              glory: hudGlory,
-              open: surface === "season",
-              onOpen: () => setSurface(surface === "season" ? null : "season"),
-            }
-          : undefined
-      }
       menu={phoneMenu}
       quest={
         own ? (

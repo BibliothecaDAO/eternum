@@ -1876,7 +1876,7 @@ it.each([1920, 390])(
   },
 );
 
-it("shows confirmed Season Glory inside the desktop Season button and phone top bar pill, with a live dot only while guarding a Glory site", async () => {
+it("shows confirmed Season Glory inside the desktop Season button, with a live dot only while guarding a Glory site, and on a phone on the Season page its tab opens, not in the top bar", async () => {
   const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
   const { deepSites, formatShort, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
@@ -1963,14 +1963,14 @@ it("shows confirmed Season Glory inside the desktop Season button and phone top 
     expect(host.querySelector(SEASON_PAGE)).toBeNull();
 
     await act(async () => viewport.set(390));
-    const phonePill = () => host.querySelector<HTMLButtonElement>(".frontier-bar__glory")!;
-    expect(phonePill()).not.toBeNull();
-    expect(phonePill().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-    expect(phonePill().querySelector("[data-glory-live]")).not.toBeNull();
-    expect(phonePill().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(1250, pay * (60 / interval)));
-
-    await act(async () => phonePill().click());
+    expect(host.querySelector(".frontier-bar")).not.toBeNull();
+    expect(host.querySelector(".frontier-bar [data-glory]")).toBeNull();
+    const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
+      `nav[aria-label="Places"] button[aria-label="${SEASON}"]`,
+    )!;
+    await act(async () => phoneSeasonTab.click());
     expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
+    expect(host.querySelector("[data-season-standing]")?.getAttribute("data-glory")).toBe("1250");
   } finally {
     useBlockTimestampStore.setState(previousTicks);
     window.history.replaceState(null, "", route);

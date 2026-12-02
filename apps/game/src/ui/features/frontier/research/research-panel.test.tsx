@@ -715,6 +715,21 @@ it("shows release-aware Spire rank requirements and real lore descriptions witho
   );
 });
 
+it("lays a phone's research out as one scroll of rank bands, with no branch row over it and every node reachable", () => {
+  layoutAt(false);
+  draw(null);
+  expect(host.querySelector("[data-branch-head]")).toBeNull();
+  const drawn = [...host.querySelectorAll("[data-era-band] [data-node]")].map((node) => node.getAttribute("data-node"));
+  expect(drawn.toSorted()).toEqual(nodes.map(({ key }) => key).toSorted());
+});
+
+it("keeps a desktop's branch tracks, each headed by its branch", () => {
+  draw(null);
+  expect([...host.querySelectorAll("[data-branch-head]")].map((head) => head.getAttribute("data-branch-head"))).toEqual(
+    Object.keys(RESEARCH_TREE.branches),
+  );
+});
+
 it("bands the mobile research tree by realm rank from RESEARCH_ERAS and marks locked ranks", () => {
   layoutAt(false);
   const early = readResearchTree(EARLY_REALM);
