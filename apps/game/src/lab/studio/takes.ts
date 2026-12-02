@@ -145,6 +145,21 @@ export const STUDIO_TAKES = {
       cues: [{ at: 0.6, trigger: "march" }],
     }),
   },
+  "under-banners": {
+    label: "Armies gathering under their banner",
+    shot: "Five armies march in and gather round their Aspect's standard, as the camera pushes in low under the banner.",
+    cast: ["banner"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 0.9, turn: 0, tilt: -4 },
+    path: ({ banner }) => ({
+      keys: [
+        { t: 0, target: above(banner, 1.1), distance: 14, tilt: 78, turn: -24, fov: 26, bokeh: 1.2 },
+        { t: 7.5, target: above(banner, 1.5), distance: 7, tilt: 85, turn: 8, fov: 30, bokeh: 1.8 },
+      ],
+      cues: [{ at: 0.5, trigger: "muster" }],
+    }),
+  },
   "realm-tiers": {
     label: "Realm through its tiers",
     shot: "A low crane circling one realm in late light: each level sinks in dust and the next rises, the camera backing away to hold it whole.",

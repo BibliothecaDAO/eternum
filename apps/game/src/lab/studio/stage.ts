@@ -1,6 +1,14 @@
 import { REALM_SKIN_FAMILIES, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { RealmLevels, TroopTier, TroopType, aspects, type AspectId, type ID } from "@bibliothecadao/types";
+import {
+  RealmLevels,
+  TroopTier,
+  TroopType,
+  aspects,
+  catalogOrder,
+  type AspectId,
+  type ID,
+} from "@bibliothecadao/types";
 import { Box3, Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
 
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
@@ -11,6 +19,7 @@ import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-prese
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
+import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
@@ -35,16 +44,19 @@ import { STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./f
 type Hex = { col: number; row: number };
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
-export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "march", "strike"] as const;
+export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "march", "muster", "strike"] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
-const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "castles", "column"] as const;
+const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
 const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
 const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
 const FIRST_MARCHER = FIRST_GUARD + STUDIO_PLACES.guards.length;
+const FIRST_MUSTER = FIRST_MARCHER + STUDIO_PLACES.routes.length;
+const STUDIO_ORDER = 5;
+const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
@@ -70,6 +82,7 @@ export class StudioStage {
   private readonly realms: SettlementModel[] = [];
   private readonly realmHeights: number[] = [];
   private readonly castles: SettlementModel[] = [];
+  private standard: OrderStandard | null = null;
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
   private growth: { to: number; elapsed: number; shown: boolean } | null = null;
@@ -113,6 +126,7 @@ export class StudioStage {
       const skin = realmModelIndex(RealmLevels.Empire, false, id, REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN);
       this.castles.push(await this.standRealmModel(skin, STUDIO_PLACES.castles[index]!, id));
     }
+    this.standard = await this.raiseStandard();
     this.hyperstructure = new HyperstructureModel(1);
     await compile(this.hyperstructure.group, scene);
     scene.add(this.hyperstructure.group);
@@ -137,6 +151,7 @@ export class StudioStage {
     this.setRealmLevel(0);
     this.resetHyperstructure();
     for (const castle of this.castles) castle.group.visible = this.cast.has("castles");
+    if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
     this.fallen.clear();
     this.guardsInSight = new Set();
@@ -148,6 +163,7 @@ export class StudioStage {
     else if (name === "attack") this.attack(Number(args.pair ?? CENTRE_PAIR));
     else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
     else if (name === "march") this.march();
+    else if (name === "muster") this.muster();
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -167,6 +183,7 @@ export class StudioStage {
       "lastCastle",
       "columnFrom",
       "columnTo",
+      "banner",
     ] as const;
     return Object.fromEntries(names.map((name) => [name, this.placeAt(name).toArray()])) as Record<
       StudioPlace,
@@ -244,6 +261,7 @@ export class StudioStage {
     this.disposed = true;
     this.stop();
     this.dust?.dispose();
+    this.standard?.dispose();
     this.combat?.dispose();
     this.armies?.dispose();
     for (const model of [...this.realms, ...this.castles, this.hyperstructure]) {
@@ -301,6 +319,10 @@ export class StudioStage {
 
   private march(): void {
     STUDIO_PLACES.routes.forEach((route, index) => this.armies?.march(FIRST_MARCHER + index, route));
+  }
+
+  private muster(): void {
+    STUDIO_PLACES.musters.forEach((route, index) => this.armies?.march(FIRST_MUSTER + index, route));
   }
 
   private defeat(pair: number): void {
@@ -401,6 +423,13 @@ export class StudioStage {
       const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
       armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color: "#e1b955" });
     });
+    STUDIO_PLACES.musters.forEach(([from, next], index) => {
+      const entityId = FIRST_MUSTER + index;
+      if (!this.cast.has("banner")) return armies.withdraw(entityId);
+      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      const color = catalogOrder(STUDIO_ORDER).color;
+      armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color });
+    });
   }
 
   private placeFighter(entityId: number, troop: StudioTroop, hex: Hex, foe: Hex, color: string): void {
@@ -432,11 +461,24 @@ export class StudioStage {
     const realm = new SettlementModel(await gltfLoader.loadAsync(path), 1, "realm");
     realm.setCount(1);
     realm.setMatrixAt(0, this.hexMatrix(hex, facingTheMapCamera(path)));
-    realm.setOrderAt(0, aspect ? undefined : 5, aspect);
+    realm.setOrderAt(0, aspect ? undefined : STUDIO_ORDER, aspect);
     await realm.prepare();
     await compile(realm.group, scene);
     scene.add(realm.group);
     return realm;
+  }
+
+  private async raiseStandard(): Promise<OrderStandard> {
+    const { scene, compile } = this.requireContext();
+    const standard = OrderStandard.standalone(1);
+    standard.setCount(1);
+    standard.setMatrixAt(0, this.hexMatrix(STUDIO_PLACES.banner, 0).scale(new Vector3().setScalar(BANNER_SCALE)));
+    standard.setOrderAt(0, STUDIO_ORDER);
+    standard.needsUpdate();
+    await standard.prepare();
+    await compile(standard.group, scene);
+    scene.add(standard.group);
+    return standard;
   }
 
   private placementMatrix(place: StudioPlace, yaw: number): Matrix4 {

@@ -7,6 +7,7 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 type Hex = { col: number; row: number };
 
 const MARCH_HEXES = 10;
+const MUSTER_HEXES = 5;
 
 interface LandExtent {
   colFrom: number;
@@ -24,6 +25,12 @@ export const STUDIO_PLACES = (() => {
   const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
   const centre = battleLine[2]!;
   const castles = [1, 4, 7, 10].map((col) => ({ col, row: 17 }));
+  const banner = { col: 22, row: 9 };
+  const musters = terrainNeighborCoordinates(banner.col, banner.row)
+    .filter(({ col, row }) => !(row === banner.row && col > banner.col))
+    .map((goal) =>
+      Array.from({ length: MUSTER_HEXES + 1 }, (_, step) => ({ col: goal.col - MUSTER_HEXES + step, row: goal.row })),
+    );
   const routes = [3, 2, 1, 0].map((col) =>
     Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row: 15 })),
   );
@@ -40,10 +47,15 @@ export const STUDIO_PLACES = (() => {
     columnFrom: routes[1]![0]!,
     columnTo: routes[1]!.at(-1)!,
     routes,
+    banner,
+    musters,
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards" | "battleLine" | "castles" | "routes">;
+export type StudioPlace = Exclude<
+  keyof typeof STUDIO_PLACES,
+  "guards" | "battleLine" | "castles" | "routes" | "musters"
+>;
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
   const occupied = new Set(
@@ -53,6 +65,8 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
       ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
       ...STUDIO_PLACES.castles,
       ...STUDIO_PLACES.routes.flat(),
+      STUDIO_PLACES.banner,
+      ...STUDIO_PLACES.musters.flat(),
     ].map(hexKey),
   );
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {

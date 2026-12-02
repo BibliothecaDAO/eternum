@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
@@ -155,7 +155,7 @@ describe("the set", () => {
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles", "column"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"]);
   });
 
   it.each(["landscape", "portrait"] as const)(
@@ -217,6 +217,26 @@ it("marches the column: each of its four armies walks ten hexes east and keeps i
       { col: col + 10, row: 15 },
     ]),
   );
+});
+
+it("gathers five armies on the hexes round the banner, each from five hexes west of its place", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn((_entityId: number, _route: { col: number; row: number }[]) => {}),
+  };
+  Object.assign(stage, { armies });
+  let ended = false;
+  void stage.play(STUDIO_TAKES["under-banners"].path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+  const banner = STUDIO_PLACES.banner;
+  const arrivals = armies.march.mock.calls.map(([, route]) => route.at(-1)!);
+  expect(arrivals).toHaveLength(5);
+  for (const arrival of arrivals) expect(terrainNeighborCoordinates(banner.col, banner.row)).toContainEqual(arrival);
+  for (const [, route] of armies.march.mock.calls)
+    expect(route[0]).toEqual({ col: route.at(-1)!.col - 5, row: route.at(-1)!.row });
 });
 
 describe("a recording", () => {
