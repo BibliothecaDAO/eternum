@@ -1,39 +1,39 @@
-import { WALLET_WORDS, CANCEL } from "@/ui/design-system/kit/words";
+import { WALLET_WORDS, CANCEL, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
+import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { isSameStarknetAddress } from "@realms-world/identity";
-import { WALLET_GAS_TOKEN } from "@realms-world/identity/wallet";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppField, AppNotice, AppRow } from "@/ui/design-system/kit/app-elements";
+import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/ui/design-system/icon";
 
-import { failureSentence } from "@/ui/modules/identity/identity-failures";
-import { l2Provider } from "@/runtime/l2-rpc";
-import type { WalletFee } from "@/ui/modules/identity/wallet-send";
-
-import { Loading } from "../loading";
-import { lordsCentsTextOf, lordsOf, lordsTextOf, lordsWeiOf, transferLordsCall } from "../value/ledger";
-import { invalidateLordsBalance, useWalletFunds, type WalletFunds } from "../value/use-lords-balance";
+import { PAY_TOKEN_ICONS } from "../shop/pay-tokens";
+import { tokenTextOf, tokenUnitsOf, transferCall } from "../value/ledger";
+import { invalidateWalletBalances, useWalletFunds } from "../value/use-lords-balance";
+import { tokenBalanceQuery } from "../value/token-balance";
+import { WalletUnread } from "../value/wallet-unread";
 
 const WalletSign = lazy(() =>
   import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
 );
-const FeeLine = lazy(() => import("@/shell/value/wallet-actions").then((module) => ({ default: module.FeeLine })));
 
-/**
- * The Realms wallet's LORDS as last read, with the ledger's token they are counted in, and the LORDS it pays network
- * fees with (WALLET_GAS_TOKEN): the same balance in production; on dev, whose ledger token is a test LORDS, real LORDS.
- */
-type Funds = WalletFunds;
+interface Holding {
+  key: MainnetToken;
+  address: string;
+  balance: bigint;
+}
 
-type Stage = { kind: "view" } | { kind: "form" } | { kind: "confirm"; to: string; amount: bigint } | { kind: "sent" };
+type Stage =
+  | { kind: "view" }
+  | { kind: "form" }
+  | { kind: "confirm"; holding: Holding; to: string; amount: bigint }
+  | { kind: "sent" };
 
-/**
- * The Realms wallet's LORDS and its one action, Send: to an exchange's deposit address or the player's own wallet,
- * confirmed with the passkey (WalletSign), its network fee paid in LORDS from the wallet.
- */
+const OTHER_TOKENS = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== "lords");
+
 export const RealmsWalletFunds = ({
   address,
   onSending,
@@ -43,22 +43,21 @@ export const RealmsWalletFunds = ({
   onSending?: (sending: boolean) => void;
 }) => {
   const queryClient = useQueryClient();
-  const funds = useWalletFunds(address);
+  const reading = useHoldings(address);
   const [stage, setStage] = useState<Stage>({ kind: "view" });
   const sending = stage.kind === "form" || stage.kind === "confirm";
   useEffect(() => {
     onSending?.(sending);
   }, [onSending, sending]);
-  if (!funds.data) return null;
-  const { token, balance } = funds.data;
-  const lords = formatExact(lordsOf(balance));
+  if (!reading) return null;
+  const held = reading.holdings.filter(({ balance }) => balance > 0n);
   switch (stage.kind) {
     case "form":
       return (
         <SendForm
           self={address}
-          funds={funds.data}
-          onReview={(to, amount) => setStage({ kind: "confirm", to, amount })}
+          holdings={reading.holdings}
+          onReview={(holding, to, amount) => setStage({ kind: "confirm", holding, to, amount })}
           onCancel={() => setStage({ kind: "view" })}
         />
       );
@@ -66,19 +65,20 @@ export const RealmsWalletFunds = ({
       return (
         <div className="flex flex-col gap-3">
           <p className="text-app-body text-app-ink">
-            {WALLET_WORDS.sendLine(lordsTextOf(stage.amount), shortAddress(stage.to))}
+            {WALLET_WORDS.sendLine(
+              tokenTextOf(stage.amount, decimalsOf(stage.holding)),
+              symbolOf(stage.holding),
+              shortAddress(stage.to),
+            )}
           </p>
-          <Suspense fallback={<Loading />}>
+          <Suspense fallback={null}>
             <WalletSign
-              // Another amount is another send, prepared and priced afresh.
-              key={String(stage.amount)}
               owner={address}
-              calls={[transferLordsCall(token, stage.to, stage.amount)]}
+              calls={[transferCall(stage.holding.address, stage.to, stage.amount)]}
               onLanded={() => {
                 setStage({ kind: "sent" });
-                void invalidateLordsBalance(queryClient);
+                void invalidateWalletBalances(queryClient);
               }}
-              onFeeShort={(amount) => setStage({ ...stage, amount })}
             />
           </Suspense>
           <AppButton kind="quiet" onClick={() => setStage({ kind: "view" })}>
@@ -88,58 +88,95 @@ export const RealmsWalletFunds = ({
       );
     default:
       return (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-4">
           {stage.kind === "sent" && <AppNotice tone="good" line={WALLET_WORDS.sent} />}
-          <div className="flex items-center gap-3">
-            <Icon name="lords" size={30} />
-            <span className="text-app-heading text-app-ink">{lords} LORDS</span>
-            <span className="ml-auto">
-              <AppButton
-                kind="secondary"
-                icon="arrow-right"
-                disabled={balance === 0n}
-                onClick={() => setStage({ kind: "form" })}
-              >
-                {WALLET_WORDS.send}
-              </AppButton>
-            </span>
-          </div>
+          <span className="grid grid-cols-2 gap-2">
+            <ReceiveButton address={address} />
+            <AppButton
+              kind="primary"
+              icon="arrow-right"
+              disabled={held.length === 0}
+              onClick={() => setStage({ kind: "form" })}
+            >
+              {WALLET_WORDS.send}
+            </AppButton>
+          </span>
+          <section className="flex flex-col gap-1">
+            <span className="text-app-label text-app-muted">{WALLET_WORDS.holdings}</span>
+            {reading.holdings.map((holding) => (
+              <div key={holding.key} data-wallet-holding={holding.key}>
+                <AppRow
+                  lead={<Icon name={PAY_TOKEN_ICONS[holding.key]} size={32} />}
+                  title={symbolOf(holding)}
+                  trail={<b className="text-app-strong text-app-ink">{heldText(holding)}</b>}
+                />
+              </div>
+            ))}
+          </section>
+          {reading.unread && <WalletUnread onRetry={reading.retry} />}
         </div>
       );
   }
 };
 
-/**
- * Where and how much: Max offers the balance less the most the network fee may take, priced when the form opens, and
- * Review only for a Starknet address and an amount the wallet holds with its fee. A balance short of the fee says how
- * much the fee needs.
- */
+const ReceiveButton = ({ address }: { address: string }) => {
+  const { copy, copied } = useCopy<"address">();
+  return (
+    <AppButton kind="secondary" icon={copied("address") ? "check" : "copy"} onClick={() => copy("address", address)}>
+      {copied("address") ? SHOP_WORDS.copied : WALLET_WORDS.receive}
+    </AppButton>
+  );
+};
+
 const SendForm = ({
   self,
-  funds,
+  holdings,
   onReview,
   onCancel,
 }: {
   self: string;
-  funds: Funds;
-  onReview: (to: string, amount: bigint) => void;
+  holdings: Holding[];
+  onReview: (holding: Holding, to: string, amount: bigint) => void;
   onCancel: () => void;
 }) => {
+  const [chosen, setChosen] = useState<MainnetToken>(() => holdings.find(({ balance }) => balance > 0n)!.key);
   const [to, setTo] = useState("");
   const [amount, setAmount] = useState("");
-  const fee = useSendFee(self, funds);
-  const room = sendRoomOf(funds, fee);
-  const wei = lordsWeiOf(amount);
-  const amountOk = room.kind === "room" && wei !== null && wei > 0n && wei <= room.spendable;
+  const holding = holdings.find(({ key }) => key === chosen);
+  const balance = holding?.balance ?? 0n;
+  const { decimals, symbol } = MAINNET_TOKENS[chosen];
+  const choices = holdings.filter((each) => each.balance > 0n || each.key === chosen);
+  const units = tokenUnitsOf(amount, decimals);
+  const amountOk = holding !== undefined && units !== null && units > 0n && units <= balance;
   const toOk = isStarknetAddress(to) && !isSameStarknetAddress(to, self);
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (toOk && amountOk) onReview(to.trim(), wei!);
+        if (toOk && amountOk) onReview(holding!, to.trim(), units!);
       }}
     >
+      <span className="flex flex-col gap-1.5">
+        <span className="text-app-label text-app-muted">{WALLET_WORDS.sendToken}</span>
+        <span className="flex flex-wrap gap-2" data-send-tokens>
+          {choices.map((each) => (
+            <button
+              key={each.key}
+              type="button"
+              className="app-choice flex items-center gap-2 px-3 py-2"
+              aria-pressed={each.key === chosen}
+              onClick={() => {
+                setChosen(each.key);
+                setAmount("");
+              }}
+            >
+              <Icon name={PAY_TOKEN_ICONS[each.key]} size={22} />
+              <span>{symbolOf(each)}</span>
+            </button>
+          ))}
+        </span>
+      </span>
       <AppField
         label={WALLET_WORDS.sendTo}
         icon="backpack"
@@ -153,23 +190,18 @@ const SendForm = ({
       />
       <AppField
         label={WALLET_WORDS.sendAmount}
-        icon="lords"
+        icon={PAY_TOKEN_ICONS[chosen]}
         inputMode="decimal"
         value={amount}
-        hint={WALLET_WORDS.inWallet(lordsTextOf(funds.balance))}
-        error={amount && room.kind === "room" && !amountOk ? WALLET_WORDS.notAnAmount : undefined}
+        hint={WALLET_WORDS.inWallet(tokenTextOf(balance, decimals), symbol)}
+        error={amount && !amountOk ? WALLET_WORDS.notAnAmount : undefined}
         onChange={(event) => setAmount(event.target.value)}
       />
-      <div className="flex items-center gap-3">
-        <FeeRoom fee={fee} room={room} />
-        {room.kind === "room" && (
-          <span className="ml-auto">
-            <AppButton kind="quiet" onClick={() => setAmount(lordsTextOf(room.spendable))}>
-              {WALLET_WORDS.sendMax}
-            </AppButton>
-          </span>
-        )}
-      </div>
+      <span className="flex justify-end">
+        <AppButton kind="quiet" onClick={() => setAmount(tokenTextOf(balance, decimals))}>
+          {WALLET_WORDS.sendMax}
+        </AppButton>
+      </span>
       <div className="grid grid-cols-2 gap-3">
         <AppButton kind="quiet" onClick={onCancel}>
           {CANCEL}
@@ -182,80 +214,33 @@ const SendForm = ({
   );
 };
 
-/** The send's fee as priced when the form opened: still pricing, priced, or not priceable and why. */
-type FeeQuote = { kind: "pricing" } | { kind: "priced"; fee: WalletFee } | { kind: "unpriced"; line: string };
-
-/** What the wallet can send once its fee is paid: the room left, or the fee it cannot cover (or price, holding none). */
-type SendRoom =
-  | { kind: "pricing" }
-  | { kind: "room"; spendable: bigint }
-  | { kind: "short"; line: string }
-  | { kind: "unpriced"; line: string };
-
-const sendRoomOf = (funds: Funds, quote: FeeQuote): SendRoom => {
-  if (funds.feeBalance === 0n) return { kind: "short", line: WALLET_WORDS.noFeeLords };
-  if (quote.kind !== "priced") return quote;
-  const { max } = quote.fee;
-  if (funds.feeBalance < max)
-    return {
-      kind: "short",
-      line: WALLET_WORDS.feeShort(lordsCentsTextOf(max, "up"), lordsCentsTextOf(funds.feeBalance, "down")),
-    };
-  const paysFeeFromBalance = BigInt(funds.token) === BigInt(WALLET_GAS_TOKEN);
-  const spendable = paysFeeFromBalance ? funds.balance - max : funds.balance;
-  if (spendable <= 0n)
-    return {
-      kind: "short",
-      line: WALLET_WORDS.feeShort(lordsCentsTextOf(max, "up"), lordsCentsTextOf(funds.feeBalance, "down")),
-    };
-  return { kind: "room", spendable };
+const useHoldings = (address: string) => {
+  const funds = useWalletFunds(address);
+  const others = useQueries({
+    queries: OTHER_TOKENS.map((key) => tokenBalanceQuery(MAINNET_TOKENS[key].address, address)),
+  });
+  if (funds.isPending) return null;
+  const read = OTHER_TOKENS.flatMap((key, index): Holding[] => {
+    const balance = others[index]?.data;
+    return balance === undefined ? [] : [{ key, address: MAINNET_TOKENS[key].address, balance }];
+  });
+  const lords: Holding[] = funds.data ? [{ key: "lords", address: funds.data.token, balance: funds.data.balance }] : [];
+  return {
+    holdings: [...lords, ...read],
+    unread: funds.isError || others.some(({ isError }) => isError),
+    retry: () => {
+      if (funds.isError) void funds.refetch();
+      for (const other of others) if (other.isError) void other.refetch();
+    },
+  };
 };
 
-/** Under the amount: the fee priced, its pricing, or why nothing can be sent. */
-const FeeRoom = ({ fee, room }: { fee: FeeQuote; room: SendRoom }) => {
-  if (room.kind === "pricing") return <span className="text-app-label text-app-muted">{WALLET_WORDS.pricing}</span>;
-  if (room.kind !== "room") return <span className="text-app-label text-app-bad">{room.line}</span>;
-  if (fee.kind !== "priced") return null;
-  return (
-    <Suspense fallback={null}>
-      <FeeLine fee={fee.fee} />
-    </Suspense>
-  );
+const decimalsOf = ({ key }: Holding) => MAINNET_TOKENS[key].decimals;
+const symbolOf = ({ key }: Holding) => MAINNET_TOKENS[key].symbol;
+const heldText = (holding: Holding) => {
+  const [whole, fraction] = tokenTextOf(holding.balance, decimalsOf(holding)).split(".");
+  return fraction ? `${formatExact(BigInt(whole!))}.${fraction}` : formatExact(BigInt(whole!));
 };
-
-/**
- * A send's fee, priced once as the form opens: the paymaster builds a send of one wei to another address, as a real
- * send writes two balances, and answers its fee. Nothing is signed or spent; the review prices the real send again.
- */
-const useSendFee = (self: string, funds: Funds): FeeQuote => {
-  const [quote, setQuote] = useState<FeeQuote>({ kind: "pricing" });
-  const { token, feeBalance } = funds;
-  useEffect(() => {
-    if (feeBalance === 0n) return;
-    let current = true;
-    void import("@/ui/modules/identity/wallet-send").then(({ prepareDefaultWalletSend, FeeRoomShortError }) =>
-      prepareDefaultWalletSend(self, [transferLordsCall(token, QUOTE_RECIPIENT, 1n)], l2Provider()).then(
-        ({ fee }) =>
-          current && setQuote(fee ? { kind: "priced", fee } : { kind: "unpriced", line: WALLET_WORDS.noFeeLords }),
-        // A wallet short of its fee is still priced: the room below says how much the fee needs.
-        (cause: unknown) =>
-          current &&
-          setQuote(
-            cause instanceof FeeRoomShortError
-              ? { kind: "priced", fee: cause.fee }
-              : { kind: "unpriced", line: failureSentence("send", cause) },
-          ),
-      ),
-    );
-    return () => {
-      current = false;
-    };
-  }, [self, token, feeBalance]);
-  return quote;
-};
-
-/** Where a priced send goes: any address but the wallet's own, so its build writes a second balance. */
-const QUOTE_RECIPIENT = "0x1";
 
 const isStarknetAddress = (text: string) => {
   const value = text.trim();

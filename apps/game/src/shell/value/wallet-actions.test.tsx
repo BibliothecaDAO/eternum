@@ -19,7 +19,7 @@ const CALLS = [{ contractAddress: "0x10e5", entrypoint: "mint", calldata: [LINKE
 const unmounts: (() => Promise<void>)[] = [];
 
 /** The send as a panel opens it once its button is pressed, under the development build's replayed effects. */
-const openSend = async (onFeeShort?: (spendable: bigint) => void, action?: string) => {
+const openSend = async (action?: string) => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const landed = vi.fn();
   const container = document.createElement("div");
@@ -28,7 +28,7 @@ const openSend = async (onFeeShort?: (spendable: bigint) => void, action?: strin
   await act(async () =>
     root.render(
       <StrictMode>
-        <WalletSign owner={LINKED} calls={CALLS} action={action} onLanded={landed} onFeeShort={onFeeShort} />
+        <WalletSign owner={LINKED} calls={CALLS} action={action} onLanded={landed} />
       </StrictMode>,
     ),
   );
@@ -120,7 +120,7 @@ it("prompts the wallet only once the button named for the action is pressed", as
   rememberOpened(LINKED, "argentX");
   const ready = installWallet("argentX", { account: LINKED, locked: true });
   const action = FRAGMENTS_PAGE_WORDS.payIn(500, "ETH");
-  const { container, landed } = await openSend(undefined, action);
+  const { container, landed } = await openSend(action);
   await settled(() => expect(buttonsOf(container)).toEqual([action]));
   expect(ready.connections()).toEqual([]);
   await press(container, action);
@@ -304,33 +304,12 @@ it("shows why a send could not be prepared (too little LORDS for its fee), and p
   }
 });
 
-it("says how much LORDS to leave for the fee, offers what fits beside it, and signs nothing", async () => {
-  const send = await import("@/ui/modules/identity/wallet-send");
-  // 100 LORDS held; the send built at review may take a fee of up to 35.142608 LORDS.
-  const fee = { estimated: 11_000_000_000_000_000_000n, max: 35_142_608_000_000_000_000n };
-  vi.spyOn(send, "prepareDefaultWalletSend").mockRejectedValue(new send.FeeRoomShortError(fee, 100n * LORDS));
-  const sendFromDefault = vi.spyOn(send, "sendFromDefaultWallet");
-  const { signOut } = await withRealmsWallet();
-  try {
-    const fit = vi.fn();
-    const { container } = await openSend(fit);
-    await settled(() => expect(buttonsOf(container)).toEqual([WALLET_WORDS.sendInstead("64.85")]));
-    expect(container.textContent).toContain(WALLET_WORDS.leaveForFee("35.15"));
-    await press(container, WALLET_WORDS.sendInstead("64.85"));
-    expect(fit).toHaveBeenCalledWith(64_850_000_000_000_000_000n);
-    expect(sendFromDefault).not.toHaveBeenCalled();
-  } finally {
-    signOut();
-    vi.restoreAllMocks();
-  }
-});
-
 it("says how much LORDS to leave for the fee where the amount is fixed (an entry), and prices it again on Try again", async () => {
   const send = await import("@/ui/modules/identity/wallet-send");
   const fee = { estimated: 11n * LORDS, max: 35n * LORDS };
   let held = 100n * LORDS;
   vi.spyOn(send, "prepareDefaultWalletSend").mockImplementation(async () => {
-    if (held < 105n * LORDS) throw new send.FeeRoomShortError(fee, held);
+    if (held < 105n * LORDS) throw new send.FeeRoomShortError(fee);
     return preparedPaying(fee.max);
   });
   const { signOut } = await withRealmsWallet();

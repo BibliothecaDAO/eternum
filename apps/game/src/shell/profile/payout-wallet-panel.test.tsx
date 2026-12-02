@@ -28,6 +28,9 @@ vi.mock("@/runtime/distribution-channel", () => ({
   opensThirdPartySignIn: () => app.channel !== "app-store",
 }));
 
+vi.mock("./realms-wallet-funds", () => ({ RealmsWalletFunds: () => <span>[funds]</span> }));
+vi.mock("./realms-wallet-recovery", () => ({ RealmsWalletRecovery: () => <span>[recovery]</span> }));
+
 const passkeys = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("@/ui/modules/identity/passkey", () => ({
   createPasskey: passkeys.create,
@@ -39,6 +42,7 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { IdentityRequestError } from "@realms-world/identity";
 
 import { PayoutWalletPanel } from "./payout-wallet-panel";
+import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { SEASON_REWARD_WORDS, SHOP_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
 import { formatDate, formatDuration, formatExact } from "@bibliothecadao/types";
@@ -93,7 +97,17 @@ it("shows a linked wallet, the co-signer's hold on a replacement, and a player w
   // Linking is the wallet and the emailed code, and nothing after them.
   expect([...linked.querySelectorAll("ol > li")].map((step) => step.textContent)).toEqual(["Wallet", "Email code"]);
   // The hours come from the co-signer's own constant (packages/value-ledger/src/payout-wallet.ts).
-  expect(linked.textContent).toContain(WALLET_WORDS.newWalletWaits(24));
+  expect(linked.textContent).toContain(WALLET_WORDS.newWalletPaidAfter(24));
+  const order = [
+    "0x04a1…9c2e",
+    WALLET_WORDS.prizesGoHere,
+    WALLET_WORDS.replace,
+    WALLET_WORDS.unlink,
+    WALLET_WORDS.newWalletPaidAfter(24),
+  ];
+  const at = order.map((word) => linked.textContent!.indexOf(word));
+  expect(at.every((index) => index >= 0)).toBe(true);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
 
   // No wallet: make one with a passkey, or link one; the old way out to Ready's sign-up is gone.
   useIdentitySessionStore.setState({
@@ -296,4 +310,36 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   );
   expect(paid.textContent).toContain(SEASON_REWARD_WORDS.paidChip);
   expect(paid.textContent).toContain(TRANSACTION);
+});
+
+it("lays a Realms wallet out as the owner picked: card, prizes, funds, Replace and Unlink, lost passkey, the one-line note", async () => {
+  const realmsWallet = "0x04a1000000000000000000000000000000000000000000000000000000009c2e";
+  useIdentitySessionStore.setState({
+    status: "signed-in",
+    session: {
+      session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
+      user: { id: "u", realmsId: "0x7", name: "Ysolde", email: "you@mail.test" },
+    },
+  });
+  noteDefaultWallet("0x7", {
+    address: realmsWallet,
+    credentialId: "c",
+    publicKeyX: "0x1",
+    origin: "https://realms.test",
+    rpId: "realms.test",
+  });
+  const panel = await mount(realmsWallet);
+  const order = [
+    WALLET_WORDS.realmsWallet,
+    WALLET_WORDS.prizesGoHere,
+    "[funds]",
+    WALLET_WORDS.replace,
+    WALLET_WORDS.unlink,
+    "[recovery]",
+    WALLET_WORDS.newWalletPaidAfter(24),
+  ];
+  const at = order.map((word) => panel.textContent!.indexOf(word));
+  expect(at.every((index) => index >= 0)).toBe(true);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  expect(panel.textContent).not.toContain(WALLET_WORDS.newWalletWaits(24));
 });

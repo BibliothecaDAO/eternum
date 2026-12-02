@@ -11,7 +11,7 @@ import type { Call } from "starknet";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { defaultWalletFeeOf } from "@/ui/modules/identity/wallet-send";
 
-import { transferLordsCall } from "../value/ledger";
+import { transferCall } from "../value/ledger";
 
 export const PAY_TOKEN_ICONS = {
   lords: "lords",
@@ -70,8 +70,8 @@ export const quoteSplitOf = (quote: FragmentQuote): QuoteSplit => {
 const transferCallsFor = (quote: FragmentQuote): Call[] => {
   const split = quoteSplitOf(quote);
   return [
-    ...(split.treasuryWei > 0n ? [transferLordsCall(quote.token, quote.treasury, split.treasuryWei)] : []),
-    ...(split.veLordsWei > 0n ? [transferLordsCall(quote.token, split.veLords, split.veLordsWei)] : []),
+    ...(split.treasuryWei > 0n ? [transferCall(quote.token, quote.treasury, split.treasuryWei)] : []),
+    ...(split.veLordsWei > 0n ? [transferCall(quote.token, split.veLords, split.veLordsWei)] : []),
   ];
 };
 

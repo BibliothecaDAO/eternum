@@ -14,7 +14,7 @@ import { l2Provider } from "@/runtime/l2-rpc";
 import type { AccountInterface, Call, ProviderInterface } from "starknet";
 
 import { Loading } from "@/shell/loading";
-import { lordsCentsTextOf, lordsDownToCents, lordsTextOf } from "@/shell/value/ledger";
+import { lordsCentsTextOf } from "@/shell/value/ledger";
 import { NoStrkLine } from "@/shell/value/no-strk-line";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 
@@ -68,17 +68,6 @@ const ProofRows = ({ onProof }: { onProof: (proof: SignInOptions) => void }) => 
   return <WalletRows wallet={wallet} />;
 };
 
-/**
- * Where every send of the value screens passes: `owner` signs the ledger's calls (the payout wallet for a new entry,
- * the wallet that paid for anything it holds). The wallet is opened on the call itself, with no picking: the one that
- * holds `owner` in this browser is prompted at once, and any other account it answers with is refused, naming `owner`.
- * Only a wallet this browser has never opened is asked for, from the rows, once. A wallet with no STRK for the fee is
- * offered the swap instead; a sent call shows Confirming until its receipt lands, then `onLanded` (the panel reads the
- * ledger again), or the ledger's reason when it reverted. When `owner` is the account's default wallet, its passkey
- * signs instead, its network fee shown and paid in LORDS: no wallet opens and no STRK is needed. A default wallet
- * holding too little LORDS for the calls and their fee says how much to leave; `onFeeShort`, when a surface can send
- * less (a plain Send), is offered what the wallet can send beside its fee instead.
- */
 export const WalletSign = (props: {
   owner: string;
   calls: Call[];
@@ -86,7 +75,6 @@ export const WalletSign = (props: {
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onAsking?: (nonce: string) => (() => void) | void;
-  onFeeShort?: (spendable: bigint) => void;
   lordsBought?: bigint;
 }) => {
   const { wallet: defaultWallet, failed, retry } = useDefaultWallet();
@@ -104,7 +92,6 @@ export const WalletSign = (props: {
         onLanded={props.onLanded}
         onSent={props.onSent}
         onUnconfirmed={uncertain.check}
-        onFeeShort={props.onFeeShort}
         lordsBought={props.lordsBought}
         action={props.action}
       />
@@ -220,7 +207,7 @@ const PREPARED_FOR_MS = 60_000;
 type Priced =
   | { kind: "pricing" }
   | { kind: "priced"; fee: WalletFee | null }
-  | { kind: "short"; fee: WalletFee; spendable: bigint }
+  | { kind: "short"; fee: WalletFee }
   | { kind: "unpriced"; line: string };
 
 /**
@@ -235,7 +222,6 @@ const PasskeySend = ({
   onLanded,
   onSent,
   onUnconfirmed,
-  onFeeShort,
   lordsBought = 0n,
 }: {
   wallet: DefaultWallet;
@@ -244,7 +230,6 @@ const PasskeySend = ({
   onLanded: () => void;
   onSent?: (hash: string) => void;
   onUnconfirmed: () => void;
-  onFeeShort?: (spendable: bigint) => void;
   lordsBought?: bigint;
 }) => {
   const prepared = useRef<{ send: Promise<PreparedSend>; at: number } | null>(null);
@@ -303,25 +288,17 @@ const PasskeySend = ({
     }
     prepared.current = null;
   };
-  if (priced.kind === "short") {
-    const fits = lordsDownToCents(priced.spendable);
+  if (priced.kind === "short")
     return (
       <div className="flex w-full flex-col gap-2.5">
         <span className="text-app-label text-app-bad">
           {WALLET_WORDS.leaveForFee(lordsCentsTextOf(priced.fee.max, "up"))}
         </span>
-        {onFeeShort && fits > 0n ? (
-          <AppButton kind="primary" icon="lords" onClick={() => onFeeShort(fits)}>
-            {WALLET_WORDS.sendInstead(lordsTextOf(fits))}
-          </AppButton>
-        ) : (
-          <AppButton kind="primary" icon="refresh" onClick={priceAgain}>
-            {WALLET_WORDS.tryAgain}
-          </AppButton>
-        )}
+        <AppButton kind="primary" icon="refresh" onClick={priceAgain}>
+          {WALLET_WORDS.tryAgain}
+        </AppButton>
       </div>
     );
-  }
   if (priced.kind === "unpriced")
     return (
       <div className="flex w-full flex-col gap-2.5">
@@ -374,7 +351,7 @@ const usePanelClosed = () => {
 /** A send that could not be prepared: short of LORDS for it and its fee, or the failure's sentence. */
 const whyNotPrepared = (cause: unknown): Priced =>
   cause instanceof FeeRoomShortError
-    ? { kind: "short", fee: cause.fee, spendable: cause.spendable }
+    ? { kind: "short", fee: cause.fee }
     : { kind: "unpriced", line: failureSentence("send", cause) };
 
 /** A fee built after the one shown that may take more than the player saw. */
@@ -382,7 +359,7 @@ const feeRose = (shown: WalletFee | null, built: WalletFee | null) =>
   built !== null && (shown === null || built.max > shown.max);
 
 /** The network fee the default wallet pays itself: about its estimate, never more than its max. */
-export const FeeLine = ({ fee }: { fee: WalletFee }) => (
+const FeeLine = ({ fee }: { fee: WalletFee }) => (
   <span className="text-app-label text-app-muted">
     {WALLET_WORDS.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))}
   </span>

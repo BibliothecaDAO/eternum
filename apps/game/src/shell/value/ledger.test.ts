@@ -1,7 +1,7 @@
 import type { ProviderInterface } from "starknet";
 import { expect, it } from "vitest";
 
-import { ledgerReader, lordsCentsTextOf, lordsOf, lordsTextOf, lordsWeiOf, transferLordsCall } from "./ledger";
+import { ledgerReader, lordsCentsTextOf, lordsOf, tokenTextOf, tokenUnitsOf, transferCall } from "./ledger";
 
 const WEI = 10n ** 18n;
 
@@ -27,16 +27,26 @@ it("reads the LORDS token from the ledger itself, and balances on the token it n
   ]);
 });
 
-it("reads LORDS as a player types them, and writes them back the same way", () => {
-  expect(lordsWeiOf("12")).toBe(12n * WEI);
-  expect(lordsWeiOf(" 0.5 ")).toBe(WEI / 2n);
-  expect(lordsWeiOf("1.000000000000000001")).toBe(WEI + 1n);
+it("reads an 18-decimal token as a player types it, and writes it back the same way", () => {
+  expect(tokenUnitsOf("12", 18)).toBe(12n * WEI);
+  expect(tokenUnitsOf(" 0.5 ", 18)).toBe(WEI / 2n);
+  expect(tokenUnitsOf("1.000000000000000001", 18)).toBe(WEI + 1n);
   for (const typed of ["", "1.", ".5", "-1", "1e3", "1.0000000000000000001", "abc"])
-    expect(lordsWeiOf(typed)).toBeNull();
-  expect(lordsTextOf(12n * WEI)).toBe("12");
-  expect(lordsTextOf(WEI / 2n)).toBe("0.5");
-  expect(lordsTextOf(WEI + 1n)).toBe("1.000000000000000001");
-  expect(lordsWeiOf(lordsTextOf(1_234_567_891_234_567_891n))).toBe(1_234_567_891_234_567_891n);
+    expect(tokenUnitsOf(typed, 18)).toBeNull();
+  expect(tokenTextOf(12n * WEI, 18)).toBe("12");
+  expect(tokenTextOf(WEI / 2n, 18)).toBe("0.5");
+  expect(tokenTextOf(WEI + 1n, 18)).toBe("1.000000000000000001");
+  expect(tokenUnitsOf(tokenTextOf(1_234_567_891_234_567_891n, 18), 18)).toBe(1_234_567_891_234_567_891n);
+});
+
+it("reads a 6-decimal token as a player types it, refusing a seventh decimal, and writes it back", () => {
+  expect(tokenUnitsOf("25", 6)).toBe(25_000_000n);
+  expect(tokenUnitsOf("0.000001", 6)).toBe(1n);
+  expect(tokenUnitsOf("12.5", 6)).toBe(12_500_000n);
+  expect(tokenUnitsOf("0.0000001", 6)).toBeNull();
+  expect(tokenTextOf(25_000_000n, 6)).toBe("25");
+  expect(tokenTextOf(12_500_001n, 6)).toBe("12.500001");
+  expect(tokenUnitsOf(tokenTextOf(987_654_321n, 6), 6)).toBe(987_654_321n);
 });
 
 it("writes a fee to two decimals rounded up, never under what it may take, and a balance rounded down", () => {
@@ -50,7 +60,7 @@ it("writes a fee to two decimals rounded up, never under what it may take, and a
 });
 
 it("sends LORDS with the token's transfer, its amount as a u256", () => {
-  expect(transferLordsCall("0x124", "0x5", (1n << 128n) + 7n)).toEqual({
+  expect(transferCall("0x124", "0x5", (1n << 128n) + 7n)).toEqual({
     contractAddress: "0x124",
     entrypoint: "transfer",
     calldata: ["0x5", "7", "1"],
