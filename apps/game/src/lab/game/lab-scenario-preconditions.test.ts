@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAP_SITES } from "@/config/map-sites";
 import { chainOf, LAB_GAME, type LabScenario } from "@/testing/frontier/facts";
+import { nonEmpty } from "@/testing/non-empty";
 import panelRegistry from "@/ui/features/frontier/hud/panel-registry.json";
 import { mapSite } from "@/ui/features/frontier/sites/map-site-plan";
 
@@ -141,16 +142,16 @@ const playedScenarios = [
 
 describe("the lab games the landing and the panel sweep play", () => {
   it("names what each sweep action needs of its game", () => {
-    expect(sweepEntries.map(({ action }) => action).filter((action) => !(action in SWEEP_NEEDS))).toEqual([]);
+    expect(nonEmpty(sweepEntries.map(({ action }) => action)).filter((action) => !(action in SWEEP_NEEDS))).toEqual([]);
   });
 
   it("finds each sheet the sweep names beside an army through its map site's card", () => {
-    expect(labelledNeighbourSheets.filter((sheet) => !MAP_SITE_BY_SHEET.has(sheet))).toEqual([]);
+    expect(nonEmpty(labelledNeighbourSheets).filter((sheet) => !MAP_SITE_BY_SHEET.has(sheet))).toEqual([]);
   });
 
   it("checks only steps the landing still plays", () => {
     const played = new Set(landingLists.flatMap(({ steps }) => steps.map(({ name }) => name)));
-    expect(Object.keys(STEP_NEEDS).filter((name) => !played.has(name))).toEqual([]);
+    expect(nonEmpty(Object.keys(STEP_NEEDS)).filter((name) => !played.has(name))).toEqual([]);
   });
 
   it.each(playedScenarios)("%s holds what its steps rely on", (scenario) => {
