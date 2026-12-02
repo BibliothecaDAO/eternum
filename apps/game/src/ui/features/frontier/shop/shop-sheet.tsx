@@ -18,7 +18,7 @@ import {
   type QuestBonusSource,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
-import { formatShort, STORE_PRODUCTS } from "@bibliothecadao/types";
+import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
@@ -47,12 +47,7 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
-import {
-  DEFAULT_FRAGMENT_BUNDLE,
-  SHOP_RETURN,
-  useInGameShopCheckoutStore,
-  type CheckoutSelection,
-} from "@/shell/shop/in-game-checkout-store";
+import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -135,7 +130,7 @@ export interface ShopViewProps {
   onDirectCheckout: (target: DirectPurchaseTarget) => void;
   onBuyGiftSeal: (() => unknown) | null;
   code: ReactNode;
-  onGetFragments: (fragments: number | null) => void;
+  onGetFragments: (fragments: number) => void;
   onClose: () => void;
 }
 
@@ -149,7 +144,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   if (!sold) {
     return (
       <>
-        <ShopClosedView fragments={reading?.fragments ?? null} code={code} onClose={onClose} />
+        <ShopClosedView code={code} onClose={onClose} />
         {reveal}
       </>
     );
@@ -160,9 +155,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
         <ShopView
           {...reading}
           code={code}
-          onGetFragments={(fragments) =>
-            openShopCheckout({ kind: "fragments", fragments: fragments ?? DEFAULT_FRAGMENT_BUNDLE })
-          }
+          onGetFragments={(fragments) => openShopCheckout({ kind: "fragments", fragments })}
           onDirectCheckout={(target) => openShopCheckout({ kind: "direct", target })}
           onClose={onClose}
         />
@@ -172,27 +165,8 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   );
 };
 
-const FragmentsBalanceChip = ({ fragments }: { fragments: number }) => (
-  <HudChip icons={["fragment"]} label={SHOP_WORDS.fragments(fragments)}>
-    {formatShort(fragments)}
-  </HudChip>
-);
-
-const ShopClosedView = ({
-  fragments,
-  code,
-  onClose,
-}: {
-  fragments: number | null;
-  code: ReactNode;
-  onClose: () => void;
-}) => (
-  <HudSheet
-    label={SHOP_WORDS.title}
-    beside={fragments !== null && fragments > 0 ? <FragmentsBalanceChip fragments={fragments} /> : undefined}
-    onClose={onClose}
-    openSound="shop.open"
-  >
+const ShopClosedView = ({ code, onClose }: { code: ReactNode; onClose: () => void }) => (
+  <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
     <section data-shop="closed" className="flex flex-col gap-2">
       <HudRow
         lead={<Icon name="fragment" size={32} />}
@@ -248,18 +222,7 @@ export const ShopView = ({
 
   return (
     <>
-      <HudSheet
-        label={SHOP_WORDS.title}
-        beside={
-          <ShopHeaderActions
-            fragments={fragments}
-            webCheckout={webCheckout}
-            onGetFragments={() => onGetFragments(null)}
-          />
-        }
-        onClose={onClose}
-        openSound="shop.open"
-      >
+      <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
         <div className="shop-vault" data-shop-vault="">
           <ShopOffers surface="hud">
             {showWelcome && (
@@ -389,31 +352,6 @@ const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
     </HudButton>
   ),
 };
-
-const ShopHeaderActions = ({
-  fragments,
-  webCheckout,
-  onGetFragments,
-}: {
-  fragments: number;
-  webCheckout: boolean;
-  onGetFragments: () => void;
-}) => (
-  <div className="shop-vault-head">
-    <FragmentsBalanceChip fragments={fragments} />
-    {webCheckout && (
-      <button
-        type="button"
-        className="shop-vault-get"
-        data-shop-get-fragments=""
-        aria-label={FRAGMENTS_PAGE_WORDS.title}
-        onClick={onGetFragments}
-      >
-        {SHOP_WORDS.getFragmentsShort}
-      </button>
-    )}
-  </div>
-);
 
 const SuppliesShelf = ({
   bag,

@@ -1977,7 +1977,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   }
 });
 
-it("displays held Fragments on the HUD realm card and closed shop when fragment spends are disabled, without unlocking spend actions", async () => {
+it("displays held Fragments on the HUD realm card, not in the closed shop's head, when fragment spends are disabled, without unlocking spend actions", async () => {
   viewport.set(1440);
   const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -2017,11 +2017,8 @@ it("displays held Fragments on the HUD realm card and closed shop when fragment 
 
     await act(async () => fragmentsButton!.click());
     expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
-    expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-chip`)?.getAttribute("aria-label")).toContain(
-      SHOP_WORDS.fragments(15),
-    );
+    expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head .ui-chip`)).toBeNull();
     expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
-    expect(document.querySelector("[data-shop-get-fragments]")).toBeNull();
     expect(document.querySelector("[data-offer-buy]")).toBeNull();
   } finally {
     window.history.replaceState(null, "", route);
