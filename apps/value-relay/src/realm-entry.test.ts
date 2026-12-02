@@ -40,6 +40,7 @@ vi.mock("@realms-world/value-ledger/shard", () => ({
   },
 }));
 const claim: RealmEntryClaim = { gameId: 7, realmId: 711, chainId: "0x1", realmsId: "0x2", account: "0x123" };
+const sealClaim = { ...claim, realmId: null, sealOnly: true as const };
 const target = {
   connection: { chainId: "0x1", gamesAddress: "0x10", rpcUrl: "https://shard.test/rpc", firstRelease: 1 },
   heraldUrl: "https://shard.test",
@@ -115,60 +116,47 @@ it("registers a live held Realm and answers an exact retry without another write
   expect(io.admin).toHaveBeenCalledTimes(1);
   expect(io.owner).toHaveBeenCalledTimes(1);
 });
-it("grants a held Ancient Seal once as the account enters, then registers its source", async () => {
+it("grants a redeemed Seal once to its own claim, and no Seal to an entry, whatever home the player picks", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
   io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
-  expect(io.admin.mock.calls).toEqual([
+  for (const home of [claim, { ...claim, realmId: null }]) {
+    await registerHomeSource(target, home);
+    expect(io.admin.mock.calls.filter(([method]) => method === "grant_seal")).toEqual([]);
+  }
+  expect(io.seal).not.toHaveBeenCalled();
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
+  expect(io.admin.mock.calls.filter(([method]) => method === "grant_seal")).toEqual([
     ["grant_seal", { game_id: 7, account: "0x123" }],
-    [
-      "register_entitlement",
-      {
-        key: { game_id: 7, owner: "0x123" },
-        entitlement: { realm_id: 711, metadata_1: 0, metadata_2: 0, metadata_3: 0, pass_kind: 2 },
-      },
-    ],
   ]);
   expect(io.seal).toHaveBeenCalledExactlyOnceWith("0x2");
-  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
-  expect(io.admin).toHaveBeenCalledTimes(2);
-  expect(io.seal).toHaveBeenCalledOnce();
 });
 it("grants no Seal in a game whose release has none, and enters it as before", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE - 1;
   io.seal.mockResolvedValue(true);
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
   expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("register_entitlement", expect.anything());
   expect(io.seal).not.toHaveBeenCalled();
-});
-it("grants a free home its held Seal and nothing to an account that holds none", async () => {
-  release = nativeReleaseConstants.SEAL_RELEASE;
-  const free = { ...claim, realmId: null };
-  expect(await registerHomeSource(target, free)).toEqual({});
-  expect(io.admin).not.toHaveBeenCalled();
-  io.seal.mockResolvedValue(true);
-  expect(await registerHomeSource(target, free)).toEqual({});
-  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
 });
 it("grants a Seal redeemed after entry without touching the home's source", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
   registered = entitlement;
   io.seal.mockResolvedValue(true);
-  const redeemed = { ...claim, realmId: null, sealOnly: true as const };
-  expect(await registerHomeSource(target, redeemed)).toEqual({});
-  expect(await registerHomeSource(target, redeemed)).toEqual({});
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
   expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
 });
 it("asks for a retry when identity cannot say or the Seal RPC is down, maps non-idempotent Seal reverts to 409, and treats concurrent seal_already_held as idempotent success", async () => {
   release = nativeReleaseConstants.SEAL_RELEASE;
   io.seal.mockRejectedValue(new Error("down"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({
     status: 503,
     code: "seal_check_unavailable",
   });
   io.seal.mockResolvedValue(true);
   io.admin.mockRejectedValue(new Error("refused"));
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
+  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({
     status: 503,
     code: "seal_grant_unavailable",
   });
@@ -176,28 +164,13 @@ it("asks for a retry when identity cannot say or the Seal RPC is down, maps non-
   io.admin.mockRejectedValue(
     new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('game ended')." }),
   );
-  await expect(registerHomeSource(target, claim)).rejects.toMatchObject({ status: 409, code: "game_ended" });
+  await expect(registerHomeSource(target, sealClaim)).rejects.toMatchObject({ status: 409, code: "game_ended" });
   io.admin.mockReset();
-  io.admin
-    .mockRejectedValueOnce(
-      new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
-    )
-    .mockResolvedValueOnce(undefined);
-  expect(await registerHomeSource(target, claim)).toEqual({ realmId: 711 });
-  expect(io.admin.mock.calls).toEqual([
-    ["grant_seal", { game_id: 7, account: "0x123" }],
-    [
-      "register_entitlement",
-      {
-        key: { game_id: 7, owner: "0x123" },
-        entitlement: { realm_id: 711, metadata_1: 0, metadata_2: 0, metadata_3: 0, pass_kind: 2 },
-      },
-    ],
-  ]);
   io.admin.mockRejectedValueOnce(
     new Error("shard_invoke_reverted", { cause: "Execution failed. Failure reason: 0x0 ('seal already held')." }),
   );
-  expect(await registerHomeSource(target, { ...claim, realmId: null, sealOnly: true })).toEqual({});
+  expect(await registerHomeSource(target, sealClaim)).toEqual({});
+  expect(io.admin).toHaveBeenCalledExactlyOnceWith("grant_seal", { game_id: 7, account: "0x123" });
   io.seal.mockResolvedValue(false);
   io.admin.mockRejectedValue(new Error("shard_receipt_unavailable"));
   await expect(registerHomeSource(target, claim)).rejects.toMatchObject({
