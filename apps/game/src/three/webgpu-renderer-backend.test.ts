@@ -744,3 +744,59 @@ describe("createWebGPURendererBackend", () => {
     },
   );
 });
+
+const startOnDevice = async (maxStorageBuffersInVertexStage: number) => {
+  const device = Object.assign(new EventTarget(), { limits: { maxStorageBuffersInVertexStage } });
+  const webGpuRenderer = Object.assign(createRendererSurface(), {
+    backend: { device: undefined as typeof device | undefined, isWebGPUBackend: true },
+    init: vi.fn(async () => {
+      webGpuRenderer.backend.device = device;
+    }),
+  });
+  const webGlRenderer = Object.assign(createRendererSurface("webgl2-fallback"), { init: vi.fn(async () => {}) });
+  const backend = createWebGPURendererBackend(
+    { postProcessing: true, isMobileDevice: true, pixelRatio: 1, requestedMode: "webgpu-auto" },
+    {
+      createFinish: drawsThrough,
+      createRenderer: vi.fn(async ({ forceWebGL }: { forceWebGL: boolean }) => ({
+        renderer: forceWebGL ? webGlRenderer : webGpuRenderer,
+      })),
+      now: vi.fn(() => 10),
+    },
+  );
+  const diagnostics = await backend.initialize();
+  return { diagnostics, device, webGpuRenderer, renderer: backend.renderer };
+};
+
+it("starts on WebGL2 where WebGPU offers only its compatibility level, with no storage buffers in vertex shaders", async () => {
+  const warnings = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { diagnostics, webGpuRenderer, renderer } = await startOnDevice(0);
+
+  expect(diagnostics).toMatchObject({ activeMode: "webgl2-fallback", fallbackReason: "webgpu-compatibility-only" });
+  expect(webGpuRenderer.dispose).toHaveBeenCalledTimes(1);
+  expect(renderer).not.toBe(webGpuRenderer);
+  warnings.mockRestore();
+});
+
+it("stays on WebGPU where the device reads storage buffers in vertex shaders", async () => {
+  const { diagnostics, renderer, webGpuRenderer } = await startOnDevice(8);
+
+  expect(diagnostics).toMatchObject({ activeMode: "webgpu", fallbackReason: null });
+  expect(renderer).toBe(webGpuRenderer);
+});
+
+it("reports the device's first GPU validation error loudly, once", async () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { device } = await startOnDevice(8);
+  const validationError = (message: string) =>
+    Object.defineProperty(new Event("uncapturederror"), "error", { value: { message } });
+
+  device.dispatchEvent(validationError("bind group layout is invalid"));
+  device.dispatchEvent(validationError("pipeline layout is invalid"));
+
+  const reports = errors.mock.calls.filter(([line]) => String(line).includes('kind="validation_error"'));
+  expect(reports).toEqual([
+    ['[RendererFailure] kind="validation_error" renderer_mode="webgpu" error="bind group layout is invalid"'],
+  ]);
+  errors.mockRestore();
+});

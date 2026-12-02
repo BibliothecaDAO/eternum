@@ -5,6 +5,7 @@ import type { Lens } from "./map-finish";
 
 export type RendererActiveMode = "webgpu" | "webgl2-fallback";
 export type RendererFallbackReason =
+  | "webgpu-compatibility-only"
   | "webgpu-device-lost"
   | `webgpu-init-error:${string}`
   | "webgpu-init-timeout"
