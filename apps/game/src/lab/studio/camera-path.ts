@@ -15,6 +15,7 @@ export interface StudioPose {
   turn: number;
   /** Vertical field of view, degrees: about 25 is a long lens, 38 the game's own. */
   fov: number;
+  bokeh?: number;
 }
 
 type Ease = "linear" | "in" | "out" | "inOut";
@@ -39,6 +40,7 @@ export interface StudioPath {
 }
 
 const MAX_TILT = 89;
+const SIGHT_SAMPLES = 24;
 
 const EASES: Record<Ease, (x: number) => number> = {
   linear: (x) => x,
@@ -65,6 +67,17 @@ export function poseAt(path: StudioPath, seconds: number, start: StudioPose): St
     return blendPoses(from.pose, to.pose, progress);
   }
   return keys[keys.length - 1].pose;
+}
+
+export function sightLines(
+  path: StudioPath,
+  start: StudioPose,
+): { eye: [number, number, number]; target: [number, number, number] }[] {
+  const seconds = pathDuration(path);
+  return Array.from({ length: SIGHT_SAMPLES + 1 }, (_, index) => {
+    const pose = poseAt(path, (seconds * index) / SIGHT_SAMPLES, start);
+    return { eye: cameraPosition(pose), target: pose.target };
+  });
 }
 
 /** Where the camera sits for a pose. */
@@ -110,6 +123,7 @@ function blendPoses(from: StudioPose, to: StudioPose, progress: number): StudioP
     tilt: mix(from.tilt, to.tilt),
     turn: mix(from.turn, to.turn),
     fov: mix(from.fov, to.fov),
+    ...(from.bokeh !== undefined || to.bokeh !== undefined ? { bokeh: mix(from.bokeh ?? 0, to.bokeh ?? 0) } : {}),
   };
 }
 

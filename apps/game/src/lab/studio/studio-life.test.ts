@@ -1,10 +1,13 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import type { ProceduralTerrainDebugRendererHandle } from "@/three/debug/procedural-terrain-debug-renderer";
-import { createStudioBridge } from "./bridge";
+import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+
+import { createStudioBridge, type StudioWorld } from "./bridge";
+import { cameraPosition, pathDuration, poseAt } from "./camera-path";
+import { STUDIO_PLACES } from "./fixture";
 import { StudioStage } from "./stage";
-import { STUDIO_TAKES } from "./takes";
+import { STUDIO_TAKES, takePath } from "./takes";
 
 const FRAME = 1 / 60;
 
@@ -17,13 +20,11 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
   const terrain = {
     sampleSurface: () => ({ height: 0 }),
     sampleHeight: () => 0,
-    queueShroudReveal: vi.fn(),
     present: vi.fn(),
-    cancelShroudReveals: vi.fn(),
+    refreshPropOccupancy: vi.fn(),
   };
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },
-    pages: [{}, {}, {}, {}],
   });
   return stage;
 }
@@ -37,9 +38,25 @@ async function rollFrames(stage: StudioStage, speed: number, settled: () => bool
 }
 
 function bridgeOver(stage: StudioStage) {
-  const view = { setClean: vi.fn(), setTake: vi.fn((name: string | null) => name === null && stage.pose()) };
-  const renderer = { strike: vi.fn(), setClock: vi.fn() } as unknown as ProceduralTerrainDebugRendererHandle;
-  return { view, bridge: createStudioBridge(stage, renderer, view) };
+  const view = {
+    setClean: vi.fn(),
+    setLight: vi.fn(),
+    setTake: vi.fn((name: string | null) => name === null && stage.pose()),
+    frame: () => "landscape" as const,
+  };
+  const world: StudioWorld = {
+    strike: vi.fn(),
+    setClock: vi.fn(),
+    setLight: vi.fn(),
+    setWeather: vi.fn(),
+    setSun: vi.fn(),
+    hold: vi.fn(),
+    frame: vi.fn(async (seconds: number) => {
+      stage.update(seconds);
+      return new Blob();
+    }),
+  };
+  return { view, world, bridge: createStudioBridge(stage, world, view) };
 }
 
 describe.each([0.25, 1, 2])("at world speed %s×", (speed) => {
@@ -57,14 +74,6 @@ describe.each([0.25, 1, 2])("at world speed %s×", (speed) => {
     expect(played).toEqual(cues.toSorted((a, b) => a.at - b.at).map((cue) => cue.trigger));
   });
 
-  it("the exploration uncovers all three hexes and the explorer arrives before the take ends", async () => {
-    const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-    let ended = false;
-    void stage.play(STUDIO_TAKES.explore.path(stage.places())).then(() => (ended = true));
-    await rollFrames(stage, speed, () => ended);
-    expect(stage.status()).toMatchObject({ explored: 3, walking: false });
-  });
-
   it("the Hyperstructure take leaves the tower complete", async () => {
     const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
     let ended = false;
@@ -79,9 +88,9 @@ describe("what is rolling", () => {
     const stage = stageOnBareLand();
     const { view, bridge } = bridgeOver(stage);
     const first = bridge.take("battle");
-    const second = bridge.take("explore");
+    const second = bridge.take("realm-tiers");
     await first;
-    expect(view.setTake.mock.calls).toEqual([["battle"], ["explore"]]);
+    expect(view.setTake.mock.calls).toEqual([["battle"], ["realm-tiers"]]);
     await rollFrames(stage, 1, () => view.setTake.mock.calls.length > 2);
     await second;
     expect(view.setTake).toHaveBeenLastCalledWith(null);
@@ -130,11 +139,87 @@ describe("the set", () => {
     stage.dispose();
   });
 
+  it("gives the set its trees and its light back on a reset", () => {
+    const stage = stageOnBareLand();
+    const { world, view, bridge } = bridgeOver(stage);
+    void bridge.take("realm-tiers");
+    bridge.reset();
+    const occupied = vi.mocked(stage["context"]!.terrain.refreshPropOccupancy).mock.lastCall![0];
+    expect(occupied(7, 5)).toBe(false);
+    expect(vi.mocked(world.setSun).mock.lastCall).toEqual([null]);
+    expect(vi.mocked(view.setLight).mock.lastCall).toEqual(["noon"]);
+  });
+
   it("stands everything again on a reset", () => {
     const stage = stageOnBareLand();
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "hyperstructure", "battle", "explorer"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle"]);
+  });
+
+  it.each(["landscape", "portrait"] as const)(
+    "films the realm in %s with no guard in front of it or behind it on screen, and guards still beside it",
+    (frame) => {
+      const stage = stageOnBareLand();
+      const armies = { place: vi.fn(), withdraw: vi.fn() };
+      Object.assign(stage, { armies });
+      const start = stage.pose();
+      const path = takePath(STUDIO_TAKES["realm-tiers"], stage.places(), frame);
+      void stage.play(path);
+      const guards: readonly { col: number; row: number }[] = STUDIO_PLACES.guards;
+      const standing = armies.place.mock.calls.map(([army]) => army.hex).filter((hex) => guards.includes(hex));
+      const realm = terrainHexToWorld(STUDIO_PLACES.realm.col, STUDIO_PLACES.realm.row);
+      const eyes = Array.from({ length: 105 }, (_, tenth) => cameraPosition(poseAt(path, tenth / 10, start)));
+      const asideOfLens = ({ col, row }: { col: number; row: number }, [eyeX, , eyeZ]: [number, number, number]) => {
+        const guard = terrainHexToWorld(col, row);
+        const lens = { x: eyeX - realm.x, z: eyeZ - realm.z };
+        return Math.abs((guard.x - realm.x) * lens.z - (guard.z - realm.z) * lens.x) / Math.hypot(lens.x, lens.z);
+      };
+      const overRealm = (hex: { col: number; row: number }) => eyes.some((eye) => asideOfLens(hex, eye) < 0.9);
+      expect(standing.filter(overRealm)).toEqual([]);
+      expect(standing.length).toBeGreaterThanOrEqual(2);
+    },
+  );
+});
+
+describe("a recording", () => {
+  it("steps the take frame by frame at the rate asked, sends every frame in order and gives the world back", async () => {
+    const played: string[] = [];
+    const stage = stageOnBareLand((trigger, args) => {
+      played.push(trigger);
+      if (trigger !== "strike") stage.trigger(trigger as never, args);
+    });
+    const { world, bridge } = bridgeOver(stage);
+    const posted: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        posted.push(url);
+        return { ok: true, status: 200 };
+      }),
+    );
+    const sink = "http://127.0.0.1:1/frame";
+    const realNow = performance.now;
+    const realRandom = Math.random;
+    const stamps: number[] = [];
+    vi.mocked(world.frame).mockImplementation(async (seconds) => {
+      stage.update(seconds);
+      stamps.push(performance.now());
+      return new Blob();
+    });
+    const result = await bridge.record({ take: "battle", frame: "landscape", fps: 30, sink });
+    vi.unstubAllGlobals();
+    const frames = Math.ceil((pathDuration(STUDIO_TAKES.battle.path(stage.places())) + 0.6) * 30);
+    expect(result.frames).toBe(frames);
+    expect(vi.mocked(world.frame).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
+    expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
+    expect(played).toEqual(["attack", "defeat"]);
+    expect(vi.mocked(world.hold).mock.calls).toEqual([[true], [false]]);
+    expect(
+      stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&
+        stamps.length === frames + 1,
+    ).toBe(true);
+    expect([performance.now, Math.random]).toEqual([realNow, realRandom]);
   });
 });

@@ -1,4 +1,4 @@
-import { SEASON_REWARD_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { SEASON_REWARD_WORDS, SHOP_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon, type IconMeaning } from "@/ui/design-system/icon";
 import {
   IdentityRequestError,
@@ -11,6 +11,7 @@ import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-
 import { lazy, Suspense, useState } from "react";
 
 import { noteDefaultWallet, useDefaultWallet } from "@/hooks/context/default-wallet";
+import { useCopy } from "@/hooks/use-copy";
 import {
   identityClient,
   identityUsername,
@@ -383,26 +384,42 @@ const WalletCard = ({
   address: string;
   name?: string;
   chip: { icon: IconMeaning; word: string } | null;
-}) => (
-  <div className="flex min-h-[64px] items-center gap-3 rounded-xl border border-app-line-strong bg-app-well px-3.5">
-    <SemanticIcon name="backpack" size={38} />
-    <span className="flex flex-col">
-      {name && <span className="text-app-strong text-app-ink">{name}</span>}
-      <span
-        className={cn("whitespace-nowrap", name ? "text-app-label text-app-muted" : "text-app-strong text-app-ink")}
-      >
-        {shortAddress(address)}
-      </span>
-    </span>
-    {chip && (
-      <span className="ml-auto">
-        <AppChip tone="good" icon={chip.icon}>
-          {chip.word}
-        </AppChip>
-      </span>
-    )}
-  </div>
-);
+}) => {
+  const { copy, copied, failed } = useCopy<"address">();
+  const done = copied("address");
+  return (
+    <>
+      <div className="flex min-h-[64px] items-center gap-3 rounded-xl border border-app-line-strong bg-app-well px-3.5">
+        <SemanticIcon name="backpack" size={38} />
+        <span className="flex flex-col">
+          {name && <span className="text-app-strong text-app-ink">{name}</span>}
+          <button
+            type="button"
+            data-copy-address
+            aria-label={done ? SHOP_WORDS.copied : WALLET_WORDS.copyAddress}
+            title={done ? SHOP_WORDS.copied : WALLET_WORDS.copyAddress}
+            onClick={() => copy("address", address)}
+            className={cn(
+              "flex items-center gap-1 whitespace-nowrap",
+              name ? "text-app-label text-app-muted" : "text-app-strong text-app-ink",
+            )}
+          >
+            {shortAddress(address)}
+            <SemanticIcon name={done ? "check" : "copy"} size={18} />
+          </button>
+        </span>
+        {chip && (
+          <span className="ml-auto">
+            <AppChip tone="good" icon={chip.icon}>
+              {chip.word}
+            </AppChip>
+          </span>
+        )}
+      </div>
+      {failed && <p className="text-app-body text-app-bad">{WALLET_WORDS.copyAddressFailed}</p>}
+    </>
+  );
+};
 
 const PrizesGoHere = () => (
   <p className="flex items-center gap-2 text-app-body text-app-muted">

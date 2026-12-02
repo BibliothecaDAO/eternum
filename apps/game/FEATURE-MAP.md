@@ -968,7 +968,9 @@ breathe on the fey's). Instance phases differ; clearing a site removes its guard
 beasts and their landmarks share the settlements' south-facing orientation, toward the fixed map camera at every hex and
 zoom. The idle motion remains in model-local coordinates.
 
-`/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer.
+`/lab/biomes?beasts=1` shows every beast of the table, rigged and static, on each biome and layer. Art → **Motion**
+(`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast. Studio → **Set**
+(`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its
 committed `asset-sources/tripo/` source GLB and `fit.json` through `ship-model.mjs`; `verify:fallen-realm` checks
@@ -995,12 +997,12 @@ checkout), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Sea
 Seal** hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its
 bonus to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
 Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
-exists it says the Ancient Seal is held), the **Match Supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
+exists it says the Ancient Seal is held), the **Game supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
 Relics** with owned badges, plus **Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10
 bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row
 with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows
-the full **Ancient Seal** card with the Season 1 Realm skin (painted in the Realm's Aspect) and **Have a code?**. Kit
-lab: `shop`, `shop-ready`, `shop-held`.
+the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`,
+`shop-held`.
 
 **Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **+
 Get**, **Get Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's

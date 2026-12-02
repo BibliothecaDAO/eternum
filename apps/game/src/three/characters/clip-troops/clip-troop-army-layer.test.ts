@@ -214,7 +214,7 @@ describe("the clip troop army layer", () => {
     }
   });
 
-  it("lands every strike's blow, a second strike before the first ends included, and sends a volley at the strike's release, the blow landing with it", async () => {
+  it("lands every strike's blow, a second strike before the first ends included, and the strike's impact at its release, the blow with it", async () => {
     const scene = new Scene();
     const layer = new ClipTroopArmyLayer(scene, undefined, {
       loadTemplate: async () => fakeClipTroopTemplate(["idle", "run", "attack", "hit"]),
@@ -235,20 +235,17 @@ describe("the clip troop army layer", () => {
     await new Promise((settled) => setTimeout(settled, 0));
     expect(landed).toEqual(["first", "second"]);
 
-    let landArrows = () => {};
-    const sends = vi.fn(() => new Promise<void>((landed) => (landArrows = landed)));
+    const lands = vi.fn();
     let blown = false;
-    void layer.fight(1, 2, origin, target, sends).then(() => (blown = true));
+    void layer.fight(1, 2, origin, target, lands).then(() => (blown = true));
     const settle = () => new Promise((settled) => setTimeout(settled, 0));
     layer.update(0.1);
     await settle();
-    expect(sends).not.toHaveBeenCalled();
+    expect(lands).not.toHaveBeenCalled();
+    expect(blown).toBe(false);
     layer.update(0.1);
     await settle();
-    expect(sends).toHaveBeenCalledTimes(1);
-    expect(blown).toBe(false);
-    landArrows();
-    await settle();
+    expect(lands).toHaveBeenCalledTimes(1);
     expect(blown).toBe(true);
   });
 

@@ -168,6 +168,28 @@ describe("prepareTerrainPage", () => {
     }
   });
 
+  it("lays a layer's Rift on its own carved ground and every other layer tile on basalt", () => {
+    const layerCell = (col: number, row: number, surface: 1 | "ethereal"): TerrainCellInput => ({
+      ...cell(col, row, BiomeType.Grassland),
+      surfacePresentation: surface,
+    });
+    const page = (surface: 1 | "ethereal") =>
+      prepareTerrainPage({
+        ...createRequest([layerCell(0, 0, surface), layerCell(1, 1, surface), layerCell(2, 1, surface)]),
+        settlementAnchors: [{ col: 1, row: 1, level: 1, structureId: "rift", structureType: StructureType.Rift }],
+        ...(surface === "ethereal" ? { surfacePresentation: "ethereal" as const } : {}),
+      });
+    const rift = terrainHexToWorld(1, 1);
+
+    const layer = page(1);
+    expect(Array.from(layer.riftInstances!)).toEqual([Math.fround(rift.x), Math.fround(rift.z), 1]);
+    expect(layer.basaltInstances!.length).toBe(6);
+
+    const ethereal = page("ethereal");
+    expect(ethereal.riftInstances).toBeNull();
+    expect(ethereal.basaltInstances!.length).toBe(9);
+  });
+
   it("reads a cell whose exploration and biome disagree by its biome, so an explored tile has ground", () => {
     const disagreeing = [
       { ...cell(0, 0, BiomeType.Grassland), explored: false },

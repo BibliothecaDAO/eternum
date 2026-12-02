@@ -2574,12 +2574,13 @@
         "inputs": {
           "apps/game/src/three/structures/reward-tile-kit.ts": "383a5015a70c1a06fb36ca60c5b1f57637d69fe9f03b1b0d86bce2d5d7a536a2",
           "apps/game/src/three/structures/procgen-masonry-material.ts": "6561b0409bd94d3d9a389219f8117c86f0b7a633f07153059d462eccdf0693bd",
-          "apps/game/src/three/structures/rift-kit.ts": "47797470df3fc73b8ac49c41f1fc025c218f49e38ce87c842ef029a50f466a48",
+          "apps/game/src/three/structures/rift-kit.ts": "6c7b78efa8572014ceb4bdca385845a8e02c985b2f3bd7101f5aa493484bf748",
           "apps/game/src/three/terrain/terrain-rift.ts": "071f486dbbfeadd7110fe6e2d7e9aad60602d2ed827d418ade754efda27a0db1",
           "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
+          "apps/game/src/three/terrain/terrain-rift-shell.ts": "f6c696ea6e744de8623599a5cccb3c19cc22f21063f5f9b7e2a5c103b22b2b7f",
           "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
         },
-        "sha256": "902bf6e37c85da1effb73abfeb680bf2bb06c8a3188f23defb3f87552b5df89e"
+        "sha256": "0aa1d4525c0b7f70be387b163737fcec7e7dd0101f2a67478328ca319e1552b4"
       }
     },
     {

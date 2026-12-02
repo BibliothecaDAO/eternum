@@ -1,22 +1,20 @@
 import { TROOP_TIERS, TroopType } from "@bibliothecadao/types";
 
-import type { LabClock, ProceduralTerrainDebugRendererHandle } from "@/three/debug/procedural-terrain-debug-renderer";
+import type { LabClock } from "@/three/debug/lab-world";
 import { WeatherType } from "@/three/managers/weather-manager";
-import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 
-import type { StudioPath, StudioPose } from "./camera-path";
 import type { StudioTroop } from "./armies";
+import { pathDuration, type StudioPath, type StudioPose } from "./camera-path";
 import { STUDIO_TRIGGERS, type StudioStage, type StudioTrigger } from "./stage";
-import { STUDIO_TAKES, isStudioTake } from "./takes";
-
-/** Times of day by name, as the game's day names them. */
-export const STUDIO_LIGHTS = {
-  night: 0,
-  morning: DAY_PHASE_PROGRESS.morning,
-  noon: DAY_PHASE_PROGRESS.afternoon,
-  afternoon: DAY_PHASE_PROGRESS.lateAfternoon,
-  dusk: DAY_PHASE_PROGRESS.dusk,
-} as const;
+import {
+  STUDIO_FRAMES,
+  STUDIO_LIGHTS,
+  STUDIO_TAKES,
+  isStudioTake,
+  takePath,
+  type StudioFrame,
+  type StudioLight,
+} from "./takes";
 
 export const STUDIO_TROOPS = {
   knight: TroopType.Knight,
@@ -24,26 +22,45 @@ export const STUDIO_TROOPS = {
   paladin: TroopType.Paladin,
 } as const;
 
+const RECORD_TAIL_SECONDS = 0.6;
+const RECORD_SEED = 20261201;
+
 type TroopName = keyof typeof STUDIO_TROOPS;
 type TroopChoice = { type?: TroopName; tier?: 1 | 2 | 3 };
 
-/**
- * What a script films with, on `window.__studio`: the same calls the panel makes. Every call that plays something
- * returns a promise that settles when it has played, so a recorder can stop on it.
- */
+export interface StudioWorld {
+  strike(): void;
+  setClock(clock: LabClock): void;
+  setLight(cycleProgress: number): void;
+  setWeather(weather: WeatherType): void;
+  setSun(from: [number, number, number] | null): void;
+  hold(held: boolean): void;
+  frame(seconds: number): Promise<Blob>;
+}
+
+export interface StudioRecording {
+  take: string;
+  frame: StudioFrame;
+  fps: number;
+  sink: string;
+}
+
 export function createStudioBridge(
   stage: StudioStage,
-  renderer: ProceduralTerrainDebugRendererHandle,
-  view: { setClean(clean: boolean): void; setTake(take: string | null): void },
+  world: StudioWorld,
+  view: {
+    setClean(clean: boolean): void;
+    setTake(take: string | null): void;
+    setLight(light: StudioLight): void;
+    frame(): StudioFrame;
+  },
 ) {
-  let clock: LabClock = { scale: 1, fixedStep: false };
+  let clock: LabClock = { scale: 1 };
   const trigger = (name: string, args: Record<string, unknown> = {}) => {
     if (!isStudioTrigger(name)) throw new Error(`Unknown studio trigger: ${name}`);
-    if (name === "strike") renderer.strike();
+    if (name === "strike") world.strike();
     else stage.trigger(name, args);
   };
-  // The view shows what is rolling. Only the playback started last, on a stage still up, may say it has ended: one a
-  // take, a path or a reset replaced, or one the page left behind, settles without a word.
   let rolling = 0;
   const roll = async (label: string, path: StudioPath) => {
     const playback = ++rolling;
@@ -51,22 +68,60 @@ export function createStudioBridge(
     const live = await stage.play(path);
     if (live && playback === rolling) view.setTake(null);
   };
-  const playTake = (name: string) => {
+  const lightSet = (light: StudioLight, sun: [number, number, number] | null) => {
+    world.setLight(STUDIO_LIGHTS[light]);
+    world.setSun(sun);
+    view.setLight(light);
+  };
+  const takeOnSet = (name: string, frame: StudioFrame) => {
     if (!isStudioTake(name)) throw new Error(`Unknown studio take: ${name}`);
     stage.reset(STUDIO_TAKES[name].cast);
-    return roll(name, STUDIO_TAKES[name].path(stage.places()));
+    lightSet(STUDIO_TAKES[name].light, STUDIO_TAKES[name].sun);
+    return takePath(STUDIO_TAKES[name], stage.places(), frame);
+  };
+  const record = async ({ take, frame, fps, sink }: StudioRecording) => {
+    const random = Math.random;
+    const now = performance.now;
+    let recordedMs = performance.now();
+    Math.random = seededRandom(RECORD_SEED);
+    performance.now = () => recordedMs;
+    world.hold(true);
+    world.setClock({ scale: 1 });
+    try {
+      const path = takeOnSet(take, frame);
+      const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
+      const played = roll(take, path);
+      await world.frame(0);
+      for (let index = 0; index < frames; index += 1) {
+        recordedMs += 1000 / fps;
+        const body = await world.frame(1 / fps);
+        const response = await fetch(`${sink}/${index}`, { method: "POST", body });
+        if (!response.ok) throw new Error(`The recorder refused frame ${index}: ${response.status}`);
+      }
+      stage.stop();
+      await played;
+      return { frames, fps, seconds: frames / fps };
+    } finally {
+      Math.random = random;
+      performance.now = now;
+      world.setClock(clock);
+      world.hold(false);
+    }
   };
   return {
-    version: 1,
+    version: 2,
     trigger,
-    take: playTake,
+    take: (name: string) => roll(name, takeOnSet(name, view.frame())),
     takes: () => Object.keys(STUDIO_TAKES),
+    frames: () => STUDIO_FRAMES,
     triggers: () => [...STUDIO_TRIGGERS],
-    /** Plays a camera path from where the camera is, its cues on time. */
     path: (path: StudioPath) => roll("path", path),
+    record,
     stop: () => stage.stop(),
-    reset: () => stage.reset(),
-    /** Reads the camera, or moves it at once to the given pose (what it leaves out stays). */
+    reset: () => {
+      stage.reset();
+      lightSet("noon", null);
+    },
     pose: (pose?: Partial<StudioPose>) => {
       if (pose) stage.setPose({ ...stage.pose(), ...pose });
       return stage.pose();
@@ -77,18 +132,15 @@ export function createStudioBridge(
         ...(troops.attacker && { attacker: resolveTroop(troops.attacker, stage.status().troops.attacker) }),
         ...(troops.defender && { defender: resolveTroop(troops.defender, stage.status().troops.defender) }),
       }),
-    /** The world's speed: 0.25 to 2, and whether each frame advances it by exactly 1/60 s. */
-    time: (next: Partial<LabClock>) => {
-      clock = { ...clock, ...next, scale: Math.min(2, Math.max(0.05, next.scale ?? clock.scale)) };
-      renderer.setClock(clock);
+    time: (next: { scale?: number }) => {
+      clock = { scale: Math.min(2, Math.max(0.05, next.scale ?? clock.scale)) };
+      world.setClock(clock);
       return clock;
     },
-    light: (time: keyof typeof STUDIO_LIGHTS | number) =>
-      renderer.setCycleProgress(typeof time === "number" ? time : STUDIO_LIGHTS[time]),
-    weather: (weather: `${WeatherType}`) => renderer.setWeather(weather as WeatherType),
-    /** Hides the lab's header and the studio's panel, for a frame with nothing but the world. */
+    light: (light: StudioLight) => lightSet(light, null),
+    weather: (weather: `${WeatherType}`) => world.setWeather(weather as WeatherType),
     clean: (clean = true) => view.setClean(clean),
-    status: () => ({ ...stage.status(), clock, pose: stage.pose() }),
+    status: () => ({ ...stage.status(), clock, pose: stage.pose(), frame: view.frame() }),
   };
 }
 
@@ -100,5 +152,15 @@ function resolveTroop(choice: TroopChoice, current: StudioTroop): StudioTroop {
   return {
     category: choice.type ? STUDIO_TROOPS[choice.type] : current.category,
     tier: choice.tier ? TROOP_TIERS[choice.tier - 1]! : current.tier,
+  };
+}
+
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
   };
 }

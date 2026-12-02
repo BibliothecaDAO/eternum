@@ -148,6 +148,7 @@ export interface PreparedTerrainPage {
   origin: HexPosition;
   /** Three floats per explored ethereal-layer tile: world X, world Z, depth (0 is Eternum’s original surface). */
   basaltInstances?: Float32Array | null;
+  riftInstances?: Float32Array | null;
   borderBuffers?: TerrainBorderBuffers | null;
   buffers: TerrainGeometryBuffers;
   diagnostics: TerrainPageDiagnostics;

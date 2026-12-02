@@ -39,7 +39,6 @@ const view = (label: string, path: string, route: string, View: LazyExoticCompon
   View,
 });
 
-const BOTH: readonly Mode[] = ["blitz", "frontier"];
 const FRONTIER: readonly Mode[] = ["frontier"];
 
 /** Every route the HUD room's In game page draws in its frames, by address. */
@@ -345,7 +344,6 @@ export const ROOMS: LabRoom[] = [
     pages: [
       {
         title: "Set",
-        modes: BOTH,
         views: [
           view(
             "Set",

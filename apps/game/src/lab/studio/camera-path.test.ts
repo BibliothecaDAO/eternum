@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cameraPosition, pathDuration, poseAt, poseFromCamera, type StudioPose } from "./camera-path";
+import { cameraPosition, pathDuration, poseAt, poseFromCamera, sightLines, type StudioPose } from "./camera-path";
 
 const start: StudioPose = { target: [0, 0, 0], distance: 20, tilt: 50, turn: 0, fov: 38 };
 
@@ -62,5 +62,20 @@ describe("a studio pose", () => {
     expect(read.distance).toBeCloseTo(12);
     expect(read.tilt).toBeCloseTo(63);
     expect(read.turn).toBeCloseTo(-120);
+  });
+});
+
+it("follows the sight line from where a path starts to where it ends", () => {
+  const path = {
+    keys: [
+      { t: 0, distance: 10 },
+      { t: 4, target: [3, 0, 0] as [number, number, number], turn: 90 },
+    ],
+  };
+  const lines = sightLines(path, start);
+  expect(lines[0]).toEqual({ eye: cameraPosition({ ...start, distance: 10 }), target: [0, 0, 0] });
+  expect(lines.at(-1)).toEqual({
+    eye: cameraPosition({ ...start, distance: 10, target: [3, 0, 0], turn: 90 }),
+    target: [3, 0, 0],
   });
 });

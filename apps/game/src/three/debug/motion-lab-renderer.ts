@@ -1,6 +1,7 @@
 import { beastOfModel } from "@bibliothecadao/types";
 import { Box3, type Object3D, type PerspectiveCamera, type Scene, Vector3 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { biomesLabLight, biomesLabTerrainRequest } from "@/lab/biomes/biomes-lab-catalog";
 import {
   RESTING_MOTION_CLIP,
   motionGround,
@@ -195,7 +196,7 @@ export async function mountMotionLab(
     const token = ++generation;
     const isCurrent = () => token === generation && !disposed;
     settings = next;
-    const regrounded = await ground.present(motionGround(next.biome), isCurrent);
+    const regrounded = await ground.present(biomesLabTerrainRequest(motionGround(next.biome)), null, isCurrent);
     if (!isCurrent()) return;
     if (regrounded) clearAroundSubject(ground.terrain);
     if (next.subject.id !== shownSubject) await replaceFigure(next.subject, isCurrent);
@@ -216,7 +217,7 @@ export async function mountMotionLab(
     signal.throwIfAborted();
     await update(initial);
     signal.throwIfAborted();
-    world.run(step, () => motionGround(settings.biome));
+    world.run(step, () => biomesLabLight(motionGround(settings.biome)));
     return {
       update,
       status: () => ({

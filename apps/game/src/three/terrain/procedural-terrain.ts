@@ -4,7 +4,6 @@ import type { HexPosition, LayerPlace } from "@bibliothecadao/types";
 import { createDeepFloorMaterial, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
 import { layerOfSurface } from "./layer-biomes";
 import { DEEP_SURFACE_CODE } from "./ethereal-depths";
-import type { GameModeId } from "@/config/game-modes";
 import { TerrainWildlife } from "./terrain-wildlife";
 import { useWorldAppearanceStore } from "@/hooks/store/use-world-appearance-store";
 import {
@@ -28,6 +27,7 @@ import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 
 import { buildBasaltShell } from "./terrain-basalt";
+import { createRiftShell } from "./terrain-rift-shell";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { findNearestTerrainHex, type TerrainWorldCoordinate } from "./terrain-coordinates";
 import { TerrainField } from "./terrain-field";
@@ -144,6 +144,7 @@ export class ProceduralTerrain {
   private deepFloor: MeshStandardNodeMaterial | null = null;
   private readonly deepFloorUniforms: DeepFloorUniforms;
   private basaltGeometry: BufferGeometry | null = null;
+  private riftGeometry: BufferGeometry | null = null;
   private readonly etherealBorders = createEtherealBorderMaterial();
   private surfacePresentation: "world" | "ethereal" = "world";
   private readonly biomeMap = new TerrainBiomeMap();
@@ -171,7 +172,6 @@ export class ProceduralTerrain {
     scene,
   }: {
     streaming?: boolean;
-    gameMode?: GameModeId;
     deepFloor?: DeepFloorUniforms;
     compilePipelines?: PipelineCompiler;
     scene?: Scene;
@@ -198,6 +198,7 @@ export class ProceduralTerrain {
     setActiveTerrainBiomeMap(this.biomeMap.texture);
     this.fogField.applyRevealToMaterial(this.materials.land);
     this.fogField.applyRevealToMaterial(this.materials.layer);
+    this.fogField.applyRevealToMaterial(this.materials.layerRift);
     this.fogField.applyRevealToMaterial(this.materials.water);
     this.fogField.applyRevealToMaterial(this.etherealMaterial);
     this.fogField.applyRevealToMaterial(this.etherealBorders.material);
@@ -446,10 +447,11 @@ export class ProceduralTerrain {
   summarize(preparedPages: readonly PreparedTerrainPage[]): TerrainPresentationDiagnostics {
     this.requireActive();
     const summary = summarizePresentation(preparedPages, this.getPropStats(), this.getShroudStats());
-    if (this.basaltGeometry) summary.geometryBytes += countBufferGeometryBytes(this.basaltGeometry);
+    for (const geometry of [this.basaltGeometry, this.riftGeometry])
+      if (geometry) summary.geometryBytes += countBufferGeometryBytes(geometry);
     for (const prepared of preparedPages) {
       const group = this.pages.get(prepared.request.pageKey)?.group;
-      if (!group || !prepared.basaltInstances) continue;
+      if (!group || !(prepared.basaltInstances ?? prepared.riftInstances)) continue;
       group.traverse((object) => {
         if (!(object instanceof InstancedMesh) || !object.userData.basaltInstances) return;
         summary.geometryBytes += object.instanceMatrix.array.byteLength;
@@ -470,6 +472,7 @@ export class ProceduralTerrain {
             material: Array.isArray(object.material)
               ? object.material.map((material) => material.name).join(",")
               : object.material.name,
+            layerGround: [object.material].flat().every((material) => material.userData.layerGround === true),
             instances: object.count,
           },
         ];
@@ -548,6 +551,8 @@ export class ProceduralTerrain {
     this.deepFloor = null;
     this.basaltGeometry?.dispose();
     this.basaltGeometry = null;
+    this.riftGeometry?.dispose();
+    this.riftGeometry = null;
     this.presentationGroup.clear();
     this.object3d.clear();
     this.pageWorker?.dispose();
@@ -560,6 +565,7 @@ export class ProceduralTerrain {
     new Set([
       this.materials.land,
       this.materials.layer,
+      this.materials.layerRift,
       this.materials.water,
       this.etherealMaterial,
       this.etherealBorders.material,
@@ -697,6 +703,14 @@ export class ProceduralTerrain {
           group.add(mesh);
         }
       }
+      if (preparedPage.riftInstances) {
+        this.riftGeometry ??= createLayerRiftGeometry();
+        for (const [depth, tiles] of groupBasaltByDepth(preparedPage.riftInstances)) {
+          const mesh = createBasaltPageMesh(new Float32Array(tiles), this.materials.layerRift, this.riftGeometry);
+          mesh.userData.surfaceDepth = depth;
+          group.add(mesh);
+        }
+      }
       if (preparedPage.borderBuffers) {
         group.add(createBorderMesh(preparedPage.borderBuffers, this.etherealBorders.material));
       }
@@ -766,6 +780,12 @@ function createBasaltPageMesh(
   mesh.instanceMatrix.needsUpdate = true;
   // Keep createInstancedMesh's first-draw backend setup hook intact.
   return mesh;
+}
+
+function createLayerRiftGeometry(): BufferGeometry {
+  const geometry = createRiftShell().translate(0, TERRAIN_GROUND_HEIGHT, 0);
+  geometry.userData.sharedTerrain = true;
+  return geometry;
 }
 
 function createBasaltGeometry(): BufferGeometry {

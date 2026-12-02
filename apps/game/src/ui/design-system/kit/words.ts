@@ -1722,7 +1722,7 @@ export const SHOP_WORDS = {
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
   questFragments: (days: number | null) => `${FRAGMENTS} per daily quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
-  realmSkin: "Realm skin",
+  aspectSkins: "Aspect skins",
   packsHeading: "Packs",
   fragmentsHeading: FRAGMENTS,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
@@ -1746,6 +1746,7 @@ export const SHOP_WORDS = {
   pass: ANCIENT_SEAL,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
   fragmentsOnly: `${FRAGMENTS} only`,
+  skinsIncluded: (count: number) => `All ${formatCount(count, "Aspect skin", "Aspect skins")}`,
   bonusHeld: (holder: string) => `Your ${holder} already gives the daily quest rewards bonus`,
   bonusRaised: (holder: string, from: number, to: number) =>
     `Your ${holder} gives +${formatExact(from)}% daily quest rewards. This raises it to +${formatExact(to)}%.`,
@@ -1754,7 +1755,7 @@ export const SHOP_WORDS = {
   short: (held: number, more: number, cents: number) =>
     `You have ${formatExact(held)}. Get ${formatExact(more)} more for ${formatDollars(cents)}.`,
   getFragmentsShort: "+ Get",
-  suppliesHeading: "Match Supplies",
+  gameSupplies: "Game supplies",
   refused: {
     seal_already_held: `You already hold the ${ANCIENT_SEAL} for this season.`,
     pack_already_claimed: "You already bought this once-only pack.",
@@ -2279,6 +2280,8 @@ export const WALLET_WORDS = {
   newCode: "New code",
   confirmInWallet: "Confirm in your wallet",
   canReceive: "Ready",
+  copyAddress: "Copy address",
+  copyAddressFailed: "Could not copy address",
   newWalletWaits: (hours: number) =>
     `A wallet is paid once linked for ${hours} hours, your first too. One that replaces another also waits ${hours} hours from its first payout request`,
   replace: "Replace",

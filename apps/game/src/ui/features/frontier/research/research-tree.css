@@ -171,16 +171,6 @@
   opacity: 0.8;
 }
 
-.research-mobile-branches {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: theme(spacing[1.5]);
-  background: var(--hud-surface-to);
-}
-
 .research-mobile-eras {
   position: relative;
   z-index: 2;
@@ -703,18 +693,9 @@
     padding-inline: 6px;
   }
 
-  .research-mobile-branches,
   .research-era-band__cols {
     gap: theme(spacing.1);
   }
-}
-
-[data-hud-form="tablet"] .research-mobile-branches {
-  gap: theme(spacing.3);
-}
-
-[data-hud-form="tablet"] .research-track__head {
-  padding: theme(spacing.2);
 }
 
 [data-hud-form="tablet"] .research-mobile-eras {

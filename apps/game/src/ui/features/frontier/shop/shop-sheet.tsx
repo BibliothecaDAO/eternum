@@ -384,7 +384,7 @@ const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
   SealChoice: ({ tabs, value, onChange }) => <HudTabs tabs={tabs} value={value} onChange={onChange} />,
   Line: ({ line }) => <span className="text-hud-label text-hud-muted">{line}</span>,
   OtherPay: ({ pay }) => (
-    <HudButton kind="secondary" data-shop-pay={pay.kind} disabled={pay.disabled} onClick={pay.onPay}>
+    <HudButton kind="secondary" data-shop-pay={pay.kind} disabled={pay.disabled} busy={pay.busy} onClick={pay.onPay}>
       {pay.verb}
     </HudButton>
   ),
@@ -424,7 +424,7 @@ const SuppliesShelf = ({
   buyingItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
 }) => (
-  <OfferSection title={SHOP_WORDS.suppliesHeading} cue={SHOP_WORDS.fragmentsOnly}>
+  <OfferSection title={SHOP_WORDS.gameSupplies} cue={SHOP_WORDS.fragmentsOnly}>
     <OfferShelf data-shop-items="">
       {SHOP_ITEM_KINDS.map((kind) => (
         <OfferTile

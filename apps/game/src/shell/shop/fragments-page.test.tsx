@@ -132,10 +132,12 @@ vi.mock("../profile/profile-pages", () => ({
 
 import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError } from "@realms-world/identity";
-import { ANCIENT_SEAL, formatCharge } from "@bibliothecadao/types";
+import { ANCIENT_SEAL, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
   SEAL_PRICE_CENTS,
+  SHOP_ITEM_KINDS,
+  SHOP_ITEM_PRICE,
   SHOP_PACK_PRICE_CENTS,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
@@ -156,7 +158,6 @@ import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
 import {
   CANCEL,
   CLOSE,
-  COSMETICS_WORDS,
   FRAGMENTS_PAGE_WORDS,
   SEAL_CODE_WORDS,
   SEASON_ERROR,
@@ -654,7 +655,7 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
   expect(page.textContent).toContain(SEAL_CODE_WORDS.held);
   expect(sounds.play).toHaveBeenCalledWith("shop.reward");
   const reveal = document.querySelector(`[role="dialog"][aria-label="${SHOP_WORDS.sealYours}"]`);
-  expect(reveal?.textContent).toContain(SHOP_WORDS.realmSkin);
+  expect(reveal?.textContent).toContain(SHOP_WORDS.aspectSkins);
   await press(document.body, SHOP_WORDS.collect);
   expect(document.querySelector(`[aria-label="${SHOP_WORDS.sealYours}"]`)).toBeNull();
   expect(price).not.toHaveBeenCalled();
@@ -751,6 +752,37 @@ it.each([["BuySeal"], ["BuyGiftSeal"]] as const)(
     }
   },
 );
+
+it("leads the app's Seal confirm with its dollar price and offers its Fragments price beside it, for me and as a gift", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  const page = await mount("/shop");
+  await openSealConfirm(page);
+  for (const sealFor of [SHOP_WORDS.forMe, SHOP_WORDS.asGift]) {
+    await chooseSealFor(sealFor);
+    expect(payInConfirm("dollars")?.dataset.kind).toBe("primary");
+    expect(payInConfirm("fragments")?.dataset.kind).toBe("secondary");
+  }
+});
+
+it("lists every game supply the game's catalog sells beside the code field, under one heading, with its name and Fragment price", async () => {
+  directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
+  const page = await mount("/shop");
+  await vi.waitFor(() => expect(page.querySelector(".shop-code-row [data-seal-code]")).not.toBeNull());
+  const supplies = page.querySelector(".shop-code-row [data-shop-supplies]");
+  expect(supplies?.querySelector("[data-shop-supplies-heading]")?.textContent).toBe(SHOP_WORDS.gameSupplies);
+  expect(
+    [...(supplies?.querySelectorAll("[data-shop-supply]") ?? [])].map((supply) =>
+      supply.getAttribute("data-shop-supply"),
+    ),
+  ).toEqual([...SHOP_ITEM_KINDS]);
+  for (const kind of SHOP_ITEM_KINDS) {
+    const supply = supplies?.querySelector(`[data-shop-supply="${kind}"]`);
+    expect(supply?.textContent).toContain(SHOP_WORDS.items[kind].name);
+    expect(supply?.querySelector(`[aria-label="${SHOP_WORDS.fragments(SHOP_ITEM_PRICE[kind])}"]`)?.textContent).toBe(
+      formatCharge(SHOP_ITEM_PRICE[kind]),
+    );
+  }
+});
 
 it("sells the Ancient Seal for Fragments from the app Shop in a game before its start, as the game's own command, after showing its price", async () => {
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
@@ -965,7 +997,7 @@ it.each([
   expect(gameCommands.awaitBlock).toHaveBeenCalledWith(41);
 });
 
-it("shows the Seal's +50% for the season and its one Season 1 Realm skin in the app whatever the player holds", async () => {
+it("shows the Seal's +50% for the season and a skin for every Aspect in the app whatever the player holds", async () => {
   setViewportWidth(1440);
   for (const [ancient_seal, welcome_pack] of [
     [false, false],
@@ -989,7 +1021,7 @@ it("shows the Seal's +50% for the season and its one Season 1 Realm skin in the 
     const page = await mount("/shop");
     const seal = page.querySelector('[data-shop-offer="seal"]')?.textContent;
     expect(seal).toContain(SHOP_WORDS.benefit("+50%", SHOP_WORDS.questBonus(null)));
-    expect(seal).toContain(SHOP_WORDS.benefit(COSMETICS_WORDS.families["season-1"], SHOP_WORDS.realmSkin));
+    expect(seal).toContain(SHOP_WORDS.skinsIncluded(aspects.length));
   }
 });
 

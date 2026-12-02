@@ -100,7 +100,7 @@ const BuyCard = ({
     </div>
   );
 
-const PriceFigure = ({ price }: { price: OfferPrice }) =>
+export const PriceFigure = ({ price }: { price: OfferPrice }) =>
   "dollars" in price ? (
     <span>{formatDollars(price.dollars)}</span>
   ) : (

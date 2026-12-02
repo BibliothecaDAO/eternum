@@ -137,7 +137,7 @@ it.each([
   ["/lab/app/home/profile", "app", "HUD", "App pages"],
   ["/lab/day-end?case=late-block", "day-end", "Game", "Day end"],
   ["/lab/motion?subject=troll&clip=attack_2", "motion", "Art", "Motion"],
-  ["/lab/studio?take=battle&mode=frontier", "studio", "Studio", "Set"],
+  ["/lab/studio?take=battle&frame=portrait", "studio", "Studio", "Set"],
 ])("opens %s through the common bootstrap, in its room and page", async (at, name, room, page) => {
   await openLab(at);
   expect((await findTool(name)).getAttribute("data-address")).toBe(at);
@@ -165,12 +165,12 @@ it("opens the lab on the kit's sheet, not on a 3D page", async () => {
 
 it("opens a page that draws Frontier on Frontier, and its Game switch opens it again in the other game", async () => {
   await openLab("/lab/kit");
-  await press("Rooms", "Studio");
-  expect(address()).toBe("/lab/studio?mode=frontier");
+  await press("Rooms", "HUD");
+  expect(address()).toBe("/lab/hud?mode=frontier");
   await press("Game", "Blitz");
-  expect(address()).toBe("/lab/studio?mode=blitz");
-  expect(lifecycle.disposed).toContain("studio");
-  expect(lifecycle.active).toEqual(new Set(["studio"]));
+  expect(address()).toBe("/lab/hud?mode=blitz");
+  expect(lifecycle.disposed).toContain("hud");
+  expect(lifecycle.active).toEqual(new Set(["hud"]));
 });
 
 it("shows on the Game switch the game a page draws when its address names none", async () => {

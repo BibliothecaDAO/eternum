@@ -1,6 +1,7 @@
 import { BiomeType } from "@bibliothecadao/types";
 import { worldOrigin } from "@/three/world-origin";
 import { surfaceCode, type EtherealSurface } from "./ethereal-depths";
+import { layerOfSurface } from "./layer-biomes";
 
 import { BASALT_SHELL_TRIANGLES, BASALT_SHELL_VERTICES } from "./terrain-basalt";
 import type { SurfaceBasaltTransition } from "./terrain-basalt-transition";
@@ -119,6 +120,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const land = createGeometryAccumulator();
   const water = createGeometryAccumulator();
   const basalt: number[] = [];
+  const layerRifts: number[] = [];
   const borders = createBorderAccumulator();
   const rifts = riftCells(request.settlementAnchors);
   let fogTerrainCells = 0;
@@ -127,7 +129,8 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
     if (cell.explored && cell.biome) {
       if (request.surfacePresentation === "ethereal" || isLayerSurface(cell.surfacePresentation)) {
         const center = terrainHexToWorld(cell.col, cell.row);
-        basalt.push(center.x, center.z, surfaceCode(cell.surfacePresentation));
+        const tiles = carvesLayerRift(rifts, cell) ? layerRifts : basalt;
+        tiles.push(center.x, center.z, surfaceCode(cell.surfacePresentation));
         if (surfaceCode(cell.surfacePresentation) === 0)
           appendBorderCell(borders, buildEtherealBorderCell(cell.col, cell.row));
         continue;
@@ -145,6 +148,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   const buffers = finalizeGeometry(land);
   const waterBuffers = water.positions.length > 0 ? finalizeGeometry(water) : null;
   const basaltInstances = basalt.length ? new Float32Array(basalt) : null;
+  const riftInstances = layerRifts.length ? new Float32Array(layerRifts) : null;
   const borderBuffers = borders.positions.length ? finalizeBorders(borders) : null;
   const propInstances = request.plain ? [] : prepareTerrainPropInstances(request, field);
   const shroudInstances = prepareTerrainShroudInstances(request, field);
@@ -152,7 +156,8 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
     countGeometryBytes(buffers) +
     (waterBuffers ? countGeometryBytes(waterBuffers) : 0) +
     (borderBuffers ? countViewBytes(getTerrainBorderBufferViews(borderBuffers)) : 0) +
-    (basaltInstances?.byteLength ?? 0);
+    (basaltInstances?.byteLength ?? 0) +
+    (riftInstances?.byteLength ?? 0);
   const fingerprint = fingerprintPreparedPage(
     request,
     buffers,
@@ -160,6 +165,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
     propInstances,
     shroudInstances,
     basaltInstances,
+    riftInstances,
     borderBuffers,
   );
   const prepareMs = performance.now() - startedAt;
@@ -167,6 +173,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   return {
     buffers,
     basaltInstances,
+    riftInstances,
     borderBuffers,
     diagnostics: {
       biomeMismatchCount: field.getBiomeMismatchCount(),
@@ -336,6 +343,10 @@ function appendCellPatch(
 
 function isRiftCell(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput): boolean {
   return rifts.has(hexCellKey(cell.col, cell.row)) && !isTerrainWaterBiome(cell.biome);
+}
+
+function carvesLayerRift(rifts: ReadonlyMap<number, unknown>, cell: TerrainCellInput): boolean {
+  return layerOfSurface(cell.surfacePresentation) !== null && rifts.has(hexCellKey(cell.col, cell.row));
 }
 
 function riftGlowNear(
@@ -654,6 +665,7 @@ function fingerprintPreparedPage(
   props: PreparedTerrainPage["propInstances"],
   shroud: PreparedTerrainPage["shroudInstances"],
   basalt: Float32Array | null,
+  rifts: Float32Array | null,
   borders: TerrainBorderBuffers | null,
 ): string {
   let hash = hashString(
@@ -676,6 +688,7 @@ function fingerprintPreparedPage(
   hash = hashGeometry(land, hash);
   if (water) hash = hashGeometry(water, hash);
   if (basalt) hash = hashViews([basalt], hash);
+  if (rifts) hash = hashViews([rifts], hash);
   if (borders) hash = hashViews(getTerrainBorderBufferViews(borders), hash);
   return hash.toString(16).padStart(8, "0");
 }

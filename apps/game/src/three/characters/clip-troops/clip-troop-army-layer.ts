@@ -50,8 +50,7 @@ interface FallenTroop {
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
-export type StrikeSends = () => Promise<void>;
-const landsAtOnce: StrikeSends = () => Promise.resolve();
+export type StrikeLands = () => void;
 
 const STRIKE_ACTION = TROOP_CLIPS.strike;
 const BLOW_TAKEN_CLIP = TROOP_CLIPS.blowTaken;
@@ -147,17 +146,11 @@ export class ClipTroopArmyLayer {
     return lit;
   }
 
-  fight(
-    attackerId: number,
-    defenderId: number,
-    origin: Vector3,
-    target: Vector3,
-    sends: StrikeSends = landsAtOnce,
-  ): Promise<void> {
+  fight(attackerId: number, defenderId: number, origin: Vector3, target: Vector3, lands?: StrikeLands): Promise<void> {
     let release = () => {};
     const released = new Promise<void>((loosed) => (release = loosed));
     this.strike(attackerId, target, release);
-    const blow = released.then(sends);
+    const blow = released.then(() => lands?.());
     void blow.then(() => this.takeBlow(defenderId, origin));
     return blow;
   }

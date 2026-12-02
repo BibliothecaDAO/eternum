@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
-import {
-  mountProceduralTerrainDebugRenderer,
-  type ProceduralTerrainDebugRendererHandle,
-} from "@/three/debug/procedural-terrain-debug-renderer";
-
 import type { StudioKey, StudioPose } from "./camera-path";
-import { createStudioBridge, STUDIO_LIGHTS, STUDIO_TROOPS, type StudioBridge } from "./bridge";
+import { createStudioBridge, STUDIO_TROOPS, type StudioBridge } from "./bridge";
 import { StudioStage } from "./stage";
-import { STUDIO_TAKES, isStudioTake } from "./takes";
+import { STUDIO_FRAMES, STUDIO_LIGHTS, STUDIO_TAKES, isStudioTake, type StudioFrame, type StudioLight } from "./takes";
+import { mountStudio, type MountedStudio } from "./world";
 import "./view.css";
 
 type StudioWindow = Window & { __studio?: StudioBridge };
@@ -17,24 +13,20 @@ type StudioWindow = Window & { __studio?: StudioBridge };
 const KEY_SPACING_SECONDS = 2;
 const RISE_STEPS = [30, 60, 90, 100];
 
-/**
- * The film studio (`/lab/studio`): the game's terrain, models and effects on a set built for shooting, a camera that
- * goes anywhere, the game's moments played on a call, and camera paths that replay the same for every take. A script
- * films through `window.__studio` (bridge.ts). The address holds the world (`mode=frontier` for Frontier's light, the lab's Game switch),
- * `take=<name>` plays a take once the set is up, and `capture=1` with `clean=1` shows nothing but the world.
- */
 export function StudioLabView() {
   const [params, setParams] = useSearchParams();
-  const gameMode = params.get("mode") === "frontier" ? "frontier" : "blitz";
-  const forceWebGL = params.get("rendererMode") === "webgpu-force-webgl";
   const clean = params.get("clean") === "1";
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const held = useRef(params.get("hold") === "1");
+  const frame: StudioFrame = params.get("frame") === "portrait" ? "portrait" : "landscape";
+  const stageBox = useRef<HTMLDivElement>(null);
   const studio = useRef<{ stage: StudioStage; bridge: StudioBridge } | null>(null);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [take, setTake] = useState<string | null>(null);
   const [keys, setKeys] = useState<StudioKey[]>([]);
-  const [fov, setFov] = useState(38);
+  const [fov, setFov] = useState(34);
+  const [bokeh, setBokeh] = useState(0);
+  const [light, setLight] = useState<StudioLight>("noon");
   const setQuery = (changes: Record<string, string | null>) =>
     setParams(
       (previous) => {
@@ -47,39 +39,29 @@ export function StudioLabView() {
       },
       { replace: true },
     );
-  // The lab's header goes with the panel: `capture=1` is how the lab hides it.
   const setClean = (on: boolean) => setQuery({ clean: on ? "1" : null, capture: on ? "1" : null });
-  const viewControls = useRef({ setClean, setTake });
-  viewControls.current = { setClean, setTake };
+  const viewControls = useRef({ setClean, setTake, frame });
+  viewControls.current = { setClean, setTake, frame };
   const firstTake = useRef(params.get("take"));
 
   useEffect(() => {
     let active = true;
-    let renderer: ProceduralTerrainDebugRendererHandle | null = null;
-    setReady(false);
-    setError(null);
-    // A new world is a new stage: a take that rolled on the old one ended with it, and says nothing as it goes.
-    setTake(null);
+    let mounted: MountedStudio | null = null;
     const stage = new StudioStage((name, args) => studio.current?.bridge.trigger(name, args));
-    void mountProceduralTerrainDebugRenderer({
-      canvas: canvas.current!,
-      captureMode: false,
-      stage,
-      gameMode,
-      forceWebGL,
-      onError: (reason) => active && setError(String(reason)),
-      onReady: () => {},
-    })
-      .then((mounted) => {
-        renderer = mounted;
-        if (!active) return mounted.dispose();
-        const bridge = createStudioBridge(stage, mounted, {
+    void mountStudio(stageBox.current!, stage, { held: held.current })
+      .then((result) => {
+        mounted = result;
+        if (!active) return result.dispose();
+        const bridge = createStudioBridge(stage, result.world, {
           setClean: (on) => viewControls.current.setClean(on),
           setTake: (name) => {
             viewControls.current.setTake(name);
-            // A take moves the lens; the slider follows it once the take ends.
-            if (name === null) setFov(stage.pose().fov);
+            if (name !== null) return;
+            setFov(stage.pose().fov);
+            setBokeh(stage.pose().bokeh ?? 0);
           },
+          setLight,
+          frame: () => viewControls.current.frame,
         });
         studio.current = { stage, bridge };
         (window as StudioWindow).__studio = bridge;
@@ -94,9 +76,9 @@ export function StudioLabView() {
       active = false;
       studio.current = null;
       delete (window as StudioWindow).__studio;
-      renderer?.dispose();
+      mounted?.dispose();
     };
-  }, [gameMode, forceWebGL]);
+  }, []);
 
   useStudioKeys(studio, () => setClean(!clean));
   const bridge = ready ? studio.current?.bridge : undefined;
@@ -108,12 +90,26 @@ export function StudioLabView() {
   };
 
   return (
-    <main className="studio-lab" data-ready={ready} data-take={take ?? "idle"} data-studio-lab>
-      <canvas ref={canvas} aria-label="Studio world" />
+    <main className="studio-lab" data-ready={ready} data-take={take ?? "idle"} data-frame={frame} data-studio-lab>
+      <div ref={stageBox} className={`studio-frame studio-frame-${frame}`} aria-label="Studio world" />
       {!clean && (
         <aside className="studio-panel" aria-label="Studio controls">
           <h1>Studio</h1>
           <p role="status">{error ?? (!ready ? "Building the set…" : take ? `Rolling · ${take}` : "Ready to roll")}</p>
+
+          <Section title="Frame">
+            <div className="studio-row">
+              {(Object.keys(STUDIO_FRAMES) as StudioFrame[]).map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={frame === name}
+                  onClick={() => setQuery({ frame: name === "landscape" ? null : name })}
+                >
+                  {STUDIO_FRAMES[name].label}
+                </button>
+              ))}
+            </div>
+          </Section>
 
           <Section title="Takes">
             {Object.entries(STUDIO_TAKES).map(([name, entry]) => (
@@ -144,9 +140,6 @@ export function StudioLabView() {
             </button>
             <button disabled={!bridge} onClick={() => bridge?.trigger("defeat")}>
               Defender falls
-            </button>
-            <button disabled={!bridge} onClick={() => bridge?.trigger("explore")}>
-              Explore a hex
             </button>
             <button disabled={!bridge} onClick={() => bridge?.trigger("realm")}>
               Realm's next tier
@@ -199,6 +192,21 @@ export function StudioLabView() {
                 }}
               />
             </label>
+            <label>
+              Lens blur · {bokeh.toFixed(1)}
+              <input
+                type="range"
+                min={0}
+                max={3}
+                step={0.1}
+                value={bokeh}
+                disabled={!bridge}
+                onChange={(event) => {
+                  setBokeh(Number(event.target.value));
+                  bridge?.pose({ bokeh: Number(event.target.value) });
+                }}
+              />
+            </label>
             <div className="studio-row">
               <button disabled={!bridge} onClick={markKey}>
                 Mark key
@@ -224,8 +232,8 @@ export function StudioLabView() {
               <select
                 aria-label="Time of day"
                 disabled={!bridge}
-                defaultValue="noon"
-                onChange={(event) => bridge?.light(event.target.value as keyof typeof STUDIO_LIGHTS)}
+                value={light}
+                onChange={(event) => bridge?.light(event.target.value as StudioLight)}
               >
                 {Object.keys(STUDIO_LIGHTS).map((name) => (
                   <option key={name}>{name}</option>
@@ -262,7 +270,7 @@ export function StudioLabView() {
           </Section>
 
           <p className="studio-help">
-            Drag pans, right-drag orbits, the wheel zooms. WASD moves, Q/E turns, R/F tilts, Z/X zooms. H hides this
+            Drag orbits, right-drag pans, the wheel zooms. WASD moves, Q/E turns, R/F tilts, Z/X zooms. H hides this
             panel.
           </p>
         </aside>

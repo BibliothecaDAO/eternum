@@ -181,6 +181,22 @@ it("opens a new Frontier player's realm first, where its Barracks plot is lit, t
   }
 });
 
+it("keeps an entry that opens the map at a site on the map while the boot runs, Barracks or not", async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
+  vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+  overrideSpectateIntent(false);
+  usePlayRouteReadinessStore.getState().startBoot();
+  facts.own = [OWN_REALM];
+  const atSite = `${GAME}/map?col=12&row=34`;
+  const ui = await mountHandoff(atSite);
+  try {
+    expect(`${ui.where().pathname}${ui.where().search}`).toBe(atSite);
+  } finally {
+    await ui.unmount();
+  }
+});
+
 it("keeps a player whose realm has its Barracks on the map at their realm's site", async () => {
   realmStanding(1);
   const ui = await enterFromPlay();

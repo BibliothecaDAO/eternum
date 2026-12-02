@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { aspectName, aspects } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
-import { OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
+import { OPENING, OPENING_MOMENTS, teacherAspectOf, type OpeningMoment } from "../opening/opening";
 import { OPENING_RULES } from "../opening/opening-fixtures";
 import { ASPECT_EMISSARY_PORTRAITS } from "./aspect-emissaries";
 import { AspectEmissaryDock } from "./aspect-emissary-dock";
@@ -239,7 +239,8 @@ describe("AspectEmissaryDock", () => {
     }
   });
 
-  it("draws a phone's done lesson with a tick, its confirmation title and line, and nothing to press", () => {
+  it("draws a phone's done lesson with a tick, its confirmation title and line, and OK to go on", () => {
+    const onDismiss = vi.fn();
     act(() =>
       root.render(
         <AspectEmissaryDock
@@ -247,15 +248,16 @@ describe("AspectEmissaryDock", () => {
           rules={OPENING_RULES}
           layout="phone"
           status="completed"
-          onDismiss={vi.fn()}
+          onDismiss={onDismiss}
         />,
       ),
     );
     const dock = host.querySelector<HTMLElement>("[data-tutorial-dock='barracks']")!;
     expect(dock.querySelector(".emissary-dock__title")?.textContent).toBe(`✓${OPENING_WORDS.completed.barracks.title}`);
     expect(dock.querySelector(".emissary-dock__line")?.textContent).toBe(OPENING_WORDS.completed.barracks.line);
-    expect(dock.querySelector("button")).toBeNull();
     expect(dock.querySelector(".emissary-dock__action")).toBeNull();
+    act(() => okOf(dock)!.click());
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
   it("titles the day-end lesson with the time the day has left", () => {
@@ -284,7 +286,12 @@ describe("AspectEmissaryDock", () => {
     }
   });
 
-  const renderOverSheet = (moment: OpeningMoment, sheet: string | null, layout: "phone" | "desktop" = "phone") => {
+  const renderOverSheet = (
+    moment: OpeningMoment,
+    sheet: string | null,
+    layout: "phone" | "desktop" = "phone",
+    status: "showing" | "completed" = "showing",
+  ) => {
     const onDismiss = vi.fn();
     const onSkipAll = vi.fn();
     act(() =>
@@ -294,6 +301,7 @@ describe("AspectEmissaryDock", () => {
             moment={moment}
             rules={OPENING_RULES}
             layout={layout}
+            status={status}
             onDismiss={onDismiss}
             onSkipAll={onSkipAll}
           />
@@ -352,6 +360,66 @@ describe("AspectEmissaryDock", () => {
     renderOverSheet("barracks", MENU);
     expect(dock().dataset.tutorialForm).toBe("reminder");
   });
+
+  it("gives the done Barracks lesson OK over the Build sheet and on its card once the sheet closes, and retires that card once seen", () => {
+    vi.useFakeTimers();
+    const watched: Array<{ element: Element; seen: (entries: Array<{ isIntersecting: boolean }>) => void }> = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        readonly seen: (entries: Array<{ isIntersecting: boolean }>) => void;
+        constructor(seen: (entries: Array<{ isIntersecting: boolean }>) => void) {
+          this.seen = seen;
+        }
+        observe(element: Element) {
+          watched.push({ element, seen: this.seen });
+        }
+        disconnect() {}
+      },
+    );
+    try {
+      const overSheet = renderOverSheet("barracks", BUILD, "phone", "completed");
+      expect(overSheet.dock().dataset.tutorialForm).toBe("strip");
+      press(OK);
+      expect(overSheet.onDismiss).toHaveBeenCalledTimes(1);
+
+      const { dock, onDismiss } = renderOverSheet("barracks", null, "phone", "completed");
+      expect(dock().dataset.tutorialForm).toBe("card");
+      expect(okOf(dock())).not.toBeNull();
+      act(() => watched.find(({ element }) => element === dock())!.seen([{ isIntersecting: true }]));
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(onDismiss).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  const COMPLETING_MOMENTS = OPENING_MOMENTS.filter(
+    (moment) => "completesWhen" in OPENING[moment] || "completesWhileShowing" in OPENING[moment],
+  );
+  const sheetsOver = (moment: OpeningMoment) => {
+    const spec = OPENING[moment];
+    return [null, SETTINGS, ...("asks" in spec ? [spec.asks.sheet] : [])];
+  };
+
+  it.each(COMPLETING_MOMENTS)(
+    "gives the done %s lesson its title and an OK that closes it, on a phone and a desktop, over every sheet",
+    (moment) => {
+      expect(moment in OPENING_WORDS.completed).toBe(true);
+      const done = OPENING_WORDS.completed[moment as keyof typeof OPENING_WORDS.completed];
+      for (const layout of ["phone", "desktop"] as const) {
+        for (const sheet of sheetsOver(moment)) {
+          const { dock, onDismiss } = renderOverSheet(moment, sheet, layout, "completed");
+          const where = `${layout} over ${sheet ?? "no sheet"}`;
+          expect(dock().dataset.tutorialForm, where).not.toBe("reminder");
+          expect(dock().textContent, where).toContain(done.title);
+          act(() => okOf(dock())!.click());
+          expect(onDismiss, where).toHaveBeenCalledTimes(1);
+        }
+      }
+    },
+  );
 
   it("closes the lesson from the reminder's OK", () => {
     const { onDismiss } = renderOverSheet("deploy", SETTINGS);
