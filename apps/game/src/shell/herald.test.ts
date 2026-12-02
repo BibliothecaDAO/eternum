@@ -2,6 +2,17 @@ import playerAccount from "../../../../contracts/l3/player-account/class-hash.js
 import { expect, it, vi } from "vitest";
 
 vi.mock("@/runtime/world/shards", () => ({ requireOpenShard: async () => undefined }));
+const hashes = vi.hoisted(() => ({ count: 0 }));
+vi.mock("@realms-world/identity/account", async (original) => {
+  const account = await original<typeof import("@realms-world/identity/account")>();
+  return {
+    ...account,
+    realmsAccountAddress: (...inputs: Parameters<typeof account.realmsAccountAddress>) => {
+      hashes.count += 1;
+      return account.realmsAccountAddress(...inputs);
+    },
+  };
+});
 
 import { type DirectoryGame, fetchDirectories, nextOpenGame, realmsPlayerOf } from "./herald";
 
@@ -56,6 +67,18 @@ it("gives each signed-in player and guardian their own account, asked in any ord
   expect(new Set([player, other, otherGuardian]).size).toBe(3);
   expect(realmsPlayerOf("0x1234", guardian)).toBe(other);
   expect(realmsPlayerOf(first, guardian)).toBe(player);
+});
+
+it("works out each player's account once, however many players a room asks for in turn", () => {
+  const guardian = { publicKey: "0x77", accountClassHash: playerAccount.accountClassHash };
+  const speakers = Array.from({ length: 8 }, (_, index) => `0x${(0x500 + index).toString(16)}`);
+  const hashedBefore = hashes.count;
+
+  const rounds = [0, 1, 2].map(() => speakers.map((speaker) => realmsPlayerOf(speaker, guardian)));
+
+  expect(hashes.count - hashedBefore).toBe(8);
+  expect(new Set(rounds[0]).size).toBe(8);
+  expect(rounds[2]).toEqual(rounds[0]);
 });
 
 it("points the player at a game they can enter now, a live Frontier season first, else the soonest still registering", () => {
