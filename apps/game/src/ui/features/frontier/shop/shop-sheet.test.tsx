@@ -266,10 +266,10 @@ describe("the shop", () => {
     }
   });
 
-  const sealConfirmHeld = (busy: string) => {
-    act(() => buyCard("seal")!.click());
-    for (const label of [SHOP_WORDS.forMe, SHOP_WORDS.asGift]) {
-      act(() => sealFor(label).click());
+  const sealConfirmHeld = (busy: string, offer: "seal" | "gift:seal" = "seal") => {
+    act(() => buyCard(offer)!.click());
+    for (const label of offer === "seal" ? [SHOP_WORDS.forMe, SHOP_WORDS.asGift] : [null]) {
+      if (label) act(() => sealFor(label).click());
       const main = host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type");
       expect(main?.disabled).toBe(true);
       expect(main?.textContent).toContain(busy);
@@ -315,7 +315,7 @@ describe("the shop", () => {
       payFragments(PASS_PRICE)!.click();
       await Promise.resolve();
     });
-    sealConfirmHeld(SHOP_WORDS.gifting);
+    sealConfirmHeld(SHOP_WORDS.gifting, "gift:seal");
     act(() => buyCard("gift:seal")!.click());
     act(() => host.querySelector<HTMLButtonElement>("[data-shop-confirm] footer button:last-of-type")!.click());
     expect(buy_gift_seal).toHaveBeenCalledOnce();

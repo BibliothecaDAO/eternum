@@ -287,7 +287,6 @@ export const ShopView = ({
                 buy={
                   sealCard && {
                     target: offerTarget.direct(sealCard.target),
-                    disabled: busy !== null,
                     onBuy: () => setAsking({ kind: "seal", sealFor: firstSealFor(seal) }),
                   }
                 }
