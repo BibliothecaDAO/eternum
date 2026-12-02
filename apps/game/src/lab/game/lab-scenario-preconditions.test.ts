@@ -1,9 +1,10 @@
 import { armyAtItsSpire, expeditionSpires } from "@bibliothecadao/eternum";
-import { getHexesWithinRadius, getNeighborHexes, TileOccupier } from "@bibliothecadao/types";
+import { getHexesWithinRadius, getNeighborHexes } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { chainOf, LAB_GAME, type LabScenario } from "@/testing/frontier/facts";
 import panelRegistry from "@/ui/features/frontier/hud/panel-registry.json";
+import { mapSite, mapSiteKind } from "@/ui/features/frontier/sites/map-site-plan";
 
 import { PICKED_ARMY, STEP_SETS } from "../../../scripts/client-playtest/steps.mjs";
 import { LANDING_SCENARIOS } from "../../../scripts/run-landing-playtest.mjs";
@@ -21,13 +22,18 @@ const sameTile = (a: { col: number; row: number }, b: { col: number; row: number
 
 const pickedArmyTile = (game: LabScenario) => game.store.entityOccupancy(GAME_ID, PICKED_ARMY);
 
-const ringNames = (game: LabScenario): string[] => {
+const sheetName = (category: number): string => {
+  const kind = mapSiteKind(category);
+  return kind ? mapSite(kind).name : `another structure (${category})`;
+};
+
+const ringSheets = (game: LabScenario): string[] => {
   const army = pickedArmyTile(game);
   if (!army) return [];
   const ring = getNeighborHexes(army.col, army.row);
   return [...game.store.rows("TileOccupancy")]
     .filter((tile) => ring.some((hex) => sameTile(hex, { col: Number(tile.col), row: Number(tile.row) })))
-    .map((tile) => TileOccupier[Number(tile.category)]!)
+    .map((tile) => sheetName(Number(tile.category)))
     .sort();
 };
 
@@ -63,13 +69,13 @@ const spireBesideTheVeilArrival: Need = {
 };
 
 const ringHoldsOnly = (names: string[]): Need => ({
-  says: `the ring round army ${PICKED_ARMY} holds ${names.join(" and ")} and nothing else`,
-  holds: (game) => JSON.stringify(ringNames(game)) === JSON.stringify([...names].sort()),
+  says: `the ring round army ${PICKED_ARMY} opens ${names.join(" and ")} and no other sheet, which a tap would open first`,
+  holds: (game) => JSON.stringify(ringSheets(game)) === JSON.stringify([...names].sort()),
 });
 
 const ringHoldsOneSheet: Need = {
   says: `the ring round army ${PICKED_ARMY} holds one structure, so the first sheet it opens is that one`,
-  holds: (game) => ringNames(game).length === 1,
+  holds: (game) => ringSheets(game).length === 1,
 };
 
 const entityOnMap = (entityId: number): Need => ({
