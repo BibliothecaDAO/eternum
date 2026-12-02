@@ -84,7 +84,6 @@ const entityOnMap = (entityId: number): Need => ({
 
 const STEP_NEEDS: Record<string, Need> = {
   "pick-army": pickedArmyOnMap,
-  "select-army": pickedArmyOnMap,
   "spire-card": pickedArmyAtItsSpire,
   "veil-look": spireBesideTheVeilArrival,
 };
