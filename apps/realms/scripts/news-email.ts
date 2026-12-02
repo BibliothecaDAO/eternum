@@ -76,7 +76,7 @@ async function inlineImage(dir: string, file: string) {
     .jpeg({ quality: 80, mozjpeg: true })
     .toBuffer();
   const id = file.replace(/\.[^.]+$/, "").replace(/[^a-z0-9-]/gi, "-");
-  return { id, filename: `${id}.jpg`, content: jpeg.toString("base64") };
+  return { id, filename: `${id}.jpg`, content: btoa(Array.from(jpeg, (byte) => String.fromCharCode(byte)).join("")) };
 }
 
 function buildEmail(copy: Copy, lines: Line[], reader: { to: string; app: string; optOut: string }, mark = "") {
