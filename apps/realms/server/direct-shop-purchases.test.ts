@@ -147,6 +147,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
   const lordsWorld: FragmentPaymentWorld = {
     db,
     readReceipt: async (tx) => receipts.get(tx) ?? null,
+    readRecentTransfers: async () => [],
     payersOf: async () => [WALLET],
     creditFragments,
     creditPack,
@@ -176,6 +177,8 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     }),
     readSolanaBlockhash: async () => "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
     isEvmClaimable: async () => true,
+    readRecentTreasuryPayments: async () => [],
+    readQuoteNamer: async () => () => false,
     creditFragments,
     creditPack,
     grantDirectSeal,

@@ -29,6 +29,7 @@ import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
 import { isInPaymentWindow, isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { claimUnreported, openQuotesOf, type UnreportedPayment, type UnreportedRail } from "./unreported-payments";
 import {
   deliverDirectShopFulfillments,
   directTargetConflict,
@@ -69,7 +70,7 @@ export interface FragmentPaymentWorld {
   db: D1Database;
   readReceipt: (transactionHash: string) => Promise<SettledReceipt | null>;
   isTransactionSeen?: ((transactionHash: string) => Promise<boolean>) | undefined;
-  readRecentTransfers?: ((token: string) => Promise<readonly RecentTransfer[]>) | undefined;
+  readRecentTransfers: (token: string) => Promise<readonly RecentTransfer[]>;
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
@@ -206,7 +207,7 @@ export async function handleFragmentPayment(request: Request, auth: IdentityAuth
 }
 
 export async function settleFragmentPayments(world: FragmentPaymentWorld) {
-  await claimUnreportedPayments(world).catch((error: unknown) => {
+  await claimUnreported(lordsRail(world)).catch((error: unknown) => {
     console.warn("[shop] unreported LORDS payments wait for the next minute", error);
   });
   for (const quote of await unsettledQuotes(world.db)) {
@@ -225,18 +226,25 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   await deliverDirectShopFulfillments(world);
 }
 
-async function claimUnreportedPayments(world: FragmentPaymentWorld) {
-  if (!world.readRecentTransfers) return;
-  const open = await openQuotes(world.db, world.now() - UNSEEN_PAYMENT_SECONDS);
-  for (const token of new Set(open.map((quote) => quote.token))) {
-    for (const [transactionHash, paid] of treasuryPayments(await world.readRecentTransfers(token), open)) {
-      if (await quoteByTransaction(world.db, transactionHash)) continue;
-      const match = await quotePaidBy(world, open, transactionHash, paid);
-      if (!match || !(await claimQuote(world.db, match.quote.id, transactionHash, match.payers))) continue;
-      open.splice(open.indexOf(match.quote), 1);
-    }
-  }
-}
+const lordsRail = (world: FragmentPaymentWorld): UnreportedRail<Quote> => ({
+  name: "LORDS",
+  openQuotes: () =>
+    openQuotesOf<Quote>(
+      world.db,
+      { table: "fragment_quotes", columns: QUOTE_COLUMNS, paidBy: "transaction_hash" },
+      world.now(),
+    ),
+  recentPayments: async (waiting) => {
+    const payments: UnreportedPayment<Quote>[] = [];
+    for (const token of new Set(waiting.map((quote) => quote.token)))
+      for (const [id, paid] of treasuryPayments(await world.readRecentTransfers(token), waiting))
+        payments.push({ id, quoteFor: (open) => quotePaidBy(world, open, id, paid) });
+    return payments;
+  },
+  isHeld: async (transactionHash) => (await quoteByTransaction(world.db, transactionHash)) !== null,
+  claim: async (quote, transactionHash) =>
+    claimQuote(world.db, quote.id, transactionHash, await world.payersOf(quote.owner!)),
+});
 
 interface TreasuryPayment {
   from: bigint;
@@ -276,7 +284,7 @@ const quotePaidBy = async (
       .filter((candidate) => candidate.owner === owner && isInPaymentWindow(settled.timestamp, candidate))
       .sort((a, b) => b.createdAt - a.createdAt);
     const [quote] = inWindow;
-    if (quote && inWindow.every((other) => isSamePurchase(other, quote))) return { quote, payers };
+    if (quote && inWindow.every((other) => isSamePurchase(other, quote))) return quote;
   }
   return null;
 };
@@ -288,17 +296,6 @@ const isSamePurchase = (a: Quote, b: Quote) =>
   a.targetKind === b.targetKind &&
   a.packId === b.packId &&
   a.gift === b.gift;
-
-const openQuotes = async (db: D1Database, expiringSince: number) =>
-  (
-    await db
-      .prepare(
-        `SELECT ${QUOTE_COLUMNS} FROM "fragment_quotes" WHERE "transaction_hash" IS NULL AND "owner" IS NOT NULL
-         AND "expires_at" >= ?`,
-      )
-      .bind(expiringSince)
-      .all<Quote>()
-  ).results;
 
 const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
 

@@ -57,6 +57,7 @@ import {
   type TokenUnitsReader,
 } from "./shop-quote";
 import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
+import { claimUnreported, openQuotesOf, type UnreportedRail } from "./unreported-payments";
 import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import {
   deliverDirectShopFulfillments,
@@ -110,8 +111,8 @@ export interface ExternalPaymentWorld {
     signature: string;
   }) => Promise<SolanaTransferVerification>;
   readSolanaBlockhash?: (rpcUrl: string) => Promise<string>;
-  readRecentTreasuryPayments?: ((rail: ExternalRail) => Promise<readonly string[]>) | undefined;
-  readQuoteNamer?: ((rail: ExternalRail, txHash: string) => Promise<QuoteNamer>) | undefined;
+  readRecentTreasuryPayments: (rail: ExternalRail) => Promise<readonly string[]>;
+  readQuoteNamer: (rail: ExternalRail, txHash: string) => Promise<QuoteNamer>;
   isEvmClaimable?: (options: {
     rpcUrl: string;
     token: string;
@@ -396,9 +397,11 @@ export async function handleExternalPayment(
 }
 
 export async function settleExternalPayments(world: ExternalPaymentWorld) {
-  await claimUnreportedExternalPayments(world).catch((error: unknown) => {
-    console.warn("[shop] unreported external payments wait for the next minute", error);
-  });
+  for (const rail of ["evm", "solana"] as const)
+    if (world[rail])
+      await claimUnreported(externalRail(world, rail)).catch((error: unknown) => {
+        console.warn("[shop] unreported external payments wait for the next minute", rail, error);
+      });
   for (const quote of await unsettledExternalQuotes(world.db)) {
     try {
       const confirmed = await confirmExternalPayment(world, quote);
@@ -715,41 +718,26 @@ const readQuoteNamerOf = async (
   return (quote) => names({ token: quote.token, treasury: quote.treasury, quoteId: quote.id });
 };
 
-async function claimUnreportedExternalPayments(world: ExternalPaymentWorld) {
-  const { readRecentTreasuryPayments, readQuoteNamer } = world;
-  if (!readRecentTreasuryPayments || !readQuoteNamer) return;
-  const open = await openExternalQuotes(world.db, world.now() - UNSEEN_PAYMENT_SECONDS);
-  for (const rail of new Set(open.map((quote) => quote.rail))) {
-    const waiting = open.filter((quote) => quote.rail === rail);
-    const paid = await readRecentTreasuryPayments(rail).catch((error: unknown) => {
-      console.warn("[shop] a rail's recent payments wait for the next minute", rail, error);
-      return [];
-    });
-    for (const raw of paid) {
-      const txHash = normalizeHashForRail(rail, raw);
-      if (!txHash || waiting.length === 0) continue;
-      try {
-        if (await quoteByHash(world.db, txHash)) continue;
-        const names = await readQuoteNamer(rail, txHash);
-        const named = waiting.find(names);
-        if (named && (await claimExternalQuote(world.db, named, txHash))) waiting.splice(waiting.indexOf(named), 1);
-      } catch (error) {
-        console.warn("[shop] an unreported payment waits for the next minute", rail, txHash, error);
-      }
-    }
-  }
-}
-
-const openExternalQuotes = async (db: D1Database, expiringSince: number) =>
-  (
-    await db
-      .prepare(
-        `SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE "tx_hash" IS NULL AND "owner" IS NOT NULL
-         AND "expires_at" >= ?`,
+const externalRail = (world: ExternalPaymentWorld, rail: ExternalRail): UnreportedRail<ExternalQuoteRow> => ({
+  name: rail,
+  openQuotes: async () =>
+    (
+      await openQuotesOf<ExternalQuoteRow>(
+        world.db,
+        { table: "external_payment_quotes", columns: COLUMNS, paidBy: "tx_hash" },
+        world.now(),
       )
-      .bind(expiringSince)
-      .all<ExternalQuoteRow>()
-  ).results;
+    ).filter((quote) => quote.rail === rail),
+  recentPayments: async () =>
+    (await world.readRecentTreasuryPayments(rail)).flatMap((paid) => {
+      const txHash = normalizeHashForRail(rail, paid);
+      return txHash
+        ? [{ id: txHash, quoteFor: async (open) => open.find(await world.readQuoteNamer(rail, txHash)) ?? null }]
+        : [];
+    }),
+  isHeld: async (txHash) => (await quoteByHash(world.db, txHash)) !== null,
+  claim: (quote, txHash) => claimExternalQuote(world.db, quote, txHash),
+});
 
 const unsettledExternalQuotes = async (db: D1Database) =>
   (
