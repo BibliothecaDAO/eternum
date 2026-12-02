@@ -63,11 +63,11 @@ async function openStudio() {
 it("frames the next take for the ratio picked, on the same world", async () => {
   await openStudio();
   const bridge = studio()!;
-  await act(async () => void bridge.take("battle"));
+  await act(async () => void bridge.take("realm-tiers"));
   const wide = bridge.pose().distance;
   await act(async () => host.querySelector<HTMLButtonElement>('button[aria-pressed="false"]')!.click());
   expect(host.querySelector("[data-frame]")?.getAttribute("data-frame")).toBe("portrait");
-  await act(async () => void studio()!.take("battle"));
+  await act(async () => void studio()!.take("realm-tiers"));
   expect(studio()).toBe(bridge);
   expect(studio()!.status().frame).toBe("portrait");
   expect(studio()!.pose().distance).toBeGreaterThan(wide);

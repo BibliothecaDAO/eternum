@@ -1,3 +1,5 @@
+import { aspects } from "@bibliothecadao/types";
+
 import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 
 import type { StudioKey, StudioPath } from "./camera-path";
@@ -24,6 +26,7 @@ export type StudioFrame = keyof typeof STUDIO_FRAMES;
 interface PortraitFraming {
   distance: number;
   turn: number;
+  tilt: number;
 }
 
 interface StudioTake {
@@ -37,16 +40,18 @@ interface StudioTake {
 }
 
 const above = ([x, y, z]: [number, number, number], height: number): [number, number, number] => [x, y + height, z];
-const between = (a: [number, number, number], b: [number, number, number]): [number, number, number] => [
-  (a[0] + b[0]) / 2,
-  (a[1] + b[1]) / 2,
-  (a[2] + b[2]) / 2,
+const along = (a: [number, number, number], b: [number, number, number], share: number): [number, number, number] => [
+  a[0] + (b[0] - a[0]) * share,
+  a[1] + (b[1] - a[1]) * share,
+  a[2] + (b[2] - a[2]) * share,
 ];
+const between = (a: [number, number, number], b: [number, number, number]) => along(a, b, 0.5);
 
 const reframe = (key: StudioKey, portrait: PortraitFraming): StudioKey => ({
   ...key,
   ...(key.distance !== undefined && { distance: key.distance * portrait.distance }),
   ...(key.turn !== undefined && { turn: key.turn + portrait.turn }),
+  ...(key.tilt !== undefined && { tilt: key.tilt + portrait.tilt }),
 });
 
 export function takePath(take: StudioTake, places: Places, frame: StudioFrame): StudioPath {
@@ -62,7 +67,7 @@ export const STUDIO_TAKES = {
     cast: ["hyperstructure"],
     light: "noon",
     sun: null,
-    portrait: { distance: 1.15, turn: 0 },
+    portrait: { distance: 1.1, turn: 0, tilt: -4 },
     path: ({ hyperstructure }) => ({
       keys: [
         { t: 0, target: above(hyperstructure, 0.8), distance: 11, tilt: 82, turn: -28, fov: 22, bokeh: 1.6 },
@@ -70,8 +75,8 @@ export const STUDIO_TAKES = {
         {
           t: 9,
           target: above(hyperstructure, 2.6),
-          distance: 16,
-          tilt: 58,
+          distance: 12,
+          tilt: 62,
           turn: 14,
           fov: 32,
           bokeh: 0.4,
@@ -87,29 +92,79 @@ export const STUDIO_TAKES = {
     }),
   },
   battle: {
-    label: "Battle up close",
-    shot: "A ground-level push-in on a long lens, the background soft: the attacker strikes and the defender falls.",
+    label: "Battle lines",
+    shot: "A long lens down two battle lines: the attacks run along the line from its middle out and defenders fall, as the camera pushes in low.",
     cast: ["battle"],
-    light: "noon",
+    light: "afternoon",
     sun: null,
-    portrait: { distance: 1.25, turn: 38 },
+    portrait: { distance: 0.85, turn: 0, tilt: -8 },
     path: ({ attacker, defender }) => ({
       keys: [
         {
           t: 0,
-          target: above(between(attacker, defender), 0.45),
-          distance: 13,
-          tilt: 80,
-          turn: -16,
-          fov: 20,
-          bokeh: 2,
+          target: above(between(attacker, defender), 0.4),
+          distance: 12,
+          tilt: 75,
+          turn: -14,
+          fov: 18,
+          bokeh: 1.8,
         },
-        { t: 6, distance: 7, turn: 6, fov: 24, bokeh: 2.4, ease: "out" },
+        { t: 7, distance: 9, tilt: 77, turn: -6, fov: 21, bokeh: 2.2 },
       ],
       cues: [
-        { at: 1.2, trigger: "attack" },
-        { at: 3.6, trigger: "defeat" },
+        ...[2, 1, 3, 0, 4].map((pair, order) => ({ at: 1 + order * 0.3, trigger: "attack", args: { pair } })),
+        ...[2, 0, 3].map((pair, order) => ({ at: 3.4 + order * 0.4, trigger: "defeat", args: { pair } })),
       ],
+    }),
+  },
+  "aspect-castles": {
+    label: "The four Aspects' castles",
+    shot: "A long lens holds on each of the four Season 1 castles at their last level, under its Aspect's banners, then glides to the next.",
+    cast: ["castles"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 0.8, turn: 0, tilt: -4 },
+    path: ({ firstCastle, lastCastle }) => ({
+      keys: aspects.flatMap((_, castle) => {
+        const target = above(along(firstCastle, lastCastle, castle / (aspects.length - 1)), 1);
+        const turn = -10 + castle * 6;
+        return [
+          { t: castle * 3, target, distance: 9, tilt: 82, turn, fov: 24, bokeh: 1.2 },
+          { t: castle * 3 + 2, target, distance: 8.4, tilt: 82, turn: turn + 3, ease: "linear" as const },
+        ];
+      }),
+      cues: [],
+    }),
+  },
+  "armies-marching": {
+    label: "Armies on the march",
+    shot: "A tracking shot beside a column of four armies walking the map, low on a long lens, craning up as they pass.",
+    cast: ["column"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 0.9, turn: 0, tilt: -6 },
+    path: ({ columnFrom, columnTo }) => ({
+      keys: [
+        { t: 0, target: above(columnFrom, 0.5), distance: 9, tilt: 81, turn: -12, fov: 28, bokeh: 1.4 },
+        { t: 6, target: above(columnTo, 0.5), distance: 10, tilt: 76, turn: 4, fov: 28, ease: "linear" },
+        { t: 8.5, target: above(columnTo, 0.7), distance: 13, tilt: 66, turn: 14, fov: 30, bokeh: 0.8, ease: "out" },
+      ],
+      cues: [{ at: 0.6, trigger: "march" }],
+    }),
+  },
+  "under-banners": {
+    label: "Armies gathering under their banner",
+    shot: "Five armies march in and gather round their Aspect's standard, as the camera pushes in low under the banner.",
+    cast: ["banner"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 0.9, turn: 0, tilt: -4 },
+    path: ({ banner }) => ({
+      keys: [
+        { t: 0, target: above(banner, 1.1), distance: 14, tilt: 78, turn: -24, fov: 26, bokeh: 1.2 },
+        { t: 7.5, target: above(banner, 1.5), distance: 7, tilt: 85, turn: 8, fov: 30, bokeh: 1.8 },
+      ],
+      cues: [{ at: 0.5, trigger: "muster" }],
     }),
   },
   "realm-tiers": {
@@ -118,7 +173,7 @@ export const STUDIO_TAKES = {
     cast: ["realm", "guard"],
     light: "afternoon",
     sun: [-11, 7, 5],
-    portrait: { distance: 1.2, turn: 0 },
+    portrait: { distance: 1.2, turn: 0, tilt: 0 },
     path: ({ realm }) => ({
       keys: [
         { t: 0, target: above(realm, 0.9), distance: 5.2, tilt: 86, turn: -30, fov: 30, bokeh: 1.6 },

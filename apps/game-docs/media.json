@@ -144,7 +144,7 @@
     "frame": "desktop",
     "setup": [
       {
-        "open": "/lab/studio?gameMode=frontier&clean=1&capture=1"
+        "open": "/lab/studio?clean=1&capture=1"
       },
       {
         "until": "document.querySelector('[data-studio-lab][data-ready=true]')",
@@ -152,6 +152,12 @@
       },
       {
         "wait": 2000
+      },
+      {
+        "eval": "window.__studio.take('realm-tiers'); window.__studio.stop()"
+      },
+      {
+        "wait": 500
       }
     ],
     "record": [

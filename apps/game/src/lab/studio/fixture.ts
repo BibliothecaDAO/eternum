@@ -1,10 +1,13 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { BiomeType, StructureType } from "@bibliothecadao/types";
+import { BiomeType, StructureType, aspects } from "@bibliothecadao/types";
 
 import { terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 
 type Hex = { col: number; row: number };
+
+const MARCH_HEXES = 10;
+const MUSTER_HEXES = 5;
 
 interface LandExtent {
   colFrom: number;
@@ -19,20 +22,53 @@ export const isOnLand = ({ col, row }: Hex): boolean =>
 
 export const STUDIO_PLACES = (() => {
   const realm = { col: 7, row: 5 };
+  const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
+  const centre = battleLine[2]!;
+  const castles = aspects.map((_, index) => ({ col: 1 + index * 3, row: 17 }));
+  const banner = { col: 22, row: 9 };
+  const musters = terrainNeighborCoordinates(banner.col, banner.row)
+    .filter(({ col, row }) => !(row === banner.row && col > banner.col))
+    .map((goal) =>
+      Array.from({ length: MUSTER_HEXES + 1 }, (_, step) => ({ col: goal.col - MUSTER_HEXES + step, row: goal.row })),
+    );
+  const routes = [3, 2, 1, 0].map((col) =>
+    Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row: 15 })),
+  );
   return {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
     hyperstructure: { col: 17, row: 6 },
-    attacker: { col: 13, row: 12 },
-    // The hex beside the attacker, east of it on the same row.
-    defender: { col: 14, row: 12 },
+    attacker: centre.attacker,
+    defender: centre.defender,
+    battleLine,
+    castles,
+    firstCastle: castles[0]!,
+    lastCastle: castles.at(-1)!,
+    columnFrom: routes[1]![0]!,
+    columnTo: routes[1]!.at(-1)!,
+    routes,
+    banner,
+    musters,
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards">;
+export type StudioPlace = Exclude<
+  keyof typeof STUDIO_PLACES,
+  "guards" | "battleLine" | "castles" | "routes" | "musters"
+>;
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
-  const occupied = new Set([STUDIO_PLACES.realm, STUDIO_PLACES.hyperstructure].map(hexKey));
+  const occupied = new Set(
+    [
+      STUDIO_PLACES.realm,
+      STUDIO_PLACES.hyperstructure,
+      ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
+      ...STUDIO_PLACES.castles,
+      ...STUDIO_PLACES.routes.flat(),
+      STUDIO_PLACES.banner,
+      ...STUDIO_PLACES.musters.flat(),
+    ].map(hexKey),
+  );
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {
     const hex = { col: LAND.colFrom + (index % LAND.columns), row: LAND.rowFrom + Math.floor(index / LAND.columns) };
     const biome = studioBiomeAt(hex);
@@ -66,6 +102,7 @@ export function studioBiomeAt({ col, row }: Hex): BiomeType {
   if (Math.hypot(x - 17, y - 6) < 2.4) return BiomeType.TemperateDesert;
   if (x > 19 || y < 2) return BiomeType.Taiga;
   if (Math.hypot(x - 13.5, y - 12) < 4.5) return BiomeType.Grassland;
+  if (Math.abs(x - 5.5) < 7 && Math.abs(y - 17) < 3.5) return BiomeType.Grassland;
   return BiomeType.TemperateDeciduousForest;
 }
 

@@ -14,6 +14,11 @@ const places = {
   hyperstructure: [9, 0, 2],
   attacker: [5, 0, 8],
   defender: [6, 0, 8],
+  firstCastle: [0, 0, 14],
+  lastCastle: [14, 0, 14],
+  columnFrom: [0, 0, 12],
+  columnTo: [16, 0, 12],
+  banner: [20, 0, 4],
 } satisfies Record<string, [number, number, number]>;
 
 it.each(Object.entries(STUDIO_TAKES))(
@@ -37,6 +42,11 @@ const standing = {
   hyperstructure: standAt(STUDIO_PLACES.hyperstructure),
   attacker: standAt(STUDIO_PLACES.attacker),
   defender: standAt(STUDIO_PLACES.defender),
+  firstCastle: standAt(STUDIO_PLACES.firstCastle),
+  lastCastle: standAt(STUDIO_PLACES.lastCastle),
+  columnFrom: standAt(STUDIO_PLACES.columnFrom),
+  columnTo: standAt(STUDIO_PLACES.columnTo),
+  banner: standAt(STUDIO_PLACES.banner),
 };
 
 function groundSeen(pose: StudioPose, aspect: number): { x: number; z: number; distance: number }[] {

@@ -1,6 +1,14 @@
-import type { BattleEventSystemUpdate } from "@bibliothecadao/eternum";
+import { REALM_SKIN_FAMILIES, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { TroopTier, TroopType, type ID } from "@bibliothecadao/types";
+import {
+  RealmLevels,
+  TroopTier,
+  TroopType,
+  aspects,
+  catalogOrder,
+  type AspectId,
+  type ID,
+} from "@bibliothecadao/types";
 import { Box3, Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
 
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
@@ -11,6 +19,7 @@ import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-prese
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
+import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
@@ -32,17 +41,22 @@ import {
 } from "./camera-path";
 import { STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
 
+type Hex = { col: number; row: number };
+
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
-export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "strike"] as const;
+export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "march", "muster", "strike"] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
-const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle"] as const;
+const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
-const ATTACKER = 1;
-const DEFENDER = 2;
-const FIRST_GUARD = 10;
+const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
+const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
+const FIRST_MARCHER = FIRST_GUARD + STUDIO_PLACES.guards.length;
+const FIRST_MUSTER = FIRST_MARCHER + STUDIO_PLACES.routes.length;
+const STUDIO_ORDER = 5;
+const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
@@ -67,6 +81,8 @@ export class StudioStage {
   private context: StudioContext | null = null;
   private readonly realms: SettlementModel[] = [];
   private readonly realmHeights: number[] = [];
+  private readonly castles: SettlementModel[] = [];
+  private standard: OrderStandard | null = null;
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
   private growth: { to: number; elapsed: number; shown: boolean } | null = null;
@@ -81,7 +97,7 @@ export class StudioStage {
   private guardsInSight = new Set<(typeof STUDIO_PLACES.guards)[number]>();
   private realmLevel = 0;
   private hyperstructureProgress = 0;
-  private defenderDown = false;
+  private readonly fallen = new Set<number>();
   private take: {
     path: StudioPath;
     start: StudioPose;
@@ -102,18 +118,15 @@ export class StudioStage {
     const land = await terrain.preparePageAsync(createStudioTerrainRequest());
     terrain.present([land], await terrain.prepareFogMaskAsync([land]));
     for (const level of BASE_REALM_KIT_LEVELS) {
-      const asset = REALM_ASSETS[realmModelIndex(level, false)];
-      const gltf = await gltfLoader.loadAsync(asset.path);
-      const realm = new SettlementModel(gltf, 1, "realm");
-      realm.setCount(1);
-      realm.setMatrixAt(0, this.placementMatrix("realm", facingTheMapCamera(asset.path)));
-      realm.setOrderAt(0, 5);
-      await realm.prepare();
-      await compile(realm.group, scene);
-      scene.add(realm.group);
+      const realm = await this.standRealmModel(realmModelIndex(level, false), STUDIO_PLACES.realm, null);
       this.realms.push(realm);
       this.realmHeights.push(new Box3().setFromObject(realm.group).getSize(new Vector3()).y);
     }
+    for (const [index, { id }] of aspects.entries()) {
+      const skin = realmModelIndex(RealmLevels.Empire, false, id, REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN);
+      this.castles.push(await this.standRealmModel(skin, STUDIO_PLACES.castles[index]!, id));
+    }
+    this.standard = await this.raiseStandard();
     this.hyperstructure = new HyperstructureModel(1);
     await compile(this.hyperstructure.group, scene);
     scene.add(this.hyperstructure.group);
@@ -137,16 +150,20 @@ export class StudioStage {
     this.sweepDust();
     this.setRealmLevel(0);
     this.resetHyperstructure();
+    for (const castle of this.castles) castle.group.visible = this.cast.has("castles");
+    if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
-    this.defenderDown = false;
+    this.fallen.clear();
     this.guardsInSight = new Set();
     this.placeArmies();
   }
 
   trigger(name: Exclude<StudioTrigger, "strike">, args: Record<string, unknown> = {}): void {
     if (name === "rise") this.rise(Number(args.progress ?? 100));
-    else if (name === "attack") this.attack();
-    else if (name === "defeat") this.defeat();
+    else if (name === "attack") this.attack(Number(args.pair ?? CENTRE_PAIR));
+    else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
+    else if (name === "march") this.march();
+    else if (name === "muster") this.muster();
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -157,7 +174,17 @@ export class StudioStage {
 
   /** Where each subject stands, for paths framed around it. */
   places(): Record<StudioPlace, [number, number, number]> {
-    const names = ["realm", "hyperstructure", "attacker", "defender"] as const;
+    const names = [
+      "realm",
+      "hyperstructure",
+      "attacker",
+      "defender",
+      "firstCastle",
+      "lastCastle",
+      "columnFrom",
+      "columnTo",
+      "banner",
+    ] as const;
     return Object.fromEntries(names.map((name) => [name, this.placeAt(name).toArray()])) as Record<
       StudioPlace,
       [number, number, number]
@@ -210,7 +237,7 @@ export class StudioStage {
       takeSeconds: this.take?.elapsed ?? 0,
       realmLevel: this.realmLevel,
       hyperstructureProgress: this.hyperstructureProgress,
-      defenderDown: this.defenderDown,
+      fallen: this.fallen.size,
       troops: this.troops,
       cast: [...this.cast],
     };
@@ -227,16 +254,17 @@ export class StudioStage {
     this.armies?.update(delta);
     this.combat?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
-    for (const realm of this.realms) if (realm.group.visible) realm.updateAnimations(delta);
+    for (const realm of [...this.realms, ...this.castles]) if (realm.group.visible) realm.updateAnimations(delta);
   }
 
   dispose(): void {
     this.disposed = true;
     this.stop();
     this.dust?.dispose();
+    this.standard?.dispose();
     this.combat?.dispose();
     this.armies?.dispose();
-    for (const model of [...this.realms, this.hyperstructure]) {
+    for (const model of [...this.realms, ...this.castles, this.hyperstructure]) {
       model?.group.removeFromParent();
       model?.dispose();
     }
@@ -269,13 +297,15 @@ export class StudioStage {
   }
 
   /** The attacker strikes the defender as a confirmed battle replays on the world map. */
-  private attack(): void {
-    if (this.defenderDown) return;
+  private attack(pair: number): void {
+    const attackerId = attackerOf(pair);
+    const defenderId = defenderOf(pair);
+    if (this.fallen.has(attackerId) || this.fallen.has(defenderId)) return;
     const battle: BattleEventSystemUpdate = {
-      entityId: ATTACKER,
+      entityId: attackerId,
       battleData: {
-        attackerId: ATTACKER,
-        defenderId: DEFENDER,
+        attackerId,
+        defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
         attackerFell: false,
@@ -288,9 +318,17 @@ export class StudioStage {
     this.combatBridge?.replayIndexed(battle);
   }
 
-  private defeat(): void {
-    if (this.defenderDown) return;
-    this.defenderDown = this.armies?.defeat(DEFENDER) ?? false;
+  private march(): void {
+    STUDIO_PLACES.routes.forEach((route, index) => this.armies?.march(FIRST_MARCHER + index, route));
+  }
+
+  private muster(): void {
+    STUDIO_PLACES.musters.forEach((route, index) => this.armies?.march(FIRST_MUSTER + index, route));
+  }
+
+  private defeat(pair: number): void {
+    const defenderId = defenderOf(pair);
+    if (this.armies?.defeat(defenderId)) this.fallen.add(defenderId);
   }
 
   private clearSightLines(path: StudioPath): void {
@@ -363,26 +401,10 @@ export class StudioStage {
   private placeArmies(): void {
     const armies = this.armies;
     if (!armies) return;
-    const { attacker, defender } = STUDIO_PLACES;
-    const battle = this.cast.has("battle");
-    if (battle)
-      armies.place({
-        entityId: ATTACKER,
-        ...this.troops.attacker,
-        hex: attacker,
-        yaw: facing(attacker, defender),
-        color: "#e1b955",
-      });
-    else armies.withdraw(ATTACKER);
-    if (battle && !this.defenderDown)
-      armies.place({
-        entityId: DEFENDER,
-        ...this.troops.defender,
-        hex: defender,
-        yaw: facing(defender, attacker),
-        color: "#a33b39",
-      });
-    else armies.withdraw(DEFENDER);
+    STUDIO_PLACES.battleLine.forEach(({ attacker, defender }, pair) => {
+      this.placeFighter(attackerOf(pair), this.troops.attacker, attacker, defender, "#e1b955");
+      this.placeFighter(defenderOf(pair), this.troops.defender, defender, attacker, "#a33b39");
+    });
     STUDIO_PLACES.guards.forEach((hex, index) => {
       const entityId = FIRST_GUARD + index;
       if (!this.cast.has("guard") || this.guardsInSight.has(hex)) return armies.withdraw(entityId);
@@ -396,6 +418,24 @@ export class StudioStage {
         color: "#e1b955",
       });
     });
+    STUDIO_PLACES.routes.forEach(([from, next], index) => {
+      const entityId = FIRST_MARCHER + index;
+      if (!this.cast.has("column")) return armies.withdraw(entityId);
+      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color: "#e1b955" });
+    });
+    STUDIO_PLACES.musters.forEach(([from, next], index) => {
+      const entityId = FIRST_MUSTER + index;
+      if (!this.cast.has("banner")) return armies.withdraw(entityId);
+      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      const color = catalogOrder(STUDIO_ORDER).color;
+      armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color });
+    });
+  }
+
+  private placeFighter(entityId: number, troop: StudioTroop, hex: Hex, foe: Hex, color: string): void {
+    if (!this.cast.has("battle") || this.fallen.has(entityId)) this.armies?.withdraw(entityId);
+    else this.armies?.place({ entityId, ...troop, hex, yaw: facing(hex, foe), color });
   }
 
   private advanceTake(delta: number): void {
@@ -412,13 +452,42 @@ export class StudioStage {
   }
 
   private armyHex(entityId: ID) {
-    if (entityId === ATTACKER) return STUDIO_PLACES.attacker;
-    if (entityId === DEFENDER) return STUDIO_PLACES.defender;
-    return undefined;
+    const pair = STUDIO_PLACES.battleLine[Math.floor((Number(entityId) - 1) / 2)];
+    return Number(entityId) % 2 === 1 ? pair?.attacker : pair?.defender;
+  }
+
+  private async standRealmModel(index: number, hex: Hex, aspect: AspectId | null): Promise<SettlementModel> {
+    const { scene, compile } = this.requireContext();
+    const { path } = REALM_ASSETS[index]!;
+    const realm = new SettlementModel(await gltfLoader.loadAsync(path), 1, "realm");
+    realm.setCount(1);
+    realm.setMatrixAt(0, this.hexMatrix(hex, facingTheMapCamera(path)));
+    realm.setOrderAt(0, aspect ? undefined : STUDIO_ORDER, aspect);
+    await realm.prepare();
+    await compile(realm.group, scene);
+    scene.add(realm.group);
+    return realm;
+  }
+
+  private async raiseStandard(): Promise<OrderStandard> {
+    const { scene, compile } = this.requireContext();
+    const standard = OrderStandard.standalone(1);
+    standard.setCount(1);
+    standard.setMatrixAt(0, this.hexMatrix(STUDIO_PLACES.banner, 0).scale(new Vector3().setScalar(BANNER_SCALE)));
+    standard.setOrderAt(0, STUDIO_ORDER);
+    standard.needsUpdate();
+    await standard.prepare();
+    await compile(standard.group, scene);
+    scene.add(standard.group);
+    return standard;
   }
 
   private placementMatrix(place: StudioPlace, yaw: number): Matrix4 {
-    const position = this.placeAt(place);
+    return this.hexMatrix(STUDIO_PLACES[place], yaw);
+  }
+
+  private hexMatrix(hex: Hex, yaw: number): Matrix4 {
+    const position = this.hexPosition(hex);
     return new Matrix4().makeRotationY(yaw).setPosition(position.x, position.y + 0.025, position.z);
   }
 
@@ -470,7 +539,10 @@ function distanceToSegment(
   return Math.hypot(x - ax - along * (bx - ax), z - az - along * (bz - az));
 }
 
-function facing(from: { col: number; row: number }, to: { col: number; row: number }): number {
+const attackerOf = (pair: number) => 1 + pair * 2;
+const defenderOf = (pair: number) => 2 + pair * 2;
+
+function facing(from: Hex, to: Hex): number {
   const a = terrainHexToWorld(from.col, from.row);
   const b = terrainHexToWorld(to.col, to.row);
   return worldYawBetween(a, b);

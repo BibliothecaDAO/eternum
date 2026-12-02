@@ -175,6 +175,16 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
   });
 }
 
+function mountStudio(browser, out) {
+  try {
+    browser.run(["wait", "--fn", "Boolean(window.__studio)", "--timeout", "180000"]);
+  } catch (error) {
+    transcript.errors = browser.run(["errors"], { allowFailure: true });
+    browser.screenshot(join(out, "unmounted.png"));
+    throw new Error(`The studio did not mount: ${error.message}\n${transcript.errors}`);
+  }
+}
+
 try {
   const receiver = await receiveFrames();
   try {
@@ -183,7 +193,7 @@ try {
       const browser = createBrowserSession(`studio-${Date.now().toString(36)}`, { profile, headed: false });
       try {
         browser.run(["open", `${urlBase}/lab/studio?clean=1&capture=1`]);
-        browser.run(["wait", "--fn", "Boolean(window.__studio)", "--timeout", "180000"]);
+        mountStudio(browser, out);
         const takes = takeArg === "all" ? browser.read("JSON.stringify(window.__studio.takes())") : [takeArg];
         const frames = browser.read("JSON.stringify(window.__studio.frames())");
         const frameNames = frameArg === "all" ? Object.keys(frames) : [frameArg];
