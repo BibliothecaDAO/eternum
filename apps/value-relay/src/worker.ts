@@ -13,7 +13,6 @@ import {
   FriendCredit,
   grantDirectSeal,
   PackCredit,
-  SealGrant,
 } from "./fragment-credit";
 import { PlayerRequestError } from "./player-request";
 import { joinShardOperator } from "./shard-account";
@@ -61,7 +60,6 @@ interface RelayEnv extends RelaySettings {
     l2ChainId(): Promise<string>;
     holdsRealm(wallet: string, realmId: number): Promise<boolean>;
     heldRealmsWithMaps(wallet: string): Promise<HeldRealm[]>;
-    holdsSeal(realmsId: string, season: { chainId: string; gameId: number } | null): Promise<boolean>;
     recordPayDecisions(decisions: import("@realms-world/identity").LedgerPayDecision[]): Promise<void>;
     linkedWallet(id: string): Promise<string | null>;
     authenticate(cookie: string): Promise<{ realmsId: string } | null>;
@@ -625,13 +623,6 @@ export class ValueOperator extends WorkerEntrypoint<RelayEnv> {
     return operateRelay(this.env, DirectSealGrant, "invalid_direct_seal", grant, (relay, valid) =>
       relay.grantDirectSeal(valid),
     );
-  }
-  grantSeal(grant: unknown) {
-    return operateRelay(this.env, SealGrant, "invalid_realm_entry", grant, async (relay, valid) => {
-      const account = await this.env.IDENTITY.accountForRealmsId(valid.realmsId);
-      if (!account) return { error: { status: 404, code: "account_unavailable" } };
-      return relay.realmEntry({ ...valid, account, realmId: null, sealOnly: true });
-    });
   }
 }
 type OperatorAnswer = { entry: unknown } | { error: { status: number; code: string } };

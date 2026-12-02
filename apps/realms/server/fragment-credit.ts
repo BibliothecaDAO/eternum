@@ -31,33 +31,25 @@ export interface DirectSealGrant {
   id: string;
 }
 
-interface SealGrant {
-  chainId: string;
-  gameId: number;
-  realmsId: string;
-}
-
 type RelayAnswer = { entry: unknown } | { error: { status: number; code: string } };
 
 export interface ValueOperatorPort {
   creditFragments(credit: unknown): Promise<RelayAnswer>;
   creditPack(credit: unknown): Promise<RelayAnswer>;
   grantDirectSeal(grant: unknown): Promise<RelayAnswer>;
-  grantSeal(grant: unknown): Promise<RelayAnswer>;
 }
 
 const OPERATOR_CREDITS = {
   fragments: "creditFragments",
   pack: "creditPack",
   "direct-seal": "grantDirectSeal",
-  seal: "grantSeal",
 } as const satisfies Record<string, keyof ValueOperatorPort>;
 
 const RECORDED_CREDITS = {
   fragments: "fragments",
   pack: "pack",
   "direct-seal": "seal",
-} as const satisfies Partial<Record<keyof typeof OPERATOR_CREDITS, OperatorCreditKind>>;
+} as const satisfies Record<keyof typeof OPERATOR_CREDITS, OperatorCreditKind>;
 
 export async function handleOperatorCredit(
   request: Request,
@@ -68,7 +60,6 @@ export async function handleOperatorCredit(
   if (request.method !== "POST" || !Object.hasOwn(OPERATOR_CREDITS, credit)) return json({ error: "not_found" }, 404);
   const operation = OPERATOR_CREDITS[credit as keyof typeof OPERATOR_CREDITS];
   const raw = await readJsonBody(request);
-  if (!Object.hasOwn(RECORDED_CREDITS, credit)) return relayResponse(() => env.VALUE_RELAY[operation](raw));
   const body = readCreditBody(raw);
   if (!body) return json({ error: "invalid_operator_credit" }, 400);
   const response = await relayResponse(() => env.VALUE_RELAY[operation](relayBodyOf(raw)));
@@ -106,11 +97,6 @@ export const grantDirectSealOf =
   (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
   (grant: DirectSealGrant): Promise<Response> =>
     relayResponse(() => env.VALUE_RELAY.grantDirectSeal(grant));
-
-export const grantSealOf =
-  (env: Pick<IdentityEnv, "VALUE_RELAY">) =>
-  (grant: SealGrant): Promise<Response> =>
-    relayResponse(() => env.VALUE_RELAY.grantSeal(grant));
 
 async function relayResponse(answer: () => Promise<RelayAnswer>): Promise<Response> {
   const result = await answer().catch(() => ({ error: { status: 503, code: "value_service_unavailable" } }));

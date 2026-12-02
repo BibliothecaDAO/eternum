@@ -37,7 +37,6 @@ const setup = async (held: { seal: boolean; welcome: boolean }) => {
     creditFragments: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
     creditPack: vi.fn(async (_credit: unknown) => ({ entry: { id: "0x1" } })),
     grantDirectSeal: vi.fn(async (_grant: unknown) => ({ entry: { id: "0x1", granted: true } })),
-    grantSeal: vi.fn(async (_grant: unknown) => ({ entry: {} })),
   };
   const env = { DB: db, OPERATOR_TOKEN: "operator-secret", BETTER_AUTH_SECRET: "hash-secret", VALUE_RELAY: relay };
   const world = {

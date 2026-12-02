@@ -106,13 +106,13 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 
 ## Operator credits
 
-- `POST /api/operator/credits/{fragments,pack,direct-seal,seal}` (operator token): credits a player by hand, as the
-  rehearsal and playtest rewards do (`infra/s1-playtest/distribute.py` in the lanes evidence), through the relay's
-  `ValueOperator` binding that settlement uses. Bodies: `fragments` `{chainId, gameId, realmsId, id, amount, label}`,
-  `pack` `{chainId, gameId, realmsId, id, packId, label}`, `direct-seal` `{chainId, gameId, realmsId, id, label}`,
-  `seal` `{chainId, gameId, realmsId}`. The relay checks each body and answers its own refusal; the chain pays an `id`
-  once. `label` (the reason the player reads, such as `S1 playtest`) is required on the three credits with an `id`,
-  which are recorded once they land and listed in the player's purchases and rewards (`GET /api/account/history`).
+- `POST /api/operator/credits/{fragments,pack,direct-seal}` (operator token): credits a player by hand, as the rehearsal
+  and playtest rewards do (`infra/s1-playtest/distribute.py` in the lanes evidence), through the relay's `ValueOperator`
+  binding that settlement uses. Bodies: `fragments` `{chainId, gameId, realmsId, id, amount, label}`, `pack`
+  `{chainId, gameId, realmsId, id, packId, label}`, `direct-seal` `{chainId, gameId, realmsId, id, label}`. The relay
+  checks each body and answers its own refusal; the chain pays an `id` once. `label` (the reason the player reads, such
+  as `S1 playtest`) is required; each credit is recorded once it lands and listed in the player's purchases and rewards
+  (`GET /api/account/history`).
 - `POST /api/operator/awards` (operator token, `{chainId, gameId, realmsId, id, kind, label}`, `kind` `seal` or
   `welcome-pack`): gives a Seal or a Welcome Pack under an award id, credited to the game when the player does not hold
   it, else a gift code they own. Each distinct `id` gives one; a resent `id` writes nothing new.
@@ -160,13 +160,13 @@ unspent) while every open season game the account entered holds its Seal. The re
 is redeemed in an open Frontier game the account entered. The minute cron's `deliver redeemed Seals` step grants it in
 an open game entered later that the code may still grant in: every rehearsal, and the one season game it is bound to (or
 binds to now), never a second season game. It reads from Herald who entered and who holds a Seal, whatever home they
-picked, and grants to those owed one, every minute until the Seal is held. Entering a game grants nothing by itself. A
-bound code's Seal is recorded as granted (`season_granted_at`) once the relay confirms it or Herald shows it held. A
-granted code never moves and is held only while its game is open. One never granted moves to the next season game the
-account enters once its game is no longer open, a redeployed chain's game included, without reading that game. The one
-case left: a Seal granted whose every confirmation was lost until its game closed leaves its code free to grant in the
-next season. `GET /api/seal-code` and each redeem answer say whether the account holds a code and, once granted in an
-open season, which one.
+picked, and grants to those owed one. Entering a game grants nothing by itself. Each grant is a `credit_seal` with the
+code's own id, so a retry after a lost answer is told from a Seal the player got another way: it is recorded as granted
+(`season_granted_at`), while the other frees the code. A granted code never moves and is held only while its game is
+open. One never granted moves to the next season game the account enters once its game is no longer open, a redeployed
+chain's game included, without reading that game. The one case left: a Seal granted whose every answer was lost until
+its game closed leaves its code free to grant in the next season. `GET /api/seal-code` and each redeem answer say
+whether the account holds a code and, once granted in an open season, which one.
 
 ## Fragments paid in LORDS
 

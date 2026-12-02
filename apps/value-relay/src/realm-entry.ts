@@ -1,7 +1,5 @@
-import { nativeIdentifiers, nativeReleaseConstants } from "../../../contracts/l3/world-native/schema/client.gen";
+import { nativeIdentifiers } from "../../../contracts/l3/world-native/schema/client.gen";
 import { Schema } from "effect";
-import { shortString } from "starknet";
-import { isSeasonGame } from "@bibliothecadao/types";
 import type { HeldRealm, HeldRealmsAnswer } from "@realms-world/identity";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
 import { ShardReader, sameFelt, type ShardConnection } from "./shard-rpc";
@@ -19,7 +17,6 @@ export interface RealmEntryClaim {
   realmId: number | null;
   realmsId: string;
   account: string;
-  sealOnly?: true;
 }
 export type HomeSource = { realmId: number } | Record<string, never>;
 interface RealmEntryRoute extends PlayerIdentity {
@@ -59,11 +56,6 @@ async function readHeldRealms(identity: HoldingsIdentity, realmsId: string): Pro
   });
 }
 
-interface CodeSeason {
-  chainId: string;
-  gameId: number;
-}
-
 interface RealmEntryTarget {
   connection: ShardConnection;
   heraldUrl: string;
@@ -73,7 +65,6 @@ interface RealmEntryTarget {
     accountForRealmsId(id: string): Promise<string | null>;
     linkedWallet(id: string): Promise<string | null>;
     holdsRealm(wallet: string, realmId: number): Promise<boolean>;
-    holdsSeal(realmsId: string, season: CodeSeason | null): Promise<boolean>;
   };
 }
 type Entitlement = { realm_id: bigint; metadata_1: bigint; metadata_2: bigint; metadata_3: bigint; pass_kind: bigint };
@@ -82,10 +73,6 @@ const HELD_REALM_KIND = 2;
 
 export async function registerHomeSource(target: RealmEntryTarget, claim: RealmEntryClaim): Promise<HomeSource> {
   const entry = await openEntry(target, claim);
-  if (claim.sealOnly) {
-    await grantHeldSeal(target, claim, entry);
-    return {};
-  }
   const previous = readEntitlement(entry.snapshot, claim.account);
   const { realmId } = claim;
   if (realmId !== null)
@@ -104,7 +91,6 @@ async function openEntry(target: RealmEntryTarget, claim: RealmEntryClaim) {
     "GameRelease",
     "EntryEntitlement",
     "SettledRealm",
-    "Seal",
   ]);
   await requireOpenFrontier(target.connection, snapshot);
   const operator = new ShardOperator({
@@ -115,34 +101,6 @@ async function openEntry(target: RealmEntryTarget, claim: RealmEntryClaim) {
   return { snapshot, operator };
 }
 type OpenEntry = Awaited<ReturnType<typeof openEntry>>;
-
-async function grantHeldSeal(target: RealmEntryTarget, claim: RealmEntryClaim, entry: OpenEntry) {
-  if (Number(singleRow(entry.snapshot, "GameRelease").release_id) < nativeReleaseConstants.SEAL_RELEASE)
-    throw new PlayerRequestError(409, "seal_not_granted");
-  const granted = entry.snapshot.models
-    .find((model) => model.model === "Seal")!
-    .rows.some(({ value }) => sameFelt(String(value.account), claim.account));
-  if (granted) return;
-  const held = await target.identity.holdsSeal(claim.realmsId, seasonOf(entry, claim)).catch(() => {
-    throw new PlayerRequestError(503, "seal_check_unavailable");
-  });
-  if (!held) throw new PlayerRequestError(409, "seal_not_granted");
-  try {
-    await entry.operator.admin("grant_seal", { game_id: claim.gameId, account: claim.account });
-  } catch (error) {
-    const mapped = mapOperatorChainError(error, {
-      unavailable: "seal_grant_unavailable",
-      invalid: "invalid_realm_entry",
-    });
-    if (mapped.code === "seal_already_held") return;
-    throw mapped;
-  }
-}
-
-const seasonOf = ({ snapshot }: OpenEntry, { chainId, gameId }: RealmEntryClaim): CodeSeason | null =>
-  isSeasonGame(shortString.decodeShortString(String(singleRow(snapshot, "GameRegistry").name)))
-    ? { chainId, gameId }
-    : null;
 
 async function registerHeldRealm(
   target: RealmEntryTarget,
