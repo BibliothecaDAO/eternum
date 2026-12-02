@@ -1,4 +1,4 @@
-import { readGraphicsPreferences, type GraphicsQuality } from "./graphics-preferences";
+import { readGraphicsPreferences, type GraphicsDevice, type GraphicsQuality } from "./graphics-preferences";
 
 export interface RenderVisualProfile {
   animationCullDistance: number;
@@ -31,6 +31,19 @@ export function createRenderProfile(quality: GraphicsQuality, shadows: boolean):
 
 const browserStorage = typeof globalThis.localStorage === "undefined" ? null : globalThis.localStorage;
 
-export const loadedGraphicsPreferences = readGraphicsPreferences(browserStorage);
+export function compilesShadersSynchronously(createCanvas: () => HTMLCanvasElement): boolean {
+  if (typeof WebGL2RenderingContext === "undefined") return false;
+  const gl = createCanvas().getContext("webgl2");
+  if (!gl) return false;
+  const synchronous = gl.getExtension("KHR_parallel_shader_compile") === null;
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  return synchronous;
+}
+
+export const graphicsDevice: GraphicsDevice = {
+  compilesShadersSynchronously: compilesShadersSynchronously(() => document.createElement("canvas")),
+};
+
+export const loadedGraphicsPreferences = readGraphicsPreferences(browserStorage, graphicsDevice);
 
 export const renderProfile = createRenderProfile(loadedGraphicsPreferences.quality, loadedGraphicsPreferences.shadows);

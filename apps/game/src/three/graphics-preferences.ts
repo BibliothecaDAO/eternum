@@ -6,21 +6,30 @@ export interface GraphicsPreferences {
   shadows: boolean;
 }
 
+export interface GraphicsDevice {
+  compilesShadersSynchronously: boolean;
+}
+
 const STORAGE_KEY = "eternum-graphics";
-const DEFAULT_QUALITY: GraphicsQuality = "high";
+
+const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality =>
+  device.compilesShadersSynchronously ? "low" : "high";
 
 const isGraphicsQuality = (value: unknown): value is GraphicsQuality =>
   GRAPHICS_QUALITIES.some((quality) => quality === value);
 
-export function readGraphicsPreferences(storage: Pick<Storage, "getItem"> | null): GraphicsPreferences {
+export function readGraphicsPreferences(
+  storage: Pick<Storage, "getItem"> | null,
+  device: GraphicsDevice,
+): GraphicsPreferences {
   try {
     const stored = JSON.parse(storage?.getItem(STORAGE_KEY) ?? "null");
     return {
-      quality: isGraphicsQuality(stored?.quality) ? stored.quality : DEFAULT_QUALITY,
+      quality: isGraphicsQuality(stored?.quality) ? stored.quality : defaultQualityOn(device),
       shadows: stored?.shadows !== false,
     };
   } catch {
-    return { quality: DEFAULT_QUALITY, shadows: true };
+    return { quality: defaultQualityOn(device), shadows: true };
   }
 }
 

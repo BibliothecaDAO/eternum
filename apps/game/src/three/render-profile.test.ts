@@ -1,7 +1,32 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 import { GRAPHICS_QUALITIES } from "./graphics-preferences";
-import { createRenderProfile } from "./render-profile";
+import { compilesShadersSynchronously, createRenderProfile } from "./render-profile";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const canvasWhoseWebGl2 = (extensions: string[] | null) => {
+  const lost = vi.fn();
+  const context =
+    extensions &&
+    ({
+      getExtension: (name: string) =>
+        name === "WEBGL_lose_context" ? { loseContext: lost } : extensions.includes(name) ? {} : null,
+    } as unknown as WebGL2RenderingContext);
+  const canvas = { getContext: (kind: string) => (kind === "webgl2" ? context : null) } as unknown as HTMLCanvasElement;
+  return { canvas, lost };
+};
+
+it("reads a device as compiling shaders one at a time only where its WebGL2 lacks parallel compile, and frees its probe", () => {
+  vi.stubGlobal("WebGL2RenderingContext", class {});
+  const mali = canvasWhoseWebGl2([]);
+  const desktop = canvasWhoseWebGl2(["KHR_parallel_shader_compile"]);
+
+  expect(compilesShadersSynchronously(() => mali.canvas)).toBe(true);
+  expect(compilesShadersSynchronously(() => desktop.canvas)).toBe(false);
+  expect(compilesShadersSynchronously(() => canvasWhoseWebGl2(null).canvas)).toBe(false);
+  expect([mali.lost, desktop.lost].map((lose) => lose.mock.calls.length)).toEqual([1, 1]);
+});
 
 it("draws High as today's picture, Balanced as the old Balanced (ratio 1, 512 shadows), and Low at 30 fps without the post chain", () => {
   expect(createRenderProfile("high", true)).toMatchObject({
