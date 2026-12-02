@@ -444,7 +444,7 @@ async function measureOnDevice({
     const mapStillAgain = await attempt(() => holdStill(device));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
-    const realm = await attempt(() => goToRealm(device));
+    const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
     const map = await attempt(() => goToSurface(device));
