@@ -1,6 +1,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { LAYER_NAMES } from "@bibliothecadao/types";
 import { JSDOM } from "jsdom";
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -10,6 +11,20 @@ import { runDevicePasses } from "./device-bench.mjs";
 const BASE_URL = "https://play.example";
 const GAME_URL = `${BASE_URL}/g/0x1/7/map`;
 
+const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
+
+const toggleLayerMenu = (document, pressed) => {
+  const pill = document.querySelector("[data-place-pill]");
+  document.querySelector("[data-surface-deep-switch]")?.remove();
+  pill.setAttribute("aria-expanded", String(pressed === pill));
+  if (pressed !== pill) return;
+  const rows = [
+    `<button role="tab" aria-label="${SURFACE}" data-press="map"></button>`,
+    ...LOWER_LAYERS.map((layer) => `<button role="tab" aria-label="${layer}" disabled></button>`),
+  ];
+  pill.insertAdjacentHTML("afterend", `<div data-surface-deep-switch>${rows.join("")}</div>`);
+};
+
 const signedInPage = () => {
   const dom = new JSDOM(
     `<button data-press="create">${wordAt("COUNTDOWN_WORDS.create")}</button>
@@ -17,13 +32,16 @@ const signedInPage = () => {
      <button class="app-aspect-card" data-press="aspect"></button>
      <div data-play-item="0x1:7"><button data-play-verb="play" data-press="play">Play</button></div>
      <button data-day-continue data-press="day summary"></button>
-     <button data-press="realm">${wordAt("REALM")}</button>
-     <button data-press="map">${wordAt("WORLD")}</button>`,
+     <div data-place-switch data-place="${SURFACE}">
+       <button aria-label="${wordAt("REALM")}" data-press="realm"></button>
+       <button data-place-pill aria-expanded="false" data-press="layer menu"></button>
+     </div>`,
     { runScripts: "outside-only" },
   );
   const { window } = dom;
   const pressed = [];
   window.document.addEventListener("click", (event) => pressed.push(event.target.dataset.press));
+  window.document.addEventListener("click", (event) => toggleLayerMenu(window.document, event.target));
   window.__eternumGameEntryTimeline = [{ name: "world-interactive", timestamp: 1 }];
   const emptyProbe = {
     frames: [],
@@ -78,7 +96,7 @@ const fakeDevice = (page) => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("opens a signed-in game only by its map link and presses only the realm and map switches, never Play, founding or the day summary", async () => {
+it("opens a signed-in game only by its map link and presses only the place switch, never Play, founding, the day summary or a locked layer", async () => {
   const page = signedInPage();
   const device = fakeDevice(page);
   const records = [];
@@ -95,7 +113,7 @@ it("opens a signed-in game only by its map link and presses only the realm and m
   });
 
   expect(device.navigated).toEqual([GAME_URL, GAME_URL]);
-  expect(page.pressed).toEqual(["realm", "map", "realm", "map"]);
+  expect(page.pressed).toEqual(["layer menu", "realm", "layer menu", "map", "realm", "layer menu", "map"]);
   expect(records.map(({ name, exitCode }) => ({ name, exitCode }))).toEqual([
     { name: "device-testnet-7", exitCode: 0 },
   ]);
