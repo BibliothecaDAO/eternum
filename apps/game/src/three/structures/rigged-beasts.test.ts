@@ -76,6 +76,12 @@ function makeRiggedGltf(species: RiggedBeastSpecies): GLTF {
   } as unknown as GLTF;
 }
 
+function strikeAt(layer: RiggedBeastLayer, entityId: number, foe: Vector3): boolean {
+  const fighter = layer.fighter(entityId, foe, false);
+  fighter?.strike("attack", 1);
+  return fighter !== undefined;
+}
+
 function mountedIds(layer: RiggedBeastLayer): number[] {
   const ids: number[] = [];
   layer.forEachMountedEntityId((id) => ids.push(id));
@@ -184,8 +190,8 @@ describe("rigged Frontier beasts runtime", () => {
       layer: 0,
     });
 
-    expect(layer.triggerCombat(1, { targetPosition: new Vector3(-6, 0, 4), defeated: false })).toBe(true);
-    expect(layer.triggerCombat(2, { targetPosition: new Vector3(6, 0, 4), defeated: false })).toBe(true);
+    expect(strikeAt(layer, 1, new Vector3(-6, 0, 4))).toBe(true);
+    expect(strikeAt(layer, 2, new Vector3(6, 0, 4))).toBe(true);
 
     layer.mount(1, {
       species: "wyvern",
@@ -236,7 +242,7 @@ describe("rigged Frontier beasts runtime", () => {
     expect([...forgotten].sort()).toEqual(clone.sort());
   });
 
-  it("plays its hit when struck and still standing, and one of its attack clips, picked at random, when it attacks", async () => {
+  it("gives its fight every attack clip with the blow moment its spec names, and plays the strike, hit and fall the fight asks", async () => {
     const marked = (name: string, mark: number) =>
       new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
     const clips = { idle: 0, attack: 1, attack_2: 2, attack_3: 3, hit: 4, death: 5 };
@@ -256,22 +262,28 @@ describe("rigged Frontier beasts runtime", () => {
       layer: 0,
     });
     const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
-    const after = (combat: { defeated: boolean; struck?: boolean }) => {
-      layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), ...combat });
+    const fighter = layer.fighter(1, new Vector3(0, 0, 4), false)!;
+    expect(fighter.timing.reach).toBe("melee");
+    expect(fighter.timing.strikes.map(({ clip, blowAt }) => [clip, blowAt])).toEqual([
+      ["attack", 0.97],
+      ["attack_2", 1.5],
+      ["attack_3", 2.73],
+    ]);
+    const after = (play: () => void) => {
+      play();
       layer.update(0.5);
       const shown = playing();
       layer.update(3);
       return shown;
     };
-    const random = vi.spyOn(Math, "random");
 
-    expect(after({ defeated: false, struck: true })).toBe(clips.hit);
-    expect(
-      [0, 0.5, 0.9].map((roll) => {
-        random.mockReturnValue(roll);
-        return after({ defeated: false });
-      }),
-    ).toEqual([clips.attack, clips.attack_2, clips.attack_3]);
+    expect(after(() => fighter.flinch(1))).toBe(clips.hit);
+    expect(["attack", "attack_2", "attack_3"].map((clip) => after(() => fighter.strike(clip, 1)))).toEqual([
+      clips.attack,
+      clips.attack_2,
+      clips.attack_3,
+    ]);
+    expect(after(() => fighter.fall(1))).toBe(clips.death);
     layer.dispose();
   });
 
@@ -300,11 +312,11 @@ describe("rigged Frontier beasts runtime", () => {
     const made = visibleLights();
     await layer.ensureSpecies("wyvern");
     layer.mount(1, wyvern);
-    layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), defeated: false });
+    strikeAt(layer, 1, new Vector3(0, 0, 4));
     play(5);
     const before = visibleLights();
 
-    layer.triggerCombat(1, { targetPosition: new Vector3(0, 0, 4), defeated: false });
+    strikeAt(layer, 1, new Vector3(0, 0, 4));
     play(1);
     const breathing = visibleLights();
     const breathIntensity = breathing[0]?.intensity;
@@ -323,7 +335,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("keeps a defeated beast standing, through its site's removal, until the blow lands, then lets it fall", async () => {
+  it("keeps a beast its fight will fell standing, through its site's removal, until the fight's fall, then lets it fall", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const scene = new Scene();
     const camera = new PerspectiveCamera();
@@ -339,15 +351,12 @@ describe("rigged Frontier beasts runtime", () => {
       catalogScale: beastOfModel("wyvern").scale,
       layer: 0,
     });
-    let landBlow = () => {};
-    const blow = new Promise<void>((landed) => (landBlow = landed));
-    expect(layer.triggerCombat(42, { targetPosition: new Vector3(0, 0, 4), defeated: true, fallsAt: blow })).toBe(true);
+    const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
-    layer.update(5);
+    layer.update(2.5);
     expect(layer.group.children).toHaveLength(1);
-    landBlow();
-    await new Promise((settled) => setTimeout(settled, 0));
+    fighter.fall(1);
     layer.update(2.9);
     expect(layer.group.children).toHaveLength(1);
     layer.update(0.2);
@@ -355,7 +364,7 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
-  it("has a beast that wounded its attacker strike back once the blow lands and fall after, and one that did not fall at the blow", async () => {
+  it("lets a beast its fight will fell fall by itself three seconds on when the fight's fall never comes", async () => {
     const marked = (name: string, mark: number) =>
       new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
     const clips = { idle: 0, attack: 1, hit: 4, death: 5 };
@@ -368,45 +377,24 @@ describe("rigged Frontier beasts runtime", () => {
       compilePipelines: async () => {},
     });
     await layer.ensureSpecies("troll");
-    const fight = async (strikesBack: boolean) => {
-      layer.mount(1, {
-        species: "troll",
-        position: new Vector3(0, 0, 0),
-        rotationY: 0,
-        catalogScale: beastOfModel("troll").scale,
-        layer: 0,
-      });
-      const shown: Array<number | "fell"> = [];
-      const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
-      let landBlow = () => {};
-      const blow = new Promise<void>((landed) => (landBlow = landed));
-      layer.triggerCombat(1, {
-        targetPosition: new Vector3(0, 0, 4),
-        defeated: true,
-        fallsAt: blow,
-        strikesBack,
-        onFall: () => shown.push("fell"),
-      });
-      layer.update(0.5);
-      shown.push(playing());
-      landBlow();
-      await new Promise((settled) => setTimeout(settled, 0));
-      layer.update(0.5);
-      shown.push(playing());
-      layer.update(1.5);
-      layer.update(0.5);
-      shown.push(playing());
-      layer.unmount(1);
-      layer.update(3);
-      return shown;
-    };
-
-    expect(await fight(true)).toEqual([clips.idle, clips.attack, "fell", clips.death]);
-    expect(await fight(false)).toEqual([clips.attack, "fell", clips.death, clips.death]);
+    layer.mount(1, {
+      species: "troll",
+      position: new Vector3(0, 0, 0),
+      rotationY: 0,
+      catalogScale: beastOfModel("troll").scale,
+      layer: 0,
+    });
+    const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
+    layer.fighter(1, new Vector3(0, 0, 4), true);
+    layer.update(2.9);
+    expect(playing()).toBe(clips.idle);
+    layer.update(0.2);
+    layer.update(0.5);
+    expect(playing()).toBe(clips.death);
     layer.dispose();
   });
 
-  it("ends a defeated beast's coming fall when the map is hidden before the blow lands", async () => {
+  it("ends a beast's coming fall when the map is hidden before its fight fells it", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const layer = new RiggedBeastLayer(new Scene(), {
       camera: new PerspectiveCamera(),
@@ -420,14 +408,11 @@ describe("rigged Frontier beasts runtime", () => {
       catalogScale: beastOfModel("wyvern").scale,
       layer: 0,
     });
-    let landBlow = () => {};
-    const blow = new Promise<void>((landed) => (landBlow = landed));
-    layer.triggerCombat(42, { targetPosition: new Vector3(0, 0, 4), defeated: true, fallsAt: blow });
+    const fighter = layer.fighter(42, new Vector3(0, 0, 4), true)!;
     layer.unmount(42);
     layer.setVisible(false);
     expect(layer.group.children).toHaveLength(0);
-    landBlow();
-    await new Promise((settled) => setTimeout(settled, 0));
+    fighter.fall(1);
     layer.setVisible(true);
     layer.update(1);
     expect(layer.group.children).toHaveLength(0);
@@ -458,7 +443,7 @@ describe("rigged Frontier beasts runtime", () => {
     expect(layer.group.children[0].rotation.y).toBe(0);
 
     const attackerPos = new Vector3(10, 0, 4);
-    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false })).toBe(true);
+    expect(strikeAt(layer, 42, attackerPos)).toBe(true);
     expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), attackerPos), 3);
 
     const directions = [
@@ -468,7 +453,7 @@ describe("rigged Frontier beasts runtime", () => {
       new Vector3(4 + Math.sqrt(3), 0, 5),
     ];
     for (const target of directions) {
-      expect(layer.triggerCombat(42, { targetPosition: target, defeated: false })).toBe(true);
+      expect(strikeAt(layer, 42, target)).toBe(true);
       expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), target), 3);
     }
 
@@ -500,7 +485,7 @@ describe("rigged Frontier beasts runtime", () => {
     ).toBe(true);
     expect(layer.group.children[0].rotation.y).toBeCloseTo(0, 3);
 
-    layer.triggerCombat(42, { targetPosition: attackerPos, defeated: false });
+    strikeAt(layer, 42, attackerPos);
     expect(layer.group.children[0].rotation.y).toBeCloseTo(worldYawBetween(new Vector3(4, 0, 4), attackerPos), 3);
     layer.update(3.0, {
       cameraPosition: new Vector3(4, 10, 14),
@@ -521,7 +506,7 @@ describe("rigged Frontier beasts runtime", () => {
       } as never,
     });
 
-    expect(layer.triggerCombat(42, { targetPosition: attackerPos, defeated: true })).toBe(true);
+    layer.fighter(42, attackerPos, true)!.fall(1);
     layer.unmount(42);
     expect(mountedIds(layer)).toEqual([]);
     expect(layer.group.children).toHaveLength(1);

@@ -8,8 +8,9 @@ import {
   stepTroopTriumphEffect,
   type TroopTriumphEffect,
 } from "../../effects/triumph-troop-vfx";
+import { FALL_SHOWN_WITHIN_SECONDS, type Fighter } from "../../combat/fight-choreography";
+import { clipTroopFighter } from "../../combat/fighters";
 import { worldYawBetween } from "../../utils/unit-facing";
-import { pickClipVariant } from "../clip-variants";
 import { ClipTroopActor, loadClipTroopTemplate, type ClipTroopTemplate } from "./clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS, TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { loadTroopShieldEmblem, troopShieldEmblemKey, type TroopShieldEmblem } from "./troop-heraldry";
@@ -40,6 +41,12 @@ interface ArmyActorRecord {
   shieldEmblemKey: string;
   combatYaw?: number;
   triumph?: TroopTriumphEffect;
+  fate: "standing" | "falls in its fight" | "falling";
+}
+
+interface AwaitedFall {
+  record: ArmyActorRecord;
+  waitedSeconds: number;
 }
 
 interface FallenTroop {
@@ -50,10 +57,6 @@ interface FallenTroop {
 type LoadEmblem = (emblem: TroopShieldEmblem) => Promise<CanvasImageSource | undefined>;
 type LoadTemplate = (model: ClipTroopModel) => Promise<ClipTroopTemplate>;
 
-export type StrikeLands = () => void;
-
-const STRIKE_ACTION = TROOP_CLIPS.strike;
-const BLOW_TAKEN_CLIP = TROOP_CLIPS.blowTaken;
 const FALLEN_LINGER_SECONDS = 1.5;
 
 const MAX_ACTOR_CREATIONS_PER_SYNC = 4;
@@ -72,17 +75,16 @@ export const armyGroundSpeedOf = (category: TroopType, tier: TroopTier, isNaval:
 export interface ClipTroopArmyLayerOptions {
   loadTemplate?: LoadTemplate;
   loadEmblem?: LoadEmblem;
-  random?: () => number;
 }
 
 export class ClipTroopArmyLayer {
   private readonly actors = new Map<number, ArmyActorRecord>();
   private readonly fallen = new Set<FallenTroop>();
+  private readonly awaitingFall = new Map<number, AwaitedFall>();
   private readonly templates = new Map<TroopType, TemplateNeed>();
   private readonly desiredEntityIds = new Set<number>();
   private readonly loadTemplate: LoadTemplate;
   private readonly loadEmblem: LoadEmblem;
-  private readonly random: () => number;
   private shadowsEnabled = false;
   private disposed = false;
 
@@ -93,7 +95,6 @@ export class ClipTroopArmyLayer {
   ) {
     this.loadTemplate = options?.loadTemplate ?? loadClipTroopTemplate;
     this.loadEmblem = options?.loadEmblem ?? loadTroopShieldEmblem;
-    this.random = options?.random ?? Math.random;
   }
 
   async prewarmTemplates(categories: Iterable<TroopType> = Object.values(TroopType)): Promise<void> {
@@ -117,7 +118,7 @@ export class ClipTroopArmyLayer {
         record = this.createActor(presentation);
         if (record) remainingCreations -= 1;
       }
-      if (!record) return;
+      if (!record || record.fate === "falling") return;
       applyPresentation(record, presentation);
       if (record.color !== presentation.color) this.dye(record, presentation.color);
       if (record.shieldEmblemKey !== troopShieldEmblemKey(presentation.shieldEmblem)) {
@@ -132,6 +133,11 @@ export class ClipTroopArmyLayer {
       if (record.triumph) this.updateTriumph(record, deltaSeconds);
     });
     this.fallen.forEach((troop) => this.layToRest(troop, deltaSeconds));
+    this.awaitingFall.forEach((awaited, entityId) => {
+      awaited.record.actor.update(deltaSeconds);
+      awaited.waitedSeconds += deltaSeconds;
+      if (awaited.waitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.layDown(entityId, awaited.record);
+    });
   }
 
   playTriumphOnTroops(entityIds: Iterable<number>, aspectColorHex: string): number {
@@ -146,46 +152,33 @@ export class ClipTroopArmyLayer {
     return lit;
   }
 
-  fight(attackerId: number, defenderId: number, origin: Vector3, target: Vector3, lands?: StrikeLands): Promise<void> {
-    let release = () => {};
-    const released = new Promise<void>((loosed) => (release = loosed));
-    this.strike(attackerId, target, release);
-    const blow = released.then(() => lands?.());
-    void blow.then(() => this.takeBlow(defenderId, origin));
-    return blow;
-  }
-
-  private strike(entityId: number, target: Vector3, onHit: () => void): void {
+  fighter(entityId: number, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
     const record = this.actors.get(entityId);
-    if (!record) return onHit();
+    if (!record) return undefined;
     const { position, rotation } = record.actor.object;
-    record.combatYaw = worldYawBetween(position, target, rotation.y);
+    record.combatYaw = worldYawBetween(position, foe, rotation.y);
     rotation.set(0, record.combatYaw, 0);
-    record.actor.playOnce(
-      pickClipVariant(record.actor.strikeClips, STRIKE_ACTION, this.random) ?? STRIKE_ACTION,
-      onHit,
-    );
-  }
-
-  private takeBlow(entityId: number, attacker: Vector3): void {
-    const record = this.actors.get(entityId);
-    if (!record) return;
-    const { position, rotation } = record.actor.object;
-    record.combatYaw = worldYawBetween(position, attacker, rotation.y);
-    rotation.set(0, record.combatYaw, 0);
-    record.actor.playOnce(BLOW_TAKEN_CLIP);
+    if (fallsInFight) record.fate = "falls in its fight";
+    const fighter = clipTroopFighter(record.actor, record.category, foe);
+    return {
+      ...fighter,
+      fall: (rate) => {
+        fighter.fall(rate);
+        record.fate = "falling";
+        const awaited = this.awaitingFall.get(entityId);
+        if (awaited?.record !== record) return;
+        this.awaitingFall.delete(entityId);
+        this.layDown(entityId, record, false);
+      },
+    };
   }
 
   fall(entityId: number): void {
     const record = this.actors.get(entityId);
     if (!record) return;
-    if (record.triumph) {
-      disposeTroopTriumphEffect(record.triumph);
-      record.triumph = undefined;
-    }
     this.actors.delete(entityId);
-    record.actor.fall();
-    this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
+    if (record.fate === "falls in its fight") this.awaitingFall.set(entityId, { record, waitedSeconds: 0 });
+    else this.layDown(entityId, record, record.fate === "standing");
   }
 
   hasActor(entityId: number): boolean {
@@ -210,6 +203,8 @@ export class ClipTroopArmyLayer {
       record.actor.dispose();
     });
     this.actors.clear();
+    this.awaitingFall.forEach(({ record }) => record.actor.dispose());
+    this.awaitingFall.clear();
     this.fallen.forEach(({ actor }) => actor.dispose());
     this.fallen.clear();
     this.templates.forEach(({ template }) => template?.dispose());
@@ -222,6 +217,7 @@ export class ClipTroopArmyLayer {
     this.actors.forEach((record, entityId) => {
       const presented = this.desiredEntityIds.has(entityId);
       if (presented) return;
+      if (record.fate === "falling") return this.fall(entityId);
       if (record.triumph) disposeTroopTriumphEffect(record.triumph);
       record.actor.dispose();
       this.actors.delete(entityId);
@@ -236,7 +232,12 @@ export class ClipTroopArmyLayer {
     actor.setCastShadow(this.shadowsEnabled);
     actor.emblazon(null);
     this.scene.add(actor.object);
-    const record: ArmyActorRecord = { actor, category: presentation.category, shieldEmblemKey: "" };
+    const record: ArmyActorRecord = {
+      actor,
+      category: presentation.category,
+      shieldEmblemKey: "",
+      fate: "standing",
+    };
     this.actors.set(presentation.entityId, record);
     return record;
   }
@@ -258,6 +259,18 @@ export class ClipTroopArmyLayer {
       return;
     }
     record.actor.dye(tint);
+  }
+
+  private layDown(entityId: number, record: ArmyActorRecord, startsFalling = true): void {
+    this.awaitingFall.delete(entityId);
+    if (record.triumph) {
+      disposeTroopTriumphEffect(record.triumph);
+      record.triumph = undefined;
+    }
+    if (startsFalling) record.actor.fall();
+    record.fate = "falling";
+    if (this.actors.get(entityId) === record) return;
+    this.fallen.add({ actor: record.actor, lyingSeconds: 0 });
   }
 
   private layToRest(troop: FallenTroop, deltaSeconds: number): void {
