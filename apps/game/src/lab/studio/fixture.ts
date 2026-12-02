@@ -7,6 +7,8 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 type Hex = { col: number; row: number };
 
 const MARCH_HEXES = 10;
+const MARCH_RANKS = [14, 15, 16];
+const MARCH_FILES = [2, 1, 0, -1];
 const MUSTER_HEXES = 5;
 
 interface LandExtent {
@@ -31,9 +33,10 @@ export const STUDIO_PLACES = (() => {
     .map((goal) =>
       Array.from({ length: MUSTER_HEXES + 1 }, (_, step) => ({ col: goal.col - MUSTER_HEXES + step, row: goal.row })),
     );
-  const routes = [3, 2, 1, 0].map((col) =>
-    Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row: 15 })),
+  const routes = MARCH_RANKS.flatMap((row) =>
+    MARCH_FILES.map((col) => Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row }))),
   );
+  const columnCentre = routes[Math.floor(routes.length / 2)]!;
   return {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
@@ -44,8 +47,8 @@ export const STUDIO_PLACES = (() => {
     castles,
     firstCastle: castles[0]!,
     lastCastle: castles.at(-1)!,
-    columnFrom: routes[1]![0]!,
-    columnTo: routes[1]!.at(-1)!,
+    columnFrom: columnCentre[0]!,
+    columnTo: columnCentre.at(-1)!,
     routes,
     banner,
     musters,
