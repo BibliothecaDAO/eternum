@@ -5,6 +5,7 @@ import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
 import { createEndgameFixture } from "../endgame-mist/fixture";
+import { terrainCellOf } from "@/three/terrain/terrain-cell";
 
 export const dayEndSummary = (onContinue: () => void): Parameters<typeof DayDoneCard>[0] => ({
   endedDay: 1,
@@ -42,7 +43,7 @@ export function createDayEndLand() {
           ? BiomeType.Grassland
           : NEW_DAY_BIOMES[(Math.floor(cell.row / 3) + Math.floor(cell.col / 4) * 5) % NEW_DAY_BIOMES.length];
       // An unexplored hex has no biome yet, only the one the shroud previews.
-      return { ...cell, biome: near ? biome : null, previewBiome: biome, explored: near };
+      return terrainCellOf({ ...cell, biome: near ? biome : null, previewBiome: biome });
     }),
   });
   const dawn = newDay(KNOWN_AT_DAWN, "dawn");

@@ -1,6 +1,7 @@
 import { BiomeType } from "@bibliothecadao/types";
 import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
+import { terrainCellOf } from "@/three/terrain/terrain-cell";
 
 export const MAP_CHAPTERS = {
   hexes: [
@@ -47,14 +48,13 @@ export function createMapSheetFixture(chapter: MapChapter): TerrainPageRequest {
         const biome = biomes[Math.floor(row / 6) % biomes.length];
         const covered =
           chapter === "sites" && ((row >= 8 && row <= 10 && localCol >= 4) || (row >= 10 && localCol <= 3));
-        return {
+        return terrainCellOf({
           col: column * 8 + localCol,
           row,
           biome: covered ? null : biome,
           previewBiome: biome,
-          explored: !covered,
           occupied: false,
-        };
+        });
       }),
     ),
   };

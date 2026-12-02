@@ -3,8 +3,9 @@ import { BiomeType, BuildingType, StructureType, aspects } from "@bibliothecadao
 
 import { frontierPaintedBuildingPath, tieredBuildingFamily } from "@/three/structures/frontier-painted-buildings";
 import { REALM_BUILDING_TIERS } from "@/three/structures/realm-building-kit";
-import { terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
+import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
+import { terrainCellOf } from "@/three/terrain/terrain-cell";
 
 type Hex = { col: number; row: number };
 
@@ -28,6 +29,35 @@ export const STUDIO_BUILDING_PATHS = [
       .flatMap((type) => frontierPaintedBuildingPath(type, topTierOf(type)) ?? []),
   ),
 ];
+
+const MIST = { colFrom: 6, colTo: 33, rowFrom: -12, rowTo: 3 };
+const EXPLORATION_STAGE_STEPS = 3;
+
+export const isInStudioMist = ({ col, row }: Hex): boolean =>
+  col >= MIST.colFrom && col <= MIST.colTo && row >= MIST.rowFrom && row <= MIST.rowTo;
+
+const hexDistance = (a: Hex, b: Hex): number => {
+  const from = terrainHexToWorld(a.col, a.row);
+  const to = terrainHexToWorld(b.col, b.row);
+  return Math.hypot(to.x - from.x, to.z - from.z);
+};
+
+const walkToward = (from: Hex, to: Hex): Hex[] => {
+  const route = [from];
+  while (hexDistance(route.at(-1)!, to) > 0.5) {
+    const here = route.at(-1)!;
+    const next = terrainNeighborCoordinates(here.col, here.row).reduce((best, hex) =>
+      hexDistance(hex, to) < hexDistance(best, to) ? hex : best,
+    );
+    route.push(next);
+  }
+  return route;
+};
+
+const foundBeside = (route: readonly Hex[], step: number): Hex =>
+  terrainNeighborCoordinates(route[step]!.col, route[step]!.row).find(
+    (hex) => hex.row < route[step]!.row && !route.some((walked) => walked.col === hex.col && walked.row === hex.row),
+  )!;
 
 interface LandExtent {
   colFrom: number;
@@ -75,6 +105,7 @@ export const STUDIO_PLACES = (() => {
     MARCH_FILES.map((col) => Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row }))),
   );
   const columnCentre = routes[Math.floor(routes.length / 2)]!;
+  const exploration = walkToward({ col: 1, row: 2 }, { col: 15, row: 2 });
   const buildings = STUDIO_BUILDING_PATHS.map((_, index) => ({
     col: FIRST_BUILDING_COL + index * 2,
     row: BUILDING_ROW,
@@ -100,15 +131,58 @@ export const STUDIO_PLACES = (() => {
     musters,
     faceOff,
     rivals,
+    exploration,
+    explorerFrom: exploration[0]!,
+    explorerTo: exploration.at(-1)!,
+    rift: foundBeside(exploration, 5),
+    fragmentMine: foundBeside(exploration, 10),
   };
 })();
 
 export type StudioPlace = Exclude<
   keyof typeof STUDIO_PLACES,
-  "guards" | "battleLine" | "castles" | "routes" | "musters" | "buildings" | "rivals"
+  | "guards"
+  | "battleLine"
+  | "castles"
+  | "routes"
+  | "musters"
+  | "buildings"
+  | "rivals"
+  | "exploration"
+  | "rift"
+  | "fragmentMine"
 >;
 
+export const EXPLORATION_STAGES = STUDIO_PLACES.exploration.flatMap((_, step, route) =>
+  step % EXPLORATION_STAGE_STEPS === 0 || step === route.length - 1 ? [step] : [],
+);
+
+export const clearedAtStage = (stage: number): Set<string> => {
+  const route = STUDIO_PLACES.exploration;
+  const reach = Math.min(EXPLORATION_STAGES[stage]! + EXPLORATION_STAGE_STEPS - 1, route.length - 1);
+  return new Set(
+    route.slice(0, reach + 1).flatMap((hex) => [hex, ...terrainNeighborCoordinates(hex.col, hex.row)].map(hexKey)),
+  );
+};
+
 export function createStudioTerrainRequest(): TerrainPageRequest {
+  return studioPage(
+    "lab-studio",
+    (hex) => !isInStudioMist(hex),
+    () => true,
+  );
+}
+
+export function createStudioMistRequest(mistStage: number | null): TerrainPageRequest {
+  const cleared = mistStage === null ? null : clearedAtStage(mistStage);
+  return studioPage("lab-studio-mist", isInStudioMist, (hex) => !cleared || cleared.has(hexKey(hex)));
+}
+
+function studioPage(
+  pageKey: string,
+  holds: (hex: Hex) => boolean,
+  explored: (hex: Hex) => boolean,
+): TerrainPageRequest {
   const occupied = new Set(
     [
       STUDIO_PLACES.realm,
@@ -121,29 +195,35 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
       STUDIO_PLACES.banner,
       ...STUDIO_PLACES.musters.flat(),
       ...STUDIO_PLACES.rivals.flat(2),
+      ...STUDIO_PLACES.exploration,
+      STUDIO_PLACES.rift,
+      STUDIO_PLACES.fragmentMine,
     ].map(hexKey),
   );
-  const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {
-    const hex = { col: LAND.colFrom + (index % LAND.columns), row: LAND.rowFrom + Math.floor(index / LAND.columns) };
-    const biome = studioBiomeAt(hex);
-    return {
-      ...hex,
-      biome,
-      previewBiome: biome,
-      explored: true,
-      occupied: occupied.has(hexKey(hex)),
-    };
-  });
+  const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => ({
+    col: LAND.colFrom + (index % LAND.columns),
+    row: LAND.rowFrom + Math.floor(index / LAND.columns),
+  }))
+    .filter(holds)
+    .map((hex) => {
+      const biome = studioBiomeAt(hex);
+      return terrainCellOf({
+        ...hex,
+        biome: explored(hex) ? biome : null,
+        previewBiome: biome,
+        occupied: occupied.has(hexKey(hex)),
+      });
+    });
   return {
     cells,
     climate: { ...NEUTRAL_BIOME_CLIMATE, elevation_seed: 137, moisture_seed: 991 },
     halo: [],
     mapCenter: 0,
-    pageKey: "lab-studio",
+    pageKey,
     roadSegments: [],
     settlementAnchors: [
       { ...STUDIO_PLACES.realm, level: 1, structureId: "studio-realm", structureType: StructureType.Realm },
-    ],
+    ].filter(holds),
     strictBiomeParity: false,
     subdivisions: 3,
   };

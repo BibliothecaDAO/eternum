@@ -23,6 +23,7 @@ export const MineKinds = {
 
 /** The mine kind that is a Rift: it holds Essence, and changes hands with it. */
 export const RIFT_MINE_KIND = 1 satisfies keyof typeof MineKinds;
+export const FRAGMENT_MINE_KIND = 2 satisfies keyof typeof MineKinds;
 
 export function getMinePresentation(kind: number) {
   const presentation = MineKinds[kind as keyof typeof MineKinds];

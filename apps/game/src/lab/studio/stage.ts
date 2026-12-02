@@ -1,6 +1,9 @@
 import { REALM_SKIN_FAMILIES, type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
+  FRAGMENT_MINE_KIND,
+  getMinePresentation,
+  RIFT_MINE_KIND,
   RealmLevels,
   TroopTier,
   TroopType,
@@ -24,7 +27,7 @@ import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
-import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { findNearestTerrainHex, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
@@ -42,9 +45,22 @@ import {
   type StudioPath,
   type StudioPose,
 } from "./camera-path";
-import { STUDIO_BUILDING_PATHS, STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
+import {
+  EXPLORATION_STAGES,
+  STUDIO_BUILDING_PATHS,
+  STUDIO_PLACES,
+  clearedAtStage,
+  createStudioMistRequest,
+  createStudioTerrainRequest,
+  isInStudioMist,
+  type StudioPlace,
+} from "./fixture";
 
 type Hex = { col: number; row: number };
+type PreparedLand = {
+  page: Awaited<ReturnType<ProceduralTerrain["preparePageAsync"]>>;
+  mask: Awaited<ReturnType<ProceduralTerrain["prepareFogMaskAsync"]>>;
+};
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
 export const STUDIO_TRIGGERS = [
@@ -56,11 +72,11 @@ export const STUDIO_TRIGGERS = [
   "march",
   "muster",
   "advance",
+  "explore",
   "strike",
 ] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
-/** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
 const STUDIO_SUBJECTS = [
   "realm",
   "guard",
@@ -72,8 +88,10 @@ const STUDIO_SUBJECTS = [
   "buildings",
   "king",
   "rivals",
+  "explorer",
 ] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
+const FREE_SET = STUDIO_SUBJECTS.filter((subject) => subject !== "explorer");
 
 const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
 const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
@@ -81,6 +99,7 @@ const FIRST_MARCHER = FIRST_GUARD + STUDIO_PLACES.guards.length;
 const FIRST_MUSTER = FIRST_MARCHER + STUDIO_PLACES.routes.length;
 const KING = FIRST_MUSTER + STUDIO_PLACES.musters.length;
 const FIRST_RIVAL = KING + 1;
+const EXPLORER = FIRST_RIVAL + STUDIO_PLACES.rivals.flat().length;
 const STUDIO_ORDER = 5;
 const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
@@ -111,6 +130,11 @@ export class StudioStage {
   private readonly realmHeights: number[] = [];
   private readonly castles: SettlementModel[] = [];
   private readonly buildings: Group[] = [];
+  private readonly finds: { hex: Hex; model: Group }[] = [];
+  private exploring: { stage: number } | null = null;
+  private land: PreparedLand["page"] | null = null;
+  private lands: { clear: PreparedLand; misty: PreparedLand[] } | null = null;
+  private landShown: PreparedLand | null = null;
   private standard: OrderStandard | null = null;
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
@@ -122,7 +146,7 @@ export class StudioStage {
     attacker: { category: TroopType.Knight, tier: TroopTier.T1 },
     defender: { category: TroopType.Archer, tier: TroopTier.T1 },
   };
-  private cast = new Set<StudioSubject>(STUDIO_SUBJECTS);
+  private cast = new Set<StudioSubject>(FREE_SET);
   private guardsInSight = new Set<(typeof STUDIO_PLACES.guards)[number]>();
   private realmLevel = 0;
   private hyperstructureProgress = 0;
@@ -144,8 +168,12 @@ export class StudioStage {
     const { scene, terrain, compile } = context;
     // The armies place themselves by the game's map centre, read from its rules.
     installLabGameRules(new NativeFactStore());
-    const land = await terrain.preparePageAsync(createStudioTerrainRequest());
-    terrain.present([land], await terrain.prepareFogMaskAsync([land]));
+    this.land = await terrain.preparePageAsync(createStudioTerrainRequest());
+    const [clear, ...misty] = await Promise.all(
+      [null, ...EXPLORATION_STAGES.map((_, stage) => stage)].map((stage) => this.prepareMist(stage)),
+    );
+    this.lands = { clear: clear!, misty };
+    this.showLand(clear!);
     for (const level of BASE_REALM_KIT_LEVELS) {
       const realm = await this.standRealmModel(realmModelIndex(level, false), STUDIO_PLACES.realm, null);
       this.realms.push(realm);
@@ -157,6 +185,12 @@ export class StudioStage {
     }
     for (const [index, path] of STUDIO_BUILDING_PATHS.entries()) {
       this.buildings.push(await this.standBuilding(path, STUDIO_PLACES.buildings[index]!));
+    }
+    for (const [hex, kind] of [
+      [STUDIO_PLACES.rift, RIFT_MINE_KIND],
+      [STUDIO_PLACES.fragmentMine, FRAGMENT_MINE_KIND],
+    ] as const) {
+      this.finds.push({ hex, model: await this.standFind(getMinePresentation(kind).model, hex) });
     }
     this.standard = await this.raiseStandard();
     this.hyperstructure = new HyperstructureModel(1);
@@ -175,7 +209,7 @@ export class StudioStage {
     await this.armies.whenReady();
   }
 
-  reset(cast: readonly StudioSubject[] = STUDIO_SUBJECTS, realmLevel = 0): void {
+  reset(cast: readonly StudioSubject[] = FREE_SET, realmLevel = 0): void {
     this.stop();
     this.cast = new Set(cast);
     this.growth = null;
@@ -184,6 +218,10 @@ export class StudioStage {
     this.resetHyperstructure();
     for (const castle of this.castles) castle.group.visible = this.cast.has("castles");
     for (const building of this.buildings) building.visible = this.cast.has("buildings");
+    this.exploring = null;
+    this.context?.terrain.cancelShroudReveals();
+    if (this.lands) this.showLand(this.cast.has("explorer") ? this.lands.misty[0]! : this.lands.clear);
+    for (const { model } of this.finds) model.visible = false;
     if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
     this.fallen.clear();
@@ -198,6 +236,7 @@ export class StudioStage {
     else if (name === "march") this.march();
     else if (name === "muster") this.muster();
     else if (name === "advance") this.advance();
+    else if (name === "explore") this.explore();
     else if (name === "found") this.foundRealm(Number(args.after ?? 0));
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
@@ -214,6 +253,8 @@ export class StudioStage {
       "hyperstructure",
       "king",
       "faceOff",
+      "explorerFrom",
+      "explorerTo",
       "attacker",
       "defender",
       "firstCastle",
@@ -291,6 +332,7 @@ export class StudioStage {
     this.advanceGrowth(delta);
     this.dust?.update(delta);
     this.armies?.update(delta);
+    this.advanceExploration();
     this.combat?.update(delta);
     this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
@@ -308,9 +350,9 @@ export class StudioStage {
       model?.group.removeFromParent();
       model?.dispose();
     }
-    for (const building of this.buildings) {
-      building.removeFromParent();
-      disposeBuildingModel(building);
+    for (const model of [...this.buildings, ...this.finds.map((find) => find.model)]) {
+      model.removeFromParent();
+      disposeBuildingModel(model);
     }
     this.context = null;
   }
@@ -363,6 +405,53 @@ export class StudioStage {
 
   private march(): void {
     STUDIO_PLACES.routes.forEach((route, index) => this.armies?.march(FIRST_MARCHER + index, route));
+  }
+
+  private async prepareMist(mistStage: number | null): Promise<PreparedLand> {
+    const { terrain } = this.requireContext();
+    const page = await terrain.preparePageAsync(createStudioMistRequest(mistStage));
+    return { page, mask: await terrain.prepareFogMaskAsync([this.land!, page]) };
+  }
+
+  private showLand(mist: PreparedLand): void {
+    if (!this.context || !this.land || this.landShown === mist) return;
+    this.landShown = mist;
+    this.context.terrain.present([this.land, mist.page], mist.mask);
+  }
+
+  private explore(): void {
+    if (!this.cast.has("explorer")) return;
+    this.armies?.march(EXPLORER, STUDIO_PLACES.exploration);
+    this.exploring = { stage: 0 };
+  }
+
+  private advanceExploration(): void {
+    const exploring = this.exploring;
+    if (!exploring) return;
+    const at = this.armies?.positionOf(EXPLORER);
+    if (!at) return;
+    const next = EXPLORATION_STAGES[exploring.stage + 1];
+    const reached = findNearestTerrainHex(at.x, at.z);
+    const goal = next === undefined ? undefined : STUDIO_PLACES.exploration[next];
+    if (!goal || reached.col !== goal.col || reached.row !== goal.row) return;
+    exploring.stage += 1;
+    this.liftMist(exploring.stage);
+  }
+
+  private liftMist(stage: number): void {
+    const terrain = this.context?.terrain;
+    const land = this.lands?.misty[stage];
+    if (!terrain || !land) return;
+    const before = clearedAtStage(stage - 1);
+    const source = STUDIO_PLACES.exploration[EXPLORATION_STAGES[stage]! - 1]!;
+    for (const key of clearedAtStage(stage)) {
+      const [col, row] = key.split(":").map(Number) as [number, number];
+      if (before.has(key) || !isInStudioMist({ col, row })) continue;
+      terrain.queueShroudReveal(col, row, source);
+      const find = this.finds.find((candidate) => candidate.hex.col === col && candidate.hex.row === row);
+      if (find) terrain.whenShroudRevealed(col, row, () => (find.model.visible = this.cast.has("explorer")));
+    }
+    this.showLand(land);
   }
 
   private advance(): void {
@@ -498,6 +587,11 @@ export class StudioStage {
         armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw, color: ASPECT_HEX[id] });
       }),
     );
+    if (!this.cast.has("explorer")) armies.withdraw(EXPLORER);
+    else {
+      const [from, next] = STUDIO_PLACES.exploration;
+      armies.place({ entityId: EXPLORER, ...KNIGHT, hex: from!, yaw: facing(from!, next!), color: "#e1b955" });
+    }
     if (!this.cast.has("king")) armies.withdraw(KING);
     else {
       const { king, realm } = STUDIO_PLACES;
@@ -551,6 +645,18 @@ export class StudioStage {
     await compile(building, scene);
     scene.add(building);
     return building;
+  }
+
+  private async standFind(path: string, hex: Hex): Promise<Group> {
+    const { scene, compile } = this.requireContext();
+    const find = (await gltfLoader.loadAsync(path)).scene as Group;
+    find.traverse((child) => {
+      if (child instanceof Mesh) child.castShadow = child.receiveShadow = true;
+    });
+    find.applyMatrix4(this.hexMatrix(hex, facingTheMapCamera(path)));
+    await compile(find, scene);
+    scene.add(find);
+    return find;
   }
 
   private async raiseStandard(): Promise<OrderStandard> {

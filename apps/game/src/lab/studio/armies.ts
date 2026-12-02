@@ -110,6 +110,10 @@ export class StudioArmies {
     };
   }
 
+  positionOf(entityId: number): Vector3 | undefined {
+    return this.armies.has(entityId) ? this.model.getInstanceData(entityId)?.position : undefined;
+  }
+
   async whenReady(): Promise<void> {
     const started = performance.now();
     while ([...this.armies.keys()].some((id) => this.isClipTroop(id) && !this.clipTroops.hasActor(id))) {

@@ -39,6 +39,7 @@ import {
   TERRAIN_MIN_RENDERED_WATER_DEPTH,
   TERRAIN_WATER_LEVEL,
 } from "./terrain-water";
+import { terrainCellOf } from "./terrain-cell";
 
 interface GeometryAccumulator {
   basaltWeights: number[];
@@ -103,8 +104,7 @@ export function plainTerrainPageRequest(request: TerrainPageRequest): TerrainPag
 }
 
 const readCellByItsBiome = (cell: TerrainCellInput): TerrainCellInput => ({
-  ...cell,
-  explored: cell.biome !== null,
+  ...terrainCellOf(cell),
   previewBiome: cell.biome ?? (cell.previewBiome === BiomeType.None ? PLAIN_PREVIEW_BIOME : cell.previewBiome),
 });
 

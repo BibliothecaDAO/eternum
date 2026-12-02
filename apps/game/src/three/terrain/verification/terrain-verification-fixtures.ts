@@ -3,7 +3,13 @@ import { BiomeType, StructureType } from "@bibliothecadao/types";
 
 import { buildTerrainRoadSegments } from "../terrain-roads";
 import { hexCellKey } from "../hex-cell-key";
-import type { TerrainPageRequest, TerrainRoadAnchor, TerrainSettlementAnchor } from "../terrain-types";
+import type {
+  TerrainCellInput,
+  TerrainPageRequest,
+  TerrainRoadAnchor,
+  TerrainSettlementAnchor,
+} from "../terrain-types";
+import { terrainCellOf } from "../terrain-cell";
 
 export const ALL_BIOMES_FIXTURE_ID = "all-biomes-game-scale-v2";
 export const ALL_BIOMES_COLUMNS = 20;
@@ -197,8 +203,8 @@ function isFogCellExplored(
   return dx * dx + dy * dy + Math.sin(col * 0.8 + row * 0.33) * 0.12 < 1;
 }
 
-function concealCell<TCell extends { biome: BiomeType; col: number; occupied: boolean; row: number }>(cell: TCell) {
-  return { ...cell, biome: null, explored: false, occupied: false, previewBiome: cell.biome };
+function concealCell(cell: TerrainCellInput) {
+  return terrainCellOf({ ...cell, biome: null, occupied: false, previewBiome: cell.previewBiome });
 }
 
 function createShowcaseCells() {
@@ -206,14 +212,13 @@ function createShowcaseCells() {
     const col = index % ALL_BIOMES_COLUMNS;
     const row = Math.floor(index / ALL_BIOMES_COLUMNS);
     const biome = resolveShowcaseBiome(col, row);
-    return {
+    return terrainCellOf({
       biome,
       col,
-      explored: true,
       occupied: false,
       previewBiome: biome,
       row,
-    };
+    });
   });
 }
 
@@ -230,10 +235,9 @@ function createAnchorCells(sceneId: TerrainBiomeAnchorSceneId) {
     const col = index % TERRAIN_ANCHOR_COLUMNS;
     const row = Math.floor(index / TERRAIN_ANCHOR_COLUMNS);
     const biome = resolveAnchorBiome(sceneId, col, row);
-    return {
+    return terrainCellOf({
       biome,
       col,
-      explored: true,
       occupied:
         sceneId === "owned-roads"
           ? ROAD_VERIFICATION_ANCHORS.some((anchor) => anchor.col === col && anchor.row === row)
@@ -242,7 +246,7 @@ function createAnchorCells(sceneId: TerrainBiomeAnchorSceneId) {
             : col === Math.floor(TERRAIN_ANCHOR_COLUMNS * 0.58) && row === Math.floor(TERRAIN_ANCHOR_ROWS * 0.52),
       previewBiome: biome,
       row,
-    };
+    });
   });
 }
 

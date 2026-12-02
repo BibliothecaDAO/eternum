@@ -9,7 +9,14 @@ import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/t
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
-import { STUDIO_BUILDING_PATHS, STUDIO_PLACES } from "./fixture";
+import {
+  EXPLORATION_STAGES,
+  STUDIO_BUILDING_PATHS,
+  STUDIO_PLACES,
+  createStudioMistRequest,
+  createStudioTerrainRequest,
+  isInStudioMist,
+} from "./fixture";
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 
 import { StudioStage } from "./stage";
@@ -28,6 +35,9 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
     sampleHeight: () => 0,
     present: vi.fn(),
     refreshPropOccupancy: vi.fn(),
+    cancelShroudReveals: vi.fn(),
+    queueShroudReveal: vi.fn(),
+    whenShroudRevealed: vi.fn(),
   };
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },
@@ -156,7 +166,7 @@ describe("the set", () => {
     expect(vi.mocked(view.setLight).mock.lastCall).toEqual(["noon"]);
   });
 
-  it("stands everything again on a reset", () => {
+  it("stands everything but the lone explorer and his Mist again on a reset", () => {
     const stage = stageOnBareLand();
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
@@ -383,4 +393,88 @@ it("brings three armies of each Aspect, in its colour, two hexes in from its own
   }
   const colours = armies.place.mock.calls.map(([army]) => army.color);
   expect(new Set(colours)).toEqual(new Set(aspects.map(({ id }) => ASPECT_HEX[id])));
+});
+
+it("lifts the Mist ahead of the explorer as he reaches each stage, each page presented only after its cells are queued to sweep", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  let walked = 0;
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn(),
+    positionOf: () => {
+      const { col, row } = STUDIO_PLACES.exploration[walked]!;
+      return terrainHexToWorld(col, row);
+    },
+  };
+  const finds = [STUDIO_PLACES.rift, STUDIO_PLACES.fragmentMine].map((hex) => ({ hex, model: { visible: true } }));
+  const land = (name: string) => ({ page: name, mask: null });
+  const lands = { clear: land("clear"), misty: EXPLORATION_STAGES.map((_, index) => land(`misty-${index}`)) };
+  Object.assign(stage, { armies, finds, lands, land: "land" });
+  const terrain = (stage as unknown as { context: { terrain: Record<string, ReturnType<typeof vi.fn>> } }).context
+    .terrain;
+  const events: string[] = [];
+  terrain.present = vi.fn(([, page]: string[]) => events.push(`present ${page}`));
+  terrain.queueShroudReveal.mockImplementation((col: number, row: number) => events.push(`reveal ${col}:${row}`));
+  terrain.whenShroudRevealed.mockImplementation((_col: number, _row: number, shown: () => void) => shown());
+
+  stage.reset(STUDIO_TAKES.explorer.cast);
+  expect(events).toEqual(["present misty-0"]);
+  expect(finds.map(({ model }) => model.visible)).toEqual([false, false]);
+  stage.trigger("explore");
+  expect(armies.march).toHaveBeenCalledWith(expect.any(Number), STUDIO_PLACES.exploration);
+  stage.update(FRAME);
+  expect(events).toEqual(["present misty-0"]);
+  for (walked = 1; walked < STUDIO_PLACES.exploration.length; walked += 1) stage.update(FRAME);
+
+  const presents = events.flatMap((event, index) => (event.startsWith("present") ? [index] : []));
+  expect(presents.map((index) => events[index])).toEqual(lands.misty.map(({ page }) => `present ${page}`));
+  for (let index = 1; index < presents.length; index += 1) {
+    const queued = events
+      .slice(presents[index - 1]! + 1, presents[index])
+      .map((event) => event.slice("reveal ".length));
+    const shown = createStudioMistRequest(index).cells.filter((cell) => cell.explored);
+    const shownBefore = new Set(
+      createStudioMistRequest(index - 1)
+        .cells.filter((cell) => cell.explored)
+        .map(({ col, row }) => `${col}:${row}`),
+    );
+    expect(queued.toSorted()).toEqual(
+      shown
+        .map(({ col, row }) => `${col}:${row}`)
+        .filter((key) => !shownBefore.has(key))
+        .toSorted(),
+    );
+  }
+  expect(finds.map(({ model }) => model.visible)).toEqual([true, true]);
+  expect(isInStudioMist(STUDIO_PLACES.rift) && isInStudioMist(STUDIO_PLACES.fragmentMine)).toBe(true);
+  expect(createStudioMistRequest(null).cells.every((cell) => cell.explored)).toBe(true);
+});
+
+it("lays the land once and keeps the explorer's Mist on a page of its own, beside the land and never over it", () => {
+  const land = createStudioTerrainRequest().cells.map(({ col, row }) => `${col}:${row}`);
+  const mist = createStudioMistRequest(null).cells.map(({ col, row }) => `${col}:${row}`);
+  expect(new Set([...land, ...mist]).size).toBe(land.length + mist.length);
+  expect(mist.length).toBeLessThan(land.length);
+  expect(createStudioTerrainRequest().cells.every((cell) => cell.explored && !isInStudioMist(cell))).toBe(true);
+  expect(createStudioMistRequest(0).cells.some((cell) => !cell.explored)).toBe(true);
+  expect(isInStudioMist(STUDIO_PLACES.realm)).toBe(false);
+});
+
+it("explores only in a take that casts the explorer, and leaves the free set's land clear", () => {
+  const stage = stageOnBareLand();
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
+  const land = (name: string) => ({ page: name, mask: null });
+  const lands = { clear: land("clear"), misty: EXPLORATION_STAGES.map((_, index) => land(`misty-${index}`)) };
+  Object.assign(stage, { armies, lands, land: "land" });
+  const terrain = (stage as unknown as { context: { terrain: Record<string, ReturnType<typeof vi.fn>> } }).context
+    .terrain;
+  terrain.present = vi.fn();
+
+  stage.reset();
+  stage.trigger("explore");
+  for (let frame = 0; frame < 60; frame += 1) stage.update(FRAME);
+  expect(armies.march).not.toHaveBeenCalled();
+  expect(terrain.present.mock.calls.map(([pages]) => pages[1])).toEqual(["clear"]);
 });

@@ -1,6 +1,7 @@
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
+import { terrainCellOf } from "@/three/terrain/terrain-cell";
 
 export function createEndgameFixture() {
   const columns = 20;
@@ -41,14 +42,13 @@ export function createEndgameFixture() {
       const biome = realmCell
         ? BiomeType.Grassland
         : biomes[(Math.floor(col / 5) + Math.floor(row / 4) * 2) % biomes.length];
-      return {
+      return terrainCellOf({
         col,
         row,
         biome,
         previewBiome: biome,
-        explored: true,
         occupied: occupied.has(key),
-      };
+      });
     }),
     settlementAnchors: realms.map((p, i) => ({
       ...p,
