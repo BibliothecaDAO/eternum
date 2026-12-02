@@ -31,6 +31,7 @@ const PLANS = {
   },
   device: { iterations: 3, scenarios: [] },
   "device-layers": { iterations: 3, scenarios: [], labScenarios: ["ethereal-depths", "deep-grown"] },
+  "device-chat": { iterations: 3, scenarios: [], labScenarios: ["busy-chat"] },
   "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
   dev: {
     iterations: 3,

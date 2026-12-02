@@ -156,6 +156,8 @@ const pressAt = (selector) => `(() => {
 })()`;
 
 const REALM = wordAt("REALM");
+const CHAT = wordAt("CHAT");
+const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('nav[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
 const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;
 const OPEN_LAYER_MENU = `document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`;
@@ -204,6 +206,15 @@ async function switchTimed(device, pressedAt, shownAt) {
     workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
     lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
+}
+
+async function holdChatOpen(device) {
+  const opened = await device.evaluate(`(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`);
+  if (!opened) return { missing: CHAT };
+  const open = await holdStill(device);
+  const rows = await device.evaluate(`document.querySelectorAll("[data-message-id]").length`);
+  await device.evaluate(`${CHAT_TOGGLE}?.click()`);
+  return { ...open, rows };
 }
 
 async function timeEachLayer(device, keepStill) {
@@ -347,6 +358,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       : null;
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
+    const chatOpen = await attempt(() => holdChatOpen(device));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => goToRealm(device));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
@@ -362,6 +374,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       mapStill,
       entryPrograms,
       mapStillAgain,
+      chatOpen,
       layers,
       realm,
       realmStill,

@@ -32,6 +32,7 @@ const signedInPage = () => {
      <button class="app-aspect-card" data-press="aspect"></button>
      <div data-play-item="0x1:7"><button data-play-verb="play" data-press="play">Play</button></div>
      <button data-day-continue data-press="day summary"></button>
+     <nav aria-label="Places"><button aria-label="${wordAt("CHAT")}" data-press="chat"></button></nav>
      <div data-place-switch data-place="${SURFACE}">
        <button aria-label="${wordAt("REALM")}" data-press="realm"></button>
        <button data-place-pill aria-expanded="false" data-press="layer menu"></button>
@@ -96,7 +97,7 @@ const fakeDevice = (page) => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("opens a signed-in game only by its map link and presses only the place switch, never Play, founding, the day summary or a locked layer", async () => {
+it("opens a signed-in game only by its map link and presses only Chat and the place switch, never Play, founding, the day summary or a locked layer", async () => {
   const page = signedInPage();
   const device = fakeDevice(page);
   const records = [];
@@ -113,7 +114,17 @@ it("opens a signed-in game only by its map link and presses only the place switc
   });
 
   expect(device.navigated).toEqual([GAME_URL, GAME_URL]);
-  expect(page.pressed).toEqual(["layer menu", "realm", "layer menu", "map", "realm", "layer menu", "map"]);
+  expect(page.pressed).toEqual([
+    "chat",
+    "chat",
+    "layer menu",
+    "realm",
+    "layer menu",
+    "map",
+    "realm",
+    "layer menu",
+    "map",
+  ]);
   expect(records.map(({ name, exitCode }) => ({ name, exitCode }))).toEqual([
     { name: "device-testnet-7", exitCode: 0 },
   ]);
