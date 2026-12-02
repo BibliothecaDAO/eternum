@@ -54,6 +54,7 @@ export interface TerrainMaterials {
   grid: TerrainGrid;
   land: MeshStandardNodeMaterial;
   layer: MeshStandardNodeMaterial;
+  layerRift: MeshStandardNodeMaterial;
   water: MeshStandardNodeMaterial;
   waterMotion: UniformNode<"float", number>;
   groundMotion: UniformNode<"float", number>;
@@ -74,6 +75,7 @@ export function createTerrainMaterials(
     grid,
     land: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "land"),
     layer: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "layer"),
+    layerRift: createTerrainGroundMaterial(biomeMap, villageMap, groundLights, groundMotion, grid, "layerRift"),
     water: createTerrainWaterMaterial(waterMotion, grid),
     waterMotion,
     groundMotion,
@@ -231,7 +233,7 @@ function groundLightPool(albedo: Node<"vec3">, light: Node<"vec3">): Node<"vec3"
   return albedo.add(LIGHT_HUE_KEPT).mul(light);
 }
 
-type GroundMesh = "land" | "layer";
+type GroundMesh = "land" | "layer" | "layerRift";
 
 interface GroundMeshInputs {
   colour: Node<"vec3">;
@@ -243,6 +245,21 @@ interface GroundMeshInputs {
   top: Node<"float">;
 }
 
+const RIFT_EDGE_FADE = 0.35;
+
+const riftWithinTile = (rift: Node<"vec3">): Node<"vec3"> =>
+  vec3(rift.x, rift.y.mul(smoothstep(0, RIFT_EDGE_FADE, terrainHexEdgeDistance(positionLocal.xz))), rift.z);
+
+const layerInputs = (rift: Node<"vec3">): GroundMeshInputs => ({
+  colour: vec3(0),
+  tint: vec3(1),
+  climate: vec3(0.5),
+  roughness: float(0.95),
+  stone: float(0),
+  rift,
+  top: smoothstep(0.5, 0.9, normalLocal.y),
+});
+
 const GROUND_MESH_INPUTS = {
   land: () => ({
     colour: attribute<"vec3">("terrainColor", "vec3"),
@@ -253,15 +270,8 @@ const GROUND_MESH_INPUTS = {
     rift: attribute<"vec3">("terrainRift", "vec3"),
     top: smoothstep(0.45, 0.72, normalLocal.y),
   }),
-  layer: () => ({
-    colour: vec3(0),
-    tint: vec3(1),
-    climate: vec3(0.5),
-    roughness: float(0.95),
-    stone: float(0),
-    rift: vec3(0),
-    top: smoothstep(0.5, 0.9, normalLocal.y),
-  }),
+  layer: () => layerInputs(vec3(0)),
+  layerRift: () => layerInputs(riftWithinTile(attribute<"vec3">("terrainRift", "vec3"))),
 } satisfies Record<GroundMesh, () => GroundMeshInputs>;
 
 function createTerrainGroundMaterial(
@@ -274,6 +284,7 @@ function createTerrainGroundMaterial(
 ): MeshStandardNodeMaterial {
   const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 0.95 });
   material.name = `terrain-${mesh}-ground`;
+  material.userData.layerGround = mesh !== "land";
   const inputs: GroundMeshInputs = GROUND_MESH_INPUTS[mesh]();
   const surface = groundSurface({
     biomeMap,
@@ -297,7 +308,7 @@ function createTerrainGroundMaterial(
   const glow = (surface.get("glow") as Node<"vec3">).add(rift.get("glow") as Node<"vec3">);
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
   const quiet = mesh === "land" ? pavedVillageGround(villageMap, positionLocal.xz) : float(0);
-  const ground = drawHexGrid(mesh === "layer" ? underLayerAir(albedo, inputs.top) : albedo, grid, quiet);
+  const ground = drawHexGrid(mesh === "land" ? albedo : underLayerAir(albedo, inputs.top), grid, quiet);
   material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;

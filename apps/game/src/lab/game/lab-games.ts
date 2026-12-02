@@ -28,6 +28,7 @@ import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
 import { relicsScenario } from "../../testing/frontier/relics-scenario";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
+import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "../../testing/frontier/day-end-scenario";
 import {
   afterBattleScenario,
@@ -82,6 +83,9 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   panels: panelsScenario,
   relics: relicsScenario,
   "ethereal-depths": etherealDepthsScenario,
+  "layer-sites": () => layerSitesScenario(0.05),
+  "layer-sites-midday": () => layerSitesScenario(0.5),
+  "layer-sites-dusk": () => layerSitesScenario(0.98),
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
   "wonder-skin": wonderSkinScenario,

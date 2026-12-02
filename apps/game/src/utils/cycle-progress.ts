@@ -51,6 +51,10 @@ export function hearthStrength(cycleProgress: number): number {
   return 0.6 + Math.min(1, (cycleProgress - midday) / (DAY_PHASE_PROGRESS.dusk - midday)) * 0.6;
 }
 
+export function groundLightStrength(onSurface: boolean, cycleProgress: number): number {
+  return hearthStrength(onSurface ? cycleProgress : DAY_PHASE_PROGRESS.afternoon);
+}
+
 /** The renderer's day: six phases, one per army tick, so a phase's length is the tick length. */
 const DAY_PHASES = [
   { name: "Night", start: 0 },

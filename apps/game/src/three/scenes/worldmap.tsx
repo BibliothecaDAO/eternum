@@ -58,7 +58,7 @@ import { CombatPresentationCoordinator } from "@/three/combat/combat-presentatio
 import { BattleDirectionManager } from "@/three/managers/battle-direction-manager";
 import { HoverHexManager } from "@/three/managers/hover-hex-manager";
 import { SelectedHexManager } from "@/three/managers/selected-hex-manager";
-import { hearthStrength } from "@/utils/cycle-progress";
+import { groundLightStrength } from "@/utils/cycle-progress";
 import { OwnershipRingLayer } from "@/three/managers/ownership-ring-layer";
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
 import { bindMapSelection } from "./worldmap-map-selection";
@@ -7832,7 +7832,7 @@ export default class WorldmapScene extends WarpTravel {
     if (!this.animationsPaused) {
       this.syncTerrainMovementInteractions();
       this.proceduralTerrain.setGroundLightStrength(
-        this.currentCameraLayer === 0 ? hearthStrength(this.worldAtmosphereController.shownProgress) : 0,
+        groundLightStrength(this.currentCameraLayer === 0, this.worldAtmosphereController.shownProgress),
       );
       this.proceduralTerrain.update(deltaTime);
       this.combatPresentation?.update(deltaTime);
