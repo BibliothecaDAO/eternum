@@ -96,13 +96,15 @@ const createRunnerObserver = (
     return clockTimestamp;
   });
   setChainProvenTimestampSource(() => confirmedHeadTimestamp);
+  const stopOnSyncFailure = (name: string) => (error: Error) => {
+    logSync(name, { gameId, error: error.message });
+    syncFailures.forEach((listener) => listener(error));
+  };
   return {
     onSubscriptionActive: () => logSync("subscribed", { gameId }),
     onSnapshotPhaseCompleted: (phase, durationMs) => logSync("snapshot_phase", { gameId, phase, durationMs }),
-    onLiveApplyFailed: (error) => {
-      logSync("live_apply_failed", { gameId, error: error.message });
-      syncFailures.forEach((listener) => listener(error));
-    },
+    onLiveApplyFailed: stopOnSyncFailure("live_apply_failed"),
+    onReleaseUnreadable: stopOnSyncFailure("release_unreadable"),
     onHead: (head) => {
       clockTimestamp = Math.max(clockTimestamp ?? 0, head.timestamp);
       if (!head.preconfirmed) confirmedHeadTimestamp = head.timestamp;

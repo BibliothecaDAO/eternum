@@ -508,9 +508,10 @@ describe("createGameClient", () => {
     client.dispose();
   });
 
-  it("tears down the subscription when a changed release has no decoder", async () => {
+  it("tears down the subscription and reports the release unreadable, not a failed apply, when a changed release has no decoder", async () => {
     const onLiveApplyFailed = vi.fn();
-    const harness = createHarness({ observer: { onLiveApplyFailed } });
+    const onReleaseUnreadable = vi.fn();
+    const harness = createHarness({ observer: { onLiveApplyFailed, onReleaseUnreadable } });
     const creation = createGameClient(harness.input);
     await vi.waitFor(() => expect(harness.sockets).toHaveLength(1));
     const socket = harness.sockets[0]!;
@@ -546,8 +547,9 @@ describe("createGameClient", () => {
     });
     await harness.settle(Promise.resolve());
     await vi.waitFor(() =>
-      expect(onLiveApplyFailed).toHaveBeenCalledWith(expect.any(shardMetadata.ShardReleaseMismatchError)),
+      expect(onReleaseUnreadable).toHaveBeenCalledWith(expect.any(shardMetadata.ShardReleaseMismatchError)),
     );
+    expect(onLiveApplyFailed).not.toHaveBeenCalled();
     expect(socket.closed).toBe(true);
     client.dispose();
   });
