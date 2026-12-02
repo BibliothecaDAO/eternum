@@ -249,6 +249,7 @@ it("reads three hundred homes' wallets a hundred at a time and closes with every
   const rewards = Array.from({ length: 300 }, (_, index) =>
     reward(BigInt(index + 1), 1n, `0x${(index + 1).toString(16)}`),
   );
+  wallets.clear();
   rpc.read.mockResolvedValue(posted({ total: "300" }));
   rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: 1000 + WEEK });
   expect(await run({}, { ...settlement, race: { total: 300n, rewards } })).toBeNull();
