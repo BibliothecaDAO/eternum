@@ -256,10 +256,8 @@ function fragmentsOf(game: Row, facts: DirectoryRows, player: string): number | 
 function fragmentRulesOf(game: Row, facts: DirectoryRows) {
   const release = gameRows(facts.releases, game.game_id)[0];
   const rules = gameRows(facts.rules, game.game_id)[0];
-  return [
-    release && { release_id: number(release.release_id) },
-    rules && { command_mask: integer(rules.command_mask) },
-  ] as const;
+  if (release === undefined || rules === undefined) return [undefined, undefined] as const;
+  return [{ release_id: number(release.release_id) }, { command_mask: integer(rules.command_mask) }] as const;
 }
 
 function todayQuestOf(
