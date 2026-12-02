@@ -1,5 +1,5 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
@@ -11,6 +11,9 @@ const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8"
 const ENTRY_WAIT_MS = 120_000;
 const SCENE_WAIT_MS = 30_000;
 const STILL_MS = 20_000;
+const PROFILE_MS = 5_000;
+const PROFILE_SAMPLE_US = 500;
+const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
 const MB = 1024 * 1024;
@@ -135,6 +138,8 @@ async function holdStill(device) {
     fps: round(intervals.length / (STILL_MS / 1000)),
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
+    longFrameMs: longFrameCost(longFrames),
+    longFrameScripts: longFrameScripts(longFrames),
     ...(await memory(device)),
   };
 }
@@ -156,6 +161,8 @@ const pressAt = (selector) => `(() => {
 })()`;
 
 const REALM = wordAt("REALM");
+const CHAT = wordAt("CHAT");
+const CHAT_TOGGLE = `(document.querySelector('.frontier-chat-dock button[aria-expanded]') ?? document.querySelector('nav[aria-label="Places"] button[aria-label="${CHAT}"]'))`;
 const [SURFACE, ...LOWER_LAYERS] = LAYER_NAMES;
 const REALM_BUTTON = `[data-place-switch] button[aria-label="${REALM}"]`;
 const OPEN_LAYER_MENU = `document.querySelector('[data-place-pill][aria-expanded="false"]')?.click() ?? null`;
@@ -204,6 +211,73 @@ async function switchTimed(device, pressedAt, shownAt) {
     workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
     lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
+}
+
+async function holdChatOpen(device, evidenceDir, distDir) {
+  const opened = await device.evaluate(
+    `(() => { const toggle = ${CHAT_TOGGLE}; toggle?.click(); return Boolean(toggle); })()`,
+  );
+  if (!opened) return { missing: CHAT };
+  console.log(JSON.stringify({ chatHold: "open", at: new Date().toISOString() }));
+  const open = await holdStill(device);
+  await device.evaluate(WITHOUT_BACKDROP_BLUR);
+  console.log(JSON.stringify({ chatHold: "open without blur", at: new Date().toISOString() }));
+  const withoutBlur = await holdStill(device);
+  await device.evaluate(`document.getElementById("bench-without-blur")?.remove()`);
+  const profiled = await attempt(() => profileOpenChat(device, evidenceDir, distDir));
+  const rows = await device.evaluate(`document.querySelectorAll("[data-message-id]").length`);
+  await device.evaluate(`${CHAT_TOGGLE}?.click()`);
+  console.log(JSON.stringify({ chatHold: "closed", at: new Date().toISOString() }));
+  return { ...open, rows, withoutBlur, profiled };
+}
+
+async function profileOpenChat(device, evidenceDir, distDir) {
+  await device.tab("Profiler.enable");
+  await device.tab("Profiler.setSamplingInterval", { interval: PROFILE_SAMPLE_US });
+  await device.tab("Profiler.start");
+  await device.sleep(PROFILE_MS);
+  const { profile } = await device.tab("Profiler.stop", {}, PROFILE_WAIT_MS);
+  mkdirSync(evidenceDir, { recursive: true });
+  writeFileSync(join(evidenceDir, "chat-open.cpuprofile"), JSON.stringify(profile));
+  const scripts = [...new Set(profile.nodes.map((node) => node.callFrame.url).filter(isBuiltScript))];
+  for (const url of distDir ? scripts : []) copySourceMap(url, distDir, evidenceDir);
+  return { samples: profile.samples.length, scripts: scripts.length };
+}
+
+const isBuiltScript = (url) => /\/assets\/[^/]+\.js$/.test(url);
+
+function copySourceMap(url, distDir, evidenceDir) {
+  const file = basename(new URL(url).pathname);
+  const map = join(distDir, "assets", `${file}.map`);
+  if (existsSync(map)) copyFileSync(map, join(evidenceDir, `${file}.map`));
+}
+
+const WITHOUT_BACKDROP_BLUR = `(() => {
+  const style = document.createElement("style");
+  style.id = "bench-without-blur";
+  style.textContent = "*, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }";
+  document.head.append(style);
+})()`;
+
+const longFrameCost = (longFrames) => {
+  const sum = (part) => longFrames.reduce((total, loaf) => total + part(loaf), 0);
+  return {
+    script: round(sum((loaf) => loaf.scriptMs)),
+    styleAndLayout: round(sum((loaf) => loaf.styleLayoutMs)),
+    rest: round(sum((loaf) => Math.max(0, loaf.durationMs - loaf.scriptMs - loaf.styleLayoutMs))),
+  };
+};
+
+function longFrameScripts(longFrames) {
+  const byScript = {};
+  for (const { fn, invoker, source, durationMs } of longFrames.flatMap((loaf) => loaf.scripts)) {
+    const name = `${fn || invoker} ${source}`;
+    byScript[name] = (byScript[name] ?? 0) + durationMs;
+  }
+  const top = Object.entries(byScript)
+    .sort((left, right) => right[1] - left[1])
+    .slice(0, 5);
+  return Object.fromEntries(top.map(([name, ms]) => [name, round(ms)]));
 }
 
 async function timeEachLayer(device, keepStill) {
@@ -347,6 +421,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       : null;
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
+    const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => goToRealm(device));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
@@ -362,6 +437,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       mapStill,
       entryPrograms,
       mapStillAgain,
+      chatOpen,
       layers,
       realm,
       realmStill,

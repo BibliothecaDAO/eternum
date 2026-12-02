@@ -98,19 +98,15 @@ const fetchGuardian = async (): Promise<GuardianIdentity> => {
 export const realmsPlayerOf = (realmsId: string | undefined, guardian: GuardianIdentity | undefined): string | null => {
   if (!realmsId || !guardian) return null;
   const inputs = `${realmsId}:${guardian.accountClassHash}:${guardian.publicKey}`;
-  if (lastRealmsPlayer?.inputs !== inputs)
-    lastRealmsPlayer = {
-      inputs,
-      address: realmsAccountAddress(realmsId, guardian.accountClassHash, guardian.publicKey),
-    };
-  return lastRealmsPlayer.address;
+  let address = realmsPlayers.get(inputs);
+  if (address === undefined) {
+    address = realmsAccountAddress(realmsId, guardian.accountClassHash, guardian.publicKey);
+    realmsPlayers.set(inputs, address);
+  }
+  return address;
 };
 
-/**
- * The address last worked out, with what it was worked out from. It is a pedersen hash, milliseconds of work, and every
- * HUD render that shows the player asks for it: a press or a fact change paid it again in each surface.
- */
-let lastRealmsPlayer: { inputs: string; address: string } | null = null;
+const realmsPlayers = new Map<string, string>();
 
 export const GUARDIAN_QUERY = {
   queryKey: ["shell", "guardian"],
