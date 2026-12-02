@@ -38,11 +38,12 @@ interface StudioTake {
 }
 
 const above = ([x, y, z]: [number, number, number], height: number): [number, number, number] => [x, y + height, z];
-const between = (a: [number, number, number], b: [number, number, number]): [number, number, number] => [
-  (a[0] + b[0]) / 2,
-  (a[1] + b[1]) / 2,
-  (a[2] + b[2]) / 2,
+const along = (a: [number, number, number], b: [number, number, number], share: number): [number, number, number] => [
+  a[0] + (b[0] - a[0]) * share,
+  a[1] + (b[1] - a[1]) * share,
+  a[2] + (b[2] - a[2]) * share,
 ];
+const between = (a: [number, number, number], b: [number, number, number]) => along(a, b, 0.5);
 
 const reframe = (key: StudioKey, portrait: PortraitFraming): StudioKey => ({
   ...key,
@@ -101,12 +102,12 @@ export const STUDIO_TAKES = {
           t: 0,
           target: above(between(attacker, defender), 0.4),
           distance: 12,
-          tilt: 80,
+          tilt: 75,
           turn: -14,
           fov: 18,
           bokeh: 1.8,
         },
-        { t: 7, distance: 9, turn: -6, fov: 21, bokeh: 2.2 },
+        { t: 7, distance: 9, tilt: 77, turn: -6, fov: 21, bokeh: 2.2 },
       ],
       cues: [
         ...[2, 1, 3, 0, 4].map((pair, order) => ({ at: 1 + order * 0.3, trigger: "attack", args: { pair } })),
@@ -116,16 +117,20 @@ export const STUDIO_TAKES = {
   },
   "aspect-castles": {
     label: "The four Aspects' castles",
-    shot: "A slow dolly along the four Season 1 castles at their last level, each under its Aspect's banners, on a long lens low to the grass.",
+    shot: "A long lens holds on each of the four Season 1 castles at their last level, under its Aspect's banners, then glides to the next.",
     cast: ["castles"],
     light: "afternoon",
     sun: [-11, 7, 5],
     portrait: { distance: 0.8, turn: 0, tilt: -4 },
     path: ({ firstCastle, lastCastle }) => ({
-      keys: [
-        { t: 0, target: above(firstCastle, 1), distance: 9, tilt: 82, turn: -10, fov: 24, bokeh: 1.2 },
-        { t: 12, target: above(lastCastle, 1), distance: 9, tilt: 82, turn: 10, fov: 24 },
-      ],
+      keys: [0, 1, 2, 3].flatMap((castle) => {
+        const target = above(along(firstCastle, lastCastle, castle / 3), 1);
+        const turn = -10 + castle * 6;
+        return [
+          { t: castle * 3, target, distance: 9, tilt: 82, turn, fov: 24, bokeh: 1.2 },
+          { t: castle * 3 + 2, target, distance: 8.4, tilt: 82, turn: turn + 3, ease: "linear" as const },
+        ];
+      }),
       cues: [],
     }),
   },
