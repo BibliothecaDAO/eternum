@@ -279,6 +279,7 @@ export class StudioStage {
         attackerOwner: 1,
         defenderOwner: 2,
         attackerFell: false,
+        attackerTookLosses: false,
         defenderFell: false,
         maxReward: [],
         timestamp: 0,

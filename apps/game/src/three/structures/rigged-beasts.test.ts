@@ -353,6 +353,57 @@ describe("rigged Frontier beasts runtime", () => {
     layer.dispose();
   });
 
+  it("has a beast that wounded its attacker strike back once the blow lands and fall after, and one that did not fall at the blow", async () => {
+    const marked = (name: string, mark: number) =>
+      new AnimationClip(name, 1.5, [new NumberKeyframeTrack("mixamorigHips.position[y]", [0, 1.5], [mark, mark])]);
+    const clips = { idle: 0, attack: 1, hit: 4, death: 5 };
+    vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => ({
+      ...makeRiggedGltf("troll"),
+      animations: Object.entries(clips).map(([name, mark]) => marked(name, mark)),
+    }));
+    const layer = new RiggedBeastLayer(new Scene(), {
+      getCamera: () => new PerspectiveCamera(),
+      compilePipelines: async () => {},
+    });
+    await layer.ensureSpecies("troll");
+    const fight = async (strikesBack: boolean) => {
+      layer.mount(1, {
+        species: "troll",
+        position: new Vector3(0, 0, 0),
+        rotationY: 0,
+        catalogScale: beastOfModel("troll").scale,
+        layer: 0,
+      });
+      const shown: Array<number | "fell"> = [];
+      const playing = () => Math.round(layer.group.children[0].getObjectByName("mixamorigHips")!.position.y);
+      let landBlow = () => {};
+      const blow = new Promise<void>((landed) => (landBlow = landed));
+      layer.triggerCombat(1, {
+        targetPosition: new Vector3(0, 0, 4),
+        defeated: true,
+        fallsAt: blow,
+        strikesBack,
+        onFall: () => shown.push("fell"),
+      });
+      layer.update(0.5);
+      shown.push(playing());
+      landBlow();
+      await new Promise((settled) => setTimeout(settled, 0));
+      layer.update(0.5);
+      shown.push(playing());
+      layer.update(1.5);
+      layer.update(0.5);
+      shown.push(playing());
+      layer.unmount(1);
+      layer.update(3);
+      return shown;
+    };
+
+    expect(await fight(true)).toEqual([clips.idle, clips.attack, "fell", clips.death]);
+    expect(await fight(false)).toEqual([clips.attack, "fell", clips.death, clips.death]);
+    layer.dispose();
+  });
+
   it("ends a defeated beast's coming fall when the map is hidden before the blow lands", async () => {
     vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async () => makeRiggedGltf("wyvern"));
     const layer = new RiggedBeastLayer(new Scene(), {

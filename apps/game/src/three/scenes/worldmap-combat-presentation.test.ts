@@ -32,12 +32,13 @@ function createHarness(over: Partial<WorldmapCombatPresentationDeps> = {}) {
   return { runtime: new WorldmapCombatPresentation(deps), deps, armyManager, combatPresentation };
 }
 
-const battle = (attackerId: number, defenderId: number, winnerId = defenderId) =>
+const battle = (attackerId: number, defenderId: number, winnerId = defenderId, attackerTookLosses = false) =>
   ({
     battleData: {
       attackerId,
       defenderId,
       attackerFell: winnerId === defenderId,
+      attackerTookLosses,
       defenderFell: winnerId === attackerId,
     },
   }) as unknown as BattleEventSystemUpdate;
@@ -172,13 +173,49 @@ describe("WorldmapCombatPresentation", () => {
     h.runtime.replayIndexed(battle(1, 2, 1));
 
     const order: string[] = [];
-    const waited = h.runtime.blowOn(2).then(() => order.push("defender 2"));
-    await h.runtime.blowOn(9).then(() => order.push("defender 9"));
+    const waited = h.runtime.defeatOn(2).then(() => order.push("defender 2"));
+    await h.runtime.defeatOn(9).then(() => order.push("defender 9"));
     expect(order).toEqual(["defender 9"]);
 
     land();
     await waited;
     expect(order).toEqual(["defender 9", "defender 2"]);
+  });
+
+  it("has a beast that wounded the army strike back before it falls, and holds its defeat until it fell; one that did not falls at the blow", async () => {
+    const beastFight = (attackerTookLosses: boolean) => {
+      let land = () => {};
+      const blow = new Promise<void>((landed) => (land = landed));
+      const onStructureCombat = vi.fn();
+      const h = createHarness({
+        getArmyDisplayPosition: vi.fn((id: number) => (id === 1 ? { col: 1, row: 1 } : undefined)),
+        getStructureHexPosition: vi.fn((id: number) => (id === 2 ? { col: 3, row: 4 } : undefined)),
+        onStructureCombat,
+      });
+      h.armyManager.playCombatClips.mockReturnValueOnce(blow);
+      h.runtime.replayIndexed(battle(1, 2, 1, attackerTookLosses));
+      const fight = (onStructureCombat.mock.calls.at(-1) as unknown as [number, Record<string, unknown>])[1];
+      const order: string[] = [];
+      void h.runtime.defeatOn(2).then(() => order.push("defeat"));
+      return { fight, order, land };
+    };
+    const settle = () => new Promise((settled) => setTimeout(settled, 0));
+
+    const wounded = beastFight(true);
+    expect(wounded.fight).toMatchObject({ defeated: true, struck: true, strikesBack: true });
+    wounded.land();
+    await settle();
+    expect(wounded.order).toEqual([]);
+    (wounded.fight.onFall as () => void)();
+    await settle();
+    expect(wounded.order).toEqual(["defeat"]);
+
+    const unhurt = beastFight(false);
+    expect(unhurt.fight).not.toHaveProperty("strikesBack");
+    expect(unhurt.fight).not.toHaveProperty("onFall");
+    unhurt.land();
+    await settle();
+    expect(unhurt.order).toEqual(["defeat"]);
   });
 
   it("lands a blow its clips never play, as when the map stops drawing mid-fight, within three seconds", async () => {
@@ -187,7 +224,7 @@ describe("WorldmapCombatPresentation", () => {
     h.armyManager.playCombatClips.mockReturnValueOnce(new Promise<void>(() => {}));
     h.runtime.replayIndexed(battle(1, 2, 1));
     let landed = false;
-    void h.runtime.blowOn(2).then(() => (landed = true));
+    void h.runtime.defeatOn(2).then(() => (landed = true));
     await vi.advanceTimersByTimeAsync(2_900);
     expect(landed).toBe(false);
     await vi.advanceTimersByTimeAsync(100);
