@@ -396,7 +396,7 @@ const fragmentPriceSchema = Schema.Struct({
 });
 export type FragmentPrice = typeof fragmentPriceSchema.Type;
 const fragmentPaymentSchema = Schema.Struct({
-  state: Schema.Literals(["delivering", "delivered"]),
+  state: Schema.Literals(["awaiting", "delivering", "delivered"]),
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
   giftEventId: Schema.optional(Schema.String),
@@ -856,9 +856,9 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(fragmentPaymentSchema),
     );
 
-  const fragmentPayment = async (transactionHash: string): Promise<FragmentPayment> =>
+  const fragmentQuoteStatus = async (quoteId: string): Promise<FragmentPayment> =>
     readJson(
-      await request(`/shop/fragments/pay/${encodeURIComponent(transactionHash)}`, { method: "GET", cache: "no-store" }),
+      await request(`/shop/fragments/quote/${encodeURIComponent(quoteId)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPaymentSchema),
     );
 
@@ -898,9 +898,9 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(fragmentPaymentSchema),
     );
 
-  const externalPayment = async (txHash: string): Promise<FragmentPayment> =>
+  const externalQuoteStatus = async (quoteId: string): Promise<FragmentPayment> =>
     readJson(
-      await request(`/shop/external/pay/${encodeURIComponent(txHash)}`, { method: "GET", cache: "no-store" }),
+      await request(`/shop/external/quote/${encodeURIComponent(quoteId)}`, { method: "GET", cache: "no-store" }),
       decode(fragmentPaymentSchema),
     );
 
@@ -1007,11 +1007,11 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     giveFragments,
     priceFragments,
     payFragments,
-    fragmentPayment,
+    fragmentQuoteStatus,
     shopPaymentMethods,
     quoteExternalPayment,
     payExternalPayment,
-    externalPayment,
+    externalQuoteStatus,
     createStripeIntent,
     stripePayment,
     getPushConfiguration: () => pushRequest("config", decode(pushConfigurationSchema)),

@@ -16,7 +16,7 @@ import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
-import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, VALUE_WORDS } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
@@ -30,20 +30,22 @@ import { WalletUnread } from "../value/wallet-unread";
 import {
   availableRails,
   directTargetCents,
-  followPayment,
-  forgetPayment,
   purchaseSummary,
-  rememberPayment,
-  sentPaymentOf,
   shopRefusalOf,
   cancelCheckoutLabel,
-  PaymentBusyContext,
   purchaseShowcase,
-  useReportPaymentBusy,
   type PaymentRailKey,
-  type SentPayment,
   type ShopGameRef,
 } from "./fragment-payment";
+import {
+  forgetPaymentInFlight,
+  keepPaymentInFlight,
+  paymentInFlightOf,
+  paymentStatusOf,
+  reportPayment,
+  usePaymentInFlight,
+  type PaymentInFlight,
+} from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import {
   DEFAULT_FRAGMENT_BUNDLE,
@@ -95,18 +97,17 @@ export interface CheckoutWalletState {
 export interface ShopCheckoutController {
   readonly selection: CheckoutSelection | null;
   readonly paying: Paying | null;
-  readonly sent: SentPayment | null;
+  readonly inFlight: PaymentInFlight | null;
   readonly methods: ShopPaymentMethods | undefined;
   readonly activeRailReady: boolean;
   readonly drawerVisible: boolean;
-  readonly canCloseDrawer: boolean;
   readonly openDirect: (target: DirectPurchaseTarget) => void;
   readonly openFragments: (fragments: number) => void;
   readonly select: (selection: CheckoutSelection | null) => void;
   readonly startPaying: (paying: Paying | null) => void;
-  readonly reportPaymentBusy: (busy: boolean) => void;
   readonly closeDrawer: () => void;
-  readonly recordPayment: (payment: SentPayment) => void;
+  readonly askingPayment: (payment: PaymentInFlight) => () => void;
+  readonly recordPayment: (payment: PaymentInFlight) => void;
   readonly resetAfterDelivery: () => void;
   readonly settlePayment: () => void;
 }
@@ -132,10 +133,10 @@ export function useShopCheckout({
   const awaitDirectoryBlock = useAwaitDirectoryBlock();
   const [selection, setSelection] = useState<CheckoutSelection | null>(initialSelection);
   const [paying, setPaying] = useState<Paying | null>(null);
-  const [sent, setSent] = useState<SentPayment | null>(() => sentPaymentOf(account));
-  const [sentSettled, setSentSettled] = useState(false);
+  const stored = usePaymentInFlight(account);
+  const [revealing, setRevealing] = useState<PaymentInFlight | null>(null);
   const [deliveryDismissed, setDeliveryDismissed] = useState(false);
-  const [paymentBusy, setPaymentBusy] = useState(false);
+  const inFlight = stored ?? revealing;
   const methodsQuery = useQuery({
     queryKey: ["shopPaymentMethods"],
     queryFn: () => identityClient.shopPaymentMethods(),
@@ -146,101 +147,87 @@ export function useShopCheckout({
   const canBuyNow = webCheckout && game !== null;
   const activeRailReady = canRenderActiveRail(paying, game, payer ?? null, methods);
   const drawerVisible =
-    webCheckout && (sent !== null ? !deliveryDismissed : activeRailReady || (selection !== null && game !== null));
-  const canCloseDrawer = !paymentBusy;
+    webCheckout && (inFlight !== null ? !deliveryDismissed : activeRailReady || (selection !== null && game !== null));
 
   const closeDrawer = useCallback(() => {
-    if (!canCloseDrawer) return;
     setPaying(null);
     setSelection(null);
-    if (sent !== null) {
-      if (sentSettled) {
-        setSent(null);
-        setSentSettled(false);
-        setDeliveryDismissed(false);
-      } else {
-        setDeliveryDismissed(true);
-      }
-    }
+    if (stored) setDeliveryDismissed(true);
+    else setRevealing(null);
     onDismiss?.();
-  }, [canCloseDrawer, onDismiss, sent, sentSettled]);
+  }, [onDismiss, stored]);
 
-  const openDirect = useCallback(
-    (target: DirectPurchaseTarget) => {
-      if (sent !== null && !sentSettled) {
+  const open = useCallback(
+    (next: CheckoutSelection) => {
+      if (stored) {
         setDeliveryDismissed(false);
         return;
       }
       if (!canBuyNow) return;
-      setSent(null);
-      setSentSettled(false);
+      setRevealing(null);
       setDeliveryDismissed(false);
       setPaying(null);
-      setSelection({ kind: "direct", target });
+      setSelection(next);
     },
-    [canBuyNow, sent, sentSettled],
+    [canBuyNow, stored],
   );
+  const openDirect = useCallback((target: DirectPurchaseTarget) => open({ kind: "direct", target }), [open]);
+  const openFragments = useCallback((fragments: number) => open({ kind: "fragments", fragments }), [open]);
 
-  const openFragments = useCallback(
-    (fragments: number) => {
-      if (sent !== null && !sentSettled) {
-        setDeliveryDismissed(false);
-        return;
-      }
-      if (!canBuyNow) return;
-      setSent(null);
-      setSentSettled(false);
+  const askingPayment = useCallback(
+    (payment: PaymentInFlight) => {
+      keepPaymentInFlight(account, payment);
       setDeliveryDismissed(false);
-      setPaying(null);
-      setSelection({ kind: "fragments", fragments });
+      return () => forgetPaymentInFlight(account);
     },
-    [canBuyNow, sent, sentSettled],
+    [account],
   );
 
   const recordPayment = useCallback(
-    (payment: SentPayment) => {
-      rememberPayment(account, payment);
+    (payment: PaymentInFlight) => {
+      keepPaymentInFlight(account, payment);
+      reportPayment(payment);
       void invalidateLordsBalance(queryClient);
       setPaying(null);
       setSelection(null);
-      setSentSettled(false);
       setDeliveryDismissed(false);
-      setSent(payment);
     },
     [account, queryClient],
   );
 
   const resetAfterDelivery = useCallback(() => {
-    forgetPayment(account);
-    setSentSettled(false);
+    forgetPaymentInFlight(account);
+    setRevealing(null);
     setDeliveryDismissed(false);
-    setSent(null);
     setPaying(null);
     setSelection(null);
     onDismiss?.();
   }, [account, onDismiss]);
 
   const settlePayment = useCallback(() => {
-    forgetPayment(account);
-    setSentSettled(true);
+    const settled = paymentInFlightOf(account);
+    if (settled) setRevealing(settled);
     void invalidateLordsBalance(queryClient);
     awaitDirectoryBlock(confirmedBlock.current + 1);
   }, [account, queryClient, awaitDirectoryBlock]);
 
+  useEffect(() => {
+    if (revealing && stored?.quoteId === revealing.quoteId) forgetPaymentInFlight(account);
+  }, [account, revealing, stored]);
+
   return {
     selection,
     paying,
-    sent,
+    inFlight,
     methods,
     activeRailReady,
     drawerVisible,
-    canCloseDrawer,
     openDirect,
     openFragments,
     select: setSelection,
     startPaying: setPaying,
-    reportPaymentBusy: setPaymentBusy,
     closeDrawer,
+    askingPayment,
     recordPayment,
     resetAfterDelivery,
     settlePayment,
@@ -266,50 +253,49 @@ export const ShopCheckoutDrawer = ({
 }) => {
   if (!checkout.drawerVisible) return null;
   return (
-    <CheckoutDrawer phone={phone} canClose={checkout.canCloseDrawer} onClose={checkout.closeDrawer}>
-      <PaymentBusyContext.Provider value={checkout.reportPaymentBusy}>
-        {checkout.sent ? (
-          <Delivery
-            questBonusPercent={questBonusPercent}
-            sent={checkout.sent}
-            onSettled={checkout.settlePayment}
-            onAgain={checkout.resetAfterDelivery}
-            onDone={onDone}
-          />
-        ) : checkout.activeRailReady && checkout.paying ? (
-          <ActiveRailStep
+    <CheckoutDrawer phone={phone} onClose={checkout.closeDrawer}>
+      {checkout.inFlight ? (
+        <Delivery
+          questBonusPercent={questBonusPercent}
+          inFlight={checkout.inFlight}
+          onSettled={checkout.settlePayment}
+          onAgain={checkout.resetAfterDelivery}
+          onDone={onDone}
+        />
+      ) : checkout.activeRailReady && checkout.paying ? (
+        <ActiveRailStep
+          game={game}
+          paying={checkout.paying}
+          payer={wallet.payer ?? null}
+          passkey={passkey}
+          methods={checkout.methods}
+          onAsking={checkout.askingPayment}
+          onPaid={checkout.recordPayment}
+          onCancel={() => checkout.startPaying(null)}
+        />
+      ) : checkout.selection && game ? (
+        checkout.selection.kind === "direct" ? (
+          <DirectCheckout
+            key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
             game={game}
-            paying={checkout.paying}
-            payer={wallet.payer ?? null}
-            passkey={passkey}
+            questBonusPercent={questBonusPercent}
+            target={checkout.selection.target}
+            wallet={wallet}
             methods={checkout.methods}
-            onPaid={checkout.recordPayment}
-            onCancel={() => checkout.startPaying(null)}
+            onPriced={checkout.startPaying}
+            onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
           />
-        ) : checkout.selection && game ? (
-          checkout.selection.kind === "direct" ? (
-            <DirectCheckout
-              key={checkout.selection.target.kind === "seal" ? "seal" : checkout.selection.target.packId}
-              game={game}
-              questBonusPercent={questBonusPercent}
-              target={checkout.selection.target}
-              wallet={wallet}
-              methods={checkout.methods}
-              onPriced={checkout.startPaying}
-              onClear={() => checkout.select({ kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE })}
-            />
-          ) : (
-            <FragmentBundleCheckout
-              game={game}
-              fragments={checkout.selection.fragments}
-              wallet={wallet}
-              methods={checkout.methods}
-              onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
-              onPriced={checkout.startPaying}
-            />
-          )
-        ) : null}
-      </PaymentBusyContext.Provider>
+        ) : (
+          <FragmentBundleCheckout
+            game={game}
+            fragments={checkout.selection.fragments}
+            wallet={wallet}
+            methods={checkout.methods}
+            onPickFragments={(fragments) => checkout.select({ kind: "fragments", fragments })}
+            onPriced={checkout.startPaying}
+          />
+        )
+      ) : null}
     </CheckoutDrawer>
   );
 };
@@ -337,7 +323,7 @@ const ActiveInGameShopCheckout = ({
   return (
     <SignedInOnly
       fallback={(card) => (
-        <CheckoutDrawer phone={phone} canClose onClose={onClose}>
+        <CheckoutDrawer phone={phone} onClose={onClose}>
           {card}
         </CheckoutDrawer>
       )}
@@ -386,25 +372,15 @@ const SignedInGameShopCheckout = ({
   );
 };
 
-const CheckoutDrawer = ({
-  phone,
-  canClose,
-  onClose,
-  children,
-}: {
-  phone: boolean;
-  canClose: boolean;
-  onClose: () => void;
-  children: ReactNode;
-}) => {
-  useSheetCloses(canClose ? onClose : undefined);
+const CheckoutDrawer = ({ phone, onClose, children }: { phone: boolean; onClose: () => void; children: ReactNode }) => {
+  useSheetCloses(onClose);
   return (
     <div
       data-surface="shell"
       className={phone ? "shop-drawer-scrim shop-drawer-scrim--sheet" : "shop-drawer-scrim"}
       data-shop-drawer-scrim
       onClick={(event) => {
-        if (canClose && event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
@@ -419,7 +395,7 @@ const CheckoutDrawer = ({
             <Icon name="fragment" size={20} />
             <span>{FRAGMENTS_PAGE_WORDS.directCheckoutHeading}</span>
           </span>
-          {canClose && <AppIconButton icon="close" label={CLOSE} onClick={onClose} />}
+          <AppIconButton icon="close" label={CLOSE} onClick={onClose} />
         </div>
         <div className="shop-drawer__body">{children}</div>
       </div>
@@ -447,6 +423,7 @@ const ActiveRailStep = ({
   payer,
   passkey,
   methods,
+  onAsking,
   onPaid,
   onCancel,
 }: {
@@ -455,28 +432,14 @@ const ActiveRailStep = ({
   payer: string | null;
   passkey: boolean;
   methods: ShopPaymentMethods | undefined;
-  onPaid: (payment: SentPayment) => void;
+  onAsking: (payment: PaymentInFlight) => () => void;
+  onPaid: (payment: PaymentInFlight) => void;
   onCancel: () => void;
 }) => {
-  if (paying.rail === "starknet" && payer) {
+  if (paying.rail === "starknet" && payer)
     return (
-      <Pay
-        payer={payer}
-        passkey={passkey}
-        paying={paying}
-        onCancel={onCancel}
-        onSent={(hash) =>
-          onPaid({
-            quoteId: paying.quote.id,
-            hash,
-            fragments: paying.fragments,
-            ...(paying.target ? { target: paying.target } : {}),
-            rail: "starknet",
-          })
-        }
-      />
+      <Pay payer={payer} passkey={passkey} paying={paying} onAsking={onAsking} onPaid={onPaid} onCancel={onCancel} />
     );
-  }
   if (game && paying.rail === "stripe" && methods?.stripe) {
     return (
       <Suspense fallback={<Loading />}>
@@ -799,17 +762,29 @@ const Pay = ({
   payer,
   passkey,
   paying,
-  onSent,
+  onAsking,
+  onPaid,
   onCancel,
 }: {
   payer: string;
   passkey: boolean;
   paying: Extract<Paying, { rail: "starknet" }>;
-  onSent: (hash: string) => void;
+  onAsking: (payment: PaymentInFlight) => () => void;
+  onPaid: (payment: PaymentInFlight) => void;
   onCancel: () => void;
 }) => {
-  const [sending, setSending] = useState(false);
-  useReportPaymentBusy(sending);
+  const asked = useRef<string | null>(null);
+  const payment = (hash: string | null): PaymentInFlight => ({
+    quoteId: paying.quote.id,
+    rail: "starknet",
+    fragments: paying.fragments,
+    ...(paying.target ? { target: paying.target } : {}),
+    owner: payer,
+    nonce: asked.current,
+    hash,
+    expiresAt: paying.quote.expiresAt,
+    at: Date.now(),
+  });
   const summary = purchaseSummary(paying.fragments, paying.target);
   return (
     <AppPanel icon={summary.icon} title={summary.label}>
@@ -820,10 +795,13 @@ const Pay = ({
           passkey={passkey}
           quote={paying.quote}
           cents={paying.cents}
-          onSent={onSent}
-          onSendingChange={setSending}
+          onAsking={(nonce) => {
+            asked.current = nonce;
+            return onAsking(payment(null));
+          }}
+          onSent={(hash) => onPaid(payment(hash))}
         />
-        <AppButton kind="quiet" disabled={sending} onClick={onCancel}>
+        <AppButton kind="quiet" onClick={onCancel}>
           {cancelCheckoutLabel(paying.target)}
         </AppButton>
       </div>
@@ -833,24 +811,24 @@ const Pay = ({
 
 const Delivery = ({
   questBonusPercent,
-  sent,
+  inFlight,
   onSettled,
   onAgain,
   onDone,
 }: {
   questBonusPercent: number | null;
-  sent: SentPayment;
+  inFlight: PaymentInFlight;
   onSettled: () => void;
   onAgain: () => void;
   onDone?: () => void;
 }) => {
   const payment = useQuery({
-    queryKey: ["fragmentPayment", sent.rail ?? "starknet", sent.hash],
-    queryFn: () => followPayment(sent),
-    refetchInterval: (query) => (query.state.data?.state === "delivering" ? POLL_MS : false),
+    queryKey: ["paymentStatus", inFlight.quoteId],
+    queryFn: () => paymentStatusOf(inFlight),
+    refetchInterval: (query) => (query.state.data?.state === "delivered" || !query.state.data ? false : POLL_MS),
     retry: false,
   });
-  const showcase = purchaseShowcase(sent.fragments, sent.target, questBonusPercent);
+  const showcase = purchaseShowcase(inFlight.fragments, inFlight.target, questBonusPercent);
   const refusal = shopRefusalOf(payment.error);
   const terminalRefusal = refusal !== null && refusal !== "quote_expired";
   const delivered = payment.data?.state === "delivered";
@@ -883,15 +861,16 @@ const Delivery = ({
         line={FRAGMENTS_PAGE_WORDS.confirmingBlocks(Math.min(progress.confirmations, progress.needed), progress.needed)}
       />
     );
+  if (payment.data?.state === "awaiting") return <AppNotice line={VALUE_WORDS.onItsWay} />;
   if (!delivered)
-    return <AppNotice line={sent.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
-  const deliveredAs = sent.target ? sent.target.kind : String(sent.fragments);
-  if (sent.target?.gift)
+    return <AppNotice line={inFlight.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
+  const deliveredAs = inFlight.target ? inFlight.target.kind : String(inFlight.fragments);
+  if (inFlight.target?.gift)
     return (
       <GiftReveal
         title={showcase.revealTitle}
         art={showcase.art}
-        name={purchaseSummary(0, sent.target).label}
+        name={purchaseSummary(0, inFlight.target).label}
         giftEventId={payment.data?.giftEventId ?? null}
         delivered={deliveredAs}
         onDone={onDone ?? onAgain}

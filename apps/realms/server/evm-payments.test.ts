@@ -10,7 +10,9 @@ import {
   isEvmTransactionClaimable,
   normalizeEvmTxHash,
   readEthUsd,
+  readEvmQuoteNamer,
   readEvmTransfer,
+  readEvmTreasuryPayments,
   taggedEthQuote,
 } from "./evm-payments";
 
@@ -461,5 +463,73 @@ describe("EVM USDC verification", () => {
         PROD_RAIL.usdc,
       ),
     ).toBe(false);
+  });
+});
+
+const answering = (answers: Record<string, (params: unknown[]) => unknown>) => {
+  const asked: { method: string; params: unknown[] }[] = [];
+  const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
+    asked.push({ method, params });
+    return Response.json({ jsonrpc: "2.0", id: 1, result: answers[method]!(params) });
+  }) as typeof fetch;
+  return { fetchImpl, asked };
+};
+
+describe("unreported payments to the EVM treasury", () => {
+  it("lists the treasury's USDC transfers and the Safe's received ETH over the window, each transaction once", async () => {
+    const { fetchImpl, asked } = answering({
+      eth_blockNumber: () => "0x1000",
+      eth_getLogs: ([filter]) =>
+        (filter as { address: string }).address === PROD_RAIL.usdc
+          ? [{ transactionHash: "0xa" }]
+          : [{ transactionHash: "0xb" }, { transactionHash: "0xa" }],
+    });
+    const paid = await readEvmTreasuryPayments({
+      rpcUrl: "https://eth.test",
+      usdc: PROD_RAIL.usdc,
+      treasury: PROD_RAIL.treasury,
+      seconds: 3_600,
+      fetchImpl,
+    });
+    expect(paid).toEqual(["0xa", "0xb"]);
+    const [usdc, eth] = asked.filter(({ method }) => method === "eth_getLogs").map(({ params }) => params[0]);
+    expect(usdc).toEqual({
+      fromBlock: `0x${(0x1000 - 300).toString(16)}`,
+      toBlock: "latest",
+      address: PROD_RAIL.usdc,
+      topics: [TRANSFER_TOPIC, null, topicAddress(PROD_RAIL.treasury)],
+    });
+    expect(eth).toEqual({
+      fromBlock: `0x${(0x1000 - 300).toString(16)}`,
+      toBlock: "latest",
+      address: PROD_RAIL.treasury,
+      topics: ["0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d"],
+    });
+  });
+
+  it("names a USDC quote by its calldata memo and an ETH quote by its amount's tag, from one read of the transaction", async () => {
+    const usdcTx = answering({
+      eth_getTransactionByHash: () => ({
+        to: PROD_RAIL.usdc,
+        value: "0x0",
+        input: transferCalldata(PROD_RAIL.treasury, 10_000_000n, QUOTE_ID),
+      }),
+    });
+    const names = await readEvmQuoteNamer({ rpcUrl: "https://eth.test", txHash: TX_HASH, fetchImpl: usdcTx.fetchImpl });
+    expect(names({ token: PROD_RAIL.usdc, quoteId: QUOTE_ID, quotedUnits: 10_000_000n })).toBe(true);
+    expect(names({ token: PROD_RAIL.usdc, quoteId: OTHER_QUOTE_ID, quotedUnits: 10_000_000n })).toBe(false);
+    expect(usdcTx.asked).toHaveLength(1);
+    const quoted = taggedEthQuote(5n * 10n ** 15n, 123_456_789n);
+    const ethTx = answering({
+      eth_getTransactionByHash: () => ({ to: PROD_RAIL.treasury, value: `0x${quoted.toString(16)}`, input: "0x" }),
+    });
+    const ethNames = await readEvmQuoteNamer({
+      rpcUrl: "https://eth.test",
+      txHash: TX_HASH,
+      fetchImpl: ethTx.fetchImpl,
+    });
+    expect(ethNames({ token: EVM_NATIVE_TOKEN, quoteId: QUOTE_ID, quotedUnits: quoted })).toBe(true);
+    expect(ethNames({ token: EVM_NATIVE_TOKEN, quoteId: QUOTE_ID, quotedUnits: quoted + 1n })).toBe(false);
   });
 });

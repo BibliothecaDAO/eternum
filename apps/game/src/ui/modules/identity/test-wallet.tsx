@@ -25,6 +25,7 @@ afterEach(() => estimate.mockRestore());
 const chain = Object.assign(new RpcProvider({ nodeUrl: "https://identity-rpc.realms.test" }), {
   getClassHashAt: async () => "0x1",
   callContract: async () => ["1", "0"],
+  getNonceForAddress: async () => "0x5",
   waitForTransaction: async () => ({ isReverted: () => false }),
 });
 const connectors = [ready(), braavos()];
@@ -48,7 +49,7 @@ type Asked = { type: string; params?: { silent_mode?: boolean; calls?: object[] 
  */
 export const installWallet = (
   extension: "argentX" | "braavos",
-  wallet: { account: string; locked?: boolean; approves?: boolean; signs?: boolean; answers?: boolean },
+  wallet: { account: string; locked?: boolean; approves?: boolean; signs?: boolean | Promise<void>; answers?: boolean },
 ) => {
   const asked: Asked[] = [];
   let locked = (wallet.locked ?? false) || wallet.answers === false;
@@ -61,6 +62,7 @@ export const installWallet = (
       if (call.type === "wallet_requestChainId") return SN_MAIN;
       if (call.type === "wallet_addInvokeTransaction") {
         if (wallet.signs === false) return new Promise<never>(() => {});
+        if (wallet.signs instanceof Promise) await wallet.signs;
         if (wallet.approves === false) throw new Error("User abort");
         return { transaction_hash: "0xtx" };
       }

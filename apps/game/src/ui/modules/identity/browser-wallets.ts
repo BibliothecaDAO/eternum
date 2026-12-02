@@ -23,10 +23,15 @@ export const readBrowserWallets = async (): Promise<BrowserWallet[]> => {
   return answers.flat();
 };
 
+const SILENT_ANSWER_MS = 3_000;
+
 const sharedAccountsOf = async (extension: Extension | undefined): Promise<string[]> => {
   if (!extension) return [];
   try {
-    const accounts = await extension.request({ type: "wallet_requestAccounts", params: { silent_mode: true } });
+    const accounts = await Promise.race([
+      extension.request({ type: "wallet_requestAccounts", params: { silent_mode: true } }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), SILENT_ANSWER_MS)),
+    ]);
     return Array.isArray(accounts) ? accounts.filter((account) => typeof account === "string") : [];
   } catch {
     return [];

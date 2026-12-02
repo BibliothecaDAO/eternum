@@ -6,7 +6,7 @@ const STARKNET_MAINNET = "23448594291968334";
 export const EKUBO_ROUTER =
   "0x0199741822c2dc722f6f605204f35e56dbc23bceed54818168c4c49e4fb8737e";
 export const LORDS_ADDRESS = MAINNET_TOKENS.lords.address;
-const USDC_ADDRESS = MAINNET_TOKENS.usdcE.address;
+const USDC_ADDRESS = MAINNET_TOKENS.usdc.address;
 const USDC_PER_CENT = 10_000n;
 const BPS = 10_000n;
 const U128 = (1n << 128n) - 1n;

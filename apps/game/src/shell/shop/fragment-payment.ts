@@ -1,10 +1,8 @@
-import { createContext, useContext, useEffect } from "react";
-import { IdentityRequestError, type FragmentPayment, type ShopPaymentMethods } from "@realms-world/identity";
+import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
 import { isAllowedEvmPaymentChain, isAllowedSolanaPaymentCluster } from "@realms-world/chain";
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
-import { identityClient } from "@/hooks/context/identity-session";
 import { fragmentsArt, SEAL_ART_URL, shopPackArt, shopPackMeaning } from "@/ui/design-system/domain-icon-meaning";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
@@ -12,8 +10,6 @@ import { fragmentsItem, purchaseItems, type OfferItem } from "@/ui/features/fron
 
 import { useDirectory } from "../herald";
 import type { DirectPurchaseTarget } from "./fragments-route";
-
-const KEY = "realms.fragment-payment";
 
 export type PaymentRailKey = "stripe" | "starknet" | "evm" | "solana";
 type ShopRefusal = keyof typeof FRAGMENTS_PAGE_WORDS.refused;
@@ -23,25 +19,7 @@ export interface ShopGameRef {
   readonly gameId: number;
 }
 
-export interface SentPayment {
-  quoteId: string;
-  hash: string;
-  fragments: number;
-  target?: DirectPurchaseTarget;
-  rail?: PaymentRailKey;
-}
-
 export const directTargetCents = directShopTargetCents;
-
-export const PaymentBusyContext = createContext<(busy: boolean) => void>(() => undefined);
-
-export const useReportPaymentBusy = (busy: boolean) => {
-  const report = useContext(PaymentBusyContext);
-  useEffect(() => {
-    report(busy);
-    return () => report(false);
-  }, [busy, report]);
-};
 
 export const cancelCheckoutLabel = (target?: DirectPurchaseTarget): string =>
   target ? FRAGMENTS_PAGE_WORDS.goBack : FRAGMENTS_PAGE_WORDS.cancelCheckout;
@@ -123,50 +101,4 @@ export const availableRails = (methods: ShopPaymentMethods | undefined): Payment
   if (methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) rails.push("evm");
   if (methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) rails.push("solana");
   return rails;
-};
-
-const keyOf = (account: string) => `${KEY}:${account}`;
-
-export const sentPaymentOf = (account: string): SentPayment | null => {
-  try {
-    return JSON.parse(localStorage.getItem(keyOf(account)) ?? "null") as SentPayment | null;
-  } catch {
-    return null;
-  }
-};
-
-export const rememberPayment = (account: string, payment: SentPayment) => {
-  try {
-    localStorage.setItem(keyOf(account), JSON.stringify(payment));
-  } catch (error) {
-    console.error("fragment_payment_not_kept", error);
-  }
-};
-
-export const forgetPayment = (account: string) => {
-  try {
-    localStorage.removeItem(keyOf(account));
-  } catch (error) {
-    console.error("fragment_payment_not_forgotten", error);
-  }
-};
-
-export const followPayment = async ({ quoteId, hash, rail = "starknet" }: SentPayment): Promise<FragmentPayment> => {
-  if (rail === "stripe") return identityClient.stripePayment(hash);
-  if (rail === "evm" || rail === "solana") {
-    try {
-      return await identityClient.externalPayment(hash);
-    } catch (error) {
-      if (error instanceof IdentityRequestError && error.code === "unknown_payment")
-        return identityClient.payExternalPayment(quoteId, hash);
-      throw error;
-    }
-  }
-  try {
-    return await identityClient.fragmentPayment(hash);
-  } catch (error) {
-    if (error instanceof IdentityRequestError && error.code === "unknown_payment")
-      return identityClient.payFragments(quoteId, hash);
-    throw error;
-  }
 };

@@ -40,6 +40,7 @@ const wallet = (fee = 1n) => {
 const chain = (strk: bigint, receipt: Promise<object>) =>
   ({
     callContract: vi.fn(async () => [String(strk), "0"]),
+    getNonceForAddress: vi.fn(async () => "0x5"),
     waitForTransaction: vi.fn(() => receipt),
   }) as unknown as ProviderInterface;
 
@@ -232,7 +233,7 @@ it("signs the prepared execution's hash with the passkey, sends it through the p
   const signed = vi.fn();
   const provider = chain(0n, Promise.resolve({ isReverted: () => false }));
   await expect(
-    sendFromDefaultWallet(WALLET, execution as unknown as TypedData, "[]", provider, signed, OPEN),
+    sendFromDefaultWallet(WALLET, execution as unknown as TypedData, provider, signed, OPEN),
   ).resolves.toEqual({ kind: "landed" });
   // Landed: nothing is left uncertain.
   expect(uncertainSendOf(WALLET.address)).toBeUndefined();
@@ -257,11 +258,10 @@ it("keeps a default wallet's send from the moment its passkey is asked, and forg
     () => new Promise((sign, decline) => (answer = { sign, decline })) as Promise<string[]>,
   );
   const provider = chain(0n, Promise.resolve({ isReverted: () => false }));
-  const late = sendFromDefaultWallet(WALLET, execution as unknown as TypedData, '["deposit"]', provider, vi.fn(), OPEN);
+  const late = sendFromDefaultWallet(WALLET, execution as unknown as TypedData, provider, vi.fn(), OPEN);
   // Asked, not answered: kept, so no other send from this wallet goes while this one may still be signed and sent.
   expect(uncertainSendOf(WALLET.address)).toMatchObject({
     via: "passkey",
-    calls: '["deposit"]',
     execution,
     ownerSignature: null,
     hash: null,
@@ -274,7 +274,7 @@ it("keeps a default wallet's send from the moment its passkey is asked, and forg
   passkey.sign.mockImplementationOnce(
     () => new Promise((sign, decline) => (answer = { sign, decline })) as Promise<string[]>,
   );
-  const declined = sendFromDefaultWallet(WALLET, execution as unknown as TypedData, "[]", provider, vi.fn(), OPEN);
+  const declined = sendFromDefaultWallet(WALLET, execution as unknown as TypedData, provider, vi.fn(), OPEN);
   expect(uncertainSendOf(WALLET.address)).toMatchObject({ ownerSignature: null });
   const cause = new DOMException("The operation either timed out or was not allowed.", "NotAllowedError");
   answer.decline(cause);
@@ -293,7 +293,7 @@ it("asks no wallet and no passkey, and keeps nothing, for a send whose panel clo
   const execute = vi.spyOn(identityClient, "executeDefaultWalletCall");
   const provider = chain(1n, Promise.resolve({ isReverted: () => false }));
   await expect(
-    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, "[]", provider, vi.fn(), closed.signal),
+    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, provider, vi.fn(), closed.signal),
   ).resolves.toEqual({ kind: "abandoned" });
   expect(passkey.sign).not.toHaveBeenCalled();
   expect(execute).not.toHaveBeenCalled();
@@ -317,12 +317,11 @@ it("keeps a send whose paymaster answer was lost, and sends again only the same 
     .mockResolvedValueOnce("0xsame");
   const provider = chain(0n, Promise.resolve({ isReverted: () => false }));
   await expect(
-    sendFromDefaultWallet(WALLET, execution as unknown as TypedData, '["transfer"]', provider, vi.fn(), OPEN),
+    sendFromDefaultWallet(WALLET, execution as unknown as TypedData, provider, vi.fn(), OPEN),
   ).resolves.toEqual({ kind: "unconfirmed" });
   const kept = uncertainSendOf(WALLET.address);
   expect(kept).toMatchObject({
     via: "passkey",
-    calls: '["transfer"]',
     execution,
     ownerSignature: ["0x4", "0x9"],
     hash: null,
@@ -346,7 +345,7 @@ it("forgets a send the paymaster refused, proven never sent", async () => {
     .spyOn(identityClient, "executeDefaultWalletCall")
     .mockRejectedValueOnce(new IdentityRequestError(502, "PAYMASTER_REFUSED"));
   await expect(
-    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, "[]", chain(0n, Promise.resolve({})), vi.fn(), OPEN),
+    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, chain(0n, Promise.resolve({})), vi.fn(), OPEN),
   ).rejects.toBeInstanceOf(IdentityRequestError);
   expect(uncertainSendOf(WALLET.address)).toBeUndefined();
   execute.mockRestore();
@@ -358,14 +357,13 @@ it("never calls a send refused when its receipt cannot be read: it stays on its 
   const execute = vi.spyOn(identityClient, "executeDefaultWalletCall").mockResolvedValue("0xtx");
   const lostReceipt = () => chain(1n, Promise.reject(new Error("timeout")));
   await expect(
-    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, "[]", lostReceipt(), vi.fn(), OPEN),
+    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, lostReceipt(), vi.fn(), OPEN),
   ).resolves.toEqual({ kind: "unconfirmed" });
   expect(uncertainSendOf(WALLET.address)).toMatchObject({ via: "passkey", hash: "0xtx" });
   const { account } = wallet();
   await expect(sendFromWallet(account, "0x4a1", CALLS, lostReceipt(), vi.fn(), OPEN)).resolves.toEqual({
     kind: "unconfirmed",
   });
-  expect(uncertainSendOf("0x4a1")).toMatchObject({ via: "wallet", hash: "0xtx", calls: JSON.stringify(CALLS) });
   execute.mockRestore();
 });
 
@@ -376,7 +374,7 @@ it("keeps an uncertain send when its resubmission is refused: that refusal says 
     .mockRejectedValueOnce(new IdentityRequestError(503, "SEND_UNCERTAIN"))
     .mockRejectedValueOnce(new IdentityRequestError(401, "unauthorized"));
   const provider = chain(0n, Promise.resolve({ isReverted: () => false }));
-  await sendFromDefaultWallet(WALLET, built() as unknown as TypedData, "[]", provider, vi.fn(), OPEN);
+  await sendFromDefaultWallet(WALLET, built() as unknown as TypedData, provider, vi.fn(), OPEN);
   const kept = uncertainSendOf(WALLET.address)!;
   await expect(submitSigned(kept as SignedPasskeySend, provider, vi.fn(), "again")).rejects.toBeInstanceOf(
     IdentityRequestError,
@@ -395,14 +393,17 @@ it("sends nothing when this browser cannot keep the record, on either path", asy
   const execute = vi.spyOn(identityClient, "executeDefaultWalletCall");
   passkey.sign.mockClear();
   await expect(
-    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, "[]", chain(0n, Promise.resolve({})), vi.fn(), OPEN),
+    sendFromDefaultWallet(WALLET, built() as unknown as TypedData, chain(0n, Promise.resolve({})), vi.fn(), OPEN),
   ).rejects.toBeInstanceOf(UncertainSendNotKeptError);
   expect(passkey.sign).not.toHaveBeenCalled();
   expect(execute).not.toHaveBeenCalled();
   const { account, execute: walletExecute } = wallet();
+  const unkept = () => {
+    throw new DOMException("quota", "QuotaExceededError");
+  };
   await expect(
-    sendFromWallet(account, "0x4a1", CALLS, chain(1n, Promise.resolve({ isReverted: () => false })), vi.fn(), OPEN),
-  ).rejects.toBeInstanceOf(UncertainSendNotKeptError);
+    sendFromWallet(account, "0x4a1", CALLS, chain(1n, Promise.resolve({})), vi.fn(), OPEN, unkept),
+  ).rejects.toThrow("quota");
   expect(walletExecute).not.toHaveBeenCalled();
   full.mockRestore();
   execute.mockRestore();
@@ -414,32 +415,38 @@ it.each([
   { code: 4001 },
   { code: "113" },
   undefined,
-])("keeps a connected wallet's send whose answer was lost or unknown: %s", async (error) => {
-  forgetUncertain("0x4a1");
-  const { account, execute } = wallet();
-  const provider = chain(1n, Promise.resolve({}));
-  const signed = vi.fn();
-  execute.mockRejectedValueOnce(error);
-  await expect(sendFromWallet(account, "0x4a1", CALLS, provider, signed, OPEN)).resolves.toEqual({
-    kind: "unconfirmed",
-  });
-  // Accepted perhaps, its hash never known: kept, so re-entry offers no new transfer.
-  expect(uncertainSendOf("0x4a1")).toMatchObject({ via: "wallet", hash: null, calls: JSON.stringify(CALLS) });
-  expect(signed).not.toHaveBeenCalled();
-  expect(provider.waitForTransaction).not.toHaveBeenCalled();
-});
+])(
+  "asks with the account's nonce, and keeps asking a connected wallet's send whose answer was lost: %s",
+  async (error) => {
+    forgetUncertain("0x4a1");
+    const { account, execute } = wallet();
+    const provider = chain(1n, Promise.resolve({}));
+    const signed = vi.fn();
+    const release = vi.fn();
+    const asking = vi.fn(() => release);
+    execute.mockRejectedValueOnce(error);
+    await expect(sendFromWallet(account, "0x4a1", CALLS, provider, signed, OPEN, asking)).resolves.toEqual({
+      kind: "unconfirmed",
+    });
+    expect(asking.mock.calls).toEqual([["0x5"]]);
+    expect(release).not.toHaveBeenCalled();
+    expect(signed).not.toHaveBeenCalled();
+    expect(provider.waitForTransaction).not.toHaveBeenCalled();
+  },
+);
 
 it.each([
   { code: 113, message: "USER_REFUSED_OP" },
   Object.assign(new Error("User rejected"), { name: "UserRejectedRequestError" }),
   new Error("User abort"),
-])("forgets only the supported wallet's own refusal, and passes it on: %s", async (error) => {
+])("releases only on the supported wallet's own refusal, and passes it on: %s", async (error) => {
   forgetUncertain("0x4a1");
   const { account, execute } = wallet();
   const provider = chain(1n, Promise.resolve({}));
+  const release = vi.fn();
   execute.mockRejectedValueOnce(error);
-  await expect(sendFromWallet(account, "0x4a1", CALLS, provider, vi.fn(), OPEN)).rejects.toBe(error);
-  expect(uncertainSendOf("0x4a1")).toBeUndefined();
+  await expect(sendFromWallet(account, "0x4a1", CALLS, provider, vi.fn(), OPEN, () => release)).rejects.toBe(error);
+  expect(release).toHaveBeenCalledOnce();
   expect(provider.waitForTransaction).not.toHaveBeenCalled();
 });
 

@@ -13,6 +13,7 @@ export interface EvmLog {
   address: string;
   topics: readonly string[];
   data: string;
+  transactionHash?: string;
 }
 
 interface EvmTransaction {
@@ -168,6 +169,58 @@ export async function isEvmTransactionClaimable(options: {
     options.fetchImpl,
   );
   return tx !== null && (matchesQuote(tx, options) || Boolean(tx.blockNumber));
+}
+
+export async function readEvmQuoteNamer(options: {
+  rpcUrl: string;
+  txHash: string;
+  fetchImpl?: typeof fetch;
+}): Promise<(quote: { token: string; quoteId: string; quotedUnits: bigint }) => boolean> {
+  const tx = await evmRpcCall<EvmTransaction | null>(
+    options.rpcUrl,
+    "eth_getTransactionByHash",
+    [options.txHash],
+    options.fetchImpl,
+  );
+  return (quote) => tx !== null && matchesQuote(tx, quote);
+}
+
+const SAFE_RECEIVED_TOPIC = "0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d";
+const ETHEREUM_BLOCK_SECONDS = 12;
+
+export async function readEvmTreasuryPayments(options: {
+  rpcUrl: string;
+  usdc: string;
+  treasury: string;
+  seconds: number;
+  fetchImpl?: typeof fetch;
+}): Promise<string[]> {
+  const head = await evmRpcCall<string>(options.rpcUrl, "eth_blockNumber", [], options.fetchImpl);
+  const blocks = Math.ceil(options.seconds / ETHEREUM_BLOCK_SECONDS);
+  const fromBlock = `0x${Math.max(0, Number(BigInt(head)) - blocks).toString(16)}`;
+  const topicOf = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
+  const [usdc, eth] = await Promise.all([
+    evmRpcCall<EvmLog[]>(
+      options.rpcUrl,
+      "eth_getLogs",
+      [
+        {
+          fromBlock,
+          toBlock: "latest",
+          address: options.usdc,
+          topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)],
+        },
+      ],
+      options.fetchImpl,
+    ),
+    evmRpcCall<EvmLog[]>(
+      options.rpcUrl,
+      "eth_getLogs",
+      [{ fromBlock, toBlock: "latest", address: options.treasury, topics: [SAFE_RECEIVED_TOPIC] }],
+      options.fetchImpl,
+    ),
+  ]);
+  return [...new Set([...usdc, ...eth].flatMap((log) => (log.transactionHash ? [log.transactionHash] : [])))];
 }
 
 const matchesQuote = (tx: EvmTransaction, quote: { token: string; quoteId: string; quotedUnits: bigint }) =>

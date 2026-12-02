@@ -11,7 +11,6 @@ const execution = { message: { Nonce: "0x77", "Execute Before": 2_000 } } as unk
 const passkeySend = (hash: string | null = null): UncertainSend => ({
   via: "passkey",
   owner: WALLET,
-  calls: "[]",
   execution,
   ownerSignature: ["0x4"],
   hash,
@@ -41,6 +40,11 @@ it("keeps one uncertain send per wallet in this browser, the newest", () => {
   expect(uncertainSendOf(WALLET)).toBeUndefined();
 });
 
+it("holds no connected wallet's send: a shop payment is the drawer's record, so a stored one blocks nothing", () => {
+  localStorage.setItem("realms.uncertain-sends", JSON.stringify([{ via: "wallet", owner: WALLET, hash: null, at: 1 }]));
+  expect(uncertainSendOf(WALLET)).toBeUndefined();
+});
+
 it("calls a default wallet's send landed once its nonce is spent, whatever else is known", async () => {
   expect(await standingOf(chain({ nonceValid: false }), passkeySend())).toEqual({ kind: "landed" });
 });
@@ -60,22 +64,6 @@ it("says why a default wallet's send reverted", async () => {
     kind: "failed",
     reason: "Ledger: already registered",
   });
-});
-
-it("reads a connected wallet's send by its receipt only: unheard of, it stays pending however old", async () => {
-  const send = (at: number): UncertainSend => ({ via: "wallet", owner: WALLET, calls: "[]", hash: "0xtx", at });
-  const ran = { isSuccess: () => true };
-  expect(await standingOf(chain({ receipt: ran }), send(Date.now()))).toEqual({ kind: "landed" });
-  expect(await standingOf(chain({ receipt: "missing" }), send(Date.now()))).toEqual({ kind: "pending" });
-  expect(await standingOf(chain({ receipt: "missing" }), send(Date.now() - 48 * 60 * 60 * 1000))).toEqual({
-    kind: "pending",
-  });
-});
-
-it("holds a connected wallet's send whose hash was never kept as pending, never failed by elapsed time", async () => {
-  const intent = (at: number): UncertainSend => ({ via: "wallet", owner: WALLET, calls: "[]", hash: null, at });
-  expect(await standingOf(chain({}), intent(Date.now()))).toEqual({ kind: "pending" });
-  expect(await standingOf(chain({}), intent(Date.now() - 48 * 60 * 60 * 1000))).toEqual({ kind: "pending" });
 });
 
 it("reads a default wallet's nonce and deadline at one block: a send landing at its deadline never reads as failed", async () => {

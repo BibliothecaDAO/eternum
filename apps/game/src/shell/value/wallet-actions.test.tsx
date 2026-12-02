@@ -231,7 +231,6 @@ it("shows the Realms wallet's fee in LORDS before its passkey confirms, and open
     expect(sendFromDefault).toHaveBeenCalledWith(
       realmsWallet,
       prepared.execution,
-      JSON.stringify(CALLS),
       expect.anything(),
       expect.any(Function),
       expect.any(AbortSignal),
@@ -269,7 +268,6 @@ it("signs nothing whose fee rose past the one shown: a stale send is priced agai
     expect(sendFromDefault).toHaveBeenCalledWith(
       expect.anything(),
       higher.execution,
-      JSON.stringify(CALLS),
       expect.anything(),
       expect.any(Function),
       expect.any(AbortSignal),
@@ -363,10 +361,7 @@ it("on re-entry with a send still uncertain, sends nothing new, and ends it once
   vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(realmsWallet);
   const prepare = vi.spyOn(send, "prepareDefaultWalletSend");
   const execute = vi.spyOn(identityClient, "executeDefaultWalletCall");
-  const standing = vi
-    .spyOn(uncertain, "standingOf")
-    .mockResolvedValueOnce({ kind: "pending" })
-    .mockResolvedValueOnce({ kind: "landed" });
+  const standing = vi.spyOn(uncertain, "standingOf").mockResolvedValue({ kind: "pending" });
   useIdentitySessionStore.setState({
     status: "signed-in",
     session: {
@@ -378,7 +373,6 @@ it("on re-entry with a send still uncertain, sends nothing new, and ends it once
   uncertain.rememberUncertain({
     via: "passkey",
     owner: LINKED,
-    calls: JSON.stringify(CALLS),
     execution: { message: { Nonce: "0x77", "Execute Before": 2_000 } } as never,
     ownerSignature: ["0x4"],
     hash: null,
@@ -389,11 +383,11 @@ it("on re-entry with a send still uncertain, sends nothing new, and ends it once
     await settled(() => expect(container.textContent).toContain("Last transfer pending"));
     expect(buttonsOf(container)).toEqual(["Check again", VALUE_WORDS.sendAgain]);
     expect(prepare).not.toHaveBeenCalled();
+    standing.mockResolvedValue({ kind: "landed" });
     await press(container, "Check again");
-    await settled(() => expect(landed).toHaveBeenCalledOnce());
-    expect(standing).toHaveBeenCalledTimes(2);
+    await settled(() => expect(uncertain.uncertainSendOf(LINKED)).toBeUndefined());
     expect(execute).not.toHaveBeenCalled();
-    expect(uncertain.uncertainSendOf(LINKED)).toBeUndefined();
+    expect(landed).not.toHaveBeenCalled();
   } finally {
     useIdentitySessionStore.setState({ status: "anonymous", session: null });
     vi.restoreAllMocks();
@@ -409,7 +403,6 @@ it("on re-entry with a passkey still asked when its panel closed, offers only Ch
   uncertain.rememberUncertain({
     via: "passkey",
     owner: LINKED,
-    calls: JSON.stringify(CALLS),
     execution: { message: { Nonce: "0x77", "Execute Before": 2_000 } } as never,
     ownerSignature: null,
     hash: null,
@@ -423,35 +416,6 @@ it("on re-entry with a passkey still asked when its panel closed, offers only Ch
     expect(landed).not.toHaveBeenCalled();
   } finally {
     signOut();
-    vi.restoreAllMocks();
-  }
-});
-
-it("on re-entry with a connected wallet's send it never heard back from, opens no wallet and offers no new transfer", async () => {
-  const uncertain = await import("@/ui/modules/identity/uncertain-sends");
-  vi.spyOn(uncertain, "standingOf").mockResolvedValue({ kind: "pending" });
-  const braavos = installWallet("braavos", { account: LINKED });
-  // Accepted by the wallet a day ago, the page closed before its hash was kept.
-  uncertain.rememberUncertain({
-    via: "wallet",
-    owner: LINKED,
-    calls: JSON.stringify(CALLS),
-    hash: null,
-    at: Date.now() - 86_400_000,
-  });
-  try {
-    const { container, landed } = await openSend();
-    await settled(() => expect(container.textContent).toContain("Last transfer pending"));
-    // Only asking the chain again: no release, no wallet, nothing new sent while the record stands.
-    expect(buttonsOf(container)).toEqual(["Check again"]);
-    await press(container, "Check again");
-    await settled(() => expect(buttonsOf(container)).toEqual(["Check again"]));
-    expect(braavos.connections()).toEqual([]);
-    expect(braavos.transactions()).toEqual([]);
-    expect(landed).not.toHaveBeenCalled();
-    expect(uncertain.uncertainSendOf(LINKED)).toBeDefined();
-  } finally {
-    uncertain.forgetUncertain(LINKED);
     vi.restoreAllMocks();
   }
 });

@@ -163,6 +163,7 @@ import {
   SEASON_ERROR,
   SHOP_WORDS,
   TRY_AGAIN,
+  VALUE_WORDS,
   WALLET_WORDS,
 } from "@/ui/design-system/kit/words";
 
@@ -312,7 +313,8 @@ const settled = async (check: () => void) => {
   });
 };
 
-const UNKNOWN = new IdentityRequestError(404, "unknown_payment");
+const inFlight = (payment: { quoteId: string; hash: string | null; fragments: number; rail: string }) =>
+  JSON.stringify({ owner: null, nonce: null, expiresAt: null, at: 1, ...payment });
 
 beforeEach(() => {
   vi.spyOn(identityClient, "shopPaymentMethods").mockImplementation(async () => paymentMethods.read);
@@ -354,7 +356,7 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
     .spyOn(identityClient, "priceFragments")
     .mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
   const pay = vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivered", fragments: 500 });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 500 });
   const page = await mountOpenDrawer();
   const packs = [...page.querySelectorAll("[data-drawer-fragment-packs] button")];
   expect(packs.map((pack) => pack.textContent)).toEqual([
@@ -406,8 +408,8 @@ it("names the wallet whose balances it lists", async () => {
 it("says a price that expired before the payment was read, and offers the packs again", async () => {
   installWallet("argentX", { account: WALLET });
   vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockRejectedValue(new IdentityRequestError(410, "quote_expired"));
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockRejectedValue(new IdentityRequestError(410, "quote_expired"));
   const page = await mountOpenDrawer();
   await press(page.querySelector("[data-shop-checkout-drawer]")!, "500 Fragments");
   await press(page, "Pay $5.00");
@@ -426,15 +428,15 @@ it("says when a day's Fragments are bought already, and pays nothing", async () 
   expect(wallet.transactions()).toEqual([]);
 });
 
-it("puts a sent payment on its quote again after the answer was lost, and after the page was closed", async () => {
+it("follows a payment kept from before the page closed by its quote, asks again after a failed read, and reports nothing again", async () => {
   installWallet("argentX", { account: WALLET });
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: "0xsent", fragments: 500 }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: "0xsent", fragments: 500, rail: "starknet" }),
   );
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
-  const pay = vi
-    .spyOn(identityClient, "payFragments")
+  const pay = vi.spyOn(identityClient, "payFragments");
+  const status = vi
+    .spyOn(identityClient, "fragmentQuoteStatus")
     .mockRejectedValueOnce(new IdentityRequestError(503, "unavailable"))
     .mockResolvedValue({ state: "delivered", fragments: 500 });
   const page = await mountOpenDrawer();
@@ -442,11 +444,9 @@ it("puts a sent payment on its quote again after the answer was lost, and after 
   expect(page.querySelector("[data-drawer-fragment-packs]")).toBeNull();
   await press(page, "Try again");
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
-  expect(pay.mock.calls).toEqual([
-    [QUOTE.id, "0xsent"],
-    [QUOTE.id, "0xsent"],
-  ]);
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+  expect(status.mock.calls).toEqual([[QUOTE.id], [QUOTE.id]]);
+  expect(pay).not.toHaveBeenCalled();
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
 });
 
 it("asks the wallet nothing until the player presses Pay in the token it chose", async () => {
@@ -460,6 +460,25 @@ it("asks the wallet nothing until the player presses Pay in the token it chose",
   expect(wallet.transactions()).toEqual([]);
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
+});
+
+it("keeps a payment whose wallet answer was lost in flight, and offers no second Pay for it", async () => {
+  const lost = Promise.reject(new Error("the answer was lost"));
+  lost.catch(() => {});
+  const wallet = installWallet("argentX", { account: WALLET, signs: lost });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
+  const page = await mountOpenDrawer();
+  await press(page, "Pay $5.00");
+  await payInChosenToken(page);
+  await settled(() => expect(page.textContent).toContain(VALUE_WORDS.onItsWay));
+  expect(page.querySelector("[data-wallet-action]")).toBeNull();
+  expect(wallet.transactions()).toHaveLength(1);
+  expect(JSON.parse(localStorage.getItem("realms.payment-in-flight:realms-1")!)).toMatchObject({
+    quoteId: QUOTE.id,
+    hash: null,
+    nonce: "0x5",
+  });
 });
 
 it("offers to read the account's wallet again when its read failed, rather than waiting on it", async () => {
@@ -1067,8 +1086,12 @@ it("marks the Welcome Pack and the Ancient Seal owned from the player's director
     target: { kind: "seal", gift: true },
     quote: QUOTE,
   });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({
+    state: "delivered",
+    target: { kind: "seal", gift: true },
+    giftEventId: "bought:new",
+  });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({
     state: "delivered",
     target: { kind: "seal", gift: true },
     giftEventId: "bought:new",
@@ -1157,8 +1180,11 @@ it("reads the quest bonus of the shop's own game on the card, at checkout and on
     target: { kind: "pack", packId: "Welcome" },
     quote: QUOTE,
   });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({
+    state: "delivered",
+    target: { kind: "pack", packId: "Welcome" },
+  });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({
     state: "delivered",
     target: { kind: "pack", packId: "Welcome" },
   });
@@ -1186,8 +1212,11 @@ it("runs direct checkout for Packs and Seal and handles 409 conflicts", async ()
       target: { kind: "pack", packId: "FillRelics10" },
       quote: QUOTE,
     });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({
+    state: "delivered",
+    target: { kind: "pack", packId: "FillRelics10" },
+  });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({
     state: "delivered",
     target: { kind: "pack", packId: "FillRelics10" },
   });
@@ -1229,7 +1258,7 @@ it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carri
     quote: splitQuote,
   });
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivered", fragments: 500 });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 500 });
 
   const wallet = installWallet("argentX", { account: WALLET });
   const page = await mountOpenDrawer();
@@ -1252,10 +1281,10 @@ it("emits both 95% treasury and 5% veLords transfers when a Starknet quote carri
 
 it("shows how many blocks an Ethereum payment has waited while it confirms", async () => {
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: `0x${"ab".repeat(32)}`, fragments: 500, rail: "evm" }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: `0x${"ab".repeat(32)}`, fragments: 500, rail: "evm" }),
   );
-  vi.spyOn(identityClient, "externalPayment").mockResolvedValue({
+  vi.spyOn(identityClient, "externalQuoteStatus").mockResolvedValue({
     state: "delivering",
     progress: { confirmations: 2, needed: 3 },
   });
@@ -1265,23 +1294,22 @@ it("shows how many blocks an Ethereum payment has waited while it confirms", asy
 
 it("keeps a sent payment in localStorage on 410 quote_expired until retry delivers or the player clears it", async () => {
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: "sol-sig-1", fragments: 500, rail: "solana" }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: "sol-sig-1", fragments: 500, rail: "solana" }),
   );
-  vi.spyOn(identityClient, "externalPayment").mockRejectedValue(UNKNOWN);
-  const pay = vi
-    .spyOn(identityClient, "payExternalPayment")
+  const status = vi
+    .spyOn(identityClient, "externalQuoteStatus")
     .mockRejectedValueOnce(new IdentityRequestError(410, "quote_expired"))
     .mockResolvedValueOnce({ state: "delivered", fragments: 500 });
 
   const page = await mountOpenDrawer();
   await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.quote_expired));
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).not.toBeNull();
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).not.toBeNull();
 
   await press(page, TRY_AGAIN);
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
-  expect(pay).toHaveBeenCalledTimes(2);
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+  expect(status).toHaveBeenCalledTimes(2);
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
 });
 
 it("lets a player leave DirectCheckout back to buying Fragments and resets directTarget after a completed direct purchase", async () => {
@@ -1293,8 +1321,11 @@ it("lets a player leave DirectCheckout back to buying Fragments and resets direc
     target: { kind: "pack", packId: "Welcome" },
     quote: QUOTE,
   });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({
+    state: "delivered",
+    target: { kind: "pack", packId: "Welcome" },
+  });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({
     state: "delivered",
     target: { kind: "pack", packId: "Welcome" },
   });
@@ -1410,7 +1441,7 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   expect(phonePage.querySelectorAll(DIRECT_CARDS)).toHaveLength(2 + REPEATABLE_SHOP_PACKS.length);
 });
 
-it("closes the drawer from its header on every step, the pay step too, and locks it only while a payment is being signed", async () => {
+it("closes the drawer from its header on every step, and once the wallet is asked shows the payment pending, never a second Pay", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
@@ -1454,15 +1485,58 @@ it("closes the drawer from its header on every step, the pay step too, and locks
   await openSealCheckout(signing);
   await press(signing, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   await settled(() => expect(signing.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "awaiting" });
   await payInChosenToken(signing);
-  await settled(() =>
-    expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).toBeNull(),
-  );
-  await act(async () => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
-    signing.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click();
+  await settled(() => expect(signing.textContent).toContain(VALUE_WORDS.onItsWay));
+  expect(signing.querySelector("[data-wallet-action]")).toBeNull();
+  expect(signing.querySelector(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)).not.toBeNull();
+  await act(async () => signing.querySelector<HTMLElement>("[data-shop-drawer-scrim]")!.click());
+  expect(signing.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+});
+
+it("reports and keeps a payment the wallet sends after the in-game checkout closed, and shows its delivery when the checkout opens again", async () => {
+  setViewportWidth(1440);
+  paymentMethods.read = { starknet: true, evm: null, solana: null, stripe: null };
+  let sign = () => {};
+  installWallet("argentX", { account: WALLET, signs: new Promise<void>((resolve) => (sign = resolve)) });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({
+    fragments: 0,
+    cents: SEAL_PRICE_CENTS,
+    target: { kind: "seal" },
+    quote: QUOTE,
   });
-  expect(signing.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
+  const report = vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivering" });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivering" });
+  const container = await mountInGameCheckout();
+  await act(async () =>
+    useInGameShopCheckoutStore.getState().open(GAME, { kind: "direct", target: { kind: "seal" } }, null),
+  );
+  await press(container, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
+  await settled(() => expect(container.querySelector(`[data-fragment-quote="${QUOTE.id}"]`)).not.toBeNull());
+  await payInChosenToken(container);
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
+  );
+  expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("realms.payment-in-flight:realms-1") ?? "null")).toMatchObject({
+    quoteId: QUOTE.id,
+    hash: null,
+    rail: "starknet",
+  });
+
+  await act(async () => sign());
+  await vi.waitFor(() =>
+    expect(JSON.parse(localStorage.getItem("realms.payment-in-flight:realms-1") ?? "null")).toMatchObject({
+      quoteId: QUOTE.id,
+      hash: "0xtx",
+      fragments: 0,
+      target: { kind: "seal" },
+      rail: "starknet",
+    }),
+  );
+  await vi.waitFor(() => expect(report.mock.calls).toEqual([[QUOTE.id, "0xtx"]]));
+  await act(async () => useInGameShopCheckoutStore.getState().open(GAME, null, null));
+  await settled(() => expect(container.textContent).toContain(FRAGMENTS_PAGE_WORDS.deliveringItem));
 });
 
 it("lets Starknet checkout cancel back to the offer and lets a failing Delivery drawer dismiss without losing the pending payment", async () => {
@@ -1507,8 +1581,8 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
   await unmounts.pop()!();
 
   const liveWallet = installWallet("argentX", { account: WALLET });
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValue(UNKNOWN);
   vi.spyOn(identityClient, "payFragments").mockRejectedValue(new IdentityRequestError(503, "unavailable"));
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockRejectedValue(new IdentityRequestError(503, "unavailable"));
   const sameVisit = await mount("/shop");
   await act(async () => sameVisit.querySelector<HTMLButtonElement>('[data-offer-buy="fragments:500"]')!.click());
   await press(sameVisit, FRAGMENTS_PAGE_WORDS.pay(500));
@@ -1519,7 +1593,7 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
     sameVisit.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
   );
   expect(sameVisit.querySelector("[data-shop-checkout-drawer]")).toBeNull();
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).not.toBeNull();
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).not.toBeNull();
   await openSealCheckout(sameVisit);
   expect(sameVisit.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
   expect(sameVisit.querySelector('[data-direct-checkout="seal"]')).toBeNull();
@@ -1527,6 +1601,7 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
 
   localStorage.clear();
   vi.spyOn(identityClient, "payFragments").mockResolvedValue({ state: "delivered", fragments: 500 });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValue({ state: "delivered", fragments: 500 });
   const settledVisit = await mount("/shop");
   await act(async () => settledVisit.querySelector<HTMLButtonElement>('[data-offer-buy="fragments:500"]')!.click());
   await press(settledVisit, FRAGMENTS_PAGE_WORDS.pay(500));
@@ -1584,24 +1659,24 @@ it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery po
   await unmounts.pop()!();
 
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: "0xdeadbeef", fragments: 500, rail: "starknet" }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: "0xdeadbeef", fragments: 500, rail: "starknet" }),
   );
-  vi.spyOn(identityClient, "fragmentPayment").mockRejectedValueOnce(new IdentityRequestError(409, "game_ended"));
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockRejectedValueOnce(new IdentityRequestError(409, "game_ended"));
   const deliveryPage = await mountOpenDrawer();
   await settled(() => expect(deliveryPage.textContent).toContain(SHOP_WORDS.refused.game_ended));
   expect(deliveryPage.textContent).not.toContain("game_ended");
   expect(deliveryPage.textContent).not.toContain(TRY_AGAIN);
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
 });
 
 it.each([
-  { rail: "starknet", hash: "0xdeadbeef", read: "fragmentPayment" },
-  { rail: "evm", hash: `0x${"ab".repeat(32)}`, read: "externalPayment" },
+  { rail: "starknet", hash: "0xdeadbeef", read: "fragmentQuoteStatus" },
+  { rail: "evm", hash: `0x${"ab".repeat(32)}`, read: "externalQuoteStatus" },
 ] as const)("reads a $rail payment closed for a refund as a refund, though its amount is null", async (sent) => {
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: sent.hash, fragments: 500, rail: sent.rail }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: sent.hash, fragments: 500, rail: sent.rail }),
   );
   const closed = createIdentityClient({
     apiUrl: "https://realms.test/api",
@@ -1611,14 +1686,14 @@ it.each([
   const answered = vi.spyOn(identityClient, sent.read).mockImplementation(closed[sent.read]);
   const page = await mountOpenDrawer();
   await settled(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.refused.refund_due));
-  expect(answered).toHaveBeenCalledWith(sent.hash);
+  expect(answered).toHaveBeenCalledWith(QUOTE.id);
   expect([...page.querySelectorAll("div")].map(({ textContent }) => textContent)).toContain(
     `${FRAGMENTS_PAGE_WORDS.refused.refund_due}${FRAGMENTS_PAGE_WORDS.title}`,
   );
   expect(FRAGMENTS_PAGE_WORDS.refused.refund_due).toContain("refunded");
   expect(page.textContent).not.toContain("refund_due");
   expect(page.textContent).not.toContain(TRY_AGAIN);
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
 });
 
 it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares the SignedInOnly payment key, closes on Escape/button, and obeys allowsWebCheckout", async () => {
@@ -1661,15 +1736,15 @@ it("renders the shared CheckoutDrawer in-game via InGameShopCheckoutHost, shares
   expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: "0xshared", fragments: 500, rail: "starknet" }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: "0xshared", fragments: 500, rail: "starknet" }),
   );
-  vi.spyOn(identityClient, "fragmentPayment").mockResolvedValueOnce({ state: "delivered", fragments: 500 });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValueOnce({ state: "delivered", fragments: 500 });
   await act(async () => {
     useInGameShopCheckoutStore.getState().open(GAME, { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE }, null);
   });
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
-  expect(localStorage.getItem("realms.fragment-payment:realms-1")).toBeNull();
+  expect(localStorage.getItem("realms.payment-in-flight:realms-1")).toBeNull();
   await press(document.body, SHOP_WORDS.collect);
   expect(container.querySelector("[data-shop-checkout-drawer]")).toBeNull();
 
@@ -1748,10 +1823,10 @@ it("honors explicit /shop?chain&game&next query parameters for pay-proof runs an
   await unmounts.pop()!();
 
   localStorage.setItem(
-    "realms.fragment-payment:realms-1",
-    JSON.stringify({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }),
+    "realms.payment-in-flight:realms-1",
+    inFlight({ quoteId: QUOTE.id, hash: "0xnext", fragments: 100, rail: "starknet" }),
   );
-  vi.spyOn(identityClient, "fragmentPayment").mockResolvedValueOnce({ state: "delivered", fragments: 100 });
+  vi.spyOn(identityClient, "fragmentQuoteStatus").mockResolvedValueOnce({ state: "delivered", fragments: 100 });
   const deliveryPage = await mount("/shop?chain=0x52&game=99&next=%2Fg%2F0x52%2F99%2Fmap");
   await settled(() => expect(document.querySelector("[data-fragments-delivered]")).not.toBeNull());
   await press(document.body, SHOP_WORDS.collect);

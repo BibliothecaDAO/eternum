@@ -177,6 +177,61 @@ export async function readSolanaTransfer(options: {
   });
 }
 
+export async function readSolanaTreasuryPayments(options: {
+  rpcUrl: string;
+  usdc: string;
+  treasury: string;
+  since: number;
+  fetchImpl?: typeof fetch;
+}): Promise<string[]> {
+  const tokenAccounts = await solanaRpcCall<{ value: readonly { pubkey: string }[] }>(
+    options.rpcUrl,
+    "getTokenAccountsByOwner",
+    [options.treasury, { mint: options.usdc }, { encoding: "jsonParsed" }],
+    options.fetchImpl,
+  );
+  const addresses = [options.treasury, ...tokenAccounts.value.map(({ pubkey }) => pubkey)];
+  const signatures = await Promise.all(
+    addresses.map((address) =>
+      solanaRpcCall<readonly { signature: string; err?: unknown; blockTime?: number | null }[]>(
+        options.rpcUrl,
+        "getSignaturesForAddress",
+        [address, { limit: 100 }],
+        options.fetchImpl,
+      ),
+    ),
+  );
+  return [
+    ...new Set(
+      signatures
+        .flat()
+        .filter(({ err, blockTime }) => (err === null || err === undefined) && (blockTime ?? 0) >= options.since)
+        .map(({ signature }) => signature),
+    ),
+  ];
+}
+
+export async function readSolanaQuoteNamer(options: {
+  rpcUrl: string;
+  signature: string;
+  fetchImpl?: typeof fetch;
+}): Promise<(quote: { token: string; treasury: string; quoteId: string }) => boolean> {
+  const tx = await solanaRpcCall<SolanaTransactionResult | null>(
+    options.rpcUrl,
+    "getTransaction",
+    [options.signature, { encoding: "jsonParsed", commitment: "confirmed", maxSupportedTransactionVersion: 0 }],
+    options.fetchImpl,
+  );
+  return (quote) => {
+    if (!tx) return false;
+    try {
+      return verifySolanaTransaction(tx, quote).status === "confirmed";
+    } catch {
+      return false;
+    }
+  };
+}
+
 async function solanaRpcCall<T>(
   rpcUrl: string,
   method: string,

@@ -25,7 +25,7 @@ import { handleFragmentPrice } from "./fragment-price";
 import {
   fragmentPaymentWorldOf,
   handleFragmentPay,
-  handleFragmentPayment,
+  handleFragmentQuoteStatus,
   handleShopRefunded,
   handleShopRefunds,
   lordsPayeeOf,
@@ -33,7 +33,7 @@ import {
 import {
   externalPaymentWorldOf,
   handleExternalPay,
-  handleExternalPayment,
+  handleExternalQuoteStatus,
   handleExternalQuote,
 } from "./external-payments";
 import { handlePaymentMethods } from "./payment-methods";
@@ -223,8 +223,8 @@ export const routeIdentityRequest = async (
       externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
     );
   if (pathname === "/api/shop/external/pay") return handleExternalPay(request, auth, externalPaymentWorldOf(env));
-  if (pathname.startsWith("/api/shop/external/pay/"))
-    return handleExternalPayment(request, auth, externalPaymentWorldOf(env));
+  if (pathname.startsWith("/api/shop/external/quote/"))
+    return handleExternalQuoteStatus(request, auth, externalPaymentWorldOf(env));
   if (pathname === "/api/shop/stripe/intent")
     return handleStripeIntent(
       request,
@@ -244,8 +244,8 @@ export const routeIdentityRequest = async (
       now: nowSeconds,
     });
   if (pathname === "/api/shop/fragments/pay") return handleFragmentPay(request, auth, fragmentPaymentWorldOf(env));
-  if (pathname.startsWith("/api/shop/fragments/pay/"))
-    return handleFragmentPayment(request, auth, fragmentPaymentWorldOf(env));
+  if (pathname.startsWith("/api/shop/fragments/quote/"))
+    return handleFragmentQuoteStatus(request, auth, fragmentPaymentWorldOf(env));
   if (pathname === "/api/operator/shop/refunds" && (request.method === "GET" || request.method === "POST")) {
     if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return request.method === "GET" ? handleShopRefunds(env.DB) : handleShopRefunded(request, env.DB);

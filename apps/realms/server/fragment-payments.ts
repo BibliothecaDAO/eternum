@@ -23,12 +23,13 @@ import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
-import { isPaymentPendingOnL2, readPaymentReceipt } from "./l2";
+import { isPaymentPendingOnL2, readPaymentReceipt, readRecentTransfers, type RecentTransfer } from "./l2";
 import { readLinkedWallet } from "./linked-wallet";
 import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
-import { isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { isInPaymentWindow, isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { claimUnreported, openQuotesOf, type UnreportedPayment, type UnreportedRail } from "./unreported-payments";
 import {
   deliverDirectShopFulfillments,
   directTargetConflict,
@@ -69,6 +70,7 @@ export interface FragmentPaymentWorld {
   db: D1Database;
   readReceipt: (transactionHash: string) => Promise<SettledReceipt | null>;
   isTransactionSeen?: ((transactionHash: string) => Promise<boolean>) | undefined;
+  readRecentTransfers: (token: string) => Promise<readonly RecentTransfer[]>;
   payersOf: (realmsId: string) => Promise<string[]>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
@@ -105,6 +107,7 @@ export const fragmentPaymentWorldOf = (
     db: env.DB,
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
     isTransactionSeen: (transactionHash) => isPaymentPendingOnL2(env, transactionHash),
+    readRecentTransfers: (token) => readRecentTransfers(env, token),
     payersOf: async (realmsId) =>
       [
         (await readDefaultWallet(env.DB, realmsId))?.address,
@@ -193,17 +196,20 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
   return answerFor(world, await confirmedOrAsRecorded(world, claimed!));
 }
 
-export async function handleFragmentPayment(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
+export async function handleFragmentQuoteStatus(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const owner = await signedInOwner(request, auth);
   if (!owner) return json({ error: "unauthorized" }, 401);
-  const transactionHash = transactionSpelling(new URL(request.url).pathname.split("/").pop());
-  const quote = transactionHash ? await quoteByTransaction(world.db, transactionHash) : null;
-  if (!quote || quote.owner !== owner) return json({ error: "unknown_payment" }, 404);
-  return answerFor(world, await confirmedOrAsRecorded(world, quote));
+  const quote = await quoteById(world.db, decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? ""));
+  if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
+  if (quote.transactionHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
+  return isOverdue(world, quote) ? json({ error: "quote_expired" }, 410) : json({ state: "awaiting" }, 202);
 }
 
 export async function settleFragmentPayments(world: FragmentPaymentWorld) {
+  await claimUnreported(lordsRail(world)).catch((error: unknown) => {
+    console.warn("[shop] unreported LORDS payments wait for the next minute", error);
+  });
   for (const quote of await unsettledQuotes(world.db)) {
     try {
       const confirmed = await confirmPayment(world, quote);
@@ -219,6 +225,77 @@ export async function settleFragmentPayments(world: FragmentPaymentWorld) {
   await deliverFragmentCredits(world);
   await deliverDirectShopFulfillments(world);
 }
+
+const lordsRail = (world: FragmentPaymentWorld): UnreportedRail<Quote> => ({
+  name: "LORDS",
+  openQuotes: () =>
+    openQuotesOf<Quote>(
+      world.db,
+      { table: "fragment_quotes", columns: QUOTE_COLUMNS, paidBy: "transaction_hash" },
+      world.now(),
+    ),
+  recentPayments: async (waiting) => {
+    const payments: UnreportedPayment<Quote>[] = [];
+    for (const token of new Set(waiting.map((quote) => quote.token)))
+      for (const [id, paid] of treasuryPayments(await world.readRecentTransfers(token), waiting))
+        payments.push({ id, quoteFor: (open) => quotePaidBy(world, open, id, paid) });
+    return payments;
+  },
+  isHeld: async (transactionHash) => (await quoteByTransaction(world.db, transactionHash)) !== null,
+  claim: async (quote, transactionHash) =>
+    claimQuote(world.db, quote.id, transactionHash, await world.payersOf(quote.owner!)),
+});
+
+interface TreasuryPayment {
+  from: bigint;
+  to: bigint;
+  wei: bigint;
+}
+
+const treasuryPayments = (transfers: readonly RecentTransfer[], open: readonly Quote[]) => {
+  const treasuries = new Set(open.map((quote) => BigInt(quote.treasury)));
+  const payments = new Map<string, TreasuryPayment>();
+  for (const event of transfers) {
+    const transfer = transferOf(event);
+    const transactionHash = transactionSpelling(event.transaction_hash);
+    if (!transfer || !transactionHash || !treasuries.has(transfer.to)) continue;
+    const held = payments.get(transactionHash);
+    payments.set(transactionHash, held ? { ...held, wei: held.wei + transfer.wei } : transfer);
+  }
+  return payments;
+};
+
+const quotePaidBy = async (
+  world: FragmentPaymentWorld,
+  open: readonly Quote[],
+  transactionHash: string,
+  paid: TreasuryPayment,
+) => {
+  const priced = open.filter(
+    (quote) => quote.owner && BigInt(quote.treasury) === paid.to && BigInt(quote.treasuryWei) === paid.wei,
+  );
+  if (priced.length === 0) return null;
+  const settled = await world.readReceipt(transactionHash);
+  if (!settled) return null;
+  for (const owner of new Set(priced.map((quote) => quote.owner!))) {
+    const payers = await world.payersOf(owner);
+    if (!payers.some((payer) => BigInt(payer) === paid.from)) continue;
+    const inWindow = priced
+      .filter((candidate) => candidate.owner === owner && isInPaymentWindow(settled.timestamp, candidate))
+      .sort((a, b) => b.createdAt - a.createdAt);
+    const [quote] = inWindow;
+    if (quote && inWindow.every((other) => isSamePurchase(other, quote))) return quote;
+  }
+  return null;
+};
+
+const isSamePurchase = (a: Quote, b: Quote) =>
+  a.chainId === b.chainId &&
+  a.gameId === b.gameId &&
+  a.fragments === b.fragments &&
+  a.targetKind === b.targetKind &&
+  a.packId === b.packId &&
+  a.gift === b.gift;
 
 const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
 

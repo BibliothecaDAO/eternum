@@ -10,14 +10,8 @@ import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
 import { EvmChainRefusedError, EvmContractWalletEthError, sendEvmPayment } from "./evm-wallet";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
-import {
-  purchaseSummary,
-  shopRefusalOf,
-  type SentPayment,
-  type ShopGameRef,
-  cancelCheckoutLabel,
-  useReportPaymentBusy,
-} from "./fragment-payment";
+import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
+import type { PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
 
@@ -28,7 +22,7 @@ interface EvmCheckoutProps {
   readonly tokens: readonly OfferedPayToken[];
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
-  readonly onPaid: (payment: SentPayment) => void;
+  readonly onPaid: (payment: PaymentInFlight) => void;
   readonly onCancel: () => void;
 }
 
@@ -40,7 +34,6 @@ const EvmCheckout = (props: EvmCheckoutProps) => (
 
 const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
   const [stage, setStage] = useState<"idle" | "sending">("idle");
-  useReportPaymentBusy(stage !== "idle");
   const [chainRefused, setChainRefused] = useState(false);
   const [contractWallet, setContractWallet] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -83,10 +76,14 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
       });
       onPaid({
         quoteId: quote.id,
-        hash,
+        rail: "evm",
         fragments: target ? 0 : fragments,
         ...(target ? { target } : {}),
-        rail: "evm",
+        owner: null,
+        nonce: null,
+        hash: hash,
+        expiresAt: quote.expiresAt,
+        at: Date.now(),
       });
     } catch (caught) {
       if (caught instanceof EvmChainRefusedError) {
@@ -142,7 +139,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
           </AppButton>
-          <AppButton kind="quiet" disabled={stage !== "idle"} onClick={onCancel}>
+          <AppButton kind="quiet" onClick={onCancel}>
             {cancelCheckoutLabel(target)}
           </AppButton>
         </div>

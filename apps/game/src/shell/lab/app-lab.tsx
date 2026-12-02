@@ -322,7 +322,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
     "deleteAccount",
     "priceFragments",
     "payFragments",
-    "fragmentPayment",
+    "fragmentQuoteStatus",
     "shopPaymentMethods",
     "giftedSealCodes",
     "accountHistory",
@@ -475,7 +475,7 @@ const answerIdentity = (screen: LabScreen) => {
     };
   };
   identityClient.payFragments = async () => ({ state: "delivering" });
-  identityClient.fragmentPayment = async () => ({
+  identityClient.fragmentQuoteStatus = async () => ({
     state: "delivered",
     fragments: 1_000,
     giftEventId: labGiftedCodes(screen)[0]?.eventId,

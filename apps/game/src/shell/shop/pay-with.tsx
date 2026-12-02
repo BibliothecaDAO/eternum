@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 
 import { l2Provider } from "@/runtime/l2-rpc";
@@ -15,7 +15,7 @@ import {
   PAY_TOKEN_ICONS,
   payTokensFor,
   paymentIn,
-  readPayTokenCosts,
+  readPayTokenCost,
   type FragmentQuote,
   type PayToken,
 } from "./pay-tokens";
@@ -31,26 +31,18 @@ export const PayWith = ({
   passkey,
   quote,
   cents,
+  onAsking,
   onSent,
-  onSendingChange,
 }: {
   payer: string;
   passkey: boolean;
   quote: Quote;
   cents: number;
+  onAsking: (nonce: string) => (() => void) | void;
   onSent: (hash: string) => void;
-  onSendingChange?: (sending: boolean) => void;
 }) => {
   const tokens = payTokensFor(quote);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
-  const [sending, setSending] = useState(false);
-  const reportSending = useCallback(
-    (now: boolean) => {
-      setSending(now);
-      onSendingChange?.(now);
-    },
-    [onSendingChange],
-  );
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
   const paying = reading.paying;
@@ -65,7 +57,6 @@ export const PayWith = ({
       <PayTokenPicker
         tokens={options}
         chosenKey={paying?.key ?? ""}
-        disabled={sending}
         isOut={(option) => !isAffordable(option)}
         iconOf={({ key }) => PAY_TOKEN_ICONS[key]}
         priceOf={({ token, estimate }) =>
@@ -96,8 +87,8 @@ export const PayWith = ({
           token={paying}
           cents={cents}
           payer={payer}
+          onAsking={onAsking}
           onSent={onSent}
-          onSendingChange={reportSending}
         />
       )}
     </div>
@@ -109,15 +100,15 @@ const ChosenPayment = ({
   token,
   cents,
   payer,
+  onAsking,
   onSent,
-  onSendingChange,
 }: {
   reading: ReturnType<typeof useTokenPayments>;
   token: PayToken;
   cents: number;
   payer: string;
+  onAsking: (nonce: string) => (() => void) | void;
   onSent: (hash: string) => void;
-  onSendingChange?: (sending: boolean) => void;
 }) => {
   if (reading.paymentError)
     return <ServiceFailure service="market" error={reading.paymentError} retry={reading.retry} />;
@@ -132,8 +123,8 @@ const ChosenPayment = ({
         calls={reading.payment.calls}
         action={FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
         lordsBought={reading.payment.lordsBought}
+        onAsking={onAsking}
         onSent={onSent}
-        onSendingChange={onSendingChange}
         onLanded={() => undefined}
       />
     </Suspense>
@@ -153,17 +144,18 @@ const useTokenPayments = (
       queryFn: () => tokenBalanceOf(l2Provider(), token.address, payer),
     })),
   });
-  const holdsSwappable = tokens.some((token, index) => token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n);
-  const costs = useQuery({
-    queryKey: ["payTokenCosts", quote.id],
-    queryFn: () => readPayTokenCosts(tokens, quote),
-    enabled: holdsSwappable,
-    retry: false,
+  const costs = useQueries({
+    queries: tokens.map((token, index) => ({
+      queryKey: ["payTokenCost", token.address, quote.id],
+      queryFn: () => readPayTokenCost(token, quote),
+      enabled: token.key !== "lords" && (balances[index]?.data ?? 0n) > 0n,
+      retry: false,
+    })),
   });
   const options = tokens.map((token, index) => ({
     token,
     held: balances[index]?.data,
-    estimate: estimateOf(token, quote, costs.data),
+    estimate: token.key === "lords" ? BigInt(quote.lordsWei) : (costs[index]?.data ?? null),
   }));
   const affordable = options.filter(isAffordable);
   const choice = affordable.find(({ token }) => token.key === chosen) ?? affordable[0];
@@ -173,17 +165,16 @@ const useTokenPayments = (
     enabled: choice !== undefined,
     retry: false,
   });
-  const pending = balances.some(({ isPending }) => isPending) || costs.isLoading;
+  const pending = balances.some(({ isPending }) => isPending) || costs.some(({ isLoading }) => isLoading);
   const unread = balances.find(({ error }) => error);
-  const unpriced = costs.data !== undefined && options.some(isHeldButUnpriced);
+  const unpriced = costs.find(({ error }) => error);
   const failure = unread
     ? { service: "ledger" as const, error: unread.error }
-    : costs.error || unpriced
-      ? { service: "market" as const, error: costs.error ?? new Error("pay_token_unpriced") }
+    : unpriced
+      ? { service: "market" as const, error: unpriced.error }
       : null;
   const retry = () => {
-    for (const query of [...balances, costs, payment]) if (query.error) void query.refetch();
-    if (unpriced) void costs.refetch();
+    for (const query of [...balances, ...costs, payment]) if (query.error) void query.refetch();
   };
   return {
     pending,
@@ -203,14 +194,8 @@ interface TokenOption {
   estimate: bigint | null;
 }
 
-const isHeldButUnpriced = (option: TokenOption) =>
-  option.token.key !== "lords" && (option.held ?? 0n) > 0n && option.estimate === null;
-
 const isAffordable = (option: TokenOption): option is TokenOption & { held: bigint; estimate: bigint } =>
   option.held !== undefined && option.estimate !== null && option.held >= option.estimate;
-
-const estimateOf = (token: PayToken, quote: Quote, costs: Record<string, bigint> | undefined): bigint | null =>
-  token.key === "lords" ? BigInt(quote.lordsWei) : (costs?.[token.address] ?? null);
 
 const costOf = (token: PayToken, cost: bigint) =>
   token.key === "lords"
