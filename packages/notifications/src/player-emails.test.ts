@@ -141,6 +141,25 @@ describe("a news email", () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
+  it("refuses two pictures under one id, the header's own included", () => {
+    const sharing = (id: string) =>
+      newsEmail({
+        to: "lord@realms.test",
+        appUrl: APP,
+        optOut: STOP,
+        subject: "News",
+        preheader: "Read this first",
+        art: "frontier-back",
+        lines: [
+          { image: { ...picture, id }, alt: "One" },
+          { image: { ...picture, id: "picture" }, alt: "Two" },
+        ],
+      });
+    expect(() => sharing("header")).toThrow("two inline images share an id");
+    expect(() => sharing("picture")).toThrow("two inline images share an id");
+    expect(sharing("other").images!.map((image) => image.id)).toEqual(["header", "other", "picture"]);
+  });
+
   it("carries its stop link in the footer, the plain text and the one-click headers", () => {
     expect(links(email.html!)).toEqual([JOIN, JOIN, APP, STOP.replace("&", "&amp;")]);
     expect(email.headers).toEqual({

@@ -29,8 +29,8 @@ interface Copy {
 }
 
 const TARGETS = {
-  production: { ...addressesOf("production"), store: ".realms-production", database: "realms-identity-production" },
-  dev: { ...addressesOf("dev"), store: ".realms-dev", database: "realms-identity-staging" },
+  production: { ...addressesOf("production"), store: ".realms-production" },
+  dev: { ...addressesOf("dev"), store: ".realms-dev" },
 } as const;
 type Target = (typeof TARGETS)[keyof typeof TARGETS];
 type Row = Record<string, unknown>;
@@ -97,19 +97,7 @@ function d1(target: Target, query: string): Row[] {
   const store = privateFile<{ cloudflareToken: string }>(target, "inputs.json");
   const run = spawnSync(
     "pnpm",
-    [
-      "exec",
-      "wrangler",
-      "d1",
-      "execute",
-      target.database,
-      "--remote",
-      "--env",
-      target.wranglerEnv,
-      "--json",
-      "--command",
-      query,
-    ],
+    ["exec", "wrangler", "d1", "execute", "DB", "--remote", "--env", target.wranglerEnv, "--json", "--command", query],
     {
       cwd: new URL("..", import.meta.url).pathname,
       env: { ...process.env, CLOUDFLARE_API_TOKEN: store.cloudflareToken },

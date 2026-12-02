@@ -150,15 +150,22 @@ const playerEmail = (message: PlayerMessage): Email => ({
   subject: message.subject,
   text: message.text,
   html: playerHtml(message),
-  images: [
-    { id: ART_ID, filename: `${message.art}.jpg`, content: EMAIL_ART[message.art].jpeg },
-    ...message.lines.flatMap((line) => (typeof line === "object" && "image" in line ? [line.image] : [])),
-  ],
+  images: inlineImages(message),
   ...(message.idempotencyKey ? { idempotencyKey: message.idempotencyKey } : {}),
   ...(message.optOut
     ? { headers: { "List-Unsubscribe": `<${message.optOut}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }
     : {}),
 });
+
+function inlineImages(message: PlayerMessage): InlineImage[] {
+  const images = [
+    { id: ART_ID, filename: `${message.art}.jpg`, content: EMAIL_ART[message.art].jpeg },
+    ...message.lines.flatMap((line) => (typeof line === "object" && "image" in line ? [line.image] : [])),
+  ];
+  if (new Set(images.map((image) => image.id)).size !== images.length)
+    throw new Error("two inline images share an id: each picture needs its own");
+  return images;
+}
 
 const escape = (value: string) =>
   value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
