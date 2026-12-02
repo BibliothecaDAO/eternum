@@ -79,7 +79,7 @@ describe("every Frontier troop's clips", () => {
   });
 
   it.each(FRONTIER_TROOPS)(
-    "a Frontier %s lands every strike it plays inside its clip: a shot at its loose, any other blow at its arm's fastest turn",
+    "a Frontier %s lands every strike it plays inside its clip: at its named moment, else at its arm's fastest turn",
     (category) => {
       const model = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
       const variants = clipVariantsOf(clipsIn(model.file), TROOP_CLIPS.strike);
@@ -89,26 +89,35 @@ describe("every Frontier troop's clips", () => {
       for (const strike of actor.strikeClips) {
         const clip = clips.find(({ name }) => name === strike)!;
         expect(clip, `${category} ${strike}`).toBeDefined();
-        const release = model.shots?.[strike] ?? strikeHitTime(clip);
+        const release = model.strikeLandsAt?.[strike] ?? strikeHitTime(clip);
         expect(release, `${category} ${strike}`).toBeLessThan(clip.duration);
         expect(landingOf(actor, strike), `${category} ${strike}`).toBeCloseTo(release, 1);
       }
     },
   );
 
-  it("an Archer shoots with its shots alone, never the swing of its bow, and looses each as its arrow leaves the bow", () => {
-    const model = resolveClipTroopModel(TroopType.Archer, FRONTIER_TROOP_TIER, false)!;
+  it.each(FRONTIER_TROOPS)("a Frontier %s strikes with every attack clip it carries", (category) => {
+    const model = resolveClipTroopModel(category, FRONTIER_TROOP_TIER, false)!;
     const variants = clipVariantsOf(clipsIn(model.file), TROOP_CLIPS.strike);
     const actor = new ClipTroopActor({
       ...fakeClipTroopTemplate([]),
       clips: variants.map((strike) => turnsIn(model.file, strike)),
       model,
     });
-    expect([...actor.strikeClips].sort()).toEqual(Object.keys(model.shots!).sort());
-    expect(actor.strikeClips.length).toBeLessThan(variants.length);
-    for (const shot of actor.strikeClips) {
-      const armTurn = strikeHitTime(turnsIn(model.file, shot));
-      expect(landingOf(actor, shot) - armTurn, shot).toBeGreaterThan(0.5);
+    expect([...actor.strikeClips].sort()).toEqual([...variants].sort());
+  });
+
+  it("an Archer's two draws land as the string leaves the hand, not as the hand reaches for the quiver", () => {
+    const model = resolveClipTroopModel(TroopType.Archer, FRONTIER_TROOP_TIER, false)!;
+    const draws = Object.keys(model.strikeLandsAt!);
+    const actor = new ClipTroopActor({
+      ...fakeClipTroopTemplate([]),
+      clips: draws.map((strike) => turnsIn(model.file, strike)),
+      model,
+    });
+    for (const draw of draws) {
+      const armTurn = strikeHitTime(turnsIn(model.file, draw));
+      expect(landingOf(actor, draw) - armTurn, draw).toBeGreaterThan(0.5);
     }
   });
 });

@@ -1,7 +1,7 @@
 import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { type HexPosition, type ID } from "@bibliothecadao/types";
 
-import type { StrikeSends } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import type { StrikeLands } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { ArmyData } from "@/three/types/common";
 
@@ -11,7 +11,7 @@ import { getWorldPositionForHex } from "../utils";
 
 type CombatPresentationArmies = {
   getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
-  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, sends?: StrikeSends): Promise<void>;
+  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, lands?: StrikeLands): Promise<void>;
 };
 
 interface StructureFight {
@@ -64,18 +64,13 @@ export class WorldmapCombatPresentation {
     const origin = getWorldPositionForHex(attackerHex);
     const target = getWorldPositionForHex(defenderHex);
     const effects = this.deps.getCombatPresentation();
-    const sends: StrikeSends | undefined =
+    const lands: StrikeLands | undefined =
       attacker && effects
-        ? () =>
-            new Promise<void>((landed) => {
-              const replayed = effects.replayIndexed(
-                { attackerId, defenderId, origin, target, tier: attacker.tier, troopType: attacker.category },
-                landed,
-              );
-              if (!replayed) landed();
-            })
+        ? () => {
+            effects.replayIndexed({ origin, target, tier: attacker.tier, troopType: attacker.category });
+          }
         : undefined;
-    const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, sends);
+    const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, lands);
     const fall = defenderStructureHex && defenderFell && attackerTookLosses ? fallOnceStruckBack() : null;
     this.keepDefeat(defenderId, { blow, fall: fall?.fell ?? null });
     if (attackerStructureHex) {

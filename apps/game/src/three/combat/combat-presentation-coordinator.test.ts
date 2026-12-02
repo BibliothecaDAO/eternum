@@ -5,35 +5,26 @@ import { describe, expect, it } from "vitest";
 import { CombatPresentationCoordinator } from "./combat-presentation-coordinator";
 
 describe("combat presentation coordinator", () => {
-  it("presents an indexed volley once per battle event", () => {
+  it("lands a melee blow's impact once per battle event", () => {
     const coordinator = new CombatPresentationCoordinator(new Scene());
-    const presentation = createPresentation(TroopType.Archer, TroopTier.T1);
-
-    expect(coordinator.replayIndexed(presentation)).toBe(true);
-    expect(coordinator.getStats().arrows.spawnedCount).toBe(3);
-    expect(coordinator.replayIndexed(presentation)).toBe(true);
-    expect(coordinator.getStats().arrows.spawnedCount).toBe(6);
+    coordinator.replayIndexed(createPresentation(TroopType.Knight, TroopTier.T3));
+    expect(coordinator.getStats().spawnedCount).toBe(1);
+    coordinator.replayIndexed(createPresentation(TroopType.Paladin, TroopTier.T1));
+    expect(coordinator.getStats().spawnedCount).toBe(2);
     coordinator.dispose();
   });
 
-  it("presents melee attacks without spawning arrows", () => {
-    const coordinator = new CombatPresentationCoordinator(new Scene());
-    const presentation = createPresentation(TroopType.Knight, TroopTier.T3);
-
-    expect(coordinator.replayIndexed(presentation)).toBe(true);
-    expect(coordinator.getStats().melee.spawnedCount).toBe(1);
-    expect(coordinator.getStats().arrows.spawnedCount).toBe(0);
+  it("draws nothing between an Archer and its target: no arrow, no impact", () => {
+    const scene = new Scene();
+    const coordinator = new CombatPresentationCoordinator(scene);
+    const drawn = scene.children.length;
+    coordinator.replayIndexed(createPresentation(TroopType.Archer, TroopTier.T3));
+    expect(coordinator.getStats().spawnedCount).toBe(0);
+    expect(scene.children.length).toBe(drawn);
     coordinator.dispose();
   });
 });
 
 function createPresentation(troopType: TroopType, tier: TroopTier) {
-  return {
-    attackerId: 1,
-    defenderId: 2,
-    origin: new Vector3(0, 0, 0),
-    target: new Vector3(0, 0, 4),
-    tier,
-    troopType,
-  };
+  return { origin: new Vector3(0, 0, 0), target: new Vector3(0, 0, 4), tier, troopType };
 }
