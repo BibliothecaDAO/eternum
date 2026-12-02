@@ -155,7 +155,7 @@ describe("the set", () => {
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles"]);
+    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles", "column"]);
   });
 
   it.each(["landscape", "portrait"] as const)(
@@ -197,6 +197,26 @@ it("plays the battle down the whole line: every pair strikes, and three defender
   expect(strikers.toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
   expect(armies.defeat.mock.calls.map(([id]) => id).toSorted((a, b) => a - b)).toEqual([2, 6, 8]);
   expect(stage.status().fallen).toBe(3);
+});
+
+it("marches the column: each of its four armies walks ten hexes east and keeps its place in the column", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn((_entityId: number, _route: { col: number; row: number }[]) => {}),
+  };
+  Object.assign(stage, { armies });
+  let ended = false;
+  void stage.play(STUDIO_TAKES["armies-marching"].path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+  expect(armies.march.mock.calls.map(([, route]) => [route[0], route.at(-1)])).toEqual(
+    [3, 2, 1, 0].map((col) => [
+      { col, row: 15 },
+      { col: col + 10, row: 15 },
+    ]),
+  );
 });
 
 describe("a recording", () => {

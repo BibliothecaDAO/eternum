@@ -16,6 +16,8 @@ const places = {
   defender: [6, 0, 8],
   firstCastle: [0, 0, 14],
   lastCastle: [14, 0, 14],
+  columnFrom: [0, 0, 12],
+  columnTo: [16, 0, 12],
 } satisfies Record<string, [number, number, number]>;
 
 it.each(Object.entries(STUDIO_TAKES))(
@@ -41,6 +43,8 @@ const standing = {
   defender: standAt(STUDIO_PLACES.defender),
   firstCastle: standAt(STUDIO_PLACES.firstCastle),
   lastCastle: standAt(STUDIO_PLACES.lastCastle),
+  columnFrom: standAt(STUDIO_PLACES.columnFrom),
+  columnTo: standAt(STUDIO_PLACES.columnTo),
 };
 
 function groundSeen(pose: StudioPose, aspect: number): { x: number; z: number; distance: number }[] {

@@ -6,6 +6,8 @@ import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terra
 
 type Hex = { col: number; row: number };
 
+const MARCH_HEXES = 10;
+
 interface LandExtent {
   colFrom: number;
   rowFrom: number;
@@ -22,6 +24,9 @@ export const STUDIO_PLACES = (() => {
   const battleLine = [10, 11, 12, 13, 14].map((row) => ({ attacker: { col: 13, row }, defender: { col: 14, row } }));
   const centre = battleLine[2]!;
   const castles = [1, 4, 7, 10].map((col) => ({ col, row: 17 }));
+  const routes = [3, 2, 1, 0].map((col) =>
+    Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row: 15 })),
+  );
   return {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
@@ -32,10 +37,13 @@ export const STUDIO_PLACES = (() => {
     castles,
     firstCastle: castles[0]!,
     lastCastle: castles.at(-1)!,
+    columnFrom: routes[1]![0]!,
+    columnTo: routes[1]!.at(-1)!,
+    routes,
   };
 })();
 
-export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards" | "battleLine" | "castles">;
+export type StudioPlace = Exclude<keyof typeof STUDIO_PLACES, "guards" | "battleLine" | "castles" | "routes">;
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
   const occupied = new Set(
@@ -44,6 +52,7 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
       STUDIO_PLACES.hyperstructure,
       ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
       ...STUDIO_PLACES.castles,
+      ...STUDIO_PLACES.routes.flat(),
     ].map(hexKey),
   );
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => {

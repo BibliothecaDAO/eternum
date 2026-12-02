@@ -85,6 +85,14 @@ export class StudioArmies {
     this.syncDrawnArmies();
   }
 
+  march(entityId: number, route: Hex[]): void {
+    const army = this.armies.get(entityId);
+    const slot = this.model.getEntitySlot(entityId);
+    if (!army || slot === undefined) return;
+    const points = route.map((hex) => this.hexPosition(hex).clone());
+    this.model.startMovement(entityId, points, slot, army.category, army.tier);
+  }
+
   /** The army falls as a defeated army leaves the map. False when it is not on the set. */
   defeat(entityId: number): boolean {
     const army = this.armies.get(entityId);
@@ -115,6 +123,7 @@ export class StudioArmies {
   }
 
   update(delta: number): void {
+    this.model.updateMovements(delta);
     this.clipTroops.sync(this.clipTroopPresentations());
     this.clipTroops.update(delta);
     this.ready.clear();
@@ -125,6 +134,10 @@ export class StudioArmies {
       setLegacyModelVisible: (entityId, visible) => this.model.setEntityRepresentationVisible(entityId, visible),
     });
     this.model.flushInstanceUploads();
+    if ([...this.armies.keys()].some((id) => this.model.isEntityMoving(id))) {
+      this.model.requestBoundsUpdate();
+      this.model.applyPendingBounds();
+    }
   }
 
   dispose(): void {
@@ -140,8 +153,8 @@ export class StudioArmies {
         {
           entityId: army.entityId,
           category: army.category,
-          motion: "idle",
-          groundSpeed: 0,
+          motion: this.model.getEntityMotion(army.entityId),
+          groundSpeed: this.model.getEntityGroundSpeed(army.entityId) ?? 0,
           position: instance.position,
           rotation: instance.rotation,
           color: army.color,

@@ -35,15 +35,16 @@ import { STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./f
 type Hex = { col: number; row: number };
 
 /** The moments the studio plays on a call, each through the game's own presentation of it. */
-export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "strike"] as const;
+export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "march", "strike"] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
-const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "castles"] as const;
+const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "castles", "column"] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
 const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
 const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
+const FIRST_MARCHER = FIRST_GUARD + STUDIO_PLACES.guards.length;
 const HYPERSTRUCTURE_DESIGN = 17;
 const LENS_DEPTH_SHARE = 0.4;
 const SIGHT_CLEARANCE = 2.6;
@@ -146,6 +147,7 @@ export class StudioStage {
     if (name === "rise") this.rise(Number(args.progress ?? 100));
     else if (name === "attack") this.attack(Number(args.pair ?? CENTRE_PAIR));
     else if (name === "defeat") this.defeat(Number(args.pair ?? CENTRE_PAIR));
+    else if (name === "march") this.march();
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
 
@@ -156,7 +158,16 @@ export class StudioStage {
 
   /** Where each subject stands, for paths framed around it. */
   places(): Record<StudioPlace, [number, number, number]> {
-    const names = ["realm", "hyperstructure", "attacker", "defender", "firstCastle", "lastCastle"] as const;
+    const names = [
+      "realm",
+      "hyperstructure",
+      "attacker",
+      "defender",
+      "firstCastle",
+      "lastCastle",
+      "columnFrom",
+      "columnTo",
+    ] as const;
     return Object.fromEntries(names.map((name) => [name, this.placeAt(name).toArray()])) as Record<
       StudioPlace,
       [number, number, number]
@@ -288,6 +299,10 @@ export class StudioStage {
     this.combatBridge?.replayIndexed(battle);
   }
 
+  private march(): void {
+    STUDIO_PLACES.routes.forEach((route, index) => this.armies?.march(FIRST_MARCHER + index, route));
+  }
+
   private defeat(pair: number): void {
     const defenderId = defenderOf(pair);
     if (this.armies?.defeat(defenderId)) this.fallen.add(defenderId);
@@ -379,6 +394,12 @@ export class StudioStage {
         yaw: facing(STUDIO_PLACES.realm, hex),
         color: "#e1b955",
       });
+    });
+    STUDIO_PLACES.routes.forEach(([from, next], index) => {
+      const entityId = FIRST_MARCHER + index;
+      if (!this.cast.has("column")) return armies.withdraw(entityId);
+      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color: "#e1b955" });
     });
   }
 
