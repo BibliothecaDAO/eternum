@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { response } from "../../../packages/value-ledger/test-support/abi";
 import { raceRewardsAbi } from "../../../packages/value-ledger/src/race-rewards-abi";
+import { PAYOUT_WALLET_CHANGE_SECONDS } from "../../../packages/value-ledger/src/payout-wallet";
 import { CosignerRefusal, CosignerWait } from "./cosigner-client";
 import { memoryFinalFacts } from "./final-facts";
 import { settleFinishedRaces, settleRace, type RaceReceipt } from "./race-rewards";
@@ -254,6 +255,35 @@ it("keeps the race open past the window while one home's wallet waits, and pays 
   expect(await run()).toBeNull();
   expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
   expect(receipts).toEqual([]);
+});
+
+it("closes once a wallet's wait would end after the window, with that home unpaid in the receipt, so a wallet relinked every day cannot hold the race open", async () => {
+  cosigner.payRace.mockImplementation(async ({ home }: { home: string }) => {
+    if (home === "9") throw new CosignerWait();
+    return signature;
+  });
+  const waitsOver = 1000 + WEEK + PAYOUT_WALLET_CHANGE_SECONDS;
+  rpc.head.mockResolvedValue({ number: 11, hash: "0xab", time: waitsOver - 1 });
+  expect(await run()).toBeNull();
+  expect(rpc.execute.mock.calls).toEqual([[[payOf("5", "0xb5", "10")]]]);
+  expect(receipts).toEqual([]);
+  rpc.read.mockResolvedValue(posted({ paid: "10" }));
+  rpc.batch.mockResolvedValue([
+    ["0xb5", "10", "0"],
+    ["0x0", "0", "0"],
+  ]);
+  rpc.head.mockResolvedValue({ number: 12, hash: "0xac", time: waitsOver });
+  rpc.execute.mockClear();
+  expect(await run()).toBeNull();
+  expect(receipts).toEqual([
+    {
+      chainId: "0x2",
+      gameId: 7,
+      closedAt: waitsOver,
+      unpaid: [{ home: "9", owner: "0xa9", amount: "20", reason: CosignerWait.reason }],
+    },
+  ]);
+  expect(rpc.execute.mock.calls).toEqual([[[close]]]);
 });
 
 it("spends none of a pass's twenty payments on the held homes ahead of them", async () => {

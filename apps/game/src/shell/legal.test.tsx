@@ -27,7 +27,7 @@ it("states the payout wallet change hold and where unclaimed LORDS go, as the co
   expect(terms).toContain("also waits 24 hours from when its first Frontier payout is requested.");
   expect(terms).not.toMatch(/paid at once/i);
   expect(terms).toContain(
-    "If no wallet is linked by a Frontier season's claim deadline, its unpaid $LORDS return to the treasury.",
+    "If no wallet is linked 24 hours before a Frontier season's claim deadline, its unpaid $LORDS return to the treasury.",
   );
 });
 

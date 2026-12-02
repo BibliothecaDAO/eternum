@@ -9,6 +9,7 @@ import {
   readFinalLedgerHead,
   rpcAt,
 } from "@realms-world/value-ledger";
+import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-wallet";
 import { rpcBatch } from "../../../packages/value-ledger/src/rpc";
 import { SHARD_RPC_MAX_BATCH_CALLS } from "../../../packages/value-ledger/src/shard-rpc-limits";
 import { CosignerRefusal, CosignerWait, type PermanentCosignerRefusal, type RaceCosigner } from "./cosigner-client";
@@ -27,7 +28,11 @@ export interface RaceSettlement {
   race: FinishedRace;
 }
 
-type UnpaidRaceReason = "no_payout_wallet" | "identity_unavailable" | PermanentCosignerRefusal;
+type UnpaidRaceReason =
+  | "no_payout_wallet"
+  | "identity_unavailable"
+  | typeof CosignerWait.reason
+  | PermanentCosignerRefusal;
 type UnpaidRaceReward = RaceReceipt["unpaid"][number];
 
 export interface RaceReceipt {
@@ -110,8 +115,9 @@ export async function settleRace(
     race.rewards.filter((reward) => !paid.has(reward.home)),
     head.number * RACE_PAYMENTS_PER_TICK,
   );
-  const paying = await payOwedRewards(ledger, provider, settlement, owed, ports);
   const windowOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS;
+  const waitsOver = head.time >= season.postedAt + RACE_CLAIM_WINDOW_SECONDS + PAYOUT_WALLET_CHANGE_SECONDS;
+  const paying = await payOwedRewards(ledger, provider, settlement, owed, ports, waitsOver);
   if (paying.more || paying.waiting > 0 || (paying.unpaid.length > 0 && !windowOver)) return null;
   if (paying.unpaid.some(({ reason }) => reason === "identity_unavailable"))
     throw new Error("race_close_awaits_identity");
@@ -217,6 +223,7 @@ async function payOwedRewards(
   settlement: RaceSettlement,
   owed: readonly OwedRaceReward[],
   ports: RacePorts,
+  waitsOver: boolean,
 ) {
   const calls: RaceCall[] = [];
   const unpaid: UnpaidRaceReward[] = [];
@@ -236,7 +243,8 @@ async function payOwedRewards(
       calls.push(await payCall(settlement, reward, wallet.address, ports.cosigner));
     } catch (error) {
       if (error instanceof CosignerWait) {
-        waiting++;
+        if (waitsOver) unpaid.push(unpaidReward(reward, CosignerWait.reason));
+        else waiting++;
         continue;
       }
       const reason = await standingRefusal(error, reward, wallet.address, ports);

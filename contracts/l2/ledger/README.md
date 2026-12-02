@@ -173,10 +173,12 @@ The relay sends everything after funding. Once Herald confirms a race's result i
 linked wallet, at most 20 homes a pass, and closes when every reward is paid. A home with no payout wallet is tried
 again every pass for seven days after the post; then the relay keeps the receipt and closes, and what is left goes to
 the treasury. A payment the co-signer holds for a wallet change is retried without using one of the pass's 20 payments,
-and keeps the race open until it is paid. Any other co-signer failure still lets the pass send what it signed, then
-fails the job. A pass stops at 20 payments, 20 held wallets or 20 failures, and each starts further along the list, so
-no home waits behind others. An unfunded race is skipped on staging and reported as a fault on production. No script
-posts, pays or closes: the relay is the only sender, under the co-signer's recomputation.
+and keeps the race open until it is paid, at most one hold (24 hours) past the seven days: a wallet linked by then is
+paid, and one still held goes into the receipt as `cosigner_wallet_change_waiting`. Any other co-signer failure still
+lets the pass send what it signed, then fails the job. A pass stops at 20 payments, 20 held wallets or 20 failures, and
+each starts further along the list, so no home waits behind others. An unfunded race is skipped on staging and reported
+as a fault on production. No script posts, pays or closes: the relay is the only sender, under the co-signer's
+recomputation.
 
 ## Package checks
 

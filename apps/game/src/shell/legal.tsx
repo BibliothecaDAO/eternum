@@ -209,8 +209,8 @@ const TERMS: LegalSection[] = [
           its checks pass, so any payout may wait or be refused. A wallet's {FRONTIER} payouts start{" "}
           {WALLET_CHANGE_HOURS} hours after it is linked, your first wallet included. A wallet that replaces another,
           including one linked after unlinking, also waits {WALLET_CHANGE_HOURS} hours from when its first {FRONTIER}{" "}
-          payout is requested. If no wallet is linked by a {FRONTIER} season's claim deadline, its unpaid $LORDS return
-          to the treasury.
+          payout is requested. If no wallet is linked {WALLET_CHANGE_HOURS} hours before a {FRONTIER} season's claim
+          deadline, its unpaid $LORDS return to the treasury.
         </p>
       </>
     ),
