@@ -237,10 +237,11 @@ the transfers of that token from the account's default or linked wallet to the t
 payment that reverted or that no wallet of the account sent is refused; one below the quote, after the quote expired or
 past the daily limit is kept for a refund. A transaction that succeeded and paid the treasury (on Ethereum and Solana,
 that names it), but that no quote could be paid with, is refused and kept in `refused_payments`: its quote takes another
-transaction, and the list's `reviews` name it, without a payer or an amount, until a quote claims it. A wallet's
-transfer pays one quote, whenever it was sent. The operator pays each refund by hand from the list, then records the
-transfer that paid it, which takes it off the list; recording the same transfer again changes nothing, and another
-transfer for a refund already recorded is refused:
+transaction, and the list's `reviews` name it, without a payer or an amount, until a quote claims it. A claimed Ethereum
+or Solana payment its chain has not shown an hour after its quote's expiry is refused and kept the same way: it may
+still land, or never. A wallet's transfer pays one quote, whenever it was sent. The operator pays each refund by hand
+from the list, then records the transfer that paid it, which takes it off the list; recording the same transfer again
+changes nothing, and another transfer for a refund already recorded is refused:
 
 ```bash
 curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api/operator/shop/refunds | jq '{refunds, reviews}'
@@ -250,8 +251,8 @@ curl -s -H "authorization: Bearer $OPERATOR_TOKEN" https://<identity origin>/api
 
 A review whose reason is `refused` is refunded in this order, never sending before it is closed:
 
-1. Read it on its chain. If it owes nothing, post `{"dismiss":"<the payment>"}`: it leaves the list, until a player
-   posts it again.
+1. Read it on its chain. Leave one the chain does not show while it may still land. If it owes nothing, post
+   `{"dismiss":"<the payment>"}`: it leaves the list, until a player posts it again.
 2. Close it. It moves to `refunds` as `unfulfilled_closed`, and no quote can be paid with it. `payment_settled` names
    what already happened to it: send nothing.
 

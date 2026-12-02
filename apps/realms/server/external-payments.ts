@@ -332,8 +332,11 @@ export async function handleExternalPay(
   if (existing && !(await tryReclaimExternalHash(world, existing, quote, normalizedHash))) {
     return json({ error: "transaction_used" }, 409);
   }
-  if (!(await isClaimable(world, quote, normalizedHash))) {
-    return world.now() > quote.expiresAt ? json({ error: "quote_expired" }, 410) : json({ state: "delivering" }, 202);
+  const claim = await readClaim(world, quote, normalizedHash);
+  if (claim !== "shown") {
+    return claim === "absent" && world.now() > quote.expiresAt
+      ? json({ error: "quote_expired" }, 410)
+      : json({ state: "delivering" }, 202);
   }
   if (!(await claimExternalQuote(world.db, quote, normalizedHash))) {
     const raced = await quoteById(world.db, quote.id);
@@ -344,21 +347,29 @@ export async function handleExternalPay(
   return answerFor(world, await confirmedOrAsRecorded(world, claimed!));
 }
 
-const isClaimable = async (world: ExternalPaymentWorld, quote: ExternalQuoteRow, txHash: string) => {
+const readClaim = async (
+  world: ExternalPaymentWorld,
+  quote: ExternalQuoteRow,
+  txHash: string,
+): Promise<"shown" | "absent" | "unread"> => {
   try {
-    if (quote.rail === "solana") return (await verifyExternalTransfer(world, quote, txHash)).status !== "pending";
-    if (!world.evm) return false;
-    return await (world.isEvmClaimable ?? isEvmTransactionClaimable)({
-      rpcUrl: world.evm.rpcUrl,
-      token: quote.token,
-      quoteId: quote.id,
-      quotedUnits: BigInt(quote.units),
-      txHash,
-    });
+    return (await isClaimable(world, quote, txHash)) ? "shown" : "absent";
   } catch (error) {
     console.warn("[shop] a payment is claimed once the chain answers", quote.rail, txHash, error);
-    return false;
+    return "unread";
   }
+};
+
+const isClaimable = async (world: ExternalPaymentWorld, quote: ExternalQuoteRow, txHash: string) => {
+  if (quote.rail === "solana") return (await verifyExternalTransfer(world, quote, txHash)).status !== "pending";
+  if (!world.evm) throw new Error("evm_rail_disabled");
+  return (world.isEvmClaimable ?? isEvmTransactionClaimable)({
+    rpcUrl: world.evm.rpcUrl,
+    token: quote.token,
+    quoteId: quote.id,
+    quotedUnits: BigInt(quote.units),
+    txHash,
+  });
 };
 
 export async function handleExternalPayment(
@@ -381,7 +392,9 @@ export async function settleExternalPayments(world: ExternalPaymentWorld) {
     try {
       const confirmed = await confirmExternalPayment(world, quote);
       if (confirmed.refused || confirmed.confirming || !isOverdue(world, confirmed)) continue;
-      if (!(await outcomeOf(world.db, confirmed))) await refuse(world.db, confirmed.id);
+      const { txHash, receipt } = confirmed;
+      if (!txHash || !receipt || (await outcomeOf(world.db, confirmed))) continue;
+      await refuseAndKeep(world, confirmed, { txHash, receipt });
     } catch (error) {
       console.warn("[shop] an external payment waits for the next minute", quote.rail, quote.txHash, error);
     }
