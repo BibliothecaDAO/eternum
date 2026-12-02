@@ -512,8 +512,17 @@ describe("the shop", () => {
     expect(useInGameShopCheckoutStore.getState().request).toBeNull();
 
     localStorage.setItem(
-      "realms.fragment-payment:0xpayer",
-      JSON.stringify({ quoteId: "quote-1", hash: "0xsent", fragments: 500, rail: "starknet" }),
+      "realms.payment-in-flight:0xpayer",
+      JSON.stringify({
+        quoteId: "quote-1",
+        rail: "starknet",
+        fragments: 500,
+        owner: null,
+        nonce: null,
+        hash: "0xsent",
+        expiresAt: null,
+        at: 1,
+      }),
     );
     renderShop([]);
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({

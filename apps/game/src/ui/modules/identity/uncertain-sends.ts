@@ -8,39 +8,29 @@ import { RpcError, type ProviderInterface, type TypedData } from "starknet";
  * its execution, which once signed can be submitted again and runs at most once (its outside nonce); a connected
  * wallet's keeps its transaction. Kept in this browser, so it survives a closed panel or a reload.
  */
-export type UncertainSend =
-  | {
-      via: "passkey";
-      owner: string;
-      /** The calls it makes, as the panel asked them (JSON), to tell a retry of the same send from another one. */
-      calls: string;
-      execution: TypedData;
-      /** Null while the passkey is still asked: nothing to submit again, but it may yet be signed and sent. */
-      ownerSignature: string[] | null;
-      hash: string | null;
-      at: number;
-    }
-  /** A connected wallet's: kept before the wallet opens (no hash yet), then with the transaction it answered. */
-  | { via: "wallet"; owner: string; calls: string; hash: string | null; nonce?: string | null; at: number };
+export interface UncertainSend {
+  via: "passkey";
+  owner: string;
+  execution: TypedData;
+  ownerSignature: string[] | null;
+  hash: string | null;
+  at: number;
+}
 
 /** A default wallet's send its passkey has signed: the one that can be submitted, again if its answer was lost. */
-export type SignedPasskeySend = Extract<UncertainSend, { via: "passkey" }> & { ownerSignature: string[] };
+export type SignedPasskeySend = UncertainSend & { ownerSignature: string[] };
 
 /** This browser could not keep the record: nothing is sent, because a lost answer could then never be settled. */
 export class UncertainSendNotKeptError extends Error {}
 
 /** Where an uncertain send stands: it ran, it never will (with why, if the chain says), or it may still. */
-type SendStanding =
-  | { kind: "landed" }
-  | { kind: "failed"; reason: string | null }
-  | { kind: "pending" }
-  | { kind: "unknown" };
+type SendStanding = { kind: "landed" } | { kind: "failed"; reason: string | null } | { kind: "pending" };
 
 const KEY = "realms.uncertain-sends";
 
 const readAll = (): UncertainSend[] => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]") as UncertainSend[];
+    return (JSON.parse(localStorage.getItem(KEY) ?? "[]") as UncertainSend[]).filter((send) => send.via === "passkey");
   } catch {
     return [];
   }
@@ -62,55 +52,18 @@ export const rememberUncertain = (send: UncertainSend) =>
 export const forgetUncertain = (owner: string) =>
   writeAll(readAll().filter((send) => !isSameStarknetAddress(send.owner, owner)));
 
-/** The chain's answer for an uncertain send. */
-export const standingOf = async (provider: ProviderInterface, send: UncertainSend): Promise<SendStanding> =>
-  send.via === "passkey" ? passkeyStanding(provider, send) : walletStanding(provider, send);
-
 /**
  * A default wallet's execution, settled at one block: it ran if its nonce is spent there (a revert leaves it unspent);
  * unspent there with that block past its window, it never can. One block for both, so a send landing between two
  * reads can never read as "unspent, and too late". A receipt that reverted says why.
  */
-const passkeyStanding = async (
-  provider: ProviderInterface,
-  send: Extract<UncertainSend, { via: "passkey" }>,
-): Promise<SendStanding> => {
+export const standingOf = async (provider: ProviderInterface, send: UncertainSend): Promise<SendStanding> => {
   const message = send.execution.message as { Nonce: string; "Execute Before": string | number };
   const block = (await provider.getBlockWithTxHashes("latest")) as { block_number: number; timestamp: number };
   if (await nonceSpentAt(provider, send.owner, message.Nonce, block.block_number)) return { kind: "landed" };
   const reverted = send.hash ? await revertOf(provider, send.hash) : null;
   if (reverted !== null) return { kind: "failed", reason: reverted };
   return block.timestamp >= Number(message["Execute Before"]) ? { kind: "failed", reason: null } : { kind: "pending" };
-};
-
-/**
- * A connected wallet's transaction, settled only by its receipt. One the chain has not seen (no hash kept, or not
- * found) stays pending however long ago it was sent: the player's own wallet, not a clock, says whether it went.
- */
-const walletStanding = async (
-  provider: ProviderInterface,
-  send: Extract<UncertainSend, { via: "wallet" }>,
-): Promise<SendStanding> => {
-  if (send.hash === null) return unansweredStanding(provider, send);
-  try {
-    const receipt = await provider.getTransactionReceipt(send.hash);
-    return receipt.isSuccess() ? { kind: "landed" } : { kind: "failed", reason: reasonOf(receipt) };
-  } catch (error) {
-    if (error instanceof RpcError && error.isType("TXN_HASH_NOT_FOUND")) return { kind: "pending" };
-    throw error;
-  }
-};
-
-export const UNANSWERED_SEND_MS = 180_000;
-
-const unansweredStanding = async (
-  provider: ProviderInterface,
-  send: Extract<UncertainSend, { via: "wallet" }>,
-): Promise<SendStanding> => {
-  if (send.nonce != null && BigInt(await provider.getNonceForAddress(send.owner, "latest")) > BigInt(send.nonce))
-    return { kind: "landed" };
-  if (Date.now() - send.at < UNANSWERED_SEND_MS) return { kind: "pending" };
-  return send.nonce == null ? { kind: "unknown" } : { kind: "failed", reason: null };
 };
 
 /** `is_valid_outside_execution_nonce` at `block` is false once spent; a wallet not deployed yet has spent none. */

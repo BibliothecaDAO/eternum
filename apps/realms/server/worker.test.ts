@@ -62,7 +62,7 @@ it("serves health and email sign-in while the chain is unreachable, and the top 
     status: 403,
   });
   await expect(client.payExternalPayment("q", `0x${"aa".repeat(32)}`)).rejects.toMatchObject({ status: 403 });
-  await expect(client.externalPayment(`0x${"aa".repeat(32)}`)).rejects.toMatchObject({ status: 401 });
+  await expect(client.externalQuoteStatus("q")).rejects.toMatchObject({ status: 401 });
   await expect(client.createStripeIntent({ chainId: "0x1", gameId: 1, fragments: 500 })).rejects.toMatchObject({
     status: 403,
   });

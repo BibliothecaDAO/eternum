@@ -6,13 +6,13 @@ import type { IdentityAuth } from "./auth";
 import type { DirectSealGrant, FragmentCredit, PackCredit } from "./fragment-credit";
 import {
   handleExternalPay,
-  handleExternalPayment,
+  handleExternalQuoteStatus,
   handleExternalQuote,
   type ExternalPaymentWorld,
 } from "./external-payments";
 import {
   handleFragmentPay,
-  handleFragmentPayment,
+  handleFragmentQuoteStatus,
   handleShopRefunds,
   settleFragmentPayments,
   type FragmentPaymentWorld,
@@ -87,6 +87,30 @@ const payingLords = (wei: bigint): SettledReceipt => {
       ],
     },
   };
+};
+
+const lordsStatus = async (world: FragmentPaymentWorld, transactionHash: string) => {
+  const quote = await world.db
+    .prepare(`SELECT "id" FROM "fragment_quotes" WHERE "transaction_hash" = ?`)
+    .bind(transactionHash)
+    .first<{ id: string }>();
+  return handleFragmentQuoteStatus(
+    new Request(`https://realms.test/api/shop/fragments/quote/${quote?.id}`),
+    signedIn(OWNER),
+    world,
+  );
+};
+
+const externalStatus = async (world: ExternalPaymentWorld, txHash: string) => {
+  const quote = await world.db
+    .prepare(`SELECT "id" FROM "external_payment_quotes" WHERE "tx_hash" = ?`)
+    .bind(txHash)
+    .first<{ id: string }>();
+  return handleExternalQuoteStatus(
+    new Request(`https://realms.test/api/shop/external/quote/${quote?.id}`),
+    signedIn(OWNER),
+    world,
+  );
 };
 
 const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false }) => {
@@ -384,11 +408,7 @@ it("fulfills direct FillRelics10 over EVM USDC and direct Seal over Solana USDC 
   );
   expect([solPay.status, await solPay.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
 
-  const solPoll = await handleExternalPayment(
-    new Request(`https://realms.test/api/shop/external/pay/${SOL_SIG}`),
-    signedIn(OWNER),
-    externalWorld,
-  );
+  const solPoll = await externalStatus(externalWorld, SOL_SIG);
   expect([solPoll.status, await solPoll.json()]).toEqual([200, { state: "delivered", target: { kind: "seal" } }]);
 
   expect(fragmentCredits).toEqual([]);
@@ -450,11 +470,7 @@ it("prices and fulfills a direct LORDS Expedition pack and refuses already-held 
     { state: "delivered", target: { kind: "pack", packId: "Expedition" } },
   ]);
 
-  const polled = await handleFragmentPayment(
-    new Request("https://realms.test/api/shop/fragments/pay/0x999"),
-    signedIn(OWNER),
-    lordsWorld,
-  );
+  const polled = await lordsStatus(lordsWorld, "0x999");
   expect([polled.status, await polled.json()]).toEqual([
     200,
     { state: "delivered", target: { kind: "pack", packId: "Expedition" } },
@@ -554,11 +570,7 @@ it("delivers pending direct fulfillments on the minute settlement loop", async (
 
   relayUp = true;
   await settleFragmentPayments(lordsWorld);
-  const afterCron = await handleFragmentPayment(
-    new Request("https://realms.test/api/shop/fragments/pay/0x777"),
-    signedIn(OWNER),
-    lordsWorld,
-  );
+  const afterCron = await lordsStatus(lordsWorld, "0x777");
   expect([afterCron.status, await afterCron.json()]).toEqual([
     200,
     { state: "delivered", target: { kind: "pack", packId: "Refills10" } },
@@ -602,11 +614,7 @@ it("queues an operator refund when a direct Seal fails with 409 seal_already_hel
   receipts.set("0x881", payingLords(BigInt(cronQuote.lordsWei)));
   await settleFragmentPayments(lordsWorld);
 
-  const cronPoll = await handleFragmentPayment(
-    new Request("https://realms.test/api/shop/fragments/pay/0x881"),
-    signedIn(OWNER),
-    lordsWorld,
-  );
+  const cronPoll = await lordsStatus(lordsWorld, "0x881");
   expect([cronPoll.status, await cronPoll.json()]).toEqual([
     409,
     { error: "refund_due", refund: { token: TOKEN, wei: cronQuote.lordsWei } },
@@ -912,16 +920,8 @@ it("keeps direct Pack and Seal fulfillments retryable on transient 409 shard_cha
   shardMismatch = false;
   await settleFragmentPayments(lordsWorld);
 
-  const packDone = await handleFragmentPayment(
-    new Request("https://realms.test/api/shop/fragments/pay/0x951"),
-    signedIn(OWNER),
-    lordsWorld,
-  );
-  const sealDone = await handleFragmentPayment(
-    new Request("https://realms.test/api/shop/fragments/pay/0x952"),
-    signedIn(OWNER),
-    lordsWorld,
-  );
+  const packDone = await lordsStatus(lordsWorld, "0x951");
+  const sealDone = await lordsStatus(lordsWorld, "0x952");
   expect([packDone.status, await packDone.json()]).toEqual([
     200,
     { state: "delivered", target: { kind: "pack", packId: "Expedition" } },

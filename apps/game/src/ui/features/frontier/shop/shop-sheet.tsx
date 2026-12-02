@@ -48,7 +48,7 @@ import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS 
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
-import { sentPaymentOf } from "@/shell/shop/fragment-payment";
+import { paymentInFlightOf } from "@/shell/shop/payment-in-flight";
 import { useRealmsPlayer } from "@/shell/herald";
 import { toast } from "@/ui/features/event-feed/notify";
 import { playOnApplied } from "@/audio/sound-cues";
@@ -140,7 +140,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   const sold = useFragmentsSold();
   const reading = useShopReading(realm);
   const openShopCheckout = useOpenShopCheckout(reading?.questBonus ?? null);
-  useResumeSentPayment(openShopCheckout);
+  useResumePaymentInFlight(openShopCheckout);
   const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
   const code = <ShopCodeField onGranted={setGranted} />;
   const reveal = granted && <RedeemedReveal granted={granted} onCollect={() => setGranted(null)} />;
@@ -453,11 +453,11 @@ const useOpenShopCheckout = (questBonusPercent: number | null) => {
   };
 };
 
-const useResumeSentPayment = (openShopCheckout: (selection: null) => void) => {
+const useResumePaymentInFlight = (openShopCheckout: (selection: null) => void) => {
   const { data: player } = useRealmsPlayer();
   const resumed = useRef(false);
   useEffect(() => {
-    if (resumed.current || !player || sentPaymentOf(player) === null) return;
+    if (resumed.current || !player || paymentInFlightOf(player) === null) return;
     resumed.current = true;
     openShopCheckout(null);
   }, [openShopCheckout, player]);

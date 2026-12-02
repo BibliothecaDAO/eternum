@@ -6,13 +6,8 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
-import {
-  purchaseSummary,
-  shopRefusalOf,
-  type SentPayment,
-  type ShopGameRef,
-  cancelCheckoutLabel,
-} from "./fragment-payment";
+import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
+import type { PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { loadStripeJs, type StripeElements, type StripeInstance } from "./stripe-loader";
 
@@ -21,7 +16,7 @@ interface StripeCheckoutProps {
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
   readonly publishableKey: string;
-  readonly onPaid: (payment: SentPayment) => void;
+  readonly onPaid: (payment: PaymentInFlight) => void;
   readonly onCancel: () => void;
 }
 
@@ -93,10 +88,14 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
       }
       onPaid({
         quoteId: intent.intentId,
-        hash: result.paymentIntent?.id ?? intent.intentId,
+        rail: "stripe",
         fragments: intent.fragments,
         ...(target ? { target } : {}),
-        rail: "stripe",
+        owner: null,
+        nonce: null,
+        hash: intent.intentId,
+        expiresAt: null,
+        at: Date.now(),
       });
     } catch (caught) {
       setDecline(caught instanceof Error ? caught.message : FRAGMENTS_PAGE_WORDS.stripeUnavailable);

@@ -51,7 +51,7 @@ const mount = async () => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <PayWith payer="0x4a1" passkey={false} quote={QUOTE} cents={999} onSent={() => {}} />
+        <PayWith payer="0x4a1" passkey={false} quote={QUOTE} cents={999} onAsking={() => {}} onSent={() => {}} />
       </QueryClientProvider>,
     ),
   );

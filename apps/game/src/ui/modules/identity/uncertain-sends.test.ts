@@ -1,14 +1,7 @@
 import { RpcError, type ProviderInterface, type TypedData } from "starknet";
 import { afterEach, expect, it, vi } from "vitest";
 
-import {
-  forgetUncertain,
-  rememberUncertain,
-  standingOf,
-  UNANSWERED_SEND_MS,
-  uncertainSendOf,
-  type UncertainSend,
-} from "./uncertain-sends";
+import { forgetUncertain, rememberUncertain, standingOf, uncertainSendOf, type UncertainSend } from "./uncertain-sends";
 
 const WALLET = "0x6c3d70a2d9197da8e24ee33ec8e26b00faccfaafe0fa9bd0003c0eb11397b4f";
 /** The node's own "not found" answers, as starknet.js raises them. */
@@ -18,7 +11,6 @@ const execution = { message: { Nonce: "0x77", "Execute Before": 2_000 } } as unk
 const passkeySend = (hash: string | null = null): UncertainSend => ({
   via: "passkey",
   owner: WALLET,
-  calls: "[]",
   execution,
   ownerSignature: ["0x4"],
   hash,
@@ -48,6 +40,11 @@ it("keeps one uncertain send per wallet in this browser, the newest", () => {
   expect(uncertainSendOf(WALLET)).toBeUndefined();
 });
 
+it("holds no connected wallet's send: a shop payment is the drawer's record, so a stored one blocks nothing", () => {
+  localStorage.setItem("realms.uncertain-sends", JSON.stringify([{ via: "wallet", owner: WALLET, hash: null, at: 1 }]));
+  expect(uncertainSendOf(WALLET)).toBeUndefined();
+});
+
 it("calls a default wallet's send landed once its nonce is spent, whatever else is known", async () => {
   expect(await standingOf(chain({ nonceValid: false }), passkeySend())).toEqual({ kind: "landed" });
 });
@@ -69,22 +66,6 @@ it("says why a default wallet's send reverted", async () => {
   });
 });
 
-it("reads a connected wallet's send by its receipt only: unheard of, it stays pending however old", async () => {
-  const send = (at: number): UncertainSend => ({ via: "wallet", owner: WALLET, calls: "[]", hash: "0xtx", at });
-  const ran = { isSuccess: () => true };
-  expect(await standingOf(chain({ receipt: ran }), send(Date.now()))).toEqual({ kind: "landed" });
-  expect(await standingOf(chain({ receipt: "missing" }), send(Date.now()))).toEqual({ kind: "pending" });
-  expect(await standingOf(chain({ receipt: "missing" }), send(Date.now() - 48 * 60 * 60 * 1000))).toEqual({
-    kind: "pending",
-  });
-});
-
-it("holds a connected wallet's send whose hash was never kept as pending, never failed by elapsed time", async () => {
-  const intent = (at: number): UncertainSend => ({ via: "wallet", owner: WALLET, calls: "[]", hash: null, at });
-  expect(await standingOf(chain({}), intent(Date.now()))).toEqual({ kind: "pending" });
-  expect(await standingOf(chain({}), intent(Date.now() - 48 * 60 * 60 * 1000))).toEqual({ kind: "pending" });
-});
-
 it("reads a default wallet's nonce and deadline at one block: a send landing at its deadline never reads as failed", async () => {
   // Block 100 at 1,998: nonce unspent. The transfer lands at block 101 (1,999); block 102 is at 2,001, past its window.
   let head = 100;
@@ -104,33 +85,4 @@ it("reads a default wallet's nonce and deadline at one block: a send landing at 
   expect(seenAt).toEqual([100]);
   // Asked again once the chain has moved: block 102, the nonce spent there, so the transfer landed.
   expect(await standingOf(advancing, passkeySend())).toEqual({ kind: "landed" });
-});
-
-const unanswered = (options: { nonce?: string; at: number }): UncertainSend => ({
-  via: "wallet",
-  owner: WALLET,
-  calls: "[]",
-  hash: null,
-  ...(options.nonce === undefined ? {} : { nonce: options.nonce }),
-  at: options.at,
-});
-const nonceAt = (nonce: string) => ({ getNonceForAddress: vi.fn(async () => nonce) }) as unknown as ProviderInterface;
-
-it("calls a connected wallet's send whose answer was lost landed once the account's nonce moved past the one it was asked at", async () => {
-  expect(await standingOf(nonceAt("0x6"), unanswered({ nonce: "0x5", at: Date.now() }))).toEqual({ kind: "landed" });
-});
-
-it("calls it never sent once the bound has passed with the nonce unmoved, and holds it until then", async () => {
-  const late = Date.now() - UNANSWERED_SEND_MS - 1;
-  expect(await standingOf(nonceAt("0x5"), unanswered({ nonce: "0x5", at: late }))).toEqual({
-    kind: "failed",
-    reason: null,
-  });
-  expect(await standingOf(nonceAt("0x5"), unanswered({ nonce: "0x5", at: Date.now() }))).toEqual({ kind: "pending" });
-});
-
-it("lets a lost send kept without its nonce go once the bound has passed, saying nothing of how it ended", async () => {
-  const late = Date.now() - UNANSWERED_SEND_MS - 1;
-  expect(await standingOf(nonceAt("0x5"), unanswered({ at: late }))).toEqual({ kind: "unknown" });
-  expect(await standingOf(nonceAt("0x5"), unanswered({ at: Date.now() }))).toEqual({ kind: "pending" });
 });

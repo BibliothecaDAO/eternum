@@ -25,6 +25,7 @@ afterEach(() => estimate.mockRestore());
 const chain = Object.assign(new RpcProvider({ nodeUrl: "https://identity-rpc.realms.test" }), {
   getClassHashAt: async () => "0x1",
   callContract: async () => ["1", "0"],
+  getNonceForAddress: async () => "0x5",
   waitForTransaction: async () => ({ isReverted: () => false }),
 });
 const connectors = [ready(), braavos()];

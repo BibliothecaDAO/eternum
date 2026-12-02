@@ -5,7 +5,7 @@ import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
 import {
   handleExternalPay,
-  handleExternalPayment,
+  handleExternalQuoteStatus,
   handleExternalQuote,
   settleExternalPayments,
   type ExternalPaymentWorld,
@@ -108,8 +108,12 @@ const harness = async (
     return [response.status, await response.json()] as [number, Record<string, unknown>];
   };
   const status = async (txHash: string, realmsId = OWNER) => {
-    const response = await handleExternalPayment(
-      new Request(`https://realms.test/api/shop/external/pay/${encodeURIComponent(txHash)}`),
+    const paid = await db
+      .prepare(`SELECT "id" FROM "external_payment_quotes" WHERE "tx_hash" = ?`)
+      .bind(txHash)
+      .first<{ id: string }>();
+    const response = await handleExternalQuoteStatus(
+      new Request(`https://realms.test/api/shop/external/quote/${paid?.id}`),
       signedIn(realmsId),
       world,
     );
@@ -253,7 +257,7 @@ it("quotes, settles, and idempotently credits Solana mainnet USDC with memo quot
   });
   expect(await pay(offer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
   expect(await status(SOL_SIG)).toEqual([200, deliveredFragments(500)]);
-  expect(await status(SOL_SIG, OTHER)).toEqual([404, { error: "unknown_payment" }]);
+  expect(await status(SOL_SIG, OTHER)).toEqual([404, { error: "unknown_quote" }]);
   expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `sol:${SOL_SIG}`, amount: 500 }]);
 });
 
@@ -582,10 +586,10 @@ it("claims no transaction the chain has not shown for the quote, and says the qu
   const evmOffer = evmBody.quote as { id: string; expiresAt: number };
   world.isEvmClaimable = async () => false;
   expect(await pay(evmOffer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
-  expect(await status(EVM_HASH)).toEqual([404, { error: "unknown_payment" }]);
+  expect(await status(EVM_HASH)).toEqual([404, { error: "unknown_quote" }]);
   const [, solBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "solana" });
   expect(await pay((solBody.quote as { id: string }).id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
-  expect(await status(SOL_SIG)).toEqual([404, { error: "unknown_payment" }]);
+  expect(await status(SOL_SIG)).toEqual([404, { error: "unknown_quote" }]);
   world.now = () => evmOffer.expiresAt + 1;
   expect(await pay(evmOffer.id, EVM_HASH)).toEqual([410, { error: "quote_expired" }]);
 });

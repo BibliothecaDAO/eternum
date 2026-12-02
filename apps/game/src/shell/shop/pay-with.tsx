@@ -31,17 +31,18 @@ export const PayWith = ({
   passkey,
   quote,
   cents,
+  onAsking,
   onSent,
 }: {
   payer: string;
   passkey: boolean;
   quote: Quote;
   cents: number;
+  onAsking: (nonce: string) => (() => void) | void;
   onSent: (hash: string) => void;
 }) => {
   const tokens = payTokensFor(quote);
   const [chosen, setChosen] = useState<PayToken["key"] | null>(null);
-  const [sending, setSending] = useState(false);
   const reading = useTokenPayments(tokens, quote, payer, passkey, chosen);
   if (reading.pending) return <AppNotice line={FRAGMENTS_PAGE_WORDS.pricingTokens} />;
   const paying = reading.paying;
@@ -56,7 +57,6 @@ export const PayWith = ({
       <PayTokenPicker
         tokens={options}
         chosenKey={paying?.key ?? ""}
-        disabled={sending}
         isOut={(option) => !isAffordable(option)}
         iconOf={({ key }) => PAY_TOKEN_ICONS[key]}
         priceOf={({ token, estimate }) =>
@@ -87,8 +87,8 @@ export const PayWith = ({
           token={paying}
           cents={cents}
           payer={payer}
+          onAsking={onAsking}
           onSent={onSent}
-          onSendingChange={setSending}
         />
       )}
     </div>
@@ -100,15 +100,15 @@ const ChosenPayment = ({
   token,
   cents,
   payer,
+  onAsking,
   onSent,
-  onSendingChange,
 }: {
   reading: ReturnType<typeof useTokenPayments>;
   token: PayToken;
   cents: number;
   payer: string;
+  onAsking: (nonce: string) => (() => void) | void;
   onSent: (hash: string) => void;
-  onSendingChange?: (sending: boolean) => void;
 }) => {
   if (reading.paymentError)
     return <ServiceFailure service="market" error={reading.paymentError} retry={reading.retry} />;
@@ -123,8 +123,8 @@ const ChosenPayment = ({
         calls={reading.payment.calls}
         action={FRAGMENTS_PAGE_WORDS.payIn(cents, token.symbol)}
         lordsBought={reading.payment.lordsBought}
+        onAsking={onAsking}
         onSent={onSent}
-        onSendingChange={onSendingChange}
         onLanded={() => undefined}
       />
     </Suspense>

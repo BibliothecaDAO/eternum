@@ -9,13 +9,8 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
-import {
-  purchaseSummary,
-  shopRefusalOf,
-  type SentPayment,
-  type ShopGameRef,
-  cancelCheckoutLabel,
-} from "./fragment-payment";
+import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
+import type { PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
 import { sendSolanaPayment } from "./solana-wallet";
@@ -27,7 +22,7 @@ interface SolanaCheckoutProps {
   readonly tokens: readonly OfferedPayToken[];
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
-  readonly onPaid: (payment: SentPayment) => void;
+  readonly onPaid: (payment: PaymentInFlight) => void;
   readonly onCancel: () => void;
 }
 
@@ -70,10 +65,14 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
       });
       onPaid({
         quoteId: quote.id,
-        hash: signature,
+        rail: "solana",
         fragments: target ? 0 : fragments,
         ...(target ? { target } : {}),
-        rail: "solana",
+        owner: null,
+        nonce: null,
+        hash: signature,
+        expiresAt: quote.expiresAt,
+        at: Date.now(),
       });
     } catch (caught) {
       setError(caught);

@@ -196,14 +196,14 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
   return answerFor(world, await confirmedOrAsRecorded(world, claimed!));
 }
 
-export async function handleFragmentPayment(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
+export async function handleFragmentQuoteStatus(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const owner = await signedInOwner(request, auth);
   if (!owner) return json({ error: "unauthorized" }, 401);
-  const transactionHash = transactionSpelling(new URL(request.url).pathname.split("/").pop());
-  const quote = transactionHash ? await quoteByTransaction(world.db, transactionHash) : null;
-  if (!quote || quote.owner !== owner) return json({ error: "unknown_payment" }, 404);
-  return answerFor(world, await confirmedOrAsRecorded(world, quote));
+  const quote = await quoteById(world.db, decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? ""));
+  if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
+  if (quote.transactionHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
+  return isOverdue(world, quote) ? json({ error: "quote_expired" }, 410) : json({ state: "awaiting" }, 202);
 }
 
 export async function settleFragmentPayments(world: FragmentPaymentWorld) {

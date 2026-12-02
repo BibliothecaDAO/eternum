@@ -7,13 +7,14 @@ import type { RecentTransfer } from "./l2";
 import { handleFragmentPrice } from "./fragment-price";
 import {
   handleFragmentPay,
-  handleFragmentPayment,
+  handleFragmentQuoteStatus,
   handleShopRefunded,
   handleShopRefunds,
   settleFragmentPayments,
   type FragmentPaymentWorld,
   type SettledReceipt,
 } from "./fragment-payments";
+import { UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -148,8 +149,12 @@ const shop = async () => {
     return [response.status, await response.json()];
   };
   const status = async (transactionHash: string, realmsId = OWNER) => {
-    const response = await handleFragmentPayment(
-      new Request(`https://realms.test/api/shop/fragments/pay/${transactionHash}`),
+    const paid = await db
+      .prepare(`SELECT "id" FROM "fragment_quotes" WHERE "transaction_hash" = ?`)
+      .bind(transactionHash)
+      .first<{ id: string }>();
+    const response = await handleFragmentQuoteStatus(
+      new Request(`https://realms.test/api/shop/fragments/quote/${paid?.id}`),
       signedIn(realmsId),
       world,
     );
@@ -650,7 +655,7 @@ it("keeps a quote and its payment to the account that asked, and a transaction t
   receipts.set("0xb", settle(paying(BigInt(mine.lordsWei))));
   expect(await pay(mine.id, "0xb", OTHER)).toEqual([404, { error: "unknown_quote" }]);
   await pay(mine.id, "0xb");
-  expect(await status("0xb", OTHER)).toEqual([404, { error: "unknown_payment" }]);
+  expect(await status("0xb", OTHER)).toEqual([404, { error: "unknown_quote" }]);
   expect(await pay(second.id, "0xb")).toEqual([409, { error: "transaction_used" }]);
 });
 
@@ -785,4 +790,20 @@ it("claims one of an account's open quotes for the same purchase at one price, o
   await settleFragmentPayments(world);
   expect(await status("0xe")).toEqual([200, deliveredFragments(100)]);
   expect(credits).toHaveLength(1);
+});
+
+it("answers a quote no payment has reached as awaiting, and as expired once its payment window has closed", async () => {
+  const { quote, world } = await shop();
+  const [, { quote: offer }] = await quote(100);
+  const ask = async () => {
+    const response = await handleFragmentQuoteStatus(
+      new Request(`https://realms.test/api/shop/fragments/quote/${offer.id}`),
+      signedIn(OWNER),
+      world,
+    );
+    return [response.status, await response.json()];
+  };
+  expect(await ask()).toEqual([202, { state: "awaiting" }]);
+  world.now = () => offer.expiresAt + UNSEEN_PAYMENT_SECONDS + 1;
+  expect(await ask()).toEqual([410, { error: "quote_expired" }]);
 });
