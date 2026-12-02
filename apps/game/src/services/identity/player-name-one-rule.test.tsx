@@ -1,8 +1,6 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
 import { expect, it, vi } from "vitest";
 
 /**
@@ -133,33 +131,4 @@ it("names a player one way on every reader: waiting, then their name, the unclai
     await act(async () => root.unmount());
     host.remove();
   }
-});
-
-/** Every client source, tests aside. */
-const sources = (directory: string): string[] =>
-  readdirSync(directory).flatMap((name) => {
-    const path = join(directory, name);
-    if (statSync(path).isDirectory()) return sources(path);
-    return /\.tsx?$/.test(name) && !/\.(d|test)\.tsx?$/.test(name) ? [path] : [];
-  });
-
-it("leaves the one rule as the only place in the client that turns a profile into a displayed name", () => {
-  const root = join(__dirname, "../..");
-  // A reader that formats a name itself (displayPlayerName over a profile it read) is how the stand-in came back.
-  const formatters = sources(root)
-    .filter((path) => /\bdisplayPlayerName\s*\(/.test(readFileSync(path, "utf8")))
-    .map((path) => relative(root, path));
-  expect(formatters).toEqual(["services/identity/player-profiles.ts"]);
-});
-
-it("lets the game client's core format a name only from the resolver the client hands it", () => {
-  const core = join(__dirname, "../../../../../packages/core/src");
-  // A core view that formats a name it read itself (a profile's raw name) writes the stand-in for an unavailable one.
-  const calls = sources(core).flatMap((path) =>
-    [...readFileSync(path, "utf8").matchAll(/\bdisplayPlayerName\(([^,()]+),\s*([^\n]*)/g)].map(
-      ([, , named]) => `${relative(core, path)}: ${named.trim()}`,
-    ),
-  );
-  expect(calls.length).toBeGreaterThan(0);
-  expect(calls.filter((call) => !/: (playerName|resolvePlayerName\?\.)\(/.test(call))).toEqual([]);
 });

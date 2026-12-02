@@ -9,6 +9,9 @@ import { fileURLToPath } from "node:url";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
+import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
+import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
+import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -16,7 +19,7 @@ import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
-import { wordCopyGuardConfigs } from "./word-copy-guards.mjs";
+import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCES = ["apps/game/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"];
@@ -306,6 +309,9 @@ const eslint = new ESLint({
     ...catalogGuardConfigs,
     ...plainWordsGuardConfigs,
     ...wordCopyGuardConfigs,
+    ...fixedWaitGuardConfigs,
+    ...sourceRuleGuardConfigs,
+    ...classSelectorGuardConfigs,
   ],
 });
 
@@ -318,6 +324,17 @@ const errors = results.flatMap((result) =>
 const line = ({ file, message }) => `${file}:${message.line}:${message.column} ${message.message}`;
 const isCatalogCopy = ({ message }) => message.ruleId === CATALOG_RULE;
 const isPlainWords = ({ message }) => message.ruleId === PLAIN_WORDS_RULE;
+const isFixedWait = ({ message }) => message.ruleId === FIXED_WAIT_RULE;
+const isSourceScan = ({ message }) => message.ruleId === SOURCE_SCAN_RULE;
+const isClassSelector = ({ message }) => message.ruleId === CLASS_SELECTOR_RULE;
+const isShortWordCopy = ({ message }) => message.ruleId === SHORT_WORD_COPY_RULE;
+const isBaselined = (error) =>
+  isCatalogCopy(error) ||
+  isPlainWords(error) ||
+  isFixedWait(error) ||
+  isSourceScan(error) ||
+  isClassSelector(error) ||
+  isShortWordCopy(error);
 
 const checkBaseline = (matched, baselineName, flag) => {
   const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), baselineName);
@@ -341,6 +358,26 @@ const plainWordsHits = checkBaseline(
   errors.filter(isPlainWords),
   "plain-words-baseline.json",
   "--write-plain-words-baseline",
+);
+const fixedWaitHits = checkBaseline(
+  errors.filter(isFixedWait),
+  "fixed-waits-baseline.json",
+  "--write-fixed-waits-baseline",
+);
+const sourceScanHits = checkBaseline(
+  errors.filter(isSourceScan),
+  "source-scans-baseline.json",
+  "--write-source-scans-baseline",
+);
+const classSelectorHits = checkBaseline(
+  errors.filter(isClassSelector),
+  "class-selectors-baseline.json",
+  "--write-class-selectors-baseline",
+);
+const wordCopyHits = checkBaseline(
+  errors.filter(isShortWordCopy),
+  "short-word-copies-baseline.json",
+  "--write-short-word-copies-baseline",
 );
 
 const findDottedThemeKeys = () =>
@@ -414,9 +451,13 @@ const findBuffersSentEveryFrame = () =>
     );
 
 const hits = [
-  ...errors.filter((error) => !isCatalogCopy(error) && !isPlainWords(error)).map(line),
+  ...errors.filter((error) => !isBaselined(error)).map(line),
   ...catalogHits,
   ...plainWordsHits,
+  ...fixedWaitHits,
+  ...sourceScanHits,
+  ...classSelectorHits,
+  ...wordCopyHits,
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,

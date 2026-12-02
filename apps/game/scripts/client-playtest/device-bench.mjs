@@ -3,6 +3,7 @@ import { basename, join } from "node:path";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
+import { readUntil } from "./wait.mjs";
 import { distribution, flattenScalars, pipelinesByMaterial, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
@@ -89,13 +90,8 @@ async function openDeviceTab(cdpUrl, owner) {
 }
 
 async function waitFor(device, expression, timeoutMs) {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeoutMs) {
-    const value = await device.evaluate(expression).catch(() => null);
-    if (value) return value;
-    await device.sleep(POLL_MS);
-  }
-  return null;
+  const read = () => device.evaluate(expression).catch(() => null);
+  return (await readUntil(read, Boolean, timeoutMs, { everyMs: POLL_MS, pause: device.sleep })) || null;
 }
 
 const ENTERED = `(() => {

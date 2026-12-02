@@ -4,7 +4,7 @@ import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
-import { copiesAPhrase, readPlayerPhrases, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
+import { copiesAPhrase, readPlayerPhrases, SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { wordAt } from "./words-table.mjs";
 import {
   CLOSE,
@@ -13,6 +13,7 @@ import {
   FIGHT_WORDS,
   HOME_STEP_WORDS,
   NO_TROOPS_AT_HOME,
+  TRY_AGAIN,
   WALLET_WORDS,
 } from "../src/ui/design-system/kit/words";
 
@@ -31,6 +32,11 @@ const hits = async (path, source) => {
   return result.messages.filter((message) => message.fatal || message.severity === 2).length;
 };
 
+const rulesHit = async (path, source) => {
+  const [result] = await guard.lintText(source, { filePath: resolve(REPO, path) });
+  return result.messages.map((message) => message.ruleId);
+};
+
 const TEST = "apps/game/src/ui/features/zz-guard-probe.test.tsx";
 const STEPS = "apps/game/scripts/client-playtest/zz-guard-probe-steps.mjs";
 const SCREEN = "apps/game/src/ui/features/zz-guard-probe.tsx";
@@ -45,12 +51,12 @@ describe("the player phrases the guard reads", () => {
     const phrases = readPlayerPhrases([
       [
         'import { x } from "a module path at length";',
-        'export const W = { "a long key that is no phrase": "A lantern waits by the gate", tiny: "Close" };',
+        'export const W = { "a long key that is no phrase": "A lantern waits by the gate", tiny: "Close", building: "Barracks" };',
         "export const late = (n: number) => `Rain falls at ${n}% across the far hills`;",
         'export const fail = () => { throw new Error("A developer message here"); };',
       ].join("\n"),
     ]);
-    expect([...phrases.whole]).toEqual(["A lantern waits by the gate"]);
+    expect([...phrases.whole]).toEqual(["A lantern waits by the gate", "Barracks"]);
     expect(copiesAPhrase(phrases, "Rain falls at 50% across the far hills")).toBe(true);
     expect(copiesAPhrase(phrases, "Rain falls on the hills")).toBe(false);
     expect(() => readPlayerPhrases(['export const W = { tiny: "Close" };'])).toThrow("No player phrases");
@@ -65,6 +71,13 @@ describe("the guard", () => {
     expect(await hits(TEST, `it.each([["wallet", ${quoted(WALLET_WORDS.createWallet)}]])("%s", () => {});`)).toBe(1);
     expect(await hits(STEPS, `const LOST = ${quoted(FIGHT_WORDS.armyLost)};`)).toBe(1);
     expect(await hits(TEST, "expect(line).toEqual(expect.any(String));")).toBe(1);
+  });
+
+  it("refuses a copy of 12 characters or more outright, and gives one of 8 to 11 to the rule the baseline holds", async () => {
+    expect(await rulesHit(TEST, `expect(text).toContain(${quoted(WALLET_WORDS.createWallet)});`)).toEqual([
+      "words/no-copied-phrase",
+    ]);
+    expect(await rulesHit(TEST, `await press(ui, ${quoted(TRY_AGAIN)});`)).toEqual([SHORT_WORD_COPY_RULE]);
   });
 
   it("lets a test read the phrase, name itself, feed a fixture, say a short word, and leaves screens alone", async () => {

@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import tseslint from "typescript-eslint";
 
-const WORD_COPY_MIN_LENGTH = 12;
+export const SHORT_WORD_COPY_RULE = "words/no-short-copied-phrase";
+
+const SHORT_COPY_LENGTH = 8;
+const LONG_COPY_LENGTH = 12;
 
 const KIT_WORDS = new URL("../src/ui/design-system/kit/words.ts", import.meta.url);
 const TYPES_WORDS = new URL("../../../packages/types/src/words/", import.meta.url);
@@ -41,7 +44,7 @@ const visit = (node, parent, found) => {
   if (node.type === "TemplateLiteral" && isPhraseSite(node, parent)) {
     const parts = node.quasis.map((quasi) => quasi.value.cooked ?? "");
     if (node.expressions.length === 0) found.whole.add(parts[0]);
-    else if (staticLength(parts) >= WORD_COPY_MIN_LENGTH) found.templates.push(templatePattern(parts));
+    else found.templates.push({ pattern: templatePattern(parts), length: staticLength(parts) });
   }
   for (const [key, value] of Object.entries(node)) {
     if (SKIPPED_KEYS.has(key)) continue;
@@ -51,18 +54,23 @@ const visit = (node, parent, found) => {
   }
 };
 
-export const readPlayerPhrases = (sources = WORD_SOURCES.map((url) => readFileSync(url, "utf8"))) => {
+export const readPlayerPhrases = (
+  sources = WORD_SOURCES.map((url) => readFileSync(url, "utf8")),
+  minLength = SHORT_COPY_LENGTH,
+) => {
   const found = { whole: new Set(), templates: [] };
   for (const source of sources) visit(tseslint.parser.parseForESLint(source).ast, undefined, found);
-  const whole = new Set([...found.whole].filter((text) => text.trim().length >= WORD_COPY_MIN_LENGTH));
+  const whole = new Set([...found.whole].filter((text) => text.trim().length >= minLength));
   if (whole.size === 0) throw new Error("No player phrases read from the words modules");
-  return { whole, templates: found.templates };
+  const templates = found.templates.filter(({ length }) => length >= minLength).map(({ pattern }) => pattern);
+  return { whole, templates, minLength };
 };
 
-export const copiesAPhrase = ({ whole, templates }, text) =>
-  text.trim().length >= WORD_COPY_MIN_LENGTH && (whole.has(text) || templates.some((template) => template.test(text)));
+export const copiesAPhrase = ({ whole, templates, minLength }, text) =>
+  text.trim().length >= minLength && (whole.has(text) || templates.some((template) => template.test(text)));
 
 const PHRASES = readPlayerPhrases();
+const LONG_PHRASES = readPlayerPhrases(undefined, LONG_COPY_LENGTH);
 
 const TEST_CALLS = new Set(["describe", "it", "test"]);
 const calleeRoot = (callee) => (callee?.type === "MemberExpression" ? calleeRoot(callee.object) : callee);
@@ -120,7 +128,7 @@ const noEmDash = {
   },
 };
 
-const noCopiedPhrase = {
+const copiedPhraseRule = ({ short }) => ({
   meta: {
     type: "problem",
     schema: [],
@@ -141,11 +149,14 @@ const noCopiedPhrase = {
       if (isTitle(node, parent)) return false;
       return !ancestors.some((ancestor, index) => isInputValue(ancestor, ancestors[index + 1] ?? node));
     };
+    const copies = (text) =>
+      short ? copiesAPhrase(PHRASES, text) && !copiesAPhrase(LONG_PHRASES, text) : copiesAPhrase(LONG_PHRASES, text);
     const check = (node, text) => {
-      if (copiesAPhrase(PHRASES, text) && isChecked(node)) context.report({ node, messageId: COPY });
+      if (copies(text) && isChecked(node)) context.report({ node, messageId: COPY });
     };
     return {
       CallExpression(node) {
+        if (short) return;
         const { callee } = node;
         const isAny =
           callee.type === "MemberExpression" && callee.object.name === "expect" && callee.property.name === "any";
@@ -160,7 +171,7 @@ const noCopiedPhrase = {
       },
     };
   },
-};
+});
 
 const WORD_COPY_FILES = [
   "apps/game/src/**/*.test.{ts,tsx}",
@@ -189,8 +200,15 @@ export const wordCopyGuardConfigs = [
   {
     files: WORD_COPY_FILES,
     ignores: ["packages/types/src/words/**"],
-    plugins: { words: { rules: { "no-copied-phrase": noCopiedPhrase } } },
-    rules: { "words/no-copied-phrase": "error" },
+    plugins: {
+      words: {
+        rules: {
+          "no-copied-phrase": copiedPhraseRule({ short: false }),
+          "no-short-copied-phrase": copiedPhraseRule({ short: true }),
+        },
+      },
+    },
+    rules: { "words/no-copied-phrase": "error", [SHORT_WORD_COPY_RULE]: "error" },
   },
   {
     files: NO_EM_DASH_FILES,

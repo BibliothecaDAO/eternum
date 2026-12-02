@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { readUntil } from "./wait.mjs";
 
 /**
  * How a player gets into the steps' game: signed in through Connect as a player is (the bar's Connect, their email,
@@ -210,9 +211,5 @@ const trustedPointerDownSince = (t) => `JSON.stringify(
 const isShown = (selector) => `Boolean(document.querySelector(${JSON.stringify(selector)}))`;
 
 async function waitUntil(owner, check, failure) {
-  const startedAt = Date.now();
-  while (!check()) {
-    if (Date.now() - startedAt > PAGE_WAIT_MS) throw new Error(failure);
-    await owner.sleep(POLL_MS);
-  }
+  if (!(await readUntil(check, Boolean, PAGE_WAIT_MS, { pause: owner.sleep }))) throw new Error(failure);
 }

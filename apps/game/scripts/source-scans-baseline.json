@@ -1,0 +1,23 @@
+{
+  "apps/game/src/audio/config/sound-ids.test.ts": 1,
+  "apps/game/src/brand/brand.test.ts": 3,
+  "apps/game/src/effect-bodies.test.ts": 1,
+  "apps/game/src/entity-names.test.ts": 1,
+  "apps/game/src/hud-sends.test.ts": 1,
+  "apps/game/src/lab/game/frontier-command-mask.test.ts": 2,
+  "apps/game/src/shell/frame/page-frame.test.tsx": 1,
+  "apps/game/src/shell/not-found.test.ts": 1,
+  "apps/game/src/three/model-warmup-guard.test.ts": 4,
+  "apps/game/src/ui/design-system/form-prompts.test.ts": 1,
+  "apps/game/src/ui/design-system/kit/hud-sheet-queries.test.ts": 1,
+  "apps/game/src/ui/design-system/kit/player-name-aspect-guard.test.ts": 1,
+  "apps/game/src/ui/features/event-feed/notify-failures.test.ts": 1,
+  "apps/game/src/ui/features/frontier/hud/panel-registry.test.ts": 4,
+  "apps/game/src/ui/features/settlement/construction/send-building.test.ts": 1,
+  "apps/game/src/ui/features/world/hud/hud-tips.test.ts": 1,
+  "apps/game/src/ui/features/world/hud/one-panel-callers.test.ts": 1,
+  "apps/game/src/ui/features/world/hud/one-panel.test.ts": 1,
+  "apps/game/src/ui/hover-still.test.ts": 1,
+  "apps/game/src/ui/one-word-points.test.ts": 1,
+  "packages/core/src/import-boundaries.test.ts": 1
+}
