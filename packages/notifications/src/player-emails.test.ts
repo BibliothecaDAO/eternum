@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payoutWalletEmail, signInCodeEmail, walletRecoveryEmail } from "./player-emails";
+import { newsEmail, payoutWalletEmail, signInCodeEmail, walletRecoveryEmail } from "./player-emails";
 import type { Email } from "./email";
 
 const APP = "https://play.realms.test";
@@ -102,5 +102,45 @@ describe("the wallet recovery email", () => {
     expect(email.html).toContain(`>${WALLET}</td>`);
     expect(email.html).toContain('alt="Realms: Recovery started"');
     expectSelfContained(email);
+  });
+});
+
+describe("a news email", () => {
+  const STOP = "https://id.realms.test/api/email/opt-out?u=0xa&t=sig";
+  const JOIN = "https://play.realms.test/s/CODE?via=system";
+  const picture = { id: "picture", filename: "picture.jpg", content: btoa("\xff\xd8\xff picture") };
+  const email = newsEmail({
+    to: "lord@realms.test",
+    appUrl: APP,
+    optOut: STOP,
+    subject: "News",
+    preheader: "Read this first",
+    art: "frontier-back",
+    lines: [
+      "First & foremost",
+      { image: picture, alt: "A player at the fair" },
+      { text: "Join now:", link: JOIN },
+      { codes: [{ label: "Seal", code: "ABCD-EFGH" }] },
+    ],
+  });
+
+  it("draws each line in order: words, the picture inline, the link as a link, the code whole", () => {
+    expect(imageSources(email.html!)).toEqual(["cid:header", "cid:picture"]);
+    expect(email.images!.map((image) => image.id)).toEqual(["header", "picture"]);
+    expect(email.html).toContain('alt="A player at the fair"');
+    expect(email.html).toContain("First &amp; foremost");
+    expect(email.html).toContain(`>${JOIN}</a>`);
+    expect(email.html).toContain(">ABCD-EFGH</div>");
+    const order = ["First &amp; foremost", "cid:picture", JOIN, "ABCD-EFGH"].map((part) => email.html!.indexOf(part));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("carries its stop link in the footer, the plain text and the one-click headers", () => {
+    expect(links(email.html!)).toEqual([JOIN, APP, STOP.replace("&", "&amp;")]);
+    expect(email.headers).toEqual({
+      "List-Unsubscribe": `<${STOP}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    });
+    expect(email.text).toBe(`First & foremost\n\nJoin now: ${JOIN}\n\nSeal: ABCD-EFGH\n\nStop these emails: ${STOP}`);
   });
 });
