@@ -1,12 +1,13 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { TroopType } from "@bibliothecadao/types";
+import { BuildingType, TroopType } from "@bibliothecadao/types";
 
+import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
-import { STUDIO_PLACES } from "./fixture";
+import { STUDIO_BUILDING_PATHS, STUDIO_PLACES } from "./fixture";
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES, takePath } from "./takes";
 
@@ -156,7 +157,16 @@ describe("the set", () => {
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"]);
+    expect(stage.status().cast).toEqual([
+      "realm",
+      "guard",
+      "hyperstructure",
+      "battle",
+      "castles",
+      "column",
+      "banner",
+      "buildings",
+    ]);
   });
 
   it.each(["landscape", "portrait"] as const)(
@@ -290,4 +300,13 @@ describe("a recording", () => {
     ).toBe(true);
     expect([performance.now, Math.random]).toEqual([realNow, realRandom]);
   });
+});
+
+it("stands each building Frontier draws once, a tiered one at its last tier, each on its own hex", () => {
+  expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 5));
+  expect(STUDIO_BUILDING_PATHS).not.toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 1));
+  expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ScoutsLodge));
+  expect(STUDIO_BUILDING_PATHS).toHaveLength(9);
+  expect(new Set(STUDIO_BUILDING_PATHS).size).toBe(9);
+  expect(new Set(STUDIO_PLACES.buildings.map(({ col, row }) => `${col},${row}`)).size).toBe(9);
 });

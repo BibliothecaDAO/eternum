@@ -9,7 +9,7 @@ import {
   type AspectId,
   type ID,
 } from "@bibliothecadao/types";
-import { Box3, Matrix4, Vector3, type PerspectiveCamera, type Scene } from "three";
+import { Box3, Group, Matrix4, Mesh, Vector3, type PerspectiveCamera, type Scene } from "three";
 
 import { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
 import type { Lens } from "@/three/map-finish";
@@ -19,6 +19,7 @@ import { WorldmapCombatPresentation } from "@/three/scenes/worldmap-combat-prese
 import { HYPERSTRUCTURE_MODEL_PATH } from "@/three/structures/hyperstructure-design";
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { HyperstructureModel } from "@/three/structures/hyperstructure-model";
+import { disposeBuildingModel, prepareBuildingModel } from "@/three/scenes/hexception-models";
 import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
@@ -39,7 +40,7 @@ import {
   type StudioPath,
   type StudioPose,
 } from "./camera-path";
-import { STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
+import { STUDIO_BUILDING_PATHS, STUDIO_PLACES, createStudioTerrainRequest, type StudioPlace } from "./fixture";
 
 type Hex = { col: number; row: number };
 
@@ -48,7 +49,16 @@ export const STUDIO_TRIGGERS = ["rise", "attack", "defeat", "realm", "march", "m
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
 
 /** What the set can hold. A take puts on it only the subjects it films; between takes all of them stand. */
-const STUDIO_SUBJECTS = ["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"] as const;
+const STUDIO_SUBJECTS = [
+  "realm",
+  "guard",
+  "hyperstructure",
+  "battle",
+  "castles",
+  "column",
+  "banner",
+  "buildings",
+] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
 
 const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
@@ -83,6 +93,7 @@ export class StudioStage {
   private readonly realms: SettlementModel[] = [];
   private readonly realmHeights: number[] = [];
   private readonly castles: SettlementModel[] = [];
+  private readonly buildings: Group[] = [];
   private standard: OrderStandard | null = null;
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
@@ -127,6 +138,9 @@ export class StudioStage {
       const skin = realmModelIndex(RealmLevels.Empire, false, id, REALM_SKIN_FAMILIES.SEASON_ONE_REALM_SKIN);
       this.castles.push(await this.standRealmModel(skin, STUDIO_PLACES.castles[index]!, id));
     }
+    for (const [index, path] of STUDIO_BUILDING_PATHS.entries()) {
+      this.buildings.push(await this.standBuilding(path, STUDIO_PLACES.buildings[index]!));
+    }
     this.standard = await this.raiseStandard();
     this.hyperstructure = new HyperstructureModel(1);
     await compile(this.hyperstructure.group, scene);
@@ -152,6 +166,7 @@ export class StudioStage {
     this.setRealmLevel(0);
     this.resetHyperstructure();
     for (const castle of this.castles) castle.group.visible = this.cast.has("castles");
+    for (const building of this.buildings) building.visible = this.cast.has("buildings");
     if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
     this.fallen.clear();
@@ -182,6 +197,8 @@ export class StudioStage {
       "defender",
       "firstCastle",
       "lastCastle",
+      "firstBuilding",
+      "lastBuilding",
       "columnFrom",
       "columnTo",
       "banner",
@@ -269,6 +286,10 @@ export class StudioStage {
     for (const model of [...this.realms, ...this.castles, this.hyperstructure]) {
       model?.group.removeFromParent();
       model?.dispose();
+    }
+    for (const building of this.buildings) {
+      building.removeFromParent();
+      disposeBuildingModel(building);
     }
     this.context = null;
   }
@@ -468,6 +489,18 @@ export class StudioStage {
     await compile(realm.group, scene);
     scene.add(realm.group);
     return realm;
+  }
+
+  private async standBuilding(path: string, hex: Hex): Promise<Group> {
+    const { scene, compile } = this.requireContext();
+    const building = prepareBuildingModel((await gltfLoader.loadAsync(path)).scene as Group);
+    building.traverse((child) => {
+      if (child instanceof Mesh) child.castShadow = child.receiveShadow = true;
+    });
+    building.applyMatrix4(this.hexMatrix(hex, 0));
+    await compile(building, scene);
+    scene.add(building);
+    return building;
   }
 
   private async raiseStandard(): Promise<OrderStandard> {

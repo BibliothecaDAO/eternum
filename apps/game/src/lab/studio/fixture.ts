@@ -1,6 +1,11 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
-import { BiomeType, StructureType, aspects } from "@bibliothecadao/types";
+import { BiomeType, BuildingType, StructureType, aspects } from "@bibliothecadao/types";
 
+import {
+  FRONTIER_PAINTED_BUILDINGS,
+  frontierPaintedBuildingPath,
+  tieredBuildingFamily,
+} from "@/three/structures/frontier-painted-buildings";
 import { terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
 
@@ -10,6 +15,22 @@ const MARCH_HEXES = 10;
 const MARCH_RANKS = [14, 15, 16];
 const MARCH_FILES = [2, 1, 0, -1];
 const MUSTER_HEXES = 5;
+
+const BUILDING_ROW = 11;
+const FIRST_BUILDING_COL = -5;
+
+const topTierOf = (type: BuildingType): number => {
+  const family = tieredBuildingFamily(type);
+  return family ? FRONTIER_PAINTED_BUILDINGS.filter(({ id }) => id.startsWith(`${family}-`)).length : 1;
+};
+
+export const STUDIO_BUILDING_PATHS = [
+  ...new Set(
+    Object.values(BuildingType)
+      .filter((type): type is BuildingType => typeof type === "number")
+      .flatMap((type) => frontierPaintedBuildingPath(type, topTierOf(type)) ?? []),
+  ),
+];
 
 interface LandExtent {
   colFrom: number;
@@ -37,6 +58,10 @@ export const STUDIO_PLACES = (() => {
     MARCH_FILES.map((col) => Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row }))),
   );
   const columnCentre = routes[Math.floor(routes.length / 2)]!;
+  const buildings = STUDIO_BUILDING_PATHS.map((_, index) => ({
+    col: FIRST_BUILDING_COL + index * 2,
+    row: BUILDING_ROW,
+  }));
   return {
     realm,
     guards: terrainNeighborCoordinates(realm.col, realm.row),
@@ -50,6 +75,9 @@ export const STUDIO_PLACES = (() => {
     columnFrom: columnCentre[0]!,
     columnTo: columnCentre.at(-1)!,
     routes,
+    buildings,
+    firstBuilding: buildings[0]!,
+    lastBuilding: buildings.at(-1)!,
     banner,
     musters,
   };
@@ -57,7 +85,7 @@ export const STUDIO_PLACES = (() => {
 
 export type StudioPlace = Exclude<
   keyof typeof STUDIO_PLACES,
-  "guards" | "battleLine" | "castles" | "routes" | "musters"
+  "guards" | "battleLine" | "castles" | "routes" | "musters" | "buildings"
 >;
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
@@ -68,6 +96,7 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
       ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
       ...STUDIO_PLACES.castles,
       ...STUDIO_PLACES.routes.flat(),
+      ...STUDIO_PLACES.buildings,
       STUDIO_PLACES.banner,
       ...STUDIO_PLACES.musters.flat(),
     ].map(hexKey),

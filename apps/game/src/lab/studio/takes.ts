@@ -3,7 +3,7 @@ import { aspects } from "@bibliothecadao/types";
 import { DAY_PHASE_PROGRESS } from "@/utils/cycle-progress";
 
 import type { StudioKey, StudioPath } from "./camera-path";
-import type { StudioPlace } from "./fixture";
+import { STUDIO_PLACES, type StudioPlace } from "./fixture";
 import type { StudioSubject } from "./stage";
 
 export const STUDIO_LIGHTS = {
@@ -131,6 +131,25 @@ export const STUDIO_TAKES = {
         return [
           { t: castle * 3, target, distance: 9, tilt: 82, turn, fov: 24, bokeh: 1.2 },
           { t: castle * 3 + 2, target, distance: 8.4, tilt: 82, turn: turn + 3, ease: "linear" as const },
+        ];
+      }),
+      cues: [],
+    }),
+  },
+  buildings: {
+    label: "The realm's buildings",
+    shot: "A long lens holds low on each of the realm's buildings in turn, then glides to the next.",
+    cast: ["buildings"],
+    light: "afternoon",
+    sun: [-11, 7, 5],
+    portrait: { distance: 1.1, turn: 0, tilt: -4 },
+    path: ({ firstBuilding, lastBuilding }) => ({
+      keys: STUDIO_PLACES.buildings.flatMap((_, building, row) => {
+        const target = above(along(firstBuilding, lastBuilding, building / (row.length - 1)), 0.5);
+        const turn = -14 + building * 3;
+        return [
+          { t: building * 2.2, target, distance: 5.5, tilt: 80, turn, fov: 26, bokeh: 1.4 },
+          { t: building * 2.2 + 1.5, target, distance: 5.1, tilt: 80, turn: turn + 3, ease: "linear" as const },
         ];
       }),
       cues: [],
