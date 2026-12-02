@@ -7,6 +7,7 @@
 export const DAY_SHARE_KINDS = ["frontier-day"] as const;
 export type ShareKind = (typeof DAY_SHARE_KINDS)[number] | "aspect";
 
+export const INVITE_CODE_DAYS = 7;
 export const INVITED_FRIEND_STATES = ["joined", "reached", "paid"] as const;
 export type InvitedFriendState = (typeof INVITED_FRIEND_STATES)[number];
 

@@ -17,7 +17,14 @@ import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { CLOSE, INVITE_WORDS, REFERRALS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import {
+  CLOSE,
+  INVITE_WORDS,
+  REFERRALS_WORDS,
+  SEAL_CODE_WORDS,
+  SHOP_WORDS,
+  TRY_AGAIN,
+} from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
 
 import { PageFrame } from "../frame/page-frame";
@@ -69,9 +76,10 @@ const Referrals = ({ owner }: { owner: string }) => {
 
 const InviteCard = () => {
   const link = useOwnInvite();
-  const { copy, copied, failed } = useCopy<"link">();
+  const { copy, copied, failed } = useCopy<"link" | "code">();
   const aspect = link.aspect == null ? null : aspectName(link.aspect);
-  const making = link.code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
+  const code = link.code;
+  const making = code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
   const post = () => {
     openXPost(INVITE_WORDS.line(aspect), link.url("x"));
     link.posted();
@@ -107,6 +115,15 @@ const InviteCard = () => {
             {INVITE_WORDS.post}
           </AppButton>
         </div>
+        {code !== undefined && (
+          <div className="referrals__code" data-referrals-code={code}>
+            <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.label}</span>
+            <b className="text-app-strong text-app-ink">{code}</b>
+            <AppButton kind="secondary" icon="copy" onClick={() => copy("code", code)}>
+              {copied("code") ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
+            </AppButton>
+          </div>
+        )}
         {link.failed && (
           <AppNotice
             tone="bad"

@@ -9,6 +9,7 @@ import {
 } from "@realms-world/identity";
 
 import type { IdentityAuth } from "./auth";
+import type { InviteClaim } from "./shares";
 import { readSealStanding, type SealStanding } from "./day-open";
 import {
   deriveGiftSealCode,
@@ -157,15 +158,31 @@ const deliverGrant = (world: SealCodeWorld, owner: string, kind: RedeemCodeKind)
       )
     : deliverWelcomePack(world, owner);
 
-export function handleSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorld): Promise<Response> {
+export const isSealCode = async (db: D1Database, code: string, hashKey: string): Promise<boolean> => {
+  const hashes = await sealCodeHashes(code, hashKey);
+  const held = await db
+    .prepare(`SELECT 1 AS "held" FROM "seal_codes" WHERE "code_hash" IN (?, ?)`)
+    .bind(hashes.keyed, hashes.legacy)
+    .first();
+  return held !== null;
+};
+
+type ClaimInvite = (friend: string, code: string) => Promise<InviteClaim>;
+
+export function handleSealCode(
+  request: Request,
+  auth: IdentityAuth,
+  world: SealCodeWorld,
+  claimInvite: ClaimInvite,
+): Promise<Response> {
   return Effect.runPromise(
-    serveSealCode(request, auth, world).pipe(
+    serveSealCode(request, auth, world, claimInvite).pipe(
       Effect.catchTag("SealCodeError", (error) => Effect.succeed(json({ error: error.code }, error.status))),
     ),
   );
 }
 
-function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorld) {
+function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorld, claimInvite: ClaimInvite) {
   return Effect.gen(function* () {
     const { db } = world;
     const session = yield* Effect.tryPromise({
@@ -184,6 +201,10 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
       catch: () => new SealCodeError({ code: "invalid_code", status: 400 }),
     });
     if (code === null) return refuse("invalid_code", 400);
+    if (!(yield* Effect.promise(() => isSealCode(db, code, world.hashKey)))) {
+      const claimed = yield* Effect.promise(() => claimInvite(owner, code));
+      if (claimed !== null) return yield* answerInviteClaim(world, owner, claimed);
+    }
     const hashes = yield* Effect.promise(() => sealCodeHashes(code, world.hashKey));
     const unspent = yield* unspentKindOf(db, hashes);
     if (unspent && (yield* alreadyOwns(world, owner, unspent))) return refuse(OWNED_REFUSALS[unspent], 409);
@@ -203,6 +224,13 @@ function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorl
     return json({ ...(yield* sealCodeOf(world, owner)), granted });
   });
 }
+
+const answerInviteClaim = (world: SealCodeWorld, owner: string, claimed: Exclude<InviteClaim, null>) =>
+  Effect.gen(function* () {
+    if (claimed === "unknown") return json({ error: "season_unavailable" }, 503);
+    if ("refused" in claimed) return refuse(claimed.refused, 409);
+    return json({ ...(yield* sealCodeOf(world, owner)), invite: claimed.invite });
+  });
 
 const refuse = (refusal: SealCodeRefusal | ShopRelayRefusal, status: 400 | 409 | 410) =>
   json({ error: refusal }, status);

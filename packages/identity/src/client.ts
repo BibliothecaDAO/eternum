@@ -192,6 +192,7 @@ const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
   season: Schema.optional(codeSeasonSchema),
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  invite: Schema.optional(Schema.Struct({ name: Schema.NullOr(Schema.String) })),
   redeemed: Schema.optional(
     Schema.Struct({
       kind: Schema.Literals(REDEEM_CODE_KINDS),
@@ -243,7 +244,19 @@ const accountHistorySchema = Schema.Struct({
   redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
 });
 export type AccountHistory = typeof accountHistorySchema.Type;
-export const SEAL_CODE_REFUSALS = ["invalid_code", "code_unavailable", "welcome_pack_held"] as const;
+export const SEAL_CODE_REFUSALS = [
+  "invalid_code",
+  "code_unavailable",
+  "welcome_pack_held",
+  "own_invite_code",
+  "referrer_held",
+  "account_too_old",
+  "already_playing",
+] as const;
+export type InviteRefusal = Extract<
+  SealCodeRefusal,
+  "own_invite_code" | "referrer_held" | "account_too_old" | "already_playing"
+>;
 export type SealCodeRefusal = (typeof SEAL_CODE_REFUSALS)[number];
 export const isSealCodeRefusal = (code: string | undefined): code is SealCodeRefusal =>
   (SEAL_CODE_REFUSALS as readonly (string | undefined)[]).includes(code);
@@ -813,7 +826,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
       decode(openedShareSchema),
     );
 
-  /** The link this account came by (the first another player's that its browser opened before it was made); null for none. */
   const joinedShare = async (): Promise<JoinedShare> =>
     readJson(await request("/shares/joined", { method: "GET", cache: "no-store" }), decode(joinedShareSchema));
 
