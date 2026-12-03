@@ -195,10 +195,10 @@ it("routes T1 land troops to ClipTroopArmyLayer with live Aspect/Order heraldry 
   expect(clipPresented.at(-1)).toEqual([]);
 });
 
-it("turns both attacker and defender toward each other in playCombatClips and preserves existing heading across refreshArmyInstance", () => {
+it("turns an army toward its foe when its fight asks for its fighter, and preserves existing heading across refreshArmyInstance", () => {
   const setEntityFacing = vi.fn();
   const updateInstance = vi.fn();
-  const fight = vi.fn();
+  const fighter = vi.fn(() => undefined);
   const preservedRotation = new Euler(0, 1.35, 0);
   const origin = new Vector3(1, 0, 2);
   const target = new Vector3(5, 0, 2);
@@ -229,16 +229,20 @@ it("turns both attacker and defender toward each other in playCombatClips and pr
       isEntityMoving: () => false,
       getEntityWorldPosition: () => undefined,
     },
-    clipTroopArmyLayer: { fight },
+    clipTroopArmyLayer: { fighter },
     resolveArmyPlacement: () => new Vector3(1, 0, 2),
     resolveArmyHeraldry: () => ({ clothColor: "#22aa44", shieldEmblem: undefined }),
     syncArmyAuxiliaryPresentation: vi.fn(),
   }) as ArmyManager;
 
-  manager.playCombatClips(42, 77, origin, target);
+  manager.combatFighter(42, target, false);
+  manager.combatFighter(77, origin, true);
   expect(setEntityFacing).toHaveBeenNthCalledWith(1, 42, target);
   expect(setEntityFacing).toHaveBeenNthCalledWith(2, 77, origin);
-  expect(fight).toHaveBeenCalledWith(42, 77, origin, target, undefined);
+  expect(fighter.mock.calls).toEqual([
+    [42, target, false],
+    [77, origin, true],
+  ]);
 
   (
     manager as unknown as { refreshArmyInstance(army: unknown, slot: number, modelType: ModelType): void }

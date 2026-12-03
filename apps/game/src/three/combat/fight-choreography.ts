@@ -4,6 +4,7 @@ type FightSide = "attacker" | "defender";
 const STRIKE_WINDUP_SECONDS = 0.9;
 const ANSWER_BEAT_SECONDS = 0.3;
 const FIGHT_SECONDS = 2;
+export const FALL_SHOWN_WITHIN_SECONDS = 3;
 
 interface StrikeClip {
   clip: string;
@@ -127,6 +128,7 @@ export function fightOutcome(attacker: BattleSideCount, defender: BattleSideCoun
 export interface Fighter {
   readonly timing: FighterTiming;
   strike(clip: string, rate: number): void;
+  strikeLands?(): void;
   flinch(rate: number): void;
   fall(rate: number): void;
 }
@@ -155,7 +157,12 @@ export class FightPlayer {
 
 function beatsOf({ strike, hit, fall }: SideBeats, fighter: Fighter): { at: number; play: () => void }[] {
   return [
-    ...(strike ? [{ at: strike.at, play: () => fighter.strike(strike.clip, strike.rate) }] : []),
+    ...(strike
+      ? [
+          { at: strike.at, play: () => fighter.strike(strike.clip, strike.rate) },
+          { at: strike.blowLandsAt, play: () => fighter.strikeLands?.() },
+        ]
+      : []),
     ...(hit ? [{ at: hit.at, play: () => fighter.flinch(hit.rate) }] : []),
     ...(fall ? [{ at: fall.at, play: () => fighter.fall(fall.rate) }] : []),
   ];

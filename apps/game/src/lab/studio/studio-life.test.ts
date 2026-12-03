@@ -190,6 +190,7 @@ it("plays the battle down the whole line: every pair strikes, and three defender
   const strikers: number[] = [];
   const combatBridge = {
     replayIndexed: ({ battleData }: { battleData: { attackerId: number } }) => strikers.push(battleData.attackerId),
+    update: vi.fn(),
   };
   Object.assign(stage, { armies, combatBridge });
   let ended = false;

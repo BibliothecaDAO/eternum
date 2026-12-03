@@ -45,6 +45,11 @@ export interface SelectableArmy {
   entityId: ID;
 }
 
+export interface BattleTroops {
+  before: number;
+  after: number;
+}
+
 export type BattleEventSystemUpdate = {
   entityId: ID;
   battleData: {
@@ -52,9 +57,8 @@ export type BattleEventSystemUpdate = {
     defenderId: ID;
     attackerOwner: ID;
     defenderOwner: ID;
-    attackerFell: boolean;
-    attackerTookLosses: boolean;
-    defenderFell: boolean;
+    attacker: BattleTroops;
+    defender: BattleTroops;
     maxReward: Array<{ resourceType: number; amount: number }>;
     timestamp: number;
   };

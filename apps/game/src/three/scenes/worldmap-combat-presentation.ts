@@ -1,107 +1,126 @@
 import { type BattleEventSystemUpdate } from "@bibliothecadao/eternum";
 import { type HexPosition, type ID } from "@bibliothecadao/types";
 
-import type { StrikeLands } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import type { CombatPresentationCoordinator } from "@/three/combat/combat-presentation-coordinator";
+import {
+  FALL_SHOWN_WITHIN_SECONDS,
+  FightPlayer,
+  fightOutcome,
+  type Fighter,
+  type Reach,
+} from "@/three/combat/fight-choreography";
+import { troopReach } from "@/three/combat/fighters";
 import type { ArmyData } from "@/three/types/common";
 
 import { type Vector3 } from "three";
 
 import { getWorldPositionForHex } from "../utils";
 
+type CombatArmy = Pick<ArmyData, "category" | "tier">;
+
 type CombatPresentationArmies = {
-  getArmy(entityId: ID): Pick<ArmyData, "category" | "tier"> | undefined;
-  playCombatClips(attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, lands?: StrikeLands): Promise<void>;
+  getArmy(entityId: ID): CombatArmy | undefined;
+  combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined;
 };
-
-interface StructureFight {
-  targetPosition: Readonly<Vector3>;
-  defeated: boolean;
-  struck: boolean;
-  fallsAt?: Promise<void>;
-  strikesBack?: boolean;
-  onFall?: () => void;
-}
-
-interface Defeat {
-  readonly blow: Promise<void>;
-  readonly fall: Promise<void> | null;
-}
 
 export interface WorldmapCombatPresentationDeps {
   armyManager: CombatPresentationArmies;
   getCombatPresentation: () => CombatPresentationCoordinator | undefined;
   getArmyDisplayPosition: (entityId: ID) => HexPosition | undefined;
   getStructureHexPosition: (entityId: ID) => HexPosition | undefined;
-  onStructureCombat?: (entityId: ID, options: StructureFight) => void;
+  structureFighter?: (entityId: ID, foe: Vector3, fallsInFight: boolean) => Fighter | undefined;
 }
 
-const BLOW_LANDS_BY_MS = 3_000;
+interface FightSide {
+  id: ID;
+  army: CombatArmy | undefined;
+  position: Vector3;
+}
 
-const landsByAtLatest = (blow: Promise<void>): Promise<void> =>
-  Promise.race([blow, new Promise<void>((landed) => setTimeout(landed, BLOW_LANDS_BY_MS))]);
+interface PlayingFight {
+  player: FightPlayer;
+  defenderFell: () => void;
+}
+
+const shownByAtLatest = (fell: Promise<void>): Promise<void> =>
+  Promise.race([fell, new Promise<void>((shown) => setTimeout(shown, FALL_SHOWN_WITHIN_SECONDS * 1000))]);
 
 export class WorldmapCombatPresentation {
-  private readonly defeats = new Map<ID, Defeat>();
+  private readonly fights = new Set<PlayingFight>();
+  private readonly defeats = new Map<ID, Promise<void>>();
 
   constructor(private readonly deps: WorldmapCombatPresentationDeps) {}
 
   defeatOn(defenderId: ID): Promise<void> {
-    const defeat = this.defeats.get(defenderId);
-    return defeat ? landsInTurn(defeat) : Promise.resolve();
+    const fell = this.defeats.get(defenderId);
+    return fell ? shownByAtLatest(fell) : Promise.resolve();
   }
 
   replayIndexed(update: BattleEventSystemUpdate): void {
-    const { attackerId, defenderId, attackerFell, attackerTookLosses, defenderFell } = update.battleData;
-    const attacker = this.deps.armyManager.getArmy(attackerId);
-    const attackerArmyHex = attacker ? this.deps.getArmyDisplayPosition(attackerId) : undefined;
-    const attackerStructureHex = attackerArmyHex ? undefined : this.deps.getStructureHexPosition(attackerId);
-    const attackerHex = attackerArmyHex ?? attackerStructureHex;
-    const defenderArmyHex = this.deps.getArmyDisplayPosition(defenderId);
-    const defenderStructureHex = defenderArmyHex ? undefined : this.deps.getStructureHexPosition(defenderId);
-    const defenderHex = defenderArmyHex ?? defenderStructureHex;
-    if (!attackerHex || !defenderHex) return;
-    const origin = getWorldPositionForHex(attackerHex);
-    const target = getWorldPositionForHex(defenderHex);
-    const effects = this.deps.getCombatPresentation();
-    const lands: StrikeLands | undefined =
-      attacker && effects
-        ? () => {
-            effects.replayIndexed({ origin, target, tier: attacker.tier, troopType: attacker.category });
-          }
-        : undefined;
-    const blow = this.deps.armyManager.playCombatClips(attackerId, defenderId, origin, target, lands);
-    const fall = defenderStructureHex && defenderFell && attackerTookLosses ? fallOnceStruckBack() : null;
-    this.keepDefeat(defenderId, { blow, fall: fall?.fell ?? null });
-    if (attackerStructureHex) {
-      this.deps.onStructureCombat?.(attackerId, { targetPosition: target, defeated: attackerFell, struck: false });
-    }
-    if (defenderStructureHex) {
-      this.deps.onStructureCombat?.(defenderId, {
-        targetPosition: origin,
-        defeated: defenderFell,
-        struck: true,
-        fallsAt: blow,
-        ...(fall && { strikesBack: true, onFall: fall.falls }),
-      });
+    const { attackerId, defenderId, attacker: attackerTroops, defender: defenderTroops } = update.battleData;
+    const attacker = this.sideOf(attackerId);
+    const defender = this.sideOf(defenderId);
+    if (!attacker || !defender) return;
+    const outcome = fightOutcome(attackerTroops, defenderTroops);
+    let defenderFell = () => {};
+    const fell = new Promise<void>((fallen) => (defenderFell = fallen));
+    const defenderFighter = this.fighterOf(defender, attacker, outcome.defenderFalls);
+    const fighters = {
+      attacker: this.fighterOf(attacker, defender, outcome.attackerFalls),
+      defender: {
+        ...defenderFighter,
+        fall: (rate: number) => {
+          defenderFighter.fall(rate);
+          defenderFell();
+        },
+      },
+    };
+    this.fights.add({ player: new FightPlayer(fighters, outcome), defenderFell });
+    this.defeats.set(defenderId, fell);
+    void fell.then(() => {
+      if (this.defeats.get(defenderId) === fell) this.defeats.delete(defenderId);
+    });
+  }
+
+  update(deltaSeconds: number): void {
+    for (const fight of this.fights) {
+      fight.player.update(deltaSeconds);
+      if (fight.player.seconds < fight.player.plan.endsAt) continue;
+      this.fights.delete(fight);
+      fight.defenderFell();
     }
   }
 
-  private keepDefeat(defenderId: ID, defeat: Defeat): void {
-    this.defeats.set(defenderId, defeat);
-    void Promise.all([defeat.blow, defeat.fall]).then(() => {
-      if (this.defeats.get(defenderId) === defeat) this.defeats.delete(defenderId);
-    });
+  private sideOf(entityId: ID): FightSide | undefined {
+    const army = this.deps.armyManager.getArmy(entityId);
+    const hex =
+      (army ? this.deps.getArmyDisplayPosition(entityId) : undefined) ?? this.deps.getStructureHexPosition(entityId);
+    return hex ? { id: entityId, army, position: getWorldPositionForHex(hex) } : undefined;
+  }
+
+  private fighterOf(side: FightSide, foe: FightSide, fallsInFight: boolean): Fighter {
+    const fighter = side.army
+      ? this.deps.armyManager.combatFighter(side.id, foe.position, fallsInFight)
+      : this.deps.structureFighter?.(side.id, foe.position, fallsInFight);
+    const shown = fighter ?? standIn(side.army ? troopReach(side.army.category) : "melee");
+    const { army } = side;
+    if (!army) return shown;
+    return {
+      ...shown,
+      strikeLands: () =>
+        this.deps.getCombatPresentation()?.replayIndexed({
+          origin: side.position,
+          target: foe.position,
+          tier: army.tier,
+          troopType: army.category,
+        }),
+    };
   }
 }
 
-const landsInTurn = async ({ blow, fall }: Defeat): Promise<void> => {
-  await landsByAtLatest(blow);
-  if (fall) await landsByAtLatest(fall);
-};
-
-const fallOnceStruckBack = (): { fell: Promise<void>; falls: () => void } => {
-  let falls = () => {};
-  const fell = new Promise<void>((fallen) => (falls = fallen));
-  return { fell, falls };
-};
+const standIn = (reach: Reach): Fighter => ({
+  timing: { reach, strikes: [], hitSeconds: 0, fallLiesAt: 0 },
+  strike: () => {},
+  flinch: () => {},
+  fall: () => {},
+});

@@ -254,6 +254,7 @@ export class StudioStage {
     this.dust?.update(delta);
     this.armies?.update(delta);
     this.combat?.update(delta);
+    this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
     for (const realm of [...this.realms, ...this.castles]) if (realm.group.visible) realm.updateAnimations(delta);
   }
@@ -309,9 +310,8 @@ export class StudioStage {
         defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
-        attackerFell: false,
-        attackerTookLosses: false,
-        defenderFell: false,
+        attacker: { before: 100, after: 100 },
+        defender: { before: 100, after: 60 },
         maxReward: [],
         timestamp: 0,
       },

@@ -38,6 +38,7 @@ import { RewardTileModel } from "../rewards/reward-tile-model";
 import { resolveRewardNightAmount } from "../rewards/reward-lighting";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { resolveStructureRotationY } from "../structures/structure-orientation";
+import type { Fighter } from "../combat/fight-choreography";
 import { worldYawBetween } from "../utils/unit-facing";
 import { SettlementModel } from "../structures/settlement-model";
 import { createStructureModel, type StructureModel } from "../structures/structure-model-factory";
@@ -2080,39 +2081,25 @@ export class StructureManager {
     }
   }
 
-  public triggerBeastCombat(
-    entityId: ID,
-    options: {
-      targetPosition: Readonly<Vector3>;
-      defeated: boolean;
-      fallsAt?: Promise<void>;
-      struck?: boolean;
-      strikesBack?: boolean;
-      onFall?: () => void;
-    },
-  ): void {
-    if (this.riggedBeasts?.triggerCombat(entityId, options)) return;
-    this.turnStaticBeastToFight(entityId, options);
+  public combatFighter(entityId: ID, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
+    return this.riggedBeasts?.fighter(entityId, foe, fallsInFight) ?? this.staticBeastFighter(entityId, foe);
   }
 
-  private turnStaticBeastToFight(
-    entityId: ID,
-    options: { targetPosition: Readonly<Vector3>; defeated: boolean; onFall?: () => void },
-  ): void {
-    if (options.defeated) {
-      this.staticBeastCombatYaw?.delete(entityId);
-      options.onFall?.();
-      return;
-    }
+  private staticBeastFighter(entityId: ID, foe: Readonly<Vector3>): Fighter | undefined {
     const beast = this.staticBeasts?.get(entityId);
-    if (!beast) return;
-    const yaw = worldYawBetween(
-      beast.position,
-      options.targetPosition,
-      this.staticBeastCombatYaw?.get(entityId)?.yaw ?? 0,
-    );
-    this.staticBeastCombatYaw?.set(entityId, { yaw, remainingSeconds: STATIC_BEAST_COMBAT_RETURN_SECONDS });
-    this.applyStaticBeastYaw(beast, yaw);
+    if (!beast) return undefined;
+    const turn = () => {
+      const yaw = worldYawBetween(beast.position, foe, this.staticBeastCombatYaw?.get(entityId)?.yaw ?? 0);
+      this.staticBeastCombatYaw?.set(entityId, { yaw, remainingSeconds: STATIC_BEAST_COMBAT_RETURN_SECONDS });
+      this.applyStaticBeastYaw(beast, yaw);
+    };
+    turn();
+    return {
+      timing: { reach: "melee", strikes: [], hitSeconds: 0, fallLiesAt: 0 },
+      strike: turn,
+      flinch: turn,
+      fall: () => this.staticBeastCombatYaw?.delete(entityId),
+    };
   }
 
   private tickStaticBeastCombatFacing(deltaTime: number): void {

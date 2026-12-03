@@ -16,8 +16,8 @@ import {
   ClipTroopArmyLayer,
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
-  type StrikeLands,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
+import type { Fighter } from "@/three/combat/fight-choreography";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
 import { ASPECT_HEX } from "@/tokens";
@@ -2825,18 +2825,10 @@ ${
     });
   }
 
-  public playCombatClips(
-    attackerId: ID,
-    defenderId: ID,
-    origin: Vector3,
-    target: Vector3,
-    lands?: StrikeLands,
-  ): Promise<void> {
-    const attacker = this.toNumericId(attackerId);
-    const defender = this.toNumericId(defenderId);
-    this.armyModel.setEntityFacing(attacker, target);
-    this.armyModel.setEntityFacing(defender, origin);
-    return this.clipTroopArmyLayer.fight(attacker, defender, origin, target, lands);
+  public combatFighter(entityId: ID, foe: Vector3, fallsInFight: boolean): Fighter | undefined {
+    const army = this.toNumericId(entityId);
+    this.armyModel.setEntityFacing(army, foe);
+    return this.clipTroopArmyLayer.fighter(army, foe, fallsInFight);
   }
 
   /**

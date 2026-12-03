@@ -5,7 +5,6 @@ import {
   ClipTroopArmyLayer,
   resolveClipTroopModel,
   type ClipTroopArmyPresentation,
-  type StrikeLands,
 } from "@/three/characters/clip-troops/clip-troop-army-layer";
 import { reconcileClipTroopArmyRepresentations } from "@/three/characters/clip-troops/clip-troop-army-representation";
 import { ARMY_MODEL_SCALE } from "@/three/constants/army-constants";
@@ -106,8 +105,8 @@ export class StudioArmies {
   roster() {
     return {
       getArmy: (entityId: ID) => this.armies.get(Number(entityId)),
-      playCombatClips: (attackerId: ID, defenderId: ID, origin: Vector3, target: Vector3, lands?: StrikeLands) =>
-        this.clipTroops.fight(Number(attackerId), Number(defenderId), origin, target, lands),
+      combatFighter: (entityId: ID, foe: Vector3, fallsInFight: boolean) =>
+        this.clipTroops.fighter(Number(entityId), foe, fallsInFight),
     };
   }
 
