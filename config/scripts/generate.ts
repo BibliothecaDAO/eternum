@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import type { ConfigurationNetwork } from "../shared/game-environments";
+import { GAME_ENVIRONMENTS } from "../shared/game-environments";
 import {
   renderResolvedConfigJson,
   resolvedConfigPath,
@@ -7,27 +7,23 @@ import {
   type GameType,
 } from "../utils/environment";
 
-/** Every config the deployer and client read from config/generated (see config/utils/utils.ts). */
-const GENERATED_CONFIGS: ReadonlyArray<{ chain: ConfigurationNetwork; gameType: GameType }> = [
-  { chain: "madara", gameType: "blitz" },
-  { chain: "madara", gameType: "frontier" },
-];
+const GENERATED_GAME_TYPES: readonly GameType[] = GAME_ENVIRONMENTS.map(({ gameType }) => gameType);
 
 /** Names the generated configs that differ from what the config source composes today. */
 async function findStaleConfigs(): Promise<string[]> {
   const stale: string[] = [];
-  for (const { chain, gameType } of GENERATED_CONFIGS) {
-    const target = resolvedConfigPath(chain, gameType);
+  for (const gameType of GENERATED_GAME_TYPES) {
+    const target = resolvedConfigPath(gameType);
     const committed = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;
-    if (committed !== (await renderResolvedConfigJson(chain, gameType))) stale.push(target);
+    if (committed !== (await renderResolvedConfigJson(gameType))) stale.push(target);
   }
   return stale;
 }
 
 async function writeGeneratedConfigs(): Promise<void> {
-  for (const { chain, gameType } of GENERATED_CONFIGS) {
-    await saveResolvedConfigJson(chain, gameType);
-    console.log(`Generated ${resolvedConfigPath(chain, gameType)}`);
+  for (const gameType of GENERATED_GAME_TYPES) {
+    await saveResolvedConfigJson(gameType);
+    console.log(`Generated ${resolvedConfigPath(gameType)}`);
   }
 }
 

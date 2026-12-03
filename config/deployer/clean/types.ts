@@ -1,13 +1,9 @@
-import type { ConfigurationNetwork } from "../../shared/game-environments";
-
-type DeploymentChain = ConfigurationNetwork;
 type DeploymentGameType = import("../../source/common/types").GameType;
 export type DeploymentEnvironmentId = import("../../shared/game-environments").GameEnvironmentId;
 type ExecutionMode = "batched" | "sequential";
 
 export interface DeploymentEnvironment {
   id: DeploymentEnvironmentId;
-  chain: DeploymentChain;
   gameType: DeploymentGameType;
   configPath: string;
   accountAddress?: string;
@@ -25,7 +21,6 @@ export interface LaunchGameSummary {
   /** Transactions the Blitz roster settlement took at game start. */
   settlementTransactions?: number;
   environment: DeploymentEnvironmentId;
-  chain: DeploymentChain;
   gameType: DeploymentGameType;
   gameName: string;
   startTime: number;

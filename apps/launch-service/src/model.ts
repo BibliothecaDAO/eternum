@@ -51,7 +51,6 @@ export const toFactoryRunRecord = (run: LaunchRun) => {
     version: 1,
     runId: run.id,
     environment: run.environment,
-    chain: "madara",
     gameType: resolveDeploymentEnvironment(run.environment).gameType,
     status: publicStatus(run.status),
     ...(run.status === "queued" ? { dueAt: run.dueAt } : {}),

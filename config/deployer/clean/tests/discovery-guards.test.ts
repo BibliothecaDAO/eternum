@@ -10,7 +10,7 @@ describe("inclusive discovery guard presets", () => {
   ] as const)(
     "%s encodes its exact reachable endpoints",
     async (gameType, lightLower, lightUpper, heavyLower, heavyUpper) => {
-      const config = await buildConfig({ chain: "madara", gameType });
+      const config = await buildConfig({ gameType });
       expect(config.troop.limit).toMatchObject({
         lightGuardLowerBound: lightLower,
         lightGuardUpperBound: lightUpper,
@@ -27,7 +27,7 @@ describe("inclusive discovery guard presets", () => {
   );
 
   test("Blitz enables no banks", async () => {
-    const config = await buildConfig({ chain: "madara", gameType: "blitz" });
+    const config = await buildConfig({ gameType: "blitz" });
     expect(config.banks.maxNumBanks).toBe(0);
     expect("CreateBanks" in nativeCommandBits).toBe(false);
   });

@@ -1,4 +1,3 @@
-import type { ConfigurationNetwork } from "../../shared/game-environments";
 import type { ConfigPatch } from "../common/merge-config";
 import { mergeConfigPatches } from "../common/merge-config";
 import { madaraBlitzConfig } from "./madara";
@@ -15,7 +14,6 @@ const STANDARD_BLITZ_CHAIN_CONFIG: ConfigPatch = {
   },
 };
 
-export function resolveBlitzChainConfig(chain: ConfigurationNetwork): ConfigPatch {
-  if (chain !== "madara") throw new Error(`Unsupported configuration profile ${chain}`);
+export function resolveBlitzChainConfig(): ConfigPatch {
   return mergeConfigPatches(STANDARD_BLITZ_CHAIN_CONFIG, madaraBlitzConfig);
 }

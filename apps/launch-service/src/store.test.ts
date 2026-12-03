@@ -15,7 +15,6 @@ afterEach(async () => {
 
 const frontierSummary = (gameName: string, seasonStart: string) => ({
   environment: "madara.frontier" as const,
-  chain: "madara" as const,
   gameType: "frontier" as const,
   gameName,
   gameId: 9,
