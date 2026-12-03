@@ -35,7 +35,7 @@ import {
   LAB_PAGE_READY_WATCH,
 } from "./evidence.mjs";
 import { watchReleaseMove } from "./stale-release.mjs";
-import { readUntil, sleep } from "./wait.mjs";
+import { readUntil, sleep, untilTheMapStopsZooming } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
@@ -2098,16 +2098,9 @@ async function meanViewChange(beforePath, afterPath, region = null) {
   return Math.round((total / before.length) * 10) / 10;
 }
 
-const ZOOM_WAIT_MS = 10_000;
-
 async function zoomTheMap(browser, deltaY, notches) {
   browser.eval(`window.__playtest.wheel(${deltaY}, ${notches}).then(() => true)`);
-  const zooming = await readUntil(
-    () => browser.read("window.__eternumMapSelection?.zooming ?? false"),
-    (stillZooming) => !stillZooming,
-    ZOOM_WAIT_MS,
-  );
-  if (zooming) throw new Error(`The map still zooms ${ZOOM_WAIT_MS} ms after the wheel stopped`);
+  await untilTheMapStopsZooming((expression) => browser.read(expression));
 }
 
 async function zoomOutAndIn({ browser }) {

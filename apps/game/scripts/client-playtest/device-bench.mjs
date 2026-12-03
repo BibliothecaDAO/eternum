@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { coldLinksScript } from "./cold-links.mjs";
 import { Cancelled } from "./run-owner.mjs";
-import { readUntil } from "./wait.mjs";
+import { readUntil, untilTheMapStopsZooming } from "./wait.mjs";
 import {
   LAB_PAGE_READY,
   distribution,
@@ -27,8 +27,6 @@ const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 5_000;
 const SLOW_LINK_MS = 500;
 const CLOSE_NOTCHES = 6;
-const ZOOM_WAIT_MS = 10_000;
-const MAP_ZOOMED = "window.__eternumMapSelection?.zooming === false";
 const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
@@ -418,7 +416,7 @@ async function saveCloseStill(device, dir, name) {
 
 async function zoomTheMap(device, deltaY) {
   await device.evaluate(`window.__playtest.wheel(${deltaY}, ${CLOSE_NOTCHES})`);
-  return waitFor(device, MAP_ZOOMED, ZOOM_WAIT_MS);
+  await untilTheMapStopsZooming(device.evaluate, { everyMs: POLL_MS, pause: device.sleep });
 }
 
 async function saveEntryLinks(device, dir, entry) {
@@ -532,8 +530,8 @@ async function measureOnDevice({
       : null;
     await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
     await keepStill("map");
-    await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
     const mapStillAgain = await attempt(() => holdStill(device));
+    await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
