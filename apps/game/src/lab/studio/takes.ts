@@ -176,11 +176,12 @@ export const STUDIO_TAKES = {
     portrait: { distance: 1.2, turn: 60, tilt: -4 },
     path: ({ columnFrom, columnTo }) => ({
       keys: [
-        { t: 0, target: above(columnFrom, 0.5), distance: 6, tilt: 81, turn: -12, fov: 28, bokeh: 1.4 },
-        { t: 6, target: above(columnTo, 0.5), distance: 6.5, tilt: 76, turn: 4, fov: 28, ease: "linear" },
-        { t: 8.5, target: above(columnTo, 0.7), distance: 9, tilt: 66, turn: 14, fov: 30, bokeh: 0.8, ease: "out" },
+        { t: 0, distance: 6, tilt: 81, turn: -12, fov: 28, bokeh: 1.4 },
+        { t: 6, distance: 6.5, tilt: 76, turn: 4, fov: 28, ease: "linear" },
+        { t: 8.5, distance: 9, tilt: 66, turn: 14, fov: 30, bokeh: 0.8, ease: "out" },
       ],
       cues: [{ at: 0.6, trigger: "march" }],
+      follow: { army: "column", height: 0.5, from: columnFrom, to: columnTo },
     }),
   },
   "under-banners": {
@@ -207,10 +208,9 @@ export const STUDIO_TAKES = {
     portrait: { distance: 1.1, turn: 0, tilt: -4 },
     path: ({ explorerFrom, explorerTo }) => ({
       keys: [
-        { t: 0, target: above(explorerFrom, 0.6), distance: 6, tilt: 66, turn: 80, fov: 32, bokeh: 1.2 },
+        { t: 0, distance: 6, tilt: 66, turn: 80, fov: 32, bokeh: 1.2 },
         {
-          t: 4,
-          target: above(along(explorerFrom, explorerTo, 0.4), 0.6),
+          t: 6,
           distance: 7.5,
           tilt: 62,
           turn: 90,
@@ -218,8 +218,7 @@ export const STUDIO_TAKES = {
           ease: "linear",
         },
         {
-          t: 9,
-          target: above(explorerTo, 0.8),
+          t: 12,
           distance: 10,
           tilt: 56,
           turn: 100,
@@ -229,6 +228,7 @@ export const STUDIO_TAKES = {
         },
       ],
       cues: [{ at: 0.6, trigger: "explore" }],
+      follow: { army: "explorer", height: 0.6, from: explorerFrom, to: explorerTo },
     }),
   },
   "aspect-intros": {

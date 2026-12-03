@@ -34,13 +34,26 @@ interface StudioCue {
   args?: Record<string, unknown>;
 }
 
+export type StudioTracked = "explorer" | "column";
+
+type StudioPoint = [x: number, y: number, z: number];
+
+interface StudioFollow {
+  army: StudioTracked;
+  height: number;
+  from: StudioPoint;
+  to: StudioPoint;
+}
+
 export interface StudioPath {
   keys: StudioKey[];
   cues?: StudioCue[];
+  follow?: StudioFollow;
 }
 
 const MAX_TILT = 89;
 const SIGHT_SAMPLES = 24;
+const FOLLOW_SAMPLES = 10;
 
 const EASES: Record<Ease, (x: number) => number> = {
   linear: (x) => x,
@@ -54,7 +67,37 @@ export const pathDuration = (path: StudioPath): number =>
   Math.max(0, ...path.keys.map((key) => key.t), ...(path.cues ?? []).map((cue) => cue.at));
 
 /** The pose at `seconds` into the path, starting from `start` for whatever its first key leaves out. */
-export function poseAt(path: StudioPath, seconds: number, start: StudioPose): StudioPose {
+export function poseAt(
+  path: StudioPath,
+  seconds: number,
+  start: StudioPose,
+  followed?: readonly [number, number, number],
+): StudioPose {
+  const pose = keyedPose(path, seconds, start);
+  if (!path.follow) return pose;
+  const [x, y, z] = followed ?? path.follow.from;
+  return { ...pose, target: [x, y + path.follow.height, z] };
+}
+
+export function plannedPoses(path: StudioPath, start: StudioPose): StudioPose[] {
+  const seconds = pathDuration(path);
+  const moments = Array.from({ length: SIGHT_SAMPLES + 1 }, (_, index) => (seconds * index) / SIGHT_SAMPLES);
+  const stands = path.follow ? stretchOf(path.follow) : [undefined];
+  return moments.flatMap((moment) => stands.map((stand) => poseAt(path, moment, start, stand)));
+}
+
+function stretchOf({ from, to }: StudioFollow): StudioPoint[] {
+  return Array.from({ length: FOLLOW_SAMPLES + 1 }, (_, index): StudioPoint => {
+    const share = index / FOLLOW_SAMPLES;
+    return [
+      from[0] + (to[0] - from[0]) * share,
+      from[1] + (to[1] - from[1]) * share,
+      from[2] + (to[2] - from[2]) * share,
+    ];
+  });
+}
+
+function keyedPose(path: StudioPath, seconds: number, start: StudioPose): StudioPose {
   const keys = completeKeys(path, start);
   if (keys.length === 0) return start;
   if (seconds <= keys[0].t) return keys[0].pose;
@@ -67,17 +110,6 @@ export function poseAt(path: StudioPath, seconds: number, start: StudioPose): St
     return blendPoses(from.pose, to.pose, progress);
   }
   return keys[keys.length - 1].pose;
-}
-
-export function sightLines(
-  path: StudioPath,
-  start: StudioPose,
-): { eye: [number, number, number]; target: [number, number, number] }[] {
-  const seconds = pathDuration(path);
-  return Array.from({ length: SIGHT_SAMPLES + 1 }, (_, index) => {
-    const pose = poseAt(path, (seconds * index) / SIGHT_SAMPLES, start);
-    return { eye: cameraPosition(pose), target: pose.target };
-  });
 }
 
 /** Where the camera sits for a pose. */

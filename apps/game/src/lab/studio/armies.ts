@@ -105,6 +105,10 @@ export class StudioArmies {
     this.clipTroops.clearFallen();
   }
 
+  positionOf(entityId: number): Vector3 | undefined {
+    return this.model.getEntityWorldPosition(entityId);
+  }
+
   isMoving(entityId: number): boolean {
     return this.model.isEntityMoving(entityId);
   }
