@@ -18,7 +18,13 @@ import { releaseDrawnObject } from "@/three/utils/release-drawn-object";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import type { AnimationVisibilityContext } from "@/three/types/animation";
-import type { FighterTiming, Reach } from "@/three/combat/fight-choreography";
+import {
+  FALL_SHOWN_WITHIN_SECONDS,
+  type Fighter,
+  type FighterTiming,
+  type Reach,
+} from "@/three/combat/fight-choreography";
+import { riggedBeastFighter } from "@/three/combat/fighters";
 import { fallLandsTime, strikeHitTime } from "@/three/utils/clip-moments";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { warnIfModelLoadStalls } from "@/three/utils/model-load-watch";
@@ -225,12 +231,6 @@ export interface RiggedBeastActionOptions {
   readonly rate?: number;
 }
 
-export interface BeastFall {
-  readonly targetPosition?: Readonly<Vector3>;
-  readonly strikesBack?: boolean;
-  readonly onFall?: () => void;
-}
-
 const blowMoment = (attack: RiggedAttackEffect | undefined): number | undefined => {
   if (!attack) return undefined;
   if (attack.kind === "blow") return attack.at;
@@ -257,9 +257,9 @@ export class RiggedBeastActor {
   private activeAction: BeastMotionAction = "idle";
   private effectShown = false;
   private returnToIdleAfterOneShot = false;
-  private waitingForBlow = false;
-  private strikingBack = false;
-  private onFall: (() => void) | null = null;
+  private fallsInFight = false;
+  private fallWaitedSeconds = 0;
+  private disposed = false;
 
   constructor(
     template: GLTF,
@@ -307,6 +307,7 @@ export class RiggedBeastActor {
   }
 
   public playAction(action: BeastMotionAction, options: RiggedBeastActionOptions = {}): void {
+    if (this.disposed) return;
     const variant =
       options.clip ?? (action === "idle" ? action : (pickClipVariant([...this.clips.keys()], action) ?? action));
     const next = this.clips.get(variant) ?? this.clips.get("idle");
@@ -356,51 +357,25 @@ export class RiggedBeastActor {
   }
 
   public abandonFight(): void {
-    this.waitingForBlow = false;
-    this.strikingBack = false;
-    this.fallen();
+    this.fallsInFight = false;
   }
 
   public isInCombat(): boolean {
     return this.returnToIdleAfterOneShot || this.awaitsDeath();
   }
 
-  public fallAt(blow: Promise<void> | null, fall: BeastFall = {}): void {
-    this.onFall = fall.onFall ?? null;
-    if (!blow) return this.takeBlow(fall);
-    this.waitingForBlow = true;
-    if (!fall.strikesBack) this.playAction("attack", { targetPosition: fall.targetPosition, forceRestart: true });
-    void blow.then(() => {
-      if (this.waitingForBlow) this.takeBlow(fall);
-    });
+  public awaitFall(): void {
+    this.fallsInFight = true;
+    this.fallWaitedSeconds = 0;
   }
 
-  private takeBlow({ targetPosition, strikesBack }: BeastFall): void {
-    this.waitingForBlow = false;
-    if (strikesBack && this.hasAction("attack")) return this.strikeBack(targetPosition);
-    this.startFalling(targetPosition);
-  }
-
-  private strikeBack(targetPosition?: Readonly<Vector3>): void {
-    this.strikingBack = true;
-    this.playAction("attack", { targetPosition, forceRestart: true });
-  }
-
-  private startFalling(targetPosition?: Readonly<Vector3>): void {
-    this.waitingForBlow = false;
-    this.strikingBack = false;
-    if (this.hasAction("death")) this.playAction("death", { targetPosition });
-    this.fallen();
-  }
-
-  private fallen(): void {
-    const onFall = this.onFall;
-    this.onFall = null;
-    onFall?.();
+  public fall(rate = 1, targetPosition?: Readonly<Vector3>): void {
+    this.fallsInFight = false;
+    if (this.hasAction("death")) this.playAction("death", { rate, targetPosition, forceRestart: true });
   }
 
   public awaitsDeath(): boolean {
-    return this.waitingForBlow || this.strikingBack;
+    return this.fallsInFight;
   }
 
   public hasAction(action: BeastMotionAction): boolean {
@@ -419,9 +394,9 @@ export class RiggedBeastActor {
 
   public update(deltaSeconds: number, effects: RiggedBeastEffects | null, emitAura = true): void {
     this.mixer.update(deltaSeconds);
-    if (this.strikingBack && this.playing && !this.playing.isRunning()) {
-      this.startFalling(this.combatTarget ?? undefined);
-      return;
+    if (this.fallsInFight) {
+      this.fallWaitedSeconds += deltaSeconds;
+      if (this.fallWaitedSeconds >= FALL_SHOWN_WITHIN_SECONDS) this.fall(1, this.combatTarget ?? undefined);
     }
     if (this.returnToIdleAfterOneShot && this.playing && !this.playing.isRunning()) {
       this.returnToIdleAfterOneShot = false;
@@ -437,6 +412,7 @@ export class RiggedBeastActor {
   }
 
   public dispose(): void {
+    this.disposed = true;
     this.abandonFight();
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.root);
@@ -652,19 +628,11 @@ export class RiggedBeastLayer {
     actor.dispose();
   }
 
-  public triggerCombat(
-    entityId: ID,
-    options: BeastFall & { defeated: boolean; fallsAt?: Promise<void>; struck?: boolean },
-  ): boolean {
+  public fighter(entityId: ID, foe: Readonly<Vector3>, fallsInFight: boolean): Fighter | undefined {
     const actor = this.actors.get(entityId);
-    if (!actor) return false;
-    if (options.defeated) {
-      actor.fallAt(options.fallsAt ?? null, options);
-      return true;
-    }
-    const survived = options.struck && actor.hasAction("hit") ? "hit" : "attack";
-    actor.playAction(survived, { targetPosition: options.targetPosition, returnToIdle: true, forceRestart: true });
-    return true;
+    if (!actor) return undefined;
+    if (fallsInFight) actor.awaitFall();
+    return riggedBeastFighter(actor, actor.reachByLook, foe);
   }
 
   public forEachMountedEntityId(callback: (entityId: ID) => void): void {
@@ -702,7 +670,7 @@ export class RiggedBeastLayer {
     }
     for (const actor of this.dying) {
       actor.update(deltaSeconds, this.effects, false);
-      if (actor.isDeathFinished()) {
+      if (actor.isDeathFinished() || (!actor.awaitsDeath() && !actor.isPlayingDeath())) {
         actor.dispose();
         this.dying.delete(actor);
       }

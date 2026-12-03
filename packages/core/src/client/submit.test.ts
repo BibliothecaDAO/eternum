@@ -782,7 +782,7 @@ describe("a send's stages, as the game client reports them", () => {
       { require: () => ({ release_id: 1n }) } as unknown as Parameters<typeof nativePlay>[1],
       3,
       CALL.contractAddress,
-    );
+    ).submit;
     const play = () =>
       submit(shard.account as unknown as AccountInterface, {
         ...CALL,

@@ -190,6 +190,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private epoch = "";
   private seq = 0;
   private attachedThroughBlock = Number.MAX_SAFE_INTEGER;
+  private confirmedThroughBlock = 0;
+  private current?: Deferred<void>;
   private stopped = true;
   /** Herald finalized the game: its archived final state, once applied, is the whole session; no stream follows. */
   private finalized = false;
@@ -315,6 +317,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.seq = 0;
     this.forceFreshSnapshot = true;
     this.firstSnapshotEnded = false;
+    this.confirmedThroughBlock = 0;
     this.snapshotStreaming = false;
     this.acceptingSnapshotOverlay = false;
     this.stopped = false;
@@ -340,6 +343,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
       if (this.socket !== socket) return;
       this.lastHeardAt = Date.now();
       this.acceptMessage(data);
+      this.settleCurrent();
     };
     socket.onerror = () => this.reconnectSocket(socket);
     socket.onclose = (event) =>
@@ -358,6 +362,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     // Stopping shuts the store's gate; the final state opens it again.
     this.stop();
     this.finalized = true;
+    this.releaseHeldSends();
     const failure = new GameFinalizedError(this.options.url);
     console.warn(`[Herald] ${failure.message}; not reconnecting`);
     if (this.firstSnapshotEnded) void this.applyFinalState({ clock });
@@ -450,7 +455,9 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private reconnectSocket(socket: HeraldSocket): void {
     if (this.socket !== socket) return;
+    const attemptFailed = !this.resumed;
     this.closeSocket();
+    if (attemptFailed) this.releaseHeldSends();
     this.options.onConnection?.(false);
     // A snapshot cut short can only be completed by a fresh one.
     if (this.snapshotStreaming || this.completeActor === undefined) this.forceFreshSnapshot = true;
@@ -466,6 +473,29 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.reconnectSocket(socket);
   }
 
+  public untilCurrent(): Promise<void> {
+    if (this.finalized || this.isCurrent()) return Promise.resolve();
+    this.current ??= deferred<void>();
+    return this.current.promise;
+  }
+
+  private isCurrent(): boolean {
+    return (
+      this.isLive() &&
+      Date.now() - this.lastHeardAt < SILENT_STREAM_MS &&
+      this.confirmedThroughBlock >= this.attachedThroughBlock
+    );
+  }
+
+  private settleCurrent(): void {
+    if (this.isCurrent()) this.releaseHeldSends();
+  }
+
+  private releaseHeldSends(): void {
+    this.current?.resolve();
+    this.current = undefined;
+  }
+
   /** Past the handshake and the snapshot: from here Herald heads the stream twice a second. */
   private isLive(): boolean {
     return this.resumed && this.firstSnapshotEnded && !this.snapshotStreaming && !this.forceFreshSnapshot;
@@ -477,6 +507,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   }
 
   private closeSocket(): void {
+    this.resumed = false;
     this.clearHelloTimer();
     clearInterval(this.silenceTimer);
     this.silenceTimer = undefined;
@@ -586,6 +617,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.seq = message.seq;
     this.forceFreshSnapshot = false;
     this.acceptingSnapshotOverlay = true;
+    this.confirmedThroughBlock = Math.max(this.confirmedThroughBlock, this.attachedThroughBlock);
   }
 
   private acceptSequencedMessage(
@@ -660,6 +692,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   }
 
   private acceptHead(message: Extract<HeraldMessage, { type: "head" }>): void {
+    if (message.preconfirmed !== true) this.confirmedThroughBlock = Math.max(this.confirmedThroughBlock, message.block);
     this.scopeTimestamp = Math.max(this.scopeTimestamp ?? 0, message.timestamp);
     this.publishSnapshotState();
     const head: GameSyncHead = {
@@ -699,6 +732,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     const wasRunning = !this.stopped;
     this.cancelFinalStart("disposed");
     this.stop();
+    this.current?.reject(new Error("Game client disposed"));
+    this.current = undefined;
     if (!wasRunning) return;
     const failure = new Error("Herald transport was disposed before its subscription became active");
     if (!this.ready.settled) this.ready.reject(failure);

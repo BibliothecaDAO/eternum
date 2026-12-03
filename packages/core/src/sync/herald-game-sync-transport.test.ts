@@ -983,6 +983,88 @@ describe("HeraldGameSyncTransport", () => {
     warning.mockRestore();
   });
 
+  it("lets a send leave at once on a live stream, and holds it while a slept one resumes up to its hello's block", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const harness = streamHarness();
+    const { socket, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => socket.receive(message));
+    let live = false;
+    void harness.transport.untilCurrent().then(() => (live = true));
+    await Promise.resolve();
+    expect(live).toBe(true);
+
+    await vi.advanceTimersByTimeAsync(11_000);
+    let current = false;
+    void harness.transport.untilCurrent().then(() => (current = true));
+    const woken = harness.sockets[1]!;
+    woken.receive({ ...hello("epoch-a", 5), confirmed_block: 20 });
+    woken.receive({ block: 19, epoch: "epoch-a", preconfirmed: false, seq: 6, timestamp: 200, type: "head" });
+    woken.receive({ block: 21, epoch: "epoch-a", preconfirmed: true, seq: 7, timestamp: 201, type: "head" });
+    await Promise.resolve();
+    expect(current).toBe(false);
+    woken.receive({ block: 20, epoch: "epoch-a", preconfirmed: false, seq: 8, timestamp: 202, type: "head" });
+    await Promise.resolve();
+    expect(current).toBe(true);
+    writer.cancel();
+    warning.mockRestore();
+  });
+
+  it("fails a send still waiting for the stream once the client is disposed", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const harness = streamHarness();
+    const { socket } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => socket.receive(message));
+    await vi.advanceTimersByTimeAsync(11_000);
+    const waiting = harness.transport.untilCurrent();
+    harness.transport.dispose();
+    await expect(waiting).rejects.toThrow("Game client disposed");
+    warning.mockRestore();
+  });
+
+  it("lets a held send leave once a reconnect fails before Herald's hello, as while Herald is down", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const harness = streamHarness();
+    const { socket, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => socket.receive(message));
+    socket.close();
+    let released = false;
+    void harness.transport.untilCurrent().then(() => (released = true));
+    await vi.advanceTimersByTimeAsync(200);
+    expect(harness.sockets).toHaveLength(2);
+    expect(released).toBe(false);
+    harness.sockets[1]!.onerror!();
+    await Promise.resolve();
+    expect(released).toBe(true);
+    writer.cancel();
+    warning.mockRestore();
+  });
+
+  it("lets a held send leave when Herald ends the game, and sends the next at once", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const harness = streamHarness({
+      finalState: async () => ({ confirmed_block: 40, game_id: "0x36", models: [] }),
+    });
+    const { socket } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => socket.receive(message));
+    await vi.advanceTimersByTimeAsync(11_000);
+    let held = false;
+    void harness.transport.untilCurrent().then(() => (held = true));
+    const woken = harness.sockets[1]!;
+    (woken.onclose as unknown as (event: { code: number }) => void)({ code: HERALD_GAME_FINALIZED_CLOSE });
+    await Promise.resolve();
+    expect(held).toBe(true);
+    let next = false;
+    void harness.transport.untilCurrent().then(() => (next = true));
+    await Promise.resolve();
+    expect(next).toBe(true);
+    harness.transport.dispose();
+    warning.mockRestore();
+  });
+
   it("asks for a fresh snapshot when a reconnect cuts one short", async () => {
     vi.useFakeTimers();
     const harness = streamHarness();

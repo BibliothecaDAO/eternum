@@ -4,9 +4,10 @@ import { basename, join } from "node:path";
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
 import { readUntil } from "./wait.mjs";
-import { distribution, flattenScalars, pipelinesByMaterial, round, spread } from "./evidence.mjs";
+import { distribution, flattenScalars, linkWaitsByKind, pipelinesByMaterial, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
+import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
@@ -24,7 +25,18 @@ const PAN_THERE_AND_BACK = ["KeyD", "KeyD", "KeyS", "KeyS", "KeyA", "KeyA", "Key
 const PAN_MS_PER_KEY = 1_500;
 const SNAPSHOT_WAIT_MS = 300_000;
 
-async function openDeviceTab(cdpUrl, owner) {
+const graphicsWrites = (choice) => {
+  const writes = [];
+  writeGraphicsPreferences({ setItem: (key, value) => writes.push([key, value]) }, choice);
+  return writes;
+};
+const [[GRAPHICS_KEY]] = graphicsWrites({ quality: GRAPHICS_QUALITIES[0], shadows: true });
+const seededGraphics = (choice) =>
+  graphicsWrites(choice)
+    .map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
+    .join("");
+
+async function openDeviceTab(cdpUrl, owner, graphics) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
   const address = new URL(webSocketDebuggerUrl);
   address.host = new URL(cdpUrl).host;
@@ -59,6 +71,7 @@ async function openDeviceTab(cdpUrl, owner) {
   await send("Target.activateTarget", { targetId });
   await tab("Page.bringToFront");
   await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
+  if (graphics) await tab("Page.addScriptToEvaluateOnNewDocument", { source: seededGraphics(graphics) });
   const evaluate = async (expression) =>
     (await tab("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   return {
@@ -103,6 +116,7 @@ const ENTERED = `(() => {
     syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
     renderer: window.__rendererDiagnostics?.activeMode ?? window.__rendererDiagnostics?.mode ?? null,
     fallbackReason: window.__rendererDiagnostics?.fallbackReason ?? null,
+    graphics: localStorage.getItem(${JSON.stringify(GRAPHICS_KEY)}),
     gpuValidationErrors: window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? 0,
     steps: Object.fromEntries(window.__eternumGameEntryTimeline.map((milestone) => [milestone.name, Math.round(milestone.timestamp)])),
     requests: loads.length,
@@ -198,6 +212,7 @@ async function switchTimed(device, pressedAt, shownAt) {
   if (shownAt === null) return { switchMs: null };
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${pressedAt})`));
   const downloads = probe.resources.filter((load) => load.start >= pressedAt && load.start <= shownAt);
+  const links = probe.programLinks.filter(([t]) => t <= shownAt);
   return {
     switchMs: Math.round(shownAt - pressedAt),
     programsLinked: probe.gpu
@@ -211,6 +226,8 @@ async function switchTimed(device, pressedAt, shownAt) {
     lastDownloadMs: downloads.length ? Math.round(Math.max(...downloads.map((load) => load.end)) - pressedAt) : 0,
     programKinds: pipelinesByMaterial(probe.pipelineLabels.filter(([t]) => t <= shownAt)),
     programCodeShapes: new Set(probe.programCodeShapes.filter(([t]) => t <= shownAt).map(([, shape]) => shape)).size,
+    linkWaitMs: round(links.reduce((total, [, ms]) => total + ms, 0)),
+    linkWaitsByKind: linkWaitsByKind(links),
     workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
     lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
@@ -235,16 +252,23 @@ async function holdChatOpen(device, evidenceDir, distDir) {
 }
 
 async function profileOpenChat(device, evidenceDir, distDir) {
+  const { samples, scripts } = await profiled(device, { evidenceDir, distDir, name: "chat-open" }, () =>
+    device.sleep(PROFILE_MS),
+  );
+  return { samples, scripts };
+}
+
+async function profiled(device, { evidenceDir, distDir, name }, work) {
   await device.tab("Profiler.enable");
   await device.tab("Profiler.setSamplingInterval", { interval: PROFILE_SAMPLE_US });
   await device.tab("Profiler.start");
-  await device.sleep(PROFILE_MS);
+  const result = await work();
   const { profile } = await device.tab("Profiler.stop", {}, PROFILE_WAIT_MS);
   mkdirSync(evidenceDir, { recursive: true });
-  writeFileSync(join(evidenceDir, "chat-open.cpuprofile"), JSON.stringify(profile));
+  writeFileSync(join(evidenceDir, `${name}.cpuprofile`), JSON.stringify(profile));
   const scripts = [...new Set(profile.nodes.map((node) => node.callFrame.url).filter(isBuiltScript))];
   for (const url of distDir ? scripts : []) copySourceMap(url, distDir, evidenceDir);
-  return { samples: profile.samples.length, scripts: scripts.length };
+  return { result, samples: profile.samples.length, scripts: scripts.length };
 }
 
 const isBuiltScript = (url) => /\/assets\/[^/]+\.js$/.test(url);
@@ -308,8 +332,11 @@ async function switchLayer(device, word) {
 }
 
 async function programsAroundEntry(device, interactiveAt) {
-  const { pipelineLabels, programCodeShapes } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  const { pipelineLabels, programCodeShapes, programLinks } = JSON.parse(
+    await device.evaluate("window.__playtest.read(0)"),
+  );
   const before = pipelineLabels.filter(([t]) => t < interactiveAt);
+  const linksBefore = programLinks.filter(([t]) => t < interactiveAt);
   const after = pipelineLabels.filter(([t]) => t >= interactiveAt);
   const kindsBefore = new Set(before.map(([, kind]) => kind));
   return {
@@ -317,6 +344,8 @@ async function programsAroundEntry(device, interactiveAt) {
     beforeReadyCodeShapes: new Set(programCodeShapes.filter(([t]) => t < interactiveAt).map(([, shape]) => shape)).size,
     afterReady: after.length,
     afterReadyOfAKindBuiltBefore: after.filter(([, kind]) => kindsBefore.has(kind)).length,
+    beforeReadyLinkWaitMs: round(linksBefore.reduce((total, [, ms]) => total + ms, 0)),
+    beforeReadyLinkWaitsByKind: linkWaitsByKind(linksBefore),
   };
 }
 
@@ -404,8 +433,18 @@ const unlessCancelled = (error) => {
 
 const attempt = (measure) => measure().catch(unlessCancelled);
 
-async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinutes, distDir, evidenceDir }) {
-  const device = await openDeviceTab(cdpUrl, owner);
+async function measureOnDevice({
+  owner,
+  cdpUrl,
+  gameUrl,
+  heapMinutes,
+  awayMinutes,
+  distDir,
+  evidenceDir,
+  profileEntry,
+  graphics,
+}) {
+  const device = await openDeviceTab(cdpUrl, owner, graphics);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
@@ -417,8 +456,10 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
       })
     : null;
   try {
-    const cold = await attempt(() => enterTheGame(device, gameUrl, true));
-    const mapStill = await attempt(() => holdStill(device));
+    const inProfile = (name, work) =>
+      profileEntry ? profiled(device, { evidenceDir, distDir, name }, work).then(({ result }) => result) : work();
+    const cold = await attempt(() => inProfile("entry", () => enterTheGame(device, gameUrl, true)));
+    const mapStill = await attempt(() => inProfile("map-still", () => holdStill(device)));
     const entryPrograms = cold.interactiveMs
       ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
       : null;
@@ -426,7 +467,7 @@ async function measureOnDevice({ owner, cdpUrl, gameUrl, heapMinutes, awayMinute
     const mapStillAgain = await attempt(() => holdStill(device));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
-    const realm = await attempt(() => goToRealm(device));
+    const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
     const map = await attempt(() => goToSurface(device));
@@ -484,6 +525,8 @@ export async function runDevicePasses({
   distDir,
   labScenarios,
   benchDir,
+  profileEntry = false,
+  graphics = null,
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -506,6 +549,8 @@ export async function runDevicePasses({
         awayMinutes,
         distDir,
         evidenceDir: join(benchDir, `evidence-${game.name}-${iteration}`),
+        profileEntry,
+        graphics,
       }).catch(unlessCancelled);
       runs.push({
         iteration,

@@ -37,6 +37,6 @@ export function riggedBeastFighter(actor: RiggedBeastActor, reach: Reach, foe: R
     strike: (clip, rate) =>
       actor.playAction("attack", { clip, rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
     flinch: (rate) => actor.playAction("hit", { rate, targetPosition: foe, forceRestart: true, returnToIdle: true }),
-    fall: (rate) => actor.playAction("death", { rate, targetPosition: foe, forceRestart: true }),
+    fall: (rate) => actor.fall(rate, foe),
   };
 }

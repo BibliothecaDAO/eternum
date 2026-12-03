@@ -32,6 +32,7 @@
     watched: [],
     workers: [],
     glPrograms: [],
+    glLinkWaits: [],
   };
   // Conditions a step waits to see on screen, each checked in the probe's frame callback; `at` is when a check first
   // found one true (a frame's timestamp is when it began, which a busy frame's callbacks run well after).
@@ -111,6 +112,20 @@
     WebGL.attachShader = function (program, shader) {
       glProgramShaders.set(program, [...(glProgramShaders.get(program) ?? []), shader]);
       return attach.call(this, program, shader);
+    };
+    const programParameter = WebGL.getProgramParameter;
+    WebGL.getProgramParameter = function (program, name) {
+      if (name !== this.LINK_STATUS) return programParameter.call(this, program, name);
+      const start = performance.now();
+      try {
+        return programParameter.call(this, program, name);
+      } finally {
+        push(state.glLinkWaits, [
+          start,
+          performance.now() - start,
+          (glProgramShaders.get(program) ?? []).map((shader) => glShaderSources.get(shader) ?? ""),
+        ]);
+      }
     };
   }
   const glProgramKind = (sources) => {
@@ -519,13 +534,16 @@
     };
   }
 
+  const pendingEntries = [];
   const observe = (type, options, record) => {
     try {
-      new PerformanceObserver((list) => list.getEntries().forEach(record)).observe({
+      const observer = new PerformanceObserver((list) => list.getEntries().forEach(record));
+      observer.observe({
         type,
         buffered: true,
         ...options,
       });
+      pendingEntries.push(() => observer.takeRecords().forEach(record));
     } catch {
       // An entry type this browser does not ship is reported as absent, not as zero.
     }
@@ -700,6 +718,7 @@
     },
     /** Everything recorded since `since` (page time), with the page's time origin so a reload shows as a new one. */
     read(since = 0) {
+      pendingEntries.forEach((recordPending) => recordPending());
       const after = (list, timeOf) => list.filter((entry) => timeOf(entry) >= since);
       const firstFrame = state.frames.findIndex((frame) => frame >= since);
       const fromFrame = firstFrame === -1 ? state.frames.length : Math.max(0, firstFrame - 1);
@@ -717,6 +736,7 @@
           ...after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, glProgramKind(sources)]),
         ],
         programCodeShapes: after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, codeShape(sources.join(""))]),
+        programLinks: after(state.glLinkWaits, ([t]) => t).map(([t, ms, sources]) => [t, ms, glProgramKind(sources)]),
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),

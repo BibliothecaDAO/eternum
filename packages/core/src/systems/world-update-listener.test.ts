@@ -93,7 +93,7 @@ describe("native scene updates", () => {
     stop();
   });
 
-  it("tells which side of a battle fell, and whether the attacker lost troops, from the troops each kept, whoever its winner_id names", () => {
+  it("carries the troops each side had before and after a battle, whoever its winner_id names", () => {
     const { store, listener } = fixture();
     const updates = vi.fn();
     const stop = listener.BattleEvent.onBattleUpdate(updates);
@@ -119,9 +119,18 @@ describe("native scene updates", () => {
     fight("held", "0", "12000000000");
     fight("untouched", "4015000000000", "0");
     expect(updates.mock.calls.map(([update]) => update.battleData)).toEqual([
-      expect.objectContaining({ attackerFell: false, attackerTookLosses: true, defenderFell: true }),
-      expect.objectContaining({ attackerFell: true, attackerTookLosses: true, defenderFell: false }),
-      expect.objectContaining({ attackerFell: false, attackerTookLosses: false, defenderFell: true }),
+      expect.objectContaining({
+        attacker: { before: 4015000000000, after: 4011000000000 },
+        defender: { before: 999000000000, after: 0 },
+      }),
+      expect.objectContaining({
+        attacker: { before: 4015000000000, after: 0 },
+        defender: { before: 999000000000, after: 12000000000 },
+      }),
+      expect.objectContaining({
+        attacker: { before: 4015000000000, after: 4015000000000 },
+        defender: { before: 999000000000, after: 0 },
+      }),
     ]);
     stop();
   });
