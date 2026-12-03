@@ -76,38 +76,28 @@ function easeOutBack(t: number): number {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-/**
- * Journey easing — three-phase curve optimized for travel:
- * - t < 0.15: cubic ease-in (slow departure)
- * - 0.15 <= t <= 0.85: linear cruise
- * - t > 0.85: cubic ease-out (slow arrival)
- * Continuous: easeJourney(0)=0, easeJourney(1)=1
- */
 function easeJourney(t: number): number {
-  const easeInEnd = 0.15;
-  const easeOutStart = 0.85;
+  const ramp = 0.15;
+  const cruise = 1 / (1 - ramp);
 
   if (t <= 0) return 0;
   if (t >= 1) return 1;
-
-  if (t < easeInEnd) {
-    // Cubic ease-in: remap [0, 0.15] -> [0, 1], apply cubic, remap to [0, 0.15]
-    const local = t / easeInEnd; // 0..1
-    return easeInEnd * (local * local * local);
-  } else if (t <= easeOutStart) {
-    // Linear cruise: remap [0.15, 0.85] -> [0.15, 0.85]
-    return t;
-  } else {
-    // Cubic ease-out: remap [0.85, 1.0] -> [0, 1], apply cubic ease-out, remap to [0.85, 1.0]
-    const local = (t - easeOutStart) / (1 - easeOutStart); // 0..1
-    return easeOutStart + (1 - easeOutStart) * (1 - Math.pow(1 - local, 3));
-  }
+  if (t < ramp) return (cruise * t * t) / (2 * ramp);
+  if (t <= 1 - ramp) return cruise * (t - ramp / 2);
+  return 1 - (cruise * (1 - t) * (1 - t)) / (2 * ramp);
 }
 
 /**
  * Main easing function dispatcher
  * Apply the specified easing curve to linear progress
  */
+const SLOPE_STEP = 1e-3;
+
+export function easingSlope(progress: number, easingType: EasingType): number {
+  const at = Math.min(1 - SLOPE_STEP, Math.max(SLOPE_STEP, progress));
+  return (applyEasing(at + SLOPE_STEP, easingType) - applyEasing(at - SLOPE_STEP, easingType)) / (2 * SLOPE_STEP);
+}
+
 export function applyEasing(progress: number, easingType: EasingType = EasingType.EaseOut): number {
   // Clamp progress to valid range
   const clampedProgress = Math.max(0, Math.min(1, progress));
