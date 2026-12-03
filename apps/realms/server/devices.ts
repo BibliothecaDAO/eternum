@@ -8,6 +8,7 @@ import { hasVerifiedSignIn, type IdentityAuth } from "./auth";
 import { directoryShardOf } from "./directory";
 import { json } from "./http";
 import { recordApprovedAccount } from "./realms-accounts";
+import { isSessionRefusal, signedInSession } from "./session";
 
 const FIELD_PRIME = 2n ** 251n + 17n * 2n ** 192n + 1n;
 
@@ -49,13 +50,9 @@ export const handleDeviceChange = (request: Request, dependencies: DeviceChangeD
 
 const approveDeviceChange = (request: Request, { auth, db, guardian, accountClassHash }: DeviceChangeDependencies) =>
   Effect.gen(function* () {
-    const session = yield* Effect.tryPromise({
-      try: () => auth.api.getSession({ headers: request.headers }),
-      catch: () => new DeviceRequestError({ code: "authentication_unavailable", status: 503 }),
-    });
-    if (!session) return yield* new DeviceRequestError({ code: "unauthorized", status: 401 });
+    const session = yield* Effect.promise(() => signedInSession(request, auth));
+    if (isSessionRefusal(session)) return yield* new DeviceRequestError({ code: session.error, status: session.status });
     const realmsId = session.user.realmsId;
-    if (!realmsId) return yield* Effect.die(new Error(`user ${session.user.id} has no Realms id`));
     const change = yield* readDeviceChange(request);
     if (!(yield* Effect.promise(() => hasVerifiedSignIn(db, session.user.id)))) {
       return yield* new DeviceRequestError({ code: "account_not_secured", status: 403 });

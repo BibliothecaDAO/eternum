@@ -15,6 +15,7 @@ import { apnsCredentialsOf, vapidKeysOf, type IdentityEnv } from "./env";
 import { json, readBody } from "./http";
 import { PushSubscriptionStore, type PushSubscriptionRow } from "./push-subscription-store";
 import { sendPush, type PushOutcome } from "./web-push";
+import { isSessionRefusal, signedInSession } from "./session";
 
 const ACTIONS = ["subscribe", "status", "foreground", "revoke", "alerts-on"];
 
@@ -85,11 +86,8 @@ function servePushRequest(request: Request, auth: IdentityAuth, env: IdentityEnv
 /** The account a device registers for is the signed-in one, named by its Realms id. */
 function authenticatedOwner(request: Request, auth: IdentityAuth, expected: unknown) {
   return Effect.gen(function* () {
-    const session = yield* Effect.tryPromise({
-      try: () => auth.api.getSession({ headers: request.headers }),
-      catch: () => new PushRequestError({ code: "authentication_unavailable", status: 503 }),
-    });
-    if (!session?.user.realmsId) return yield* new PushRequestError({ code: "unauthorized", status: 401 });
+    const session = yield* Effect.promise(() => signedInSession(request, auth));
+    if (isSessionRefusal(session)) return yield* new PushRequestError({ code: session.error, status: session.status });
     if (!isPushOwner(expected) || session.user.realmsId !== expected)
       return yield* new PushRequestError({ code: "owner_changed", status: 403 });
     return expected;

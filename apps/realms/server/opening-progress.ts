@@ -8,6 +8,7 @@ import { Data, Effect } from "effect";
 
 import type { IdentityAuth } from "./auth";
 import { json, readBody } from "./http";
+import { signedInRealmsId } from "./session";
 
 const BODY_BYTES = 4 * 1024;
 
@@ -28,12 +29,8 @@ export function handleOpeningProgress(request: Request, auth: IdentityAuth, db: 
 
 function serveOpeningProgress(request: Request, auth: IdentityAuth, db: D1Database) {
   return Effect.gen(function* () {
-    const session = yield* Effect.tryPromise({
-      try: () => auth.api.getSession({ headers: request.headers }),
-      catch: () => new OpeningRequestError({ code: "authentication_unavailable", status: 503 }),
-    });
-    if (!session?.user.realmsId) return json({ error: "unauthorized" }, 401);
-    const owner = session.user.realmsId;
+    const owner = yield* Effect.promise(() => signedInRealmsId(request, auth));
+    if (typeof owner !== "string") return owner;
     const season = new URL(request.url).searchParams.get("season");
     if (season !== null && !OPENING_SEASON_PATTERN.test(season)) return json({ error: "invalid_season" }, 400);
     if (request.method === "GET") return json(yield* readProgress(db, owner, season));

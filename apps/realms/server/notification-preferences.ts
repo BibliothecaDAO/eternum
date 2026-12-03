@@ -4,6 +4,7 @@ import { parseNotificationPreferences } from "@bibliothecadao/notifications";
 import type { IdentityAuth } from "./auth";
 import { json, readBody } from "./http";
 import { NotificationPreferenceStore } from "./notification-preference-store";
+import { signedInRealmsId } from "./session";
 
 /** GET and POST /api/notifications/preferences: the signed-in account's notification level, saved by revision. */
 export function handleNotificationPreferences(request: Request, auth: IdentityAuth, db: D1Database): Promise<Response> {
@@ -22,13 +23,8 @@ export function handleNotificationPreferences(request: Request, auth: IdentityAu
 
 function serveNotificationPreferences(request: Request, auth: IdentityAuth) {
   return Effect.gen(function* () {
-    const session = yield* Effect.tryPromise({
-      try: () => auth.api.getSession({ headers: request.headers }),
-      catch: (cause) =>
-        new NotificationPreferenceRequestError({ code: "authentication_unavailable", status: 503, cause }),
-    });
-    if (!session?.user.realmsId) return json({ error: "unauthorized" }, 401);
-    const owner = session.user.realmsId;
+    const owner = yield* Effect.promise(() => signedInRealmsId(request, auth));
+    if (typeof owner !== "string") return owner;
     const store = yield* NotificationPreferenceStore;
     if (request.method === "GET") return json(yield* store.read(owner));
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);

@@ -2,6 +2,7 @@ import type { HeraldGameSnapshot } from "@bibliothecadao/eternum/game-sync";
 import { RESOURCE_PRECISION } from "@bibliothecadao/types";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 
+import { readHerald } from "./herald-read";
 import { directoryShardOf } from "./directory";
 import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 
@@ -48,11 +49,8 @@ export async function raceEndedAt(
 const RACE_MODELS = ["RaceMember", "Structure"];
 
 async function raceSnapshot(shardUrl: string, gameId: number, fetchShard: typeof fetch, models = RACE_MODELS) {
-  const url = new URL(`/games/${gameId}/snapshot`, shardUrl);
-  url.searchParams.set("models", models.join(","));
-  const response = await fetchShard(url, { redirect: "manual", signal: AbortSignal.timeout(5000) });
-  if (!response.ok) throw new Error("race_snapshot_unavailable");
-  const snapshot = (await response.json()) as HeraldGameSnapshot;
+  const query = new URLSearchParams({ models: models.join(",") });
+  const snapshot = await readHerald<HeraldGameSnapshot>(shardUrl, `/games/${gameId}/snapshot?${query}`, fetchShard);
   if (BigInt(snapshot.game_id) !== BigInt(gameId)) throw new Error("race_snapshot_other_game");
   if (!models.every((name) => snapshot.models.filter((model) => model.model === name).length === 1))
     throw new Error("race_snapshot_incomplete");
