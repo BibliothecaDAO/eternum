@@ -41,6 +41,7 @@ const signedInPage = () => {
   );
   const { window } = dom;
   const pressed = [];
+  const panned = [];
   window.document.addEventListener("click", (event) => pressed.push(event.target.dataset.press));
   window.document.addEventListener("click", (event) => toggleLayerMenu(window.document, event.target));
   window.__eternumGameEntryTimeline = [{ name: "world-interactive", timestamp: 1 }];
@@ -58,13 +59,13 @@ const signedInPage = () => {
   window.__playtest = {
     read: () => JSON.stringify(emptyProbe),
     forget: () => undefined,
-    pan: () => undefined,
+    pan: (keys) => panned.push(...keys),
     slowLinks: () => "[]",
   };
   window.performance.getEntriesByName = () => [{ startTime: window.performance.now() }];
   window.performance.getEntriesByType = () => [];
   window.performance.clearMarks = () => undefined;
-  return { window, pressed };
+  return { window, pressed, panned };
 };
 
 const fakeDevice = (page) => {
@@ -103,11 +104,8 @@ const fakeDevice = (page) => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("opens a signed-in game only by its map link and presses only Chat and the place switch, never Play, founding, the day summary or a locked layer", async () => {
-  const page = signedInPage();
-  const device = fakeDevice(page);
+const benchOnce = async (heapMinutes) => {
   const records = [];
-
   await runDevicePasses({
     owner: { sleep: async () => undefined },
     record: (pass) => records.push(pass),
@@ -115,9 +113,19 @@ it("opens a signed-in game only by its map link and presses only Chat and the pl
     cdpUrl: "http://127.0.0.1:9222",
     baseUrl: BASE_URL,
     iterations: 1,
-    heapMinutes: 1,
+    heapMinutes,
     benchDir: mkdtempSync(join(tmpdir(), "device-bench-")),
   });
+  return records;
+};
+
+const stepsAway = (keys, [forward, back]) =>
+  keys.filter((key) => key === forward).length - keys.filter((key) => key === back).length;
+
+it("opens a signed-in game only by its map link and presses only Chat and the place switch, never Play, founding, the day summary or a locked layer", async () => {
+  const page = signedInPage();
+  const device = fakeDevice(page);
+  const records = await benchOnce(1);
 
   expect(device.navigated).toEqual([GAME_URL, GAME_URL]);
   expect(page.pressed).toEqual([
@@ -134,4 +142,14 @@ it("opens a signed-in game only by its map link and presses only Chat and the pl
   expect(records.map(({ name, exitCode }) => ({ name, exitCode }))).toEqual([
     { name: "device-testnet-7", exitCode: 0 },
   ]);
+});
+
+it("pans the map away and back ten times, ending where it started", async () => {
+  const page = signedInPage();
+  fakeDevice(page);
+
+  await benchOnce(0);
+
+  expect(page.panned).toHaveLength(80);
+  expect([stepsAway(page.panned, ["KeyD", "KeyA"]), stepsAway(page.panned, ["KeyS", "KeyW"])]).toEqual([0, 0]);
 });
