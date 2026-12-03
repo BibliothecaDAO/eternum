@@ -11,7 +11,6 @@ export interface TerrainCellInput {
   deepZone?: DeepZone;
   biome: BiomeType | null;
   col: number;
-  explored: boolean;
   occupied: boolean;
   previewBiome: BiomeType | null;
   row: number;

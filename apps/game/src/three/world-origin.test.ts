@@ -74,7 +74,6 @@ describe("world origin", () => {
       slots.map((slot) => ({
         ...slot,
         biome: BiomeType.Grassland,
-        explored: true,
         occupied: false,
         previewBiome: BiomeType.Grassland,
       })),

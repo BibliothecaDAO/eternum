@@ -39,7 +39,7 @@ import {
   TERRAIN_MIN_RENDERED_WATER_DEPTH,
   TERRAIN_WATER_LEVEL,
 } from "./terrain-water";
-import { terrainCellOf } from "./terrain-cell";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 interface GeometryAccumulator {
   basaltWeights: number[];
@@ -104,7 +104,7 @@ export function plainTerrainPageRequest(request: TerrainPageRequest): TerrainPag
 }
 
 const readCellByItsBiome = (cell: TerrainCellInput): TerrainCellInput => ({
-  ...terrainCellOf(cell),
+  ...cell,
   previewBiome: cell.biome ?? (cell.previewBiome === BiomeType.None ? PLAIN_PREVIEW_BIOME : cell.previewBiome),
 });
 
@@ -126,7 +126,7 @@ export function prepareTerrainPage(request: TerrainPageRequest): PreparedTerrain
   let fogTerrainCells = 0;
 
   for (const cell of canonicalCells(request.cells)) {
-    if (cell.explored && cell.biome) {
+    if (isExploredCell(cell) && cell.biome) {
       if (request.surfacePresentation === "ethereal" || isLayerSurface(cell.surfacePresentation)) {
         const center = terrainHexToWorld(cell.col, cell.row);
         const tiles = carvesLayerRift(rifts, cell) ? layerRifts : basalt;
@@ -229,7 +229,7 @@ function shouldAppendWaterCellPatch(field: TerrainField, cell: TerrainCellInput)
 function isPresentedWaterCell(field: TerrainField, col: number, row: number): boolean {
   const cell = field.getCell(col, row);
   if (!cell) return false;
-  return cell.explored && isTerrainWaterBiome(cell.biome);
+  return isExploredCell(cell) && isTerrainWaterBiome(cell.biome);
 }
 
 function sampleWaterVertex(

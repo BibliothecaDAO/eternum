@@ -166,7 +166,6 @@ import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
 import { HexHoverLabel } from "../utils/labels/hex-hover-label";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
-import { terrainCellOf } from "@/three/terrain/terrain-cell";
 
 const loader = gltfLoader;
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
@@ -1466,16 +1465,13 @@ export default class HexceptionScene extends HexagonScene {
         worldPosition.setFromMatrixPosition(matrix);
         const coordinate = LOCAL_HEX_SPACE.hexForPosition(worldPosition);
         const key = `${coordinate.col}:${coordinate.row}`;
-        cellsByKey.set(
-          key,
-          terrainCellOf({
-            biome,
-            col: coordinate.col,
-            occupied: builtKeys.has(key),
-            previewBiome: biome,
-            row: coordinate.row,
-          }),
-        );
+        cellsByKey.set(key, {
+          biome,
+          col: coordinate.col,
+          occupied: builtKeys.has(key),
+          previewBiome: biome,
+          row: coordinate.row,
+        });
       });
     });
 

@@ -5,7 +5,6 @@ import { frontierPaintedBuildingPath, tieredBuildingFamily } from "@/three/struc
 import { REALM_BUILDING_TIERS } from "@/three/structures/realm-building-kit";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 import type { TerrainCellInput, TerrainPageRequest } from "@/three/terrain/terrain-types";
-import { terrainCellOf } from "@/three/terrain/terrain-cell";
 
 type Hex = { col: number; row: number };
 
@@ -207,12 +206,12 @@ function studioPage(
     .filter(holds)
     .map((hex) => {
       const biome = studioBiomeAt(hex);
-      return terrainCellOf({
+      return {
         ...hex,
         biome: explored(hex) ? biome : null,
         previewBiome: biome,
         occupied: occupied.has(hexKey(hex)),
-      });
+      };
     });
   return {
     cells,

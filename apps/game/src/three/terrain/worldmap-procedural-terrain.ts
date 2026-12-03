@@ -34,7 +34,6 @@ import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TERRAIN_PROP_POOL_PAGE_SLOTS } from "./terrain-prop-pools";
 import type { TerrainFogFieldStats } from "./terrain-fog-field";
 import type { TerrainMovementInteraction } from "./terrain-movement-effects";
-import { terrainCellOf } from "./terrain-cell";
 
 interface WorldmapProceduralCell {
   surfacePresentation?: EtherealSurface;
@@ -1091,7 +1090,7 @@ function containsWorldPoint(bounds: WorldBounds, point: TerrainWorldCoordinate):
 
 function toTerrainCell(cell: WorldmapProceduralCell): TerrainCellInput {
   const biome = resolveBiomeKey(cell.biomeKey);
-  return terrainCellOf({
+  return {
     ...(cell.surfacePresentation ? { surfacePresentation: cell.surfacePresentation } : {}),
     ...(cell.deepZone ? { deepZone: cell.deepZone } : {}),
     biome,
@@ -1099,7 +1098,7 @@ function toTerrainCell(cell: WorldmapProceduralCell): TerrainCellInput {
     occupied: cell.occupied,
     previewBiome: biome,
     row: cell.row,
-  });
+  };
 }
 
 function resolveBiomeKey(biomeKey: string): BiomeType | null {

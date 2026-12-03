@@ -4,6 +4,7 @@ import { terrainHexToWorld } from "./terrain-coordinates";
 import { hexCellFromKey, hexCellKey } from "./hex-cell-key";
 import type { TerrainCellInput, TerrainRoadAnchor, TerrainRoadSegment } from "./terrain-types";
 import { isTerrainWaterBiome } from "./terrain-water";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 interface TerrainRoadNetworkInput {
   anchors: readonly TerrainRoadAnchor[];
@@ -169,12 +170,12 @@ function pathToRoadSegments(path: readonly { col: number; row: number }[], route
 function isEligibleRoadAnchor(anchor: TerrainRoadAnchor, cellsByKey: ReadonlyMap<number, TerrainCellInput>): boolean {
   if (anchor.owner === "" || anchor.owner === "0" || anchor.owner === "0x0") return false;
   const cell = cellsByKey.get(hexCellKey(anchor.col, anchor.row));
-  return Boolean(cell?.explored && cell.biome && !isTerrainWaterBiome(cell.biome));
+  return Boolean(isExploredCell(cell) && cell.biome && !isTerrainWaterBiome(cell.biome));
 }
 
 function isRoadCellPassable(cell: TerrainCellInput | undefined, key: number, anchorKeys: ReadonlySet<number>): boolean {
   return Boolean(
-    cell?.explored && cell.biome && !isTerrainWaterBiome(cell.biome) && (!cell.occupied || anchorKeys.has(key)),
+    isExploredCell(cell) && cell.biome && !isTerrainWaterBiome(cell.biome) && (!cell.occupied || anchorKeys.has(key)),
   );
 }
 

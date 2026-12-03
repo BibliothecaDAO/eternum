@@ -84,7 +84,7 @@ describe("the terrain's biome map", () => {
 describe("a page's biomes", () => {
   it("lie under the page's own hexes when the map's origin moved while the page was built", () => {
     const biome = BiomeType.TemperateDesert;
-    const cell = { col: 3, row: 2, biome, explored: true, occupied: false, previewBiome: biome };
+    const cell = { col: 3, row: 2, biome, occupied: false, previewBiome: biome };
     const page = prepareTerrainPage({
       cells: [cell],
       climate: NEUTRAL_BIOME_CLIMATE,

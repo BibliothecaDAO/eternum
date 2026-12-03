@@ -5,6 +5,7 @@ import { BuildingType, TroopType, aspects } from "@bibliothecadao/types";
 import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { ASPECT_HEX } from "@/tokens";
+import { nonEmpty } from "@/testing/non-empty";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
@@ -22,6 +23,7 @@ import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES, takePath } from "./takes";
 import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 const FRAME = 1 / 60;
 
@@ -205,7 +207,7 @@ describe("the set", () => {
         return Math.abs((guard.x - realm.x) * lens.z - (guard.z - realm.z) * lens.x) / Math.hypot(lens.x, lens.z);
       };
       const overRealm = (hex: { col: number; row: number }) => eyes.some((eye) => asideOfLens(hex, eye) < 0.9);
-      expect(standing.filter(overRealm)).toEqual([]);
+      expect(nonEmpty(standing).filter(overRealm)).toEqual([]);
       expect(standing.length).toBeGreaterThanOrEqual(2);
     },
   );
@@ -228,7 +230,7 @@ it("plays the battle down the whole line as confirmed battles from their troop c
   const outcomes = battles.map(({ attacker, defender }) => fightOutcome(attacker, defender));
   expect(outcomes.filter(({ defenderFalls }) => defenderFalls)).toHaveLength(3);
   expect(outcomes.filter(({ attackerFalls }) => attackerFalls)).toHaveLength(1);
-  expect(outcomes.every(({ attackerStruck, defenderStruck }) => attackerStruck && defenderStruck)).toBe(true);
+  expect(nonEmpty(outcomes).every(({ attackerStruck, defenderStruck }) => attackerStruck && defenderStruck)).toBe(true);
 });
 
 it("marches the column on foot: each of its twelve armies, in three ranks of four, walks ten hexes east and keeps its place", async () => {
@@ -273,8 +275,9 @@ it("gathers five armies on the hexes round the banner, each from five hexes west
   const banner = STUDIO_PLACES.banner;
   const arrivals = armies.march.mock.calls.map(([, route]) => route.at(-1)!);
   expect(arrivals).toHaveLength(5);
-  for (const arrival of arrivals) expect(terrainNeighborCoordinates(banner.col, banner.row)).toContainEqual(arrival);
-  for (const [, route] of armies.march.mock.calls)
+  for (const arrival of nonEmpty(arrivals))
+    expect(terrainNeighborCoordinates(banner.col, banner.row)).toContainEqual(arrival);
+  for (const [, route] of nonEmpty(armies.march.mock.calls))
     expect(route[0]).toEqual({ col: route.at(-1)!.col - 5, row: route.at(-1)!.row });
 });
 
@@ -388,7 +391,7 @@ it("brings three armies of each Aspect, in its colour, two hexes in from its own
     Math.max(Math.abs(col - faceOff.col), Math.abs(row - faceOff.row));
   const routes = armies.march.mock.calls.map(([, route]) => route as { col: number; row: number }[]);
   expect(routes).toHaveLength(12);
-  for (const route of routes) {
+  for (const route of nonEmpty(routes)) {
     expect(route).toHaveLength(3);
     expect(reach(route.at(-1)!)).toBeLessThan(reach(route[0]!));
   }
@@ -404,6 +407,7 @@ it("lifts the Mist ahead of the explorer as he reaches each stage, each page pre
     withdraw: vi.fn(),
     update: vi.fn(),
     march: vi.fn(),
+    clearFallen: vi.fn(),
     positionOf: () => {
       const { col, row } = STUDIO_PLACES.exploration[walked]!;
       return terrainHexToWorld(col, row);
@@ -431,14 +435,14 @@ it("lifts the Mist ahead of the explorer as he reaches each stage, each page pre
 
   const presents = events.flatMap((event, index) => (event.startsWith("present") ? [index] : []));
   expect(presents.map((index) => events[index])).toEqual(lands.misty.map(({ page }) => `present ${page}`));
-  for (let index = 1; index < presents.length; index += 1) {
+  for (const index of nonEmpty([...presents.keys()].slice(1))) {
     const queued = events
       .slice(presents[index - 1]! + 1, presents[index])
       .map((event) => event.slice("reveal ".length));
-    const shown = createStudioMistRequest(index).cells.filter((cell) => cell.explored);
+    const shown = createStudioMistRequest(index).cells.filter((cell) => isExploredCell(cell));
     const shownBefore = new Set(
       createStudioMistRequest(index - 1)
-        .cells.filter((cell) => cell.explored)
+        .cells.filter((cell) => isExploredCell(cell))
         .map(({ col, row }) => `${col}:${row}`),
     );
     expect(queued.toSorted()).toEqual(
@@ -450,7 +454,7 @@ it("lifts the Mist ahead of the explorer as he reaches each stage, each page pre
   }
   expect(finds.map(({ model }) => model.visible)).toEqual([true, true]);
   expect(isInStudioMist(STUDIO_PLACES.rift) && isInStudioMist(STUDIO_PLACES.fragmentMine)).toBe(true);
-  expect(createStudioMistRequest(null).cells.every((cell) => cell.explored)).toBe(true);
+  expect(nonEmpty(createStudioMistRequest(null).cells).every((cell) => isExploredCell(cell))).toBe(true);
 });
 
 it("lays the land once and keeps the explorer's Mist on a page of its own, beside the land and never over it", () => {
@@ -458,8 +462,10 @@ it("lays the land once and keeps the explorer's Mist on a page of its own, besid
   const mist = createStudioMistRequest(null).cells.map(({ col, row }) => `${col}:${row}`);
   expect(new Set([...land, ...mist]).size).toBe(land.length + mist.length);
   expect(mist.length).toBeLessThan(land.length);
-  expect(createStudioTerrainRequest().cells.every((cell) => cell.explored && !isInStudioMist(cell))).toBe(true);
-  expect(createStudioMistRequest(0).cells.some((cell) => !cell.explored)).toBe(true);
+  expect(
+    nonEmpty(createStudioTerrainRequest().cells).every((cell) => isExploredCell(cell) && !isInStudioMist(cell)),
+  ).toBe(true);
+  expect(createStudioMistRequest(0).cells.some((cell) => !isExploredCell(cell))).toBe(true);
   expect(isInStudioMist(STUDIO_PLACES.realm)).toBe(false);
 });
 

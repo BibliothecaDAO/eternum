@@ -42,9 +42,7 @@ describe("terrain road network", () => {
       true,
     );
 
-    const concealed = cells.map((cell) =>
-      cell.col === 3 ? { ...cell, biome: null, explored: false, occupied: false } : cell,
-    );
+    const concealed = cells.map((cell) => (cell.col === 3 ? { ...cell, biome: null, occupied: false } : cell));
     expect(buildTerrainRoadSegments({ anchors, cellsByKey: roadCellsByKey(concealed) })).toEqual([]);
   });
 });
@@ -60,7 +58,6 @@ function createLandCells(columns: number, rows: number): TerrainCellInput[] {
     return {
       biome: BiomeType.Grassland,
       col,
-      explored: true,
       occupied: false,
       previewBiome: BiomeType.Grassland,
       row,

@@ -9,7 +9,6 @@ import type {
   TerrainRoadAnchor,
   TerrainSettlementAnchor,
 } from "../terrain-types";
-import { terrainCellOf } from "../terrain-cell";
 
 export const ALL_BIOMES_FIXTURE_ID = "all-biomes-game-scale-v2";
 export const ALL_BIOMES_COLUMNS = 20;
@@ -204,7 +203,7 @@ function isFogCellExplored(
 }
 
 function concealCell(cell: TerrainCellInput) {
-  return terrainCellOf({ ...cell, biome: null, occupied: false, previewBiome: cell.previewBiome });
+  return { ...cell, biome: null, occupied: false, previewBiome: cell.previewBiome };
 }
 
 function createShowcaseCells() {
@@ -212,13 +211,13 @@ function createShowcaseCells() {
     const col = index % ALL_BIOMES_COLUMNS;
     const row = Math.floor(index / ALL_BIOMES_COLUMNS);
     const biome = resolveShowcaseBiome(col, row);
-    return terrainCellOf({
+    return {
       biome,
       col,
       occupied: false,
       previewBiome: biome,
       row,
-    });
+    };
   });
 }
 
@@ -235,7 +234,7 @@ function createAnchorCells(sceneId: TerrainBiomeAnchorSceneId) {
     const col = index % TERRAIN_ANCHOR_COLUMNS;
     const row = Math.floor(index / TERRAIN_ANCHOR_COLUMNS);
     const biome = resolveAnchorBiome(sceneId, col, row);
-    return terrainCellOf({
+    return {
       biome,
       col,
       occupied:
@@ -246,7 +245,7 @@ function createAnchorCells(sceneId: TerrainBiomeAnchorSceneId) {
             : col === Math.floor(TERRAIN_ANCHOR_COLUMNS * 0.58) && row === Math.floor(TERRAIN_ANCHOR_ROWS * 0.52),
       previewBiome: biome,
       row,
-    });
+    };
   });
 }
 

@@ -19,6 +19,7 @@ import { getTerrainPropRole } from "./terrain-prop-catalog";
 import type { TerrainCellInput, TerrainPropInstance, TerrainSurfaceSample } from "./terrain-types";
 import { isTerrainWaterBiome, TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 type Animator = ReturnType<typeof createCreatureAnimator>;
 interface WildlifeView {
@@ -270,7 +271,7 @@ export class TerrainWildlife {
       const z = from.z + ((to.z - from.z) * index) / (samples || 1);
       const owner = findNearestTerrainHex(x, z);
       const cell = this.cells.get(terrainCellKey(owner.col, owner.row));
-      if (!cell?.explored || cell.occupied) return false;
+      if (!isExploredCell(cell) || cell.occupied) return false;
       const surface = this.sampleSurface(x, z);
       if (mode === "air") continue;
       if (surface.biome === null || isTerrainWaterBiome(surface.biome) !== (mode === "water")) return false;
