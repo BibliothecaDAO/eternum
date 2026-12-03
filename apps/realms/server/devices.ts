@@ -51,7 +51,8 @@ export const handleDeviceChange = (request: Request, dependencies: DeviceChangeD
 const approveDeviceChange = (request: Request, { auth, db, guardian, accountClassHash }: DeviceChangeDependencies) =>
   Effect.gen(function* () {
     const session = yield* Effect.promise(() => signedInSession(request, auth));
-    if (isSessionRefusal(session)) return yield* new DeviceRequestError({ code: session.error, status: session.status });
+    if (isSessionRefusal(session))
+      return yield* new DeviceRequestError({ code: session.error, status: session.status });
     const realmsId = session.user.realmsId;
     const change = yield* readDeviceChange(request);
     if (!(yield* Effect.promise(() => hasVerifiedSignIn(db, session.user.id)))) {

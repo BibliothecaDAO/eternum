@@ -96,9 +96,8 @@ pass before relying on the backup. A shard's final copy, the one `teardown produ
 `backup.py quiesce PROJECT`: the proxy refuses every write and keeps serving the relay's reads, so the relay drains
 through it. Quiesce refuses a proxy older than that switch: redeploy the shard first. Quiesce is safe to rerun.
 `backup.py reopen PROJECT` opens the proxy's writes again, and `backup.py verify PROJECT DEST` accepts only a copy of a
-chain whose RPC refuses writes now. Stop the
-public RPC during a node outage; callers receive the fixed refusal and must observe their original transaction hash
-before submitting another action.
+chain whose RPC refuses writes now. Stop the public RPC during a node outage; callers receive the fixed refusal and must
+observe their original transaction hash before submitting another action.
 
 To restore, use the recorded image digests, chain archive, database backup and private data archive on fresh volumes.
 Start preparation first: it verifies identity and republishes runtime files. Then start the stack and verify the pinned

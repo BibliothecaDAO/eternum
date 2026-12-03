@@ -338,8 +338,7 @@ const routeShares = async (
     return handleInviteClaimOpen(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares/joined" && request.method === "GET")
     return handleJoinedShare(request, auth, shareWorldOf(env, platform.fetchShard));
-  if (pathname === "/api/shares" && request.method === "GET")
-    return handleShareTally(request, auth, env.DB);
+  if (pathname === "/api/shares" && request.method === "GET") return handleShareTally(request, auth, env.DB);
   if (code && action === "posted" && request.method === "POST") return handleSharePosted(request, auth, env.DB, code);
   if (code && action === "card" && request.method === "PUT")
     return handleShareCardUpload(request, auth, env.DB, env.SHARE_CARDS, code);

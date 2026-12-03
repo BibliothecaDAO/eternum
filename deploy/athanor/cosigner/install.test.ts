@@ -164,7 +164,8 @@ test("install saves the webhook from standard input alone, mode 0600, installs t
   expect(alerts("install")).toEqual({ code: 0, state: "unconfirmed" });
   expect(readFileSync(savedWebhook(), "utf8")).toBe(`${WEBHOOK}\n`);
   expect(statSync(savedWebhook()).mode & 0o777).toBe(0o600);
-  for (const unit of UNITS) expect(readFileSync(installedUnit(unit), "utf8")).toBe(readFileSync(checkoutUnit(unit), "utf8"));
+  for (const unit of UNITS)
+    expect(readFileSync(installedUnit(unit), "utf8")).toBe(readFileSync(checkoutUnit(unit), "utf8"));
   expect(calls()).toContain("systemctl enable --now --quiet payout-alerts.timer");
   expect(calls()).toContain("systemctl start payout-alerts.service");
   expect(calls()).not.toContain("fixture-webhook-token");
