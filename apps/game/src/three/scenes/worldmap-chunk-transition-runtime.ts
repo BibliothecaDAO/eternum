@@ -18,7 +18,6 @@ interface WorldmapChunkTransitionTimeoutRecoveryDecision {
 }
 
 interface RunWorldmapChunkTransitionInput<TResult> {
-  onFinally?: () => void | Promise<void>;
   onTransitionStart?: () => void | Promise<void>;
   yieldFrame?: () => Promise<void>;
   state: WorldmapChunkTransitionRuntimeState;
@@ -119,7 +118,6 @@ async function runBoundedWorldmapChunkTransition<TResult>(
     if (timeoutHandle !== undefined) {
       clearTimeout(timeoutHandle);
     }
-    await input.onFinally?.();
     if (input.state.activePromise === getOwnershipPromise()) {
       input.state.activePromise = null;
       input.state.isTransitioning = false;

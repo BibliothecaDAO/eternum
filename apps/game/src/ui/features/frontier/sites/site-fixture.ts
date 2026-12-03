@@ -1,4 +1,10 @@
-import { BiomeType, BiomeTypeToId, StructureType, TileOccupier } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  BiomeTypeToId,
+  StructureType,
+  TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import { NativeFactStore, nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import {
@@ -14,13 +20,12 @@ import frontierConfig from "../../../../../../../config/generated/frontier.madar
 import { frontierDay } from "../deploy/deploy-fixture";
 import type { SiteAttack } from "./site-card-plan";
 
-const PRECISION = 1_000_000_000n;
 export const SITE = 710;
 export const SITE_TILE = { col: 40, row: 12, alt: false };
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 const troops = (count: bigint, stamina: bigint) => ({
   ...rowFixture.expected.value.troops,
-  count: String(count * PRECISION),
+  count: String(count * RESOURCE_PRECISION_BIGINT),
   stamina: { Inline: { amount: String(stamina), settled_at: "360", remainder: 0 } },
 });
 
@@ -99,7 +104,7 @@ export const campBeside = (
       game_id: 1,
       entity_id: entityId,
       category: SITE_CATEGORY[kind],
-      initial_guard_count: String(guardCount * PRECISION),
+      initial_guard_count: String(guardCount * RESOURCE_PRECISION_BIGINT),
       ...SITE_TILE,
       clear: null,
     }),
@@ -156,7 +161,7 @@ export const campBeside = (
  */
 export const frontierCombatRules = () => {
   const { damage, stamina } = frontierConfig.configuration.troop;
-  const units = (amount: number) => String(Math.round(amount * Number(PRECISION)));
+  const units = (amount: number) => String(Math.round(amount * Number(RESOURCE_PRECISION_BIGINT)));
   return {
     troop_damage_config: {
       damage_biome_bonus_num: damage.damageBiomeBonusNum,
@@ -221,7 +226,7 @@ export const blightglowRift = ({
     }),
     set("0x74", "ExplorerTroops", {
       ...wire(army),
-      troops: { ...wire(army.troops), count: String(armyTroops * PRECISION), stamina: { Slot: 0 } },
+      troops: { ...wire(army.troops), count: String(armyTroops * RESOURCE_PRECISION_BIGINT), stamina: { Slot: 0 } },
     }),
     set("0x9", "ArmySlot", {
       game_id: 1,
@@ -287,7 +292,12 @@ export const otherArmyAt = (store: ReturnType<typeof campBeside>["store"], col: 
     {
       model: "ExplorerTroops",
       key: "0x90",
-      value: wire({ ...mine, explorer_id: 301, owner: 9, troops: { ...mine.troops, count: 300n * PRECISION } }),
+      value: wire({
+        ...mine,
+        explorer_id: 301,
+        owner: 9,
+        troops: { ...mine.troops, count: 300n * RESOURCE_PRECISION_BIGINT },
+      }),
     },
     {
       model: "TileOccupancy",

@@ -1,4 +1,11 @@
-import type { WorldmapForceRefreshReason } from "../perf/worldmap-render-diagnostics";
+export type WorldmapForceRefreshReason =
+  | "default"
+  | "visibility_recovery"
+  | "hydrated_chunk"
+  | "terrain_self_heal"
+  | "offscreen_chunk"
+  | "shortcut"
+  | "manager_recovery";
 
 interface ChunkSwitchPosition {
   x: number;

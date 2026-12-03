@@ -46,7 +46,6 @@ import type WorldmapScene from "@/three/scenes/worldmap";
 import type { TransitionManager } from "@/three/managers/transition-manager";
 import { createPipelineCompiler } from "@/three/pipeline-compiler";
 
-const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 const GRAPHICS_DEV_ENABLED = DEV_MODE_ENABLED;
 
 type RendererBackendRuntime = RendererBackend & { renderer: RendererSurfaceLike };
@@ -101,7 +100,6 @@ export default class GameRenderer {
       addWindowListener: (type, listener) => window.addEventListener(type, listener),
       createFolder: (name) => trackGuiFolder(this.guiFolders, createGuiFolder(name)),
       isGraphicsDevEnabled: !!GRAPHICS_DEV_ENABLED,
-      isMemoryMonitoringEnabled: MEMORY_MONITORING_ENABLED,
       isMobileDevice: this.isMobileDevice,
       ownPage: (owns) => this.ownPage(owns),
       rendererOwner: this,

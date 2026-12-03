@@ -1,4 +1,5 @@
 import { shouldRunManagerUpdate } from "../scenes/worldmap-chunk-transition";
+import { readChunkKey } from "../utils/chunk-geometry";
 
 export const MANAGER_UNCOMMITTED_CHUNK = "null";
 
@@ -27,12 +28,7 @@ export function isCommittedManagerChunk(chunkKey: string | null | undefined): ch
     return false;
   }
 
-  const [startRow, startCol, extra] = chunkKey.split(",");
-  if (extra !== undefined) {
-    return false;
-  }
-
-  return Number.isFinite(Number(startRow)) && Number.isFinite(Number(startCol));
+  return readChunkKey(chunkKey) !== null;
 }
 
 export function shouldAcceptManagerChunkRequest(input: {

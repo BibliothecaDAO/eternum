@@ -1,7 +1,7 @@
 import { UNKNOWN } from "@bibliothecadao/types";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
-import { useEffect, useState } from "react";
+import { useWallClockSeconds } from "@/shell/use-now";
 
 const formatAge = (timestamp: number, now: number): string => {
   if (!timestamp) return UNKNOWN;
@@ -21,11 +21,7 @@ export const DevSyncOverlay = () => {
   const reconnects = useConnectionStore((state) => state.reconnects);
   const failedAttempts = useConnectionStore((state) => state.failedAttempts);
 
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useWallClockSeconds() * 1000;
 
   if (!DEV_MODE_ENABLED) return null;
 

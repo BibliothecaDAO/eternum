@@ -1,5 +1,5 @@
 import { learnResearch, researchTier } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
@@ -9,7 +9,7 @@ import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing
 import { balancesPaid } from "../../testing/frontier/spire-scenario";
 
 /** Essence enough for every tier the realm can research today (2,000 a tier on the day-end lab's prices). */
-const ESSENCE_HELD = 20_000n * BigInt(RESOURCE_PRECISION);
+const ESSENCE_HELD = 20_000n * RESOURCE_PRECISION_BIGINT;
 
 export const researchScenario = (): LabScenario => {
   const actions = actionsScenario();

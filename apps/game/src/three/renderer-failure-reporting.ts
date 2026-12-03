@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react";
 import { formatReadableErrorForConsole } from "@/utils/error-message";
 import { appendConsoleFields } from "@/utils/console-message";
 
@@ -26,14 +25,6 @@ export function reportRendererFrameFailure(error: unknown, context: RendererFail
       error: formatRendererErrorForLog(normalizedError),
     }),
   );
-  captureRendererFailure(normalizedError, {
-    fingerprint: ["renderer-frame-error", rendererMode, normalizedError.name, normalizedError.message],
-    tags: {
-      "renderer.backend": rendererMode,
-      "renderer.failure_kind": "frame_error",
-      "renderer.scene": sceneName,
-    },
-  });
 }
 
 export function reportRendererDeviceLoss(event: RendererDeviceLostEvent, input: { recoveryAttempted: boolean }): void {
@@ -49,14 +40,6 @@ export function reportRendererDeviceLoss(event: RendererDeviceLostEvent, input: 
       error: formatRendererErrorForLog(error),
     }),
   );
-  captureRendererFailure(error, {
-    fingerprint: ["renderer-device-lost", event.activeMode],
-    tags: {
-      "renderer.backend": event.activeMode,
-      "renderer.failure_kind": "device_lost",
-      "renderer.recovery_attempted": recoveryAttempted,
-    },
-  });
 }
 
 export function reportRendererValidationError(message: string | undefined, activeMode: RendererActiveMode): void {
@@ -69,13 +52,6 @@ export function reportRendererValidationError(message: string | undefined, activ
       error: formatRendererErrorForLog(error),
     }),
   );
-  captureRendererFailure(error, {
-    fingerprint: ["renderer-validation-error", activeMode, error.message],
-    tags: {
-      "renderer.backend": activeMode,
-      "renderer.failure_kind": "validation_error",
-    },
-  });
 }
 
 export function reportRendererRecoveryFailure(error: unknown, lostMode: RendererActiveMode): void {
@@ -88,13 +64,6 @@ export function reportRendererRecoveryFailure(error: unknown, lostMode: Renderer
       error: formatRendererErrorForLog(normalizedError),
     }),
   );
-  captureRendererFailure(normalizedError, {
-    fingerprint: ["renderer-recovery-failed", lostMode, normalizedError.name, normalizedError.message],
-    tags: {
-      "renderer.backend": lostMode,
-      "renderer.failure_kind": "recovery_failed",
-    },
-  });
 }
 
 function normalizeRendererError(error: unknown, fallbackMessage: string): Error {
@@ -108,26 +77,4 @@ function normalizeRendererError(error: unknown, fallbackMessage: string): Error 
 
 function formatRendererErrorForLog(error: Error): string {
   return formatReadableErrorForConsole(error).replace(/\s+/g, " ").trim();
-}
-
-function captureRendererFailure(
-  error: Error,
-  context: {
-    fingerprint: string[];
-    tags: Record<string, string>;
-  },
-): void {
-  try {
-    Sentry.captureException(error, {
-      fingerprint: context.fingerprint,
-      tags: context.tags,
-    });
-  } catch (captureError) {
-    console.error(
-      appendConsoleFields("[RendererFailure]", {
-        kind: "sentry_capture_failed",
-        error: formatReadableErrorForConsole(captureError),
-      }),
-    );
-  }
 }

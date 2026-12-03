@@ -1,5 +1,5 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { loadGameRouteForPlayEntry } from "./game-entry-preload";
@@ -13,21 +13,18 @@ import { InGameShopCheckoutHost } from "./shell/shop/shop-checkout-drawer";
 import { PlayRouteDoorway } from "./ui/features/game-entry/doorway/play-route-doorway";
 import { GameEntryModal } from "./ui/features/game-entry/game-entry-modal";
 import { useBootDocumentState } from "./ui/modules/boot-loader";
-import { getRandomBackgroundImage } from "./ui/utils/utils";
 import { resolveSpectateIntent } from "./utils/spectator-session";
 
 const LazyGameRoute = lazy(loadGameRouteForPlayEntry);
 
 /** Everything under `/g/:chain/:game`: the entry into a game, then its scenes. */
 export const GameClientApp = () => {
-  const [backgroundImage] = useState(() => getRandomBackgroundImage());
-
   return (
     <GameplayAccountSync>
       <LocalNotificationLifecycle />
       <Routes>
         <Route index element={<GameEntryRoute />} />
-        <Route path=":scene" element={<GameRouteShell backgroundImage={backgroundImage} />} />
+        <Route path=":scene" element={<GameRouteShell />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </GameplayAccountSync>
@@ -57,7 +54,7 @@ const GameEntryRoute = () => {
   );
 };
 
-const GameRouteShell = ({ backgroundImage }: { backgroundImage: string }) => {
+const GameRouteShell = () => {
   const location = useLocation();
   const showBlankOverlay = useUIStore((state) => state.showBlankOverlay);
   // A realm opened without the map (the map could not be drawn) is a hand-off too: it is not sent back to the map.
@@ -84,7 +81,7 @@ const GameRouteShell = ({ backgroundImage }: { backgroundImage: string }) => {
         />
       }
     >
-      <LazyGameRoute backgroundImage={backgroundImage} />
+      <LazyGameRoute />
       <InGameShopCheckoutHost />
     </Suspense>
   );

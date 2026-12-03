@@ -3,6 +3,7 @@
  * raw world-floor math.  No THREE / browser dependencies.
  */
 import { worldHexAt } from "../world-origin";
+import { chunkKeyOf } from "../utils/chunk-geometry";
 
 // ── public interfaces ───────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ export function resolveChunkKeyFromHex(
 ): { startCol: number; startRow: number; chunkKey: string } {
   const startCol = Math.floor(col / chunkSize) * chunkSize;
   const startRow = Math.floor(row / chunkSize) * chunkSize;
-  return { startCol, startRow, chunkKey: `${startRow},${startCol}` };
+  return { startCol, startRow, chunkKey: chunkKeyOf(startRow, startCol) };
 }
 
 // ── main entry point ────────────────────────────────────────────────────────

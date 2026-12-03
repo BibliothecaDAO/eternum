@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { readBaneDay, readBaneEffects } from "./banes";
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { FRAGMENT_SPEND_COMMANDS, RESOURCE_PRECISION, ResourcesIds, worldBanes } from "@bibliothecadao/types";
+import { FRAGMENT_SPEND_COMMANDS, ResourcesIds, worldBanes, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import {
   nativeBaneConstants,
   nativeFragmentConstants,
@@ -121,7 +121,7 @@ describe("daily quest facts", () => {
           bane: null,
           state: "running",
           receipts: { ordinary: undefined, bonus: undefined },
-          reward: { labor: 1000n * BigInt(RESOURCE_PRECISION), essence: 1500n * BigInt(RESOURCE_PRECISION) },
+          reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
         },
       },
     });
@@ -140,7 +140,7 @@ describe("daily quest facts", () => {
       quest: { name: "Cartographers" },
       bane: null,
       receipts: { ordinary: undefined, bonus: undefined },
-      reward: { labor: 1000n * BigInt(RESOURCE_PRECISION), essence: 1500n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
     });
     store.applyFacts([
       {
@@ -158,7 +158,7 @@ describe("daily quest facts", () => {
     ]);
     expect(read()?.reading.known).toMatchObject({
       state: "collected",
-      reward: { labor: 1000n * BigInt(RESOURCE_PRECISION), essence: 1500n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
       receipts: { ordinary: { amount: 1_000_000_000_000n, essence: 1_500_000_000_000n } },
     });
   });
@@ -201,7 +201,7 @@ describe("daily quest facts", () => {
       progress(15 * level, level);
       store.applyFacts(held.map((name) => ROWS[name]));
       const paid = (base: number) =>
-        BigInt((base * 2 ** (level - 1) * (100 + percent)) / 100) * BigInt(RESOURCE_PRECISION);
+        BigInt((base * 2 ** (level - 1) * (100 + percent)) / 100) * RESOURCE_PRECISION_BIGINT;
       expect(read()?.reading.known).toMatchObject({
         reward: { labor: paid(1000), essence: paid(1500) },
         boost: source === null ? null : { source, percent },
@@ -217,7 +217,7 @@ describe("daily quest facts", () => {
     ]);
     expect(read()?.reading.known).toMatchObject({
       target: 30n,
-      reward: { labor: 2000n * BigInt(RESOURCE_PRECISION), essence: 3000n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
       boost: null,
     });
   });
@@ -323,8 +323,8 @@ function worldQuestFixture() {
           home: 7,
           day: BANE_DAY,
           account: "0x111",
-          amount: BigInt(labor) * BigInt(RESOURCE_PRECISION),
-          essence: BigInt(essence) * BigInt(RESOURCE_PRECISION),
+          amount: BigInt(labor) * RESOURCE_PRECISION_BIGINT,
+          essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
         },
       },
     ]);
@@ -339,7 +339,7 @@ describe("recorded bane quest rewards", () => {
       target: 2500n,
       state: "running",
       bane: { type: "world", required: 2, completed: 0 },
-      reward: { labor: 1000n * BigInt(RESOURCE_PRECISION), essence: 1500n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
     });
     finish();
     win();
@@ -348,7 +348,7 @@ describe("recorded bane quest rewards", () => {
       target: 2500n,
       state: "done",
       bane: { type: "world", required: 2, completed: 2 },
-      reward: { labor: 2000n * BigInt(RESOURCE_PRECISION), essence: 3000n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
     });
   });
 
@@ -360,13 +360,13 @@ describe("recorded bane quest rewards", () => {
     win();
     expect(read()?.reading.known).toMatchObject({
       state: "again",
-      reward: { labor: 1000n * BigInt(RESOURCE_PRECISION), essence: 1500n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
     });
     receipt("BaneGrant", 250, 500);
     expect(read()?.reading.known).toMatchObject({
       state: "collected",
-      reward: { labor: 1250n * BigInt(RESOURCE_PRECISION), essence: 2000n * BigInt(RESOURCE_PRECISION) },
-      receipts: { bonus: { amount: 250n * BigInt(RESOURCE_PRECISION), essence: 500n * BigInt(RESOURCE_PRECISION) } },
+      reward: { labor: 1250n * RESOURCE_PRECISION_BIGINT, essence: 2000n * RESOURCE_PRECISION_BIGINT },
+      receipts: { bonus: { amount: 250n * RESOURCE_PRECISION_BIGINT, essence: 500n * RESOURCE_PRECISION_BIGINT } },
     });
   });
 
@@ -381,7 +381,7 @@ describe("recorded bane quest rewards", () => {
     win();
     expect(read()?.reading.known).toMatchObject({
       target: 6000n,
-      reward: { labor: 6000n * BigInt(RESOURCE_PRECISION), essence: 9000n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 6000n * RESOURCE_PRECISION_BIGINT, essence: 9000n * RESOURCE_PRECISION_BIGINT },
     });
   });
 
@@ -416,7 +416,7 @@ describe("recorded bane quest rewards", () => {
       bane: { type: "team", source: 2 },
       target: 3n,
       state: "done",
-      reward: { labor: 1000n * BigInt(RESOURCE_PRECISION), essence: 1500n * BigInt(RESOURCE_PRECISION) },
+      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
     });
     receipt("LaborGrant");
     expect(read()?.reading.known?.state).toBe("collected");
@@ -863,10 +863,9 @@ describe("daily quest fragment drip", () => {
 });
 
 describe("quest reward storage overflow", () => {
-  const precision = BigInt(RESOURCE_PRECISION);
   const reward = (labor: number, essence = 1500) => ({
-    labor: BigInt(labor) * precision,
-    essence: BigInt(essence) * precision,
+    labor: BigInt(labor) * RESOURCE_PRECISION_BIGINT,
+    essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
   });
 
   function cappedFixture(laborBalance: bigint, storerooms = 0) {
@@ -887,7 +886,7 @@ describe("quest reward storage overflow", () => {
           kingdom_resource_cap: 20000,
           empire_resource_cap: 40000,
           storage_step_bps: 5000,
-          ration_step: precision / 4n,
+          ration_step: RESOURCE_PRECISION_BIGINT / 4n,
         },
       },
       {
@@ -915,37 +914,44 @@ describe("quest reward storage overflow", () => {
       {
         model: "ResourceBalance",
         key: "0xe005",
-        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: 5000n * precision },
+        value: {
+          game_id: 1,
+          entity_id: 7,
+          resource_type: ResourcesIds.Essence,
+          balance: 5000n * RESOURCE_PRECISION_BIGINT,
+        },
       },
     ] as never);
     return store;
   }
 
   it("reports exact lost labor at cap, partial overflow, and zero when room or storerooms fit the reward", () => {
-    expect(questRewardOverflow(cappedFixture(5000n * precision), 1, 7, reward(1500), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(5000n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100)).toEqual({
       labor: 1500,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(4200n * precision), 1, 7, reward(1500), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(4200n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100)).toEqual({
       labor: 700,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(500n * precision), 1, 7, reward(1500), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(500n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100)).toEqual({
       labor: 0,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(5000n * precision, 1), 1, 7, reward(1500), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(5000n * RESOURCE_PRECISION_BIGINT, 1), 1, 7, reward(1500), 100)).toEqual({
       labor: 0,
       essence: 0,
     });
   });
 
   it("ignores sub-unit dust and handles double Bane rewards or missing board rules safely", () => {
-    expect(questRewardOverflow(cappedFixture(3500n * precision + 400_000_000n), 1, 7, reward(1500), 100)).toEqual({
+    expect(
+      questRewardOverflow(cappedFixture(3500n * RESOURCE_PRECISION_BIGINT + 400_000_000n), 1, 7, reward(1500), 100),
+    ).toEqual({
       labor: 0,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(3000n * precision), 1, 7, reward(3000), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(3000n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(3000), 100)).toEqual({
       labor: 1000,
       essence: 0,
     });

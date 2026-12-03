@@ -1,6 +1,6 @@
 import type { NativeFactStore } from "../client/native-fact-store";
 import { div, mul, ONE, unscaled, type Fixed } from "./cubit-fixed";
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import {
   nativeOathConstants as oathRules,
@@ -76,7 +76,7 @@ export function chooseOath(
 
 export function oathDeepLossPerTick(oaths: number, base: bigint): bigint {
   if (!holdsOath(oaths, oathRules.VITRIOL)) return base;
-  const reduction = BigInt(oathRules.VITRIOL_TROOPS_PER_TICK) * BigInt(RESOURCE_PRECISION);
+  const reduction = BigInt(oathRules.VITRIOL_TROOPS_PER_TICK) * RESOURCE_PRECISION_BIGINT;
   return base > reduction ? base - reduction : 0n;
 }
 
@@ -88,8 +88,10 @@ export function oathSkillMultiplier(oaths: number, barAfterCost: bigint): Fixed 
 
 export function oathTwinDamage(oaths: number, companionDamage: bigint): bigint {
   if (!holdsOath(oaths, oathRules.TWINS)) return 0n;
-  const precision = BigInt(RESOURCE_PRECISION);
-  return ((companionDamage * BigInt(oathRules.TWINS_DAMAGE_PERCENT)) / 100n / precision) * precision;
+  return (
+    ((companionDamage * BigInt(oathRules.TWINS_DAMAGE_PERCENT)) / 100n / RESOURCE_PRECISION_BIGINT) *
+    RESOURCE_PRECISION_BIGINT
+  );
 }
 
 export function oathFuryRefund(oaths: number, cost: number): number {

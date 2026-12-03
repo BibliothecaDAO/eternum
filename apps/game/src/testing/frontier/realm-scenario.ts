@@ -5,6 +5,7 @@ import {
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import type { LabFact, LabScenario } from "@/testing/frontier/facts";
@@ -28,9 +29,9 @@ const FIRST_RING = [
 ];
 
 /** Each castle level's price in labor, which the castle card reads (the HUD fixture's wheat price is none it takes). */
-const levelPrice = (level: number) => BigInt(level * 3_000) * BigInt(RESOURCE_PRECISION);
+const levelPrice = (level: number) => BigInt(level * 3_000) * RESOURCE_PRECISION_BIGINT;
 /** Labor for every level up to an Empire (3,000 + 6,000 + 9,000), so each board size can be walked in the realm view. */
-const LABOR_HELD = 18_000n * BigInt(RESOURCE_PRECISION);
+const LABOR_HELD = 18_000n * RESOURCE_PRECISION_BIGINT;
 
 /**
  * The spire's game with realm 7 a full Settlement: its six first-ring plots built and the labor to raise it to an Empire. The chain
@@ -166,7 +167,7 @@ export const realmWorldScenario = (): LabScenario => {
       game_id: 1,
       entity_id: 7,
       resource_type: resourceType,
-      balance: String(amount * BigInt(RESOURCE_PRECISION)),
+      balance: String(amount * RESOURCE_PRECISION_BIGINT),
     },
   });
   const knightRecipe = race.store.require("ProductionRecipe", { game_id: 1, resource_type: ResourcesIds.Knight });

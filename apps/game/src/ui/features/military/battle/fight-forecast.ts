@@ -1,8 +1,8 @@
 import type { FightForecast } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, formatCount } from "@bibliothecadao/types";
+import { formatCount, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 /** Whole troops from a scaled count, as the contract counts them. */
-export const wholeTroops = (scaled: bigint): number => Number(scaled / BigInt(RESOURCE_PRECISION));
+export const wholeTroops = (scaled: bigint): number => Number(scaled / RESOURCE_PRECISION_BIGINT);
 
 /**
  * What the whole fight takes, the one part of it the casualty lines do not show: "2 exchanges · 60 stamina", "Out of

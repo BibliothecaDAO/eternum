@@ -2,13 +2,12 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { siteKindOf } from "@bibliothecadao/eternum";
 import type { HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
-import { ResourcesIds, StructureType, TileOccupier } from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
-const PRECISION = 1_000_000_000n;
 /** The camp the army cleared before the fight. */
 const CLEARED_CAMP = 711;
 /** How long both stay on battle cooldown after the fight: longer than a session. */
@@ -32,7 +31,7 @@ export const afterBattleScenario = (): LabScenario => {
   const cooldownEnd = Math.floor(Date.now() / 1_000) + COOLDOWN_SECONDS;
   const afterTheFight = (count: bigint) => ({
     ...army.troops,
-    count: count * PRECISION,
+    count: count * RESOURCE_PRECISION_BIGINT,
     battle_cooldown_end: cooldownEnd,
   });
   store.applyFacts([
@@ -48,7 +47,7 @@ export const afterBattleScenario = (): LabScenario => {
         game_id: 1,
         entity_id: FAR_SITE,
         category: StructureType.Camp,
-        initial_guard_count: 2_400n * PRECISION,
+        initial_guard_count: 2_400n * RESOURCE_PRECISION_BIGINT,
         alt: false,
         col: 9,
         row: ruinTile.row,
@@ -124,8 +123,8 @@ const fight = (
     player,
     category: "Knight",
     tier: "T2",
-    before: String(before * PRECISION),
-    after: String(after * PRECISION),
+    before: String(before * RESOURCE_PRECISION_BIGINT),
+    after: String(after * RESOURCE_PRECISION_BIGINT),
     roll: 0,
   });
   return {
@@ -167,7 +166,7 @@ export const fightScenario = (): LabScenario => {
     ...siteAt(
       store,
       besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!),
-      { ...army.troops, count: 999n * PRECISION },
+      { ...army.troops, count: 999n * RESOURCE_PRECISION_BIGINT },
       StructureType.Ruin,
     ),
     { model: "RuinRelic", key: "0x1abf0", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 2 } },
@@ -252,14 +251,14 @@ export const clearedCampAt = (
     game_id: 1,
     entity_id: camp.entityId,
     category: StructureType.Camp,
-    initial_guard_count: 1_600n * PRECISION,
+    initial_guard_count: 1_600n * RESOURCE_PRECISION_BIGINT,
     alt: false,
     col: tile.col,
     row: tile.row,
     clear: {
       explorer_id: SPIRE_ARMY,
       home_id: 7,
-      reward: { resource_type: ResourcesIds.Essence, amount: 4_800n * PRECISION },
+      reward: { resource_type: ResourcesIds.Essence, amount: 4_800n * RESOURCE_PRECISION_BIGINT },
     },
   }),
 });
@@ -298,7 +297,7 @@ export const siteAt = (
       game_id: 1,
       entity_id: SITE,
       category,
-      initial_guard_count: 3_000n * PRECISION,
+      initial_guard_count: 3_000n * RESOURCE_PRECISION_BIGINT,
       alt: false,
       ...tile,
       clear: null,

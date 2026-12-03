@@ -1,4 +1,3 @@
-import { CameraView } from "../scenes/camera-view";
 import { HexPosition, ID } from "@bibliothecadao/types";
 import {
   didChangeHoverLabelRenderState,
@@ -64,17 +63,14 @@ export class HoverLabelManager {
 
   private currentHoveredHex: HexPosition | null = null;
   private activeLabels: Partial<Record<HoverLabelType, ID>> = {};
-  private lastCameraView: CameraView;
 
   constructor(
     controllers: HoverLabelControllers,
     getHexagonEntityFn: (hexCoords: HexPosition) => HexagonEntities,
-    initialCameraView: CameraView = CameraView.Medium,
     private readonly markLabelsDirty: () => void = () => {},
   ) {
     this.controllers = controllers;
     this.getHexagonEntity = getHexagonEntityFn;
-    this.lastCameraView = initialCameraView;
   }
 
   /**
@@ -122,14 +118,6 @@ export class HoverLabelManager {
 
     this.currentHoveredHex = null;
     this.markDirtyIfLabelsNeedRender(labelsNeedRender);
-  }
-
-  /**
-   * Keep track of camera view to stay API-compatible with existing callers.
-   */
-  updateCameraView(newCameraView: CameraView): void {
-    // Labels are now driven purely by hover state; camera view changes are handled by the entity managers.
-    this.lastCameraView = newCameraView;
   }
 
   public hasActiveLabels(): boolean {

@@ -1,6 +1,6 @@
 import { DAYS_PER_BAG, seasonSeconds } from "@bibliothecadao/eternum";
 import { deepCenter, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { aspects, ordersOfAspect, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
+import { aspects, ordersOfAspect, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { deepScenario } from "./deep-scenario";
 import { LAB_LINKED_WALLET, wire, type LabScenario } from "@/testing/frontier/facts";
 import { labQuestRulesFact } from "./quest-scenario";
@@ -42,8 +42,8 @@ export function raceScenario(finished = false): LabScenario {
       value: wire({
         game_id: 1,
         entity_id: home.home,
-        glory: BigInt(index === 0 ? 1250 : 3750) * BigInt(RESOURCE_PRECISION),
-        contribution: BigInt(index === 0 ? 1300 : 3900) * BigInt(RESOURCE_PRECISION),
+        glory: BigInt(index === 0 ? 1250 : 3750) * RESOURCE_PRECISION_BIGINT,
+        contribution: BigInt(index === 0 ? 1300 : 3900) * RESOURCE_PRECISION_BIGINT,
       }),
     }),
   );
@@ -146,8 +146,8 @@ function rivalMembers(model: NativeRows["Structure"]): GameSyncFact[] {
         value: wire({
           game_id: 1,
           entity_id: home,
-          glory: BigInt(glory) * BigInt(RESOURCE_PRECISION),
-          contribution: BigInt(glory) * BigInt(RESOURCE_PRECISION),
+          glory: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
+          contribution: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
         }),
       },
     ]),
@@ -175,8 +175,8 @@ function battleHistory(now: number, center: { col: number; row: number }) {
     player: players[home],
     category: "Knight",
     tier: "T1",
-    before: `0x${(BigInt(before) * BigInt(RESOURCE_PRECISION)).toString(16)}`,
-    after: `0x${(BigInt(after) * BigInt(RESOURCE_PRECISION)).toString(16)}`,
+    before: `0x${(BigInt(before) * RESOURCE_PRECISION_BIGINT).toString(16)}`,
+    after: `0x${(BigInt(after) * RESOURCE_PRECISION_BIGINT).toString(16)}`,
     roll: 0,
   });
   let at = now;

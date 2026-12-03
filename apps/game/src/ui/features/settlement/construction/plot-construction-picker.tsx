@@ -78,7 +78,7 @@ export function PlotConstructionPicker(target: PlotConstructionTarget) {
         ) : (
           <GroupRows label={group.label} buildings={group.buildings} chosen={choice?.type} onChoose={setChosen} />
         ))}
-      {choice && <Chosen choice={choice} form={form} entityId={target.entityId} />}
+      {choice && <Chosen choice={choice} form={form} />}
     </div>
   );
 }
@@ -174,7 +174,7 @@ const GroupRows = ({
 );
 
 /** The chosen building whole, as its hover writes it, then Build, or the reason it cannot rise. */
-const Chosen = ({ choice, form, entityId }: { choice: Choice; form: Form; entityId: number }) => (
+const Chosen = ({ choice, form }: { choice: Choice; form: Form }) => (
   <div className="flex flex-col gap-2 rounded-hud-control border border-hud-line bg-hud-well p-3">
     <div className="flex items-start gap-3">
       <BuildingThumbnail building={choice.type} alt="" className="size-16 object-contain" />
@@ -182,7 +182,6 @@ const Chosen = ({ choice, form, entityId }: { choice: Choice; form: Form; entity
         name={choice.label}
         building={choice.type}
         resource={getProducedResource(choice.type)}
-        entityId={entityId}
         useSimpleCost={form.useSimpleCost}
         gives={choice.gives}
         requirements={choice.requirements}

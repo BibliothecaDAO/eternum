@@ -1,5 +1,5 @@
 import { NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { type LabFact, wire } from "@/testing/frontier/facts";
 
@@ -60,7 +60,7 @@ function startingBalances(home: bigint): LabFact[] {
         game_id: 1,
         entity_id: home,
         resource_type: resource,
-        balance: BigInt(amount) * BigInt(RESOURCE_PRECISION),
+        balance: BigInt(amount) * RESOURCE_PRECISION_BIGINT,
       }),
     }),
   );

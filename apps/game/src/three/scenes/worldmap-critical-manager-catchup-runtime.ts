@@ -13,17 +13,8 @@ interface WorldmapCriticalManagerCatchUpTask {
 }
 
 interface RunWorldmapCriticalManagerCatchUpInput {
-  context: {
-    chunkKey: string;
-    transitionToken: number;
-    triggerReason: string;
-  };
-  log?: (message: string) => void;
   managers: WorldmapCriticalManagerCatchUpTask[];
   timeoutMs: number;
-  now?: () => number;
-  setTimeoutFn?: (callback: () => void, timeoutMs: number) => ReturnType<typeof setTimeout>;
-  clearTimeoutFn?: (handle: ReturnType<typeof setTimeout>) => void;
 }
 
 interface FailedWorldmapCriticalManagerCatchUp {
@@ -80,21 +71,7 @@ async function settleCriticalManagerCatchUp(
   manager: WorldmapCriticalManagerCatchUpTask,
   input: RunWorldmapCriticalManagerCatchUpInput,
 ): Promise<FailedWorldmapCriticalManagerCatchUp | null> {
-  const now = input.now ?? (() => performance.now());
-  const prewarmFailure = await prewarmCriticalManager(manager);
-  const startedAt = now();
-  const result = prewarmFailure ?? (await settleCriticalManagerPromise(manager, input));
-  const durationMs = now() - startedAt;
-  // Console reporting is caller-injected (DEV-gated at the call site); there is
-  // no production fallback — perf lines never leak into shipped builds.
-  const log = input.log;
-  if (log) {
-    log(
-      `[WorldmapPerf] critical ${manager.label} manager catch-up ` +
-        `chunk=${input.context.chunkKey} transition=${input.context.transitionToken} ` +
-        `trigger=${input.context.triggerReason} ${result.status} after ${Math.round(durationMs)}ms of sliced wall time`,
-    );
-  }
+  const result = (await prewarmCriticalManager(manager)) ?? (await settleCriticalManagerPromise(manager, input));
   if (result.status === "converged") {
     return null;
   }
@@ -123,8 +100,6 @@ async function settleCriticalManagerPromise(
   manager: WorldmapCriticalManagerCatchUpTask,
   input: RunWorldmapCriticalManagerCatchUpInput,
 ): Promise<CriticalManagerCatchUpResult> {
-  const setTimeoutFn = input.setTimeoutFn ?? ((callback, timeoutMs) => setTimeout(callback, timeoutMs));
-  const clearTimeoutFn = input.clearTimeoutFn ?? ((handle) => clearTimeout(handle));
   let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
 
   const settled = runCriticalManagerCatchUpTask(manager).then(
@@ -137,7 +112,7 @@ async function settleCriticalManagerPromise(
   }
 
   const timeout = new Promise<CriticalManagerCatchUpResult>((resolve) => {
-    timeoutHandle = setTimeoutFn(
+    timeoutHandle = setTimeout(
       () =>
         resolve({
           status: "timed_out",
@@ -151,7 +126,7 @@ async function settleCriticalManagerPromise(
     return await Promise.race([settled, timeout]);
   } finally {
     if (timeoutHandle !== null) {
-      clearTimeoutFn(timeoutHandle);
+      clearTimeout(timeoutHandle);
     }
   }
 }

@@ -88,9 +88,8 @@ Each item makes a form below untrue or gets the app rejected. Items 1 to 6 block
 
    The review notes (section 5.3) name none of these. Add each to them only after a signed build proves it.
 
-6. **Error reporting is off in production, and the answers assume it.** `deploy/first/publish.ts:144` publishes the
-   client with `VITE_PUBLIC_SENTRY_DSN: ""`, so no diagnostics leave the device. #5194 lists Sentry diagnostics. Declare
-   them only once a DSN ships; section 2.4 lists what changes then.
+6. **The client has no error reporting, and the answers assume it.** No diagnostics leave the device. #5194 lists Sentry
+   diagnostics; declare none.
 7. **The app has real-value features** (`apps/game-docs/docs/pages/account/lords.mdx`, `frontier/chests.mdx`,
    `account/payout-wallet.mdx`):
    - Blitz entries are paid in LORDS, and win LORDS prizes and a chest drawn by chance;
@@ -136,8 +135,8 @@ and no account, so a registration still on its way is refused. It goes at the fi
 (`apps/realms/server/push-subscription-store.ts:7`, `:98`).
 
 Not collected: phone number, postal address, contacts, photos, files, precise or approximate location, health, browsing
-or search history, advertising ids, and installed apps. There are no ads and no analytics SDK: the only reporting SDK,
-`@sentry/react` in `apps/game/package.json`, is off in production (item 6 of section 1).
+or search history, advertising ids, and installed apps. There are no ads, no analytics SDK and no error-reporting SDK
+(item 6 of section 1).
 
 Others that receive data to run the service, and are therefore service providers, not sharing: Cloudflare (hosting and
 the database, `apps/realms/wrangler.jsonc`), Resend (email, `apps/realms/server/sign-in-codes.ts`), the browser's push
@@ -206,22 +205,6 @@ declaring too much is safe where declaring too little is not.
 
 Export compliance (#5206): the app uses encryption only through the system's HTTPS and passkey APIs, which is exempt.
 Answer **No** to non-exempt encryption (`ITSAppUsesNonExemptEncryption` = `false`).
-
-### 2.4 When error reporting is turned on
-
-Setting `VITE_PUBLIC_SENTRY_DSN` in `deploy/first/publish.ts` starts Sentry with the options in
-`apps/game/src/sentry-config.ts` and `apps/game/src/main.tsx`. Unless `VITE_PUBLIC_SENTRY_*` overrides them, those
-options are: `sendDefaultPii` on (the IP address), traces on every session (`tracesSampleRate` 1), Session Replay on 10%
-of sessions and on every session with an error, and the user set to a hash of the wallet address
-(`apps/game/src/observability/sentry-user-sync.tsx`, `wallet-identity.ts`). Before shipping a DSN:
-
-- Add a privacy policy section on error reports. `publish.ts` requires it in its comment beside the DSN.
-- Play: add App info and performance (Crash logs, Diagnostics, Other app performance data) and App interactions, all for
-  Analytics, and Shared: No (Sentry is a service provider).
-- Apple: add Diagnostics (Crash Data, Performance Data, Other Diagnostic Data) and Usage Data (Product Interaction), for
-  Analytics, Linked to the user. Tracking stays **No**.
-- Or turn replay off and `sendDefaultPii` off through their `VITE_PUBLIC_SENTRY_*` values, and declare only the
-  Diagnostics types.
 
 ## 3. Content and age ratings
 

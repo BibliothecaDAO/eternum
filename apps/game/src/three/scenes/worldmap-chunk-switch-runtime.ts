@@ -1,4 +1,5 @@
 import { resolveChunkReversalRefreshDecision } from "./worldmap-chunk-reversal-policy";
+import { readChunkKey } from "../utils/chunk-geometry";
 
 type ChunkSwitchPosition = {
   x: number;
@@ -15,7 +16,6 @@ interface PrepareWorldmapChunkSwitchRuntimeInput {
   lastChunkSwitchPosition: ChunkSwitchPosition | null;
   pinnedChunkKeys: Set<string>;
   prepareBounds: (input: {
-    hasFiniteOldChunkCoordinates: boolean;
     oldChunkCoordinates: [number, number] | null;
     startCol: number;
     startRow: number;
@@ -29,7 +29,6 @@ interface PrepareWorldmapChunkSwitchRuntimeInput {
 
 interface PrepareWorldmapChunkSwitchRuntimeResult {
   effectiveForce: boolean;
-  hasFiniteOldChunkCoordinates: boolean;
   oldChunk: string;
   oldChunkCoordinates: [number, number] | null;
   previousPinnedChunks: string[];
@@ -49,18 +48,10 @@ export function prepareWorldmapChunkSwitchRuntime(
   });
   const effectiveForce = input.force || reversalRefreshDecision.shouldForceRefresh;
   const previousPinnedChunks = Array.from(input.pinnedChunkKeys);
-  const parsedOldChunkCoordinates = oldChunk !== "null" ? oldChunk.split(",").map(Number) : null;
-  const hasFiniteOldChunkCoordinates =
-    parsedOldChunkCoordinates !== null &&
-    Number.isFinite(parsedOldChunkCoordinates[0]) &&
-    Number.isFinite(parsedOldChunkCoordinates[1]);
-  const oldChunkCoordinates =
-    hasFiniteOldChunkCoordinates && parsedOldChunkCoordinates !== null
-      ? ([parsedOldChunkCoordinates[0], parsedOldChunkCoordinates[1]] as [number, number])
-      : null;
+  const oldOrigin = readChunkKey(oldChunk);
+  const oldChunkCoordinates: [number, number] | null = oldOrigin ? [oldOrigin.startRow, oldOrigin.startCol] : null;
 
   input.prepareBounds({
-    hasFiniteOldChunkCoordinates,
     oldChunkCoordinates,
     startCol: input.startCol,
     startRow: input.startRow,
@@ -78,7 +69,6 @@ export function prepareWorldmapChunkSwitchRuntime(
 
   return {
     effectiveForce,
-    hasFiniteOldChunkCoordinates,
     oldChunk,
     oldChunkCoordinates,
     previousPinnedChunks,

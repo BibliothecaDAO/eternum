@@ -4,7 +4,6 @@ import { MODEL_LOAD_WARNING_MS, warnIfModelLoadStalls } from "../utils/model-loa
 import { runWorldmapCriticalManagerCatchUp } from "./worldmap-critical-manager-catchup-runtime";
 
 const CHUNK_TIMEOUT_MS = 12_000;
-const context = { chunkKey: "24,24", transitionToken: 6, triggerReason: "test" };
 const never = () => new Promise<void>(() => {});
 const after = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -18,7 +17,6 @@ it("lets a model load take longer than the chunk timeout without reporting the m
   const recover = vi.fn();
   const modelsLoaded = after(20_000);
   const failures = runWorldmapCriticalManagerCatchUp({
-    context,
     managers: [
       { label: "structure", prewarm: () => modelsLoaded, run: () => modelsLoaded.then(() => after(100)), recover },
     ],
@@ -34,7 +32,6 @@ it("lets a model load take longer than the chunk timeout without reporting the m
 it("still reports a manager whose own pass stalls once its models are in", async () => {
   const recover = vi.fn();
   const failures = runWorldmapCriticalManagerCatchUp({
-    context,
     managers: [{ label: "structure", prewarm: () => after(5_000), run: never, recover }],
     timeoutMs: CHUNK_TIMEOUT_MS,
   });

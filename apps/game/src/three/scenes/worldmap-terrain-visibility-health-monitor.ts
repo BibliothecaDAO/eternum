@@ -29,7 +29,6 @@ export interface WorldmapTerrainVisibilityHealthMonitorDeps {
   requestChunkRefresh: (force: boolean, reason: WorldmapTerrainRecoveryReason) => number;
   waitForRequestedChunkRefresh: (token: number) => Promise<unknown>;
   emitTelemetry: (event: string, payload: Record<string, unknown>) => void;
-  recordBoundsRecovery: () => void;
   now?: () => number;
 }
 
@@ -131,7 +130,6 @@ export class WorldmapTerrainVisibilityHealthMonitor {
       chunk: currentChunk,
       offscreenChunkFrames: this.offscreenChunkFrames,
     });
-    this.deps.recordBoundsRecovery();
     this.deps.emitTelemetry("self_heal_start", {
       chunk: currentChunk,
       reason: "offscreen",
@@ -183,7 +181,6 @@ export class WorldmapTerrainVisibilityHealthMonitor {
       chunk: currentChunk,
       zeroTerrainFrames: this.zeroTerrainFrames,
     });
-    this.deps.recordBoundsRecovery();
     this.deps.emitTelemetry("self_heal_start", {
       chunk: currentChunk,
       reason: "zero",

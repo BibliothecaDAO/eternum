@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { CallData, type Abi, type AccountInterface, type Call } from "starknet";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { EternumProvider } from "./index";
-import { createSystemCalls } from "@bibliothecadao/types";
+import { createSystemCalls, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 function setup() {
   const provider = new EternumProvider({ world: "0x77", bridge: "0xb1" }, "http://127.0.0.1:1", {
@@ -66,7 +66,7 @@ describe("player command callers", () => {
     const camp = decoded();
     expect(camp.activeVariant()).toBe("RecruitExplorer");
     expect(camp.unwrap().explorer_id).toBe(90n);
-    expect(camp.unwrap().amount).toBe(1000000000n);
+    expect(camp.unwrap().amount).toBe(RESOURCE_PRECISION_BIGINT);
     expect(camp.unwrap().supply_post.unwrap()).toBe(711n);
     await calls.explorer_add({ signer, to_explorer_id: 90, amount: 1000000000 });
     expect(decoded().unwrap().supply_post.isNone()).toBe(true);

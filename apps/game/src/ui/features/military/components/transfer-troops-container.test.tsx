@@ -13,14 +13,13 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { StructureType } from "@bibliothecadao/types";
+import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
 import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
 
-const PRECISION = 1_000_000_000n;
 const HYPERSTRUCTURE = 900;
 const EXPLORER = 201;
 const ARMY = 202;
@@ -29,7 +28,7 @@ const troops = (count: bigint, category = "Knight", tier = "T1") => ({
   ...rowFixture.expected.value.troops,
   category,
   tier,
-  count: String(count * PRECISION),
+  count: String(count * RESOURCE_PRECISION_BIGINT),
   stamina: { Inline: { amount: "100", settled_at: "360", remainder: 0 } },
 });
 

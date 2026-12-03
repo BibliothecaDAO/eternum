@@ -16,3 +16,4 @@ export const GAME_MODE_NAMES = {
   eternum: AGES.eternum.game,
 } as const;
 export type GameModeName = keyof typeof GAME_MODE_NAMES;
+export const GAME_MODES = Object.keys(GAME_MODE_NAMES) as readonly GameModeName[];

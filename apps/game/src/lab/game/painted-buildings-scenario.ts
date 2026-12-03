@@ -6,12 +6,11 @@ import {
   getNeighborHexes,
   TileOccupier,
   StructureType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { packedCounts } from "../../testing/frontier/realm-scenario";
 import { spireScenario } from "../../testing/frontier/spire-scenario";
-
-const GUARD_PRECISION = 1_000_000_000n;
 
 /** A built Kingdom and its nearby sites, using the game's own board, map and placement controls, on the given ground. */
 export const paintedBuildingsScenario = (): LabScenario => {
@@ -122,7 +121,7 @@ export const paintedBuildingsScenario = (): LabScenario => {
   ].entries()) {
     const position = sitePlots[index];
     const entityId = 711 + index;
-    const count = String(guard * GUARD_PRECISION);
+    const count = String(guard * RESOURCE_PRECISION_BIGINT);
     facts.push(
       {
         model: "Structure",

@@ -31,7 +31,6 @@ interface FrameBudgetWorkQueueOptions {
   now?: () => number;
   /** Requests the next drain; returns its cancel. Defaults to the next frame or a timer when frames stop. */
   requestDrain?: (drain: () => Promise<void>) => () => void;
-  onLongTask?: (task: { durationMs: number; owner: string }) => void;
 }
 
 interface QueuedWork {
@@ -43,10 +42,6 @@ const DEFAULT_FRAME_BUDGET_MS = 6;
 const LOADING_FRAME_BUDGET_MS = 24;
 const CRITICAL_BURST_LIMIT = 8;
 const VISIBLE_BURST_LIMIT = 4;
-// A single task is never split, so one oversized task defeats the whole
-// budget. Production callers name each domain task; the lane label is only a
-// fallback for tests and future callers that have not yet supplied one.
-const LONG_TASK_REPORT_MS = 33;
 
 /** Work handed to a disposed queue, or dropped by one: it is never run, and its promise never settles. */
 const DROPPED = new Promise<never>(() => {});
@@ -71,7 +66,6 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
   private readonly isLoading: () => boolean;
   private readonly now: () => number;
   private readonly requestDrainCallback: (drain: () => Promise<void>) => () => void;
-  private readonly onLongTask?: (task: { durationMs: number; owner: string }) => void;
   private cancelDrainRequest: (() => void) | null = null;
   private isDraining = false;
   private isDisposed = false;
@@ -85,7 +79,6 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
     this.isLoading = options.isLoading ?? (() => false);
     this.now = options.now ?? (() => performance.now());
     this.requestDrainCallback = options.requestDrain ?? ((drain) => requestFrameOrTimeout(drain));
-    this.onLongTask = options.onLongTask;
   }
 
   schedule<T>(lane: FrameBudgetWorkLane, work: () => T | Promise<T>, requestedOwner?: string): Promise<T> {
@@ -162,12 +155,7 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
           break;
         }
 
-        const taskStartedAt = this.now();
         await work.run();
-        const taskMs = this.now() - taskStartedAt;
-        if (taskMs >= LONG_TASK_REPORT_MS) {
-          this.onLongTask?.({ durationMs: taskMs, owner: work.owner });
-        }
         if (this.now() - frameStartedAt >= frameBudgetMs) {
           break;
         }

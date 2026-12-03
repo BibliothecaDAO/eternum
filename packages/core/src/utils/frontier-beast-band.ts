@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 
 export type BeastBand = "lowly" | "stronger";
@@ -9,11 +9,10 @@ type BeastBounds = Pick<
 
 /** Initial guard strength identifies the encounter even after casualties. */
 export function beastBand(initialCount: bigint, bounds: BeastBounds): BeastBand {
-  const precision = BigInt(RESOURCE_PRECISION);
-  const weakLower = BigInt(bounds.beast_weak_lower) * precision;
-  const weakUpper = BigInt(bounds.beast_weak_upper) * precision;
-  const strongLower = BigInt(bounds.beast_strong_lower) * precision;
-  const strongUpper = BigInt(bounds.beast_strong_upper) * precision;
+  const weakLower = BigInt(bounds.beast_weak_lower) * RESOURCE_PRECISION_BIGINT;
+  const weakUpper = BigInt(bounds.beast_weak_upper) * RESOURCE_PRECISION_BIGINT;
+  const strongLower = BigInt(bounds.beast_strong_lower) * RESOURCE_PRECISION_BIGINT;
+  const strongUpper = BigInt(bounds.beast_strong_upper) * RESOURCE_PRECISION_BIGINT;
   if (weakLower <= 0n || weakUpper < weakLower || strongLower <= weakUpper || strongUpper < strongLower)
     throw new Error("Beast depth rules require positive, separate strength ranges");
   if (initialCount >= weakLower && initialCount <= weakUpper) return "lowly";

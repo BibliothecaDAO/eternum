@@ -21,7 +21,7 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { ArmyDock, readArmySlots } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
-import { LAYER_NAMES, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { LAYER_NAMES, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { startsOn } from "@/ui/design-system/kit/words";
 
 const BELOW_SURFACE = LAYER_NAMES.slice(1)
@@ -207,7 +207,7 @@ it.each(["phone", "desktop"] as const)(
           game_id: 1,
           entity_id: 7,
           resource_type: ResourcesIds.Knight,
-          balance: String(BigInt(startingKnights) * BigInt(RESOURCE_PRECISION)),
+          balance: String(BigInt(startingKnights) * RESOURCE_PRECISION_BIGINT),
         },
       },
       {
@@ -217,7 +217,7 @@ it.each(["phone", "desktop"] as const)(
           game_id: 1,
           entity_id: 7,
           resource_type: ResourcesIds.Wheat,
-          balance: String(BigInt(startingWheat) * BigInt(RESOURCE_PRECISION)),
+          balance: String(BigInt(startingWheat) * RESOURCE_PRECISION_BIGINT),
         },
       },
     ] as never);

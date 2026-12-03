@@ -340,7 +340,7 @@ only.
 The owner can delete these stored deployment secrets from repository and environment settings; none has a workflow
 reader: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `L2_RPC_URL`, `BETTER_AUTH_SECRET`, `OPERATOR_TOKEN`,
 `RESEND_API_KEY`, `WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_VAPID_PRIVATE_KEY`, `DISCORD_CLIENT_ID`,
-`DISCORD_CLIENT_SECRET`, `CLIENT_SENTRY_DSN`, `LAUNCH_DEPLOYER_PRIVATE_KEY`. If copied by an earlier deployment, also
-delete `LEDGER_OPERATOR_PRIVATE_KEY`, `LEDGER_OPERATOR_ADDRESS`, `SHARD_LEDGER_OPERATOR_PRIVATE_KEY`,
-`PAUSER_PRIVATE_KEY` and `PAUSER_ACCOUNT_ADDRESS`. Keep the actual Worker secrets in Cloudflare; this is removal of
-their unnecessary GitHub copies. The command does not perform these deletions or call `gh secret`.
+`DISCORD_CLIENT_SECRET`, `LAUNCH_DEPLOYER_PRIVATE_KEY`. If copied by an earlier deployment, also delete
+`LEDGER_OPERATOR_PRIVATE_KEY`, `LEDGER_OPERATOR_ADDRESS`, `SHARD_LEDGER_OPERATOR_PRIVATE_KEY`, `PAUSER_PRIVATE_KEY` and
+`PAUSER_ACCOUNT_ADDRESS`. Keep the actual Worker secrets in Cloudflare; this is removal of their unnecessary GitHub
+copies. The command does not perform these deletions or call `gh secret`.

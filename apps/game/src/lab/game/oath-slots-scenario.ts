@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { seasonOneResearchPrices } from "../../testing/frontier/season-one-research";
 import { researchScenario } from "./research-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
@@ -6,7 +6,6 @@ import { wire, type LabScenario } from "@/testing/frontier/facts";
 export function oathSlotsScenario(): LabScenario {
   const game = researchScenario();
   const store = game.store;
-  const precision = BigInt(RESOURCE_PRECISION);
   const knowledge = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 });
   const facts = [
     {
@@ -21,7 +20,7 @@ export function oathSlotsScenario(): LabScenario {
     ].map(([resource_type, balance]) => ({
       model: "ResourceBalance",
       key: store.wireKeyOf("ResourceBalance", { game_id: 1, entity_id: 7, resource_type: resource_type! })!,
-      value: wire({ game_id: 1, entity_id: 7, resource_type, balance: BigInt(balance!) * precision }),
+      value: wire({ game_id: 1, entity_id: 7, resource_type, balance: BigInt(balance!) * RESOURCE_PRECISION_BIGINT }),
     })),
   ];
   store.applyFacts(facts as never);

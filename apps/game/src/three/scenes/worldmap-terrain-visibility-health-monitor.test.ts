@@ -19,7 +19,6 @@ function createHarness(
     // Never settles: the recovery-in-flight guard stays raised until reset() lowers it.
     waitForRequestedChunkRefresh: vi.fn(() => new Promise<void>(() => {})),
     emitTelemetry: vi.fn(),
-    recordBoundsRecovery: vi.fn(),
     now: () => now,
     ...depsOverrides,
   };
@@ -52,7 +51,6 @@ describe("WorldmapTerrainVisibilityHealthMonitor", () => {
 
     expect(refresh(deps)).toHaveBeenCalledTimes(1);
     expect(refresh(deps)).toHaveBeenCalledWith(true, "offscreen_chunk");
-    expect(deps.recordBoundsRecovery).toHaveBeenCalledTimes(1);
     expect(deps.emitTelemetry).toHaveBeenCalledWith(
       "self_heal_start",
       expect.objectContaining({ reason: "offscreen" }),

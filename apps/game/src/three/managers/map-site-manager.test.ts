@@ -122,8 +122,8 @@ import {
   deepSites,
   orders,
   ordersOfAspect,
-  RESOURCE_PRECISION,
   TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { configManager } from "@bibliothecadao/eternum";
 import { deepGateTiles, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
@@ -356,13 +356,12 @@ describe("the Deep's sites on the map", () => {
     vi.spyOn(ImageLoader.prototype, "loadAsync").mockResolvedValue({ width: 256, height: 256 } as HTMLImageElement);
     const heldSpy = vi.spyOn(DeepLandmarkModel.prototype, "setHolderColorAt");
     const gameId = configManager.getActiveGameId();
-    const precision = BigInt(RESOURCE_PRECISION);
     const [firstOrder, secondOrder] = ordersOfAspect(2);
     const [rivalOrder] = ordersOfAspect(3);
     const ringKinds = Array.from({ length: 13 }, (_, index) => deepSites[index % deepSites.length]!);
     const tiles = ringKinds.map((_, index) => tile(10 + index, TileOccupier.DeepSite));
     const altarSite = 10 + ringKinds.findIndex(({ key }) => key === "altar");
-    beastTroops.set(altarSite, 5_000n * precision);
+    beastTroops.set(altarSite, 5_000n * RESOURCE_PRECISION_BIGINT);
     const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
     const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
     const rows: Record<string, Record<string, unknown>[]> = {
@@ -388,8 +387,8 @@ describe("the Deep's sites on the map", () => {
         {
           game_id: gameId,
           ...geometry,
-          loss_per_tick: 500n * precision,
-          beasts: deepSites.map((_, index) => ({ count: 5_000n * precision, bow: index % 2 === 1 })),
+          loss_per_tick: 500n * RESOURCE_PRECISION_BIGINT,
+          beasts: deepSites.map((_, index) => ({ count: 5_000n * RESOURCE_PRECISION_BIGINT, bow: index % 2 === 1 })),
           building_pay: { center: 2, ring: 1 },
         },
       ],
@@ -411,10 +410,10 @@ describe("the Deep's sites on the map", () => {
           slot: 0,
           troops:
             10 + index === altarSite
-              ? { category: "Archer", count: 5_000n * precision }
-              : { count: [1_000n * precision, 500n * precision][index] ?? 0n },
+              ? { category: "Archer", count: 5_000n * RESOURCE_PRECISION_BIGINT }
+              : { count: [1_000n * RESOURCE_PRECISION_BIGINT, 500n * RESOURCE_PRECISION_BIGINT][index] ?? 0n },
         })),
-        { game_id: gameId, structure_id: 10n, slot: 1, troops: { count: 500n * precision } },
+        { game_id: gameId, structure_id: 10n, slot: 1, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
       ],
       TileOccupancy: ringKinds.map((_, index) => ({
         game_id: gameId,

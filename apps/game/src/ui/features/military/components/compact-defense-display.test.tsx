@@ -7,7 +7,7 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { realmBoard } from "@/ui/features/frontier/build/build-fixture";
 import { getGuardsByStructure } from "@bibliothecadao/eternum";
-import { GuardSlot } from "@bibliothecadao/types";
+import { GuardSlot, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { SLOT_ADD } from "@/ui/design-system/kit/words";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { ARMY_DEPLOYMENT_SURFACE_ID } from "../utils/open-army-deployment";
@@ -38,7 +38,7 @@ const mountGuards = ({ owner }: { owner: boolean }) => {
         game_id: 1,
         structure_id: 7,
         slot: GuardSlot.Delta,
-        troops: { ...rowFixture.expected.value.troops, count: String(1_000n * 1_000_000_000n) },
+        troops: { ...rowFixture.expected.value.troops, count: String(1_000n * RESOURCE_PRECISION_BIGINT) },
         destroyed_tick: 0,
         oaths: 0,
       },

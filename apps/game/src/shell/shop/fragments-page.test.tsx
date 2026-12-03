@@ -84,29 +84,43 @@ const gameCommands = vi.hoisted(() => ({
   signer: { address: "0x5e1" },
   awaitBlock: vi.fn(),
   submitted: [] as { gameId: number; call: string; signer: unknown }[],
-  answer: { block: 41 as number | null } as { block: number | null } | Error,
+  answer: { status: "SUCCEEDED", block: 41 } as { status: "SUCCEEDED" | "REJECTED"; block: number | null } | Error,
   held: Promise.resolve() as Promise<void>,
-  askReceipt: vi.fn<(hash: string) => Promise<{ hash: string; status: "SUCCEEDED" | "REJECTED"; block: number }>>(),
+  askReceipt:
+    vi.fn<
+      (
+        rpc: unknown,
+        world: string,
+        hash: string,
+      ) => Promise<{ hash: string; status: "SUCCEEDED" | "REJECTED"; block: number }>
+    >(),
 }));
 vi.mock("../gameplay-signer", () => ({ gameplaySignerFor: async () => gameCommands.signer }));
-vi.mock("@/services/game-command", () => ({
-  submitGamePayment: async (
-    context: { gameId: number },
-    submit: (client: unknown) => Promise<unknown>,
-  ): Promise<number | null> => {
+vi.mock("@/init/bootstrap", () => ({
+  attachGameClient: async (context: { gameId: number }) => {
     const call =
       (name: string) =>
       async ({ signer }: { signer: unknown }) => {
         gameCommands.submitted.push({ gameId: context.gameId, call: name, signer });
         return { transaction_hash: "0x5ea1" };
       };
-    await submit({ setup: { systemCalls: { buy_seal: call("buy_seal"), buy_gift_seal: call("buy_gift_seal") } } });
-    await gameCommands.held;
-    const { untilAnswered } = await import("@/sync/action-outcome");
-    const answered =
-      gameCommands.answer instanceof Error ? Promise.reject(gameCommands.answer) : Promise.resolve(gameCommands.answer);
-    return (await untilAnswered(answered, gameCommands.askReceipt)).block;
+    return {
+      setup: {
+        systemCalls: { buy_seal: call("buy_seal"), buy_gift_seal: call("buy_gift_seal") },
+        network: { provider: { provider: {} } },
+      },
+      shard: { worldAddress: "0x1ab" },
+      waitForAction: async (hash: string) => {
+        await gameCommands.held;
+        if (gameCommands.answer instanceof Error) throw gameCommands.answer;
+        return { hash, ...gameCommands.answer, revertReason: "seal already held" };
+      },
+    };
   },
+}));
+vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
+  ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
+  waitForConfirmedActionReceipt: gameCommands.askReceipt,
 }));
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),
@@ -340,7 +354,7 @@ afterEach(async () => {
   directoryGames.refetch = () => {};
   gameCommands.awaitBlock.mockReset();
   gameCommands.submitted = [];
-  gameCommands.answer = { block: 41 };
+  gameCommands.answer = { status: "SUCCEEDED", block: 41 };
   gameCommands.held = Promise.resolve();
   gameCommands.askReceipt.mockReset();
   vi.restoreAllMocks();
@@ -833,7 +847,7 @@ it("offers the Seal for Fragments only to a player holding its price, and says w
   await unmounts.pop()!();
 
   directoryGames.games = [gameBeforeItsStart(false, SEAL_FRAGMENTS)];
-  gameCommands.answer = new Error("seal already held");
+  gameCommands.answer = { status: "REJECTED", block: 41 };
   const page = await mount("/shop");
   await openSealConfirm(page);
   await act(async () => payInConfirm("fragments")!.click());
@@ -849,12 +863,12 @@ const payForAGiftWithoutAnAnswer = async (page: HTMLElement) => {
   gameCommands.answer = new TransactionNoAnswerError("0x5ea1");
   let give = (_status: "SUCCEEDED" | "REJECTED") => {};
   gameCommands.askReceipt.mockImplementation(
-    (hash) => new Promise((resolve) => (give = (status) => resolve({ hash, status, block: 41 }))),
+    (_rpc, _world, hash) => new Promise((resolve) => (give = (status) => resolve({ hash, status, block: 41 }))),
   );
   await openSealConfirm(page);
   await chooseSealFor(SHOP_WORDS.asGift);
   await act(async () => payInConfirm("fragments")!.click());
-  await settled(() => expect(gameCommands.askReceipt).toHaveBeenCalledWith("0x5ea1"));
+  await settled(() => expect(gameCommands.askReceipt.mock.calls.map((call) => call[2])).toEqual(["0x5ea1"]));
   return (status: "SUCCEEDED" | "REJECTED") => act(async () => give(status));
 };
 

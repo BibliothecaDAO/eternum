@@ -4,8 +4,8 @@ import {
   formatDuration,
   formatExact,
   raceRewards,
-  RESOURCE_PRECISION,
   StructureType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import type { Session } from "@realms-world/identity";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -97,7 +97,7 @@ const ROSTER = [
     entity_id: "1",
     realm_id: 3098,
     owner: "0x1",
-    glory: String(3_000n * BigInt(RESOURCE_PRECISION)),
+    glory: String(3_000n * RESOURCE_PRECISION_BIGINT),
     ancient_seal: false,
   },
   {
@@ -105,7 +105,7 @@ const ROSTER = [
     entity_id: "2",
     realm_id: 3099,
     owner: "0x2",
-    glory: String(1_000n * BigInt(RESOURCE_PRECISION)),
+    glory: String(1_000n * RESOURCE_PRECISION_BIGINT),
     ancient_seal: false,
   },
 ];

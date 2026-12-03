@@ -7,6 +7,7 @@ import {
   RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -67,7 +68,7 @@ const site = (store: NativeFactStore, cleared: boolean, category: StructureType,
         game_id: GAME,
         entity_id: 42,
         category,
-        initial_guard_count: String(BigInt(troops) * BigInt(RESOURCE_PRECISION)),
+        initial_guard_count: String(BigInt(troops) * RESOURCE_PRECISION_BIGINT),
         alt: false,
         col: 1,
         row,

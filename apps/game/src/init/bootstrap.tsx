@@ -1,11 +1,10 @@
-import * as Sentry from "@sentry/react";
 import { DEV_MODE_ENABLED, verboseLog } from "@/utils/dev-mode";
 import { formatReadableErrorForConsole } from "@/utils/error-message";
 import { actNowRefusal } from "@/utils/can-issue-orders";
 import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
 import { createBrowserGameClient } from "@/services/game-client";
 import type { GameClient } from "@bibliothecadao/eternum";
-import { GameFinalizedError, SupersededGameSyncStartError } from "@bibliothecadao/eternum/game-sync";
+import { SupersededGameSyncStartError } from "@bibliothecadao/eternum/game-sync";
 import { type SystemCallAuthHandler } from "@bibliothecadao/types";
 
 import { resolveEntryContextCacheKey, type ResolvedEntryContext } from "@/game-entry/context";
@@ -210,13 +209,6 @@ export const bootstrapGameForEntryContext = async (
     }
 
     bootstrapSession.clearFailure();
-    // A finalized game is the end of a match, not a fault to report.
-    if (!(error instanceof GameFinalizedError)) {
-      Sentry.captureException(error, {
-        tags: { feature: "bootstrap", error_type: "game_setup", setup_phase: "bootstrap" },
-        extra: { context: "Unhandled error during game bootstrap" },
-      });
-    }
     throw error;
   }
 };
@@ -309,11 +301,6 @@ const bootstrapAuthHandler: SystemCallAuthHandler = {
   refuseNow: () => actNowRefusal(),
   onError: (error: unknown) => {
     console.error(`System call error: ${formatReadableErrorForConsole(error)}`);
-
-    Sentry.captureException(error, {
-      tags: { feature: "bootstrap", error_type: "game_system_call", setup_phase: "post-setup" },
-      extra: { context: "System call error during post-setup phase" },
-    });
   },
 };
 

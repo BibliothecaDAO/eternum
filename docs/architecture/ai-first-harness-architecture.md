@@ -41,7 +41,7 @@ That means the system should be able to:
 
 ### Observability Is Fragmented
 
-- The game client has Sentry, PostHog, and local tracing scaffolding.
+- The game client has no error reporting; it keeps local tracing scaffolding.
 - The repo does not yet encode one production health loop that reads those signals, clusters issues, and creates
   action-ready investigation work.
 
@@ -257,7 +257,6 @@ The target daily loop is:
 
 ### Required Inputs
 
-- Sentry events for client failures
 - PostHog events for user and feature behavior
 - structured server logs for backend services
 - deploy metadata from preview and production workflows

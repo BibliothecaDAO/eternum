@@ -15,6 +15,7 @@ import {
   formatPercent,
   formatRate,
   RESOURCE_PRECISION,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import type { IconMeaning } from "../../../design-system/icon-meaning";
 import {
@@ -111,10 +112,7 @@ const vitriolBadge = (base: PickEffectBase): OathStatBadge => {
   }
   const reduced =
     Number(
-      oathDeepLossPerTick(
-        oathBit(oaths.VITRIOL),
-        BigInt(Math.round(base.deepLossPerTick)) * BigInt(RESOURCE_PRECISION),
-      ),
+      oathDeepLossPerTick(oathBit(oaths.VITRIOL), BigInt(Math.round(base.deepLossPerTick)) * RESOURCE_PRECISION_BIGINT),
     ) / RESOURCE_PRECISION;
   return {
     hero: fromTo(formatExact(base.deepLossPerTick), formatExact(reduced)),

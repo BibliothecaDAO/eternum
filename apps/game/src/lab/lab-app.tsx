@@ -1,14 +1,12 @@
+import { GAME_MODE_NAMES, GAME_MODES, type GameModeName } from "@bibliothecadao/types";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Link, matchPath, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { SceneRoute } from "../scene-route";
 import { useBootDocumentState } from "../ui/modules/boot-loader";
 import "./lab-app.css";
-import { type Device, type LabPage, type LabRoom, type LabView, type Mode, ROOMS } from "./rooms";
+import { type Device, type LabPage, type LabRoom, type LabView, ROOMS } from "./rooms";
 import { markWorldInteractive } from "@/game-entry/world-interactive";
 
-const MODE_NAMES: Record<Mode, string> = { blitz: "Blitz", frontier: "Frontier", eternum: "Eternum" };
-/** The Game switch lists the ages in their order, whichever a page draws first. */
-const GAMES: readonly Mode[] = ["blitz", "frontier", "eternum"];
 const DEVICE_NAMES: Record<Device, string> = { desktop: "Desktop", phone: "Phone", both: "Both" };
 
 /**
@@ -115,7 +113,7 @@ function LabHeader({
   const page = shown?.page;
   // A route opened alone picks its game from its path and its layout from the window: no switch would change it.
   const modes = (!shown?.alone && page?.modes) || [];
-  const mode = (params.get("mode") as Mode | null) ?? modes[0];
+  const mode = (params.get("mode") as GameModeName | null) ?? modes[0];
   const devices = (!shown?.alone && page?.devices) || [];
   const device = (params.get("device") as Device | null) ?? devices[0];
   return (
@@ -140,8 +138,8 @@ function LabHeader({
           {modes.length > 1 && (
             <Switch
               label="Game"
-              options={GAMES.filter((each) => modes.includes(each))}
-              names={MODE_NAMES}
+              options={GAME_MODES.filter((each) => modes.includes(each))}
+              names={GAME_MODE_NAMES}
               value={mode}
               onChange={(next) => set({ mode: next })}
             />

@@ -21,7 +21,6 @@ describe("drainWarpTravelPrefetchQueue", () => {
     expect(result).toEqual({
       shouldClearQueuedState: true,
       startedItems: [],
-      skippedItems: [],
     });
   });
 
@@ -49,7 +48,6 @@ describe("drainWarpTravelPrefetchQueue", () => {
         { chunkKey: "24,24", areaKey: "24,24:area", priority: 1, syncTiles: true },
         { chunkKey: "48,24", areaKey: "48,24:area", priority: 2, syncTiles: true },
       ],
-      skippedItems: [],
     });
     expect(queue).toEqual([{ chunkKey: "72,24", areaKey: "72,24:area", priority: 3, syncTiles: true }]);
     expect(Array.from(queuedAreaKeys)).toEqual(["72,24:area"]);
@@ -75,7 +73,6 @@ describe("drainWarpTravelPrefetchQueue", () => {
     expect(result).toEqual({
       shouldClearQueuedState: false,
       startedItems: [{ chunkKey: "48,24", areaKey: "48,24:area", priority: 2, syncTiles: true }],
-      skippedItems: [{ chunkKey: "24,24", areaKey: "24,24:area", priority: 1, syncTiles: true }],
     });
     expect(queue).toEqual([]);
     expect(Array.from(queuedAreaKeys)).toEqual([]);

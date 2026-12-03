@@ -1,5 +1,5 @@
 import { oathAttackStamina, oathDamageMultiplier, oathFuryRefund, oathSkillMultiplier, oathTwinDamage } from "./oaths";
-import { BiomeType, RESOURCE_PRECISION, type Troops } from "@bibliothecadao/types";
+import { BiomeType, type Troops, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -101,7 +101,6 @@ type ExchangeResult =
       defender: ExchangeTroops;
     };
 
-const PRECISION = BigInt(RESOURCE_PRECISION);
 const BPS_100 = unscaled(10_000);
 const EFFECTIVE_BETA = div(unscaled(2), unscaled(10));
 const REFUND_FLOOR = fixed(46116860184273879040n);
@@ -150,9 +149,9 @@ export const resolveExchange = (
   }
 
   const attackerDamage =
-    toWhole(round(damage.attacker)) * PRECISION +
-    oathTwinDamage(context.attackerOaths, toWhole(round(twin)) * PRECISION);
-  const defenderDamage = toWhole(round(damage.defender)) * PRECISION;
+    toWhole(round(damage.attacker)) * RESOURCE_PRECISION_BIGINT +
+    oathTwinDamage(context.attackerOaths, toWhole(round(twin)) * RESOURCE_PRECISION_BIGINT);
+  const defenderDamage = toWhole(round(damage.defender)) * RESOURCE_PRECISION_BIGINT;
   const attackerLoss = defenderDamage < attacker.count ? defenderDamage : attacker.count;
   const defenderLoss = attackerDamage < defender.count ? attackerDamage : defender.count;
   if (defenderLoss === defender.count && attackerLoss < attacker.count) {
@@ -210,8 +209,8 @@ const exchangeDamage = (
   multipliers: { defenderCooldownMultiplier: Fixed; attackerSkillMultiplier: Fixed },
 ) => {
   const base = fixed(rules.damage.damage_scaling_factor);
-  const attackerTroops = unscaled(attacker.count / PRECISION);
-  const defenderTroops = unscaled(defender.count / PRECISION);
+  const attackerTroops = unscaled(attacker.count / RESOURCE_PRECISION_BIGINT);
+  const defenderTroops = unscaled(defender.count / RESOURCE_PRECISION_BIGINT);
   const attackerTier = tierBonus(attacker.tier, rules.damage);
   const defenderTier = tierBonus(defender.tier, rules.damage);
   const attackerBiome = biomeBonus(attacker.category, context.attackerBiome, rules.damage);

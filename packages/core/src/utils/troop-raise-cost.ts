@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
 import { realmLearned, researchTier } from "./realm-research";
@@ -36,8 +36,8 @@ export const readTroopRaiseCost = (
   const rations = BigInt(researchTier(learned, research.ROW_RATIONS));
   const recipe = store.require("ProductionRecipe", { game_id: gameId, resource_type: troopResource });
   if (recipe.simple_output === 0n) throw new Error(`Troop ${troopResource} has no recipe to deploy from`);
-  const deployed = BigInt(troops) * BigInt(RESOURCE_PRECISION);
-  const denominator = recipe.simple_output * BigInt(RESOURCE_PRECISION);
+  const deployed = BigInt(troops) * RESOURCE_PRECISION_BIGINT;
+  const denominator = recipe.simple_output * RESOURCE_PRECISION_BIGINT;
   const manager = new ResourceManager(store, structureId, gameId);
   const costs: TroopRaiseCost[] = [];
   for (const input of recipe.simple_inputs) {
@@ -45,7 +45,7 @@ export const readTroopRaiseCost = (
     if (held === undefined) return undefined;
     const discount =
       input.resource_type === ResourcesIds.Wheat ? board.ration_step * rations * recipe.simple_output : 0n;
-    const base = input.amount * BigInt(RESOURCE_PRECISION);
+    const base = input.amount * RESOURCE_PRECISION_BIGINT;
     const amount = base > discount ? base - discount : 0n;
     costs.push({
       resource: input.resource_type,

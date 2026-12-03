@@ -18,11 +18,6 @@ import {
   Vector3,
   type Scene,
 } from "three";
-import {
-  incrementWorldmapRenderCounter,
-  recordWorldmapRenderDuration,
-  setWorldmapRenderGauge,
-} from "../perf/worldmap-render-diagnostics";
 import type { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { buildMovementSpline } from "../utils/spline-path";
 
@@ -127,17 +122,12 @@ export class PathRenderer {
 
   /** An army's walk: its tiles' world positions, the first where it stands, in its side's colour. */
   public createPath(entityId: number, positions: Vector3[], colour: Color): void {
-    const createStartedAt = performance.now();
     this.setPath(entityId, positions, colour);
-    incrementWorldmapRenderCounter("pathCreateCalls");
-    recordWorldmapRenderDuration("createPath", performance.now() - createStartedAt);
-    setWorldmapRenderGauge("activePaths", this.activePaths.size);
   }
 
   public removePath(entityId: number): void {
     if (!this.activePaths.delete(entityId)) return;
     this.markBatchesDirty();
-    setWorldmapRenderGauge("activePaths", this.activePaths.size);
   }
 
   /** The selected army, whose walk draws in full; kept while it has no path, so a walk it starts later does too. */
@@ -181,7 +171,6 @@ export class PathRenderer {
     this.selectedEntityId = null;
     this.hoveredEntityId = null;
     this.markBatchesDirty();
-    setWorldmapRenderGauge("activePaths", 0);
   }
 
   public dispose(): void {

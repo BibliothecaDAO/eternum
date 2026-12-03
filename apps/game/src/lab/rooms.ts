@@ -1,7 +1,6 @@
+import { GAME_MODES, type GameModeName } from "@bibliothecadao/types";
 import { type ComponentType, lazy, type LazyExoticComponent } from "react";
 
-/** The games a page can draw; the lab's Game switch writes one into the address as `mode`. */
-export type Mode = "blitz" | "frontier" | "eternum";
 /** The devices a page can draw for; the lab's Device switch writes one into the address as `device`. */
 export type Device = "desktop" | "phone" | "both";
 
@@ -18,7 +17,7 @@ export interface LabPage {
   /** Its views, a tab each when there are several. */
   views: LabView[];
   /** The games it draws, the first the one it draws with no `mode` in its address; one or none, and no Game switch. */
-  modes?: readonly Mode[];
+  modes?: readonly GameModeName[];
   devices?: readonly Device[];
   /** Routes it opens inside itself (the HUD's frames), which belong to it but have no tab. */
   inside?: LabView[];
@@ -39,7 +38,7 @@ const view = (label: string, path: string, route: string, View: LazyExoticCompon
   View,
 });
 
-const FRONTIER: readonly Mode[] = ["frontier"];
+const FRONTIER: readonly GameModeName[] = ["frontier"];
 
 /** Every route the HUD room's In game page draws in its frames, by address. */
 const HUD_INSIDE = {
@@ -133,7 +132,7 @@ export const ROOMS: LabRoom[] = [
     pages: [
       {
         title: "HUD sheet",
-        modes: ["blitz", "frontier", "eternum"],
+        modes: GAME_MODES,
         devices: ["desktop", "phone"],
         views: [
           view(

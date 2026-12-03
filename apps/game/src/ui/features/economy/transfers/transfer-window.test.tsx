@@ -1,5 +1,5 @@
 import { EternumProvider, TransactionNotSentError } from "@bibliothecadao/provider";
-import { RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/types";
+import { ResourcesIds, resourceName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { act, type ReactNode, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Simulate } from "react-dom/test-utils";
@@ -225,7 +225,7 @@ const setHeld = async (wheat: number) =>
 const wheatSent = () =>
   world.applied.map(({ to, resources }) => [
     Number(to),
-    Number(resources.find((line) => line.resource_type === ResourcesIds.Wheat)!.amount / BigInt(RESOURCE_PRECISION)),
+    Number(resources.find((line) => line.resource_type === ResourcesIds.Wheat)!.amount / RESOURCE_PRECISION_BIGINT),
   ]);
 
 describe("the transfer window's amounts", () => {

@@ -1,5 +1,5 @@
 import { researchTier } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { expect, it } from "vitest";
 
@@ -8,7 +8,7 @@ import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "../../testing/frontier/scouts-scenario";
 import { researchScenario } from "./research-scenario";
 
-const whole = (amount: number) => String(BigInt(amount) * BigInt(RESOURCE_PRECISION));
+const whole = (amount: number) => String(BigInt(amount) * RESOURCE_PRECISION_BIGINT);
 const command = (kind: string, fields: Record<string, string>): LabCommand => ({ kind, fields, span: [] });
 const balance = (facts: LabFact[], resource: ResourcesIds) =>
   facts.find(

@@ -15,14 +15,25 @@ interface StatsRecordingSample {
 
 import type { RendererInfoLike } from "./renderer-backend";
 
-export interface MemoryStatsProvider {
-  getCurrentStats(scene: string): { heapUsedMB: number; heapTotalMB: number };
+interface BrowserHeap {
+  usedJSHeapSize: number;
+  totalJSHeapSize: number;
+}
+
+const BYTES_PER_MB = 1024 * 1024;
+
+function readBrowserHeapMB(): { heapUsedMB: number; heapTotalMB: number } | undefined {
+  const heap = (performance as Performance & { memory?: BrowserHeap }).memory;
+  if (!heap) return undefined;
+  return {
+    heapUsedMB: Math.round(heap.usedJSHeapSize / BYTES_PER_MB),
+    heapTotalMB: Math.round(heap.totalJSHeapSize / BYTES_PER_MB),
+  };
 }
 
 export interface StatsRecorderDeps {
   getRendererInfo: () => RendererInfoLike;
   getSceneName: () => string;
-  getMemoryStatsProvider: () => MemoryStatsProvider | undefined;
   isGraphicsDevEnabled: boolean;
 }
 
@@ -149,15 +160,7 @@ export class StatsRecorder {
       scene: currentScene,
     };
 
-    // Add memory info if available
-    const memProvider = this.deps.getMemoryStatsProvider();
-    if (memProvider) {
-      const memStats = memProvider.getCurrentStats(currentScene);
-      sample.heapUsedMB = memStats.heapUsedMB;
-      sample.heapTotalMB = memStats.heapTotalMB;
-    }
-
-    this.samples.push(sample);
+    this.samples.push({ ...sample, ...readBrowserHeapMB() });
 
     // Update indicator with sample count
     if (this.recordingIndicator) {

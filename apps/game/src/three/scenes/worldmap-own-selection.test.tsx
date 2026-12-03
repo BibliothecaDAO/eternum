@@ -10,16 +10,35 @@ const { ActionPaths, ActionType, configManager, Position } = await import("@bibl
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { default: WorldmapScene } = await import("./worldmap");
-const { ownSelectionOn } = await import("./worldmap-own-selection");
 
 const VIEWER = 0x111n;
 const RIVAL = 0x999n;
 const ARMY = 7;
 const ARMY_HEX = { col: 4, row: 5 };
 const TARGET = { col: 5, row: 5 };
-const isViewer = (owner: bigint | string | null | undefined) => owner === VIEWER;
+
+type OwnTile = {
+  army?: { id: number; owner: bigint };
+  structure?: { id: number; owner: bigint };
+  ownSupplyPost: number | null;
+};
+
+const ownSelectionAt = (tile: OwnTile) =>
+  (
+    Object.assign(Object.create(WorldmapScene.prototype), {
+      getHexagonEntity: () => ({ army: tile.army, structure: tile.structure }),
+      ownSupplyPostAt: () => tile.ownSupplyPost,
+    }) as { ownSelectionAt: (hex: { col: number; row: number }) => unknown }
+  ).ownSelectionAt(TARGET);
 
 describe("what the player owns on a tile, the thing a click there selects", () => {
+  beforeEach(() => {
+    useAccountStore.setState({ account: { address: `0x${VIEWER.toString(16)}` } } as never);
+  });
+  afterEach(() => {
+    useAccountStore.setState({ account: null });
+  });
+
   it.each([
     ["their own army", { army: { id: 9, owner: VIEWER }, ownSupplyPost: null }, { kind: "army", id: 9 }],
     ["their own realm", { structure: { id: 21, owner: VIEWER }, ownSupplyPost: null }, { kind: "structure", id: 21 }],
@@ -37,7 +56,7 @@ describe("what the player owns on a tile, the thing a click there selects", () =
     ["a rival's structure or a site", { structure: { id: 40, owner: RIVAL }, ownSupplyPost: null }, null],
     ["bare ground", { ownSupplyPost: null }, null],
   ] as const)("%s", (_, tile, own) => {
-    expect(ownSelectionOn(tile, isViewer)).toEqual(own);
+    expect(ownSelectionAt(tile)).toEqual(own);
   });
 });
 
