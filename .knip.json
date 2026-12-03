@@ -154,6 +154,7 @@
       "includeEntryExports": true
     },
     "apps/game": {
+      "ignoreDependencies": ["@solana/kit", "@solana-program/memo"],
       "paths": {
         "@bibliothecadao/eternum": [
           "../../packages/core/src/index.ts"
