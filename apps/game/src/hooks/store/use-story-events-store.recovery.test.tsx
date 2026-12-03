@@ -114,7 +114,6 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
-  vi.useRealTimers();
   history.mockReset();
   history.mockResolvedValue({ items: [], complete_through_block: 0, limit: 1, offset: 0, total: 0 });
   act(() => root.unmount());
@@ -456,9 +455,7 @@ it("asks a failed history read again once on each handshake, never on a remount 
   await readsSettled(client);
   expect(history).toHaveBeenCalledTimes(1);
   // Each new handshake asks it once more, whether it fails again or not.
-  vi.useFakeTimers({ toFake: ["Date"] });
   for (const asked of [2, 3]) {
-    vi.advanceTimersByTime(1_000);
     await act(async () => useConnectionStore.getState().recordGlobalHandshake());
     await readsSettled(client);
     expect(history).toHaveBeenCalledTimes(asked);
