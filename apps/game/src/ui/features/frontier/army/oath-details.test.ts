@@ -9,12 +9,14 @@ import { formatGain, formatPercent, orders, RESOURCE_PRECISION, TroopType } from
 import { PICK_EFFECT_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
+import { nonEmpty } from "@/testing/non-empty";
 import { readPickEffectBase } from "../pick-effect-text";
 import { combatMarkOf } from "../sites/combat-mark";
 import { heroText, oathEffectDescription, oathName, oathRule, oathStatBadge } from "./oath-details";
 
 const RULES = release.definition.rules;
 const TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
+const NAMED_OATHS = orders.filter((order) => order.orderId > 0 && order.orderId <= 16).map((order) => order.orderId);
 
 const store = new NativeFactStore();
 store.applyFacts([
@@ -46,23 +48,16 @@ const inReadingOrder = (text: string, figures: readonly string[]) => {
   return true;
 };
 
-const CONDITIONS: Record<number, readonly string[]> = {
-  [oaths.VITRIOL]: [WORDS.deepPoison],
-  [oaths.POWER]: [],
-  [oaths.GIANTS]: [],
-  [oaths.PROTECTION]: [WORDS.damageTakenGuarding],
-  [oaths.REFLECTION]: [],
-  [oaths.DETECTION]: [WORDS.detectionUnit],
-  [oaths.BRILLIANCE]: [],
-  [oaths.RAGE]: [],
-  [oaths.ANGER]: [],
-  [oaths.TITANS]: [WORDS.titansMaxGain],
-  [oaths.ENLIGHTENMENT]: [WORDS.oathStaminaRegen],
-  [oaths.FOX]: [],
-  [oaths.SKILL]: [String(oaths.SKILL_BELOW_STAMINA)],
-  [oaths.FURY]: [WORDS.furyRefund],
-  [oaths.TWINS]: [WORDS.twinsDamage],
-  [oaths.PERFECTION]: [percent(oaths.PERFECTION_LOSS_PERCENT)],
+const CONDITIONS: Record<number, string> = {
+  [oaths.VITRIOL]: WORDS.deepPoison,
+  [oaths.PROTECTION]: WORDS.damageTakenGuarding,
+  [oaths.DETECTION]: WORDS.detectionUnit,
+  [oaths.TITANS]: WORDS.titansMaxGain,
+  [oaths.ENLIGHTENMENT]: WORDS.oathStaminaRegen,
+  [oaths.SKILL]: String(oaths.SKILL_BELOW_STAMINA),
+  [oaths.FURY]: WORDS.furyRefund,
+  [oaths.TWINS]: WORDS.twinsDamage,
+  [oaths.PERFECTION]: percent(oaths.PERFECTION_LOSS_PERCENT),
 };
 
 const FIGURES: Record<number, readonly string[]> = {
@@ -105,14 +100,14 @@ const RULE_FIGURES: Record<number, readonly string[]> = {
 
 describe("how an Oath works", () => {
   it("states every Oath's rule with the contract's own figures in reading order, and no two rules read alike", () => {
-    const named = orders.filter((order) => order.orderId > 0 && order.orderId <= 16).map((order) => order.orderId);
-    for (const oath of named) {
+    expect(new Set(NAMED_OATHS).size).toBe(16);
+    for (const oath of nonEmpty(NAMED_OATHS)) {
       const rule = oathRule(oath);
       expect(RULE_FIGURES[oath], oathName(oath)).not.toBeUndefined();
       expect(inReadingOrder(rule, RULE_FIGURES[oath]!), `${oathName(oath)}: ${rule}`).toBe(true);
       expect(rule).not.toContain("\u2014");
     }
-    expect(new Set(named.map(oathRule)).size).toBe(named.length);
+    expect(new Set(NAMED_OATHS.map(oathRule)).size).toBe(NAMED_OATHS.length);
   });
 
   it("refuses an Oath it has no rule for", () => {
@@ -121,21 +116,14 @@ describe("how an Oath works", () => {
 });
 
 describe("an Oath's card", () => {
-  it("states every Oath's rule with its condition, for every troop type", () => {
-    const named = orders.filter((order) => order.orderId > 0 && order.orderId <= 16).map((order) => order.orderId);
-    expect(new Set(named).size).toBe(16);
-    for (const oath of named)
-      for (const category of TROOPS) {
-        const { unit } = card(oath, category);
-        const conditions = CONDITIONS[oath];
-        expect(conditions, oathName(oath)).not.toBeUndefined();
-        for (const condition of conditions!) expect(unit, `${oathName(oath)} for ${category}`).toContain(condition);
-      }
+  it("states the condition of each Oath that has one, for every troop type", () => {
+    for (const [oath, condition] of nonEmpty(Object.entries(CONDITIONS)))
+      for (const category of nonEmpty(TROOPS))
+        expect(card(Number(oath), category).unit, `${oathName(Number(oath))} for ${category}`).toContain(condition);
   });
 
   it("shows each Oath's own compact figures with no em-dashes, and no two Oaths read alike", () => {
-    const named = orders.filter((order) => order.orderId > 0 && order.orderId <= 16).map((order) => order.orderId);
-    for (const oath of named) {
+    for (const oath of nonEmpty(NAMED_OATHS)) {
       const badge = card(oath, TroopType.Knight);
       const description = oathEffectDescription(oath, baseOf(TroopType.Knight));
       expect(heroText(badge.hero).length, oathName(oath)).toBeGreaterThan(0);
@@ -144,8 +132,8 @@ describe("an Oath's card", () => {
       expect(description).not.toContain("\u2014");
       expect(description).toBe(description.trim());
     }
-    const texts = named.map((oath) => oathEffectDescription(oath, baseOf(TroopType.Knight)));
-    expect(new Set(texts).size).toBe(named.length);
+    const texts = NAMED_OATHS.map((oath) => oathEffectDescription(oath, baseOf(TroopType.Knight)));
+    expect(new Set(texts).size).toBe(NAMED_OATHS.length);
   });
 
   it("reads this army's own figures: a Scout's reveal, the Knight's maximum, the cost Anger leaves Fury", () => {
