@@ -155,7 +155,7 @@ describe("TerrainFogField", () => {
     fog.setPage("east", [...east]);
     fog.commit();
     expect(fog.getMetrics()).toEqual({ fullRebuilds: 1, pageWrites: 0, texelsWritten: 0 });
-    expect(uploads).toHaveBeenCalledTimes(2);
+    expect(uploads).not.toHaveBeenCalled();
 
     fog.removePage("middle");
     fog.commit();

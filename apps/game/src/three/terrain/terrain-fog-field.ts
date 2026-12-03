@@ -179,8 +179,10 @@ export class TerrainFogField {
       this.publishWorldFog();
       return;
     }
-    if (this.mask && isSameTerrainFogMaskLayout(this.mask, layout)) this.writeDirtyRegions(this.mask);
-    else this.rebuildMask(layout, preparedMask);
+    if (this.mask && isSameTerrainFogMaskLayout(this.mask, layout)) {
+      if (this.dirtyRegions.length === 0) return;
+      this.writeDirtyRegions(this.mask);
+    } else this.rebuildMask(layout, preparedMask);
     this.uploadFogMask();
   }
 
