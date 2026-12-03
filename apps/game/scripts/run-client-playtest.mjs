@@ -147,6 +147,9 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
+  const executablePath = option("--executable-path", null);
+  if (executablePath && gpu === "low-power")
+    throw new Error("--gpu low-power launches its own browser: run it without --executable-path");
   const network = option("--network", null);
   const link = network === null ? null : /^(\d+(?:\.\d+)?),(\d+)$/.exec(network);
   if (network !== null && !link) throw new Error(`--network takes <down Mbit/s>,<round trip ms>, not "${network}"`);
@@ -171,6 +174,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     deviceScale: positiveNumber("--device-scale", 1),
     gameId: Number(option("--game-id", "0")),
     gpu,
+    executablePath,
     captureResults: argv.includes("--capture-results"),
     headed: argv.includes("--headed"),
     iterations: integer("--iterations", DEFAULTS.iterations, 1),
@@ -518,7 +522,7 @@ async function playRun(context) {
 function openBrowser(context, { label, profile, relay = null }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
     chromeArgs: [...MEMORY_ARGS, ...(relay?.chromeArgs ?? [])],
-    executablePath: context.integratedGpu?.launcher,
+    executablePath: context.integratedGpu?.launcher ?? context.executablePath ?? undefined,
     headed: context.headed,
     initScript: PROBE_PATH,
     profile,

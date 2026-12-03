@@ -2474,7 +2474,7 @@ async function focusTheArmyFromItsDock(browser) {
  * screen (its token; the camera is left where it is: picking an army does not always centre it), and names the region
  * its result shows in: the explored tile, or the army's figure, which a move sets off.
  */
-async function orderBesideArmy({ browser, extraScreenshot }, verb) {
+async function orderBesideArmy({ browser, extraScreenshot }, verb, { beforePress = null } = {}) {
   const armyName = await focusTheArmyFromItsDock(browser);
   if (!armyName) return { offered: [], army: armyName };
   const selection = browser.observe().selection;
@@ -2488,9 +2488,11 @@ async function orderBesideArmy({ browser, extraScreenshot }, verb) {
     const offered = scanned.map((seen) => seen.verb);
     if (!target) return { army: armyName, armyId, armyAt, offered };
     const before = extraScreenshot("before");
+    const waited = await beforePress?.();
     const pressedAt = browser.observe().now;
     browser.rightClick(target.offset);
     return {
+      ...(waited && { away: waited }),
       army: armyName,
       armyId,
       armyAt,
@@ -2524,10 +2526,12 @@ async function orderBesideArmy({ browser, extraScreenshot }, verb) {
       if (offer !== verb && !selection?.army) await focusTheArmyFromItsDock(browser);
       if (offer === verb) {
         const before = extraScreenshot("before");
+        const waited = await beforePress?.();
         const pressedAt = browser.observe().now;
         // The phone's own confirmation (owner, 27 October 2026: "double tapping to explore on mobile"): the same tile again.
         browser.tap(at);
         return {
+          ...(waited && { away: waited }),
           army: armyName,
           armyId,
           armyAt: army,
@@ -6312,15 +6316,21 @@ async function comeBackToTheGame(context, away) {
   return { backAt, networkBack };
 }
 
-const awayThenMove = ({ away, ms }) =>
+async function awayAndBack(context, { away, ms }) {
+  const left = await leaveTheGameOpen(context, away);
+  const { awayMs } = await awayFor(ms)(context);
+  const { backAt, networkBack } = await comeBackToTheGame(context, away);
+  return { ...left, awayMs, backAt, networkBack };
+}
+
+const awayThenMove = (away) =>
   async function (context) {
-    const left = await leaveTheGameOpen(context, away);
-    const { awayMs } = await awayFor(ms)(context);
-    const { backAt, networkBack } = await comeBackToTheGame(context, away);
-    const order = await orderBesideArmy(context, "Move");
+    const order = await orderBesideArmy(context, "Move", { beforePress: () => awayAndBack(context, away) });
+    if (!order.away) return order;
+    const { networkBack, ...came } = order.away;
     return {
       ...order,
-      away: { ...left, awayMs, backAt, networkBackAt: await networkBack, idle: context.browser.read(IDLE_TICKS) },
+      away: { ...came, networkBackAt: await networkBack, idle: context.browser.read(IDLE_TICKS) },
     };
   };
 
@@ -7770,6 +7780,13 @@ export const STEP_SETS = {
   "idle-action-wake": idleActionSet(
     [
       { name: "waking-10min", away: "waking", ms: 10 * 60_000 },
+      { name: "dead-link-10min", away: "dead-link", ms: 10 * 60_000 },
+    ],
+    { relaysItsLinks: true },
+  ),
+  "idle-action-hidden-long": idleActionSet(
+    [
+      { name: "hidden-45min", away: "hidden", ms: 45 * 60_000 },
       { name: "dead-link-10min", away: "dead-link", ms: 10 * 60_000 },
     ],
     { relaysItsLinks: true },
