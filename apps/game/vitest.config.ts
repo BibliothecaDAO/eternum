@@ -9,6 +9,13 @@ import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
 /** Every client test file's setup, whatever pool runs it. */
 export const CLIENT_TEST_SETUP = "./src/setupTests.ts";
 
+const NODE_TEST_FILES = [
+  "src/three/**/*.test.ts",
+  "src/three/**/__tests__/*.test.ts",
+  "build/**/*.test.ts",
+  "scripts/**/*.test.mjs",
+];
+
 function workerCap(cap: string | undefined) {
   return cap ? { maxWorkers: Number(cap), minWorkers: 1 } : {};
 }
@@ -31,6 +38,7 @@ export default defineConfig({
     reporters: ["default", new FileTimeBudget()],
     pool: "vmThreads",
     server: { deps: { inline: [/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?three\//] } },
+    poolMatchGlobs: NODE_TEST_FILES.map((glob): [string, "threads"] => [path.join(__dirname, glob), "threads"]),
     poolOptions: { vmThreads: { memoryLimit: "1GB" } },
     // A test's `window` is jsdom's own here, so jsdom's requestAnimationFrame no longer runs on the faked setTimeout:
     // frames advance with the fake clock only when faked by name.
@@ -51,10 +59,7 @@ export default defineConfig({
     environmentMatchGlobs: [
       ["src/three/map-finish.test.ts", "jsdom"],
       ["src/three/utils/project-hex-east-edge.test.ts", "jsdom"],
-      ["src/three/**/*.test.ts", "node"],
-      ["src/three/**/__tests__/*.test.ts", "node"],
-      ["build/**/*.test.ts", "node"],
-      ["scripts/**/*.test.mjs", "node"],
+      ...NODE_TEST_FILES.map((glob): [string, "node"] => [glob, "node"]),
     ],
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
     setupFiles: [CLIENT_TEST_SETUP, "./src/test-isolation/file-boundary.setup.ts"],
