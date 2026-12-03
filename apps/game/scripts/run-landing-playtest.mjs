@@ -31,6 +31,7 @@ export const LANDING_SCENARIOS = [
   "lab-high-ground",
   "lab-spire",
   "lab-ethereal-1",
+  "lab-share-cards",
 ];
 
 const VIEWPORTS = ["1920x1080", "390x844"];
@@ -38,6 +39,7 @@ const SCENARIO_VIEWPORTS = {
   "lab-cosmetics": ["1440x900", "390x844"],
   "lab-realm-world": ["1440x900", "1920x1080", "390x844"],
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
+  "lab-share-cards": ["1920x1080"],
 };
 const RENDERER_MODE = "webgpu-force-webgl";
 const DEFAULT_PORT = 4188;
