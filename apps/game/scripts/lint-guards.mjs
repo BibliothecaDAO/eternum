@@ -8,6 +8,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import { contractRefusals } from "../../../packages/provider/scripts/contract-refusals.mjs";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
@@ -443,11 +444,7 @@ const findBuffersSentEveryFrame = () =>
         ),
     );
 
-const CONTRACT_REASONS = globSync("contracts/l3/world-native/src/**/*.cairo", { cwd: REPO }).flatMap((file) =>
-  [...readFileSync(resolve(REPO, file), "utf8").matchAll(/(?:assert|panic)!\([^"]*"([^"]+)"/g)].map(
-    ([, reason]) => reason,
-  ),
-);
+const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
   text.trim().split(/\s+/).length >= 3 && CONTRACT_REASONS.some((reason) => reason.includes(text));
