@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
 import {
   AdditiveBlending,
@@ -39,7 +40,6 @@ import {
 } from "three/tsl";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import InstancedModel from "../managers/instanced-model";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { isTripoModelMaterial } from "../materials/tripo-model-material";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { DEEP_PALETTE } from "../terrain/deep-floor-material";
@@ -150,7 +150,7 @@ export class FrontierModel extends InstancedModel {
       this.group.add(this.mist);
     } else {
       for (const mesh of this.instancedMeshes) {
-        const previous = mesh.material as MeshStandardMaterial | FrostedStandardNodeMaterial;
+        const previous = mesh.material as MeshStandardMaterial | MeshStandardNodeMaterial;
         const material = beastMaterial(previous, deepBeastLookOf(kind));
         mesh.material = material;
         if (material !== previous) {
@@ -204,9 +204,9 @@ export class FrontierModel extends InstancedModel {
   }
 }
 
-function beastMaterial(source: MeshStandardMaterial | FrostedStandardNodeMaterial, look?: DeepBeastLook) {
+function beastMaterial(source: MeshStandardMaterial | MeshStandardNodeMaterial, look?: DeepBeastLook) {
   const glow = createBeastPhoenixGlow(beastLayerNode(), phase, time, 1, look?.glow);
-  if (source instanceof FrostedStandardNodeMaterial && isTripoModelMaterial(source)) {
+  if (source instanceof MeshStandardNodeMaterial && isTripoModelMaterial(source)) {
     const authoredGlow = source.emissiveMap
       ? texture(source.emissiveMap).rgb.mul(color(source.emissive)).mul(source.emissiveIntensity)
       : color(source.emissive).mul(source.emissiveIntensity);
@@ -214,7 +214,7 @@ function beastMaterial(source: MeshStandardMaterial | FrostedStandardNodeMateria
     if (look) source.colorNode = deepBeastColour(look);
     return source;
   }
-  const material = new FrostedStandardNodeMaterial();
+  const material = new MeshStandardNodeMaterial();
   material.color.copy(source.color);
   material.map = source.map;
   material.normalMap = source.normalMap;
@@ -291,7 +291,7 @@ function createBeastPhoenixGlow(
 }
 
 export function createRiggedBeastLayerMaterial(source: MeshStandardMaterial, layer: BeastLayer) {
-  const material = new FrostedStandardNodeMaterial();
+  const material = new MeshStandardNodeMaterial();
   material.color.copy(source.color);
   material.map = source.map;
   material.normalMap = source.normalMap;

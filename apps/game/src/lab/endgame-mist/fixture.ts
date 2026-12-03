@@ -56,5 +56,9 @@ export function createEndgameFixture() {
       structureType: StructureType.Realm,
     })),
   };
-  return { request, spires, realms, realm, columns, rows };
+  const armies = realms.flatMap(({ col, row }) => [
+    { col: col - 1, row: row + 1 },
+    { col: col + 1, row: row + 1 },
+  ]);
+  return { request, spires, realms, realm, armies, columns, rows };
 }

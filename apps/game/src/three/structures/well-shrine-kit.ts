@@ -36,7 +36,6 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { createStoneMaterial, createTrimMaterial, finishedMesh } from "./procgen-finish";
 import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
 import { seededRandom } from "../utils/seeded-random";
@@ -98,7 +97,7 @@ const WATER_CAUSTIC_COLOR = vec3(0.18, 0.78, 0.74);
 const BEAM_COLOR = vec3(1.0, 0.9, 0.56);
 const BEAM_EMISSIVE = vec3(1.15, 0.88, 0.36);
 
-class WellWaterNodeMaterial extends FrostedStandardNodeMaterial {
+class WellWaterNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
     super();
     this.name = "Procgen well water";

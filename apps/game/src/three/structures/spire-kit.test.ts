@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { layerName } from "@bibliothecadao/types";
 import {
   AdditiveBlending,
@@ -14,7 +15,6 @@ import {
 import type Node from "three/src/nodes/core/Node.js";
 import { describe, expect, it, vi } from "vitest";
 import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
 import { createSpireKit, isSpireModelPath, parseSpireModelPath, SPIRE_MODEL_PATH, spireModelPath } from "./spire-kit";
 import { SPIRE_LAYER_VARIANTS, spireLayerForDepth, spireLayerLabel } from "./spire-layer";
@@ -75,7 +75,7 @@ describe("procedural dimensional spire kit", () => {
       expect(portalCore).toBeDefined();
       expect(portalAura).toBeDefined();
 
-      expect(spire!.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      expect(spire!.material).toBeInstanceOf(MeshStandardNodeMaterial);
       const groundLight = meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!;
       expect((groundLight.material as Material).blending).toBe(AdditiveBlending);
       expect(portalCore!.userData.trueSphereRadius).toBe(0.3);
@@ -93,8 +93,7 @@ describe("procedural dimensional spire kit", () => {
   it("finishes its basalt, shares one shader per part across the layers, its ground light's included, and lights each layer's ground in its own colour", () => {
     const kits = SPIRE_LAYER_VARIANTS.map((layer) => collectMeshes(createSpireKit(layer).scene));
     for (const meshes of kits) {
-      const basalt = meshes.find((mesh) => mesh.userData.spirePart === "spire")!
-        .material as FrostedStandardNodeMaterial;
+      const basalt = meshes.find((mesh) => mesh.userData.spirePart === "spire")!.material as MeshStandardNodeMaterial;
       expect(basalt.colorNode).not.toBeNull();
       expect(basalt.roughnessNode).not.toBeNull();
       expect(basalt.normalNode).not.toBeNull();

@@ -1,5 +1,4 @@
 import { mapAnimationTime as time } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { queueInstanceUpdate } from "../utils/instance-update-ranges";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import {
@@ -401,7 +400,7 @@ function createTerrainPropMaterial(
   animated: boolean,
   windStrength: UniformNode<"float", number> = uniform(0, "float"),
 ): MeshStandardNodeMaterial {
-  const material = new FrostedStandardNodeMaterial({ metalness: 0, roughness: 1 });
+  const material = new MeshStandardNodeMaterial({ metalness: 0, roughness: 1 });
   const plant = attribute<"vec4">(TERRAIN_PROP_PLANT_ATTRIBUTE, "vec4");
   const foliageWeight = plant.z.clamp(0, 1);
   const ecology = attribute<"vec4">("terrainPropEcology", "vec4").clamp(0, 1);

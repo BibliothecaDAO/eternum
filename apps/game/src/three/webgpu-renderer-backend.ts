@@ -1,7 +1,6 @@
 import { configureRendererColorOutput } from "./renderer-color-output";
 import { MapFinish } from "./map-finish";
 import type { WebGPURenderer } from "three/webgpu";
-import { GameMapMaterialLibrary } from "./effects/game-map-material-library";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 
 import type { RendererSurfaceLike } from "./renderer-backend";
@@ -101,10 +100,7 @@ async function createDefaultWebGPURenderer(input: {
   const renderer = new WebGPURenderer({
     forceWebGL,
     powerPreference: "high-performance",
-  }) as unknown as WebGPURendererSurface & {
-    library: GameMapMaterialLibrary;
-  };
-  renderer.library = new GameMapMaterialLibrary();
+  }) as unknown as WebGPURendererSurface;
 
   renderer.autoClear = false;
   renderer.shadowMap.enabled = true;

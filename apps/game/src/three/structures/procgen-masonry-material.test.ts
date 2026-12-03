@@ -1,7 +1,7 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { BoxGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from "three";
 import type Node from "three/src/nodes/core/Node.js";
 import { describe, expect, it } from "vitest";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import InstancedModel from "../managers/instanced-model";
 import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compile-webgl-shader";
 import { createHyperstructureKit } from "./hyperstructure-kit";
@@ -21,10 +21,10 @@ function collectPropertyNames(root: Node | null): string[] {
 }
 
 describe("shared procedural masonry node material", () => {
-  it("builds a textureless FrostedStandardNodeMaterial with a shared program cache key", () => {
+  it("builds a textureless MeshStandardNodeMaterial with a shared program cache key", () => {
     const first = createProcgenMasonryMaterial();
     const second = createProcgenMasonryMaterial();
-    expect(first).toBeInstanceOf(FrostedStandardNodeMaterial);
+    expect(first).toBeInstanceOf(MeshStandardNodeMaterial);
     expect(isProcgenMasonryMaterial(first)).toBe(true);
     expect(isProcgenMasonryMaterial(new MeshStandardMaterial())).toBe(false);
     expect(first.vertexColors).toBe(true);
@@ -75,13 +75,13 @@ describe("shared procedural masonry node material", () => {
     const realmKit = resolveProceduralRealmKit(seasonOneRealmKitPath(1, 3))!;
     const realmMasonry = realmKit.scene.children[0] as Mesh;
     expect(isProcgenMasonryMaterial(realmMasonry.material as MeshStandardMaterial)).toBe(true);
-    expect((realmMasonry.material as FrostedStandardNodeMaterial).map).toBeNull();
+    expect((realmMasonry.material as MeshStandardNodeMaterial).map).toBeNull();
 
     const hsKit = createHyperstructureKit();
     const hsMasonry = hsKit.scene.children[0] as Mesh;
     expect(isProcgenMasonryMaterial(hsMasonry.material as MeshStandardMaterial)).toBe(true);
-    expect((realmMasonry.material as FrostedStandardNodeMaterial).customProgramCacheKey()).toBe(
-      (hsMasonry.material as FrostedStandardNodeMaterial).customProgramCacheKey(),
+    expect((realmMasonry.material as MeshStandardNodeMaterial).customProgramCacheKey()).toBe(
+      (hsMasonry.material as MeshStandardNodeMaterial).customProgramCacheKey(),
     );
 
     const hsModel = new HyperstructureModel(2);

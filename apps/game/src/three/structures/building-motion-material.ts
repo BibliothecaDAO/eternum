@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   BoxGeometry,
   BufferGeometry,
@@ -32,7 +33,6 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
-import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { createProcgenGlowMaterial, type ProcgenGlowOptions } from "./procgen-glow-material";
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import type { RealmBuildingTier } from "./realm-building-kit";
@@ -353,7 +353,7 @@ function buildBuildingMotionPositionNode(): Node<"vec3"> {
   return select(isRotor, windmillPos, withWheat) as unknown as Node<"vec3">;
 }
 
-function applyAnimatedMasonryBehavior(material: FrostedStandardNodeMaterial): FrostedStandardNodeMaterial {
+function applyAnimatedMasonryBehavior(material: MeshStandardNodeMaterial): MeshStandardNodeMaterial {
   material.name = "Procgen animated building masonry";
   material.customProgramCacheKey = () => ANIMATED_MASONRY_KEY;
   const baseSetupPosition = material.setupPosition.bind(material);
@@ -369,7 +369,7 @@ function applyAnimatedMasonryBehavior(material: FrostedStandardNodeMaterial): Fr
   return material;
 }
 
-function createAnimatedBuildingMasonryMaterial(): FrostedStandardNodeMaterial {
+function createAnimatedBuildingMasonryMaterial(): MeshStandardNodeMaterial {
   return applyAnimatedMasonryBehavior(createProcgenMasonryMaterial(matteMask()));
 }
 

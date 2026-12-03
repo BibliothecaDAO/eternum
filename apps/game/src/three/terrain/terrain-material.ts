@@ -1,6 +1,5 @@
 import type { GroundLights } from "./ground-lights";
 import type { TerrainVillageMap } from "./terrain-village-map";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { Vector4, type Texture } from "three";
 import type Node from "three/src/nodes/core/Node.js";
@@ -309,9 +308,7 @@ function createTerrainGroundMaterial(
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
   const quiet = mesh === "land" ? pavedVillageGround(villageMap, positionLocal.xz) : float(0);
   const ground = drawHexGrid(mesh === "land" ? albedo : underLayerAir(albedo, inputs.top), grid, quiet);
-  material.colorNode = applyEndgameFrost(
-    mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground,
-  );
+  material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
   material.outputNode = output.add(vec4(groundLightPool(albedo, groundLights.at(positionWorld)), 0));
@@ -326,7 +323,7 @@ function underLayerAir(albedo: Node<"vec3">, top: Node<"float">): Node<"vec3"> {
 }
 
 function shadeTerrainSurface(baseColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
-  return applyEndgameFrost(drawHexGrid(liftDarkSurface(baseColor), grid));
+  return drawHexGrid(liftDarkSurface(baseColor), grid);
 }
 
 function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {

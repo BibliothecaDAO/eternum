@@ -29,8 +29,6 @@ import {
   smoothstep,
   vec3,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 
 const PROCGEN_MASONRY_KEY = "eternum-procgen-masonry-v2";
@@ -64,7 +62,7 @@ interface SharedMasonryNodes {
   reliefHeight: Node<"float">;
 }
 
-class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
+class ProcgenMasonryNodeMaterial extends MeshStandardNodeMaterial {
   private readonly sharedNodes: SharedMasonryNodes;
   private readonly plain: Node<"float">;
 
@@ -95,7 +93,7 @@ class ProcgenMasonryNodeMaterial extends FrostedStandardNodeMaterial {
     const metalMask = computeMetalMask(diffuseColor.rgb).mul(this.plain.oneMinus());
     masonryMetalMask.assign(this.gilt ? metalMask.mul(GILT_METAL_SHARE) : metalMask);
     const weathered = applyMasonryWeathering(diffuseColor.rgb, this.sharedNodes, masonryMetalMask);
-    diffuseColor.rgb.assign(applyEndgameFrost(mix(weathered, diffuseColor.rgb, this.plain)));
+    diffuseColor.rgb.assign(mix(weathered, diffuseColor.rgb, this.plain));
   }
 }
 
@@ -103,11 +101,11 @@ export function isProcgenMasonryMaterial(material: Material | null | undefined):
   return Boolean(material?.userData?.[PROCGEN_MASONRY_FLAG]);
 }
 
-export function createProcgenMasonryMaterial(matte: Node<"float"> | null = null): FrostedStandardNodeMaterial {
+export function createProcgenMasonryMaterial(matte: Node<"float"> | null = null): MeshStandardNodeMaterial {
   return new ProcgenMasonryNodeMaterial(false, matte);
 }
 
-export function createProcgenGiltMaterial(): FrostedStandardNodeMaterial {
+export function createProcgenGiltMaterial(): MeshStandardNodeMaterial {
   return new ProcgenMasonryNodeMaterial(true);
 }
 

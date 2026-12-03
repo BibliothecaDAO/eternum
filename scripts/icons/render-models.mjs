@@ -23,6 +23,13 @@ await runProof(
   },
   async (b, out, records) => {
     await b.run("open", `${baseUrl}/lab/biomes`, "--ignore-https-errors");
+    await b.run(
+      "wait",
+      "--fn",
+      "document.querySelector('[data-debug-route=biomes]')?.dataset.ready === 'true'",
+      "--timeout",
+      "180000",
+    );
     for (const { id, source } of models) {
       const data = await b.evaluate(`(${renderBuildingModel.toString()})(${JSON.stringify(source.model)},1024)`);
       const bytes = Buffer.from(data.split(",")[1], "base64");

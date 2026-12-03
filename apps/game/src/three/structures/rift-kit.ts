@@ -27,7 +27,6 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { sampleActiveBiomeGroundColor } from "../terrain/terrain-ground-node";
 import { RIFT_DEPTH, riftPoint, riftStation, sampleRiftGround } from "../terrain/terrain-rift";
 import { riftGroundLook } from "../terrain/terrain-rift-node";
@@ -113,8 +112,8 @@ function createLipRock(t: number, side: number, random: () => number): BufferGeo
   return rock;
 }
 
-function createRockMaterial(): FrostedStandardNodeMaterial {
-  const material = new FrostedStandardNodeMaterial({ roughness: 0.88, metalness: 0.02 });
+function createRockMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.88, metalness: 0.02 });
   material.name = "Essence rift lip rock";
   material.flatShading = true;
   const grain = mx_noise_float(positionWorld.mul(9)).mul(0.5).add(0.5);
@@ -206,7 +205,7 @@ const TILE_FALLBACK_GROUND_HEX = "#6f8a45";
 
 function createRiftTileGround(): Mesh {
   const geometry = createRiftShell();
-  const material = new FrostedStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: DoubleSide });
+  const material = new MeshStandardNodeMaterial({ roughness: 0.95, metalness: 0, side: DoubleSide });
   const look = riftGroundLook({
     rift: attribute<"vec3">("terrainRift", "vec3"),
     albedo: sampleActiveBiomeGroundColor(positionWorld.xz, vec3(...new Color(TILE_FALLBACK_GROUND_HEX).toArray())),

@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BoxGeometry,
@@ -15,7 +16,6 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import type Node from "three/src/nodes/core/Node.js";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "../managers/army-model-materials";
 import InstancedModel from "../managers/instanced-model";
 import { FrontierModel } from "../structures/frontier-model";
@@ -65,7 +65,7 @@ describe("Tripo unified model material setup", () => {
     });
     const structural = createTripoModelMaterial(structuralSource);
 
-    expect(structural).toBeInstanceOf(FrostedStandardNodeMaterial);
+    expect(structural).toBeInstanceOf(MeshStandardNodeMaterial);
     expect(isTripoModelMaterial(structural)).toBe(true);
     expect(baseMap.colorSpace).toBe(SRGBColorSpace);
     expect(structural.side).toBe(DoubleSide);
@@ -166,8 +166,8 @@ describe("Tripo unified model material setup", () => {
     const tripoScene = new Group();
     tripoScene.add(tripoMesh);
     const tripoModel = new InstancedModel({ scene: tripoScene, animations: [] }, 4, false, "Storeroom");
-    const resolvedTripo = tripoModel.instancedMeshes[0].material as FrostedStandardNodeMaterial;
-    expect(resolvedTripo).toBeInstanceOf(FrostedStandardNodeMaterial);
+    const resolvedTripo = tripoModel.instancedMeshes[0].material as MeshStandardNodeMaterial;
+    expect(resolvedTripo).toBeInstanceOf(MeshStandardNodeMaterial);
     expect(isTripoModelMaterial(resolvedTripo)).toBe(true);
     expect(MaterialPool.getInstance().isManagedMaterial(resolvedTripo)).toBe(false);
     tripoModel.dispose();
@@ -192,7 +192,7 @@ describe("Tripo unified model material setup", () => {
     scene.add(mesh);
 
     const beast = new FrontierModel({ scene, animations: [] } as unknown as GLTF, 4, "ettin");
-    const material = beast.instancedMeshes[0].material as FrostedStandardNodeMaterial;
+    const material = beast.instancedMeshes[0].material as MeshStandardNodeMaterial;
     expect(isTripoModelMaterial(material)).toBe(true);
     expect(material.colorNode).not.toBeNull();
     expect(material.aoNode).not.toBeNull();
@@ -209,13 +209,13 @@ describe("Tripo unified model material setup", () => {
     source.userData.ownershipCloth = true;
 
     const { material, usesInstanceColor } = createPooledInstancedMaterial(source);
-    expect(material).toBeInstanceOf(FrostedStandardNodeMaterial);
-    expect(isTripoModelMaterial(material as FrostedStandardNodeMaterial)).toBe(true);
-    expect(isTripoTroopMaterial(material as FrostedStandardNodeMaterial)).toBe(true);
+    expect(material).toBeInstanceOf(MeshStandardNodeMaterial);
+    expect(isTripoModelMaterial(material as MeshStandardNodeMaterial)).toBe(true);
+    expect(isTripoTroopMaterial(material as MeshStandardNodeMaterial)).toBe(true);
     expect(usesInstanceColor).toBe(true);
 
     const disposeSpy = vi.fn();
-    (material as FrostedStandardNodeMaterial).addEventListener("dispose", disposeSpy);
+    (material as MeshStandardNodeMaterial).addEventListener("dispose", disposeSpy);
     releasePooledInstancedMaterial(material);
     expect(disposeSpy).toHaveBeenCalledTimes(1);
   });

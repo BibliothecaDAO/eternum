@@ -167,6 +167,12 @@ export class StudioArmies {
   }
 
   /** Takes an army off the set, as the map drops one that leaves view. */
+  fall(entityId: number): void {
+    if (!this.armies.has(entityId)) return;
+    this.withdraw(entityId);
+    this.clipTroops.fall(entityId);
+  }
+
   withdraw(entityId: number): void {
     if (!this.armies.delete(entityId)) return;
     // Released, the model forgets it hid this army for its articulated figure; so must the handoff, or a knight put

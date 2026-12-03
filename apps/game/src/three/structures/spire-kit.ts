@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   AdditiveBlending,
   AnimationClip,
@@ -46,9 +47,7 @@ import {
   varying,
   vec3,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { createGroundLight } from "./procgen-ground-light";
 import { SPIRE_LAYER_VARIANTS, type SpireLayerVariant } from "./spire-layer";
 
@@ -526,7 +525,7 @@ function buildPortalAuraMesh(style: SpireLayerStyle): Mesh {
   return mesh;
 }
 
-type SpireBasaltMaterial = FrostedStandardNodeMaterial & {
+type SpireBasaltMaterial = MeshStandardNodeMaterial & {
   spirePulseSpeed: number;
 };
 
@@ -572,7 +571,7 @@ function getSharedSpireBasaltNodes(): { positionNode: Node<"vec3">; emissiveNode
 
     sharedSpireBasaltNodes = {
       positionNode: positionLocal.add(vec3(driftX, bobY, driftZ)),
-      emissiveNode: applyEndgameFrost(veinGlow),
+      emissiveNode: veinGlow,
     };
   }
   return sharedSpireBasaltNodes;
@@ -653,7 +652,7 @@ function getSharedSpirePortalNodes(): { colorNode: Node<"vec3">; opacityNode: No
     const composed = voidCore.add(corona).add(ribbons);
     const ribbonStrength = clamp(ribbonA.add(ribbonB).add(ribbonC), float(0), float(1));
     sharedSpirePortalNodes = {
-      colorNode: applyEndgameFrost(composed),
+      colorNode: composed,
       opacityNode: clamp(float(0.88).add(fresnel.mul(0.12)).add(ribbonStrength.mul(0.12)), float(0.86), float(1)),
     };
   }
@@ -700,7 +699,7 @@ function getSharedSpireAuraNodes(): {
     const tint = mix(primary, secondary, wispNoise);
     sharedSpireAuraNodes = {
       positionNode: rotated,
-      colorNode: applyEndgameFrost(tint.mul(1.35)),
+      colorNode: tint.mul(1.35),
       opacityNode: mix(mistAlpha, runeAlpha, runeMode),
     };
   }
@@ -800,8 +799,8 @@ class SpireAuraNodeMaterial extends MeshBasicNodeMaterial {
   }
 }
 
-function createSpireStoneMaterial(): FrostedStandardNodeMaterial {
-  const material = new FrostedStandardNodeMaterial({ roughness: 0.9, metalness: 0.04 });
+function createSpireStoneMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0.04 });
   material.vertexColors = true;
   const streak = mx_noise_float(vec3(positionLocal.x.mul(26), positionLocal.y.mul(3.2), positionLocal.z.mul(26)))
     .mul(0.5)

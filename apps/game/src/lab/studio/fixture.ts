@@ -122,6 +122,14 @@ export const STUDIO_PLACES = (() => {
     king: { col: realm.col, row: realm.row + 4 },
     spires,
     spire: spires.at(-1)!,
+    caught: [
+      { col: 11, row: 9 },
+      { col: 10, row: 6 },
+      { col: 9, row: 2 },
+      { col: 4, row: 3 },
+      { col: 5, row: 8 },
+      { col: 13, row: 4 },
+    ],
     attacker: centre.attacker,
     defender: centre.defender,
     battleLine,
@@ -159,6 +167,7 @@ export type StudioPlace = Exclude<
   | "rift"
   | "fragmentMine"
   | "spires"
+  | "caught"
 >;
 
 export const clearedAtStep = (step: number): Set<string> =>
@@ -175,7 +184,7 @@ export function createStudioEndgameFixture() {
   const { realm, spires } = STUDIO_PLACES;
   const land = createStudioTerrainRequest();
   const cells = [...land.cells, ...createStudioMistRequest(null).cells].filter(isUnderStudioVeil);
-  return { request: { ...land, cells }, spires, realms: [realm], realm };
+  return { request: { ...land, cells }, spires, realms: [realm], realm, armies: [] };
 }
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
@@ -196,24 +205,7 @@ function studioPage(
   holds: (hex: Hex) => boolean,
   explored: (hex: Hex) => boolean,
 ): TerrainPageRequest {
-  const occupied = new Set(
-    [
-      STUDIO_PLACES.realm,
-      STUDIO_PLACES.hyperstructure,
-      STUDIO_PLACES.king,
-      ...STUDIO_PLACES.spires,
-      ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
-      ...STUDIO_PLACES.castles,
-      ...STUDIO_PLACES.routes.flat(),
-      ...STUDIO_PLACES.buildings,
-      STUDIO_PLACES.banner,
-      ...STUDIO_PLACES.musters.flat(),
-      ...STUDIO_PLACES.rivals.flat(2),
-      ...STUDIO_PLACES.exploration,
-      STUDIO_PLACES.rift,
-      STUDIO_PLACES.fragmentMine,
-    ].map(hexKey),
-  );
+  const occupied = new Set(placedHexes(STUDIO_PLACES).map(hexKey));
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => ({
     col: LAND.colFrom + (index % LAND.columns),
     row: LAND.rowFrom + Math.floor(index / LAND.columns),
@@ -257,3 +249,12 @@ export function studioBiomeAt({ col, row }: Hex): BiomeType {
 }
 
 const hexKey = ({ col, row }: Hex) => `${col}:${row}`;
+
+const isHex = (value: unknown): value is Hex =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as Hex).col === "number" &&
+  typeof (value as Hex).row === "number";
+
+const placedHexes = (value: unknown): Hex[] =>
+  isHex(value) ? [value] : typeof value === "object" && value !== null ? Object.values(value).flatMap(placedHexes) : [];

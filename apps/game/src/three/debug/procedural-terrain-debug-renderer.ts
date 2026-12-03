@@ -3,7 +3,6 @@ import { MapSheetPresentation } from "@/lab/sheet-map/presentation";
 import { createPipelineCompiler, type PipelineCompiler } from "@/three/pipeline-compiler";
 import { WeatherLabRuntime } from "./weather-lab-runtime";
 import { resetGameEnd } from "@/three/effects/endgame/state";
-import { GameMapMaterialLibrary } from "@/three/effects/game-map-material-library";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { configureRendererColorOutput } from "@/three/renderer-color-output";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
@@ -127,7 +126,6 @@ type MountProceduralTerrainDebugRendererInput = {
 );
 
 interface TerrainDebugRendererSurface extends RendererSurfaceLike {
-  library: GameMapMaterialLibrary;
   init(): Promise<void>;
   setAnimationLoop(callback: ((time: number) => void) | null): void;
   setOutputRenderTarget(target: RenderTarget | null): void;
@@ -269,7 +267,6 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   resetGameEnd();
   const Renderer = WebGPURenderer as unknown as TerrainDebugRendererConstructor;
   const renderer = new Renderer({ canvas: input.canvas, antialias: true, forceWebGL: input.forceWebGL });
-  renderer.library = new GameMapMaterialLibrary();
   const background = new Color(TERRAIN_DEEP_FOG_COLOR);
   configureRendererColorOutput(renderer);
   renderer.setPixelRatio(1);
