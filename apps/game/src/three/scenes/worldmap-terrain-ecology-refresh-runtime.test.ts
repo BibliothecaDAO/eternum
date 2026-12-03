@@ -109,10 +109,10 @@ describe("worldmap terrain ecology refresh", () => {
     expect(harness.latestRequests().find(({ pageKey }) => pageKey === "0,18")?.roadSegments).toEqual([]);
 
     unsubscribe();
-    const presentationsBeforeDispose = harness.presentationCount();
+    const refreshesBeforeDispose = harness.refreshesAsked();
     await harness.writeStructure(2, 4n, StructureType.Realm, 1);
-    await new Promise((resolve) => setTimeout(resolve, 10));
-    expect(harness.presentationCount()).toBe(presentationsBeforeDispose);
+    harness.projection.flush();
+    expect(harness.refreshesAsked()).toBe(refreshesBeforeDispose);
     harness.dispose();
   });
 });
@@ -138,6 +138,7 @@ function createHarness() {
   const diagnostics: WorldmapProceduralPresentationDiagnostics[] = [];
   const inputs: WorldmapProceduralPresentationInput[] = [];
   let compositeQueued = false;
+  let refreshesAsked = 0;
 
   const buildCurrentInput = (): WorldmapProceduralPresentationInput => {
     const { roadAnchors, settlementAnchors } = collectCurrentAnchors(cells, projection, store);
@@ -164,6 +165,7 @@ function createHarness() {
     });
   };
   const requestRefresh = (): void => {
+    refreshesAsked += 1;
     if (compositeQueued) return;
     compositeQueued = true;
     void queue.schedule(
@@ -225,6 +227,7 @@ function createHarness() {
     latestRequests: () => buildWorldmapTerrainPageRequests(inputs.at(-1)!),
     presentInitialTerrain: async () => terrain.presentAsync(buildCurrentInput()),
     presentationCount: () => inputs.length,
+    refreshesAsked: () => refreshesAsked,
     projection,
     removeStructureAndTile: async (entityId: number, tileId: string) => {
       await store.applyFacts([

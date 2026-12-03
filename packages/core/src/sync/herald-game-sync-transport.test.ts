@@ -340,14 +340,15 @@ describe("HeraldGameSyncTransport", () => {
 
     it("takes nothing from a final state read after its session was cancelled", async () => {
       let answer!: (snapshot: HeraldGameSnapshot) => void;
-      const harness = streamHarness({ finalState: () => new Promise((resolve) => (answer = resolve)) });
+      let reading!: Promise<HeraldGameSnapshot>;
+      const harness = streamHarness({ finalState: () => (reading = new Promise((resolve) => (answer = resolve))) });
       const { socket, writer } = await attached(harness);
       snapshot("epoch-a", 1, "0x1", 1).forEach((message) => socket.receive(message));
       harness.deliveries.length = 0;
       closeAsFinalized(socket);
       writer.cancel();
       answer(REVIEW);
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await reading;
       expect(harness.deliveries).toEqual([]);
     });
 
@@ -369,7 +370,10 @@ describe("HeraldGameSyncTransport", () => {
 
     it("never fails a replacement subscription with an earlier start's final-state failure", async () => {
       let failOld!: (reason: Error) => void;
-      const harness = streamHarness({ finalState: () => new Promise((_resolve, reject) => (failOld = reject)) });
+      let oldReading!: Promise<HeraldGameSnapshot>;
+      const harness = streamHarness({
+        finalState: () => (oldReading = new Promise((_resolve, reject) => (failOld = reject))),
+      });
       const old = harness.transport.subscribe(harness.handlers).then(
         () => "ready",
         () => "cancelled",
@@ -383,7 +387,7 @@ describe("HeraldGameSyncTransport", () => {
           () => "rejected",
         );
       failOld(new Error("the old read failed"));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await oldReading.catch(() => undefined);
       harness.sockets[1]!.receive(hello("epoch-b", 0));
       expect(await replacement).toBe("ready");
       expect(failures).toEqual([]);

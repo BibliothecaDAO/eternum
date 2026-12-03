@@ -184,6 +184,7 @@
 }
 .unit-details-popover__item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: theme(spacing[1.5]);
   font-size: var(--hud-text-label);
@@ -200,6 +201,11 @@
   text-align: right;
   color: var(--hud-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.unit-details-popover__item-rule {
+  flex-basis: 100%;
+  color: var(--hud-muted);
 }
 .unit-details-popover__actions {
   display: flex;

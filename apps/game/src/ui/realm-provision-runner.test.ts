@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   startRealmProvisionRunner,
   type RealmProvisionCandidate,
@@ -12,10 +12,12 @@ const realm = (entityId: number, provisioned = false): RealmProvisionCandidate =
   provisioned,
 });
 const disposers: (() => void)[] = [];
+beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   disposers.splice(0).forEach((dispose) => dispose());
+  vi.useRealTimers();
 });
-const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+const flush = () => vi.advanceTimersByTimeAsync(0);
 const harness = (
   overrides: {
     realms?: RealmProvisionCandidate[];

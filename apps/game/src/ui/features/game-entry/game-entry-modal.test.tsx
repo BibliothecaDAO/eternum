@@ -85,6 +85,7 @@ vi.mock("./selected-world-entity-wait", () => ({
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
+import { readsSettled } from "@/testing/settles";
 import { GameEntryModal } from "./game-entry-modal";
 import type { Session } from "@realms-world/identity";
 import {
@@ -179,7 +180,7 @@ const openEntry = async () => {
       .map((choice) => choice.getAttribute("aria-label"));
   /** The holdings asked again, as a later read of the step does (a refetch, a remount). */
   const askHoldingsAgain = async () => act(async () => query.invalidateQueries({ queryKey: ["held-realms"] }));
-  return { host, featured, strip, checked, pick, press, found, askHoldingsAgain, close };
+  return { host, query, featured, strip, checked, pick, press, found, askHoldingsAgain, close };
 };
 
 it("renders spectator entry before any head without reading the chain clock", async () => {
@@ -953,7 +954,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     try {
       // The home step is done and the cards are drawn, but the invite is on its way: none can found yet.
       await vi.waitFor(() => expect(cards(entry.host)).toHaveLength(4));
-      await new Promise((later) => setTimeout(later, 300));
+      await readsSettled(entry.query, 1);
       const shut = [...entry.host.querySelectorAll<HTMLButtonElement>(".app-aspect-card")].map((card) => card.disabled);
       expect(shut).toEqual([true, true, true, true]);
       expect(settlement.calls).toEqual([]);

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import https from "node:https";
 import { availableParallelism, loadavg, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -62,6 +62,7 @@ import {
 import { restorePasskeys } from "./client-playtest/passkeys.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
+import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 
 /**
  * The client playtest: builds and serves the client as players get it, plays it in a browser on the machine's GPU as a
@@ -233,6 +234,8 @@ async function main(argv) {
     output.source = describeSource();
     const integratedGpu = options.gpu === "low-power" ? prepareIntegratedGpu(runDir) : null;
     output.integratedGpu = integratedGpu;
+    output.stage = "checking the origin";
+    await refuseALabOnProduction(options);
     output.stage = "starting the client";
     // A deployed origin is played as it is, or with this checkout's build answering for it in the run's page.
     const client = options.baseUrl
@@ -781,8 +784,26 @@ const hasBootFinished = (snapshot, game) => (game.page ? hasLabPageFinished(snap
 
 const lastProbe = (record) => record.steps.findLast(({ probe }) => probe)?.probe ?? record.bootProbe;
 
+const titleOf = (page) => /<title>([^<]*)<\/title>/.exec(page)?.[1] ?? null;
+const productionTitle = () => titleOf(readFileSync(new URL("../index.html", import.meta.url), "utf8"));
+
+const playsTheOriginsLab = ({ baseUrl, clientAtOrigin, stepSet }) => {
+  const { lab, page } = STEP_SETS[stepSet].game;
+  return Boolean(baseUrl) && !clientAtOrigin && Boolean(lab || page);
+};
+
+export async function refuseALabOnProduction(options, readPage = readLocalText) {
+  if (!playsTheOriginsLab(options)) return;
+  if (titleOf(await readPage(new URL("/", options.baseUrl))) !== productionTitle()) return;
+  throw new Error(
+    `This origin serves a production build, which has no lab (src/app.tsx mounts it in dev builds only): play this list against ${STAGING_ORIGIN}, or without --base-url.`,
+  );
+}
+
 /** The dev server and preview serve /api from the environment's directory behind the local mkcert certificate. */
-function readLocalJson(url) {
+const readLocalJson = async (url) => JSON.parse(await readLocalText(url));
+
+function readLocalText(url) {
   return new Promise((resolvePromise, reject) => {
     const request = https.get(url, { rejectUnauthorized: false, timeout: 10_000 }, (response) => {
       let body = "";
@@ -790,11 +811,11 @@ function readLocalJson(url) {
       response.on("data", (chunk) => (body += chunk));
       response.on("end", () =>
         response.statusCode === 200
-          ? resolvePromise(JSON.parse(body))
-          : reject(new Error(`Game discovery failed: ${response.statusCode} from ${url}`)),
+          ? resolvePromise(body)
+          : reject(new Error(`Reading ${url} failed: ${response.statusCode}`)),
       );
     });
-    request.on("timeout", () => request.destroy(new Error(`Game discovery timed out: ${url}`)));
+    request.on("timeout", () => request.destroy(new Error(`Reading ${url} timed out`)));
     request.on("error", reject);
   });
 }

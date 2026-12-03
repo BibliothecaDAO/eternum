@@ -580,7 +580,7 @@ describe("the fight Oaths", () => {
       .trim()
       .split(/\s+/)
       .map(BigInt);
-    expect(fields).toHaveLength(54);
+    expect(fields).toHaveLength(72);
     const side = (category: bigint, count: bigint) => ({
       ...army(count, 100n),
       category: CATEGORIES[Number(category)]!,

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 const { default: HexceptionScene } = await import("./hexception");
 
@@ -14,8 +14,13 @@ const enteringRealm = () => {
   scene.prepareLocalPresentation();
   let presentable = false;
   void scene.whenPresentable().then(() => (presentable = true));
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-  return { scene, finishGrid: () => finishGrid(), settle, isPresentable: () => presentable };
+  return {
+    scene,
+    finishGrid: () => finishGrid(),
+    gridBuilt: () => vi.waitFor(() => expect(scene.isReadyToRender()).toBe(true)),
+    presented: () => vi.waitFor(() => expect(presentable).toBe(true)),
+    isPresentable: () => presentable,
+  };
 };
 
 it("draws the realm once its grid is built, and is presentable only after that first frame is drawn", async () => {
@@ -23,22 +28,19 @@ it("draws the realm once its grid is built, and is presentable only after that f
   expect(realm.scene.isReadyToRender()).toBe(false);
 
   realm.finishGrid();
-  await realm.settle();
+  await realm.gridBuilt();
   // The first frame may be drawn behind the held map frame; until it is, the reveal waits.
-  expect(realm.scene.isReadyToRender()).toBe(true);
   expect(realm.isPresentable()).toBe(false);
 
   realm.scene.onFrameRendered();
-  await realm.settle();
-  expect(realm.isPresentable()).toBe(true);
+  await realm.presented();
 });
 
 it("releases whoever waited on a realm another one replaced before its first frame", async () => {
   const realm = enteringRealm();
   realm.finishGrid();
-  await realm.settle();
+  await realm.gridBuilt();
 
   realm.scene.prepareLocalPresentation();
-  await realm.settle();
-  expect(realm.isPresentable()).toBe(true);
+  await realm.presented();
 });

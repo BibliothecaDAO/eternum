@@ -196,12 +196,12 @@ describe("the clip troop army layer", () => {
         { ...army(3), shieldEmblem: { kind: "order", orderId: 99 } },
         army(4),
       ];
-      for (let pass = 0; pass < 2; pass += 1) {
-        layer.sync(armies);
-        await new Promise((resolve) => setTimeout(resolve));
-      }
+      await layer.prewarmTemplates();
+      layer.sync(armies);
       const logoShown = (entityId: number) => drawnClip(scene, entityId)!.getObjectByName("shield_logo")!.visible;
-      expect([logoShown(1), logoShown(2), logoShown(3), logoShown(4)]).toEqual([true, true, false, false]);
+      await vi.waitFor(() =>
+        expect([logoShown(1), logoShown(2), logoShown(3), logoShown(4)]).toEqual([true, true, false, false]),
+      );
       layer.sync([army(1), armies[1], armies[2], armies[3]]);
       expect(logoShown(1)).toBe(false);
       const clothColor = () =>

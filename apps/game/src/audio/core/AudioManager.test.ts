@@ -175,7 +175,7 @@ describe("AudioManager mixing", () => {
 
 class FakeAudio {
   static starts: Array<() => Promise<void>> = [];
-  static played = 0;
+  static plays: Promise<void>[] = [];
   static last: FakeAudio | null = null;
   error = null;
   duration = 120;
@@ -187,8 +187,9 @@ class FakeAudio {
   }
 
   play() {
-    FakeAudio.played += 1;
-    return (FakeAudio.starts.shift() ?? (async () => {}))();
+    const play = (FakeAudio.starts.shift() ?? (async () => {}))();
+    FakeAudio.plays.push(play);
+    return play;
   }
 
   paused = false;
@@ -217,7 +218,7 @@ const refuseAutoplay = async () => {
   throw new DOMException("play() needs a user gesture", "NotAllowedError");
 };
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const playsAnswered = () => Promise.allSettled(FakeAudio.plays);
 
 describe("AudioManager music streams", () => {
   beforeEach(async () => {
@@ -227,7 +228,7 @@ describe("AudioManager music streams", () => {
     vi.stubGlobal("window", new EventTarget());
     vi.stubGlobal("localStorage", createStorage());
     FakeAudio.starts = [];
-    FakeAudio.played = 0;
+    FakeAudio.plays = [];
     await AudioManager.getInstance().initialize();
     AudioManager.getInstance().registerAsset(MUSIC_ASSET);
   });
@@ -247,12 +248,12 @@ describe("AudioManager music streams", () => {
       onEnded: () => {},
       onFailed,
     });
-    await settle();
-    expect(FakeAudio.played).toBe(1);
+    await playsAnswered();
+    expect(FakeAudio.plays).toHaveLength(1);
 
     window.dispatchEvent(new Event("pointerdown"));
-    await settle();
-    expect(FakeAudio.played).toBe(2);
+    await playsAnswered();
+    expect(FakeAudio.plays).toHaveLength(2);
     expect(onFailed).not.toHaveBeenCalled();
   });
 
@@ -270,7 +271,7 @@ describe("AudioManager music streams", () => {
       onEnded: () => {},
       onFailed,
     });
-    await settle();
+    await playsAnswered();
     expect(onFailed).toHaveBeenCalledTimes(1);
   });
 
@@ -283,7 +284,7 @@ describe("AudioManager music streams", () => {
       onEnded: () => {},
       onFailed,
     });
-    await settle();
+    await playsAnswered();
     FakeAudio.last?.listeners.get("error")?.();
     FakeAudio.last?.listeners.get("error")?.();
     expect(onFailed).toHaveBeenCalledTimes(1);
@@ -297,7 +298,7 @@ describe("AudioManager music streams", () => {
       onEnded,
       onFailed: () => {},
     });
-    await settle();
+    await playsAnswered();
     const audio = FakeAudio.last!;
     audio.currentTime = 100;
     audio.listeners.get("timeupdate")?.();
@@ -333,10 +334,10 @@ describe("AudioManager music streams", () => {
       onEnded: () => {},
       onFailed: () => {},
     });
-    await settle();
+    await playsAnswered();
     const context = (AudioManager.getInstance() as any).audioContext as FakeAudioContext;
     const audio = FakeAudio.last!;
-    const played = FakeAudio.played;
+    const played = FakeAudio.plays.length;
 
     Object.assign(document, { hidden: true });
     document.dispatchEvent(new Event("visibilitychange"));
@@ -346,7 +347,7 @@ describe("AudioManager music streams", () => {
     Object.assign(document, { hidden: false });
     document.dispatchEvent(new Event("visibilitychange"));
     expect(context.state).toBe("running");
-    expect(FakeAudio.played).toBe(played + 1);
+    expect(FakeAudio.plays).toHaveLength(played + 1);
   });
 
   it("refuses to play a music track as a sound effect", async () => {

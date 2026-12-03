@@ -398,6 +398,44 @@ describe("createPipelineCompiler", () => {
     legacyBackend.destroy();
   });
 
+  it.each([
+    ["the whole scene", (scene: Scene) => scene],
+    ["a model in it", (_scene: Scene, model: Group) => model],
+  ])("compiles %s for the shadow pass with the shadow material, never the caster's own lit one", async (_, rootOf) => {
+    const scene = new Scene();
+    const sun = new DirectionalLight();
+    sun.castShadow = true;
+    const shadowMap = new RenderTarget(512, 512);
+    sun.shadow.map = shadowMap;
+    const caster = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+    caster.castShadow = true;
+    const model = new Group().add(caster);
+    scene.add(sun, new Scene().add(model));
+    const shadowDraws: string[] = [];
+    let activeTarget: RenderTarget | null = null;
+    const renderer = {
+      shadowMap: { enabled: true },
+      getRenderTarget: () => activeTarget,
+      setRenderTarget: (target: RenderTarget | null) => {
+        activeTarget = target;
+      },
+      compileAsync: vi.fn(async (object: Object3D, camera: Camera, targetScene: Scene) => {
+        if (camera !== sun.shadow.camera) return;
+        const drawnFrom = object instanceof Scene ? object : targetScene;
+        object.traverse((child) => {
+          if (child === caster) shadowDraws.push((drawnFrom.overrideMaterial ?? caster.material).name);
+        });
+      }),
+    };
+    const compile = createPipelineCompiler({ getRenderer: () => renderer, getCamera: () => new PerspectiveCamera() });
+
+    await compile(rootOf(scene, model), scene);
+
+    expect(shadowDraws).toEqual(["ShadowMaterial"]);
+    expect(scene.overrideMaterial).toBeNull();
+    shadowMap.dispose();
+  });
+
   it("renders live frames to the screen without overrideMaterial while compileAsync is paused mid-await", async () => {
     vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900 });
     vi.stubGlobal(

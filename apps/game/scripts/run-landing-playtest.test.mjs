@@ -44,7 +44,7 @@ describe("readLandingOptions", () => {
 
 describe("playEach", () => {
   const runs = landingRuns(["lab-town", "lab-scouts", "lab-oath-slots"], "/run");
-  const settle = () => new Promise((resolveTick) => setTimeout(resolveTick, 1));
+  const settle = () => Promise.resolve();
 
   it("gives every scenario at every viewport its own evidence folder", () => {
     expect(runs.map(({ out }) => out)).toEqual([

@@ -304,7 +304,7 @@ fn oath_damage_matches_the_shared_vectors_for_both_sides_and_guard_roles() {
 fn the_twins_add_the_shared_vectors_share_of_the_companion_damage_in_whole_troops() {
     let values = read_txt(@FileTrait::new("../fixtures/oath-twins.txt"));
     let mut fields = values.span();
-    assert_eq!(fields.len(), 54);
+    assert_eq!(fields.len(), 72);
     let (stamina, damage) = oath_fight_configs();
     while !fields.is_empty() {
         let (attacker_oaths, a, b, c): (u16, TroopType, TroopType, TroopType) = Serde::deserialize(ref fields).unwrap();
