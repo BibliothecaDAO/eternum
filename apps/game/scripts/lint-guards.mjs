@@ -11,7 +11,7 @@ import tseslint from "typescript-eslint";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
-import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs } from "./source-rule-guards.mjs";
+import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -328,13 +328,15 @@ const isFixedWait = ({ message }) => message.ruleId === FIXED_WAIT_RULE;
 const isSourceScan = ({ message }) => message.ruleId === SOURCE_SCAN_RULE;
 const isClassSelector = ({ message }) => message.ruleId === CLASS_SELECTOR_RULE;
 const isShortWordCopy = ({ message }) => message.ruleId === SHORT_WORD_COPY_RULE;
+const isUnsweptNoise = ({ message }) => message.ruleId === UNSWEPT_NOISE_RULE;
 const isBaselined = (error) =>
   isCatalogCopy(error) ||
   isPlainWords(error) ||
   isFixedWait(error) ||
   isSourceScan(error) ||
   isClassSelector(error) ||
-  isShortWordCopy(error);
+  isShortWordCopy(error) ||
+  isUnsweptNoise(error);
 
 const checkBaseline = (matched, baselineName, flag) => {
   const baselinePath = resolve(dirname(fileURLToPath(import.meta.url)), baselineName);
@@ -373,6 +375,11 @@ const classSelectorHits = checkBaseline(
   errors.filter(isClassSelector),
   "class-selectors-baseline.json",
   "--write-class-selectors-baseline",
+);
+const unsweptNoiseHits = checkBaseline(
+  errors.filter(isUnsweptNoise),
+  "unswept-noise-baseline.json",
+  "--write-unswept-noise-baseline",
 );
 const wordCopyHits = checkBaseline(
   errors.filter(isShortWordCopy),
@@ -458,6 +465,7 @@ const hits = [
   ...sourceScanHits,
   ...classSelectorHits,
   ...wordCopyHits,
+  ...unsweptNoiseHits,
   ...findBannedInDocs(REPO).map(
     ({ file, line, rule }) =>
       `${file}:${line} Plain words: avoid "${rule.banned}" in player docs; use "${rule.use}" instead.`,

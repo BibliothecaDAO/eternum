@@ -1,5 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { aspects } from "@bibliothecadao/types";
 import { Mesh, PlaneGeometry, type Material, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -8,11 +7,13 @@ import {
   createCampSmokeMaterial,
   createCampWarPennantMaterial,
 } from "./structures/camp-materials";
+import { createDeepGateKit } from "./structures/deep-gate-kit";
 import { createHyperstructurePower } from "./structures/hyperstructure-power";
 import { createStoneMaterial, createTrimMaterial } from "./structures/procgen-finish";
 import { createProcgenGlowMaterial, HYPERSTRUCTURE_CHANNEL_GLOW } from "./structures/procgen-glow-material";
 import { createGroundLight } from "./structures/procgen-ground-light";
 import { createProcgenMasonryMaterial } from "./structures/procgen-masonry-material";
+import { createEssenceRiftKit, createEssenceRiftTileKit } from "./structures/rift-kit";
 import { createShrineKit, createWellKit } from "./structures/well-shrine-kit";
 import { createDeepFloorMaterial, DEEP_FLOOR } from "./terrain/deep-floor-material";
 import { GroundLights } from "./terrain/ground-lights";
@@ -21,8 +22,6 @@ import { TerrainFogField } from "./terrain/terrain-fog-field";
 import { createTerrainMaterials } from "./terrain/terrain-material";
 import { TerrainVillageMap } from "./terrain/terrain-village-map";
 import { compileWebGLShaders, findRepeatedHeavyCalls } from "./test-utils/compile-webgl-shader";
-
-const THREE_DIR = import.meta.dirname;
 
 const meshesOf = (root: Object3D): Mesh[] => {
   const meshes: Mesh[] = [];
@@ -58,31 +57,12 @@ const SWEPT: Record<string, () => Mesh[]> = {
   "structures/procgen-masonry-material.ts": () => [onPlane(createProcgenMasonryMaterial())],
   "structures/hyperstructure-power.ts": () => [onPlane(createHyperstructurePower(2).material)],
   "structures/well-shrine-kit.ts": () => [...meshesOf(createWellKit().scene), ...meshesOf(createShrineKit().scene)],
+  "structures/deep-gate-kit.ts": () => aspects.flatMap(({ id }) => meshesOf(createDeepGateKit(id).scene)),
+  "structures/rift-kit.ts": () => [
+    ...meshesOf(createEssenceRiftKit().scene),
+    ...meshesOf(createEssenceRiftTileKit().scene),
+  ],
 };
-
-const COMPILED_BY_THEIR_OWN_TESTS = [
-  "structures/deep-gate-kit.ts",
-  "structures/rift-kit.ts",
-  "structures/spire-kit.ts",
-];
-
-const NOT_YET_SWEPT_CAP = 6;
-
-const NOT_YET_SWEPT = [
-  "debug/lab-sky.ts",
-  "effects/endgame/presentation.ts",
-  "effects/endgame/spire-event.ts",
-  "structures/frontier-model.ts",
-  "structures/rigged-beast-vfx.ts",
-  "terrain/terrain-fog-reveal.ts",
-];
-
-function modulesBuildingNoise(): string[] {
-  return readdirSync(THREE_DIR, { recursive: true, encoding: "utf8" })
-    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-    .filter((file) => /\bmx_(noise|fractal|worley|cell)\w*\s*[,}]/.test(readFileSync(join(THREE_DIR, file), "utf8")))
-    .sort();
-}
 
 describe("heavy shader calls", () => {
   it("finds a looping helper called again with the same arguments, and no call made once or with other arguments", () => {
@@ -111,27 +91,5 @@ describe("heavy shader calls", () => {
         expect(() => compileWebGLShaders(mesh), `${module} ${mesh.name}`).not.toThrow();
       }
     }
-  });
-
-  it("has every module that builds noise either swept here, compiled by its own test, or named as not yet swept", () => {
-    const accounted = new Set([...Object.keys(SWEPT), ...COMPILED_BY_THEIR_OWN_TESTS, ...NOT_YET_SWEPT]);
-
-    expect(modulesBuildingNoise().filter((module) => !accounted.has(module))).toEqual([]);
-  });
-
-  it("holds the not-yet-swept list to modules that still build noise, never longer than the six it started with", () => {
-    const building = new Set(modulesBuildingNoise());
-
-    expect(NOT_YET_SWEPT.length).toBeLessThanOrEqual(NOT_YET_SWEPT_CAP);
-    expect(NOT_YET_SWEPT.filter((module) => !building.has(module))).toEqual([]);
-  });
-
-  it("counts a module as compiled by its own test only when that test compiles shaders", () => {
-    const compilesShaders = (module: string) =>
-      /compileWebGL(Shaders|FragmentShader)\(/.test(
-        readFileSync(join(THREE_DIR, module.replace(/\.ts$/, ".test.ts")), "utf8"),
-      );
-
-    expect(COMPILED_BY_THEIR_OWN_TESTS.filter((module) => !compilesShaders(module))).toEqual([]);
   });
 });
