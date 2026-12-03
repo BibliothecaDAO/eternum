@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
-import { readsSettled } from "@/testing/reads-settled";
+import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
 
 import { endedDay } from "../hud/day-clock";
@@ -402,8 +402,8 @@ describe("the alerts popup, which waits for the day's end", () => {
   /** Day 2's end already gone through on this device: the map opens clear. */
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
   const settle = async () => {
-    await act(() =>
-      vi.waitFor(() => expect(useOpeningStore.getState()).toMatchObject({ owner: alerts.owner, status: "ready" })),
+    await stateSettles(() =>
+      expect(useOpeningStore.getState()).toMatchObject({ owner: alerts.owner, status: "ready" }),
     );
     await readsSettled(client);
   };

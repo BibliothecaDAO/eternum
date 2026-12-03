@@ -11,6 +11,7 @@ import { loadOpening, skipTutorial, useOpeningStore } from "./opening/opening-st
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
+import { stateSettles } from "@/testing/settles";
 import type { HudSurface } from "./hud/frontier-nav";
 import {
   ATTACK_REFUSAL_WORDS,
@@ -771,7 +772,7 @@ const historySettles = async () => {
   do {
     backsBefore = backsAsked;
     await act(async () => new Promise((settled) => setTimeout(settled)));
-    await act(async () => vi.waitFor(() => expect(stepsBackUntraversed, "steps back not yet traversed").toBe(0)));
+    await stateSettles(() => expect(stepsBackUntraversed, "steps back not yet traversed").toBe(0));
   } while (backsAsked !== backsBefore);
 };
 let stepsBackUntraversed = 0;
@@ -805,13 +806,11 @@ const shownIn = async (selector: string) => {
   return document.querySelector<HTMLElement>(selector)!;
 };
 const openingLoaded = () =>
-  act(() =>
-    vi.waitFor(() =>
-      expect(useOpeningStore.getState()).toMatchObject({
-        loaded: true,
-        status: expect.stringMatching(/^(signed-out|ready)$/),
-      }),
-    ),
+  stateSettles(() =>
+    expect(useOpeningStore.getState()).toMatchObject({
+      loaded: true,
+      status: expect.stringMatching(/^(signed-out|ready)$/),
+    }),
   );
 /** The open frame named `label`'s ×, pressed. */
 const closeFrame = (label: string) =>

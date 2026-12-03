@@ -41,7 +41,7 @@ vi.mock("@/three/utils/utils", () => ({ isAddressEqualToAccount: (address: strin
 
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
-import { readsSettled } from "@/testing/reads-settled";
+import { readsSettled } from "@/testing/settles";
 import { useStructureAttention } from "./use-structure-attention";
 const scope = { chainId: "0x1", worldAddress: "0xabc", gameId: 1 };
 const connectedAtStart = useConnectionStore.getState();

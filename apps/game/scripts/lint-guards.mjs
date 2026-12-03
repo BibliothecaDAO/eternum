@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
+import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
 import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs } from "./source-rule-guards.mjs";
@@ -339,6 +340,7 @@ const eslint = new ESLint({
     ...plainWordsGuardConfigs,
     ...wordCopyGuardConfigs,
     ...fixedWaitGuardConfigs,
+    ...actWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...vacuousCheckGuardConfigs,

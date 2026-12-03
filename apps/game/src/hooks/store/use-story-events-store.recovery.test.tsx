@@ -37,7 +37,7 @@ vi.mock("@bibliothecadao/eternum", () => ({
   hasStoryPresentation: () => true,
 }));
 
-import { readsSettled } from "@/testing/reads-settled";
+import { readsSettled } from "@/testing/settles";
 import { useConnectionStore } from "./use-connection-store";
 import {
   acceptGameSyncStoryEvent,
