@@ -12,7 +12,7 @@ import { contractRefusals } from "../../../packages/provider/scripts/contract-re
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
-import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs } from "./source-rule-guards.mjs";
+import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -262,6 +262,12 @@ const ONE_ACT_ENVIRONMENT = [
   },
 ];
 
+const ONE_HISTORY_PATH = ["pushState", "replaceState"].map((property) => ({
+  property,
+  message:
+    "The page moves through pushPage (sheet-closes), which waits out a closed sheet's step back and takes over its entry: a push of its own leaves that entry behind, or the step back undoes it.",
+}));
+
 const eslint = new ESLint({
   cwd: REPO,
   overrideConfigFile: true,
@@ -337,6 +343,11 @@ const eslint = new ESLint({
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...vacuousCheckGuardConfigs,
+    {
+      files: ["apps/game/src/**/*.{ts,tsx}"],
+      ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
+      rules: { "no-restricted-properties": ["error", ...ONE_HISTORY_PATH] },
+    },
   ],
 });
 
@@ -355,6 +366,7 @@ const BASELINES = [
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
+  { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
 

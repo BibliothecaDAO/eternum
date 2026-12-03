@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { loadOpening, skipTutorial } from "./opening/opening-store";
+import { loadOpening, skipTutorial, useOpeningStore } from "./opening/opening-store";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { deepViewFor, type GameClientSetup, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { sellingFragments } from "../../../testing/frontier/fragments-fixture";
@@ -86,6 +86,7 @@ const { wire: wireFact } = await import("@/testing/frontier/facts");
 const { raceRules, raceScenario } = await import("@/testing/frontier/race-scenario");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
 const { LabGame } = await import("@/testing/frontier/lab-game");
+const { labGameProfile } = await import("@/testing/frontier/fixture-game");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { overrideSpectateIntent } = await import("@/utils/spectator-session");
 const { FrontierAspectPage } = await import("./aspect/aspect-page");
@@ -122,7 +123,13 @@ let host: HTMLDivElement;
 let root: Root;
 let shownStore: NativeFactStore;
 
+const startUrl = window.location.href;
+
 beforeEach(async () => {
+  window.history.replaceState(null, "", startUrl);
+  localStorage.clear();
+  useOpeningStore.setState(useOpeningStore.getInitialState(), true);
+  setActiveGame(labGameProfile());
   // These tests play the whole HUD; the opening interface has its own tests.
   await loadOpening(null);
   await skipTutorial();
@@ -176,62 +183,51 @@ const renderHud = () =>
 
 it("keeps one chat connection and its unread count from desktop to phone and back, through the Frontier HUD", async () => {
   viewport.set(1440);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   wire.made = 0;
   wire.close.mockClear();
-  try {
-    await renderHud();
-    await act(async () => useRealtimeChatStore.setState({ unreadWorldTotal: 3 }));
-    expect(chatReading()).toEqual({ connected: true, unread: "3" });
+  await renderHud();
+  await act(async () => useRealtimeChatStore.setState({ unreadWorldTotal: 3 }));
+  expect(chatReading()).toEqual({ connected: true, unread: "3" });
 
-    await act(async () => viewport.set(390));
-    expect(chatReading()).toEqual({ connected: true, unread: "3" });
-    expect(
-      host.querySelector('nav[aria-label="Places"] button[aria-label="Chat"] .frontier-tab__badge')?.textContent,
-    ).toBe("3");
+  await act(async () => viewport.set(390));
+  expect(chatReading()).toEqual({ connected: true, unread: "3" });
+  expect(
+    host.querySelector('nav[aria-label="Places"] button[aria-label="Chat"] .frontier-tab__badge')?.textContent,
+  ).toBe("3");
 
-    await act(async () => viewport.set(1440));
-    expect(chatReading()).toEqual({ connected: true, unread: "3" });
-    expect(wire.made).toBe(1);
-    expect(wire.close).not.toHaveBeenCalled();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await act(async () => viewport.set(1440));
+  expect(chatReading()).toEqual({ connected: true, unread: "3" });
+  expect(wire.made).toBe(1);
+  expect(wire.close).not.toHaveBeenCalled();
 });
 
 it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the map, which its × closes", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    await act(async () =>
-      shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
-    );
-    const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
-    expect(page()).toBeNull();
-    await fromMenu("Feed");
-    expect(page()).not.toBeNull();
-    const lenses = [...page()!.querySelectorAll('[aria-label="Show"] button')];
-    expect(
-      lenses.map((button) => [
-        button.getAttribute("aria-label") ?? button.textContent,
-        button.getAttribute("aria-pressed"),
-      ]),
-    ).toEqual([[EVENTS_WORDS.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
-    await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-    expect(page()).toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  await act(async () =>
+    shownStore.applyFacts([{ model: "RaceRules", key: "0xa500", value: wireFact(raceRules()) }] as never),
+  );
+  const page = () => document.querySelector('[data-page] section[aria-label="Feed"]');
+  expect(page()).toBeNull();
+  await fromMenu("Feed");
+  expect(page()).not.toBeNull();
+  const lenses = [...page()!.querySelectorAll('[aria-label="Show"] button')];
+  expect(
+    lenses.map((button) => [
+      button.getAttribute("aria-label") ?? button.textContent,
+      button.getAttribute("aria-pressed"),
+    ]),
+  ).toEqual([[EVENTS_WORDS.feedAll, "true"], ...aspects.map(({ name }) => [name, "false"])]);
+  await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(page()).toBeNull();
 });
 
 it("treats the desktop's Feed as any other panel: closed at start, opened from its place, replaced and closed as the others", async () => {
   // Owner, 30 October 2026: "the feed is opened by default … whereas it should be replaced by season, it works like that
   // for season and research already", "no special rules for feed please".
   viewport.set(1920);
-  const route = window.location.pathname + window.location.search;
   const { selectedBuildingHex } = useUIStore.getState();
   await renderHud();
   const panel = () => host.querySelector("[data-right-page]");
@@ -297,7 +293,6 @@ it("treats the desktop's Feed as any other panel: closed at start, opened from i
     await press("Research");
     expect(host.querySelector("[data-wide-page]")).toBeNull();
   } finally {
-    window.history.replaceState(null, "", route);
     await act(async () => useUIStore.setState({ selectedBuildingHex }));
   }
 });
@@ -431,11 +426,13 @@ it("draws Season ranks and depths outside streamed scope", async () => {
     expect(shownStore.get("Structure", { game_id: 1, entity_id: BigInt(entry.structure_id) })).toBeUndefined();
   const season = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Season"]')!;
   await act(async () => season.click());
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
-  const badges = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
-    .map((badge) => badge.getAttribute("aria-label"))
-    .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
-  expect(badges).toEqual(["Empire · Deep", "City · Hollow", "Settlement", "Wonder · Kingdom · Veil"]);
+  const badges = () =>
+    [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
+      .map((badge) => badge.getAttribute("aria-label"))
+      .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
+  await vi.waitFor(() =>
+    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", "Settlement", "Wonder · Kingdom · Veil"]),
+  );
   const paintings = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
     .filter((badge) => /Settlement|City|Kingdom|Empire/.test(badge.getAttribute("aria-label") ?? ""))
     .map((badge) => badge.querySelector("img")?.getAttribute("src")?.split("/").pop());
@@ -478,7 +475,9 @@ const openSeasonWith = async (prize: unknown) => {
     )!;
     await act(async () => row.click());
   }
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  await shownIn(
+    'section[aria-label="Season"] button[aria-label="Season prizes"], section[aria-label="Season"] ol[aria-label="Season prizes"]',
+  );
   const folded = document.querySelector<HTMLButtonElement>(
     'section[aria-label="Season"] button[aria-label="Season prizes"]',
   );
@@ -559,120 +558,97 @@ it.each([390, 1440])("opens and closes the Wheat store from its control at %i px
 
 it("gives a phone Realm beside one layer menu under its pill, whose presses switch the scene and put a page away", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const pill = () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!;
-    const placeTab = async (word: string) => {
-      if (pill().getAttribute("aria-expanded") === "false") await act(async () => pill().click());
-      return document.querySelector<HTMLButtonElement>(
-        `[data-surface-deep-switch] [role="tab"][aria-label="${word}"]`,
-      )!;
-    };
-    const placeShown = () => host.querySelector<HTMLElement>("[data-place-switch]")!.dataset.place;
-    const realmButton = () => host.querySelector<HTMLButtonElement>('[data-place-switch] button[aria-label="Realm"]')!;
-    expect(placeShown()).toBe("Surface");
-    expect(document.querySelector("[data-surface-deep-switch]")).toBeNull();
-    await act(async () => pill().click());
-    expect(
-      [...document.querySelectorAll('[data-surface-deep-switch] [role="tab"]')].map((tab) =>
-        tab.getAttribute("aria-label"),
-      ),
-    ).toEqual(["Surface", "Veil", "Hollow", "Deep"]);
-    await act(async () => realmButton().click());
-    expect(window.location.pathname).toMatch(/\/hex$/);
-    expect(document.querySelector("[data-surface-deep-switch]")).toBeNull();
-    expect(placeShown()).toBe("Realm");
-    expect(host.querySelector('section[aria-label="Realm"]')).toBeNull();
-    await act(async () => host.querySelector<HTMLButtonElement>(".frontier-bar button.frontier-stock-chips")!.click());
-    expect(host.querySelector('section[aria-label="Realm"]')).not.toBeNull();
-    const surface = await placeTab("Surface");
-    await act(async () => surface.click());
-    expect(window.location.pathname).toMatch(/\/map$/);
-    expect(host.querySelector('section[aria-label="Realm"]')).toBeNull();
-    await fromMenu("Feed");
-    expect(surfaceNamed("Feed")).not.toBeNull();
-    await act(async () => realmButton().click());
-    expect(window.location.pathname).toMatch(/\/hex$/);
-    expect(surfaceNamed("Feed")).toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  const pill = () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!;
+  const placeTab = async (word: string) => {
+    if (pill().getAttribute("aria-expanded") === "false") await act(async () => pill().click());
+    return document.querySelector<HTMLButtonElement>(`[data-surface-deep-switch] [role="tab"][aria-label="${word}"]`)!;
+  };
+  const placeShown = () => host.querySelector<HTMLElement>("[data-place-switch]")!.dataset.place;
+  const realmButton = () => host.querySelector<HTMLButtonElement>('[data-place-switch] button[aria-label="Realm"]')!;
+  expect(placeShown()).toBe("Surface");
+  expect(document.querySelector("[data-surface-deep-switch]")).toBeNull();
+  await act(async () => pill().click());
+  expect(
+    [...document.querySelectorAll('[data-surface-deep-switch] [role="tab"]')].map((tab) =>
+      tab.getAttribute("aria-label"),
+    ),
+  ).toEqual(["Surface", "Veil", "Hollow", "Deep"]);
+  await act(async () => realmButton().click());
+  expect(window.location.pathname).toMatch(/\/hex$/);
+  expect(document.querySelector("[data-surface-deep-switch]")).toBeNull();
+  expect(placeShown()).toBe("Realm");
+  expect(host.querySelector('section[aria-label="Realm"]')).toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>(".frontier-bar button.frontier-stock-chips")!.click());
+  expect(host.querySelector('section[aria-label="Realm"]')).not.toBeNull();
+  const surface = await placeTab("Surface");
+  await act(async () => surface.click());
+  expect(window.location.pathname).toMatch(/\/map$/);
+  expect(host.querySelector('section[aria-label="Realm"]')).toBeNull();
+  await fromMenu("Feed");
+  expect(surfaceNamed("Feed")).not.toBeNull();
+  await act(async () => realmButton().click());
+  expect(window.location.pathname).toMatch(/\/hex$/);
+  expect(surfaceNamed("Feed")).toBeNull();
 });
 
 it("lays a phone's 5 tabs (Realm, Surface, Research, Season, Chat) at the bottom and places Menu separately top-right", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const tabs = () =>
-      [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button')].map((button) => [
-        button.getAttribute("aria-label"),
-        button.getAttribute("aria-current"),
-      ]);
-    const menuButton = () => host.querySelector<HTMLButtonElement>(".frontier-bar > button[data-hud-menu]")!;
-    expect(tabs()).toEqual([
-      ["Realm", null],
-      ["Map view, Surface", "page"],
-      ["Research", null],
-      ["Season", null],
-      ["Chat", null],
+  await renderHud();
+  const tabs = () =>
+    [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="Places"] button')].map((button) => [
+      button.getAttribute("aria-label"),
+      button.getAttribute("aria-current"),
     ]);
-    expect(menuButton().getAttribute("aria-label")).toBe("Menu");
-    expect(menuButton().getAttribute("aria-current")).toBeNull();
-    await pressPlace("Research");
-    expect(surfaceNamed("Research")).not.toBeNull();
-    expect(tabs()[2]).toEqual(["Research", "page"]);
-    await pressPlace("Research");
-    expect(surfaceNamed("Research")).toBeNull();
-    await fromMenu("Today");
-    expect(menuButton().getAttribute("aria-current")).toBe("page");
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  const menuButton = () => host.querySelector<HTMLButtonElement>(".frontier-bar > button[data-hud-menu]")!;
+  expect(tabs()).toEqual([
+    ["Realm", null],
+    ["Map view, Surface", "page"],
+    ["Research", null],
+    ["Season", null],
+    ["Chat", null],
+  ]);
+  expect(menuButton().getAttribute("aria-label")).toBe("Menu");
+  expect(menuButton().getAttribute("aria-current")).toBeNull();
+  await pressPlace("Research");
+  expect(surfaceNamed("Research")).not.toBeNull();
+  expect(tabs()[2]).toEqual(["Research", "page"]);
+  await pressPlace("Research");
+  expect(surfaceNamed("Research")).toBeNull();
+  await fromMenu("Today");
+  expect(menuButton().getAttribute("aria-current")).toBe("page");
 });
 
 it("closes a popover first and the page under it next, one Escape each", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const popovers = () => document.querySelectorAll("[data-hud-popover]").length;
-    await pressPlace("Season");
-    expect(surfaceNamed("Season")).not.toBeNull();
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-    expect([popovers(), surfaceNamed("Season") !== null]).toEqual([1, true]);
-    const layer = document.querySelector<HTMLElement>("[data-hud-popover]")!;
-    await act(async () => layer.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    expect([popovers(), surfaceNamed("Season") !== null]).toEqual([0, true]);
-    await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    expect(surfaceNamed("Season")).toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  const popovers = () => document.querySelectorAll("[data-hud-popover]").length;
+  await pressPlace("Season");
+  expect(surfaceNamed("Season")).not.toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
+  expect([popovers(), surfaceNamed("Season") !== null]).toEqual([1, true]);
+  const layer = document.querySelector<HTMLElement>("[data-hud-popover]")!;
+  await act(async () => layer.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  expect([popovers(), surfaceNamed("Season") !== null]).toEqual([0, true]);
+  await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  expect(surfaceNamed("Season")).toBeNull();
 });
 
 it("closes the open popover when the player goes from the map to the Realm", async () => {
   viewport.set(1440);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const popovers = () => document.querySelectorAll("[data-hud-popover]").length;
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-    expect(popovers()).toBe(1);
-    await act(async () => {
-      window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
-      window.dispatchEvent(new Event("urlChanged"));
-    });
-    expect(popovers()).toBe(0);
-  } finally {
-    window.history.replaceState(null, "", route);
+  await renderHud();
+  const popovers = () => document.querySelectorAll("[data-hud-popover]").length;
+  await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
+  expect(popovers()).toBe(1);
+  await act(async () => {
+    window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
     window.dispatchEvent(new Event("urlChanged"));
-  }
+  });
+  expect(popovers()).toBe(0);
 });
 
 const pressPlace = (word: string) =>
@@ -689,25 +665,20 @@ const menuRow = (word: string) =>
 
 it("opens a phone's Menu as a page in the one frame, which its ×, Escape and Menu close", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const page = () => document.querySelector('[data-page] section[data-kit-frame][aria-label="Menu"]');
-    await pressPlace("Menu");
-    expect(page()).not.toBeNull();
-    expect(document.querySelector(".ui-sheet")).toBeNull();
-    await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-    expect(page()).toBeNull();
-    await pressPlace("Menu");
-    await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    expect(page()).toBeNull();
-    await pressPlace("Menu");
-    await pressPlace("Menu");
-    expect(page()).toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  const page = () => document.querySelector('[data-page] section[data-kit-frame][aria-label="Menu"]');
+  await pressPlace("Menu");
+  expect(page()).not.toBeNull();
+  expect(document.querySelector(".ui-sheet")).toBeNull();
+  await act(async () => page()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(page()).toBeNull();
+  await pressPlace("Menu");
+  await act(async () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
+  expect(page()).toBeNull();
+  await pressPlace("Menu");
+  await pressPlace("Menu");
+  expect(page()).toBeNull();
 });
 
 it.each([
@@ -718,7 +689,6 @@ it.each([
   "opens %s from a phone's Menu whichever part of its tile is tapped: its painting or its word",
   async (row, opens) => {
     viewport.set(390);
-    const route = window.location.pathname + window.location.search;
     window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
     try {
       await renderHud();
@@ -739,7 +709,6 @@ it.each([
       expect(opened).toEqual({ icon: true, words: true });
     } finally {
       await historySettles();
-      window.history.replaceState(null, "", route);
     }
   },
 );
@@ -765,47 +734,35 @@ const PHONE_SURFACES = {
 
 it.each(Object.entries(PHONE_SURFACES))("stands a phone's %s in the kit's one frame", async (_, { label, open }) => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    await open();
-    const surface = surfaceNamed(label);
-    expect(surface?.hasAttribute("data-kit-frame")).toBe(true);
-    expect(surface!.parentElement!.closest(".ui-panel")).toBeNull();
-    const outermost = [...document.querySelectorAll("[data-page] .ui-panel")].filter(
-      (panel) => !panel.parentElement!.closest(".ui-panel"),
-    );
-    expect(outermost.every((panel) => panel.hasAttribute("data-kit-frame"))).toBe(true);
-    await act(async () => surface!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
-    expect(surfaceNamed(label)).toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  await open();
+  const surface = surfaceNamed(label);
+  expect(surface?.hasAttribute("data-kit-frame")).toBe(true);
+  expect(surface!.parentElement!.closest(".ui-panel")).toBeNull();
+  const outermost = [...document.querySelectorAll("[data-page] .ui-panel")].filter(
+    (panel) => !panel.parentElement!.closest(".ui-panel"),
+  );
+  expect(outermost.every((panel) => panel.hasAttribute("data-kit-frame"))).toBe(true);
+  await act(async () => surface!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(surfaceNamed(label)).toBeNull();
 });
 
 it("routes the phone Realm panel through the one-panel state so it replaces Today and closes cleanly", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const realmChip = () => host.querySelector<HTMLButtonElement>(".frontier-bar button.frontier-stock-chips")!;
-    expect(realmChip().getAttribute("aria-expanded")).toBe("false");
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
-    expect(surfaceNamed("Today")).not.toBeNull();
-    await act(async () => realmChip().click());
-    expect(surfaceNamed("Today")).toBeNull();
-    expect(surfaceNamed("Realm")).not.toBeNull();
-    expect(realmChip().getAttribute("aria-expanded")).toBe("true");
-    await act(async () =>
-      surfaceNamed("Realm")!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click(),
-    );
-    expect(surfaceNamed("Realm")).toBeNull();
-    expect(realmChip().getAttribute("aria-expanded")).toBe("false");
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  const realmChip = () => host.querySelector<HTMLButtonElement>(".frontier-bar button.frontier-stock-chips")!;
+  expect(realmChip().getAttribute("aria-expanded")).toBe("false");
+  await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
+  expect(surfaceNamed("Today")).not.toBeNull();
+  await act(async () => realmChip().click());
+  expect(surfaceNamed("Today")).toBeNull();
+  expect(surfaceNamed("Realm")).not.toBeNull();
+  expect(realmChip().getAttribute("aria-expanded")).toBe("true");
+  await act(async () => surfaceNamed("Realm")!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
+  expect(surfaceNamed("Realm")).toBeNull();
+  expect(realmChip().getAttribute("aria-expanded")).toBe("false");
 });
 
 /** History moves a moment after it is asked to: a closed frame's step back, or the system back, lands by then. */
@@ -843,6 +800,19 @@ const enterFromAnotherPage = async () => {
   window.history.pushState({}, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
 };
+const shownIn = async (selector: string) => {
+  await vi.waitFor(() => expect(document.querySelector(selector), selector).not.toBeNull());
+  return document.querySelector<HTMLElement>(selector)!;
+};
+const openingLoaded = () =>
+  act(() =>
+    vi.waitFor(() =>
+      expect(useOpeningStore.getState()).toMatchObject({
+        loaded: true,
+        status: expect.stringMatching(/^(signed-out|ready)$/),
+      }),
+    ),
+  );
 /** The open frame named `label`'s ×, pressed. */
 const closeFrame = (label: string) =>
   act(async () => surfaceNamed(label)!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
@@ -990,7 +960,6 @@ it("keeps the extended season live past its old end and reloads its final day fr
 
 it("tells a spectator on a phone that they are spectating, where a player's purse stands, as the desktop's top bar does", async () => {
   viewport.set(390);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   try {
     await renderHud();
@@ -1004,7 +973,6 @@ it("tells a spectator on a phone that they are spectating, where a player's purs
   } finally {
     overrideSpectateIntent(false);
     await act(async () => useUIStore.setState({ isSpectating: false }));
-    window.history.replaceState(null, "", route);
   }
 });
 
@@ -1081,9 +1049,7 @@ it("shows the spectated player's name in the top-bar chip rather than the signed
     expect(host.querySelector("[data-spectated-player]")).toBeNull();
 
     await act(async () => useUIStore.setState({ isSpectating: true }));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await shownIn("[data-spectated-player]");
     const commands = host.querySelector<HTMLElement>(".frontier-commands")!;
     const chip = commands.querySelector<HTMLElement>("[data-spectated-player]")!;
     expect(chip).not.toBeNull();
@@ -1105,10 +1071,8 @@ it("keeps the account sign-in chip beside the spectated player chip for a signed
   try {
     identity.status = "signed-out";
     await renderVisit();
-    await act(async () => {
-      useUIStore.setState({ isSpectating: true });
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await act(async () => useUIStore.setState({ isSpectating: true }));
+    await shownIn("[data-spectated-player]");
     const commands = host.querySelector<HTMLElement>(".frontier-commands")!;
     expect(commands.querySelector<HTMLElement>("[data-spectated-player]")?.textContent).toBe("Hope");
     const account = commands.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
@@ -1143,7 +1107,6 @@ const standing = (key: string, realmId: number, category: number) => ({
 const tapOnVisit = async (width: number, at: { innerCol: number; innerRow: number }) => {
   viewport.set(width);
   const { isSpectating, structureEntityId, selectedBuildingHex } = useUIStore.getState();
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
   try {
     await renderVisit([
@@ -1162,7 +1125,6 @@ const tapOnVisit = async (width: number, at: { innerCol: number; innerRow: numbe
     };
   } finally {
     visiting.visit = null;
-    window.history.replaceState(null, "", route);
     await act(async () => useUIStore.setState({ isSpectating, structureEntityId, selectedBuildingHex }));
   }
 };
@@ -1200,7 +1162,6 @@ const chatOpen = () => host.querySelector('input[aria-label="Message"]') !== nul
 
 it("opens chat on Global over the game when a mention's alert is pressed, the game left as it was, desktop and phone", async () => {
   Object.defineProperty(navigator, "serviceWorker", { value: new EventTarget(), configurable: true });
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   try {
     for (const width of [1440, 390]) {
@@ -1217,7 +1178,6 @@ it("opens chat on Global over the game when a mention's alert is pressed, the ga
       root = createRoot(host);
     }
   } finally {
-    window.history.replaceState(null, "", route);
     Reflect.deleteProperty(navigator, "serviceWorker");
   }
 });
@@ -1258,24 +1218,19 @@ it("lights a plot on the player's own board for its first build, the Barracks, a
 
 it.each([1440, 390])("keeps the armies dock visible in both map and Realm views at %i px", async (width) => {
   viewport.set(width);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
-    if (width >= 1024) {
-      expect(host.querySelector('aside[aria-label="Realm"] [aria-label="Armies"]')).not.toBeNull();
-    }
-    await act(async () => {
-      window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
-      window.dispatchEvent(new Event("urlChanged"));
-    });
-    expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
-    if (width >= 1024) {
-      expect(host.querySelector('aside[aria-label="Realm"] [aria-label="Armies"]')).not.toBeNull();
-    }
-  } finally {
-    window.history.replaceState(null, "", route);
+  await renderHud();
+  expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
+  if (width >= 1024) {
+    expect(host.querySelector('aside[aria-label="Realm"] [aria-label="Armies"]')).not.toBeNull();
+  }
+  await act(async () => {
+    window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=1&row=1");
+    window.dispatchEvent(new Event("urlChanged"));
+  });
+  expect(host.querySelector('[aria-label="Armies"]')).not.toBeNull();
+  if (width >= 1024) {
+    expect(host.querySelector('aside[aria-label="Realm"] [aria-label="Armies"]')).not.toBeNull();
   }
 });
 
@@ -1295,34 +1250,28 @@ it("keeps Chat reachable from its strip at the bottom right while visiting anoth
 
 it("orders the desktop places as Research, Feed, Season, Settings, sets Realm beside the four layers' menu, and returns to Realm on the crest", async () => {
   viewport.set(1440);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const labels = [...host.querySelectorAll('nav[aria-label="Places"] button')].map((button) =>
-      button.getAttribute("aria-label"),
-    );
-    expect(labels).toEqual(["Research", "Feed", "Season", "Settings"]);
-    expect(host.querySelector('button[aria-label="Relics"]')).toBeNull();
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-    const placeTabs = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
-      (tab) => tab.getAttribute("aria-label"),
-    );
-    expect(placeTabs).toEqual(["Realm", "Surface", "Veil", "Hollow", "Deep"]);
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
-    await historySettles();
-    const crest = host.querySelector<HTMLButtonElement>(".frontier-realm-card__identity")!;
-    expect(crest.querySelector('img[src*="portraits"]')).toBeNull();
-    await act(async () => crest.click());
-    expect(window.location.pathname).toMatch(/\/hex$/);
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  const labels = [...host.querySelectorAll('nav[aria-label="Places"] button')].map((button) =>
+    button.getAttribute("aria-label"),
+  );
+  expect(labels).toEqual(["Research", "Feed", "Season", "Settings"]);
+  expect(host.querySelector('button[aria-label="Relics"]')).toBeNull();
+  await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
+  const placeTabs = [...document.querySelectorAll('[aria-label="Map view"] :is([role="tab"], [aria-pressed])')].map(
+    (tab) => tab.getAttribute("aria-label"),
+  );
+  expect(placeTabs).toEqual(["Realm", "Surface", "Veil", "Hollow", "Deep"]);
+  await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
+  await historySettles();
+  const crest = host.querySelector<HTMLButtonElement>(".frontier-realm-card__identity")!;
+  expect(crest.querySelector('img[src*="portraits"]')).toBeNull();
+  await act(async () => crest.click());
+  expect(window.location.pathname).toMatch(/\/hex$/);
 });
 
 it("opens nothing in the desktop rail as the player enters the Realm: Build waits for a plot pressed", async () => {
   viewport.set(1440);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
   const buildSheet = () => document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label="Build"]');
   try {
@@ -1334,37 +1283,30 @@ it("opens nothing in the desktop rail as the player enters the Realm: Build wait
     expect(useUIStore.getState().selectedBuildingHex).toBeNull();
   } finally {
     act(() => useUIStore.getState().setSelectedBuildingHex(null));
-    window.history.replaceState(null, "", route);
   }
 });
 
 it("opens Shop from the 1440 px top bar Fragments socket once Fragments are held", async () => {
   viewport.set(1440);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await renderHud();
-    const owner = shownStore.require("Structure", { game_id: 1, entity_id: 7 }).owner;
-    await act(async () =>
-      shownStore.applyFacts([
-        {
-          model: "Fragments",
-          key: "0xf99",
-          value: { game_id: 1, account: String(owner), balance: "250" },
-        },
-      ] as never),
-    );
-    const fragmentsButton = host.querySelector<HTMLButtonElement>('button[aria-label="Fragments 250"]');
-    expect(fragmentsButton).not.toBeNull();
-    await act(async () => fragmentsButton!.click());
-    expect(document.querySelector('[aria-label="Shop"]')).not.toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await renderHud();
+  const owner = shownStore.require("Structure", { game_id: 1, entity_id: 7 }).owner;
+  await act(async () =>
+    shownStore.applyFacts([
+      {
+        model: "Fragments",
+        key: "0xf99",
+        value: { game_id: 1, account: String(owner), balance: "250" },
+      },
+    ] as never),
+  );
+  const fragmentsButton = host.querySelector<HTMLButtonElement>('button[aria-label="Fragments 250"]');
+  expect(fragmentsButton).not.toBeNull();
+  await act(async () => fragmentsButton!.click());
+  expect(document.querySelector('[aria-label="Shop"]')).not.toBeNull();
 });
 
 it("moves to the World map at the Deep hex when Go to Deep is pressed from the Realm view, dives on the map, and hides Go to Deep once the season ends", async () => {
-  const route = window.location.pathname + window.location.search;
   const requested: LayerViewRequest[] = [];
   const onRequest = (event: Event) => requested.push((event as CustomEvent<LayerViewRequest>).detail);
   window.addEventListener(LAYER_VIEW_REQUEST_EVENT, onRequest);
@@ -1421,8 +1363,6 @@ it("moves to the World map at the Deep hex when Go to Deep is pressed from the R
   } finally {
     setBlockTimestampSource(null);
     window.removeEventListener(LAYER_VIEW_REQUEST_EVENT, onRequest);
-    window.history.replaceState(null, "", route);
-    window.dispatchEvent(new Event("urlChanged"));
   }
 });
 
@@ -1442,7 +1382,6 @@ it.each([
     const [packed1, packed2, packed3] = setBuildingCount(BuildingType.ResourceKnightT1, [0n, 0n, 0n], 1);
     pinChainTicks(350);
 
-    const route = window.location.pathname + window.location.search;
     viewport.set(width);
     localStorage.clear();
     useOpeningStore.setState({
@@ -1582,12 +1521,12 @@ it.each([
           </MemoryRouter>,
         ),
       );
-      await act(async () => new Promise((settled) => setTimeout(settled, 20)));
     };
 
     try {
       window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
       await mountTutorialHud(false);
+      await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="showing"]');
 
       expect(useOpeningStore.getState().showing).toBe("explore");
       const initialDock = host.querySelector<HTMLElement>(
@@ -1625,7 +1564,7 @@ it.each([
           },
         ] as never),
       );
-      await act(async () => new Promise((settled) => setTimeout(settled, 20)));
+      await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
 
       const confirmed = host.querySelector<HTMLElement>(
         '[data-tutorial-dock="explore"][data-tutorial-status="completed"]',
@@ -1661,11 +1600,10 @@ it.each([
         onDevice: false,
       });
       await mountTutorialHud(false);
+      await openingLoaded();
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
-      window.history.replaceState(null, "", route);
-      window.dispatchEvent(new Event("urlChanged"));
     }
   },
 );
@@ -1677,7 +1615,6 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
   const { clearConfirmedTutorial, useOpeningStore } = await import("./opening/opening-store");
   pinChainTicks(350);
 
-  const route = window.location.pathname + window.location.search;
   viewport.set(390);
   localStorage.clear();
   const resetMemory = () =>
@@ -1732,13 +1669,13 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
         </MemoryRouter>,
       ),
     );
-    await act(async () => new Promise((settled) => setTimeout(settled, 20)));
   };
 
   try {
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
     resetMemory();
     await mountWithDayUnit(3_600);
+    await shownIn('[data-tutorial-dock="barracks"]');
     const barracksDock = host.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
     expect(barracksDock).not.toBeNull();
     const expectedRate = formatRate(
@@ -1761,6 +1698,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       await seeLine("explore");
     });
     await mountWithDayUnit(100);
+    await shownIn('[data-tutorial-dock="day-end"][data-tutorial-status="showing"]');
     const dayEndDock = host.querySelector<HTMLElement>(
       '[data-tutorial-dock="day-end"][data-tutorial-status="showing"]',
     );
@@ -1774,8 +1712,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     expect(dayEndDock?.textContent).toContain(OPENING_WORDS.lines["day-end"]());
 
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
-    await act(async () => new Promise((settled) => setTimeout(settled, 20)));
-    expect(useOpeningStore.getState().confirmed).toBe("day-end");
+    await vi.waitFor(() => expect(useOpeningStore.getState().confirmed).toBe("day-end"));
     await act(async () =>
       document.querySelector<HTMLButtonElement>('section[aria-label="Today"] button[aria-label="Close"]')!.click(),
     );
@@ -1789,11 +1726,10 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
 
     resetMemory();
     await mountWithDayUnit(100);
+    await openingLoaded();
     expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
   } finally {
     localStorage.clear();
-    window.history.replaceState(null, "", route);
-    window.dispatchEvent(new Event("urlChanged"));
   }
 });
 
@@ -1801,7 +1737,6 @@ it.each([1920, 390])(
   "opens the real Deep race scenario on the Deep lesson at %d px with Research still waiting on Essence, tells each line once, and stays clear after reload",
   async (width) => {
     const { useOpeningStore } = await import("./opening/opening-store");
-    const route = window.location.pathname + window.location.search;
     viewport.set(width);
     localStorage.clear();
     const resetMemory = () =>
@@ -1840,7 +1775,6 @@ it.each([1920, 390])(
           </MemoryRouter>,
         ),
       );
-      await act(async () => new Promise((settled) => setTimeout(settled, 20)));
     };
 
     try {
@@ -1848,6 +1782,7 @@ it.each([1920, 390])(
       window.dispatchEvent(new Event("urlChanged"));
       resetMemory();
       await mountRace();
+      await shownIn('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
 
       const deepDock = host.querySelector<HTMLElement>('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
       expect(deepDock).not.toBeNull();
@@ -1864,7 +1799,9 @@ it.each([1920, 390])(
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
         await act(async () => okIn(dock)!.click());
-        await act(async () => new Promise((settled) => setTimeout(settled, 20)));
+        await vi.waitFor(() =>
+          expect(host.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(told.at(-1)),
+        );
       }
       expect(told[0]).toBe("deep");
       expect(told.length).toBeGreaterThanOrEqual(2);
@@ -1872,11 +1809,10 @@ it.each([1920, 390])(
 
       resetMemory();
       await mountRace();
+      await openingLoaded();
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
-      window.history.replaceState(null, "", route);
-      window.dispatchEvent(new Event("urlChanged"));
     }
   },
 );
@@ -1884,7 +1820,6 @@ it.each([1920, 390])(
 it("shows confirmed Season Glory inside the desktop Season button, with a live dot only while guarding a Glory site, and on a phone on the Season page its tab opens, not in the top bar", async () => {
   const { deepSites, formatShort, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
-  const route = window.location.pathname + window.location.search;
   const altarId = BigInt(800 + deepSites.find((site) => site.key === "altar")!.id);
   const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
   const pay = deepSitesInLab(scenario.store, scenario.startsAt, 1).find((site) => site.id === altarId)!.buildingPay;
@@ -1898,127 +1833,118 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   pinChainTicks(scenario.startsAt);
   useAccountStore.setState({ account: { address: scenario.player } as never });
 
-  try {
-    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
-    await act(async () =>
-      root.render(
-        <MemoryRouter>
-          <QueryClientProvider client={new QueryClient()}>
-            <GameProvider
-              value={{ store: scenario.store } as unknown as GameClientSetup}
-              account={{ address: scenario.player } as never}
-            >
-              <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(scenario.store, 1)!} />
-            </GameProvider>
-          </QueryClientProvider>
-        </MemoryRouter>,
-      ),
-    );
+  window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=50&row=350");
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <GameProvider
+            value={{ store: scenario.store } as unknown as GameClientSetup}
+            account={{ address: scenario.player } as never}
+          >
+            <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(scenario.store, 1)!} />
+          </GameProvider>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    ),
+  );
 
-    const desktopSeason = () =>
-      host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${SEASON}"]`)!;
-    expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
-    expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
-    expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.tip(1250));
+  const desktopSeason = () =>
+    host.querySelector<HTMLButtonElement>(`nav[aria-label="Places"] button[aria-label="${SEASON}"]`)!;
+  expect(desktopSeason().querySelector("[data-glory-value]")?.textContent).toBe(formatShort(1250));
+  expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
+  expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.tip(1250));
 
-    const allySlotKey = scenario.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: altarId, slot: 1 })!;
-    const allyGuardKey = scenario.store.wireKeyOf("Guard", { game_id: 1, structure_id: altarId, slot: 1 })!;
-    const sampleGuard = scenario.store.require("Guard", { game_id: 1, structure_id: altarId, slot: 1 });
-    await act(async () =>
-      scenario.store.applyFacts([
-        { model: "GarrisonSlot", key: allySlotKey, value: null },
-        { model: "Guard", key: allyGuardKey, value: null },
-      ] as never),
-    );
-    expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
+  const allySlotKey = scenario.store.wireKeyOf("GarrisonSlot", { game_id: 1, structure_id: altarId, slot: 1 })!;
+  const allyGuardKey = scenario.store.wireKeyOf("Guard", { game_id: 1, structure_id: altarId, slot: 1 })!;
+  const sampleGuard = scenario.store.require("Guard", { game_id: 1, structure_id: altarId, slot: 1 });
+  await act(async () =>
+    scenario.store.applyFacts([
+      { model: "GarrisonSlot", key: allySlotKey, value: null },
+      { model: "Guard", key: allyGuardKey, value: null },
+    ] as never),
+  );
+  expect(desktopSeason().querySelector("[data-glory-live]")).toBeNull();
 
-    await act(async () =>
-      scenario.store.applyFacts([
-        {
-          model: "GarrisonSlot",
-          key: "0xf901",
-          value: { game_id: 1, structure_id: String(altarId), slot: 0, home: "7" },
-        },
-        {
-          model: "Guard",
-          key: "0xf902",
-          value: wireFact({
-            game_id: 1,
-            structure_id: altarId,
-            slot: 0,
-            troops: { ...sampleGuard.troops, count: 500n * BigInt(RESOURCE_PRECISION) },
-            destroyed_tick: 0,
-            oaths: 0,
-          }),
-        },
-      ] as never),
-    );
-    expect(desktopSeason().querySelector("[data-glory-live]")).not.toBeNull();
-    expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(1250, pay * (60 / interval)));
+  await act(async () =>
+    scenario.store.applyFacts([
+      {
+        model: "GarrisonSlot",
+        key: "0xf901",
+        value: { game_id: 1, structure_id: String(altarId), slot: 0, home: "7" },
+      },
+      {
+        model: "Guard",
+        key: "0xf902",
+        value: wireFact({
+          game_id: 1,
+          structure_id: altarId,
+          slot: 0,
+          troops: { ...sampleGuard.troops, count: 500n * BigInt(RESOURCE_PRECISION) },
+          destroyed_tick: 0,
+          oaths: 0,
+        }),
+      },
+    ] as never),
+  );
+  expect(desktopSeason().querySelector("[data-glory-live]")).not.toBeNull();
+  expect(desktopSeason().getAttribute("data-tip")).toBe(HUD_GLORY_WORDS.earningTip(1250, pay * (60 / interval)));
 
-    await act(async () => desktopSeason().click());
-    expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
-    await act(async () => desktopSeason().click());
-    expect(host.querySelector(SEASON_PAGE)).toBeNull();
+  await act(async () => desktopSeason().click());
+  expect(host.querySelector(SEASON_PAGE)).not.toBeNull();
+  await act(async () => desktopSeason().click());
+  expect(host.querySelector(SEASON_PAGE)).toBeNull();
 
-    await act(async () => viewport.set(390));
-    expect(host.querySelector(".frontier-bar")).not.toBeNull();
-    expect(host.querySelector(".frontier-bar [data-glory]")).toBeNull();
-    const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
-      `nav[aria-label="Places"] button[aria-label="${SEASON}"]`,
-    )!;
-    await act(async () => phoneSeasonTab.click());
-    expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
-    expect(host.querySelector("[data-season-board] .ui-table-row[data-own] [data-glory]")?.textContent).toBe("1,250");
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await act(async () => viewport.set(390));
+  expect(host.querySelector(".frontier-bar")).not.toBeNull();
+  expect(host.querySelector(".frontier-bar [data-glory]")).toBeNull();
+  const phoneSeasonTab = host.querySelector<HTMLButtonElement>(
+    `nav[aria-label="Places"] button[aria-label="${SEASON}"]`,
+  )!;
+  await act(async () => phoneSeasonTab.click());
+  expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
+  expect(host.querySelector("[data-season-board] .ui-table-row[data-own] [data-glory]")?.textContent).toBe("1,250");
 });
 
 it("displays held Fragments on the HUD realm card, not in the closed shop's head, when fragment spends are disabled, without unlocking spend actions", async () => {
   viewport.set(1440);
-  const route = window.location.pathname + window.location.search;
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
-  try {
-    await act(async () =>
-      root.render(
-        <MemoryRouter>
-          <QueryClientProvider client={new QueryClient()}>
-            <LabGame
-              mode="frontier"
-              facts={(store) => {
-                const owner = store.require("Structure", { game_id: 1, entity_id: 7 }).owner;
-                return [
-                  ...sellingFragments(store, false),
-                  {
-                    model: "Fragments",
-                    key: "0xf99",
-                    value: { game_id: 1, account: String(owner), balance: "15" },
-                  },
-                ];
-              }}
-            >
-              {(store) => {
-                shownStore = store;
-                return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
-              }}
-            </LabGame>
-          </QueryClientProvider>
-        </MemoryRouter>,
-      ),
-    );
+  await act(async () =>
+    root.render(
+      <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+          <LabGame
+            mode="frontier"
+            facts={(store) => {
+              const owner = store.require("Structure", { game_id: 1, entity_id: 7 }).owner;
+              return [
+                ...sellingFragments(store, false),
+                {
+                  model: "Fragments",
+                  key: "0xf99",
+                  value: { game_id: 1, account: String(owner), balance: "15" },
+                },
+              ];
+            }}
+          >
+            {(store) => {
+              shownStore = store;
+              return <FrontierHud seasonOver={SeasonOver} rules={readExpeditionRules(store, 1)!} />;
+            }}
+          </LabGame>
+        </QueryClientProvider>
+      </MemoryRouter>,
+    ),
+  );
 
-    const fragmentsButton = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button');
-    expect(fragmentsButton).not.toBeNull();
-    expect(fragmentsButton?.getAttribute("aria-label")).toBe(SHOP_WORDS.fragments(15));
-    expect(fragmentsButton?.textContent).toContain("15");
+  const fragmentsButton = host.querySelector<HTMLButtonElement>('[data-store="fragments"] button');
+  expect(fragmentsButton).not.toBeNull();
+  expect(fragmentsButton?.getAttribute("aria-label")).toBe(SHOP_WORDS.fragments(15));
+  expect(fragmentsButton?.textContent).toContain("15");
 
-    await act(async () => fragmentsButton!.click());
-    expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
-    expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head .ui-chip`)).toBeNull();
-    expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
-    expect(document.querySelector("[data-offer-buy]")).toBeNull();
-  } finally {
-    window.history.replaceState(null, "", route);
-  }
+  await act(async () => fragmentsButton!.click());
+  expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
+  expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head .ui-chip`)).toBeNull();
+  expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
+  expect(document.querySelector("[data-offer-buy]")).toBeNull();
 });

@@ -41,7 +41,6 @@ export class TerrainWildlife {
   readonly object3d = new Group();
   private readonly population = new BiomeCreaturePopulation((from, to, species) => this.isPathClear(from, to, species));
   private readonly templates = new Map<CreatureSpecies, Promise<Group | null>>();
-  private readonly compiledSpecies = new Set<CreatureSpecies>();
   private readonly views = new Map<number, WildlifeView>();
   private readonly failures = new Set<string>();
   private readonly threats: WildlifeThreat[] = [];
@@ -202,10 +201,9 @@ export class TerrainWildlife {
         ground: null,
       };
       this.poseView(view, creature);
-      if (this.compilePipelines && this.targetScene && !this.compiledSpecies.has(creature.species)) {
+      if (this.compilePipelines && this.targetScene) {
         try {
           await this.compilePipelines(root, this.targetScene);
-          this.compiledSpecies.add(creature.species);
         } catch (error) {
           console.error(`[terrain-wildlife] Could not precompile ${creature.species}`, error);
         }

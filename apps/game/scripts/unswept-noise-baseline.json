@@ -1,0 +1,9 @@
+{
+  "apps/game/src/three/debug/lab-sky.ts": 1,
+  "apps/game/src/three/effects/endgame/presentation.ts": 1,
+  "apps/game/src/three/effects/endgame/spire-event.ts": 1,
+  "apps/game/src/three/structures/frontier-model.ts": 1,
+  "apps/game/src/three/structures/rigged-beast-vfx.ts": 1,
+  "apps/game/src/three/structures/spire-kit.ts": 1,
+  "apps/game/src/three/terrain/terrain-fog-reveal.ts": 1
+}

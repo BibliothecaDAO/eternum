@@ -309,7 +309,9 @@ function createTerrainGroundMaterial(
   const slope = (surface.get("slope") as Node<"vec2">).mul(inputs.stone.oneMinus());
   const quiet = mesh === "land" ? pavedVillageGround(villageMap, positionLocal.xz) : float(0);
   const ground = drawHexGrid(mesh === "land" ? albedo : underLayerAir(albedo, inputs.top), grid, quiet);
-  material.colorNode = mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground;
+  material.colorNode = applyEndgameFrost(
+    mesh === "land" ? withSpireStone(ground, (stone) => drawHexGrid(stone.colour, grid)) : ground,
+  );
   material.roughnessNode = mix(inputs.roughness, 0.35, gloss);
   material.emissiveNode = mesh === "land" ? withSpireStone(glow, (stone) => stone.glow) : glow;
   material.outputNode = output.add(vec4(groundLightPool(albedo, groundLights.at(positionWorld)), 0));
@@ -324,7 +326,7 @@ function underLayerAir(albedo: Node<"vec3">, top: Node<"float">): Node<"vec3"> {
 }
 
 function shadeTerrainSurface(baseColor: Node<"vec3">, grid: TerrainGrid): Node<"vec3"> {
-  return drawHexGrid(liftDarkSurface(baseColor), grid);
+  return applyEndgameFrost(drawHexGrid(liftDarkSurface(baseColor), grid));
 }
 
 function liftDarkSurface(baseColor: Node<"vec3">): Node<"vec3"> {
@@ -346,9 +348,7 @@ function drawHexGrid(surfaceColor: Node<"vec3">, grid: TerrainGrid, quiet: Node<
   const near = (point: Node<"vec2">) =>
     smoothstep(MAP_MARKS.grid.focusOuter, MAP_MARKS.grid.focusInner, positionWorld.xz.distance(point));
   const strength = mix(grid.rest, 1, max(near(grid.focus.xy), near(grid.focus.zw)));
-  return applyEndgameFrost(
-    mix(surfaceColor, borderColor, border.mul(strength).mul(normalLocal.y.abs()).mul(quiet.oneMinus())),
-  );
+  return mix(surfaceColor, borderColor, border.mul(strength).mul(normalLocal.y.abs()).mul(quiet.oneMinus()));
 }
 
 function withSpireStone(
