@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 
 /** The identity service: a shared link's visit, as its route answers it. */
 const service = vi.hoisted(() => ({ openShare: vi.fn(), redeemSealCode: vi.fn() }));
@@ -62,7 +63,7 @@ const open = async (path: string) => {
       </QueryClientProvider>,
     ),
   );
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await readsSettled(client);
 };
 /** What names the game on the page: each heading's words, and each image's name that says Frontier. */
 const frontierNames = () => [
@@ -171,14 +172,15 @@ const signIn = async () => {
   identity.current = { status: "signed-in", session: { user: { realmsId: "friend-realms-id" } } };
   await act(async () => root.unmount());
   root = createRoot(host);
+  const client = new QueryClient();
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <CarriedCodeClaim />
       </QueryClientProvider>,
     ),
   );
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await readsSettled(client);
 };
 
 it("hands the first link a browser opened to the account that signs in on it, once, and again only while identity cannot answer", async () => {

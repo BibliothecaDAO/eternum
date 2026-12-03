@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 
@@ -174,10 +175,7 @@ it("gives the Name row the focus back once a new name is claimed (review-no-back
   }
 });
 
-/** History moves a moment after it is asked to. */
-const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
-
-afterEach(() => settle());
+afterEach(() => sheetsSteppedBack());
 
 it("closes Sign out's question on the system back without leaving Settings, and leaves no step behind when kept", async () => {
   const previous = window.location.href;
@@ -194,27 +192,24 @@ it("closes Sign out's question on the system back without leaving Settings, and 
   try {
     await act(async () => root.render(<SignOut />));
     await signOut();
-    await settle();
-    expect(asking()).toBe(true);
+    await vi.waitFor(() => expect(asking()).toBe(true));
     await act(async () => window.history.back());
-    await settle();
-    expect([window.location.pathname, asking()]).toEqual(["/profile/settings", false]);
+    await vi.waitFor(() => expect([window.location.pathname, asking()]).toEqual(["/profile/settings", false]));
 
     // Kept with its button, then with Escape: each time the page's own back still leads to the page before.
     await signOut();
-    await settle();
+    await vi.waitFor(() => expect(asking()).toBe(true));
     await act(async () =>
       [...document.body.querySelectorAll("button")].find((button) => button.textContent === "Keep")!.click(),
     );
-    await settle();
+    await sheetsSteppedBack();
     await signOut();
-    await settle();
+    await vi.waitFor(() => expect(asking()).toBe(true));
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
-    await settle();
+    await sheetsSteppedBack();
     expect([window.location.pathname, asking()]).toEqual(["/profile/settings", false]);
     await act(async () => window.history.back());
-    await settle();
-    expect(window.location.pathname).toBe("/profile");
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/profile"));
   } finally {
     await act(async () => root.unmount());
     container.remove();

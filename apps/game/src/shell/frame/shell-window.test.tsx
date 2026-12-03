@@ -2,6 +2,7 @@
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { ShellWindow } from "./shell-window";
 import { setViewportWidth } from "./test-viewport";
@@ -18,8 +19,7 @@ beforeEach(() => {
 afterEach(async () => {
   act(() => root.unmount());
   host.remove();
-  // A sheet closed steps back off its history entry a moment later: that step lands here, not in the next test.
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  await sheetsSteppedBack();
 });
 
 /** A page with the control that opens the sheet, and the sheet's own two controls. */

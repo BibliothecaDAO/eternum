@@ -55,8 +55,7 @@ const mount = async () => {
     ),
   );
   mounted.push(() => act(() => root.unmount()));
-  for (let tries = 0; tries < 50 && !container.querySelector("[data-pay-tokens]"); tries++)
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  await vi.waitFor(() => expect(container.querySelector("[data-pay-tokens]")).not.toBeNull());
   return container;
 };
 

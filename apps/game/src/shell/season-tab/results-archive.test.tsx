@@ -71,8 +71,7 @@ const open = async (width: number) => {
       </QueryClientProvider>,
     ),
   );
-  // Let identity's names land.
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await vi.waitFor(() => expect(podium(container)[0]?.[1]).toBe("Volcanic"));
   unmount = () => act(async () => root.unmount());
   return container;
 };

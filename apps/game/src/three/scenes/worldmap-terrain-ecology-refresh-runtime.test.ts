@@ -238,7 +238,7 @@ function createHarness() {
       await writeStructure(entityId, owner, category, level);
       await writeTile(String(entityId), col, 0, entityId, TileOccupier.RealmRegularLevel1);
     },
-    waitForPresentation: async (count: number) => waitFor(() => diagnostics.length >= count),
+    waitForPresentation: (count: number) => vi.waitFor(() => expect(diagnostics.length).toBeGreaterThanOrEqual(count)),
     writeStructure,
     writeTile,
   };
@@ -302,12 +302,4 @@ function stubTerrainWorker(): void {
     prepareTerrainPage(request),
   );
   vi.spyOn(ProceduralTerrain.prototype, "prepareFogMaskAsync").mockResolvedValue(null);
-}
-
-async function waitFor(predicate: () => boolean): Promise<void> {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
-    if (predicate()) return;
-    await new Promise((resolve) => setTimeout(resolve, 2));
-  }
-  throw new Error("Condition was not reached");
 }

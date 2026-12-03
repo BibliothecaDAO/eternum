@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 
 const facts = vi.hoisted(() => ({
   race: false,
@@ -88,17 +89,17 @@ const open = async ({ viewer = CANZI as string | null, width = 1440, race = fals
   setViewportWidth(width);
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
+  const client = new QueryClient();
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <MemoryRouter>
           <SeasonOver withdraw={<button>Return principal</button>} />
         </MemoryRouter>
       </QueryClientProvider>,
     ),
   );
-  // Let identity's names land.
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await readsSettled(client);
   unmount = async () => {
     await act(async () => root.unmount());
     host.remove();

@@ -70,10 +70,7 @@ const renderPath = async (path: string) => {
       </QueryClientProvider>,
     ),
   );
-  // Lazy pages (reading matter) load their module before they draw.
-  for (let tick = 0; tick < 20 && !container.querySelector("[data-band]"); tick += 1) {
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
-  }
+  await vi.waitFor(() => expect(container.querySelector("[data-band]")).not.toBeNull());
   return container;
 };
 

@@ -20,6 +20,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 
 /** The players the rows name, as the one name reader gives them. */
 const DJIZUS = "0x510";
@@ -135,8 +136,7 @@ const draw = async (row: ProcessedStoryEvent, Line = FeedLine) => {
       </QueryClientProvider>,
     ),
   );
-  // Herald's answer for a site the map does not hold.
-  await act(async () => new Promise((settled) => setTimeout(settled, 0)));
+  await readsSettled(queries);
   const line = host.querySelector("[data-feed-line]")!;
   return {
     words: line.querySelector(".ui-event__text")!.textContent,

@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import { PROFILE_WORDS } from "@/ui/design-system/kit/words";
 
 const THIS_DEVICE = "0xd0e5";
 // The shards' device events, as read right after signing in: this device's registration has not reached them yet.
@@ -20,7 +21,7 @@ const rows = async () => {
   document.body.append(container);
   const root = createRoot(container);
   await act(async () => root.render(<DevicesCard realmsId="0x7" />));
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await vi.waitFor(() => expect(container.textContent).toContain(PROFILE_WORDS.thisDevice));
   const text = container.textContent;
   await act(async () => root.unmount());
   container.remove();
@@ -47,24 +48,22 @@ it("closes the question before removing a device on the system back, staying on 
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
   const asking = () => document.body.querySelector('[role="dialog"]') !== null;
   try {
     await act(async () => root.render(<DevicesCard realmsId="0x7" />));
-    await settle();
-    await act(async () =>
-      [...container.querySelectorAll("button")].find((button) => button.textContent === "Remove")!.click(),
-    );
-    await settle();
-    expect(asking()).toBe(true);
+    const remove = await vi.waitFor(() => {
+      const button = [...container.querySelectorAll("button")].find((each) => each.textContent === "Remove");
+      expect(button).toBeDefined();
+      return button!;
+    });
+    await act(async () => remove.click());
+    await vi.waitFor(() => expect(asking()).toBe(true));
     await act(async () => window.history.back());
-    await settle();
-    expect([window.location.pathname, asking()]).toEqual(["/profile/settings", false]);
+    await vi.waitFor(() => expect([window.location.pathname, asking()]).toEqual(["/profile/settings", false]));
     // Nothing was removed, and the page's own back leads to the page before.
     expect(container.textContent).toContain("Remove");
     await act(async () => window.history.back());
-    await settle();
-    expect(window.location.pathname).toBe("/profile");
+    await vi.waitFor(() => expect(window.location.pathname).toBe("/profile"));
   } finally {
     await act(async () => root.unmount());
     container.remove();

@@ -52,6 +52,38 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
     ],
     ["a mock that answers late", "const fetch = () => new Promise((answer) => setTimeout(answer, 120_000));"],
     [
+      "a timer on a clock that fakes only the date",
+      "it('reads', async () => { vi.useFakeTimers({ toFake: ['Date'] }); await new Promise((r) => setTimeout(r, 5)); });",
+    ],
+    [
+      "a timer after the real clock is back",
+      "it('reads', async () => { vi.useFakeTimers(); vi.useRealTimers(); await new Promise((r) => setTimeout(r, 5)); });",
+    ],
+    [
+      "a timer on a fake clock that moves with real time",
+      "it('reads', async () => { vi.useFakeTimers({ shouldAdvanceTime: true }); await new Promise((r) => setTimeout(r, 50)); });",
+    ],
+    [
+      "a helper of the file's fake clock called after a test turns the real clock back on",
+      "beforeEach(() => vi.useFakeTimers()); const after = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); it('reads', async () => { vi.useRealTimers(); await after(50); });",
+    ],
+    [
+      "a timer in a block whose own beforeEach turns the real clock back on",
+      "beforeEach(() => vi.useFakeTimers()); describe('x', () => { beforeEach(() => vi.useRealTimers()); it('reads', async () => { await new Promise((r) => setTimeout(r, 50)); }); });",
+    ],
+    [
+      "a timer in a block whose own beforeEach body turns the real clock back on",
+      "beforeEach(() => vi.useFakeTimers()); describe('x', () => { beforeEach(() => { vi.useRealTimers(); }); it('reads', async () => { await new Promise((r) => setTimeout(r, 50)); }); });",
+    ],
+    [
+      "a helper of the test's fake clock called after the real clock is back",
+      "it('reads', async () => { vi.useFakeTimers(); const after = (ms) => new Promise((resolve) => setTimeout(resolve, ms)); vi.useRealTimers(); await after(50); });",
+    ],
+    [
+      "a timer before the fake clock starts",
+      "it('reads', async () => { await new Promise((r) => setTimeout(r, 5)); vi.useFakeTimers(); });",
+    ],
+    [
       "a mock that answers after a while",
       "const read = () => new Promise((answer) => setTimeout(() => answer(7), 50));",
     ],
@@ -63,6 +95,18 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
     ["a wait for what it needs", "it('reads', async () => { await vi.waitFor(() => expect(read()).toBe(1)); });"],
     ["a mock that never answers", "const fetch = () => new Promise(() => {});"],
     ["the fake clock", "it('reads', () => { vi.useFakeTimers(); vi.advanceTimersByTime(20); });"],
+    [
+      "an answer the test's fake clock brings",
+      "it('reads', async () => { vi.useFakeTimers(); const read = () => new Promise((answer) => setTimeout(answer, 300)); });",
+    ],
+    [
+      "an answer the test's fake clock brings before the test ends on the real clock",
+      "it('reads', async () => { vi.useFakeTimers(); await new Promise((r) => setTimeout(r, 300)); vi.useRealTimers(); });",
+    ],
+    [
+      "an answer the file's fake clock brings",
+      "beforeEach(() => vi.useFakeTimers()); const after = (ms) => new Promise((resolve) => setTimeout(resolve, ms));",
+    ],
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source, TEST_FILE)).toEqual([]);
   });

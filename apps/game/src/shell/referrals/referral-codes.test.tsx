@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),
@@ -39,9 +40,10 @@ const mount = async () => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <MemoryRouter>
           <ReferralCodes />
         </MemoryRouter>
@@ -53,6 +55,7 @@ const mount = async () => {
     container.remove();
   });
   await vi.waitFor(() => expect(container.querySelector("[data-referrals-code]")).not.toBeNull());
+  await readsSettled(client);
   return container;
 };
 
@@ -88,7 +91,6 @@ it("shows the account's own code and a box for a friend's code while it can stil
 it("shows only the account's own code once it can no longer join an invite", async () => {
   vi.spyOn(identityClient, "inviteClaimOpen").mockResolvedValue(false);
   const codes = await mount();
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   expect(codes.querySelector("[data-friend-code]")).toBeNull();
   expect(codes.textContent).toBe(`${REFERRALS_WORDS.yourCode}ABCD2345${SHOP_WORDS.copyCode}`);
 });
