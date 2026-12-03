@@ -21,7 +21,7 @@ import { configManager, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { catalogAspectId, rankName } from "@bibliothecadao/types";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { type ComponentType, type ReactNode, useEffect, useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
 import { FrontierSeason, useSeasonRank } from "./board/season-board";
@@ -67,14 +67,14 @@ import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
 import { useHowToPlay } from "@/ui/modules/leave-game-links";
 import { useFragmentsHeld } from "./value/fragments";
-import { ShopSheet, useReturnToShop } from "./shop/shop-sheet";
+import { ShopOpener, ShopSheet, useReturnToShop } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
 import { NextOrderBar, OrderBar } from "./hud/order-bar";
 import { PickedArmy } from "./hud/picked-army";
 import { ArmyOathSockets } from "./army/oath-slots";
-import { ArmyRefill, useArmyRefillAvailable } from "./army/army-refill";
+import { ArmyRefill, useArmyShowsRefill } from "./army/army-refill";
 import { useArmySpireStatus } from "./spire-card";
 import { OpeningProvider } from "./opening/opening-context";
 import { OpeningOffer } from "./opening/opening-offer";
@@ -169,7 +169,8 @@ const FrontierHudBody = ({
   useEffect(() => {
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
-  useReturnToShop(() => setSurface("shop"));
+  const openShop = useCallback(() => setSurface("shop"), [setSurface]);
+  useReturnToShop(openShop);
   const research = useResearchTree(realm);
   useEffect(() => {
     if (surface !== "research") setResearchPick(undefined);
@@ -290,7 +291,7 @@ const FrontierHudBody = ({
       isMapView={isMapView}
       fragments={own ? fragmentsHeld : null}
       storeCards={storeCards}
-      onShop={own ? () => setSurface("shop") : undefined}
+      onShop={own ? openShop : undefined}
       onClose={desktop ? undefined : close}
     />
   );
@@ -477,7 +478,11 @@ const FrontierHudBody = ({
       {sheets}
     </HudBands>
   );
-  return <BaneDayProvider realm={shown}>{layout}</BaneDayProvider>;
+  return (
+    <BaneDayProvider realm={shown}>
+      <ShopOpener.Provider value={own ? openShop : null}>{layout}</ShopOpener.Provider>
+    </BaneDayProvider>
+  );
 };
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
@@ -515,7 +520,7 @@ const ArmyAction = ({
 /** The picked army in a phone's action row, with Spire while it stands at its spire. */
 const ActingArmy = ({ army, onOpenArmy }: { army: DockArmy; onOpenArmy: (explorerId: number) => void }) => {
   const spire = useArmySpireStatus(army.explorerId);
-  const canRefill = useArmyRefillAvailable(army);
+  const canRefill = useArmyShowsRefill(army);
   return (
     <PickedArmy
       army={army}
@@ -541,7 +546,7 @@ const DockFor = ({
 };
 
 const PendingOrder = ({ order, army }: { order: ArmyOrder; army: DockArmy }) => {
-  const canRefill = useArmyRefillAvailable(army);
+  const canRefill = useArmyShowsRefill(army);
   return (
     <OrderBar
       kind={order.kind}

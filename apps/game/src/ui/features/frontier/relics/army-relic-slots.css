@@ -35,10 +35,6 @@
   gap: theme(spacing[1.5]);
 }
 
-.relic-dock__fill {
-  display: grid;
-}
-
 .ui-tab.relic-slot {
   position: relative;
   display: flex;

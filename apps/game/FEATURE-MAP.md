@@ -895,25 +895,28 @@ the HUD's buttons. The card is a poster in the season recap's pieces (`shell/sha
 under it all; the day's best moment large over its glow (the clear of the strongest guard with the guard and its payout,
 else the land revealed: `dayBest`); the player's portrait with their realm's Order, their name and realm, the day and
 the rank it closed at; only the numbers the day moved, in the recap's tiles; and the recap's foot (lockup, Free to play,
-the site's address). The post's trail is the day in order from the player's own stories: each site cleared by its kind
-and each fight that cleared nothing (army lost, guard holds), 18 marks and then "+N". The post's text is the day as a
-line of emoji (`Frontier · Day 12 · #7 ▲2`, `🧭 31 · 🚩 4 · 🎁 1`, `🏛️🌀🌀💀🐺👹`) and links the signed-in player's own
-link for that day, `/s/<code>`, made by identity as the sheet opens (the game's address while it is made, or when nobody
-is signed in); Post records the post. Nothing leaves the device until a way to post is pressed: Post on X (or a phone's
-Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of Frontier"; closing the sheet publishes
-nothing. The link's landing says who shared which day and leads into the game, recording the visit for this browser; an
-account made on that browser afterwards is the link's, and counts as activated once it holds `FRIEND_GLORY` Glory in the
-link's game (`apps/realms` README, Shared links), which pays the sharer Fragments once per friend. A phone's sheet shows
-and copies the tall cut (1080 × 1350) and draws the wide cut out of sight for the unfurl. A phone whose share sheet
-takes images also gets **Share** above the two steps: the tall card's PNG, the post's line and the link, to any app (the
-season recap stays X only). Each link carries the button that made it (`?via=x`, `?via=system`), which its landing hands
-identity with the visit. The friends a shared day brought are listed on the Referral program page with the invite's,
-each with their Glory and state; the sheet says what the player's days brought (visits and new players). Dev:
-`/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done` shows the button, and Today's
-**Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code: `rollover/day-share.ts` (best moment,
-trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`, which both places open it through) and
-`system-share.tsx`, `shell/share/` (its steps, the account's links in `own-shares.ts`, and the landing),
-`shell/referrals/referrals-page.tsx`.
+the site's address). Its image grows every box that holds text past the size the page drew it at, so type the image
+measures wider wraps without spilling over the next line; `/lab/app/home/share/cards` lays out the card at its longest
+hero of every kind in both cuts, and every landing's playtest (`--steps lab-share-cards`) fails on any text the image
+would draw over other text, its type measured 4% wider. The post's trail is the day in order from the player's own
+stories: each site cleared by its kind and each fight that cleared nothing (army lost, guard holds), 18 marks and then
+"+N". The post's text is the day as a line of emoji (`Frontier · Day 12 · #7 ▲2`, `🧭 31 · 🚩 4 · 🎁 1`, `🏛️🌀🌀💀🐺👹`)
+and links the signed-in player's own link for that day, `/s/<code>`, made by identity as the sheet opens (the game's
+address while it is made, or when nobody is signed in); Post records the post. Nothing leaves the device until a way to
+post is pressed: Post on X (or a phone's Share) publishes the card the link unfurls as, titled "<name> shared Day 12 of
+Frontier"; closing the sheet publishes nothing. The link's landing says who shared which day and leads into the game,
+recording the visit for this browser; an account made on that browser afterwards is the link's, and counts as activated
+once it holds `FRIEND_GLORY` Glory in the link's game (`apps/realms` README, Shared links), which pays the sharer
+Fragments once per friend. A phone's sheet shows and copies the tall cut (1080 × 1350) and draws the wide cut out of
+sight for the unfurl. A phone whose share sheet takes images also gets **Share** above the two steps: the tall card's
+PNG, the post's line and the link, to any app (the season recap stays X only). Each link carries the button that made it
+(`?via=x`, `?via=system`), which its landing hands identity with the visit. The friends a shared day brought are listed
+on the Referral program page with the invite's, each with their Glory and state; the sheet says what the player's days
+brought (visits and new players). Dev: `/lab/kit/hud/day-share` (a rich day), `day-share-thin`; `/lab/kit/hud/day-done`
+shows the button, and Today's **Yesterday's recap** opens yesterday's; `/lab/app/shared-days/referrals`. Code:
+`rollover/day-share.ts` (best moment, trail and post), `rollover/day-share-sheet.tsx` (the sheet, and `useDayShare`,
+which both places open it through) and `system-share.tsx`, `shell/share/` (its steps, the account's links in
+`own-shares.ts`, and the landing), `shell/referrals/referrals-page.tsx`.
 
 Coming back to a tab the browser put away (a phone's, mostly): a lost GPU (WebGL's context, which phones take from a tab
 in the background, or WebGPU's device) boots the page again on its route once it is seen, and a Herald stream silent for

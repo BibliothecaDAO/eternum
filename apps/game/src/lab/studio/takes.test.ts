@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 import { HAZE_PAST_FOCUS } from "@/three/debug/lab-haze";
 import { findNearestTerrainHex, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 
-import { cameraPosition, pathDuration, poseAt, type StudioPose } from "./camera-path";
+import { cameraPosition, plannedPoses, type StudioPose } from "./camera-path";
 import { STUDIO_PLACES, isOnLand } from "./fixture";
 import { STUDIO_TRIGGERS } from "./stage";
 import { STUDIO_FRAMES, STUDIO_TAKES, takePath, type StudioFrame } from "./takes";
@@ -81,8 +81,7 @@ it.each(TAKE_NAMES.flatMap((name) => (Object.keys(STUDIO_FRAMES) as StudioFrame[
     const path = takePath(STUDIO_TAKES[name], standing, frame);
     const { width, height } = STUDIO_FRAMES[frame];
     const start: StudioPose = { target: [0, 0, 0], distance: 10, tilt: 50, turn: 0, fov: 38 };
-    const seconds = pathDuration(path);
-    const bare = Array.from({ length: 49 }, (_, index) => poseAt(path, (seconds * index) / 48, start)).flatMap((pose) =>
+    const bare = plannedPoses(path, start).flatMap((pose) =>
       groundSeen(pose, width / height).filter(
         (seen) =>
           seen.distance < pose.distance + HAZE_PAST_FOCUS.to && !isOnLand(findNearestTerrainHex(seen.x, seen.z)),

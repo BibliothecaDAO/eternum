@@ -3,38 +3,35 @@ import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { toast } from "@/ui/features/event-feed/notify";
-import { REFILL_FAILED } from "@/ui/design-system/kit/words";
+import { REFILLING, REFILL_FAILED } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
-import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
-import { RefillButton } from "./refill";
+import { HeldItemButton, useHeldItemCommands } from "../shop/held-item";
+import { heldItemPress, type HeldItemCommands } from "../shop/held-item-press";
+import { useShopOpener } from "../shop/shop-sheet";
 import { playOnApplied } from "@/audio/sound-cues";
 
-export const canUseStaminaRefill = (
+export const staminaRefillPress = (
   army: Pick<DockArmy, "stamina" | "ethereal">,
-  canUseItem: boolean,
+  commands: HeldItemCommands,
   held: number | undefined,
-): boolean =>
-  canUseItem &&
-  held !== undefined &&
-  held > 0 &&
-  army.stamina !== undefined &&
-  army.ethereal !== DEEP_DEPTH &&
-  army.stamina.current < army.stamina.max;
+) =>
+  army.stamina !== undefined && army.ethereal !== DEEP_DEPTH && army.stamina.current < army.stamina.max
+    ? heldItemPress(held, commands)
+    : null;
 
-export const useArmyRefillAvailable = (army: Pick<DockArmy, "stamina" | "ethereal">): boolean => {
-  const canUseItem = useFragmentCommandEnabled("UseItem");
-  const held = useAccountItemCount("StaminaRefill");
-  return canUseStaminaRefill(army, canUseItem, held);
-};
+export const useArmyShowsRefill = (army: Pick<DockArmy, "stamina" | "ethereal">): boolean =>
+  staminaRefillPress(army, useHeldItemCommands(), useAccountItemCount("StaminaRefill")) !== null;
 
 export const ArmyRefill = ({ army }: { army: DockArmy }) => {
   const { setup, account } = useGame();
-  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const commands = useHeldItemCommands();
   const held = useAccountItemCount("StaminaRefill");
   const sending = useInFlight("refill", army.explorerId) !== undefined;
-  if (!canUseStaminaRefill(army, canUseItem, held)) return null;
+  const openShop = useShopOpener();
+  const press = staminaRefillPress(army, commands, held);
+  if (press === null) return null;
   const useRefill = () =>
     sendOnce("refill", army.explorerId, true, () =>
       setup.systemCalls.use_item({
@@ -45,5 +42,13 @@ export const ArmyRefill = ({ army }: { army: DockArmy }) => {
     )
       .then(playOnApplied("army.refill"))
       .catch((error: unknown) => toast.failed(error, REFILL_FAILED));
-  return <RefillButton held={held} refilling={sending} onRefill={useRefill} />;
+  return (
+    <HeldItemButton
+      item="StaminaRefill"
+      press={press}
+      busy={sending ? REFILLING : undefined}
+      onUse={useRefill}
+      onShop={() => openShop?.()}
+    />
+  );
 };

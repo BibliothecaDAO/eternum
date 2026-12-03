@@ -43,7 +43,7 @@ import { buildingRate } from "../production/store-makers";
 import { useRealmStores } from "../realm-stores";
 import { useResearchTree } from "../research/research-facts";
 import { canResearchNow } from "../research/research-tree";
-import { ARMY_RELIC_MODELS, canFillArmyRelics, hasArmyRelics, readArmyRelics } from "../relics/army-relics";
+import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, relicFillPress } from "../relics/army-relics";
 import { ACCOUNT_ITEM_MODELS, readAccountItems } from "../value/shop-items";
 import { type Opened, type OpeningContext } from "./opening";
 import {
@@ -242,8 +242,9 @@ function useOpeningContext(
   const hasRelic = armyRelics.some(({ relics }) => hasArmyRelics(relics));
   const canUseItem = fragmentCommandSold(setup.store, realm.game_id, "UseItem");
   const fillRelicsHeld = readAccountItems(setup.store, realm.game_id, BigInt(realm.owner)).FillRelics;
-  const canFillRelics = armyRelics.some(({ army, relics }) =>
-    canFillArmyRelics(relics, canUseItem, army.ethereal, fillRelicsHeld),
+  const canFillRelics = armyRelics.some(
+    ({ army, relics }) =>
+      relicFillPress(relics, { useItem: canUseItem, shop: false }, army.ethereal, fillRelicsHeld)?.action === "use",
   );
   const inVeil = armies.some((army) => army.ethereal === 1);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);

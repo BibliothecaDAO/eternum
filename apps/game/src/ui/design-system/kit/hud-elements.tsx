@@ -174,7 +174,7 @@ export const HudButton = forwardRef<
     /** Its order is on its way: this word in place of its own, and no second press. */
     busy?: string;
     /** Its action is out of reach now (a refill short of LORDS): its words and line in red. */
-    tone?: "bad";
+    tone?: "bad" | "muted";
     /** Its action. One that returns the send's promise holds the button until the send settles: no second press. */
     onClick?: (event: MouseEvent<HTMLButtonElement>) => unknown;
     children?: ReactNode;

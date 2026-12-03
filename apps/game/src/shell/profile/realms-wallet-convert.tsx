@@ -21,7 +21,7 @@ import { AppButton, AppNotice, AppRow } from "@/ui/design-system/kit/app-element
 import { CANCEL, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 import { PAY_TOKEN_ICONS, SLIPPAGE_BPS } from "../shop/pay-tokens";
-import { tokenTextOf } from "../value/ledger";
+import { tokenBalanceTextOf, tokenTextOf } from "../value/ledger";
 
 type ConvertTarget = (typeof CONVERT_TARGETS)[number];
 
@@ -117,7 +117,7 @@ export const ConvertForm = ({
                 <AppRow
                   lead={<Icon name={PAY_TOKEN_ICONS[sell.key]} size={32} />}
                   title={MAINNET_TOKENS[sell.key].symbol}
-                  detail={tokenTextOf(sell.balance, MAINNET_TOKENS[sell.key].decimals)}
+                  detail={tokenBalanceTextOf(sell.balance, MAINNET_TOKENS[sell.key].decimals)}
                   trail={
                     <span className="text-app-label text-app-muted">
                       {quote?.isPending ? "…" : fits ? about(quote.data!.amountOut) : WALLET_WORDS.convertNoRoute}

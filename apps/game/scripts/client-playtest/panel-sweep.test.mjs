@@ -624,7 +624,7 @@ describe("panel sweep CLI, expression, and gallery", () => {
     expect(Object.keys(panelRegistry).length).toBeGreaterThanOrEqual(22);
     const expr = buildPanelAuditExpression("[data-kit-sheet]");
     expect(expr).toContain("[data-oath-slots]");
-    expect(expr).toContain("[data-use-stamina-refill]");
+    expect(expr).toContain("[data-held-item]");
     expect(expr).toContain("[data-relic-slot]");
 
     const html = renderSweepGalleryHtml({

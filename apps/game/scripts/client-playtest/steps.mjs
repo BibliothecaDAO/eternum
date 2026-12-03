@@ -3133,6 +3133,43 @@ const HUD_SHEETS = [
   ],
 ];
 
+const SHARE_CARDS_PAGE = "/lab/app/home/share/cards";
+const SHARE_CARD_FAULTS =
+  "document.fonts.ready.then(() => window.__shareCardFaults()).then((cards) => JSON.stringify(cards))";
+
+async function readShareCardFaults({ browser, extraScreenshot }) {
+  const game = browser.read("JSON.stringify(location.href)");
+  browser.run(["open", `${new URL(game).origin}${SHARE_CARDS_PAGE}`]);
+  const offered = await readUntil(
+    () => browser.read("JSON.stringify(Boolean(window.__shareCardFaults))"),
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  const cards = offered ? browser.read(SHARE_CARD_FAULTS) : null;
+  extraScreenshot("share-cards");
+  browser.run(["open", game]);
+  await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
+  return { cards, faulty: (cards ?? []).filter(({ faults }) => faults.length > 0) };
+}
+
+const SHARE_CARD_STEPS = [
+  { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
+  {
+    name: "share-cards",
+    play: readShareCardFaults,
+    settleMs: 0,
+    verify: ({ played }) => {
+      if (!played.cards?.length) return failed("the share cards page laid out no card", played);
+      if (played.faulty.length > 0)
+        return failed(
+          `text spills or is drawn over other text on ${played.faulty.map(({ card }) => card).join(", ")}`,
+          played,
+        );
+      return completed(played);
+    },
+  },
+];
+
 const HUD_SHEET_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
   ...HUD_SHEETS.map(([name, open]) => ({
@@ -7533,6 +7570,7 @@ export const STEP_SETS = {
     ],
   },
   "lab-hud-sheets": { game: labSpireGame("panels"), steps: HUD_SHEET_STEPS },
+  "lab-share-cards": { game: labSpireGame("panels"), steps: SHARE_CARD_STEPS },
   "lab-race-expired": { game: labSpireGame("race-expired"), steps: raceBoardSteps("expired") },
   "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceBoardSteps("won") },
 

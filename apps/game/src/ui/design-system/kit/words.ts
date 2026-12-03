@@ -1736,7 +1736,7 @@ export const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  refillItemShort: (held: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} ×${formatExact(held)}`,
+  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}`,
   pass: ANCIENT_SEAL,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
   fragmentsOnly: `${FRAGMENTS} only`,
@@ -2815,8 +2815,6 @@ export const RELIC_WORDS = {
   previewDiscardedActive: (held: string) => `Lost on clear: active ${held} continues`,
   timeAdded: (duration: string) => `+${duration}`,
   mergedCallout: (from: string, to: string) => `Merged ${from} → ${to}`,
-  fillEmpty: (empty: number, held: number) =>
-    `Fill ${formatCount(empty, "empty slot", "empty slots")} (×${formatExact(held)} held)`,
   filling: "Filling…",
   fillFailed: "Could not fill relic slots.",
 } as const;

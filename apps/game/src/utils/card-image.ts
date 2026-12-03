@@ -19,14 +19,48 @@ export type CardCut = keyof typeof CARD_CUTS;
  */
 const cardImage = async (
   card: HTMLElement,
-  { width, height }: CardSize,
+  size: CardSize,
   type: "image/png" | "image/jpeg" = "image/png",
 ): Promise<Blob> => {
   const { domToBlob } = await import("modern-screenshot");
-  // The image is the cards as they settle, never mid-flip: their motion is held while it is made.
+  return heldStill(card, () => domToBlob(card, { ...cardCapture(size), type, quality: 0.9 }));
+};
+
+const GROWN_SIZES = [
+  ["width", "min-width"],
+  ["height", "min-height"],
+  ["inline-size", "min-inline-size"],
+  ["block-size", "min-block-size"],
+] as const;
+
+export const holdsText = (node: Node): node is HTMLElement =>
+  node instanceof HTMLElement &&
+  [...node.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim());
+
+const growAroundText = (card: Node) => {
+  if (!(card instanceof HTMLElement)) return;
+  for (const box of card.querySelectorAll<HTMLElement>("*")) {
+    if (!box.textContent?.trim()) continue;
+    for (const [size, floor] of GROWN_SIZES) {
+      const drawn = box.style.getPropertyValue(size);
+      if (!drawn) continue;
+      box.style.setProperty(floor, drawn);
+      box.style.removeProperty(size);
+    }
+  }
+};
+
+export const cardCapture = ({ width, height }: CardSize) => ({
+  width,
+  height,
+  scale: 1,
+  onCloneNode: growAroundText,
+});
+
+export const heldStill = async <T>(card: HTMLElement, draw: () => Promise<T>): Promise<T> => {
   card.toggleAttribute("data-still", true);
   try {
-    return await domToBlob(card, { width, height, scale: 1, type, quality: 0.9 });
+    return await draw();
   } finally {
     card.toggleAttribute("data-still", false);
   }

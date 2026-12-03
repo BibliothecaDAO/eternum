@@ -49,8 +49,9 @@ import {
   cameraPosition,
   pathDuration,
   poseAt,
+  type StudioTracked,
   poseFromCamera,
-  sightLines,
+  plannedPoses,
   type StudioPath,
   type StudioPose,
 } from "./camera-path";
@@ -561,7 +562,7 @@ export class StudioStage {
   }
 
   private clearSightLines(path: StudioPath): void {
-    const lines = sightLines(path, this.pose());
+    const lines = plannedPoses(path, this.pose()).map((pose) => ({ eye: cameraPosition(pose), target: pose.target }));
     const inSight = ({ col, row }: { col: number; row: number }, clearance: number, reach: number) => {
       const { x, z } = terrainHexToWorld(col, row);
       return lines.some(({ eye, target }) => distanceToSegment(x, z, eye, pastTarget(eye, target, reach)) < clearance);
@@ -758,8 +759,20 @@ export class StudioStage {
       const cue = cues[take.fired++];
       this.onCue(cue.trigger, cue.args ?? {});
     }
-    this.setPose(poseAt(take.path, take.elapsed, take.start));
+    this.setPose(poseAt(take.path, take.elapsed, take.start, this.trackedAt(take.path.follow?.army)));
     if (take.elapsed >= pathDuration(take.path)) this.stop();
+  }
+
+  private trackedAt(army: StudioTracked | undefined): [number, number, number] | undefined {
+    const armies = this.armies;
+    if (!army || !armies) return undefined;
+    const ids = army === "explorer" ? [EXPLORER] : STUDIO_PLACES.routes.map((_, index) => FIRST_MARCHER + index);
+    const standing = ids.flatMap((id) => armies.positionOf(id) ?? []);
+    if (standing.length === 0) return undefined;
+    return standing
+      .reduce((sum, at) => sum.add(at), new Vector3())
+      .divideScalar(standing.length)
+      .toArray();
   }
 
   private armyHex(entityId: ID) {

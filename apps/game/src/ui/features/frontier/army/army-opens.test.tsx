@@ -155,13 +155,16 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     expect(useUIStore.getState().entityActions.selectedEntityId).toBe(ARMY);
   });
 
-  it("hides the refill button when 0 are held (even with historical LORDS) and shows a compact Refill button once held", async () => {
+  it("shows Refill ×0 when none are held (even with historical LORDS) and a Refill that uses one once held", async () => {
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    expect(host.querySelector(".army-tray [data-use-stamina-refill]")).toBeNull();
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")?.textContent).toBe(
+      SHOP_WORDS.itemShort("StaminaRefill", 0),
+    );
     await act(async () => store.applyFacts([realmLords(40)] as never));
-    expect(host.querySelector(".army-tray [data-use-stamina-refill]")).toBeNull();
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
     const player = [...store.rows("Structure")].find((structure) => structure.base.category === 1)!.owner;
     await act(async () =>
       store.applyFacts([
@@ -172,10 +175,20 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
         },
       ] as never),
     );
-    const refill = host.querySelector<HTMLButtonElement>(".army-tray [data-use-stamina-refill]");
-    expect(refill?.textContent).toBe(SHOP_WORDS.refillItemShort(2));
+    const refill = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
+    expect(refill?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 2));
     expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
+  });
+
+  it("opens the shop from Refill ×0", async () => {
+    const store = await renderHud();
+    await act(async () => store.applyFacts(sellingFragments(store) as never));
+    await select(ARMY);
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]")!.click(),
+    );
+    expect(document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(SHOP_WORDS.title);
   });
 
   it("picks the army from the dock without opening its panel", async () => {

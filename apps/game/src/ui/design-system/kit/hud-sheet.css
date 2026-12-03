@@ -208,6 +208,10 @@ button.ui-panel__name[data-action]:hover {
   background: color-mix(in srgb, var(--hud-bad) 14%, transparent);
   color: var(--hud-bad);
 }
+.ui-button[data-tone="muted"] {
+  border-color: var(--hud-line);
+  color: var(--hud-muted);
+}
 .ui-button[data-tone="bad"]:disabled {
   opacity: 1;
 }

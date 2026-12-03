@@ -21,7 +21,7 @@ import {
 import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
 
 import { StudioStage } from "./stage";
-import { STUDIO_TAKES, takePath } from "./takes";
+import { STUDIO_TAKES, takePath, type StudioTake } from "./takes";
 import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
 import { createEndgameFixture } from "../endgame-mist/fixture";
@@ -289,6 +289,7 @@ it("marches the column on foot: each of its twelve armies, in three ranks of fou
     withdraw: vi.fn(),
     update: vi.fn(),
     march: vi.fn((_entityId: number, _route: { col: number; row: number }[]) => {}),
+    positionOf: () => undefined,
   };
   Object.assign(stage, { armies });
   let ended = false;
@@ -316,6 +317,7 @@ it("gathers five armies on the hexes round the banner, each from five hexes west
     withdraw: vi.fn(),
     update: vi.fn(),
     march: vi.fn((_entityId: number, _route: { col: number; row: number }[]) => {}),
+    positionOf: () => undefined,
   };
   Object.assign(stage, { armies });
   let ended = false;
@@ -458,6 +460,7 @@ it("explores one hex at a time as the map does: a one-hex walk with its Mist lif
     march: vi.fn((_entityId: number, _hexes: { col: number; row: number }[]) => (walking = true)),
     clearFallen: vi.fn(),
     isMoving: () => walking,
+    positionOf: () => undefined,
   };
   const finds = [STUDIO_PLACES.rift, STUDIO_PLACES.fragmentMine].map((hex) => ({ hex, model: { visible: true } }));
   const land = (name: string) => ({ page: name, mask: null });
@@ -613,4 +616,53 @@ it("fells each army the season's Mist covers, nearest the spires first, and ever
   expect(isWhollyUnderEndgameMist(ground(veil.realm), veil.realm)).toBe(false);
   expect(isWhollyUnderEndgameMist(ground(caught[0]!), caught[0]!)).toBe(true);
   resetEndgameField();
+});
+
+const PLACES = stageOnBareLand().places();
+const takeOf = (name: keyof typeof STUDIO_TAKES): StudioTake => STUDIO_TAKES[name];
+const pathOf = (name: keyof typeof STUDIO_TAKES) => takeOf(name).path(PLACES);
+const TRACKING_TAKES = nonEmpty(
+  (Object.keys(STUDIO_TAKES) as (keyof typeof STUDIO_TAKES)[]).filter((name) => pathOf(name).follow),
+);
+
+it("tracks every army a take sends across the land with its camera, not with keys at fixed seconds", () => {
+  const sendsAcross = (Object.keys(STUDIO_TAKES) as (keyof typeof STUDIO_TAKES)[]).filter((name) => {
+    const triggers = new Set((pathOf(name).cues ?? []).map(({ trigger }) => trigger));
+    return triggers.has("march") || triggers.has("explore");
+  });
+  expect(sendsAcross.toSorted()).toEqual(TRACKING_TAKES.toSorted());
+});
+
+describe.each([0, 4])("an army walking %s units a second", (pace) => {
+  it.each(TRACKING_TAKES)("stays in frame on every frame of the %s take", async (name) => {
+    const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+    let seconds = 0;
+    const path = takeOf(name).path(stage.places());
+    const [x, y, z] = path.follow!.from;
+    const standing = () => new Vector3(x + pace * seconds, y, z);
+    const armies = {
+      place: vi.fn(),
+      withdraw: vi.fn(),
+      update: vi.fn(),
+      march: vi.fn(),
+      clearFallen: vi.fn(),
+      isMoving: () => false,
+      positionOf: () => standing(),
+    };
+    Object.assign(stage, { armies });
+    const camera = (stage as unknown as { context: { camera: PerspectiveCamera } }).context.camera;
+    const offFrame: number[] = [];
+    let ended = false;
+    void stage.play(path).then(() => (ended = true));
+    for (let frame = 0; frame < 60 * 30 && !ended; frame += 1) {
+      seconds += FRAME;
+      stage.update(FRAME);
+      await Promise.resolve();
+      camera.updateMatrixWorld();
+      const seen = standing().project(camera);
+      if (Math.abs(seen.x) > 1 || Math.abs(seen.y) > 1 || seen.z > 1) offFrame.push(frame);
+    }
+    expect(ended).toBe(true);
+    expect(offFrame).toEqual([]);
+  });
 });

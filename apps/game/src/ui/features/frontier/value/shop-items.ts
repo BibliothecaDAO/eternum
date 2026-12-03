@@ -160,10 +160,10 @@ export const readGiftSealPurchaseCount = (
   return count;
 };
 
-export const useAccountItemCount = (kind: ShopItemKind): number => {
+export const useAccountItemCount = (kind: ShopItemKind): number | undefined => {
   const { setup, account } = useGame();
   useNativeRevision(ACCOUNT_ITEM_MODELS);
   const address = account?.account?.address;
-  if (!setup?.store || !address) return 0;
+  if (!setup?.store || !address) return undefined;
   return readAccountItemCount(setup.store, configManager.getActiveGameId(), BigInt(address), kind);
 };

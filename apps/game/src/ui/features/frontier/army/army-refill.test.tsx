@@ -16,7 +16,8 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
-import { ArmyRefill, canUseStaminaRefill } from "./army-refill";
+import { ShopOpener } from "../shop/shop-sheet";
+import { ArmyRefill, staminaRefillPress } from "./army-refill";
 import { transferArmies } from "./transfer-fixture";
 
 const PLAYER = "0x111";
@@ -43,6 +44,8 @@ const render = (
   shown: DockArmy,
   release: number = nativeReleaseConstants.SEAL_RELEASE,
   selling: boolean | readonly FragmentSpendCommand[] = true,
+  shopHere = true,
+  signedIn = true,
 ) => {
   const store = transferArmies();
   store.applyFacts([
@@ -59,43 +62,64 @@ const render = (
     },
   ] as never);
   const useItem = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
+  const openShop = vi.fn();
   act(() =>
     root.render(
-      <GameProvider
-        value={{ store, systemCalls: { use_item: useItem } } as never}
-        account={{ address: PLAYER, account: { address: PLAYER } } as never}
-      >
-        <ArmyRefill army={shown} />
-      </GameProvider>,
+      <ShopOpener.Provider value={shopHere ? openShop : null}>
+        <GameProvider
+          value={{ store, systemCalls: { use_item: useItem } } as never}
+          account={(signedIn ? { address: PLAYER, account: { address: PLAYER } } : { account: null }) as never}
+        >
+          <ArmyRefill army={shown} />
+        </GameProvider>
+      </ShopOpener.Provider>,
     ),
   );
-  return { useItem };
+  return { useItem, openShop };
 };
 
 it("uses one held Stamina Refill in a single tap with a compact kit button", async () => {
   const { useItem } = render(3, army());
-  const button = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
-  expect(button?.textContent).toBe(SHOP_WORDS.refillItemShort(3));
+  const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
+  expect(button?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 3));
   expect(button?.disabled).toBe(false);
   await act(async () => button!.click());
   expect(useItem).toHaveBeenCalledOnce();
   expect(useItem.mock.calls[0][0]).toMatchObject({ itemKind: "StaminaRefill", explorerId: 201 });
 });
 
-it("hides the refill button completely when no Stamina Refill item is held", () => {
-  render(0, army());
-  expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
+it("shows Refill ×0 when none is held, and its press opens the shop instead of using one", async () => {
+  const { useItem, openShop } = render(0, army());
+  expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+  const zero = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]");
+  expect(zero?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 0));
+  await act(async () => zero!.click());
+  expect(openShop).toHaveBeenCalledOnce();
+  expect(useItem).not.toHaveBeenCalled();
+});
+
+it("hides Refill in the Deep, when stamina is full, while the count is unknown, and at ×0 where no shop can sell one", () => {
+  const sold = { useItem: true, shop: true };
+  expect(staminaRefillPress(army(), sold, 2)?.action).toBe("use");
+  expect(staminaRefillPress(army(), sold, 0)?.action).toBe("shop");
+  expect(staminaRefillPress(army(), { useItem: true, shop: false }, 0)).toBeNull();
+  expect(staminaRefillPress(army(), { useItem: true, shop: false }, 1)?.action).toBe("use");
+  expect(staminaRefillPress(army(), sold, undefined)).toBeNull();
+  expect(staminaRefillPress(army({ ethereal: 3 }), sold, 2)).toBeNull();
+  expect(staminaRefillPress(army({ stamina: { current: 150, max: 150, perExplore: 20 } }), sold, 2)).toBeNull();
+  expect(staminaRefillPress(army({ stamina: { current: 149, max: 150, perExplore: 20 } }), sold, 1)?.action).toBe(
+    "use",
+  );
+  render(3, army({ ethereal: 3 }));
+  expect(host.querySelectorAll("button")).toHaveLength(0);
+  render(0, army(), nativeReleaseConstants.SEAL_RELEASE, ["UseItem"]);
+  expect(host.querySelectorAll("button")).toHaveLength(0);
+  render(0, army(), nativeReleaseConstants.SEAL_RELEASE, true, false);
   expect(host.querySelectorAll("button")).toHaveLength(0);
 });
 
-it("blocks Stamina Refill in the Deep, when stamina is full, or when none are held", () => {
-  expect(canUseStaminaRefill(army(), true, 2)).toBe(true);
-  expect(canUseStaminaRefill(army(), true, 0)).toBe(false);
-  expect(canUseStaminaRefill(army(), true, undefined)).toBe(false);
-  expect(canUseStaminaRefill(army({ ethereal: 3 }), true, 2)).toBe(false);
-  expect(canUseStaminaRefill(army({ stamina: { current: 150, max: 150, perExplore: 20 } }), true, 2)).toBe(false);
-  expect(canUseStaminaRefill(army({ stamina: { current: 149, max: 150, perExplore: 20 } }), true, 1)).toBe(true);
-  render(3, army({ ethereal: 3 }));
+it("hides Refill while the account is not known yet, so it never reads ×0 for a player who may hold some", () => {
+  render(2, army(), nativeReleaseConstants.SEAL_RELEASE, true, true, false);
   expect(host.querySelectorAll("button")).toHaveLength(0);
 });
 
