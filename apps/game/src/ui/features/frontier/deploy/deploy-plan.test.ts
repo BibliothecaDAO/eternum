@@ -3,7 +3,16 @@ import { computeExploreFoodCosts, setBlockTimestampSource, spawnRing } from "@bi
 import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { frontierDay } from "./deploy-fixture";
-import { deployArmy, deployDirection, deployRange, marchOn, previewDeploy, readDeployPlan } from "./deploy-plan";
+import {
+  bestOpenSlot,
+  openSlotsByStamina,
+  deployArmy,
+  deployDirection,
+  deployRange,
+  marchOn,
+  previewDeploy,
+  readDeployPlan,
+} from "./deploy-plan";
 
 /** The realm's wheat set to this much, at the chain's precision. */
 const holdWheat = (store: Parameters<typeof readDeployPlan>[0], wheat: number) =>
@@ -155,4 +164,17 @@ it("selects Scouts from their own stock, price and Scouting bar without taking K
     spawnDirection: 0,
     slot: 1,
   });
+});
+
+it("orders the open slots by starting stamina, the lowest number on a tie and an unknown bar last, and picks the first", () => {
+  const slot = (number: number, current?: number) => ({
+    slot: number - 1,
+    start: current === undefined ? undefined : { current, max: 150, perExplore: 20 },
+  });
+  const numbers = (open: ReturnType<typeof slot>[]) => openSlotsByStamina(open).map((each) => each.slot + 1);
+  expect(numbers([slot(2, 7), slot(3, 150), slot(4, 60)])).toEqual([3, 4, 2]);
+  expect(numbers([slot(3, 150), slot(2, 150)])).toEqual([2, 3]);
+  expect(numbers([slot(2), slot(3, 0), slot(4)])).toEqual([3, 2, 4]);
+  expect(bestOpenSlot([slot(2, 7), slot(3, 150)])?.slot).toBe(2);
+  expect(bestOpenSlot([])).toBeUndefined();
 });

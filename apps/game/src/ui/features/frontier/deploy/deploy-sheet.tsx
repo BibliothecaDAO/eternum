@@ -19,7 +19,15 @@ import { useRealmStores } from "../realm-stores";
 import { madeStoreOf } from "../stores";
 import { secondsUntilHeld } from "../hud/army-order";
 import { armyArt } from "../hud/dock-armies";
-import { deployArmy, deployDirection, deployRange, marchOn, previewDeploy, wheatStopsAt } from "./deploy-plan";
+import {
+  bestOpenSlot,
+  deployArmy,
+  deployDirection,
+  deployRange,
+  marchOn,
+  previewDeploy,
+  wheatStopsAt,
+} from "./deploy-plan";
 import { DeployView, type DeployTroopChoiceView } from "./deploy-view";
 import { troopFigures } from "./troop-figures";
 import { useDeployPlan } from "./use-deploy-plan";
@@ -49,7 +57,8 @@ export const DeploySheet = ({
   const ordered = useUIStore((state) => state.pendingMilitaryAction?.direction ?? null);
   const direction = deployDirection(ring, ordered);
   const pickedSlot = useUIStore((state) => state.pendingMilitaryAction?.slot);
-  const start = pickedSlot === undefined ? plan?.open[0] : plan?.open.find((slot) => slot.slot === pickedSlot);
+  const start =
+    pickedSlot === undefined ? bestOpenSlot(plan?.open ?? []) : plan?.open.find((slot) => slot.slot === pickedSlot);
   const march = start?.start && marchOn(start.start, 0);
   const range = plan ? deployRange(plan, march) : { troopsMax: 0, wheatMax: 0, max: 0 };
   const shown = count === "max" ? range.max : Math.min(count, range.wheatMax);
