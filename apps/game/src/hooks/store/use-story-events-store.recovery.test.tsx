@@ -37,6 +37,7 @@ vi.mock("@bibliothecadao/eternum", () => ({
   hasStoryPresentation: () => true,
 }));
 
+import { readsSettled } from "@/testing/reads-settled";
 import { useConnectionStore } from "./use-connection-store";
 import {
   acceptGameSyncStoryEvent,
@@ -359,8 +360,6 @@ describe("a story read", () => {
   });
 });
 
-const answered = (client: QueryClient) => vi.waitFor(() => expect(client.isFetching()).toBe(0));
-
 describe("a history answer that lands late", () => {
   /** The player's battles read, its history answer held until `finish`, and a reconnect asking it. */
   const holdTheAnswer = async () => {
@@ -380,11 +379,10 @@ describe("a history answer that lands late", () => {
         }),
     );
     await act(async () => useConnectionStore.getState().recordGlobalHandshake());
-    return (through: number) =>
-      act(async () => {
-        finish(through);
-        await answered(client);
-      });
+    return async (through: number) => {
+      await act(async () => finish(through));
+      await readsSettled(client);
+    };
   };
   /** 599 unrelated moves in one block: the stream's 512-story ring moves past everything before them. */
   const rollTheRing = () =>
@@ -448,21 +446,21 @@ it("asks a failed history read again once on each handshake, never on a remount 
       ),
     );
   await show();
-  await act(() => answered(client));
+  await readsSettled(client);
   expect(history).toHaveBeenCalledTimes(1);
   // A remount and renders of the same read, under the same handshake: nothing new to ask under.
   await act(async () => root.unmount());
   root = createRoot(host);
   await show();
   await show();
-  await act(() => answered(client));
+  await readsSettled(client);
   expect(history).toHaveBeenCalledTimes(1);
   // Each new handshake asks it once more, whether it fails again or not.
   vi.useFakeTimers({ toFake: ["Date"] });
   for (const asked of [2, 3]) {
     vi.advanceTimersByTime(1_000);
     await act(async () => useConnectionStore.getState().recordGlobalHandshake());
-    await act(() => answered(client));
+    await readsSettled(client);
     expect(history).toHaveBeenCalledTimes(asked);
   }
 });
@@ -510,7 +508,7 @@ it("reads the world's stories again each time a reader opens, so another player'
         </QueryClientProvider>,
       ),
     );
-    await act(() => answered(client));
+    await readsSettled(client);
     const owners = [...log.querySelectorAll("li")].map((row) => row.textContent);
     await act(async () => logRoot.unmount());
     return owners;

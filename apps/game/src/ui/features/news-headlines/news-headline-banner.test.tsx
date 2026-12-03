@@ -53,11 +53,8 @@ const show = async (headline: Headline, check: (line: string) => void) => {
     // Waiting on identity: a muted bar where the name goes, never the account's stand-in "Lord ####".
     expect(line().textContent).not.toMatch(/Lord/);
     expect(line().querySelector("[aria-busy]")).not.toBeNull();
-    await act(async () => {
-      answer();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(line().querySelector("[aria-busy]")).toBeNull();
+    await act(async () => answer());
+    await vi.waitFor(() => expect(line().querySelector("[aria-busy]")).toBeNull());
     check(line().textContent ?? "");
   } finally {
     await act(async () => root.unmount());
@@ -139,12 +136,10 @@ it("colours headline player names by their NativeFactStore Aspect", async () => 
         </GameProvider>,
       ),
     );
-    await act(async () => {
-      answer();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    const node = container.querySelector<HTMLElement>(".ui-banner__line .ui-aspect-name")!;
-    expect(node.textContent).toBe("Maelis");
+    await act(async () => answer());
+    const name = () => container.querySelector<HTMLElement>(".ui-banner__line .ui-aspect-name");
+    await vi.waitFor(() => expect(name()?.textContent).toBe("Maelis"));
+    const node = name()!;
     expect(node.getAttribute("data-aspect")).toBe("4");
     expect(node.style.getPropertyValue("--hud-aspect")).toBe(aspectVariables(4)["--hud-aspect"]);
   } finally {

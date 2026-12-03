@@ -28,11 +28,8 @@ it("shows that a player's name is on its way, never the address's stand-in, unti
     expect(container.textContent).not.toMatch(/Lord/);
     expect(container.querySelector("[aria-busy]")).not.toBeNull();
     expect(container.querySelector("img")).toBeNull();
-    await act(async () => {
-      answer();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(container.textContent).toBe("Maelis");
+    await act(async () => answer());
+    await vi.waitFor(() => expect(container.textContent).toBe("Maelis"));
     expect(container.querySelector("img")).not.toBeNull();
     expect(container.querySelector("[aria-busy]")).toBeNull();
   } finally {
@@ -49,11 +46,8 @@ it("says a player's name is unavailable when identity's ask fails, never the sta
   try {
     await act(async () => root.render(<PlayerName account="0x5eed0789" portrait />));
     expect(container.querySelector("[aria-busy]")).not.toBeNull();
-    await act(async () => {
-      answer();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(container.textContent).toBe("—");
+    await act(async () => answer());
+    await vi.waitFor(() => expect(container.textContent).toBe("—"));
     expect(container.querySelector('[aria-label="Name unavailable"]')).not.toBeNull();
     expect(container.querySelector("[aria-busy]")).toBeNull();
     expect(container.querySelector("img")).toBeNull();

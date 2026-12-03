@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
 import { TODAY_WORDS } from "@/ui/design-system/kit/words";
+import { readsSettled } from "@/testing/reads-settled";
 
 /**
  * Today's page of an earlier day, for a player who missed that day's end (owner, 10 Nov 2026: "I didnt get the recap
@@ -118,7 +119,6 @@ afterEach(() => {
 });
 
 const buttons = (within: ParentNode = host) => [...within.querySelectorAll<HTMLButtonElement>("button")];
-const totalsShown = () => [...host.querySelectorAll("[data-total]")].map((cell) => cell.textContent);
 
 /** Opens Today on day 3 and waits for the player's history to answer. */
 const openToday = async () => {
@@ -130,14 +130,14 @@ const openToday = async () => {
       </QueryClientProvider>,
     ),
   );
-  for (let tick = 0; tick < 50 && totalsShown()[0]?.startsWith("—"); tick += 1)
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  await readsSettled(client);
+  return client;
 };
 
 const RECAP = TODAY_WORDS.yesterdaysRecap;
 
 it("opens yesterday's card from Today, as the day-done card does: its card, its post and its link", async () => {
-  await openToday();
+  const client = await openToday();
   await act(async () =>
     buttons()
       .find((button) => button.textContent === RECAP)!
@@ -147,7 +147,7 @@ it("opens yesterday's card from Today, as the day-done card does: its card, its 
   expect(sheet.querySelector(".day-share__frame .day-card__day")?.textContent).toBe("Day 2");
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
-  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+  await readsSettled(client);
   const open = vi.spyOn(window, "open").mockImplementation(() => null);
   await act(async () =>
     buttons(sheet)

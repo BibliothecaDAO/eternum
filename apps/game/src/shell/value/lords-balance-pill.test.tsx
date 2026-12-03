@@ -220,11 +220,10 @@ describe.each([
     await act(async () => {
       rootEl.querySelector<HTMLButtonElement>("[data-redeem-probe]")!.click();
     });
-    await act(async () => {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    });
+    await vi.waitFor(() =>
+      expect(rootEl.querySelector("[data-seal-holder]")?.getAttribute("aria-label")).toBe(SHOP_WORDS.sealHolder),
+    );
     expect(state.redeemSealCode).toHaveBeenCalledWith("SEAL2345");
-    expect(rootEl.querySelector("[data-seal-holder]")?.getAttribute("aria-label")).toBe(SHOP_WORDS.sealHolder);
     expect(state.getSealCode).toHaveBeenCalledTimes(1);
   });
 });
