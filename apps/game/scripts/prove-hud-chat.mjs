@@ -31,25 +31,10 @@
  *
  *   pnpm --dir apps/game prove:chat <base-url> <out-dir>
  *
- * - places, at 1440×900 and on a phone (390×844), in the open pane: the room's places are chips, painted; the lab realm
- *   shared today and a Well open, the army gone since is struck through and opens nothing, and the realm's number in
- *   another game names that game and opens nothing; the place button shares the realm selected on the map, over the
- *   field, and the message sent comes back carrying it as a chip that opens. (Opening one moves the game's route, which
- *   the lab has not; the chat's tests press it, and the game proof's chat-place task in a game.)
- *
  * - a player's card, at 1440×900 and on a phone (390×844), in the open pane: beside the tabs, how many players are
  *   online; Aldric's name pressed opens his card under his message, inside the pane and the screen, with his realm as a
  *   place that opens, Message and Mute; Mute leaves his messages as his name and "muted" and lists him in Messages
  *   under Muted, with Unmute; Unmute brings them back, and Message opens his conversation.
- *
- * - the app's chat, on the app lab's pages (/lab/app/<screen>/<page>, the real shell over its fixtures and the lab's
- *   answered chat sockets): at 1440×900, the bar's Chat opens the pane over Play, inside the screen, with Global (its
- *   history, a field) and Messages, and Escape closes it; on a phone (390×844), the Chat tab leads to /chat (the lab's
- *   tabs lead to the app's own addresses, so the lab's /chat page is opened by its address), lit there, the chat
- *   filling the page from the top band to the tabs, its field above them, the page never scrolling; the same page grown
- *   to 1440×900, and opened there, draws one chat and no pane, the bar's Chat the place lit; on a Blitz lobby, at both sizes, the lobby's chat on its page has Lobby first, then Global and Messages,
- *   the Lobby room read-only for a wallet not registered (no field, who writes there said) and Global written in, and
- *   on a desktop no bar Chat over it.
  *
  * - a phone's on-screen keyboard (390×844, a 336 px keyboard staged by lib/stage-keyboard.js, in a session of its own):
  *   on the app's Chat page (/lab/app/home/chat), Frontier's chat page (/lab/kit/unified/frontier, its place bar's Chat)
@@ -405,7 +390,7 @@ const LAST = `(() => {
   return last
     ? {
         // The run's head names its sender: a button for another player (their card), plain words for the player.
-        sender: last.querySelector("p")?.firstElementChild?.textContent ?? null,
+        sender: last.querySelector("p [data-message-time] + *")?.textContent ?? null,
         words: last.querySelector("[data-message-words]")?.textContent ?? null,
         mentions: [...last.querySelectorAll("[data-mention]")].map((m) => m.textContent),
       }
@@ -526,6 +511,8 @@ const PLACES = `(() => {
       elsewhere: element.hasAttribute("data-elsewhere"),
       words: element.textContent,
       struck: getComputedStyle(element).textDecorationLine.includes("line-through"),
+      disabled: element.querySelector("button")?.disabled === true,
+      gone: element.hasAttribute("data-gone"),
       opens: !(element.querySelector("button")?.disabled ?? true),
       painted: Boolean(image && image.complete && image.naturalWidth > 0),
     };
@@ -548,25 +535,36 @@ const provePlaces = async (b, out, record, phone) => {
   record.measures = { history: b.evaluate(PLACES) };
   const { chips, share } = record.measures.history;
   const of = (id) => chips.find((chip) => chip.id === id);
-  const [elsewhere, well, gone, today] = ["lab-29", "lab-30", "lab-31", "lab-32"].map(of);
+  const [elsewhere, again, unseen, today] = ["lab-29", "lab-30", "lab-31", "lab-32"].map(of);
   record.checks.push(
     {
       check: "the room's places are chips, each painted",
       ok: chips.length >= 4 && chips.every((chip) => chip.painted),
     },
     { check: "the realm shared today opens, and is not struck through", ok: Boolean(today?.opens) && !today.struck },
-    { check: "the Well shared today opens, named as the map names it", ok: well?.name === "Well" && well.opens },
     {
-      check: "the army gone since is struck through and opens nothing",
-      ok: gone?.name === "Iron Wardens" && gone.struck && !gone.opens,
+      check: "the realm shared again in another message opens, by its own name alone",
+      ok: Boolean(today) && again?.name === today.name && again.words === again.name && again.opens,
     },
     {
-      check: "the realm's number in another game names that game, and opens nothing here",
+      check:
+        "the army this map has not loaded is drawn disabled under its own name, opens nothing, and is not called gone",
+      ok:
+        unseen?.name === "Iron Wardens" &&
+        unseen.words === unseen.name &&
+        unseen.disabled &&
+        !unseen.opens &&
+        !unseen.gone &&
+        !unseen.struck,
+    },
+    {
+      check: "the realm's number in another game names that game, drawn disabled, and opens nothing here",
       ok:
         elsewhere?.elsewhere === true &&
         elsewhere.name === "Moondeep" &&
         elsewhere.words.includes("in Frontier 4") &&
         !elsewhere.struck &&
+        elsewhere.disabled &&
         !elsewhere.opens,
     },
     { check: "the place button can share the realm selected on the map", ok: share?.enabled === true },
@@ -625,7 +623,7 @@ const CARD = `(() => {
         }
       : null,
     aldric: aldric.map((row) => row.textContent),
-    conversation: document.querySelector('[data-lab="chat"] header')?.textContent ?? null,
+    conversation: document.querySelector('[data-lab="chat"] section[aria-label="Chat"] section > header')?.textContent ?? null,
   };
 })()`;
 
@@ -860,12 +858,14 @@ const open = async (b, url, viewport) => {
   return ready;
 };
 
+const APP_CHAT_STRIP = '[data-band="dock"] button[aria-label="Chat strip"]';
 /** The app's chat where it stands: its box, its tabs, its rows, its field, and the frame's bands around it. */
 const APP_CHAT = `(() => {
   const rect = (element) => element ? JSON.parse(JSON.stringify(element.getBoundingClientRect())) : null;
   const chat = document.querySelector('section[aria-label="Chat"]') ?? document.querySelector('[data-band="body"] [data-hud-mode="app"]');
   const band = (name) => rect(document.querySelector('[data-band="' + name + '"]'));
-  const place = document.querySelector('[data-band="bar"] button[data-role="tab"], [data-band="bar"] a[href$="/chat"], [data-band="tabs"] a[href$="/chat"]');
+  const place = document.querySelector('[data-band="tabs"] a[href$="/chat"]');
+  const strip = document.querySelector(${JSON.stringify(APP_CHAT_STRIP)});
   return {
     viewport: { width: innerWidth, height: innerHeight },
     scrolls: document.scrollingElement.scrollHeight > innerHeight + 1,
@@ -879,12 +879,15 @@ const APP_CHAT = `(() => {
     field: rect(chat?.querySelector('input[aria-label="Message"]')),
     words: chat?.textContent ?? "",
     place: place ? { words: place.textContent, href: place.getAttribute("href"), count: place.querySelector("[data-count]")?.textContent ?? null, current: place.getAttribute("aria-current") } : null,
+    bar: document.querySelector('[data-band="bar"]') !== null,
+    barChat: [...document.querySelectorAll('[data-band="bar"] [data-role="tab"]')].some((tab) => tab.getAttribute("href")?.endsWith("/chat") || tab.textContent.trim() === "Chat"),
+    barLit: [...document.querySelectorAll('[data-band="bar"] [data-role="tab"][aria-current="page"]')].map((tab) => tab.getAttribute("href")),
+    strip: strip ? { box: rect(strip), expanded: strip.getAttribute("aria-expanded") } : null,
     top: band("top"),
     body: band("body"),
     nav: band("tabs"),
   };
 })()`;
-const APP_CHAT_PLACE = '[data-band="bar"] button[data-role="tab"]';
 
 const openApp = async (b, url, viewport, ready) => {
   b.run("set", "viewport", ...viewport);
@@ -900,15 +903,25 @@ const pressTab = (words) => `(() => {
   return true;
 })()`;
 
-/** The desktop's pane: the bar's Chat (its unread counted), the pane over Play, Escape. */
 const proveAppPane = async (b, out, record) => {
-  const press = clickAsPlayer(b, APP_CHAT_PLACE);
-  record.presses.push({ press: "Chat, in the bar", status: press === null ? "led" : press });
+  const docked = b.evaluate(APP_CHAT);
+  record.checks.push(
+    { check: "the desktop's bar has no Chat place", ok: docked.bar && !docked.barChat },
+    {
+      check: "chat docks at the page's foot: its strip whole on screen, within 32 px of the bottom",
+      ok:
+        docked.strip !== null &&
+        inside(docked.strip.box, { left: 0, top: 0, right: docked.viewport.width, bottom: docked.viewport.height }) &&
+        docked.viewport.height - docked.strip.box.bottom <= 32,
+    },
+  );
+  const press = clickAsPlayer(b, APP_CHAT_STRIP);
+  record.presses.push({ press: "the docked chat strip", status: press === null ? "led" : press });
   await settle(b, `document.querySelector('section[aria-label="Chat"]') !== null`);
   const open = b.evaluate(APP_CHAT);
-  record.measures = { open };
+  record.measures = { docked, open };
   record.checks.push(
-    { check: "the bar's Chat is lit while the pane is open", ok: open.place?.current === "page" },
+    { check: "the strip opens the pane and says it is open", ok: open.pane && open.strip?.expanded === "true" },
     {
       check: "the pane is whole inside the screen",
       ok:
@@ -964,7 +977,6 @@ const proveAppPhonePage = async (b, out, record) => {
   b.run("screenshot", join(out, "app-chat-phone.png"));
 };
 
-/** Chat's own page on a desktop: one chat, the page's, no pane over it, the bar's Chat the place lit there. */
 const proveDesktopChatPage = (b, out, record, still) => {
   const page = b.evaluate(APP_CHAT);
   record.measures = { page };
@@ -975,8 +987,8 @@ const proveDesktopChatPage = (b, out, record, still) => {
       ok: JSON.stringify(page.tabs) === JSON.stringify(["Global", "Messages"]),
     },
     {
-      check: "the bar's Chat is the place lit there, a way to /chat, not a pane to open",
-      ok: page.place?.href === "/chat" && page.place.current === "page",
+      check: "no docked strip stands over it, and the bar has no Chat and lights no place there",
+      ok: page.strip === null && page.bar && !page.barChat && page.barLit.length === 0,
     },
   );
   b.run("screenshot", join(out, still));
@@ -1301,7 +1313,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           b,
           `${baseUrl}/lab/app/home?capture=1`,
           ["1440", "900"],
-          `document.querySelector('${APP_CHAT_PLACE}') !== null`,
+          `document.querySelector(${JSON.stringify(APP_CHAT_STRIP)}) !== null`,
         );
         if (appPane.ready) await proveAppPane(b, out, appPane);
 

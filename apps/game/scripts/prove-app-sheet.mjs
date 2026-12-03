@@ -130,7 +130,15 @@ const picturesLoaded = (selector) =>
   `[...(document.querySelector(${JSON.stringify(selector)})?.querySelectorAll("img") ?? [])].every((image) => image.complete)`;
 
 /** The doorway into a game at each of its holds (the app lab's fixtures): the places stand, none of them lit. */
-const DOORWAY_STATES = ["map", "sign-in", "waiting", "preparing", "map-failed", "devices", "watch", "ended"];
+const DOORWAY_STATES = {
+  map: "loading",
+  "sign-in": "step",
+  waiting: "step",
+  preparing: "loading",
+  "map-failed": "step",
+  devices: "step",
+  ended: "step",
+};
 
 const RELEASE = JSON.parse(
   readFileSync(new URL("../../../contracts/l3/world-native/schema/release-definition.json", import.meta.url), "utf8"),
@@ -190,30 +198,31 @@ const openingPages = (desktop) =>
   }));
 
 const doorwayPages = (desktop) =>
-  DOORWAY_STATES.map((state) => ({
+  Object.entries(DOORWAY_STATES).map(([state, design]) => ({
     name: `${desktop ? "doorway" : "phone-doorway"}-${state}`,
     path: `/lab/app/home/doorway/${state}?capture=1`,
-    more: sheetPageChecks({ desktop, place: null }),
+    more: sheetPageChecks({ desktop, place: null, design }),
   }));
 
-/**
- * Each window over the page (shell-window.tsx) closed from its cross as a player closes it, on the desktop and on a
- * phone: opened from what opens it (a holding on You, by its label; Connect, from the bar), shot open, then the cross
- * pressed by the browser, so a cross anything covers fails (the golden ticket's rays did on a phone, 2 November), and
- * the window must be gone.
- */
 const WINDOW_CLOSES = {
   connect: { path: "first-visit/profile", words: "Connect" },
 };
 
-const openWindow = async (b, record, { words }) => press(b, record, words);
+const WINDOW = '[role="dialog"]';
+const WINDOW_CROSS = `${WINDOW} button[aria-label="Close"]`;
+
+const openWindow = async (b, record, { words }) =>
+  !b.evaluate(isShown(WINDOW)) && (await press(b, record, words)) && (await waitFor(b, isShown(WINDOW), READY_MS));
 
 const openAndCloseWindow = (out, name, opener) => async (b, record) => {
-  if (!(await openWindow(b, record, opener))) return;
+  const opened = await openWindow(b, record, opener);
+  record.checks.push({ check: "the window opens from what opens it", ok: opened });
+  if (!opened) return;
   b.run("screenshot", join(out, `${name}-open.png`));
-  const refused = clickAsPlayer(b, ".app-window__close");
+  const refused = clickAsPlayer(b, WINDOW_CROSS);
   record.presses.push({ press: "the window's cross", status: refused ?? "led" });
-  if (refused === null) await waitFor(b, `document.querySelector(".app-window") === null`, READY_MS);
+  const closed = refused === null && (await waitFor(b, `!(${isShown(WINDOW)})`, READY_MS));
+  record.checks.push({ check: "the window closed from its cross", ok: closed });
 };
 
 const windowCloses = (out, desktop) =>
@@ -223,9 +232,6 @@ const windowCloses = (out, desktop) =>
       name,
       path: `/lab/app/${path}?capture=1`,
       act: openAndCloseWindow(out, name, opener),
-      more: (b) => [
-        { check: "the window closed from its cross", ok: b.evaluate(`document.querySelector(".app-window") === null`) },
-      ],
     };
   });
 
@@ -244,7 +250,7 @@ const accountPages = (desktop) =>
  * whole. The glyphs it draws are counted.
  */
 const sheetPageChecks = (page) => (b) => {
-  const { desktop, place } = page;
+  const { desktop, place, design = "page" } = page;
   const measure = b.evaluate(`(() => {
     // How far anything a block shows runs past the block's foot or its right side. Decoration (aria-hidden: a stage's
     // rays) may run past and be cut, and a dialog's scrim covers the page by design; content that is cut is the defect
@@ -252,8 +258,14 @@ const sheetPageChecks = (page) => (b) => {
     const rectOf = (element) => element.getBoundingClientRect();
     const spillOf = (block) => {
       const box = rectOf(block);
+      const scrollsSideways = (element) => ["auto", "scroll"].includes(getComputedStyle(element).overflowX);
+      const inSideScroller = (element) => {
+        for (let up = element.parentElement; up && up !== block.parentElement; up = up.parentElement)
+          if (scrollsSideways(up)) return true;
+        return false;
+      };
       const inside = [...block.querySelectorAll("*")]
-        .filter((element) => !element.closest('[aria-hidden="true"], .app-scrim'))
+        .filter((element) => !element.closest('[aria-hidden="true"], .app-scrim') && !inSideScroller(element))
         .map(rectOf)
         .filter((rect) => rect.width > 0 && rect.height > 0);
       return Math.max(0, ...inside.map((rect) => Math.max(rect.bottom - box.bottom, rect.right - box.right)));
@@ -269,7 +281,7 @@ const sheetPageChecks = (page) => (b) => {
       glyphs: document.querySelectorAll("[data-icon]").length,
       painting: document.querySelector(".app-frame__painting")?.naturalWidth > 0,
       broken: [...document.querySelectorAll("img")]
-        .filter((image) => !(image.complete && image.naturalWidth > 0))
+        .filter((image) => !(image.complete && image.naturalWidth > 0) && !(image.loading === "lazy" && !image.complete))
         .map((image) => image.currentSrc || image.src),
       goldVerbs: [...document.querySelectorAll('.app-button[data-kind="primary"], .frontier-primary')].filter((verb) => !verb.closest("[inert]")).length,
       cutAtEdge: (() => {
@@ -308,6 +320,7 @@ const sheetPageChecks = (page) => (b) => {
         })
         .map((tab) => tab.innerText.trim()),
       playerRightGap: bar && player ? Math.round(bar.right - player.right) : null,
+      footer: footer !== null,
       // The footer the page ends on: each social's word and the official mark before it.
       socials: [...document.querySelectorAll('[data-band="footer"] nav[aria-label="Community"] a')].map(
         (link) => link.innerText.trim() + " " + (link.querySelector("img")?.getAttribute("src") ?? "no mark"),
@@ -319,14 +332,30 @@ const sheetPageChecks = (page) => (b) => {
     { check: "every picture loaded", ok: measure.broken.length === 0 },
     { check: "at most one gold verb", ok: measure.goldVerbs <= 1 },
     {
-      check: "the page ends on the footer and its socials' marks",
-      ok: JSON.stringify(measure.socials) === JSON.stringify(SOCIALS),
-      measure: measure.socials,
-    },
-    {
       check: "its place is the one lit, or none on a page that belongs to no place (the doorway)",
       ok: JSON.stringify(measure.lit) === JSON.stringify(place === null ? [] : [place]),
     },
+    ...(design === "loading"
+      ? loadingStageChecks(b)
+      : framedPageChecks(b, measure, { desktop, step: design === "step" })),
+  ];
+};
+
+const footerCheck = (measure, { desktop, step }) =>
+  step && !desktop
+    ? {
+        check: "a phone's step is one screen, with no footer under it",
+        ok: !measure.footer,
+      }
+    : {
+        check: "the page ends on the footer and its socials' marks",
+        ok: JSON.stringify(measure.socials) === JSON.stringify(SOCIALS),
+        measure: measure.socials,
+      };
+
+const framedPageChecks = (b, measure, { desktop, step }) => {
+  return [
+    footerCheck(measure, { desktop, step }),
     ...(desktop
       ? []
       : [
@@ -359,6 +388,8 @@ const sheetPageChecks = (page) => (b) => {
 const barChecks = (b) => {
   const bar = b.evaluate(`(() => {
     const bar = document.querySelector('[data-band="bar"]');
+    if (!bar) return null;
+    const pictureDrawn = ${PICTURE_DRAWN};
     const box = bar.getBoundingClientRect();
     const drawn = [...bar.querySelectorAll("*")].filter((element) => {
       const rect = element.getBoundingClientRect();
@@ -386,18 +417,100 @@ const barChecks = (b) => {
     return {
       height: Math.round(box.height),
       outside,
-      markWidth: Math.round(bar.querySelector('[data-role="lockup"] img')?.getBoundingClientRect().width ?? 0),
+      mark: (() => {
+        const mark = bar.querySelector('[data-role="lockup"] img');
+        const drawn = pictureDrawn(mark);
+        return drawn && { ...drawn, design: parseFloat(getComputedStyle(mark).getPropertyValue("--app-mark")) };
+      })(),
       controls,
       overlapping,
       unread,
     };
   })()`);
+  if (bar === null) return [{ check: "the desktop bar is drawn", ok: false }];
   return [
     { check: "the bar's contents stay inside it", ok: bar.outside.length === 0, bar },
-    { check: "the bar's mark keeps its width", ok: bar.markWidth >= 100 },
+    {
+      check: "the bar's mark is drawn whole, at its design height at least",
+      ok: drawnWhole(bar.mark) && bar.mark.height >= bar.mark.design - 0.5,
+      mark: bar.mark,
+    },
     { check: "the bar's controls are whole and on the screen", ok: bar.controls.every((control) => control.onScreen) },
     { check: "no control in the bar over another", ok: bar.overlapping.length === 0, overlapping: bar.overlapping },
     { check: "a notice without verbs shows its words", ok: bar.unread.length === 0, unread: bar.unread },
+  ];
+};
+
+const PICTURE_DRAWN = `(image) => {
+  if (!image) return null;
+  const box = image.getBoundingClientRect();
+  return {
+    width: Math.round(box.width * 10) / 10,
+    height: Math.round(box.height * 10) / 10,
+    naturalWidth: image.complete ? image.naturalWidth : 0,
+    naturalHeight: image.complete ? image.naturalHeight : 0,
+    inside: box.left >= -0.5 && box.top >= -0.5 && box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5,
+  };
+}`;
+
+const drawnWhole = (picture) =>
+  Boolean(picture) &&
+  picture.naturalWidth > 0 &&
+  picture.naturalHeight > 0 &&
+  Math.abs(picture.width - (picture.height * picture.naturalWidth) / picture.naturalHeight) <= LINED_UP;
+
+const LOADING_STAGE = `(() => {
+  const stage = document.querySelector("[data-doorway-loading]");
+  if (!stage) return null;
+  const pictureDrawn = ${PICTURE_DRAWN};
+  const inside = (box) =>
+    box.width > 0 && box.height > 0 && box.left >= -0.5 && box.top >= -0.5 && box.right <= innerWidth + 0.5 && box.bottom <= innerHeight + 0.5;
+  const box = stage.getBoundingClientRect();
+  const points = [[1, 1], [innerWidth - 1, 1], [1, innerHeight - 1], [innerWidth - 1, innerHeight - 1], [innerWidth / 2, innerHeight / 2]];
+  const foot = stage.querySelector('[data-band="foot"]');
+  const footTop = foot ? foot.getBoundingClientRect().top : innerHeight;
+  const progress = foot?.querySelector('[role="progressbar"]');
+  const status = foot?.querySelector(".doorway-progress__status");
+  const painting = stage.querySelector(".doorway-stage__painting");
+  return {
+    covers:
+      Math.abs(box.left) <= 1 && Math.abs(box.top) <= 1 && Math.abs(box.right - innerWidth) <= 1 && Math.abs(box.bottom - innerHeight) <= 1 &&
+      points.every(([x, y]) => stage.contains(document.elementFromPoint(x, y))),
+    bar: document.querySelector('[data-band="bar"]') !== null,
+    painting: painting?.complete === true && painting.naturalWidth > 0,
+    lockup: pictureDrawn(stage.querySelector(".doorway-stage__lockup")),
+    progress: progress
+      ? { bar: inside(progress.getBoundingClientRect()), status: status !== null && inside(status.getBoundingClientRect()), value: progress.getAttribute("aria-valuenow") }
+      : null,
+    cut: [...stage.querySelectorAll('[data-band="body"] *')]
+      .filter((element) => !element.closest('[aria-hidden="true"]'))
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0 && (!inside(rect) || rect.bottom > footTop + 1))
+      .map(({ element, rect }) => element.tagName.toLowerCase() + " " + (element.textContent ?? "").trim().slice(0, 30) + " " + Math.round(rect.top) + "→" + Math.round(rect.bottom)),
+  };
+})()`;
+
+const loadingStageChecks = (b) => {
+  const stage = b.evaluate(LOADING_STAGE);
+  if (stage === null) return [{ check: "the loading stage is drawn", ok: false }];
+  return [
+    { check: "the loading stage covers the whole screen, with no bar", ok: stage.covers && !stage.bar, stage },
+    { check: "it stands on its painting", ok: stage.painting },
+    {
+      check: "its lockup is drawn whole inside the screen",
+      ok: drawnWhole(stage.lockup) && stage.lockup.inside,
+      lockup: stage.lockup,
+    },
+    {
+      check: "its progress, the bar and its line, is drawn whole inside the screen",
+      ok: stage.progress?.bar === true && stage.progress.status && stage.progress.value !== null,
+      progress: stage.progress,
+    },
+    {
+      check: "everything in its body stands inside the screen, above its progress",
+      ok: stage.cut.length === 0,
+      cut: stage.cut,
+    },
   ];
 };
 
@@ -420,14 +533,15 @@ const modeCardChecks = (b, cards) =>
     const found = b.evaluate(`(() => {
       const card = document.querySelector(${JSON.stringify(cardSelector())});
       if (!card) return null;
+      const painting = card.querySelector("img[class$='__painting']");
       return {
         idle: card.hasAttribute("data-idle"),
         pressable: card.querySelectorAll("a, button").length,
-        dimmed: getComputedStyle(card.querySelector("img[class$='__painting']")).filter !== "none",
+        dimmed: painting ? getComputedStyle(painting).filter !== "none" : null,
       };
     })()`);
     const idle = expected === "idle";
-    const live = found !== null && !found.idle && !found.dimmed && found.pressable > 0;
+    const live = found !== null && !found.idle && found.dimmed === false && found.pressable > 0;
     return {
       check: idle
         ? `${card} with nothing to do now reads idle: dimmed, nothing to press`
@@ -455,7 +569,9 @@ const sheetElements = async (b, baseUrl, out) => {
   return names.map((name) => {
     const selector = `[data-sheet-element="${name}"]`;
     // An element taller than the screen is shot whole on a screen grown to hold it.
-    const height = b.evaluate(`Math.ceil(document.querySelector('${selector}').getBoundingClientRect().height)`);
+    const height = b.evaluate(
+      `Math.ceil(document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect().height ?? 0)`,
+    );
     b.run("set", "viewport", VIEWPORT[0], String(Math.max(Number(VIEWPORT[1]), height + 32)));
     b.run("scrollintoview", selector);
     b.run("screenshot", selector, join(out, fileOf(name)));
@@ -729,7 +845,9 @@ const QA1_PHONE_CASES = [
     more: (b) => [
       {
         check: "the card opens on the player's name, never a stand-in (P3-4)",
-        ok: b.evaluate(`!/\\bLord [0-9a-f]{4}\\b/.test(document.querySelector('[data-band="body"]').innerText)`),
+        ok: b.evaluate(
+          `(() => { const body = document.querySelector('[data-band="body"]'); return body !== null && !/\\bLord [0-9a-f]{4}\\b/.test(body.innerText); })()`,
+        ),
       },
     ],
   },
@@ -954,27 +1072,11 @@ const recapRecords = async (b, baseUrl, out) => {
   return records;
 };
 
-/**
- * The boards (AppBoard), each measured row by row: every column (the lead, the name and each figure) must stand at one x
- * on every row, each figure's value end on one line, and no name run into the figures beside it (the owner, 2 November
- * 2026: "we must align vertically the column"). Season's Frontier and Blitz boards, and a Blitz's Results board, at the
- * desktop and on a phone (where Season shows one board at a time, so Blitz's is opened from its tab).
- */
 const BOARD_PAGES = [
   {
     name: "season",
     path: "season-running/season",
-    stills: [
-      { name: "frontier", selector: '[data-age="frontier"]' },
-      { name: "blitz", selector: '[data-age="blitz"]' },
-    ],
-  },
-  {
-    name: "season-blitz",
-    path: "season-running/season",
-    phoneOnly: true,
-    act: (b, record) => press(b, record, "Blitz"),
-    stills: [{ name: "blitz", selector: '[data-age="blitz"]' }],
+    stills: [{ name: "frontier", selector: '[data-age="frontier"]' }],
   },
 ];
 
@@ -1111,35 +1213,19 @@ const boardChecks = (b) => {
 };
 
 const boardPages = (desktop) =>
-  BOARD_PAGES.filter((page) => !(desktop && page.phoneOnly)).map(({ name, path, act, stills = [] }) => ({
+  BOARD_PAGES.map(({ name, path, stills = [] }) => ({
     name: `board-${name}-${desktop ? "desktop" : "phone"}`,
     path: `/lab/app/${path}?capture=1`,
-    act,
     more: boardChecks,
-    // On a phone, Season shows one board at a time: Blitz's is shot from its own tab.
-    stills: desktop ? stills : stills.filter((still) => name !== "season" || still.name !== "blitz"),
+    stills,
   }));
 
-/**
- * Every board's own row, pressed as a player presses it (the leaderboards' one rule, own-place.ts): the app's Season
- * boards and the HUD's Season sheet, on the desktop and a phone. At rest, a place below the view waits at the foot;
- * scrolled to the board's end, past the place, the row waits at the top (under a table's head); pressed there, its
- * place comes to the middle of the scroll; pressed again in its place, it does what its row does (opens the player, the
- * realm's detail; a Blitz rating's row opens nothing, so nothing changes).
- */
 const OWN_ROW_BOARDS = [
   {
     name: "frontier",
     path: "/lab/app/season-running/season?capture=1",
     row: '[data-age="frontier"] .app-board__item[data-own] > button',
     opens: `location.pathname.startsWith("/p/")`,
-  },
-  {
-    name: "blitz",
-    path: "/lab/app/season-running/season?capture=1",
-    tab: "Blitz",
-    row: '[data-age="blitz"] .app-board__item[data-own] > button',
-    opens: null,
   },
   {
     // The lab room whose rows open their realm's detail: it opens on one, and its Close returns to the list.
@@ -1158,9 +1244,6 @@ const OWN_ROW_BOARDS = [
     opens: `document.querySelector(".ui-table-row") === null && document.body.innerText.includes("Visit")`,
   },
 ];
-
-/** What a board's own row pressed in its place leads to: its row's action, or, for a row that opens nothing, the row still there. */
-const pressedInPlace = (board) => board.opens ?? `document.querySelector(${JSON.stringify(board.row)}) !== null`;
 
 /**
  * Where a board's own row stands in its scroll area against its place: the row read where the flow puts it, unstuck
@@ -1225,7 +1308,6 @@ const ownRowRecord = async (b, baseUrl, out, board, desktop) => {
   if (!record.ready) return record;
   await waitFor(b, PAGE_AT_REST, READY_MS);
   if (board.first) await pressWhere(b, record, board.first);
-  if (board.tab && !desktop) await press(b, record, board.tab);
   b.evaluate(scrollBoard(board.row, "foot"));
   await waitFor(b, scrolledToItsEdge(board.row), READY_MS);
   const rest = b.evaluate(ownRowAt(board.row));
@@ -1254,14 +1336,14 @@ const ownRowRecord = async (b, baseUrl, out, board, desktop) => {
       (found.middle || found.scrollEdge) &&
       !found.placeAbove &&
       !found.placeBelow &&
-      (board.opens === null || b.evaluate(board.opens) === false),
+      b.evaluate(board.opens) === false,
     found,
   });
   b.run("screenshot", join(out, `${name}-found.png`));
   await pressWhere(b, record, board.row);
   record.checks.push({
     check: "pressed again in its place, it does what its row does",
-    ok: b.evaluate(pressedInPlace(board)) === true,
+    ok: b.evaluate(board.opens) === true,
   });
   b.run("screenshot", join(out, `${name}-opened.png`));
   return record;

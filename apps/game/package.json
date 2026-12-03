@@ -30,7 +30,7 @@
     "playtest:perf": "node ./scripts/run-perf-benchmark.mjs",
     "styles:inventory": "node ./scripts/style-inventory.mjs",
     "preview": "vite preview",
-    "prove:play": "node ./scripts/prove-play.mjs",
+    "prove:play": "node ./scripts/prove-play-game.mjs",
     "prove:shell": "node ./scripts/prove-shell.mjs",
     "capture:hud-lab": "node ./scripts/capture-hud-lab.mjs",
     "prove:construction": "node ./scripts/prove-building-thumbnails.mjs",

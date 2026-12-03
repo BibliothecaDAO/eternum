@@ -19,10 +19,11 @@
  * Every step fails on any page error or console error, which its record keeps as the browser gave them.
  */
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { GAME_TASKS } from "./game-tasks.mjs";
 import { LIVE_SAMPLE, sampleTotals } from "./live-sample.mjs";
-import { pathOf } from "./prove-run.mjs";
+import { pathOf, runProof } from "./prove-run.mjs";
 import { waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
 import { proveTask } from "./game-task-proof.mjs";
 export { spiralPoints } from "./game-task-proof.mjs";
@@ -187,3 +188,43 @@ export const proveGame = async (b, { baseUrl, game, untilEndMinutes, ended, atRe
   for (const step of steps) records.push(judgeStep({ ...(await step()), pageErrors: stepErrors() }));
   return { addresses, records };
 };
+
+const USAGE =
+  "expected --base-url <url> --out <dir> --game <chain>:<game> --profile <dir> " +
+  "[--at-rest] [--watch] [--tasks <task,task>] [--until-end <minutes>] [--ended]";
+
+export const parseArgs = (argv) => {
+  const args = { baseUrl: "https://127.0.0.1:4176", out: join(process.cwd(), "play-proof") };
+  for (let index = 0; index < argv.length; index += 1) {
+    const value = () => argv[++index];
+    if (argv[index] === "--base-url") args.baseUrl = value().replace(/\/$/, "");
+    else if (argv[index] === "--out") args.out = value();
+    else if (argv[index] === "--game") args.game = value();
+    else if (argv[index] === "--profile") args.profile = value();
+    else if (argv[index] === "--until-end") args.untilEndMinutes = Number(value());
+    else if (argv[index] === "--ended") args.ended = true;
+    else if (argv[index] === "--at-rest") args.atRest = true;
+    else if (argv[index] === "--watch") args.watch = true;
+    else if (argv[index] === "--tasks") args.tasks = value().split(",");
+    else throw new Error(`Unknown argument ${argv[index]}; ${USAGE}`);
+  }
+  if (!args.game) throw new Error(`a game is needed; ${USAGE}`);
+  if (!args.profile) throw new Error(`--game needs --profile; ${USAGE}`);
+  const unknownTask = args.tasks?.find((task) => !GAME_TASKS[task]);
+  if (unknownTask) throw new Error(`Unknown task ${unknownTask}; tasks: ${Object.keys(GAME_TASKS).join(", ")}`);
+  return args;
+};
+
+const gameStepWhere = (record) => ({ step: record.step, layout: record.layout });
+
+const runGame = ({ baseUrl, out, profile, ...game }) => {
+  process.env.AGENT_BROWSER_PROFILE = profile;
+  return runProof({ parent: out, name: "game-proof", baseUrl, where: gameStepWhere }, async (b, dir, records) => {
+    const { records: steps } = await proveGame(b, { baseUrl, ...game }, dir);
+    records.push(...steps.map((step) => ({ ...step, ready: true, presses: [] })));
+  });
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await runGame(parseArgs(process.argv.slice(2)));
+}

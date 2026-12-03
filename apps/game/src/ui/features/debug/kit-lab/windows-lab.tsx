@@ -152,20 +152,20 @@ const twoFarms = (): unknown[] => [
  */
 const SECOND_ARMY_ID = 92;
 const ARMY_ONLY_RELICS: number[] = [ResourcesIds.StaminaRelic1, ResourcesIds.DamageRelic1];
+const besideTheFirstArmy = ({ model, value }: { model: string; value: Record<string, unknown> }) =>
+  model === "TileOccupancy"
+    ? { ...value, col: Number(value.col) + 1, entity_id: SECOND_ARMY_ID }
+    : { ...value, explorer_id: SECOND_ARMY_ID };
+
 const secondArmyAndRelics = (store: NativeFactStore): unknown[] => {
-  const [troops, occupancy] = labArmyOut(store) as { model: string; key: string; value: Record<string, unknown> }[];
+  const firstArmy = labArmyOut(store) as { model: string; key: string; value: Record<string, unknown> }[];
   const load = (entity: number, key: string) => ({
     model: "ResourceWeight",
     key,
     value: { game_id: 1, entity_id: entity, capacity: "100000000000000", weight: "0" },
   });
   return [
-    { ...troops, key: "0x9e0", value: { ...troops.value, explorer_id: SECOND_ARMY_ID } },
-    {
-      ...occupancy,
-      key: "0x9e1",
-      value: { ...occupancy.value, col: Number(occupancy.value.col) + 1, entity_id: SECOND_ARMY_ID },
-    },
+    ...firstArmy.map((row) => ({ ...row, key: `${row.key}2`, value: besideTheFirstArmy(row) })),
     load(LAB_ARMY_ID, "0x9e2"),
     load(SECOND_ARMY_ID, "0x9e3"),
     ...ARMY_ONLY_RELICS.map((resource) => ({

@@ -3,7 +3,6 @@
   "apps/game/scripts/client-playtest/steps.mjs": 6,
   "apps/game/scripts/client-playtest/steps.test.mjs": 14,
   "apps/game/scripts/prove-play-game.test.mjs": 1,
-  "apps/game/scripts/prove-play.test.mjs": 3,
   "apps/game/scripts/prove-shell.test.mjs": 4,
   "apps/game/scripts/tripo/ship-model.test.mjs": 8,
   "apps/game/scripts/word-copy-guards.test.mjs": 1,

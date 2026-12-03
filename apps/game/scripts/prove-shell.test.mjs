@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { IdentityRequestError } from "@realms-world/identity";
 import { JSDOM } from "jsdom";
 
 import { commandsOf, problemsOf } from "./prove-run.mjs";
 import {
   changingSetting,
+  END,
   endVerdict,
   labFlows,
   layoutChecks,
@@ -14,6 +16,7 @@ import {
   watchToPlayChecks,
 } from "./prove-shell.mjs";
 import { SEASON_ERROR } from "../src/ui/design-system/kit/words";
+import { failureSentence } from "../src/ui/modules/identity/identity-failures";
 
 /** A setting the account keeps: what Settings shows, and a write that may fail. */
 const accountSetting = (value, { writeFails = false } = {}) => {
@@ -82,9 +85,9 @@ describe("a flow that changes a setting", () => {
  * A page in jsdom behind agent-browser's command line as the proof drives it: `eval` prints the page script's value as
  * JSON, a click and a scroll are recorded, and the address is the page's.
  */
-const pageSession = (html) => {
+const pageSession = (html, path = "/season") => {
   const dom = new JSDOM(`<!doctype html><body>${html}</body>`, {
-    url: "https://127.0.0.1:4182/season",
+    url: `https://127.0.0.1:4182${path}`,
     runScripts: "outside-only",
   });
   // jsdom lays nothing out, so it has no innerText; the proof reads a control's words through it.
@@ -162,6 +165,42 @@ describe("a press through the page", () => {
   });
 });
 
+describe("Season's end", () => {
+  const frontier = (inside) => `<section class="app-panel"><h2>Frontier</h2>${inside}</section>`;
+  const race = ({ ready = true, towers = 4, cards = 4 } = {}) =>
+    `<div data-hyperstructure-stage><div data-race-stage ${ready ? 'data-ready="true"' : ""}>${'<span class="race-stage__plate"></span>'.repeat(towers)}</div>${"<article data-aspect-card></article>".repeat(cards)}</div>`;
+  const firstPlace = '<button class="app-board__row"><span class="app-rank">1</span></button>';
+  const ends = (inside) => pageSession(BODY(inside)).b.evaluate(END.season);
+
+  it("is the Aspect race drawn under Frontier: its scene ready and a card under each tower", () => {
+    expect(ends(`<div data-season-race>${frontier(race())}</div>`)).toBe(true);
+    expect(ends(`<div data-season-race>${frontier(race({ ready: false }))}</div>`)).toBe(false);
+    expect(ends(`<div data-season-race>${frontier(race({ towers: 0 }))}</div>`)).toBe(false);
+    expect(ends(`<div data-season-race>${frontier(firstPlace)}</div>`)).toBe(false);
+  });
+
+  it("is the board's first place under Frontier in a season with no race", () => {
+    expect(ends(frontier(firstPlace))).toBe(true);
+    expect(ends(frontier(race()))).toBe(false);
+  });
+});
+
+describe("What's new's end", () => {
+  const releases = '<article><section class="app-panel"><h2>Blitz</h2></section></article><article></article>';
+  const ends = (bar) =>
+    pageSession(
+      `<div data-layout="desktop"><nav data-band="bar">${bar}</nav><main data-band="body">${releases}</main></div>`,
+      "/scroll",
+    ).b.evaluate(END.news);
+
+  it("is every release written out on a page no place holds", () => {
+    expect(ends('<a data-role="tab" href="/">Play</a><a data-role="tab" href="/profile">You</a>')).toBe(true);
+    expect(
+      ends('<a data-role="tab" href="/">Play</a><a data-role="tab" href="/profile" aria-current="page">You</a>'),
+    ).toBe(false);
+  });
+});
+
 describe("a flow whose end did not come", () => {
   it("failed when a present control was clicked and led elsewhere, even a live row", () => {
     expect(endVerdict({ end: "lobby" }, [])).toMatchObject({ status: "failed", reason: "end not reached" });
@@ -234,6 +273,27 @@ describe("a page's layout", () => {
       problemsOf([{ ...flowRecord(), name: "lab home play", checks: gutter }], where).map((p) => p.problem),
     ).toEqual(["no left gutter"]);
   });
+
+  it("holds a one-screen step to its content drawn whole inside the screen, wherever it stands in it", () => {
+    expect(
+      holds({ step: true, contentTop: 300, contentLeft: 480, contentOutside: 0, smallestText: 14 }, "desktop"),
+    ).toEqual([
+      ["content drawn whole", true],
+      ["readable text", true],
+    ]);
+    expect(
+      holds({ step: true, contentTop: 300, contentLeft: 16, contentOutside: 2, smallestText: 14 }, "phone"),
+    ).toEqual([
+      ["content drawn whole", false],
+      ["readable text", true],
+    ]);
+    expect(
+      holds({ step: true, contentTop: null, contentLeft: null, contentOutside: null, smallestText: 12 }, "phone"),
+    ).toEqual([
+      ["content drawn whole", false],
+      ["readable text", false],
+    ]);
+  });
 });
 
 describe("a spectator's way back to play", () => {
@@ -294,9 +354,28 @@ describe("the lab's account deletion flow", () => {
     return window;
   };
   const deleted = labFlows("111111")["delete-account"].steps.at(-1).shows;
+  const refused = labFlows("111111")["delete-account"].steps[2].shows;
+  const saying = (line) => {
+    const { window } = new JSDOM(`<p>${line}</p>`, { url: "http://lab.test/", runScripts: "outside-only" });
+    Object.defineProperty(window.HTMLElement.prototype, "innerText", {
+      get() {
+        return this.textContent;
+      },
+    });
+    return window;
+  };
+  const refusal = (code) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    return failureSentence("delete", new IdentityRequestError(400, code));
+  };
 
   it("ends only once the Delete account window has closed", () => {
     expect(landed({ windowStays: false }).eval(deleted)).toBe(true);
     expect(landed({ windowStays: true }).eval(deleted)).toBe(false);
+  });
+
+  it("refuses a wrong code only with the line the account page says for it", () => {
+    expect(saying(refusal("INVALID_OTP")).eval(refused)).toBe(true);
+    expect(saying(refusal("OTP_EXPIRED")).eval(refused)).toBe(false);
   });
 });

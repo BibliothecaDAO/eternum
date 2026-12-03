@@ -88,12 +88,6 @@ const RoomPlayers = ({ children }: { children: ReactNode }) => {
   return children;
 };
 
-/**
- * Places in the room, as sharing makes them (sharedPlaceOf on the lab game's store, as the place button reads it):
- * message 32 carries the lab game's realm, 30 a Well on a tile beside it, 31 an army since gone (struck through) and 29
- * a realm of the same number in another game (named with its game, opening nothing here). With `select`, the realm
- * stands selected on the map, so the place button shares it; the rail keeps its picked army's tile.
- */
 const LabPlaces = ({ select = false, children }: { select?: boolean; children: ReactNode }) => {
   const { store } = useGame().setup;
   useState(() => {

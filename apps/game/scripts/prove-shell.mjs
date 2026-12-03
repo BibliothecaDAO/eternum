@@ -35,6 +35,7 @@ import { fileURLToPath } from "node:url";
 
 import { PAGE_AT_REST, WORLD_INTERACTIVE } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof, waitFor } from "./prove-run.mjs";
+import { wordAt } from "./words-table.mjs";
 
 const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
 const READY_TIMEOUT_MS = 20_000;
@@ -59,21 +60,28 @@ const code = (digits) => ({ kind: "code", digits });
 /** A step that leads only once the page shows `shown` (a check in the page). */
 const showing = (step, shown) => ({ ...step, shows: shown });
 
+const panelHolds = (title, holds) =>
+  `[...document.querySelectorAll('[data-band="body"] .app-panel')].some((panel) => panel.querySelector("h2")?.innerText.trim() === ${JSON.stringify(title)} && (${holds}))`;
+
 /** A Season board's panel, named by its title, holds `rows` or its empty line. */
-const boardShown = (title, rows) =>
-  `[...document.querySelectorAll('[data-band="body"] .app-panel')].some((panel) => panel.querySelector("h2")?.innerText.trim() === ${JSON.stringify(title)} && (${rows} || panel.querySelector(".app-empty")))`;
+const boardShown = (title, rows) => panelHolds(title, `${rows} || panel.querySelector(".app-empty")`);
+
+const RACE_DRAWN = `((race) => race !== null && race.querySelector("[data-race-stage][data-ready]") !== null && race.querySelectorAll("[data-aspect-card]").length > 0 && race.querySelectorAll("[data-aspect-card]").length === race.querySelectorAll(".race-stage__plate").length)(panel.querySelector("[data-hyperstructure-stage]"))`;
+
+const ASPECT_SEASON = `document.querySelector("[data-season-race]") !== null`;
 
 /** The place lit as the page's own, by its word, in the bar or the phone's tabs. */
 const placeLit = (word) =>
   `[...document.querySelectorAll('[data-role="tab"][aria-current="page"]')].some((tab) => tab.innerText.trim() === ${JSON.stringify(word)})`;
 
+const NO_PLACE_LIT = `document.querySelectorAll('[data-role="tab"][aria-current="page"]').length === 0`;
+
 /** The Connect window, open (shell/frame/shell-window.tsx). */
 const CONNECT_OPEN = `document.querySelector('[role="dialog"][aria-label="Connect"]') !== null`;
 
 /** Each flow's end, checked in the page. */
-const END = {
-  // A board is shown when its panel holds its first place, or says it has no one on it yet.
-  frontierBoard: `location.pathname === "/season" && ${boardShown("Frontier", `[...panel.querySelectorAll(".app-board__row .app-rank")].some((rank) => rank.innerText.trim() === "1")`)}`,
+export const END = {
+  season: `location.pathname === "/season" && (${ASPECT_SEASON} ? ${panelHolds("Frontier", RACE_DRAWN)} : ${boardShown("Frontier", `[...panel.querySelectorAll(".app-board__row .app-rank")].some((rank) => rank.innerText.trim() === "1")`)})`,
   // A page opened from a list has no Back: the place that leads back to the list is lit.
   player: `location.pathname.startsWith("/p/") && ${placeLit("Season")} && document.querySelector('[data-band="body"] .app-panel') !== null`,
   results: `location.pathname.startsWith("/results/") && (${placeLit("You")} || ${placeLit("Connect")}) && document.querySelector("h1")?.innerText.trim() === "Results"`,
@@ -83,9 +91,9 @@ const END = {
   docs: `[...document.querySelectorAll("a[href]")].some((a) => a.href.startsWith("https://docs.realms.party") && a.target === "_blank")`,
   // Realms' marketplace, You's row (the footer's, signed out), which opens its own site in a new tab.
   market: `[...document.querySelectorAll("a[href]")].some((a) => a.href === "https://realms.market/" && a.target === "_blank")`,
-  news: `location.pathname === "/scroll" && (${placeLit("You")} || ${placeLit("Connect")}) && document.querySelectorAll('[data-band="body"] article').length > 1 && [...document.querySelectorAll(".app-panel h2")].some((name) => name.innerText.trim() === "Blitz")`,
+  news: `location.pathname === "/scroll" && ${NO_PLACE_LIT} && document.querySelectorAll('[data-band="body"] article').length > 1 && [...document.querySelectorAll(".app-panel h2")].some((name) => name.innerText.trim() === "Blitz")`,
   // The terms, read from the footer: a page no place holds, so none is lit (qa-app-1 P3-3).
-  terms: `location.pathname === "/terms" && document.querySelectorAll('[data-role="tab"][aria-current="page"]').length === 0`,
+  terms: `location.pathname === "/terms" && ${NO_PLACE_LIT}`,
   // Connect, open over the page it was asked from: Play from the bar, the lobby from its Sign in.
   connect: `location.pathname === "/" && ${CONNECT_OPEN}`,
 };
@@ -95,7 +103,7 @@ const END = {
 /** The flows, as the shell viewer's direction Q draws them; Blitz's board is a switch away on a phone. */
 const flows = (layout, persona) => {
   const shared = {
-    standing: { steps: [tab("Season")], end: END.frontierBoard },
+    standing: { steps: [tab("Season")], end: END.season },
     rival: { steps: [tab("Season"), firstRow()], end: END.player },
     terms: { steps: [link("Terms of Service")], end: END.terms },
   };
@@ -129,6 +137,12 @@ const labEmailCode = () =>
     /LAB_EMAIL_CODE = "(\d+)"/,
   )[1];
 
+const labWrongCodeLine = () =>
+  wordAt(
+    "NAMED_REFUSALS.INVALID_OTP",
+    readFileSync(new URL("../src/ui/modules/identity/identity-failures.ts", import.meta.url), "utf8"),
+  );
+
 /** A window open over the page, by its title: one bracketed condition, so `!` before it means the window is closed. */
 const windowOpen = (title) =>
   `(document.querySelector('[role="dialog"][aria-label=${JSON.stringify(title)}]') !== null)`;
@@ -151,7 +165,7 @@ export const labFlows = (labCode = labEmailCode(), wrongCode = labCode === "2222
         press("Email me a code"),
         `${pageSays("Code sent to")} && document.querySelector(".app-code input:not(:disabled)") !== null`,
       ),
-      showing(code(wrongCode), pageSays("That code is not right.")),
+      showing(code(wrongCode), pageSays(labWrongCodeLine())),
       showing(
         press("New code"),
         `document.querySelector(".app-code input")?.value === "" && ${pageSays("Code sent to")}`,
@@ -264,6 +278,8 @@ export const MEASURE = `(() => {
     smallestText: renderedSizes.length ? Math.min(...renderedSizes) : null,
     smallestCssText: cssSizes.length ? Math.min(...cssSizes) : null,
     notice: band("notice") !== null,
+    step: root.hasAttribute("data-doorway-loading") || (root.querySelector(":scope > [data-stage]") !== null && root.querySelector('[data-role="tab"][aria-current="page"]') === null),
+    contentOutside: shown.length ? shown.filter((el) => { const b = el.getBoundingClientRect(); return b.left < -2 || b.top < -2 || b.right > innerWidth + 2 || b.bottom > innerHeight + 2; }).length : null,
     fits: (!body || body.scrollHeight <= body.clientHeight + 2) && document.documentElement.scrollHeight <= innerHeight + 2,
     contentTop: shown.length ? Math.round(Math.min(...shown.map((el) => el.getBoundingClientRect().top)) - frameEdge) : null,
     contentLeft: body ? Math.round(Math.min(...[...body.children].filter(visible).map((el) => el.getBoundingClientRect().left))) : null,
@@ -283,27 +299,34 @@ const SMALLEST_TEXT = 14;
  * at its left. The top is the first content in any column: a column pushed down beside one that starts at the top
  * passes, so the screenshots stay the evidence for each column.
  */
-export const layoutChecks = (measured, layout) => [
-  {
-    check: "content at the top",
-    value: measured.contentTop,
-    ok: measured.contentTop !== null && measured.contentTop <= CONTENT_TOP_LIMIT,
-  },
-  {
-    check: "readable text",
-    value: measured.smallestText,
-    ok: measured.smallestText !== null && measured.smallestText >= SMALLEST_TEXT,
-  },
-  ...(layout === "desktop"
-    ? [
-        {
-          check: "no left gutter",
-          value: measured.contentLeft,
-          ok: measured.contentLeft !== null && measured.contentLeft <= CONTENT_LEFT_LIMIT,
-        },
-      ]
-    : []),
-];
+export const layoutChecks = (measured, layout) =>
+  measured.step
+    ? [contentDrawnWhole(measured), readableText(measured)]
+    : [contentAtTop(measured), readableText(measured), ...(layout === "desktop" ? [noLeftGutter(measured)] : [])];
+
+const contentAtTop = (measured) => ({
+  check: "content at the top",
+  value: measured.contentTop,
+  ok: measured.contentTop !== null && measured.contentTop <= CONTENT_TOP_LIMIT,
+});
+
+const readableText = (measured) => ({
+  check: "readable text",
+  value: measured.smallestText,
+  ok: measured.smallestText !== null && measured.smallestText >= SMALLEST_TEXT,
+});
+
+const noLeftGutter = (measured) => ({
+  check: "no left gutter",
+  value: measured.contentLeft,
+  ok: measured.contentLeft !== null && measured.contentLeft <= CONTENT_LEFT_LIMIT,
+});
+
+const contentDrawnWhole = (measured) => ({
+  check: "content drawn whole",
+  value: measured.contentOutside,
+  ok: measured.contentOutside === 0,
+});
 
 /**
  * Finds the control a step names and marks it for the browser's click; a link that leaves the app is read, never

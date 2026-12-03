@@ -140,11 +140,7 @@ A Blitz game's players (`/lab/kit/standings?mode=blitz`) have one tab, Players, 
 card beside the list on a desktop and in its place on a phone, and the lit Players tab steps back to the list.
 `prove:app … phone` plays it too.
 
-Play's paths have a command: `pnpm --dir apps/game prove:play --base-url https://127.0.0.1:<port> --out <dir>` drives
-Play against a running dev build. It opens each lab fixture and the live page signed out at desktop and phone sizes,
-counts what is on the page, presses each row's verb and checks that it reached that row's own game or results
-(`scripts/prove-play.mjs`, writing `play-proof.json` and screenshots into a new directory per run, and exiting 1 unless
-every press arrived). The places beyond Play have their own:
+The app's places have a command:
 `pnpm --dir apps/game prove:shell --base-url https://127.0.0.1:<port> --out <dir> [--state <file>]` presses each flow of
 Season, What's new (from You's Settings), the terms from the footer, You and Settings from a fresh Play at both sizes,
 as a new visitor or, given a saved signed-in browser state, as a returning player, scrolling to and clicking each
