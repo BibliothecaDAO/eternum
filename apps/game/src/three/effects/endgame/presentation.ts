@@ -7,7 +7,6 @@ import { ENDGAME_SEQUENCE, endgameFrame } from "./sequence";
 import type { EndgamePlan } from "./plan";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import {
-  applyEndgameFrost,
   configureEndgameField,
   endgameAllowed,
   endgameBoundary,
@@ -18,6 +17,9 @@ import {
   endgameSettle,
 } from "./field";
 import { type EndgameSpireSource, SpireEndEvent } from "./spire-event";
+import { MIST_LOOKS } from "@/three/terrain/terrain-mist-node";
+
+const MIST = MIST_LOOKS.surface;
 
 /** The live map and the smoke lab render this same event; terrain and native facts are never rewritten. */
 export class MapEndPresentation {
@@ -42,7 +44,7 @@ export class MapEndPresentation {
     const rim = float(1).sub(smoothstep(choice.width * 0.25, choice.width, endgameReach.sub(endgameBoundary).abs()));
     const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false });
     material.name = "Fractured veil";
-    material.colorNode = mix(color("#151923"), color("#879393"), endgameNoise.mul(0.28).add(wisps.mul(0.16)));
+    material.colorNode = mix(color(MIST.deep), color(MIST.top), endgameNoise.mul(0.28).add(wisps.mul(0.16)));
     const movingOpacity = rim.mul(choice.opacity).add(endgameNoise.mul(0.17).add(0.1)).clamp(0, 0.96);
     const frozenOpacity = float(choice.endOpacity).add(endgameNoise.mul(0.04));
     material.opacityNode = endgameCovered.mul(mix(movingOpacity, frozenOpacity, endgameSettle));
@@ -52,7 +54,7 @@ export class MapEndPresentation {
     this.mist.frustumCulled = false;
     this.mist.raycast = () => {};
     this.mist.visible = false;
-    this.spires = new SpireEndEvent(model, model.orbGeometry, true, 2, applyEndgameFrost, endgameAllowed);
+    this.spires = new SpireEndEvent(model, model.orbGeometry, true, 2, endgameAllowed);
     this.object3d.name = "Endgame presentation";
     this.object3d.add(model.group, this.mist, ...this.spires.meshes);
     this.object3d.visible = false;

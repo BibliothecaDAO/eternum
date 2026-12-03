@@ -1,7 +1,7 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { Color, DoubleSide, type MeshStandardMaterial } from "three";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { color, mix, positionLocal, smoothstep, uniform, uv, vec3 } from "three/tsl";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 
 export function createRuneFlameMaterials() {
   const clock = uniform(0);
@@ -62,7 +62,7 @@ export function createArcaneStoneMaterial(
   source: MeshStandardMaterial,
   energy: ReturnType<typeof createRuneFlameMaterials>,
 ) {
-  const material = new FrostedStandardNodeMaterial({
+  const material = new MeshStandardNodeMaterial({
     map: source.map,
     color: source.color,
     roughness: 0.88,

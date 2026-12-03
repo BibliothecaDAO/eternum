@@ -92,8 +92,8 @@ describe("createPlayRouteEntryLoader", () => {
       });
       const prime = createWebGpuRendererModulePrimer({ preloadWebGpuRendererModules: preload });
       prime();
-      await new Promise((resolve) => setTimeout(resolve, 25));
-      expect(preload).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(preload).toHaveBeenCalledTimes(1));
+      await Promise.allSettled(preload.mock.results.map(({ value }) => value));
       expect(rejections).toEqual([]);
     } finally {
       process.off("unhandledRejection", onRejection);

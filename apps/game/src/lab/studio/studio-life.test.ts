@@ -27,6 +27,8 @@ import { isExploredCell } from "@/three/terrain/terrain-cell";
 import { createEndgameFixture } from "../endgame-mist/fixture";
 import { planGameEnd } from "@/three/effects/endgame/plan";
 import { EndgameFixtureScene } from "../endgame-mist/fixture-scene";
+import { configureEndgameField, isWhollyUnderEndgameMist, resetEndgameField } from "@/three/effects/endgame/field";
+import { ENDGAME_SEQUENCE, endgameFrame } from "@/three/effects/endgame/sequence";
 
 const FRAME = 1 / 60;
 
@@ -550,4 +552,65 @@ it("rolls the season's Mist over the studio's land at the game's own pace, no fa
   const held = new Set(nonEmpty(studio.request.cells).map(({ col, row }) => `${col}:${row}`));
   expect(nonEmpty([studio.realm, ...studio.spires]).filter(({ col, row }) => !held.has(`${col}:${row}`))).toEqual([]);
   expect(reachOver(studio)).toBeLessThanOrEqual(reachOver(createEndgameFixture()));
+});
+
+const ORB_HEIGHT = 3;
+
+it("fells each army the season's Mist covers, nearest the spires first, and every one once it has settled", () => {
+  const stage = stageOnBareLand();
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn(),
+    clearFallen: vi.fn(),
+    fall: vi.fn(),
+  };
+  Object.assign(stage, { armies });
+  const veil = createStudioEndgameFixture();
+  const plan = planGameEnd(veil.request.cells, veil.spires, veil.realm)!;
+  const origins = veil.spires.map(({ col, row }) => {
+    const { x, z } = terrainHexToWorld(col, row);
+    return new Vector3(x, ORB_HEIGHT, z);
+  });
+  const fallenBy = (seconds: number) => {
+    armies.fall.mockClear();
+    stage.reset(STUDIO_TAKES.mist.cast);
+    configureEndgameField(plan, endgameFrame(seconds), origins);
+    stage.update(FRAME);
+    return armies.fall.mock.calls.map(([entityId]) => entityId as number);
+  };
+  const reachOf = (entityId: number, first: number) => {
+    const { col, row } = STUDIO_PLACES.caught[entityId - first]!;
+    const { x, z } = terrainHexToWorld(col, row);
+    return Math.min(...origins.map((origin) => origin.distanceTo(new Vector3(x, 0, z))));
+  };
+  const caught = nonEmpty(STUDIO_PLACES.caught);
+  const all = fallenBy(ENDGAME_SEQUENCE.duration);
+  expect(all).toHaveLength(caught.length);
+  const first = Math.min(...all);
+  expect(fallenBy(ENDGAME_SEQUENCE.burstAt)).toEqual([]);
+  let before: number[] = [];
+  let partial = false;
+  for (let seconds = ENDGAME_SEQUENCE.burstAt; seconds <= ENDGAME_SEQUENCE.duration; seconds += 0.25) {
+    const fallen = fallenBy(seconds);
+    expect(fallen).toEqual(expect.arrayContaining(before));
+    const standing = all.filter((entityId) => !fallen.includes(entityId));
+    if (fallen.length > 0 && standing.length > 0) {
+      partial = true;
+      expect(Math.max(...fallen.map((id) => reachOf(id, first)))).toBeLessThanOrEqual(
+        Math.min(...standing.map((id) => reachOf(id, first))),
+      );
+    }
+    before = fallen;
+  }
+  expect(partial).toBe(true);
+  configureEndgameField(plan, endgameFrame(ENDGAME_SEQUENCE.duration), origins);
+  const ground = ({ col, row }: { col: number; row: number }) => {
+    const { x, z } = terrainHexToWorld(col, row);
+    return new Vector3(x, 0, z);
+  };
+  expect(isWhollyUnderEndgameMist(ground(veil.realm), veil.realm)).toBe(false);
+  expect(isWhollyUnderEndgameMist(ground(caught[0]!), caught[0]!)).toBe(true);
+  resetEndgameField();
 });

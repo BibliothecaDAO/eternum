@@ -1,10 +1,7 @@
-import { Box3, BoxGeometry, Material, Mesh, Vector3 } from "three";
-import { vec3 } from "three/tsl";
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
+import { Box3, Material, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
-import { applyEndgameFrost } from "../effects/endgame/field";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { ChestPresentation } from "../rewards/chest-presentation";
-import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { isProceduralModelPath, resolveProceduralModel } from "./procedural-model-resolver";
 import {
@@ -71,7 +68,7 @@ describe("procedural reward tile kits", () => {
       }
     }
 
-    expect(riftMeshes.some((mesh) => firstMaterial(mesh) instanceof FrostedStandardNodeMaterial)).toBe(true);
+    expect(riftMeshes.some((mesh) => firstMaterial(mesh) instanceof MeshStandardNodeMaterial)).toBe(true);
     expect(riftMeshes.map((mesh) => mesh.name).sort()).toEqual(["essence-rift:rocks", "essence-rift:sparks"]);
     expect(chestMeshes.some((mesh) => isProcgenMasonryMaterial(firstMaterial(mesh)))).toBe(true);
   });
@@ -102,26 +99,4 @@ describe("procedural reward tile kits", () => {
     expect(body.parent!.rotation.y).toBeCloseTo(Math.atan2(cameraPos.x, cameraPos.z), 5);
     presentation.dispose();
   });
-
-  it("prevents FrostedStandardNodeMaterial from applying endgame frost twice to an already-frosted colorNode", () => {
-    const geometry = new BoxGeometry(1, 1, 1);
-    const plain = new FrostedStandardNodeMaterial();
-    plain.colorNode = vec3(0.53, 0.27, 0.8);
-    const plainGlsl = compileWebGLShaders(new Mesh(geometry, plain)).fragmentShader;
-
-    const prefrosted = new FrostedStandardNodeMaterial();
-    prefrosted.colorNode = applyEndgameFrost(vec3(0.53, 0.27, 0.8));
-    const prefrostedGlsl = compileWebGLShaders(new Mesh(geometry, prefrosted)).fragmentShader;
-
-    expect(countFrostMix(plainGlsl)).toBeGreaterThan(0);
-    expect(countFrostMix(prefrostedGlsl)).toBe(countFrostMix(plainGlsl));
-
-    plain.dispose();
-    prefrosted.dispose();
-    geometry.dispose();
-  });
 });
-
-function countFrostMix(glsl: string): number {
-  return (glsl.match(/0\.4232\d*,\s*0\.6938\d*,\s*0\.8468\d*/g) ?? []).length;
-}

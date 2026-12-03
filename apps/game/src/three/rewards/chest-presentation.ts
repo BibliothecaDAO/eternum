@@ -1,5 +1,5 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { Color, Group, Material, Matrix4, Mesh, MeshStandardMaterial, Vector3, type Object3D } from "three";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { isProcgenMasonryMaterial } from "../structures/procgen-masonry-material";
 import { color, texture, uniform, vec3 } from "three/tsl";
 
@@ -62,7 +62,7 @@ export class ChestPresentation {
     const cached = this.materials.get(source);
     if (cached) return cached;
     if (source instanceof MeshStandardMaterial && source.name.startsWith("Purple enamel")) {
-      const material = new FrostedStandardNodeMaterial({ roughness: 0.55, metalness: 0.12 });
+      const material = new MeshStandardNodeMaterial({ roughness: 0.55, metalness: 0.12 });
       material.name = "Chest enamel preview";
       const grain = source.map
         ? texture(source.map)

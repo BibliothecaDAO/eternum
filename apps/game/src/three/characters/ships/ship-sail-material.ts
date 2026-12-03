@@ -18,7 +18,6 @@ import {
   vec4,
 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
-import { applyEndgameFrost } from "../../effects/endgame/field";
 import { mapAnimationTime } from "../../effects/endgame/state";
 import { setupPreInstancePosition } from "../../utils/pre-instance-position";
 import { SAIL_STRIPE_U } from "./ship-sail-print";
@@ -153,7 +152,7 @@ export function createOwnershipSailMaterial(source: MeshBasicMaterial | MeshStan
   const animated = source.userData.shipCloth === "sail";
   const material = new OwnershipClothMaterial(
     source,
-    (ownerColor) => vec4(applyEndgameFrost(print.rgb.mul(mix(vec3(1), ownerColor, stripe))), print.a),
+    (ownerColor) => vec4(print.rgb.mul(mix(vec3(1), ownerColor, stripe)), print.a),
     animated ? "sail-cloth" : "sail-static",
   );
   material.map = source.map;
@@ -174,7 +173,7 @@ export function createOwnershipPennantMaterial(
 ): MeshBasicNodeMaterial {
   const material = new OwnershipClothMaterial(
     source,
-    (ownerColor) => vec4(applyEndgameFrost(ownerColor.mul(color("#ffffff"))), float(1)),
+    (ownerColor) => vec4(ownerColor.mul(color("#ffffff")), float(1)),
     "pennant-cloth",
   );
   material.positionNode = buildPennantFlutterPositionNode({

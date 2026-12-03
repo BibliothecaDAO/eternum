@@ -1,9 +1,9 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { describe, it, expect, vi } from "vitest";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Matrix4, InstancedMesh, Texture } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DEEP_BEASTS } from "@bibliothecadao/types";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
-import type { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { FrontierModel, frontierModelKind } from "./frontier-model";
 
 function source() {
@@ -40,7 +40,7 @@ describe("Frontier effects on real instance placements", () => {
     const deepModels = new Set<string>(Object.values(DEEP_BEASTS).map((row) => row.model));
     const repainted = STATIC_FRONTIER_BEAST_SPECIES.filter((species) => {
       const material = new FrontierModel(source().gltf, 1, species).instancedMeshes[0]
-        .material as FrostedStandardNodeMaterial;
+        .material as MeshStandardNodeMaterial;
       return material.colorNode !== null;
     });
     expect(new Set(repainted)).toEqual(deepModels);
@@ -60,7 +60,7 @@ describe("Frontier effects on real instance placements", () => {
       expect((mesh.material as MeshStandardMaterial).normalMap).not.toBeNull();
       expect(mesh.geometry.getAttribute("beastMotion")).toBeUndefined();
       expect(mesh.geometry.getAttribute("beastIdle")).toBeUndefined();
-      const material = mesh.material as FrostedStandardNodeMaterial;
+      const material = mesh.material as MeshStandardNodeMaterial;
       expect(material.positionNode).toBeNull();
       expect(material.emissiveNode).not.toBeNull();
       const embers = model.group.getObjectByName("Beast phoenix embers") as InstancedMesh;

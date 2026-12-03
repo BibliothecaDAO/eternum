@@ -1,5 +1,7 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { RealmGridBuilds } from "./hexception-grid-builds";
+
+afterEach(() => vi.useRealTimers());
 
 /**
  * A scene's grid as the realm view keeps it: each build lays out its cells over the shared state, the terrain worker
@@ -27,20 +29,17 @@ function realmScene() {
     });
   };
   const replyNext = async () => {
+    const answered = released.length + 1;
     replies.shift()!();
-    await settle();
+    await vi.waitFor(() => expect(released).toHaveLength(answered));
   };
   return { builds, update, replyNext, presented, released };
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-
 it("presents only the latest build when the realm updates again before the first page comes back", async () => {
   const scene = realmScene();
   scene.update();
-  await settle();
   scene.update();
-  await settle();
 
   await scene.replyNext();
   await scene.replyNext();
@@ -52,7 +51,6 @@ it("presents only the latest build when the realm updates again before the first
 it("presents nothing of a build whose realm was left before its page came back", async () => {
   const scene = realmScene();
   scene.update();
-  await settle();
   scene.builds.supersede();
 
   await scene.replyNext();
@@ -62,6 +60,7 @@ it("presents nothing of a build whose realm was left before its page came back",
 });
 
 it("presents a build once its buildings' models are in, and nothing of one whose realm was left meanwhile", async () => {
+  vi.useFakeTimers();
   const builds = new RealmGridBuilds();
   const presented: number[] = [];
   let modelsIn = () => {};
@@ -75,7 +74,7 @@ it("presents a build once its buildings' models are in, and nothing of one whose
     });
 
   start();
-  await settle();
+  await vi.advanceTimersByTimeAsync(0);
   expect(presented).toEqual([]);
   modelsIn();
   await builds.whenBuilt();
@@ -91,11 +90,9 @@ it("presents a build once its buildings' models are in, and nothing of one whose
 it("is built only once the latest build has presented, not when a superseded one settles", async () => {
   const scene = realmScene();
   scene.update();
-  await settle();
   let built = false;
   void scene.builds.whenBuilt().then(() => (built = true));
   scene.update();
-  await settle();
 
   await scene.replyNext();
   expect(built).toBe(false);

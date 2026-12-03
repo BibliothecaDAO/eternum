@@ -20,7 +20,6 @@ import {
 import { context, emissive, mrt, output } from "three/tsl";
 import * as THREE_WEBGPU from "three/webgpu";
 import { describe, expect, it } from "vitest";
-import { nonEmpty } from "@/testing/non-empty";
 import { mapAnimationTime } from "../../effects/endgame/state";
 import { isProcgenMasonryMaterial } from "../../structures/procgen-masonry-material";
 import { isProceduralModelPath, resolveProceduralModel } from "../../structures/procedural-model-resolver";
@@ -343,9 +342,9 @@ describe("Procedural naval fleet kit", () => {
         const plainWgsl = buildMrtWgsl(plainMesh);
         const plainVaryings = locationsIn(plainWgsl.vertex, /struct\s+VaryingsStruct\s*\{([\s\S]*?)\}/);
         const plainInputs = locationsIn(plainWgsl.fragment, /@fragment\s*fn\s+main\(([\s\S]*?)\)\s*->/);
-        for (const loc of nonEmpty(plainInputs)) {
-          expect(plainVaryings, `${label} non-instanced varying location ${loc}`).toContain(loc);
-        }
+        expect(new Set([...plainVaryings, ...plainInputs]), `${label} non-instanced varyings`).toEqual(
+          new Set(plainVaryings),
+        );
         expect(instancedWgsl.fragment, `${label} reads its instance colour`).toContain("vInstanceColor");
         expect(plainWgsl.fragment).not.toContain("vInstanceColor");
       }

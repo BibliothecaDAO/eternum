@@ -127,7 +127,7 @@ async function harness(ended = false, discovered = false, revealWhilePreparing =
       currentTime: performance.now(),
       cycleProgress: 50,
       deltaTime: delta,
-      gameEnd: { gameId: 13, ended: config.isGameOver(), frontier: true },
+      gameEnd: { gameId: 13, ended: config.isGameOver() },
       worldmapScene: controller,
       hexceptionScene: controller,
       hudScene: {

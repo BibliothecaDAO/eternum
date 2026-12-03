@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { ordersOfAspect } from "@bibliothecadao/types";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   settled: false,
@@ -73,13 +73,13 @@ import { identityClient, useIdentitySessionStore } from "@/hooks/context/identit
 import { GameEntryModal } from "./game-entry-modal";
 import { ASPECT_STEP_WORDS, COUNTDOWN_WORDS } from "@/ui/design-system/kit/words";
 
+beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 /** Opens the entry for a Frontier account with nothing to choose; returns its page and a way to close it. */
 const openEntry = async (entryIntent: "play" | "settle") => {
-  vi.useFakeTimers();
   state.navigate.mockClear();
   state.milestone.mockClear();
   useAccountStore.setState({ account: { address: "0x111" } as never });

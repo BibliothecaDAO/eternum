@@ -29,7 +29,6 @@ import {
   sin,
   varying,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
 import {
   assembleKitGltf,
@@ -67,7 +66,7 @@ class BaseRealmGlowNodeMaterial extends MeshStandardNodeMaterial {
     const sheen = pow(max(float(0.0001), ndv.oneMinus()), float(2.2)).mul(0.22);
     const strength = float(BASE_REALM_GLOW_INTENSITY).mul(float(1).add(slowBreath).add(hearthFlicker)).add(sheen);
     this.colorNode = glow;
-    this.emissiveNode = applyEndgameFrost(glow.mul(strength));
+    this.emissiveNode = glow.mul(strength);
   }
 
   override customProgramCacheKey(): string {

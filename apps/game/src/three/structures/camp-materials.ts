@@ -19,9 +19,7 @@ import {
   varying,
   vec3,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import type { WeatherState } from "../managers/weather-manager";
 
 export type CampStyle = "occupied" | "freed";
@@ -57,7 +55,7 @@ function createWarPennantWaveNode() {
   return positionLocal.add(vec3(tugX, flutterY, swayZ));
 }
 
-class CampGlowNodeMaterial extends FrostedStandardNodeMaterial {
+class CampGlowNodeMaterial extends MeshStandardNodeMaterial {
   private readonly campStyle: CampStyle;
 
   constructor(style: CampStyle) {
@@ -127,7 +125,7 @@ class CampGlowNodeMaterial extends FrostedStandardNodeMaterial {
     const sparkMask = mix(float(1), sin(fragSparkAge.mul(Math.PI)).pow(1.4), fragIsSpark);
 
     const heated = mix(vColor, hotTint, noisePulse.mul(0.45).mul(fragIsDynamic));
-    this.emissiveNode = applyEndgameFrost(heated.mul(strength).mul(pulse).mul(sparkMask));
+    this.emissiveNode = heated.mul(strength).mul(pulse).mul(sparkMask);
   }
 
   override customProgramCacheKey(): string {
@@ -135,7 +133,7 @@ class CampGlowNodeMaterial extends FrostedStandardNodeMaterial {
   }
 }
 
-class CampWarPennantNodeMaterial extends FrostedStandardNodeMaterial {
+class CampWarPennantNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
     super();
     this.name = "Camp occupied war pennant";
@@ -206,11 +204,11 @@ class CampSmokeNodeMaterial extends MeshStandardNodeMaterial {
   }
 }
 
-export function createCampGlowMaterial(style: CampStyle): FrostedStandardNodeMaterial {
+export function createCampGlowMaterial(style: CampStyle): MeshStandardNodeMaterial {
   return new CampGlowNodeMaterial(style);
 }
 
-export function createCampWarPennantMaterial(): FrostedStandardNodeMaterial {
+export function createCampWarPennantMaterial(): MeshStandardNodeMaterial {
   return new CampWarPennantNodeMaterial();
 }
 

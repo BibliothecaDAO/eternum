@@ -12,7 +12,6 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
 import { WORLD_FOG } from "../terrain/terrain-world-fog";
 
@@ -80,7 +79,7 @@ function createGroundLightMaterial(color: string, reach: number): MeshStandardNo
   const spill = smoothstep(reach * 0.55, 0.12, distance).mul(0.22);
   const tint = uniform(new Color(color));
   material.colorNode = vec3(0);
-  const light = applyEndgameFrost(tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave))));
+  const light = tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave)));
   const revealed = WORLD_FOG.revealedHexAt(positionWorld.xz);
   const bloomed = revealed.mul(WORLD_FOG.clearOfFogWithin(BLOOM_REACH, positionWorld.xz));
   material.opacityNode = revealed;

@@ -27,7 +27,6 @@ import {
   vec3,
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import InstancedModel from "../managers/instanced-model";
 import type { WeatherState } from "../managers/weather-manager";
@@ -116,7 +115,7 @@ export class SettlementModel extends InstancedModel {
   }
 
   private createClothMaterial(previous: MeshStandardMaterial, banner: boolean): MeshStandardNodeMaterial {
-    const material = new FrostedStandardNodeMaterial();
+    const material = new MeshStandardNodeMaterial();
     material.roughness = previous.roughness;
     material.metalness = previous.metalness;
     material.side = previous.side;

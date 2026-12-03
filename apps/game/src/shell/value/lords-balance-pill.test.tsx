@@ -51,6 +51,7 @@ import { setViewportWidth } from "../frame/test-viewport";
 import type { DirectoryGame } from "../herald";
 import { useRedeemSealCode } from "../play/seal-code";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { readsSettled } from "@/testing/settles";
 
 const directoryGame = (fragments: number | null, ancient_seal: boolean): DirectoryGame =>
   ({
@@ -120,9 +121,7 @@ const mountFrame = async (width: number, withProbe = false) => {
       </QueryClientProvider>,
     );
   });
-  await act(async () => {
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  });
+  await readsSettled(queries);
   return { container, queries };
 };
 

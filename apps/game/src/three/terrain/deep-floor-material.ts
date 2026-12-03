@@ -19,7 +19,6 @@ import {
   vec3,
 } from "three/tsl";
 import { MeshStandardNodeMaterial } from "three/webgpu";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
 import palette from "./deep-palette.json";
 import { cellHash } from "./terrain-cell-hash";
@@ -73,7 +72,7 @@ export function createDeepFloorMaterial(floor: DeepFloorUniforms): MeshStandardN
   const clinging = air.sheets.add(zone.raw.mul(0.2)).add(air.haze.mul(0.85)).min(0.9);
   const aired = mix(ground, air.colour, clinging.mul(top)).add(air.flash.mul(top));
   const edge = edgeFade(hex, floor);
-  material.colorNode = applyEndgameFrost(aired.mul(edge.oneMinus()));
+  material.colorNode = aired.mul(edge.oneMinus());
   material.roughnessNode = stone.roughness;
   material.normalNode = transformNormalToView(
     normalLocal.add(vec3(stone.slope.x.negate(), 0, stone.slope.y.negate()).mul(top)).normalize(),

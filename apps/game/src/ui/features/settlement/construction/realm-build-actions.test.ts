@@ -86,7 +86,7 @@ it("holds a realm until its build stands, so the next quick build takes another 
   const second = buildRealmBuilding(options());
   await vi.waitFor(() => expect(state.place).toHaveBeenCalledOnce());
   // The first build is sent but not applied yet: the second press waits, and sends nothing to the same plot.
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await vi.waitFor(() => expect(state.outcome).toHaveBeenCalledOnce());
   expect(state.place).toHaveBeenCalledOnce();
   state.standing.add("1,1");
   applied();
