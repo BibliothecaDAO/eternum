@@ -10,6 +10,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { contractRefusals } from "../../../packages/provider/scripts/contract-refusals.mjs";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
+import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
@@ -512,6 +513,7 @@ const hits = [
   ...findBuffersSentEveryFrame(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
+  ...findAppTextUnderTheFloor(REPO),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

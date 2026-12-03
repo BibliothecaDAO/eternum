@@ -326,7 +326,7 @@
 }
 
 .countdown-clock__unit {
-  font-size: 0.6875rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   letter-spacing: 0.1em;
   color: var(--app-muted);
@@ -457,7 +457,7 @@
   border-radius: var(--app-radius-round);
   background: rgb(var(--app-gold) / 0.16);
   padding: 0.1rem 0.45rem;
-  font-size: 0.6875rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   color: var(--gold2);
 }
@@ -469,7 +469,7 @@
   border-radius: var(--app-radius-round);
   background: rgb(var(--app-aspect) / 0.14);
   padding: 0.1rem 0.45rem;
-  font-size: 0.6875rem;
+  font-size: var(--app-text-label);
   font-weight: 600;
   color: var(--app-ink);
 }

@@ -7,7 +7,7 @@
 }
 
 .reward-popup__eyebrow {
-  font-size: 0.72rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -68,7 +68,7 @@
 }
 
 .reward-popup__sub {
-  font-size: 0.78rem;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
   margin-top: 0.25rem;
 }
@@ -83,7 +83,7 @@
 
 .reward-popup__copy-sub {
   color: var(--app-muted);
-  font-size: 0.8rem;
+  font-size: var(--app-text-label);
 }
 
 .reward-popup__countdown {
@@ -108,7 +108,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.82rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   color: var(--app-gold);
 }
@@ -141,7 +141,7 @@
 }
 
 .reward-popup__deadline-line {
-  font-size: 0.76rem;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
@@ -161,7 +161,7 @@
   border: 1px solid color-mix(in srgb, var(--app-gold) 58%, transparent);
   background: color-mix(in srgb, var(--app-gold) 15%, var(--app-dark));
   color: var(--app-ink);
-  font-size: 0.78rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   white-space: nowrap;
   text-decoration: none;
@@ -192,7 +192,7 @@
   border: 1px solid color-mix(in srgb, var(--app-gold) 52%, transparent);
   background: color-mix(in srgb, var(--app-gold) 15%, var(--app-dark));
   color: var(--app-ink);
-  font-size: 0.8rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   text-decoration: none;
   font-variant-numeric: tabular-nums;
@@ -216,7 +216,7 @@
   border-radius: 0.45rem;
   background: var(--app-gold);
   color: var(--app-dark);
-  font-size: 0.75rem;
+  font-size: var(--app-text-label);
   font-weight: 800;
 }
 
@@ -275,12 +275,12 @@
 }
 
 .reward-banner__sub {
-  font-size: 0.78rem;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
 .reward-banner__body {
-  font-size: 0.82rem;
+  font-size: var(--app-text-label);
   color: var(--app-ink);
   line-height: 1.4;
 }
@@ -291,7 +291,7 @@
   gap: 0.35rem;
   padding: 0.25rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--app-text-label);
   font-weight: 700;
   white-space: nowrap;
   color: var(--app-gold);

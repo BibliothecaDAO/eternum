@@ -150,3 +150,18 @@ it("closes when the keyboard is put away and the field keeps the focus, and when
   await act(async () => field.blur());
   await vi.waitFor(() => expect(keyboard()).toEqual({ inset: "0px", open: null }));
 });
+
+it("brings the typed field's whole form, its verb under the field, into sight once as the keyboard opens", () => {
+  const form = document.createElement("form");
+  const name = document.createElement("input");
+  form.append(name, document.createElement("button"));
+  document.body.append(form);
+  const brought = vi.spyOn(form, "scrollIntoView");
+  act(() => name.focus());
+  act(() => visual.show(508));
+  expect(brought.mock.calls).toEqual([[{ block: "nearest" }]]);
+  act(() => visual.show(500));
+  act(() => visual.dispatchEvent(new Event("scroll")));
+  expect(brought).toHaveBeenCalledTimes(1);
+  form.remove();
+});

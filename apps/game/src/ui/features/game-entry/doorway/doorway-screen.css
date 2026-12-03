@@ -136,7 +136,7 @@
 }
 
 .doorway-progress__sub {
-  font-size: 0.75rem;
+  font-size: var(--app-text-label);
   color: var(--app-muted);
 }
 
