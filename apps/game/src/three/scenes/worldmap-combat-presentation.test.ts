@@ -159,8 +159,7 @@ describe("WorldmapCombatPresentation", () => {
     let told = false;
     void h.runtime.defeatOn(2).then(() => (told = true));
     h.runtime.update(0.01);
-    await new Promise((settled) => setTimeout(settled, 0));
-    expect(told).toBe(true);
+    await vi.waitFor(() => expect(told).toBe(true));
   });
 
   it("tells of a defeat its fight never plays, as when the map stops drawing mid-fight, within three seconds", async () => {

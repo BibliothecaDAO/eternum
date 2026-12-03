@@ -92,8 +92,6 @@ it("keeps chain time where Herald's head put it while a realm's production waits
   ]);
 
   expect(new ResourceManager(store, 7, 1).balanceWithProduction(HEAD_SECONDS, 23)?.balance).toBe(0);
-  await new Promise((settled) => setTimeout(settled, 0));
-
-  expect(Math.floor((useChainTimeStore.getState().nowMs ?? 0) / 1000)).toBe(HEAD_SECONDS);
+  await vi.waitFor(() => expect(Math.floor((useChainTimeStore.getState().nowMs ?? 0) / 1000)).toBe(HEAD_SECONDS));
   expect(getBlockTimestamp().currentBlockTimestamp).toBeLessThan(startsAt);
 });

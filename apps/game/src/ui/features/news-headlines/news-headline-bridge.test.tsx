@@ -44,8 +44,7 @@ it("announces the game's start as it begins, with nothing to press, and lets it 
 
     await act(async () => vi.advanceTimersByTime(HEADLINE_DISPLAY_MS));
     vi.useRealTimers();
-    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
-    expect(news()).toBeNull();
+    await vi.waitFor(() => expect(news()).toBeNull());
   } finally {
     await act(async () => root.unmount());
     host.remove();
