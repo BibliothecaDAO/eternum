@@ -16,6 +16,7 @@ import {
   ShapeGeometry,
   SphereGeometry,
   TorusGeometry,
+  Vector2,
   Vector3,
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
@@ -309,8 +310,8 @@ function ringSector(inner: number, outer: number, start: number, end: number): S
 function createPortalMaterial(look: PortalLook, portal: BufferGeometry): MeshStandardNodeMaterial {
   portal.computeBoundingBox();
   const bounds = portal.boundingBox!;
-  const centre = [(bounds.min.x + bounds.max.x) / 2, (bounds.min.y + bounds.max.y) / 2] as const;
-  const half = vec2((bounds.max.x - bounds.min.x) / 2, (bounds.max.y - bounds.min.y) / 2);
+  const centre = uniform(new Vector2((bounds.min.x + bounds.max.x) / 2, (bounds.min.y + bounds.max.y) / 2));
+  const half = uniform(new Vector2((bounds.max.x - bounds.min.x) / 2, (bounds.max.y - bounds.min.y) / 2));
   const material = new MeshStandardNodeMaterial({
     roughness: 1,
     metalness: 0,
@@ -319,17 +320,17 @@ function createPortalMaterial(look: PortalLook, portal: BufferGeometry): MeshSta
     depthWrite: false,
   });
   material.name = "Gate portal";
-  const offset = positionLocal.xy.sub(vec2(centre[0], centre[1]));
+  const offset = positionLocal.xy.sub(centre);
   const twist = mapAnimationTime.mul(0.7).add(offset.length().mul(4));
   const at = vec2(
     offset.x
       .mul(cos(twist))
       .sub(offset.y.mul(sin(twist)))
-      .add(centre[0]),
+      .add(centre.x),
     offset.x
       .mul(sin(twist))
       .add(offset.y.mul(cos(twist)))
-      .add(centre[1]),
+      .add(centre.y),
   );
   const rise = mapAnimationTime.mul(0.35);
   const flow = mx_fractal_noise_float(vec3(at.x.mul(3.2), at.y.mul(2.4).sub(rise), mapAnimationTime.mul(0.12)), 4)

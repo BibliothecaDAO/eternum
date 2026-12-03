@@ -2,6 +2,7 @@ import { layerName } from "@bibliothecadao/types";
 import {
   AdditiveBlending,
   Box3,
+  Color,
   Material,
   Matrix4,
   Mesh,
@@ -10,6 +11,7 @@ import {
   Texture,
   Vector3,
 } from "three";
+import type Node from "three/src/nodes/core/Node.js";
 import { describe, expect, it, vi } from "vitest";
 import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
@@ -29,6 +31,15 @@ function collectMeshes(root: ReturnType<typeof createSpireKit>["scene"]): Mesh[]
   });
   return meshes;
 }
+
+const uniformColoursOf = (mesh: Mesh): string => {
+  const colours: string[] = [];
+  (mesh.material as Material & { emissiveNode: Node }).emissiveNode.traverse((node) => {
+    const uniform = node as Node & { isUniformNode?: boolean; value?: unknown };
+    if (uniform.isUniformNode && uniform.value instanceof Color) colours.push(uniform.value.getHexString());
+  });
+  return colours.join(",");
+};
 
 describe("procedural dimensional spire kit", () => {
   it("exposes exactly Surface, Veil, and Hollow variants (no Deep Spire) with zero textures", () => {
@@ -79,7 +90,7 @@ describe("procedural dimensional spire kit", () => {
     }
   });
 
-  it("finishes its basalt, shares one shader per part across the layers and lights each layer's ground in its own colour", () => {
+  it("finishes its basalt, shares one shader per part across the layers, its ground light's included, and lights each layer's ground in its own colour", () => {
     const kits = SPIRE_LAYER_VARIANTS.map((layer) => collectMeshes(createSpireKit(layer).scene));
     for (const meshes of kits) {
       const basalt = meshes.find((mesh) => mesh.userData.spirePart === "spire")!
@@ -96,11 +107,9 @@ describe("procedural dimensional spire kit", () => {
     ]) {
       expect(new Set(kits.map((meshes) => sharedKey(meshes, find))).size).toBe(1);
     }
-    const groundShaders = kits.map(
-      (meshes) =>
-        compileWebGLShaders(meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!).fragmentShader,
-    );
-    expect(new Set(groundShaders).size).toBe(SPIRE_LAYER_VARIANTS.length);
+    const groundLights = kits.map((meshes) => meshes.find((mesh) => mesh.userData.spirePart === "ground-light")!);
+    expect(new Set(groundLights.map((mesh) => compileWebGLShaders(mesh).fragmentShader)).size).toBe(1);
+    expect(new Set(groundLights.map(uniformColoursOf)).size).toBe(SPIRE_LAYER_VARIANTS.length);
   });
 
   it("hovers its shard spire above the portal and lights its veins", () => {
