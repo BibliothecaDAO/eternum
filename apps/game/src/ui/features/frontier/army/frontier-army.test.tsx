@@ -176,6 +176,7 @@ it("spells what each sworn Oath grants in the panel, no hover needed", async () 
 });
 
 vi.mock("../relics/army-relic-slots", () => ({ ArmyRelicSlots: () => null }));
+vi.mock("../relics/army-fill-relics", () => ({ ArmyFillRelics: () => <span data-held-item="FillRelics" /> }));
 
 it("shows the army's captured Oath capacity rather than later home research", () => {
   selectArmy(12);
@@ -191,7 +192,7 @@ it("shows the army's captured Oath capacity rather than later home research", ()
   expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(0);
 });
 
-it("keeps Oath sockets on their own body row above the footer, and Refill in the stamina header, at ×0 when none are held", () => {
+it("keeps Oath sockets on their own body row above the footer, Refill in the stamina header at ×0 when none are held, and Fill Relics in the footer", () => {
   selectArmy(12);
   game.fragments = 0;
   game.refillsHeld = 0;
@@ -209,14 +210,17 @@ it("keeps Oath sockets on their own body row above the footer, and Refill in the
   expect(
     host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=shop]')
       ?.textContent,
-  ).toBe(SHOP_WORDS.refillItemShort(0));
+  ).toBe(SHOP_WORDS.itemShort("StaminaRefill", 0));
+  expect(host.querySelector("footer [data-held-item=FillRelics]")).not.toBeNull();
+  expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
 
   game.refillsHeld = 4;
   act(() => root.render(panel()));
   expect(
-    host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=use]'),
-  ).not.toBeNull();
-  expect(host.querySelector(".ui-window__foot [data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+    host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=use]')
+      ?.textContent,
+  ).toBe(SHOP_WORDS.itemShort("StaminaRefill", 4));
+  expect(host.querySelector("footer [data-held-item=StaminaRefill]")).toBeNull();
   expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")).toBeNull();
 });
 

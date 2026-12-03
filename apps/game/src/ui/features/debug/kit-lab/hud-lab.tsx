@@ -14,14 +14,7 @@ import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import {
-  ARMY_MANAGEMENT,
-  EVENTS_WORDS,
-  LINK_WALLET_FOR_LORDS,
-  priceRaised,
-  SHOP_WORDS,
-  YOU,
-} from "@/ui/design-system/kit/words";
+import { ARMY_MANAGEMENT, EVENTS_WORDS, LINK_WALLET_FOR_LORDS, priceRaised, YOU } from "@/ui/design-system/kit/words";
 import { readArmySlots } from "@/ui/features/frontier/hud/army-dock";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
@@ -858,13 +851,7 @@ const noop = () => undefined;
 
 const LabRefill = ({ held }: { held: number }) => {
   const press = heldItemPress(held, { useItem: true, shop: true });
-  return (
-    press && (
-      <HeldItemButton item="StaminaRefill" press={press} onUse={noop} onShop={noop}>
-        <span className="tabular-nums">{SHOP_WORDS.refillItemShort(press.held)}</span>
-      </HeldItemButton>
-    )
-  );
+  return press && <HeldItemButton item="StaminaRefill" press={press} onUse={noop} onShop={noop} />;
 };
 
 export const HudLab = () => {

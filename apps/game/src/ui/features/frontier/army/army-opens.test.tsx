@@ -161,7 +161,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await select(ARMY);
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")?.textContent).toBe(
-      SHOP_WORDS.refillItemShort(0),
+      SHOP_WORDS.itemShort("StaminaRefill", 0),
     );
     await act(async () => store.applyFacts([realmLords(40)] as never));
     expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
@@ -176,7 +176,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
       ] as never),
     );
     const refill = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-    expect(refill?.textContent).toBe(SHOP_WORDS.refillItemShort(2));
+    expect(refill?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 2));
     expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
   });

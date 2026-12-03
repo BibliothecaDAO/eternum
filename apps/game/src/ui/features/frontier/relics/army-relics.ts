@@ -47,7 +47,7 @@ export const readArmyRelics = (
 export const hasArmyRelics = (relics: ArmyRelics | null): relics is ArmyRelics =>
   relics !== null && (relics.running.length > 0 || relics.carriedCount > 0);
 
-export const emptyRelicSlotCount = (relics: ArmyRelics): number =>
+const emptyRelicSlotCount = (relics: ArmyRelics): number =>
   relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
 
 export const relicFillPress = (

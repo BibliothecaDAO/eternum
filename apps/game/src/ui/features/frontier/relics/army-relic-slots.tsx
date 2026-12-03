@@ -18,17 +18,7 @@ import { type Rank, RELIC_WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePickEffectBase } from "../pick-effect-text";
-import { useAccountItemCount } from "../value/shop-items";
-import { HeldItemButton, useHeldItemCommands } from "../shop/held-item";
-import { useShopOpener } from "../shop/shop-sheet";
-import {
-  ARMY_RELIC_MODELS,
-  emptyRelicSlotCount,
-  hasArmyRelics,
-  readArmyRelics,
-  relicFillPress,
-  type ArmyRelicSlot,
-} from "./army-relics";
+import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -49,24 +39,12 @@ const MERGE_BEAT_2_MS = 350;
 const MERGE_BEAT_3_MS = 800;
 const MOMENT_DURATION_MS = 4_500;
 
-export const ArmyRelicSlots = ({
-  explorerId,
-  ethereal,
-  readOnly = false,
-}: {
-  explorerId: number;
-  ethereal?: number;
-  readOnly?: boolean;
-}) => {
+export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) => {
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
-  const commands = useHeldItemCommands();
-  const openShop = useShopOpener();
-  const fillRelicsHeld = useAccountItemCount("FillRelics");
   const pickBase = usePickEffectBase(explorerId)();
   const switching = useInFlight("army", explorerId) !== undefined;
-  const filling = useInFlight("relics", explorerId) !== undefined;
   const gameId = configManager.getActiveGameId();
   const relics = readArmyRelics(setup.store, gameId, explorerId, now);
   const rules = setup.store.get("SliceRules", { game_id: gameId });
@@ -84,9 +62,6 @@ export const ArmyRelicSlots = ({
 
   const hasAnyRelics = hasArmyRelics(relics);
   if (readOnly && !hasAnyRelics) return null;
-
-  const emptySlotCount = emptyRelicSlotCount(relics);
-  const fillPress = readOnly ? null : relicFillPress(relics, commands, ethereal, fillRelicsHeld);
 
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??
@@ -108,17 +83,6 @@ export const ArmyRelicSlots = ({
       .then(playOnApplied("relic.chest"))
       .catch((error: unknown) => toast.failed(error, "Could not use the relic."));
   };
-
-  const fillEmptySlots = () =>
-    sendOnce("relics", explorerId, true, () =>
-      setup.systemCalls.use_item({
-        signer: account.account as unknown as Account,
-        itemKind: "FillRelics",
-        explorerId,
-      }),
-    )
-      .then(playOnApplied("relic.chest"))
-      .catch((error: unknown) => toast.failed(error, RELIC_WORDS.fillFailed));
 
   return (
     <section className="relic-dock" aria-label={RELIC_WORDS.title} data-army-relics>
@@ -143,21 +107,6 @@ export const ArmyRelicSlots = ({
           />
         ))}
       </div>
-      {fillPress && (
-        <div className="relic-dock__fill">
-          <HeldItemButton
-            item="FillRelics"
-            press={fillPress}
-            kind="primary"
-            disabled={switching || filling}
-            busy={filling ? RELIC_WORDS.filling : undefined}
-            onUse={fillEmptySlots}
-            onShop={() => openShop?.()}
-          >
-            {RELIC_WORDS.fillEmpty(emptySlotCount, fillPress.held)}
-          </HeldItemButton>
-        </div>
-      )}
       {!readOnly && moment && (
         <RelicCollectMoment
           moment={moment}

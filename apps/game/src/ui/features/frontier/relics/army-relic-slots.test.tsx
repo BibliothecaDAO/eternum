@@ -18,7 +18,7 @@ import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/stor
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { configManager, DEEP_DEPTH, readExpeditionRules } from "@bibliothecadao/eternum";
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
-import { RELIC_WORDS } from "@/ui/design-system/kit/words";
+import { RELIC_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 
 import { formatShortDuration } from "@bibliothecadao/types";
 import { OpeningProvider } from "../opening/opening-context";
@@ -29,6 +29,7 @@ import { sellingFragments } from "../../../../testing/frontier/fragments-fixture
 import { ArmyRelicSlots } from "./army-relic-slots";
 import { hasArmyRelics, readArmyRelics, relicFillPress } from "./army-relics";
 import { ShopOpener } from "../shop/shop-sheet";
+import { ArmyFillRelics } from "./army-fill-relics";
 import { relicDuration, relicSeconds } from "./relic-catalog";
 
 let root: ReturnType<typeof createRoot> | null = null;
@@ -77,7 +78,8 @@ const draw = (store: ReturnType<typeof armyWithRelics>, ethereal?: number, openS
           value={{ store, systemCalls: { apply_relic: apply, use_item: useItem } } as unknown as GameClientSetup}
           account={{ address: "0x111", account: { address: "0x111" } } as never}
         >
-          <ArmyRelicSlots explorerId={201} ethereal={ethereal} />
+          <ArmyRelicSlots explorerId={201} />
+          <ArmyFillRelics explorerId={201} ethereal={ethereal} />
         </GameProvider>
       </ShopOpener.Provider>,
     ),
@@ -324,7 +326,7 @@ it("never labels a carried relic slot as Empty when SliceRules duration is not y
   expect(stamina.querySelector("[data-relic-empty-duration]")?.textContent).toBe(RELIC_WORDS.empty);
 });
 
-it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(FillRelics), and hides in Deep", async () => {
+it("offers Fill Relics in one tap even when 0 relics are carried, calls use_item(FillRelics), and hides in the Deep", async () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
@@ -342,7 +344,7 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   ] as never);
   const { host, useItem } = draw(store as never);
   const fillButton = host.querySelector<HTMLButtonElement>("[data-held-item=FillRelics][data-held-item-press=use]");
-  expect(fillButton?.textContent).toBe(RELIC_WORDS.fillEmpty(5, 2));
+  expect(fillButton?.textContent).toBe(SHOP_WORDS.itemShort("FillRelics", 2));
   await act(async () => fillButton!.click());
   expect(useItem).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "FillRelics", explorerId: 201 }));
 
@@ -356,7 +358,7 @@ it("offers 1-tap Fill Relics even when 0 relics are carried, calls use_item(Fill
   expect(sealOnly.host.querySelector("[data-held-item=FillRelics][data-held-item-press=use]")).toBeNull();
 });
 
-it("shows Fill ×0 with empty slots and none held, opening the shop instead of using one, and hides it read-only or while the account is unknown", async () => {
+it("shows Fill ×0 with empty slots and none held, opening the shop instead of using one, and hides it while the account is unknown", async () => {
   const { store } = campBeside();
   configManager.setActiveGame(1);
   store.applyFacts([
@@ -370,27 +372,10 @@ it("shows Fill ×0 with empty slots and none held, opening the shop instead of u
   const openShop = vi.fn();
   const { host, useItem } = draw(store as never, undefined, openShop);
   const zero = host.querySelector<HTMLButtonElement>("[data-held-item=FillRelics][data-held-item-press=shop]");
-  expect(zero?.textContent).toBe(RELIC_WORDS.fillEmpty(5, 0));
+  expect(zero?.textContent).toBe(SHOP_WORDS.itemShort("FillRelics", 0));
   await act(async () => zero!.click());
   expect(openShop).toHaveBeenCalledOnce();
   expect(useItem).not.toHaveBeenCalled();
-
-  act(() => root?.unmount());
-  const inspected = document.createElement("div");
-  root = createRoot(inspected);
-  act(() =>
-    root!.render(
-      <ShopOpener.Provider value={openShop}>
-        <GameProvider
-          value={{ store, systemCalls: { apply_relic: vi.fn(), use_item: useItem } } as unknown as GameClientSetup}
-          account={{ address: "0x111", account: { address: "0x111" } } as never}
-        >
-          <ArmyRelicSlots explorerId={201} readOnly />
-        </GameProvider>
-      </ShopOpener.Provider>,
-    ),
-  );
-  expect(inspected.querySelector("[data-held-item]")).toBeNull();
 
   act(() => root?.unmount());
   const unknown = document.createElement("div");
@@ -403,6 +388,7 @@ it("shows Fill ×0 with empty slots and none held, opening the shop instead of u
           account={{ account: null } as never}
         >
           <ArmyRelicSlots explorerId={201} />
+          <ArmyFillRelics explorerId={201} />
         </GameProvider>
       </ShopOpener.Provider>,
     ),
@@ -458,6 +444,7 @@ it("shows the 5 empty relic slots before FillRelics arrives and unlocks the reli
     return (
       <OpeningProvider opened={opened}>
         <ArmyRelicSlots explorerId={201} />
+        <ArmyFillRelics explorerId={201} />
       </OpeningProvider>
     );
   };
@@ -493,7 +480,7 @@ it("shows the 5 empty relic slots before FillRelics arrives and unlocks the reli
   expect((lastOpened as Set<string>).has("relic")).toBe(true);
   expect(host.querySelector("[data-army-relics]")).not.toBeNull();
   const fillButton = host.querySelector<HTMLButtonElement>("[data-held-item=FillRelics][data-held-item-press=use]");
-  expect(fillButton?.textContent).toBe(RELIC_WORDS.fillEmpty(5, 11));
+  expect(fillButton?.textContent).toBe(SHOP_WORDS.itemShort("FillRelics", 11));
   await act(async () => fillButton!.click());
   expect(useItem).toHaveBeenCalledWith(expect.objectContaining({ itemKind: "FillRelics", explorerId: 201 }));
 });
@@ -540,5 +527,4 @@ it("shows readOnly relics on inspected armies even before the viewer unlocks rel
   );
   expect(host.querySelector("[data-army-relics]")).not.toBeNull();
   expect(host.querySelector('[data-relic-running="Ward"]')?.textContent).toBe("30m");
-  expect(host.querySelector("[data-held-item=FillRelics][data-held-item-press=use]")).toBeNull();
 });

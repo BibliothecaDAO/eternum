@@ -81,7 +81,7 @@ const render = (
 it("uses one held Stamina Refill in a single tap with a compact kit button", async () => {
   const { useItem } = render(3, army());
   const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-  expect(button?.textContent).toBe(SHOP_WORDS.refillItemShort(3));
+  expect(button?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 3));
   expect(button?.disabled).toBe(false);
   await act(async () => button!.click());
   expect(useItem).toHaveBeenCalledOnce();
@@ -92,7 +92,7 @@ it("shows Refill ×0 when none is held, and its press opens the shop instead of 
   const { useItem, openShop } = render(0, army());
   expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
   const zero = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]");
-  expect(zero?.textContent).toBe(SHOP_WORDS.refillItemShort(0));
+  expect(zero?.textContent).toBe(SHOP_WORDS.itemShort("StaminaRefill", 0));
   await act(async () => zero!.click());
   expect(openShop).toHaveBeenCalledOnce();
   expect(useItem).not.toHaveBeenCalled();

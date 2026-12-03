@@ -12,6 +12,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { armyStaminaCosts, troopFigures, type ArmyStaminaCosts } from "../deploy/troop-figures";
 import { useArmyStamina, useOrderAt } from "../hud/army-order";
 import { type DockArmy, type InspectedOtherArmy, useDockArmies } from "../hud/dock-armies";
+import { ArmyFillRelics } from "../relics/army-fill-relics";
 import { ArmyRelicSlots } from "../relics/army-relic-slots";
 import { useApproachTile } from "../sites/approach";
 import { useFightRefusal } from "../sites/fight-refusal";
@@ -155,6 +156,7 @@ const OwnArmyFoot = ({ army, onDelete }: { army: DockArmy; onDelete: () => void 
   return (
     <HudWindowFoot>
       <span className="army-foot__verbs">
+        <ArmyFillRelics explorerId={army.explorerId} ethereal={army.ethereal} />
         {spire}
         <ArmyDeleteButton army={army} onPress={onDelete} />
       </span>
@@ -202,7 +204,7 @@ const ArmyPanel = ({
       />
       <ArmyOathSockets explorerId={army.explorerId} readOnly={!isOwn} />
       <ArmyOathEffects explorerId={army.explorerId} />
-      <ArmyRelicSlots explorerId={army.explorerId} ethereal={army.ethereal} readOnly={!isOwn} />
+      <ArmyRelicSlots explorerId={army.explorerId} readOnly={!isOwn} />
       {receipt}
       {combat?.arena}
       {isOwn && deleting && <ArmyDeleteConfirm army={army} onCancel={() => setDeleting(false)} onDeleted={onClose} />}

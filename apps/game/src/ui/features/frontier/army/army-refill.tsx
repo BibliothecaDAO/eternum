@@ -3,7 +3,7 @@ import { DEEP_DEPTH } from "@bibliothecadao/eternum";
 import { useGame } from "@/hooks/context/game-context";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { toast } from "@/ui/features/event-feed/notify";
-import { REFILLING, REFILL_FAILED, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { REFILLING, REFILL_FAILED } from "@/ui/design-system/kit/words";
 
 import type { DockArmy } from "../hud/dock-armies";
 import { useAccountItemCount } from "../value/shop-items";
@@ -49,8 +49,6 @@ export const ArmyRefill = ({ army }: { army: DockArmy }) => {
       busy={sending ? REFILLING : undefined}
       onUse={useRefill}
       onShop={() => openShop?.()}
-    >
-      <span className="tabular-nums">{SHOP_WORDS.refillItemShort(press.held)}</span>
-    </HeldItemButton>
+    />
   );
 };
