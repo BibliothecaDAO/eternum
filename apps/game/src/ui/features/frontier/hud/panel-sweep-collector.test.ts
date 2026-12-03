@@ -59,7 +59,7 @@ describe("panel sweep in-browser collector", () => {
             </div>
           </div>
           <span class="army-foot__verbs">
-            <button type="button" data-use-stamina-refill="">Use Refill</button>
+            <button type="button" data-held-item="StaminaRefill" data-held-item-press="use">Use Refill</button>
             <button type="button" aria-label="Remove">X</button>
           </span>
         </div>
@@ -71,7 +71,7 @@ describe("panel sweep in-browser collector", () => {
     const oaths = document.querySelector("[data-oath-slots]")!;
     const openSlot = document.querySelector("[data-oath-slots] button")!;
     const verbs = document.querySelector(".army-foot__verbs")!;
-    const refill = document.querySelector("[data-use-stamina-refill]")!;
+    const refill = document.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")!;
     const remove = document.querySelector('button[aria-label="Remove"]')!;
 
     setRect(sheet, 1080, 120, 340, 260);

@@ -11,21 +11,22 @@ import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useStreamedStoryEvents } from "@/hooks/store/use-story-events-store";
-import { RELIC_KINDS, relicMeaning, shopItemMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
+import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudTier } from "@/ui/design-system/kit/hud-elements";
 import { type Rank, RELIC_WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePickEffectBase } from "../pick-effect-text";
-import { useFragmentCommandEnabled } from "../value/fragments";
 import { useAccountItemCount } from "../value/shop-items";
+import { HeldItemButton, useHeldItemCommands } from "../shop/held-item";
+import { useShopOpener } from "../shop/shop-sheet";
 import {
   ARMY_RELIC_MODELS,
-  canFillArmyRelics,
   emptyRelicSlotCount,
   hasArmyRelics,
   readArmyRelics,
+  relicFillPress,
   type ArmyRelicSlot,
 } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
@@ -60,7 +61,8 @@ export const ArmyRelicSlots = ({
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
-  const canUseItem = useFragmentCommandEnabled("UseItem");
+  const commands = useHeldItemCommands();
+  const openShop = useShopOpener();
   const fillRelicsHeld = useAccountItemCount("FillRelics");
   const pickBase = usePickEffectBase(explorerId)();
   const switching = useInFlight("army", explorerId) !== undefined;
@@ -84,7 +86,7 @@ export const ArmyRelicSlots = ({
   if (readOnly && !hasAnyRelics) return null;
 
   const emptySlotCount = emptyRelicSlotCount(relics);
-  const canFillRelics = !readOnly && canFillArmyRelics(relics, canUseItem, ethereal, fillRelicsHeld);
+  const fillPress = readOnly ? null : relicFillPress(relics, commands, ethereal, fillRelicsHeld);
 
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??
@@ -141,19 +143,19 @@ export const ArmyRelicSlots = ({
           />
         ))}
       </div>
-      {canFillRelics && (
+      {fillPress && (
         <div className="relic-dock__fill">
-          <HudButton
+          <HeldItemButton
+            item="FillRelics"
+            press={fillPress}
             kind="primary"
-            size="sm"
-            icon={shopItemMeaning("FillRelics")}
-            data-use-fill-relics=""
             disabled={switching || filling}
             busy={filling ? RELIC_WORDS.filling : undefined}
-            onClick={fillEmptySlots}
+            onUse={fillEmptySlots}
+            onShop={() => openShop?.()}
           >
-            {RELIC_WORDS.fillEmpty(emptySlotCount, fillRelicsHeld)}
-          </HudButton>
+            {RELIC_WORDS.fillEmpty(emptySlotCount, fillPress.held)}
+          </HeldItemButton>
         </div>
       )}
       {!readOnly && moment && (

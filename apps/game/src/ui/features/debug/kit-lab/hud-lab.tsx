@@ -14,7 +14,14 @@ import { useGame } from "@/hooks/context/game-context";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon } from "@/ui/design-system/home-icons";
 import { HudIconButton, HudSheet, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_MANAGEMENT, EVENTS_WORDS, LINK_WALLET_FOR_LORDS, priceRaised, YOU } from "@/ui/design-system/kit/words";
+import {
+  ARMY_MANAGEMENT,
+  EVENTS_WORDS,
+  LINK_WALLET_FOR_LORDS,
+  priceRaised,
+  SHOP_WORDS,
+  YOU,
+} from "@/ui/design-system/kit/words";
 import { readArmySlots } from "@/ui/features/frontier/hud/army-dock";
 import { armyName } from "@/ui/features/frontier/hud/dock-armies";
 import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "@/ui/features/frontier/hud/army-row";
@@ -82,7 +89,8 @@ import { OPENING_RULES } from "@/ui/features/frontier/opening/opening-fixtures";
 import { AspectEmissaryDock } from "@/ui/features/frontier/tutorial/aspect-emissary-dock";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
-import { RefillButton } from "@/ui/features/frontier/army/refill";
+import { HeldItemButton } from "@/ui/features/frontier/shop/held-item";
+import { heldItemPress } from "@/ui/features/frontier/shop/held-item-press";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
 import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
@@ -848,6 +856,17 @@ export const HUD_LAB_STATES = Object.keys(STATES);
 const SLOTS = 4;
 const noop = () => undefined;
 
+const LabRefill = ({ held }: { held: number }) => {
+  const press = heldItemPress(held, { useItem: true, shop: true });
+  return (
+    press && (
+      <HeldItemButton item="StaminaRefill" press={press} onUse={noop} onShop={noop}>
+        <span className="tabular-nums">{SHOP_WORDS.refillItemShort(press.held)}</span>
+      </HeldItemButton>
+    )
+  );
+};
+
 export const HudLab = () => {
   const { state = "idle" } = useParams();
   const lab: LabState = STATES[state as keyof typeof STATES] ?? STATES.idle;
@@ -958,11 +977,7 @@ export const HudLab = () => {
             {lab.order && !desktop && (
               <OrderBar
                 {...lab.order}
-                refill={
-                  lab.refill === undefined ? undefined : (
-                    <RefillButton held={lab.refill} onRefill={noop} onShop={noop} />
-                  )
-                }
+                refill={lab.refill === undefined ? undefined : <LabRefill held={lab.refill} />}
                 onCancel={noop}
                 onGo={noop}
               />
@@ -1146,7 +1161,7 @@ const LabPicked = ({ lab }: { lab: LabState }) => {
     <PickedArmy
       army={army}
       oaths={<OathSockets oaths={[]} slots={2} />}
-      refill={<RefillButton held={fragments > 0 ? 2 : 0} onRefill={noop} onShop={noop} />}
+      refill={<LabRefill held={fragments > 0 ? 2 : 0} />}
       onDetails={noop}
       onClose={noop}
     />
@@ -1187,10 +1202,7 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const base = VETERAN_ARMY;
   const stamina = base.stamina ? { ...base.stamina, current: army.stamina ?? base.stamina.current } : undefined;
   const view = { ...base, stamina, ethereal: army.ethereal };
-  const refill =
-    army.fragments === undefined ? undefined : (
-      <RefillButton held={army.fragments > 0 ? 2 : 0} onRefill={noop} onShop={noop} />
-    );
+  const refill = army.fragments === undefined ? undefined : <LabRefill held={army.fragments > 0 ? 2 : 0} />;
   return (
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
       <ArmyDetail army={view} refill={refill} />

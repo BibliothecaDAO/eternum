@@ -159,10 +159,12 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
-    expect(host.querySelector("[data-shop-stamina-refill]")?.textContent).toBe(SHOP_WORDS.refillItemShort(0));
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")?.textContent).toBe(
+      SHOP_WORDS.refillItemShort(0),
+    );
     await act(async () => store.applyFacts([realmLords(40)] as never));
-    expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
     const player = [...store.rows("Structure")].find((structure) => structure.base.category === 1)!.owner;
     await act(async () =>
       store.applyFacts([
@@ -173,7 +175,7 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
         },
       ] as never),
     );
-    const refill = host.querySelector<HTMLButtonElement>("[data-use-stamina-refill]");
+    const refill = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
     expect(refill?.textContent).toBe(SHOP_WORDS.refillItemShort(2));
     expect(refill?.disabled).toBe(false);
     expect(host.querySelector("[data-kit-sheet]")).toBeNull();
@@ -183,7 +185,9 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     const store = await renderHud();
     await act(async () => store.applyFacts(sellingFragments(store) as never));
     await select(ARMY);
-    await act(async () => host.querySelector<HTMLButtonElement>("[data-shop-stamina-refill]")!.click());
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]")!.click(),
+    );
     expect(document.querySelector("[data-kit-sheet]")?.getAttribute("aria-label")).toBe(SHOP_WORDS.title);
   });
 

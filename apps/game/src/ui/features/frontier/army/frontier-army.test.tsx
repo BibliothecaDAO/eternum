@@ -205,16 +205,19 @@ it("keeps Oath sockets on their own body row above the footer, and Refill in the
   expect(host.querySelector(".ui-frame__body > [data-oath-slots]")).not.toBeNull();
   expect(host.querySelector(".ui-window__foot [data-oath-slots]")).toBeNull();
   expect(host.querySelector(".ui-window__foot .ui-actions__note")?.childNodes).toHaveLength(0);
-  expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
-  expect(host.querySelector('[data-army-step="stats"] [data-shop-stamina-refill]')?.textContent).toBe(
-    SHOP_WORDS.refillItemShort(0),
-  );
+  expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+  expect(
+    host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=shop]')
+      ?.textContent,
+  ).toBe(SHOP_WORDS.refillItemShort(0));
 
   game.refillsHeld = 4;
   act(() => root.render(panel()));
-  expect(host.querySelector('[data-army-step="stats"] [data-use-stamina-refill]')).not.toBeNull();
-  expect(host.querySelector(".ui-window__foot [data-use-stamina-refill]")).toBeNull();
-  expect(host.querySelector("[data-shop-stamina-refill]")).toBeNull();
+  expect(
+    host.querySelector('[data-army-step="stats"] [data-held-item=StaminaRefill][data-held-item-press=use]'),
+  ).not.toBeNull();
+  expect(host.querySelector(".ui-window__foot [data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
+  expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=shop]")).toBeNull();
 });
 
 it("draws each offered Oath with its Order crest, effect line and the army's slot in the head, without job colours", async () => {

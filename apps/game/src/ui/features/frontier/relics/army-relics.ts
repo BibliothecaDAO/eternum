@@ -3,6 +3,8 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 import { RELIC_KINDS, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 
+import { heldItemPress, type HeldItemCommands } from "../shop/held-item-press";
+
 export const ARMY_RELIC_MODELS = ["ArmyRelics", "ArmyRelicEffect", "SliceRules"] as const;
 
 export type ArmyRelicSlot = {
@@ -48,10 +50,12 @@ export const hasArmyRelics = (relics: ArmyRelics | null): relics is ArmyRelics =
 export const emptyRelicSlotCount = (relics: ArmyRelics): number =>
   relics.byKind.filter((slot) => slot.carriedRank === 0 && slot.active === null).length;
 
-export const canFillArmyRelics = (
+export const relicFillPress = (
   relics: ArmyRelics | null,
-  canUseItem: boolean,
+  commands: HeldItemCommands,
   ethereal: number | undefined,
-  fillRelicsHeld: number,
-): boolean =>
-  relics !== null && canUseItem && ethereal !== DEEP_DEPTH && fillRelicsHeld > 0 && emptyRelicSlotCount(relics) > 0;
+  fillRelicsHeld: number | undefined,
+) =>
+  relics !== null && ethereal !== DEEP_DEPTH && emptyRelicSlotCount(relics) > 0
+    ? heldItemPress(fillRelicsHeld, commands)
+    : null;
