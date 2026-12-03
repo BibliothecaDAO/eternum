@@ -20,6 +20,7 @@ import {
   readBiomesLabSettings,
   writeBiomesLabSettings,
 } from "./biomes-lab-catalog";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("the biomes lab shows every member of each catalog", () => {
   it("offers the four layers, every biome and every troop at every tier", () => {
@@ -65,18 +66,17 @@ describe("the biomes lab's ground", () => {
 
   it("draws each layer's surface and hides only the border under the mist", () => {
     const surface = biomesLabTerrainRequest(DEFAULT_BIOMES_LAB_SETTINGS);
-    expect(surface.cells.every((cell) => cell.surfacePresentation === undefined && cell.explored)).toBe(true);
+    expect(surface.cells.every((cell) => cell.surfacePresentation === undefined && isExploredCell(cell))).toBe(true);
     const hollow = biomesLabTerrainRequest({ ...DEFAULT_BIOMES_LAB_SETTINGS, layer: 2 });
     expect(new Set(hollow.cells.map((cell) => cell.surfacePresentation))).toEqual(new Set([2]));
     const deep = biomesLabTerrainRequest({ ...DEFAULT_BIOMES_LAB_SETTINGS, layer: 3, mist: true });
     expect(deep.cells.every((cell) => cell.surfacePresentation === "deep" && cell.deepZone === "field")).toBe(true);
-    expect(deep.cells.find((cell) => cell.col === 0 && cell.row === 0)?.explored).toBe(true);
+    expect(isExploredCell(deep.cells.find((cell) => cell.col === 0 && cell.row === 0))).toBe(true);
     expect(deep.cells.find((cell) => cell.col === 15 && cell.row === 0)).toMatchObject({
-      explored: false,
       biome: null,
       previewBiome: BiomeType.TemperateDeciduousForest,
     });
-    for (const cell of [...deep.cells, ...deep.halo]) expect(cell.explored).toBe(cell.biome !== null);
+    for (const cell of [...deep.cells, ...deep.halo]) expect(isExploredCell(cell)).toBe(cell.biome !== null);
     expect(new Set([surface.pageKey, hollow.pageKey, deep.pageKey]).size).toBe(3);
   });
 });

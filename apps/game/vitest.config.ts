@@ -36,6 +36,7 @@ export default defineConfig({
     // what it loaded until the worker ends, so a worker past the limit is replaced (4 workers peaked at 10.6 GB
     // summed RSS without it, 6.8 GB with it).
     reporters: ["default", new FileTimeBudget()],
+    sequence: { shuffle: { files: false, tests: true }, seed: 1 },
     pool: "vmThreads",
     server: { deps: { inline: [/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?three\//] } },
     poolMatchGlobs: NODE_TEST_FILES.map((glob): [string, "threads"] => [path.join(__dirname, glob), "threads"]),

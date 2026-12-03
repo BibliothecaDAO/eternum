@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const identity = vi.hoisted(() => ({
   read: vi.fn(),
@@ -23,8 +23,6 @@ vi.mock("./identity-session", () => {
   };
 });
 
-import { noteDefaultWallet, useDefaultWallet } from "./default-wallet";
-
 const WALLET = {
   address: "0x123",
   credentialId: "c",
@@ -33,6 +31,8 @@ const WALLET = {
   rpId: "realms.test",
 };
 
+let noteDefaultWallet: typeof import("./default-wallet").noteDefaultWallet;
+let useDefaultWallet: typeof import("./default-wallet").useDefaultWallet;
 let seen: ReturnType<typeof useDefaultWallet>;
 const Probe = () => {
   seen = useDefaultWallet();
@@ -47,8 +47,14 @@ const unmount = async () => {
   await act(async () => root?.unmount());
   root = undefined;
 };
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.resetModules();
+  ({ noteDefaultWallet, useDefaultWallet } = await import("./default-wallet"));
+});
 afterEach(async () => {
   await unmount();
+  vi.useRealTimers();
   identity.status = "signed-in";
   identity.read.mockReset();
 });
@@ -66,7 +72,6 @@ it("keeps wallet unknown while identity is loading instead of reporting no walle
 });
 
 it("reads again by itself a while after a failure, so the wallet arrives without a reload", async () => {
-  vi.useFakeTimers();
   identity.realmsId = "0xd";
   identity.read.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(WALLET);
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -78,11 +83,9 @@ it("reads again by itself a while after a failure, so the wallet arrives without
   expect(identity.read).toHaveBeenCalledTimes(2);
   expect(seen).toMatchObject({ wallet: WALLET, failed: false });
   logged.mockRestore();
-  vi.useRealTimers();
 });
 
 it("tries again the read of the account signed in when the retry comes, not the one that failed first", async () => {
-  vi.useFakeTimers();
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   identity.realmsId = "0xe";
   identity.read.mockRejectedValueOnce(new Error("timeout"));
@@ -97,7 +100,6 @@ it("tries again the read of the account signed in when the retry comes, not the 
   });
   expect(seen).toMatchObject({ wallet: WALLET, failed: false });
   logged.mockRestore();
-  vi.useRealTimers();
 });
 
 it("keeps a failed read unknown, never none, and reads again when a surface mounts", async () => {

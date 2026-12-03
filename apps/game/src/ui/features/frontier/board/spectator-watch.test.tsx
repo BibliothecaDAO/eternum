@@ -41,6 +41,8 @@ const mounted = () => {
 
 describe("a spectator", () => {
   it("watches the season's leader, while a signed-in player is never moved", () => {
+    resetEntryDestination();
+    startVisit.mockClear();
     useAccountStore.setState({ account: { address: "0x111" } as never });
     mount()();
     expect(startVisit).not.toHaveBeenCalled();

@@ -18,6 +18,7 @@ import { LAYER_BIOMES, LAYER_BIOME_LOOKS, layerBiomeAt } from "./layer-biomes";
 import { TERRAIN_ARMY_ROUTE_HALF_WIDTH } from "./terrain-army-clearance";
 import { getLayerPropBiomes, prepareTerrainPropInstances, resolveEffectiveTerrainPropDensity } from "./terrain-props";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("terrain prop placement", () => {
   it("keeps stable prop bases off army destinations and center-to-neighbor routes", () => {
@@ -58,7 +59,7 @@ describe("terrain prop placement", () => {
     const cells = [
       cell(0, 0, BiomeType.TropicalRainForest, true),
       cell(1, 0, BiomeType.Ocean),
-      { ...cell(2, 0, BiomeType.Grassland), biome: null, explored: false },
+      { ...cell(2, 0, BiomeType.Grassland), biome: null },
     ];
     const page = request(cells);
 
@@ -237,8 +238,7 @@ describe("terrain prop placement", () => {
   it("grows layer flora only on explored layer hexes, lit by the glow of each hex's layer biome", () => {
     const cells = block(12, BiomeType.Taiga).map((entry) => {
       if (entry.row < -2) return { ...entry, surfacePresentation: 2 as const };
-      if (entry.row < 0)
-        return { ...entry, surfacePresentation: 2 as const, explored: false, biome: null, previewBiome: null };
+      if (entry.row < 0) return { ...entry, surfacePresentation: 2 as const, biome: null, previewBiome: null };
       if (entry.row < 2) return { ...entry, surfacePresentation: 1 as const };
       return entry;
     });
@@ -250,7 +250,7 @@ describe("terrain prop placement", () => {
       expect(layerProps.length).toBeGreaterThan(0);
       for (const prop of props) {
         const owner = byKey.get(`${prop.ownerCol}:${prop.ownerRow}`)!;
-        expect(owner.explored).toBe(true);
+        expect(isExploredCell(owner)).toBe(true);
         if (!isLayerProp(prop.archetype)) {
           expect(owner.surfacePresentation).toBeUndefined();
           continue;
@@ -446,7 +446,7 @@ function seededRequest(cells: TerrainCellInput[], pageKey: string, seed: number)
   };
 }
 function cell(col: number, row: number, biome: BiomeType, occupied = false): TerrainCellInput {
-  return { biome, col, explored: true, occupied, previewBiome: biome, row };
+  return { biome, col, occupied, previewBiome: biome, row };
 }
 
 function request(cells: TerrainCellInput[], pageKey = "props", halo: TerrainCellInput[] = []): TerrainPageRequest {

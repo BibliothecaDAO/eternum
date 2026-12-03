@@ -23,6 +23,7 @@ import { prepareTerrainPage } from "./terrain-page-builder";
 import { LAYER_PROP_IDS } from "./terrain-prop-catalog";
 import { TerrainPropPools } from "./terrain-prop-pools";
 import type { TerrainCellInput } from "./terrain-types";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 vi.mock("./terrain-prop-asset-cache", async () => {
   const { createTerrainPropCatalogFixture } = await import("./verification/terrain-prop-catalog-fixture");
@@ -38,7 +39,7 @@ describe("ProceduralTerrain", () => {
       col,
       surfacePresentation,
     }));
-    cells.push({ ...cells[0], col: 5, explored: false, biome: null });
+    cells.push({ ...cells[0], col: 5, biome: null });
     const frontier = prepareTerrainPage({ ...source, cells });
     const eternum = prepareTerrainPage({ ...source, pageKey: "alt", surfacePresentation: "ethereal" });
     terrain.present([frontier, eternum]);
@@ -111,7 +112,6 @@ describe("ProceduralTerrain", () => {
           cells: Array.from({ length: 144 }, (_, index) => ({
             biome: BiomeType.Grassland,
             previewBiome: BiomeType.Grassland,
-            explored: true,
             occupied: index % 17 === 0,
             col: pageCol * 12 + (index % 12),
             row: pageRow * 12 + Math.floor(index / 12),
@@ -381,7 +381,7 @@ describe("ProceduralTerrain", () => {
     const replacement = prepareTerrainPage(request(BiomeType.Taiga, false));
     const added = prepareTerrainPage({
       ...request(BiomeType.Beach, false),
-      cells: [{ biome: null, col: 10, explored: false, occupied: false, previewBiome: BiomeType.Beach, row: 0 }],
+      cells: [{ biome: null, col: 10, occupied: false, previewBiome: BiomeType.Beach, row: 0 }],
       pageKey: "added",
     });
     const setPage = TerrainFogField.prototype.setPage;
@@ -532,7 +532,7 @@ describe("ProceduralTerrain", () => {
         {
           biome: BiomeType.Grassland,
           col: 1,
-          explored: true,
+
           occupied: false,
           previewBiome: BiomeType.Grassland,
           row: 0,
@@ -642,7 +642,7 @@ describe("ProceduralTerrain", () => {
 
 function request(biome: BiomeType, occupied: boolean) {
   return {
-    cells: [{ biome, col: 0, explored: true, occupied, previewBiome: biome, row: 0 }],
+    cells: [{ biome, col: 0, occupied, previewBiome: biome, row: 0 }],
     climate: NEUTRAL_BIOME_CLIMATE,
     halo: [],
     mapCenter: 0,
@@ -656,7 +656,7 @@ function request(biome: BiomeType, occupied: boolean) {
 function unknownRequest() {
   return {
     ...request(BiomeType.None, false),
-    cells: [{ biome: null, col: 0, explored: false, occupied: false, previewBiome: BiomeType.Grassland, row: 0 }],
+    cells: [{ biome: null, col: 0, occupied: false, previewBiome: BiomeType.Grassland, row: 0 }],
   };
 }
 
@@ -666,7 +666,7 @@ function forestRequest() {
     ...source,
     cells: source.cells.map((cell) => ({
       ...cell,
-      biome: cell.explored ? BiomeType.TemperateRainForest : null,
+      biome: isExploredCell(cell) ? BiomeType.TemperateRainForest : null,
       previewBiome: BiomeType.TemperateRainForest,
     })),
   };
@@ -684,7 +684,6 @@ function blockRequest(pageKey: string, minCol: number, options: { exploredCell?:
       cells.push({
         biome: explored ? BiomeType.Grassland : null,
         col,
-        explored,
         occupied: false,
         previewBiome: BiomeType.Grassland,
         row,

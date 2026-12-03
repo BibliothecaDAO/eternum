@@ -61,7 +61,6 @@ describe("local plant density", () => {
     const cells = getLocalHexDisk({ col: 0, row: 0 }, 10).map(({ col, row }) => ({
       biome: BiomeType.Taiga,
       col,
-      explored: true,
       occupied: false,
       previewBiome: BiomeType.Taiga,
       row,
@@ -107,7 +106,6 @@ describe("a realm's walled ground", () => {
     const cells = getLocalHexDisk(castle, 10).map(({ col, row }) => ({
       biome: BiomeType.Taiga,
       col,
-      explored: true,
       occupied: col === castle.col && row === castle.row,
       previewBiome: BiomeType.Taiga,
       row,

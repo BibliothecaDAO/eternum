@@ -586,5 +586,6 @@ describe("bane collection", () => {
     await act(async () => collect()!.click());
     await act(async () => confirm()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
+    await act(async () => game.finish());
   });
 });

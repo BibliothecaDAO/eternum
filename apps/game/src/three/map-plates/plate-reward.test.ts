@@ -194,6 +194,7 @@ describe("what a plate says taking a camp or a rift gives", () => {
 
   it("says what a Blitz camp or Essence Rift holds: a camp's Labor, a rift's Essence; nothing else holds", () => {
     vi.spyOn(configManager, "getActiveGameId").mockReturnValue(GAME);
+    vi.spyOn(configManager, "isFrontier").mockReturnValue(false);
     setBlockTimestampSource(() => 1_000);
     const held = vi
       .spyOn(ResourceManager.prototype, "balanceWithProduction")

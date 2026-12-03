@@ -103,7 +103,7 @@ const serve = (
   page: { messages: unknown[]; nextCursor: string | null } = { messages: [...HISTORY].reverse(), nextCursor: null },
 ) =>
   vi.fn(async (input: string | URL) => {
-    const { pathname } = new URL(String(input));
+    const { pathname } = new URL(String(input), window.location.href);
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
     if (pathname === `/api/chat/dm/threads/${THREAD}/messages`) return json(page);
     if (pathname === "/api/chat/blocks") return json({ blocked: [], version: 0 });
@@ -412,11 +412,13 @@ describe("zone history auto-loads on join while chat is closed", () => {
   const stripText = () => host.querySelector('[aria-label="Chat strip"] .truncate')?.textContent;
   const stripButton = () => host.querySelector<HTMLButtonElement>('button[aria-label="Chat strip"]')!;
   const worldRequests = (fetchSpy: ReturnType<typeof vi.fn>) =>
-    fetchSpy.mock.calls.map(([input]) => new URL(String(input))).filter((url) => url.pathname === "/api/chat/world");
+    fetchSpy.mock.calls
+      .map(([input]) => new URL(String(input), window.location.href))
+      .filter((url) => url.pathname === "/api/chat/world");
 
   const startClosedAndJoin = async (onWorldFetch: (url: URL) => Promise<Response> | Response) => {
     const fetchSpy = vi.fn(async (input: string | URL) => {
-      const url = new URL(String(input));
+      const url = new URL(String(input), window.location.href);
       if (url.pathname === "/api/chat/blocks") {
         return new Response(JSON.stringify({ blocked: [], version: 0 }), { status: 200 });
       }
@@ -532,7 +534,7 @@ describe("zone history auto-loads on join while chat is closed", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     let dmAttempt = 0;
     const fetchSpy = vi.fn(async (input: string | URL) => {
-      const { pathname } = new URL(String(input));
+      const { pathname } = new URL(String(input), window.location.href);
       if (pathname === `/api/chat/dm/threads/${THREAD}/messages`) {
         dmAttempt += 1;
         if (dmAttempt === 1) return new Response("error", { status: 503 });

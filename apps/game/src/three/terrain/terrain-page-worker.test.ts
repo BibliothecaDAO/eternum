@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+const worker = vi.hoisted(() => {
+  const worker: { onmessage?: (event: MessageEvent) => void; postMessage: ReturnType<typeof vi.fn> } = {
+    postMessage: vi.fn(),
+  };
+  vi.stubGlobal("self", worker);
+  return worker;
+});
 import { setWorldOrigin } from "../world-origin";
+import "./terrain-page-worker";
 import type { PreparedTerrainPage, TerrainPageRequest } from "./terrain-types";
 import { createAllBiomesTerrainRequest } from "./verification/terrain-verification-fixtures";
 
@@ -15,14 +23,9 @@ describe("terrain page worker", () => {
   afterEach(() => {
     setWorldOrigin({ col: 0, row: 0 });
     vi.unstubAllGlobals();
-    vi.resetModules();
   });
 
-  it("builds a Frontier page around the caller's origin, not its own", async () => {
-    const postMessage = vi.fn();
-    const worker: { onmessage?: (event: MessageEvent) => void; postMessage: typeof postMessage } = { postMessage };
-    vi.stubGlobal("self", worker);
-    await import("./terrain-page-worker");
+  it("builds a Frontier page around the caller's origin, not its own", () => {
     setWorldOrigin({ col: 0, row: 0 });
 
     worker.onmessage!({
@@ -34,7 +37,7 @@ describe("terrain page worker", () => {
       },
     } as MessageEvent);
 
-    const response = postMessage.mock.calls[0][0] as { error?: string; page?: PreparedTerrainPage };
+    const response = worker.postMessage.mock.calls[0][0] as { error?: string; page?: PreparedTerrainPage };
     expect(response.error).toBeUndefined();
     const { boxMin, boxMax } = response.page!.buffers.bounds;
     expect(Math.max(...boxMax.map(Math.abs), ...boxMin.map(Math.abs))).toBeLessThan(200);

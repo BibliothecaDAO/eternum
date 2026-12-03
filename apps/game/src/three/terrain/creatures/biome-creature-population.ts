@@ -31,6 +31,7 @@ import {
   type Point,
   type RoamingCreature,
 } from "./biome-creature-motion";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 export { wildlifeRegion, type RoamingCreature } from "./biome-creature-motion";
 
@@ -218,13 +219,13 @@ export class BiomeCreaturePopulation {
 
   private canVisit(coordinate: Cell, species: CreatureSpecies): boolean {
     const cell = this.cells.get(terrainCellKey(coordinate.col, coordinate.row));
-    if (!cell?.explored || cell.occupied || !creatureForBiome(cell.biome)) return false;
+    if (!isExploredCell(cell) || cell.occupied || !creatureForBiome(cell.biome)) return false;
     const mode = creatureTraits(species).movement;
     if (mode !== "air" && isTerrainWaterBiome(cell.biome) !== (mode === "water")) return false;
     // A full visible ring keeps the articulated body from projecting into unrevealed or occupied cells.
     return terrainNeighborCoordinates(cell.col, cell.row).every((neighbor) => {
       const adjacent = this.cells.get(terrainCellKey(neighbor.col, neighbor.row));
-      return adjacent?.explored && !adjacent.occupied;
+      return isExploredCell(adjacent) && !adjacent.occupied;
     });
   }
 

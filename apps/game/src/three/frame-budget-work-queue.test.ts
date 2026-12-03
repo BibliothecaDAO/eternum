@@ -142,6 +142,7 @@ describe("FrameBudgetWorkQueue", () => {
 
   it("uses an explicit domain owner instead of the generic lane", async () => {
     const harness = createHarness();
+    consumeDominantFrameWorkOwner();
     const pending = harness.queue.schedule("visible", () => undefined, "terrain:visible-page-build");
 
     await harness.flushFrame();

@@ -1468,7 +1468,6 @@ export default class HexceptionScene extends HexagonScene {
         cellsByKey.set(key, {
           biome,
           col: coordinate.col,
-          explored: true,
           occupied: builtKeys.has(key),
           previewBiome: biome,
           row: coordinate.row,

@@ -120,6 +120,7 @@ beforeEach(() => {
       actionPaths: pathsBeside(ActionType.Explore),
       hoveredHex: null,
     },
+    mapSelection: null,
   }));
   usePopoverStore.setState({ openId: null, surface: null });
 });
@@ -192,7 +193,6 @@ it("on a Frontier phone, a pin puts away the card of the tile the army acted on 
   expect(sent).toEqual([]);
   expect(scene.answerTapWithSelectedOrder(BESIDE)).toBe(true);
   expect(sent).toEqual([BESIDE]);
-  useUIStore.getState().selectOnMap(null);
 });
 
 it.each([
@@ -286,7 +286,7 @@ describe("a tap on a lit tile beside the realm selected", () => {
     return surface?.id === ARMY_DEPLOYMENT_SURFACE_ID ? (surface.content as ReactElement).props : null;
   };
 
-  afterEach(() => {
+  beforeEach(() => {
     usePopoverStore.getState().close();
     useUIStore.getState().setPendingMilitaryAction(null);
     useUIStore.getState().setLeftNavigationView(LeftView.None);

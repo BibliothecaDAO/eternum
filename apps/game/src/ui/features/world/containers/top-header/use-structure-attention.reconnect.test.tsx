@@ -1,12 +1,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const world = vi.hoisted(() => ({ now: 60, end: 100, revision: 0, structures: [{ entityId: 1 }] }));
-const history = vi.hoisted(() =>
-  vi.fn(async () => ({ items: [], complete_through_block: 30, limit: 100, offset: 0, total: 0 })),
-);
+const history = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({
     setup: { store: { inGame: () => [{ structure_id: 1n, troops: { battle_cooldown_end: world.end } }] } },
@@ -45,6 +43,7 @@ import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/stor
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { useStructureAttention } from "./use-structure-attention";
 const scope = { chainId: "0x1", worldAddress: "0xabc", gameId: 1 };
+const connectedAtStart = useConnectionStore.getState();
 const liveHit = (block: number) =>
   acceptGameSyncStoryEvent(
     {
@@ -71,16 +70,21 @@ const liveHit = (block: number) =>
 const Probe = () => <output>{useStructureAttention().attackedCount}</output>;
 let root: Root | undefined;
 const releases: Array<() => void> = [];
+beforeEach(() => {
+  resetGameSyncStoryEvents();
+  useConnectionStore.setState(connectedAtStart, true);
+  Object.assign(world, { now: 60, end: 100 });
+  history.mockReset();
+  history.mockImplementation(async () => ({ items: [], complete_through_block: 30, limit: 100, offset: 0, total: 0 }));
+});
 afterEach(async () => {
   await act(async () => {
-    releases.forEach((fn) => fn());
+    releases.splice(0).forEach((fn) => fn());
     root?.unmount();
   });
-  resetGameSyncStoryEvents();
 });
 
 it("does not reuse pre-disconnect live hits for an own-sortie cooldown in the replacement snapshot", async () => {
-  resetGameSyncStoryEvents();
   const host = document.createElement("div");
   root = createRoot(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
@@ -161,8 +165,6 @@ const historyWithHostileHit =
   });
 
 const attackedAfterReload = async (historyThrough: number) => {
-  resetGameSyncStoryEvents();
-  Object.assign(world, { now: 60, end: 100 });
   // The reload's snapshot read the facts at block 35: the guards' cooldown, set by the hit at 30.
   useConnectionStore.getState().recordSnapshotBlock(35);
   history.mockImplementation(historyWithHostileHit(30, historyThrough) as never);
@@ -215,8 +217,6 @@ const settleUntil = async (done: () => boolean) => {
 };
 
 it("re-reads history a replacement snapshot overtook in flight, and recovers the attack", async () => {
-  resetGameSyncStoryEvents();
-  Object.assign(world, { now: 60, end: 100 });
   useConnectionStore.getState().recordSnapshotBlock(30);
   // Every read observed history through 34; their answers are held.
   const held: Array<() => Promise<void>> = [];
@@ -245,8 +245,6 @@ it("re-reads history a replacement snapshot overtook in flight, and recovers the
 });
 
 it("re-reads history behind the snapshot on each confirmed head, and stops once it is covered", async () => {
-  resetGameSyncStoryEvents();
-  Object.assign(world, { now: 60, end: 100 });
   useConnectionStore.getState().recordSnapshotBlock(35);
   history.mockImplementation(historyWithHostileHit(30, 34) as never);
   const { host } = await mountProbe();
@@ -267,8 +265,6 @@ it("re-reads history behind the snapshot on each confirmed head, and stops once 
 });
 
 it("does not read an unchanged answer behind the snapshot again without a new head or snapshot", async () => {
-  resetGameSyncStoryEvents();
-  Object.assign(world, { now: 60, end: 100 });
   useConnectionStore.getState().recordSnapshotBlock(35);
   // History stays through 34; each answer is held until its wave is released.
   const held: Array<() => Promise<void>> = [];
@@ -276,7 +272,6 @@ it("does not read an unchanged answer behind the snapshot again without a new he
     new Promise((resolve) => {
       held.push(async () => resolve(await historyWithHostileHit(30, 34)(_shard, _game, read)));
     });
-  history.mockClear();
   history.mockImplementation(heldRead as never);
   const { host, show } = await mountProbe();
   const counts = [history.mock.calls.length];
@@ -313,10 +308,7 @@ const stuckAnswers = {
 it.each(Object.entries(stuckAnswers))(
   "reads %s at most once per confirmed head, and stays without the alert",
   async (_answer, { read, readsPerHead }) => {
-    resetGameSyncStoryEvents();
-    Object.assign(world, { now: 60, end: 100 });
     useConnectionStore.getState().recordSnapshotBlock(35);
-    history.mockClear();
     history.mockImplementation(read as never);
     const { host, show } = await mountProbe();
     await settle();
@@ -342,10 +334,7 @@ it.each(Object.entries(stuckAnswers))(
 );
 
 it("recovers attack attention after a transient history failure and a successful reconnect", async () => {
-  resetGameSyncStoryEvents();
-  Object.assign(world, { now: 60, end: 100 });
   useConnectionStore.getState().recordSnapshotBlock(35);
-  history.mockReset();
   history.mockRejectedValue(new Error("temporary HTTP 503"));
   const { host, show } = await mountProbe();
   await settle();
@@ -369,10 +358,7 @@ it("recovers attack attention after a transient history failure and a successful
 describe("an old history request still pending when the stream reconnects, failing after", () => {
   /** Three reads asked under snapshot 35 that hang through the outage; the reconnect at 40 meets them in flight. */
   const reconnectOverPendingReads = async () => {
-    resetGameSyncStoryEvents();
-    Object.assign(world, { now: 60, end: 100 });
     useConnectionStore.getState().recordSnapshotBlock(35);
-    history.mockReset();
     const timeOut: Array<(error: Error) => void> = [];
     history.mockImplementation(() => new Promise((_, reject) => timeOut.push(reject)));
     const probe = await mountProbe();

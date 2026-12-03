@@ -214,7 +214,7 @@ export function biomesLabTerrainRequest(settings: BiomesLabSettings): TerrainPag
       const inside = Math.abs(col) <= GRID.cols && Math.abs(row) <= GRID.rows;
       const border = Math.abs(col) >= GRID.cols - 1 || Math.abs(row) >= GRID.rows - 1;
       const explored = !(settings.mist && border);
-      const cell = { col, row, biome: explored ? biome : null, previewBiome: biome, explored, occupied: false };
+      const cell = { col, row, biome: explored ? biome : null, previewBiome: biome, occupied: false };
       (inside ? cells : halo).push({ ...cell, ...surface });
     }
   }

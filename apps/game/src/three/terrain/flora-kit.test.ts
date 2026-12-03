@@ -2,8 +2,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import * as three from "three";
 import type { Group, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { gltfLoader } from "../utils/gltf-loader";
 
 import { FLORA_SPECIES, buildFloraSpeciesGeometry, buildFloraSpeciesMesh, getFloraSpeciesMetadata } from "./flora-kit";
 import { EVERY_LAYER_BIOME } from "./layer-biomes";
@@ -17,6 +20,7 @@ import {
   type ShippedFloraId,
 } from "./terrain-prop-catalog";
 import { getLayerPropBiomes } from "./terrain-props";
+import { loadTerrainPropCatalog } from "./terrain-prop-asset-cache";
 
 const VARIANT_DIFFERENCE = 0.05;
 const SHIPPED_FLORA_DIRECTORY = fileURLToPath(new URL("../../../public/models/terrain-flora", import.meta.url));
@@ -40,7 +44,7 @@ function readGlbJson(filePath: string): { bytes: number; gltf: GlbJsonChunk } {
   return { bytes: buffer.length, gltf };
 }
 
-function createFakeShippedFloraGltf(three: typeof import("three"), id: ShippedFloraId): { scene: Group } {
+function createFakeShippedFloraGltf(id: ShippedFloraId): { scene: Group } {
   const geometry = new three.BufferGeometry();
   geometry.setAttribute("position", new three.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
   geometry.setAttribute("normal", new three.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
@@ -58,7 +62,6 @@ function createFakeShippedFloraGltf(three: typeof import("three"), id: ShippedFl
 describe("hybrid terrain flora catalog", () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    vi.resetModules();
   });
 
   it("ships only the five leaf-card GLBs and builds the remaining 17 species procedurally", () => {
@@ -92,17 +95,13 @@ describe("hybrid terrain flora catalog", () => {
   });
 
   it("loads all 22 terrain prop archetypes through the hybrid asset cache", async () => {
-    vi.resetModules();
-    const three = await import("three");
-    const { gltfLoader } = await import("../utils/gltf-loader");
-    const { loadTerrainPropCatalog } = await import("./terrain-prop-asset-cache");
     const pathToId = new Map<string, ShippedFloraId>(
       SHIPPED_FLORA_IDS.map((id) => [SHIPPED_FLORA_SPECIES[id].path, id]),
     );
     const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (url: string) => {
       const id = pathToId.get(url);
       if (!id) throw new Error(`Unexpected terrain flora GLB path: ${url}`);
-      return createFakeShippedFloraGltf(three, id) as unknown as Awaited<ReturnType<typeof gltfLoader.loadAsync>>;
+      return createFakeShippedFloraGltf(id) as unknown as Awaited<ReturnType<typeof gltfLoader.loadAsync>>;
     });
 
     const catalog = await loadTerrainPropCatalog();

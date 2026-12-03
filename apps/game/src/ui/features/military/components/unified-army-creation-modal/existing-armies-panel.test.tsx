@@ -13,10 +13,7 @@ import { HudModalLayer } from "@/ui/design-system/kit/hud-elements";
 import { ARMY_MANAGEMENT, CANCEL } from "@/ui/design-system/kit/words";
 import { ExistingArmiesPanel } from "./existing-armies-panel";
 
-const fixture = vi.hoisted(() => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
-  return { troops: null as Troops | null, mode: "blitz" };
-});
+const fixture = vi.hoisted(() => ({ troops: null as Troops | null, mode: "blitz" }));
 vi.mock("@/hooks/helpers/use-armies", () => ({
   useExplorersByStructure: () => [{ entityId: 9, isMine: true, troops: fixture.troops, position: { x: 0, y: 0 } }],
 }));
@@ -43,6 +40,9 @@ vi.mock("@/ui/design-system/molecules/resource-icon", () => ({ ResourceIcon: () 
 beforeEach(() => {
   vi.spyOn(configManager, "getExploreStaminaCost").mockReturnValue(20);
   vi.spyOn(configManager, "isFrontier").mockReturnValue(false);
+  vi.spyOn(configManager, "getTick").mockImplementation((id) => (id === TickIds.Default ? 1 : 60));
+  useChainTimeStore.getState().anchor({ timestamp: 101_000 });
+  bindChainTime();
 });
 
 afterEach(() => {
@@ -53,7 +53,7 @@ afterEach(() => {
 });
 
 it("keeps the visible army bar and movement gate fixed while local time passes, and moves both at the chain's newest head", () => {
-  vi.spyOn(configManager, "getTick").mockImplementation((id) => (id === TickIds.Default ? 1 : 60));
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
   vi.spyOn(configManager, "getTroopStaminaRules").mockReturnValue({
     stamina_gain_per_tick: 30,
     stamina_initial: 35,
@@ -79,8 +79,6 @@ it("keeps the visible army bar and movement gate fixed while local time passes, 
     },
   };
   fixture.troops = troops;
-  useChainTimeStore.getState().anchor({ timestamp: 101_000 });
-  bindChainTime();
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

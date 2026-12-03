@@ -10,10 +10,7 @@ import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-pol
 import { frontierDay } from "../deploy/deploy-fixture";
 import { FrontierStoreCard } from "./frontier-store-card";
 
-const context = vi.hoisted(() => {
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
-  return { store: null as NativeFactStore | null };
-});
+const context = vi.hoisted(() => ({ store: null as NativeFactStore | null }));
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: context.store } }) }));
 vi.mock("../frontier-home", async (original) => ({
   ...(await original<typeof import("../frontier-home")>()),
@@ -27,6 +24,7 @@ afterEach(() => {
 });
 
 it("keeps an open barracks figure fixed while local time passes, and moves it at the chain's newest head", () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
   const { store, row } = frontierDay();
   context.store = store;
   const rules = readExpeditionRules(store, 1)!;

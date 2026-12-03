@@ -46,7 +46,6 @@ export function createEndgameFixture() {
         row,
         biome,
         previewBiome: biome,
-        explored: true,
         occupied: occupied.has(key),
       };
     }),

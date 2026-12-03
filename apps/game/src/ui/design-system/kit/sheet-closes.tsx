@@ -123,10 +123,18 @@ const mounted = new Set<string>();
  */
 const steppingBack = new Set<string>();
 
-const stepBackOffEntry = (id: string) => {
-  if (mounted.has(id) || steppingBack.has(id) || openSheets().at(-1) !== id) return;
-  steppingBack.add(id);
-  window.addEventListener("popstate", () => steppingBack.delete(id), { once: true });
+const stepBackOffClosedSheets = () => {
+  const top = openSheets().at(-1);
+  if (steppingBack.size > 0 || top === undefined || mounted.has(top)) return;
+  steppingBack.add(top);
+  window.addEventListener(
+    "popstate",
+    () => {
+      steppingBack.delete(top);
+      setTimeout(stepBackOffClosedSheets);
+    },
+    { once: true },
+  );
   window.history.back();
 };
 
@@ -166,13 +174,16 @@ export const useSystemBackCloses = (close?: () => void) => {
         else enter();
       }
     };
+    const enterOnceNoStepBackIsUnderWay = () => {
+      if (steppingBack.size === 0) enter();
+      else window.addEventListener("popstate", () => setTimeout(enterOnceNoStepBackIsUnderWay), { once: true });
+    };
     window.addEventListener("popstate", onPop);
-    if (steppingBack.size > 0) window.addEventListener("popstate", () => setTimeout(enter), { once: true });
-    else enter();
+    enterOnceNoStepBackIsUnderWay();
     return () => {
       mounted.delete(id);
       window.removeEventListener("popstate", onPop);
-      setTimeout(() => stepBackOffEntry(id));
+      setTimeout(stepBackOffClosedSheets);
     };
   }, [id, closeRef]);
 };

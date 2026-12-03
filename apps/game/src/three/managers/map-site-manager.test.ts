@@ -198,6 +198,7 @@ describe("the Deep's sites on the map", () => {
 
   it("stands each kind's beast alone on its site while it guards it, the altar's Basilisk on its own model, and gives the site its building back once armies hold it", async () => {
     mode.id = "frontier";
+    clock.tick = 100;
     models.length = 0;
     beasts.length = 0;
     load.mockReset();
@@ -657,6 +658,7 @@ describe("the Deep's sites on the map", () => {
 
   it("compiles a site model through compilePipelines before attaching it to the scene", async () => {
     mode.id = "frontier";
+    clock.tick = 0;
     load.mockReset();
     load.mockResolvedValue({ scene: new Mesh(new BoxGeometry(1, 2, 1), new MeshBasicMaterial()) });
     const scene = new Scene();

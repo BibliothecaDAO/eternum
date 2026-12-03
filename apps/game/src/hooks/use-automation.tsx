@@ -40,7 +40,6 @@ import { ActionRefusedError, ResourcesIds, StructureType, structureName } from "
 import { useCallback, useEffect, useRef } from "react";
 import { actionFailure, toast } from "@/ui/features/event-feed/notify";
 import { isVillageLikeStructureCategory } from "@/ui/lib/structure-capabilities";
-import { isInsufficientResourceBalanceRevert } from "@/utils/error-message";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
 
@@ -506,12 +505,6 @@ export const useAutomation = () => {
                   }
                 } else {
                   toast.error(`Automation failed for ${realmLabel}: ${errorMessage}`);
-                  if (isInsufficientResourceBalanceRevert(errorMessage)) {
-                    console.warn(
-                      `[Automation] Insufficient-balance revert for ${realmLabel}; the next Herald Resource diff will reconcile the projection.`,
-                      labelResourceRecord(plan.consumptionByResource),
-                    );
-                  }
                 }
               }
             }

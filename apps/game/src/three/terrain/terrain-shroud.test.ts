@@ -42,21 +42,6 @@ describe("terrain exploration shroud", () => {
     expect(arid.worldY).toBeGreaterThan(-1);
   });
 
-  it("rejects contradictory exploration and biome state loudly", () => {
-    const request = fixture([
-      {
-        biome: BiomeType.Grassland,
-        col: 0,
-        explored: false,
-        occupied: false,
-        previewBiome: BiomeType.Grassland,
-        row: 0,
-      },
-    ]);
-
-    expect(() => new TerrainField(request)).toThrow(/inconsistent exploration and biome state/);
-  });
-
   it("keeps second-ring unknown cover finite when explored candidates are outside blend support", () => {
     const request = fixture([explored(0, 0, BiomeType.Grassland), unknown(1, 0), unknown(2, 0)]);
     const instances = prepareTerrainShroudInstances(request, new TerrainField(request));
@@ -66,11 +51,11 @@ describe("terrain exploration shroud", () => {
 });
 
 function explored(col: number, row: number, biome: BiomeType): TerrainCellInput {
-  return { biome, col, explored: true, occupied: false, previewBiome: biome, row };
+  return { biome, col, occupied: false, previewBiome: biome, row };
 }
 
 function unknown(col: number, row: number, previewBiome = BiomeType.Grassland): TerrainCellInput {
-  return { biome: null, col, explored: false, occupied: false, previewBiome, row };
+  return { biome: null, col, occupied: false, previewBiome, row };
 }
 
 function fixture(cells: TerrainCellInput[]): TerrainPageRequest {

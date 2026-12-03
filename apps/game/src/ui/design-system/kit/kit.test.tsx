@@ -29,7 +29,9 @@ afterEach(async () => {
   act(() => root.unmount());
   host.remove();
   // A sheet closed steps back off its history entry a moment later: that step lands here, not in the next test.
-  await new Promise((settled) => setTimeout(settled, 20));
+  await vi.waitFor(() =>
+    expect((window.history.state as { kitSheets?: string[] } | null)?.kitSheets ?? []).toEqual([]),
+  );
 });
 
 describe("the clock", () => {
@@ -199,7 +201,7 @@ describe("Sheet", () => {
     expect(escape.defaultPrevented).toBe(true);
   });
 
-  it("closes only the topmost stacked sheet on Escape", () => {
+  it("closes only the topmost stacked sheet on Escape", async () => {
     const closeLower = vi.fn();
     const closeUpper = vi.fn();
     act(() =>
@@ -227,6 +229,56 @@ describe("Sheet", () => {
     );
     act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
     expect(closeLower).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect((window.history.state as { kitSheets?: string[] }).kitSheets).toHaveLength(1));
+  });
+
+  const stacked = (withUpper: boolean) => (
+    <>
+      <Sheet label="Lower" onClose={() => {}}>
+        <p>lower</p>
+      </Sheet>
+      {withUpper && (
+        <Sheet label="Upper" onClose={() => {}}>
+          <p>upper</p>
+        </Sheet>
+      )}
+    </>
+  );
+
+  it("leaves no entry of its own when two stacked sheets close back to back, so one system back leaves the page", async () => {
+    const page = { page: "under the sheets" };
+    window.history.pushState(page, "");
+    act(() => root.render(stacked(true)));
+    expect((window.history.state as { kitSheets?: string[] }).kitSheets).toHaveLength(2);
+    act(() => root.render(stacked(false)));
+    act(() => root.render(null));
+    await vi.waitFor(() => expect(window.history.state).toEqual(page));
+  });
+
+  it("opens a sheet on the page's own entry when it mounts while two closed sheets still step back", async () => {
+    const page = { page: "under the sheets" };
+    window.history.pushState(page, "");
+    const closeLater = vi.fn();
+    const browserBack = window.history.back.bind(window.history);
+    const back = vi.spyOn(window.history, "back").mockImplementationOnce(() => {
+      browserBack();
+      act(() =>
+        root.render(
+          <Sheet label="Later" onClose={closeLater}>
+            <p>later</p>
+          </Sheet>,
+        ),
+      );
+    });
+    act(() => root.render(stacked(true)));
+    act(() => root.render(null));
+    await vi.waitFor(() => expect(window.history.state).toMatchObject({ ...page, kitSheets: [expect.anything()] }));
+    expect(closeLater).not.toHaveBeenCalled();
+    back.mockRestore();
+
+    act(() => window.history.back());
+    await vi.waitFor(() => expect(closeLater).toHaveBeenCalledTimes(1));
+    expect(window.history.state).toEqual(page);
   });
 
   it("on a desktop closes from its own cross, never a back arrow", () => {
@@ -271,6 +323,7 @@ describe("a Sheet closed in the tick it opened", () => {
     back.mockRestore();
     vi.useRealTimers();
     window.history.replaceState(null, "");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   });
 });
 

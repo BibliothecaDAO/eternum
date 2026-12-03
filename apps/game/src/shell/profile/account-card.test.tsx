@@ -2,7 +2,7 @@ import type { Session } from "@realms-world/identity";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 
@@ -177,6 +177,8 @@ it("gives the Name row the focus back once a new name is claimed (review-no-back
 /** History moves a moment after it is asked to. */
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
 
+afterEach(() => settle());
+
 it("closes Sign out's question on the system back without leaving Settings, and leaves no step behind when kept", async () => {
   const previous = window.location.href;
   window.history.replaceState({}, "", "/profile");
@@ -242,8 +244,6 @@ it("opens the portrait in the app's one sheet, its row carrying no arrow, and cl
     expect(sheet()?.querySelectorAll('[role="radio"]').length).toBeGreaterThan(0);
     await act(async () => sheet()!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
     expect(sheet()).toBeNull();
-    // The sheet's own history entry goes back a moment later: let it, so it reaches no other test.
-    await settle();
   } finally {
     await act(async () => root.unmount());
     container.remove();

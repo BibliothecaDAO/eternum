@@ -33,6 +33,7 @@ import {
   TERRAIN_DEEP_WATER_DEPTH,
   TERRAIN_WATER_LEVEL,
 } from "./terrain-water";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 interface SlopedGround {
   biome: BiomeType;
@@ -127,8 +128,8 @@ export class TerrainField {
 
   constructor(private readonly request: TerrainPageRequest) {
     this.basaltTransition = new SurfaceBasaltTransition(request);
-    request.halo.forEach(requireConsistentTerrainCellExploration);
-    request.cells.forEach(requireConsistentTerrainCellExploration);
+    request.halo.forEach(requireConcreteTerrainCellBiomes);
+    request.cells.forEach(requireConcreteTerrainCellBiomes);
     request.halo.forEach((cell) => this.cellByKey.set(terrainCellKey(cell.col, cell.row), cell));
     request.cells.forEach((cell) => {
       const key = terrainCellKey(cell.col, cell.row);
@@ -290,9 +291,9 @@ export class TerrainField {
     const owner = findNearestTerrainHex(worldX, worldZ);
     const cell = this.getCell(owner.col, owner.row);
     const ethereal = cell !== undefined && isEtherealTerrainCell(this.request, cell);
-    if (cell && (!cell.explored || ethereal)) {
-      const height = groundHeightOfCell({ explored: cell.explored, biome: cell.biome, ethereal });
-      return { biome: cell.explored ? cell.biome : null, height, normal: [0, 1, 0] };
+    if (cell && (!isExploredCell(cell) || ethereal)) {
+      const height = groundHeightOfCell({ explored: isExploredCell(cell), biome: cell.biome, ethereal });
+      return { biome: isExploredCell(cell) ? cell.biome : null, height, normal: [0, 1, 0] };
     }
     const candidates = this.resolveExploredCandidates(owner.col, owner.row);
     const dominant = findDominantTerrainCandidate(worldX, worldZ, candidates);
@@ -409,7 +410,7 @@ export class TerrainField {
           : best,
       );
     const acrossCell = this.getCell(across.hex.col, across.hex.row);
-    const acrossWater = acrossCell?.explored ? isTerrainWaterBiome(acrossCell.biome) : ownerWater;
+    const acrossWater = isExploredCell(acrossCell) ? isTerrainWaterBiome(acrossCell.biome) : ownerWater;
     if (acrossWater === ownerWater) return ownerWater ? TERRAIN_SEABED_HEIGHT : TERRAIN_GROUND_HEIGHT;
     const towardX = across.at.x - center.x;
     const towardZ = across.at.z - center.z;
@@ -608,7 +609,7 @@ export class TerrainField {
     const cached = this.sampleByKey.get(key);
     if (cached) return cached;
     const cell = this.cellByKey.get(key);
-    if (!cell?.explored || !cell.biome) return null;
+    if (!isExploredCell(cell) || !cell.biome) return null;
     return this.createCellSample(col, row, cell.biome);
   }
 
@@ -723,16 +724,11 @@ export class TerrainField {
   }
 }
 
-function requireConsistentTerrainCellExploration(cell: TerrainCellInput): void {
-  if (cell.explored !== (cell.biome !== null)) {
-    throw new Error(
-      `Terrain cell ${cell.col},${cell.row} has inconsistent exploration and biome state: explored=${String(cell.explored)} biome=${String(cell.biome)}`,
-    );
-  }
+function requireConcreteTerrainCellBiomes(cell: TerrainCellInput): void {
   if (cell.previewBiome === BiomeType.None) {
     throw new Error(`Terrain cell ${cell.col},${cell.row} requires a concrete preview biome`);
   }
-  if (cell.explored && cell.previewBiome !== cell.biome) {
+  if (isExploredCell(cell) && cell.previewBiome !== cell.biome) {
     throw new Error(
       `Terrain cell ${cell.col},${cell.row} preview biome must match its explored biome: preview=${cell.previewBiome} biome=${String(cell.biome)}`,
     );

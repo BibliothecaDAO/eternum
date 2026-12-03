@@ -7,8 +7,10 @@ import { signOutIdentitySession, useIdentitySessionStore } from "./identity-sess
 
 beforeEach(() => vi.resetAllMocks());
 
-it("starts loading with no session so pages render neutral placeholders until getSession answers", () => {
-  expect(useIdentitySessionStore.getState()).toMatchObject({
+it("starts loading with no session so pages render neutral placeholders until getSession answers", async () => {
+  vi.resetModules();
+  const { useIdentitySessionStore: freshStore } = await import("./identity-session");
+  expect(freshStore.getState()).toMatchObject({
     status: "loading",
     session: null,
     error: null,

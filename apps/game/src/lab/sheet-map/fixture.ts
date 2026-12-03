@@ -52,7 +52,6 @@ export function createMapSheetFixture(chapter: MapChapter): TerrainPageRequest {
           row,
           biome: covered ? null : biome,
           previewBiome: biome,
-          explored: !covered,
           occupied: false,
         };
       }),
