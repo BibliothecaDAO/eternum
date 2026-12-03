@@ -6311,11 +6311,15 @@ const idleThenActSteps = ({ name, away, ms }) => [
   moveToResultStep(`move-next-${name}`),
 ];
 
-const idleActionSteps = (aways) => [
-  ...firstEntrySteps(),
-  ...Array.from({ length: WARM_MOVES }, (_, index) => moveToResultStep(`move-warm-${index + 1}`)),
-  ...aways.flatMap(idleThenActSteps),
-];
+const idleActionSet = (aways) => ({
+  game: { ...FRONTIER, entersFromHome: true },
+  answersStandingPrompts: true,
+  steps: [
+    ...firstEntrySteps(),
+    ...Array.from({ length: WARM_MOVES }, (_, index) => moveToResultStep(`move-warm-${index + 1}`)),
+    ...aways.flatMap(idleThenActSteps),
+  ],
+});
 
 const reloadWatchSteps = (moves) => [
   { name: "idle", play: idleThenHideTheTab, settleMs: 0, verify: inScene("map") },
@@ -7736,18 +7740,18 @@ export const STEP_SETS = {
       { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
     ]),
   },
-  "idle-action": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: idleActionSteps([
-      { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
-      { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
-      { name: "frozen-10min", away: "frozen", ms: 10 * 60_000 },
-      { name: "asleep-10min", away: "asleep", ms: 10 * 60_000 },
-      { name: "visible-30min", away: "visible", ms: 30 * 60_000 },
-      { name: "hidden-30min", away: "hidden", ms: 30 * 60_000 },
-    ]),
-  },
+  "idle-action-open": idleActionSet([
+    { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
+    { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
+  ]),
+  "idle-action-frozen": idleActionSet([
+    { name: "frozen-10min", away: "frozen", ms: 10 * 60_000 },
+    { name: "asleep-10min", away: "asleep", ms: 10 * 60_000 },
+  ]),
+  "idle-action-long": idleActionSet([
+    { name: "visible-30min", away: "visible", ms: 30 * 60_000 },
+    { name: "hidden-30min", away: "hidden", ms: 30 * 60_000 },
+  ]),
   "other-device": {
     game: FRONTIER,
     steps: resumeSteps([
