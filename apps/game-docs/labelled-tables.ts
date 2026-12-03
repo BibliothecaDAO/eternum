@@ -6,8 +6,6 @@ interface HastNode {
   children?: HastNode[];
 }
 
-export const TABLE_BOX_CLASS = "docs-table";
-
 const isElement = (node: HastNode, tagName: string) => node.type === "element" && node.tagName === tagName;
 
 const descendants = (node: HastNode, tagName: string): HastNode[] =>
@@ -30,7 +28,7 @@ function labelBodyCells(table: HastNode) {
 const boxed = (table: HastNode): HastNode => ({
   type: "element",
   tagName: "div",
-  properties: { className: [TABLE_BOX_CLASS] },
+  properties: { className: ["docs-table"] },
   children: [table],
 });
 

@@ -1,7 +1,6 @@
 import { formatDollars } from "@bibliothecadao/types";
 import { useCallback, useEffect, useState } from "react";
 import { GameIcon } from "./GameIcon";
-import { TABLE_BOX_CLASS } from "../../labelled-tables";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
 import {
   DASHBOARD_CONFIG,
@@ -452,7 +451,7 @@ export function LiveDashboard() {
       </div>
 
       <h2>Top Glory earners by Aspect</h2>
-      <div className={TABLE_BOX_CLASS}>
+      <div className="docs-table">
         <table>
           <thead>
             <tr>

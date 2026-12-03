@@ -1,5 +1,3 @@
-import { TABLE_BOX_CLASS } from "../../labelled-tables";
-
 export function PipeTable({ headers, children }: { headers: readonly string[]; children: string }) {
   const rows = children
     .trim()
@@ -7,7 +5,7 @@ export function PipeTable({ headers, children }: { headers: readonly string[]; c
     .filter(Boolean)
     .map((line) => line.split(" | "));
   return (
-    <div className={TABLE_BOX_CLASS}>
+    <div className="docs-table">
       <table>
         <thead>
           <tr>
