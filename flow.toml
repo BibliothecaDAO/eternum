@@ -88,9 +88,6 @@ cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing --out "$
 [kind.playtest-cosmetics]
 cmd = 'pnpm run build:packages && pnpm --dir apps/game playtest:landing lab-cosmetics --port 4203 --width 1 --out "$FLOW_TMP/playtest"'
 
-[kind.playtest-perf]
-cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && perf() { pnpm --dir apps/game playtest --port 4196 --steps lab-realm-load --renderer-modes webgpu-auto --out "$FLOW_TMP/playtest/$1" "${@:2}"; } && perf desktop --iterations 5 && perf phone --iterations 3 --viewport 390x844 --network 20,60 --cpu-throttle 4 && perf laptop --iterations 1 --viewport 1440x900 && perf profiled --iterations 1 --profile-steps boot,first-realm && perf owner-laptop --iterations 1 --viewport 1829x1016 --device-scale 1.4 && perf zoomed-out --iterations 1 --viewport 9146x5081 --device-scale 0.3125'
-
 [kind.playtest-perf-bench]
 cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [ ! -f "$scratch/s1-perf-run.env" ] || . "$scratch/s1-perf-run.env"; } && pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && pnpm --dir apps/game playtest:perf --plan ${PERF_LOCAL_PLAN:-local} --port 4196 ${PERF_LOCAL_ARGS:-} --out "$FLOW_TMP/bench"'
 
@@ -99,15 +96,6 @@ cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && { [
 
 [kind.playtest-pay-proof-dev]
 cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && . "$scratch/s1-pay-proof.env" && export PAY_PROOF_WALLETS=${PAY_PROOF_WALLETS:-${XDG_DATA_HOME:-$HOME/.local/share}/s1-payments-wallets} && pnpm run build:packages && rm -rf .context/playtest-profiles && mkdir -p .context/playtest-profiles && cp -r "$scratch/playtest-profiles/$PAY_PLAYER" .context/playtest-profiles/ && rm -f .context/playtest-profiles/"$PAY_PLAYER"/Singleton* && failed=0 && for steps in ${PAY_STEPS:-s1-pay-evm s1-pay-sol}; do pnpm --dir apps/game playtest --steps "$steps" --player "$PAY_PLAYER" --base-url https://play.dev-realms.party --iterations 1 --renderer-modes webgpu-force-webgl ${PAY_VIEWPORT:+--viewport "$PAY_VIEWPORT"} ${PAY_DEVICE_SCALE:+--device-scale "$PAY_DEVICE_SCALE"} --out "$FLOW_TMP/playtest/$steps" || failed=1; done && exit $failed'
-
-[kind.playtest-perf-quality]
-cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && run() { pnpm --dir apps/game playtest --port 4196 --steps lab-realm-load --renderer-modes webgpu-auto --device-scale 2 --storage-state "$FLOW_TMP/$1.json" --out "$FLOW_TMP/playtest/$1-$2" "${@:3}"; } && q() { echo "{\"cookies\":[],\"origins\":[{\"origin\":\"https://127.0.0.1:4196\",\"localStorage\":[{\"name\":\"eternum-graphics\",\"value\":\"{\\\"quality\\\":\\\"$1\\\",\\\"shadows\\\":true}\"}]}]}" > "$FLOW_TMP/$1.json" && run $1 desktop --iterations 3 && run $1 phone --iterations 3 --viewport 390x844 --gpu low-power && run $1 laptop --iterations 1 --viewport 1440x900; } && q low && q balanced && q high'
-
-[kind.playtest-perf-high]
-cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && run() { pnpm --dir apps/game playtest --port 4196 --renderer-modes webgpu-auto --iterations 3 --gpu low-power --out "$FLOW_TMP/playtest/$1" "${@:2}"; } && phone="--viewport 390x844 --device-scale 2 --cpu-throttle 4" && laptop="--viewport 1829x1016 --device-scale 1.4" && { failed=0; run phone-realm --steps lab-realm-load $phone || failed=1; run phone-explore --steps lab-actions $phone || failed=1; run laptop-realm --steps lab-realm-load $laptop || failed=1; run laptop-explore --steps lab-actions $laptop || failed=1; exit $failed; }'
-
-[kind.playtest-perf-explore]
-cmd = 'pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4196.lock" && flock 8 && act() { pnpm --dir apps/game playtest --port 4196 --steps lab-actions --renderer-modes webgpu-auto --out "$FLOW_TMP/playtest/$1" "${@:2}"; } && act desktop --iterations 3 && act phone --iterations 3 --viewport 390x844 --cpu-throttle 4 && act profiled --iterations 1 --viewport 390x844 --cpu-throttle 4 --profile-steps explore'
 
 [land]
 kinds = "sizes gate-prelude gate-vrf gate-world gate-events gate-drift test-capture test-combat test-discovery test-economy test-lifecycle test-registration test-resources test-world test-blitz test-native-plan workflow-parity playtest-landing prove-docs-layout ci-static-knip ci-client-test-client ci-herald-history-and-stream ci-services-workers ci-portal-portal ci-native-service-class-sizes-realms_vrf_verifier ci-native-game-ledger ci-native-player-account ci-native-native-deployer ci-native-native-stamping ci-native-native-provider ci-runtime-offline-tests-runner ci-runtime-offline-tests-harness ci-runtime-offline-tests-sandbox-proxy ci-amm-test-ammv2 ci-collectibles-test-collectibles ci-mmr-test-mmr ci-season_pass-test-season-pass ci-contract_scripts-runtime-tests ci-docs-docs"
@@ -128,9 +116,6 @@ cmd = 'cd contracts/l2/ledger && scarb build && node generate-abi.mjs && git add
 [kind.format-write]
 cmd = 'pnpm run format && (cd contracts/l3/world-native && scarb fmt) && (cd contracts/l3/world-native/tests && scarb fmt) && git diff --binary > "$FLOW_TMP/format.patch"'
 
-[kind.test-map-retirement]
-cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/world/containers/left-facets/use-structure-actions.test.ts src/ui/features/world/components/bottom-right-panel/minimap-markers.test.ts"
-
 [kind.test-playtest-entry]
 cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/player-entry.test.mjs scripts/client-playtest/browser-session.test.mjs"
 
@@ -144,29 +129,17 @@ cmd = '''trap 'git diff --binary > "$FLOW_TMP/generated.patch"' EXIT; node contr
 [kind.test-retirement-boundaries]
 cmd = "pnpm run build:packages && pnpm --dir packages/value-ledger test && pnpm --dir apps/value-relay typecheck && bun test config/deployer/clean/tests/native-preset.test.ts deploy/first/box-deploy.test.ts && pnpm --dir apps/game test src/lab/game src/ui/features/frontier src/shell/profile/notifications.test.tsx"
 
-[kind.test-relic-forecasts]
-cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/sites/site-effects.test.ts src/ui/features/frontier/sites/site-receipt.test.tsx src/three/managers/structure-manager.guard-stamina.test.ts src/ui/features/event-feed/feed-line.test.tsx src/ui/features/frontier/log/day-line.test.ts src/ui/features/frontier/sites/site-card-plan.test.ts src/ui/features/frontier/sites/tile-card.test.tsx src/ui/features/military/battle/quick-attack-preview.test.tsx src/ui/features/frontier/relics/ruin-relic-attack.test.tsx src/ui/features/frontier/frontier-selection-sheet.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
-
 [kind.test-native-wire]
 cmd = "pnpm run build:packages && pnpm --dir packages/provider test && pnpm --dir packages/core test && pnpm --dir apps/herald exec vitest run src/native && bun test config/deployer/clean/tests/native-preset.test.ts"
 
 [kind.test-perf-bench]
 cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/perf-report.test.mjs scripts/client-playtest/evidence.test.mjs scripts/client-playtest/steps.test.mjs scripts/client-playtest/player-entry.test.mjs scripts/run-perf-benchmark.test.mjs && pnpm --dir apps/game test src/shell/cosmetics src/three/characters/ships src/three/combat/melee-impact-system.test.ts src/three/fx src/shell/herald-directory-catch-up.test.tsx src/shell/herald-directory.test.tsx src/utils/page-navigation.test.ts src/ui/features/frontier/hud/reopened-notice.test.tsx src/pwa"
 
-[kind.test-deep-stamina]
-cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-card.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
-
 [kind.test-docs-export]
 cmd = "pnpm run build:packages && pnpm --dir apps/game-docs test"
 
-[kind.test-deep-ticks]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::deep_ticks::"
-
 [kind.test-deep-alerts]
 cmd = "pnpm run build:packages && pnpm --dir apps/realms typecheck && pnpm --dir packages/notifications test && pnpm --dir packages/core test src/sync/subscription-scope.test.ts && (cd apps/herald && pnpm exec vitest run src/game-subscription.test.ts src/deep-site-watch.test.ts) && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-alert.test.ts src/ui/features/frontier/deep/deep-site-card.test.tsx src/shell/profile/notifications.test.tsx src/pwa && pnpm --dir apps/realms test server/shard-notifier.test.ts server/deep-site-watch.test.ts -t 'Deep site opportunity'"
-
-[kind.test-banes]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::banes::"
 
 [kind.test-calendar-consumers]
 cmd = "pnpm run build:packages && pnpm --dir apps/realms test server/day-open.test.ts server/shard-notifier.test.ts && pnpm --dir apps/value-relay typecheck"
@@ -177,47 +150,11 @@ cmd = 'scratch=${XDG_STATE_HOME:-$HOME/.local/state}/flow/eternum/scratch && . "
 [kind.test-race-consumers]
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/shell/season-tab/season-over.test.tsx src/ui/features/frontier/aspect src/ui/features/frontier/hud/menu-page.test.tsx src/ui/features/frontier/frontier-selection-sheet.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
 
-[kind.test-spire-consumers]
-cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/spire-card.test.tsx src/ui/features/frontier/army/frontier-army.test.tsx src/three/scenes/worldmap-spire-dive.test.ts && pnpm --dir apps/game verify:assets scripts/client-playtest"
-
 [kind.test-rpc-integration]
 cmd = "pnpm run build:packages && pnpm --dir packages/chain test && pnpm --dir packages/value-ledger typecheck && pnpm --dir packages/value-ledger test && pnpm --dir apps/value-relay typecheck && pnpm --dir apps/value-relay test && pnpm --dir apps/status-monitor typecheck && pnpm --dir apps/status-monitor test && pnpm --dir apps/realms typecheck && pnpm --dir apps/realms test server/rating-reader.test.ts server/rating-top.test.ts server/ratings-worker.test.ts && pnpm --dir apps/herald exec vitest run src/value-readers.test.ts && pnpm --dir apps/game test build/env-boundary.test.ts env.test.ts"
 
 [kind.workflow-parity]
 cmd = "bun scripts/ci/flow.ts --check && bun test scripts/ci"
-
-[kind.test-season-finish]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::season_finish::"
-
-[kind.test-ruin-effects]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_resources* fixture_grants_preserve_the_existing_production_clock && bash contracts/l3/test-native.sh --package world_tests_lifecycle* spoils_"
-
-[kind.test-surface-sites]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::supply_posts:: && bash contracts/l3/test-native.sh --package world_tests_capture* clear_pays && bash contracts/l3/test-native.sh --package world_tests_capture* clips_wheat"
-
-[kind.test-battle-target]
-cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* last_target"
-
-[kind.test-army-callers]
-cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/army/army-opens.test.tsx src/ui/features/frontier/army/army-panel.test.tsx src/ui/features/frontier/army/frontier-army.test.tsx src/ui/features/frontier/building/building-card.test.tsx src/ui/features/frontier/hud/realm-panel.test.tsx src/ui/features/frontier/production/frontier-store-card.test.tsx src/ui/features/frontier/production/store-makers.test.ts src/ui/features/frontier/research/research-panel.test.tsx src/ui/features/frontier/research/research-tree.test.ts src/ui/features/military/components/army-deployment-picker.test.tsx && pnpm --dir packages/types exec vitest run && pnpm --dir packages/chain test && pnpm --dir packages/ammv2-sdk test"
-
-[kind.render-model-master]
-cmd = '''cp /home/djizus/projects/eternum-lanes/showcase/apps/game/.env.local apps/game/.env.local && pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4193.lock" && flock 8 && keep=/home/djizus/.local/state/flow/eternum/scratch/model-masters && rm -rf "$keep" && mkdir -p "$keep" && vite=node_modules/vite/bin/vite.js && { (cd apps/game && exec node $vite --host 127.0.0.1 --port 4193 --strictPort) > "$FLOW_TMP/preview.log" 2>&1 & echo $! > "$FLOW_TMP/preview.pid"; } && trap 'kill $(cat "$FLOW_TMP/preview.pid")' EXIT && until curl -ksf https://127.0.0.1:4193/ > /dev/null; do sleep 1; done && node scripts/icons/render-models.mjs https://127.0.0.1:4193 "$FLOW_TMP/evidence" hyperstructure && pnpm icons:build hyperstructure && cp -r --parents apps/game/asset-sources/facets/masters/hyperstructure.png apps/game/asset-sources/facets/catalog.json apps/game/public/icons/facets/64/hyperstructure.webp apps/game/public/icons/facets/128/hyperstructure.webp apps/game/public/icons/facets/256/hyperstructure.webp "$keep" && cp -r "$FLOW_TMP/evidence" "$keep"'''
-
-[kind.audit-army-callers]
-cmd = 'pnpm run build:packages && pnpm exec tsc -p packages/core/tsconfig.json --noEmit'
-
-[kind.audit-army-ui]
-cmd = 'pnpm run build:packages && pnpm exec tsc -p apps/game/tsconfig.json --noEmit'
-
-[kind.test-army-ui]
-cmd = 'pnpm run build:packages && pnpm --dir apps/game test'
-
-[kind.audit-army-knip]
-cmd = 'pnpm run knip'
-
-[kind.test-army-updates]
-cmd = "pnpm run build:packages && pnpm --dir packages/core test && pnpm --dir apps/game test src/lab/game/relics-scenario.test.ts src/lab/game/research-scenario.test.ts src/lab/game/stamina-scenario.test.ts src/lab/game/upkeep-scenario.test.ts src/three/managers/map-site-manager.test.ts src/ui/features/event-feed/feed-line.test.tsx src/ui/features/frontier/army/army-delete.test.tsx src/ui/features/frontier/army/army-opens.test.tsx src/ui/features/frontier/army/transfer-troops.test.tsx src/ui/features/frontier/build/build-options.test.ts src/ui/features/frontier/build/build-sheet.test.tsx src/ui/features/frontier/building/building-card.test.tsx src/ui/features/frontier/deep/deep-site-alert.test.ts src/ui/features/frontier/deep/deep-site-card.test.tsx src/ui/features/frontier/deploy/deploy-plan.test.ts src/ui/features/frontier/deploy/deploy-sheet.test.tsx src/ui/features/frontier/frontier-selection-sheet.test.tsx src/ui/features/frontier/hud/army-dock.test.tsx src/ui/features/frontier/hud/hud.test.tsx src/ui/features/frontier/log/day-line.test.ts src/ui/features/frontier/relics/army-relic-slots.test.tsx src/ui/features/frontier/research/research-panel.test.tsx src/ui/features/frontier/rollover/rollover.test.tsx src/ui/features/frontier/sites/site-card-plan.test.ts src/ui/features/frontier/sites/site-card-view.test.tsx src/ui/features/frontier/sites/site-clear.test.ts src/ui/features/frontier/sites/site-receipt.test.tsx src/ui/features/frontier/sites/tile-card.test.tsx src/ui/features/military/battle/battle-lab/battle-share-names.test.tsx"
 
 [kind.test-p3-deployer]
 cmd = 'pnpm run build:packages && s=0 && { pnpm exec tsc -p deploy/athanor/tsconfig.json || s=1; } && { pnpm exec tsc -p config/tsconfig.json --noEmit || s=1; } && { bun test deploy/first/*.test.ts deploy/athanor/cosigner/*.test.ts || s=1; } && { bun test ./deploy/release || s=1; } && { bun test ./config || s=1; } && { python3 -m unittest discover -s deploy/athanor/scripts -p "test_*.py" || s=1; } && { pnpm --dir apps/launch-service test || s=1; } && { pnpm --dir apps/launch-service typecheck || s=1; } && exit $s'
