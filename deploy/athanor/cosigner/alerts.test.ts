@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { channelOf, checkPayoutAlerts, postToDiscord } from "./alerts";
+import { channelOf, channelWired, checkPayoutAlerts, postToDiscord } from "./alerts";
 import { openCosignerWallets, readWalletRecords } from "./wallets";
 
 let directory: string, walletsPath: string, statePath: string, now: number;
@@ -58,6 +58,17 @@ test("a channel hears it is wired once, and only Discord's acceptance records it
   await check(post, fresh);
   expect(posts).toEqual([`${header}${wired}`]);
   expect(statSync(statePath).mode & 0o777).toBe(0o600);
+});
+
+test("a channel reads as wired only once Discord accepted its wired message, and only for its own webhook", async () => {
+  const fresh = channelOf("https://discord.com/api/webhooks/2/other", "0x1234");
+  expect(channelWired(statePath, channel)).toBe(true);
+  expect(channelWired(statePath, fresh)).toBe(false);
+  await expect(check(failing, fresh)).rejects.toThrow("discord_webhook_unreachable");
+  expect(channelWired(statePath, fresh)).toBe(false);
+  await check(post, fresh);
+  expect(channelWired(statePath, fresh)).toBe(true);
+  expect(channelWired(join(directory, "never-checked.json"), fresh)).toBe(false);
 });
 
 test("a held wallet change posts once with who and when it releases, then once when it is accepted", async () => {

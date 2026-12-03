@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { Account, hash, num, type RpcProvider } from "starknet";
 import { PrivateStore } from "./private-store";
 import { runSteps, type Step } from "./run";
-import { addressBook, environments, ledgerAdmin, ACCOUNT_CLASS, WEI, root, type Inputs, type Target } from "./settings";
+import { addressBook, environments, ACCOUNT_CLASS, WEI, root, type Inputs, type Target } from "./settings";
 import { accountIdentity, classAt, prepareAccounts, send, type Keys } from "./chain";
 import {
   assetPlans,
@@ -113,28 +113,19 @@ test.each([
   expect(() => validateInputs({ ...input, rpc }, environments.dev)).toThrow();
 });
 
-test("a cold environment asks for its public cold accounts only", () => {
-  const cold = { ...environments.production, coldAdmin: true } as Target;
-  expect(() => validateInputs({ ...input, alertEmail: "oncall@example.test" }, cold)).toThrow("public cold");
-  const coldInputs = { ...input, admin: "0x9", treasury: "0xa", alertEmail: "oncall@example.test" };
-  expect(() => validateInputs(coldInputs, cold)).not.toThrow();
-  expect(setupQuestions(cold).map(([name]) => name)).toContain("admin");
-});
-
-test("production's ledger admin and funding payer is its deployer, and it still names its treasury", () => {
+test("production's ledger admin and funding payer is its deployer whatever its entry says, and it still names its treasury", () => {
   const production = { ...input, alertEmail: "oncall@example.test" } as Inputs;
-  expect(() => validateInputs(production, environments.production)).toThrow("treasury");
-  expect(() => validateInputs({ ...production, treasury: "0xa" }, environments.production)).not.toThrow();
-  // A cold admin saved before the switch can never stand in for the deployer.
-  expect(() => validateInputs({ ...production, treasury: "0xa", admin: "0x9" }, environments.production)).toThrow(
-    "This environment's ledger admin is its deployer; remove admin from inputs.json",
-  );
-  expect(setupQuestions(environments.production).map(([name]) => name)).toContain("treasury");
-  expect(setupQuestions(environments.production).map(([name]) => name)).not.toContain("admin");
+  const marked = { ...environments.production, coldAdmin: true } as Target;
+  for (const target of [environments.production, marked]) {
+    expect(() => validateInputs(production, target)).toThrow("treasury");
+    expect(() => validateInputs({ ...production, treasury: "0xa" }, target)).not.toThrow();
+    expect(() => validateInputs({ ...production, treasury: "0xa", admin: "0x9" }, target)).toThrow(
+      "This environment's ledger admin is its deployer; remove admin from inputs.json",
+    );
+    expect(setupQuestions(target).map(([name]) => name)).toContain("treasury");
+    expect(setupQuestions(target).map(([name]) => name)).not.toContain("admin");
+  }
   expect(setupQuestions(environments.dev).map(([name]) => name)).not.toContain("treasury");
-  expect(ledgerAdmin(environments.production, {}, "0xdeployer")).toBe("0xdeployer");
-  const cold = { ...environments.production, coldAdmin: true } as Target;
-  expect(ledgerAdmin(cold, { admin: "0xc01d" }, "0xdeployer")).toBe("0xc01d");
 });
 
 test("dry run inspects every step, including unavailable ones, and never calls a write", async () => {
@@ -297,7 +288,6 @@ test("production requires real LORDS and dev alone can deploy a test token", () 
     ["chests", "RealmsCollectible"],
     ["cosmetics", "RealmsCollectible"],
   ]);
-  // Its collections carry production's names and description, and its cold admin owns all three.
   const chest = production.find((plan) => plan.name === "chests")!;
   expect(chest.constructor).toContain(BigInt("0xc01d").toString());
   expect(chest.constructor).not.toEqual(

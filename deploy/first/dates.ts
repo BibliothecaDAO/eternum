@@ -28,8 +28,7 @@ export function validateDates(dates: SeasonDates) {
 /** Only production emails incidents: dev's alerts once spent the Resend quota its sign-in codes share. */
 const sendsAlerts = (target: Target) => target.environment === "production";
 
-/** Production's treasury receives real value, so it is always named, never the deployer by default. */
-const namesTreasury = (target: Target) => target.coldAdmin || target.environment === "production";
+const namesTreasury = (target: Target) => target.environment === "production";
 
 /** What setup asks the owner, in order, for this environment. */
 export function setupQuestions(target: Target): [keyof Inputs, string][] {
@@ -47,9 +46,6 @@ export function setupQuestions(target: Target): [keyof Inputs, string][] {
       : []),
     ["frontierStart", "Frontier start, YYYY-MM-DDTHH:MM:SSZ"],
     ["frontierEnd", "Frontier end, YYYY-MM-DDTHH:MM:SSZ"],
-    ...(target.coldAdmin
-      ? ([["admin", "Public cold admin account address (never its key)"]] as [keyof Inputs, string][])
-      : []),
     ...(namesTreasury(target) ? ([["treasury", "Public treasury address"]] as [keyof Inputs, string][]) : []),
   ];
 }
@@ -85,9 +81,7 @@ export function validateInputs(input: Inputs, target: Target) {
   if (sendsAlerts(target) && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(input.alertEmail ?? ""))
     throw new PublicError("Production needs the alert email address");
   validateDates(input);
-  if (target.coldAdmin && (!input.admin || BigInt(input.admin) <= 0n))
-    throw new PublicError("Production needs the public cold admin and treasury addresses, never their keys");
-  if (!target.coldAdmin && input.admin !== undefined)
+  if (input.admin !== undefined)
     throw new PublicError("This environment's ledger admin is its deployer; remove admin from inputs.json");
   if (namesTreasury(target) && (!input.treasury || BigInt(input.treasury) <= 0n))
     throw new PublicError("Production needs its public treasury address, never its key");

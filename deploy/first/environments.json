@@ -10,7 +10,6 @@
       "evm": "https://ethereum-sepolia-rpc.publicnode.com",
       "solana": "https://api.devnet.solana.com"
     },
-    "coldAdmin": false,
     "origin": "https://play.dev-realms.party",
     "admin": "https://admin.dev-realms.party",
     "zone": "dev-realms.party",
@@ -36,7 +35,6 @@
     "statusEnvironment": false,
     "book": "production.json",
     "paymentRpcs": {},
-    "coldAdmin": false,
     "origin": "https://play.realms.party",
     "admin": "https://admin.realms.party",
     "zone": "realms.party",

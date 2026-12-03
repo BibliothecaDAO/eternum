@@ -18,8 +18,7 @@ ID and secret (every environment offers Discord sign-in), and two UTC dates: Fro
 `YYYY-MM-DDTHH:MM:SSZ`; none has a default. The Frontier start must be on its army tick, with a positive duration.
 Invalid dates are rejected without changing it. Both dates are shown before transactions. Production additionally asks
 for its **public** treasury address, never its key: the treasury is fixed in the ledger's constructor. The deployer is
-the ledger's admin on dev and production; an environment marked `coldAdmin` in `environments.json` instead asks for its
-public cold-admin address, and setup refuses a saved `admin` anywhere else.
+the ledger's admin on dev and production, and setup refuses a saved `admin`.
 
 Setup does not ask for AVNU's paymaster key. To let the identity Worker sponsor default wallets' recovery steps, add it
 to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's apply
@@ -118,9 +117,7 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    environment book, retaining the Realms collection and unrelated fields.
 6. Read roles and metadata events, and prepare only missing setup calls; setup registers no ledger preset. Metadata
    scans begin at each collection’s deployment block, found from historical class reads once per collection per run.
-   Presence reads run in parallel during both inspection and apply. An environment with a cold admin writes public
-   unsigned calls to `cold-setup.json` and waits for the cold wallet to execute them; its cold key never enters the
-   command.
+   Presence reads run in parallel during both inspection and apply.
 7. Reuse the saved service credentials, or generate them once for a new environment. An existing box token requires the
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
    already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. Never rotate it.

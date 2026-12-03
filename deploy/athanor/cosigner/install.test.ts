@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -14,8 +14,14 @@ const STANDINS: Record<string, string> = {
   sudo: `while [ "$1" = -n ] || [ "$1" = -u ]; do [ "$1" = -u ] && shift; shift; done; exec "$@"`,
   useradd: "exit 0",
   id: `[ "$1" = payout-cosigner ] && exit 0; exec /usr/bin/id "$@"`,
-  install: `dir=; while [ $# -gt 2 ] || [ "\${1#-}" != "$1" ]; do case "$1" in -d) dir=1; shift;; -m|-o|-g) shift 2;; *) break;; esac; done
-if [ -n "$dir" ]; then mkdir -p "$1"; else cp "$1" "$2"; fi`,
+  install: `dir=; mode=; while [ $# -gt 2 ] || [ "\${1#-}" != "$1" ]; do case "$1" in -d) dir=1; shift;; -m) mode=$2; shift 2;; -o|-g) shift 2;; *) break;; esac; done
+if [ -n "$dir" ]; then mkdir -p "$1"; else cp "$1" "$2" && chmod "$mode" "$2"; fi`,
+  stat: `[ "$1" = -c ] || exec /usr/bin/stat "$@"; out=$(/usr/bin/stat -c '%F %a' "$3") || exit 1; echo "$out payout-cosigner"`,
+  systemctl: `unit=\${*: -1}; echo "systemctl $*" >> "$PAYOUT_COSIGNER_ROOT/calls"
+case "$1" in
+  is-active) [ -f "$PAYOUT_COSIGNER_ROOT/active/$unit" ];;
+  enable) mkdir -p "$PAYOUT_COSIGNER_ROOT/active" && touch "$PAYOUT_COSIGNER_ROOT/active/$unit";;
+esac`,
   git: `[ "$1" = -C ] && { repo=$2; shift 2; }; echo "$*" >> "$PAYOUT_COSIGNER_ROOT/calls"
 case "$1" in
   clone) mkdir -p "$4/.git";;
@@ -39,7 +45,10 @@ exit 0
 PNPM
 chmod +x "$3/node_modules/.bin/pnpm"`,
 };
-const BUN = `key=$3; [ -f "$key" ] || echo "0xnew" > "$key"; echo "{\\"publicKey\\":\\"pk-$(cat "$key")\\"}"`;
+const BUN = `case "$2" in
+  init-key) key=$3; [ -f "$key" ] || echo "0xnew" > "$key"; echo "{\\"publicKey\\":\\"pk-$(cat "$key")\\"}";;
+  wired) [ "$(cat "$PAYOUT_COSIGNER_ROOT/wired" 2>/dev/null)" = "$(cat)" ] && echo wired || echo unwired;;
+esac`;
 
 let root: string, bin: string, home: string;
 beforeEach(() => {
@@ -113,4 +122,66 @@ test("a box whose own pnpm comes first on PATH installs and builds with the pinn
   expect(lines.filter((line) => line === "pinned pnpm nested")).toHaveLength(2);
   expect(calls()).not.toContain("pnpm on PATH");
   expect(calls()).not.toContain("npx");
+});
+
+const WEBHOOK = "https://discord.com/api/webhooks/123/fixture-webhook-token";
+const UNITS = ["payout-alerts.service", "payout-alerts.timer"];
+const checkoutUnit = (unit: string) => join(root, "opt/eternum/deploy/athanor/cosigner", unit);
+const installedUnit = (unit: string) => join(root, "etc/systemd/system", unit);
+const savedWebhook = () => join(root, "etc/payout-cosigner/discord-webhook");
+function cosignerRunning() {
+  mkdirSync(join(root, "opt/eternum/deploy/athanor/cosigner"), { recursive: true });
+  mkdirSync(join(root, "etc/systemd/system"), { recursive: true });
+  mkdirSync(join(root, "active"), { recursive: true });
+  for (const unit of UNITS) writeFileSync(checkoutUnit(unit), `[Unit]\nDescription=${unit}\n`);
+  writeFileSync(join(root, "etc/payout-cosigner/config.json"), "{}");
+  writeFileSync(join(root, "active/payout-cosigner.service"), "");
+  stub(join(root, "usr/local/bin/bun"), BUN);
+}
+function alerts(mode: string, webhook = WEBHOOK) {
+  const run = Bun.spawnSync(["bash", script, "alerts", mode], {
+    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: home, PAYOUT_COSIGNER_ROOT: root },
+    stdin: Buffer.from(`${webhook}\n`),
+  });
+  return { code: run.exitCode, state: run.stdout.toString().trim() };
+}
+
+test("alerts wait for a running co-signer, then for a checkout that carries the alert units", () => {
+  expect(alerts("install")).toEqual({ code: 0, state: "no-cosigner" });
+  cosignerRunning();
+  rmSync(checkoutUnit("payout-alerts.timer"));
+  expect(alerts("install")).toEqual({ code: 0, state: "old-checkout" });
+  expect(existsSync(savedWebhook())).toBe(false);
+  expect(calls()).not.toContain("enable");
+  writeFileSync(checkoutUnit("payout-alerts.timer"), "[Unit]\n");
+  stub(join(root, "usr/local/bin/bun"), "exit 1");
+  expect(alerts("install")).toEqual({ code: 0, state: "old-checkout" });
+});
+
+test("install saves the webhook from standard input alone, mode 0600, installs the units and starts the timer; it is installed once the channel reads as wired", () => {
+  cosignerRunning();
+  expect(alerts("inspect")).toEqual({ code: 0, state: "missing" });
+  expect(alerts("install")).toEqual({ code: 0, state: "unconfirmed" });
+  expect(readFileSync(savedWebhook(), "utf8")).toBe(`${WEBHOOK}\n`);
+  expect(statSync(savedWebhook()).mode & 0o777).toBe(0o600);
+  for (const unit of UNITS) expect(readFileSync(installedUnit(unit), "utf8")).toBe(readFileSync(checkoutUnit(unit), "utf8"));
+  expect(calls()).toContain("systemctl enable --now --quiet payout-alerts.timer");
+  expect(calls()).toContain("systemctl start payout-alerts.service");
+  expect(calls()).not.toContain("fixture-webhook-token");
+  writeFileSync(join(root, "wired"), WEBHOOK);
+  expect(alerts("inspect")).toEqual({ code: 0, state: "installed" });
+  expect(alerts("install")).toEqual({ code: 0, state: "installed" });
+});
+
+test("inspect reads missing for another webhook, a drifted unit or a stopped timer, and install puts each back", () => {
+  cosignerRunning();
+  writeFileSync(join(root, "wired"), WEBHOOK);
+  expect(alerts("install").state).toBe("installed");
+  expect(alerts("inspect", "https://discord.com/api/webhooks/9/other").state).toBe("missing");
+  writeFileSync(installedUnit("payout-alerts.service"), "drifted");
+  expect(alerts("inspect").state).toBe("missing");
+  expect(alerts("install").state).toBe("installed");
+  rmSync(join(root, "active/payout-alerts.timer"));
+  expect(alerts("inspect").state).toBe("missing");
+  expect(alerts("install").state).toBe("installed");
 });
