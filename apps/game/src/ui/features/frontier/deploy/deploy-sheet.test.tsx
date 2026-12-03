@@ -149,7 +149,7 @@ const deployButton = (host: HTMLElement) =>
   [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Deploy"));
 
 describe("the Deploy sheet", () => {
-  it("offers the open slots as the Armies card does, the first chosen when none was named, and sends the slot pressed", async () => {
+  it("offers the open slots by starting stamina, most first and chosen when none was named, and sends the slot pressed", async () => {
     const { store, row } = frontierDay();
     store.applyFacts([
       {
@@ -176,19 +176,19 @@ describe("the Deploy sheet", () => {
     const { host, root } = render(store, row);
     try {
       expect(slotsOffered(host)).toEqual([
-        ["Army 2", "true"],
-        ["Army 3", "false"],
-      ]);
-      expect(startReading(host)).toBe("7");
-      expect(deployButton(host)).toBeDefined();
-      act(() => slotButton(host, "Army 3").click());
-      expect(slotsOffered(host)).toEqual([
-        ["Army 2", "false"],
         ["Army 3", "true"],
+        ["Army 2", "false"],
       ]);
       expect(startReading(host)).toBe("150");
+      expect(deployButton(host)).toBeDefined();
+      act(() => slotButton(host, "Army 2").click());
+      expect(slotsOffered(host)).toEqual([
+        ["Army 3", "false"],
+        ["Army 2", "true"],
+      ]);
+      expect(startReading(host)).toBe("7");
       await act(async () => deployButton(host)!.click());
-      expect(createExplorerArmy).toHaveBeenCalledWith(expect.objectContaining({ slot: 2 }));
+      expect(createExplorerArmy).toHaveBeenCalledWith(expect.objectContaining({ slot: 1 }));
     } finally {
       act(() => root.unmount());
       host.remove();

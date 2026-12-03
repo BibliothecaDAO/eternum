@@ -12,7 +12,7 @@ import { ARMY_SLOT_WORDS, DEPLOY, DEPLOYING } from "@/ui/design-system/kit/words
 import { rankName, TroopTier } from "@bibliothecadao/types";
 import type { Rank } from "@/ui/design-system/kit/words";
 
-import type { SlotStart } from "../deploy/deploy-plan";
+import { bestOpenSlot, type SlotStart } from "../deploy/deploy-plan";
 import { slotStart } from "../deploy/slot-start";
 import { useDeployPlan } from "../deploy/use-deploy-plan";
 import { useWellRefill } from "../sites/well-refill";
@@ -49,7 +49,7 @@ export const ArmyDock = ({
     : 0;
   const desktop = useHudLayout() === "desktop";
   const free = ordersAllowed ? (openSlots ?? []).toSorted((left, right) => left.slot - right.slot) : [];
-  const next = free[0];
+  const next = bestOpenSlot(free);
   const slots = [
     ...armies.map((army) => ({ number: army.number, army })),
     ...free.map((slot) => ({ number: slot.number, slot })),

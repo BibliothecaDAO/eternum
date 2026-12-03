@@ -172,8 +172,6 @@ export const SPECTATOR_STEPS = [
   { name: "season", play: readTheSeason, settleMs: 1_000, verify: seasonReadAndClosed },
   { name: "open-feed-event", play: openAFeedEvent, settleMs: 3_000, verify: openedInThePage },
   { name: "visit-realm", play: visitOtherRealms, settleMs: 0, verify: visitedInThePage },
-  { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 8_000, verify: inScene("hex") },
-  { name: "return-to-map", play: goTo("Map", "map"), settleMs: 8_000, verify: inScene("map") },
   { name: "steady", settleMs: 60_000, verify: inScene("map") },
 ];
 
@@ -375,6 +373,7 @@ const ACTION_STEPS = [
   { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 3_000, verify: inScene("hex") },
   clickToResultStep("level-up", "LevelUp", raiseTheCastle, ({ played }) => played.raisedTo && { watch: "level-up" }),
   clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
+  { name: "back-to-map", play: backToTheMap, settleMs: 3_000, verify: backOnTheMap },
 ];
 
 const SPIRE_ACTION_STEPS = [
@@ -1991,6 +1990,24 @@ function enteredAsTheRuleOpens({ seen, played }) {
   return inScene("map")({ seen });
 }
 
+async function backToTheMap({ browser }) {
+  const { timeOrigin: startedOn, scene: from } = browser.observe();
+  if (from !== "hex") return { from };
+  browser.run(["back"]);
+  const arrived = await arrives(browser, "Map", "map");
+  return {
+    from,
+    arrived,
+    path: browser.read("JSON.stringify(location.pathname)"),
+    reloaded: browser.observe().timeOrigin !== startedOn,
+  };
+}
+
+function backOnTheMap({ seen, played }) {
+  if (played.from !== "hex") return blocked("no realm was open to go back from", played);
+  return played.reloaded ? failed("the system Back loaded the page afresh", played) : inScene("map")({ seen });
+}
+
 function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
   return ({ seen }) =>
     isIn(seen, place, scene)
@@ -2385,8 +2402,9 @@ function visitMissed(visit) {
 function seasonReadAndClosed({ played }) {
   if (played.desktop && !played.opened.pressed.includes(HUD_WORDS.season))
     return failed("the Season place was not lit", played);
-  if (!played.opened.panels.includes(HUD_WORDS.season)) return failed("the Season's board was not drawn", played);
-  if (played.closed.panels.includes(HUD_WORDS.season)) return failed("the Season's board did not close", played);
+  const board = wordAt(played.desktop ? "SEASON_BOARD_WORDS.title" : "SEASON_BOARD_WORDS.phoneTitle");
+  if (!played.opened.panels.includes(board)) return failed("the Season's board was not drawn", played);
+  if (played.closed.panels.includes(board)) return failed("the Season's board did not close", played);
   return completed(played);
 }
 
@@ -2560,7 +2578,14 @@ const onTheOpenMap = ([dx, dy]) =>
  * tile (TOKEN_ABOVE_TILE_PX at the map's default zoom); null when its token is not drawn.
  */
 function armyOnScreen(browser, army) {
-  return army === undefined || army === null ? null : (browser.read(ARMY_TILES)[String(army)] ?? null);
+  if (army === undefined || army === null) return null;
+  return browser.read(ARMY_TILES)[String(army)] ?? selectedArmyTileOnScreen(browser.observe().selection, army);
+}
+
+function selectedArmyTileOnScreen(selection, army) {
+  const at =
+    selection?.army?.id === Number(army) && sameHex(selection.army.hex, selection.hex) && selection.hexOnScreen;
+  return at ? [Math.round(at.x - VIEWPORT.width / 2), Math.round(at.y - VIEWPORT.height / 2)] : null;
 }
 
 /**
@@ -3152,7 +3177,7 @@ const HUD_DEVICE_STEPS = [
     play: async ({ browser }) => {
       browser.press("Escape");
       await sleep(HOVER_SETTLE_MS);
-      browser.tapPlace("Chat");
+      await openPlace(browser, HUD_WORDS.chat);
       await sleep(SHEET_WAIT_MS);
       return readTheMapShare({ browser });
     },
@@ -3162,7 +3187,8 @@ const HUD_DEVICE_STEPS = [
   {
     name: "menu",
     play: async ({ browser }) => {
-      browser.tapPlace("Menu");
+      if (onADesktop()) await openPlace(browser, HUD_WORDS.settings);
+      else browser.tapPlace(HUD_WORDS.menu);
       await sleep(SHEET_WAIT_MS);
       return readTheMapShare({ browser });
     },
@@ -6055,12 +6081,7 @@ const orbitTheLab = {
 const holdTheLabStill = { name: "still", play: holdStill };
 
 const GAME_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, openTheRealmAndComeBack];
-const LIVE_SESSION_MOVES = [
-  panTheMapForTheSession,
-  zoomTheMapForTheSession,
-  travelToOtherRealms,
-  openTheRealmAndComeBack,
-];
+const LIVE_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, travelToOtherRealms];
 const LAB_PAGE_SESSION_MOVES = [panTheLab, zoomTheLab, orbitTheLab, holdTheLabStill];
 
 function playSession(moves, defaultMs) {
@@ -6159,7 +6180,7 @@ const firstEntrySteps = () => {
 };
 
 const exploreBesideTheArmy = { name: "explore", play: exploreBesideArmy };
-const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, exploreBesideTheArmy];
+const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, openTheRealmAndComeBack, exploreBesideTheArmy];
 
 const perfSessionSteps = (moves, labScenario = null) => [
   ...entrySteps(labScenario),
@@ -7599,7 +7620,7 @@ export const STEP_SETS = {
   },
   "lab-actions-fight": { game: labSpireGame("fight"), steps: FIGHT_ACTION_STEPS },
   "lab-actions-fight-lost": { game: labSpireGame("fight-lost"), steps: FIGHT_LOST_STEPS },
-  "lab-hud-devices": { game: labSpireGame("sites"), steps: HUD_DEVICE_STEPS },
+  "lab-hud-devices": { game: labSpireGame("map-sites"), steps: HUD_DEVICE_STEPS },
   "lab-after-battle": { game: labSpireGame("after-battle"), steps: LAB_AFTER_BATTLE_STEPS },
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
@@ -7632,7 +7653,6 @@ export const STEP_SETS = {
   "lab-season-opens": { game: labDayTurn("season-opens"), steps: LAB_SEASON_OPENS_STEPS },
   entry: { game: FRONTIER, steps: entrySteps() },
   "lab-entry": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: entrySteps("painted-buildings") },
-  "realm-load": { game: FRONTIER, steps: realmLoadSteps() },
   "lab-realm-load": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: realmLoadSteps("painted-buildings") },
   "blitz-realm-load": { game: BLITZ, steps: realmLoadSteps() },
   "still-map": { game: FRONTIER, steps: stillMapSteps(FRONTIER_MAP) },

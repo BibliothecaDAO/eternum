@@ -74,13 +74,55 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
     };
     expect(slots.map(startOf)).toEqual([
       [`${startsOn("Army 2", "150/150", true)}.`, "150", null],
-      ["Army 3 starts on 7/150 stamina.", "7", null],
+      [`${startsOn("Army 3", "7/150", false)}.`, "7", null],
     ]);
     if (mode === "desktop") {
       expect(slots.map((slot) => slot.dataset.kind)).toEqual(["secondary", "secondary"]);
     }
     act(() => slots[1].click());
     expect(useUIStore.getState().pendingMilitaryAction).toMatchObject({ structureId: 7, slot: 2 });
+  } finally {
+    act(() => root.unmount());
+    host.remove();
+  }
+});
+
+it("pulses the open slot whose army would start with the most stamina, not the lowest number", () => {
+  layout.current = "phone";
+  const { store, row } = frontierDay();
+  store.applyFacts([
+    {
+      model: "ArmySlot",
+      key: "0x91",
+      value: {
+        game_id: 1,
+        structure_id: 7,
+        epoch: "0",
+        slot: 1,
+        explorer_id: 0,
+        stamina: { amount: "7", settled_at: "3", remainder: 0 },
+      },
+    },
+  ] as never);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  act(() =>
+    root.render(
+      <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
+        <ArmyDock realm={row} armies={[]} />
+      </GameProvider>,
+    ),
+  );
+  try {
+    const pulsing = [...host.querySelectorAll<HTMLButtonElement>('button[aria-label="Deploy"]')].map((slot) => [
+      slot.dataset.tip,
+      slot.dataset.pulse !== undefined,
+    ]);
+    expect(pulsing).toEqual([
+      [`${startsOn("Army 2", "7/150", false)}.`, false],
+      [`${startsOn("Army 3", "150/150", true)}.`, true],
+    ]);
   } finally {
     act(() => root.unmount());
     host.remove();

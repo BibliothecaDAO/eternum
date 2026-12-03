@@ -8,6 +8,7 @@ import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
 import { wordTemplateAt } from "../words-table.mjs";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
+import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import {
   ASPECT_STEP_WORDS,
@@ -26,6 +27,7 @@ import {
   MENU,
   RESEARCH,
   SEASON,
+  SEASON_BOARD_WORDS,
   SETTINGS,
   SHARED_LINK_WORDS,
   SPIRE_WORDS,
@@ -246,7 +248,7 @@ describe("the Blitz realm load", () => {
     const onTheRealm = { scene: "hex", rendered: "hex", place: "Realm", dialogs: [], pressed: [] };
 
     expect(blitz.game.mode).toBe("blitz");
-    expect(names(blitz.steps)).toEqual(names(STEP_SETS["realm-load"].steps));
+    expect(names(blitz.steps)).toEqual(names(STEP_SETS["lab-realm-load"].steps));
     expect(firstRealm({ seen: onTheRealm }).status).toBe("completed");
     expect(firstRealm({ seen: { ...onTheRealm, rendered: "map" } }).status).toBe("failed");
   });
@@ -313,23 +315,24 @@ describe("entering Frontier", () => {
 describe("reading the season", () => {
   const verify = verifyOf("season");
   const seen = (panels, pressed = []) => ({ ...onTheMap, panels, pressed });
+  const board = SEASON_BOARD_WORDS.title;
   const desktop = {
     desktop: true,
-    opened: seen(["Realm", "Season"], ["Season"]),
-    closed: seen(["Realm", "Feed"], ["Feed"]),
+    opened: seen(["Minimap", board], ["Season"]),
+    closed: seen(["Minimap"], []),
   };
-  const phone = { desktop: false, opened: seen(["Season"]), closed: seen([]) };
+  const phone = { desktop: false, opened: seen([SEASON_BOARD_WORDS.phoneTitle]), closed: seen([]) };
 
   it("completes on a desktop when the Season place lit and its board drew in the rail, then closed", () => {
     expect(verify({ seen: onTheMap, played: desktop }).status).toBe("completed");
   });
 
   it("fails a desktop whose place stayed dark, whose board never drew, or whose board stayed", () => {
-    const dark = { ...desktop, opened: seen(["Realm", "Season"]) };
+    const dark = { ...desktop, opened: seen(["Minimap", board]) };
     expect(verify({ seen: onTheMap, played: dark }).reason).toBe("the Season place was not lit");
-    const empty = { ...desktop, opened: seen(["Realm", "Feed"], ["Season"]) };
+    const empty = { ...desktop, opened: seen(["Minimap", "Season"], ["Season"]) };
     expect(verify({ seen: onTheMap, played: empty }).reason).toBe("the Season's board was not drawn");
-    const stayed = { ...desktop, closed: seen(["Realm", "Season"]) };
+    const stayed = { ...desktop, closed: seen(["Minimap", board]) };
     expect(verify({ seen: onTheMap, played: stayed }).reason).toBe("the Season's board did not close");
   });
 
@@ -338,7 +341,7 @@ describe("reading the season", () => {
     expect(verify({ seen: onTheMap, played: { ...phone, opened: seen([]) } }).reason).toBe(
       "the Season's board was not drawn",
     );
-    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen(["Season"]) } }).reason).toBe(
+    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen([SEASON_BOARD_WORDS.phoneTitle]) } }).reason).toBe(
       "the Season's board did not close",
     );
   });
@@ -539,14 +542,72 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
   });
 });
 
-describe("a scene check", () => {
-  const verify = verifyOf("return-to-map");
+describe("an order beside the army whose plate is open", () => {
+  it("aims from the selected army's tile when its plate stands in place of its token", async () => {
+    const move = STEP_SETS["lab-actions"].steps.find((step) => step.name === "move");
+    const army = "1,498 Knights";
+    const hovered = [];
+    const rightClicked = [];
+    const browser = {
+      armies: () => [{ label: army, stamina: 80 }],
+      read: (expression) => {
+        if (expression.includes("data-picked-army")) return army;
+        if (expression.includes("ui-tip__line")) return "Move";
+        if (expression.includes('"army:"')) return {};
+        return null;
+      },
+      observe: () => ({
+        now: 1,
+        selection: {
+          hex: { col: 655, row: 49 },
+          army: { id: 201, hex: { col: 655, row: 49 }, orders: 59 },
+          hexOnScreen: { x: 1000, y: 500 },
+        },
+      }),
+      hover: (offset) => hovered.push(offset),
+      rightClick: (offset) => rightClicked.push(offset),
+    };
+    const played = await move.play({ browser, owner: { sleep: async () => {} }, extraScreenshot: () => "before.png" });
+    expect(played).toMatchObject({ army, armyId: 201, armyAt: [40, -40], offered: ["Move"], target: [105, -135] });
+    expect(hovered).toEqual([[105, -135]]);
+    expect(rightClicked).toEqual([[105, -135]]);
+  });
+});
+
+describe("the system Back from the realm", () => {
+  const verify = STEP_SETS["lab-actions"].steps.find((step) => step.name === "back-to-map").verify;
+  const inThePage = { from: "hex", arrived: true, path: "/g/0x1ab9/1/map", reloaded: false };
+
+  it("completes on the drawn map with Map lit, in the same page", () => {
+    expect(verify({ seen: onTheMap, played: inThePage })).toMatchObject({ status: "completed", scene: "map" });
+  });
 
   it("fails a route on the map with Map lit while the realm is still drawn", () => {
     const realmDrawnUnderTheMapRoute = { ...onTheMap, rendered: "hex" };
-    expect(verify({ seen: realmDrawnUnderTheMapRoute })).toMatchObject({
+    expect(verify({ seen: realmDrawnUnderTheMapRoute, played: inThePage })).toMatchObject({
       status: "failed",
       reason: expect.stringContaining("hex drawn"),
+    });
+  });
+
+  it("fails a Back that left the game or stayed on the realm", () => {
+    const home = { scene: null, rendered: null, place: null, dialogs: [], pressed: [] };
+    const realm = { ...onTheMap, scene: "hex", rendered: "hex", place: "Realm" };
+    expect(verify({ seen: home, played: { ...inThePage, arrived: false, path: "/" } }).status).toBe("failed");
+    expect(verify({ seen: realm, played: { ...inThePage, arrived: false } }).status).toBe("failed");
+  });
+
+  it("fails a Back that loaded the page afresh, even onto the map", () => {
+    expect(verify({ seen: onTheMap, played: { ...inThePage, reloaded: true } })).toMatchObject({
+      status: "failed",
+      reason: "the system Back loaded the page afresh",
+    });
+  });
+
+  it("blocks when no realm was open, so a Back from the map proves nothing", () => {
+    expect(verify({ seen: onTheMap, played: { from: "map" } })).toMatchObject({
+      status: "blocked",
+      reason: "no realm was open to go back from",
     });
   });
 });
@@ -1010,6 +1071,41 @@ describe("lab-hud-devices", () => {
     expect(chat(share(8.6)).status).toBe("failed");
     expect(chat(share(25)).status).toBe("completed");
     expect(menu({ played: { share: { canvas: false, map: 0 } } }).status).toBe("blocked");
+  });
+
+  const pressesOf = async (viewport) => {
+    const presses = [];
+    const browser = {
+      press: () => undefined,
+      run: ([verb, target]) => presses.push([verb, target]),
+      clickTab: (name) => presses.push(["tab", name]),
+      tapPlace: (word) => presses.push(["place", word]),
+      mapShare: () => ({ canvas: true, map: 60 }),
+    };
+    setViewport(viewport);
+    vi.useFakeTimers();
+    try {
+      for (const name of ["chat", "menu"]) {
+        const playing = steps.find((step) => step.name === name).play({ browser });
+        await vi.runAllTimersAsync();
+        await playing;
+      }
+      return presses;
+    } finally {
+      vi.useRealTimers();
+      setViewport({ width: 1920, height: 1080 });
+    }
+  };
+
+  it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
+    expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
+      ["click", '[aria-label="Chat strip"]'],
+      ["tab", SETTINGS],
+    ]);
+    expect(await pressesOf({ width: 390, height: 844 })).toEqual([
+      ["place", CHAT],
+      ["place", MENU],
+    ]);
   });
 });
 

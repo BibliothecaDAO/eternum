@@ -31,11 +31,20 @@ const propertyOf = (object, key) =>
 const textOf = (node, constants) =>
   node?.type === "Literal" && typeof node.value === "string"
     ? node.value
-    : node?.type === "TemplateLiteral" && node.expressions.length === 0
-      ? node.quasis[0].value.cooked
+    : node?.type === "TemplateLiteral"
+      ? templateTextOf(node, constants)
       : node?.type === "Identifier"
         ? textOf(constants.get(node.name), constants)
-        : undefined;
+        : node?.type === "MemberExpression" && !node.computed && node.object.type === "Identifier"
+          ? textOf(propertyOf(constants.get(node.object.name), node.property.name), constants)
+          : undefined;
+
+const templateTextOf = (template, constants) => {
+  const parts = template.expressions.map((expression) => textOf(bare(expression), constants));
+  return parts.includes(undefined)
+    ? undefined
+    : template.quasis.map((quasi, index) => quasi.value.cooked + (parts[index] ?? "")).join("");
+};
 
 const expressionAt = (path, source) => {
   const [name, ...keys] = path.split(".");

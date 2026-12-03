@@ -33,6 +33,7 @@ import { EmailCodeBoxes, useEmailCode } from "./email-code";
 import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 import { RealmsWalletFunds } from "./realms-wallet-funds";
+import { AddressHoldings } from "./wallet-holdings";
 import { RealmsWalletRecovery, RecoverStart } from "./realms-wallet-recovery";
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { PayoutWalletRewardBanner } from "../value/season-reward-surfaces";
@@ -306,7 +307,11 @@ const Linked = ({
       {reward && (reward.status === "sending" || reward.status === "paid") && (
         <PayoutWalletRewardBanner reward={reward} />
       )}
-      {isDefault && <RealmsWalletFunds address={address} onSending={setSending} />}
+      {isDefault ? (
+        <RealmsWalletFunds address={address} onSending={setSending} />
+      ) : (
+        <AddressHoldings address={address} />
+      )}
       {!sending && (
         <>
           <div className="grid grid-cols-2 gap-3">

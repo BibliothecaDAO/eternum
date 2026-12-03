@@ -69,6 +69,7 @@ import {
   LAB_EMAIL_CODE,
   LAB_NAMES,
   LAB_PAYOUT_WALLETS,
+  LAB_REALMS_WALLET,
   labCalendar,
   labOrderIntent,
   LAB_INVITE,
@@ -479,7 +480,10 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     }),
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
-    readDefaultWallet: async () => null,
+    readDefaultWallet: async () =>
+      screen === "wallet-realms"
+        ? { ...LAB_REALMS_WALLET, origin: window.location.origin, rpId: window.location.hostname }
+        : null,
     addOpeningProgress: async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS }),
     unlinkWallet: spend,
     linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),

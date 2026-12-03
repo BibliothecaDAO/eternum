@@ -62,7 +62,7 @@ import { StoreCard, type StoreLine } from "@/ui/features/frontier/production/sto
 import { FRONTIER_STORES, STORE_KINDS } from "@/ui/features/frontier/stores";
 import { type StoreReading } from "@/ui/features/frontier/hud/status-strip";
 import { useParams, useSearchParams } from "react-router-dom";
-import { type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
+import { bestOpenSlot, type SlotStart, wheatStopsAt } from "@/ui/features/frontier/deploy/deploy-plan";
 import { slotStart } from "@/ui/features/frontier/deploy/slot-start";
 import { TodaySheet } from "@/ui/features/frontier/log/today-sheet";
 import { SeasonList, type SeasonListRow, type SeasonPodiumPlace } from "@/ui/features/frontier/board/season-list";
@@ -545,6 +545,7 @@ const STATES = {
   "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
   "selected-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES, selected: 1, army: { ethereal: 2 } },
   "deploy-slots": { clock: CLOCK, stores: STORES, armies: [], slots: 3, deploy: DEPLOY },
+  "deploy-slots-inherited": { clock: CLOCK, stores: STORES, armies: [], slots: 3, slotLeftToday: true, deploy: DEPLOY },
   // An army picked opens its panel, as the game opens it on a selection.
   selected: { clock: CLOCK, stores: STORES, armies: ARMIES, selected: 0, army: {} },
   // A phone's picked army, its card not opened: the row in the dock's place.
@@ -826,6 +827,7 @@ type LabState = {
   deploy?: LabDeploy;
   /** The realm's army slots, where a state draws other than the lab's four. */
   slots?: number;
+  slotLeftToday?: boolean;
   clock: DayClock;
   stores: readonly StoreReading[];
   armies: readonly LabArmy[];
@@ -1088,7 +1090,7 @@ const LabDeploySheet = ({
 }) => {
   const { setup } = useGame();
   const [slot, setSlot] = useState<number | null>(null);
-  const start = slot === null ? open[0] : open.find((entry) => entry.slot === slot);
+  const start = slot === null ? bestOpenSlot(open) : open.find((entry) => entry.slot === slot);
   const [count, setCount] = useState(deploy.count);
   const troopsAtHome = stores.find((each) => each.kind === "troops")?.amount ?? 0;
   const wheat = stores.find((each) => each.kind === "wheat")?.amount ?? 0;
@@ -1459,7 +1461,7 @@ const LabDock = ({ lab }: { lab: LabState }) => {
  */
 const labOpenSlots = (lab: LabState): SlotStart[] =>
   Array.from({ length: lab.visiting ? 0 : (lab.slots ?? SLOTS) - lab.armies.length }, (_, index) => {
-    const inherited = index === 0 && lab.armies.length > 0;
+    const inherited = index === 0 && (lab.armies.length > 0 || lab.slotLeftToday === true);
     return {
       slot: lab.armies.length + index,
       number: lab.armies.length + index + 1,
@@ -1469,12 +1471,15 @@ const labOpenSlots = (lab: LabState): SlotStart[] =>
   });
 
 /** The open slots as the dock draws them, the first pulsing while no army is out. */
-const labSlots = (lab: LabState) =>
-  labOpenSlots(lab).map((slot, index) => ({
+const labSlots = (lab: LabState) => {
+  const open = labOpenSlots(lab);
+  const next = bestOpenSlot(open);
+  return open.map((slot) => ({
     number: slot.number,
-    pulse: index === 0 && lab.armies.length === 0,
+    pulse: slot === next && lab.armies.length === 0,
     start: slotStart(slot),
   }));
+};
 
 /** The season the lab's season-over shows: prod's Playtest as its archive holds it, read by its third place. */
 const LAB_SEASON = { chainId: ARCHIVED_SEASONS[0]!.chainId, gameId: ARCHIVED_SEASONS[0]!.game_id };

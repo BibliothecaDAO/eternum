@@ -73,6 +73,8 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     games: option("--games", null)?.split(",") ?? null,
     awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
     graphics: seededGraphicsChoice(option("--graphics", null), option("--shadows", null)),
+    labStills: option("--lab-stills", null)?.split(",") ?? [],
+    coldLinks: shaderCacheOff(option("--shader-cache", null)),
     forwarded: forwardedArguments(argv),
   };
 }
@@ -89,6 +91,8 @@ const OWN_OPTIONS = new Set([
   "--away-minutes",
   "--graphics",
   "--shadows",
+  "--lab-stills",
+  "--shader-cache",
 ]);
 
 function seededGraphicsChoice(quality, shadows) {
@@ -98,6 +102,12 @@ function seededGraphicsChoice(quality, shadows) {
     throw new Error(`--shadows takes on or off, not "${shadows}"`);
   if (shadows !== null && quality === null) throw new Error("--shadows is seeded with a quality: give --graphics too");
   return quality === null ? null : { quality, shadows: shadows !== "off" };
+}
+
+function shaderCacheOff(choice) {
+  if (choice !== null && !["on", "off"].includes(choice))
+    throw new Error(`--shader-cache takes on or off, not "${choice}"`);
+  return choice === "off";
 }
 
 function forwardedArguments(argv) {
@@ -148,6 +158,8 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     labScenarios: PLANS[options.plan].labScenarios ?? null,
     profileEntry: PLANS[options.plan].profileEntry === true,
     graphics: options.graphics,
+    labStills: options.labStills,
+    coldLinks: options.coldLinks,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 
