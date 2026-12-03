@@ -810,15 +810,26 @@ it("routes the phone Realm panel through the one-panel state so it replaces Toda
 
 /** History moves a moment after it is asked to: a closed frame's step back, or the system back, lands by then. */
 const historySettles = async () => {
-  await act(async () => new Promise((settled) => setTimeout(settled)));
-  await act(async () => vi.waitFor(() => expect(stepsBackUntraversed, "steps back not yet traversed").toBe(0)));
+  let backsBefore: number;
+  do {
+    backsBefore = backsAsked;
+    await act(async () => new Promise((settled) => setTimeout(settled)));
+    await act(async () => vi.waitFor(() => expect(stepsBackUntraversed, "steps back not yet traversed").toBe(0)));
+  } while (backsAsked !== backsBefore);
 };
 let stepsBackUntraversed = 0;
+let backsAsked = 0;
 const browserBack = window.history.back.bind(window.history);
 window.history.back = () => {
   stepsBackUntraversed += 1;
+  backsAsked += 1;
   browserBack();
-  window.setTimeout(() => window.setTimeout(() => (stepsBackUntraversed -= 1)));
+};
+window.addEventListener("popstate", () => (stepsBackUntraversed -= 1));
+const browserPushState = window.history.pushState.bind(window.history);
+window.history.pushState = (...entry) => {
+  expect(stepsBackUntraversed, "a press pushes a page while a step back it would cancel is under way").toBe(0);
+  browserPushState(...entry);
 };
 /** The system back, as a phone's back gesture sends it. */
 const systemBack = async () => {
@@ -1299,6 +1310,7 @@ it("orders the desktop places as Research, Feed, Season, Settings, sets Realm be
     );
     expect(placeTabs).toEqual(["Realm", "Surface", "Veil", "Hollow", "Deep"]);
     await act(async () => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
+    await historySettles();
     const crest = host.querySelector<HTMLButtonElement>(".frontier-realm-card__identity")!;
     expect(crest.querySelector('img[src*="portraits"]')).toBeNull();
     await act(async () => crest.click());
