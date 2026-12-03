@@ -770,6 +770,7 @@ function createBasaltPageMesh(
 ): InstancedMesh {
   const mesh = createInstancedMesh(geometry, material, tiles.length / 2);
   mesh.name = "procedural-terrain-basalt";
+  mesh.visible = false;
   mesh.boundingSphere = basaltPageBounds(tiles);
   mesh.receiveShadow = true;
   mesh.userData.basaltInstances = true;
