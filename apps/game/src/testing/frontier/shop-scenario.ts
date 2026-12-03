@@ -139,11 +139,8 @@ export const fragmentSpendsOpen = (
 
 export const fragmentSpendsClosed = (store: NativeFactStore): LabFact => fragmentSpendsOpen(store, []);
 
-export const fragmentsHeldBy = (chain: NativeFactStore, player: string): bigint =>
-  chain.require("Fragments", { game_id: 1, account: BigInt(player) }).balance;
-
 export const fragmentsSpent = (chain: NativeFactStore, player: string, fragments: bigint): LabFact => {
-  const held = fragmentsHeldBy(chain, player);
+  const held = chain.require("Fragments", { game_id: 1, account: BigInt(player) }).balance;
   if (held < fragments) throw new Error("not enough fragments");
   return fragmentsHeld(player, held - fragments);
 };

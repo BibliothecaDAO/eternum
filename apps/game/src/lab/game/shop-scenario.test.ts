@@ -5,7 +5,6 @@ import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
 import { chainOf, keyedAsHeldOnChain, type LabCommand, type LabScenario } from "@/testing/frontier/facts";
-import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
 import { LAB_SCENARIOS } from "./lab-games";
 
 const sentAsTheClientSends = (command: Parameters<typeof encodeNativeCommand>[1]): LabCommand => {
@@ -34,7 +33,8 @@ it("uses the stamina refill the client sends, one fewer held", () => {
 it("buys the item and quantity the client sends", () => {
   const game = LAB_SCENARIOS.shop!();
   const chain = chainOf(game);
-  const fragmentsBefore = fragmentsHeldBy(chain, game.player);
+  const fragments = () => chain.require("Fragments", { game_id: 1, account: BigInt(game.player) }).balance;
+  const fragmentsBefore = fragments();
   const purchase = sentAsTheClientSends({
     kind: "BuyItem",
     value: { item_kind: { kind: "OathReroll", value: undefined }, quantity: 2 },
@@ -44,5 +44,5 @@ it("buys the item and quantity the client sends", () => {
 
   expect(held(chain, game, "OathReroll")).toBe(2);
   expect(held(chain, game, "FillRelics")).toBe(0);
-  expect(fragmentsBefore - fragmentsHeldBy(chain, game.player)).toBe(BigInt(SHOP_ITEM_PRICE.OathReroll * 2));
+  expect(fragmentsBefore - fragments()).toBe(BigInt(SHOP_ITEM_PRICE.OathReroll * 2));
 });
