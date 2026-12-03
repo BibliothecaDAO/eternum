@@ -17,49 +17,6 @@ const ARMY = 7;
 const ARMY_HEX = { col: 4, row: 5 };
 const TARGET = { col: 5, row: 5 };
 
-type OwnTile = {
-  army?: { id: number; owner: bigint };
-  structure?: { id: number; owner: bigint };
-  ownSupplyPost: number | null;
-};
-
-const ownSelectionAt = (tile: OwnTile) =>
-  (
-    Object.assign(Object.create(WorldmapScene.prototype), {
-      getHexagonEntity: () => ({ army: tile.army, structure: tile.structure }),
-      ownSupplyPostAt: () => tile.ownSupplyPost,
-    }) as { ownSelectionAt: (hex: { col: number; row: number }) => unknown }
-  ).ownSelectionAt(TARGET);
-
-describe("what the player owns on a tile, the thing a click there selects", () => {
-  beforeEach(() => {
-    useAccountStore.setState({ account: { address: `0x${VIEWER.toString(16)}` } } as never);
-  });
-  afterEach(() => {
-    useAccountStore.setState({ account: null });
-  });
-
-  it.each([
-    ["their own army", { army: { id: 9, owner: VIEWER }, ownSupplyPost: null }, { kind: "army", id: 9 }],
-    ["their own realm", { structure: { id: 21, owner: VIEWER }, ownSupplyPost: null }, { kind: "structure", id: 21 }],
-    [
-      "their own supply post",
-      { structure: { id: 30, owner: RIVAL }, ownSupplyPost: 30 },
-      { kind: "supply-post", id: 30 },
-    ],
-    [
-      "their own army standing on their post",
-      { army: { id: 9, owner: VIEWER }, ownSupplyPost: 30 },
-      { kind: "army", id: 9 },
-    ],
-    ["a rival's army", { army: { id: 8, owner: RIVAL }, ownSupplyPost: null }, null],
-    ["a rival's structure or a site", { structure: { id: 40, owner: RIVAL }, ownSupplyPost: null }, null],
-    ["bare ground", { ownSupplyPost: null }, null],
-  ] as const)("%s", (_, tile, own) => {
-    expect(ownSelectionAt(tile)).toEqual(own);
-  });
-});
-
 const screen = (desktop: boolean) =>
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: desktop && query.includes("min-width"),
@@ -80,7 +37,7 @@ type Tile = {
   siteCard?: boolean;
 };
 
-const mapWithArmySelected = (target: Tile) => {
+const clickOn = (target: Tile) => {
   const selections: unknown[] = [];
   const armies: unknown[] = [];
   const attacks: unknown[] = [];
@@ -124,6 +81,50 @@ const armyKeptForTarget = () => ({ kind: "army", entityId: ARMY, tile: contract(
 describe.each([
   ["a desktop", true],
   ["a phone", false],
+])("on %s, with nothing selected, a click on", (_, desktop) => {
+  beforeEach(() => {
+    vi.spyOn(configManager, "getMapCenter").mockReturnValue(2147483646);
+    screen(desktop);
+    useAccountStore.setState({ account: { address: `0x${VIEWER.toString(16)}` } } as never);
+    useUIStore.setState((state) => ({
+      entityActions: { ...state.entityActions, selectedEntityId: null, actionPaths: new Map(), hoveredHex: null },
+    }));
+  });
+  afterEach(() => {
+    useAccountStore.setState({ account: null });
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ["their own army selects that army", { army: { id: 9, owner: VIEWER } }, [[], [9], []]],
+    [
+      "their own realm selects the realm",
+      { structure: { id: 21, owner: VIEWER } },
+      [[{ kind: "structure", entityId: 21 }], [], []],
+    ],
+    [
+      "their own supply post selects the post",
+      { structure: { id: 30, owner: RIVAL }, ownSupplyPost: 30 },
+      [[{ kind: "structure", entityId: 30 }], [], []],
+    ],
+    [
+      "their own army standing on their post selects the army",
+      { army: { id: 9, owner: VIEWER }, structure: { id: 30, owner: RIVAL }, ownSupplyPost: 30 },
+      [[], [9], []],
+    ],
+    ["a rival's army selects nothing", { army: { id: 8, owner: RIVAL } }, [[], [], [1]]],
+    ["a rival's structure selects nothing", { structure: { id: 40, owner: RIVAL } }, [[], [], [1]]],
+    ["bare ground selects nothing", {}, [[], [], [1]]],
+  ] as const)("%s", (_, tile, selected) => {
+    const { selections, armies, cleared } = clickOn(tile);
+    expect([selections, armies, cleared]).toEqual(selected);
+  });
+});
+
+describe.each([
+  ["a desktop", true],
+  ["a phone", false],
 ])("on %s, with an army selected, a click on", (_, desktop) => {
   beforeEach(() => {
     vi.spyOn(configManager, "getMapCenter").mockReturnValue(2147483646);
@@ -140,7 +141,7 @@ describe.each([
   });
 
   it("the player's own supply post selects the post and opens its panel, letting the army go", () => {
-    const { selections, armies } = mapWithArmySelected({
+    const { selections, armies } = clickOn({
       structure: { id: 30, owner: RIVAL },
       ownSupplyPost: 30,
       siteCard: true,
@@ -149,17 +150,17 @@ describe.each([
   });
 
   it("the player's own realm selects the realm", () => {
-    const { selections, armies } = mapWithArmySelected({ structure: { id: 21, owner: VIEWER } });
+    const { selections, armies } = clickOn({ structure: { id: 21, owner: VIEWER } });
     expect([selections, armies]).toEqual([[{ kind: "structure", entityId: 21 }], []]);
   });
 
   it("another of the player's armies selects that army", () => {
-    const { selections, armies } = mapWithArmySelected({ army: { id: 9, owner: VIEWER } });
+    const { selections, armies } = clickOn({ army: { id: 9, owner: VIEWER } });
     expect([selections, armies]).toEqual([[], [9]]);
   });
 
   it("a Deep site keeps the army and opens the site's card for it", () => {
-    const { selections, armies } = mapWithArmySelected({ structure: { id: 40, owner: RIVAL }, siteCard: true });
+    const { selections, armies } = clickOn({ structure: { id: 40, owner: RIVAL }, siteCard: true });
     expect([selections, armies]).toEqual([[armyKeptForTarget()], []]);
   });
 });
@@ -194,17 +195,17 @@ describe("on a desktop, with an army selected, a click on", () => {
         ]),
       },
     }));
-    const { selections, armies, attacks } = mapWithArmySelected({ army: { id: 8, owner: RIVAL } });
+    const { selections, armies, attacks } = clickOn({ army: { id: 8, owner: RIVAL } });
     expect([selections, armies, attacks]).toEqual([[], [], [ARMY]]);
   });
 
   it("a rival's supply post keeps the army and opens that tile's card for it", () => {
-    const { selections, armies } = mapWithArmySelected({ structure: { id: 31, owner: RIVAL }, siteCard: true });
+    const { selections, armies } = clickOn({ structure: { id: 31, owner: RIVAL }, siteCard: true });
     expect([selections, armies]).toEqual([[armyKeptForTarget()], []]);
   });
 
   it("bare ground lets the army go", () => {
-    const { selections, armies, cleared } = mapWithArmySelected({});
+    const { selections, armies, cleared } = clickOn({});
     expect([selections, armies, cleared]).toEqual([[], [], [1]]);
   });
 });
