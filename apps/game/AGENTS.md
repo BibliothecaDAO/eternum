@@ -139,11 +139,11 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   content past its edge, every control reachable where it is in view (a row scrolled out of its panel is not seen, so
   not tested), at most seven parts in each region, and on a desktop the minimap.
 - **As a spectator** (default), from a fresh browser profile (cold cache): enter on the map (a Frontier session opens
-  there, the realm one press away), the HUD's layout, map idle, pan (WASD), zoom out and in, the season (its board
-  drawn, then closed: from a desktop's Season place, in the rail; from a phone's Season tab), the Feed's first story
-  that is a link (a phone's from its Log, put away again if the story leaves it open; the map on its place, that tile
-  selected, the page never loaded again), visits to the board's second and third realms in turn (each by Visit, its
-  realm, then the map on it, in the same page, that realm selected and the camera on it), then a minute of watching.
+  there), the HUD's layout, map idle, pan (WASD), zoom out and in, the season (its board drawn, then closed: from a
+  desktop's Season place, in the rail; from a phone's Season tab), the Feed's first story that is a link (a phone's from
+  its Log, put away again if the story leaves it open; the map on its place, that tile selected, the page never loaded
+  again), visits to the board's second and third realms in turn (each by Visit, its realm, then the map on it, in the
+  same page, that realm selected and the camera on it), then a minute of watching.
 - **As a player** (`--player <email>`), entering through the Frontier card's Resume or Play on the home page with the
   browser's own click, and past a new day's summary (Continue): enter on the map (a realm with no Barracks yet must open
   on the Realm first, then the map is pressed), select the army with the most stamina, open and close production, the
@@ -340,24 +340,23 @@ first site), `--steps lab-day-turn-asleep` (the owner's phone, at `--viewport 39
 tab's window is minimized and the page frozen, its WebGL context lost and Herald's stream silent with its socket open,
 then brought back past the end; on WebGL the page must boot again and the map draw, its middle band no more than half
 black past what it was, the loss's two error lines its outcome; on WebGPU, whose device this machine keeps, the silent
-stream must be dropped and resumed; then the summary and Continue as above), `--steps realm-load` (a spectator's realm
-view as first met: the map held still, the first press of Realm, the realm held still, back to the map, Realm again, and
-the realm's address loaded again; each step reports its downloads by kind with their bytes on the wire, the GPU work its
-frames asked for (pipelines and shaders compiled, bytes uploaded), long frames, the frames where the drawn scene changed
-and the scene marks `scene:<name>:requested` and `scene:<name>:presentable`; the boot reports the same as `bootWindow`),
-`--steps lab-realm-load` (the same on the lab's built Kingdom, `/lab/game?scenario=painted-buildings`, reopened on its
-realm with `&scene=hex`), `--steps blitz-realm-load` (the same on the newest live Blitz game), `--steps entry` (the game
-entered from a fresh profile, then the same address loaded again from the HTTP cache, each followed by 10 s still on the
-map read for what keeps running: frame callbacks, repeating timers and timers of 100 ms or more by the code that
-scheduled them, elements restyled by script, running CSS animations, canvases, full-screen layers a player cannot see,
-the boot shell and the GPU memory held, and the first seconds of play from one continuous frame record from the drop of
-the doorway (frames over 33 ms and the worst frame in the 5 s after it, the time to the first second of frames at or
-under 20 ms, each counting the frame that crosses its end; a record whose frames do not reach from the drop through the
-window is refused as incomplete, and the record is kept in the transcript beside its judgment, `doorwayFrames`); the
-reload's entry milestones are kept), `--steps lab-entry` (the same on the lab's built Kingdom, needing no live game),
-`--steps map-frames` (the spectator's map only: entered, idle, pan, zoom), `--model-override <dir>` (the models under
-`<dir>`, at their path below `public/models`, served in place of the deployed ones whatever their content hash, a
-spectator's or a lab game's only;
+stream must be dropped and resumed; then the summary and Continue as above), `--steps lab-realm-load` (the lab's built
+Kingdom, `/lab/game?scenario=painted-buildings`, its realm view as first met: the map held still, the first press of
+Realm, the realm held still, back to the map, Realm again, and the realm reopened with `&scene=hex`; each step reports
+its downloads by kind with their bytes on the wire, the GPU work its frames asked for (pipelines and shaders compiled,
+bytes uploaded), long frames, the frames where the drawn scene changed and the scene marks `scene:<name>:requested` and
+`scene:<name>:presentable`; the boot reports the same as `bootWindow`), `--steps blitz-realm-load` (the same on the
+newest live Blitz game, the realm's address loaded again), `--steps entry` (the game entered from a fresh profile, then
+the same address loaded again from the HTTP cache, each followed by 10 s still on the map read for what keeps running:
+frame callbacks, repeating timers and timers of 100 ms or more by the code that scheduled them, elements restyled by
+script, running CSS animations, canvases, full-screen layers a player cannot see, the boot shell and the GPU memory
+held, and the first seconds of play from one continuous frame record from the drop of the doorway (frames over 33 ms and
+the worst frame in the 5 s after it, the time to the first second of frames at or under 20 ms, each counting the frame
+that crosses its end; a record whose frames do not reach from the drop through the window is refused as incomplete, and
+the record is kept in the transcript beside its judgment, `doorwayFrames`); the reload's entry milestones are kept),
+`--steps lab-entry` (the same on the lab's built Kingdom, needing no live game), `--steps map-frames` (the spectator's
+map only: entered, idle, pan, zoom), `--model-override <dir>` (the models under `<dir>`, at their path below
+`public/models`, served in place of the deployed ones whatever their content hash, a spectator's or a lab game's only;
 `node scripts/client-playtest/heavier-models.mjs --triangles 4|16 --textures 2 --out <dir> <model>…` writes such copies
 with each triangle split into four and each KTX2 texture at twice its size), `--profile-steps <step,…>` (a `.cpuprofile`
 of each named step, and of the boot for `boot`; profiled steps' timings are not comparable with unprofiled ones),

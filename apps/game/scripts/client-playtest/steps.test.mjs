@@ -247,7 +247,7 @@ describe("the Blitz realm load", () => {
     const onTheRealm = { scene: "hex", rendered: "hex", place: "Realm", dialogs: [], pressed: [] };
 
     expect(blitz.game.mode).toBe("blitz");
-    expect(names(blitz.steps)).toEqual(names(STEP_SETS["realm-load"].steps));
+    expect(names(blitz.steps)).toEqual(names(STEP_SETS["lab-realm-load"].steps));
     expect(firstRealm({ seen: onTheRealm }).status).toBe("completed");
     expect(firstRealm({ seen: { ...onTheRealm, rendered: "map" } }).status).toBe("failed");
   });

@@ -6080,12 +6080,7 @@ const orbitTheLab = {
 const holdTheLabStill = { name: "still", play: holdStill };
 
 const GAME_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, openTheRealmAndComeBack];
-const LIVE_SESSION_MOVES = [
-  panTheMapForTheSession,
-  zoomTheMapForTheSession,
-  travelToOtherRealms,
-  openTheRealmAndComeBack,
-];
+const LIVE_SESSION_MOVES = [panTheMapForTheSession, zoomTheMapForTheSession, travelToOtherRealms];
 const LAB_PAGE_SESSION_MOVES = [panTheLab, zoomTheLab, orbitTheLab, holdTheLabStill];
 
 function playSession(moves, defaultMs) {
@@ -6184,7 +6179,7 @@ const firstEntrySteps = () => {
 };
 
 const exploreBesideTheArmy = { name: "explore", play: exploreBesideArmy };
-const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, exploreBesideTheArmy];
+const PLAYER_SESSION_MOVES = [...LIVE_SESSION_MOVES, openTheRealmAndComeBack, exploreBesideTheArmy];
 
 const perfSessionSteps = (moves, labScenario = null) => [
   ...entrySteps(labScenario),
@@ -7657,7 +7652,6 @@ export const STEP_SETS = {
   "lab-season-opens": { game: labDayTurn("season-opens"), steps: LAB_SEASON_OPENS_STEPS },
   entry: { game: FRONTIER, steps: entrySteps() },
   "lab-entry": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: entrySteps("painted-buildings") },
-  "realm-load": { game: FRONTIER, steps: realmLoadSteps() },
   "lab-realm-load": { game: { ...LAB_SPIRE, lab: "painted-buildings" }, steps: realmLoadSteps("painted-buildings") },
   "blitz-realm-load": { game: BLITZ, steps: realmLoadSteps() },
   "still-map": { game: FRONTIER, steps: stillMapSteps(FRONTIER_MAP) },
