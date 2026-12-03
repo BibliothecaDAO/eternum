@@ -36,8 +36,6 @@
       },
       "ignoreDependencies": [
         "@ianvs/prettier-plugin-sort-imports",
-        "@types/react",
-        "@types/react-dom",
         "bun-types",
         "prettier-plugin-tailwindcss"
       ]
