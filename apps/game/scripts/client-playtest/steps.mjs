@@ -328,6 +328,14 @@ const sentAsDeclared = (verdict, played, actionLatency, sends) => {
 
 /** Long enough for a live shard's answer and the frames after it; the lab's chain answers in 300 ms. */
 const RESULT_SETTLE_MS = 6_000;
+
+const moveToResultStep = (name) =>
+  clickToResultStep(
+    name,
+    "Move",
+    (context) => orderBesideArmy(context, "Move"),
+    ({ played }) => played.armyId && { presented: `walk:${played.armyId}` },
+  );
 /** A season's entry: the settle answered, then the game booted and the realm drawn, on a throttled phone too. */
 const SETTLE_RESULT_MS = 25_000;
 /** Frames a step recorded with --capture-results, held until its verdict reads them: never in its transcript. */
@@ -366,12 +374,7 @@ const builtBuilding = ({ actionLatency }) => {
 const ACTION_STEPS = [
   { name: "enter-on-map", settleMs: 3_000, verify: inScene("map") },
   clickToResultStep("explore", "Explore", exploreBesideArmy, exploredTile),
-  clickToResultStep(
-    "move",
-    "Move",
-    (context) => orderBesideArmy(context, "Move"),
-    ({ played }) => played.armyId && { presented: `walk:${played.armyId}` },
-  ),
+  moveToResultStep("move"),
   { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 3_000, verify: inScene("hex") },
   clickToResultStep("level-up", "LevelUp", raiseTheCastle, ({ played }) => played.raisedTo && { watch: "level-up" }),
   clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
@@ -6253,6 +6256,67 @@ const awaySteps = ({ name, asleep, ms, elsewhere = null, inAnotherTab = false })
 
 const resumeSteps = (aways) => [...entrySteps(), ...aways.flatMap(awaySteps)];
 
+const IDLE_TICKS = `JSON.stringify((() => {
+  const ticks = window.__playtestIdleTicks;
+  return ticks && { ticks: ticks.count, elapsedMs: Math.round(performance.now() - ticks.from), visibility: document.visibilityState };
+})())`;
+const COUNT_IDLE_TICKS =
+  "window.__playtestIdleTicks = { count: 0, from: performance.now() }; setInterval(() => window.__playtestIdleTicks.count++, 1000)";
+const WARM_MOVES = 3;
+
+async function leaveTheGameOpen({ browser, devTools }, away) {
+  browser.run(["eval", COUNT_IDLE_TICKS]);
+  const leftAt = browser.read("performance.now()");
+  if (away === "visible") return { leftAt };
+  browser.run(["tab", "new"]);
+  await sleep(1_000);
+  const { result } = await devTools.send("Runtime.evaluate", { expression: "document.visibilityState" });
+  if (away !== "hidden") {
+    if (away === "asleep") {
+      await devTools.send("Network.enable");
+      await devTools.send("Network.emulateNetworkConditions", OFFLINE);
+    }
+    await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
+  }
+  return { leftAt, visibilityAway: result.value };
+}
+
+async function comeBackToTheGame({ browser, devTools }, away) {
+  if (away === "frozen" || away === "asleep") await devTools.send("Page.setWebLifecycleState", { state: "active" });
+  if (away === "asleep") await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
+  if (away !== "visible") {
+    browser.run(["tab", "close"]);
+    browser.run(["tab", "0"]);
+  }
+  return { backAt: browser.read("performance.now()"), idle: browser.read(IDLE_TICKS) };
+}
+
+const idleThenActSteps = ({ name, away, ms }) => [
+  {
+    name: `leave-${name}`,
+    play: (context) => leaveTheGameOpen(context, away),
+    settleMs: 0,
+    opensPage: true,
+    verify: () => completed(),
+  },
+  { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
+  {
+    name: `back-${name}`,
+    play: (context) => comeBackToTheGame(context, away),
+    settleMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  },
+  moveToResultStep(`move-first-${name}`),
+  moveToResultStep(`move-next-${name}`),
+];
+
+const idleActionSteps = (aways) => [
+  ...firstEntrySteps(),
+  ...Array.from({ length: WARM_MOVES }, (_, index) => moveToResultStep(`move-warm-${index + 1}`)),
+  ...aways.flatMap(idleThenActSteps),
+];
+
 const reloadWatchSteps = (moves) => [
   { name: "idle", play: idleThenHideTheTab, settleMs: 0, verify: inScene("map") },
   { name: "play", play: playSession(moves, WATCH_PLAY_MS), settleMs: 0, verify: sessionPlayed(inScene("map")) },
@@ -7670,6 +7734,18 @@ export const STEP_SETS = {
     game: FRONTIER,
     steps: resumeSteps([
       { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
+    ]),
+  },
+  "idle-action": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: idleActionSteps([
+      { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
+      { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
+      { name: "frozen-10min", away: "frozen", ms: 10 * 60_000 },
+      { name: "asleep-10min", away: "asleep", ms: 10 * 60_000 },
+      { name: "visible-30min", away: "visible", ms: 30 * 60_000 },
+      { name: "hidden-30min", away: "hidden", ms: 30 * 60_000 },
     ]),
   },
   "other-device": {
