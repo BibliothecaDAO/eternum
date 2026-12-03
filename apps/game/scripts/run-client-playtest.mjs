@@ -142,6 +142,13 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
       `--steps ${stepSet} ${ally ? "plays one player: run it without --ally" : "plays two players: pass --ally"}`,
     );
 
+  const send = sendOf(option("--send", null), argv.includes("--send-held"));
+  if (Boolean(send) !== sendsFromWallet(stepSet))
+    throw new Error(
+      send ? `--steps ${stepSet} sends nothing: run it without --send` : `--steps ${stepSet} sends: pass --send`,
+    );
+  if (send && !passkeys) throw new Error("--send signs with the player's passkey: pass --passkeys");
+
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
   const network = option("--network", null);
@@ -182,6 +189,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     passkeys: passkeys ? resolve(callerDir, passkeys) : null,
     port: integer("--port", DEFAULTS.port, 1),
     rendererModes,
+    send,
     stepSet,
     timeoutMs: integer("--timeout-ms", DEFAULTS.timeoutMs, 1),
     modelOverride: option("--model-override", null) && resolve(callerDir, option("--model-override")),
@@ -193,6 +201,18 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 }
 
 const playsTwoPlayers = (stepSet) => STEP_SETS[stepSet].steps.some((step) => step.as === "ally");
+
+const sendsFromWallet = (stepSet) => STEP_SETS[stepSet].steps.some((step) => step.fromWallet);
+
+function sendOf(spec, held) {
+  if (spec === null) {
+    if (held) throw new Error("--send-held holds a --send: pass --send");
+    return null;
+  }
+  const parts = /^([A-Za-z]+):(\d+(?:\.\d+)?):(0x[0-9a-fA-F]{1,64})$/.exec(spec);
+  if (!parts) throw new Error(`--send takes <token>:<amount>:<address>, not "${spec}"`);
+  return { token: parts[1], amount: parts[2], to: parts[3], held };
+}
 
 /**
  * The page a run opens, launched as its channel's app launches it: a player's home page, or the spectator's Watch link
@@ -251,11 +271,13 @@ async function main(argv) {
     // A lab game is its own: the fixture the steps were written for, with its own player.
     if ((stepsGame.lab || stepsGame.page) && options.player)
       throw new Error("A lab game seats its own player: run it without --player.");
-    output.game = stepsGame.lab
-      ? { chainId: stepsGame.chainId, gameId: stepsGame.gameId, mode: stepsGame.mode, lab: stepsGame.lab }
-      : stepsGame.page
-        ? { page: stepsGame.page }
-        : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
+    output.game = stepsGame.home
+      ? { home: true }
+      : stepsGame.lab
+        ? { chainId: stepsGame.chainId, gameId: stepsGame.gameId, mode: stepsGame.mode, lab: stepsGame.lab }
+        : stepsGame.page
+          ? { page: stepsGame.page }
+          : await resolvePlaytestGame({ ...options, baseUrl: client.baseUrl, mode: stepsGame.mode });
     output.stage = "playing";
     for (const rendererMode of options.rendererModes) {
       for (let iteration = 1; iteration <= options.iterations; iteration += 1) {
@@ -413,6 +435,7 @@ async function playRun(context) {
         const result = await playStep({
           ...stepPage,
           captureResults: context.captureResults,
+          send: context.send,
           owner,
           step,
           base,
@@ -459,9 +482,10 @@ async function playRun(context) {
     if (profileBoot) await startCpuProfile(devTools);
     if (!player) browser.run(["open", record.url]);
     if (game.page) browser.run(["eval", LAB_PAGE_READY_WATCH]);
-    const entered = player ? await enterAsPlayer(browser, owner, timeoutMs, { card: stepsGame.card, game }) : null;
+    const entered =
+      player && !game.home ? await enterAsPlayer(browser, owner, timeoutMs, { card: stepsGame.card, game }) : null;
     // A game entered from the home page is entered by the first step, which times that entry; the boot runs to after it.
-    const entering = stepsGame.entersFromHome ? steps.slice(0, 1) : [];
+    const entering = game.home ? steps : stepsGame.entersFromHome ? steps.slice(0, 1) : [];
     await playSteps(entering, 0);
     record.boot = { ...(await waitForEntrySnapshot(browser, owner, timeoutMs, game)), entered };
     if (profileBoot) await writeCpuProfile(devTools, join(runDir, `${label}-00-boot.cpuprofile`));
@@ -476,7 +500,7 @@ async function playRun(context) {
     record.walletInvitation = await continueWithoutWallet(browser, owner);
     if (player) record.daySummary = await continuePastTheDaySummary(browser, owner, ENTRY_DAY_SUMMARY_WAIT_MS);
     // No order is sent before the run is proven to be in the game it was asked to play.
-    record.game = game.page ? game : assertInTargetGame(browser.observe().path, game);
+    record.game = game.page || game.home ? game : assertInTargetGame(browser.observe().path, game);
 
     await playSteps(steps.slice(entering.length), entering.length);
   } catch (error) {
@@ -562,7 +586,7 @@ async function preparePage(context, page, storageState) {
  * Marks the step, plays it, lets it settle, and judges it by what the page then shows and what the probe saw. Any
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
-async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, sessionMs }) {
+async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, send, sessionMs }) {
   const screenshot = `${base}.png`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
@@ -573,7 +597,7 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.png`);
     if (profiled) await startCpuProfile(devTools);
     attempt.played =
-      (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, sessionMs })) ?? {};
+      (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, send, sessionMs })) ?? {};
     await owner.sleep(step.settleMs);
     if (profiled) attempt.played.cpuProfile = await writeCpuProfile(devTools, `${base}.cpuprofile`);
     browser.screenshot(screenshot);
@@ -643,7 +667,8 @@ function writeRunEvidence({ browser, context, record }) {
   const errors = collectBrowserErrors(browser.run(["errors"], { allowFailure: true }), consoleOutput, provokedErrors);
   const boot = record.boot ?? {};
   const rpcSends = record.rpcSends?.() ?? [];
-  const bootOk = errors.length === 0 && Boolean(boot.canvasExists) && hasBootFinished(boot, context.game);
+  const bootOk =
+    errors.length === 0 && (context.game.home || (Boolean(boot.canvasExists) && hasBootFinished(boot, context.game)));
   const renderer = readSafely(() => browser.eval(GPU_RENDERER_EXPRESSION));
   const result = {
     ...boot,
@@ -780,7 +805,8 @@ async function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
   return snapshot;
 }
 
-const hasBootFinished = (snapshot, game) => (game.page ? hasLabPageFinished(snapshot) : hasEntryFinished(snapshot));
+const hasBootFinished = (snapshot, game) =>
+  game.home || (game.page ? hasLabPageFinished(snapshot) : hasEntryFinished(snapshot));
 
 const lastProbe = (record) => record.steps.findLast(({ probe }) => probe)?.probe ?? record.bootProbe;
 

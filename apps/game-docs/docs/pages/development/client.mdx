@@ -1,3 +1,5 @@
+import { Fold } from "@/components/Fold";
+
 # React Client
 
 The game client uses React for its interface and three.js for its map. The shared client in `packages/core` owns
@@ -7,11 +9,15 @@ synchronization and gameplay access; browser setup is in `apps/game/src/services
 
 Build the workspace packages, then point the client at an isolated native deployment:
 
+<Fold label="Start the client">
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build:packages
 pnpm --dir apps/game dev
 ```
+
+</Fold>
 
 The app reads our directory at `/api/directory` (proxied to staging in development) and opens every shard it lists; a
 shard's URL is its Herald. The client reads the chain id, node and admission endpoints, contracts and release from the
@@ -46,9 +52,13 @@ provisional state comes from Herald; story events and local effects are transien
 Declare new facts in the native schema and regenerate the bindings. Add the contract command and its rule tests before
 wiring its typed client caller. Use the existing store and sync seams rather than a new query service or state cache.
 
+<Fold label="Checks">
+
 ```sh
 pnpm --dir apps/game test
 pnpm --dir apps/game typecheck
 pnpm run format
 pnpm run knip
 ```
+
+</Fold>

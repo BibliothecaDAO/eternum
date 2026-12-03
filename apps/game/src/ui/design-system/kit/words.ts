@@ -2833,7 +2833,7 @@ export const PICK_EFFECT_WORDS = {
   battleDamageDealt: "battle damage dealt",
   battleDamageTaken: "battle damage taken",
   damageTakenGuarding: "damage taken guarding",
-  siteRewardsUnderLoss: (loss: string) => `site rewards (<${loss} lost)`,
+  siteRewardsUnderLoss: (loss: string) => `site rewards if <${loss} lost`,
   siteRewards: "cleared site rewards",
   revealTileStamina: `reveal ${STAMINA}`,
   twinsDamage: "adjacent army's attack",

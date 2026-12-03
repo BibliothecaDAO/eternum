@@ -157,9 +157,16 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
 - **Saved passkeys.** Pass `--passkeys /private/passkeys.json` with `--player` to put that device's saved passkeys
   (DevTools' virtual authenticator credentials, as the default wallet's dev test keeps them) on the run's page, so the
   player's Realms wallet confirms without a person; the file is written back at the end with its sign counts and is
-  never copied into the evidence. A passkey works only on the origin it was made on (`--base-url`). In `s1-deposits` the
-  deposit's payment then writes its fee and the paymaster's built calls to `<step>-fee-shown.json` and presses Confirm
-  only once the operator writes `<step>-fee-approved.json` (`<step>-fee-refused.json` stops it unsigned).
+  never copied into the evidence. A passkey works only on the origin it was made on (`--base-url`).
+- **The Realms wallet's Send.** `--steps s1-wallet-send --send <token>:<amount>:<address>` with `--player` and
+  `--passkeys` plays a signed-in player's own pages and enters no game: the wallet page (`/profile#wallet`), Send, the
+  token, the address and the amount, Review, then Confirm with the passkey. It records the wallet's nonce and every
+  balance its page reads, from the page's own RPC, before and after, what the confirm stage showed (the fee line among
+  it), the calls the paymaster built and signed, and screens at Confirm and after. With `--send-held` the signed send is
+  answered at the network as the identity Worker refusing it (422, proven not sent) and never leaves the browser: the
+  step passes only when it carried the passkey's signature, the page shows it not sent, keeps nothing to send again, and
+  the nonce and every balance stayed. Without it the send goes, and the step waits for its receipt and records its hash
+  and Voyager link. A real send moves funds on mainnet: run it only with the owner's go.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and

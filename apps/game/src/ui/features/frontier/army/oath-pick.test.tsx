@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { HUD_QUERIES } from "@/tokens";
 import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
 import { OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
-import { formatShort } from "@bibliothecadao/types";
+import { formatPercent, formatShort } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -111,6 +111,17 @@ afterEach(() => {
   host.remove();
   pickArmy(null);
   vi.unstubAllGlobals();
+});
+
+it("shows Enlightenment as its share of the game's regen, and Perfection's loss limit after an if", () => {
+  state.progress.oath_pick = oaths.ENLIGHTENMENT - 1 + ((oaths.PERFECTION - 1) << 4) + ((oaths.RAGE - 1) << 8);
+  draw();
+  const regenShare = oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / state.pickBase.staminaPerSecond;
+  expect(cards().map((card) => card.querySelector("[data-oath-figure]")?.textContent)).toEqual([
+    `${formatPercent(regenShare, { signed: true })}${PICK_EFFECT_WORDS.oathStaminaRegen}`,
+    `${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })}${PICK_EFFECT_WORDS.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}`,
+    `${formatPercent((oaths.RAGE_PAY_PERCENT - 100) / 100, { signed: true })}${PICK_EFFECT_WORDS.siteRewards}`,
+  ]);
 });
 
 it("waits while the clear's Victory burst is due at the blow and while it plays, and opens the moment a tap ends it", () => {
