@@ -69,6 +69,17 @@ export const formatShort = (value: number | undefined, { signed = false } = {}):
   return signed ? formatGain(value) : formatAmount(value);
 };
 
+const groupedWhole = new Intl.NumberFormat("en-US");
+const TOKEN_DUST = "<0.0001";
+
+export const formatTokenBalance = (exact: string): string => {
+  const [whole = "0", fraction = ""] = exact.split(".");
+  const units = BigInt(whole);
+  const kept = fraction.slice(0, units === 0n ? 4 : 2).replace(/0+$/, "");
+  if (kept) return `${groupedWhole.format(units)}.${kept}`;
+  return units === 0n && /[1-9]/.test(fraction) ? TOKEN_DUST : groupedWhole.format(units);
+};
+
 /**
  * A chip's before and after ("1.2K → 1K"), each short, unless the two would read alike while they differ: a 10 LORDS
  * price from 1,240 is "1,240 → 1,230", never "1.2K → 1.2K", a change that reads as none.

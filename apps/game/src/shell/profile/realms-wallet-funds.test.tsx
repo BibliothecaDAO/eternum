@@ -213,12 +213,12 @@ it("copies the wallet's address to receive tokens", async () => {
   expect(writeText).toHaveBeenCalledWith(ADDRESS);
 });
 
-it("shows each balance exactly, the smallest held amount included, as Max sends it", async () => {
+it("shows each balance in full and truncated, the smallest held amount as dust, never as none", async () => {
   holding(LORDS, { [LORDS]: [12_345n * WEI], [MAINNET_TOKENS.eth.address]: [500n] });
   const funds = await mount();
   await vi.waitFor(() => expect(funds.querySelector('[data-wallet-holding="eth"]')).not.toBeNull());
   expect(funds.querySelector('[data-wallet-holding="lords"]')?.textContent).toBe("LORDS12,345");
-  expect(funds.querySelector('[data-wallet-holding="eth"]')?.textContent).toBe("ETH0.0000000000000005");
+  expect(funds.querySelector('[data-wallet-holding="eth"]')?.textContent).toBe("ETH<0.0001");
 });
 
 it("keeps what was read and Receive in view when the LORDS read fails, says so, and reads it again", async () => {

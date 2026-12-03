@@ -10,7 +10,7 @@ import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/ui/design-system/icon";
 
 import { PAY_TOKEN_ICONS } from "../shop/pay-tokens";
-import { tokenTextOf, tokenUnitsOf, transferCall } from "../value/ledger";
+import { tokenBalanceTextOf, tokenTextOf, tokenUnitsOf, transferCall } from "../value/ledger";
 import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { ConvertForm, convertLineOf, isConvertible, type ConvertReview } from "./realms-wallet-convert";
 import { decimalsOf, symbolOf, useHoldings, WalletHoldings, type Holding } from "./wallet-holdings";
@@ -206,7 +206,7 @@ const SendForm = ({
         icon={PAY_TOKEN_ICONS[chosen]}
         inputMode="decimal"
         value={amount}
-        hint={WALLET_WORDS.inWallet(tokenTextOf(balance, decimals), symbol)}
+        hint={WALLET_WORDS.inWallet(tokenBalanceTextOf(balance, decimals), symbol)}
         error={amount && !amountOk ? WALLET_WORDS.notAnAmount : undefined}
         onChange={(event) => setAmount(event.target.value)}
       />

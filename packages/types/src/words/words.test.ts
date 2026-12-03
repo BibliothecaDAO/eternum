@@ -20,6 +20,7 @@ import {
   formatPopulationInWords,
   formatRate,
   formatShort,
+  formatTokenBalance,
   formatShortChange,
   formatTypedNumber,
   readTypedNumber,
@@ -72,6 +73,15 @@ describe("numbers", () => {
     expect(formatGain(0.4)).toBe("under 1");
     expect(formatGain(0)).toBe("+0");
     expect(formatGain(undefined)).toBe("—");
+  });
+
+  it("writes a token balance in full, truncated, never rounded up, with dust as such", () => {
+    expect(formatTokenBalance("7999.99997529801489641")).toBe("7,999.99");
+    expect(formatTokenBalance("0.069591485170615733")).toBe("0.0695");
+    expect(formatTokenBalance("0.29")).toBe("0.29");
+    expect(formatTokenBalance("2500")).toBe("2,500");
+    expect(formatTokenBalance("0.00002")).toBe("<0.0001");
+    expect(formatTokenBalance("0")).toBe("0");
   });
 
   it("writes a chip's number short from a thousand, signed for a gain", () => {
