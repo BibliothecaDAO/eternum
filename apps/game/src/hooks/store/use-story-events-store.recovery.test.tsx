@@ -113,6 +113,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   history.mockReset();
   history.mockResolvedValue({ items: [], complete_through_block: 0, limit: 1, offset: 0, total: 0 });
   act(() => root.unmount());
@@ -358,12 +359,15 @@ describe("a story read", () => {
   });
 });
 
+const answered = (client: QueryClient) => vi.waitFor(() => expect(client.isFetching()).toBe(0));
+
 describe("a history answer that lands late", () => {
   /** The player's battles read, its history answer held until `finish`, and a reconnect asking it. */
   const holdTheAnswer = async () => {
+    const client = new QueryClient();
     await act(async () =>
       root.render(
-        <QueryClientProvider client={new QueryClient()}>
+        <QueryClientProvider client={client}>
           <PlayerBattles />
         </QueryClientProvider>,
       ),
@@ -379,7 +383,7 @@ describe("a history answer that lands late", () => {
     return (through: number) =>
       act(async () => {
         finish(through);
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await answered(client);
       });
   };
   /** 599 unrelated moves in one block: the stream's 512-story ring moves past everything before them. */
@@ -444,19 +448,21 @@ it("asks a failed history read again once on each handshake, never on a remount 
       ),
     );
   await show();
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  await act(() => answered(client));
   expect(history).toHaveBeenCalledTimes(1);
   // A remount and renders of the same read, under the same handshake: nothing new to ask under.
   await act(async () => root.unmount());
   root = createRoot(host);
   await show();
   await show();
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  await act(() => answered(client));
   expect(history).toHaveBeenCalledTimes(1);
   // Each new handshake asks it once more, whether it fails again or not.
+  vi.useFakeTimers({ toFake: ["Date"] });
   for (const asked of [2, 3]) {
+    vi.advanceTimersByTime(1_000);
     await act(async () => useConnectionStore.getState().recordGlobalHandshake());
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => answered(client));
     expect(history).toHaveBeenCalledTimes(asked);
   }
 });
@@ -504,7 +510,7 @@ it("reads the world's stories again each time a reader opens, so another player'
         </QueryClientProvider>,
       ),
     );
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await act(() => answered(client));
     const owners = [...log.querySelectorAll("li")].map((row) => row.textContent);
     await act(async () => logRoot.unmount());
     return owners;

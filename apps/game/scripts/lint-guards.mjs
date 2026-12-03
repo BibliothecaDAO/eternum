@@ -262,6 +262,12 @@ const ONE_ACT_ENVIRONMENT = [
   },
 ];
 
+const ONE_HISTORY_PATH = ["pushState", "replaceState"].map((property) => ({
+  property,
+  message:
+    "The page moves through pushPage (sheet-closes), which waits out a closed sheet's step back and takes over its entry: a push of its own leaves that entry behind, or the step back undoes it.",
+}));
+
 const eslint = new ESLint({
   cwd: REPO,
   overrideConfigFile: true,
@@ -337,6 +343,11 @@ const eslint = new ESLint({
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...vacuousCheckGuardConfigs,
+    {
+      files: ["apps/game/src/**/*.{ts,tsx}"],
+      ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
+      rules: { "no-restricted-properties": ["error", ...ONE_HISTORY_PATH] },
+    },
   ],
 });
 

@@ -147,6 +147,18 @@ const topSheetLeft = () => {
   return top !== undefined && !mounted.has(top) && !steppingBack.has(top);
 };
 
+const onceNoStepBackIsUnderWay = (run: () => void) => {
+  if (steppingBack.size === 0) run();
+  else window.addEventListener("popstate", () => setTimeout(() => onceNoStepBackIsUnderWay(run)), { once: true });
+};
+
+export const pushPage = (href: string, pushed: () => void) =>
+  onceNoStepBackIsUnderWay(() => {
+    if (topSheetLeft()) window.history.replaceState({}, "", href);
+    else window.history.pushState({}, "", href);
+    pushed();
+  });
+
 /**
  * The system back closes the sheet, not the page under it. Opening pushes a history entry naming the sheet (on top of
  * the router's own state, so its index is unchanged); a back that lands on an entry without that name closes it. A sheet
@@ -174,12 +186,8 @@ export const useSystemBackCloses = (close?: () => void) => {
         else enter();
       }
     };
-    const enterOnceNoStepBackIsUnderWay = () => {
-      if (steppingBack.size === 0) enter();
-      else window.addEventListener("popstate", () => setTimeout(enterOnceNoStepBackIsUnderWay), { once: true });
-    };
     window.addEventListener("popstate", onPop);
-    enterOnceNoStepBackIsUnderWay();
+    onceNoStepBackIsUnderWay(enter);
     return () => {
       mounted.delete(id);
       window.removeEventListener("popstate", onPop);

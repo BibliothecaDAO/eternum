@@ -18,13 +18,14 @@ export const useSelectArmyOnMap = () => {
   const { setup } = useGame();
   const { isMapView } = useQuery();
   return (entityId: ID, forSite: Position | null = null) => {
-    if (!isMapView) {
+    const select = () => requestArmySelection(entityId, forSite);
+    if (isMapView) select();
+    else
       openPlace(
         "map",
         Position.fromContract(entityMapPosition(setup.store, configManager.getActiveGameId(), entityId)),
+        select,
       );
-    }
-    requestArmySelection(entityId, forSite);
   };
 };
 
@@ -52,7 +53,8 @@ export const useGoToStructure = (setupResult: GameClientSetup | null) => {
       worldMapPosition: targetPosition,
     });
     // The map clears its selection as it moves, and a flight into the realm view keeps it: selected once there.
-    openPlace(isMapView ? "map" : "hex", targetPosition);
-    useUIStore.getState().selectOnMap({ kind: "structure", entityId: structureEntityId });
+    openPlace(isMapView ? "map" : "hex", targetPosition, () =>
+      useUIStore.getState().selectOnMap({ kind: "structure", entityId: structureEntityId }),
+    );
   };
 };

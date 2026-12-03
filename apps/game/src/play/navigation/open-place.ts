@@ -2,6 +2,7 @@ import type { MapSelectionIntent } from "@/hooks/store/map-selection";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { traceFlightMark } from "@/three/flight-trace";
 import { getActiveGameStore } from "@/sync/active-game-client";
+import { pushPage } from "@/ui/design-system/kit/sheet-closes";
 import {
   configManager,
   getBlockTimestamp,
@@ -17,7 +18,7 @@ import { buildPlayHref, mapRouteHex, parsePlayRoute, type PlayScene } from "./pl
  * the renderer to follow (urlChanged), never loaded again. The position states the space it was read in and the URL
  * carries it normalized (mapRouteHex), so every link names a place the same way. A building being placed is dropped.
  */
-export function openPlace(scene: PlayScene, position: Position): void {
+export function openPlace(scene: PlayScene, position: Position, opened: () => void = () => {}): void {
   const route = parsePlayRoute(window.location);
   if (!route) throw new Error(`Cannot open a place outside a game route: ${window.location.pathname}`);
   const ui = useUIStore.getState();
@@ -25,9 +26,11 @@ export function openPlace(scene: PlayScene, position: Position): void {
   ui.setPreviewBuilding(null);
   const href = buildPlayHref({ ...route, scene, ...mapRouteHex(position) });
   traceFlightMark(`navigate ${href}`);
-  window.history.pushState({}, "", href);
-  window.dispatchEvent(new Event("urlChanged"));
-  traceFlightMark("urlChanged listeners done");
+  pushPage(href, () => {
+    window.dispatchEvent(new Event("urlChanged"));
+    traceFlightMark("urlChanged listeners done");
+    opened();
+  });
 }
 
 /**
@@ -36,9 +39,10 @@ export function openPlace(scene: PlayScene, position: Position): void {
  * selection is made once it has.
  */
 export function openOnMap(position: Position, select: "tile" | MapSelectionIntent): void {
-  openPlace("map", position);
   const { x, y } = position.getContract();
-  useUIStore.getState().selectOnMap(select === "tile" ? { kind: "hex", hex: { col: x, row: y } } : select);
+  openPlace("map", position, () =>
+    useUIStore.getState().selectOnMap(select === "tile" ? { kind: "hex", hex: { col: x, row: y } } : select),
+  );
 }
 
 /**
