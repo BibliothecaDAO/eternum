@@ -442,13 +442,7 @@ import {
   resolveWorldmapChunkFromHexPosition,
   resolveWorldmapChunkFromWorldPosition,
 } from "./worldmap-chunk-selection-policy";
-import { registerActiveWorldmapRecoveryHandle } from "./worldmap-reconnect-recovery-handle";
 import { createWorldmapChunkRecoveryProgress } from "./worldmap-chunk-recovery-progress";
-import {
-  createReconnectRefreshQueueState,
-  drainReconnectRefreshQueue,
-  queueOrRunReconnectRefresh,
-} from "./worldmap-reconnect-refresh-queue";
 import { computeTerrainCacheEvictions } from "./worldmap-terrain-cache-eviction";
 import { snapshotExploredTilesRegion, lookupSnapshotBiome } from "./explored-tiles-snapshot";
 import { subscribeWorldmapTileChanges } from "./worldmap-exploration-projection";
@@ -768,7 +762,6 @@ export default class WorldmapScene extends WarpTravel {
 
   private currentChunk: string = "null";
   private chunkTransitionRuntimeState = createWorldmapChunkTransitionRuntimeState();
-  private reconnectRefreshQueueState = createReconnectRefreshQueueState();
   private chunkRefreshRuntimeState = createWorldmapChunkRefreshRuntimeState();
   private pendingChunkRefreshForce = false;
   private readonly pendingChunkRefreshReasons = new Set<WorldmapForceRefreshReason>();
@@ -1120,7 +1113,6 @@ export default class WorldmapScene extends WarpTravel {
 
   private worldUpdateUnsubscribes: Array<() => void> = [];
   private visibilityChangeHandler?: () => void;
-  private unregisterWorldmapRecoveryHandle: (() => void) | null = null;
   private currentHoverLabelHex: HexPosition | null = null;
   private hoverLabelRecovery!: WorldmapHoverLabelRecovery;
 
@@ -1137,7 +1129,6 @@ export default class WorldmapScene extends WarpTravel {
 
     this.game = gameContext;
     this.logWorldmapSceneConstruction();
-    this.registerWorldmapRecoveryHandle();
     this.initializeWorldmapSceneServices();
     this.bindTransactionFailureLifecycle(gameContext);
     this.initializeWorldmapManagers();
@@ -1171,13 +1162,6 @@ export default class WorldmapScene extends WarpTravel {
 
   public override getGroundLights(): GroundLights {
     return this.proceduralTerrain.groundLights;
-  }
-
-  private registerWorldmapRecoveryHandle(): void {
-    this.unregisterWorldmapRecoveryHandle = registerActiveWorldmapRecoveryHandle({
-      refreshAfterReconnect: () => this.refreshAfterReconnect(),
-      recoverAfterConnectionFailure: () => this.recoverAfterConnectionFailure(),
-    });
   }
 
   private logWorldmapSceneConstruction(): void {
@@ -6486,64 +6470,6 @@ export default class WorldmapScene extends WarpTravel {
     return areaKey;
   }
 
-  private recoverAfterConnectionFailure(): void {
-    if (this.isSwitchedOff) {
-      return;
-    }
-
-    const areaKey = this.clearStalledChunkAreaState(this.currentChunk);
-    this.traceChunk("connection_failure_recovery", {
-      areaKey,
-      chunkKey: this.currentChunk,
-    });
-  }
-
-  private refreshAfterReconnect(): void {
-    if (this.isSwitchedOff) {
-      this.traceChunk("reconnect_refresh_skipped", {
-        currentChunk: this.currentChunk,
-        isSwitchedOff: this.isSwitchedOff,
-      });
-      return;
-    }
-
-    queueOrRunReconnectRefresh({
-      state: this.reconnectRefreshQueueState,
-      currentChunk: this.currentChunk,
-      runRefresh: () => {
-        const areaKey = this.clearStalledChunkAreaState(this.currentChunk);
-        this.traceChunk("reconnect_refresh_requested", {
-          areaKey,
-          chunkKey: this.currentChunk,
-        });
-        this.requestChunkRefresh(true, "reconnect");
-      },
-    });
-
-    if (this.reconnectRefreshQueueState.hasPendingRefresh) {
-      this.traceChunk("reconnect_refresh_queued", {
-        currentChunk: this.currentChunk,
-      });
-    }
-  }
-
-  private drainQueuedReconnectRefresh(): void {
-    if (this.isSwitchedOff) {
-      return;
-    }
-    drainReconnectRefreshQueue({
-      state: this.reconnectRefreshQueueState,
-      runRefresh: () => {
-        const areaKey = this.clearStalledChunkAreaState(this.currentChunk);
-        this.traceChunk("reconnect_refresh_drained", {
-          areaKey,
-          chunkKey: this.currentChunk,
-        });
-        this.requestChunkRefresh(true, "reconnect");
-      },
-    });
-  }
-
   private scheduleChunkRecovery(reason: string, chunkKey: string, details: Record<string, unknown> = {}): void {
     this.scheduleChunkRecoveryWithReason(reason, chunkKey, details, "default");
   }
@@ -7189,10 +7115,6 @@ export default class WorldmapScene extends WarpTravel {
             this.handleChunkTransitionHardTimeout("switch_chunk", chunkKey, info, transitionToken);
             return false;
           },
-          onResolved: (committed) => {
-            this.drainQueuedReconnectRefresh();
-            return committed;
-          },
           state: this.chunkTransitionRuntimeState,
           transitionPromise: this.performChunkSwitch(
             chunkKey,
@@ -7228,10 +7150,6 @@ export default class WorldmapScene extends WarpTravel {
           onHardTimeout: (info) => {
             this.handleChunkTransitionHardTimeout("refresh_current_chunk", chunkKey, info, transitionToken);
             return false;
-          },
-          onResolved: (committed) => {
-            this.drainQueuedReconnectRefresh();
-            return committed;
           },
           state: this.chunkTransitionRuntimeState,
           transitionPromise: this.refreshCurrentChunk(chunkKey, startCol, startRow, transitionToken, triggerReason),
@@ -7981,7 +7899,6 @@ export default class WorldmapScene extends WarpTravel {
   private traceChunk(event: WorldmapChunkTraceEvent, details: Record<string, unknown> = {}): void {
     const isErrorEvent =
       event === "chunk_presentation_timeout" ||
-      event === "connection_failure_recovery" ||
       event === "chunk_recovery_scheduled" ||
       event === "chunk_recovery_executed";
 
@@ -8238,8 +8155,6 @@ export default class WorldmapScene extends WarpTravel {
     if (this.handleTransactionProgress) {
       this.game.network?.provider?.off("transactionProgress", this.handleTransactionProgress);
     }
-    this.unregisterWorldmapRecoveryHandle?.();
-    this.unregisterWorldmapRecoveryHandle = null;
 
     destroyWorldmapOwnedManagers({
       armyManager: this.armyManager,
