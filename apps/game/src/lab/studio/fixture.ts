@@ -205,24 +205,7 @@ function studioPage(
   holds: (hex: Hex) => boolean,
   explored: (hex: Hex) => boolean,
 ): TerrainPageRequest {
-  const occupied = new Set(
-    [
-      STUDIO_PLACES.realm,
-      STUDIO_PLACES.hyperstructure,
-      STUDIO_PLACES.king,
-      ...STUDIO_PLACES.spires,
-      ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
-      ...STUDIO_PLACES.castles,
-      ...STUDIO_PLACES.routes.flat(),
-      ...STUDIO_PLACES.buildings,
-      STUDIO_PLACES.banner,
-      ...STUDIO_PLACES.musters.flat(),
-      ...STUDIO_PLACES.rivals.flat(2),
-      ...STUDIO_PLACES.exploration,
-      STUDIO_PLACES.rift,
-      STUDIO_PLACES.fragmentMine,
-    ].map(hexKey),
-  );
+  const occupied = new Set(placedHexes(STUDIO_PLACES).map(hexKey));
   const cells: TerrainCellInput[] = Array.from({ length: LAND.columns * LAND.rows }, (_, index) => ({
     col: LAND.colFrom + (index % LAND.columns),
     row: LAND.rowFrom + Math.floor(index / LAND.columns),
@@ -266,3 +249,12 @@ export function studioBiomeAt({ col, row }: Hex): BiomeType {
 }
 
 const hexKey = ({ col, row }: Hex) => `${col}:${row}`;
+
+const isHex = (value: unknown): value is Hex =>
+  typeof value === "object" &&
+  value !== null &&
+  typeof (value as Hex).col === "number" &&
+  typeof (value as Hex).row === "number";
+
+const placedHexes = (value: unknown): Hex[] =>
+  isHex(value) ? [value] : typeof value === "object" && value !== null ? Object.values(value).flatMap(placedHexes) : [];
