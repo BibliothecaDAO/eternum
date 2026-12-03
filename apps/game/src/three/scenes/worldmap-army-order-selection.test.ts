@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { REVERT_WORDS } from "@bibliothecadao/types";
 
 const waitForAction = vi.fn();
 vi.mock("@/sync/active-game-client", () => ({ requireActiveGameClient: () => ({ waitForAction }) }));
@@ -10,7 +11,7 @@ import { offerSelectedArmyOrdersAtOutcome, sendSelectedArmyTravel } from "./worl
 import { getLiveWorldmapEntityActions, resetWorldmapEntityActions } from "./worldmap-interaction-state";
 
 const APPLIED = { hash: "0x1", block: 9, status: "SUCCEEDED" };
-const REFUSED = { hash: "0x1", block: 9, status: "REJECTED", revertReason: "Tile is occupied" };
+const REFUSED = { hash: "0x1", block: 9, status: "REJECTED", revertReason: "movement tile occupied" };
 
 const send = () => vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
 const select = (entityId: number | null) =>
@@ -82,7 +83,7 @@ describe("the selected army's move or explore", () => {
     const move = sendTravel(11, "move");
 
     await vi.waitFor(() => expect(move.refused).toHaveBeenCalled());
-    expect(move.refused.mock.calls[0][0]).toMatchObject({ message: "Tile is occupied" });
+    expect(move.refused.mock.calls[0][0]).toMatchObject({ message: REVERT_WORDS.tileOccupied });
     expect(move.applied).not.toHaveBeenCalled();
     expect(selected()).toBe(11);
     expect(offered).toEqual([{ entityId: 11, inFlight: false }]);

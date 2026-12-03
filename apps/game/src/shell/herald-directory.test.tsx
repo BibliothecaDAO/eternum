@@ -2,7 +2,7 @@ import playerAccount from "../../../../contracts/l3/player-account/class-hash.js
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const shardReads = vi.hoisted(() => ({
   open: vi.fn(async () => ({ url: "https://herald.test/" })),
@@ -44,12 +44,25 @@ vi.stubGlobal("fetch", async (input: string) => {
 });
 
 import type { GameRef } from "@bibliothecadao/eternum/shard";
-import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import type { Session } from "@realms-world/identity";
 import { retryTransientRead } from "@/runtime/app-api";
-import { type DirectoryGame, useDirectory, useLeaderboard, useRecentResults } from "./herald";
+import type { DirectoryGame } from "./herald";
+
+let identityClient: typeof import("@/hooks/context/identity-session").identityClient;
+let useIdentitySessionStore: typeof import("@/hooks/context/identity-session").useIdentitySessionStore;
+let useDirectory: typeof import("./herald").useDirectory;
+let useLeaderboard: typeof import("./herald").useLeaderboard;
+let useRecentResults: typeof import("./herald").useRecentResults;
 
 // The app's first session load keeps whatever session a test set.
-vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
+const answerSessionTestSet = async () => useIdentitySessionStore.getState().session;
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ identityClient, useIdentitySessionStore } = await import("@/hooks/context/identity-session"));
+  ({ useDirectory, useLeaderboard, useRecentResults } = await import("./herald"));
+  vi.spyOn(identityClient, "getSession").mockImplementation(answerSessionTestSet);
+});
 
 const seen: { pending: boolean[] } = { pending: [] };
 const Probe = () => {
@@ -64,7 +77,6 @@ afterEach(() => {
   requests.splice(0);
   seen.pending = [];
   shardReads.open.mockClear();
-  useIdentitySessionStore.setState({ status: "anonymous", session: null });
 });
 
 /** Lets the read settle on real time, a few seconds at most, however loaded the machine running the test is. */
@@ -111,7 +123,10 @@ it("reads a signed-in player's directory only once their account address is know
 });
 
 it("waits while session is loading instead of firing a signed-out directory request, then reads the player directory once identity and guardian answer", async () => {
-  useIdentitySessionStore.setState({ status: "loading", session: null });
+  let answerSession!: (session: Session | null) => void;
+  vi.mocked(identityClient.getSession).mockImplementationOnce(
+    () => new Promise((resolve) => (answerSession = resolve)),
+  );
   const unmount = await mount();
   try {
     await act(async () => {});
@@ -119,7 +134,7 @@ it("waits while session is loading instead of firing a signed-out directory requ
     expect(seen.pending.at(-1)).toBe(true);
 
     await act(async () =>
-      useIdentitySessionStore.getState().applySession({
+      answerSession({
         session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
         user: { id: "u", realmsId: REALMS_ID, name: "NightTester", email: "a@example.invalid" },
       }),

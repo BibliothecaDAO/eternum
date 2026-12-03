@@ -1,5 +1,5 @@
 import { BufferAttribute, InstancedMesh, Matrix4, Mesh } from "three";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TERRAIN_PROP_ARCHETYPE_IDS, type TerrainPropArchetypeId } from "./terrain-prop-catalog";
 import { TERRAIN_PROP_PAGE_SLOT_CAPACITY } from "./terrain-prop-catalog";
@@ -23,10 +23,10 @@ const MATRIX_FLOATS = 16;
 describe("TerrainPropPools", () => {
   let pools: TerrainPropPools;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     pools = await TerrainPropPools.load();
   });
-  afterAll(() => pools.dispose());
+  afterEach(() => pools.dispose());
 
   it("packs each plant's baked bend, its height, its foliage and its glow into one attribute of the pool", async () => {
     const { scene } = await loadTerrainPropCatalog();
@@ -128,8 +128,6 @@ describe("TerrainPropPools", () => {
     expect(mesh.count).toBe(8);
     expect(pools.getStats().instances).toBe(8);
     expect(pools.getMetrics()).toMatchObject({ paddingInstances: 0, pageWrites: 3 });
-    pools.releasePage("east");
-    pools.releasePage("west");
   });
 
   it("excludes a shrinking page tail from the draw without uploading discarded instances", () => {
@@ -142,7 +140,6 @@ describe("TerrainPropPools", () => {
     expect(mesh.instanceMatrix.updateRanges).toEqual([{ count: MATRIX_FLOATS, start: 0 }]);
     expect(mesh.count).toBe(1);
     expect(pools.getMetrics().paddingInstances).toBe(0);
-    pools.releasePage("only");
   });
 
   it("releases a page's slot so a later page reuses it and the drawn prefix shrinks", () => {
@@ -161,7 +158,6 @@ describe("TerrainPropPools", () => {
     pools.writePage("third", instances("shrub", 1));
     expect(mesh.count).toBe(1);
     expect(mesh.instanceMatrix.updateRanges).toEqual([{ count: MATRIX_FLOATS, start: 0 }]);
-    pools.releasePage("third");
   });
 
   it("preserves following transforms, ecology and glow when an earlier page grows, shrinks, leaves and returns", () => {
@@ -204,8 +200,6 @@ describe("TerrainPropPools", () => {
       }
       expect(pools.getMetrics().paddingInstances).toBe(0);
     }
-    pools.releasePage("early");
-    pools.releasePage("later");
   });
 
   it("fails loudly when a page outgrows its slot or the pool runs out of page slots", () => {
@@ -219,7 +213,6 @@ describe("TerrainPropPools", () => {
     expect(() => pools.writePage("overflow", instances("fern", 1))).toThrow(
       `Terrain prop pool fern holds ${TERRAIN_PROP_POOL_PAGE_SLOTS} pages and has no slot left for page overflow`,
     );
-    pageKeys.forEach((pageKey) => pools.releasePage(pageKey));
   });
 });
 

@@ -2,31 +2,26 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 /** Prod's Playtest podium, as identity names it. */
-const NAMES = vi.hoisted(
-  () =>
-    ({
-      "0x4c21ba6f5c8e24182ee0eefd56de97ade5f7570041dd0ec7d7d8ece2195cc4": "Volcanic",
-      "0x510fa645565fc77a784918630a27d0e1c07255b698fb44966ebd0b801439001": "djizus",
-      "0x648174392d94df37bc7d59c3abf22116d20df16ddf0e380c5ff79aff86738c4": "Canzi",
-    }) as Record<string, string>,
-);
-vi.hoisted(() =>
-  vi.stubGlobal("fetch", (input: string | URL | Request) => {
-    const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
-    const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
-    if (!url.pathname.endsWith("/api/profiles")) return new Promise<Response>(() => {});
-    return Promise.resolve(
-      Response.json({
-        profiles: Object.fromEntries(
-          accounts.filter((account) => NAMES[account]).map((account) => [account, { name: NAMES[account] }]),
-        ),
-      }),
-    );
-  }),
-);
+const NAMES: Record<string, string> = {
+  "0x4c21ba6f5c8e24182ee0eefd56de97ade5f7570041dd0ec7d7d8ece2195cc4": "Volcanic",
+  "0x510fa645565fc77a784918630a27d0e1c07255b698fb44966ebd0b801439001": "djizus",
+  "0x648174392d94df37bc7d59c3abf22116d20df16ddf0e380c5ff79aff86738c4": "Canzi",
+};
+const answerProfiles = (input: string | URL | Request) => {
+  const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
+  const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
+  if (!url.pathname.endsWith("/api/profiles")) return new Promise<Response>(() => {});
+  return Promise.resolve(
+    Response.json({
+      profiles: Object.fromEntries(
+        accounts.filter((account) => NAMES[account]).map((account) => [account, { name: NAMES[account] }]),
+      ),
+    }),
+  );
+};
 vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-out", session: null }),
@@ -76,6 +71,9 @@ const BOARD = archivedSeason(SEASON_ONE)!.board;
 const CANZI = "0x648174392d94df37bc7d59c3abf22116d20df16ddf0e380c5ff79aff86738c4";
 
 let unmount: (() => Promise<void>) | null = null;
+beforeEach(() => {
+  vi.stubGlobal("fetch", answerProfiles);
+});
 afterEach(async () => {
   await unmount?.();
   snapshot.fails = false;

@@ -14,10 +14,16 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 }));
 
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
+import { REVERT_WORDS } from "@bibliothecadao/types";
 
 import { ActionNotAppliedError, untilAnswered, untilApplied, untilSettled } from "./action-outcome";
 
 const CHAIN_REASON = "stamina 4 < 20";
+const refusedFor = (reason: string) => ({
+  name: "ActionNotAppliedError",
+  message: REVERT_WORDS.refused,
+  rawRevertReason: reason,
+});
 
 afterEach(() => {
   waitForAction.mockReset();
@@ -49,7 +55,7 @@ describe("a sent command's own outcome", () => {
       status: "REJECTED",
       revertReason: CHAIN_REASON,
     });
-    await expect(untilApplied(sent)).rejects.toThrow(new ActionNotAppliedError(CHAIN_REASON));
+    await expect(untilApplied(sent)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
     waitForAction.mockResolvedValueOnce({ hash: "0xabc", block: 7, status: "REVERTED" });
     await expect(untilApplied(sent)).rejects.toBeInstanceOf(ActionNotAppliedError);
   });
@@ -91,7 +97,7 @@ describe("an action no answer came for", () => {
 
   it("failed once its receipt says the game refused it, with the game's reason", async () => {
     const askReceipt = vi.fn().mockResolvedValueOnce(receipt("REJECTED"));
-    await expect(untilAnswered(noAnswer(), askReceipt)).rejects.toThrow(new ActionNotAppliedError(CHAIN_REASON));
+    await expect(untilAnswered(noAnswer(), askReceipt)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
   });
 
   it("asks for no receipt when the answer came, or the action was refused before it was sent", async () => {
@@ -112,6 +118,6 @@ describe("a payment's own outcome", () => {
     expect(await untilSettled(sent)).toBe("0xabc");
     expect(askReceipt).toHaveBeenCalledWith(CLIENT.setup.network.provider.provider, CLIENT.shard.worldAddress, "0xabc");
     askReceipt.mockResolvedValueOnce({ hash: "0xabc", block: 9, status: "REJECTED", revertReason: CHAIN_REASON });
-    await expect(untilSettled(sent)).rejects.toThrow(new ActionNotAppliedError(CHAIN_REASON));
+    await expect(untilSettled(sent)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
   });
 });

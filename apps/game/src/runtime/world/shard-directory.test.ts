@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 /** Herald's directory as the shard answers it now: a test may list a new game between reads. */
 const reads = vi.hoisted(() => ({ count: 0, games: [{ game_id: 3, name: "blitz-3" }] }));
@@ -13,6 +13,11 @@ vi.mock("@bibliothecadao/eternum/shard", async (importOriginal) => ({
 
 import { buildGameProfile } from "./profile-builder";
 import { readGameEntry } from "./shard-directory";
+
+beforeEach(() => {
+  reads.count = 0;
+  reads.games = [{ game_id: 3, name: "blitz-3" }];
+});
 
 it("answers screens that read the same shard's directory together from one Herald read", async () => {
   const game = { chainId: "0xa", gameId: 3 };

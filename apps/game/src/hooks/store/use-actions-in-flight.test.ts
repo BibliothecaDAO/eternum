@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { REVERT_WORDS } from "@bibliothecadao/types";
 
 const waitForAction = vi.fn();
 vi.mock("@/sync/active-game-client", () => ({ requireActiveGameClient: () => ({ waitForAction }) }));
@@ -36,9 +37,9 @@ describe("an action in flight", () => {
       hash: "0x1",
       block: 9,
       status: "REJECTED",
-      revertReason: "Tile is occupied",
+      revertReason: "movement tile occupied",
     });
-    await expect(sendOnce("army", 7, { order: "move" }, send())).rejects.toThrow("Tile is occupied");
+    await expect(sendOnce("army", 7, { order: "move" }, send())).rejects.toThrow(REVERT_WORDS.tileOccupied);
     expect(inFlight("army", 7)).toBeUndefined();
 
     await expect(
@@ -64,9 +65,9 @@ describe("an action in flight", () => {
       hash: "0x1",
       block: 9,
       status: "REJECTED",
-      revertReason: "Tile is occupied",
+      revertReason: "movement tile occupied",
     });
-    await expect(sendOnce("army", 8, { order: "explore" }, send())).rejects.toThrow("Tile is occupied");
+    await expect(sendOnce("army", 8, { order: "explore" }, send())).rejects.toThrow(REVERT_WORDS.tileOccupied);
     // Another kind of subject is not an army's outcome.
     waitForAction.mockResolvedValueOnce(APPLIED);
     await sendOnce("deploy", 7, 2, send());

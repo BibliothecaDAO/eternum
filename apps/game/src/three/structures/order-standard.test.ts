@@ -1,31 +1,35 @@
 import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { aspects, catalogOrder, orders } from "@bibliothecadao/types";
-import {
-  BoxGeometry,
-  Color,
-  Group,
-  ImageLoader,
-  InstancedMesh,
-  Matrix4,
-  Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
-  Vector3,
-} from "three";
+import type { InstancedMesh, Matrix4 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
-import { ORDER_STANDARD_NAME, OrderStandard } from "./order-standard";
-import { SettlementModel } from "./settlement-model";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-vi.mock("../utils/contact-shadow", () => ({
-  getContactShadowResources: () => ({ geometry: new PlaneGeometry(1, 1), material: new MeshStandardMaterial() }),
-}));
+vi.mock("../utils/contact-shadow", async () => {
+  const { PlaneGeometry, MeshStandardMaterial } = await import("three");
+  return {
+    getContactShadowResources: () => ({ geometry: new PlaneGeometry(1, 1), material: new MeshStandardMaterial() }),
+  };
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+async function freshPage() {
+  vi.resetModules();
+  const [three, { ORDER_STANDARD_NAME, OrderStandard }, { SettlementModel }, { compileWebGLShaders }] =
+    await Promise.all([
+      import("three"),
+      import("./order-standard"),
+      import("./settlement-model"),
+      import("../test-utils/compile-webgl-shader"),
+    ]);
+  const compileWebGLVertexShader = (mesh: InstancedMesh) => compileWebGLShaders(mesh).vertexShader;
+  return { three, ORDER_STANDARD_NAME, OrderStandard, SettlementModel, compileWebGLVertexShader };
+}
+
+beforeAll(freshPage);
 
 function stubCanvas() {
   const ops: string[] = [];
@@ -58,9 +62,10 @@ function triangleCount(mesh: InstancedMesh): number {
 
 describe("order stone signum", () => {
   it("stays under the 600-triangle budget and paints Order cloth, Aspect finial and full-colour Facet cells", async () => {
+    const { three, OrderStandard } = await freshPage();
     const { context, ops } = stubCanvas();
     const load = vi
-      .spyOn(ImageLoader.prototype, "loadAsync")
+      .spyOn(three.ImageLoader.prototype, "loadAsync")
       .mockResolvedValue({ width: 512, height: 512 } as HTMLImageElement);
     const signum = OrderStandard.standalone(4);
     signum.setCount(2);
@@ -93,7 +98,7 @@ describe("order stone signum", () => {
     expect(aspect.getX(1)).toBe(fox.aspect);
     expect(cell.getX(0)).toBe(orders.findIndex(({ orderId }) => orderId === power.orderId));
     expect(cell.getX(1)).toBe(orders.findIndex(({ orderId }) => orderId === fox.orderId));
-    const powerColor = new Color(power.color);
+    const powerColor = new three.Color(power.color);
     expect([cloth.getX(0), cloth.getY(0), cloth.getZ(0)]).toEqual([
       Math.fround(powerColor.r),
       Math.fround(powerColor.g),
@@ -110,11 +115,12 @@ describe("order stone signum", () => {
     expect(disposeBody).toHaveBeenCalledOnce();
   });
 
-  it("stays absent on both Realms and Villages in SettlementModel", () => {
+  it("stays absent on both Realms and Villages in SettlementModel", async () => {
+    const { three, ORDER_STANDARD_NAME, SettlementModel } = await freshPage();
     stubCanvas();
     const build = (kind: "realm" | "village") => {
-      const scene = new Group();
-      scene.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
+      const scene = new three.Group();
+      scene.add(new three.Mesh(new three.BoxGeometry(), new three.MeshStandardMaterial()));
       return new SettlementModel({ scene, animations: [] } as unknown as GLTF, 3, kind);
     };
     const realm = build("realm");
@@ -125,11 +131,12 @@ describe("order stone signum", () => {
     village.dispose();
   });
 
-  it("supports standalone instanced placement for Deep sites and gates", () => {
+  it("supports standalone instanced placement for Deep sites and gates", async () => {
+    const { three, OrderStandard } = await freshPage();
     stubCanvas();
     const standards = OrderStandard.standalone(4);
     expect(standards.body.count).toBe(0);
-    const matrix = new Matrix4().makeTranslation(3, 0, 5);
+    const matrix = new three.Matrix4().makeTranslation(3, 0, 5);
     standards.setMatrixAt(0, matrix);
     standards.setOrderAt(0, catalogOrder(12).orderId);
     standards.setCount(1);
@@ -137,19 +144,23 @@ describe("order stone signum", () => {
     expect(standards.body.count).toBe(1);
     expect(standards.cloth.count).toBe(1);
     expect(standards.emblem.count).toBe(1);
-    const read = new Matrix4();
+    const read = new three.Matrix4();
     standards.cloth.getMatrixAt(0, read);
     expect(read.elements).toEqual(matrix.elements);
     standards.dispose();
   });
 
   it("shares one painted Facet atlas across every OrderStandard and disposes it when the last owner disposes", async () => {
+    const { three, OrderStandard } = await freshPage();
     const createCanvas = vi.fn(() => {
       const context = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: "" };
       return { width: 0, height: 0, getContext: () => context };
     });
     vi.stubGlobal("document", { createElement: createCanvas });
-    vi.spyOn(ImageLoader.prototype, "loadAsync").mockResolvedValue({ width: 256, height: 256 } as HTMLImageElement);
+    vi.spyOn(three.ImageLoader.prototype, "loadAsync").mockResolvedValue({
+      width: 256,
+      height: 256,
+    } as HTMLImageElement);
     const first = OrderStandard.standalone(2);
     const second = OrderStandard.standalone(2);
     expect(createCanvas).toHaveBeenCalledTimes(1);
@@ -168,21 +179,22 @@ describe("order stone signum", () => {
     fresh.dispose();
   });
 
-  it("draws placed body, cloth and emblem at the same instance matrix, collapses hidden slots and finials, and shares chunk bounds with the realm", () => {
+  it("draws placed body, cloth and emblem at the same instance matrix, collapses hidden slots and finials, and shares chunk bounds with the realm", async () => {
+    const { three, OrderStandard, compileWebGLVertexShader } = await freshPage();
     stubCanvas();
     const standalone = OrderStandard.standalone(3);
     expect(standalone.body.frustumCulled).toBe(false);
     expect(standalone.cloth.frustumCulled).toBe(false);
     expect(standalone.emblem.frustumCulled).toBe(false);
 
-    const hiddenSlot = new Matrix4();
+    const hiddenSlot = new three.Matrix4();
     standalone.body.getMatrixAt(1, hiddenSlot);
     expect(hiddenSlot.elements[0]).toBe(0);
     expect(hiddenSlot.elements[5]).toBe(0);
     expect(hiddenSlot.elements[10]).toBe(0);
 
-    const offset = new Vector3(40, 2, -15);
-    const placed = new Matrix4().makeTranslation(offset.x, offset.y, offset.z);
+    const offset = new three.Vector3(40, 2, -15);
+    const placed = new three.Matrix4().makeTranslation(offset.x, offset.y, offset.z);
     standalone.setMatrixAt(0, placed);
     standalone.setCount(2);
     const bodyVertex = compileWebGLVertexShader(standalone.body);
@@ -283,10 +295,6 @@ type GlslStatement =
       readonly thenBranch: GlslStatement[];
       readonly elseBranch: GlslStatement[];
     };
-
-function compileWebGLVertexShader(mesh: InstancedMesh): string {
-  return compileWebGLShaders(mesh).vertexShader;
-}
 
 function readVertexVec3(mesh: InstancedMesh, index: number): [number, number, number] {
   const attr = mesh.geometry.getAttribute("position");
