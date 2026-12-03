@@ -1,4 +1,6 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, expect, it, vi } from "vitest";
+
+beforeAll(() => import("three"));
 
 afterEach(() => {
   vi.unstubAllGlobals();
