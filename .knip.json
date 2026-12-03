@@ -309,21 +309,7 @@
     },
     "apps/web": {
       "ignoreDependencies": [
-        "@radix-ui/react-alert-dialog",
-        "@radix-ui/react-navigation-menu",
-        "@radix-ui/react-scroll-area",
-        "@radix-ui/react-select",
-        "@radix-ui/react-switch",
-        "@solana/kit",
-        "@types/chroma-js",
-        "@vercel/og",
-        "@xyflow/react",
-        "chroma-js",
-        "cmdk",
-        "embla-carousel-react",
-        "motion",
-        "simplex-noise",
-        "zustand"
+        "@vercel/og"
       ]
     }
   },
