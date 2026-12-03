@@ -4,7 +4,15 @@ import { basename, join } from "node:path";
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
 import { readUntil } from "./wait.mjs";
-import { distribution, flattenScalars, linkWaitsByKind, pipelinesByMaterial, round, spread } from "./evidence.mjs";
+import {
+  LAB_PAGE_READY,
+  distribution,
+  flattenScalars,
+  linkWaitsByKind,
+  pipelinesByMaterial,
+  round,
+  spread,
+} from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
 import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
@@ -413,6 +421,13 @@ async function saveEntryLinks(device, dir, entry) {
   return { links: programLinks.length };
 }
 
+async function saveLabStill(device, gameUrl, path, dir, index) {
+  await device.tab("Page.navigate", { url: new URL(`/lab/${path}`, gameUrl).href });
+  if (!(await waitFor(device, LAB_PAGE_READY, ENTRY_WAIT_MS))) return { missing: path };
+  await holdStill(device);
+  return saveStill(device, dir, `lab-${index + 1}`);
+}
+
 async function saveSlowPrograms(device, dir) {
   const links = JSON.parse(await device.evaluate(`window.__playtest.slowLinks(${SLOW_LINK_MS})`));
   mkdirSync(dir, { recursive: true });
@@ -486,6 +501,7 @@ async function measureOnDevice({
   evidenceDir,
   profileEntry,
   graphics,
+  labStills,
 }) {
   const device = await openDeviceTab(cdpUrl, owner, graphics);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
@@ -523,6 +539,8 @@ async function measureOnDevice({
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     await attempt(() => saveEntryLinks(device, evidenceDir, "warm"));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
+    for (const [index, path] of labStills.entries())
+      await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index));
     const returns = {};
     for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
     return {
@@ -578,6 +596,7 @@ export async function runDevicePasses({
   benchDir,
   profileEntry = false,
   graphics = null,
+  labStills = [],
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -602,6 +621,7 @@ export async function runDevicePasses({
         evidenceDir: join(benchDir, `evidence-${game.name}-${iteration}`),
         profileEntry,
         graphics,
+        labStills,
       }).catch(unlessCancelled);
       runs.push({
         iteration,

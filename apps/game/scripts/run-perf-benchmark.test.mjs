@@ -66,6 +66,18 @@ describe("the benchmark command", () => {
     );
   });
 
+  it("captures each lab page it is given after the game, and none by default", () => {
+    expect(readBenchmarkOptions(["--plan", "device"]).labStills).toEqual([]);
+    expect(
+      readBenchmarkOptions([
+        "--plan",
+        "device",
+        "--lab-stills",
+        "biomes?biome=Beach&camera=ground,biomes?camera=ground",
+      ]),
+    ).toMatchObject({ labStills: ["biomes?biome=Beach&camera=ground", "biomes?camera=ground"], forwarded: [] });
+  });
+
   it("refuses a plan it does not know", () => {
     expect(() => readBenchmarkOptions(["--plan", "everything"])).toThrow(/--plan takes/);
   });

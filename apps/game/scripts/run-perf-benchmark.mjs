@@ -73,6 +73,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     games: option("--games", null)?.split(",") ?? null,
     awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
     graphics: seededGraphicsChoice(option("--graphics", null), option("--shadows", null)),
+    labStills: option("--lab-stills", null)?.split(",") ?? [],
     forwarded: forwardedArguments(argv),
   };
 }
@@ -89,6 +90,7 @@ const OWN_OPTIONS = new Set([
   "--away-minutes",
   "--graphics",
   "--shadows",
+  "--lab-stills",
 ]);
 
 function seededGraphicsChoice(quality, shadows) {
@@ -148,6 +150,7 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     labScenarios: PLANS[options.plan].labScenarios ?? null,
     profileEntry: PLANS[options.plan].profileEntry === true,
     graphics: options.graphics,
+    labStills: options.labStills,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 

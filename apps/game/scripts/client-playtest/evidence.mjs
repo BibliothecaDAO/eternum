@@ -113,7 +113,7 @@ export function deriveBootMetrics({ diagnostics, durations, elapsedMs, entered, 
 
 export const hasLabPageFinished = (snapshot) => Number.isFinite(snapshot.labPageReadyMs);
 
-const LAB_PAGE_READY = `document.querySelector('[data-debug-route][data-ready="true"]') !== null`;
+export const LAB_PAGE_READY = `document.querySelector('[data-debug-route][data-ready="true"]') !== null`;
 export const LAB_PAGE_READY_WATCH = `(() => {
   const watch = () => window.__playtest?.watch("lab-page-ready", ${JSON.stringify(LAB_PAGE_READY)});
   if (window.__playtest) watch();
