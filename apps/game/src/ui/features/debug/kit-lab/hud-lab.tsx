@@ -958,7 +958,11 @@ export const HudLab = () => {
             {lab.order && !desktop && (
               <OrderBar
                 {...lab.order}
-                refill={lab.refill === undefined ? undefined : <RefillButton held={lab.refill} onRefill={noop} />}
+                refill={
+                  lab.refill === undefined ? undefined : (
+                    <RefillButton held={lab.refill} onRefill={noop} onShop={noop} />
+                  )
+                }
                 onCancel={noop}
                 onGo={noop}
               />
@@ -1142,7 +1146,7 @@ const LabPicked = ({ lab }: { lab: LabState }) => {
     <PickedArmy
       army={army}
       oaths={<OathSockets oaths={[]} slots={2} />}
-      refill={fragments > 0 ? <RefillButton held={2} onRefill={noop} /> : undefined}
+      refill={<RefillButton held={fragments > 0 ? 2 : 0} onRefill={noop} onShop={noop} />}
       onDetails={noop}
       onClose={noop}
     />
@@ -1175,7 +1179,7 @@ const labPickedArmy = (lab: LabState): { army: PickedArmyView; fragments: number
       stamina: { current, max: 150, perExplore: LAB_EXPLORE },
       secondsToFull: (150 - current) * 60,
     },
-    fragments: LAB_FRAGMENTS,
+    fragments: lab.army?.fragments ?? LAB_FRAGMENTS,
   };
 };
 
@@ -1184,7 +1188,9 @@ const LabArmy = ({ army }: { army: LabArmySheet }) => {
   const stamina = base.stamina ? { ...base.stamina, current: army.stamina ?? base.stamina.current } : undefined;
   const view = { ...base, stamina, ethereal: army.ethereal };
   const refill =
-    army.fragments !== undefined && army.fragments > 0 ? <RefillButton held={2} onRefill={noop} /> : undefined;
+    army.fragments === undefined ? undefined : (
+      <RefillButton held={army.fragments > 0 ? 2 : 0} onRefill={noop} onShop={noop} />
+    );
   return (
     <HudSheet label={armyName(TroopType.Knight, base.troops)} onClose={noop}>
       <ArmyDetail army={view} refill={refill} />

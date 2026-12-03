@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
-import { ARMY_MANAGEMENT, OATH_PICK, PICK_EFFECT_WORDS } from "@/ui/design-system/kit/words";
+import { ARMY_MANAGEMENT, OATH_PICK, PICK_EFFECT_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -105,6 +105,7 @@ vi.mock("../value/shop-items", () => ({
 vi.mock("../spire-card", () => ({ useArmySpireStatus: () => null }));
 
 const { FrontierArmy } = await import("./frontier-army");
+const { ShopOpener } = await import("../shop/shop-sheet");
 const { ArmyDock } = await import("../hud/army-dock");
 
 let host: HTMLDivElement;
@@ -190,21 +191,30 @@ it("shows the army's captured Oath capacity rather than later home research", ()
   expect(sockets().querySelectorAll("[data-locked]")).toHaveLength(0);
 });
 
-it("keeps Oath sockets on their own body row above the footer, places Refill in the stamina header when held, and hides it when none are held", () => {
+it("keeps Oath sockets on their own body row above the footer, and Refill in the stamina header, at ×0 when none are held", () => {
   selectArmy(12);
   game.fragments = 0;
   game.refillsHeld = 0;
   game.progress.oath_slots = 5;
-  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
+  const panel = () => (
+    <ShopOpener.Provider value={vi.fn()}>
+      <FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />
+    </ShopOpener.Provider>
+  );
+  act(() => root.render(panel()));
   expect(host.querySelector(".ui-frame__body > [data-oath-slots]")).not.toBeNull();
   expect(host.querySelector(".ui-window__foot [data-oath-slots]")).toBeNull();
   expect(host.querySelector(".ui-window__foot .ui-actions__note")?.childNodes).toHaveLength(0);
   expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
+  expect(host.querySelector('[data-army-step="stats"] [data-shop-stamina-refill]')?.textContent).toBe(
+    SHOP_WORDS.refillItemShort(0),
+  );
 
   game.refillsHeld = 4;
-  act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
+  act(() => root.render(panel()));
   expect(host.querySelector('[data-army-step="stats"] [data-use-stamina-refill]')).not.toBeNull();
   expect(host.querySelector(".ui-window__foot [data-use-stamina-refill]")).toBeNull();
+  expect(host.querySelector("[data-shop-stamina-refill]")).toBeNull();
 });
 
 it("draws each offered Oath with its Order crest, effect line and the army's slot in the head, without job colours", async () => {

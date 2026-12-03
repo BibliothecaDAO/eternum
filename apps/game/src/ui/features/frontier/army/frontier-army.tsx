@@ -22,7 +22,7 @@ import { attackerSummaryOf, sendAttackOrder, siteVerb, useSiteAttack } from "../
 import { useArmySpireStatus } from "../spire-card";
 import { ArmyDeleteButton, ArmyDeleteConfirm } from "./army-delete";
 import { ArmyDetail } from "./army-panel";
-import { ArmyRefill, useArmyRefillAvailable } from "./army-refill";
+import { ArmyRefill, useArmyShowsRefill } from "./army-refill";
 import { ArmyOathEffects, ArmyOathSockets } from "./oath-slots";
 
 export const FrontierArmy = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
@@ -185,7 +185,7 @@ const ArmyPanel = ({
 }) => {
   const isOwn = side === "own";
   const [deleting, setDeleting] = useState(false);
-  const canRefill = useArmyRefillAvailable(army);
+  const canRefill = useArmyShowsRefill(army);
   if (isOwn && !army.stamina) return null;
   const cue =
     side === "ally" || side === "enemy" ? (

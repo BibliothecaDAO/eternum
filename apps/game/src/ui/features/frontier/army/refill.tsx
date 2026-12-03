@@ -6,20 +6,24 @@ export const RefillButton = ({
   held,
   refilling = false,
   onRefill,
+  onShop,
 }: {
   held: number | undefined;
   refilling?: boolean;
   onRefill: () => void;
+  onShop: () => void;
 }) => {
-  if (held === undefined || held < 1) return null;
+  if (held === undefined) return null;
+  const usesOne = held > 0;
   return (
     <HudButton
       kind="secondary"
       size="sm"
       icon={shopItemMeaning("StaminaRefill")}
       busy={refilling ? REFILLING : undefined}
-      data-use-stamina-refill=""
-      onClick={onRefill}
+      data-use-stamina-refill={usesOne ? "" : undefined}
+      data-shop-stamina-refill={usesOne ? undefined : ""}
+      onClick={usesOne ? onRefill : onShop}
     >
       <span className="tabular-nums">{SHOP_WORDS.refillItemShort(held)}</span>
     </HudButton>
