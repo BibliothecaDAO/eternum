@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cameraPosition, pathDuration, poseAt, poseFromCamera, sightLines, type StudioPose } from "./camera-path";
+import { cameraPosition, pathDuration, plannedPoses, poseAt, poseFromCamera, type StudioPose } from "./camera-path";
 
 const start: StudioPose = { target: [0, 0, 0], distance: 20, tilt: 50, turn: 0, fov: 38 };
 
@@ -72,10 +72,29 @@ it("follows the sight line from where a path starts to where it ends", () => {
       { t: 4, target: [3, 0, 0] as [number, number, number], turn: 90 },
     ],
   };
-  const lines = sightLines(path, start);
-  expect(lines[0]).toEqual({ eye: cameraPosition({ ...start, distance: 10 }), target: [0, 0, 0] });
-  expect(lines.at(-1)).toEqual({
-    eye: cameraPosition({ ...start, distance: 10, target: [3, 0, 0], turn: 90 }),
-    target: [3, 0, 0],
-  });
+  const poses = plannedPoses(path, start);
+  expect(poses[0]).toEqual({ ...start, distance: 10 });
+  expect(poses.at(-1)).toEqual({ ...start, distance: 10, target: [3, 0, 0], turn: 90 });
+});
+
+it("plans a followed army's camera at every point of its stretch at every moment, whatever pace it walks", () => {
+  const path = {
+    keys: [
+      { t: 0, distance: 10 },
+      { t: 4, distance: 6 },
+    ],
+    follow: {
+      army: "explorer" as const,
+      height: 1,
+      from: [0, 0, 0] as [number, number, number],
+      to: [10, 0, 0] as [number, number, number],
+    },
+  };
+  const poses = plannedPoses(path, start);
+  const firstMoment = poses.filter(({ distance }) => distance === 10).map(({ target }) => target);
+  const lastMoment = poses.filter(({ distance }) => distance === 6).map(({ target }) => target);
+  expect(firstMoment).toEqual(lastMoment);
+  expect(firstMoment[0]).toEqual([0, 1, 0]);
+  expect(firstMoment.at(-1)).toEqual([10, 1, 0]);
+  expect(poseAt(path, 2, start, [4, 0, 2]).target).toEqual([4, 1, 2]);
 });
