@@ -10,8 +10,8 @@
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PAGE_AT_REST } from "./proof-wait.mjs";
-import { runProof, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
+import { runProof } from "./prove-run.mjs";
 
 const READY_MS = 60_000;
 const PRESS_WAIT_MS = 10_000;

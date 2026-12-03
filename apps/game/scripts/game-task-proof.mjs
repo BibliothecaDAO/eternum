@@ -1,13 +1,6 @@
 import { GAME_TASKS } from "./game-tasks.mjs";
-import {
-  MAP_CAMERA,
-  PAGE_AT_REST,
-  readUntil,
-  readUntilStill,
-  sameCameraHex,
-  waitFor,
-  WORLD_INTERACTIVE,
-} from "./proof-wait.mjs";
+import { MAP_CAMERA, PAGE_AT_REST, sameCameraHex, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { readUntil, readUntilStill } from "./client-playtest/wait.mjs";
 
 /** The sizes a task runs at: a desktop, a phone upright, and the same phone on its side (the compact HUD's two lanes). */
 const VIEWPORTS = { desktop: [1440, 900], wide: [1920, 1080], phone: [390, 844], landscape: [844, 390] };

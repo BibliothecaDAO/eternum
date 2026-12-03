@@ -9,8 +9,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export { readUntil, settle, waitFor, watchFor } from "./proof-wait.mjs";
-
 import { holdPageTouch } from "./lib/page-touch.mjs";
 import { runAgentBrowser } from "./lib/agent-browser.mjs";
 

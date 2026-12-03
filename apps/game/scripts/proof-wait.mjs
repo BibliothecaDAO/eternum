@@ -1,7 +1,5 @@
 import { readUntil } from "./client-playtest/wait.mjs";
 
-export { readUntil, readUntilStill, watchFor } from "./client-playtest/wait.mjs";
-
 /** Polls `js` in the page until it holds or the time runs out; whether it held. */
 export const waitFor = async (b, js, timeoutMs) =>
   (await readUntil(async () => (await b.evaluate(`Boolean(${js})`)) === true, Boolean, timeoutMs, { everyMs: 300 })) ===

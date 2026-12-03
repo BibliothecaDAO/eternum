@@ -1,6 +1,7 @@
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runProof, waitFor, clickAsPlayer } from "./prove-run.mjs";
+import { runProof, clickAsPlayer } from "./prove-run.mjs";
+import { waitFor } from "./proof-wait.mjs";
 
 export async function checkConstructionImages() {
   const models = [...document.querySelectorAll("img[data-building-thumbnail]")];

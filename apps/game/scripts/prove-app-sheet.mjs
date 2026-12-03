@@ -38,8 +38,8 @@ import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
-import { PAGE_AT_REST } from "./proof-wait.mjs";
-import { clickAsPlayer, pathOf, runProof, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
+import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
 
 const VIEWPORT = ["1920", "1080"];
 const PHONE = ["390", "844"];

@@ -25,7 +25,7 @@
 import { join } from "node:path";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
-import { settle, waitFor } from "./prove-run.mjs";
+import { settle, waitFor } from "./proof-wait.mjs";
 
 const PHONE = ["390", "844"];
 const SAFE_AREA = { top: 47, bottom: 34 };

@@ -53,7 +53,8 @@
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { clickAsPlayer, runProof, settle, waitFor } from "./prove-run.mjs";
+import { clickAsPlayer, runProof } from "./prove-run.mjs";
+import { settle, waitFor } from "./proof-wait.mjs";
 
 const READY_MS = 30_000;
 /** Desktop sizes down to the shortest a laptop shows: the rail must hold at each. */

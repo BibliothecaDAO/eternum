@@ -33,8 +33,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PAGE_AT_REST, WORLD_INTERACTIVE } from "./proof-wait.mjs";
-import { clickAsPlayer, pathOf, runProof, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
 import { wordAt } from "./words-table.mjs";
 
 const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
