@@ -434,11 +434,8 @@ it("in the iOS app, makes the deck's image only once identity has answered for e
   const board = { ...BOARD, entries: BOARD.entries.map((entry) => ({ ...entry, address: unasked(entry.address) })) };
   await open({ width: 390, board, viewer: unasked(CANZI) });
   expect(snapshot.calls).toEqual([]);
-  await act(async () => {
-    answer();
-    for (let tick = 0; tick < 5; tick += 1) await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-  expect(snapshot.calls).toHaveLength(1);
+  await act(async () => answer());
+  await vi.waitFor(() => expect(snapshot.calls).toHaveLength(1));
   expect(snapshot.words[0]).not.toContain("…");
 });
 
@@ -575,10 +572,8 @@ it("in the iOS app, throws away an image the deck changed under while it was mad
   // Canzi's image is still being made when the viewer changes; it lands after Volcanic's is begun.
   await recap.show(ARCHIVED_SEASONS[0], VOLCANIC);
   expect(snapshot.calls).toHaveLength(2);
-  await act(async () => {
-    settle();
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
+  await act(async () => settle());
+  await vi.waitFor(() => expect(recap.host.querySelector("button[aria-busy]")).toBeNull());
   await press(recap.host, "Share");
   expect(shared).toHaveLength(1);
   expect(await shared[0]!.files[0]!.text()).toBe(snapshot.words[1]);
@@ -594,8 +589,7 @@ it("in the iOS app, makes the image again of the deck drawn anew when the window
   expect(snapshot.calls).toEqual([{ node: tall, width: 1080, height: 1350 }]);
   // A wider window draws the deck's wide cut, a new node: its image is made of it, at its size.
   await act(async () => setViewportWidth(1440));
-  for (let tick = 0; tick < 50 && snapshot.calls.at(-1)!.node !== deck(recap.host); tick += 1)
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  await vi.waitFor(() => expect(snapshot.calls.at(-1)!.node).toBe(deck(recap.host)));
   expect(deck(recap.host)).not.toBe(tall);
   expect(snapshot.calls.at(-1)).toEqual({ node: deck(recap.host), width: 1200, height: 675 });
   await press(recap.host, "Share");

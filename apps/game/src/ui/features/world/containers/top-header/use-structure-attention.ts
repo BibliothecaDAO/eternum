@@ -44,7 +44,7 @@ export const useStructureAttention = () => {
  */
 const usePlayerCombatHistory = (): CombatHistory | null => {
   const player = useAccountStore((state) => state.account?.address);
-  const streamGeneration = useConnectionStore((state) => state.lastGlobalHandshake);
+  const streamGeneration = useConnectionStore((state) => state.handshakes);
   const snapshotBlock = useConnectionStore((state) => state.snapshotBlock);
   const battles = useStoryEvents(COMBAT_HISTORY, "BattleEvent", player, true);
   const raids = useStoryEvents(COMBAT_HISTORY, "RaidEvent", player, true);

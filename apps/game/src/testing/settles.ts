@@ -1,0 +1,12 @@
+import { notifyManager, type QueryClient } from "@tanstack/react-query";
+import { act } from "react";
+import { expect, vi } from "vitest";
+
+export const stateSettles = (check: () => void): Promise<void> => act(async () => void (await vi.waitFor(check)));
+
+export async function readsSettled(client: QueryClient): Promise<void> {
+  do {
+    await stateSettles(() => expect(client.isFetching(), "reads in flight").toBe(0));
+    await act(() => new Promise<void>((delivered) => notifyManager.schedule(delivered)));
+  } while (client.isFetching() > 0);
+}

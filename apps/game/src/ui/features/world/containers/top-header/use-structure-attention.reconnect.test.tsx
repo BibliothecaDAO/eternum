@@ -41,6 +41,7 @@ vi.mock("@/three/utils/utils", () => ({ isAddressEqualToAccount: (address: strin
 
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
+import { readsSettled } from "@/testing/settles";
 import { useStructureAttention } from "./use-structure-attention";
 const scope = { chainId: "0x1", worldAddress: "0xabc", gameId: 1 };
 const connectedAtStart = useConnectionStore.getState();
@@ -97,9 +98,7 @@ it("does not reuse pre-disconnect live hits for an own-sortie cooldown in the re
   await act(async () => {
     show();
   });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  });
+  await readsSettled(client);
   await act(async () => {
     liveHit(10);
     liveHit(20);
@@ -178,9 +177,7 @@ const attackedAfterReload = async (historyThrough: number) => {
       </QueryClientProvider>,
     );
   });
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  });
+  await readsSettled(client);
   return host.textContent;
 };
 
@@ -205,15 +202,7 @@ const mountProbe = async () => {
   await act(async () => {
     show();
   });
-  return { host, show };
-};
-const settle = () =>
-  act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  });
-/** Lets the reads and their renders settle: up to ten rounds, stopping once `done` holds. */
-const settleUntil = async (done: () => boolean) => {
-  for (let round = 0; round < 10 && !done(); round += 1) await settle();
+  return { host, show, settle: () => readsSettled(client) };
 };
 
 it("re-reads history a replacement snapshot overtook in flight, and recovers the attack", async () => {
@@ -238,7 +227,7 @@ it("re-reads history a replacement snapshot overtook in flight, and recovers the
   await act(async () => {
     await Promise.all(held.map((release) => release()));
   });
-  await settleUntil(() => host.textContent === "1");
+  await vi.waitFor(() => expect(host.textContent).toBe("1"));
   // The overtaken answers (through 34) are behind the snapshot: each read went back for history through 40.
   expect(history.mock.calls.length - callsBefore).toBeGreaterThanOrEqual(3);
   expect(host.textContent).toBe("1");
@@ -247,14 +236,14 @@ it("re-reads history a replacement snapshot overtook in flight, and recovers the
 it("re-reads history behind the snapshot on each confirmed head, and stops once it is covered", async () => {
   useConnectionStore.getState().recordSnapshotBlock(35);
   history.mockImplementation(historyWithHostileHit(30, 34) as never);
-  const { host } = await mountProbe();
+  const { host, settle } = await mountProbe();
   await settle();
   expect(host.textContent).toBe("0"); // history is behind the snapshot: no alert from it yet
   history.mockImplementation(historyWithHostileHit(30, 36) as never);
   await act(async () => {
     useConnectionStore.getState().recordConfirmedHead(36);
   });
-  await settleUntil(() => host.textContent === "1");
+  await vi.waitFor(() => expect(host.textContent).toBe("1"));
   expect(host.textContent).toBe("1");
   const covered = history.mock.calls.length;
   await act(async () => {
@@ -273,7 +262,7 @@ it("does not read an unchanged answer behind the snapshot again without a new he
       held.push(async () => resolve(await historyWithHostileHit(30, 34)(_shard, _game, read)));
     });
   history.mockImplementation(heldRead as never);
-  const { host, show } = await mountProbe();
+  const { host, show, settle } = await mountProbe();
   const counts = [history.mock.calls.length];
   for (let wave = 0; wave < 3; wave += 1) {
     // The HUD clock renders while the reads are held: neither a head nor a snapshot.
@@ -310,7 +299,7 @@ it.each(Object.entries(stuckAnswers))(
   async (_answer, { read, readsPerHead }) => {
     useConnectionStore.getState().recordSnapshotBlock(35);
     history.mockImplementation(read as never);
-    const { host, show } = await mountProbe();
+    const { host, show, settle } = await mountProbe();
     await settle();
     expect(history).toHaveBeenCalledTimes(3);
     for (const head of [36, 37, 38, 39, 40]) {
@@ -336,7 +325,7 @@ it.each(Object.entries(stuckAnswers))(
 it("recovers attack attention after a transient history failure and a successful reconnect", async () => {
   useConnectionStore.getState().recordSnapshotBlock(35);
   history.mockRejectedValue(new Error("temporary HTTP 503"));
-  const { host, show } = await mountProbe();
+  const { host, show, settle } = await mountProbe();
   await settle();
   expect(host.textContent).toBe("0");
   expect(history).toHaveBeenCalledTimes(3);
@@ -350,7 +339,7 @@ it("recovers attack attention after a transient history failure and a successful
     useConnectionStore.getState().setGlobalStatus("connected");
     show();
   });
-  await settleUntil(() => host.textContent === "1");
+  await vi.waitFor(() => expect(host.textContent).toBe("1"));
   expect(history).toHaveBeenCalledTimes(6);
   expect(host.textContent).toBe("1");
 });
@@ -362,7 +351,6 @@ describe("an old history request still pending when the stream reconnects, faili
     const timeOut: Array<(error: Error) => void> = [];
     history.mockImplementation(() => new Promise((_, reject) => timeOut.push(reject)));
     const probe = await mountProbe();
-    await settle();
     expect(history).toHaveBeenCalledTimes(3);
     return {
       ...probe,
@@ -378,8 +366,7 @@ describe("an old history request still pending when the stream reconnects, faili
         }),
       failTheOldRequests: async () => {
         await act(async () => timeOut.forEach((reject) => reject(new Error("old request timed out"))));
-        await settle();
-        await settle();
+        await probe.settle();
       },
     };
   };
@@ -390,12 +377,12 @@ describe("an old history request still pending when the stream reconnects, faili
     // The reconnect shares the reads in flight: no new request yet.
     expect(history).toHaveBeenCalledTimes(3);
     await failTheOldRequests();
+    await vi.waitFor(() => expect(host.textContent).toBe("1"));
     expect(history).toHaveBeenCalledTimes(6);
-    expect(host.textContent).toBe("1");
   });
 
   it("asks once even when the new attempt fails too, then nothing on heads, renders or a remount", async () => {
-    const { host, show, reconnect, failTheOldRequests } = await reconnectOverPendingReads();
+    const { host, show, settle, reconnect, failTheOldRequests } = await reconnectOverPendingReads();
     await reconnect(() => history.mockRejectedValue(new Error("history still unavailable")));
     await failTheOldRequests();
     expect(history).toHaveBeenCalledTimes(6);
