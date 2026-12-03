@@ -637,7 +637,7 @@ function getSharedSpirePortalNodes(): { colorNode: Node<"vec3">; opacityNode: No
     const nebula = mx_fractal_noise_float(swirlCoord.mul(2.8).add(warp.mul(0.85)), 4)
       .mul(0.5)
       .add(0.5);
-    const cell = mx_worley_noise_vec2(swirlCoord.mul(5.5).add(warp.mul(0.35)), 1).toVar();
+    const cell = mx_worley_noise_vec2(swirlCoord.mul(5.5).add(warp.mul(0.35)), 1);
     const cellVeins = smoothstep(0.1, 0.0, cell.y.sub(cell.x)).mul(nebula.mul(0.8).add(0.4));
     const specks = smoothstep(0.86, 1.0, mx_noise_float(dir.mul(46).add(vec3(0, mapAnimationTime.mul(0.15), 0))));
     const voidCore = mix(coreDark, coreMid.mul(1.7), nebula.mul(0.75).add(turbulence.mul(0.25)))
