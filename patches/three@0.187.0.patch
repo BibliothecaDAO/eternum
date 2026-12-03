@@ -150,3 +150,113 @@
  		this.cacheLib = {};
  
  	}
+--- a/src/renderers/common/Pipelines.js
++++ b/src/renderers/common/Pipelines.js
+@@ -74,6 +74,10 @@
+ 			compute: new Map()
+ 		};
+ 
++		this.idleRenderPipelines = new Set();
++
++		this.maxIdleRenderPipelines = 256;
++
+ 	}
+ 
+ 	/**
+@@ -229,6 +233,8 @@
+ 
+ 			}
+ 
++			this.idleRenderPipelines.delete( pipeline );
++
+ 			// keep track of all used times
+ 
+ 			pipeline.usedTimes ++;
+@@ -239,9 +245,7 @@
+ 
+ 			if ( previousPipeline ) {
+ 
+-				if ( previousPipeline.usedTimes === 0 ) this._releasePipeline( previousPipeline );
+-				if ( previousPipeline.vertexProgram.usedTimes === 0 ) this._releaseProgram( previousPipeline.vertexProgram );
+-				if ( previousPipeline.fragmentProgram.usedTimes === 0 ) this._releaseProgram( previousPipeline.fragmentProgram );
++				if ( previousPipeline.usedTimes === 0 ) this._retireRenderPipeline( previousPipeline );
+ 
+ 			}
+ 
+@@ -291,7 +295,7 @@
+ 
+ 			pipeline.usedTimes --;
+ 
+-			if ( pipeline.usedTimes === 0 ) this._releasePipeline( pipeline );
++			if ( pipeline.usedTimes === 0 && pipeline.isComputePipeline ) this._releasePipeline( pipeline );
+ 
+ 			// programs
+ 
+@@ -306,8 +310,7 @@
+ 				pipeline.fragmentProgram.usedTimes --;
+ 				pipeline.vertexProgram.usedTimes --;
+ 
+-				if ( pipeline.vertexProgram.usedTimes === 0 ) this._releaseProgram( pipeline.vertexProgram );
+-				if ( pipeline.fragmentProgram.usedTimes === 0 ) this._releaseProgram( pipeline.fragmentProgram );
++				if ( pipeline.usedTimes === 0 ) this._retireRenderPipeline( pipeline );
+ 
+ 			}
+ 
+@@ -330,6 +333,7 @@
+ 			fragment: new Map(),
+ 			compute: new Map()
+ 		};
++		this.idleRenderPipelines = new Set();
+ 
+ 	}
+ 
+@@ -479,6 +483,49 @@
+ 
+ 	}
+ 
++	_retireRenderPipeline( pipeline ) {
++
++		const idle = this.idleRenderPipelines;
++
++		idle.delete( pipeline );
++		idle.add( pipeline );
++
++		for ( const oldest of idle ) {
++
++			if ( idle.size <= this.maxIdleRenderPipelines ) break;
++
++			idle.delete( oldest );
++
++			this._releaseRenderPipeline( oldest );
++
++		}
++
++	}
++
++	_releaseRenderPipeline( pipeline ) {
++
++		this._releasePipeline( pipeline );
++
++		for ( const program of [ pipeline.vertexProgram, pipeline.fragmentProgram ] ) {
++
++			if ( ! this._isProgramInCachedPipeline( program ) ) this._releaseProgram( program );
++
++		}
++
++	}
++
++	_isProgramInCachedPipeline( program ) {
++
++		for ( const pipeline of this.caches.values() ) {
++
++			if ( pipeline.vertexProgram === program || pipeline.fragmentProgram === program ) return true;
++
++		}
++
++		return false;
++
++	}
++
+ 	/**
+ 	 * Returns `true` if the compute pipeline for the given compute node requires an update.
+ 	 *

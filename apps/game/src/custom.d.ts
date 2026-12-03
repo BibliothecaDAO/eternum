@@ -49,6 +49,15 @@ declare module "three/src/renderers/common/nodes/NodeManager.js" {
   }
 }
 
+declare module "three/src/renderers/common/Pipelines.js" {
+  export default class Pipelines {
+    constructor(backend: unknown, nodes: unknown, info: unknown);
+    maxIdleRenderPipelines: number;
+    getForRender(renderObject: object): unknown;
+    delete(object: object): unknown;
+  }
+}
+
 declare module "three/src/renderers/common/RenderObject.js" {
   /** What the WebGPU renderer keeps per drawn object and pass; it lives until the object or a material is disposed. */
   export default class RenderObject {
