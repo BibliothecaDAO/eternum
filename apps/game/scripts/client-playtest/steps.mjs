@@ -375,6 +375,7 @@ const ACTION_STEPS = [
   { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 3_000, verify: inScene("hex") },
   clickToResultStep("level-up", "LevelUp", raiseTheCastle, ({ played }) => played.raisedTo && { watch: "level-up" }),
   clickToResultStep("build", "CreateBuilding", buildOnAnOpenPlot, builtBuilding),
+  { name: "back-to-map", play: backToTheMap, settleMs: 3_000, verify: backOnTheMap },
 ];
 
 const SPIRE_ACTION_STEPS = [
@@ -1989,6 +1990,24 @@ function enteredAsTheRuleOpens({ seen, played }) {
   if (played?.opensRealm === true && played.enteredOn !== "hex")
     return failed("the realm has no Barracks yet, so the entry must open on the realm, and it did not");
   return inScene("map")({ seen });
+}
+
+async function backToTheMap({ browser }) {
+  const { timeOrigin: startedOn, scene: from } = browser.observe();
+  if (from !== "hex") return { from };
+  browser.run(["back"]);
+  const arrived = await arrives(browser, "Map", "map");
+  return {
+    from,
+    arrived,
+    path: browser.read("JSON.stringify(location.pathname)"),
+    reloaded: browser.observe().timeOrigin !== startedOn,
+  };
+}
+
+function backOnTheMap({ seen, played }) {
+  if (played.from !== "hex") return blocked("no realm was open to go back from", played);
+  return played.reloaded ? failed("the system Back loaded the page afresh", played) : inScene("map")({ seen });
 }
 
 function inScene(scene, place = scene === "map" ? "Map" : "Realm") {

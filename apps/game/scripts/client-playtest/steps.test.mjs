@@ -539,14 +539,40 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
   });
 });
 
-describe("a scene check", () => {
-  const verify = verifyOf("return-to-map");
+describe("the system Back from the realm", () => {
+  const verify = STEP_SETS["lab-actions"].steps.find((step) => step.name === "back-to-map").verify;
+  const inThePage = { from: "hex", arrived: true, path: "/g/0x1ab9/1/map", reloaded: false };
+
+  it("completes on the drawn map with Map lit, in the same page", () => {
+    expect(verify({ seen: onTheMap, played: inThePage })).toMatchObject({ status: "completed", scene: "map" });
+  });
 
   it("fails a route on the map with Map lit while the realm is still drawn", () => {
     const realmDrawnUnderTheMapRoute = { ...onTheMap, rendered: "hex" };
-    expect(verify({ seen: realmDrawnUnderTheMapRoute })).toMatchObject({
+    expect(verify({ seen: realmDrawnUnderTheMapRoute, played: inThePage })).toMatchObject({
       status: "failed",
       reason: expect.stringContaining("hex drawn"),
+    });
+  });
+
+  it("fails a Back that left the game or stayed on the realm", () => {
+    const home = { scene: null, rendered: null, place: null, dialogs: [], pressed: [] };
+    const realm = { ...onTheMap, scene: "hex", rendered: "hex", place: "Realm" };
+    expect(verify({ seen: home, played: { ...inThePage, arrived: false, path: "/" } }).status).toBe("failed");
+    expect(verify({ seen: realm, played: { ...inThePage, arrived: false } }).status).toBe("failed");
+  });
+
+  it("fails a Back that loaded the page afresh, even onto the map", () => {
+    expect(verify({ seen: onTheMap, played: { ...inThePage, reloaded: true } })).toMatchObject({
+      status: "failed",
+      reason: "the system Back loaded the page afresh",
+    });
+  });
+
+  it("blocks when no realm was open, so a Back from the map proves nothing", () => {
+    expect(verify({ seen: onTheMap, played: { from: "map" } })).toMatchObject({
+      status: "blocked",
+      reason: "no realm was open to go back from",
     });
   });
 });
