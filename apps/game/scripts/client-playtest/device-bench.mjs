@@ -406,6 +406,13 @@ async function saveCloseStill(device, dir, name) {
   return { still: name };
 }
 
+async function saveEntryLinks(device, dir, entry) {
+  const { programLinks } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `entry-links-${entry}.json`), JSON.stringify(programLinks));
+  return { links: programLinks.length };
+}
+
 async function saveSlowPrograms(device, dir) {
   const links = JSON.parse(await device.evaluate(`window.__playtest.slowLinks(${SLOW_LINK_MS})`));
   mkdirSync(dir, { recursive: true });
@@ -500,6 +507,7 @@ async function measureOnDevice({
     const entryPrograms = cold.interactiveMs
       ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
       : null;
+    await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
     await keepStill("map");
     await keepCloseStill("map-close");
     const mapStillAgain = await attempt(() => holdStill(device));
@@ -513,6 +521,7 @@ async function measureOnDevice({
     const map = await attempt(() => goToSurface(device));
     const pans = await attempt(() => inProfile("pans", () => panAwayAndBack(device)));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
+    await attempt(() => saveEntryLinks(device, evidenceDir, "warm"));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
     const returns = {};
     for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
