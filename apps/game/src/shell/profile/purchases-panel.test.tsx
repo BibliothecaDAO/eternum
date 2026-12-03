@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 import type { AccountHistory } from "@realms-world/identity";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { formatDollars } from "@bibliothecadao/types";
@@ -83,15 +84,16 @@ const render = async (history: AccountHistory) => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <BoughtPanel owner="0xa1" />
         <CreditedPanel owner="0xa1" />
       </QueryClientProvider>,
     ),
   );
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await readsSettled(client);
   return { container, done: () => act(async () => root.unmount()) };
 };
 

@@ -2,6 +2,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 
 const game = vi.hoisted(() => ({
   races: false,
@@ -51,14 +52,15 @@ const Reader = ({ day }: { day: number }) => {
   return null;
 };
 const read = async () => {
+  const client = new QueryClient();
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={client}>
         <Reader day={4} />
       </QueryClientProvider>,
     ),
   );
-  for (let turn = 0; turn < 5; turn++) await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  await readsSettled(client);
 };
 
 it("asks Herald for no rank in a game that races Aspects, and tells no change", async () => {

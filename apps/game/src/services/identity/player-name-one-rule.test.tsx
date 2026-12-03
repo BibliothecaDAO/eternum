@@ -96,18 +96,17 @@ it("names a player one way on every reader: waiting, then their name, the unclai
         kit: "",
         headline: "…",
       });
-    await act(async () => {
-      held.splice(0).forEach((let_through) => let_through());
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    expect(readers(FAILED, drawn(FAILED))).toEqual({
-      reading: "unavailable",
-      imperative: "—",
-      core: "—",
-      hook: "—",
-      kit: "—",
-      headline: "—",
-    });
+    await act(async () => held.splice(0).forEach((let_through) => let_through()));
+    await vi.waitFor(() =>
+      expect(readers(FAILED, drawn(FAILED))).toEqual({
+        reading: "unavailable",
+        imperative: "—",
+        core: "—",
+        hook: "—",
+        kit: "—",
+        headline: "—",
+      }),
+    );
     expect(readers(UNCLAIMED, drawn(UNCLAIMED))).toEqual({
       reading: "named",
       imperative: "Lord 0154",

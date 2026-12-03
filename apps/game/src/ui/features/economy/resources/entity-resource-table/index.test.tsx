@@ -22,7 +22,7 @@ const actionsFor = async (entityId: number) => {
   const host = document.createElement("div");
   const root = createRoot(host);
   await act(async () => root.render(<EntityResourceTable entityId={entityId} />));
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await vi.waitFor(() => expect(host.querySelector("output")).not.toBeNull());
   const shown = host.querySelector("output")?.textContent;
   act(() => root.unmount());
   return shown;

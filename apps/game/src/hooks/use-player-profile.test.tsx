@@ -25,12 +25,9 @@ it("gives a new names reader when a profile answers late, and the same one throu
     await act(async () => root.render(<Card />));
     const waiting = reads.at(-1)!;
     expect(waiting.name).toBe("…");
-    await act(async () => {
-      reply(Response.json({ profiles: { "0xabc55221": { name: "Ashwalker", portrait: null } } }));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await act(async () => reply(Response.json({ profiles: { "0xabc55221": { name: "Ashwalker", portrait: null } } })));
+    await vi.waitFor(() => expect(reads.at(-1)!.name).toBe("Ashwalker"));
     const answered = reads.at(-1)!;
-    expect(answered.name).toBe("Ashwalker");
     expect(answered.reader).not.toBe(waiting.reader);
     await act(async () => root.render(<Card />));
     expect(reads.at(-1)!.reader).toBe(answered.reader);

@@ -108,10 +108,8 @@ it.each([
       await act(async () => root.render(<BattleLab mode="live" />));
       await vi.waitFor(() => expect(held.answer).toBeDefined());
       expect(share()).toContain("…");
-      await act(async () => {
-        held.answer!(name, failed);
-        await new Promise((r) => setTimeout(r, 10));
-      });
+      await act(async () => held.answer!(name, failed));
+      await vi.waitFor(() => expect(share()).toContain(expected));
       expect(getPlayerDisplayName(owner)).toBe(expected);
       const text = share();
       console.log("BATTLE_SHARE_AFTER_NAME", JSON.stringify({ direct: getPlayerDisplayName(owner), text }));

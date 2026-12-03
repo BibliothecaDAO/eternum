@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
+import { readsSettled } from "@/testing/settles";
 
 const player = vi.hoisted(() => ({ current: "0xb7" as string | null }));
 const prize = vi.hoisted(() => ({
@@ -73,9 +74,10 @@ const FROM_LIST = { pathname: "/results/0x52-3", state: openedFrom({ pathname: "
 const open = async (entry: string | typeof FROM_LIST = FROM_LIST) => {
   const container = document.createElement("div");
   const root = createRoot(container);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <QueryClientProvider client={client}>
         <MemoryRouter initialEntries={[entry]}>
           <Routes>
             <Route path="/results/:id" element={<ResultsPage />} />
@@ -86,8 +88,7 @@ const open = async (entry: string | typeof FROM_LIST = FROM_LIST) => {
       </QueryClientProvider>,
     ),
   );
-  // Let identity's names land.
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await readsSettled(client);
   unmount = () => act(async () => root.unmount());
   const button = (word: string) =>
     [...container.querySelectorAll("button")].find((each) => each.textContent?.includes(word));

@@ -40,8 +40,7 @@ const read = async (owner: string | null) => {
       </QueryClientProvider>,
     ),
   );
-  for (let tick = 0; tick < 300 && seen.at(-1) === "reading" && owner !== null; tick += 1)
-    await act(() => new Promise((settled) => setTimeout(settled, 10)));
+  await vi.waitFor(() => expect(seen.at(-1)).not.toBe("reading"), { timeout: 3_000 });
   act(() => root.unmount());
   return seen.at(-1);
 };
