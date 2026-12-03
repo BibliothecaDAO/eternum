@@ -102,7 +102,6 @@ export const frontierPhrases = (
     shopWords,
     relicKinds,
     commandBits,
-    calendar,
     seasonDayUnitSeconds,
     nativeBane,
     nativeQuest,
@@ -208,8 +207,6 @@ export const frontierPhrases = (
     {
       page: "frontier",
       phrases: [
-        calendar.testnetDates,
-        `Opens ${calendar.seasonStart}`,
         (() => {
           const perHour = Math.round((stamina.staminaGainPerTick * 3600) / tick);
           const shortHours = Math.round((2 * seasonDayUnitSeconds(preset)) / 3600);
@@ -494,9 +491,7 @@ export const frontierPhrases = (
     {
       page: "frontier/shop-and-referrals",
       phrases: [
-        anySpendEnabled
-          ? `Spending Fragments is on.`
-          : `Spending Fragments is turned off during the final testnet (${calendar.testnetDates} UTC).`,
+        anySpendEnabled ? `Spending Fragments is on.` : `Spending Fragments is turned off.`,
         `Fragment bundles cost $${(FRAGMENT_CENTS / 100).toFixed(2)} per Fragment, up to ${n(FRAGMENTS_A_DAY)} Fragments per day`,
         `or ${allPayTokens} from your linked`,
         `${n(nativeFragments.SEAL_FRAGMENTS)} Fragments / $${(SEAL_PRICE_CENTS / 100).toFixed(2)}`,
@@ -696,9 +691,6 @@ export const loadBalanceSources = async () => {
       RELIC_KINDS: relicKinds,
       relicMeaning,
     } = await server.ssrLoadModule(join(here, "../../game/src/ui/design-system/domain-icon-meaning.ts"));
-    const { SEASON_ONE_CALENDAR: calendar } = await server.ssrLoadModule(
-      join(here, "../docs/utils/season-calendar.ts"),
-    );
     const { seasonDayUnitSeconds } = await server.ssrLoadModule(
       join(here, "../../../config/source/common/season-clock.ts"),
     );
@@ -780,7 +772,6 @@ export const loadBalanceSources = async () => {
       buildingMeaning,
       iconUrl,
       relicMeaning,
-      calendar,
       seasonDayUnitSeconds,
       contract,
       buildablePlotCount,

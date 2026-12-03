@@ -12,7 +12,7 @@
     "text": "Frontier",
     "kind": "game",
     "id": "frontier",
-    "summary": "Build your realm, send armies into a fresh daily map for Oaths and relics, and fight in the Deep to build your Aspect's hyperstructure for LORDS.",
+    "summary": "Build your realm, explore a new map each day, and fight in the Deep for LORDS.",
     "items": [
       { "text": "Overview", "link": "/frontier" },
       {

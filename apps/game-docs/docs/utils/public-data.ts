@@ -174,7 +174,7 @@ export const buildAgentPrompt = (routes: readonly PublicRouteSpec[]) => {
     "",
     "Finding the active game_id:",
     `- Call GET ${heraldUrl}/games first.`,
-    "- Pick the game whose name matches /^frontier-\\d+$/ for Season 1, or fall back to the active testnet-* game (currently game_id 1 during Final Testnet).",
+    "- Pick the game whose name matches /^frontier-\\d+$/ for the season game.",
     "",
     `Aspect IDs: ${aspectListLine}.`,
     "",

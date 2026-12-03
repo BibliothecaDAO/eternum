@@ -6,6 +6,7 @@ description: How Frontier Season 1 works, the season calendar, the clock, and wh
 import { FRONTIER } from "@/utils/frontier";
 import { GameIcon } from "@/components/GameIcon";
 import { PlayLink } from "@/components/PlayLink";
+import { SeasonDates } from "@/components/SeasonStatus";
 import { Shot, Video } from "@/components/Media";
 
 # Frontier
@@ -20,10 +21,8 @@ armies into the fog for Oaths and relics, and fight in the Deep to raise your As
 
 ## Season 1 calendar
 
-| Event                                       | Dates (UTC)                           | Notes                                                                                                                             |
-| ------------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| <GameIcon name="calendar" /> Final Testnet  | {FRONTIER.calendar.testnetDates}      | Shop spending is turned off.                                                                                                      |
-| <GameIcon name="hyperstructure" /> Season 1 | Opens {FRONTIER.calendar.seasonStart} | Up to {FRONTIER.day.seasonDays} game days (about {FRONTIER.day.seasonRealDays} real days); Aspects share LORDS rewards by height. |
+<GameIcon name="hyperstructure" /> <SeasonDates />. The season runs up to {FRONTIER.day.seasonDays} game days (about
+{FRONTIER.day.seasonRealDays} real days), and Aspects share LORDS rewards by height.
 
 ## The clock and a game day
 

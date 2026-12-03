@@ -275,6 +275,8 @@ article.vocs_Content,
 
   .docs-btn-primary,
   .vocs_Content a.docs-btn-primary,
+  .docs-btn-secondary,
+  .vocs_Content a.docs-btn-secondary,
   .docs-dash-bar select,
   .docs-dash-bar button,
   .vocs_Button_button,
@@ -1130,7 +1132,9 @@ article.vocs_Content,
 }
 
 .docs-btn-primary,
-.vocs_Content a.docs-btn-primary {
+.vocs_Content a.docs-btn-primary,
+.docs-btn-secondary,
+.vocs_Content a.docs-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1153,6 +1157,18 @@ article.vocs_Content,
   background: var(--gold);
   border-color: var(--gold);
   color: var(--ink);
+}
+
+.docs-btn-secondary,
+.vocs_Content a.docs-btn-secondary {
+  background: transparent;
+  color: var(--gold2);
+}
+
+.docs-btn-secondary:hover,
+.vocs_Content a.docs-btn-secondary:hover {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 .docs-dash {
