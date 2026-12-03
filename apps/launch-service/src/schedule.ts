@@ -26,4 +26,3 @@ const runScheduleStep = <A>(operation: string, task: () => Promise<A>) =>
     if (Result.isFailure(result))
       console.error("launch_schedule_step_failed", { operation, ...launchFailure(result.failure) });
   });
-

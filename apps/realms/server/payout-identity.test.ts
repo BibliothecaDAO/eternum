@@ -21,9 +21,13 @@ const route = (request: Request) =>
   );
 const PAYOUT_IDENTITY = "https://identity.test/api/operator/payout-identity?account=";
 const payoutIdentity = async (account: string) =>
-  ((await (await route(new Request(PAYOUT_IDENTITY + account, { headers: { authorization: "Bearer read-token" } }))).json()) as {
-    identity: unknown;
-  }).identity;
+  (
+    (await (
+      await route(new Request(PAYOUT_IDENTITY + account, { headers: { authorization: "Bearer read-token" } }))
+    ).json()) as {
+      identity: unknown;
+    }
+  ).identity;
 beforeEach(async () => {
   await db.batch([
     db.prepare('DELETE FROM "user"'),

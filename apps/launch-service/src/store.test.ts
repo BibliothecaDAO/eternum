@@ -79,7 +79,10 @@ test("one Frontier season is created once by every tick and continued like any f
   await new D1CalendarStore(database.db).set(season(seasonStart), Date.parse(seasonStart) - 1);
   const queued = await store.schedule(frontierSeasonRequest(season(seasonStart)));
   expect(queued.name).toBe("frontier-1798761600");
-  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({ id: queued.id, status: "queued" });
+  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({
+    id: queued.id,
+    status: "queued",
+  });
   const run = (await store.startNext(Date.now()))!;
   expect(run.request).toMatchObject({
     gameStartTime: seasonStart,
@@ -94,7 +97,10 @@ test("one Frontier season is created once by every tick and continued like any f
   expect(await store.startNext(Date.now())).toBeNull();
 
   await database.db.prepare("UPDATE launch_runs SET status = 'failed' WHERE id = ?").bind(run.id).run();
-  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({ id: run.id, status: "failed" });
+  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({
+    id: run.id,
+    status: "failed",
+  });
   const continued = await store.enqueue(run.request);
   expect(continued).toMatchObject({ name: queued.name, status: "queued", attempts: 0 });
   expect(continued.errorMessage).toBeUndefined();
