@@ -133,8 +133,8 @@ Hyperstructure foundation and two armies facing each other, under a sky and haze
 (`WorldmapCombatPresentation.replayIndexed`, which plays it on the fight player, falls included; two of the line's
 defenders are beasts fighting as the map's do), the tiers through one realm kit's four levels (`realmModelIndex`), one
 level on screen at a time, the lightning through the weather runtime. Armies are drawn as the world map draws them
-(`studio/armies.ts`). A take stands only its own subjects on the set; Reset stands them all but the lone explorer, whose
-take alone lays the Mist.
+(`studio/armies.ts`). A take stands only its own subjects on the set; Reset stands them all but the lone explorer and
+the season's end, whose takes alone lay the Mist.
 
 - **Takes:** one of `takes()`. Each resets the set and plays its camera path with its cues on time. `?take=<name>` plays
   one when the set is up; `[data-take]` reads `idle` again when it ends.

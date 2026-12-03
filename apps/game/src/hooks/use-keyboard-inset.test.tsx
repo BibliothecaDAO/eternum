@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useKeyboardHeight, useKeyboardInset } from "./use-keyboard-inset";
 
@@ -147,9 +147,6 @@ it("closes when the keyboard is put away and the field keeps the focus, and when
   expect(document.activeElement).toBe(field);
   // Up again, then the focus leaves before the viewport has caught up: the keyboard is counted closed all the same.
   act(() => visual.show(508));
-  await act(async () => {
-    field.blur();
-    await new Promise((settled) => setTimeout(settled, 0));
-  });
-  expect(keyboard()).toEqual({ inset: "0px", open: null });
+  await act(async () => field.blur());
+  await vi.waitFor(() => expect(keyboard()).toEqual({ inset: "0px", open: null }));
 });

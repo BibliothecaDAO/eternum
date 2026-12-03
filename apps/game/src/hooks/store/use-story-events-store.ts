@@ -153,7 +153,7 @@ export const toStreamStoryEvent = (
   const story = EVENT_MODELS.has(event.model)
     ? storyEventFromValue(event.model, event.value, scope, confirmation)
     : null;
-  return story && { ...story, streamGeneration: useConnectionStore.getState().lastGlobalHandshake };
+  return story && { ...story, streamGeneration: useConnectionStore.getState().handshakes };
 };
 
 const chainPositionOf = (position: Record<string, unknown>): ChainPosition | null => {
@@ -354,7 +354,7 @@ const fetchStoryRead = async (
   { limit, story, owner, entityId, aspect }: StoryRead,
 ): Promise<StoryReadPage> => {
   const askedUnder = currentRecoverySignals();
-  const askedAtHandshake = useConnectionStore.getState().lastGlobalHandshake;
+  const askedAtHandshake = useConnectionStore.getState().handshakes;
   const page = await fetchHeraldGameHistory(shard, scope.gameId, {
     limit,
     ...(story ? (EVENT_MODELS.has(story) ? { model: story } : { model: "StoryEvent", story }) : {}),
@@ -432,7 +432,7 @@ export const useStoryReads = (reads: StoryRead[]) => {
   const shard = requireShard();
   const scope = { chainId: shard.chainId, worldAddress: shard.worldAddress, gameId: configManager.getActiveGameId() };
   const scopeKey = storyEventScopeKey(scope);
-  const handshake = useConnectionStore((state) => state.lastGlobalHandshake);
+  const handshake = useConnectionStore((state) => state.handshakes);
   const queryClient = useQueryClient();
   // The reads by value: a caller writes a new list on every render.
   const readsByValue = JSON.stringify(reads);

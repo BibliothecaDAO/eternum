@@ -21,11 +21,13 @@ import { endgameFrame } from "@/three/effects/endgame/sequence";
 import { installLabGameRules } from "../lab-game-rules";
 import { createEndgameFixture } from "./fixture";
 
+type EndgameFixture = Pick<ReturnType<typeof createEndgameFixture>, "request" | "spires" | "realms" | "realm">;
+
 /** Offline native facts and actors; the SpireManager and end sequence are the production implementation. */
 export class EndgameFixtureScene {
   private readonly store = new NativeFactStore();
   private readonly projection = new WorldSpatialProjection({ store: this.store });
-  private readonly fixture;
+  private readonly fixture: EndgameFixture;
   private realms: SettlementModel | null = null;
   private armies: ClipTroopArmyLayer | null = null;
   private spires: SpireManager | null = null;
@@ -33,9 +35,10 @@ export class EndgameFixtureScene {
   private frame = endgameFrame(null);
   private terrain: ProceduralTerrain | null = null;
   private ownRealmOnly = false;
-  constructor() {
-    this.fixture = createEndgameFixture();
-    installLabGameRules(this.store);
+  private shown = true;
+  constructor(fixture: EndgameFixture = createEndgameFixture(), centreShift = 0) {
+    this.fixture = fixture;
+    installLabGameRules(this.store, centreShift);
     const offset = FELT_CENTER();
     const facts = this.fixture.request.cells.flatMap((cell, i) => {
       const hex = { game_id: 1, alt: false, col: cell.col + offset, row: cell.row + offset };
@@ -149,6 +152,12 @@ export class EndgameFixtureScene {
     realms.setCount(sites.length);
     realms.needsUpdate();
   }
+  setShown(shown: boolean): void {
+    this.shown = shown;
+    if (this.realms) this.realms.group.visible = shown;
+    this.spires?.setModelVisible(shown);
+    if (!shown) this.armies?.sync([]);
+  }
   play(): void {
     this.setEnded(true);
   }
@@ -164,7 +173,7 @@ export class EndgameFixtureScene {
     this.spires?.update(this.frame.finished ? 0 : delta, camera);
     setEndgameView(true, true, this.frame.spread);
     if (!this.frame.finished) {
-      this.armies?.sync(this.ownRealmOnly ? [] : this.actors);
+      this.armies?.sync(this.ownRealmOnly || !this.shown ? [] : this.actors);
       this.armies?.update(delta);
       this.realms?.updateAnimations(delta);
     }

@@ -53,8 +53,7 @@ const open = async (width: number, search = "") => {
       </QueryClientProvider>,
     ),
   );
-  for (let tick = 0; tick < 20 && !host.querySelector("[role=tab]"); tick += 1)
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  await vi.waitFor(() => expect(host.querySelector("[role=tab]")).not.toBeNull());
 };
 
 describe("a Blitz player's card has no Back (review-no-back-3): Players is its one tab, shown as the way back", () => {

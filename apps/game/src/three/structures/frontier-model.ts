@@ -118,8 +118,8 @@ function deepBeastLookOf(kind: "ruin" | FrontierSpecies): DeepBeastLook | undefi
 
 function deepBeastColour(look: DeepBeastLook) {
   const luma = dot(materialColor.rgb, LUMA);
-  const lower = mix(color(new Color(look.shade)), color(new Color(look.body)), smoothstep(0.05, 0.45, luma));
-  return mix(lower, color(new Color(look.light)), smoothstep(0.45, 0.9, luma));
+  const lower = mix(uniform(new Color(look.shade)), uniform(new Color(look.body)), smoothstep(0.05, 0.45, luma));
+  return mix(lower, uniform(new Color(look.light)), smoothstep(0.45, 0.9, luma));
 }
 
 const EMBER_QUADS = 10;
@@ -278,7 +278,7 @@ function createBeastPhoenixGlow(
   const scrollNoise = mx_noise_float(flameSample).mul(0.5).add(0.5);
   const upper = smoothstep(0.05, 0.55, scaledPos.y);
   const heat = rim.mul(scrollNoise.mul(0.55).add(0.55)).add(scrollNoise.mul(upper).mul(0.22)).clamp(0, 1);
-  const stop = (name: keyof GlowRamp) => (ramp ? color(new Color(ramp[name])) : layerColour(layer, name));
+  const stop = (name: keyof GlowRamp) => (ramp ? uniform(new Color(ramp[name])) : layerColour(layer, name));
   const lowToMid = mix(stop("low"), stop("mid"), smoothstep(0.08, 0.65, heat));
   const ramped = mix(lowToMid, stop("hot"), smoothstep(0.65, 0.98, heat));
   const strength = selectLayerNumber(layer, {

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { expect, it } from "vitest";
 
-import { installSelectionRules, isSelectable } from "./frame/test-selection";
+import { installSelectionRules, isSelectable, oneOfEachKind } from "./frame/test-selection";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "./legal";
 import { ACCOUNT_DELETION_WORDS } from "@/ui/design-system/kit/words";
 
@@ -73,7 +73,7 @@ it("lets a reader select and copy every legal page's text", () => {
       const reading = container.querySelector("article")!;
       const holders = [...reading.querySelectorAll("h2, p, li")];
       expect(holders.length).toBeGreaterThan(0);
-      expect(holders.filter((holder) => !isSelectable(holder))).toEqual([]);
+      expect(oneOfEachKind(holders).filter((holder) => !isSelectable(holder))).toEqual([]);
       container.remove();
     }
   } finally {

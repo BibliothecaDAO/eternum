@@ -65,10 +65,9 @@ describe("ambience-manager", () => {
     const activeSound = manager.activeSounds.get(layerId);
     activeSound.nextPlayTime = 0.001;
     manager.updateActiveSounds(0.016);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await vi.waitFor(() => expect(activeSound.sources?.has(sourceB)).toBe(true));
 
     expect(activeSound.sources?.has(sourceA)).toBe(true);
-    expect(activeSound.sources?.has(sourceB)).toBe(true);
     expect(play).toHaveBeenCalledTimes(2);
   });
 });

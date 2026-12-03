@@ -7,7 +7,7 @@ interface ConnectionState {
   globalStatus: StreamStatus;
   lastSpatialUpdate: number;
   lastGlobalUpdate: number;
-  lastGlobalHandshake: number;
+  handshakes: number;
   lastConfirmedBlock: number | null;
   /** When the last confirmed head arrived: Herald heads a live stream every second, whether or not the world moves. */
   lastHeadAt: number;
@@ -29,7 +29,7 @@ export const useConnectionStore = create<ConnectionState>((set) => ({
   globalStatus: "connected",
   lastSpatialUpdate: Date.now(),
   lastGlobalUpdate: Date.now(),
-  lastGlobalHandshake: 0,
+  handshakes: 0,
   lastConfirmedBlock: null,
   lastHeadAt: 0,
   snapshotBlock: null,
@@ -45,10 +45,7 @@ export const useConnectionStore = create<ConnectionState>((set) => ({
     })),
   recordSpatialUpdate: () => set({ lastSpatialUpdate: Date.now() }),
   recordGlobalUpdate: () => set({ lastGlobalUpdate: Date.now() }),
-  recordGlobalHandshake: () => {
-    const now = Date.now();
-    set({ lastGlobalUpdate: now, lastGlobalHandshake: now });
-  },
+  recordGlobalHandshake: () => set((state) => ({ lastGlobalUpdate: Date.now(), handshakes: state.handshakes + 1 })),
   recordConfirmedHead: (lastConfirmedBlock) => set({ lastConfirmedBlock, lastHeadAt: Date.now() }),
   recordSnapshotBlock: (snapshotBlock) => set({ snapshotBlock }),
 }));

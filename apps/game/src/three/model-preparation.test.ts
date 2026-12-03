@@ -7,6 +7,7 @@ import { createPipelineCompiler } from "./pipeline-compiler";
 import { gltfLoader } from "./utils/gltf-loader";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -28,6 +29,7 @@ it("is settled at once when no model loads or compiles", async () => {
 });
 
 it("settles only after models compiled one after another have all finished", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   const { compile, finish } = heldCompiler();
   const scene = new Scene();
   const loop = (async () => {
@@ -37,12 +39,13 @@ it("settles only after models compiled one after another have all finished", asy
   void whenModelPreparationSettles(5_000).then((result) => (settled = result));
 
   await finish();
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await vi.advanceTimersByTimeAsync(1_000);
   expect(settled).toBeNull();
 
   await finish();
   await loop;
-  await vi.waitFor(() => expect(settled).toBe("settled"));
+  await vi.advanceTimersByTimeAsync(1);
+  expect(settled).toBe("settled");
 });
 
 it("counts a model the game's glTF loader is still fetching", async () => {
@@ -57,14 +60,16 @@ it("counts a model the game's glTF loader is still fetching", async () => {
   vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = (body) => resolve(new Response(body)))));
 
   const loading = gltfLoader.loadAsync("/models/realms/city.gltf");
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   let settled: string | null = null;
   void whenModelPreparationSettles(5_000).then((result) => (settled = result));
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await vi.advanceTimersByTimeAsync(1_000);
   expect(settled).toBeNull();
 
   answer(JSON.stringify({ asset: { version: "2.0" }, scenes: [{}], scene: 0 }));
   await loading;
-  await vi.waitFor(() => expect(settled).toBe("settled"));
+  await vi.advanceTimersByTimeAsync(1);
+  expect(settled).toBe("settled");
 });
 
 it("gives up after its bound while a compile never ends", async () => {
@@ -76,15 +81,17 @@ it("gives up after its bound while a compile never ends", async () => {
 });
 
 it("waits for the work it is handed before it settles, within the same bound", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   let workDone: () => void = () => {};
   const work = new Promise<void>((resolve) => (workDone = resolve));
   let settled: string | null = null;
   void whenModelPreparationSettles(5_000, work).then((result) => (settled = result));
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await vi.advanceTimersByTimeAsync(1_000);
   expect(settled).toBeNull();
 
   workDone();
-  await vi.waitFor(() => expect(settled).toBe("settled"));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(settled).toBe("settled");
 });
 
 it("gives up after its bound while the work it is handed never ends", async () => {

@@ -189,7 +189,8 @@ it("links a wallet with its SIWS proof and the emailed code, through the service
   await act(async () =>
     [...panel.querySelectorAll("button")].find((button) => button.textContent?.includes(WALLET_WORDS.haveOne))!.click(),
   );
-  await act(async () => (await vi.waitFor(() => screenButton(panel, "Pick wallet"))).click());
+  const pick = await vi.waitFor(() => screenButton(panel, "Pick wallet"));
+  await act(async () => pick.click());
   expect(panel.textContent).toContain("Code sent to you@mail.test");
   await typeCode(panel, "123456");
   expect(link).toHaveBeenCalledWith({ ...PROOF, code: "123456" });

@@ -67,8 +67,7 @@ const open = async (path: string, width: number) => {
       </QueryClientProvider>,
     ),
   );
-  for (let tick = 0; tick < 20 && !host.querySelector("[data-band]"); tick += 1)
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  await vi.waitFor(() => expect(host.querySelector("[data-band]")).not.toBeNull());
 };
 
 const place = (word: string) =>

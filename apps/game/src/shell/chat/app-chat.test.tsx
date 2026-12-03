@@ -125,8 +125,11 @@ it("tells the room it shows on this device, visibly: none hidden, or on Messages
       threads: [],
     });
   });
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-  const global = FakeSocket.made.find(({ url }) => url.includes(encodeURIComponent("world:global")))!;
+  const global = await vi.waitFor(() => {
+    const socket = FakeSocket.made.find(({ url }) => url.includes(encodeURIComponent("world:global")));
+    expect(socket).toBeDefined();
+    return socket!;
+  });
   await act(async () => {
     global.open();
     global.receive({ type: "joined:zone", zoneId: "world:global", canWrite: true });
