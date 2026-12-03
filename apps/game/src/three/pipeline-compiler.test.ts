@@ -443,6 +443,8 @@ describe("createPipelineCompiler", () => {
       clearDepth: vi.fn(),
       dispose: vi.fn(),
       init: vi.fn(async () => undefined),
+      backend: {},
+      debug: { onNodeBuilderCreated: null },
       render: vi.fn((renderedScene: Object3D) => {
         observedOverlays.push({
           target: activeTarget,

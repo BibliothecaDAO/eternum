@@ -18,6 +18,7 @@ export interface DominantFrameWorkOwner {
 // Ownership is deliberately synchronous: queued work captures the marker when
 // scheduled, while overlapping promises must never share ambient ownership.
 let currentOwner: string | null = null;
+let nestedOwnerMs = 0;
 let frameGeneration = 0;
 let ownerSequence = 0;
 // Callers use bounded, stable labels. Retaining one stat per label avoids a new
@@ -30,14 +31,18 @@ export function getCurrentFrameWorkOwner(): string | null {
 
 export function runWithFrameWorkOwner<T>(owner: string, work: () => T, now: () => number = defaultNow): T {
   const previousOwner = currentOwner;
+  const enclosingNestedMs = nestedOwnerMs;
+  nestedOwnerMs = 0;
   const startedAt = now();
   currentOwner = owner;
 
   try {
     return work();
   } finally {
-    recordFrameWorkOwner(owner, Math.max(0, now() - startedAt));
+    const elapsedMs = Math.max(0, now() - startedAt);
+    recordFrameWorkOwner(owner, Math.max(0, elapsedMs - nestedOwnerMs));
     currentOwner = previousOwner;
+    nestedOwnerMs = enclosingNestedMs + elapsedMs;
   }
 }
 

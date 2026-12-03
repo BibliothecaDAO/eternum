@@ -26,6 +26,7 @@ import type { RendererBuildMode } from "./renderer-build-mode";
 import { recordRendererStartupTiming } from "./perf/renderer-startup-telemetry";
 import { renderRendererOverlayPasses } from "./renderer-overlay-passes";
 import { instrumentGpuBackendHotPaths } from "./gpu-backend-hot-path-instrumentation";
+import { ownRendererWork, type OwnedRenderer } from "./renderer-work-owners";
 
 interface WebGPURendererSurface extends RendererSurfaceLike {
   init(): Promise<void>;
@@ -481,6 +482,7 @@ export function createWebGPURendererBackend(
         throwIfAborted(abortController.signal);
         recordRendererStartupTiming("webgpu-renderer-init", resolvedDependencies.now() - rendererInitStartedAt);
         sendInstanceMatricesAsAttributes(createdRenderer.renderer);
+        ownRendererWork(createdRenderer.renderer as unknown as OwnedRenderer);
 
         const activeMode = resolveWebGpuRendererActiveMode(createdRenderer.renderer);
         const device = activeMode === "webgpu" ? resolveWebGpuRendererDevice(createdRenderer.renderer) : undefined;
