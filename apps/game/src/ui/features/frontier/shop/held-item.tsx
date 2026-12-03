@@ -34,7 +34,7 @@ export const HeldItemButton = ({
   const uses = press.action === "use";
   return (
     <HudButton
-      kind="secondary"
+      kind={uses ? "primary" : "secondary"}
       tone={uses ? undefined : "muted"}
       size="sm"
       icon={shopItemMeaning(item)}
