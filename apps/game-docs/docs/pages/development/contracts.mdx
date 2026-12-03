@@ -1,3 +1,5 @@
+import { Fold } from "@/components/Fold";
+
 # Native contracts
 
 The game lives in `contracts/l3/world-native`. A small set of domain contracts owns storage and rules for persistent
@@ -28,9 +30,13 @@ effects are protected against duplicate execution.
 Use the versions in `contracts/l3/world-native/.tool-versions` for native contracts and the protocol package. The native
 gate runs once on the final tree, from the repository root:
 
+<Fold label="Native contract gate">
+
 ```sh
 bash contracts/l3/check-native.sh
 ```
+
+</Fold>
 
 It builds the contracts, checks class sizes and ABI/schema/format drift, and runs the native suite with its pinned
 Foundry toolchain.

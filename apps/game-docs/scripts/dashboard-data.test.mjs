@@ -28,6 +28,7 @@ const {
   formatShortAddress,
   loadDashboardData,
   pickDefaultGame,
+  topGloryByAspect,
   readCachedDashboard,
   summarizeRevenue,
   summarizeSnapshot,
@@ -285,4 +286,13 @@ test("failed Herald reads return null instead of silent zeros and are never cach
   const storage = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, v) };
   writeCachedDashboard(storage, 1, degraded);
   assert.equal(map.size, 0);
+});
+
+test("the leaderboard groups each Aspect's ranked members under it, in the order the rows arrive", () => {
+  const row = (aspectId, rank) => ({ aspectId, rank });
+  assert.deepEqual(topGloryByAspect([row(1, 1), row(1, 2), row(3, 1), row(3, 2), row(3, 3)]), [
+    [row(1, 1), row(1, 2)],
+    [row(3, 1), row(3, 2), row(3, 3)],
+  ]);
+  assert.deepEqual(topGloryByAspect([]), []);
 });

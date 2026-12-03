@@ -15,6 +15,8 @@ import devRelease from "../../../../deploy/release/dev.json";
 import productionRelease from "../../../../deploy/release/production.json";
 import { HISTORY_PAGE_LIMIT, ROSTER_PAGE_LIMIT } from "../../../herald/src/http-limits";
 import type { PublicRevenue, PurchaseRail, RevenueItem } from "../../../../packages/identity/src/revenue";
+import { fetchIdentityProfiles } from "../../../../packages/identity/src/profiles";
+import type { IdentityProfile } from "../../../../packages/identity/src/types";
 import type { ShopPackId } from "../../../../packages/core/src/client/views/shop";
 import { isDevEnvironment } from "../../../game/src/shell/frame/environment";
 import { ASPECT_HEX } from "../../../game/src/tokens";
@@ -92,6 +94,12 @@ export interface TopGloryRow {
   displayName: string;
   realmId: number;
   glory: string;
+}
+
+export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] {
+  const groups = new Map<number, TopGloryRow[]>();
+  for (const row of rows) groups.set(row.aspectId, [...(groups.get(row.aspectId) ?? []), row]);
+  return [...groups.values()];
 }
 
 const RAIL_LABELS: Record<PurchaseRail, string> = FRAGMENTS_PAGE_WORDS.rails;
@@ -447,14 +455,9 @@ export async function loadDashboardData(
   });
 
   const uniqueOwners = [...new Set(rawTopEntries.map(({ member }) => member.owner))];
-  const profileResponse =
-    uniqueOwners.length > 0
-      ? await fetchJsonOrNull<{ profiles?: Record<string, { name?: string }> }>(
-          fetcher,
-          `${DASHBOARD_CONFIG.identityOrigin}/api/profiles?accounts=${encodeURIComponent(uniqueOwners.join(","))}`,
-        )
-      : null;
-  const profiles = profileResponse?.profiles ?? {};
+  const profiles = await fetchIdentityProfiles(DASHBOARD_CONFIG.identityOrigin, uniqueOwners, fetcher).catch(
+    (): Record<string, IdentityProfile> => ({}),
+  );
 
   const topGlory: TopGloryRow[] | null = allRostersLoaded
     ? rawTopEntries.map(({ aspect, member }) => ({
@@ -463,7 +466,7 @@ export async function loadDashboardData(
         aspectIcon: aspect.icon,
         rank: member.rank,
         owner: member.owner,
-        displayName: profiles[member.owner]?.name?.trim() || formatShortAddress(member.owner),
+        displayName: profiles[member.owner]?.name || formatShortAddress(member.owner),
         realmId: member.realm_id,
         glory: member.glory,
       }))

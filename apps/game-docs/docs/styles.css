@@ -275,6 +275,8 @@ article.vocs_Content,
 
   .docs-btn-primary,
   .vocs_Content a.docs-btn-primary,
+  .docs-btn-secondary,
+  .vocs_Content a.docs-btn-secondary,
   .docs-dash-bar select,
   .docs-dash-bar button,
   .vocs_Button_button,
@@ -329,7 +331,7 @@ article.vocs_Content,
 .vocs_Tabs,
 .vocs_CodeBlock,
 .vocs_Pre,
-.vocs_Content table {
+.vocs_Content .docs-table {
   border: 1px solid var(--realm-border-etched) !important;
   border-radius: 8px !important;
   background: linear-gradient(
@@ -468,11 +470,7 @@ article.vocs_Content,
   :root.dark {
     --docs-body-size: 16px;
     --docs-body-leading: 1.625;
-    --docs-table-size: 14px;
-    --docs-table-leading: 1.45;
-    --docs-caption-size: 13.5px;
     --docs-caption-leading: 1.5;
-    --docs-code-size: 13px;
     --docs-code-leading: 1.55;
   }
 
@@ -786,75 +784,51 @@ article.vocs_Content,
   background: var(--realm-border-strong);
 }
 
-/* ============================================
-   BASE TABLE STYLES (scoped to avoid impacting other tables)
-   ============================================ */
-
-/* Ensure Vocs table wrappers don't constrain width */
-.vocs_Content [data-rehype-pretty-code-fragment],
-.vocs_Content .vocs_Table,
-.vocs_Content div:has(> table) {
-  width: 100% !important;
-  max-width: 100% !important;
+.vocs_Content .docs-table {
+  margin: 1.5rem 0;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
-.vocs_Content table {
-  display: block;
-  width: fit-content !important;
-  max-width: 100% !important;
-  overflow-x: auto !important;
-  -webkit-overflow-scrolling: touch;
-  box-sizing: border-box;
-  margin: 1.5rem 0 !important;
+.vocs_Content .docs-table table {
+  display: table;
+  width: 100%;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0;
   border-collapse: collapse;
-  background-color: color-mix(in srgb, var(--ground) 82%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 18%, transparent) !important;
-  border-radius: 8px;
+  background: none !important;
+  box-shadow: none;
 }
 
 .vocs_Content th {
   font-weight: 700;
   color: var(--gold);
+  text-align: left;
   background-color: color-mix(in srgb, var(--plate2) 92%, transparent);
+  border: none !important;
   border-bottom: 1px solid color-mix(in srgb, var(--gold) 28%, transparent) !important;
-  border-left: none !important;
-  border-right: none !important;
-  border-top: none !important;
   padding: 0.65rem 0.9rem !important;
+  vertical-align: middle !important;
 }
 
 .vocs_Content td {
-  border-bottom: 1px solid color-mix(in srgb, var(--gold) 13%, transparent) !important;
-  vertical-align: middle;
   color: var(--cream);
-  border-left: none !important;
-  border-right: none !important;
-  border-top: none !important;
+  border: none !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--gold) 13%, transparent) !important;
   padding: 0.65rem 0.9rem !important;
+  vertical-align: middle !important;
 }
 
-/* Scoped table-layout: fixed for specific tables */
-.vocs_Content .table-fixed-layout table,
-.table-fixed-layout table.vocs_Table,
-.table-fixed-layout table {
-  table-layout: fixed !important;
+.vocs_Content tbody tr:last-child td {
+  border-bottom: none !important;
 }
 
-/* Widen first column slightly for text to fit on one line */
-.table-first-col-wide td:first-child,
-.table-first-col-wide th:first-child {
-  white-space: nowrap;
-}
-
-/* Ensure images inside tables maintain aspect ratio */
 .vocs_Content table img {
   min-width: 24px;
   object-fit: contain;
 }
-
-/* ============================================
-   MOBILE OVERFLOW PROTECTION
-   ============================================ */
 
 .vocs_Content p,
 .vocs_Content li,
@@ -886,69 +860,55 @@ article.vocs_Content,
   overflow-wrap: anywhere !important;
   word-break: break-word !important;
   max-width: 100% !important;
+  font-size: max(0.875em, 14px);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
-@media (max-width: 768px) {
-  .vocs_Content div:has(> table) {
-    overflow-x: auto !important;
-    display: block !important;
-    width: 100% !important;
-    max-width: 100% !important;
+@media (max-width: 640px) {
+  .vocs_Content .docs-table:has(th:nth-child(3)):has(td[data-label]) {
+    overflow: visible;
+    border: none !important;
+    background: none !important;
+    box-shadow: none !important;
+
+    & thead {
+      display: none;
+    }
+
+    & table,
+    & tbody,
+    & tr,
+    & td {
+      display: block;
+    }
+
+    & tr {
+      margin-bottom: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--realm-border-etched);
+      border-radius: 8px;
+      background: color-mix(in srgb, var(--plate2) 94%, transparent);
+    }
+
+    & td {
+      padding: 0.25rem 0 !important;
+      border: none !important;
+    }
+
+    & td:first-child {
+      padding-bottom: 0.45rem !important;
+      font-size: var(--docs-body-size);
+      font-weight: 700;
+    }
+
+    & td[data-label]::before {
+      content: attr(data-label);
+      margin-right: 0.5em;
+      font-weight: 700;
+      color: var(--gold);
+    }
   }
-
-  .vocs_Content th,
-  .vocs_Content td {
-    padding: 0.55rem 0.7rem !important;
-  }
-}
-
-/* ============================================
-   GLOBAL TABLE ENHANCEMENTS
-   ============================================ */
-
-/* Subtle hover state for data rows */
-.vocs_Content tbody tr:hover {
-  background-color: color-mix(in srgb, var(--gold) 5%, transparent);
-  transition: background-color 0.15s ease;
-}
-
-/* Ensure consistent vertical alignment */
-.vocs_Content td,
-.vocs_Content th {
-  vertical-align: middle !important;
-}
-
-/* ============================================
-   CONTEXT-AWARE COLUMN WIDTHS
-   ============================================ */
-
-/* Narrow first column - for tier/level labels */
-.table-first-col-narrow td:first-child,
-.table-first-col-narrow th:first-child {
-  width: 18%;
-  min-width: 100px;
-}
-
-/* Medium first column - balanced 4-column tables */
-.table-first-col-medium td:first-child,
-.table-first-col-medium th:first-child {
-  width: 25%;
-  min-width: 140px;
-}
-
-/* Wide first column - for descriptive text (default) */
-.table-first-col-wide td:first-child,
-.table-first-col-wide th:first-child {
-  width: 30%;
-  min-width: 160px;
-  white-space: nowrap;
-}
-
-/* Auto first column - content-aware */
-.table-first-col-auto td:first-child,
-.table-first-col-auto th:first-child {
-  width: auto;
-  white-space: normal;
 }
 
 /* The pages' videos and screenshots (components/Media.tsx): full measure on a desktop capture, a phone's narrower. */
@@ -1003,6 +963,50 @@ article.vocs_Content,
   margin-right: 6px;
 }
 
+.docs-fold {
+  margin: 1rem 0;
+  border: 1px solid var(--realm-border-etched);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--plate) 70%, transparent);
+}
+
+.docs-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--docs-tap-min);
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  color: var(--gold2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.docs-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-fold > summary::before {
+  content: "▸";
+  transition: transform 120ms ease;
+}
+
+.docs-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.docs-fold-body {
+  padding: 0 1rem 1rem;
+}
+
+.docs-fold-body > :first-child {
+  margin-top: 0;
+}
+
+.docs-fold-body > :last-child {
+  margin-bottom: 0;
+}
+
 .docs-snippet {
   position: relative;
   margin: 1rem 0;
@@ -1039,7 +1043,7 @@ article.vocs_Content,
   background: var(--plate2);
   color: var(--gold2);
   font-family: var(--docs-font-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -1060,7 +1064,7 @@ article.vocs_Content,
 }
 
 .docs-home-kicker {
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -1107,7 +1111,7 @@ article.vocs_Content,
 }
 
 .docs-game-badge {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
@@ -1130,7 +1134,9 @@ article.vocs_Content,
 }
 
 .docs-btn-primary,
-.vocs_Content a.docs-btn-primary {
+.vocs_Content a.docs-btn-primary,
+.docs-btn-secondary,
+.vocs_Content a.docs-btn-secondary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1153,6 +1159,18 @@ article.vocs_Content,
   background: var(--gold);
   border-color: var(--gold);
   color: var(--ink);
+}
+
+.docs-btn-secondary,
+.vocs_Content a.docs-btn-secondary {
+  background: transparent;
+  color: var(--gold2);
+}
+
+.docs-btn-secondary:hover,
+.vocs_Content a.docs-btn-secondary:hover {
+  border-color: var(--gold);
+  color: var(--gold);
 }
 
 .docs-dash {
@@ -1212,7 +1230,7 @@ article.vocs_Content,
 }
 
 .docs-dash-stamp {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   margin-left: auto;
 }
@@ -1247,7 +1265,7 @@ article.vocs_Content,
 }
 
 .docs-dash-label {
-  font-size: 12px;
+  font-size: 14px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -1276,7 +1294,7 @@ article.vocs_Content,
   border-top: 1px dashed color-mix(in srgb, var(--gold2) 20%, transparent);
   margin-top: 0 !important;
   padding: 0.25rem 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   color: var(--muted);
 }
@@ -1316,8 +1334,22 @@ article.vocs_Content,
   color: var(--cream);
 }
 
+.vocs_Content th.docs-dash-group {
+  color: var(--cream);
+}
+
+.docs-dash-group span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.docs-dash-player {
+  white-space: nowrap;
+}
+
 .docs-dash-aspect-meta {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -1367,7 +1399,7 @@ article.vocs_Content,
 .docs-dash-card svg text {
   fill: var(--muted);
   font-family: var(--docs-font-body);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .docs-dash-svg-val {
@@ -1382,15 +1414,4 @@ article.vocs_Content,
   font-size: 14px;
   border: 1px dashed var(--line);
   border-radius: 6px;
-}
-
-.docs-dash-scroll {
-  overflow-x: auto;
-  max-width: 100%;
-}
-
-.docs-dash-scroll table {
-  display: table;
-  width: 100% !important;
-  margin: 0 !important;
 }

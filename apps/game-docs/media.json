@@ -171,6 +171,130 @@
     "seconds": 12
   },
   {
+    "name": "frontier/battle",
+    "frame": "desktop",
+    "setup": [
+      {
+        "open": "/lab/studio?clean=1&capture=1"
+      },
+      {
+        "until": "document.querySelector('[data-studio-lab][data-ready=true]')",
+        "ms": 180000
+      },
+      {
+        "wait": 2000
+      },
+      {
+        "eval": "window.__studio.take('battle'); window.__studio.stop()"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "record": [
+      {
+        "eval": "window.__studio.take('battle')"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "seconds": 8
+  },
+  {
+    "name": "frontier/hyperstructure-rise",
+    "frame": "desktop",
+    "setup": [
+      {
+        "open": "/lab/studio?clean=1&capture=1"
+      },
+      {
+        "until": "document.querySelector('[data-studio-lab][data-ready=true]')",
+        "ms": 180000
+      },
+      {
+        "wait": 2000
+      },
+      {
+        "eval": "window.__studio.take('hyperstructure-rise'); window.__studio.stop()"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "record": [
+      {
+        "eval": "window.__studio.take('hyperstructure-rise')"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "seconds": 10
+  },
+  {
+    "name": "frontier/new-realm",
+    "frame": "desktop",
+    "setup": [
+      {
+        "open": "/lab/studio?clean=1&capture=1"
+      },
+      {
+        "until": "document.querySelector('[data-studio-lab][data-ready=true]')",
+        "ms": 180000
+      },
+      {
+        "wait": 2000
+      },
+      {
+        "eval": "window.__studio.take('founding'); window.__studio.stop()"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "record": [
+      {
+        "eval": "window.__studio.take('founding')"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "seconds": 8
+  },
+  {
+    "name": "frontier/buildings",
+    "frame": "desktop",
+    "setup": [
+      {
+        "open": "/lab/studio?clean=1&capture=1"
+      },
+      {
+        "until": "document.querySelector('[data-studio-lab][data-ready=true]')",
+        "ms": 180000
+      },
+      {
+        "wait": 2000
+      },
+      {
+        "eval": "window.__studio.take('buildings'); window.__studio.stop()"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "record": [
+      {
+        "eval": "window.__studio.take('buildings')"
+      },
+      {
+        "wait": 500
+      }
+    ],
+    "seconds": 20
+  },
+  {
     "name": "frontier/hud",
     "frame": "desktop",
     "setup": [

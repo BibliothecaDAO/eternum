@@ -5,7 +5,7 @@ description: Starting resources, castle levels, Storeroom caps, research ranks, 
 
 import { FRONTIER } from "@/utils/frontier";
 import { GameIcon } from "@/components/GameIcon";
-import { Shot } from "@/components/Media";
+import { Shot, Video } from "@/components/Media";
 
 # Realm and research
 
@@ -16,6 +16,8 @@ and copy prices, see [Buildings](/frontier/buildings).
 A new realm starts with {FRONTIER.realm.troops} {FRONTIER.troops.knight} waiting at home (no army is deployed yet),
 {FRONTIER.realm.wheat} wheat, and {FRONTIER.realm.labor} labor. That starting labor buys
 {FRONTIER.realm.firstMinuteSummary}. You cannot trade or send resources to another player.
+
+<Video name="frontier/new-realm" caption={`A new realm rises from open land at ${FRONTIER.realm.castleLevels[0]}.`} />
 
 ## The castle
 
