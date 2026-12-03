@@ -1,5 +1,4 @@
 import { getSeasonAddresses } from "../../../contracts/utils/utils";
-import type { ConfigurationNetwork } from "../../shared/game-environments";
 import type { ConfigPatch } from "./merge-config";
 
 interface EnvironmentAddresses extends Record<string, string | undefined> {
@@ -11,7 +10,6 @@ interface EnvironmentAddresses extends Record<string, string | undefined> {
 }
 
 export interface EnvironmentContext {
-  chain: ConfigurationNetwork;
   addresses: EnvironmentAddresses;
   startMainAt: number;
   startSettlingAt: number;
@@ -24,10 +22,9 @@ export function resolveConfiguredAddress(address: string | undefined | null, nam
   return address;
 }
 
-export function resolveEnvironmentContext(chain: ConfigurationNetwork): EnvironmentContext {
+export function resolveEnvironmentContext(): EnvironmentContext {
   return {
-    chain,
-    addresses: getSeasonAddresses(chain) as unknown as EnvironmentAddresses,
+    addresses: getSeasonAddresses() as unknown as EnvironmentAddresses,
     startSettlingAt: Number(process.env.CONFIG_START_SETTLING_AT) || 0,
     startMainAt: Number(process.env.CONFIG_START_MAIN_AT) || 0,
   };
@@ -40,7 +37,6 @@ export function buildEnvironmentContextConfig(context: EnvironmentContext): Conf
       startMainAt: context.startMainAt,
     },
     setup: {
-      chain: context.chain,
       addresses: context.addresses as never,
     },
   };

@@ -217,7 +217,6 @@ describe("interrupted Frontier launches", () => {
 
   const created = (gameName: string, gameId: number) => ({
     environment: "madara.frontier" as const,
-    chain: "madara" as const,
     gameType: "frontier" as const,
     gameName,
     gameId,

@@ -90,9 +90,9 @@ title, description and address saying who shared which moment (`SHARED_MOMENT_WO
 `twitter:image` naming the link's card once the sharer published one. The share sheet makes the card into a JPEG on the
 device as it opens and publishes it (`PUT /api/shares/<code>/card`, the sharer only, at most 1 MB) only when the player
 presses Post on X or Share; a sheet closed without that press publishes nothing. The card is kept in R2 (`SHARE_CARDS`,
-the environment's `shareCardBucket`, which setup creates) and served at `GET /api/shares/<code>/card` while its link
-exists (a deleted account's links cascade, and its card is then refused whatever R2 holds), with a one-day public cache.
-Publishing again replaces it. Until the card is kept, or for a code no link has, the page's own preview stands. A
+the bucket its wrangler environment names, which setup creates) and served at `GET /api/shares/<code>/card` while its
+link exists (a deleted account's links cascade, and its card is then refused whatever R2 holds), with a one-day public
+cache. Publishing again replaces it. Until the card is kept, or for a code no link has, the page's own preview stands. A
 crawler that read the link before its card landed holds the game's preview for as long as it caches the unfurl.
 
 What a link exposes to anyone holding it: the sharer's current public name and the day (page title, landing, visit

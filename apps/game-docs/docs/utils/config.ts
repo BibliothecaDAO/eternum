@@ -1,8 +1,7 @@
 import type { Config } from "@bibliothecadao/types";
-import { getConfigFromNetwork, type GameType } from "@config";
+import { getGeneratedConfig, type GameType } from "@config";
 import { nativePresetForId, nativePresetIdFor } from "../../../../config/source/native";
 import { mergeConfigPatches } from "../../../../config/source/common/merge-config";
-import { DOCS_CHAIN } from "../../env";
 
 /**
  * A mode's active balance: its generated configuration with the current preset's overrides. Every caller names its
@@ -12,7 +11,7 @@ import { DOCS_CHAIN } from "../../env";
 export const ETERNUM_CONFIG = (gameType: GameType): Config => {
   if (!gameType) throw new Error("ETERNUM_CONFIG needs the page's game mode");
   const preset = nativePresetForId(nativePresetIdFor(gameType));
-  return strict(mergeConfigPatches<Config>(getConfigFromNetwork(DOCS_CHAIN, gameType), preset.balance), gameType);
+  return strict(mergeConfigPatches<Config>(getGeneratedConfig(gameType), preset.balance), gameType);
 };
 
 /**

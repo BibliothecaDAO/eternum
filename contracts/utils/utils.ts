@@ -1,7 +1,4 @@
-import localSeasonAddresses from "../../contracts/common/addresses/local.json";
 import madaraSeasonAddresses from "../../contracts/common/addresses/madara.json";
-import mainnetSeasonAddresses from "../../contracts/common/addresses/mainnet.json";
-import sepoliaSeasonAddresses from "../../contracts/common/addresses/sepolia.json";
 
 /**
  * Interface representing season contract addresses and resources
@@ -42,43 +39,9 @@ export interface SeasonAddresses {
   mmrToken: string;
 }
 
-/**
- * Retrieves the season addresses for a specific chain
- * @param chain - The chain identifier
- * @returns The contract addresses for the specified chain
- * @throws Error if addresses cannot be loaded
- */
-export function getSeasonAddresses(chain: string): SeasonAddresses {
-  try {
-    let addresses: unknown;
-    switch (chain) {
-      case "sepolia":
-        addresses = sepoliaSeasonAddresses;
-        break;
-      case "mainnet":
-        addresses = mainnetSeasonAddresses;
-        break;
-      case "local":
-        addresses = localSeasonAddresses;
-        break;
-      case "madara":
-        addresses = madaraSeasonAddresses;
-        break;
-      default:
-        throw new Error(`Invalid chain: ${chain}`);
-    }
-    return requireAddressTable(chain, addresses);
-  } catch (error) {
-    throw new Error(`Failed to load season addresses for chain ${chain}: ${error}`);
-  }
-}
+export const getSeasonAddresses = (): SeasonAddresses => requireAddressTable(madaraSeasonAddresses);
 
-const REQUIRED_ADDRESS_KEYS: Record<string, readonly string[]> = {
-  local: ["strk"],
-  madara: ["strk", "factoryDeployer"],
-  mainnet: ["strk", "lords", "seasonPass", "villagePass", "realms"],
-  sepolia: ["strk", "lords", "seasonPass", "villagePass", "realms"],
-};
+const REQUIRED_ADDRESS_KEYS = ["strk", "factoryDeployer"] as const;
 const KNOWN_ADDRESS_KEYS = new Set([
   "Collectibles: Realms: Loot Chest",
   "Collectibles: Realms: Cosmetic Items",
@@ -100,20 +63,20 @@ const KNOWN_ADDRESS_KEYS = new Set([
   "cosmetics",
 ]);
 
-function requireAddressTable(chain: string, value: unknown): SeasonAddresses {
+function requireAddressTable(value: unknown): SeasonAddresses {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${chain} address table is not an object`);
+    throw new Error("madara address table is not an object");
   }
   const addresses = value as Record<string, unknown>;
-  for (const key of REQUIRED_ADDRESS_KEYS[chain] ?? []) {
+  for (const key of REQUIRED_ADDRESS_KEYS) {
     if (typeof addresses[key] !== "string" || addresses[key] === "") {
-      throw new Error(`${chain} address table is missing ${key}`);
+      throw new Error(`madara address table is missing ${key}`);
     }
   }
   return new Proxy(addresses, {
     get(target, key) {
       if (typeof key === "string" && KNOWN_ADDRESS_KEYS.has(key) && !(key in target)) {
-        throw new Error(`${chain} address table does not define ${key}`);
+        throw new Error(`madara address table does not define ${key}`);
       }
       return Reflect.get(target, key);
     },

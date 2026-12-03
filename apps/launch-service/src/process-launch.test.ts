@@ -72,7 +72,6 @@ describe("the registrar's launch step", () => {
       execute: () =>
         Effect.succeed({
           environment: "madara.blitz" as const,
-          chain: "madara" as const,
           gameType: "blitz" as const,
           gameName: request.gameName,
           startTime: 1,
