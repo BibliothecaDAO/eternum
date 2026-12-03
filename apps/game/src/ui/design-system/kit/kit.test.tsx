@@ -11,6 +11,7 @@ import { Pill } from "./pill";
 import { Portrait } from "./portrait";
 import { shortfallLine, staminaShortfall } from "./reasons";
 import { Sheet } from "./sheet";
+import { pushPage } from "./sheet-closes";
 import { StoreBar } from "./store-bar";
 import { dayEnds, dayLeft, needsOverLimit, OPENING_WORDS, phraseText, tomorrowLasts, type OpeningRules } from "./words";
 
@@ -278,6 +279,51 @@ describe("Sheet", () => {
 
     act(() => window.history.back());
     await vi.waitFor(() => expect(closeLater).toHaveBeenCalledTimes(1));
+    expect(window.history.state).toEqual(page);
+  });
+
+  it("lets a page pushed in the press that closes a sheet take over the sheet's entry, so one back returns under it", async () => {
+    const page = { page: "under the sheet" };
+    window.history.pushState(page, "");
+    const pageUrl = window.location.pathname;
+    const pushed = vi.fn();
+    act(() => root.render(stacked(false)));
+    act(() => root.render(null));
+    pushPage("/the-next-place", pushed);
+    expect([window.location.pathname, window.history.state, pushed.mock.calls.length]).toEqual([
+      "/the-next-place",
+      {},
+      1,
+    ]);
+
+    act(() => window.history.back());
+    await vi.waitFor(() => expect(window.location.pathname).toBe(pageUrl));
+    expect(window.history.state).toEqual(page);
+  });
+
+  it("holds a page pushed while a closed sheet still steps back until the step has landed, so the push is not lost", async () => {
+    const page = { page: "under the sheet" };
+    window.history.pushState(page, "");
+    const pageUrl = window.location.pathname;
+    const entriesUpToThePage = window.history.length;
+    const pushed = vi.fn();
+    const browserBack = window.history.back.bind(window.history);
+    const back = vi.spyOn(window.history, "back").mockImplementationOnce(() => {
+      browserBack();
+      pushPage("/the-next-place", pushed);
+    });
+    act(() => root.render(stacked(false)));
+    act(() => root.render(null));
+    await vi.waitFor(() => expect(pushed).toHaveBeenCalledTimes(1));
+    expect([window.location.pathname, window.history.state, window.history.length]).toEqual([
+      "/the-next-place",
+      {},
+      entriesUpToThePage + 1,
+    ]);
+    back.mockRestore();
+
+    act(() => window.history.back());
+    await vi.waitFor(() => expect(window.location.pathname).toBe(pageUrl));
     expect(window.history.state).toEqual(page);
   });
 
