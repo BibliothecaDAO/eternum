@@ -2852,6 +2852,38 @@ export const PICK_EFFECT_WORDS = {
   troopsLostPerTick: "troops lost per tick",
   attackStaminaCost: `attack ${STAMINA}`,
 } as const;
+export const OATH_RULE_WORDS = {
+  giants: (less: string) =>
+    `This army takes ${less} less damage, both when it attacks and when it defends. A ${DEEP} garrison that keeps this Oath does too.`,
+  perfection: (more: string, loss: string) =>
+    `When this army clears a site and loses less than ${loss} of its troops in the last fight, the site pays ${more} more. It counts only for sites that pay out, not for ${DEEP} sites.`,
+  rage: (more: string) =>
+    `When this army clears a site, the site pays ${more} more. It does not change reveals or ${DEEP} sites.`,
+  fox: (less: string) =>
+    `Revealing a new tile costs this army ${less} less ${STAMINA}. Moving over tiles already revealed costs the same.`,
+  twins: (share: string) =>
+    `Only when this army attacks: your largest army on the 6 tiles around it, deployed today, adds ${share} of the damage it would deal alone. Structures and other players' armies, allies too, do not count. That army loses no troops and spends no ${STAMINA}. One helper per attack, and the defender strikes back as if the helper were not there.`,
+  fury: (back: string) =>
+    `When this army attacks, wipes out its target and survives, it gets back ${back} of the attack's ${STAMINA} cost.`,
+  reflection: (oathRefill: string, baseRefill: string) =>
+    `A ${WELL} fills this army's ${STAMINA} by ${oathRefill} of its maximum, not ${baseRefill}. It never goes past the maximum.`,
+  detection: (count: string) =>
+    `After ${count} empty reveals in a row, this army's next reveal always finds something.`,
+  skill: (below: string, more: string) =>
+    `When this army attacks and has less than ${below} ${STAMINA} left after paying for the attack, it deals ${more} more damage. It does not help when defending.`,
+  brilliance: (more: string) =>
+    `What this army earns from revealing new tiles is ${more} more. Site rewards and the ${DEEP} do not change.`,
+  protection: (less: string) =>
+    `This army takes ${less} less damage only while it guards a ${DEEP} site as a garrison. An army in the field gets nothing from it.`,
+  power: (more: string, twins: string) =>
+    `This army deals ${more} more damage, both when it attacks and when it strikes back. It does not add to the helper's damage from ${twins}.`,
+  titans: (gain: string) =>
+    `Choosing this Oath gives this army ${gain} ${STAMINA} at once, and its maximum ${STAMINA} is ${gain} higher while it keeps the Oath.`,
+  vitriol: (troops: string) =>
+    `In the ${DEEP}, this army loses ${troops} fewer troops each tick, in the field or as a garrison.`,
+  anger: (cost: string) => `This army's attacks cost at most ${cost} ${STAMINA}.`,
+  enlightenment: (perHour: string) => `This army's ${STAMINA} refills ${perHour} more each hour, up to its maximum.`,
+} as const;
 
 export const REALM_SIDE_WORDS = {
   invited: (sender: string | null, invited: string, realms: string) =>

@@ -11,7 +11,7 @@ import release from "../../../../../../../contracts/l3/world-native/schema/relea
 
 import { readPickEffectBase } from "../pick-effect-text";
 import { combatMarkOf } from "../sites/combat-mark";
-import { heroText, oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { heroText, oathEffectDescription, oathName, oathRule, oathStatBadge } from "./oath-details";
 
 const RULES = release.definition.rules;
 const TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
@@ -83,6 +83,42 @@ const FIGURES: Record<number, readonly string[]> = {
   [oaths.TWINS]: [signed(oaths.TWINS_DAMAGE_PERCENT)],
   [oaths.PERFECTION]: [signed(oaths.PERFECTION_PAY_PERCENT - 100)],
 };
+
+const RULE_FIGURES: Record<number, readonly string[]> = {
+  [oaths.GIANTS]: [percent(oaths.GIANTS_REDUCTION_PERCENT)],
+  [oaths.PERFECTION]: [percent(oaths.PERFECTION_LOSS_PERCENT), percent(oaths.PERFECTION_PAY_PERCENT - 100)],
+  [oaths.RAGE]: [percent(oaths.RAGE_PAY_PERCENT - 100)],
+  [oaths.FOX]: [percent(oaths.FOX_REVEAL_DISCOUNT_PERCENT)],
+  [oaths.TWINS]: [percent(oaths.TWINS_DAMAGE_PERCENT)],
+  [oaths.FURY]: [percent(oaths.FURY_REFUND_PERCENT)],
+  [oaths.REFLECTION]: [percent(oaths.REFLECTION_WELL_PERCENT), percent(rules.WELL_REFILL_PERCENT)],
+  [oaths.DETECTION]: [String(oaths.DETECTION_EMPTY_REVEAL_LIMIT)],
+  [oaths.SKILL]: [String(oaths.SKILL_BELOW_STAMINA), percent(oaths.SKILL_DAMAGE_PERCENT)],
+  [oaths.BRILLIANCE]: [percent(oaths.BRILLIANCE_PAY_PERCENT - 100)],
+  [oaths.PROTECTION]: [percent(oaths.PROTECTION_REDUCTION_PERCENT)],
+  [oaths.POWER]: [percent(oaths.POWER_DAMAGE_PERCENT), oathName(oaths.TWINS)],
+  [oaths.TITANS]: [String(oaths.TITANS_STAMINA), String(oaths.TITANS_STAMINA)],
+  [oaths.VITRIOL]: [String(oaths.VITRIOL_TROOPS_PER_TICK)],
+  [oaths.ANGER]: [String(oaths.ANGER_ATTACK_STAMINA)],
+  [oaths.ENLIGHTENMENT]: [String(oaths.ENLIGHTENMENT_REGEN_STAMINA)],
+};
+
+describe("how an Oath works", () => {
+  it("states every Oath's rule with the contract's own figures in reading order, and no two rules read alike", () => {
+    const named = orders.filter((order) => order.orderId > 0 && order.orderId <= 16).map((order) => order.orderId);
+    for (const oath of named) {
+      const rule = oathRule(oath);
+      expect(RULE_FIGURES[oath], oathName(oath)).not.toBeUndefined();
+      expect(inReadingOrder(rule, RULE_FIGURES[oath]!), `${oathName(oath)}: ${rule}`).toBe(true);
+      expect(rule).not.toContain("\u2014");
+    }
+    expect(new Set(named.map(oathRule)).size).toBe(named.length);
+  });
+
+  it("refuses an Oath it has no rule for", () => {
+    expect(() => oathRule(0)).toThrow("Unknown Oath 0");
+  });
+});
 
 describe("an Oath's card", () => {
   it("states every Oath's rule with its condition, for every troop type", () => {
