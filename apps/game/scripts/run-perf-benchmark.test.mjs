@@ -66,6 +66,30 @@ describe("the benchmark command", () => {
     );
   });
 
+  it("captures each lab page it is given after the game, and none by default", () => {
+    expect(readBenchmarkOptions(["--plan", "device"]).labStills).toEqual([]);
+    expect(
+      readBenchmarkOptions([
+        "--plan",
+        "device",
+        "--lab-stills",
+        "biomes?biome=Beach&camera=ground,biomes?camera=ground",
+      ]),
+    ).toMatchObject({ labStills: ["biomes?biome=Beach&camera=ground", "biomes?camera=ground"], forwarded: [] });
+  });
+
+  it("links every shader cold with the shader cache off, and keeps the cache by default", () => {
+    expect(readBenchmarkOptions(["--plan", "device"]).coldLinks).toBe(false);
+    expect(readBenchmarkOptions(["--plan", "device", "--shader-cache", "on"]).coldLinks).toBe(false);
+    expect(readBenchmarkOptions(["--plan", "device", "--shader-cache", "off"])).toMatchObject({
+      coldLinks: true,
+      forwarded: [],
+    });
+    expect(() => readBenchmarkOptions(["--plan", "device", "--shader-cache", "cold"])).toThrow(
+      /--shader-cache takes on or off, not "cold"/,
+    );
+  });
+
   it("refuses a plan it does not know", () => {
     expect(() => readBenchmarkOptions(["--plan", "everything"])).toThrow(/--plan takes/);
   });

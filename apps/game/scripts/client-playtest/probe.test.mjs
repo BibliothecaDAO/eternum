@@ -245,7 +245,7 @@ it("times the wait on each WebGL2 program's link status, named by the kind of pr
   page.gl.getProgramParameter(program, page.gl.LINK_STATUS);
   page.gl.getProgramParameter(program, 0x8b89);
 
-  expect(page.read().programLinks).toEqual([[0, 900, "gl 1 out terrainTint"]]);
+  expect(page.read().programLinks).toEqual([[0, 900, "gl 1 out terrainTint", expect.stringMatching(/^[0-9a-f]{6}$/)]]);
   expect(JSON.parse(page.window.__playtest.slowLinks(500))).toEqual([
     [
       0,

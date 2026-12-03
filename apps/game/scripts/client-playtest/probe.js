@@ -739,7 +739,12 @@
           ...after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, glProgramKind(sources)]),
         ],
         programCodeShapes: after(state.glPrograms, ([t]) => t).map(([t, sources]) => [t, codeShape(sources.join(""))]),
-        programLinks: after(state.glLinkWaits, ([t]) => t).map(([t, ms, sources]) => [t, ms, glProgramKind(sources)]),
+        programLinks: after(state.glLinkWaits, ([t]) => t).map(([t, ms, sources]) => [
+          t,
+          ms,
+          glProgramKind(sources),
+          codeShape(sources.join("")),
+        ]),
         scenes: state.scenes.slice(fromFrame),
         events: after(state.events, (entry) => entry.start),
         frames: state.frames.slice(fromFrame),
