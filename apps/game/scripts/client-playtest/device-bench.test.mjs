@@ -37,7 +37,7 @@ const signedInPage = () => {
        <button aria-label="${wordAt("REALM")}" data-press="realm"></button>
        <button data-place-pill aria-expanded="false" data-press="layer menu"></button>
      </div>`,
-    { runScripts: "outside-only" },
+    { runScripts: "outside-only", url: BASE_URL },
   );
   const { window } = dom;
   const pressed = [];
