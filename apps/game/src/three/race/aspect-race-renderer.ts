@@ -13,7 +13,6 @@ import {
 } from "three";
 import { WebGPURenderer } from "three/webgpu";
 
-import { GameMapMaterialLibrary } from "@/three/effects/game-map-material-library";
 import { WorldAtmosphereController } from "@/three/effects/world-atmosphere-controller";
 import { configureWorldSunShadows } from "@/three/effects/world-sun-shadows";
 import { createPipelineCompiler, type PipelineCompiler } from "@/three/pipeline-compiler";
@@ -60,7 +59,6 @@ export interface MountAspectRaceRendererInput {
 }
 
 interface RaceRendererSurface extends RendererSurfaceLike {
-  library: GameMapMaterialLibrary;
   init(): Promise<void>;
   setAnimationLoop(callback: ((time: number) => void) | null): void;
   setClearColor(color: Color, alpha?: number): void;
@@ -197,7 +195,6 @@ async function createRenderer(
   const Renderer = WebGPURenderer as unknown as RaceRendererConstructor;
   const setup = async (forceWebGL: boolean): Promise<RaceRendererSurface> => {
     const renderer = new Renderer({ canvas, antialias: true, forceWebGL });
-    renderer.library = new GameMapMaterialLibrary();
     configureRendererColorOutput(renderer);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height, false);

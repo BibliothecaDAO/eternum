@@ -1,9 +1,9 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { aspects } from "@bibliothecadao/types";
 import { BoxGeometry, Color, Group, Mesh, MeshStandardMaterial } from "three";
 import type MaterialReferenceNode from "three/src/nodes/accessors/MaterialReferenceNode.js";
 import type Node from "three/src/nodes/core/Node.js";
 import { describe, expect, it } from "vitest";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import InstancedModel from "../managers/instanced-model";
 import { createHyperstructureKit } from "./hyperstructure-kit";
 import { HyperstructureModel } from "./hyperstructure-model";
@@ -15,7 +15,7 @@ import {
 import { aspectWonderKitPath, resolveProceduralRealmKit, seasonOneRealmKitPath } from "./realm-kit";
 
 describe("shared procedural glow node material", () => {
-  it("builds a textureless FrostedStandardNodeMaterial with one shared program cache key across all presets", () => {
+  it("builds a textureless MeshStandardNodeMaterial with one shared program cache key across all presets", () => {
     const materials = [
       ...aspects.map(({ id }) =>
         createProcgenGlowMaterial({
@@ -31,7 +31,7 @@ describe("shared procedural glow node material", () => {
     expect(sharedKey).toBe("eternum-procgen-glow-v1");
 
     for (const material of materials) {
-      expect(material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      expect(material).toBeInstanceOf(MeshStandardNodeMaterial);
       expect(material.vertexColors).toBe(true);
       expect(material.flatShading).toBe(false);
       expect(material.map).toBeNull();
@@ -50,7 +50,7 @@ describe("shared procedural glow node material", () => {
 
     const model = new InstancedModel({ scene, animations: [] }, 2, false, "Realm");
     expect(model.instancedMeshes[0]!.material).toBe(material);
-    expect(model.instancedMeshes[0]!.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+    expect(model.instancedMeshes[0]!.material).toBeInstanceOf(MeshStandardNodeMaterial);
     model.dispose();
   });
 
@@ -64,8 +64,8 @@ describe("shared procedural glow node material", () => {
       ]) {
         const glowMesh = kit.scene.children.find((child) => child.name.endsWith(":glow")) as Mesh | undefined;
         expect(glowMesh).toBeDefined();
-        const mat = glowMesh!.material as FrostedStandardNodeMaterial;
-        expect(mat).toBeInstanceOf(FrostedStandardNodeMaterial);
+        const mat = glowMesh!.material as MeshStandardNodeMaterial;
+        expect(mat).toBeInstanceOf(MeshStandardNodeMaterial);
         expect(mat.flatShading).toBe(false);
         expect(mat.emissiveNode).not.toBeNull();
         keys.add(mat.customProgramCacheKey());
@@ -80,15 +80,15 @@ describe("shared procedural glow node material", () => {
 
     const hsKit = createHyperstructureKit();
     const channels = hsKit.scene.getObjectByName("channels") as Mesh;
-    expect(channels.material).toBeInstanceOf(FrostedStandardNodeMaterial);
-    keys.add((channels.material as FrostedStandardNodeMaterial).customProgramCacheKey());
+    expect(channels.material).toBeInstanceOf(MeshStandardNodeMaterial);
+    keys.add((channels.material as MeshStandardNodeMaterial).customProgramCacheKey());
     for (const child of hsKit.scene.children) {
       if (child instanceof Mesh) child.geometry.dispose();
     }
 
     const hsModel = new HyperstructureModel(2);
     const hsChannels = hsModel.instancedMeshes.find((mesh) => mesh.name === "channels")!;
-    expect(hsChannels.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+    expect(hsChannels.material).toBeInstanceOf(MeshStandardNodeMaterial);
     hsModel.dispose();
 
     expect(keys.size).toBe(1);
@@ -139,7 +139,7 @@ describe("shared procedural glow node material", () => {
       expect(ref!.object).toBeNull();
     }
 
-    const readFor = (material: FrostedStandardNodeMaterial, prop: string): unknown => {
+    const readFor = (material: MeshStandardNodeMaterial, prop: string): unknown => {
       const ref = refs.get(prop)!;
       ref.updateReference({ material } as never);
       return (ref.reference as unknown as Record<string, unknown>)[prop];
@@ -165,7 +165,7 @@ describe("shared procedural glow node material", () => {
   it("clones cleanly without losing preset glow properties or the shared program cache key", () => {
     const source = createProcgenGlowMaterial(HYPERSTRUCTURE_CHANNEL_GLOW);
     const cloned = source.clone();
-    expect(cloned).toBeInstanceOf(FrostedStandardNodeMaterial);
+    expect(cloned).toBeInstanceOf(MeshStandardNodeMaterial);
     expect(cloned.customProgramCacheKey()).toBe(source.customProgramCacheKey());
     expect(cloned.emissiveNode).toBe(source.emissiveNode);
     expect(cloned.emissive.getHexString()).toBe(source.emissive.getHexString());

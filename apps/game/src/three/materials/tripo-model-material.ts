@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   Color,
   DoubleSide,
@@ -32,8 +33,6 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import spec from "./tripo-model-material.json";
 import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
 
@@ -41,7 +40,7 @@ const LUMA_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);
 const RIM_COLOR = color(new Color(spec.rim.color));
 export const OWNER_CLOTH_COLOR = "ownerClothColor";
 
-class TripoStandardNodeMaterial extends FrostedStandardNodeMaterial {
+class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
   constructor(private readonly ownershipCloth: boolean) {
     super();
   }
@@ -56,7 +55,7 @@ class TripoStandardNodeMaterial extends FrostedStandardNodeMaterial {
     const painted = applyTroopOwnershipCloth(baseRgb, calibrated, resolveOwnerColorNode(builder.object as Mesh));
     diffuseColor.assign(vec4(painted, float(this.opacity)));
     if (!this.transparent || this.alphaTest > 0) {
-      diffuseColor.rgb.assign(applyEndgameFrost(diffuseColor.rgb));
+      diffuseColor.rgb.assign(diffuseColor.rgb);
     }
   }
 }
@@ -75,7 +74,7 @@ export function isTripoModelMesh(mesh: Mesh): boolean {
   return Array.isArray(material) ? material.some(isTripoModelMaterial) : isTripoModelMaterial(material);
 }
 
-export function createTripoModelMaterial(source: MeshStandardMaterial): FrostedStandardNodeMaterial {
+export function createTripoModelMaterial(source: MeshStandardMaterial): MeshStandardNodeMaterial {
   const ownershipCloth = isTripoTroopMaterial(source);
   const material = new TripoStandardNodeMaterial(ownershipCloth);
   copySurfaceProperties(source, material);
@@ -87,7 +86,7 @@ export function createTripoModelMaterial(source: MeshStandardMaterial): FrostedS
   return material;
 }
 
-function copySurfaceProperties(source: MeshStandardMaterial, target: FrostedStandardNodeMaterial): void {
+function copySurfaceProperties(source: MeshStandardMaterial, target: MeshStandardNodeMaterial): void {
   target.name = source.name;
   target.color.copy(source.color);
   target.map = source.map;
@@ -113,7 +112,7 @@ function copySurfaceProperties(source: MeshStandardMaterial, target: FrostedStan
   }
 }
 
-function enforceTextureColorSpaces(material: FrostedStandardNodeMaterial): void {
+function enforceTextureColorSpaces(material: MeshStandardNodeMaterial): void {
   setColorSpace(material.map, SRGBColorSpace);
   setColorSpace(material.emissiveMap, SRGBColorSpace);
   setColorSpace(material.normalMap, NoColorSpace);
@@ -128,7 +127,7 @@ function setColorSpace(map: Texture | null, space: typeof SRGBColorSpace | typeo
   map.needsUpdate = true;
 }
 
-function applyPbrRanges(source: MeshStandardMaterial, target: FrostedStandardNodeMaterial): void {
+function applyPbrRanges(source: MeshStandardMaterial, target: MeshStandardNodeMaterial): void {
   const resolved = resolveSourcePbr(source);
   target.roughness = resolved.roughness;
   target.metalness = resolved.metalness;
@@ -138,7 +137,7 @@ function applyPbrRanges(source: MeshStandardMaterial, target: FrostedStandardNod
   target.aoMapIntensity = resolved.aoMapIntensity;
 }
 
-function applyBloomSafeEmissive(source: MeshStandardMaterial, target: FrostedStandardNodeMaterial): void {
+function applyBloomSafeEmissive(source: MeshStandardMaterial, target: MeshStandardNodeMaterial): void {
   const resolved = resolveSourcePbr(source);
   if (!resolved.hasEmissiveAccent) {
     target.emissive.setHex(0x000000);
@@ -168,7 +167,7 @@ function resolveSourcePbr(source: MeshStandardMaterial) {
 
 function attachShadingNodes(
   source: MeshStandardMaterial,
-  target: FrostedStandardNodeMaterial,
+  target: MeshStandardNodeMaterial,
   ownershipCloth: boolean,
 ): void {
   const sampled = sampleBaseRgb();

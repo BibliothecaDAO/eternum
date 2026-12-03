@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import { beastOfModel } from "@bibliothecadao/types";
 import {
   AnimationClip,
@@ -19,7 +20,6 @@ import {
 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FrostedStandardNodeMaterial } from "@/three/effects/game-map-material-library";
 import { gltfLoader } from "@/three/utils/gltf-loader";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, type RiggedBeastSpecies } from "./frontier-beast";
@@ -148,7 +148,7 @@ describe("rigged Frontier beasts runtime", () => {
         layer: depth,
       });
       const mesh = layer.group.children[0].children.find((child) => child instanceof Mesh) as Mesh;
-      expect(mesh.material).toBeInstanceOf(FrostedStandardNodeMaterial);
+      expect(mesh.material).toBeInstanceOf(MeshStandardNodeMaterial);
       depthMaterials.add(mesh.material);
     }
     expect(depthMaterials.size).toBe(3);

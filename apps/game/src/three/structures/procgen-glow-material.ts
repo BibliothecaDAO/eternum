@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import type { AspectId } from "@bibliothecadao/types";
 import { Color } from "three";
 import type Node from "three/src/nodes/core/Node.js";
@@ -20,9 +21,7 @@ import {
   varying,
   vec3,
 } from "three/tsl";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 
 const PROCGEN_GLOW_KEY = "eternum-procgen-glow-v1";
 const TAU = 6.2831853;
@@ -91,12 +90,12 @@ let sharedGlowEmissiveNode: Node<"vec3"> | null = null;
 
 function getSharedGlowEmissiveNode(): Node<"vec3"> {
   if (!sharedGlowEmissiveNode) {
-    sharedGlowEmissiveNode = applyEndgameFrost(buildGlowEmissiveNode());
+    sharedGlowEmissiveNode = buildGlowEmissiveNode();
   }
   return sharedGlowEmissiveNode;
 }
 
-class ProcgenGlowNodeMaterial extends FrostedStandardNodeMaterial {
+class ProcgenGlowNodeMaterial extends MeshStandardNodeMaterial {
   private readonly glowOptions: ProcgenGlowOptions;
   glowPulseSpeed: number;
   glowPulseDepth: number;
@@ -142,7 +141,7 @@ class ProcgenGlowNodeMaterial extends FrostedStandardNodeMaterial {
   }
 }
 
-export function createProcgenGlowMaterial(options: ProcgenGlowOptions): FrostedStandardNodeMaterial {
+export function createProcgenGlowMaterial(options: ProcgenGlowOptions): MeshStandardNodeMaterial {
   return new ProcgenGlowNodeMaterial(options);
 }
 

@@ -1,3 +1,4 @@
+import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNodeMaterial.js";
 import {
   bumpMap,
   float,
@@ -10,13 +11,12 @@ import {
   vec3,
 } from "three/tsl";
 import { type BufferGeometry, Float32BufferAttribute, type Material, Mesh } from "three";
-import { FrostedStandardNodeMaterial } from "../effects/game-map-material-library";
 import { cutStoneBlock } from "./realm-kit-primitives";
 
 const BEVEL_TILT = 1 - Math.SQRT1_2;
 
-export function createStoneMaterial(): FrostedStandardNodeMaterial {
-  const material = new FrostedStandardNodeMaterial({ roughness: 0.9, metalness: 0.04 });
+export function createStoneMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0.04 });
   material.name = "Procgen stone";
   material.vertexColors = true;
   const streak = mx_noise_float(vec3(positionLocal.x.mul(26), positionLocal.y.mul(3.2), positionLocal.z.mul(26)))
@@ -35,8 +35,8 @@ export function createStoneMaterial(): FrostedStandardNodeMaterial {
   return material;
 }
 
-export function createTrimMaterial(): FrostedStandardNodeMaterial {
-  const material = new FrostedStandardNodeMaterial({ roughness: 0.34, metalness: 0.82 });
+export function createTrimMaterial(): MeshStandardNodeMaterial {
+  const material = new MeshStandardNodeMaterial({ roughness: 0.34, metalness: 0.82 });
   material.vertexColors = true;
   material.name = "Procgen trim";
   return material;

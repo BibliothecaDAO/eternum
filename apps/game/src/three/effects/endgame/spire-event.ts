@@ -27,6 +27,9 @@ import MeshBasicNodeMaterial from "three/src/materials/nodes/MeshBasicNodeMateri
 import type NodeMaterial from "three/src/materials/nodes/NodeMaterial.js";
 import type Node from "three/src/nodes/core/Node.js";
 import { ENDGAME_SEQUENCE, type endgameFrame } from "./sequence";
+import { MIST_LOOKS } from "@/three/terrain/terrain-mist-node";
+
+const MIST = MIST_LOOKS.surface;
 
 export interface EndgameSpireSource {
   readonly group: Group;
@@ -54,7 +57,6 @@ export class SpireEndEvent {
     geometry: BufferGeometry,
     private materialise: boolean,
     private count: number,
-    private readonly frost: (surface: Node<"vec3">) => Node<"vec3">,
     allowed: Node<"float">,
   ) {
     const rim = float(1).sub(normalView.dot(positionViewDirection).abs()).pow(0.7);
@@ -64,7 +66,7 @@ export class SpireEndEvent {
     material.forceSinglePass = true;
     material.toneMapped = false;
     material.positionNode = positionLocal.add(normalLocal.mul(mx_noise_float(positionLocal.mul(13)).mul(0.1)));
-    material.colorNode = mix(mix(color("#22252e"), color("#879393"), smoke), color("#f5e9ff"), this.flash.mul(0.25));
+    material.colorNode = mix(mix(color(MIST.deep), color(MIST.top), smoke), color("#f5e9ff"), this.flash.mul(0.25));
     material.opacityNode = rim
       .mul(smoothstep(0.38, 0.7, smoke))
       .mul(this.burstOpacity)
@@ -160,7 +162,7 @@ export class SpireEndEvent {
     else {
       const noise = mx_noise_float(positionWorld.mul(24)).mul(0.5).add(0.5);
       material.maskNode = noise.lessThan(this.appearance.mul(1.1).sub(0.05));
-      material.colorNode = this.frost((material.colorNode ?? materialColor) as Node<"vec3">);
+      material.colorNode = (material.colorNode ?? materialColor) as Node<"vec3">;
     }
     return material;
   }

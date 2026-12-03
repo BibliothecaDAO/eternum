@@ -398,7 +398,6 @@ export class ArmyModel {
     });
 
     instancedMesh.frustumCulled = true;
-    instancedMesh.userData.gameEndFrost = true;
     instancedMesh.castShadow = true;
     instancedMesh.instanceMatrix.needsUpdate = true;
     instancedMesh.renderOrder = 10 + meshIndex;

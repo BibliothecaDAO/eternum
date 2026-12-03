@@ -1,5 +1,4 @@
 import { advanceGameEnd } from "./effects/endgame/state";
-import { setEndgameView } from "./effects/endgame/field";
 import type { endgameFrame } from "./effects/endgame/sequence";
 import { CameraView } from "@/three/scenes/camera-view";
 import type { Camera, Scene } from "three";
@@ -65,7 +64,6 @@ interface RunRendererFrameInput {
 export function runRendererFrame(input: RunRendererFrameInput): boolean {
   const endgame = advanceGameEnd(input.gameEnd.gameId, input.gameEnd.ended, input.deltaTime);
   input.worldmapScene.advanceGameEnd(endgame, input.deltaTime);
-  setEndgameView(input.currentScene === SceneName.WorldMap, input.gameEnd.frontier, endgame.spread);
   const weatherState = advanceHudAndResolveWeatherState({ ...input, animationsPaused: endgame.finished });
   const resolvedFrame = resolveRendererFrame({
     camera: input.camera,

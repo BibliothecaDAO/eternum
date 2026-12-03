@@ -36,7 +36,6 @@ import {
   vec3,
 } from "three/tsl";
 import { ASPECT_HEX } from "@/tokens";
-import { applyEndgameFrost } from "../effects/endgame/field";
 import { mapAnimationTime } from "../effects/endgame/state";
 import { createGroundLight } from "./procgen-ground-light";
 import { createStoneMaterial, createTrimMaterial, finishedMesh, wornStoneBlock } from "./procgen-finish";
@@ -354,7 +353,7 @@ function createPortalMaterial(look: PortalLook, portal: BufferGeometry): MeshSta
   const heart = float(1).sub(rim).mul(0.35);
   const glow = mix(core, edge, rim).mul(flow.mul(0.7).add(0.55).add(heart)).mul(shimmer).add(core.mul(wisps).mul(0.4));
   material.colorNode = vec3(0);
-  material.emissiveNode = applyEndgameFrost(glow);
+  material.emissiveNode = glow;
   material.opacityNode = flow.mul(0.12).add(0.86);
   return material;
 }

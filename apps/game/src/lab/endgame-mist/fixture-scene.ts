@@ -16,7 +16,6 @@ import { SpireManager } from "@/three/managers/spire-manager";
 import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { advanceGameEnd, resetGameEnd } from "@/three/effects/endgame/state";
-import { setEndgameView } from "@/three/effects/endgame/field";
 import { endgameFrame } from "@/three/effects/endgame/sequence";
 import { installLabGameRules } from "../lab-game-rules";
 import { createEndgameFixture } from "./fixture";
@@ -171,7 +170,6 @@ export class EndgameFixtureScene {
     this.frame = advanceGameEnd(1, ended, delta);
     this.spires?.advanceGameEnd(this.frame, delta, camera, this.fixture.realm);
     this.spires?.update(this.frame.finished ? 0 : delta, camera);
-    setEndgameView(true, true, this.frame.spread);
     if (!this.frame.finished) {
       this.armies?.sync(this.ownRealmOnly || !this.shown ? [] : this.actors);
       this.armies?.update(delta);
