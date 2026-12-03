@@ -108,9 +108,7 @@
         "server/worker.ts"
       ],
       "ignoreDependencies": [
-        "@types/qrcode",
-        "cloudflare",
-        "qrcode"
+        "cloudflare"
       ],
       "ignore": [
         "dist/**"
