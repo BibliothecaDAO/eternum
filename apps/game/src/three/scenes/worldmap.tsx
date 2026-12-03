@@ -2063,6 +2063,7 @@ export default class WorldmapScene extends WarpTravel {
     if (nextTransitionStatus !== this.lastPublishedZoomStatus) {
       this.lastPublishedZoomStatus = nextTransitionStatus;
       this.recordZoomTransition(nextTransitionStatus, snapshot.actualDistance);
+      publishMapSelection({ zooming: nextTransitionStatus === "transitioning" });
       this.worldmapCameraTransitionListeners.forEach((listener) => listener(nextTransitionStatus));
     }
   }
