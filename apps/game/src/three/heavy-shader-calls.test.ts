@@ -21,6 +21,7 @@ import { TerrainBiomeMap } from "./terrain/terrain-biome-map";
 import { TerrainFogField } from "./terrain/terrain-fog-field";
 import { createTerrainMaterials } from "./terrain/terrain-material";
 import { TerrainVillageMap } from "./terrain/terrain-village-map";
+import { nonEmpty } from "@/testing/non-empty";
 import { compileWebGLShaders, findRepeatedHeavyCalls } from "./test-utils/compile-webgl-shader";
 
 const meshesOf = (root: Object3D): Mesh[] => {
@@ -86,8 +87,8 @@ describe("heavy shader calls", () => {
   });
 
   it("compiles every material that builds noise without making the same heavy call twice", () => {
-    for (const [module, build] of Object.entries(SWEPT)) {
-      for (const mesh of build()) {
+    for (const [module, build] of nonEmpty(Object.entries(SWEPT))) {
+      for (const mesh of nonEmpty(build())) {
         expect(() => compileWebGLShaders(mesh), `${module} ${mesh.name}`).not.toThrow();
       }
     }
