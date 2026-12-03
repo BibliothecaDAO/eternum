@@ -1,31 +1,23 @@
 import { WALLET_WORDS, CANCEL, SHOP_WORDS } from "@/ui/design-system/kit/words";
-import { formatExact } from "@bibliothecadao/types";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { isSameStarknetAddress } from "@realms-world/identity";
-import { useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
 
 import { shortAddress } from "@/ui/design-system/kit/address";
-import { AppButton, AppField, AppNotice, AppRow } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppField, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { useCopy } from "@/hooks/use-copy";
 import { Icon } from "@/ui/design-system/icon";
 
 import { PAY_TOKEN_ICONS } from "../shop/pay-tokens";
 import { tokenTextOf, tokenUnitsOf, transferCall } from "../value/ledger";
-import { invalidateWalletBalances, useWalletFunds } from "../value/use-lords-balance";
-import { tokenBalanceQuery } from "../value/token-balance";
-import { WalletUnread } from "../value/wallet-unread";
+import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { ConvertForm, convertLineOf, isConvertible, type ConvertReview } from "./realms-wallet-convert";
+import { decimalsOf, symbolOf, useHoldings, WalletHoldings, type Holding } from "./wallet-holdings";
 
 const WalletSign = lazy(() =>
   import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletSign })),
 );
-
-interface Holding {
-  key: MainnetToken;
-  address: string;
-  balance: bigint;
-}
 
 type Stage =
   | { kind: "view" }
@@ -34,8 +26,6 @@ type Stage =
   | { kind: "convert" }
   | { kind: "confirm-convert"; review: ConvertReview }
   | { kind: "sent" };
-
-const OTHER_TOKENS = (Object.keys(MAINNET_TOKENS) as MainnetToken[]).filter((key) => key !== "lords");
 
 export const RealmsWalletFunds = ({
   address,
@@ -131,24 +121,12 @@ export const RealmsWalletFunds = ({
               {WALLET_WORDS.send}
             </AppButton>
           </span>
-          <section className="flex flex-col gap-1">
-            <span className="text-app-label text-app-muted">{WALLET_WORDS.holdings}</span>
-            {reading.holdings.map((holding) => (
-              <div key={holding.key} data-wallet-holding={holding.key}>
-                <AppRow
-                  lead={<Icon name={PAY_TOKEN_ICONS[holding.key]} size={32} />}
-                  title={symbolOf(holding)}
-                  trail={<b className="text-app-strong text-app-ink">{heldText(holding)}</b>}
-                />
-              </div>
-            ))}
-          </section>
+          <WalletHoldings reading={reading} />
           {reading.holdings.some(isConvertible) && (
             <AppButton kind="quiet" icon="swap" onClick={() => setStage({ kind: "convert" })}>
               {WALLET_WORDS.convert}
             </AppButton>
           )}
-          {reading.unread && <WalletUnread onRetry={reading.retry} />}
         </div>
       );
   }
@@ -247,34 +225,6 @@ const SendForm = ({
       </div>
     </form>
   );
-};
-
-const useHoldings = (address: string) => {
-  const funds = useWalletFunds(address);
-  const others = useQueries({
-    queries: OTHER_TOKENS.map((key) => tokenBalanceQuery(MAINNET_TOKENS[key].address, address)),
-  });
-  if (funds.isPending) return null;
-  const read = OTHER_TOKENS.flatMap((key, index): Holding[] => {
-    const balance = others[index]?.data;
-    return balance === undefined ? [] : [{ key, address: MAINNET_TOKENS[key].address, balance }];
-  });
-  const lords: Holding[] = funds.data ? [{ key: "lords", address: funds.data.token, balance: funds.data.balance }] : [];
-  return {
-    holdings: [...lords, ...read],
-    unread: funds.isError || others.some(({ isError }) => isError),
-    retry: () => {
-      if (funds.isError) void funds.refetch();
-      for (const other of others) if (other.isError) void other.refetch();
-    },
-  };
-};
-
-const decimalsOf = ({ key }: Holding) => MAINNET_TOKENS[key].decimals;
-const symbolOf = ({ key }: Holding) => MAINNET_TOKENS[key].symbol;
-const heldText = (holding: Holding) => {
-  const [whole, fraction] = tokenTextOf(holding.balance, decimalsOf(holding)).split(".");
-  return fraction ? `${formatExact(BigInt(whole!))}.${fraction}` : formatExact(BigInt(whole!));
 };
 
 const isStarknetAddress = (text: string) => {

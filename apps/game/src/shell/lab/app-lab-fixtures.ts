@@ -31,6 +31,8 @@ export const LAB_CHAIN = "0x5245414c4d53";
 
 const LAB_WALLET = "0x04a1c0de5eed000000000000000000000000000000000000000000000009c2e";
 
+export const LAB_REALMS_WALLET = { address: LAB_WALLET, credentialId: "lab-passkey", publicKeyX: "0x1" };
+
 export const LAB_GUARDIAN = { publicKey: "0x1a2b", accountClassHash: "0x3c4d" };
 const REALMS_ID = "0x7";
 export const LAB_PLAYER = realmsAccountAddress(REALMS_ID, LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
@@ -293,6 +295,7 @@ export const LAB_SCREENS = {
   "no-season": { signedIn: true, games: [liveBlitz(false), eternum] },
   "wallet-none": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "wallet-ready": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
+  "wallet-realms": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "season-running": { signedIn: true, games: [frontier(true), liveBlitz(true), eternum] },
   // Frontier's season before its prize pool is published.
   "season-unpublished": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
@@ -353,6 +356,7 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
 /** The payout wallet linked on each screen's session; a screen not named here has none. */
 export const LAB_PAYOUT_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
   "wallet-ready": LAB_WALLET,
+  "wallet-realms": LAB_WALLET,
   fragments: LAB_WALLET,
   "preseason-member": LAB_WALLET,
   "preseason-chosen": LAB_WALLET,
