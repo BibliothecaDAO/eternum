@@ -27,7 +27,8 @@ const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 5_000;
 const SLOW_LINK_MS = 500;
 const CLOSE_NOTCHES = 6;
-const CLOSE_SETTLE_MS = 2_000;
+const ZOOM_WAIT_MS = 10_000;
+const MAP_ZOOMED = "window.__eternumMapSelection?.zooming === false";
 const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
@@ -409,12 +410,15 @@ async function saveStill(device, dir, name) {
 }
 
 async function saveCloseStill(device, dir, name) {
-  await device.evaluate(`window.__playtest.wheel(-100, ${CLOSE_NOTCHES})`);
-  await device.sleep(CLOSE_SETTLE_MS);
+  await zoomTheMap(device, -100);
   await saveStill(device, dir, name);
-  await device.evaluate(`window.__playtest.wheel(100, ${CLOSE_NOTCHES})`);
-  await device.sleep(CLOSE_SETTLE_MS);
+  await zoomTheMap(device, 100);
   return { still: name };
+}
+
+async function zoomTheMap(device, deltaY) {
+  await device.evaluate(`window.__playtest.wheel(${deltaY}, ${CLOSE_NOTCHES})`);
+  return waitFor(device, MAP_ZOOMED, ZOOM_WAIT_MS);
 }
 
 async function saveEntryLinks(device, dir, entry) {
@@ -509,7 +513,6 @@ async function measureOnDevice({
 }) {
   const device = await openDeviceTab(cdpUrl, owner, graphics, coldLinks ? freshLinkSalt() : null);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
-  const keepCloseStill = (name) => attempt(() => saveCloseStill(device, evidenceDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
         cdpUrl: device.browserUrl,
@@ -529,24 +532,23 @@ async function measureOnDevice({
       : null;
     await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
     await keepStill("map");
-    await keepCloseStill("map-close");
+    await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
     const mapStillAgain = await attempt(() => holdStill(device));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
-    if (realmStill) await keepCloseStill("realm-close");
     await attempt(() => saveSlowPrograms(device, evidenceDir));
     const map = await attempt(() => goToSurface(device));
     const pans = await attempt(() => inProfile("pans", () => panAwayAndBack(device)));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     await attempt(() => saveEntryLinks(device, evidenceDir, "warm"));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
-    for (const [index, path] of labStills.entries())
-      await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index));
     const returns = {};
     for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
+    for (const [index, path] of labStills.entries())
+      await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index));
     return {
       returns,
       cold,

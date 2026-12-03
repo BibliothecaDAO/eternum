@@ -7,6 +7,8 @@ export const benchBoundaryGuardConfigs = [
   {
     files: ["apps/game/src/**/*.{ts,tsx}"],
     ignores: ["**/*.test.{ts,tsx}"],
-    rules: { [BENCH_BOUNDARY_RULE]: ["error", { patterns: [{ group: ["**/scripts/client-playtest/**"], message: MESSAGE }] }] },
+    rules: {
+      [BENCH_BOUNDARY_RULE]: ["error", { patterns: [{ group: ["**/scripts/client-playtest/**"], message: MESSAGE }] }],
+    },
   },
 ];
