@@ -158,9 +158,11 @@ function playPanelSweep({ owner, client, out }) {
   });
   const stop = () => {
     if (child.exitCode !== null || child.signalCode !== null) return exited;
-    const kill = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
+    const grace = AbortSignal.timeout(STOP_GRACE_MS);
+    const kill = () => child.kill("SIGKILL");
+    grace.addEventListener("abort", kill, { once: true });
     child.kill("SIGTERM");
-    return exited.finally(() => clearTimeout(kill));
+    return exited.finally(() => grace.removeEventListener("abort", kill));
   };
   const release = owner.adopt("playtest panel-sweep", stop);
   const withdraw = owner.onCancel(() => void stop());
@@ -184,9 +186,11 @@ function playScenario({ owner, client, scenario, viewport, out }) {
   });
   const stop = () => {
     if (child.exitCode !== null || child.signalCode !== null) return exited;
-    const kill = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
+    const grace = AbortSignal.timeout(STOP_GRACE_MS);
+    const kill = () => child.kill("SIGKILL");
+    grace.addEventListener("abort", kill, { once: true });
     child.kill("SIGTERM");
-    return exited.finally(() => clearTimeout(kill));
+    return exited.finally(() => grace.removeEventListener("abort", kill));
   };
   const release = owner.adopt(`playtest ${scenario} ${viewport}`, stop);
   const withdraw = owner.onCancel(() => void stop());

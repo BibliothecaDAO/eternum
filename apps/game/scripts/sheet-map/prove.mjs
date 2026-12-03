@@ -17,7 +17,6 @@ if (chapters.some((chapter) => !["hexes", "routes", "ownership", "strategic", "s
   throw new Error("Unknown chapter");
 mkdirSync(out, { recursive: false });
 const records = [];
-const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 const check = (value, message) => {
   if (!value) throw new Error(message);
 };
@@ -46,7 +45,7 @@ await withDevClient({ base, port, out }, async (baseUrl) => {
           `document.querySelector('[data-map-sheet]')?.dataset.ready === 'true' && document.querySelector('[data-map-sheet]')?.dataset.chapter === '${chapter}'`,
         ]);
         browser.run(["mouse", "move", "10", "10"]);
-        browser.run(["wait", "600"]);
+        browser.run(["wait", "--fn", "document.querySelectorAll('.map-sheet-label').length > 0"]);
         const state = browser.read(
           `JSON.stringify({route:location.pathname,mapContext:!!document.querySelector('[data-map-sheet]').closest('[data-sheet-element="Map context"]'),chapter:document.querySelector('[data-map-sheet]').dataset.chapter,labels:[...document.querySelectorAll('.map-sheet-label')].map(x=>x.textContent),headings:document.querySelector('.map-sheet-headings').innerText,labelRects:[...document.querySelectorAll(".map-sheet-label")].slice(0,3).map(x=>({rect:x.getBoundingClientRect().toJSON(),transform:x.style.transform,visibility:getComputedStyle(x).visibility})),renderer:window.__terrainVerification.getSnapshot().activeMode,terrain:window.__terrainVerification.getSnapshot().cellCount,canvas:[document.querySelector('canvas').width,document.querySelector('canvas').height]})`,
         );
@@ -82,7 +81,6 @@ await withDevClient({ base, port, out }, async (baseUrl) => {
         browser.close();
         rmSync(profile, { recursive: true, force: true });
       }
-      await pause(0);
     }
   writeFileSync(join(out, "proof.json"), JSON.stringify({ ok: true, records }, null, 2) + "\n");
 });

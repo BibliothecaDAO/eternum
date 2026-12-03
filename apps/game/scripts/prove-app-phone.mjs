@@ -25,7 +25,7 @@
 import { join } from "node:path";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
-import { sleep, waitFor } from "./prove-run.mjs";
+import { settle, waitFor } from "./prove-run.mjs";
 
 const PHONE = ["390", "844"];
 const SAFE_AREA = { top: 47, bottom: 34 };
@@ -33,9 +33,8 @@ const KEYBOARD_PX = 336;
 /** The owner's phone: Brave's bars and SwiftKey with its suggestion and autofill rows leave 311 px of the page's 844. */
 const OWNER_KEYBOARD_PX = 533;
 const READY_MS = 30_000;
-const SETTLE_MS = 2_000;
 const DRAWN = `document.querySelector("[data-layout], [data-kit-frame], .ui-panel, .ui-menu, [data-lab]") !== null`;
-
+const SHEET_OPEN = `document.querySelector('[role="dialog"], [data-kit-sheet]') !== null`;
 const app = (screen, page) => `/lab/app/${screen}/${page}?capture=1`;
 
 /**
@@ -156,7 +155,7 @@ const SEEN = `(() => {
   return {
     back: document.querySelectorAll('[data-role="back"], button[aria-label="Back"]').length,
     seen,
-    sheet: document.querySelector('[role="dialog"], [data-kit-sheet]') !== null,
+    sheet: ${SHEET_OPEN},
     path: location.pathname,
     height: innerHeight,
   };
@@ -202,18 +201,18 @@ const phoneDevTools = async (b) => {
 };
 
 /** Taps a control by its words, as a finger does; whether it was there. */
-const tapControl = async (b, phone, words) => {
+const tapControl = async (b, phone, words, shows) => {
   if (!b.evaluate(markControl(words))) return false;
   const centre = b.evaluate(centreOf("[data-phone-tap]"));
   await phone.tap(centre);
-  await sleep(900);
+  await settle(b, shows);
   return true;
 };
 
 /** The system back: Android's back gesture and iOS's edge swipe both step the history back. */
-const systemBack = async (b) => {
+const systemBack = async (b, shows) => {
   b.evaluate("(history.back(), true)");
-  await sleep(1_200);
+  await settle(b, shows);
 };
 
 const shoot = (b, out, name) => b.run("screenshot", join(out, `phone-${name}.png`));
@@ -221,15 +220,15 @@ const shoot = (b, out, name) => b.run("screenshot", join(out, `phone-${name}.png
 const open = async (b, url, record, drawn = DRAWN) => {
   b.run("open", url, "--ignore-https-errors");
   const ready = await waitFor(b, drawn, READY_MS);
-  if (!ready) record.ready = false;
-  await sleep(SETTLE_MS);
+  if (ready) await settle(b);
+  else record.ready = false;
   return ready;
 };
 
 /** Presses each of `words` in turn, recording each; whether all were there. */
 const pressAll = async (b, phone, record, words = []) => {
   for (const each of words) {
-    const there = await tapControl(b, phone, each);
+    const there = await tapControl(b, phone, each, SHEET_OPEN);
     record.presses.push({ press: each, status: there ? "led" : "not on the page" });
     if (!there) return false;
   }
@@ -258,7 +257,8 @@ const proveSurface = async (b, phone, out, baseUrl, surface) => {
 
 /** A page: the system back leaves it for the page before. */
 const pagesBack = async (b, record, surface) => {
-  await systemBack(b);
+  const from = b.evaluate("location.pathname");
+  await systemBack(b, `location.pathname !== ${JSON.stringify(from)} && ${DRAWN}`);
   const after = b.evaluate("location.pathname");
   record.checks.push({
     check: "the system back leaves the page for the page before",
@@ -275,12 +275,12 @@ const sheetsGestures = async (b, phone, out, record, surface) => {
     return;
   }
   await phone.dragDown(head, 150);
-  await sleep(1_200);
+  await settle(b, `!(${SHEET_OPEN})`);
   const dragged = b.evaluate(SEEN);
   record.checks.push({ check: "a finger's drag down its head closes it", ok: !dragged.sheet });
   await pressAll(b, phone, record, surface.reopen ?? surface.open);
   const page = b.evaluate("location.pathname");
-  await systemBack(b);
+  await systemBack(b, `!(${SHEET_OPEN})`);
   const backed = b.evaluate(SEEN);
   record.checks.push({
     check: "the system back closes the sheet once, the page staying",
@@ -293,7 +293,7 @@ const sheetsGestures = async (b, phone, out, record, surface) => {
       ok: b.evaluate(`document.querySelector("[data-kit-frame]") !== null`),
     });
   } else {
-    await systemBack(b);
+    await systemBack(b, `location.pathname !== ${JSON.stringify(page)} && ${DRAWN}`);
     const left = b.evaluate("location.pathname");
     record.checks.push({
       check: "the next system back leaves the page",
@@ -318,7 +318,7 @@ const SHOWS = {
 /** A flow's taps in turn, each as a finger presses it, then what it must show, and a still where it names one. */
 const flowSteps = async (b, phone, out, record, surface) => {
   for (const step of surface.steps) {
-    const there = await tapControl(b, phone, step.press);
+    const there = await tapControl(b, phone, step.press, step.shows ? SHOWS[step.shows].test : "true");
     record.presses.push({ press: step.press, status: there ? "led" : "not on the page" });
     if (!there) return;
     if (step.shows)
@@ -332,7 +332,7 @@ const flowSteps = async (b, phone, out, record, surface) => {
 
 /** A view's own way back, pressed as a finger presses it (chat: the lit Messages tab back to the list). */
 const viewsWayBack = async (b, phone, record, surface) => {
-  const there = await tapControl(b, phone, surface.back.press);
+  const there = await tapControl(b, phone, surface.back.press, surface.back.shows);
   record.presses.push({ press: surface.back.press, status: there ? "led" : "not on the page" });
   record.checks.push({ check: `${surface.back.press} leads back`, ok: there && b.evaluate(surface.back.shows) });
 };
@@ -367,17 +367,20 @@ const KEYBOARD_DOWN = `(() => {
 })()`;
 
 /** The inline Name: tapped open with the field's focus, typed above the keyboard, and put back by a tap beside it. */
+const NAME_FOCUSED = `document.activeElement?.matches("form input") ?? false`;
+const NAME_PUT_BACK = `document.querySelector("form input") === null`;
+
 const nameWithKeyboard = async (b, phone, out, record) => {
-  const tapped = await tapControl(b, phone, "Name");
+  const tapped = await tapControl(b, phone, "Name", NAME_FOCUSED);
   record.presses.push({ press: "Name", status: tapped ? "led" : "not on the page" });
   if (!tapped) return;
   record.checks.push({
     check: "the tap opens the field with the focus",
-    ok: b.evaluate(`document.activeElement?.matches("form input") ?? false`),
+    ok: b.evaluate(NAME_FOCUSED),
   });
   const shown = Number(PHONE[1]) - KEYBOARD_PX;
   const keyboard = b.evaluate(keyboardUp(shown));
-  await sleep(600);
+  await settle(b);
   const typing = b.evaluate(`(() => {
     const visible = (element) => { const box = element?.getBoundingClientRect(); return !!box && box.top >= ${SAFE_AREA.top} && box.bottom <= ${shown}; };
     const claim = [...document.querySelectorAll("form button")].find((each) => each.innerText.trim() === "Save name");
@@ -393,10 +396,10 @@ const nameWithKeyboard = async (b, phone, out, record) => {
   b.evaluate(KEYBOARD_DOWN);
   const beside = b.evaluate(centreOf("h1"));
   await phone.tap(beside ?? { x: 195, y: 70 });
-  await sleep(600);
+  await settle(b, NAME_PUT_BACK);
   record.checks.push({
     check: "a tap beside the row puts it back",
-    ok: b.evaluate(`document.querySelector("form input") === null`),
+    ok: b.evaluate(NAME_PUT_BACK),
   });
 };
 
@@ -437,6 +440,8 @@ const SEASON_SEEN = `(() => {
 
 /** Every realm of the HUD lab's season (hud-lab.tsx: eleven rivals, the player twelfth, 75 more). */
 const SEASON_REALMS = 87;
+const SEASON_SCROLL = `document.querySelector('section[aria-label="Season"] .overflow-y-auto')`;
+const SEASON_PRIZES_OPEN = `document.querySelector('section[aria-label="Season"] button[aria-label="Season prizes"]')?.getAttribute("aria-expanded") === "true"`;
 
 /**
  * Frontier's Season board on a phone: every realm on it, the player's own row waiting at the foot and a tap there
@@ -457,8 +462,10 @@ const seasonBoard = async (b, phone, out, record) => {
     },
   );
   shoot(b, out, "season-board-own-at-foot");
-  if (rest.own) await phone.tap(rest.own.centre);
-  await sleep(900);
+  if (rest.own) {
+    await phone.tap(rest.own.centre);
+    await settle(b, `(${SEASON_SEEN}).own?.middle === true`);
+  }
   const found = b.evaluate(SEASON_SEEN);
   record.checks.push({
     check: "a tap on it there brings its place to the middle of the scroll, no detail opened",
@@ -466,10 +473,8 @@ const seasonBoard = async (b, phone, out, record) => {
     own: found.own,
   });
   shoot(b, out, "season-board-own-found");
-  b.evaluate(
-    `(() => { document.querySelector('section[aria-label="Season"] .overflow-y-auto').scrollTop = 0; return true; })()`,
-  );
-  await sleep(600);
+  b.evaluate(`(() => { ${SEASON_SCROLL}.scrollTop = 0; return true; })()`);
+  await settle(b, `${SEASON_SCROLL}.scrollTop === 0`);
   record.checks.push(
     {
       check: "the prizes stand folded in one line",
@@ -482,19 +487,20 @@ const seasonBoard = async (b, phone, out, record) => {
       rows: rest.rows,
     },
   );
-  const opened = (await tapControl(b, phone, "Season prizes")) && b.evaluate(SEASON_SEEN);
+  const opened = (await tapControl(b, phone, "Season prizes", SEASON_PRIZES_OPEN)) && b.evaluate(SEASON_SEEN);
   record.checks.push({
     check: "a tap on the line opens the podium's three tiles",
     ok: opened?.line?.open === true && opened.tiles === 3,
     opened,
   });
   shoot(b, out, "season-board-opened");
-  const folded = (await tapControl(b, phone, "Season prizes")) && b.evaluate(SEASON_SEEN);
+  const folded = (await tapControl(b, phone, "Season prizes", `!(${SEASON_PRIZES_OPEN})`)) && b.evaluate(SEASON_SEEN);
   record.checks.push({ check: "another tap folds it again", ok: folded?.line?.open === false && folded.tiles === 0 });
-  b.evaluate(
-    `(() => { const s = document.querySelector('section[aria-label="Season"] .overflow-y-auto'); s.scrollTop = s.scrollHeight; return true; })()`,
+  b.evaluate(`(() => { const s = ${SEASON_SCROLL}; s.scrollTop = s.scrollHeight; return true; })()`);
+  await settle(
+    b,
+    `(() => { const s = ${SEASON_SCROLL}; return s.scrollTop + s.clientHeight >= s.scrollHeight - 1; })()`,
   );
-  await sleep(600);
   const flicked = b.evaluate(SEASON_SEEN);
   record.checks.push(
     { check: "flicked to the board's end, the columns' names stay on top", ok: flicked.headOnTop, flicked },
@@ -545,10 +551,10 @@ const chatTyping = async (b, phone, out, record) => {
   });
   // A pinch-zoom shows less of the page too, with nothing typed: no keyboard, and the strip stays.
   const zoomed = b.evaluate(zoomedIn(2));
-  await sleep(400);
+  await settle(b);
   const zoomRead = b.evaluate(chatSeen(Number(PHONE[1])));
   b.evaluate(ZOOM_OUT);
-  await sleep(400);
+  await settle(b);
   record.checks.push({
     check: "a pinch-zoom with nothing typed is no keyboard: the strip stays",
     ok: zoomed === null && !zoomRead.stripGone,
@@ -558,7 +564,7 @@ const chatTyping = async (b, phone, out, record) => {
   if (field) await phone.tap(field);
   const floor = Number(PHONE[1]) - OWNER_KEYBOARD_PX;
   const keyboard = b.evaluate(keyboardUp(floor));
-  await sleep(800);
+  await settle(b);
   const typing = b.evaluate(chatSeen(floor));
   record.checks.push(
     { check: "the owner's keyboard is met", ok: keyboard === "open" },
@@ -572,7 +578,7 @@ const chatTyping = async (b, phone, out, record) => {
   );
   shoot(b, out, "chat-typing-keyboard");
   b.evaluate(KEYBOARD_DOWN);
-  await sleep(600);
+  await settle(b);
   record.checks.push({
     check: "the strip is back once the keyboard goes",
     ok: !b.evaluate(chatSeen(Number(PHONE[1]))).stripGone,

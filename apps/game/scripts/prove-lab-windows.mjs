@@ -10,10 +10,11 @@
 import { resolve, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { runProof, sleep, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST } from "./proof-wait.mjs";
+import { runProof, waitFor } from "./prove-run.mjs";
 
 const READY_MS = 60_000;
-const SETTLE_MS = 2_000;
+const PRESS_WAIT_MS = 10_000;
 
 /**
  * Frontier's windows of the same area (its castle and research, the season board), as the Frontier HUD's lab
@@ -49,6 +50,9 @@ const pressTab = (words) => `(() => {
   tab?.click();
   return tab !== undefined;
 })()`;
+
+const tabSelected = (words) =>
+  `[...document.querySelectorAll('[data-popover-panel] [role="tab"], [data-lab-stage] [role="tab"]')].some((tab) => tab.textContent.trim() === ${JSON.stringify(words)} && tab.getAttribute("aria-selected") === "true")`;
 
 /** Every tab of every strip stands inside the panel it belongs to: none is cut, none past the edge, out of reach. */
 const TABS_FIT = `[...document.querySelectorAll('[data-popover-panel] [role="tablist"], [data-lab-stage] [role="tablist"]')]
@@ -87,6 +91,7 @@ const settingsMeasure = (b) =>
       shortcutsRow: [...(panel?.querySelectorAll(".ui-setting__name") ?? [])].some((name) => name.textContent === "Keyboard shortcuts"),
     };
   })()`);
+const KEYS_LISTED = `document.querySelectorAll("[data-lab-settings] dl dt").length > 0`;
 const pressButton = (words) => `(() => {
   const button = [...document.querySelectorAll("[data-lab-settings] button")]
     .find((candidate) => (candidate.getAttribute("aria-label") ?? candidate.textContent.trim()) === ${JSON.stringify(words)});
@@ -104,7 +109,7 @@ const proveSettings = async (b, out, record) => {
     },
   );
   const shown = b.evaluate(pressButton("Show"));
-  await sleep(SETTLE_MS / 2);
+  if (shown) await waitFor(b, `${KEYS_LISTED} && ${PAGE_AT_REST}`, PRESS_WAIT_MS);
   b.run("screenshot", join(out, fileName("settings", "keyboard shortcuts")));
   const keys = settingsMeasure(b);
   record.presses.push({ press: "Show", status: shown ? "led" : "unavailable" });
@@ -139,7 +144,7 @@ const proveSurface = async (b, baseUrl, out, surface) => {
     checks: [],
   };
   if (!record.ready) return record;
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   b.run("screenshot", join(out, fileName(surface)));
   record.checks.push(...windowChecks(b));
   if (surface === "frontier/season-over-payout-no-wallet")
@@ -163,7 +168,7 @@ const proveSurface = async (b, baseUrl, out, surface) => {
   for (let tab = nextTab(b, shown); tab !== undefined; tab = nextTab(b, shown)) {
     shown.add(tab);
     const pressed = b.evaluate(pressTab(tab));
-    await sleep(SETTLE_MS / 2);
+    if (pressed) await waitFor(b, `${tabSelected(tab)} && ${PAGE_AT_REST}`, PRESS_WAIT_MS);
     if (pressed) b.run("screenshot", join(out, fileName(surface, tab)));
     if (pressed) record.checks.push(...windowChecks(b).map((check) => ({ ...check, tab })));
     record.presses.push({ tab, status: pressed ? "led" : "unavailable" });

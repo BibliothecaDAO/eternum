@@ -12,7 +12,7 @@ import { contractRefusals } from "../../../packages/provider/scripts/contract-re
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
-import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
+import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
 import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
@@ -380,7 +380,7 @@ const line = ({ file, message }) => `${file}:${message.line}:${message.column} $
 const BASELINES = [
   { rule: CATALOG_RULE, file: "catalog-copies-baseline.json", flag: "--write-catalog-baseline" },
   { rule: PLAIN_WORDS_RULE, file: "plain-words-baseline.json", flag: "--write-plain-words-baseline" },
-  { rule: FIXED_WAIT_RULE, file: "fixed-waits-baseline.json", flag: "--write-fixed-waits-baseline" },
+  { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
@@ -511,6 +511,7 @@ const hits = [
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
   ...findContractReasonsReadFromMessages(),
+  ...findPythonFixedWaits(REPO),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

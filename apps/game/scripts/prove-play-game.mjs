@@ -23,7 +23,7 @@ import { join } from "node:path";
 import { GAME_TASKS } from "./game-tasks.mjs";
 import { LIVE_SAMPLE, sampleTotals } from "./live-sample.mjs";
 import { pathOf } from "./prove-run.mjs";
-import { sleep, waitFor } from "./proof-wait.mjs";
+import { waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
 import { proveTask } from "./game-task-proof.mjs";
 export { spiralPoints } from "./game-task-proof.mjs";
 
@@ -32,8 +32,7 @@ const MAP_READY = `document.documentElement.dataset.bootState === "app-ready" &&
 const ENDED_LINE = "This game has ended.";
 const READY_TIMEOUT_MS = 60_000;
 const STEP_TIMEOUT_MS = 20_000;
-/** How long a view settles after it is ready: the camera's opening move, the labels and the HUD's first reads. */
-const AT_REST_SETTLE_MS = 8_000;
+const RESULTS_SHOWN = `location.pathname.startsWith("/results/") && document.querySelector('main[data-band="body"]') !== null && document.querySelector('main[data-band="body"] [role="status"]') === null`;
 
 /** The game's own addresses: its doorway, its map, and its Results page. */
 export const gameAddresses = (spec, { watch = false } = {}) => {
@@ -57,12 +56,15 @@ const bodyText = (b) => b.evaluate("document.body.innerText");
 const waitForText = (b, text, timeoutMs = STEP_TIMEOUT_MS) =>
   waitFor(b, `document.body.innerText.includes(${JSON.stringify(text)})`, timeoutMs);
 
+const buttonNamed = (word, within = "body") =>
+  `[...document.querySelectorAll(${JSON.stringify(`${within} button`)})].find(
+      (el) => el.innerText.replace(/\\s+/g, " ").trim() === ${JSON.stringify(word)} && el.getBoundingClientRect().width > 0,
+    )`;
+
 /** Clicks the visible button whose words are exactly these, as a player would: scrolled to, then clicked. */
 const pressButton = (b, word, within = "body") => {
   const selector = b.evaluate(`(() => {
-    const button = [...document.querySelectorAll(${JSON.stringify(`${within} button`)})].find(
-      (el) => el.innerText.replace(/\\s+/g, " ").trim() === ${JSON.stringify(word)} && el.getBoundingClientRect().width > 0,
-    );
+    const button = ${buttonNamed(word, within)};
     if (!button) return null;
     button.setAttribute("data-proof-step", ${JSON.stringify(word)});
     return '[data-proof-step="' + ${JSON.stringify(word)} + '"]';
@@ -116,7 +118,7 @@ const proveAtRest = async (b, base, addresses, view, layout, out) => {
   b.run("set", "viewport", ...VIEWPORTS[layout].map(String));
   open(b, `${base}${addresses[view]}`);
   const ready = await waitFor(b, MAP_READY, READY_TIMEOUT_MS);
-  await sleep(AT_REST_SETTLE_MS);
+  if (ready) await waitFor(b, WORLD_INTERACTIVE, READY_TIMEOUT_MS);
   record.screenshots.push(shot(b, out, `at-rest-${view}-${layout}.png`));
   if (!ready) return { ...record, problem: "map not ready" };
   const sample = b.evaluate(LIVE_SAMPLE);
@@ -132,15 +134,14 @@ const proveGameFinished = async (b, base, addresses, layout, untilMs, out) => {
   record.screenshots.push(shot(b, out, `finished-1-${layout}-before.png`));
   if (!ready) return { ...record, problem: "map not ready" };
   if (!(await waitForText(b, "Game finished", untilMs))) return { ...record, problem: "the game did not end in time" };
-  await sleep(3000);
+  await waitFor(b, `${buttonNamed("Game finished")} !== undefined`, STEP_TIMEOUT_MS);
   record.endedAt = new Date().toISOString();
   record.screenshots.push(shot(b, out, `finished-2-${layout}-ended.png`));
   pressButton(b, "Game finished");
   if (!(await waitForText(b, "See the results"))) return { ...record, problem: "Game finished opened nothing" };
   record.screenshots.push(shot(b, out, `finished-3-${layout}-sheet.png`));
   pressButton(b, "See the results");
-  await waitFor(b, `location.pathname.startsWith("/results/")`, STEP_TIMEOUT_MS);
-  await sleep(3000);
+  await waitFor(b, RESULTS_SHOWN, STEP_TIMEOUT_MS);
   record.led = pathOf(b.run("get", "url").split("\n").pop().trim());
   record.screenshots.push(shot(b, out, `finished-4-${layout}-results.png`));
   if (record.led !== addresses.results) return { ...record, problem: "See the results led elsewhere" };
@@ -159,8 +160,7 @@ const proveEndedEntrance = async (b, base, addresses, entrance, layout, out) => 
     return { ...record, problem: `no "${ENDED_LINE}"` };
   }
   pressButton(b, "Results");
-  await waitFor(b, `location.pathname.startsWith("/results/")`, STEP_TIMEOUT_MS);
-  await sleep(2000);
+  await waitFor(b, RESULTS_SHOWN, STEP_TIMEOUT_MS);
   record.led = pathOf(b.run("get", "url").split("\n").pop().trim());
   record.screenshots.push(shot(b, out, `ended-${entrance}-${layout}-results.png`));
   if (record.led !== addresses.results) return { ...record, problem: "Results led elsewhere" };

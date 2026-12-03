@@ -38,12 +38,12 @@ import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
 import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
-import { clickAsPlayer, pathOf, runProof, sleep, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST } from "./proof-wait.mjs";
+import { clickAsPlayer, pathOf, runProof, waitFor } from "./prove-run.mjs";
 
 const VIEWPORT = ["1920", "1080"];
 const PHONE = ["390", "844"];
 const READY_MS = 30_000;
-const SETTLE_MS = 2_000;
 
 /**
  * The pages on the app sheet, each over the fixture state it is checked in, with the place lit in the bar while it is
@@ -111,7 +111,7 @@ const shoot = async (b, baseUrl, out, { name, path, act, more, stills = [] }) =>
   b.run("open", `${baseUrl}${path}`, "--ignore-https-errors");
   const record = { name, ready: await waitFor(b, DRAWN, READY_MS), presses: [], checks: [] };
   if (!record.ready) return record;
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   await act?.(b, record);
   b.run("screenshot", join(out, `${name}.png`));
   record.checks.push(...pageChecks(b), ...(more?.(b) ?? []));
@@ -119,13 +119,15 @@ const shoot = async (b, baseUrl, out, { name, path, act, more, stills = [] }) =>
   // own body, which the element's shot does not scroll), and its painting given time to load.
   for (const still of stills) {
     b.evaluate(`document.querySelector(${JSON.stringify(still.selector)})?.scrollIntoView({ block: "start" })`);
-    await sleep(800);
+    await waitFor(b, picturesLoaded(still.selector), READY_MS);
     b.run("screenshot", still.selector, join(out, `${name}-${still.name}.png`));
   }
   return record;
 };
 
 const DRAWN = `document.querySelector("[data-layout]") !== null`;
+const picturesLoaded = (selector) =>
+  `[...(document.querySelector(${JSON.stringify(selector)})?.querySelectorAll("img") ?? [])].every((image) => image.complete)`;
 
 /** The doorway into a game at each of its holds (the app lab's fixtures): the places stand, none of them lit. */
 const DOORWAY_STATES = ["map", "sign-in", "waiting", "preparing", "map-failed", "devices", "watch", "ended"];
@@ -208,11 +210,10 @@ const openWindow = async (b, record, { words }) => press(b, record, words);
 
 const openAndCloseWindow = (out, name, opener) => async (b, record) => {
   if (!(await openWindow(b, record, opener))) return;
-  await sleep(SETTLE_MS);
   b.run("screenshot", join(out, `${name}-open.png`));
   const refused = clickAsPlayer(b, ".app-window__close");
   record.presses.push({ press: "the window's cross", status: refused ?? "led" });
-  await sleep(600);
+  if (refused === null) await waitFor(b, `document.querySelector(".app-window") === null`, READY_MS);
 };
 
 const windowCloses = (out, desktop) =>
@@ -447,7 +448,7 @@ const sheetElements = async (b, baseUrl, out) => {
   b.run("open", `${baseUrl}/lab/kit/app?capture=1`, "--ignore-https-errors");
   if (!(await waitFor(b, `document.querySelector("[data-sheet-element]") !== null`, READY_MS)))
     return [{ name: "the app sheet", ready: false, presses: [] }];
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   const names = b.evaluate(
     `[...document.querySelectorAll("[data-sheet-element]")].map((element) => element.dataset.sheetElement)`,
   );
@@ -506,6 +507,9 @@ const proveEndMapAddress = async (b, baseUrl) => {
   return record;
 };
 
+const END_MAP_SHOWN = `["Spectating", "Game finished"].every((word) => document.body.innerText.includes(word)) && document.querySelector('.ui-table-row[aria-label$=" points"]') !== null`;
+const SPECTATING_AS = `/Spectating\\s+as \\S+/.test(document.body.innerText)`;
+
 const SEEN_ON_THE_MAP = `({
   path: location.pathname + location.search,
   canvas: document.querySelector("canvas") !== null,
@@ -533,7 +537,7 @@ const proveEndMap = async (b, baseUrl, out, state) => {
   b.run("open", `${baseUrl}/results/${chainId}-${gameId}`, "--ignore-https-errors");
   if (!(await waitFor(b, `${MARK_END_MAP}`, READY_MS)))
     return { ...record, error: "no See the end map on its Results" };
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   b.run("screenshot", join(out, "end-map-1-results.png"));
   const refused = clickAsPlayer(b, '[data-proof-press="end-map"]');
   const reached = refused === null && (await waitFor(b, SCENE_READY, END_MAP_MS));
@@ -542,7 +546,7 @@ const proveEndMap = async (b, baseUrl, out, state) => {
     status: reached ? "led" : (refused ?? "failed"),
     led: pathOf(b.url()),
   });
-  await sleep(SETTLE_MS * 2);
+  if (reached) await waitFor(b, state ? `${END_MAP_SHOWN} && ${SPECTATING_AS}` : END_MAP_SHOWN, READY_MS);
   b.run("screenshot", join(out, "end-map-2-map.png"));
   const seen = b.evaluate(SEEN_ON_THE_MAP);
   record.checks.push(
@@ -582,7 +586,7 @@ const press = async (b, record, words) => {
   }
   const refused = clickAsPlayer(b, `[data-proof-press="${name}"]`);
   record.presses.push({ press: words, status: refused ?? "led" });
-  await sleep(600);
+  if (refused === null) await waitFor(b, PAGE_AT_REST, READY_MS);
   return refused === null;
 };
 
@@ -839,6 +843,7 @@ const recapChecks = (drawn) => [
 ];
 
 /** The story's card against its frame: how far its left and right edges stand from the frame's. */
+const STORY_CARD = `document.querySelector(".season-recap__frame")?.dataset.card`;
 const storyCardShown = `(() => {
   const frame = document.querySelector(".season-recap__frame");
   const card = document.querySelector('.season-card[data-card="' + frame.dataset.card + '"]').getBoundingClientRect();
@@ -909,18 +914,22 @@ const shootRecap = async (b, baseUrl, out, name, path) => {
     checks: [],
   };
   if (!record.ready) return record;
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   b.run("screenshot", join(out, `${name}.png`));
   const drawn = b.evaluate(recapMeasure);
   record.checks.push(...recapChecks(drawn));
   if (drawn.cut === "tall") {
     const shownWhole = [];
     for (const at of [2, 3, 4]) {
+      const before = b.evaluate(STORY_CARD);
       const refused = clickAsPlayer(b, ".season-recap__next");
       record.presses.push({ press: "Next card", status: refused ?? "led" });
       // The story slides to the next card: it is shot once the slide, begun by now, has stopped.
-      await sleep(400);
-      await waitFor(b, `document.getAnimations().every((animation) => animation.playState !== "running")`, READY_MS);
+      await waitFor(
+        b,
+        `${STORY_CARD} !== ${JSON.stringify(before)} && document.getAnimations().every((animation) => animation.playState !== "running")`,
+        READY_MS,
+      );
       b.run("screenshot", join(out, `${name}-card${at}.png`));
       shownWhole.push(b.evaluate(storyCardShown));
     }
@@ -1191,6 +1200,8 @@ const scrollBoard = (row, to) => `(() => {
   return true;
 })()`;
 
+const scrolledToItsEdge = (row) => `${ownRowAt(row)}?.scrollEdge === true`;
+
 /** An app page drawn in its frame, or a HUD lab room drawn. */
 const DRAWN_LAB = `document.querySelector("[data-layout], [data-kit-frame], .ui-panel, [data-lab]") !== null`;
 
@@ -1203,7 +1214,7 @@ const pressWhere = async (b, record, selector) => {
     return false;
   }
   record.presses.push({ press: selector, status: "led" });
-  await sleep(1200);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   return true;
 };
 
@@ -1212,11 +1223,11 @@ const ownRowRecord = async (b, baseUrl, out, board, desktop) => {
   b.run("open", `${baseUrl}${board.path}`, "--ignore-https-errors");
   const record = { name, ready: await waitFor(b, DRAWN_LAB, READY_MS), presses: [], checks: [] };
   if (!record.ready) return record;
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   if (board.first) await pressWhere(b, record, board.first);
   if (board.tab && !desktop) await press(b, record, board.tab);
   b.evaluate(scrollBoard(board.row, "foot"));
-  await sleep(800);
+  await waitFor(b, scrolledToItsEdge(board.row), READY_MS);
   const rest = b.evaluate(ownRowAt(board.row));
   record.checks.push({
     check: "at rest, the own row waits at the foot while its place is below, else stands in it",
@@ -1225,7 +1236,7 @@ const ownRowRecord = async (b, baseUrl, out, board, desktop) => {
   });
   b.run("screenshot", join(out, `${name}-rest.png`));
   b.evaluate(scrollBoard(board.row, "end"));
-  await sleep(800);
+  await waitFor(b, scrolledToItsEdge(board.row), READY_MS);
   const past = b.evaluate(ownRowAt(board.row));
   record.checks.push({
     check: "scrolled past its place, the own row waits at the top of the scroll, under any head",
@@ -1369,7 +1380,7 @@ const boardLoadRecord = async (b, baseUrl, out, { field, device, run }) => {
     load: { before: loadavg()[0] },
   };
   if (!record.ready) return record;
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_MS);
   const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
   try {
     await devTools.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });

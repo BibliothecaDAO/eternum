@@ -1,10 +1,10 @@
-export const FIXED_WAIT_RULE = "fixed-wait/no-fixed-wait";
+import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
-const PLAYTEST_SCRIPTS = [
-  "apps/game/scripts/client-playtest/**/*.mjs",
-  "apps/game/scripts/run-client-playtest.mjs",
-  "apps/game/scripts/run-landing-playtest.mjs",
-];
+export const FIXED_WAIT_RULE = "fixed-wait/no-fixed-wait";
+export const WATCH_WINDOW_RULE = "fixed-wait/watch-window";
+
+const SCRIPTS = ["apps/game/scripts/**/*.{js,mjs}"];
 
 const TESTS = [
   "apps/game/src/**/*.test.{ts,tsx}",
@@ -18,7 +18,39 @@ const isNamed = (callee, names) =>
 
 const isFixedWait = (callee) =>
   (callee.type === "Identifier" && ["sleep", "pause", "setTimeout"].includes(callee.name)) ||
-  (callee.type === "MemberExpression" && callee.property.type === "Identifier" && callee.property.name === "sleep");
+  (callee.type === "MemberExpression" &&
+    callee.property.type === "Identifier" &&
+    ["sleep", "waitForTimeout"].includes(callee.property.name));
+
+const variableNamed = (scope, name) => {
+  for (let at = scope; at; at = at.upper) {
+    const found = at.set.get(name);
+    if (found) return found;
+  }
+  return null;
+};
+
+const isADuration = (node, scope) => {
+  if (!node) return false;
+  if (node.type === "Literal") return typeof node.value === "number" || /^\d+$/.test(String(node.value));
+  if (node.type === "CallExpression") return node.callee.type === "Identifier" && node.callee.name === "String";
+  if (node.type === "BinaryExpression") return isADuration(node.left, scope) || isADuration(node.right, scope);
+  if (node.type !== "Identifier") return false;
+  const init = variableNamed(scope, node.name)?.defs[0]?.node?.init;
+  return Boolean(init) && isADuration(init, scope);
+};
+
+const isTimedBrowserWait = (node, scope) =>
+  node.arguments.some(
+    (argument) =>
+      argument.type === "ArrayExpression" &&
+      argument.elements[0]?.type === "Literal" &&
+      argument.elements[0].value === "wait" &&
+      isADuration(argument.elements[1], scope),
+  ) ||
+  (node.arguments[0]?.type === "Literal" &&
+    node.arguments[0].value === "wait" &&
+    isADuration(node.arguments[1], scope));
 
 const statementsOf = (body) =>
   body.type === "BlockStatement"
@@ -116,12 +148,21 @@ const isOnAFakeClock = (node, realClockInTheFile) => {
 
 const isATest = (filename) => /\.test\.(ts|tsx|mjs)$/.test(filename);
 
-const playtestWaits = (report) => ({
+const WATCH_WINDOW =
+  "A window a step measures is counted per file: a new one is a wait that must earn its place, so raise the file's count in watch-windows-baseline.json only for a duration the step itself measures or plays.";
+
+const watchWindows = (context) => ({
   CallExpression(node) {
-    if (isFixedWait(node.callee))
+    if (isNamed(node.callee, ["watchFor"])) context.report({ node, message: WATCH_WINDOW });
+  },
+});
+
+const playtestWaits = (report, scopeOf) => ({
+  CallExpression(node) {
+    if (isFixedWait(node.callee) || isTimedBrowserWait(node, scopeOf(node)))
       report(
         node,
-        "A fixed wait guesses how long the page takes, and a slower machine fails it: read until what the step needs shows, with readUntil (client-playtest/wait.mjs).",
+        "A fixed wait guesses how long the page takes, and a slower machine fails it: wait until what the step needs shows, with readUntil or waitFor (client-playtest/wait.mjs, proof-wait.mjs); a window whose length is what the step measures is watchFor.",
       );
   },
 });
@@ -148,15 +189,57 @@ const testWaits = (report) => {
 const noFixedWait = {
   create: (context) => {
     const report = (node, message) => context.report({ node, message });
-    return isATest(context.filename) ? testWaits(report) : playtestWaits(report);
+    return isATest(context.filename)
+      ? testWaits(report)
+      : playtestWaits(report, (node) => context.sourceCode.getScope(node));
   },
 };
 
+const countWatchWindows = { create: (context) => watchWindows(context) };
+
+const FIXED_WAIT_PLUGIN = { rules: { "no-fixed-wait": noFixedWait, "watch-window": countWatchWindows } };
+
 export const fixedWaitGuardConfigs = [
   {
-    files: [...PLAYTEST_SCRIPTS, ...TESTS],
+    files: SCRIPTS,
     ignores: ["apps/game/scripts/client-playtest/wait.mjs"],
-    plugins: { "fixed-wait": { rules: { "no-fixed-wait": noFixedWait } } },
+    plugins: { "fixed-wait": FIXED_WAIT_PLUGIN },
+    rules: { [WATCH_WINDOW_RULE]: "error" },
+  },
+  {
+    files: [...SCRIPTS, ...TESTS],
+    ignores: ["apps/game/scripts/client-playtest/wait.mjs", "apps/game/scripts/client-playtest/run-owner.mjs"],
+    plugins: { "fixed-wait": FIXED_WAIT_PLUGIN },
     rules: { [FIXED_WAIT_RULE]: "error" },
   },
 ];
+
+const PYTHON_WAIT =
+  "A fixed wait guesses how long something takes: poll for what the script needs, and keep a gap a rate limit asks for in the file's one pace().";
+
+const ownerOf = (lines, index) => {
+  const indent = lines[index].search(/\S/);
+  return lines
+    .slice(0, index)
+    .reverse()
+    .find((line) => /^\s*def\s/.test(line) && line.search(/\S/) < indent);
+};
+
+const PYTHON_PACES = "python-paces-baseline.json";
+
+export const findPythonFixedWaits = (repo, paces = readPaces(repo)) =>
+  globSync("apps/game/scripts/**/*.py", { cwd: repo }).flatMap((file) => {
+    const lines = readFileSync(resolve(repo, file), "utf8").split("\n");
+    const sleeps = lines.flatMap((line, index) =>
+      /\btime\.sleep\(/.test(line) && !/^\s*def pace\(/.test(ownerOf(lines, index) ?? "")
+        ? [`${file}:${index + 1} ${PYTHON_WAIT}`]
+        : [],
+    );
+    const calls = lines.filter((line) => /\bpace\(/.test(line) && !/^\s*def pace\(/.test(line)).length;
+    const budget = paces[file] ?? 0;
+    return calls > budget
+      ? [...sleeps, `${file} ${PYTHON_WAIT} It paces ${calls} times, over its count of ${budget} in ${PYTHON_PACES}.`]
+      : sleeps;
+  });
+
+const readPaces = (repo) => JSON.parse(readFileSync(resolve(repo, "apps/game/scripts", PYTHON_PACES), "utf8"));

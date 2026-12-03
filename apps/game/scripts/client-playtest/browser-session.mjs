@@ -5,6 +5,7 @@ import { join, relative } from "node:path";
 
 import { AGENT_BROWSER } from "../lib/agent-browser.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
+import { backOffSync, watchFor } from "./wait.mjs";
 
 const AGENT_BROWSER_RETRIES = 2;
 const AGENT_BROWSER_RETRY_DELAY_MS = 2_000;
@@ -92,11 +93,11 @@ export function createBrowserSession(session, { chromeArgs = [], executablePath,
     }
     let result = invoke(commandArgs);
     for (let retry = 1; retry <= NOT_LAUNCHED_RETRIES && neverLaunched(result); retry += 1) {
-      pause(NOT_LAUNCHED_RETRY_DELAY_MS);
+      backOffSync(NOT_LAUNCHED_RETRY_DELAY_MS);
       result = invoke(commandArgs);
     }
     for (let retry = 1; retry <= AGENT_BROWSER_RETRIES && isTransientFailure(commandArgs, result); retry += 1) {
-      pause(AGENT_BROWSER_RETRY_DELAY_MS * retry);
+      backOffSync(AGENT_BROWSER_RETRY_DELAY_MS * retry);
       result = invoke(commandArgs);
     }
     if (result.status !== 0 && !allowFailure) {
@@ -248,7 +249,6 @@ function neverLaunched(result) {
 }
 
 /** Blocks this synchronous runner between attempts. */
-const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 /** A busy machine times out CDP calls now and then; a read can be asked again, an action cannot. */
 function isTransientFailure(commandArgs, result) {
@@ -325,7 +325,7 @@ const touchEmulation = (width) => ({ enabled: width < DESKTOP_MIN_WIDTH, maxTouc
 export async function touchAt(devTools, offset, ms) {
   const [x, y] = screenPoint(offset);
   await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-  await new Promise((lifted) => setTimeout(lifted, ms));
+  await watchFor(ms);
   await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 

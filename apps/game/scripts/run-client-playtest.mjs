@@ -62,6 +62,7 @@ import {
 import { restorePasskeys } from "./client-playtest/passkeys.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
+import { readUntil, watchFor } from "./client-playtest/wait.mjs";
 import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 
 /**
@@ -598,7 +599,7 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     if (profiled) await startCpuProfile(devTools);
     attempt.played =
       (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, send, sessionMs })) ?? {};
-    await owner.sleep(step.settleMs);
+    await watchFor(step.watchMs, { pause: owner.sleep });
     if (profiled) attempt.played.cpuProfile = await writeCpuProfile(devTools, `${base}.cpuprofile`);
     browser.screenshot(screenshot);
     await devTools.send("HeapProfiler.collectGarbage");
@@ -795,14 +796,13 @@ async function signInAsPlayer({
   return signIn;
 }
 
-async function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
-  const startedAt = Date.now();
-  let snapshot = browser.read(ENTRY_SNAPSHOT_EXPRESSION);
-  while (!hasBootFinished(snapshot, game) && Date.now() - startedAt < timeoutMs) {
-    await owner.sleep(POLL_INTERVAL_MS);
-    snapshot = browser.read(ENTRY_SNAPSHOT_EXPRESSION);
-  }
-  return snapshot;
+function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
+  return readUntil(
+    () => browser.read(ENTRY_SNAPSHOT_EXPRESSION),
+    (snapshot) => hasBootFinished(snapshot, game),
+    timeoutMs,
+    { everyMs: POLL_INTERVAL_MS, pause: owner.sleep },
+  );
 }
 
 const hasBootFinished = (snapshot, game) =>

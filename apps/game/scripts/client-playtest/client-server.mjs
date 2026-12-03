@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Cancelled } from "./run-owner.mjs";
+import { readUntil } from "./wait.mjs";
 
 const GAME_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 // The build and preview tool. PLAYTEST_VITE_BIN stands another in, as the runner's tests do with a build that never ends.
@@ -75,13 +76,13 @@ export function assertPortFree(port) {
 
 /** Ready means our preview announced this port and still runs, and the port answers: never someone else's server. */
 async function waitUntilServed({ baseUrl, owner, port, preview, logPath }) {
-  const startedAt = Date.now();
-  while (!(preview.announced(port) && preview.child.exitCode === null && (await answers(baseUrl)))) {
+  const isServed = async () => {
     owner.throwIfCancelled();
     if (preview.child.exitCode !== null) throw new Error(`The preview server exited:\n${tail(logPath)}`);
-    if (Date.now() - startedAt > READY_TIMEOUT_MS) throw new Error(`The preview server did not answer on ${baseUrl}`);
-    await owner.sleep(READY_POLL_MS);
-  }
+    return preview.announced(port) && (await answers(baseUrl));
+  };
+  const served = await readUntil(isServed, Boolean, READY_TIMEOUT_MS, { everyMs: READY_POLL_MS, pause: owner.sleep });
+  if (!served) throw new Error(`The preview server did not answer on ${baseUrl}`);
 }
 
 /** Runs a process the owner holds; a cancel stops it at once instead of waiting for it to finish. */
@@ -129,9 +130,11 @@ function stopProcess(owned) {
   const { child } = owned;
   if (child.exitCode !== null || child.signalCode !== null) return Promise.resolve();
   return new Promise((resolveStop) => {
-    const kill = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
+    const grace = AbortSignal.timeout(STOP_GRACE_MS);
+    const kill = () => child.kill("SIGKILL");
+    grace.addEventListener("abort", kill);
     child.once("exit", () => {
-      clearTimeout(kill);
+      grace.removeEventListener("abort", kill);
       resolveStop();
     });
     child.kill("SIGTERM");

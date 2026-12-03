@@ -4,7 +4,7 @@ import { byteArray, hash, shortString } from "starknet";
 import { wordAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { nodeRpc } from "./node-rpc.mjs";
-import { readUntil, sleep } from "./wait.mjs";
+import { readUntil } from "./wait.mjs";
 
 const WALLET_PAGE = "/profile#wallet";
 const EXECUTE_PATH = "/auth/wallet/default/execute";
@@ -21,7 +21,7 @@ export const walletSendStep = {
   name: "wallet-send",
   fromWallet: true,
   opensPage: true,
-  settleMs: 0,
+  watchMs: 0,
   play: sendFromTheWallet,
   verify: ({ played }) => (played.held ? judgeHeldSend(played) : judgeSentSend(played)),
 };
@@ -243,7 +243,7 @@ async function landedReceipt(rpc, hash) {
     async () => (await nodeRpc(rpc, "starknet_getTransactionReceipt", [hash])).result ?? null,
     (read) => read?.finality_status === "ACCEPTED_ON_L2",
     LANDING_WAIT_MS,
-    { everyMs: POLL_MS * 5, pause: sleep },
+    { everyMs: POLL_MS * 5 },
   );
   return (
     receipt && {
@@ -312,7 +312,7 @@ const unitsOf = (amount, decimals) => {
 };
 
 async function until(read, timeoutMs = WAIT_MS) {
-  return (await readUntil(read, Boolean, timeoutMs, { everyMs: POLL_MS, pause: sleep })) || null;
+  return (await readUntil(read, Boolean, timeoutMs, { everyMs: POLL_MS })) || null;
 }
 
 function parsed(text) {

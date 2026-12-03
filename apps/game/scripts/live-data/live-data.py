@@ -36,6 +36,10 @@ RAW = os.path.join(os.getcwd(), "raw")
 PROFILES = "https://play.realms.party/api/profiles?accounts="
 
 
+def pace(seconds):
+    time.sleep(seconds)
+
+
 def get(url):
     # The edge refuses urllib's default agent with 403.
     request = urllib.request.Request(url, headers={"User-Agent": "curl/8"})
@@ -49,7 +53,7 @@ def get(url):
         except urllib.error.URLError:
             if attempt == 2:
                 raise
-        time.sleep(2)
+        pace(2)
 
 
 def save(folder, name, body):
@@ -250,7 +254,7 @@ def rpc_batch(url, calls):
         except (urllib.error.URLError, TimeoutError):
             if attempt == 2:
                 raise
-            time.sleep(2)
+            pace(2)
 
 
 def pull_chain(folder, base, first_block, last_block):
@@ -273,7 +277,7 @@ def pull_chain(folder, base, first_block, last_block):
             [("starknet_getBlockWithTxHashes", [{"block_number": n}]) for n in range(start, min(start + 32, last_block + 1))],
         )
         hashes += [(b["block_number"], b["timestamp"], h) for b in blocks if b for h in b["transactions"]]
-        time.sleep(0.1)
+        pace(0.1)
     out = []
     for start in range(0, len(hashes), 32):
         chunk = hashes[start : start + 32]
@@ -289,7 +293,7 @@ def pull_chain(folder, base, first_block, last_block):
                     "events": len((receipt or {}).get("events") or []),
                 }
             )
-        time.sleep(0.1)
+        pace(0.1)
     cache["transactions"] += out
     cache["scanned_through"] = max(cache["scanned_through"], last_block)
     with open(cache_path + ".part", "w") as f:
@@ -975,7 +979,7 @@ def lag(samples="10", gap="30", base="https://herald.realms.party"):
         chain = rpc_batch(rpc, [("starknet_blockNumber", [])])[0]
         print(f"{datetime.now(UTC):%Y-%m-%dT%H:%M:%SZ} herald {herald} chain {chain} lag {chain - herald}", flush=True)
         if n + 1 < int(samples):
-            time.sleep(int(gap))
+            pace(int(gap))
 
 
 if __name__ == "__main__":

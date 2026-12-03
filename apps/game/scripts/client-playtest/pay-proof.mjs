@@ -47,8 +47,6 @@ const EVM_WALLET = { name: "MetaMask", rdns: "io.metamask" };
 const WALLET_NAMES = { evm: EVM_WALLET.name, solana: PROOF_WALLET };
 const PRIVY_WALLET_BUTTON = "#privy-modal-content button";
 
-const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const base58 = (bytes) => {
   let value = 0n;
   for (const byte of bytes) value = (value << 8n) + BigInt(byte);
@@ -179,7 +177,7 @@ const walletScript = (wallets) => `(() => {
 })()`;
 
 async function answerWalletRequests(browser, wallets, walletName, deadline, stages) {
-  while (Date.now() < deadline) {
+  const answerNextRequest = async () => {
     if (stages.marks.walletChosen === undefined && clickContaining(browser, PRIVY_WALLET_BUTTON, walletName))
       stages.mark("walletChosen");
     const asked = browser.read(`window.__proofWallet?.take() ?? "[]"`) ?? [];
@@ -196,9 +194,9 @@ async function answerWalletRequests(browser, wallets, walletName, deadline, stag
         return { kind: request.kind, request: request.payload, error: String(error) };
       }
     }
-    await pause(POLL_MS);
-  }
-  return null;
+    return null;
+  };
+  return until(answerNextRequest, deadline);
 }
 
 const sendEvm = (wallets, tx) =>
@@ -268,7 +266,7 @@ const clickContaining = (browser, selector, text) =>
   })())`);
 
 async function until(read, deadline) {
-  return (await readUntil(read, Boolean, deadline - Date.now(), { everyMs: POLL_MS, pause })) || null;
+  return (await readUntil(read, Boolean, deadline - Date.now(), { everyMs: POLL_MS })) || null;
 }
 
 const fragmentsBalance = (browser) =>
@@ -497,7 +495,7 @@ async function capturePurchases({ browser, extraScreenshot }) {
 
 export const purchasesStep = {
   name: "purchases-and-rewards",
-  settleMs: 0,
+  watchMs: 0,
   play: capturePurchases,
   verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
 };
@@ -540,14 +538,14 @@ async function captureLabPayPicker({ browser, extraScreenshot }) {
 
 export const labPayPickerStep = {
   name: "starknet-pay-picker",
-  settleMs: 0,
+  watchMs: 0,
   play: captureLabPayPicker,
   verify: ({ played }) => (played.failed ? failed(played.failed, played) : completed(played)),
 };
 
 export const holdingsStep = {
   name: "read-holdings",
-  settleMs: 0,
+  watchMs: 0,
   play: readHoldings,
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
@@ -561,7 +559,7 @@ export const payProofStep = ({ rail, symbol, buys = "fragments", inSeason = fals
   const purchase = PURCHASES[buys];
   return {
     name: `${purchase.name}-in-${symbol.toLowerCase()}`,
-    settleMs: 0,
+    watchMs: 0,
     play: (context) => payWithProofWallet(context, { rail, symbol, purchase, inSeason }),
     verify: ({ played }) => {
       if (played.blocked) return blocked(played.blocked, played);

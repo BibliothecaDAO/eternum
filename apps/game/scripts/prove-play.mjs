@@ -4,11 +4,11 @@ import { fileURLToPath } from "node:url";
 
 import { GAME_TASKS } from "./game-tasks.mjs";
 import { proveGame } from "./prove-play-game.mjs";
-import { clickAsPlayer, pathOf, runProof, sleep, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST } from "./proof-wait.mjs";
+import { clickAsPlayer, pathOf, readUntil, runProof, waitFor } from "./prove-run.mjs";
 
 const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
 const LAB_SCREENS = ["first-visit", "home", "no-realm", "season-over"];
-const SETTLE_MS = 1500;
 const READY_TIMEOUT_MS = 20_000;
 const PRESS_TIMEOUT_MS = 5_000;
 /** shell/play/seen-results.ts's storage key. */
@@ -127,7 +127,7 @@ const openState = async (b, state) => {
   b.evaluate(`localStorage.removeItem(${JSON.stringify(SEEN_RESULTS_KEY)})`);
   b.run("open", state.url, "--ignore-https-errors");
   const ready = await waitFor(b, READY, READY_TIMEOUT_MS);
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_TIMEOUT_MS);
   return ready;
 };
 
@@ -145,14 +145,12 @@ const press = async (b, { selector, word, expected }) => {
   const before = b.url();
   const missed = clickAsPlayer(b, selector);
   if (missed) return { word, status: "failed", reason: missed };
-  const until = Date.now() + PRESS_TIMEOUT_MS;
-  let after = b.url();
-  let connect = false;
-  while (after === before && !connect && Date.now() < until) {
-    await sleep(200);
-    after = b.url();
-    connect = b.evaluate(CONNECT_OPEN) === true;
-  }
+  const { after, connect } = await readUntil(
+    () => ({ after: b.url(), connect: b.evaluate(CONNECT_OPEN) === true }),
+    (seen) => seen.after !== before || seen.connect,
+    PRESS_TIMEOUT_MS,
+    { everyMs: 200 },
+  );
   return judge(word, expected, before, after, connect);
 };
 

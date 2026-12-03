@@ -9,7 +9,7 @@ const TRANSFER = '[role="dialog"][aria-label="Transfer"]';
 export const ECONOMY_STEPS = [
   {
     name: "produce-knights",
-    settleMs: 500,
+    watchMs: 0,
     play: async ({ browser, owner }) => {
       browser.click("Production");
       await until(owner, () => browser.read(`Boolean(document.querySelector('${PRODUCTION}'))`));
@@ -44,7 +44,7 @@ export const ECONOMY_STEPS = [
   },
   {
     name: "send-wheat-and-read-arrival",
-    settleMs: 500,
+    watchMs: 0,
     play: async ({ browser, owner }) => {
       browser.run(["click", `${PRODUCTION} button[aria-label="Close"]`]);
       browser.click("Transfer");

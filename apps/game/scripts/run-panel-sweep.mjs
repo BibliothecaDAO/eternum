@@ -20,6 +20,8 @@ import {
   viewportForm,
 } from "./client-playtest/panel-sweep-audit.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
+import { readUntil } from "./client-playtest/wait.mjs";
+import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
@@ -29,7 +31,7 @@ const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
 const SHEET_WAIT_MS = 6_000;
-const SETTLE_MS = 500;
+const TAP_ANSWER_MS = 900;
 const SITE_MODEL_BELOW_PLATE = 65;
 const NEIGHBOUR_RING = [
   [0, -75],
@@ -46,8 +48,9 @@ const NEIGHBOUR_RING = [
   [-65, -70],
 ];
 
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-
+const HUD_DRAWN = `document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]') !== null`;
+const SHEET_LABEL = `document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null`;
+const ARMY_PICKED = `window.__eternumMapSelection?.army != null && document.querySelector("[data-picked-army], [data-kit-sheet]") !== null`;
 export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   let target = "local";
   let baseUrl = null;
@@ -101,15 +104,17 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   };
 }
 
-async function waitUntil(readFn, predicate, timeoutMs, intervalMs = 150) {
-  const deadline = Date.now() + timeoutMs;
-  let latest = null;
-  while (Date.now() <= deadline) {
-    latest = readFn();
-    if (predicate(latest)) return latest;
-    await sleep(intervalMs);
-  }
-  return latest;
+function waitForPage(browser, expression, timeoutMs) {
+  return readUntil(() => browser.read(`JSON.stringify(Boolean(${expression}))`), Boolean, timeoutMs, { everyMs: 120 });
+}
+
+function waitForPanelSettled(browser, selector) {
+  browser.read(`JSON.stringify(${SETTLE_RESET})`);
+  return waitForPage(browser, settledPage("true", selector), SHEET_WAIT_MS);
+}
+
+function waitForArmyPicked(browser) {
+  return waitForPage(browser, ARMY_PICKED, SHEET_WAIT_MS);
 }
 
 function dismissTutorial(browser) {
@@ -124,43 +129,35 @@ function dismissTutorial(browser) {
 }
 
 async function waitForPlayableMap(browser) {
-  const ready = await waitUntil(
+  const ready = await readUntil(
     () =>
       browser.read(`JSON.stringify({
         playable: (window.__eternumGameEntryTimeline ?? []).some((m) => m.name === "world-interactive"),
-        hasHud: Boolean(document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]')),
+        hasHud: ${HUD_DRAWN},
       })`),
     (state) => Boolean(state?.playable && state?.hasHud),
     PLAYABLE_WAIT_MS,
-    250,
+    { everyMs: 250 },
   );
-  if (ready?.hasHud) {
-    await sleep(800);
-    dismissTutorial(browser);
-    await sleep(300);
-  }
+  if (ready?.hasHud) dismissTutorial(browser);
   return Boolean(ready?.hasHud);
 }
 
 async function waitForSelector(browser, selector, timeoutMs = SHEET_WAIT_MS) {
-  return waitUntil(
-    () =>
-      browser.read(`JSON.stringify((() => {
-        const nodes = [...document.querySelectorAll(${JSON.stringify(selector)})];
-        return nodes.some((el) => {
-          const style = getComputedStyle(el);
-          const rect = el.getBoundingClientRect();
-          return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width >= 1 && rect.height >= 1;
-        });
-      })())`),
-    Boolean,
+  return waitForPage(
+    browser,
+    `[...document.querySelectorAll(${JSON.stringify(selector)})].some((el) => {
+      const style = getComputedStyle(el);
+      const rect = el.getBoundingClientRect();
+      return style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0 && rect.width >= 1 && rect.height >= 1;
+    })`,
     timeoutMs,
-    120,
   );
 }
 
-function closeOpenSurfaces(browser) {
+async function closeOpenSurfaces(browser) {
   for (let i = 0; i < 3; i += 1) browser.press("Escape");
+  await waitForPage(browser, `document.querySelector("[data-kit-sheet]") === null`, SHEET_WAIT_MS);
 }
 
 function clickElementByExpression(browser, matcherJs) {
@@ -177,8 +174,7 @@ function clickElementByExpression(browser, matcherJs) {
 }
 
 async function openArmySheet(browser, viewportKey) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
     `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) => {
@@ -187,8 +183,8 @@ async function openArmySheet(browser, viewportKey) {
     })`,
   );
   if (!picked) return false;
-  await sleep(450);
   if (viewportForm(viewportKey) === "phone") {
+    await waitForArmyPicked(browser);
     const alreadyOpen = await waitForSelector(browser, "[data-kit-sheet]", 600);
     if (!alreadyOpen) {
       clickElementByExpression(
@@ -201,8 +197,7 @@ async function openArmySheet(browser, viewportKey) {
 }
 
 async function openRealmSurface(browser, viewportKey) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
     return waitForSelector(browser, "section[aria-label='Realm']", SHEET_WAIT_MS);
   }
@@ -211,8 +206,7 @@ async function openRealmSurface(browser, viewportKey) {
 }
 
 async function openPlaceSurface(browser, target, viewportKey, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
     if (target === "Chat") {
       clickElementByExpression(browser, `() => document.querySelector('button[aria-label="Chat strip"]')`);
@@ -243,20 +237,18 @@ async function openPlaceSurface(browser, target, viewportKey, selector) {
   return waitForSelector(browser, selector, SHEET_WAIT_MS);
 }
 
-async function openUrl(browser, url) {
+function openUrl(browser, url) {
   browser.run(["open", "about:blank"], { allowFailure: true });
-  await sleep(100);
   try {
     browser.run(["open", url]);
   } catch (error) {
     if (!String(error.message).includes("ERR_ABORTED")) throw error;
-    await sleep(800);
   }
 }
 
 async function openShopConfirm(browser, viewportKey, selector) {
   if (!(await openShopSheet(browser, viewportKey, "[data-shop-vault]"))) return false;
-  await sleep(SETTLE_MS);
+  await waitForSelector(browser, '[data-shop-vault] [data-offer-buy="seal"]');
   const asked = clickElementByExpression(
     browser,
     `() => {
@@ -266,7 +258,7 @@ async function openShopConfirm(browser, viewportKey, selector) {
     }`,
   );
   if (!asked || !(await waitForSelector(browser, selector, SHEET_WAIT_MS))) return false;
-  return waitUntil(() => browser.read(buttonsUnderATap(selector)), Boolean, SHEET_WAIT_MS);
+  return readUntil(() => browser.read(buttonsUnderATap(selector)), Boolean, SHEET_WAIT_MS, { everyMs: 150 });
 }
 
 const buttonsUnderATap = (selector) => `JSON.stringify((() => {
@@ -279,8 +271,7 @@ const buttonsUnderATap = (selector) => `JSON.stringify((() => {
 })())`;
 
 async function openShopSheet(browser, viewportKey, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   if (viewportForm(viewportKey) === "desktop") {
     const opened = clickElementByExpression(
       browser,
@@ -293,7 +284,7 @@ async function openShopSheet(browser, viewportKey, selector) {
     if (!opened) return false;
   } else {
     browser.tapPlace("Menu");
-    await sleep(400);
+    await waitForSelector(browser, 'section[aria-label="Menu"]');
     const opened = clickElementByExpression(
       browser,
       `() => [...document.querySelectorAll('section[aria-label="Menu"] button')].find((b) =>
@@ -306,8 +297,7 @@ async function openShopSheet(browser, viewportKey, selector) {
 }
 
 async function openDeploySheet(browser, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   const clicked = clickElementByExpression(
     browser,
     `() => [...document.querySelectorAll('nav[aria-label="Armies"] button, button')].find((b) => {
@@ -320,8 +310,7 @@ async function openDeploySheet(browser, selector) {
 }
 
 async function openTodaySheet(browser, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   const clicked = clickElementByExpression(
     browser,
     `() => document.querySelector('button[aria-label="Today"], .frontier-bar__day button, button[aria-label^="Day "]')`,
@@ -347,8 +336,7 @@ async function openSpireSheet(browser, viewportKey, selector) {
 }
 
 async function pickFirstArmy(browser, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   const picked = clickElementByExpression(
     browser,
     `() => [...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].find((b) =>
@@ -375,21 +363,20 @@ function plateOffset(browser, selector, belowPlate = SITE_MODEL_BELOW_PLATE) {
 
 async function tapPlateUntilSheet(browser, plateSelector, sheetSelector, fallbackOffsets = []) {
   for (const below of [45, 65, 25, 85, 0]) {
-    const offset = await waitUntil(() => plateOffset(browser, plateSelector, below), Boolean, 1_500, 150);
+    const offset = await readUntil(() => plateOffset(browser, plateSelector, below), Boolean, 1_500, { everyMs: 150 });
     if (!offset) continue;
     browser.tap(offset);
-    if (await waitForSelector(browser, sheetSelector, 900)) return true;
+    if (await waitForSelector(browser, sheetSelector, TAP_ANSWER_MS)) return true;
   }
   for (const offset of fallbackOffsets) {
     browser.tap(offset);
-    if (await waitForSelector(browser, sheetSelector, 900)) return true;
+    if (await waitForSelector(browser, sheetSelector, TAP_ANSWER_MS)) return true;
   }
   return false;
 }
 
 async function openStructureByPlate(browser, entityId, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(300);
+  await closeOpenSurfaces(browser);
   const plateSelector = `.mp-at[data-key="structure:${entityId}"], .mp-at[data-key$=":${entityId}"]`;
   return tapPlateUntilSheet(browser, plateSelector, selector, [
     [0, -40],
@@ -399,8 +386,7 @@ async function openStructureByPlate(browser, entityId, selector) {
 }
 
 async function openDeepSite(browser, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(500);
+  await closeOpenSurfaces(browser);
   return tapPlateUntilSheet(browser, `.mp-at[data-key^="deep-site:"]`, selector, [
     [0, 0],
     [0, 30],
@@ -409,8 +395,7 @@ async function openDeepSite(browser, selector) {
 }
 
 async function openNeighborSheet(browser, { label, anySheet }) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   const selectArmy = () =>
     clickElementByExpression(
       browser,
@@ -419,56 +404,49 @@ async function openNeighborSheet(browser, { label, anySheet }) {
       )`,
     );
   selectArmy();
-  await sleep(600);
-  const armyLabel = browser.read(
-    `JSON.stringify(document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null)`,
-  );
-  const armyOffset = await waitUntil(
-    () => plateOffset(browser, `.mp-at[data-key^="army:"]`),
-    Boolean,
-    SHEET_WAIT_MS,
-    200,
-  );
+  await waitForArmyPicked(browser);
+  const armyLabel = browser.read(`JSON.stringify(${SHEET_LABEL})`);
+  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+    everyMs: 200,
+  });
   if (!armyOffset) return false;
   for (const [dx, dy] of NEIGHBOUR_RING) {
     browser.tap([armyOffset[0] + dx, armyOffset[1] + dy]);
-    await sleep(350);
-    const openLabel = browser.read(
-      `JSON.stringify(document.querySelector('[data-kit-sheet]')?.getAttribute('aria-label') ?? null)`,
+    const openLabel = await readUntil(
+      () => browser.read(`JSON.stringify(${SHEET_LABEL})`),
+      (shown) => shown !== armyLabel,
+      TAP_ANSWER_MS,
+      { everyMs: 120 },
     );
     if (!openLabel || openLabel === armyLabel) {
       if (!openLabel) {
         selectArmy();
-        await sleep(300);
+        await waitForArmyPicked(browser);
       }
       continue;
     }
     if (label && openLabel === label) return true;
     if (anySheet) return true;
     selectArmy();
-    await sleep(250);
+    await waitForArmyPicked(browser);
   }
   return false;
 }
 
 async function openReinforceSheet(browser, devTools, viewportKey, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(300);
-  const realmOffset = await waitUntil(
+  await closeOpenSurfaces(browser);
+  const realmOffset = await readUntil(
     () => plateOffset(browser, `.mp-at[data-key="structure:7"]`),
     Boolean,
     SHEET_WAIT_MS,
-    200,
+    { everyMs: 200 },
   );
-  const armyOffset = await waitUntil(
-    () => plateOffset(browser, `.mp-at[data-key^="army:"]`),
-    Boolean,
-    SHEET_WAIT_MS,
-    200,
-  );
+  const armyOffset = await readUntil(() => plateOffset(browser, `.mp-at[data-key^="army:"]`), Boolean, SHEET_WAIT_MS, {
+    everyMs: 200,
+  });
   if (!realmOffset || !armyOffset) return false;
   browser.tap(realmOffset);
-  await sleep(400);
+  await waitForPage(browser, "window.__eternumMapSelection?.structure?.id === 7", SHEET_WAIT_MS);
   if (viewportForm(viewportKey) === "phone") {
     await touchAt(devTools, armyOffset, 700);
   } else {
@@ -478,8 +456,7 @@ async function openReinforceSheet(browser, devTools, viewportKey, selector) {
 }
 
 async function triggerArmyLostSheet(browser, selector) {
-  closeOpenSurfaces(browser);
-  await sleep(200);
+  await closeOpenSurfaces(browser);
   const selectArmy = () =>
     clickElementByExpression(
       browser,
@@ -488,7 +465,7 @@ async function triggerArmyLostSheet(browser, selector) {
       )`,
     );
   selectArmy();
-  await sleep(600);
+  await waitForArmyPicked(browser);
   const openedSite =
     (await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]])) ||
     (await openNeighborSheet(browser, { anySheet: true }));
@@ -501,7 +478,7 @@ async function triggerArmyLostSheet(browser, selector) {
   );
   if (!attacked) {
     selectArmy();
-    await sleep(400);
+    await waitForArmyPicked(browser);
     await tapPlateUntilSheet(browser, `.mp-at[data-key$=":711"]`, "[data-kit-sheet]", [[70, 0]]);
     attacked = clickElementByExpression(
       browser,
@@ -617,9 +594,9 @@ async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewpor
     if (lead.local.kind === "route") {
       const url = buildRouteUrl(baseUrl, lead.local, viewportKey);
       const waitTarget = lead.waitFor ?? lead.selector;
-      await openUrl(browser, url);
+      openUrl(browser, url);
       const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
-      await sleep(SETTLE_MS);
+      if (opened) await waitForPanelSettled(browser, lead.selector);
       results.push(
         opened
           ? await captureAndAudit(browser, lead, viewportKey, "lab", outDir)
@@ -635,7 +612,7 @@ async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewpor
       continue;
     }
     const url = `${baseUrl}/lab/game?scenario=${encodeURIComponent(lead.local.scenario)}&rendererMode=${RENDERER_MODE}`;
-    await openUrl(browser, url);
+    openUrl(browser, url);
     const playable = await waitForPlayableMap(browser);
     for (const entry of group) {
       if (!playable) {
@@ -665,7 +642,7 @@ async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewpor
         );
         continue;
       }
-      if (entry.id !== "army-lost") await sleep(SETTLE_MS);
+      if (entry.id !== "army-lost") await waitForPanelSettled(browser, entry.selector);
       results.push(await captureAndAudit(browser, entry, viewportKey, "lab", outDir));
     }
   }
@@ -673,17 +650,21 @@ async function sweepLocalViewport({ browser, devTools, baseUrl, entries, viewpor
 }
 
 async function enterDevGameIfNeeded(browser, devUrl) {
-  await openUrl(browser, devUrl);
-  await sleep(2_500);
-  const onMap = await waitUntil(
+  openUrl(browser, devUrl);
+  await waitForPage(
+    browser,
+    `document.querySelector("[data-surface='shell']") !== null || ${HUD_DRAWN}`,
+    ROUTE_WAIT_MS,
+  );
+  const onMap = await readUntil(
     () =>
       browser.read(`JSON.stringify({
         inGame: /\\/g\\/[^/]+\\/[^/]+\\/(map|hex)/.test(location.pathname),
-        hasHud: Boolean(document.querySelector('nav[aria-label="Armies"], .frontier-bar, [data-frontier-rail]')),
+        hasHud: ${HUD_DRAWN},
       })`),
     (s) => Boolean(s?.inGame && s?.hasHud),
     6_000,
-    250,
+    { everyMs: 250 },
   );
   if (onMap?.hasHud) {
     dismissTutorial(browser);
@@ -710,10 +691,10 @@ async function sweepDevViewport({ browser, devTools, devUrl, fallbackBaseUrl, en
   for (const entry of routeEntries) {
     const url = buildRouteUrl(devUrl, entry.dev, viewportKey);
     const waitTarget = entry.waitFor ?? entry.selector;
-    await openUrl(browser, url);
+    openUrl(browser, url);
     const opened = await waitForSelector(browser, waitTarget, ROUTE_WAIT_MS);
-    await sleep(SETTLE_MS);
     if (opened) {
+      await waitForPanelSettled(browser, entry.selector);
       results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
     } else if (fallbackBaseUrl) {
       fallbackEntries.push(entry);
@@ -737,9 +718,9 @@ async function sweepDevViewport({ browser, devTools, devUrl, fallbackBaseUrl, en
       let opened = false;
       if (entered) {
         opened = await performAction(browser, devTools, entry.dev, viewportKey, entry.selector);
-        await sleep(SETTLE_MS);
       }
       if (opened) {
+        await waitForPanelSettled(browser, entry.selector);
         results.push(await captureAndAudit(browser, entry, viewportKey, "dev", outDir));
       } else if (fallbackBaseUrl) {
         fallbackEntries.push(entry);

@@ -68,7 +68,7 @@
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { clickAsPlayer, runProof, sleep, waitFor } from "./prove-run.mjs";
+import { clickAsPlayer, runProof, settle, waitFor } from "./prove-run.mjs";
 
 const READY_MS = 30_000;
 /** Desktop sizes down to the shortest a laptop shows: the rail must hold at each. */
@@ -84,7 +84,7 @@ const RAIL_CLOSED_SIZES = [
   ["1920", "1080"],
   ["1280", "720"],
 ];
-const SETTLE_MS = 1_500;
+const changed = (expression, before) => `JSON.stringify(${expression}) !== ${JSON.stringify(JSON.stringify(before))}`;
 
 /** The open pane: its box, its composer's, and the one element inside it that scrolls the history. */
 const OPEN = `(() => {
@@ -108,6 +108,11 @@ const OPEN = `(() => {
     scrollHeight: scroller?.scrollHeight ?? null,
     clientHeight: scroller?.clientHeight ?? null,
   };
+})()`;
+
+const PANE_SCROLLER = `(() => {
+  const pane = document.querySelector('[data-lab="chat"] section[aria-label="Chat"]');
+  return pane && [...pane.querySelectorAll("*")].find((element) => /(auto|scroll)/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight + 1);
 })()`;
 
 /** The strip: the column, the button, its words and its unread count. */
@@ -233,6 +238,15 @@ const scrollHistoryTo = (top) => `(() => {
   return Math.round(scroller.scrollTop);
 })()`;
 
+const arrived = (before) => `(() => {
+  const history = ${HISTORY};
+  return history.newest !== ${JSON.stringify(before)} && (history.newestInView || history.jump);
+})()`;
+const JUMPED = `(() => {
+  const history = ${HISTORY};
+  return !history.jump && history.top === history.furthest;
+})()`;
+
 /** Opening from the strip: the first frame drawn shows the newest message, and no later frame moves the history. */
 const openingChecks = (frames) => [
   {
@@ -275,17 +289,18 @@ const proveOpening = async (b, out, records, baseUrl, viewport) => {
   record.checks.push(...openingChecks(frames));
   b.run("screenshot", join(out, `opened-${size}.png`));
 
+  const newestBefore = b.evaluate(HISTORY).newest;
   clickAsPlayer(b, '[data-lab="arrive"]');
-  await sleep(500);
+  await settle(b, arrived(newestBefore));
   const atNewest = b.evaluate(HISTORY);
   const readAt = b.evaluate(scrollHistoryTo(400));
-  await sleep(300);
+  await settle(b);
   clickAsPlayer(b, '[data-lab="arrive"]');
-  await sleep(500);
+  await settle(b, arrived(atNewest.newest));
   const scrolledUp = b.evaluate(HISTORY);
   b.run("screenshot", join(out, `scrolled-up-arrival-${size}.png`));
   clickAsPlayer(b, '[aria-label="New messages"]');
-  await sleep(500);
+  await settle(b, JUMPED);
   const jumped = b.evaluate(HISTORY);
   b.run("screenshot", join(out, `jumped-${size}.png`));
   record.measures = { ...record.measures, atNewest, readAt, scrolledUp, jumped };
@@ -452,13 +467,13 @@ const proveMentions = async (b, out, record, phone) => {
   const opened = clickAsPlayer(b, COMPOSER);
   record.presses.push({ press: "the composer", status: opened ?? "led" });
   b.run("type", COMPOSER, "@");
-  await sleep(300);
+  await settle(b, `(${LIST}).names.length > 0`);
   record.measures.all = b.evaluate(LIST);
   record.checks.push(...listChecks(record.measures.all, FIRST_SIX, phone));
   b.run("screenshot", join(out, `mentions-list-${tag}.png`));
 
   b.run("type", COMPOSER, "c");
-  await sleep(300);
+  await settle(b, changed(`(${LIST}).names`, record.measures.all.names));
   record.measures.narrowed = b.evaluate(LIST);
   record.checks.push(...listChecks(record.measures.narrowed, ["Caradoc", "Corwin"], phone));
 
@@ -475,7 +490,7 @@ const proveMentions = async (b, out, record, phone) => {
     b.run("press", "Enter");
     record.presses.push({ press: "ArrowDown, Enter", status: "led" });
   }
-  await sleep(300);
+  await settle(b, `(${LIST}).names.length === 0`);
   record.measures.picked = b.evaluate(LIST);
   record.checks.push(
     {
@@ -485,9 +500,10 @@ const proveMentions = async (b, out, record, phone) => {
     { check: "the keyboard stays in the field", ok: record.measures.picked.focused === true },
   );
 
+  const lastBefore = b.evaluate(LAST);
   b.run("type", COMPOSER, "hold the gate");
   b.run("press", "Enter");
-  await sleep(500);
+  await settle(b, changed(LAST, lastBefore));
   record.measures.sent = b.evaluate(LAST);
   record.checks.push({
     check: "the message sent comes back drawn with its mention",
@@ -559,7 +575,7 @@ const provePlaces = async (b, out, record, phone) => {
 
   const pressed = clickAsPlayer(b, '[data-lab="chat"] button[aria-label="Share selected place"]');
   record.presses.push({ press: "the place button", status: pressed ?? "led" });
-  await sleep(300);
+  await settle(b, `(${PLACES}).picked !== null`);
   record.measures.picked = b.evaluate(PLACES).picked;
   record.checks.push({
     check: "the selected realm goes over the field, named and painted as in the room",
@@ -569,7 +585,7 @@ const provePlaces = async (b, out, record, phone) => {
 
   b.run("type", COMPOSER, "hold here");
   b.run("press", "Enter");
-  await sleep(500);
+  await settle(b, changed(`(${PLACES}).last`, record.measures.history.last));
   record.measures.sent = b.evaluate(PLACES);
   record.checks.push(
     {
@@ -639,8 +655,11 @@ const openAldricCard = `(() => {
   name.click();
   return true;
 })()`;
+const ALDRIC_SHOWN = `[...document.querySelectorAll(${JSON.stringify(ALDRIC_NAME)})].some((button) => button.textContent === "Aldric")`;
+const cardButton = (words) =>
+  `[...document.querySelectorAll('[data-lab="chat"] [data-player-card] button')].find((b) => b.textContent === ${JSON.stringify(words)})`;
 const cardPress = (words) => `(() => {
-  const button = [...document.querySelectorAll('[data-lab="chat"] [data-player-card] button')].find((b) => b.textContent === ${JSON.stringify(words)});
+  const button = ${cardButton(words)};
   if (!button) return false;
   button.click();
   return true;
@@ -663,7 +682,7 @@ const proveCard = async (b, out, record, phone) => {
     return true;
   })()`);
   record.presses.push({ press: "Aldric's name", status: opened ? "led" : "missing" });
-  await sleep(400);
+  await settle(b, `(${CARD}).card !== null`);
   const open = b.evaluate(CARD);
   record.measures.open = open;
   const words = (open.card?.buttons ?? []).map((button) => button.words);
@@ -686,7 +705,7 @@ const proveCard = async (b, out, record, phone) => {
   b.run("screenshot", join(out, `card-${tag}.png`));
 
   record.presses.push({ press: "Mute", status: b.evaluate(cardPress("Mute")) ? "led" : "missing" });
-  await sleep(300);
+  await settle(b, changed(`(${CARD}).aldric`, open.aldric));
   record.measures.muted = b.evaluate(CARD);
   record.checks.push({
     check: "muted, his messages read as his name and muted, the card offering Unmute",
@@ -699,7 +718,7 @@ const proveCard = async (b, out, record, phone) => {
 
   // Muted, he stands in Messages under Muted, with Unmute: reachable wherever he last wrote, or never wrote in a room.
   record.presses.push({ press: "Messages", status: b.evaluate(chatTab("Messages")) ? "led" : "missing" });
-  await sleep(300);
+  await settle(b, `(${MUTED_GROUP}).words !== null`);
   record.measures.mutedGroup = b.evaluate(MUTED_GROUP);
   const group = record.measures.mutedGroup;
   record.checks.push({
@@ -712,12 +731,12 @@ const proveCard = async (b, out, record, phone) => {
   });
   b.run("screenshot", join(out, `card-muted-messages-${tag}.png`));
   record.presses.push({ press: "Global", status: b.evaluate(chatTab("Global")) ? "led" : "missing" });
-  await sleep(300);
+  await settle(b, ALDRIC_SHOWN);
   record.presses.push({ press: "Aldric's name, again", status: b.evaluate(openAldricCard) ? "led" : "missing" });
-  await sleep(300);
+  await settle(b, `${cardButton("Unmute")} !== undefined`);
 
   record.presses.push({ press: "Unmute", status: b.evaluate(cardPress("Unmute")) ? "led" : "missing" });
-  await sleep(300);
+  await settle(b, changed(`(${CARD}).aldric`, record.measures.muted.aldric));
   record.measures.unmuted = b.evaluate(CARD);
   record.checks.push({
     check: "unmuted, his messages read again",
@@ -725,7 +744,7 @@ const proveCard = async (b, out, record, phone) => {
   });
 
   record.presses.push({ press: "Message", status: b.evaluate(cardPress("Message")) ? "led" : "missing" });
-  await sleep(300);
+  await settle(b, changed(`(${CARD}).conversation`, record.measures.unmuted.conversation));
   record.measures.written = b.evaluate(CARD);
   record.checks.push({
     check: "Message opens his conversation",
@@ -837,7 +856,7 @@ const open = async (b, url, viewport) => {
   b.run("set", "viewport", ...viewport);
   b.run("open", url, "--ignore-https-errors");
   const ready = await waitFor(b, `document.querySelector('[aria-label="Chat strip"]') !== null`, READY_MS);
-  await sleep(SETTLE_MS);
+  if (ready) await settle(b);
   return ready;
 };
 
@@ -871,7 +890,7 @@ const openApp = async (b, url, viewport, ready) => {
   b.run("set", "viewport", ...viewport);
   b.run("open", url, "--ignore-https-errors");
   const shown = await waitFor(b, ready, READY_MS);
-  await sleep(SETTLE_MS);
+  if (shown) await settle(b);
   return shown;
 };
 const pressTab = (words) => `(() => {
@@ -885,7 +904,7 @@ const pressTab = (words) => `(() => {
 const proveAppPane = async (b, out, record) => {
   const press = clickAsPlayer(b, APP_CHAT_PLACE);
   record.presses.push({ press: "Chat, in the bar", status: press === null ? "led" : press });
-  await sleep(600);
+  await settle(b, `document.querySelector('section[aria-label="Chat"]') !== null`);
   const open = b.evaluate(APP_CHAT);
   record.measures = { open };
   record.checks.push(
@@ -908,7 +927,7 @@ const proveAppPane = async (b, out, record) => {
   );
   b.run("screenshot", join(out, "app-chat-pane.png"));
   b.run("press", "Escape");
-  await sleep(300);
+  await settle(b, `(${APP_CHAT}).chat === null`);
   record.measures.closed = b.evaluate(APP_CHAT);
   record.checks.push({ check: "Escape closes the pane", ok: record.measures.closed.chat === null });
 };
@@ -1062,18 +1081,21 @@ const proveSheetKeyboard = async (b, out, record, page) => {
   if (page.pan) b.evaluate(`window.__pan(${page.pan})`);
   b.evaluate(`window.__keyboard(${page.keyboard})`);
   if (page.pan) {
-    await sleep(300);
+    await settle(b);
     b.evaluate("window.__pan(0)");
   }
-  await sleep(500);
+  await settle(b);
   b.run("type", SHEET_FIELD, "100");
-  await sleep(300);
+  await settle(b);
   const open = b.evaluate(SHEET_VIEW);
   // The confirm as a player reaches it: the sheet's body scrolled to it, as a finger scrolls it.
   b.evaluate(
     `(() => { document.querySelector('.ui-sheet button[type="submit"]')?.scrollIntoView({ block: "nearest" }); return true; })()`,
   );
-  await sleep(200);
+  await settle(
+    b,
+    `(() => { const view = ${SHEET_VIEW}; return view.confirm !== null && view.confirm.bottom <= view.visible; })()`,
+  );
   open.confirm = b.evaluate(SHEET_VIEW).confirm;
   record.measures = { closed, open };
   record.checks.push(
@@ -1089,7 +1111,7 @@ const proveSheetKeyboard = async (b, out, record, page) => {
   );
   b.run("screenshot", join(out, `keyboard-withdraw-${page.name.replaceAll(/[ ,]+/g, "-")}.png`));
   b.evaluate("window.__keyboard(0)");
-  await sleep(500);
+  await settle(b);
   const after = b.evaluate(SHEET_VIEW);
   record.measures.after = after;
   record.checks.push({
@@ -1103,16 +1125,16 @@ const proveKeyboard = async (b, out, record, page) => {
   if (page.open) {
     record.presses.push({ press: "Chat", status: b.evaluate(pressChatPlace(page.open)) ? "led" : "missing" });
     await waitFor(b, `document.querySelector(${JSON.stringify(FIELD)}) !== null`, READY_MS);
-    await sleep(800);
+    await settle(b);
   }
   const press = clickAsPlayer(b, FIELD);
   record.presses.push({ press: "the field", status: press === null ? "led" : press });
   b.evaluate(`window.__keyboard(${KEYBOARD_PX})`);
-  await sleep(500);
+  await settle(b);
   const words = `hold the ${page.name} gate`;
   b.run("type", FIELD, words);
   b.run("press", "Enter");
-  await sleep(800);
+  await settle(b, `(${KEYBOARD_VIEW}).lastWords?.includes(${JSON.stringify(words)}) === true`);
   const open = b.evaluate(KEYBOARD_VIEW);
   record.measures = { open };
   record.checks.push(
@@ -1135,7 +1157,7 @@ const proveKeyboard = async (b, out, record, page) => {
   );
   b.run("screenshot", join(out, `keyboard-${page.name}.png`));
   b.evaluate("window.__keyboard(0)");
-  await sleep(500);
+  await settle(b);
   const closed = b.evaluate(KEYBOARD_VIEW);
   record.measures.closed = closed;
   record.checks.push({
@@ -1161,10 +1183,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         pane.ready = await open(b, `${baseUrl}/lab/kit/chat?state=open`, ["1440", "900"]);
         if (pane.ready) {
           const before = b.evaluate(OPEN);
-          b.evaluate(`(() => { const pane = document.querySelector('[data-lab="chat"] section[aria-label="Chat"]');
-          const scroller = pane && [...pane.querySelectorAll("*")].find((element) => /(auto|scroll)/.test(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight + 1);
-          if (scroller) scroller.scrollTop = 0; return true; })()`);
-          await sleep(300);
+          b.evaluate(
+            `(() => { const scroller = ${PANE_SCROLLER}; if (scroller) scroller.scrollTop = 0; return true; })()`,
+          );
+          await settle(b, `((${PANE_SCROLLER})?.scrollTop ?? 0) === 0`);
           const after = b.evaluate(OPEN);
           pane.measures = { before, after };
           pane.checks.push(...openChecks(before, after));
@@ -1246,7 +1268,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
           records.push(step);
           if (!resized.ready) continue;
           b.run("set", "viewport", "1440", height);
-          await sleep(SETTLE_MS);
+          await settle(b, `innerHeight === ${Number(height)}`);
           step.ready = true;
           step.measures = b.evaluate(RAIL);
           step.measures.reach = b.evaluate(REACH);
@@ -1299,7 +1321,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         if (phonePage.ready) {
           b.run("set", "viewport", "1440", "900");
           grown.ready = await waitFor(b, `document.querySelector('[data-band="bar"]') !== null`, READY_MS);
-          await sleep(SETTLE_MS);
+          if (grown.ready) await settle(b);
           if (grown.ready) proveDesktopChatPage(b, out, grown, "app-chat-page-grown-desktop.png");
         }
 

@@ -27,6 +27,8 @@ const out = resolve(arg("--out", `.context/day-end-proof-${Date.now()}`));
 const SCREENS = { desktop: [1920, 1080], phone: [390, 844] };
 /** The black's longest hold and the dawn, in the game's own timing (use-day-end-store DAY_END_TIMING), plus slack. */
 const PAST_THE_HOLD_MS = (10 + 1.4 + 2) * 1000;
+const BEAT_WAIT_MS = 10_000;
+const MIST_STILL_SECONDS = 1.5;
 
 mkdirSync(out, { recursive: false });
 const transcript = { runs: [], checks: [], adapter: null };
@@ -41,7 +43,20 @@ const phaseIs = (...phases) =>
   `${JSON.stringify(phases)}.includes(document.querySelector('[data-day-end-lab]')?.dataset.phase)`;
 const waitFor = (browser, expression, timeout = 30000) =>
   browser.run(["wait", "--fn", expression, "--timeout", String(timeout)]);
+const waitBeforeChecking = (browser, expression, timeout = BEAT_WAIT_MS) =>
+  browser.run(["wait", "--fn", expression, "--timeout", String(timeout)], { allowFailure: true });
 const SUMMARY_UP = "Boolean(document.querySelector('[data-day-end] section[aria-label=\"Day 1 complete\"]'))";
+const SUMMARY_STILL = `${SUMMARY_UP} && document.querySelector('[data-day-end]').getAnimations({ subtree: true }).length === 0`;
+const LAND_STILL = "(window.__terrainVerification?.getSnapshot?.().shroudActiveReveals ?? 0) === 0";
+const DAY_AT_REST = `(() => { const s = window.__dayEnd?.status(); return s?.phase === 'day' && s.events.length === 0; })() && ${LAND_STILL}`;
+const MIST_ROLLING = `(window.__dayEnd?.status().veil?.seconds ?? 0) >= ${MIST_STILL_SECONDS}`;
+const NEW_LAND_IN =
+  "(() => { const s = window.__dayEnd?.status(); return Boolean(s?.onNewLand && s.events.some((event) => event.kind === 'navigate')); })()";
+const CAMERA_STILL =
+  "(() => { const pose = JSON.stringify(window.__dayEnd?.status().pose); const still = window.__dayEndProofPose === pose; window.__dayEndProofPose = pose; return still; })()";
+const NEW_DAY_AT_REST = `!document.querySelector('[data-day-end]') && ${LAND_STILL} && ${CAMERA_STILL}`;
+const pannedFrom = (before) =>
+  `(() => { const target = window.__dayEnd.status().pose.target; return Math.hypot(target[0] - ${before[0]}, target[2] - ${before[2]}) > 0.5; })()`;
 const MAP_CLEAR =
   "(() => { const c = document.querySelector('canvas'); const r = c.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === c; })()";
 
@@ -51,8 +66,7 @@ function open(browser, urlBase, how, screen) {
   browser.run(["set", "viewport", String(width), String(height)]);
   browser.run(["open", url]);
   waitFor(browser, "document.querySelector('[data-day-end-lab]')?.dataset.ready === 'true'", 90000);
-  // The land, its spires and its realm settle, and the rollover takes its first look at the clocks.
-  browser.run(["wait", "2500"]);
+  waitBeforeChecking(browser, DAY_AT_REST);
   return url;
 }
 
@@ -85,29 +99,29 @@ function play(browser, urlBase, { how, screen, skip = false }) {
   if (how !== "later") {
     // The rollover looks at the clocks once a second: the turn begins the moment within one look.
     waitFor(browser, phaseIs("veil"), 5000);
-    browser.run(["wait", "1500"]);
+    waitBeforeChecking(browser, MIST_ROLLING);
     still("mist");
     check(status(browser).events.length === 0, `${name}: the land stays as it was while the mist rolls`);
     if (skip) {
       browser.press("Space");
-      browser.run(["wait", "150"]);
+      waitBeforeChecking(browser, phaseIs("summary"));
       check(status(browser).phase === "summary", `${name}: Space skips the mist to the summary`);
       browser.press("Space");
       check(status(browser).phase === "summary", `${name}: a second Space leaves the summary up`);
     }
   }
   waitFor(browser, phaseIs("summary"), 10000);
-  browser.run(["wait", "600"]);
+  waitBeforeChecking(browser, SUMMARY_STILL);
   still("summary");
   check(browser.read(SUMMARY_UP), `${name}: the day's summary stands over the map`);
   browser.run(["click", "[data-day-end] [data-day-continue]"]);
-  browser.run(["wait", "300"]);
+  waitBeforeChecking(browser, phaseIs("nightfall", "black", "dawn", "day"));
   still("continued");
   if (how === "late-block") proveLateBlock(browser, name, still);
   waitFor(browser, phaseIs("dawn", "day"), PAST_THE_HOLD_MS);
   still("dawn");
   waitFor(browser, phaseIs("day"));
-  browser.run(["wait", "1500"]);
+  waitBeforeChecking(browser, NEW_DAY_AT_REST);
   still("new-day");
   const end = status(browser);
   const kinds = end.events.map((event) => `${event.kind}@${event.phase}`);
@@ -127,7 +141,7 @@ function proveLateBlock(browser, name, still) {
   check(lifted.events.length === 0 && !lifted.onNewLand, `${name}: the black lifted at its longest hold, no land yet`);
   still("held-past");
   browser.eval("window.__dayEnd.blockArrives(); true");
-  browser.run(["wait", "1800"]);
+  waitBeforeChecking(browser, NEW_LAND_IN);
 }
 
 /** Once the moment is over nothing covers the map, and a drag moves its camera. */
@@ -141,7 +155,7 @@ function proveMapTakesInput(browser, name) {
   browser.run(["batch", `mouse move ${cx} ${cy}`, "mouse down left"]);
   browser.run(["mouse", "move", String(cx + 120), String(cy + 60), "--steps", "20", "--duration", "500"]);
   browser.run(["mouse", "up", "left"]);
-  browser.run(["wait", "300"]);
+  waitBeforeChecking(browser, pannedFrom(before));
   const after = status(browser).pose.target;
   check(
     Math.hypot(after[0] - before[0], after[2] - before[2]) > 0.5,

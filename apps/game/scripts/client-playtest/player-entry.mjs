@@ -81,11 +81,11 @@ export const SIGN_IN_STATE = `JSON.stringify(
 async function waitForSignInCode(owner, email, codeFile) {
   rmSync(codeFile, { force: true });
   console.error(JSON.stringify({ signInCode: { email, writeTo: codeFile } }));
-  const startedAt = Date.now();
-  while (!existsSync(codeFile)) {
-    if (Date.now() - startedAt > SIGN_IN_CODE_WAIT_MS) throw new Error(`no sign-in code for ${email} in 10 minutes`);
-    await owner.sleep(POLL_MS);
-  }
+  const handedIn = await readUntil(() => existsSync(codeFile), Boolean, SIGN_IN_CODE_WAIT_MS, {
+    everyMs: POLL_MS,
+    pause: owner.sleep,
+  });
+  if (!handedIn) throw new Error(`no sign-in code for ${email} in 10 minutes`);
   const code = readFileSync(codeFile, "utf8").trim();
   // A used code is no evidence; it is not kept beside the run's.
   rmSync(codeFile);
@@ -112,17 +112,15 @@ export async function enterAsPlayer(browser, owner, timeoutMs, { card, game }) {
  * the call to action is marked as ENTRY_BUTTON for the browser to click.
  */
 export async function findHomeCardEntry(browser, owner, timeoutMs, { card, game }) {
-  const startedAt = Date.now();
-  while (true) {
+  const readEntry = async () => {
     await continueWithoutWallet(browser, owner);
     const entry = browser.read(markHomeCardEntryExpression(card, game));
-    if (entry) return entry;
-    if (Date.now() - startedAt > timeoutMs) {
-      throw new Error(`No card for game ${game.gameId} to ${card.verbs.join(" or ")} on the home page`);
-    }
-    browser.press("Escape");
-    await owner.sleep(POLL_MS);
-  }
+    if (!entry) browser.press("Escape");
+    return entry;
+  };
+  const entry = await readUntil(readEntry, Boolean, timeoutMs, { everyMs: POLL_MS, pause: owner.sleep });
+  if (!entry) throw new Error(`No card for game ${game.gameId} to ${card.verbs.join(" or ")} on the home page`);
+  return entry;
 }
 
 export const ALERTS_PROMPT = '[role="dialog"][aria-label="Know when to come back"]';
@@ -163,11 +161,7 @@ export async function continueWithoutWallet(browser, owner) {
 export async function continuePastTheDaySummary(browser, owner, waitMs = 0) {
   const shown = () => browser.read(isShown(DAY_SUMMARY));
   const offered = () => browser.read(isShown(DAY_SUMMARY_GO_ON));
-  const startedAt = Date.now();
-  while (!offered()) {
-    if (Date.now() - startedAt >= waitMs) return false;
-    await owner.sleep(POLL_MS);
-  }
+  if (!(await readUntil(offered, Boolean, waitMs, { everyMs: POLL_MS, pause: owner.sleep }))) return false;
   browser.run(["click", DAY_SUMMARY_GO_ON]);
   await waitUntil(owner, () => !shown(), "the day's summary did not lift after its button");
   return true;

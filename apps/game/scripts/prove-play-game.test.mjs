@@ -155,6 +155,11 @@ const documentOf = (markup) => {
     const [left, top, width, height] = (this.dataset.box ?? "0,0,0,0").split(",").map(Number);
     return { left, top, width, height, right: left + width, bottom: top + height };
   };
+  Object.assign(window.document, { fonts: { status: "loaded" }, getAnimations: () => [] });
+  Object.assign(window, {
+    __eternumGameEntryTimeline: [{ name: "world-interactive" }],
+    __eternumMapSelection: { camera: { col: 0, row: 0 } },
+  });
   return window.document;
 };
 
@@ -179,12 +184,14 @@ const liveMapBrowser = ({ page, onPress = () => {}, consoleErrors = [] }) => ({
     if (js.includes("dataset.bootState")) return true;
     // A control the task names is on the page: the runner marks it, then clicks it.
     if (js.includes("data-proof-press")) return "[data-proof-press]";
+    const document = documentOf(page());
     return Function(
       "document",
+      "window",
       "innerWidth",
       "innerHeight",
       `return (${js})`,
-    )(documentOf(page()), SCREEN.innerWidth, SCREEN.innerHeight);
+    )(document, document.defaultView, SCREEN.innerWidth, SCREEN.innerHeight);
   },
 });
 

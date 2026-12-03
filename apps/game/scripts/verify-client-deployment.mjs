@@ -4,7 +4,10 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { setTimeout } from "node:timers/promises";
+import { readUntil } from "./client-playtest/wait.mjs";
+
+const EDGE_RETRY_MS = 15_000;
+const EDGE_ATTEMPTS = 5;
 
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
@@ -175,7 +178,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   const attempts = [];
   // Pages can publish the shell before every edge can resolve its new chunks.
   // Keep the failed attempts as evidence; success still requires the full build.
-  for (let attempt = 1; attempt <= 5; attempt++) {
+  const attemptOnce = async () => {
+    const attempt = attempts.length + 1;
     const result = await verifyClientDeployment(dist, origin);
     attempts.push(result);
     await writeFile(reportPath, JSON.stringify({ ...result, attempts }, null, 2));
@@ -193,8 +197,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         2,
       ),
     );
-    if (result.ok) break;
-    if (attempt < 5) await setTimeout(15_000);
-  }
+    return result;
+  };
+  await readUntil(attemptOnce, (result) => result.ok || attempts.length === EDGE_ATTEMPTS, Infinity, {
+    everyMs: EDGE_RETRY_MS,
+  });
   if (!attempts.at(-1).ok) process.exitCode = 1;
 }

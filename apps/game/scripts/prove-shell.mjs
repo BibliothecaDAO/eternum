@@ -33,15 +33,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { clickAsPlayer, pathOf, runProof, sleep, waitFor } from "./prove-run.mjs";
+import { PAGE_AT_REST, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { clickAsPlayer, pathOf, runProof, waitFor } from "./prove-run.mjs";
 
 const VIEWPORTS = { desktop: [1440, 900], phone: [390, 844] };
-const SETTLE_MS = 1500;
 const READY_TIMEOUT_MS = 20_000;
 const END_TIMEOUT_MS = 10_000;
 
 const READY = `document.documentElement.dataset.bootState === "app-ready" && document.querySelector("[data-layout]")`;
-
 /**
  * A press, by what a player sees: a place in the navigation, a row or button by its words, a switch view, a setting's
  * switch, the first board row, a finished game, or a link read without following it (it leaves the app). A board's
@@ -375,7 +374,7 @@ const typeCode = async (b, step) => {
   if (!b.evaluate(`document.querySelector(".app-code input:not(:disabled)") !== null`))
     return { step, ...missingVerdict(step) };
   b.run("type", ".app-code input", step.digits);
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, END_TIMEOUT_MS);
   return { step, status: "led", led: pathOf(b.url()) };
 };
 
@@ -387,7 +386,7 @@ const pressControl = async (b, step) => {
   if (found.link) return { step, status: "led", ...found };
   const missed = clickAsPlayer(b, found.selector);
   if (missed) return { step, word: found.word, status: "failed", reason: missed };
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, END_TIMEOUT_MS);
   return { step, word: found.word, status: "led", led: pathOf(b.url()) };
 };
 
@@ -482,7 +481,7 @@ const parseArgs = (argv) => {
 const openPlay = async (b, baseUrl) => {
   b.run("open", `${baseUrl}/`, "--ignore-https-errors");
   const ready = await waitFor(b, READY, READY_TIMEOUT_MS);
-  await sleep(SETTLE_MS);
+  await waitFor(b, PAGE_AT_REST, READY_TIMEOUT_MS);
   return ready;
 };
 
@@ -537,7 +536,7 @@ const runLabFlow = async (b, baseUrl, name, flow, layout, out) => {
   try {
     b.run("open", `${baseUrl}${flow.start}`, "--ignore-https-errors");
     record.ready = await waitFor(b, READY, READY_TIMEOUT_MS);
-    await sleep(SETTLE_MS);
+    await waitFor(b, PAGE_AT_REST, READY_TIMEOUT_MS);
     screenshot(b, record, `lab-${name}-0-${layout}.png`, out);
     for (const [index, step] of flow.steps.entries()) {
       const pressed = await pressStep(b, step);
@@ -563,7 +562,7 @@ const measureLabPage = async (b, baseUrl, [screen, page], layout, out) => {
   try {
     b.run("open", `${baseUrl}/lab/app/${screen}/${page}?capture=1`, "--ignore-https-errors");
     record.ready = await waitFor(b, READY, READY_TIMEOUT_MS);
-    await sleep(SETTLE_MS);
+    await waitFor(b, PAGE_AT_REST, READY_TIMEOUT_MS);
     screenshot(b, record, `lab-${screen}-${named.replaceAll("/", "-")}-${layout}.png`, out);
     record.measured = b.evaluate(MEASURE);
     record.checks = layoutChecks(record.measured, layout);
@@ -598,6 +597,9 @@ const BOOT_SEEN = `({
   chip: document.querySelector('button[aria-label="Identity"]')?.innerText.replace(/\\s+/g, " ").trim() ?? null,
 })`;
 const WATCH_TIMEOUT_MS = 120_000;
+const IDENTITY_CHIP = `document.querySelector('button[aria-label="Identity"]')`;
+const NOT_A_PLAYER = /Spectating|Connecting|Choose a name|Sign in|Not signed in/;
+const CHIP_NAMES_PLAYER = `(() => { const chip = ${IDENTITY_CHIP}?.innerText.replace(/\\s+/g, " ").trim() ?? ""; return chip !== "" && !${NOT_A_PLAYER}.test(chip); })()`;
 const PLAY_TIMEOUT_MS = 120_000;
 
 /** The identity chip, and once it is open, its panel's Play: marked for the browser's click, or null. */
@@ -622,7 +624,6 @@ const pressFound = async (b, find, kind) => {
   if (found === null) return { step: { kind }, status: "failed", reason: "not on the page" };
   const missed = clickAsPlayer(b, found.selector);
   if (missed) return { step: { kind }, word: found.word, status: "failed", reason: missed };
-  await sleep(SETTLE_MS);
   return { step: { kind }, ...found, status: "led", led: pathOf(b.url()) };
 };
 
@@ -647,7 +648,7 @@ export const watchToPlayChecks = (origin, seen) => {
     },
     {
       check: "the chip names the player",
-      ok: chip !== "" && !/Spectating|Connecting|Choose a name|Sign in|Not signed in/.test(chip),
+      ok: chip !== "" && !NOT_A_PLAYER.test(chip),
       chip,
     },
   ];
@@ -660,9 +661,11 @@ const runWatchToPlay = async (b, baseUrl, game, layout, out) => {
     b.run("open", `${baseUrl}${game}?spectate=true`, "--ignore-https-errors");
     record.ready = await waitFor(b, WATCHING, WATCH_TIMEOUT_MS);
     if (!record.ready) return record;
-    await sleep(SETTLE_MS);
+    await waitFor(b, `${WORLD_INTERACTIVE} && ${IDENTITY_CHIP} !== null`, WATCH_TIMEOUT_MS);
     const chip = await pressFound(b, CHIP("chip"), "chip");
     record.presses.push(chip);
+    if (chip.status === "led")
+      await waitFor(b, `${CHIP_PLAY("chip-play")} !== null && ${PAGE_AT_REST}`, END_TIMEOUT_MS);
     screenshot(b, record, `watch-to-play-1-chip-${layout}.png`, out);
     if (chip.status !== "led") return record;
     const origin = b.evaluate(FOLLOW_BOOT);
@@ -672,8 +675,7 @@ const runWatchToPlay = async (b, baseUrl, game, layout, out) => {
     if (play.status !== "led") return record;
     const played = await waitFor(b, PLAYING, PLAY_TIMEOUT_MS);
     record.msToPlaying = played ? Date.now() - pressedAt : null;
-    // The scene settles its first frames before the picture.
-    await sleep(SETTLE_MS * 2);
+    await waitFor(b, CHIP_NAMES_PLAYER, READY_TIMEOUT_MS);
     record.seen = b.evaluate(BOOT_SEEN);
     record.checks = watchToPlayChecks(origin, record.seen);
     screenshot(b, record, `watch-to-play-2-playing-${layout}.png`, out);

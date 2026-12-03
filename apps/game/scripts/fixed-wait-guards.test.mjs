@@ -3,10 +3,20 @@ import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+  FIXED_WAIT_RULE,
+  findPythonFixedWaits,
+  fixedWaitGuardConfigs,
+  WATCH_WINDOW_RULE,
+} from "./fixed-wait-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const STEP_FILE = "apps/game/scripts/client-playtest/zz-guard-fixture.mjs";
+const PROOF_FILE = "apps/game/scripts/zz-guard-fixture.mjs";
 const TEST_FILE = "apps/game/src/zz-guard-fixture.test.ts";
 const guard = new ESLint({
   cwd: REPO,
@@ -26,6 +36,37 @@ describe("a playtest step waits by reading, and stops when its run is cancelled"
     ["a timer", "export const step = () => new Promise((done) => setTimeout(done, 400));"],
   ])("refuses %s", async (_, source) => {
     expect(await rulesHit(source)).toEqual([FIXED_WAIT_RULE]);
+  });
+
+  it.each([
+    ["a fixed sleep", "export const prove = async () => { await sleep(500); };"],
+    ["a page's fixed wait", "export const prove = async (page) => { await page.waitForTimeout(300); };"],
+    ["a browser's timed wait", 'export const prove = (browser) => browser.run(["wait", "5000"]);'],
+    ["a browser's timed wait of a number", 'export const prove = (browser) => browser.run(["wait", String(2_000)]);'],
+    [
+      "a browser's wait for a named time",
+      'const HOLD_MS = "1500";\nexport const prove = (run) => run("wait", HOLD_MS);',
+    ],
+  ])("refuses %s in any script, not only a playtest step", async (_, source) => {
+    expect(await rulesHit(source, PROOF_FILE)).toEqual([FIXED_WAIT_RULE]);
+  });
+
+  it.each([
+    ["a wait on the page", "export const prove = (b) => waitFor(b, \"document.fonts.status === 'loaded'\", 5_000);"],
+    [
+      "a browser's wait on a condition",
+      'export const prove = (browser) => browser.run(["wait", "--fn", "window.ready"]);',
+    ],
+    [
+      "a browser's wait for a named element",
+      'const COLUMN = "[data-hud-column]";\nexport const prove = (run) => run("wait", COLUMN);',
+    ],
+  ])("lets %s through in any script", async (_, source) => {
+    expect(await rulesHit(source, PROOF_FILE)).toEqual([]);
+  });
+
+  it("counts a window a step measures against its file's budget, so a new one is never let through unseen", async () => {
+    expect(await rulesHit("export const prove = () => watchFor(6_000);", PROOF_FILE)).toEqual([WATCH_WINDOW_RULE]);
   });
 
   it("lets a read that pauses through the run's own cancellable sleep through", async () => {
@@ -109,5 +150,36 @@ describe("a unit test waits for what it needs, never for a guessed time", () => 
     ],
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source, TEST_FILE)).toEqual([]);
+  });
+});
+
+describe("a Python script waits for what it needs, and paces a rate limit only through its pace()", () => {
+  const scriptsAt = (source) => {
+    const repo = mkdtempSync(join(tmpdir(), "fixed-waits-"));
+    mkdirSync(join(repo, "apps/game/scripts/live"), { recursive: true });
+    writeFileSync(join(repo, "apps/game/scripts/live/fetch.py"), source);
+    return repo;
+  };
+
+  it("refuses a sleep outside pace()", () => {
+    const repo = scriptsAt("import time\n\ndef fetch():\n    time.sleep(2)\n");
+    try {
+      expect(findPythonFixedWaits(repo, {}).map((hit) => hit.split(" ")[0])).toEqual([
+        "apps/game/scripts/live/fetch.py:4",
+      ]);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+
+  it("lets pace() through as often as its file's count allows, and no more", () => {
+    const repo = scriptsAt("import time\n\ndef pace(seconds):\n    time.sleep(seconds)\n\ndef fetch():\n    pace(2)\n");
+    const file = "apps/game/scripts/live/fetch.py";
+    try {
+      expect(findPythonFixedWaits(repo, { [file]: 1 })).toEqual([]);
+      expect(findPythonFixedWaits(repo, {}).map((hit) => hit.split(" ")[0])).toEqual([file]);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
   });
 });

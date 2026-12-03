@@ -1081,6 +1081,7 @@ describe("lab-hud-devices", () => {
       clickTab: (name) => presses.push(["tab", name]),
       tapPlace: (word) => presses.push(["place", word]),
       mapShare: () => ({ canvas: true, map: 60 }),
+      hudLayout: () => ({ parts: Object.fromEntries(presses.map((press) => [press.join(" "), {}])) }),
     };
     setViewport(viewport);
     vi.useFakeTimers();
