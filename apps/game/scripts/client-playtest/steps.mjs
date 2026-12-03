@@ -118,22 +118,17 @@ const NEIGHBOUR_RING = [
  * with its call to action. Frontier's card has its title; a Blitz card is found by the game it names, and only a player
  * seated in it can Enter.
  */
-/**
- * The words the in-game HUD gives what the steps press and read, as the app writes them (src/ui/design-system/kit/
- * words.ts: MENU, SEASON, EVENTS_WORDS.feed, CLOSE, CHAT); steps.test.mjs fails when they differ (playtest 30 October 2026,
- * B6: the phone's Log became its Feed, and the Season board's Back its ×).
- */
-export const HUD_WORDS = {
-  menu: "Menu",
-  season: "Season",
-  feed: "Feed",
-  research: "Research",
-  close: "Close",
-  ok: "OK",
-  chat: "Chat",
-  settings: "Settings",
-  today: "Today",
-  skipTutorial: "Skip tutorial",
+const HUD_WORDS = {
+  menu: wordAt("MENU"),
+  season: wordAt("SEASON"),
+  feed: wordAt("EVENTS_WORDS.feed"),
+  research: wordAt("RESEARCH"),
+  close: wordAt("CLOSE"),
+  ok: wordAt("OK"),
+  chat: wordAt("CHAT"),
+  settings: wordAt("SETTINGS"),
+  today: wordAt("TODAY"),
+  skipTutorial: wordAt("OPENING_WORDS.skipTutorial"),
 };
 
 const PHONE_PLACE_PRESSES = {
@@ -6539,21 +6534,21 @@ const BUILD_BARRACKS_STEP = {
     played.sheet === BARRACKS ? completed(played) : failed("Barracks did not appear on the chosen plot", played),
 };
 
-export const REHEARSAL_WORDS = {
-  startAdventure: "Start your adventure",
-  copyLink: "Copy link",
-  join: (aspect) => `Join ${aspect}`,
-  invited: "Invited",
-  enter: "Enter",
-  move: "Move",
-  explore: "Explore",
-  attack: "Attack",
+const REHEARSAL_WORDS = {
+  startAdventure: wordAt("SHARED_LINK_WORDS.play"),
+  copyLink: wordAt("INVITE_WORDS.copy"),
+  join: (aspect) => wordTemplateAt("ASPECT_STEP_WORDS.join", [aspect]),
+  invited: wordAt("ASPECT_STEP_WORDS.invited"),
+  enter: wordAt("SPIRE_WORDS.enter"),
+  move: wordAt("MOVE"),
+  explore: wordAt("EXPLORE"),
+  attack: wordAt("DEEP_WORDS.attack"),
   forecasts: {
-    lost: "Your army is lost",
-    holds: "The guard survives",
-    victory: "Victory",
+    lost: wordAt("FIGHT_WORDS.armyLost"),
+    holds: wordAt("FIGHT_WORDS.holds"),
+    victory: wordAt("FIGHT_RESULT.victory"),
   },
-  take: "Take",
+  take: wordAt("DEEP_WORDS.take"),
 };
 const JOIN_PREFIX = REHEARSAL_WORDS.join("");
 

@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
-const KIT_WORDS = new URL("../src/ui/design-system/kit/words.ts", import.meta.url);
+const KIT_WORDS = resolve(dirname(fileURLToPath(import.meta.url)), "../src/ui/design-system/kit/words.ts");
 
 const bare = (node) =>
   node?.type === "TSAsExpression" || node?.type === "TSSatisfiesExpression" ? bare(node.expression) : node;

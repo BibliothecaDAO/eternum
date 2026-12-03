@@ -11,35 +11,18 @@ import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import {
-  ASPECT_STEP_WORDS,
   CHAT,
-  CLOSE,
-  OK,
-  DEEP_WORDS,
   FIGHT_RESULT,
-  FIGHT_WORDS,
-  INVITE_WORDS,
-  EXPLORE,
-  MOVE,
-  OPENING_WORDS,
   REFERRALS_WORDS,
-  EVENTS_WORDS,
   MENU,
-  RESEARCH,
-  SEASON,
   SEASON_BOARD_WORDS,
   SETTINGS,
-  SHARED_LINK_WORDS,
-  SPIRE_WORDS,
-  TODAY,
 } from "../../src/ui/design-system/kit/words";
 import {
   CLOSEST_CAMERA_DISTANCE,
   FARTHEST_CAMERA_DISTANCE,
-  HUD_WORDS,
   leftForHome,
   openedTheFarPlace,
-  REHEARSAL_WORDS,
   SPECTATOR_STEPS,
   STEP_SETS,
   equipSegments,
@@ -47,25 +30,6 @@ import {
 
 const onTheMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
-
-// Playtest 30 October 2026 (B6): the phone's Log became its Feed and the Season board's Back its ×, and the steps
-// pressed words the HUD no longer had.
-describe("the HUD's words the steps press and read", () => {
-  it("are the ones the app writes", () => {
-    expect(HUD_WORDS).toEqual({
-      menu: MENU,
-      season: SEASON,
-      feed: EVENTS_WORDS.feed,
-      research: RESEARCH,
-      close: CLOSE,
-      ok: OK,
-      chat: CHAT,
-      settings: SETTINGS,
-      today: TODAY,
-      skipTutorial: OPENING_WORDS.skipTutorial,
-    });
-  });
-});
 
 // Playtest 29 October 2026 (B5): a realm and an army out of the player's view, opened from their messages and left.
 describe("the far place's steps", () => {
@@ -1407,24 +1371,10 @@ describe("the Season 1 rehearsal", () => {
     expect(browser.tap).toHaveBeenCalledWith([3, 4]);
   });
 
-  it("presses and reads the app's own words", () => {
-    expect(REHEARSAL_WORDS.startAdventure).toBe(SHARED_LINK_WORDS.play);
-    expect(REHEARSAL_WORDS.copyLink).toBe(INVITE_WORDS.copy);
-    expect(REHEARSAL_WORDS.join("Guile")).toBe(ASPECT_STEP_WORDS.join("Guile"));
-    expect(REHEARSAL_WORDS.invited).toBe(ASPECT_STEP_WORDS.invited);
-    expect(REHEARSAL_WORDS.enter).toBe(SPIRE_WORDS.enter);
-    expect(REHEARSAL_WORDS.move).toBe(MOVE);
-    expect(REHEARSAL_WORDS.explore).toBe(EXPLORE);
-    expect(REHEARSAL_WORDS.attack).toBe(DEEP_WORDS.attack);
-    expect(REHEARSAL_WORDS.forecasts).toEqual({
-      lost: FIGHT_WORDS.armyLost,
-      holds: FIGHT_WORDS.holds,
-      victory: FIGHT_RESULT.victory,
-    });
+  it("names in the agents' guide the win the rehearsal forecasts", () => {
     expect(readFileSync(new URL("../../AGENTS.md", import.meta.url), "utf8").replace(/\s+/g, " ")).toContain(
-      `forecasts a win ("${REHEARSAL_WORDS.forecasts.victory}")`,
+      `forecasts a win ("${FIGHT_RESULT.victory}")`,
     );
-    expect(REHEARSAL_WORDS.take).toBe(DEEP_WORDS.take);
   });
 
   it("completes an action only when every receipt it sent came back applied", () => {
