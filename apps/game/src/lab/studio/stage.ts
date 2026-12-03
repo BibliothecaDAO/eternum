@@ -54,11 +54,14 @@ import {
   type StudioPath,
   type StudioPose,
 } from "./camera-path";
+import { EndgameFixtureScene } from "../endgame-mist/fixture-scene";
 import {
   EXPLORATION_STAGES,
   STUDIO_BUILDING_PATHS,
+  STUDIO_CENTRE_SHIFT,
   STUDIO_PLACES,
   clearedAtStage,
+  createStudioEndgameFixture,
   createStudioMistRequest,
   createStudioTerrainRequest,
   isInStudioMist,
@@ -81,6 +84,7 @@ export const STUDIO_TRIGGERS = [
   "muster",
   "advance",
   "explore",
+  "mist",
   "strike",
 ] as const;
 export type StudioTrigger = (typeof STUDIO_TRIGGERS)[number];
@@ -97,9 +101,10 @@ const STUDIO_SUBJECTS = [
   "king",
   "rivals",
   "explorer",
+  "veil",
 ] as const;
 export type StudioSubject = (typeof STUDIO_SUBJECTS)[number];
-const FREE_SET = STUDIO_SUBJECTS.filter((subject) => subject !== "explorer");
+const FREE_SET = STUDIO_SUBJECTS.filter((subject) => subject !== "explorer" && subject !== "veil");
 
 const CENTRE_PAIR = Math.floor(STUDIO_PLACES.battleLine.length / 2);
 const FIRST_GUARD = 1 + STUDIO_PLACES.battleLine.length * 2;
@@ -176,6 +181,8 @@ export class StudioStage {
   private land: PreparedLand["page"] | null = null;
   private lands: { clear: PreparedLand; misty: PreparedLand[] } | null = null;
   private landShown: PreparedLand | null = null;
+  private veil: EndgameFixtureScene | null = null;
+  private veilLoad: Promise<void> | null = null;
   private standard: OrderStandard | null = null;
   private hyperstructure: HyperstructureModel | null = null;
   private dust: RiggedBeastEffects | null = null;
@@ -215,7 +222,7 @@ export class StudioStage {
     this.context = context;
     const { scene, terrain, compile } = context;
     // The armies place themselves by the game's map centre, read from its rules.
-    installLabGameRules(new NativeFactStore());
+    installLabGameRules(new NativeFactStore(), STUDIO_CENTRE_SHIFT);
     this.land = await terrain.preparePageAsync(createStudioTerrainRequest());
     const [clear, ...misty] = await Promise.all(
       [null, ...EXPLORATION_STAGES.map((_, stage) => stage)].map((stage) => this.prepareMist(stage)),
@@ -266,6 +273,8 @@ export class StudioStage {
     this.context?.terrain.cancelShroudReveals();
     if (this.lands) this.showLand(this.cast.has("explorer") ? this.lands.misty[0]! : this.lands.clear);
     for (const { model } of this.finds) model.visible = false;
+    this.veil?.reset();
+    this.veil?.setShown(this.cast.has("veil"));
     if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
     this.fallenPairs.clear();
@@ -282,6 +291,7 @@ export class StudioStage {
     else if (name === "muster") this.muster();
     else if (name === "advance") this.advance();
     else if (name === "explore") this.explore();
+    else if (name === "mist") this.veil?.play();
     else if (name === "found") this.foundRealm(Number(args.after ?? 0));
     else this.growRealm(Number(args.level ?? this.realmLevel + 1));
   }
@@ -309,6 +319,7 @@ export class StudioStage {
       "columnFrom",
       "columnTo",
       "banner",
+      "spire",
     ] as const;
     return Object.fromEntries(names.map((name) => [name, this.placeAt(name).toArray()])) as Record<
       StudioPlace,
@@ -332,11 +343,22 @@ export class StudioStage {
     applyPose(camera, controls, pose);
   }
 
+  isCastReady(): boolean {
+    return !this.cast.has("veil") || this.veil !== null;
+  }
+
+  castReady(): Promise<void> {
+    if (this.isCastReady()) return Promise.resolve();
+    this.veilLoad ??= this.prepareVeil();
+    return this.veilLoad;
+  }
+
   /**
    * Plays a path from the current pose. Settles when it ends, is stopped or replaced: true while the stage is still up,
    * false when the stage was taken down under it (the page left, or another world mounted).
    */
   play(path: StudioPath): Promise<boolean> {
+    if (this.disposed) return Promise.resolve(false);
     this.stop();
     const { controls } = this.requireContext();
     controls.enabled = false;
@@ -378,6 +400,7 @@ export class StudioStage {
     this.armies?.update(delta);
     for (const { actor } of this.beasts) actor?.update(delta, this.dust, true);
     this.advanceExploration();
+    if (this.context && this.veil) this.veil.update(delta, this.context.terrain, this.context.camera);
     this.combat?.update(delta);
     this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
@@ -396,6 +419,7 @@ export class StudioStage {
       beast.actor?.dispose();
       disposeRiggedTemplate(beast.template.scene);
     }
+    this.veil?.dispose();
     for (const model of [...this.realms, ...this.castles, this.hyperstructure]) {
       model?.group.removeFromParent();
       model?.dispose();
@@ -742,6 +766,24 @@ export class StudioStage {
     await compile(find, scene);
     scene.add(find);
     return find;
+  }
+
+  private async prepareVeil(): Promise<void> {
+    const { scene, terrain, camera, compile } = this.requireContext();
+    const veil = new EndgameFixtureScene(createStudioEndgameFixture(), STUDIO_CENTRE_SHIFT);
+    try {
+      await veil.prepare(scene, terrain, camera, compile);
+    } catch (error) {
+      veil.dispose();
+      this.veilLoad = null;
+      throw error;
+    }
+    if (this.disposed) {
+      veil.dispose();
+      return;
+    }
+    this.veil = veil;
+    veil.setShown(this.cast.has("veil"));
   }
 
   private async raiseStandard(): Promise<OrderStandard> {

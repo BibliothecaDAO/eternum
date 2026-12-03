@@ -91,6 +91,7 @@ export function createStudioBridge(
     world.setClock({ scale: 1 });
     try {
       const path = takeOnSet(take, frame);
+      await stage.castReady();
       const frames = Math.ceil((pathDuration(path) + RECORD_TAIL_SECONDS) * fps);
       const played = roll(take, path);
       await world.frame(0);
@@ -113,7 +114,10 @@ export function createStudioBridge(
   return {
     version: 2,
     trigger,
-    take: (name: string) => roll(name, takeOnSet(name, view.frame())),
+    take: (name: string) => {
+      const path = takeOnSet(name, view.frame());
+      return stage.isCastReady() ? roll(name, path) : stage.castReady().then(() => roll(name, path));
+    },
     takes: () => Object.keys(STUDIO_TAKES),
     frames: () => STUDIO_FRAMES,
     triggers: () => [...STUDIO_TRIGGERS],

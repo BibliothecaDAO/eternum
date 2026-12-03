@@ -14,6 +14,7 @@ import {
   EXPLORATION_STAGES,
   STUDIO_BUILDING_PATHS,
   STUDIO_PLACES,
+  createStudioEndgameFixture,
   createStudioMistRequest,
   createStudioTerrainRequest,
   isInStudioMist,
@@ -24,6 +25,9 @@ import { StudioStage } from "./stage";
 import { STUDIO_TAKES, takePath } from "./takes";
 import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
 import { isExploredCell } from "@/three/terrain/terrain-cell";
+import { createEndgameFixture } from "../endgame-mist/fixture";
+import { planGameEnd } from "@/three/effects/endgame/plan";
+import { EndgameFixtureScene } from "../endgame-mist/fixture-scene";
 
 const FRAME = 1 / 60;
 
@@ -45,6 +49,7 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },
   });
+  vi.spyOn(stage, "castReady").mockResolvedValue(undefined);
   return stage;
 }
 
@@ -158,6 +163,49 @@ describe("the set", () => {
     stage.dispose();
   });
 
+  it("frees a Mist that finishes loading after the stage came down", async () => {
+    let loaded!: () => void;
+    vi.spyOn(EndgameFixtureScene.prototype, "prepare").mockImplementation(
+      () => new Promise<void>((resolve) => (loaded = resolve)),
+    );
+    const freed = vi.spyOn(EndgameFixtureScene.prototype, "dispose");
+    const stage = stageOnBareLand();
+    vi.mocked(stage.castReady).mockRestore();
+    const { bridge } = bridgeOver(stage);
+    const take = bridge.take("mist");
+    stage.dispose();
+    loaded();
+    await take;
+    expect(freed).toHaveBeenCalledTimes(1);
+    vi.restoreAllMocks();
+  });
+
+  it("loads the Mist again after a failed load, freeing what the failed one built", async () => {
+    const prepare = vi
+      .spyOn(EndgameFixtureScene.prototype, "prepare")
+      .mockRejectedValueOnce(new Error("a spire's model did not load"))
+      .mockResolvedValueOnce(undefined);
+    const freed = vi.spyOn(EndgameFixtureScene.prototype, "dispose");
+    const stage = stageOnBareLand();
+    vi.mocked(stage.castReady).mockRestore();
+    const { bridge } = bridgeOver(stage);
+    await expect(bridge.take("mist")).rejects.toThrow("a spire's model did not load");
+    expect(freed).toHaveBeenCalledTimes(1);
+    await stage.castReady();
+    expect(prepare).toHaveBeenCalledTimes(2);
+    expect(stage.isCastReady()).toBe(true);
+    stage.dispose();
+    vi.restoreAllMocks();
+  });
+
+  it("settles a take whose cast was still loading when the stage came down, as one taken down under it", async () => {
+    const stage = stageOnBareLand();
+    const { bridge } = bridgeOver(stage);
+    const take = bridge.take("mist");
+    stage.dispose();
+    await expect(take).resolves.toBeUndefined();
+  });
+
   it("gives the set its trees and its light back on a reset", () => {
     const stage = stageOnBareLand();
     const { world, view, bridge } = bridgeOver(stage);
@@ -169,7 +217,7 @@ describe("the set", () => {
     expect(vi.mocked(view.setLight).mock.lastCall).toEqual(["noon"]);
   });
 
-  it("stands everything but the lone explorer and his Mist again on a reset", () => {
+  it("stands everything but the lone explorer and the season's Mist again on a reset", () => {
     const stage = stageOnBareLand();
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
@@ -484,4 +532,17 @@ it("explores only in a take that casts the explorer, and leaves the free set's l
   for (let frame = 0; frame < 60; frame += 1) stage.update(FRAME);
   expect(armies.march).not.toHaveBeenCalled();
   expect(terrain.present.mock.calls.map(([pages]) => pages[1])).toEqual(["clear"]);
+});
+
+it("rolls the season's Mist over the studio's land at the game's own pace, no farther than over the endgame lab's board", () => {
+  const reachOver = ({
+    request,
+    spires,
+    realm,
+  }: Pick<ReturnType<typeof createEndgameFixture>, "request" | "spires" | "realm">) =>
+    planGameEnd(request.cells, spires, realm)!.maximumReach;
+  const studio = createStudioEndgameFixture();
+  const held = new Set(nonEmpty(studio.request.cells).map(({ col, row }) => `${col}:${row}`));
+  expect(nonEmpty([studio.realm, ...studio.spires]).filter(({ col, row }) => !held.has(`${col}:${row}`))).toEqual([]);
+  expect(reachOver(studio)).toBeLessThanOrEqual(reachOver(createEndgameFixture()));
 });

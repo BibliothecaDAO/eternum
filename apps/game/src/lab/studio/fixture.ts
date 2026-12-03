@@ -31,6 +31,7 @@ export const STUDIO_BUILDING_PATHS = [
 
 const MIST = { colFrom: 6, colTo: 33, rowFrom: -12, rowTo: 3 };
 const EXPLORATION_STAGE_STEPS = 3;
+const VEIL = { colFrom: 0, colTo: 15, rowFrom: -2, rowTo: 10 };
 
 export const isInStudioMist = ({ col, row }: Hex): boolean =>
   col >= MIST.colFrom && col <= MIST.colTo && row >= MIST.rowFrom && row <= MIST.rowTo;
@@ -65,6 +66,8 @@ interface LandExtent {
   rows: number;
 }
 const LAND: LandExtent = { colFrom: -8, rowFrom: -12, columns: 42, rows: 36 };
+
+export const STUDIO_CENTRE_SHIFT = -Math.min(LAND.colFrom, LAND.rowFrom);
 
 export const isOnLand = ({ col, row }: Hex): boolean =>
   col >= LAND.colFrom && col < LAND.colFrom + LAND.columns && row >= LAND.rowFrom && row < LAND.rowFrom + LAND.rows;
@@ -104,6 +107,10 @@ export const STUDIO_PLACES = (() => {
     MARCH_FILES.map((col) => Array.from({ length: MARCH_HEXES + 1 }, (_, step) => ({ col: col + step, row }))),
   );
   const columnCentre = routes[Math.floor(routes.length / 2)]!;
+  const spires = [
+    { col: 2, row: 1 },
+    { col: 13, row: 7 },
+  ];
   const exploration = walkToward({ col: 1, row: 2 }, { col: 15, row: 2 });
   const buildings = STUDIO_BUILDING_PATHS.map((_, index) => ({
     col: FIRST_BUILDING_COL + index * 2,
@@ -114,6 +121,8 @@ export const STUDIO_PLACES = (() => {
     guards: terrainNeighborCoordinates(realm.col, realm.row),
     hyperstructure: { col: 17, row: 6 },
     king: { col: realm.col, row: realm.row + 4 },
+    spires,
+    spire: spires.at(-1)!,
     attacker: centre.attacker,
     defender: centre.defender,
     battleLine,
@@ -150,6 +159,7 @@ export type StudioPlace = Exclude<
   | "exploration"
   | "rift"
   | "fragmentMine"
+  | "spires"
 >;
 
 export const EXPLORATION_STAGES = STUDIO_PLACES.exploration.flatMap((_, step, route) =>
@@ -163,6 +173,16 @@ export const clearedAtStage = (stage: number): Set<string> => {
     route.slice(0, reach + 1).flatMap((hex) => [hex, ...terrainNeighborCoordinates(hex.col, hex.row)].map(hexKey)),
   );
 };
+
+const isUnderStudioVeil = ({ col, row }: Hex): boolean =>
+  col >= VEIL.colFrom && col <= VEIL.colTo && row >= VEIL.rowFrom && row <= VEIL.rowTo;
+
+export function createStudioEndgameFixture() {
+  const { realm, spires } = STUDIO_PLACES;
+  const land = createStudioTerrainRequest();
+  const cells = [...land.cells, ...createStudioMistRequest(null).cells].filter(isUnderStudioVeil);
+  return { request: { ...land, cells }, spires, realms: [realm], realm };
+}
 
 export function createStudioTerrainRequest(): TerrainPageRequest {
   return studioPage(
@@ -187,6 +207,7 @@ function studioPage(
       STUDIO_PLACES.realm,
       STUDIO_PLACES.hyperstructure,
       STUDIO_PLACES.king,
+      ...STUDIO_PLACES.spires,
       ...STUDIO_PLACES.battleLine.flatMap(({ attacker, defender }) => [attacker, defender]),
       ...STUDIO_PLACES.castles,
       ...STUDIO_PLACES.routes.flat(),
