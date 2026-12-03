@@ -972,7 +972,7 @@ zoom. The idle motion remains in model-local coordinates.
 (`/lab/motion?subject=troll&clip=attack_2`) plays each animation of every rigged troop and beast; its **Fight** mode
 (`/lab/motion?fight=draw&attacker=knight&defender=archer`) plays a battle result through the fight player the world map
 plays every confirmed battle with, an attacker troop against a troop or beast, each outcome a preset of the troops
-before and after, a beast's reach by its look or by its guard's troop kind, again after each fight. Studio → **Set**
+before and after, each beast at its reach by its look as the map plays it, again after each fight. Studio → **Set**
 (`/lab/studio?take=realm-tiers&frame=portrait`) plays the film takes; `studio:record` films them.
 
 `verify:beasts` checks every delivery's budgets, footprint and exact `sourceSha256`/`fitSha256` hashes against its

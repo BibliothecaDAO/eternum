@@ -46,15 +46,10 @@ export const FIGHT_PRESETS: readonly FightPreset[] = [
   { id: "both", name: "Both destroyed", attacker: { before: 50, after: 0 }, defender: { before: 50, after: 0 } },
 ];
 
-export const BEAST_REACH_RULES = ["look", "troop"] as const;
-type BeastReachRule = (typeof BEAST_REACH_RULES)[number];
-
 export interface FightSettings {
   attacker: TroopSubject;
   defender: MotionSubject;
   preset: FightPreset;
-  beastReach: BeastReachRule;
-  guard: TroopType;
 }
 
 export interface MotionSettings {
@@ -86,8 +81,6 @@ function readFightSettings(search: URLSearchParams): FightSettings {
     attacker: TROOP_SUBJECTS.find((entry) => entry.id === search.get("attacker")) ?? TROOP_SUBJECTS[0],
     defender: MOTION_SUBJECTS.find((entry) => entry.id === search.get("defender")) ?? TROOP_SUBJECTS[0],
     preset: FIGHT_PRESETS.find((entry) => entry.id === search.get("fight")) ?? FIGHT_PRESETS[0],
-    beastReach: BEAST_REACH_RULES.find((entry) => entry === search.get("reach")) ?? BEAST_REACH_RULES[0],
-    guard: Object.values(TroopType).find((entry) => entry.toLowerCase() === search.get("guard")) ?? TroopType.Knight,
   };
 }
 
@@ -99,13 +92,11 @@ export function writeMotionSettings(settings: MotionSettings): URLSearchParams {
     search.set("fight", settings.fight.preset.id);
     search.set("attacker", settings.fight.attacker.id);
     search.set("defender", settings.fight.defender.id);
-    search.set("reach", settings.fight.beastReach);
-    search.set("guard", settings.fight.guard.toLowerCase());
   }
   return search;
 }
 
 export const fightKey = (fight: FightSettings): string =>
-  [fight.attacker.id, fight.defender.id, fight.preset.id, fight.beastReach, fight.guard].join("/");
+  [fight.attacker.id, fight.defender.id, fight.preset.id].join("/");
 
 export const motionGround = (biome: BiomeType): BiomesLabSettings => ({ ...DEFAULT_BIOMES_LAB_SETTINGS, biome });
