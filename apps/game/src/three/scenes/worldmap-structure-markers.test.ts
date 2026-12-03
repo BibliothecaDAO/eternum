@@ -39,7 +39,10 @@ it("writes every far-view home to its own Settlement painting through the manage
     worldSpatialProjection: { getStructure: marker },
     metrics: { structureInfoCacheHits: 0 },
   });
-  const canvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  const glyphPainter = { drawImage: () => {}, strokeText: () => {}, fillText: () => {} };
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, "getContext")
+    .mockReturnValue(glyphPainter as unknown as CanvasRenderingContext2D);
   const layer = new StrategicMarkerLayer({
     loadTexture: async (path) => {
       const texture = new Texture();

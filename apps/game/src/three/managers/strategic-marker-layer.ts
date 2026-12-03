@@ -3,8 +3,8 @@ import { structureMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { StructureType } from "@bibliothecadao/types";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
+import { createPaintedTexture } from "../utils/painted-texture";
 import {
-  CanvasTexture,
   Color,
   DoubleSide,
   Group,
@@ -324,11 +324,7 @@ function loadTextureFromPath(path: string): Promise<Texture> {
 function createTierGlyphTexture(iconTexture: Texture, glyph: string): Texture {
   if (typeof document === "undefined") return iconTexture;
   const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const context = canvas.getContext("2d");
-  if (!context) return iconTexture;
+  const { texture, context } = createPaintedTexture(size, size, `Army tier ${glyph}`);
   const image = iconTexture.image as CanvasImageSource | undefined;
   if (image) context.drawImage(image, 0, 0, size, size);
   context.font = `bold ${Math.round(size * 0.42)}px sans-serif`;
@@ -339,7 +335,6 @@ function createTierGlyphTexture(iconTexture: Texture, glyph: string): Texture {
   context.fillStyle = "#ffffff";
   context.strokeText(glyph, size - size * 0.06, size - size * 0.04);
   context.fillText(glyph, size - size * 0.06, size - size * 0.04);
-  const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
 }
