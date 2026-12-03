@@ -7784,6 +7784,13 @@ export const STEP_SETS = {
     ],
     { relaysItsLinks: true },
   ),
+  "idle-action-smoke": idleActionSet(
+    [
+      { name: "hidden-0min", away: "hidden", ms: 0 },
+      { name: "dead-link-0min", away: "dead-link", ms: 0 },
+    ],
+    { relaysItsLinks: true },
+  ),
   "idle-action-hidden-long": idleActionSet(
     [
       { name: "hidden-45min", away: "hidden", ms: 45 * 60_000 },
