@@ -5,7 +5,34 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LOAD_REFUSAL_NOTE } from "./client-playtest/evidence.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
-import { allocateRunDirectory, buildRunUrl, finish, readPlaytestOptions } from "./run-client-playtest.mjs";
+import { readFileSync } from "node:fs";
+import { STAGING_ORIGIN } from "../src/config/app-address";
+import { appIdentity, appIdentityHtml } from "../build/app-identity-html";
+import {
+  allocateRunDirectory,
+  buildRunUrl,
+  finish,
+  readPlaytestOptions,
+  refuseALabOnProduction,
+} from "./run-client-playtest.mjs";
+
+describe("a lab list on a deployed origin", () => {
+  const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  const servedBy = (devEnvironment) => async () =>
+    appIdentityHtml(appIdentity(devEnvironment)).transformIndexHtml.handler(source);
+  const origin = { baseUrl: "https://example.test", clientAtOrigin: false, stepSet: "lab-actions" };
+
+  it("is refused where the build is production, naming the dev origin to play it on", async () => {
+    await expect(refuseALabOnProduction(origin, servedBy(false))).rejects.toThrow(STAGING_ORIGIN);
+    await expect(refuseALabOnProduction(origin, servedBy(true))).resolves.toBeUndefined();
+  });
+
+  it("plays this checkout's own build at the origin, and a live game's list, without reading the origin", async () => {
+    const unread = () => Promise.reject(new Error("the origin was read"));
+    await expect(refuseALabOnProduction({ ...origin, clientAtOrigin: true }, unread)).resolves.toBeUndefined();
+    await expect(refuseALabOnProduction({ ...origin, stepSet: "spectator" }, unread)).resolves.toBeUndefined();
+  });
+});
 
 describe("allocateRunDirectory", () => {
   it("gives every invocation a new directory and never writes into an existing one", () => {
