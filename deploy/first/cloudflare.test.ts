@@ -6,7 +6,7 @@ import { ADMIN_ACCESS } from "./admin-access";
 import { requireCloudflareResources, setUpDirectory } from "./cloudflare";
 import { PublicError } from "./errors";
 import { preparationSteps, type Deployment } from "./main";
-import { Platform, workers } from "./platform";
+import { Platform, bucketsOf, workerName, workers } from "./platform";
 import { PrivateStore } from "./private-store";
 import { runSteps } from "./run";
 import { environments, root, type Inputs } from "./settings";
@@ -90,7 +90,7 @@ test("bootstrap PUT shares the sanitized Workers refusal", async () => {
 
 test("a Worker's serving version is its newest deployment, read across a deployment history of many pages", async () => {
   const guardian = workers.find((worker) => worker.id === "guardian")!;
-  const script = guardian.name + environments.dev.workerSuffix;
+  const script = workerName(guardian, environments.dev);
   // Newest first, as Cloudflare lists them; 25 deployments, ten a page.
   const deployments = Array.from({ length: 25 }, (_, index) => ({
     versions: [{ version_id: `v${25 - index}`, percentage: 100 }],
@@ -252,7 +252,7 @@ function crowdedAccount() {
     ],
     [`/accounts/${account}/workers/scripts`]: [],
   };
-  const buckets = [...others("bucket"), { name: target.statusBucket }, { name: target.shareCardBucket }];
+  const buckets = [...others("bucket"), ...bucketsOf(target).map((name) => ({ name }))];
   globalThis.fetch = (async (url, init) => {
     const method = init?.method ?? "GET";
     const parsed = new URL(String(url));
@@ -418,4 +418,12 @@ test("publishing refuses a directory set up before the admin had Access, before 
   expect(() => setUpDirectory(directory)).toThrow("Admin access is not set up yet");
   store.write(ADMIN_ACCESS, { teamDomain: "realms.cloudflareaccess.com", audience: "aud", operators: [], writers: [] });
   expect(setUpDirectory(directory).inputs).toEqual(inputs);
+});
+
+test("each environment's Worker and bucket names are the ones its wrangler configs declare", () => {
+  for (const target of [environments.dev, environments.production]) {
+    for (const worker of workers) expect(workerName(worker, target)).toStartWith(worker.name);
+    expect(bucketsOf(target)).toHaveLength(2);
+  }
+  expect(() => workerName(workers[0], { ...environments.dev, worker: "absent" })).toThrow("has no absent environment");
 });

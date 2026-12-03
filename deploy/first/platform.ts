@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { randomBytes, createECDH, createHash } from "node:crypto";
 import { PUBLIC_L2_RPC_URL } from "../../packages/chain/src/endpoints";
@@ -26,11 +27,30 @@ export const workers = [
   { id: "status", directory: "apps/status-monitor", config: "wrangler.jsonc", name: "realms-status-monitor" },
   { id: "admin", directory: "apps/admin", config: "wrangler.jsonc", name: "realms-admin" },
 ] as const;
-/**
- * The R2 buckets the deploy creates for an environment's Workers: the status monitor's history, and the identity
- * Worker's shared cards (wrangler.jsonc binds each by the same name).
- */
-const bucketsOf = (target: Target) => [target.statusBucket, target.shareCardBucket];
+interface WranglerEnvironment {
+  name: string;
+  r2_buckets?: { binding: string; bucket_name: string }[];
+}
+const usesEnvironmentBlock = (worker: Worker, target: Target) => worker.id !== "status" || target.statusEnvironment;
+const wranglerEnvironment = (worker: Worker, target: Target): WranglerEnvironment => {
+  const config = Bun.JSONC.parse(readFileSync(resolve(root, worker.directory, worker.config), "utf8")) as WranglerEnvironment & {
+    env?: Record<string, WranglerEnvironment>;
+  };
+  const environment = usesEnvironmentBlock(worker, target) ? config.env?.[target.worker] : config;
+  if (!environment) throw new Error(`${worker.directory}/${worker.config} has no ${target.worker} environment`);
+  return environment;
+};
+const workerById = (id: Worker["id"]) => workers.find((worker) => worker.id === id)!;
+export const workerName = (worker: Worker, target: Target) => wranglerEnvironment(worker, target).name;
+const bucketOf = (id: Worker["id"], binding: string, target: Target) => {
+  const bucket = wranglerEnvironment(workerById(id), target).r2_buckets?.find((entry) => entry.binding === binding);
+  if (!bucket) throw new Error(`The ${id} Worker binds no ${binding} bucket in ${target.worker}`);
+  return bucket.bucket_name;
+};
+export const bucketsOf = (target: Target) => [
+  bucketOf("status", "STATUS_BUCKET", target),
+  bucketOf("identity", "SHARE_CARDS", target),
+];
 /** The Workers whose D1 database the deploy creates and migrates, each bound as `DB`. */
 export const databaseWorkers = ["identity", "launch", "admin"] as const;
 const databaseName = (worker: (typeof databaseWorkers)[number], target: Target) =>
@@ -265,7 +285,7 @@ export class Platform {
     return (this.account = accounts[0]!.id);
   }
   async deployedVersion(worker: Worker) {
-    const name = worker.name + this.target.workerSuffix;
+    const name = workerName(worker, this.target);
     if (!(await this.scripts()).some((script) => script.id === name)) return undefined;
     // Cloudflare lists a script's deployments newest first, ten a page; the first is the one serving.
     const deployments = await this.cfList<{ versions: { version_id: string; percentage: number }[] }>(
@@ -304,7 +324,7 @@ export class Platform {
    */
   async chatObjects() {
     const account = await this.accountId();
-    const script = workers.find((worker) => worker.id === "identity")!.name + this.target.workerSuffix;
+    const script = workerName(workerById("identity"), this.target);
     const namespaces = await this.cfList<{ id: string; script: string; class: string }>(
       `/accounts/${account}/workers/durable_objects/namespaces`,
     );
@@ -324,7 +344,7 @@ export class Platform {
     return this.cf<{ id: string }[]>(`/accounts/${await this.accountId()}/workers/scripts`);
   }
   async secretNames(worker: Worker) {
-    const name = worker.name + this.target.workerSuffix;
+    const name = workerName(worker, this.target);
     if (!(await this.scripts()).some((script) => script.id === name)) return [];
     const secrets = await this.cf<{ name: string }[]>(
       `/accounts/${await this.accountId()}/workers/scripts/${name}/secrets`,
@@ -341,7 +361,7 @@ export class Platform {
         ...args,
         "--config",
         worker.config,
-        ...(worker.id === "status" && !this.target.statusEnvironment ? [] : ["--env", this.target.worker]),
+        ...(usesEnvironmentBlock(worker, this.target) ? ["--env", this.target.worker] : []),
       ],
       cwd: resolve(root, worker.directory),
       input,
@@ -362,7 +382,7 @@ export class ValueOperator extends WorkerEntrypoint {}
 export class RosterMonitor extends WorkerEntrypoint {}
 export class RelayDiagnostics extends WorkerEntrypoint {}`;
     for (const worker of workers) {
-      const name = worker.name + this.target.workerSuffix;
+      const name = workerName(worker, this.target);
       if (existing.has(name)) continue;
       const data = new FormData();
       data.append("metadata", JSON.stringify({ main_module: "bootstrap.js", compatibility_date: "2026-09-15" }));
