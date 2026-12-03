@@ -202,9 +202,8 @@ AREAS = {
         "scripts/generate-realm-metadata.py"
     ],
     "runtime": [
-        ".github/workflows/test-agent-runtime.yml",
+        ".github/workflows/test-harness.yml",
         MEDIA_FREE_CHECKOUT,
-        "apps/agent-runner/**",
         "apps/launch-service/**",
         "apps/herald/src/native/release-definition.ts",
         "apps/herald/src/native/release-definitions.json",

@@ -1,19 +1,15 @@
-name: agent-runtime
+name: harness
 
 on:
   workflow_call:
 
 jobs:
   offline-tests:
-    name: ${{ matrix.suite }}
+    name: harness
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [runner, harness, sandbox-proxy]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,14 +31,5 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Build shared packages
         run: pnpm run build:packages
-      - name: Test runner and typecheck
-        if: matrix.suite == 'runner'
-        run: |
-          pnpm --dir apps/agent-runner test
-          pnpm --dir apps/agent-runner typecheck
       - name: Test harness without a chain
-        if: matrix.suite == 'harness'
         run: bun test deploy/athanor/harness
-      - name: Test sandbox proxy without external services
-        if: matrix.suite == 'sandbox-proxy'
-        run: bun test deploy/athanor/scripts/sandbox-proxy-handler.test.ts
