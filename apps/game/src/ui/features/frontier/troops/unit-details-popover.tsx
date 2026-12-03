@@ -34,7 +34,7 @@ import {
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 
-import { oathEffectDescription, oathName } from "../army/oath-details";
+import { oathEffectDescription, oathName, oathRule } from "../army/oath-details";
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import { HudPopoverRoot, useHudPixels } from "../hud/hud-popover";
 import { type GuardRelicKind, relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
@@ -364,6 +364,7 @@ const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]
               <span className="unit-details-popover__item-effect">
                 {oathEffectDescription(id, { deepLossPerTick })}
               </span>
+              <span className="unit-details-popover__item-rule">{oathRule(id)}</span>
             </li>
           );
         })}

@@ -8,6 +8,9 @@ import { REFERRALS_WORDS, SEAL_CODE_WORDS } from "@/ui/design-system/kit/words";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import type { RedeemCodeKind } from "@realms-world/identity";
 
+import { useDirectory } from "../herald";
+import { questBonusOf } from "../season";
+import { chooseSeason } from "../season-pick";
 import { heldLineOf, useRedeemSealCode, useSealCode } from "./seal-code";
 
 const prefilledCode = (search: string): string => new URLSearchParams(search).get("code")?.trim() ?? "";
@@ -27,6 +30,7 @@ export const SealCodeCard = ({
   const initialCode = prefilledCode(search);
   const held = useSealCode(owner);
   const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
+  const questBonus = questBonusOf(chooseSeason(useDirectory().data?.games ?? [], true))?.full ?? null;
   if (held.isError) return <ServiceFailure service="season" error={held.error} retry={() => void held.refetch()} />;
   if (!held.data) return null;
   const heldLine = heldLineOf(held.data);
@@ -45,7 +49,9 @@ export const SealCodeCard = ({
           <RedeemForm {...form} />
         </section>
       )}
-      {granted && <RedeemedReveal granted={granted} onCollect={() => setGranted(null)} />}
+      {granted && (
+        <RedeemedReveal granted={granted} questBonusPercent={questBonus} onCollect={() => setGranted(null)} />
+      )}
     </>
   );
 };

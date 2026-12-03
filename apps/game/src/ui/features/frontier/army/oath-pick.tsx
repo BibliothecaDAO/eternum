@@ -41,7 +41,7 @@ import { useAccountItemCount } from "../value/shop-items";
 import type { PickEffectBase } from "../pick-effect-format";
 import { usePickEffectBase } from "../pick-effect-text";
 import { useVictoryBurstPlaying } from "../sites/victory-burst";
-import { heroText, oathEffectDescription, oathName, oathStatBadge } from "./oath-details";
+import { heroText, oathName, oathRule, oathStatBadge } from "./oath-details";
 import { OathHeroFigure } from "./oath-hero-figure";
 import { playOnApplied, playSound } from "@/audio/sound-cues";
 
@@ -177,7 +177,7 @@ function OathChoice({
         aria-label={chosen ? OATH_PICK.chosen(name) : name}
         disabled={disabled}
         onClick={onChoose}
-        title={oathEffectDescription(id, pickBase)}
+        title={oathRule(id)}
       >
         <OathFace id={id} pickBase={pickBase} />
       </button>
