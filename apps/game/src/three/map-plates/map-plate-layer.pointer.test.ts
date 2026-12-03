@@ -54,7 +54,7 @@ const groundUnder = (camera: PerspectiveCamera, point: Vector3) => {
 const layers: MapPlateLayer[] = [];
 afterEach(async () => {
   layers.splice(0).forEach((layer) => layer.dispose());
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await Promise.resolve();
 });
 
 /** The layer with an army whose label point stands over each tile: as the army manager sets its label. */

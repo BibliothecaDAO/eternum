@@ -146,12 +146,10 @@ describe("a button whose press sends", () => {
       press();
       expect(send).toHaveBeenCalledTimes(2);
       await act(async () => settle());
+      await vi.waitFor(() => expect(errors, "refusals let through to the caller").toHaveLength(failed ? 1 : 0));
     } finally {
-      await new Promise((resolve) => setTimeout(resolve));
       process.off("unhandledRejection", onUnhandled);
     }
-    // A refused send stays the caller's to report: the button frees itself and lets the error through.
-    expect(errors).toHaveLength(failed ? 1 : 0);
   });
 
   it("focuses Cancel without scrolling on mount and leaves focus alone when busy changes", () => {

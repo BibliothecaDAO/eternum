@@ -19,6 +19,7 @@ vi.mock("../hooks/use-chat-mentions", () => ({ useChatMentions: () => ({ me: nul
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 import { layOutChatLists, scrollTo } from "@/hooks/use-stick-to-latest.test-support";
 import { CHAT_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { stateSettles } from "@/testing/settles";
 import { GLOBAL_ROOM } from "../model/chat-rooms";
 import { useRealtimeChatStore } from "../model/store";
 import { ChatDock, useChatStrip } from "./chat-dock";
@@ -341,12 +342,9 @@ describe("the read reaches the server", () => {
     await openConversation();
     expect(receipts(inbox)).toEqual(["d2"]);
     // The receipt was handed to the socket, which dropped before the server recounted.
-    await act(async () => {
-      inbox.drop();
-      await new Promise((resolve) => setTimeout(resolve, 1_100));
-    });
+    await act(async () => inbox.drop());
+    await stateSettles(() => expect(inboxes().at(-1)).not.toBe(inbox), 5_000);
     const reopened = inboxes().at(-1)!;
-    expect(reopened).not.toBe(inbox);
     await act(async () => {
       reopened.open();
       reopened.receive(handshake(listing(1)));
