@@ -2,6 +2,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join } from "node:path";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
+import { coldLinksScript } from "./cold-links.mjs";
 import { Cancelled } from "./run-owner.mjs";
 import { readUntil } from "./wait.mjs";
 import {
@@ -19,6 +20,7 @@ import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/gr
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
+const freshLinkSalt = () => 1 + Math.floor(Math.random() * 1e9);
 const SCENE_WAIT_MS = 30_000;
 const STILL_MS = 20_000;
 const PROFILE_MS = 5_000;
@@ -48,7 +50,7 @@ const seededGraphics = (choice) =>
     .map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
     .join("");
 
-async function openDeviceTab(cdpUrl, owner, graphics) {
+async function openDeviceTab(cdpUrl, owner, graphics, linkSalt) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
   const address = new URL(webSocketDebuggerUrl);
   address.host = new URL(cdpUrl).host;
@@ -84,6 +86,7 @@ async function openDeviceTab(cdpUrl, owner, graphics) {
   await tab("Page.bringToFront");
   await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
   if (graphics) await tab("Page.addScriptToEvaluateOnNewDocument", { source: seededGraphics(graphics) });
+  if (linkSalt) await tab("Page.addScriptToEvaluateOnNewDocument", { source: coldLinksScript(linkSalt) });
   const evaluate = async (expression) =>
     (await tab("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   return {
@@ -502,8 +505,9 @@ async function measureOnDevice({
   profileEntry,
   graphics,
   labStills,
+  coldLinks,
 }) {
-  const device = await openDeviceTab(cdpUrl, owner, graphics);
+  const device = await openDeviceTab(cdpUrl, owner, graphics, coldLinks ? freshLinkSalt() : null);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
   const keepCloseStill = (name) => attempt(() => saveCloseStill(device, evidenceDir, name));
   const build = distDir
@@ -597,6 +601,7 @@ export async function runDevicePasses({
   profileEntry = false,
   graphics = null,
   labStills = [],
+  coldLinks = false,
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -622,6 +627,7 @@ export async function runDevicePasses({
         profileEntry,
         graphics,
         labStills,
+        coldLinks,
       }).catch(unlessCancelled);
       runs.push({
         iteration,
