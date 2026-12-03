@@ -18,7 +18,7 @@ import {
 } from "../constants/army-constants";
 import { ArmyInstanceData, ModelData, ModelType, MovementData, SplineMovementData } from "../types/army";
 import { getHexForWorldPosition } from "../utils";
-import { applyEasing, EasingType } from "../utils/easing";
+import { applyEasing, EasingType, easingSlope } from "../utils/easing";
 import { getArmyGroundOffset, groundModelMatrix } from "../utils/model-grounding";
 import { MaterialPool } from "../utils/material-pool";
 import { MemoryMonitor } from "../utils/memory-monitor";
@@ -1625,7 +1625,9 @@ export class ArmyModel {
   public getEntityGroundSpeed(entityId: number): number | undefined {
     if (!this.movingInstances.has(entityId)) return undefined;
     const spline = this.splineMovingInstances.get(entityId);
-    return spline ? this.groundSpeedNow(entityId, spline) : undefined;
+    return spline
+      ? this.groundSpeedNow(entityId, spline) * easingSlope(spline.journeyProgress, spline.easingType)
+      : undefined;
   }
 
   private groundSpeedNow(entityId: number, spline: SplineMovementData): number {
