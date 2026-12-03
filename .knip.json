@@ -34,7 +34,19 @@
         "@bibliothecadao/eternum": [
           "packages/core/src/index.ts"
         ]
-      }
+      },
+      "ignoreDependencies": [
+        "@ianvs/prettier-plugin-sort-imports",
+        "@types/react",
+        "@types/react-dom",
+        "bun-types",
+        "eventemitter3",
+        "prettier-plugin-tailwindcss",
+        "react",
+        "react-dom",
+        "type-fest",
+        "vite"
+      ]
     },
     "apps/value-relay": {
       "entry": [
@@ -42,7 +54,8 @@
         "src/monitor-worker.ts"
       ],
       "ignoreDependencies": [
-        "cloudflare"
+        "cloudflare",
+        "wrangler"
       ]
     },
     "apps/admin": {
@@ -86,7 +99,8 @@
         "src/worker.ts"
       ],
       "ignoreDependencies": [
-        "cloudflare"
+        "cloudflare",
+        "wrangler"
       ]
     },
     "apps/realms": {
@@ -94,7 +108,9 @@
         "server/worker.ts"
       ],
       "ignoreDependencies": [
-        "cloudflare"
+        "@types/qrcode",
+        "cloudflare",
+        "qrcode"
       ],
       "ignore": [
         "dist/**"
@@ -114,6 +130,11 @@
         "apibara.config.ts",
         "indexers/*.indexer.ts",
         "scripts/check-realm-ownership-indexer.mjs"
+      ],
+      "ignoreDependencies": [
+        "@apibara/protocol",
+        "@realms-world/identity",
+        "vite-tsconfig-paths"
       ]
     },
     "packages/db": {
@@ -154,7 +175,6 @@
       "includeEntryExports": true
     },
     "apps/game": {
-      "ignoreDependencies": ["@solana/kit", "@solana-program/memo"],
       "paths": {
         "@bibliothecadao/eternum": [
           "../../packages/core/src/index.ts"
@@ -200,6 +220,11 @@
         "scripts/lib/page-touch-worker.mjs!",
         "src/sw.ts!",
         "scripts/build-brand-surfaces.ts!"
+      ],
+      "ignoreDependencies": [
+        "@gltf-transform/cli",
+        "buffer",
+        "wrangler"
       ]
     },
     "apps/herald": {
@@ -216,10 +241,15 @@
         "@bibliothecadao/eternum/expeditions": [
           "../../packages/core/src/utils/expeditions.ts"
         ]
-      }
+      },
+      "ignoreDependencies": [
+        "effect"
+      ]
     },
     "apps/game-docs": {
-      "entry": ["vocs.config.ts"],
+      "entry": [
+        "vocs.config.ts"
+      ],
       "paths": {
         "@bibliothecadao/types": [
           "../../packages/types/src/index.ts"
@@ -230,12 +260,22 @@
       "entry": [
         "deployer/clean/cli/deploy-world.ts",
         "utils/utils.ts"
+      ],
+      "ignoreDependencies": [
+        "@bibliothecadao/provider",
+        "@realms-world/identity",
+        "chalk",
+        "viem",
+        "yaml"
       ]
     },
     "apps/status-monitor": {
       "entry": [
         "src/worker.ts",
         "../status/functions/status.json.ts"
+      ],
+      "ignoreDependencies": [
+        "wrangler"
       ]
     },
     "packages/value-ledger": {
@@ -247,6 +287,44 @@
           "../core/src/account/device-signer.ts"
         ]
       }
+    },
+    "apps/amm-indexer": {
+      "ignoreDependencies": [
+        "@apibara/indexer",
+        "@apibara/plugin-drizzle"
+      ]
+    },
+    "apps/ios": {
+      "ignoreDependencies": [
+        "@capacitor/core",
+        "@capacitor/haptics",
+        "@capacitor/ios",
+        "@capacitor/push-notifications"
+      ]
+    },
+    "tooling/eslint": {
+      "ignoreDependencies": [
+        "eslint-plugin-jsx-a11y"
+      ]
+    },
+    "apps/web": {
+      "ignoreDependencies": [
+        "@radix-ui/react-alert-dialog",
+        "@radix-ui/react-navigation-menu",
+        "@radix-ui/react-scroll-area",
+        "@radix-ui/react-select",
+        "@radix-ui/react-switch",
+        "@solana/kit",
+        "@types/chroma-js",
+        "@vercel/og",
+        "@xyflow/react",
+        "chroma-js",
+        "cmdk",
+        "embla-carousel-react",
+        "motion",
+        "simplex-noise",
+        "zustand"
+      ]
     }
   },
   "ignoreIssues": {
