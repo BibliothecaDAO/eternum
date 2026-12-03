@@ -260,13 +260,6 @@
       "entry": [
         "deployer/clean/cli/deploy-world.ts",
         "utils/utils.ts"
-      ],
-      "ignoreDependencies": [
-        "@bibliothecadao/provider",
-        "@realms-world/identity",
-        "chalk",
-        "viem",
-        "yaml"
       ]
     },
     "apps/status-monitor": {
