@@ -22,7 +22,7 @@ import {
   presentAsChannel,
 } from "./client-playtest/channel.mjs";
 import { clickToResultTable } from "./client-playtest/click-latency.mjs";
-import { siteOf, startLinkRelay } from "./client-playtest/link-relay.mjs";
+import { startLinkRelay } from "./client-playtest/link-relay.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
@@ -391,7 +391,7 @@ async function playRun(context) {
   const releaseProfile = player
     ? () => {}
     : owner.adopt(`profile ${profile}`, () => rmSync(profile, { recursive: true, force: true }));
-  const relay = STEP_SETS[context.stepSet].relaysItsLinks ? await startLinkRelay(siteOf(context.baseUrl)) : null;
+  const relay = STEP_SETS[context.stepSet].relaysItsLinks ? await startLinkRelay(context.baseUrl) : null;
   const page = openBrowser(context, { label, profile, relay });
   const { browser } = page;
   let ally = null;

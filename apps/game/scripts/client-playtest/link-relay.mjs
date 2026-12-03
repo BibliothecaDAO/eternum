@@ -1,29 +1,52 @@
 import net from "node:net";
+import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 
-export async function startLinkRelay(domain) {
-  const links = new Set();
-  const server = net.createServer((client) => admit(client, domain, links));
-  await new Promise((listening) => server.listen(0, "127.0.0.1", listening));
-  const { port } = server.address();
+const WORKER_ROLE = "link-relay";
+const ECH_OUTER_NAME = "cloudflare-ech.com";
+
+export async function startLinkRelay(origin) {
+  const worker = new Worker(new URL(import.meta.url), { workerData: { role: WORKER_ROLE, origin } });
+  const { port } = await new Promise((ready, failed) => {
+    worker.once("message", ready);
+    worker.once("error", failed);
+  });
   return {
-    chromeArgs: [`--host-resolver-rules=MAP *.${domain} 127.0.0.1:${port}`, "--disable-quic"],
-    deadenOpenLinks: () => deadenAll(links),
-    close: () => closeAll(server, links),
+    chromeArgs: [`--host-resolver-rules=MAP *.${siteOf(origin)} 127.0.0.1:${port}`, "--disable-quic"],
+    deadenOpenLinks: () =>
+      new Promise((deadened) => {
+        worker.once("message", deadened);
+        worker.postMessage("deaden");
+      }),
+    close: () => worker.terminate(),
   };
+}
+
+async function runWorker({ origin }) {
+  const site = { domain: siteOf(origin), front: new URL(origin).hostname };
+  const links = new Set();
+  const server = net.createServer((client) => admit(client, site, links));
+  await new Promise((listening) => server.listen(0, "127.0.0.1", listening));
+  parentPort.on("message", () => parentPort.postMessage(deadenAll(links)));
+  parentPort.postMessage({ port: server.address().port });
 }
 
 export function siteOf(baseUrl) {
   return new URL(baseUrl).hostname.split(".").slice(1).join(".");
 }
 
-function admit(client, domain, links) {
+function upstreamHostOf(host, { domain, front }) {
+  if (host === ECH_OUTER_NAME) return front;
+  return host === domain || host?.endsWith(`.${domain}`) ? host : null;
+}
+
+function admit(client, site, links) {
   let hello = Buffer.alloc(0);
   const readHello = (chunk) => {
     hello = Buffer.concat([hello, chunk]);
     if (hello.length < 5 || hello.length < 5 + hello.readUInt16BE(3)) return;
     client.off("data", readHello);
-    const host = serverNameOf(hello);
-    if (host !== domain && !host?.endsWith(`.${domain}`)) return void client.destroy();
+    const host = upstreamHostOf(serverNameOf(hello), site);
+    if (!host) return void client.destroy();
     join({ client, upstream: net.connect(443, host), dead: false }, hello, links);
   };
   client.on("data", readHello);
@@ -56,14 +79,6 @@ function deadenAll(links) {
   return links.size;
 }
 
-function closeAll(server, links) {
-  for (const { client, upstream } of links) {
-    client.destroy();
-    upstream.destroy();
-  }
-  return new Promise((closed) => server.close(closed));
-}
-
 export function serverNameOf(hello) {
   try {
     let at = 5 + 4 + 2 + 32;
@@ -83,3 +98,5 @@ export function serverNameOf(hello) {
   }
   return null;
 }
+
+if (!isMainThread && workerData?.role === WORKER_ROLE) runWorker(workerData);

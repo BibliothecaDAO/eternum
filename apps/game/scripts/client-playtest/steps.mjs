@@ -6292,7 +6292,7 @@ async function leaveTheGameOpen({ browser, devTools, relay }, away) {
     await devTools.send("Network.enable");
     await devTools.send("Network.emulateNetworkConditions", OFFLINE);
   }
-  const deadLinks = away === "dead-link" ? relay.deadenOpenLinks() : null;
+  const deadLinks = away === "dead-link" ? await relay.deadenOpenLinks() : null;
   if (FROZEN.has(away)) await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
   return { leftAt, visibilityAway, deadLinks };
 }
