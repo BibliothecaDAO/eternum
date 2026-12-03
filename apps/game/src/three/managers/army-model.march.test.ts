@@ -101,15 +101,29 @@ describe("a marching army", () => {
     expect(frames / 60).toBeLessThan(walkSeconds + 0.5);
   });
 
-  it("runs every march, whatever it was ordered to do, and rests once it stands on its tile", () => {
+  it("runs its march at no less than 30% of its stride's pace, and settles into rest for its first and last steps instead of freezing mid-stride", () => {
     const model = placedArmy();
-    model.startMovement(ARMY, [tile(0), tile(1), tile(2)], 0, TroopType.Knight, TroopTier.T1);
-    const motions = new Set<string>();
-    for (let frame = 0; frame < 600 && model.isEntityMoving(ARMY); frame++) {
-      motions.add(model.getEntityMotion(ARMY));
+    model.startMovement(ARMY, nonEmpty([0, 1, 2, 3, 4, 5]).map(tile), 0, TroopType.Knight, TroopTier.T1);
+    const frames: { motion: string; speed: number; step: number }[] = [];
+    let at = model.getInstanceData(ARMY)!.position.clone();
+    for (let frame = 0; frame < 1200 && model.isEntityMoving(ARMY); frame++) {
+      const motion = model.getEntityMotion(ARMY);
+      const speed = model.getEntityGroundSpeed(ARMY) ?? 0;
       model.updateMovements(1 / 60);
+      const next = model.getInstanceData(ARMY)!.position.clone();
+      frames.push({ motion, speed, step: next.distanceTo(at) });
+      at = next;
     }
-    expect([...motions]).toEqual([TROOP_CLIPS.run]);
+    const cruise = Math.max(...nonEmpty(frames).map(({ speed }) => speed));
+    const running = nonEmpty(frames.filter(({ motion }) => motion === TROOP_CLIPS.run));
+    const firstRun = frames.findIndex(({ motion }) => motion === TROOP_CLIPS.run);
+    const lastRun = frames.findLastIndex(({ motion }) => motion === TROOP_CLIPS.run);
+    const glide = (span: typeof frames) => span.reduce((sum, { step }) => sum + step, 0);
+    expect(Math.min(...running.map(({ speed }) => speed))).toBeGreaterThan(cruise * 0.29);
+    expect(lastRun).toBeLessThan(frames.length - 1);
+    const tenthOfATile = tile(1).x / 10;
+    expect(glide(frames.slice(0, firstRun))).toBeLessThan(tenthOfATile);
+    expect(glide(frames.slice(lastRun + 1))).toBeLessThan(tenthOfATile);
     expect(model.getEntityMotion(ARMY)).toBe(TROOP_CLIPS.rest);
   });
 

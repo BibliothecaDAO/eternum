@@ -96,6 +96,7 @@ function resolveTroopModel(
 
 const NO_RELICS: readonly RelicKind[] = [];
 
+const STRIDING_SHARE_OF_CRUISE = 0.3;
 export class ArmyModel {
   // Core properties
   private readonly scene: Scene;
@@ -1619,7 +1620,15 @@ export class ArmyModel {
   }
 
   public getEntityMotion(entityId: number): ClipTroopMotion {
-    return this.movingInstances.has(entityId) ? TROOP_CLIPS.run : TROOP_CLIPS.rest;
+    return this.isStriding(entityId) ? TROOP_CLIPS.run : TROOP_CLIPS.rest;
+  }
+
+  private isStriding(entityId: number): boolean {
+    if (!this.movingInstances.has(entityId)) return false;
+    const spline = this.splineMovingInstances.get(entityId);
+    if (!spline) return true;
+    const cruise = easingSlope(0.5, spline.easingType);
+    return easingSlope(spline.journeyProgress, spline.easingType) >= STRIDING_SHARE_OF_CRUISE * cruise;
   }
 
   public getEntityGroundSpeed(entityId: number): number | undefined {
