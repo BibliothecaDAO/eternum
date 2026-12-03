@@ -27,3 +27,4 @@ ability, unless it introduces distinct gameplay rules
 
 **Fire Breath**: The Sky Dragon's mount action: a directed breath effect that presents the existing Paladin attack
 without defining a separate damage or area-of-effect rule. _Avoid_: Fire spell, dragon ability
+
