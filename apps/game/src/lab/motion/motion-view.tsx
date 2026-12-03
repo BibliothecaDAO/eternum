@@ -4,7 +4,6 @@ import { mountMotionLab, type MotionLabHandle, type MotionLabStatus } from "@/th
 import { BIOMES_LAB_BIOMES } from "../biomes/biomes-lab-catalog";
 import { ChoiceButton } from "../choice-button";
 import {
-  BEAST_REACH_RULES,
   FIGHT_PRESETS,
   MOTION_SUBJECTS,
   TROOP_SUBJECTS,
@@ -22,7 +21,6 @@ const CASTS = [
   { kind: "troop", title: "Troops" },
   { kind: "beast", title: "Beasts" },
 ] as const;
-const REACH_RULE_NAMES = { look: "By its look", troop: "By its guard's troop kind" } as const;
 
 declare global {
   interface Window {
@@ -161,26 +159,6 @@ function FightControls({
           </ChoiceButton>
         ))}
       </section>
-      {fight.defender.kind === "beast" && (
-        <section aria-label="Beast reach">
-          <h2>Beast reach</h2>
-          {BEAST_REACH_RULES.map((rule) => (
-            <ChoiceButton key={rule} pressed={fight.beastReach === rule} onClick={() => onChange({ beastReach: rule })}>
-              {REACH_RULE_NAMES[rule]}
-            </ChoiceButton>
-          ))}
-          {fight.beastReach === "troop" &&
-            TROOP_SUBJECTS.map((subject) => (
-              <ChoiceButton
-                key={subject.id}
-                pressed={fight.guard === subject.troop}
-                onClick={() => onChange({ guard: subject.troop })}
-              >
-                {`Guard: ${subject.name}`}
-              </ChoiceButton>
-            ))}
-        </section>
-      )}
     </>
   );
 }
