@@ -122,8 +122,16 @@ export const GiftReveal = ({
   );
 };
 
-export const RedeemedReveal = ({ granted, onCollect }: { granted: RedeemCodeKind; onCollect: () => void }) => {
-  const showcase = purchaseShowcase(0, CODE_PURCHASES[granted], null);
+export const RedeemedReveal = ({
+  granted,
+  questBonusPercent,
+  onCollect,
+}: {
+  granted: RedeemCodeKind;
+  questBonusPercent: number | null;
+  onCollect: () => void;
+}) => {
+  const showcase = purchaseShowcase(0, CODE_PURCHASES[granted], questBonusPercent);
   return (
     <RewardReveal title={showcase.revealTitle} art={showcase.art} rewards={showcase.rewards} onCollect={onCollect} />
   );
