@@ -17,9 +17,6 @@
  * once scrolled past, its place brought to the middle when pressed there, its row's own action pressed in place
  * (OWN_ROW_BOARDS).
  *
- * `board-load` measures a board of many players through its real path, desktop and a 4× slowed phone, three runs each:
- * Season opened by the router to every row drawn, Herald's refresh landing, and a scroll (BOARD_FIELDS).
- *
  * `phone` plays every surface that had a Back link or a row arrow, Frontier's Season board and its Chat while typing as a
  * phone: touch, a safe area, drags, the system back and the on-screen keyboard (prove-app-phone.mjs).
  *
@@ -36,7 +33,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 
-import { openPageDevTools } from "./client-playtest/browser-session.mjs";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
@@ -1362,20 +1358,11 @@ const ownRowRecords = async (b, baseUrl, out) => {
   return records;
 };
 
-/**
- * A board of many players through its real path (the app lab's `?field=<players>`: Frontier's board read at Herald's
- * route and refreshed on its 30 s interval, the Blitz rating at /api/ratings/top with every row's profile, names
- * through /api/profiles): Season opened from Play by the router (the lab's places lead out of the lab, so the route is
- * changed as a link changes it: its address pushed, the router told), its every row drawn; the refresh that lands next; and a
- * scroll down the board. On the desktop as this machine runs it, and on a phone's viewport with the CPU slowed 4×
- * (DevTools' throttling, a phone's class of CPU, not a measured phone). Each field, device and run is a record; the
- * machine's load is kept beside each.
- */
 const BOARD_FIELDS = [87, 1000, 3000];
 const BOARD_LOAD_RUNS = 3;
 const BOARD_DEVICES = [
-  { name: "desktop", viewport: VIEWPORT, cpu: 1 },
-  { name: "phone", viewport: PHONE, cpu: 4 },
+  { name: "desktop", viewport: VIEWPORT },
+  { name: "phone", viewport: PHONE },
 ];
 const FRONTIER_ROWS = '[data-age="frontier"] .app-board__item';
 /** How long a refresh is waited for after the board is drawn: its 30 s interval and a margin. */
@@ -1463,22 +1450,15 @@ const boardLoadRecord = async (b, baseUrl, out, { field, device, run }) => {
   };
   if (!record.ready) return record;
   await waitFor(b, PAGE_AT_REST, READY_MS);
-  const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
-  try {
-    await devTools.send("Emulation.setCPUThrottlingRate", { rate: device.cpu });
-    b.evaluate(openSeasonWatched(field));
-    const opened = await waitFor(b, "window.__boardOpen !== null", READY_MS);
-    record.open = opened ? b.evaluate("window.__boardOpen") : null;
-    b.evaluate(WATCH_BOARD_REFRESH);
-    const refreshed = await waitFor(b, "window.__boardRefresh !== null", REFRESH_WAIT_MS);
-    record.refresh = refreshed ? b.evaluate("window.__boardRefresh") : null;
-    record.scroll = b.evaluate(SCROLL_BOARD);
-    if (run === 1) record.bytes = b.evaluate(BOARD_READ_BYTES);
-    b.run("screenshot", join(out, `${name}.png`));
-  } finally {
-    await devTools.send("Emulation.setCPUThrottlingRate", { rate: 1 });
-    devTools.close();
-  }
+  b.evaluate(openSeasonWatched(field));
+  const opened = await waitFor(b, "window.__boardOpen !== null", READY_MS);
+  record.open = opened ? b.evaluate("window.__boardOpen") : null;
+  b.evaluate(WATCH_BOARD_REFRESH);
+  const refreshed = await waitFor(b, "window.__boardRefresh !== null", REFRESH_WAIT_MS);
+  record.refresh = refreshed ? b.evaluate("window.__boardRefresh") : null;
+  record.scroll = b.evaluate(SCROLL_BOARD);
+  if (run === 1) record.bytes = b.evaluate(BOARD_READ_BYTES);
+  b.run("screenshot", join(out, `${name}.png`));
   record.load.after = loadavg()[0];
   record.checks.push(
     { check: `Season opened with all ${field} of Frontier's rows drawn`, ok: record.open !== null, open: record.open },
@@ -1505,7 +1485,6 @@ const boardLoadSummary = (records) =>
       return {
         field,
         device: device.name,
-        cpuSlowdown: device.cpu,
         openMs: spread((run) => run.open?.openMs),
         openLongestFrameMs: spread((run) => run.open?.longestFrameMs),
         refreshFrameMs: spread((run) => run.refresh?.frameMs),

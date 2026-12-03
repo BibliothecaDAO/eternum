@@ -478,6 +478,23 @@ const findBuffersSentEveryFrame = () =>
         ),
     );
 
+const LINT_GUARDS = "apps/game/scripts/lint-guards.mjs";
+
+const findCpuSlowdowns = () =>
+  globSync("apps/game/scripts/**/*.{mjs,js,ts}", { cwd: REPO })
+    .filter((file) => file !== LINT_GUARDS)
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /setCPUThrottlingRate|emulateCPUThrottling/.test(text)
+            ? [
+                `${file}:${index + 1} slows this machine's CPU to stand in for a phone; a phone's figures come from the phone (the A20e), so measure there or measure this machine as it runs.`,
+              ]
+            : [],
+        ),
+    );
+
 const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
@@ -513,6 +530,7 @@ const hits = [
   ...findPageLeavesOutsidePageNavigation(),
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
+  ...findCpuSlowdowns(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
   ...findAppTextUnderTheFloor(REPO),
