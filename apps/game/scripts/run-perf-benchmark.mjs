@@ -3,6 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GRAPHICS_QUALITIES } from "../src/three/graphics-preferences.ts";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
   formatPassTable,
@@ -30,6 +31,7 @@ const PLANS = {
     scenarios: [scenario("lab-game", "lab-perf-session"), scenario("biomes-lab", "biomes-lab-perf")],
   },
   device: { iterations: 3, scenarios: [] },
+  "device-profile": { iterations: 1, scenarios: [], profileEntry: true },
   "device-layers": { iterations: 3, scenarios: [], labScenarios: ["ethereal-depths", "deep-grown"] },
   "device-chat": { iterations: 3, scenarios: [], labScenarios: ["busy-chat"] },
   "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
@@ -70,6 +72,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     heapMinutes: Number(option("--heap-minutes", "10")),
     games: option("--games", null)?.split(",") ?? null,
     awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
+    graphics: seededGraphicsChoice(option("--graphics", null), option("--shadows", null)),
     forwarded: forwardedArguments(argv),
   };
 }
@@ -84,7 +87,18 @@ const OWN_OPTIONS = new Set([
   "--heap-minutes",
   "--games",
   "--away-minutes",
+  "--graphics",
+  "--shadows",
 ]);
+
+function seededGraphicsChoice(quality, shadows) {
+  if (quality !== null && !GRAPHICS_QUALITIES.includes(quality))
+    throw new Error(`--graphics takes ${GRAPHICS_QUALITIES.join(", ")}, not "${quality}"`);
+  if (shadows !== null && !["on", "off"].includes(shadows))
+    throw new Error(`--shadows takes on or off, not "${shadows}"`);
+  if (shadows !== null && quality === null) throw new Error("--shadows is seeded with a quality: give --graphics too");
+  return quality === null ? null : { quality, shadows: shadows !== "off" };
+}
 
 function forwardedArguments(argv) {
   const forwarded = [];
@@ -132,6 +146,8 @@ const runOnTheDevice = async ({ owner, benchDir, options, record }) =>
     games: options.games,
     awayMinutes: options.awayMinutes,
     labScenarios: PLANS[options.plan].labScenarios ?? null,
+    profileEntry: PLANS[options.plan].profileEntry === true,
+    graphics: options.graphics,
     distDir: options.forwarded.includes("--client-at-origin") ? await buildClient({ owner, runDir: benchDir }) : null,
   });
 
