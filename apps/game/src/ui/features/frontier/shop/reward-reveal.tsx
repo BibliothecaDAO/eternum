@@ -1,6 +1,6 @@
 import "./reward-reveal.css";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { CODE_PURCHASES, type RedeemCodeKind } from "@realms-world/identity";
@@ -19,11 +19,13 @@ const RevealStage = ({
   title,
   art,
   delivered,
+  cards = 0,
   children,
 }: {
   title: string;
   art: string;
   delivered?: string;
+  cards?: number;
   children: ReactNode;
 }) =>
   createPortal(
@@ -33,8 +35,10 @@ const RevealStage = ({
       role="dialog"
       aria-label={title}
       data-fragments-delivered={delivered}
+      style={{ "--reveal-cards": cards } as CSSProperties}
     >
       <div className="reward-reveal__rays" aria-hidden="true" />
+      <div className="reward-reveal__flash" aria-hidden="true" />
       <h2 className="reward-reveal__title">{title}</h2>
       <img className="reward-reveal__art" src={art} alt="" />
       {children}
@@ -55,10 +59,10 @@ export const RewardReveal = ({
   delivered?: string;
   onCollect: () => void;
 }) => (
-  <RevealStage title={title} art={art} delivered={delivered}>
+  <RevealStage title={title} art={art} delivered={delivered} cards={rewards.length}>
     <ul className="reward-reveal__loot">
       {rewards.map((reward, index) => (
-        <li key={reward.label} className="reward-reveal__card" style={{ animationDelay: `${300 + index * 150}ms` }}>
+        <li key={reward.label} className="reward-reveal__card" style={{ "--reveal-card": index } as CSSProperties}>
           <Icon name={reward.icon} size={64} />
           <b>{reward.figure}</b>
           <small>{reward.label}</small>
