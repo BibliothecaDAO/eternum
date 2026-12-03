@@ -36,6 +36,8 @@
         ]
       },
       "ignoreDependencies": [
+        "@types/react",
+        "@types/react-dom",
         "bun-types"
       ]
     },

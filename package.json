@@ -91,6 +91,8 @@
   "devDependencies": {
     "@bibliothecadao/eternum": "workspace:^",
     "@types/node": "^20.17.30",
+    "@types/react": "^18.3.20",
+    "@types/react-dom": "^18.3.5",
     "@vercel/sandbox": "3.3.0",
     "autoprefixer": "^10.4.21",
     "bun-types": "catalog:web",
