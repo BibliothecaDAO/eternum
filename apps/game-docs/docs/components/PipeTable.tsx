@@ -1,4 +1,4 @@
-import { TABLE_BOX_CLASS } from "../utils/labelled-tables";
+import { TABLE_BOX_CLASS } from "../../labelled-tables";
 
 export function PipeTable({ headers, children }: { headers: readonly string[]; children: string }) {
   const rows = children

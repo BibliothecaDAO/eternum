@@ -1,7 +1,7 @@
 import { formatDollars } from "@bibliothecadao/types";
 import { useCallback, useEffect, useState } from "react";
 import { GameIcon } from "./GameIcon";
-import { TABLE_BOX_CLASS } from "../utils/labelled-tables";
+import { TABLE_BOX_CLASS } from "../../labelled-tables";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
 import {
   DASHBOARD_CONFIG,
