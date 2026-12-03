@@ -246,6 +246,17 @@ it("times the wait on each WebGL2 program's link status, named by the kind of pr
   page.gl.getProgramParameter(program, 0x8b89);
 
   expect(page.read().programLinks).toEqual([[0, 900, "gl 1 out terrainTint"]]);
+  expect(JSON.parse(page.window.__playtest.slowLinks(500))).toEqual([
+    [
+      0,
+      900,
+      [
+        "layout(location = 0) in vec3 position;\nlayout(location = 1) in vec4 terrainTint;\ngl_Position = p;",
+        "layout(location = 0) out vec4 color;",
+      ],
+    ],
+  ]);
+  expect(JSON.parse(page.window.__playtest.slowLinks(1_000))).toEqual([]);
 });
 
 it("reads a long frame that has ended before its observer is called", () => {
