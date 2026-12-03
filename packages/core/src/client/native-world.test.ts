@@ -48,7 +48,7 @@ describe("a game command as the player's own invoke", () => {
       store,
       1,
       GAMES,
-    );
+    ).submit;
     await expect(
       send(account, { contractAddress: GAMES, entrypoint: "LevelUp", calldata: ["1", "5", "7"] }),
     ).rejects.toThrow("discriminant mismatch");
@@ -72,7 +72,7 @@ describe("a game command as the player's own invoke", () => {
       store,
       1,
       GAMES,
-    )(account, exploreCall);
+    ).submit(account, exploreCall);
 
     // The pins are read once the release gate opens, so a release that changed meanwhile is the one sent.
     writeRelease(2);
@@ -94,7 +94,7 @@ describe("a game command as the player's own invoke", () => {
       store,
       1,
       GAMES,
-    );
+    ).submit;
 
     await expect(send(account, { ...exploreCall, entrypoint: "Move" })).rejects.toThrow("discriminant mismatch");
     await expect(send(account, { ...exploreCall, calldata: ["2", ...EXPLORE] })).rejects.toThrow("game mismatch");

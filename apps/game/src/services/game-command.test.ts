@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { REVERT_WORDS } from "@bibliothecadao/types";
 
 const answers = vi.hoisted(() => ({ waitForAction: vi.fn(), askReceipt: vi.fn() }));
 const CLIENT = {
@@ -32,7 +33,7 @@ it("takes the game's own answer to a payment, and asks for no receipt", async ()
   expect(await pay()).toBe(7);
   expect(answers.waitForAction).toHaveBeenCalledWith(HASH);
   answers.waitForAction.mockResolvedValueOnce({ ...outcome("REJECTED", 7), revertReason: "seal already held" });
-  await expect(pay()).rejects.toThrow("seal already held");
+  await expect(pay()).rejects.toMatchObject({ message: REVERT_WORDS.refused, rawRevertReason: "seal already held" });
   expect(answers.askReceipt).not.toHaveBeenCalled();
 });
 
@@ -49,7 +50,7 @@ it.each([
     HASH,
   );
   answers.askReceipt.mockResolvedValueOnce({ ...outcome("REJECTED", 9), revertReason: "game is over" });
-  await expect(pay()).rejects.toThrow("game is over");
+  await expect(pay()).rejects.toMatchObject({ message: REVERT_WORDS.refused, rawRevertReason: "game is over" });
 });
 
 it("frees a payment the shard never took, and asks for no receipt", async () => {

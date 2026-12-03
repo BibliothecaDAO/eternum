@@ -443,6 +443,32 @@ const findBuffersSentEveryFrame = () =>
         ),
     );
 
+const CONTRACT_REASONS = globSync("contracts/l3/world-native/src/**/*.cairo", { cwd: REPO }).flatMap((file) =>
+  [...readFileSync(resolve(REPO, file), "utf8").matchAll(/(?:assert|panic)!\([^"]*"([^"]+)"/g)].map(
+    ([, reason]) => reason,
+  ),
+);
+
+const isPieceOfAContractReason = (text) =>
+  text.trim().split(/\s+/).length >= 3 && CONTRACT_REASONS.some((reason) => reason.includes(text));
+
+const findContractReasonsReadFromMessages = () =>
+  globSync("apps/game/src/**/*.{ts,tsx}", { cwd: REPO })
+    .filter((file) => !/\.test\.tsx?$|-fixtures\.tsx?$|\/lab\/|\/testing\//.test(file))
+    .flatMap((file) => {
+      const code = readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+        .join("\n");
+      if (code.includes("contractReasonOf(") && !/\.message\b/.test(code)) return [];
+      const piece = [...code.matchAll(/"([^"\n]+)"/g)].map(([, text]) => text).find(isPieceOfAContractReason);
+      return piece
+        ? [
+            `${file} picks words by the contract's reason "${piece}", but an error's message is the words table's line: read the reason only with contractReasonOf(error) (@bibliothecadao/provider), never the message.`,
+          ]
+        : [];
+    });
+
 const hits = [
   ...errors.filter((error) => !isBaselined(error)).map(line),
   ...baselinedHits,
@@ -456,6 +482,7 @@ const hits = [
   ...findPageLeavesOutsidePageNavigation(),
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
+  ...findContractReasonsReadFromMessages(),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

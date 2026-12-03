@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { ActionNotAppliedError, isDefinitelyNotApplied } from "@/sync/action-outcome";
+import { contractReasonOf } from "@bibliothecadao/provider";
 import { toast } from "@/ui/features/event-feed/notify";
 import { HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { DEEP_WORDS, RELIC_WORDS, RESEARCH_TREE, TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
@@ -146,7 +147,7 @@ export function activateFirst(loadout: TransferLoadout) {
 }
 
 export function transferRefusal(reason: unknown, count: number, withdraw = false, recipient?: string) {
-  const message = reason instanceof Error ? reason.message : String(reason);
+  const message = contractReasonOf(reason) ?? "";
   if (!withdraw && message.includes("transfer source now ends")) return TRANSFER_TROOPS.sourceNowEnds(count);
   if (message.includes("transfer slot is now empty")) return TRANSFER_TROOPS.slotNowEmpty;
   if (message.includes("transfer slot now holds troops") || message.includes("slot belongs to another player"))

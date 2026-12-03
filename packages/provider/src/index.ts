@@ -17,6 +17,7 @@ import {
 import { classifyTransactionError, extractErrorMessage, TransactionFailure } from "./classify-transaction-error";
 import { encodeNativeCommand, type NativeCommand } from "./native-command";
 import { ACTION_CHECKING_AFTER_MS, TransactionNotSentError } from "./transaction-not-sent";
+import { revertLine } from "./revert-line";
 import {
   TransactionFailedPayload,
   TransactionFailureStage,
@@ -54,6 +55,7 @@ export {
 export type { ClassifiedTransactionError } from "./classify-transaction-error";
 export { PLAY_REFUSALS, playRefusalReasonOf, PLAYS_IN_FLIGHT, type PlayRefusalReason } from "./play-refusal";
 export { ACTION_CHECKING_AFTER_MS, TransactionNotSentError } from "./transaction-not-sent";
+export { contractReasonOf, isStaleReleaseRevert, revertLine } from "./revert-line";
 export { TransactionType } from "./types";
 export type {
   TransactionFailedPayload,
@@ -408,8 +410,7 @@ export class EternumProvider extends EventEmitter {
     // nothing applied, and the player reads the reason.
     if (transaction.status === "REVERTED" || transaction.status === "REJECTED") {
       const rawRevertReason = transaction.revertReason;
-      const revertReason = extractErrorMessage(rawRevertReason, "Unknown revert reason");
-      const message = `Transaction failed with reason: ${revertReason}`;
+      const message = `Transaction failed with reason: ${revertLine(rawRevertReason)}`;
       const revertError = attachTransactionFailureStage(new Error(message), "revert", message);
       if (rawRevertReason !== undefined) {
         revertError.rawRevertReason = rawRevertReason;
@@ -421,7 +422,7 @@ export class EternumProvider extends EventEmitter {
       block_number: transaction.block,
       finality_status: transaction.status,
       statusReceipt: transaction.status,
-      transaction_hash: transaction.hash,
+      transaction_hash: transactionHash,
     } as GetTransactionReceiptResponse;
   }
 

@@ -1,8 +1,16 @@
 import type { NativeWorldBindings } from "@bibliothecadao/types";
-import type { NativeSubmission } from "@bibliothecadao/provider";
+import { isStaleReleaseRevert, TransactionNotSentError, type NativeSubmission } from "@bibliothecadao/provider";
 import type { GameSyncRuntime } from "../sync/game-sync-runtime";
 import type { NativeFactStore } from "./native-fact-store";
 import { executeGameplayAccountTransaction, type GameplayShard, type SendStage } from "./submit";
+import type { ActionOutcome } from "./transaction-outcome";
+
+type Sent = Awaited<ReturnType<NativeSubmission>> & { release: number };
+
+export interface NativePlay {
+  submit: NativeSubmission;
+  resendIfStale(transactionHash: string, outcome: ActionOutcome | undefined): Promise<Sent | undefined> | undefined;
+}
 
 /**
  * A game command as the shard takes it: one Games.play call carrying the game, its current release pins and the command
@@ -23,9 +31,11 @@ export function nativePlay(
   store: NativeFactStore,
   gameId: number,
   games: string,
-): NativeSubmission {
+): NativePlay {
   let sends = 0;
-  return async (actor, calls) => {
+  const staleResends = new Map<string, (() => Promise<Sent | undefined>) | Promise<Sent | undefined>>();
+
+  const play = async (actor: Parameters<NativeSubmission>[0], calls: Parameters<NativeSubmission>[1]) => {
     const send = ++sends;
     const reached = new Set<SendStage>();
     // The first word on a stage stands: a play seen included answers it even if the proxy's reply comes after.
@@ -47,6 +57,47 @@ export function nativePlay(
       throw error;
     }
   };
+
+  const submit: NativeSubmission = async (actor, calls) => {
+    const sent = await play(actor, calls);
+    staleResends.set(sent.transaction_hash, () => resendOnMovedRelease(actor, calls, sent));
+    return { transaction_hash: sent.transaction_hash, inBlock: sent.inBlock };
+  };
+
+  const resendOnMovedRelease = async (
+    actor: Parameters<NativeSubmission>[0],
+    calls: Parameters<NativeSubmission>[1],
+    stale: Sent,
+  ): Promise<Sent | undefined> => {
+    await input.release.ready();
+    if (store.require("GameRelease", { game_id: gameId }).release_id === stale.release) return undefined;
+    return play(actor, calls).catch((error: unknown) => {
+      throw refusalOf(stale.transaction_hash, error);
+    });
+  };
+
+  const resendIfStale = (
+    transactionHash: string,
+    outcome: ActionOutcome | undefined,
+  ): Promise<Sent | undefined> | undefined => {
+    const pending = staleResends.get(transactionHash);
+    if (!pending) return undefined;
+    if (outcome?.status !== "REVERTED" || !isStaleReleaseRevert(outcome.revertReason)) {
+      staleResends.delete(transactionHash);
+      return undefined;
+    }
+    if (typeof pending !== "function") return pending;
+    const resent = pending();
+    staleResends.set(transactionHash, resent);
+    return resent;
+  };
+
+  return { submit, resendIfStale };
+
+  function refusalOf(staleHash: string, error: unknown): unknown {
+    if (!(error instanceof TransactionNotSentError)) return error;
+    return new TransactionNotSentError(staleHash, { cause: error, reason: error.reason });
+  }
 
   async function sendCommand(
     actor: Parameters<NativeSubmission>[0],
@@ -85,7 +136,7 @@ export function nativePlay(
         calldata: [String(gameId), String(release.release_id), String(command.length), ...command],
       },
     });
-    return { transaction_hash, inBlock };
+    return { transaction_hash, inBlock, release: release.release_id };
   }
 }
 

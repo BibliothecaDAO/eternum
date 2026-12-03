@@ -1,13 +1,13 @@
 import type { GameClient } from "@bibliothecadao/eternum";
 import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
-import { TransactionNotSentError } from "@bibliothecadao/provider";
+import { revertLine, TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { requireActiveGameClient } from "./active-game-client";
 
 /** An action the game did not apply: refused by its rules or reverted, with the reason the game gave. */
 export class ActionNotAppliedError extends Error {
-  constructor(reason: string | undefined) {
-    super(reason ?? "The game refused the action.");
+  constructor(readonly rawRevertReason: string | undefined) {
+    super(revertLine(rawRevertReason));
     this.name = "ActionNotAppliedError";
   }
 }
