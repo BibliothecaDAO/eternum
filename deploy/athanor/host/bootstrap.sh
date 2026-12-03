@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# Prepare a fresh Ubuntu 24.04 box to run our shards: Docker and Compose, cloudflared for the tunnel, a firewall that
-# admits only SSH, time sync, the /backup disk, the athanor.slice resource budget and /opt/athanor. Idempotent: running
-# it again changes nothing that is already in place.
-#
 #   sudo OPERATOR=ubuntu deploy/athanor/host/bootstrap.sh
 #
 # Before running it, the operator formats the backup disk once, by hand, since formatting erases it:
@@ -60,15 +56,6 @@ mount_backup() {
   mountpoint -q /backup || mount /backup
 }
 
-# The runner reads the slice's cpuset.cpus.effective, which exists only when the slice names its CPUs.
-install_slice() {
-  install -m 0644 "$HERE/../systemd/athanor.slice" /etc/systemd/system/athanor.slice
-  install -d -m 0755 /etc/systemd/system/athanor.slice.d
-  printf '[Slice]\nAllowedCPUs=0-%d\n' "$(($(nproc) - 1))" > /etc/systemd/system/athanor.slice.d/10-cpus.conf
-  systemctl daemon-reload
-  systemctl start athanor.slice
-}
-
 # The isolated-stack lock and run directories live here.
 create_workspace() {
   install -d -m 0755 -o "$OPERATOR" -g "$OPERATOR" /opt/athanor
@@ -90,7 +77,6 @@ main() {
   configure_firewall
   configure_time
   mount_backup
-  install_slice
   create_workspace
   install_tunnel
   echo "Host ready: docker $(docker --version | cut -d' ' -f3 | tr -d ,), cloudflared $(cloudflared --version | cut -d' ' -f3)"

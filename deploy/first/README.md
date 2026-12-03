@@ -248,15 +248,6 @@ This reads the existing private directory without migration: `inputs.json`, `key
 missing calendar phases from the saved dates and preserves and displays existing published phases. It makes no ledger
 deposit. Clear the retired production ledger address and deployment block before fresh setup.
 
-The dev box can open the free Frontier phase at the current armies tick, for one complete bag of days:
-
-```sh
-python3 deploy/athanor/scripts/operator-command.py season dev
-```
-
-This uses the deployed preset and the protected operator credential. It preserves an already running phase and makes no
-mainnet transaction. Funding, paid Blitz registration and payouts require the owner.
-
 ## Alerts
 
 Production's setup asks for an alert email (`alertEmail` in `inputs.json`) and installs it on the status monitor with
