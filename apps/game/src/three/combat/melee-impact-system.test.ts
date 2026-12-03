@@ -23,6 +23,27 @@ describe("melee impact system", () => {
     system.dispose();
   });
 
+  it("draws no arc or ring while no impact plays, and only the impacts in play while some do", () => {
+    const system = new MeleeImpactSystem(128);
+    const meshes = ["melee-slash-arcs", "melee-contact-rings"].map(
+      (name) => system.group.getObjectByName(name) as InstancedMesh,
+    );
+    const hit = { direction: new Vector3(1, 0, 0), target: new Vector3(0, 0, 0), tier: TroopTier.T1 };
+    const drawn = () => meshes.map((mesh) => mesh.count);
+    expect(drawn()).toEqual([0, 0]);
+    system.spawn(hit);
+    for (let frame = 0; frame < 3; frame += 1) system.update(0.1);
+    system.spawn(hit);
+    system.update(0.1);
+    expect(drawn()).toEqual([2, 2]);
+    system.update(0.1);
+    expect(drawn()).toEqual([1, 1]);
+    for (let frame = 0; frame < 5; frame += 1) system.update(0.1);
+    expect(drawn()).toEqual([0, 0]);
+    expect(meshes.map((mesh) => mesh.visible)).toEqual([true, true]);
+    system.dispose();
+  });
+
   it("sends nothing to the GPU while no impact plays, and the frames of one that does", () => {
     const system = new MeleeImpactSystem(4);
     const slashes = system.group.getObjectByName("melee-slash-arcs") as InstancedMesh;

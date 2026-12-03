@@ -82,7 +82,7 @@ export class MeleeImpactSystem {
       tier: TroopTier.T1,
     }));
     this.group.add(this.slashMesh, this.impactMesh);
-    this.hideInactiveInstances();
+    this.drawImpacts(0);
   }
 
   public spawn(input: MeleeImpactSpawn): boolean {
@@ -107,13 +107,15 @@ export class MeleeImpactSystem {
   public update(deltaSeconds: number): void {
     if (this.disposed) return;
     const elapsed = Number.isFinite(deltaSeconds) ? Math.min(Math.max(0, deltaSeconds), 0.1) : 0;
-    let written = false;
-    this.entries.forEach((entry, index) => {
-      if (!entry.active) return;
-      this.updateEntry(entry, index, elapsed);
-      written = true;
-    });
-    if (!written) return;
+    const wasDrawing = this.slashMesh.count > 0;
+    let drawn = 0;
+    for (const entry of this.entries) {
+      if (!entry.active || !this.advanceEntry(entry, elapsed)) continue;
+      this.writeImpact(entry, drawn);
+      drawn += 1;
+    }
+    this.drawImpacts(drawn);
+    if (!wasDrawing && drawn === 0) return;
     this.slashMesh.instanceMatrix.needsUpdate = true;
     this.impactMesh.instanceMatrix.needsUpdate = true;
     if (this.slashMesh.instanceColor) this.slashMesh.instanceColor.needsUpdate = true;
@@ -136,7 +138,7 @@ export class MeleeImpactSystem {
     });
     this.spawnedCount = 0;
     this.droppedCount = 0;
-    this.hideInactiveInstances();
+    this.drawImpacts(0);
   }
 
   public dispose(): void {
@@ -150,16 +152,14 @@ export class MeleeImpactSystem {
     this.group.removeFromParent();
   }
 
-  private updateEntry(entry: MeleeImpactEntry, index: number, deltaSeconds: number): void {
-    if (!entry.active) return;
+  private advanceEntry(entry: MeleeImpactEntry, deltaSeconds: number): boolean {
     entry.elapsedSeconds += deltaSeconds;
-    const progress = Math.min(1, entry.elapsedSeconds / IMPACT_SECONDS);
-    if (progress >= 1) {
-      entry.active = false;
-      this.hideInstance(index);
-      return;
-    }
+    entry.active = entry.elapsedSeconds < IMPACT_SECONDS;
+    return entry.active;
+  }
 
+  private writeImpact(entry: MeleeImpactEntry, index: number): void {
+    const progress = entry.elapsedSeconds / IMPACT_SECONDS;
     const intensity = 1 - progress;
     this.quaternion.setFromUnitVectors(FORWARD, entry.direction);
     this.scale.setScalar((0.55 + progress * 0.85) * resolveTierScale(entry.tier));
@@ -174,17 +174,9 @@ export class MeleeImpactSystem {
     this.impactMesh.setColorAt(index, this.color);
   }
 
-  private hideInactiveInstances(): void {
-    this.entries.forEach((_entry, index) => this.hideInstance(index));
-    this.slashMesh.instanceMatrix.needsUpdate = true;
-    this.impactMesh.instanceMatrix.needsUpdate = true;
-  }
-
-  private hideInstance(index: number): void {
-    this.scale.setScalar(0);
-    this.matrix.compose(this.group.position, this.group.quaternion, this.scale);
-    this.slashMesh.setMatrixAt(index, this.matrix);
-    this.impactMesh.setMatrixAt(index, this.matrix);
+  private drawImpacts(count: number): void {
+    this.slashMesh.count = count;
+    this.impactMesh.count = count;
   }
 }
 
