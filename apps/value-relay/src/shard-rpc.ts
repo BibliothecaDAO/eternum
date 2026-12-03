@@ -28,15 +28,6 @@ export const shardConnection = (shard: {
   firstRelease: firstReleaseOf(shard.releases),
 });
 
-/** The first release of the shard a Herald serves, from its manifest, refused when Herald names another chain. */
-export const readFirstRelease = async (heraldUrl: string, chainId: string, network: typeof fetch = fetch) => {
-  const response = await network(new URL("/manifest", heraldUrl), { signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error("herald_manifest_unavailable");
-  const manifest = (await response.json()) as { chainId: string; releases: Record<string, unknown> };
-  if (BigInt(manifest.chainId) !== BigInt(chainId)) throw new Error("herald_manifest_chain_differs");
-  return firstReleaseOf(manifest.releases);
-};
-
 /** Releases are registered one after another from the chain's first, so the manifest's lowest is where it began. */
 const firstReleaseOf = (releases: Record<string, unknown>) => {
   const ids = Object.keys(releases ?? {}).map(Number);

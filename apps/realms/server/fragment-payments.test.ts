@@ -112,6 +112,7 @@ const shop = async () => {
     (BigInt(cents) * BigInt(market.lordsPerDollar) * WEI_PER_LORDS) / 100n;
   const world: FragmentPaymentWorld = {
     db,
+    readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
     readReceipt: async (hash) => receipts.get(hash) ?? null,
     readRecentTransfers: async () => recent,
     readLordsQuote,
@@ -130,6 +131,7 @@ const shop = async () => {
       {
         db,
         access: async () => true,
+        readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
         readLordsQuote,
         payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
         now: () => world.now(),

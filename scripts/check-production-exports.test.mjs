@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { exportsOnlyTestsReach, filesGainingExports } from "./check-production-exports.mjs";
 
-test("counts each game file's exports that only tests reach, and a game file only tests import as one, leaving out files with none, test support and tools", () => {
+test("counts each app file's exports that only tests reach, and an app file only tests import as one, leaving out files with none, test support and tools", () => {
   const report = {
     files: [
       "apps/game/src/hooks/use-pending-orders.ts",
@@ -11,18 +11,26 @@ test("counts each game file's exports that only tests reach, and a game file onl
       "apps/game/src/testing/frontier/deep-test-read.ts",
       "apps/game/src/ui/features/frontier/deep/deep-site-fixtures.ts",
       "apps/game/scripts/live-data/read.mjs",
+      "apps/realms/server/fixtures/shard-world.ts",
+      "apps/realms/server/workerd-harness.ts",
+      "apps/realms/scripts/rehearsal.ts",
     ],
     issues: [
       { file: "apps/game/src/b.ts", exports: [{ name: "helper" }, { name: "SIZE" }], types: [] },
       { file: "apps/game/src/a.ts", exports: [{ name: "only" }], types: [] },
       { file: "apps/game/src/c.ts", exports: [], types: [{ name: "Shape" }] },
       { file: "apps/game/scripts/tool.mjs", exports: [{ name: "run" }], types: [] },
+      { file: "apps/realms/server/shop.ts", exports: [{ name: "readOnlyByTests" }], types: [] },
+      { file: "apps/value-relay/src/relay.ts", exports: [{ name: "alsoOnlyByTests" }], types: [] },
+      { file: "packages/core/src/shared.ts", exports: [{ name: "outsideTheApps" }], types: [] },
     ],
   };
   assert.deepEqual(exportsOnlyTestsReach(report), {
     "apps/game/src/a.ts": 1,
     "apps/game/src/b.ts": 2,
     "apps/game/src/hooks/use-pending-orders.ts": 1,
+    "apps/realms/server/shop.ts": 1,
+    "apps/value-relay/src/relay.ts": 1,
   });
 });
 

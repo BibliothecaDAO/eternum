@@ -1,3 +1,5 @@
+import { isShopRelayRefusal } from "@realms-world/identity";
+
 import type { IdentityEnv } from "./env";
 import { json } from "./http";
 import {
@@ -120,11 +122,11 @@ async function readRelayRefusalCode(response: Response): Promise<string | null> 
   return typeof body?.error === "string" ? body.error : "";
 }
 
-const TRANSIENT_RELAY_REFUSALS = new Set(["shard_chain_differs", "settlement_not_open"]);
+const isFinalRelayRefusal = (code: string | null): code is string =>
+  code !== null && (isShopRelayRefusal(code) || code.startsWith("invalid_"));
 
 export async function isPermanentRelayRefusal(response: Response): Promise<boolean> {
-  const code = await readRelayRefusalCode(response);
-  return code !== null && !TRANSIENT_RELAY_REFUSALS.has(code);
+  return isFinalRelayRefusal(await readRelayRefusalCode(response));
 }
 
 export async function permanentRelayRefusalOutcome(
@@ -132,7 +134,7 @@ export async function permanentRelayRefusalOutcome(
   response: Response,
 ): Promise<PermanentRelayOutcome | null> {
   const code = await readRelayRefusalCode(response);
-  if (code === null || TRANSIENT_RELAY_REFUSALS.has(code)) return null;
+  if (!isFinalRelayRefusal(code)) return null;
   if (code === "game_ended") return "unfulfilled_game_ended";
   if (kind === "pack" && code === "pack_already_claimed") return "unfulfilled_already_claimed";
   if (kind === "seal" && code === "seal_already_held") return "unfulfilled_already_held";

@@ -18,8 +18,7 @@ ID and secret (every environment offers Discord sign-in), and two UTC dates: Fro
 `YYYY-MM-DDTHH:MM:SSZ`; none has a default. The Frontier start must be on its army tick, with a positive duration.
 Invalid dates are rejected without changing it. Both dates are shown before transactions. Production additionally asks
 for its **public** treasury address, never its key: the treasury is fixed in the ledger's constructor. The deployer is
-the ledger's admin on dev and production; an environment marked `coldAdmin` in `environments.json` instead asks for its
-public cold-admin address, and setup refuses a saved `admin` anywhere else.
+the ledger's admin on dev and production, and setup refuses a saved `admin`.
 
 Setup does not ask for AVNU's paymaster key. To let the identity Worker sponsor default wallets' recovery steps, add it
 to the environment's `inputs.json` as `avnuPaymasterApiKey`, then run setup's apply
@@ -118,9 +117,7 @@ lockfiles and compiler versions key Docker's Cairo layers; changes to Herald or 
    environment book, retaining the Realms collection and unrelated fields.
 6. Read roles and metadata events, and prepare only missing setup calls; setup registers no ledger preset. Metadata
    scans begin at each collection’s deployment block, found from historical class reads once per collection per run.
-   Presence reads run in parallel during both inspection and apply. An environment with a cold admin writes public
-   unsigned calls to `cold-setup.json` and waits for the cold wallet to execute them; its cold key never enters the
-   command.
+   Presence reads run in parallel during both inspection and apply.
 7. Reuse the saved service credentials, or generate them once for a new environment. An existing box token requires the
    original private directory; comparison runs on the box and returns only a match result. If the guardian Worker
    already holds `GUARDIAN_PRIVATE_KEY`, keep it even if this directory has no copy. Never rotate it.
@@ -247,15 +244,6 @@ pnpm run season dev "$HOME/.realms-dev"
 This reads the existing private directory without migration: `inputs.json`, `keys.json` and `secrets.json`. It sets the
 missing calendar phases from the saved dates and preserves and displays existing published phases. It makes no ledger
 deposit. Clear the retired production ledger address and deployment block before fresh setup.
-
-The dev box can open the free Frontier phase at the current armies tick, for one complete bag of days:
-
-```sh
-python3 deploy/athanor/scripts/operator-command.py season dev
-```
-
-This uses the deployed preset and the protected operator credential. It preserves an already running phase and makes no
-mainnet transaction. Funding, paid Blitz registration and payouts require the owner.
 
 ## Alerts
 

@@ -6,6 +6,7 @@ import type { IdentityAuth } from "./auth";
 import type { IdentityEnv } from "./env";
 import { json, readBody } from "./http";
 import { spendSignInCode } from "./wallet-changes";
+import { isSessionRefusal, signedInSession } from "./session";
 
 /**
  * DELETE /api/account `{ otp }`: deletes the signed-in Realms account, once an emailed sign-in code (the one a wallet
@@ -24,14 +25,15 @@ export const handleAccountDeletion = async (
   auth: IdentityAuth,
   env: Pick<IdentityEnv, "DB" | "CHAT_INBOX">,
 ): Promise<Response> => {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session?.user.realmsId) return json({ error: "unauthorized" }, 401);
+  const session = await signedInSession(request, auth);
+  if (isSessionRefusal(session)) return json({ error: session.error }, session.status);
+  const { user } = session;
   const otp = await readCode(request);
   if (!otp) return json({ error: "invalid_code" }, 400);
-  const refusal = await spendCode(auth, env.DB, session.user, otp);
+  const refusal = await spendCode(auth, env.DB, user, otp);
   if (refusal) return refusal;
-  await env.DB.batch(accountDeletion(env.DB, session.user, session.user.realmsId, Date.now()));
-  await closeChat(env, session.user.realmsId);
+  await env.DB.batch(accountDeletion(env.DB, user, user.realmsId, Date.now()));
+  await closeChat(env, user.realmsId);
   return json({ deleted: true });
 };
 

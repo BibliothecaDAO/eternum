@@ -55,28 +55,36 @@ export interface OperatorIdentity {
   /** The identity API's base, e.g. https://play.dev-realms.party/api. */
   url: string;
   operatorToken: string;
+  send?: (url: string, init: RequestInit) => Promise<Response>;
+  refused?: (response: Response) => Promise<Error>;
 }
 
 /**
  * A bot (the shard's operator, a harness player) enrols through the environment's guardian like any player: the
  * identity Worker's operator route approves its first device, and only on the account the bot's label places.
  */
-const approveBotDevice =
+export const approveBotDevice =
   (identity: OperatorIdentity, label: string): GuardianApproval =>
   async (change) => {
-    const response = await operatorRequest(`${identity.url}/devices/bots`, identity.operatorToken, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        label,
-        chainId: change.chainId,
-        account: change.account,
-        action: change.action,
-        deviceKey: change.deviceKey,
-        counter: change.counter,
-      }),
-    });
+    const response = await operatorRequest(
+      `${identity.url}/devices/bots`,
+      identity.operatorToken,
+      {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          label,
+          chainId: change.chainId,
+          account: change.account,
+          action: change.action,
+          deviceKey: change.deviceKey,
+          counter: change.counter,
+        }),
+      },
+      identity.send,
+    );
     if (!response.ok) {
+      if (identity.refused) throw await identity.refused(response);
       throw new Error(`Bot device approval for ${change.account} refused: ${response.status} ${await response.text()}`);
     }
     return ((await response.json()) as { signature: string[] }).signature;

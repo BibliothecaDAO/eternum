@@ -33,6 +33,7 @@ VALUE_READERS = [
 DEEP_ALERT_READERS = [
     "apps/realms/server/deep-site-watch.ts",
     "apps/realms/server/game-facts.ts",
+    "apps/realms/server/herald-read.ts",
     "apps/realms/server/fixtures/shard-world.ts",
 ]
 NATIVE_FACT_SCHEMA = [
@@ -202,9 +203,8 @@ AREAS = {
         "scripts/generate-realm-metadata.py"
     ],
     "runtime": [
-        ".github/workflows/test-agent-runtime.yml",
+        ".github/workflows/test-harness.yml",
         MEDIA_FREE_CHECKOUT,
-        "apps/agent-runner/**",
         "apps/launch-service/**",
         "apps/herald/src/native/release-definition.ts",
         "apps/herald/src/native/release-definitions.json",

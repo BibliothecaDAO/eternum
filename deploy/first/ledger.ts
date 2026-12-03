@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { Account, byteArray, CallData, hash, json, num, type Call, type RpcProvider } from "starknet";
 import { awardableCosmetics, chestPresets } from "../../contracts/l2/ledger/scripts/chest-preset.js";
-import { addressBook, root, type Environment, type Inputs, type Target } from "./settings";
+import { addressBook, root, type Environment, type Target } from "./settings";
 import { classAt, isMissing, confirm, send } from "./chain";
 import { PublicError } from "./errors";
 import type { PrivateStore } from "./private-store";
@@ -296,7 +296,6 @@ export async function configureLedger(
   target: Target,
   assets: Assets,
   pauser: string,
-  input: Inputs,
   store: PrivateStore,
   output: (line: string) => void,
   readPresence = setupPresenceReader(account),
@@ -306,11 +305,5 @@ export async function configureLedger(
   output("Reading collectible metadata on mainnet.");
   const present = await Promise.all(desired.map((operation) => readPresence(operation, head)));
   const missing = desired.filter((_, index) => !present[index]);
-  if (!missing.length) return true;
-  if (target.coldAdmin) {
-    store.write("cold-setup.json", { account: input.admin, calls: missing });
-    return false;
-  }
-  await send(account, missing, store, `setup-${assets.ledger}-frontier`, output, head);
-  return true;
+  if (missing.length) await send(account, missing, store, `setup-${assets.ledger}-frontier`, output, head);
 }

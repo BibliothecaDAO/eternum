@@ -11,7 +11,7 @@ import type { IdentityAuth } from "./auth";
 import { readPublicCode } from "./public-codes";
 import { json } from "./http";
 import { createShareStore } from "./share-store";
-import { signedInRealmsId } from "./shares";
+import { signedInRealmsId } from "./session";
 
 /** Where shared cards are kept: R2, one object per link (wrangler.jsonc's SHARE_CARDS). */
 export type ShareCards = Pick<R2Bucket, "put" | "get" | "head">;

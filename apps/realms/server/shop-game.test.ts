@@ -5,7 +5,7 @@ import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
 
 import { readEnrolledAccounts } from "./day-open";
 import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
-import { enteredGamesOf, namedGame, shopAccessOf } from "./shop-game";
+import { enteredGamesOf, namedGame, shopAccessOf, shopEntitlementsOf } from "./shop-game";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -126,4 +126,10 @@ it("names a game by its chain and a positive whole id, or by nothing", () => {
     ["not hex", "1"],
   ])
     expect(namedGame(chain, game)).toBeNull();
+});
+
+it("refuses to read entitlements in a game on a shard the directory does not list, instead of reading none held", async () => {
+  const { env } = await envOn([gameOf(1)], [accountOf("0xa1")]);
+  const read = shopEntitlementsOf(env, () => NOW);
+  await expect(read("0xa1", { chainId: "0x2", gameId: 1 })).rejects.toThrow("shard_not_listed");
 });

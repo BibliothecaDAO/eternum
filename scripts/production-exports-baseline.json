@@ -160,5 +160,17 @@
   "apps/game/src/utils/can-issue-orders.ts": 1,
   "apps/game/src/utils/cycle-progress.ts": 1,
   "apps/game/src/utils/entity-ownership.ts": 1,
-  "apps/game/src/utils/page-navigation.ts": 3
+  "apps/game/src/utils/page-navigation.ts": 3,
+  "apps/realms/server/account-deletion.ts": 2,
+  "apps/realms/server/chat/retention.ts": 1,
+  "apps/realms/server/deep-site-watch.ts": 1,
+  "apps/realms/server/evm-payments.ts": 2,
+  "apps/realms/server/news-email-link.ts": 1,
+  "apps/realms/server/rating-test-reader.ts": 1,
+  "apps/realms/server/solana-payments.ts": 1,
+  "apps/realms/server/stripe-payments.ts": 2,
+  "apps/status-monitor/src/alerts.ts": 4,
+  "apps/value-relay/src/cosigner-client.ts": 2,
+  "apps/value-relay/src/cosigner.ts": 1,
+  "apps/value-relay/src/final-facts.ts": 1
 }

@@ -46,8 +46,6 @@ Read [`AGENTS.md`](../AGENTS.md) first. It is the coding and review standard for
 These documents retain unresolved scope or decisions. They are historical proposals, not current deployment or player
 instructions; consult the component guides above for shipped behavior.
 
-- [Hired-player architecture](./plans/hired-agents-architecture-brief.md) and
-  [milestones](./plans/hired-agents-milestones.md)
 - [Mobile scope](./plans/mobile-client-scope.md)
 - Chat scope remains in the [retained plans directory](./plans).
 - [Frontier day share](./plans/frontier-day-share.md): the daily share card, its link and the funnel identity counts

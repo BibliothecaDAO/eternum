@@ -72,8 +72,8 @@ import {
   handleInviteClaimOpen,
   claimShareCode,
   shareWorldOf,
-  signedInRealmsId,
 } from "./shares";
+import { signedInRealmsId } from "./session";
 import { handleLeaderGift, handleOperatorLeaders, handleReferralCashouts } from "./referral-leaders";
 
 /** What the Worker reaches outside its bindings: the colo cache and the shards' Heralds. */
@@ -125,6 +125,8 @@ export const routeIdentityRequest = async (
   if (requiresSameOrigin(request, pathname) && request.headers.get("origin") !== new URL(env.BASE_URL).origin) {
     return json({ error: "invalid_origin" }, 403);
   }
+  if (isOperatorRoute(pathname) && !(await presentsOperatorToken(request, env.OPERATOR_TOKEN)))
+    return json({ error: "unauthorized" }, 401);
   if (pathname === "/api/account" && request.method === "DELETE") return handleAccountDeletion(request, auth, env);
   if (pathname === "/api/devices" && request.method === "POST") {
     return handleDeviceChange(request, {
@@ -135,7 +137,6 @@ export const routeIdentityRequest = async (
     });
   }
   if (pathname === "/api/devices/bots" && request.method === "POST") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleBotDeviceApproval(request, {
       guardian: env.GUARDIAN,
       accountClassHash: ACCOUNT_CLASS_HASH,
@@ -167,7 +168,6 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
   if (pathname === "/api/operator/chat-retention" && request.method === "POST") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleChatRetention(request, env);
   }
   if (pathname.startsWith("/api/chat/")) return routeChat(request, env, auth, pathname);
@@ -184,7 +184,6 @@ export const routeIdentityRequest = async (
   }
   if (pathname === "/api/account/history") return handleAccountHistory(request, auth, env.DB);
   if (pathname === "/api/operator/awards") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleOperatorAward(request, {
       db: env.DB,
       relay: env.VALUE_RELAY,
@@ -194,7 +193,6 @@ export const routeIdentityRequest = async (
     });
   }
   if (pathname === "/api/operator/referral-leaders") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleOperatorLeaders(request, {
       ...shareWorldOf(env, platform.fetchShard),
       mintAwardCode: awardCodeMinterOf(env),
@@ -202,7 +200,6 @@ export const routeIdentityRequest = async (
     });
   }
   if (pathname === "/api/operator/referral-cashouts") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleReferralCashouts(request, { db: env.DB, now: nowSeconds });
   }
   if (pathname === "/api/referrals/gifts" && request.method === "POST") {
@@ -213,7 +210,6 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/seal-code/gifted")
     return handleGiftedSealCodes(request, auth, giftSealWorldOf(env, platform.fetchShard));
   if (pathname === "/api/operator/seal-codes") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
   }
   if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env);
@@ -248,7 +244,6 @@ export const routeIdentityRequest = async (
   if (pathname.startsWith("/api/shop/fragments/quote/"))
     return handleFragmentQuoteStatus(request, auth, fragmentPaymentWorldOf(env));
   if (pathname === "/api/operator/shop/refunds" && (request.method === "GET" || request.method === "POST")) {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return request.method === "GET" ? handleShopRefunds(env.DB) : handleShopRefunded(request, env.DB);
   }
   if (pathname.startsWith("/api/shares") || pathname === "/api/operator/shares")
@@ -263,7 +258,6 @@ export const routeIdentityRequest = async (
     return handleDirectoryHistory(request, { db: env.DB, ...platform });
   }
   if (pathname.startsWith(OPERATOR_CREDITS_PATH)) {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleOperatorCredit(request, env, pathname.slice(OPERATOR_CREDITS_PATH.length), nowSeconds);
   }
   if (pathname === "/api/operator/payout-identity" && request.method === "GET")
@@ -279,7 +273,6 @@ export const routeIdentityRequest = async (
 };
 
 const routeDirectoryShard = async (request: Request, env: IdentityEnv, platform: WorkerPlatform) => {
-  if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
   if (request.method === "GET") return json({ shard: await directoryShard(env.DB) });
   if (request.method === "PUT")
     return handleRegisterShard(
@@ -316,7 +309,8 @@ const codeAccess = async (env: IdentityEnv, request: Request, sendsCode: boolean
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-const isOperator = (env: IdentityEnv, request: Request) => presentsOperatorToken(request, env.OPERATOR_TOKEN);
+const isOperatorRoute = (pathname: string) =>
+  pathname.startsWith("/api/operator/") || ["/api/devices/bots", "/api/directory/shard"].includes(pathname);
 const OPERATOR_CREDITS_PATH = "/api/operator/credits/";
 
 /**
@@ -332,7 +326,6 @@ const routeShares = async (
 ) => {
   const [, , , code, action] = pathname.split("/");
   if (pathname === "/api/operator/shares" && request.method === "GET") {
-    if (!(await isOperator(env, request))) return json({ error: "unauthorized" }, 401);
     return handleShareReport(shareWorldOf(env, platform.fetchShard));
   }
   if (pathname === "/api/shares" && request.method === "POST")
@@ -345,8 +338,7 @@ const routeShares = async (
     return handleInviteClaimOpen(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares/joined" && request.method === "GET")
     return handleJoinedShare(request, auth, shareWorldOf(env, platform.fetchShard));
-  if (pathname === "/api/shares" && request.method === "GET")
-    return handleShareTally(request, auth, shareWorldOf(env, platform.fetchShard));
+  if (pathname === "/api/shares" && request.method === "GET") return handleShareTally(request, auth, env.DB);
   if (code && action === "posted" && request.method === "POST") return handleSharePosted(request, auth, env.DB, code);
   if (code && action === "card" && request.method === "PUT")
     return handleShareCardUpload(request, auth, env.DB, env.SHARE_CARDS, code);
@@ -363,10 +355,7 @@ const routeShares = async (
  * browser never attaches on its own, so the whole `/api/operator/` prefix is exempt from the origin rule.
  */
 const requiresSameOrigin = (request: Request, pathname: string): boolean => {
-  const operatorRoute =
-    pathname.startsWith("/api/operator/") ||
-    ["/api/devices/bots", "/api/directory/shard", "/api/shop/stripe/webhook"].includes(pathname);
-  if (operatorRoute) return false;
+  if (isOperatorRoute(pathname) || pathname === "/api/shop/stripe/webhook") return false;
   return (
     !["GET", "HEAD", "OPTIONS"].includes(request.method) ||
     request.headers.get("upgrade")?.toLowerCase() === "websocket"

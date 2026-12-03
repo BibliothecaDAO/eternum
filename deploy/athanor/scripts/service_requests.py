@@ -1,7 +1,6 @@
-"""One HTTPS, non-redirecting boundary for the environment's authenticated services."""
+"""One HTTPS, non-redirecting boundary for reading the environment's services."""
 import io
 import json
-import os
 import re
 from urllib.error import HTTPError
 from urllib.parse import urlparse
@@ -28,15 +27,9 @@ def identity_service_base(guardian_url):
     return guardian_url.removesuffix("/guardian")
 
 
-def service_json(url, payload=None, timeout=30, *, authenticated=False, method=None):
+def service_json(url, timeout=30):
     require_service_url(url)
-    headers = {"Content-Type": "application/json", "User-Agent": "realms-shard-init"}
-    if payload is not None or authenticated:
-        token = os.environ.get("OPERATOR_TOKEN")
-        if not token:
-            raise ValueError("Protected operator credential required for service request")
-        headers["Authorization"] = "Bearer " + token
-    request = Request(url, data=json.dumps(payload).encode() if payload is not None else None, headers=headers, method=method)
+    request = Request(url, headers={"Content-Type": "application/json", "User-Agent": "realms-shard-init"})
     try:
         with build_opener(RefuseRedirects()).open(request, timeout=timeout) as response:
             return json.load(response)
@@ -47,9 +40,6 @@ def service_json(url, payload=None, timeout=30, *, authenticated=False, method=N
         except (ValueError, AttributeError):
             code = "invalid_service_error"
         if not isinstance(code, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,79}", code):
-            code = "invalid_service_error"
-        token = os.environ.get("OPERATOR_TOKEN")
-        if token and token in code:
             code = "invalid_service_error"
         error.service_code = code
         error.fp = io.BytesIO(body)

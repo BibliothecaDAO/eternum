@@ -31,7 +31,7 @@ const readErrorCode = async (response: Response): Promise<string | undefined> =>
 };
 
 const fetchHeraldJson = async <Payload>(url: string, description: string): Promise<Payload> => {
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "manual" });
   if (!response.ok) {
     const code = await readErrorCode(response);
     throw new HeraldHttpError(
@@ -186,7 +186,7 @@ export const fetchHeraldDayRanks = async (
   if (!Number.isSafeInteger(dayIndex) || dayIndex < 0)
     throw new Error(`Herald day ranks require a day index; received ${dayIndex}`);
   const url = buildHeraldUrl(shard, `/games/${gameId}/days/${dayIndex}/ranks`);
-  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "manual" });
   if (response.status === 404) return null;
   if (!response.ok)
     throw new Error(`Herald day ${dayIndex} ranks for ${shard.url} game ${gameId} failed: ${response.status}`);

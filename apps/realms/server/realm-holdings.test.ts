@@ -1,7 +1,7 @@
 import dev from "../../../contracts/common/addresses/dev.json";
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest";
 import { RpcError, RpcProvider } from "starknet";
-import { heldRealms, holdsRealm, RealmHoldingsUnavailableError } from "./realm-holdings";
+import { heldRealms, holdsRealm } from "./realm-holdings";
 
 const env = {
   ENVIRONMENT: "staging" as const,
@@ -105,7 +105,7 @@ it("refuses a Realm never minted on this chain", async () => {
 
 it("asks for a retry instead of refusing when the chain does not answer", async () => {
   chainOwner = new Error("fetch failed");
-  await expect(holdsRealm(env, HOLDER, 711)).rejects.toBeInstanceOf(RealmHoldingsUnavailableError);
+  await expect(holdsRealm(env, HOLDER, 711)).rejects.toThrow("realm_holdings_unavailable");
 });
 
 it("lists every page of a wallet's Realms in order, and has no chain fallback for the list", async () => {
@@ -118,7 +118,7 @@ it("lists every page of a wallet's Realms in order, and has no chain fallback fo
   ]);
   expect(await heldRealms(env, OTHER)).toEqual([]);
   indexer.down = true;
-  await expect(heldRealms(env, HOLDER)).rejects.toBeInstanceOf(RealmHoldingsUnavailableError);
+  await expect(heldRealms(env, HOLDER)).rejects.toThrow("realm_holdings_unavailable");
   expect(chainReads).not.toHaveBeenCalled();
 });
 
@@ -126,10 +126,10 @@ it("says why the index could not be read, and follows no redirect", async () => 
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   indexer.holdings[HOLDER] = [[711]];
   indexer.redirects = true;
-  await expect(heldRealms(env, HOLDER)).rejects.toBeInstanceOf(RealmHoldingsUnavailableError);
+  await expect(heldRealms(env, HOLDER)).rejects.toThrow("realm_holdings_unavailable");
   indexer.redirects = false;
   indexer.down = true;
-  await expect(heldRealms(env, HOLDER)).rejects.toBeInstanceOf(RealmHoldingsUnavailableError);
+  await expect(heldRealms(env, HOLDER)).rejects.toThrow("realm_holdings_unavailable");
   expect(logged.mock.calls).toEqual([
     ["realm_index_unavailable", { route: "accounts", status: 302 }],
     ["realm_index_unavailable", { route: "accounts", cause: "TypeError: fetch failed" }],

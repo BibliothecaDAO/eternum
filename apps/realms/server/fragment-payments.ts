@@ -49,6 +49,7 @@ import {
   REFUSED_PAYMENT_REVIEWS,
 } from "./refused-payments";
 import { normalizeSolanaSignature } from "./solana-payments";
+import { signedInRealmsId } from "./session";
 
 export const DAY_SECONDS = 86_400;
 export const PAYMENT_BODY_BYTES = 1024;
@@ -76,7 +77,7 @@ export interface FragmentPaymentWorld {
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
   mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
-  readEntitlements?: ReadShopEntitlements | undefined;
+  readEntitlements: ReadShopEntitlements;
   settleExternal?: (() => Promise<void>) | undefined;
   readLordsQuote: LordsQuoteReader;
   now: () => number;
@@ -172,8 +173,8 @@ const QUOTE_COLUMNS = `"id", "owner", "chain_id" AS "chainId", "game_id" AS "gam
 
 export async function handleFragmentPay(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const owner = await signedInOwner(request, auth);
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const asked = await readPayment(request);
   if (!asked) return json({ error: "invalid_payment" }, 400);
   const quote = await quoteById(world.db, asked.quoteId);
@@ -198,8 +199,8 @@ export async function handleFragmentPay(request: Request, auth: IdentityAuth, wo
 
 export async function handleFragmentQuoteStatus(request: Request, auth: IdentityAuth, world: FragmentPaymentWorld) {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-  const owner = await signedInOwner(request, auth);
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const quote = await quoteById(world.db, decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? ""));
   if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
   if (quote.transactionHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
@@ -580,7 +581,7 @@ export async function settlePurchaseOutcome(
     chainId?: string | undefined;
     gameId?: number | undefined;
     receipt?: string | undefined;
-    readEntitlements?: ReadShopEntitlements | undefined;
+    readEntitlements: ReadShopEntitlements;
   },
 ): Promise<PaymentOutcome> {
   if (!input.owner) return "unfulfilled_deleted";
@@ -895,9 +896,6 @@ const isOverdue = (world: FragmentPaymentWorld, quote: Quote) => world.now() > q
 
 const isSeenOnChain = async (world: FragmentPaymentWorld, transactionHash: string) =>
   (await world.readReceipt(transactionHash)) !== null || ((await world.isTransactionSeen?.(transactionHash)) ?? false);
-
-const signedInOwner = async (request: Request, auth: IdentityAuth) =>
-  (await auth.api.getSession({ headers: request.headers }))?.user.realmsId ?? null;
 
 const readPayment = async (request: Request) => {
   try {

@@ -79,6 +79,7 @@ import {
   type SolanaTransferVerification,
   type SolUsdPrice,
 } from "./solana-payments";
+import { signedInRealmsId } from "./session";
 
 const USDC_UNITS_PER_CENT = 10_000n;
 
@@ -90,7 +91,7 @@ type ExternalProduct = Exclude<StoreProduct, "lords" | "stripe">;
 export interface ExternalPaymentWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
-  readEntitlements?: ReadShopEntitlements | undefined;
+  readEntitlements: ReadShopEntitlements;
   evm: (EvmPaymentRail & { rpcUrl: string }) | null;
   solana: (SolanaPaymentRail & { rpcUrl: string }) | null;
   verifyEvm?: (options: {
@@ -327,8 +328,8 @@ export async function handleExternalPay(
   world: ExternalPaymentWorld,
 ): Promise<Response> {
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const owner = await signedInOwner(request, auth);
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const asked = await readPayBody(request);
   if (!asked) return json({ error: "invalid_payment" }, 400);
   const quote = await quoteById(world.db, asked.quoteId);
@@ -387,8 +388,8 @@ export async function handleExternalQuoteStatus(
   world: ExternalPaymentWorld,
 ): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-  const owner = await signedInOwner(request, auth);
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const quote = await quoteById(world.db, decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? ""));
   if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
   if (quote.txHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
@@ -819,9 +820,6 @@ const isOverdue = (world: ExternalPaymentWorld, quote: ExternalQuoteRow) =>
 
 const normalizeHashForRail = (rail: ExternalRail, txHash: unknown): string | null =>
   rail === "evm" ? normalizeEvmTxHash(txHash) : normalizeSolanaSignature(txHash);
-
-const signedInOwner = async (request: Request, auth: IdentityAuth) =>
-  (await auth.api.getSession({ headers: request.headers }))?.user.realmsId ?? null;
 
 async function readQuoteBody(request: Request): Promise<{
   chain: unknown;

@@ -42,6 +42,7 @@ import {
   type DirectShopTargetKind,
   type ResolvedDirectPurchase,
 } from "./shop-targets";
+import { signedInRealmsId } from "./session";
 
 const STRIPE_INTENTS_URL = "https://api.stripe.com/v1/payment_intents";
 const WEBHOOK_BODY_BYTES = 262_144;
@@ -54,7 +55,7 @@ const STRIPE_SETTLEABLE_SQL = `"status" NOT IN ('succeeded', 'canceled', 'disput
 export interface StripePaymentWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
-  readEntitlements?: ReadShopEntitlements | undefined;
+  readEntitlements: ReadShopEntitlements;
   credentials: StripeCredentials | null;
   allowsIntent: (owner: string) => Promise<boolean>;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
@@ -290,8 +291,8 @@ export async function handleStripePayment(
   world: StripePaymentWorld,
 ): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-  const owner = (await auth.api.getSession({ headers: request.headers }))?.user.realmsId ?? null;
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const raw = decodeURIComponent(new URL(request.url).pathname.slice("/api/shop/stripe/intent/".length));
   const intentId = stripeIntentSpelling(raw);
   const stored = intentId

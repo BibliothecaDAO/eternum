@@ -6,7 +6,7 @@ import type { Account, Call } from "starknet";
 import { send, transactionIntentName } from "./chain";
 import { configureLedger } from "./ledger";
 import { PrivateStore } from "./private-store";
-import { environments, type Inputs } from "./settings";
+import { environments } from "./settings";
 
 const temporary: string[] = [];
 afterEach(() => {
@@ -118,7 +118,6 @@ test("a changed unsent setup sends the newly computed calls with the current non
   const files = store();
   const rpc = account();
   files.write("transaction-setup.json", { nonce: "7", calls: tampered });
-  const input = {} as Inputs;
   const provider = {
     ...rpc,
     getBlockWithTxHashes: async () => ({ block_number: 5, timestamp: 1 }),
@@ -127,7 +126,7 @@ test("a changed unsent setup sends the newly computed calls with the current non
     callContract: async () => ["1"],
   } as unknown as Account;
   const assets = { ledger: "0x10", lords: "0x11", mmr: "0x12", chests: "0x13", cosmetics: "0x14" };
-  await configureLedger(provider, environments.dev, assets, "0x33", input, files, () => {});
+  await configureLedger(provider, environments.dev, assets, "0x33", files, () => {});
   const [calls, options] = rpc.execute.mock.calls[0]!;
   expect(options).toEqual({ nonce: "12" });
   expect(rpc.getNonce.mock.calls).toEqual([[5]]);
