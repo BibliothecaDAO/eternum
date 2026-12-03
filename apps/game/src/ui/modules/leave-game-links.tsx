@@ -13,8 +13,10 @@ interface LeaveGameLink {
 
 export const useHowToPlay = (): string => HOW_TO_PLAY_BY_MODE[useGameModeConfig().id];
 
+const guideLink = (guide: string): LeaveGameLink => ({ icon: "guide", title: PROFILE_WORDS.guide, href: guide });
+
 const leaveGameLinks = (guide: string): readonly LeaveGameLink[] => [
-  { icon: "guide", title: PROFILE_WORDS.guide, href: guide },
+  guideLink(guide),
   { icon: "book", title: WORDS.whatsNew, href: WHATS_NEW_PATH },
 ];
 
@@ -34,13 +36,12 @@ export const LeaveGameRows = ({ guide }: { guide: string }) => (
   </>
 );
 
-export const LeaveGameTiles = ({ guide, className }: { guide: string; className: string }) => (
-  <>
-    {leaveGameLinks(guide).map((link) => (
-      <a key={link.href} className={className} href={link.href} target="_blank" rel="noopener noreferrer">
-        <Icon name={link.icon} size={40} />
-        <span className={`${className}__label`}>{link.title}</span>
-      </a>
-    ))}
-  </>
-);
+export const GuideTile = ({ guide, className }: { guide: string; className: string }) => {
+  const link = guideLink(guide);
+  return (
+    <a className={className} href={link.href} target="_blank" rel="noopener noreferrer">
+      <Icon name={link.icon} size={40} />
+      <span className={`${className}__label`}>{link.title}</span>
+    </a>
+  );
+};
