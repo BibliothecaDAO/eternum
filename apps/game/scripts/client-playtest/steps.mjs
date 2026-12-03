@@ -6263,14 +6263,18 @@ const IDLE_TICKS = `JSON.stringify((() => {
 const COUNT_IDLE_TICKS =
   "window.__playtestIdleTicks = { count: 0, from: performance.now() }; setInterval(() => window.__playtestIdleTicks.count++, 1000)";
 const WARM_MOVES = 2;
+const HIDDEN_WAIT_MS = 5_000;
 
 async function leaveTheGameOpen({ browser, devTools }, away) {
   browser.run(["eval", COUNT_IDLE_TICKS]);
   const leftAt = browser.read("performance.now()");
   if (away === "visible") return { leftAt };
   browser.run(["tab", "new"]);
-  await sleep(1_000);
-  const { result } = await devTools.send("Runtime.evaluate", { expression: "document.visibilityState" });
+  const visibilityAway = await readUntil(
+    async () => (await devTools.send("Runtime.evaluate", { expression: "document.visibilityState" })).result.value,
+    (visibility) => visibility === "hidden",
+    HIDDEN_WAIT_MS,
+  );
   if (away !== "hidden") {
     if (away === "asleep") {
       await devTools.send("Network.enable");
@@ -6278,7 +6282,7 @@ async function leaveTheGameOpen({ browser, devTools }, away) {
     }
     await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
   }
-  return { leftAt, visibilityAway: result.value };
+  return { leftAt, visibilityAway };
 }
 
 async function comeBackToTheGame({ browser, devTools }, away) {
@@ -6293,8 +6297,8 @@ async function comeBackToTheGame({ browser, devTools }, away) {
 
 async function leaveAndComeBack(context, away, ms) {
   const left = await leaveTheGameOpen(context, away);
-  await sleep(ms);
-  return { ...left, awayMs: ms, ...(await comeBackToTheGame(context, away)) };
+  const { awayMs } = await awayFor(ms)(context);
+  return { ...left, awayMs, ...(await comeBackToTheGame(context, away)) };
 }
 
 const idleThenActSteps = ({ name, away, ms }) => [
