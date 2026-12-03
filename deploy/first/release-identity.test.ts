@@ -1,7 +1,8 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { join, relative, resolve } from "node:path";
 import * as processTools from "./process";
 import { PrivateStore } from "./private-store";
 import { readReleaseIdentity, recordReleaseIdentity, RELEASE_SOURCES } from "./release-identity";
@@ -107,6 +108,65 @@ test("an identity read for another commit never stands in for this one", async (
   box(boxBuild(built));
   await recordReleaseIdentity(value, target, built);
   expect(() => readReleaseIdentity(value, commit)).toThrow("No release identity was read for this commit");
+});
+
+const realCommand = processTools.command;
+
+function repositoryOfChanges(...changes: Record<string, string>[]) {
+  const repository = mkdtempSync(join(tmpdir(), "release-sources-"));
+  temporary.push(repository);
+  const git = (...argv: string[]) => execFileSync("git", argv, { cwd: repository, encoding: "utf8" }).trim();
+  git("init", "--quiet");
+  const commits = [{ "contracts/l3/world-native/src/lib.cairo": "mod world;", ...changes[0] }, ...changes.slice(1)].map(
+    (files) => {
+      for (const [path, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(repository, path)), { recursive: true });
+        writeFileSync(join(repository, path), text);
+      }
+      git("add", "--all");
+      git("-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "--message", "change");
+      return git("rev-parse", "HEAD");
+    },
+  );
+  return { repository, commits };
+}
+
+function boxOverRepository(repository: string, buildCommit: string) {
+  spyOn(processTools, "command").mockImplementation(async (spec) => {
+    if (spec.argv[0] === "ssh")
+      return JSON.stringify(
+        String(spec.input).includes("native-world.json") ? { shard: { chainId: CHAIN } } : boxBuild(buildCommit),
+      );
+    if (spec.argv.slice(0, 2).join(" ") === "git fetch") return "";
+    return realCommand({ ...spec, cwd: repository });
+  });
+}
+
+test("a box build stands for a commit that changed only the contracts' tests, which the release build never compiles", async () => {
+  const { repository, commits } = repositoryOfChanges(
+    { "contracts/l3/world-native/tests/fixtures/oath-twins.txt": "1" },
+    {
+      "contracts/l3/world-native/tests/fixtures/oath-twins.txt": "2",
+      "contracts/l3/vrf-verifier/tests/test_verifier.cairo": "fn check() {}",
+    },
+  );
+  const [built, commit] = commits as [string, string];
+  boxOverRepository(repository, built);
+  const value = store();
+  await recordReleaseIdentity(value, target, commit);
+  expect(readReleaseIdentity(value, commit)).toEqual({ release: IDENTITY, chainId: CHAIN });
+});
+
+test("a box build does not stand for a commit that changed a contract the release build compiles", async () => {
+  const { repository, commits } = repositoryOfChanges(
+    { "contracts/l3/world-native/tests/fixtures/oath-twins.txt": "1" },
+    { "contracts/l3/world-native/src/lib.cairo": "mod world;\nmod oaths;" },
+  );
+  const [built, commit] = commits as [string, string];
+  boxOverRepository(repository, built);
+  await expect(recordReleaseIdentity(store(), target, commit)).rejects.toThrow(
+    `The box half built ${built.slice(0, 11)}, whose release sources differ from this commit's.`,
+  );
 });
 
 /** The Scarb packages a world build compiles: world-native and every path dependency, followed transitively. */

@@ -17,7 +17,9 @@ import type { ReleaseIdentity } from "../../apps/launch-service/src/operator-api
  */
 export const RELEASE_SOURCES = [
   "contracts/l3/world-native",
+  ":(exclude)contracts/l3/world-native/tests",
   "contracts/l3/vrf-verifier",
+  ":(exclude)contracts/l3/vrf-verifier/tests",
   "deploy/release/native-release.ts",
   "deploy/shard/Dockerfile",
 ];
