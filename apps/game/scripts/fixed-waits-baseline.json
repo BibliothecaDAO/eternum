@@ -28,12 +28,8 @@
   "apps/game/src/three/map-plates/map-plate-layer.pointer.test.ts": 1,
   "apps/game/src/three/scenes/hexception-grid-builds.test.ts": 1,
   "apps/game/src/three/scenes/hexception-presentation.test.ts": 1,
-  "apps/game/src/three/scenes/worldmap-army-selection-recovery-runtime.test.ts": 1,
-  "apps/game/src/three/scenes/worldmap-critical-manager-catchup-runtime.test.ts": 1,
-  "apps/game/src/three/scenes/worldmap-spire-dive.test.ts": 1,
   "apps/game/src/three/scenes/worldmap-terrain-ecology-refresh-runtime.test.ts": 1,
   "apps/game/src/three/terrain/worldmap-procedural-terrain.test.ts": 1,
-  "apps/game/src/three/webgpu-renderer-backend.test.ts": 1,
   "apps/game/src/ui/design-system/kit/hud-elements.test.tsx": 1,
   "apps/game/src/ui/features/event-feed/feed-line.test.tsx": 1,
   "apps/game/src/ui/features/frontier/frontier-hud.test.tsx": 1,
@@ -46,8 +42,5 @@
   "apps/game/src/ui/motion/motion-settings.test.ts": 1,
   "apps/game/src/ui/realm-provision-runner.test.ts": 1,
   "packages/core/src/account/realms-account.test.ts": 1,
-  "packages/core/src/client/submit.test.ts": 4,
-  "packages/core/src/client/transaction-outcome.test.ts": 1,
-  "packages/core/src/sync/herald-game-sync-transport.test.ts": 2,
-  "packages/provider/src/execute-and-check-transaction.test.ts": 2
+  "packages/core/src/sync/herald-game-sync-transport.test.ts": 2
 }
