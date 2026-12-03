@@ -1,8 +1,8 @@
 import { gameRegistryRow } from "../test-support/game-registry";
 // @vitest-environment node
 
-import { TransactionType } from "@bibliothecadao/provider";
-import type { NativeWorldBindings } from "@bibliothecadao/types";
+import { PLAY_REFUSALS, TransactionType } from "@bibliothecadao/provider";
+import { REVERT_WORDS, type NativeWorldBindings } from "@bibliothecadao/types";
 import bindings from "../../../../contracts/l3/world-native/schema/bindings.json";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { EDAMode, hash, transaction, type AccountInterface, type InvocationsSignerDetails } from "starknet";
@@ -178,6 +178,39 @@ const explore = { kind: "Explore", value: { explorer_id: 9, direction: 2 } } as 
 const playCalldata = (execute: ReturnType<typeof playerAccount>["execute"]) =>
   (execute.mock.calls[0]![0] as { calldata: string[] }).calldata;
 
+const numberedAccount = (address: string) => {
+  const execute = vi.fn(async (..._args: unknown[]) => ({ transaction_hash: `0xa${execute.mock.calls.length}` }));
+  const getNonce = async () => "0x0";
+  const getTransactionStatus = async () => ({ finality_status: "PRE_CONFIRMED" });
+  return { account: { address, execute, getNonce, getTransactionStatus } as unknown as AccountInterface, execute };
+};
+const releaseMoves = (socket: FakeSocket, seq: number) =>
+  socket.receive({
+    type: "diff",
+    epoch: "epoch-a",
+    seq,
+    block: 13,
+    preconfirmed: false,
+    del: [],
+    set: [
+      {
+        model: "GameRelease",
+        key: releaseSnapshot.rows[0]!.key,
+        value: { game_id: 54, release_id: 2, created_release_id: 1 },
+      },
+    ],
+  });
+const staleReleaseReverted = (socket: FakeSocket, seq: number, transactionHash: string) =>
+  socket.receive({
+    type: "tx",
+    epoch: "epoch-a",
+    seq,
+    hash: transactionHash,
+    block: 13,
+    status: "REVERTED",
+    revert_reason: 'Transaction execution has failed:\n0: Error in the called contract:\n"stale release".\n',
+  });
+
 const bootClient = async (harness: ReturnType<typeof createHarness>) => {
   const creation = createGameClient(harness.input);
   await vi.waitFor(() => expect(harness.sockets).toHaveLength(1));
@@ -273,6 +306,104 @@ describe("createGameClient", () => {
     await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
     expect(execute.mock.calls[0]![0]).toMatchObject({ contractAddress: "0x1", entrypoint: "play" });
     expect(playCalldata(execute).slice(0, 2)).toEqual(["54", "1"]);
+    client.dispose();
+  });
+
+  it("holds a woken tab's first action until the resumed stream brings the walked release, then sends at it", async () => {
+    const harness = createHarness({ actor: "0x5e1" });
+    const client = await bootClient(harness);
+    harness.sockets[0]!.close();
+    const { account, execute } = playerAccount("0x5e1");
+    void client.setup.network.provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+    await vi.waitFor(() => expect(harness.sockets).toHaveLength(2));
+    await flushMicrotasks(30);
+    expect(execute).not.toHaveBeenCalled();
+
+    const woken = harness.sockets[1]!;
+    woken.receive({ ...hello, confirmed_block: 13 });
+    await flushMicrotasks();
+    const walked = { ...releaseSnapshot.rows[0]!, value: { game_id: 54, release_id: 2, created_release_id: 1 } };
+    for (const message of [rulesSnapshot, { ...releaseSnapshot, rows: [walked] }, registrySnapshot, snapshotEnd])
+      woken.receive(message);
+    await flushMicrotasks(30);
+    expect(execute).not.toHaveBeenCalled();
+    await harness.settle(Promise.resolve());
+    await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
+    expect(playCalldata(execute)[1]).toBe("2");
+    client.dispose();
+  });
+
+  it("resends once, at the walked release, an action the shard refused as sent on the release before", async () => {
+    const harness = createHarness({ actor: "0x5e2" });
+    const client = await bootClient(harness);
+    const socket = harness.sockets[0]!;
+    const { account, execute } = numberedAccount("0x5e2");
+    const provider = client.setup.network.provider;
+    const completed: string[] = [];
+    const failed: unknown[] = [];
+    provider.on("transactionComplete", (payload) => completed.push(payload.details.transaction_hash));
+    provider.on("transactionFailed", (payload) => failed.push(payload));
+    void provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+    await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
+
+    releaseMoves(socket, 1);
+    staleReleaseReverted(socket, 2, "0xa1");
+    await harness.settle(Promise.resolve());
+    await vi.waitFor(() => expect(execute).toHaveBeenCalledTimes(2));
+    expect((execute.mock.calls[1]![0] as { calldata: string[] }).calldata[1]).toBe("2");
+    socket.receive({ type: "tx", epoch: "epoch-a", seq: 3, hash: "0xa2", block: 14, status: "SUCCEEDED" });
+    await harness.settle(Promise.resolve());
+    await vi.waitFor(() => expect(completed).toEqual(["0xa1"]));
+    await expect(client.waitForAction("0xa1")).resolves.toMatchObject({ hash: "0xa2", status: "SUCCEEDED" });
+    expect(execute).toHaveBeenCalledTimes(2);
+    expect(failed).toEqual([]);
+    client.dispose();
+  });
+
+  it("says the game was updated, without a second send, when the release never moved past a stale action", async () => {
+    const harness = createHarness({ actor: "0x5e3" });
+    const client = await bootClient(harness);
+    const socket = harness.sockets[0]!;
+    const { account, execute } = numberedAccount("0x5e3");
+    const provider = client.setup.network.provider;
+    const failed: { message: string }[] = [];
+    provider.on("transactionFailed", (payload) => failed.push(payload));
+    void provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+    await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
+
+    staleReleaseReverted(socket, 1, "0xa1");
+    await harness.settle(Promise.resolve());
+    await vi.waitFor(() => expect(failed).toHaveLength(1));
+    expect(failed[0]!.message).toBe(REVERT_WORDS.staleRelease);
+    expect(execute).toHaveBeenCalledOnce();
+    client.dispose();
+  });
+
+  it("says why a resend at the walked release was refused, on the first action's row, not that the game was updated", async () => {
+    const harness = createHarness({ actor: "0x5e4" });
+    const client = await bootClient(harness);
+    const socket = harness.sockets[0]!;
+    const { account, execute } = numberedAccount("0x5e4");
+    execute.mockImplementationOnce(async () => ({ transaction_hash: "0xa1" }));
+    execute.mockImplementationOnce(async () => {
+      throw { code: -32010, data: { reason: "unavailable" } };
+    });
+    const provider = client.setup.network.provider;
+    const failed: { message: string; transactionHash?: string; failureKind?: string }[] = [];
+    provider.on("transactionFailed", (payload) => failed.push(payload));
+    void provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+    await vi.waitFor(() => expect(execute).toHaveBeenCalledOnce());
+
+    releaseMoves(socket, 1);
+    staleReleaseReverted(socket, 2, "0xa1");
+    await harness.settle(Promise.resolve());
+    await vi.waitFor(() => expect(failed).toHaveLength(1));
+    expect(failed[0]).toMatchObject({
+      message: PLAY_REFUSALS.unavailable,
+      transactionHash: "0xa1",
+      failureKind: "not_sent",
+    });
+    expect(execute).toHaveBeenCalledTimes(2);
     client.dispose();
   });
 
