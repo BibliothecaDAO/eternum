@@ -8,6 +8,7 @@ import {
   positionWorld,
   sin,
   smoothstep,
+  uniform,
   vec3,
   vec4,
 } from "three/tsl";
@@ -77,7 +78,7 @@ function createGroundLightMaterial(color: string, reach: number): MeshStandardNo
     .mul(0.3)
     .add(0.75);
   const spill = smoothstep(reach * 0.55, 0.12, distance).mul(0.22);
-  const tint = vec3(...new Color(color).toArray());
+  const tint = uniform(new Color(color));
   material.colorNode = vec3(0);
   const light = applyEndgameFrost(tint.mul(cracks.mul(fade).mul(wave).mul(2.4).add(spill.mul(wave))));
   const revealed = WORLD_FOG.revealedHexAt(positionWorld.xz);
