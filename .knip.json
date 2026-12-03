@@ -241,10 +241,7 @@
         "@bibliothecadao/eternum/expeditions": [
           "../../packages/core/src/utils/expeditions.ts"
         ]
-      },
-      "ignoreDependencies": [
-        "effect"
-      ]
+      }
     },
     "apps/game-docs": {
       "entry": [
