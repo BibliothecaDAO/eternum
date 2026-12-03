@@ -1,7 +1,15 @@
 import type { ProviderInterface } from "starknet";
 import { expect, it } from "vitest";
 
-import { ledgerReader, lordsCentsTextOf, lordsOf, tokenTextOf, tokenUnitsOf, transferCall } from "./ledger";
+import {
+  ledgerReader,
+  lordsCentsTextOf,
+  lordsOf,
+  tokenBalanceTextOf,
+  tokenTextOf,
+  tokenUnitsOf,
+  transferCall,
+} from "./ledger";
 
 const WEI = 10n ** 18n;
 
@@ -65,4 +73,15 @@ it("sends LORDS with the token's transfer, its amount as a u256", () => {
     entrypoint: "transfer",
     calldata: ["0x5", "7", "1"],
   });
+});
+
+it("reads a wallet's token balances in full, truncated: two decimals from one, four below it, dust as such", () => {
+  expect(tokenBalanceTextOf(102_290_000_477_414_471_717_790n, 18)).toBe("102,290");
+  expect(tokenBalanceTextOf(69_591_485_170_615_733n, 18)).toBe("0.0695");
+  expect(tokenBalanceTextOf(3_359_743_008_128_645_841_639n, 18)).toBe("3,359.74");
+  expect(tokenBalanceTextOf(7_999_999_975_298_014_896_410n, 18)).toBe("7,999.99");
+  expect(tokenBalanceTextOf(300_000_000n, 6)).toBe("300");
+  expect(tokenBalanceTextOf(7_999_999_999_999_999_999_999n, 18)).toBe("7,999.99");
+  expect(tokenBalanceTextOf(50_000_000_000_000n, 18)).toBe("<0.0001");
+  expect(tokenBalanceTextOf(0n, 18)).toBe("0");
 });

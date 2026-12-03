@@ -1,5 +1,4 @@
 import { WALLET_WORDS } from "@/ui/design-system/kit/words";
-import { formatExact } from "@bibliothecadao/types";
 import { MAINNET_TOKENS, type MainnetToken } from "@realms-world/chain";
 import { useQueries } from "@tanstack/react-query";
 
@@ -7,7 +6,7 @@ import { AppRow } from "@/ui/design-system/kit/app-elements";
 import { Icon } from "@/ui/design-system/icon";
 
 import { PAY_TOKEN_ICONS } from "../shop/pay-tokens";
-import { tokenTextOf } from "../value/ledger";
+import { tokenBalanceTextOf } from "../value/ledger";
 import { useWalletFunds } from "../value/use-lords-balance";
 import { tokenBalanceQuery } from "../value/token-balance";
 import { WalletUnread } from "../value/wallet-unread";
@@ -68,7 +67,4 @@ export const WalletHoldings = ({ reading }: { reading: HoldingsReading }) => (
 
 export const decimalsOf = ({ key }: Holding) => MAINNET_TOKENS[key].decimals;
 export const symbolOf = ({ key }: Holding) => MAINNET_TOKENS[key].symbol;
-const heldText = (holding: Holding) => {
-  const [whole, fraction] = tokenTextOf(holding.balance, decimalsOf(holding)).split(".");
-  return fraction ? `${formatExact(BigInt(whole!))}.${fraction}` : formatExact(BigInt(whole!));
-};
+const heldText = (holding: Holding) => tokenBalanceTextOf(holding.balance, decimalsOf(holding));

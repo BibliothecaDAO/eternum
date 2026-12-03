@@ -8,6 +8,8 @@ import {
   decodeWithdrawalPayment,
 } from "@realms-world/value-ledger/codecs";
 
+import { formatTokenBalance } from "@bibliothecadao/types";
+
 import { L2_LEDGER, L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 
 /**
@@ -19,6 +21,9 @@ const LORDS_UNIT = 10n ** 18n;
 
 /** LORDS in whole units, as a player counts them (18 decimals on chain): what is held, rounded down. */
 export const lordsOf = (wei: bigint): number => Number(wei / LORDS_UNIT);
+
+export const tokenBalanceTextOf = (units: bigint, decimals: number): string =>
+  formatTokenBalance(tokenTextOf(units, decimals));
 
 export const tokenUnitsOf = (typed: string, decimals: number): bigint | null => {
   const match = new RegExp(`^(\\d+)(?:\\.(\\d{1,${decimals}}))?$`).exec(typed.trim());
