@@ -109,15 +109,17 @@ describe("service worker registration", () => {
 
   it("never offers a waiting worker that serves the running release", async () => {
     const { worker } = registrationFixture(RUNNING);
+    const portsClosed = vi.spyOn(MessagePort.prototype, "close");
     const ready = vi.fn();
     const cleanup = registerGameServiceWorker(RUNNING, ready);
     await vi.waitFor(() => expect(worker.postMessage).toHaveBeenCalledWith({ type: "RELEASE" }, expect.any(Array)));
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.waitFor(() => expect(portsClosed, "the release query's channel closed").toHaveBeenCalledTimes(2));
     expect(ready).not.toHaveBeenCalled();
     cleanup();
   });
 
   it("offers a new release once, however often the worker is seen again", async () => {
+    vi.useFakeTimers();
     const { registration, worker } = registrationFixture();
     const ready = vi.fn();
     const cleanup = registerGameServiceWorker(RUNNING, ready);
@@ -125,7 +127,8 @@ describe("service worker registration", () => {
     registration.installing = worker;
     registration.dispatchEvent(new Event("updatefound"));
     worker.transition("installed");
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(worker.postMessage.mock.calls.filter(([message]) => message.type === "RELEASE")).toHaveLength(1);
     expect(ready).toHaveBeenCalledOnce();
     cleanup();
   });
@@ -160,6 +163,7 @@ it("retries a failed release query on focus without offering a timeout as an upd
 
 it("does not offer a release reply that arrives after unmount", async () => {
   const { worker } = registrationFixture();
+  const portsClosed = vi.spyOn(MessagePort.prototype, "close");
   let reply!: MessagePort;
   worker.postMessage.mockImplementation((_message, ports) => {
     reply = ports![0];
@@ -168,8 +172,8 @@ it("does not offer a release reply that arrives after unmount", async () => {
   const cleanup = registerGameServiceWorker(RUNNING, ready);
   await vi.waitFor(() => expect(reply).toBeDefined());
   cleanup();
+  await vi.waitFor(() => expect(portsClosed, "the release query's channel closed").toHaveBeenCalledTimes(2));
   reply.postMessage("release-b");
-  await new Promise((resolve) => setTimeout(resolve, 10));
   expect(ready).not.toHaveBeenCalled();
 });
 
