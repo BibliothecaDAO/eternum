@@ -219,7 +219,7 @@ export const STUDIO_TAKES = {
         },
         {
           t: 9,
-          target: above(along(explorerFrom, explorerTo, 0.85), 0.8),
+          target: above(explorerTo, 0.8),
           distance: 10,
           tilt: 56,
           turn: 100,

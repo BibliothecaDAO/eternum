@@ -30,7 +30,6 @@ export const STUDIO_BUILDING_PATHS = [
 ];
 
 const MIST = { colFrom: 6, colTo: 33, rowFrom: -12, rowTo: 3 };
-const EXPLORATION_STAGE_STEPS = 3;
 const VEIL = { colFrom: 0, colTo: 15, rowFrom: -2, rowTo: 10 };
 
 export const isInStudioMist = ({ col, row }: Hex): boolean =>
@@ -111,7 +110,7 @@ export const STUDIO_PLACES = (() => {
     { col: 2, row: 1 },
     { col: 13, row: 7 },
   ];
-  const exploration = walkToward({ col: 1, row: 2 }, { col: 15, row: 2 });
+  const exploration = walkToward({ col: 4, row: 2 }, { col: 12, row: 2 });
   const buildings = STUDIO_BUILDING_PATHS.map((_, index) => ({
     col: FIRST_BUILDING_COL + index * 2,
     row: BUILDING_ROW,
@@ -142,8 +141,8 @@ export const STUDIO_PLACES = (() => {
     exploration,
     explorerFrom: exploration[0]!,
     explorerTo: exploration.at(-1)!,
-    rift: foundBeside(exploration, 5),
-    fragmentMine: foundBeside(exploration, 10),
+    rift: foundBeside(exploration, 3),
+    fragmentMine: foundBeside(exploration, 6),
   };
 })();
 
@@ -162,17 +161,12 @@ export type StudioPlace = Exclude<
   | "spires"
 >;
 
-export const EXPLORATION_STAGES = STUDIO_PLACES.exploration.flatMap((_, step, route) =>
-  step % EXPLORATION_STAGE_STEPS === 0 || step === route.length - 1 ? [step] : [],
-);
-
-export const clearedAtStage = (stage: number): Set<string> => {
-  const route = STUDIO_PLACES.exploration;
-  const reach = Math.min(EXPLORATION_STAGES[stage]! + EXPLORATION_STAGE_STEPS - 1, route.length - 1);
-  return new Set(
-    route.slice(0, reach + 1).flatMap((hex) => [hex, ...terrainNeighborCoordinates(hex.col, hex.row)].map(hexKey)),
+export const clearedAtStep = (step: number): Set<string> =>
+  new Set(
+    STUDIO_PLACES.exploration
+      .slice(0, step + 1)
+      .flatMap((hex) => [hex, ...terrainNeighborCoordinates(hex.col, hex.row)].map(hexKey)),
   );
-};
 
 const isUnderStudioVeil = ({ col, row }: Hex): boolean =>
   col >= VEIL.colFrom && col <= VEIL.colTo && row >= VEIL.rowFrom && row <= VEIL.rowTo;
@@ -192,8 +186,8 @@ export function createStudioTerrainRequest(): TerrainPageRequest {
   );
 }
 
-export function createStudioMistRequest(mistStage: number | null): TerrainPageRequest {
-  const cleared = mistStage === null ? null : clearedAtStage(mistStage);
+export function createStudioMistRequest(step: number | null): TerrainPageRequest {
+  const cleared = step === null ? null : clearedAtStep(step);
   return studioPage("lab-studio-mist", isInStudioMist, (hex) => !cleared || cleared.has(hexKey(hex)));
 }
 
