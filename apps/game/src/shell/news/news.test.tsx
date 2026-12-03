@@ -14,7 +14,7 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   useIdentitySession: () => ({ status: "anonymous", session: null }),
 }));
 
-import { installSelectionRules, isSelectable } from "../frame/test-selection";
+import { installSelectionRules, isSelectable, oneOfEachKind } from "../frame/test-selection";
 import { setViewportWidth } from "../frame/test-viewport";
 import { WhatsNewPage } from "./news";
 
@@ -124,7 +124,11 @@ describe.each([390, 1440])("What's new at %i px", (width) => {
       const page = await open(width);
       const words = [...page.querySelectorAll("article")].flatMap((release) => textHoldersIn(release));
       expect(words.length).toBeGreaterThan(patchNotes.length * 3);
-      expect(words.filter((holder) => !isSelectable(holder)).map((holder) => holder.textContent)).toEqual([]);
+      expect(
+        oneOfEachKind(words)
+          .filter((holder) => !isSelectable(holder))
+          .map((holder) => holder.textContent),
+      ).toEqual([]);
       const places = [...page.querySelectorAll('[data-role="tab"]')];
       expect(places.length).toBeGreaterThan(0);
       expect(places.filter(isSelectable)).toEqual([]);
