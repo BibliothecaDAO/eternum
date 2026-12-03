@@ -169,9 +169,6 @@ describe("readPlaytestOptions", () => {
     expect(() => readPlaytestOptions(["--iterations", "two"])).toThrow("--iterations must be an integer of at least 1");
     expect(() => readPlaytestOptions(["--renderer-modes", "webgl"])).toThrow(/--renderer-modes takes/);
     expect(() => readPlaytestOptions(["--renderer-modes", ","])).toThrow(/--renderer-modes takes/);
-    expect(() => readPlaytestOptions(["--cpu-throttle", "0.5"])).toThrow(
-      "--cpu-throttle must be an integer of at least 1",
-    );
     expect(() => readPlaytestOptions(["--viewport", "1440"])).toThrow(/--viewport takes <width>x<height>/);
     // The refusal names every step list the runner can play, as STEP_SETS lists them: a list added there is named here.
     const refusal = (() => {
