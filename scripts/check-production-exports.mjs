@@ -6,6 +6,17 @@ import { pathToFileURL } from "node:url";
 
 const BASELINE = resolve(import.meta.dirname, "production-exports-baseline.json");
 
+const SOURCES = {
+  "apps/game": "src",
+  "apps/realms": "server",
+  "apps/herald": "src",
+  "apps/value-relay": "src",
+  "apps/launch-service": "src",
+  "apps/admin": "src",
+  "apps/guardian": "src",
+  "apps/status-monitor": "src",
+};
+
 const KNIP = [
   "dlx",
   "knip@5.80.0",
@@ -14,16 +25,19 @@ const KNIP = [
   "--production",
   "--include",
   "exports,files",
-  "--workspace",
-  "apps/game",
+  ...Object.keys(SOURCES).flatMap((workspace) => ["--workspace", workspace]),
   "--reporter",
   "json",
   "--no-exit-code",
 ];
 
-const APP_CODE = /^apps\/game\/src\//;
+const APP_CODE = new RegExp(
+  `^(${Object.entries(SOURCES)
+    .map(([workspace, source]) => `${workspace}/${source}/`)
+    .join("|")})`,
+);
 const TEST_SUPPORT =
-  /(^|\/)(testing|test-utils|test-isolation)\/|(fixtures?|test-support|test-harness|testing|mock)[^/]*$|setupTests\.ts$/;
+  /(^|\/)(testing|test-utils|test-isolation|fixtures)\/|(fixtures?|test-support|test-harness|testing|mock)[^/]*$|setupTests\.ts$/;
 
 const isAppCode = (file) => APP_CODE.test(file);
 
@@ -74,5 +88,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     writeFileSync(BASELINE, `${JSON.stringify(lowered(counts, baseline), null, 2)}\n`);
   }
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  console.log(`${total} exports in ${Object.keys(counts).length} game files reached only by tests, none new`);
+  console.log(`${total} exports in ${Object.keys(counts).length} app files reached only by tests, none new`);
 }
