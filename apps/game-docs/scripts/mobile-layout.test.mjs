@@ -355,18 +355,16 @@ test(`every built docs page shows no text under ${MIN_TEXT_PX}px and no written 
   assert.deepEqual(failures, []);
 });
 
-const LONGEST_OPEN_CODE_LINES = 5;
-
 const UNFOLDED_CODE_EXPRESSION = `(() => {
   const folded = (el) => Boolean(el.closest("details.docs-fold:not([open])"));
   const copyBoxes = [...document.querySelectorAll(".vocs_Content .docs-snippet")].filter((box) => !folded(box));
-  const longCode = [...document.querySelectorAll(".vocs_Content pre")].filter(
-    (pre) => !pre.closest(".docs-snippet") && pre.textContent.trim().split("\\n").length > ${LONGEST_OPEN_CODE_LINES} && !folded(pre),
+  const code = [...document.querySelectorAll(".vocs_Content pre")].filter(
+    (pre) => !pre.closest(".docs-snippet") && !folded(pre),
   );
-  return [...copyBoxes, ...longCode].map((el) => el.textContent.trim().slice(0, 40));
+  return [...copyBoxes, ...code].map((el) => el.textContent.trim().slice(0, 40));
 })()`;
 
-test(`every copy box and every code block over ${LONGEST_OPEN_CODE_LINES} lines opens from a closed fold`, async () => {
+test("every copy box and every code block opens from a closed fold", async () => {
   const failures = [];
   for (const route of builtRoutes(DIST)) {
     await openPage(`${host.baseUrl}${route}`);

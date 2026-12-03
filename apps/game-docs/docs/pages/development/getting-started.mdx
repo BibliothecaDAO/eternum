@@ -2,6 +2,8 @@
 layout: docs
 ---
 
+import { Fold } from "@/components/Fold";
+
 # Getting Started
 
 Eternum runs native Cairo domains on Madara. Herald folds chain events and streams snapshots and transaction diffs to
@@ -12,10 +14,14 @@ the client's native fact store. React and three.js render from that store.
 Install Node.js, the pnpm version in the root `packageManager` field, and Bun. Native contract tools are pinned in
 `contracts/l3/world-native/.tool-versions`; use those versions for Scarb, Starknet Foundry and the Sierra compiler.
 
+<Fold label="Install">
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm run build:packages
 ```
+
+</Fold>
 
 ## Isolated development stack
 
@@ -27,14 +33,20 @@ Native deployment and launch use the existing CLI under `config/deployer/clean/c
 required environment credentials. Regenerate each mode's balance configuration (`config/generated/`) from its source
 with:
 
+<Fold label="Regenerate the configuration">
+
 ```sh
 pnpm run config:generate
 ```
+
+</Fold>
 
 The [client guide](/development/client) explains local startup and the state/command path. Deployment credentials never
 belong in a browser build.
 
 ## Checks
+
+<Fold label="Checks">
 
 ```sh
 pnpm --dir apps/game test
@@ -44,11 +56,17 @@ pnpm run format
 pnpm run knip
 ```
 
+</Fold>
+
 For native contract changes, run the combined gate once on the final tree:
+
+<Fold label="Native contract gate">
 
 ```sh
 bash contracts/l3/check-native.sh
 ```
+
+</Fold>
 
 It checks the build, class sizes, ABI, schema and format drift, and the native test suite. The
 [contract guide](/development/contracts) covers generated artifacts and domain rules.
