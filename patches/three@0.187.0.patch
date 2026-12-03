@@ -92,3 +92,61 @@
  
  			influences.array = object.morphTargetInfluences;
  			influences.update();
+--- a/src/renderers/common/nodes/NodeManager.js
++++ b/src/renderers/common/nodes/NodeManager.js
+@@ -65,6 +65,10 @@
+ 		 */
+ 		this.nodeBuilderCache = new Map();
+ 
++		this.idleNodeBuilderKeys = new Set();
++
++		this.maxIdleNodeBuilderStates = 256;
++
+ 		/**
+ 		 * A cache for managing data cache key data.
+ 		 *
+@@ -447,7 +451,9 @@
+ 
+ 				if ( nodeBuilderState.usedTimes === 0 ) {
+ 
+-					this.nodeBuilderCache.delete( this.getForRenderCacheKey( object ) );
++					const cacheKey = this.getForRenderCacheKey( object );
++
++					if ( this.nodeBuilderCache.get( cacheKey ) === nodeBuilderState ) this._retireNodeBuilderState( cacheKey );
+ 
+ 				}
+ 
+@@ -459,6 +465,25 @@
+ 
+ 	}
+ 
++	_retireNodeBuilderState( cacheKey ) {
++
++		const idle = this.idleNodeBuilderKeys;
++
++		idle.delete( cacheKey );
++		idle.add( cacheKey );
++
++		for ( const key of idle ) {
++
++			if ( idle.size <= this.maxIdleNodeBuilderStates ) break;
++
++			idle.delete( key );
++
++			if ( this.nodeBuilderCache.get( key )?.usedTimes === 0 ) this.nodeBuilderCache.delete( key );
++
++		}
++
++	}
++
+ 	/**
+ 	 * Returns a node builder state for the given compute node.
+ 	 *
+@@ -1210,6 +1235,7 @@
+ 
+ 		this.nodeFrame = new NodeFrame();
+ 		this.nodeBuilderCache = new Map();
++		this.idleNodeBuilderKeys = new Set();
+ 		this.cacheLib = {};
+ 
+ 	}
