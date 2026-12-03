@@ -201,7 +201,7 @@ describe("Sheet", () => {
     expect(escape.defaultPrevented).toBe(true);
   });
 
-  it("closes only the topmost stacked sheet on Escape", () => {
+  it("closes only the topmost stacked sheet on Escape", async () => {
     const closeLower = vi.fn();
     const closeUpper = vi.fn();
     act(() =>
@@ -229,6 +229,7 @@ describe("Sheet", () => {
     );
     act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
     expect(closeLower).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect((window.history.state as { kitSheets?: string[] }).kitSheets).toHaveLength(1));
   });
 
   it("on a desktop closes from its own cross, never a back arrow", () => {
