@@ -140,6 +140,11 @@ const playedScenarios = [
   ...new Set([...landingLists.map(({ game }) => game!.lab!), ...sweepEntries.map(({ scenario }) => scenario)]),
 ];
 
+it("has a lab game for every step list that opens one", () => {
+  const opened = Object.entries(stepSets).flatMap(([list, { game }]) => (game?.lab ? [`${list}: ${game.lab}`] : []));
+  expect(nonEmpty(opened).filter((entry) => !LAB_SCENARIOS[entry.split(": ")[1]!])).toEqual([]);
+});
+
 describe("the lab games the landing and the panel sweep play", () => {
   it("names what each sweep action needs of its game", () => {
     expect(nonEmpty(sweepEntries.map(({ action }) => action)).filter((action) => !(action in SWEEP_NEEDS))).toEqual([]);

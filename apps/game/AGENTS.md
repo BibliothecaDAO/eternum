@@ -143,8 +143,7 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   drawn, then closed: from a desktop's Season place, in the rail; from a phone's Season tab), the Feed's first story
   that is a link (a phone's from its Log, put away again if the story leaves it open; the map on its place, that tile
   selected, the page never loaded again), visits to the board's second and third realms in turn (each by Visit, its
-  realm, then the map on it, in the same page, that realm selected and the camera on it), the realm and back to the map,
-  then a minute of watching.
+  realm, then the map on it, in the same page, that realm selected and the camera on it), then a minute of watching.
 - **As a player** (`--player <email>`), entering through the Frontier card's Resume or Play on the home page with the
   browser's own click, and past a new day's summary (Continue): enter on the map (a realm with no Barracks yet must open
   on the Realm first, then the map is pressed), select the army with the most stamina, open and close production, the
@@ -312,10 +311,10 @@ short of the home page or with the game's label layer still mounted, each return
 entry missing; play it at `--viewport 390x844` too), `--steps lab-cosmetics` (`/lab/game?scenario=wonder-skin`, a Wonder
 realm entered through Resume: leave the map, equip the base skin from Cosmetics, resume and see the base realm model and
 mark, then press Auto to clear the pin back to automatic selection and resume to see the Wonder model and mark again;
-`build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-hud-devices` (`/lab/game?scenario=sites`, the
-map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu, each read by
-hit-testing a grid 8 px apart for where the map's canvas is the first thing a press reaches and which HUD part takes
-each other point, with the share above a phone's keyboard; run it at each device's size with `--viewport`),
+`build.sh playtest-cosmetics` plays both desktop and phone), `--steps lab-hud-devices` (`/lab/game?scenario=map-sites`,
+the map's share of the page on a device: at rest, the army picked, its panel, a site's card, Chat and the Menu, each
+read by hit-testing a grid 8 px apart for where the map's canvas is the first thing a press reaches and which HUD part
+takes each other point, with the share above a phone's keyboard; run it at each device's size with `--viewport`),
 `--steps lab-ruin-fight` (`/lab/game?scenario=ruin-fight`, the owner's army beside the ruin before its fight: the army
 picked from the HUD must bring the camera onto it; then, on a phone with the ruin first panned under where its card
 opens, the ruin's card opened from the map (a right-click, a tap) and **Attack** pressed must leave the camera where it

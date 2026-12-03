@@ -26,6 +26,7 @@ import {
   MENU,
   RESEARCH,
   SEASON,
+  SEASON_BOARD_WORDS,
   SETTINGS,
   SHARED_LINK_WORDS,
   SPIRE_WORDS,
@@ -313,23 +314,24 @@ describe("entering Frontier", () => {
 describe("reading the season", () => {
   const verify = verifyOf("season");
   const seen = (panels, pressed = []) => ({ ...onTheMap, panels, pressed });
+  const board = SEASON_BOARD_WORDS.title;
   const desktop = {
     desktop: true,
-    opened: seen(["Realm", "Season"], ["Season"]),
-    closed: seen(["Realm", "Feed"], ["Feed"]),
+    opened: seen(["Minimap", board], ["Season"]),
+    closed: seen(["Minimap"], []),
   };
-  const phone = { desktop: false, opened: seen(["Season"]), closed: seen([]) };
+  const phone = { desktop: false, opened: seen([SEASON_BOARD_WORDS.phoneTitle]), closed: seen([]) };
 
   it("completes on a desktop when the Season place lit and its board drew in the rail, then closed", () => {
     expect(verify({ seen: onTheMap, played: desktop }).status).toBe("completed");
   });
 
   it("fails a desktop whose place stayed dark, whose board never drew, or whose board stayed", () => {
-    const dark = { ...desktop, opened: seen(["Realm", "Season"]) };
+    const dark = { ...desktop, opened: seen(["Minimap", board]) };
     expect(verify({ seen: onTheMap, played: dark }).reason).toBe("the Season place was not lit");
-    const empty = { ...desktop, opened: seen(["Realm", "Feed"], ["Season"]) };
+    const empty = { ...desktop, opened: seen(["Minimap", "Season"], ["Season"]) };
     expect(verify({ seen: onTheMap, played: empty }).reason).toBe("the Season's board was not drawn");
-    const stayed = { ...desktop, closed: seen(["Realm", "Season"]) };
+    const stayed = { ...desktop, closed: seen(["Minimap", board]) };
     expect(verify({ seen: onTheMap, played: stayed }).reason).toBe("the Season's board did not close");
   });
 
@@ -338,7 +340,7 @@ describe("reading the season", () => {
     expect(verify({ seen: onTheMap, played: { ...phone, opened: seen([]) } }).reason).toBe(
       "the Season's board was not drawn",
     );
-    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen(["Season"]) } }).reason).toBe(
+    expect(verify({ seen: onTheMap, played: { ...phone, closed: seen([SEASON_BOARD_WORDS.phoneTitle]) } }).reason).toBe(
       "the Season's board did not close",
     );
   });
@@ -536,6 +538,38 @@ describe("a neighbour's realm visited, left, and visited and left again (lab-vis
 
   it("fails Leave when the visit's foot stays", () => {
     expect(verify("leave")({ seen: home, played: { ...left, foot: "Visit Lord 0222" } }).status).toBe("failed");
+  });
+});
+
+describe("an order beside the army whose plate is open", () => {
+  it("aims from the selected army's tile when its plate stands in place of its token", async () => {
+    const move = STEP_SETS["lab-actions"].steps.find((step) => step.name === "move");
+    const army = "1,498 Knights";
+    const hovered = [];
+    const rightClicked = [];
+    const browser = {
+      armies: () => [{ label: army, stamina: 80 }],
+      read: (expression) => {
+        if (expression.includes("data-picked-army")) return army;
+        if (expression.includes("ui-tip__line")) return "Move";
+        if (expression.includes('"army:"')) return {};
+        return null;
+      },
+      observe: () => ({
+        now: 1,
+        selection: {
+          hex: { col: 655, row: 49 },
+          army: { id: 201, hex: { col: 655, row: 49 }, orders: 59 },
+          hexOnScreen: { x: 1000, y: 500 },
+        },
+      }),
+      hover: (offset) => hovered.push(offset),
+      rightClick: (offset) => rightClicked.push(offset),
+    };
+    const played = await move.play({ browser, owner: { sleep: async () => {} }, extraScreenshot: () => "before.png" });
+    expect(played).toMatchObject({ army, armyId: 201, armyAt: [40, -40], offered: ["Move"], target: [105, -135] });
+    expect(hovered).toEqual([[105, -135]]);
+    expect(rightClicked).toEqual([[105, -135]]);
   });
 });
 

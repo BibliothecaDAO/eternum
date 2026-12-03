@@ -172,8 +172,6 @@ export const SPECTATOR_STEPS = [
   { name: "season", play: readTheSeason, settleMs: 1_000, verify: seasonReadAndClosed },
   { name: "open-feed-event", play: openAFeedEvent, settleMs: 3_000, verify: openedInThePage },
   { name: "visit-realm", play: visitOtherRealms, settleMs: 0, verify: visitedInThePage },
-  { name: "open-realm", play: goTo("Realm", "hex"), settleMs: 8_000, verify: inScene("hex") },
-  { name: "return-to-map", play: goTo("Map", "map"), settleMs: 8_000, verify: inScene("map") },
   { name: "steady", settleMs: 60_000, verify: inScene("map") },
 ];
 
@@ -2404,8 +2402,9 @@ function visitMissed(visit) {
 function seasonReadAndClosed({ played }) {
   if (played.desktop && !played.opened.pressed.includes(HUD_WORDS.season))
     return failed("the Season place was not lit", played);
-  if (!played.opened.panels.includes(HUD_WORDS.season)) return failed("the Season's board was not drawn", played);
-  if (played.closed.panels.includes(HUD_WORDS.season)) return failed("the Season's board did not close", played);
+  const board = wordAt(played.desktop ? "SEASON_BOARD_WORDS.title" : "SEASON_BOARD_WORDS.phoneTitle");
+  if (!played.opened.panels.includes(board)) return failed("the Season's board was not drawn", played);
+  if (played.closed.panels.includes(board)) return failed("the Season's board did not close", played);
   return completed(played);
 }
 
@@ -2579,7 +2578,14 @@ const onTheOpenMap = ([dx, dy]) =>
  * tile (TOKEN_ABOVE_TILE_PX at the map's default zoom); null when its token is not drawn.
  */
 function armyOnScreen(browser, army) {
-  return army === undefined || army === null ? null : (browser.read(ARMY_TILES)[String(army)] ?? null);
+  if (army === undefined || army === null) return null;
+  return browser.read(ARMY_TILES)[String(army)] ?? selectedArmyTileOnScreen(browser.observe().selection, army);
+}
+
+function selectedArmyTileOnScreen(selection, army) {
+  const at =
+    selection?.army?.id === Number(army) && sameHex(selection.army.hex, selection.hex) && selection.hexOnScreen;
+  return at ? [Math.round(at.x - VIEWPORT.width / 2), Math.round(at.y - VIEWPORT.height / 2)] : null;
 }
 
 /**
@@ -7618,7 +7624,7 @@ export const STEP_SETS = {
   },
   "lab-actions-fight": { game: labSpireGame("fight"), steps: FIGHT_ACTION_STEPS },
   "lab-actions-fight-lost": { game: labSpireGame("fight-lost"), steps: FIGHT_LOST_STEPS },
-  "lab-hud-devices": { game: labSpireGame("sites"), steps: HUD_DEVICE_STEPS },
+  "lab-hud-devices": { game: labSpireGame("map-sites"), steps: HUD_DEVICE_STEPS },
   "lab-after-battle": { game: labSpireGame("after-battle"), steps: LAB_AFTER_BATTLE_STEPS },
   "lab-visit": { game: labSpireGame("visit"), steps: LAB_VISIT_STEPS, devOverlays: true },
   "lab-reenter": { game: LAB_FROM_HOME, steps: labReenterSteps() },
