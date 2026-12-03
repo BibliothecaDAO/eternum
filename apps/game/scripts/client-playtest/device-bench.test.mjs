@@ -60,6 +60,7 @@ const signedInPage = () => {
     read: () => JSON.stringify(emptyProbe),
     forget: () => undefined,
     pan: (keys) => panned.push(...keys),
+    wheel: async () => undefined,
     slowLinks: () => "[]",
   };
   window.performance.getEntriesByName = () => [{ startTime: window.performance.now() }];
@@ -104,7 +105,7 @@ const fakeDevice = (page) => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const benchOnce = async (heapMinutes) => {
+const benchOnce = async (heapMinutes, labStills = []) => {
   const records = [];
   await runDevicePasses({
     owner: { sleep: async () => undefined },
@@ -114,6 +115,7 @@ const benchOnce = async (heapMinutes) => {
     baseUrl: BASE_URL,
     iterations: 1,
     heapMinutes,
+    labStills,
     benchDir: mkdtempSync(join(tmpdir(), "device-bench-")),
   });
   return records;
@@ -152,4 +154,20 @@ it("pans the map away and back ten times, ending where it started", async () => 
 
   expect(page.panned).toHaveLength(80);
   expect([stepsAway(page.panned, ["KeyD", "KeyA"]), stepsAway(page.panned, ["KeyS", "KeyW"])]).toEqual([0, 0]);
+});
+
+it("keeps in the run what each still and link record came to, each lab page's still among them", async () => {
+  const page = signedInPage();
+  page.window.document.body.insertAdjacentHTML("beforeend", '<div data-debug-route data-ready="true"></div>');
+  fakeDevice(page);
+
+  const [record] = await benchOnce(0, ["biomes?camera=ground"]);
+
+  expect(record.iterations[0].evidence).toEqual({
+    coldEntryLinks: { links: 0 },
+    closeStill: { still: "map-close" },
+    slowPrograms: { slowPrograms: 0 },
+    warmEntryLinks: { links: 0 },
+    labPages: [{ still: "lab-1" }],
+  });
 });

@@ -408,10 +408,12 @@ async function saveStill(device, dir, name) {
 }
 
 async function saveCloseStill(device, dir, name) {
-  await zoomTheMap(device, -100);
-  await saveStill(device, dir, name);
-  await zoomTheMap(device, 100);
-  return { still: name };
+  try {
+    await zoomTheMap(device, -100);
+    return await saveStill(device, dir, name);
+  } finally {
+    await zoomTheMap(device, 100);
+  }
 }
 
 async function zoomTheMap(device, deltaY) {
@@ -528,26 +530,28 @@ async function measureOnDevice({
     const entryPrograms = cold.interactiveMs
       ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
       : null;
-    await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
+    const coldEntryLinks = await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
-    await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
+    const closeStill = await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
-    await attempt(() => saveSlowPrograms(device, evidenceDir));
+    const slowPrograms = await attempt(() => saveSlowPrograms(device, evidenceDir));
     const map = await attempt(() => goToSurface(device));
     const pans = await attempt(() => inProfile("pans", () => panAwayAndBack(device)));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
-    await attempt(() => saveEntryLinks(device, evidenceDir, "warm"));
+    const warmEntryLinks = await attempt(() => saveEntryLinks(device, evidenceDir, "warm"));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
     const returns = {};
     for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
+    const labPages = [];
     for (const [index, path] of labStills.entries())
-      await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index));
+      labPages.push(await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index)));
     return {
+      evidence: { coldEntryLinks, closeStill, slowPrograms, warmEntryLinks, labPages },
       returns,
       cold,
       mapStill,
