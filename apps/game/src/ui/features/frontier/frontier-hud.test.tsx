@@ -426,11 +426,13 @@ it("draws Season ranks and depths outside streamed scope", async () => {
     expect(shownStore.get("Structure", { game_id: 1, entity_id: BigInt(entry.structure_id) })).toBeUndefined();
   const season = host.querySelector<HTMLButtonElement>('nav[aria-label="Places"] button[aria-label="Season"]')!;
   await act(async () => season.click());
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
-  const badges = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
-    .map((badge) => badge.getAttribute("aria-label"))
-    .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
-  expect(badges).toEqual(["Empire · Deep", "City · Hollow", "Settlement", "Wonder · Kingdom · Veil"]);
+  const badges = () =>
+    [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
+      .map((badge) => badge.getAttribute("aria-label"))
+      .filter((label) => /Settlement|City|Kingdom|Empire/.test(label ?? ""));
+  await vi.waitFor(() =>
+    expect(badges()).toEqual(["Empire · Deep", "City · Hollow", "Settlement", "Wonder · Kingdom · Veil"]),
+  );
   const paintings = [...host.querySelectorAll('section[aria-label="Season"] [role="img"]')]
     .filter((badge) => /Settlement|City|Kingdom|Empire/.test(badge.getAttribute("aria-label") ?? ""))
     .map((badge) => badge.querySelector("img")?.getAttribute("src")?.split("/").pop());
@@ -473,7 +475,9 @@ const openSeasonWith = async (prize: unknown) => {
     )!;
     await act(async () => row.click());
   }
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+  await shownIn(
+    'section[aria-label="Season"] button[aria-label="Season prizes"], section[aria-label="Season"] ol[aria-label="Season prizes"]',
+  );
   const folded = document.querySelector<HTMLButtonElement>(
     'section[aria-label="Season"] button[aria-label="Season prizes"]',
   );
@@ -796,6 +800,19 @@ const enterFromAnotherPage = async () => {
   window.history.pushState({}, "", "/g/0x1ab9/1/map?col=1&row=1");
   await renderHud();
 };
+const shownIn = async (selector: string) => {
+  await vi.waitFor(() => expect(document.querySelector(selector), selector).not.toBeNull());
+  return document.querySelector<HTMLElement>(selector)!;
+};
+const openingLoaded = () =>
+  act(() =>
+    vi.waitFor(() =>
+      expect(useOpeningStore.getState()).toMatchObject({
+        loaded: true,
+        status: expect.stringMatching(/^(signed-out|ready)$/),
+      }),
+    ),
+  );
 /** The open frame named `label`'s ×, pressed. */
 const closeFrame = (label: string) =>
   act(async () => surfaceNamed(label)!.querySelector<HTMLButtonElement>('button[aria-label="Close"]')!.click());
@@ -1032,9 +1049,7 @@ it("shows the spectated player's name in the top-bar chip rather than the signed
     expect(host.querySelector("[data-spectated-player]")).toBeNull();
 
     await act(async () => useUIStore.setState({ isSpectating: true }));
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await shownIn("[data-spectated-player]");
     const commands = host.querySelector<HTMLElement>(".frontier-commands")!;
     const chip = commands.querySelector<HTMLElement>("[data-spectated-player]")!;
     expect(chip).not.toBeNull();
@@ -1056,10 +1071,8 @@ it("keeps the account sign-in chip beside the spectated player chip for a signed
   try {
     identity.status = "signed-out";
     await renderVisit();
-    await act(async () => {
-      useUIStore.setState({ isSpectating: true });
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
+    await act(async () => useUIStore.setState({ isSpectating: true }));
+    await shownIn("[data-spectated-player]");
     const commands = host.querySelector<HTMLElement>(".frontier-commands")!;
     expect(commands.querySelector<HTMLElement>("[data-spectated-player]")?.textContent).toBe("Hope");
     const account = commands.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
@@ -1508,12 +1521,12 @@ it.each([
           </MemoryRouter>,
         ),
       );
-      await act(async () => new Promise((settled) => setTimeout(settled, 20)));
     };
 
     try {
       window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
       await mountTutorialHud(false);
+      await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="showing"]');
 
       expect(useOpeningStore.getState().showing).toBe("explore");
       const initialDock = host.querySelector<HTMLElement>(
@@ -1551,7 +1564,7 @@ it.each([
           },
         ] as never),
       );
-      await act(async () => new Promise((settled) => setTimeout(settled, 20)));
+      await shownIn('[data-tutorial-dock="explore"][data-tutorial-status="completed"]');
 
       const confirmed = host.querySelector<HTMLElement>(
         '[data-tutorial-dock="explore"][data-tutorial-status="completed"]',
@@ -1587,6 +1600,7 @@ it.each([
         onDevice: false,
       });
       await mountTutorialHud(false);
+      await openingLoaded();
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();
@@ -1655,13 +1669,13 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
         </MemoryRouter>,
       ),
     );
-    await act(async () => new Promise((settled) => setTimeout(settled, 20)));
   };
 
   try {
     window.history.replaceState(null, "", "/g/0x1ab9/1/hex?col=2&row=2");
     resetMemory();
     await mountWithDayUnit(3_600);
+    await shownIn('[data-tutorial-dock="barracks"]');
     const barracksDock = host.querySelector<HTMLElement>('[data-tutorial-dock="barracks"]');
     expect(barracksDock).not.toBeNull();
     const expectedRate = formatRate(
@@ -1684,6 +1698,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
       await seeLine("explore");
     });
     await mountWithDayUnit(100);
+    await shownIn('[data-tutorial-dock="day-end"][data-tutorial-status="showing"]');
     const dayEndDock = host.querySelector<HTMLElement>(
       '[data-tutorial-dock="day-end"][data-tutorial-status="showing"]',
     );
@@ -1697,8 +1712,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     expect(dayEndDock?.textContent).toContain(OPENING_WORDS.lines["day-end"]());
 
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Today"]')!.click());
-    await act(async () => new Promise((settled) => setTimeout(settled, 20)));
-    expect(useOpeningStore.getState().confirmed).toBe("day-end");
+    await vi.waitFor(() => expect(useOpeningStore.getState().confirmed).toBe("day-end"));
     await act(async () =>
       document.querySelector<HTMLButtonElement>('section[aria-label="Today"] button[aria-label="Close"]')!.click(),
     );
@@ -1712,6 +1726,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
 
     resetMemory();
     await mountWithDayUnit(100);
+    await openingLoaded();
     expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
   } finally {
     localStorage.clear();
@@ -1760,7 +1775,6 @@ it.each([1920, 390])(
           </MemoryRouter>,
         ),
       );
-      await act(async () => new Promise((settled) => setTimeout(settled, 20)));
     };
 
     try {
@@ -1768,6 +1782,7 @@ it.each([1920, 390])(
       window.dispatchEvent(new Event("urlChanged"));
       resetMemory();
       await mountRace();
+      await shownIn('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
 
       const deepDock = host.querySelector<HTMLElement>('[data-tutorial-dock="deep"][data-tutorial-status="showing"]');
       expect(deepDock).not.toBeNull();
@@ -1784,7 +1799,9 @@ it.each([1920, 390])(
         if (!dock) break;
         told.push(dock.dataset.tutorialDock ?? "");
         await act(async () => okIn(dock)!.click());
-        await act(async () => new Promise((settled) => setTimeout(settled, 20)));
+        await vi.waitFor(() =>
+          expect(host.querySelector<HTMLElement>("[data-tutorial-dock]")?.dataset.tutorialDock).not.toBe(told.at(-1)),
+        );
       }
       expect(told[0]).toBe("deep");
       expect(told.length).toBeGreaterThanOrEqual(2);
@@ -1792,6 +1809,7 @@ it.each([1920, 390])(
 
       resetMemory();
       await mountRace();
+      await openingLoaded();
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
       localStorage.clear();

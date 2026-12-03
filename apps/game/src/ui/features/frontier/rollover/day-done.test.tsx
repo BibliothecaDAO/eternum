@@ -158,6 +158,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
 }));
 
 const { DayDone } = await import("./day-done");
+const { useOpeningStore } = await import("../opening/opening-store");
 const { cardJpeg } = await import("@/utils/card-image");
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
 const { watchDayTurn } = await import("@/ui/features/world/components/expeditions/expedition-rollover");
@@ -225,9 +226,8 @@ const openTheGame = async () => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => draw());
   // History answers, then the summary opens over the new day.
-  for (let tick = 0; tick < 50 && !host.querySelector(SUMMARY); tick += 1)
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-  return host.querySelector(SUMMARY) && totalsShown();
+  await vi.waitFor(() => expect(host.querySelector(SUMMARY)).not.toBeNull());
+  return totalsShown();
 };
 
 /**
@@ -289,8 +289,7 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
   expect(shares.createShare).toHaveBeenCalledWith({ kind: "frontier-day", chainId: "0x1", gameId: 1, moment: 2 });
 
   // The link is made as the sheet opens; the post waits for nothing.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-  expect(sheet.textContent).toContain(DAY_SHARE_WORDS.brought("12", "3"));
+  await vi.waitFor(() => expect(sheet.textContent).toContain(DAY_SHARE_WORDS.brought("12", "3")));
   // The link unfurls as the wide cut, which a phone's sheet draws out of sight and makes into its image at once, on the
   // device: nothing is published before a way to post is pressed.
   const wide = sheet.querySelector<HTMLElement>(".day-share__out-of-sight .day-card")!;
@@ -305,8 +304,7 @@ it("shares day 2 as its card and a post: its best moment, the numbers it moved, 
   expect(intent.searchParams.get("text")).toBe("Frontier · Day 2 · #1\n🧭 35 · 🚩 5\n🐺🐺🛡️🌀🛡️🌀🐺");
   expect(shares.sharePosted).toHaveBeenCalledWith("DAY2LINK");
   // The press publishes the card the link unfurls as.
-  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-  expect(shares.uploadShareCard).toHaveBeenCalledWith("DAY2LINK", CARD_JPEG);
+  await vi.waitFor(() => expect(shares.uploadShareCard).toHaveBeenCalledWith("DAY2LINK", CARD_JPEG));
   open.mockRestore();
 });
 
@@ -320,8 +318,7 @@ it("shares a phone's day through its own share sheet: the card, the post's line 
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     const buttons = () => [...sheet.querySelectorAll<HTMLButtonElement>("button")];
     // The image is made before the press, while the button says so.
-    for (let tick = 0; tick < 50 && !buttons().some((button) => button.textContent === "Share"); tick += 1)
-      await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    await vi.waitFor(() => expect(buttons().map((button) => button.textContent)).toContain("Share"));
     const system = buttons().find((button) => button.textContent === "Share")!;
     // Share is the sheet's one verb; Post on X stands under it.
     expect(system.dataset.kind).toBe("primary");
@@ -356,8 +353,7 @@ it("draws a desktop's day card in the wide cut, the one its link unfurls as, and
     const sheet = document.body.querySelector("section[aria-label='Share your day']")!;
     const cards = [...sheet.querySelectorAll<HTMLElement>(".day-card")];
     expect(cards.map((card) => card.dataset.cut)).toEqual(["wide"]);
-    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
-    expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 });
+    await vi.waitFor(() => expect(cardJpeg).toHaveBeenLastCalledWith(cards[0], { width: 1200, height: 675 }));
     expect(shares.uploadShareCard).not.toHaveBeenCalled();
   } finally {
     vi.unstubAllGlobals();
@@ -404,7 +400,13 @@ describe("the alerts popup, which waits for the day's end", () => {
   const popup = () => document.body.querySelector("[role='dialog'][aria-label='Know when to come back']");
   /** Day 2's end already gone through on this device: the map opens clear. */
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
-  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const settle = () =>
+    act(() =>
+      vi.waitFor(() => {
+        expect(useOpeningStore.getState()).toMatchObject({ owner: alerts.owner, status: "ready" });
+        expect(client.isFetching()).toBe(0);
+      }),
+    );
 
   it("opens nothing while the day's summary is up, and spends nothing", async () => {
     alerts.owner = "0x7";
