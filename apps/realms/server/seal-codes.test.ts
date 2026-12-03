@@ -1070,7 +1070,7 @@ it("mints every confirmed gift Seal purchase once with no player asking: a live 
 it("keeps minting the games that answer while one is down, and mints that game's purchases once it answers", async () => {
   const { world, down, minted } = await giftShard();
   down.add("/games");
-  await expect(mintBoughtGiftSeals(world)).rejects.toThrow("games directory answered 503");
+  await expect(mintBoughtGiftSeals(world)).rejects.toThrow("/games answered 503");
   expect(await minted()).toEqual([]);
 
   down.clear();

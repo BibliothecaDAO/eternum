@@ -66,6 +66,7 @@ const setup = async (enabled = true) => {
   const world: StripePaymentWorld = {
     db,
     access: async () => true,
+    readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
     credentials: enabled ? CREDS : null,
     allowsIntent: async () => true,
     creditFragments: async (credit) => {

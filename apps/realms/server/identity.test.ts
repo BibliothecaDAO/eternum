@@ -3671,6 +3671,8 @@ describe("shared links", () => {
     playing.earn(FRIEND_GLORY - 1);
     await minuteCron();
     reached.earn(120);
+    relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
+    await minuteCron();
     const friends = await sharer.browser.request("/api/shares/friends");
     expect(friends.status).toBe(200);
     expect(await friends.json()).toEqual({

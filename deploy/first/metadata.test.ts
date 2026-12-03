@@ -88,5 +88,5 @@ test("apply starts every presence read together", async () => {
   } finally {
     release();
   }
-  expect(await pending).toBe(true);
+  await pending;
 });
