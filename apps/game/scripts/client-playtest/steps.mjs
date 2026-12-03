@@ -7737,11 +7737,13 @@ export const STEP_SETS = {
       { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
     ]),
   },
-  "idle-action-ten": idleActionSet([
-    { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
-    { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
+  "idle-action-frozen": idleActionSet([
     { name: "frozen-10min", away: "frozen", ms: 10 * 60_000 },
     { name: "asleep-10min", away: "asleep", ms: 10 * 60_000 },
+  ]),
+  "idle-action-open": idleActionSet([
+    { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
+    { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
   ]),
   "idle-action-long": idleActionSet([
     { name: "visible-30min", away: "visible", ms: 30 * 60_000 },
