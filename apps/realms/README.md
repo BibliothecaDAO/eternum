@@ -38,7 +38,7 @@ The Realms collection and rating token come from `contracts/common/addresses/dev
 `ENVIRONMENT`, like the ledger. Both environments run on mainnet. Staging uses `dev.json`: its own ledger, test token,
 rating token and collections, and the real Realms collection. Production uses `mainnet.json`. No missing dev address
 falls back to production. Realm holdings have one reader, `server/realm-holdings.ts`, reached by the relay through the
-private `ValueIdentity.holdsRealm` and `heldRealms` bindings. A holder check, which grants the Realm, is the chain's
+private `ValueIdentity.holdsRealm` and `heldRealmsWithMaps` bindings. A holder check, which grants the Realm, is the chain's
 live `owner_of` only, so a sale the marketplace index has not seen yet never credits the seller; a check the chain does
 not answer is a retry, not a refusal. The wallet's Realm list for the picker comes from the marketplace index
 (`MARKETPLACE_API_URL`) and has no chain fallback. Rating readers live in separate Worker deployments; every token
