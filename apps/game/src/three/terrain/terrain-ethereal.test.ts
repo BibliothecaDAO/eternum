@@ -15,7 +15,7 @@ const cell = (col: number, overrides: Partial<TerrainCellInput> = {}): TerrainCe
   biome: BiomeType.Ocean,
   previewBiome: BiomeType.Ocean,
   occupied: false,
-  explored: true,
+
   ...overrides,
 });
 const request = (
@@ -86,7 +86,7 @@ describe("ethereal terrain integration", () => {
 
   it("does not build hidden basalt, borders, water or props from unknown biome/occupancy", () => {
     const hidden = (previewBiome: BiomeType, occupied: boolean) =>
-      prepareTerrainPage(request([cell(0, { explored: false, biome: null, previewBiome, occupied })]));
+      prepareTerrainPage(request([cell(0, { biome: null, previewBiome, occupied })]));
     for (const page of [hidden(BiomeType.Ocean, false), hidden(BiomeType.Grassland, true)]) {
       expect(page.buffers.positions).toHaveLength(0);
       expect(page.basaltInstances).toBeNull();

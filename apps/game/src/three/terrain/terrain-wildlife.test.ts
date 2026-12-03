@@ -28,7 +28,6 @@ function cells(size = 24): TerrainCellInput[] {
     col: (i % size) - 8,
     row: Math.floor(i / size) - 8,
     biome: i % 2 ? BiomeType.Grassland : BiomeType.TemperateDeciduousForest,
-    explored: true,
     occupied: false,
     previewBiome: null,
   }));
@@ -104,7 +103,7 @@ describe("biome creature population", () => {
     population.sync(cells());
     expect(population.creatures.size).toBe(0);
     const roaming = new BiomeCreaturePopulation();
-    roaming.sync(cells().map((cell) => ({ ...cell, explored: false })));
+    roaming.sync(cells().map((cell) => ({ ...cell, biome: null })));
     expect(roaming.creatures.size).toBe(0);
     roaming.sync(cells().map((cell) => ({ ...cell, occupied: true })));
     expect(roaming.creatures.size).toBe(0);

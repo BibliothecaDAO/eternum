@@ -12,7 +12,7 @@ const cell = (col: number, overrides: Partial<TerrainCellInput> = {}): TerrainCe
   row: 0,
   biome: BiomeType.Grassland,
   previewBiome: BiomeType.Grassland,
-  explored: true,
+
   occupied: false,
   ...overrides,
 });
@@ -114,13 +114,13 @@ describe("surface basalt margins", () => {
   });
 
   it("does not expose a hidden spire or place a mineral margin into unexplored cells", () => {
-    const hidden = cell(0, { explored: false, biome: null, surfacePresentation: "ethereal", occupied: true });
+    const hidden = cell(0, { biome: null, surfacePresentation: "ethereal", occupied: true });
     const without = { ...hidden, surfacePresentation: undefined, occupied: false };
     const shown = prepareTerrainPage(source([cell(1)], [hidden]));
     const ordinary = prepareTerrainPage(source([cell(1)], [without]));
     expect(shown.buffers).toEqual(ordinary.buffers);
     expect(shown.propInstances).toEqual(ordinary.propInstances);
-    const unknown = prepareTerrainPage(source([cell(1, { explored: false, biome: null })], [spire]));
+    const unknown = prepareTerrainPage(source([cell(1, { biome: null })], [spire]));
     expect(unknown.buffers.positions.length).toBe(0);
     expect(unknown.basaltInstances).toBeNull();
     expect(unknown.borderBuffers).toBeNull();

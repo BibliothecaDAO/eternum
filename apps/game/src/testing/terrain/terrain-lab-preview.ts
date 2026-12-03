@@ -1,6 +1,7 @@
 import type { BiomeType } from "@bibliothecadao/types";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 import { resolveSettlementLandCell } from "@/three/terrain/terrain-settlement-ground";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 interface TerrainLabPreview {
   biome: BiomeType | "fixture" | "ethereal";
@@ -21,13 +22,13 @@ export function buildTerrainLabRequest(
   const cells = request.cells.map((cell) => {
     const explored =
       preview.fog === "fixture"
-        ? cell.explored
+        ? isExploredCell(cell)
         : preview.fog === "clear" || (preview.fog === "frontier" && cell.col <= selected.col);
     // Ethereal changes presentation; retain fixture biomes for gameplay and exploration diagnostics.
     const biome =
       preview.biome === "fixture" || preview.biome === "ethereal" ? (cell.biome ?? cell.previewBiome) : preview.biome;
     if (explored && biome === null) throw new Error(`Lab tile ${cell.col},${cell.row} has no biome to reveal`);
-    return { ...cell, biome: explored ? biome : null, previewBiome: biome, explored };
+    return { ...cell, biome: explored ? biome : null, previewBiome: biome };
   });
   return {
     ...request,

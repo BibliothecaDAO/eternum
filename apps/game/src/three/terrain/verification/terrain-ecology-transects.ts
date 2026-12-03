@@ -3,6 +3,7 @@ import { TerrainField, type TerrainPropDensityContext } from "../terrain-field";
 import { resolveTerrainSettlementInfluence } from "../terrain-settlements";
 import type { TerrainCellInput, TerrainPageRequest } from "../terrain-types";
 import { isTerrainWaterBiome } from "../terrain-water";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 export interface TerrainEcologyTransectStats {
   roadCoreDisturbance: number;
@@ -85,7 +86,7 @@ function measureWetlandTransect(
   const waterEdges: number[] = [];
   const interiors: number[] = [];
   for (const cell of request.cells) {
-    if (!cell.explored || !cell.biome || isTerrainWaterBiome(cell.biome)) continue;
+    if (!isExploredCell(cell) || !cell.biome || isTerrainWaterBiome(cell.biome)) continue;
     const center = terrainHexToWorld(cell.col, cell.row);
     const waterNeighbors = terrainNeighborCoordinates(cell.col, cell.row)
       .map(({ col, row }) => cellsByKey.get(`${col}:${row}`))
@@ -118,7 +119,7 @@ function sampleTerrainEcology(
   let nearest: TerrainCellInput | null = null;
   let nearestDistance = Number.POSITIVE_INFINITY;
   for (const cell of request.cells) {
-    if (!cell.explored || !cell.biome || isTerrainWaterBiome(cell.biome)) continue;
+    if (!isExploredCell(cell) || !cell.biome || isTerrainWaterBiome(cell.biome)) continue;
     const center = terrainHexToWorld(cell.col, cell.row);
     const distance = (center.x - worldX) ** 2 + (center.z - worldZ) ** 2;
     if (distance < nearestDistance) {

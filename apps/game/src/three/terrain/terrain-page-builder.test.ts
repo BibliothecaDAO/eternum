@@ -190,13 +190,10 @@ describe("prepareTerrainPage", () => {
     expect(ethereal.basaltInstances!.length).toBe(9);
   });
 
-  it("reads a cell whose exploration and biome disagree by its biome, so an explored tile has ground", () => {
-    const disagreeing = [
-      { ...cell(0, 0, BiomeType.Grassland), explored: false },
-      { ...unknownCell(1, 0, BiomeType.None), explored: true },
-    ];
-    expect(() => prepareTerrainPage(createRequest(disagreeing))).toThrow();
-    const plain = prepareTerrainPage(plainTerrainPageRequest(createRequest(disagreeing)));
+  it("refuses a fogged tile with no preview biome on a full page, and lays plain ground for it on a plain page", () => {
+    const unpreviewed = [cell(0, 0, BiomeType.Grassland), unknownCell(1, 0, BiomeType.None)];
+    expect(() => prepareTerrainPage(createRequest(unpreviewed))).toThrow();
+    const plain = prepareTerrainPage(plainTerrainPageRequest(createRequest(unpreviewed)));
     expect(plain.buffers.positions.length).toBeGreaterThan(0);
     expect(plain.diagnostics.fogTerrainCells).toBe(1);
   });
@@ -290,11 +287,11 @@ function seeded(col: number, row: number): TerrainCellInput {
 }
 
 function cell(col: number, row: number, biome: BiomeType): TerrainCellInput {
-  return { biome, col, explored: true, occupied: false, previewBiome: biome, row };
+  return { biome, col, occupied: false, previewBiome: biome, row };
 }
 
 function unknownCell(col: number, row: number, previewBiome = BiomeType.Grassland): TerrainCellInput {
-  return { biome: null, col, explored: false, occupied: false, previewBiome, row };
+  return { biome: null, col, occupied: false, previewBiome, row };
 }
 
 function createRequest(cells: TerrainCellInput[]): TerrainPageRequest {

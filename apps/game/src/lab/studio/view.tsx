@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 import type { StudioKey, StudioPose } from "./camera-path";
 import { createStudioBridge, STUDIO_TROOPS, type StudioBridge } from "./bridge";
-import { StudioStage } from "./stage";
+import { STUDIO_DEFEAT, StudioStage } from "./stage";
 import { STUDIO_FRAMES, STUDIO_LIGHTS, STUDIO_TAKES, isStudioTake, type StudioFrame, type StudioLight } from "./takes";
 import { mountStudio, type MountedStudio } from "./world";
 import "./view.css";
@@ -138,7 +138,7 @@ export function StudioLabView() {
             <button disabled={!bridge} onClick={() => bridge?.trigger("attack")}>
               Attack
             </button>
-            <button disabled={!bridge} onClick={() => bridge?.trigger("defeat")}>
+            <button disabled={!bridge} onClick={() => bridge?.trigger("attack", { result: STUDIO_DEFEAT })}>
               Defender falls
             </button>
             <button disabled={!bridge} onClick={() => bridge?.trigger("realm")}>

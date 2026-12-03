@@ -7,6 +7,7 @@ import {
 } from "./terrain-coordinates";
 import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 const APOTHEM = Math.sqrt(3) / 2;
 const MARGIN_REACH = 0.62;
@@ -21,7 +22,7 @@ export class SurfaceBasaltTransition {
       [...request.halo, ...request.cells].map((cell) => [terrainCellKey(cell.col, cell.row), cell]),
     );
     for (const cell of cells.values()) {
-      if (!cell.explored || !cell.biome || cell.surfacePresentation !== "ethereal") continue;
+      if (!isExploredCell(cell) || !cell.biome || cell.surfacePresentation !== "ethereal") continue;
       const center = terrainHexToWorld(cell.col, cell.row);
       for (const coordinate of [cell, ...terrainNeighborCoordinates(cell.col, cell.row)]) {
         const key = terrainCellKey(coordinate.col, coordinate.row);

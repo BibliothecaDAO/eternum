@@ -13,6 +13,7 @@ import {
   projectRacePlateAnchors,
   RACE_TOWER_HEXES,
 } from "./aspect-race-world";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 const DEEP = { spacing: 100, ring_spacing: 6, growth: [100, 200], edge_rings: 1 };
 
@@ -35,12 +36,12 @@ describe("the Aspect race 3D world layout", () => {
     }
     for (const hex of RACE_TOWER_HEXES) {
       const cell = cells.find((each) => each.col === hex.col && each.row === hex.row);
-      expect(cell?.explored).toBe(true);
+      expect(isExploredCell(cell)).toBe(true);
       expect(cell?.occupied).toBe(true);
       const inFront = cells.find((each) => each.col === hex.col && each.row === hex.row + 1);
       expect(inFront?.occupied).toBe(true);
     }
-    expect(cells.every((cell) => cell.surfacePresentation === "deep" && cell.explored)).toBe(true);
+    expect(cells.every((cell) => cell.surfacePresentation === "deep" && isExploredCell(cell))).toBe(true);
     for (const hex of RACE_TOWER_HEXES) {
       expect(cells.find((each) => each.col === hex.col && each.row === hex.row)?.deepZone).toBe("field");
     }

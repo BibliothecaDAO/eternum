@@ -4,6 +4,7 @@ import { HUD_SHEET, MAP_SHEET, mapAgeAccent } from "@/tokens";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { MapSheetPresentation } from "./presentation";
 import { createMapSheetFixture } from "./fixture";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("map sheet comparison", () => {
   it("draws HUD ownership on sampled terrain, with contrast casings, and releases its scene and labels", () => {
@@ -53,8 +54,8 @@ describe("map sheet comparison", () => {
         .filter(({ col }) => Math.floor(col / 8) === index)
         .map(({ col, ...cell }) => ({ ...cell, col: col - index * 8 }));
     for (const index of [1, 2, 3]) expect(strip(index)).toEqual(strip(0));
-    expect(strip(0).some(({ explored }) => !explored)).toBe(true);
-    expect(strip(0).some(({ explored }) => explored)).toBe(true);
+    expect(strip(0).some((cell) => !isExploredCell(cell))).toBe(true);
+    expect(strip(0).some(isExploredCell)).toBe(true);
     expect([mapAgeAccent("blitz"), mapAgeAccent("frontier"), mapAgeAccent("eternum")]).toEqual([
       "#f4a644",
       "#be96fb",
