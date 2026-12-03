@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { Cancelled } from "./run-owner.mjs";
 import { readUntil } from "./wait.mjs";
-import { distribution, flattenScalars, pipelinesByMaterial, round, spread } from "./evidence.mjs";
+import { distribution, flattenScalars, linkWaitsByKind, pipelinesByMaterial, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
 
@@ -198,6 +198,7 @@ async function switchTimed(device, pressedAt, shownAt) {
   if (shownAt === null) return { switchMs: null };
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${pressedAt})`));
   const downloads = probe.resources.filter((load) => load.start >= pressedAt && load.start <= shownAt);
+  const links = probe.programLinks.filter(([t]) => t <= shownAt);
   return {
     switchMs: Math.round(shownAt - pressedAt),
     programsLinked: probe.gpu
@@ -211,6 +212,8 @@ async function switchTimed(device, pressedAt, shownAt) {
     lastDownloadMs: downloads.length ? Math.round(Math.max(...downloads.map((load) => load.end)) - pressedAt) : 0,
     programKinds: pipelinesByMaterial(probe.pipelineLabels.filter(([t]) => t <= shownAt)),
     programCodeShapes: new Set(probe.programCodeShapes.filter(([t]) => t <= shownAt).map(([, shape]) => shape)).size,
+    linkWaitMs: round(links.reduce((total, [, ms]) => total + ms, 0)),
+    linkWaitsByKind: linkWaitsByKind(links),
     workersStarted: probe.workers.filter((work) => work.kind === "started" && work.t <= shownAt).length,
     lastWorkerAnswerMs: lastWorkerAnswer(probe.workers, pressedAt, shownAt),
   };
@@ -315,8 +318,9 @@ async function switchLayer(device, word) {
 }
 
 async function programsAroundEntry(device, interactiveAt) {
-  const { pipelineLabels, programCodeShapes } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  const { pipelineLabels, programCodeShapes, programLinks } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
   const before = pipelineLabels.filter(([t]) => t < interactiveAt);
+  const linksBefore = programLinks.filter(([t]) => t < interactiveAt);
   const after = pipelineLabels.filter(([t]) => t >= interactiveAt);
   const kindsBefore = new Set(before.map(([, kind]) => kind));
   return {
@@ -324,6 +328,8 @@ async function programsAroundEntry(device, interactiveAt) {
     beforeReadyCodeShapes: new Set(programCodeShapes.filter(([t]) => t < interactiveAt).map(([, shape]) => shape)).size,
     afterReady: after.length,
     afterReadyOfAKindBuiltBefore: after.filter(([, kind]) => kindsBefore.has(kind)).length,
+    beforeReadyLinkWaitMs: round(linksBefore.reduce((total, [, ms]) => total + ms, 0)),
+    beforeReadyLinkWaitsByKind: linkWaitsByKind(linksBefore),
   };
 }
 

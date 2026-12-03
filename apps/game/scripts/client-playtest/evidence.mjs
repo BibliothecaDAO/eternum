@@ -360,6 +360,17 @@ export function pipelinesByMaterial(labels) {
   return Object.fromEntries([...counts].sort((left, right) => right[1] - left[1]).slice(0, PIPELINE_KINDS_SHOWN));
 }
 
+export function linkWaitsByKind(links) {
+  const waits = new Map();
+  for (const [, ms, kind] of links) waits.set(kind, (waits.get(kind) ?? 0) + ms);
+  return Object.fromEntries(
+    [...waits]
+      .sort((left, right) => right[1] - left[1])
+      .slice(0, PIPELINE_KINDS_SHOWN)
+      .map(([kind, ms]) => [kind, round(ms)]),
+  );
+}
+
 /** The GPU work a window's frames asked for: pipelines and shaders compiled, the time spent asking, bytes uploaded. */
 function summarizeGpuWork(frames) {
   return {

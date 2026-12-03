@@ -50,6 +50,7 @@ const signedInPage = () => {
     gpu: [],
     pipelineLabels: [],
     programCodeShapes: [],
+    programLinks: [],
     resources: [],
     workers: [],
     messages: [],
