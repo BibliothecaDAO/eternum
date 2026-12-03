@@ -17,7 +17,7 @@ const SOURCES = {
   "apps/status-monitor": "src",
 };
 
-const KNIP = [
+const knipArguments = (workspace) => [
   "dlx",
   "knip@5.80.0",
   "--config",
@@ -25,7 +25,8 @@ const KNIP = [
   "--production",
   "--include",
   "exports,files",
-  ...Object.keys(SOURCES).flatMap((workspace) => ["--workspace", workspace]),
+  "--workspace",
+  workspace,
   "--reporter",
   "json",
   "--no-exit-code",
@@ -55,9 +56,9 @@ export function filesGainingExports(counts, baseline) {
   return Object.keys(counts).filter((file) => counts[file] > (baseline[file] ?? 0));
 }
 
-const readReport = () =>
+const readWorkspaceReport = (workspace) =>
   JSON.parse(
-    execFileSync("pnpm", KNIP, {
+    execFileSync("pnpm", knipArguments(workspace), {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=8192" },
@@ -66,6 +67,11 @@ const readReport = () =>
       .split("\n")
       .at(-1),
   );
+
+const readReport = () => {
+  const reports = Object.keys(SOURCES).map(readWorkspaceReport);
+  return { files: reports.flatMap((report) => report.files), issues: reports.flatMap((report) => report.issues) };
+};
 
 const lowered = (counts, baseline) =>
   Object.fromEntries(
