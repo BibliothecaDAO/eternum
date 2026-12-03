@@ -36,7 +36,7 @@ import { OrderStandard } from "@/three/structures/order-standard";
 import { resolveStructureRotationY } from "@/three/structures/structure-orientation";
 import { REALM_ASSETS, realmModelIndex } from "@/three/structures/realm-design";
 import { SettlementModel } from "@/three/structures/settlement-model";
-import { findNearestTerrainHex, terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
+import { terrainHexToWorld } from "@/three/terrain/terrain-coordinates";
 import type { ProceduralTerrain } from "@/three/terrain/procedural-terrain";
 import { worldYawBetween } from "@/three/utils/unit-facing";
 import { gltfLoader } from "@/three/utils/utils";
@@ -56,11 +56,10 @@ import {
 } from "./camera-path";
 import { EndgameFixtureScene } from "../endgame-mist/fixture-scene";
 import {
-  EXPLORATION_STAGES,
   STUDIO_BUILDING_PATHS,
   STUDIO_CENTRE_SHIFT,
   STUDIO_PLACES,
-  clearedAtStage,
+  clearedAtStep,
   createStudioEndgameFixture,
   createStudioMistRequest,
   createStudioTerrainRequest,
@@ -113,6 +112,7 @@ const FIRST_MUSTER = FIRST_MARCHER + STUDIO_PLACES.routes.length;
 const KING = FIRST_MUSTER + STUDIO_PLACES.musters.length;
 const FIRST_RIVAL = KING + 1;
 const EXPLORER = FIRST_RIVAL + STUDIO_PLACES.rivals.flat().length;
+const EXPLORE_REST_SECONDS = 0.6;
 const STUDIO_ORDER = 5;
 const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
@@ -177,7 +177,7 @@ export class StudioStage {
   private readonly castles: SettlementModel[] = [];
   private readonly buildings: Group[] = [];
   private readonly finds: { hex: Hex; model: Group }[] = [];
-  private exploring: { stage: number } | null = null;
+  private exploring: { step: number; resting: number } | null = null;
   private land: PreparedLand["page"] | null = null;
   private lands: { clear: PreparedLand; misty: PreparedLand[] } | null = null;
   private landShown: PreparedLand | null = null;
@@ -225,7 +225,7 @@ export class StudioStage {
     installLabGameRules(new NativeFactStore(), STUDIO_CENTRE_SHIFT);
     this.land = await terrain.preparePageAsync(createStudioTerrainRequest());
     const [clear, ...misty] = await Promise.all(
-      [null, ...EXPLORATION_STAGES.map((_, stage) => stage)].map((stage) => this.prepareMist(stage)),
+      [null, ...STUDIO_PLACES.exploration.map((_, step) => step)].map((step) => this.prepareMist(step)),
     );
     this.lands = { clear: clear!, misty };
     this.showLand(clear!);
@@ -399,7 +399,7 @@ export class StudioStage {
     this.dust?.update(delta);
     this.armies?.update(delta);
     for (const { actor } of this.beasts) actor?.update(delta, this.dust, true);
-    this.advanceExploration();
+    this.advanceExploration(delta);
     if (this.context && this.veil) this.veil.update(delta, this.context.terrain, this.context.camera);
     this.combat?.update(delta);
     this.combatBridge?.update(delta);
@@ -482,9 +482,9 @@ export class StudioStage {
     STUDIO_PLACES.routes.forEach((route, index) => this.armies?.march(FIRST_MARCHER + index, route));
   }
 
-  private async prepareMist(mistStage: number | null): Promise<PreparedLand> {
+  private async prepareMist(step: number | null): Promise<PreparedLand> {
     const { terrain } = this.requireContext();
-    const page = await terrain.preparePageAsync(createStudioMistRequest(mistStage));
+    const page = await terrain.preparePageAsync(createStudioMistRequest(step));
     return { page, mask: await terrain.prepareFogMaskAsync([this.land!, page]) };
   }
 
@@ -496,30 +496,38 @@ export class StudioStage {
 
   private explore(): void {
     if (!this.cast.has("explorer")) return;
-    this.armies?.march(EXPLORER, STUDIO_PLACES.exploration);
-    this.exploring = { stage: 0 };
+    this.exploring = { step: 0, resting: 0 };
+    this.exploreNextHex();
   }
 
-  private advanceExploration(): void {
+  private advanceExploration(delta: number): void {
     const exploring = this.exploring;
-    if (!exploring) return;
-    const at = this.armies?.positionOf(EXPLORER);
-    if (!at) return;
-    const next = EXPLORATION_STAGES[exploring.stage + 1];
-    const reached = findNearestTerrainHex(at.x, at.z);
-    const goal = next === undefined ? undefined : STUDIO_PLACES.exploration[next];
-    if (!goal || reached.col !== goal.col || reached.row !== goal.row) return;
-    exploring.stage += 1;
-    this.liftMist(exploring.stage);
+    if (!exploring || this.armies?.isMoving(EXPLORER)) return;
+    exploring.resting += delta;
+    if (exploring.resting >= EXPLORE_REST_SECONDS) this.exploreNextHex();
   }
 
-  private liftMist(stage: number): void {
+  private exploreNextHex(): void {
+    const exploring = this.exploring;
+    const route = STUDIO_PLACES.exploration;
+    if (!exploring) return;
+    const step = exploring.step + 1;
+    if (step >= route.length) {
+      this.exploring = null;
+      return;
+    }
+    this.exploring = { step, resting: 0 };
+    this.armies?.march(EXPLORER, [route[step - 1]!, route[step]!]);
+    this.liftMist(step);
+  }
+
+  private liftMist(step: number): void {
     const terrain = this.context?.terrain;
-    const land = this.lands?.misty[stage];
+    const land = this.lands?.misty[step];
     if (!terrain || !land) return;
-    const before = clearedAtStage(stage - 1);
-    const source = STUDIO_PLACES.exploration[EXPLORATION_STAGES[stage]! - 1]!;
-    for (const key of clearedAtStage(stage)) {
+    const before = clearedAtStep(step - 1);
+    const source = STUDIO_PLACES.exploration[step - 1]!;
+    for (const key of clearedAtStep(step)) {
       const [col, row] = key.split(":").map(Number) as [number, number];
       if (before.has(key) || !isInStudioMist({ col, row })) continue;
       terrain.queueShroudReveal(col, row, source);
