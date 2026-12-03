@@ -9,7 +9,6 @@ const BASELINE = resolve(import.meta.dirname, "production-exports-baseline.json"
 const SOURCES = {
   "apps/game": "src",
   "apps/realms": "server",
-  "apps/herald": "src",
   "apps/value-relay": "src",
   "apps/launch-service": "src",
   "apps/admin": "src",
