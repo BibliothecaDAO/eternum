@@ -288,11 +288,6 @@
         "@capacitor/push-notifications"
       ]
     },
-    "tooling/eslint": {
-      "ignoreDependencies": [
-        "eslint-plugin-jsx-a11y"
-      ]
-    },
     "apps/web": {
       "ignoreDependencies": [
         "@vercel/og"
