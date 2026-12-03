@@ -68,8 +68,14 @@ const readWorkspaceReport = (workspace) =>
       .at(-1),
   );
 
+const ownReport = (workspace) => {
+  const report = readWorkspaceReport(workspace);
+  const owns = (file) => file.startsWith(`${workspace}/${SOURCES[workspace]}/`);
+  return { files: report.files.filter(owns), issues: report.issues.filter((issue) => owns(issue.file)) };
+};
+
 const readReport = () => {
-  const reports = Object.keys(SOURCES).map(readWorkspaceReport);
+  const reports = Object.keys(SOURCES).map(ownReport);
   return { files: reports.flatMap((report) => report.files), issues: reports.flatMap((report) => report.issues) };
 };
 

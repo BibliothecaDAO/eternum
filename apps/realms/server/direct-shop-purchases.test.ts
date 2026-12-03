@@ -547,6 +547,7 @@ it("delivers pending direct fulfillments on the minute settlement loop", async (
     {
       db,
       access: async () => true,
+      readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
       readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
       payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
       now: () => NOW,

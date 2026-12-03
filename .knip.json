@@ -201,7 +201,6 @@
       ]
     },
     "apps/herald": {
-      "entry": ["src/server.ts!"],
       "paths": {
         "@bibliothecadao/eternum/game-client": [
           "../../packages/core/src/client/index.ts"
