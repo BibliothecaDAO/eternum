@@ -194,7 +194,7 @@ const OathFace = ({ id, pickBase }: { id: number; pickBase: PickEffectBase }) =>
         <Icon name={orderMeaning(id)} size={46} />
       </span>
       <b className="oath-choice__name">{oathName(id)}</b>
-      <span className="oath-choice__well">
+      <span className="oath-choice__well" data-oath-figure="">
         <span className="oath-choice__effect" style={{ "--hero-chars": heroText(badge.hero).length } as CSSProperties}>
           <Icon name={badge.icon} size={28} />
           <OathHeroFigure hero={badge.hero} />

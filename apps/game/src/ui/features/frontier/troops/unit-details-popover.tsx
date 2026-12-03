@@ -14,7 +14,7 @@ import {
   DEEP_WORDS,
   type TroopFigures,
 } from "@/ui/design-system/kit/words";
-import { heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
+import { configManager, heldOaths, resolveFirstStrike, troopMark } from "@bibliothecadao/eternum";
 import { buildingName, formatExact, formatDuration, type TroopType } from "@bibliothecadao/types";
 import {
   type CSSProperties,
@@ -34,10 +34,12 @@ import {
 import { createPortal } from "react-dom";
 import { create } from "zustand";
 
+import { useOptionalNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { oathEffectDescription, oathName, oathRule } from "../army/oath-details";
 import { type ArmyStaminaCosts, troopTraits } from "../deploy/troop-figures";
 import { HudPopoverRoot, useHudPixels } from "../hud/hud-popover";
 import { type GuardRelicKind, relicBoostCompactStat, relicCompactStat } from "../relics/relic-catalog";
+import { readPickEffectBase } from "../pick-effect-text";
 import { CombatMarkBadge, combatMarkOf } from "../sites/combat-mark";
 import { buildingForTroop } from "./troop-traits-card";
 
@@ -349,29 +351,41 @@ const UnitDetailsCard = ({
   );
 };
 
-const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]; deepLossPerTick?: number }) => (
-  <div className="unit-details-popover__section" data-unit-oaths="">
-    <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
-    {oaths.length === 0 ? (
-      <span className="unit-details-popover__empty">{UNIT_DETAILS_WORDS.noOaths}</span>
-    ) : (
-      <ul className="unit-details-popover__list">
-        {oaths.map((id) => {
-          return (
-            <li key={id} className="unit-details-popover__item" data-unit-oath={id}>
-              <OrderEmblem order={id} size={16} decorative />
-              <span className="unit-details-popover__item-name">{oathName(id)}</span>
-              <span className="unit-details-popover__item-effect">
-                {oathEffectDescription(id, { deepLossPerTick })}
-              </span>
-              <span className="unit-details-popover__item-rule">{oathRule(id)}</span>
-            </li>
-          );
-        })}
-      </ul>
-    )}
-  </div>
-);
+const GAME_REGEN_MODELS = ["SliceRules"] as const;
+
+const useGameStaminaPerSecond = () =>
+  useOptionalNativeSelection(
+    GAME_REGEN_MODELS,
+    (store) => readPickEffectBase(store, configManager.getActiveGameId()).staminaPerSecond,
+    undefined,
+  );
+
+const UnitOathsSection = ({ oaths, deepLossPerTick }: { oaths: readonly number[]; deepLossPerTick?: number }) => {
+  const staminaPerSecond = useGameStaminaPerSecond();
+  return (
+    <div className="unit-details-popover__section" data-unit-oaths="">
+      <span className="unit-details-popover__section-head">{UNIT_DETAILS_WORDS.oaths}</span>
+      {oaths.length === 0 ? (
+        <span className="unit-details-popover__empty">{UNIT_DETAILS_WORDS.noOaths}</span>
+      ) : (
+        <ul className="unit-details-popover__list">
+          {oaths.map((id) => {
+            return (
+              <li key={id} className="unit-details-popover__item" data-unit-oath={id}>
+                <OrderEmblem order={id} size={16} decorative />
+                <span className="unit-details-popover__item-name">{oathName(id)}</span>
+                <span className="unit-details-popover__item-effect">
+                  {oathEffectDescription(id, { deepLossPerTick, staminaPerSecond })}
+                </span>
+                <span className="unit-details-popover__item-rule">{oathRule(id)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+};
 
 const UnitRelicsSection = ({ relics }: { relics: readonly UnitRelicBoost[] }) => (
   <div className="unit-details-popover__section" data-unit-relics="">
