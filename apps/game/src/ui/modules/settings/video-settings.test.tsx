@@ -119,14 +119,14 @@ it("reloads the page as it is, a recovery's renderer in its address kept", async
   window.history.replaceState(null, "", page);
 });
 
-it("shows a phone that settled at Low its Low, and says a change to High applies after a reload", async () => {
+it("shows a phone that settled at Balanced its Balanced, and says a change to High applies after a reload", async () => {
   vi.resetModules();
   const [{ settleGraphics }, fresh] = await Promise.all([import("@/three/render-profile"), import("./video-settings")]);
   settleGraphics({ compilesShadersSynchronously: true, isPhone: true });
   await act(async () => root.unmount());
   root = createRoot(host);
   await act(async () => root.render(<fresh.VideoSettings />));
-  expect(host.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("data-tab")).toBe("low");
+  expect(host.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("data-tab")).toBe("balanced");
   expect(reloadRow()).toBe(false);
   await choose("Quality", "High");
   expect(reloadRow()).toBe(true);
