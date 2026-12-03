@@ -1,16 +1,12 @@
-import { DEPLOYMENT_ENVIRONMENTS } from "./constants";
-import type { DeploymentEnvironment, DeploymentEnvironmentId } from "./types";
-
-function isDeploymentEnvironmentId(value: string): value is DeploymentEnvironmentId {
-  return value in DEPLOYMENT_ENVIRONMENTS;
-}
+import { GAME_ENVIRONMENTS, generatedConfigName } from "../../shared/game-environments";
+import type { DeploymentEnvironment } from "./types";
 
 export function resolveDeploymentEnvironment(value: string): DeploymentEnvironment {
-  if (!isDeploymentEnvironmentId(value)) {
+  const environment = GAME_ENVIRONMENTS.find((candidate) => candidate.id === value);
+  if (!environment) {
     throw new Error(
-      `Unsupported environment "${value}". Expected one of: ${Object.keys(DEPLOYMENT_ENVIRONMENTS).join(", ")}`,
+      `Unsupported environment "${value}". Expected one of: ${GAME_ENVIRONMENTS.map(({ id }) => id).join(", ")}`,
     );
   }
-
-  return DEPLOYMENT_ENVIRONMENTS[value];
+  return { ...environment, configPath: `config/generated/${generatedConfigName(environment.gameType)}` };
 }

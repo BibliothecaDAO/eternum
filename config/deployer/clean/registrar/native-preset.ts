@@ -15,7 +15,7 @@ const NATIVE_CONFIGURATIONS = { blitz, frontier } as unknown as Record<string, S
 export function loadNativePresetConfiguration(environment: DeploymentEnvironmentId, presetId: number): Config {
   const target = resolveDeploymentEnvironment(environment);
   const preset = nativePresetForId(presetId);
-  const stored = target.chain === "madara" ? NATIVE_CONFIGURATIONS[preset.gameType] : undefined;
+  const stored = NATIVE_CONFIGURATIONS[preset.gameType];
   if (preset.environmentGameType !== target.gameType || !stored)
     throw new Error(`No native preset definition for ${environment} preset ${presetId}`);
   const loaded = configurationOf(structuredClone(stored), `config/generated/${preset.gameType}.madara.json`);

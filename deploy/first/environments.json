@@ -1,9 +1,6 @@
 {
   "dev": {
     "worker": "staging",
-    "workerSuffix": "-staging",
-    "statusBucket": "realms-status-staging",
-    "shareCardBucket": "realms-share-cards-staging",
     "statusEnvironment": true,
     "book": "dev.json",
     "paymentRpcs": {
@@ -29,9 +26,6 @@
   },
   "production": {
     "worker": "production",
-    "workerSuffix": "",
-    "statusBucket": "realms-status",
-    "shareCardBucket": "realms-share-cards",
     "statusEnvironment": false,
     "book": "production.json",
     "paymentRpcs": {},

@@ -1,4 +1,4 @@
-import type { ConfigurationNetwork } from "../shared/game-environments";
+import { generatedConfigName } from "../shared/game-environments";
 
 import type { GameType } from "../source/common/types";
 export type { GameType };
@@ -15,12 +15,12 @@ function bigIntReplacer(_key: string, value: unknown) {
 
 const GENERATED_CONFIG_DIRECTORY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../generated");
 
-export const resolvedConfigPath = (chain: ConfigurationNetwork, gameType: GameType): string =>
-  path.join(GENERATED_CONFIG_DIRECTORY, `${gameType}.${chain}.json`);
+export const resolvedConfigPath = (gameType: GameType): string =>
+  path.join(GENERATED_CONFIG_DIRECTORY, generatedConfigName(gameType));
 
 /** The generated config file's exact contents, composed from the config source. */
-export async function renderResolvedConfigJson(chain: ConfigurationNetwork, gameType: GameType): Promise<string> {
-  const configurationJson = await buildConfig({ chain, gameType });
+export async function renderResolvedConfigJson(gameType: GameType): Promise<string> {
+  const configurationJson = await buildConfig({ gameType });
   return `{
       "generatedFromTsFile": true,
       "message": "This file was generated from the composed config source and should not be edited manually",
@@ -28,10 +28,10 @@ export async function renderResolvedConfigJson(chain: ConfigurationNetwork, game
     }`;
 }
 
-export async function saveResolvedConfigJson(chain: ConfigurationNetwork, gameType: GameType) {
-  const targetPath = resolvedConfigPath(chain, gameType);
+export async function saveResolvedConfigJson(gameType: GameType) {
+  const targetPath = resolvedConfigPath(gameType);
   fs.mkdirSync(GENERATED_CONFIG_DIRECTORY, { recursive: true });
   const tmpPath = `${targetPath}.tmp`;
-  fs.writeFileSync(tmpPath, await renderResolvedConfigJson(chain, gameType));
+  fs.writeFileSync(tmpPath, await renderResolvedConfigJson(gameType));
   fs.renameSync(tmpPath, targetPath);
 }
