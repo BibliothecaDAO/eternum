@@ -16,7 +16,7 @@ const STORAGE_KEY = "eternum-graphics";
 export const compilesSlowlyOnAPhone = (device: GraphicsDevice): boolean =>
   device.compilesShadersSynchronously && device.isPhone;
 
-const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality => (compilesSlowlyOnAPhone(device) ? "low" : "high");
+const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality => (compilesSlowlyOnAPhone(device) ? "balanced" : "high");
 
 const isGraphicsQuality = (value: unknown): value is GraphicsQuality =>
   GRAPHICS_QUALITIES.some((quality) => quality === value);
