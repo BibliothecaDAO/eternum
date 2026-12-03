@@ -354,7 +354,9 @@ export const AppTabs = <K extends string | number>({
   const id = useId();
   const tabId = (key: K) => `${id}-tab-${key}`;
   const row = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => showChosenTab(row.current), [value]);
+  useLayoutEffect(() => {
+    showChosenTab(row.current);
+  }, [value]);
   const choose = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const move = TAB_KEYS[event.key];
     if (disabled || !move || !onChange) return;
