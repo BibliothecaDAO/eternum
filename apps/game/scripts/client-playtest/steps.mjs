@@ -3177,7 +3177,7 @@ const HUD_DEVICE_STEPS = [
     play: async ({ browser }) => {
       browser.press("Escape");
       await sleep(HOVER_SETTLE_MS);
-      browser.tapPlace("Chat");
+      await openPlace(browser, HUD_WORDS.chat);
       await sleep(SHEET_WAIT_MS);
       return readTheMapShare({ browser });
     },
@@ -3187,7 +3187,8 @@ const HUD_DEVICE_STEPS = [
   {
     name: "menu",
     play: async ({ browser }) => {
-      browser.tapPlace("Menu");
+      if (onADesktop()) await openPlace(browser, HUD_WORDS.settings);
+      else browser.tapPlace(HUD_WORDS.menu);
       await sleep(SHEET_WAIT_MS);
       return readTheMapShare({ browser });
     },

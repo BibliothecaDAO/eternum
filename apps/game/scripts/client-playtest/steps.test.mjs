@@ -8,6 +8,7 @@ import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
 import { wordTemplateAt } from "../words-table.mjs";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
+import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
 import {
   ASPECT_STEP_WORDS,
@@ -1070,6 +1071,41 @@ describe("lab-hud-devices", () => {
     expect(chat(share(8.6)).status).toBe("failed");
     expect(chat(share(25)).status).toBe("completed");
     expect(menu({ played: { share: { canvas: false, map: 0 } } }).status).toBe("blocked");
+  });
+
+  const pressesOf = async (viewport) => {
+    const presses = [];
+    const browser = {
+      press: () => undefined,
+      run: ([verb, target]) => presses.push([verb, target]),
+      clickTab: (name) => presses.push(["tab", name]),
+      tapPlace: (word) => presses.push(["place", word]),
+      mapShare: () => ({ canvas: true, map: 60 }),
+    };
+    setViewport(viewport);
+    vi.useFakeTimers();
+    try {
+      for (const name of ["chat", "menu"]) {
+        const playing = steps.find((step) => step.name === name).play({ browser });
+        await vi.runAllTimersAsync();
+        await playing;
+      }
+      return presses;
+    } finally {
+      vi.useRealTimers();
+      setViewport({ width: 1920, height: 1080 });
+    }
+  };
+
+  it("opens a desktop's Chat by its strip and its Settings by the toolbar, a phone's Chat and Menu by the place bar", async () => {
+    expect(await pressesOf({ width: 1920, height: 1080 })).toEqual([
+      ["click", '[aria-label="Chat strip"]'],
+      ["tab", SETTINGS],
+    ]);
+    expect(await pressesOf({ width: 390, height: 844 })).toEqual([
+      ["place", CHAT],
+      ["place", MENU],
+    ]);
   });
 });
 
