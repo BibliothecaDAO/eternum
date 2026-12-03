@@ -1,5 +1,5 @@
 [project]
-setup = "git sparse-checkout disable && pnpm install --frozen-lockfile --prefer-offline"
+setup = "git sparse-checkout disable && pnpm install --frozen-lockfile --prefer-offline && rm -rf packages/*/dist"
 
 [kind.build]
 cmd = "bash contracts/l3/check-native.sh build"
@@ -136,14 +136,14 @@ cmd = 'pnpm run format && (cd contracts/l3/world-native && scarb fmt) && (cd con
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/world/containers/left-facets/use-structure-actions.test.ts src/ui/features/world/components/bottom-right-panel/minimap-markers.test.ts"
 
 [kind.test-playtest-entry]
-cmd = "pnpm --dir apps/game verify:assets scripts/client-playtest/player-entry.test.mjs scripts/client-playtest/browser-session.test.mjs"
+cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/client-playtest/player-entry.test.mjs scripts/client-playtest/browser-session.test.mjs"
 
 [kind.test-native-plan]
 cmd = "node --test contracts/l3/check-native-plan.test.mjs"
 paths = "flow.toml contracts/l3/"
 
 [kind.generate-native-retirement]
-cmd = '''trap 'git diff --binary > "$FLOW_TMP/generated.patch"' EXIT; node contracts/l3/world-native/scripts/generate-story-serde.mjs && bash contracts/l3/check-native.sh build && bash contracts/l3/check-native.sh build-blitz && pnpm run schema:native && pnpm --dir config run config:generate && pnpm run fixtures:native && (cd contracts/l3/world-native && scarb fmt) && (cd contracts/l3/world-native/tests && scarb fmt) && pnpm run format && git diff --binary > "$FLOW_TMP/generated.patch"'''
+cmd = '''trap 'git diff --binary > "$FLOW_TMP/generated.patch"' EXIT; node contracts/l3/world-native/scripts/generate-story-serde.mjs && bash contracts/l3/check-native.sh build && bash contracts/l3/check-native.sh build-blitz && pnpm run schema:native && pnpm run build:packages && pnpm --dir config run config:generate && pnpm run fixtures:native && (cd contracts/l3/world-native && scarb fmt) && (cd contracts/l3/world-native/tests && scarb fmt) && pnpm run format && git diff --binary > "$FLOW_TMP/generated.patch"'''
 
 [kind.test-retirement-boundaries]
 cmd = "pnpm run build:packages && pnpm --dir packages/value-ledger test && pnpm --dir apps/value-relay typecheck && bun test config/deployer/clean/tests/native-preset.test.ts deploy/first/box-deploy.test.ts && pnpm --dir apps/game test src/lab/game src/ui/features/frontier src/shell/profile/notifications.test.tsx"
@@ -161,7 +161,7 @@ cmd = "pnpm run build:packages && pnpm --dir apps/game verify:assets scripts/cli
 cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/frontier/deep/deep-site-card.test.tsx && pnpm --dir apps/game verify:assets scripts/client-playtest/steps.test.mjs"
 
 [kind.test-docs-export]
-cmd = "pnpm --dir apps/game-docs test"
+cmd = "pnpm run build:packages && pnpm --dir apps/game-docs test"
 
 [kind.test-deep-ticks]
 cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::deep_ticks::"
@@ -209,7 +209,7 @@ cmd = "pnpm run build:packages && pnpm --dir apps/game test src/ui/features/fron
 cmd = '''cp /home/djizus/projects/eternum-lanes/showcase/apps/game/.env.local apps/game/.env.local && pnpm run build:packages && exec 8>"${FLOW_JOB%/running/*}/playtest-port-4193.lock" && flock 8 && keep=/home/djizus/.local/state/flow/eternum/scratch/model-masters && rm -rf "$keep" && mkdir -p "$keep" && vite=node_modules/vite/bin/vite.js && { (cd apps/game && exec node $vite --host 127.0.0.1 --port 4193 --strictPort) > "$FLOW_TMP/preview.log" 2>&1 & echo $! > "$FLOW_TMP/preview.pid"; } && trap 'kill $(cat "$FLOW_TMP/preview.pid")' EXIT && until curl -ksf https://127.0.0.1:4193/ > /dev/null; do sleep 1; done && node scripts/icons/render-models.mjs https://127.0.0.1:4193 "$FLOW_TMP/evidence" hyperstructure && pnpm icons:build hyperstructure && cp -r --parents apps/game/asset-sources/facets/masters/hyperstructure.png apps/game/asset-sources/facets/catalog.json apps/game/public/icons/facets/64/hyperstructure.webp apps/game/public/icons/facets/128/hyperstructure.webp apps/game/public/icons/facets/256/hyperstructure.webp "$keep" && cp -r "$FLOW_TMP/evidence" "$keep"'''
 
 [kind.audit-army-callers]
-cmd = 'pnpm exec tsc -p packages/core/tsconfig.json --noEmit'
+cmd = 'pnpm run build:packages && pnpm exec tsc -p packages/core/tsconfig.json --noEmit'
 
 [kind.audit-army-ui]
 cmd = 'pnpm run build:packages && pnpm exec tsc -p apps/game/tsconfig.json --noEmit'
@@ -227,7 +227,7 @@ cmd = "pnpm run build:packages && pnpm --dir packages/core test && pnpm --dir ap
 cmd = 'pnpm run build:packages && s=0 && { pnpm exec tsc -p deploy/athanor/tsconfig.json || s=1; } && { pnpm exec tsc -p config/tsconfig.json --noEmit || s=1; } && { bun test deploy/first/*.test.ts deploy/athanor/cosigner/*.test.ts || s=1; } && { bun test ./deploy/release || s=1; } && { bun test ./config || s=1; } && { python3 -m unittest discover -s deploy/athanor/scripts -p "test_*.py" || s=1; } && { pnpm --dir apps/launch-service test || s=1; } && { pnpm --dir apps/launch-service typecheck || s=1; } && exit $s'
 
 [kind.record-goldens]
-cmd = '''set -o pipefail && (cd contracts/l3/world-native/tests && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_resources*' && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_combat*') && { bash contracts/l3/test-native.sh --package world_tests_resources record_ --include-ignored && bash contracts/l3/test-native.sh --package world_tests_combat record_ --include-ignored; } | tee "$FLOW_TMP/record.log" && python3 -c 'import re, sys; [open(f"contracts/l3/world-native/src/tests/fixtures/spatial-replay/{name}.txt", "w").write(values.replace(", ", "\n") + "\n") for name, values in re.findall(r"SPATIAL_REPLAY (\w+) \[(.*?)\]", open(sys.argv[1]).read())]' "$FLOW_TMP/record.log" && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record "$FLOW_TMP/record.log" && git diff --binary > "$FLOW_TMP/goldens.patch"'''
+cmd = '''set -o pipefail && pnpm run build:packages && (cd contracts/l3/world-native/tests && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_resources*' && RAYON_NUM_THREADS=1 scarb build --test --package 'world_tests_combat*') && { bash contracts/l3/test-native.sh --package world_tests_resources record_ --include-ignored && bash contracts/l3/test-native.sh --package world_tests_combat record_ --include-ignored; } | tee "$FLOW_TMP/record.log" && python3 -c 'import re, sys; [open(f"contracts/l3/world-native/src/tests/fixtures/spatial-replay/{name}.txt", "w").write(values.replace(", ", "\n") + "\n") for name, values in re.findall(r"SPATIAL_REPLAY (\w+) \[(.*?)\]", open(sys.argv[1]).read())]' "$FLOW_TMP/record.log" && bun contracts/l3/world-native/scripts/frontier-combat-vectors.ts record "$FLOW_TMP/record.log" && git diff --binary > "$FLOW_TMP/goldens.patch"'''
 
 [kind.test-deep-catch-up]
 cmd = "bash contracts/l3/test-native.sh --package world_tests_lifecycle* ::tests::deep_catch_up::"
