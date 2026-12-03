@@ -112,12 +112,11 @@ async function compileShadowPasses(
   const hiddenMeshes = hideNonShadowCasters(object);
   const previousTarget = renderer.getRenderTarget();
   const previousMRT = renderer.getMRT?.();
-  const shadowScene = getShadowCompileScene();
   try {
     renderer.setMRT?.(null);
     for (const light of shadowLights) {
       renderer.setRenderTarget(light.shadow.map);
-      await renderer.compileAsync(object, light.shadow.camera, shadowScene);
+      await compileAsShadowPass(renderer.compileAsync.bind(renderer), object, light.shadow.camera);
     }
   } finally {
     renderer.setRenderTarget(previousTarget);
@@ -125,6 +124,18 @@ async function compileShadowPasses(
     for (const [mesh, visible] of hiddenMeshes) mesh.visible = visible;
   }
 }
+
+async function compileAsShadowPass(
+  compileAsync: NonNullable<PipelineCompilingRenderer["compileAsync"]>,
+  object: Object3D,
+  camera: Camera,
+): Promise<void> {
+  const shadowScene = getShadowCompileScene();
+  for (const root of shadowPassRoots(object)) await compileAsync(root, camera, shadowScene);
+}
+
+const shadowPassRoots = (object: Object3D): Object3D[] =>
+  object instanceof Scene ? object.children.flatMap(shadowPassRoots) : [object];
 
 function collectReadyShadowLights(scene: Scene): ReadyShadowLight[] {
   const lights: ReadyShadowLight[] = [];
