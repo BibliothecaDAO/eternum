@@ -18,6 +18,7 @@ vi.mock("./world", () => ({
           sampleSurface: () => ({ height: 0 }),
           sampleHeight: () => 0,
           refreshPropOccupancy: vi.fn(),
+          cancelShroudReveals: vi.fn(),
         },
       },
     });

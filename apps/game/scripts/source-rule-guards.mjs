@@ -1,4 +1,23 @@
+import { readFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 export const SOURCE_SCAN_RULE = "source-rule/no-source-scan-test";
+export const UNSWEPT_NOISE_RULE = "source-rule/noise-in-the-heavy-call-sweep";
+
+const THREE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/three");
+const SWEEP = resolve(THREE_DIR, "heavy-shader-calls.test.ts");
+const NOISE = /^mx_(noise|fractal|worley|cell)/;
+
+let swept = null;
+const sweptModules = () => (swept ??= readSweptModules());
+const readSweptModules = () => {
+  const source = readFileSync(SWEEP, "utf8");
+  const table = source.slice(source.indexOf("const SWEPT"));
+  return new Set(
+    [...table.slice(0, table.indexOf("\n};")).matchAll(/^\s*"([\w/.-]+\.tsx?)":/gm)].map(([, file]) => file),
+  );
+};
 
 const SOURCE_FILE = /\.tsx?$/;
 const SOURCE_EXTENSION_PATTERN = /\\\.\(?tsx?\b|\bts\|tsx\b/;
@@ -65,6 +84,22 @@ const selectorRule = (selector, message) => ({
 });
 
 const RULES = {
+  "noise-in-the-heavy-call-sweep": {
+    create: (context) => {
+      const module = relative(THREE_DIR, context.filename);
+      if (sweptModules().has(module)) return {};
+      return {
+        ImportDeclaration(node) {
+          if (node.specifiers.some((specifier) => NOISE.test(specifier.imported?.name ?? "")))
+            context.report({
+              node,
+              message:
+                "A module that builds MaterialX noise is compiled by src/three/heavy-shader-calls.test.ts, where a heavy call its shader repeats fails CI: add a builder for it to SWEPT there.",
+            });
+        },
+      };
+    },
+  },
   "no-source-scan-test": {
     create: (context) => {
       const message =
@@ -119,6 +154,12 @@ export const sourceRuleGuardConfigs = [
     ignores: ["**/*.test.ts"],
     plugins,
     rules: { "source-rule/core-names-by-resolver": "error" },
+  },
+  {
+    files: ["apps/game/src/three/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    plugins,
+    rules: { [UNSWEPT_NOISE_RULE]: "error" },
   },
   {
     files: ["apps/game/src/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.{ts,tsx}"],

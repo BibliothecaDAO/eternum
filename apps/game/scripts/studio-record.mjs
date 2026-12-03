@@ -180,8 +180,12 @@ function mountStudio(browser, out) {
     browser.run(["wait", "--fn", "Boolean(window.__studio)", "--timeout", "180000"]);
   } catch (error) {
     transcript.errors = browser.run(["errors"], { allowFailure: true });
+    transcript.console = browser.run(["console"], { allowFailure: true });
+    transcript.status = browser.read(
+      "JSON.stringify(document.querySelector('[data-studio-lab] [role=status]')?.textContent ?? null)",
+    );
     browser.screenshot(join(out, "unmounted.png"));
-    throw new Error(`The studio did not mount: ${error.message}\n${transcript.errors}`);
+    throw new Error(`The studio did not mount: ${error.message}\n${transcript.status}\n${transcript.errors}`);
   }
 }
 

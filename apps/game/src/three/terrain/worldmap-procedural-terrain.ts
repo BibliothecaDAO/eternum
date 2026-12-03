@@ -1095,7 +1095,6 @@ function toTerrainCell(cell: WorldmapProceduralCell): TerrainCellInput {
     ...(cell.deepZone ? { deepZone: cell.deepZone } : {}),
     biome,
     col: cell.col,
-    explored: biome !== null,
     occupied: cell.occupied,
     previewBiome: biome,
     row: cell.row,

@@ -55,19 +55,19 @@ interface InstrumentGpuBackendHotPathsOptions {
   warn?: (message: string) => void;
 }
 
+export const COMPILE_HOT_PATHS: readonly string[] = ["createRenderPipeline", "createComputePipeline", "createProgram"];
+export const UPLOAD_HOT_PATHS: readonly string[] = ["updateTexture"];
 const HOT_PATH_NAMES = [
-  "createRenderPipeline",
-  "createComputePipeline",
-  "createProgram",
+  ...COMPILE_HOT_PATHS,
   "createAttribute",
   "createStorageAttribute",
   "updateAttribute",
   "createTexture",
-  "updateTexture",
+  ...UPLOAD_HOT_PATHS,
   "createBindings",
   "updateBindings",
   "createSampler",
-] as const;
+];
 const SLOW_CALL_THRESHOLD_MS = 80;
 const SPIKE_FRAME_THRESHOLD_MS = 33;
 // Production sink for spike frames: one digest line per window instead of one line per frame, so a hot laptop
@@ -236,11 +236,11 @@ export function instrumentGpuBackendHotPaths(
       }
 
       addHotPathSample(hotPathStats, name, elapsedMs);
-      if (name === "createRenderPipeline" || name === "createProgram") {
+      if (COMPILE_HOT_PATHS.includes(name)) {
         addHotPathSample(compileStats, name, elapsedMs);
       }
       addFrameHotPathSample(name, elapsedMs);
-      if (name === "updateTexture") {
+      if (UPLOAD_HOT_PATHS.includes(name)) {
         addTextureSample(textureStats, args[0], elapsedMs);
         addFrameTextureSample(args[0], elapsedMs);
       }

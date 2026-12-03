@@ -45,6 +45,7 @@ import type {
   TerrainPropInstance,
   TerrainSurfaceSample,
 } from "./terrain-types";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 interface WeightedArchetype<Id extends TerrainPropArchetypeId = TerrainPropArchetypeId> {
   archetype: Id;
@@ -252,13 +253,13 @@ export function prepareTerrainPropInstances(request: TerrainPageRequest, field: 
 function prepareSurfaceCandidates(request: TerrainPageRequest, field: TerrainField): PreparedCandidates {
   const ownedCells = request.cells.filter(
     (cell): cell is TerrainCellInput & { biome: BiomeType } =>
-      cell.explored && cell.biome !== null && !isEtherealTerrainCell(request, cell),
+      isExploredCell(cell) && cell.biome !== null && !isEtherealTerrainCell(request, cell),
   );
   if (ownedCells.length === 0) return { candidates: [], ownedKeys: new Set() };
   const ownedByKey = new Map(ownedCells.map((cell) => [terrainCellKey(cell.col, cell.row), cell]));
   const eligibleCells = [...request.halo, ...ownedCells].filter(
     (cell): cell is TerrainCellInput & { biome: BiomeType } =>
-      cell.explored && cell.biome !== null && !isEtherealTerrainCell(request, cell),
+      isExploredCell(cell) && cell.biome !== null && !isEtherealTerrainCell(request, cell),
   );
   const eligibleByKey = new Map(eligibleCells.map((cell) => [terrainCellKey(cell.col, cell.row), cell]));
   const elevationSeed = resolveSeed(request.climate.elevation_seed);
@@ -308,7 +309,7 @@ function indexLayerFloraCells(
   const byKey = new Map<string, LayerFloraCell>();
   for (const cell of cells) {
     const layer = cell.surfacePresentation;
-    if (!cell.explored || (layer !== 1 && layer !== 2)) continue;
+    if (!isExploredCell(cell) || (layer !== 1 && layer !== 2)) continue;
     const layerBiome = layerBiomeAt(layer, cell.col + request.mapCenter, cell.row + request.mapCenter, request.climate);
     byKey.set(terrainCellKey(cell.col, cell.row), { ...cell, layer, layerBiome });
   }

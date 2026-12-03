@@ -59,5 +59,5 @@ function request(col: number, row: number, biome: BiomeType, explored: boolean):
 }
 
 function cell(col: number, row: number, biome: BiomeType, explored: boolean): TerrainCellInput {
-  return { biome: explored ? biome : null, col, row, explored, occupied: false, previewBiome: biome };
+  return { biome: explored ? biome : null, col, row, occupied: false, previewBiome: biome };
 }

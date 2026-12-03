@@ -1,14 +1,29 @@
-import { PerspectiveCamera, Vector3 } from "three";
+import { Matrix4, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { TroopType } from "@bibliothecadao/types";
+import { BuildingType, TroopType, aspects } from "@bibliothecadao/types";
 
+import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
+import { worldYawBetween } from "@/three/utils/unit-facing";
+import { ASPECT_HEX } from "@/tokens";
+import { nonEmpty } from "@/testing/non-empty";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/terrain-coordinates";
 
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
-import { STUDIO_PLACES } from "./fixture";
+import {
+  EXPLORATION_STAGES,
+  STUDIO_BUILDING_PATHS,
+  STUDIO_PLACES,
+  createStudioMistRequest,
+  createStudioTerrainRequest,
+  isInStudioMist,
+} from "./fixture";
+import { BASE_REALM_KIT_LEVELS } from "@/three/structures/base-realm-kit";
+
 import { StudioStage } from "./stage";
 import { STUDIO_TAKES, takePath } from "./takes";
+import { fightOutcome, type BattleSideCount } from "@/three/combat/fight-choreography";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 const FRAME = 1 / 60;
 
@@ -23,6 +38,9 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
     sampleHeight: () => 0,
     present: vi.fn(),
     refreshPropOccupancy: vi.fn(),
+    cancelShroudReveals: vi.fn(),
+    queueShroudReveal: vi.fn(),
+    whenShroudRevealed: vi.fn(),
   };
   Object.assign(stage, {
     context: { camera: new PerspectiveCamera(), controls: { target: new Vector3(), enabled: true }, terrain },
@@ -32,7 +50,7 @@ function stageOnBareLand(onCue: (name: string, args: Record<string, unknown>) =>
 
 /** Runs frames at the world's speed until `settled` or the frame budget runs out. */
 async function rollFrames(stage: StudioStage, speed: number, settled: () => boolean) {
-  for (let frame = 0; frame < 60 * 60 && !settled(); frame += 1) {
+  for (let frame = 0; frame < 60 * 120 && !settled(); frame += 1) {
     stage.update(FRAME * speed);
     await Promise.resolve();
   }
@@ -151,19 +169,30 @@ describe("the set", () => {
     expect(vi.mocked(view.setLight).mock.lastCall).toEqual(["noon"]);
   });
 
-  it("stands everything again on a reset", () => {
+  it("stands everything but the lone explorer and his Mist again on a reset", () => {
     const stage = stageOnBareLand();
     const { bridge } = bridgeOver(stage);
     void bridge.take("battle");
     bridge.reset();
-    expect(stage.status().cast).toEqual(["realm", "guard", "hyperstructure", "battle", "castles", "column", "banner"]);
+    expect(stage.status().cast).toEqual([
+      "realm",
+      "guard",
+      "hyperstructure",
+      "battle",
+      "castles",
+      "column",
+      "banner",
+      "buildings",
+      "king",
+      "rivals",
+    ]);
   });
 
   it.each(["landscape", "portrait"] as const)(
     "films the realm in %s with no guard in front of it or behind it on screen, and guards still beside it",
     (frame) => {
       const stage = stageOnBareLand();
-      const armies = { place: vi.fn(), withdraw: vi.fn() };
+      const armies = { place: vi.fn(), withdraw: vi.fn(), clearFallen: vi.fn() };
       Object.assign(stage, { armies });
       const start = stage.pose();
       const path = takePath(STUDIO_TAKES["realm-tiers"], stage.places(), frame);
@@ -178,27 +207,30 @@ describe("the set", () => {
         return Math.abs((guard.x - realm.x) * lens.z - (guard.z - realm.z) * lens.x) / Math.hypot(lens.x, lens.z);
       };
       const overRealm = (hex: { col: number; row: number }) => eyes.some((eye) => asideOfLens(hex, eye) < 0.9);
-      expect(standing.filter(overRealm)).toEqual([]);
+      expect(nonEmpty(standing).filter(overRealm)).toEqual([]);
       expect(standing.length).toBeGreaterThanOrEqual(2);
     },
   );
 });
 
-it("plays the battle down the whole line: every pair strikes, and three defenders fall", async () => {
+it("plays the battle down the whole line as confirmed battles from their troop counts, two of its defenders beasts", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), defeat: vi.fn((_entityId: number) => true) };
-  const strikers: number[] = [];
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), clearFallen: vi.fn() };
+  const battles: { attackerId: number; attacker: BattleSideCount; defender: BattleSideCount }[] = [];
   const combatBridge = {
-    replayIndexed: ({ battleData }: { battleData: { attackerId: number } }) => strikers.push(battleData.attackerId),
+    replayIndexed: ({ battleData }: { battleData: (typeof battles)[number] }) => battles.push(battleData),
     update: vi.fn(),
   };
   Object.assign(stage, { armies, combatBridge });
   let ended = false;
   void stage.play(STUDIO_TAKES.battle.path(stage.places())).then(() => (ended = true));
   await rollFrames(stage, 1, () => ended);
-  expect(strikers.toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
-  expect(armies.defeat.mock.calls.map(([id]) => id).toSorted((a, b) => a - b)).toEqual([2, 6, 8]);
-  expect(stage.status().fallen).toBe(3);
+
+  expect(battles.map(({ attackerId }) => attackerId).toSorted((a, b) => a - b)).toEqual([1, 3, 5, 7, 9]);
+  const outcomes = battles.map(({ attacker, defender }) => fightOutcome(attacker, defender));
+  expect(outcomes.filter(({ defenderFalls }) => defenderFalls)).toHaveLength(3);
+  expect(outcomes.filter(({ attackerFalls }) => attackerFalls)).toHaveLength(1);
+  expect(nonEmpty(outcomes).every(({ attackerStruck, defenderStruck }) => attackerStruck && defenderStruck)).toBe(true);
 });
 
 it("marches the column on foot: each of its twelve armies, in three ranks of four, walks ten hexes east and keeps its place", async () => {
@@ -243,8 +275,9 @@ it("gathers five armies on the hexes round the banner, each from five hexes west
   const banner = STUDIO_PLACES.banner;
   const arrivals = armies.march.mock.calls.map(([, route]) => route.at(-1)!);
   expect(arrivals).toHaveLength(5);
-  for (const arrival of arrivals) expect(terrainNeighborCoordinates(banner.col, banner.row)).toContainEqual(arrival);
-  for (const [, route] of armies.march.mock.calls)
+  for (const arrival of nonEmpty(arrivals))
+    expect(terrainNeighborCoordinates(banner.col, banner.row)).toContainEqual(arrival);
+  for (const [, route] of nonEmpty(armies.march.mock.calls))
     expect(route[0]).toEqual({ col: route.at(-1)!.col - 5, row: route.at(-1)!.row });
 });
 
@@ -279,10 +312,7 @@ describe("a recording", () => {
     expect(result.frames).toBe(frames);
     expect(vi.mocked(world.frame).mock.calls).toEqual([[0], ...Array.from({ length: frames }, () => [1 / 30])]);
     expect(posted).toEqual(Array.from({ length: frames }, (_, index) => `${sink}/${index}`));
-    expect(played).toEqual([
-      ...Array.from({ length: 5 }, () => "attack"),
-      ...Array.from({ length: 3 }, () => "defeat"),
-    ]);
+    expect(played).toEqual(Array.from({ length: 5 }, () => "attack"));
     expect(vi.mocked(world.hold).mock.calls).toEqual([[true], [false]]);
     expect(
       stamps.slice(1).every((stamp, index) => Math.abs(stamp - stamps[index] - 1000 / 30) < 1e-6) &&
@@ -290,4 +320,168 @@ describe("a recording", () => {
     ).toBe(true);
     expect([performance.now, Math.random]).toEqual([realNow, realRandom]);
   });
+});
+
+it("stands each building Frontier draws once, a tiered one at its last tier, each on its own hex", () => {
+  expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 5));
+  expect(STUDIO_BUILDING_PATHS).not.toContain(frontierPaintedBuildingPath(BuildingType.ResourceWheat, 1));
+  expect(STUDIO_BUILDING_PATHS).toContain(frontierPaintedBuildingPath(BuildingType.ScoutsLodge));
+  expect(STUDIO_BUILDING_PATHS).toHaveLength(9);
+  expect(new Set(STUDIO_BUILDING_PATHS).size).toBe(9);
+  expect(new Set(STUDIO_PLACES.buildings.map(({ col, row }) => `${col},${row}`)).size).toBe(9);
+});
+
+it("founds the realm: its site stays empty for the wait, then the Settlement rises out of the ground", () => {
+  const stage = stageOnBareLand();
+  const realm = {
+    group: { visible: false },
+    setMatrixAt: vi.fn((_index: number, _matrix: Matrix4) => {}),
+    updateAnimations: vi.fn(),
+  };
+  Object.assign(stage, { realms: [realm], realmHeights: [2] });
+  const baseHeight = () => new Vector3().setFromMatrixPosition(realm.setMatrixAt.mock.calls.at(-1)![1]).y;
+  const roll = (seconds: number) => {
+    for (let elapsed = 0; elapsed < seconds; elapsed += FRAME) stage.update(FRAME);
+  };
+
+  stage.trigger("found", { after: 1 });
+  roll(0.9);
+  expect(realm.group.visible).toBe(false);
+  roll(1.2);
+  expect(realm.group.visible).toBe(true);
+  expect(baseHeight()).toBeCloseTo(0.025);
+});
+
+it("stands one Knight before the realm in the king's take, facing it, with the realm standing at its last level from the first frame", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
+  const realms = BASE_REALM_KIT_LEVELS.map(() => ({
+    group: { visible: false },
+    setMatrixAt: vi.fn(),
+    updateAnimations: vi.fn(),
+  }));
+  Object.assign(stage, { armies, realms, realmHeights: realms.map(() => 1) });
+  const { bridge } = bridgeOver(stage);
+  void bridge.take("king");
+  stage.update(FRAME);
+
+  const { king, realm } = STUDIO_PLACES;
+  const atKing = armies.place.mock.calls
+    .map(([army]) => army)
+    .filter(({ hex }) => hex.col === king.col && hex.row === king.row);
+  expect(atKing.at(-1)).toMatchObject({ category: TroopType.Knight });
+  const yawToRealm = worldYawBetween(terrainHexToWorld(king.col, king.row), terrainHexToWorld(realm.col, realm.row));
+  expect(atKing.at(-1).yaw).toBeCloseTo(yawToRealm);
+  const last = BASE_REALM_KIT_LEVELS.length - 1;
+  expect(stage.status().realmLevel).toBe(last);
+  expect(realms.map(({ group }) => group.visible)).toEqual(realms.map((_, level) => level === last));
+});
+
+it("brings three armies of each Aspect, in its colour, two hexes in from its own side to halt facing the clearing", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
+  Object.assign(stage, { armies });
+  stage.reset(STUDIO_TAKES["aspects-face-off"].cast);
+  let ended = false;
+  void stage.play(STUDIO_TAKES["aspects-face-off"].path(stage.places())).then(() => (ended = true));
+  await rollFrames(stage, 1, () => ended);
+
+  const { faceOff } = STUDIO_PLACES;
+  const reach = ({ col, row }: { col: number; row: number }) =>
+    Math.max(Math.abs(col - faceOff.col), Math.abs(row - faceOff.row));
+  const routes = armies.march.mock.calls.map(([, route]) => route as { col: number; row: number }[]);
+  expect(routes).toHaveLength(12);
+  for (const route of nonEmpty(routes)) {
+    expect(route).toHaveLength(3);
+    expect(reach(route.at(-1)!)).toBeLessThan(reach(route[0]!));
+  }
+  const colours = armies.place.mock.calls.map(([army]) => army.color);
+  expect(new Set(colours)).toEqual(new Set(aspects.map(({ id }) => ASPECT_HEX[id])));
+});
+
+it("lifts the Mist ahead of the explorer as he reaches each stage, each page presented only after its cells are queued to sweep", async () => {
+  const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
+  let walked = 0;
+  const armies = {
+    place: vi.fn(),
+    withdraw: vi.fn(),
+    update: vi.fn(),
+    march: vi.fn(),
+    clearFallen: vi.fn(),
+    positionOf: () => {
+      const { col, row } = STUDIO_PLACES.exploration[walked]!;
+      return terrainHexToWorld(col, row);
+    },
+  };
+  const finds = [STUDIO_PLACES.rift, STUDIO_PLACES.fragmentMine].map((hex) => ({ hex, model: { visible: true } }));
+  const land = (name: string) => ({ page: name, mask: null });
+  const lands = { clear: land("clear"), misty: EXPLORATION_STAGES.map((_, index) => land(`misty-${index}`)) };
+  Object.assign(stage, { armies, finds, lands, land: "land" });
+  const terrain = (stage as unknown as { context: { terrain: Record<string, ReturnType<typeof vi.fn>> } }).context
+    .terrain;
+  const events: string[] = [];
+  terrain.present = vi.fn(([, page]: string[]) => events.push(`present ${page}`));
+  terrain.queueShroudReveal.mockImplementation((col: number, row: number) => events.push(`reveal ${col}:${row}`));
+  terrain.whenShroudRevealed.mockImplementation((_col: number, _row: number, shown: () => void) => shown());
+
+  stage.reset(STUDIO_TAKES.explorer.cast);
+  expect(events).toEqual(["present misty-0"]);
+  expect(finds.map(({ model }) => model.visible)).toEqual([false, false]);
+  stage.trigger("explore");
+  expect(armies.march).toHaveBeenCalledWith(expect.any(Number), STUDIO_PLACES.exploration);
+  stage.update(FRAME);
+  expect(events).toEqual(["present misty-0"]);
+  for (walked = 1; walked < STUDIO_PLACES.exploration.length; walked += 1) stage.update(FRAME);
+
+  const presents = events.flatMap((event, index) => (event.startsWith("present") ? [index] : []));
+  expect(presents.map((index) => events[index])).toEqual(lands.misty.map(({ page }) => `present ${page}`));
+  for (const index of nonEmpty([...presents.keys()].slice(1))) {
+    const queued = events
+      .slice(presents[index - 1]! + 1, presents[index])
+      .map((event) => event.slice("reveal ".length));
+    const shown = createStudioMistRequest(index).cells.filter((cell) => isExploredCell(cell));
+    const shownBefore = new Set(
+      createStudioMistRequest(index - 1)
+        .cells.filter((cell) => isExploredCell(cell))
+        .map(({ col, row }) => `${col}:${row}`),
+    );
+    expect(queued.toSorted()).toEqual(
+      shown
+        .map(({ col, row }) => `${col}:${row}`)
+        .filter((key) => !shownBefore.has(key))
+        .toSorted(),
+    );
+  }
+  expect(finds.map(({ model }) => model.visible)).toEqual([true, true]);
+  expect(isInStudioMist(STUDIO_PLACES.rift) && isInStudioMist(STUDIO_PLACES.fragmentMine)).toBe(true);
+  expect(nonEmpty(createStudioMistRequest(null).cells).every((cell) => isExploredCell(cell))).toBe(true);
+});
+
+it("lays the land once and keeps the explorer's Mist on a page of its own, beside the land and never over it", () => {
+  const land = createStudioTerrainRequest().cells.map(({ col, row }) => `${col}:${row}`);
+  const mist = createStudioMistRequest(null).cells.map(({ col, row }) => `${col}:${row}`);
+  expect(new Set([...land, ...mist]).size).toBe(land.length + mist.length);
+  expect(mist.length).toBeLessThan(land.length);
+  expect(
+    nonEmpty(createStudioTerrainRequest().cells).every((cell) => isExploredCell(cell) && !isInStudioMist(cell)),
+  ).toBe(true);
+  expect(createStudioMistRequest(0).cells.some((cell) => !isExploredCell(cell))).toBe(true);
+  expect(isInStudioMist(STUDIO_PLACES.realm)).toBe(false);
+});
+
+it("explores only in a take that casts the explorer, and leaves the free set's land clear", () => {
+  const stage = stageOnBareLand();
+  const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
+  const land = (name: string) => ({ page: name, mask: null });
+  const lands = { clear: land("clear"), misty: EXPLORATION_STAGES.map((_, index) => land(`misty-${index}`)) };
+  Object.assign(stage, { armies, lands, land: "land" });
+  const terrain = (stage as unknown as { context: { terrain: Record<string, ReturnType<typeof vi.fn>> } }).context
+    .terrain;
+  terrain.present = vi.fn();
+
+  stage.reset();
+  stage.trigger("explore");
+  for (let frame = 0; frame < 60; frame += 1) stage.update(FRAME);
+  expect(armies.march).not.toHaveBeenCalled();
+  expect(terrain.present.mock.calls.map(([pages]) => pages[1])).toEqual(["clear"]);
 });

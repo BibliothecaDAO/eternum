@@ -70,7 +70,7 @@ function createGroundLightMaterial(color: string, reach: number): MeshStandardNo
   material.name = "Ground light";
   const at = positionLocal.xz;
   const distance = at.length();
-  const cell = mx_worley_noise_vec2(at.mul(2.4).add(mx_noise_float(at.mul(1.3)).mul(0.3)), 1);
+  const cell = mx_worley_noise_vec2(at.mul(2.4).add(mx_noise_float(at.mul(1.3)).mul(0.3)), 1).toVar();
   const cracks = smoothstep(0.07, 0.0, cell.y.sub(cell.x));
   const fade = smoothstep(reach, INNER, distance);
   const wave = sin(mapAnimationTime.mul(0.9).sub(distance.mul(2.6)))

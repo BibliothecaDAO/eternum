@@ -8,11 +8,12 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import { contractRefusals } from "../../../packages/provider/scripts/contract-refusals.mjs";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
-import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs } from "./source-rule-guards.mjs";
+import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -367,6 +368,7 @@ const BASELINES = [
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
+  { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
 
@@ -456,11 +458,7 @@ const findBuffersSentEveryFrame = () =>
         ),
     );
 
-const CONTRACT_REASONS = globSync("contracts/l3/world-native/src/**/*.cairo", { cwd: REPO }).flatMap((file) =>
-  [...readFileSync(resolve(REPO, file), "utf8").matchAll(/(?:assert|panic)!\([^"]*"([^"]+)"/g)].map(
-    ([, reason]) => reason,
-  ),
-);
+const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
   text.trim().split(/\s+/).length >= 3 && CONTRACT_REASONS.some((reason) => reason.includes(text));

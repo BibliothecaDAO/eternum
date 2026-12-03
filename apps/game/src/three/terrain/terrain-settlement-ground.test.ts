@@ -66,7 +66,7 @@ describe("settlement ground", () => {
       const onWater = request([cell(0, 0, BiomeType.Ocean)], structureType);
       expect(prepareTerrainPage(onWater).request.cells[0].biome).toBe(BiomeType.Ocean);
     }
-    const hidden = request([{ ...cell(0, 0, BiomeType.Ocean), biome: null, explored: false }], StructureType.Camp);
+    const hidden = request([{ ...cell(0, 0, BiomeType.Ocean), biome: null }], StructureType.Camp);
     const page = prepareTerrainPage(hidden);
     expect(page.request.cells[0].biome).toBeNull();
     expect(page.buffers.positions).toHaveLength(0);
@@ -98,7 +98,7 @@ describe("settlement ground", () => {
 });
 
 function cell(col: number, row: number, biome: BiomeType): TerrainCellInput {
-  return { col, row, biome, previewBiome: biome, explored: true, occupied: col === 0 && row === 0 };
+  return { col, row, biome, previewBiome: biome, occupied: col === 0 && row === 0 };
 }
 
 function request(cells: TerrainCellInput[], structureType: StructureType): TerrainPageRequest {

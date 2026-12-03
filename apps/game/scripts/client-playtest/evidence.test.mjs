@@ -22,6 +22,7 @@ import {
   judgeNextOrder,
   judgeExplore,
   judgeBurst,
+  linkWaitsByKind,
   pipelinesByMaterial,
 } from "./evidence.mjs";
 
@@ -957,4 +958,14 @@ it("groups a window's pipelines by the material three names them after, most fir
       [3, "renderPipeline_Terrain ground_9"],
     ]),
   ).toEqual({ "Fleet Ownership sail": 2, "Terrain ground": 1 });
+});
+
+it("adds up the time the page waited on each kind of program's link, longest first", () => {
+  expect(
+    linkWaitsByKind([
+      [1, 120.04, "gl 1 out color"],
+      [2, 900.26, "gl 1 out terrainTint"],
+      [3, 80.02, "gl 1 out color"],
+    ]),
+  ).toEqual({ "gl 1 out terrainTint": 900.3, "gl 1 out color": 200.1 });
 });

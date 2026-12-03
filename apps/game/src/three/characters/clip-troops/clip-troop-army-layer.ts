@@ -181,6 +181,19 @@ export class ClipTroopArmyLayer {
     else this.layDown(entityId, record, record.fate === "standing");
   }
 
+  clearFallen(): void {
+    this.actors.forEach((record, entityId) => {
+      if (record.fate === "standing") return;
+      if (record.triumph) disposeTroopTriumphEffect(record.triumph);
+      record.actor.dispose();
+      this.actors.delete(entityId);
+    });
+    this.awaitingFall.forEach(({ record }) => record.actor.dispose());
+    this.awaitingFall.clear();
+    this.fallen.forEach(({ actor }) => actor.dispose());
+    this.fallen.clear();
+  }
+
   hasActor(entityId: number): boolean {
     return this.actors.has(entityId);
   }

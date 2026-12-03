@@ -1,15 +1,16 @@
 // @vitest-environment node
 import { Group, PerspectiveCamera, Scene } from "three";
 import { afterEach, expect, it, vi } from "vitest";
+vi.hoisted(() => vi.stubGlobal("__MODEL_URLS__", {}));
 import { whenModelPreparationSettles } from "./model-preparation";
 import { createPipelineCompiler } from "./pipeline-compiler";
+import { gltfLoader } from "./utils/gltf-loader";
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
-/** A compiler whose every compile waits for `finish()`, and the page's preparation it reports to. */
 function heldCompiler() {
   const pending: Array<() => void> = [];
   const compile = createPipelineCompiler({
@@ -49,7 +50,6 @@ it("settles only after models compiled one after another have all finished", asy
 
 it("counts a model the game's glTF loader is still fetching", async () => {
   let answer: (body: string) => void = () => {};
-  vi.stubGlobal("__MODEL_URLS__", {});
   vi.stubGlobal("ProgressEvent", class extends Event {});
   vi.stubGlobal(
     "Request",
@@ -58,7 +58,6 @@ it("counts a model the game's glTF loader is still fetching", async () => {
     },
   );
   vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = (body) => resolve(new Response(body)))));
-  const { gltfLoader } = await import("./utils/gltf-loader");
 
   const loading = gltfLoader.loadAsync("/models/realms/city.gltf");
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

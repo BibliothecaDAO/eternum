@@ -19,6 +19,7 @@ import { getTerrainPropRole } from "./terrain-prop-catalog";
 import type { TerrainCellInput, TerrainPropInstance, TerrainSurfaceSample } from "./terrain-types";
 import { isTerrainWaterBiome, TERRAIN_WATER_LEVEL } from "./terrain-water";
 import { releaseDrawnObject } from "../utils/release-drawn-object";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 type Animator = ReturnType<typeof createCreatureAnimator>;
 interface WildlifeView {
@@ -40,7 +41,6 @@ export class TerrainWildlife {
   readonly object3d = new Group();
   private readonly population = new BiomeCreaturePopulation((from, to, species) => this.isPathClear(from, to, species));
   private readonly templates = new Map<CreatureSpecies, Promise<Group | null>>();
-  private readonly compiledSpecies = new Set<CreatureSpecies>();
   private readonly views = new Map<number, WildlifeView>();
   private readonly failures = new Set<string>();
   private readonly threats: WildlifeThreat[] = [];
@@ -201,10 +201,9 @@ export class TerrainWildlife {
         ground: null,
       };
       this.poseView(view, creature);
-      if (this.compilePipelines && this.targetScene && !this.compiledSpecies.has(creature.species)) {
+      if (this.compilePipelines && this.targetScene) {
         try {
           await this.compilePipelines(root, this.targetScene);
-          this.compiledSpecies.add(creature.species);
         } catch (error) {
           console.error(`[terrain-wildlife] Could not precompile ${creature.species}`, error);
         }
@@ -270,7 +269,7 @@ export class TerrainWildlife {
       const z = from.z + ((to.z - from.z) * index) / (samples || 1);
       const owner = findNearestTerrainHex(x, z);
       const cell = this.cells.get(terrainCellKey(owner.col, owner.row));
-      if (!cell?.explored || cell.occupied) return false;
+      if (!isExploredCell(cell) || cell.occupied) return false;
       const surface = this.sampleSurface(x, z);
       if (mode === "air") continue;
       if (surface.biome === null || isTerrainWaterBiome(surface.biome) !== (mode === "water")) return false;

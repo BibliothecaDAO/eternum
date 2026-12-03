@@ -14,6 +14,7 @@ import {
   takePath,
   type StudioFrame,
   type StudioLight,
+  type StudioTake,
 } from "./takes";
 
 export const STUDIO_TROOPS = {
@@ -75,9 +76,10 @@ export function createStudioBridge(
   };
   const takeOnSet = (name: string, frame: StudioFrame) => {
     if (!isStudioTake(name)) throw new Error(`Unknown studio take: ${name}`);
-    stage.reset(STUDIO_TAKES[name].cast);
-    lightSet(STUDIO_TAKES[name].light, STUDIO_TAKES[name].sun);
-    return takePath(STUDIO_TAKES[name], stage.places(), frame);
+    const take: StudioTake = STUDIO_TAKES[name];
+    stage.reset(take.cast, take.realmLevel);
+    lightSet(take.light, take.sun);
+    return takePath(take, stage.places(), frame);
   };
   const record = async ({ take, frame, fps, sink }: StudioRecording) => {
     const random = Math.random;

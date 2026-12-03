@@ -25,7 +25,8 @@ export const endgameNoise = mx_noise_float(
   vec3(positionWorld.x.mul(0.38), positionWorld.z.mul(0.38), endgameClock.mul(0.14)),
 )
   .mul(0.5)
-  .add(0.5);
+  .add(0.5)
+  .toVar();
 const distance = positionWorld.sub(endgameOrigins[0]).length().min(positionWorld.sub(endgameOrigins[1]).length());
 export const endgameBoundary = distance.add(endgameNoise.sub(0.5).mul(ENDGAME_SEQUENCE.turbulence));
 export const endgameCovered = endgameSettle
@@ -64,6 +65,13 @@ export function resetEndgameField(): void {
   hasSparedHex.value = 0;
 }
 
+const frostGrain = mx_noise_float(positionWorld.mul(22)).mul(0.5).add(0.5).toVar();
+const frostCoverage = spatialView
+  .select(endgameCovered, localCoverage)
+  .mul(endgameSettle.mul(0.6).add(0.4))
+  .mul(0.82)
+  .toVar();
+
 const frostedNodes = new WeakSet<object>();
 
 export function isEndgameFrosted(node: unknown): boolean {
@@ -73,16 +81,14 @@ export function isEndgameFrosted(node: unknown): boolean {
 /** One spatial coating follows the approved mist front, including terrain streamed after the event. */
 export function applyEndgameFrost(surface: Node<"vec3">): Node<"vec3"> {
   if (isEndgameFrosted(surface)) return surface;
-  const grain = mx_noise_float(positionWorld.mul(22)).mul(0.5).add(0.5);
   const brightness = surface.dot(vec3(0.2126, 0.7152, 0.0722));
   const ice = color("#aed9ed").mul(
     brightness
       .mul(0.55)
       .add(0.35)
-      .add(smoothstep(0.5, 0.7, grain).mul(0.08)),
+      .add(smoothstep(0.5, 0.7, frostGrain).mul(0.08)),
   );
-  const coverage = spatialView.select(endgameCovered, localCoverage);
-  const frosted = mix(surface, ice, coverage.mul(endgameSettle.mul(0.6).add(0.4)).mul(0.82));
+  const frosted = mix(surface, ice, frostCoverage);
   frostedNodes.add(frosted);
   return frosted;
 }

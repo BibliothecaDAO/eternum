@@ -37,7 +37,17 @@ function probedPage(globals = {}) {
     draw() {}
     drawIndexed() {}
   }
+  let linkMs = 0;
   class WebGL2RenderingContext {
+    get LINK_STATUS() {
+      return 0x8b82;
+    }
+    shaderSource() {}
+    attachShader() {}
+    getProgramParameter() {
+      now += linkMs;
+      return true;
+    }
     bufferData() {}
     bufferSubData() {}
     drawArrays() {}
@@ -84,6 +94,10 @@ function probedPage(globals = {}) {
       gpuDone.shift()();
       await Promise.resolve();
     },
+    linkTakes(ms) {
+      linkMs = ms;
+    },
+    read: () => JSON.parse(window.__playtest.read()),
     callbackMs: () => lastFrame().callbackMs.at(-1),
     gpuDoneMs: () => lastFrame().gpuDoneMs.at(-1),
     device: new GPUDevice(),
@@ -212,4 +226,43 @@ it("keeps each page's life across a reload: why the page left, the code that ask
     ["opened", undefined, undefined],
   ]);
   expect(life[1].stack.length).toBeGreaterThan(0);
+});
+
+it("times the wait on each WebGL2 program's link status, named by the kind of program", () => {
+  const page = probedPage();
+  const vertex = {};
+  const fragment = {};
+  const program = {};
+  page.gl.shaderSource(
+    vertex,
+    "layout(location = 0) in vec3 position;\nlayout(location = 1) in vec4 terrainTint;\ngl_Position = p;",
+  );
+  page.gl.shaderSource(fragment, "layout(location = 0) out vec4 color;");
+  page.gl.attachShader(program, vertex);
+  page.gl.attachShader(program, fragment);
+  page.linkTakes(900);
+
+  page.gl.getProgramParameter(program, page.gl.LINK_STATUS);
+  page.gl.getProgramParameter(program, 0x8b89);
+
+  expect(page.read().programLinks).toEqual([[0, 900, "gl 1 out terrainTint"]]);
+});
+
+it("reads a long frame that has ended before its observer is called", () => {
+  const ended = [];
+  class PerformanceObserver {
+    constructor(record) {
+      this.record = record;
+    }
+    observe({ type }) {
+      this.type = type;
+    }
+    takeRecords() {
+      return this.type === "long-animation-frame" ? ended.splice(0) : [];
+    }
+  }
+  const page = probedPage({ PerformanceObserver });
+  ended.push({ startTime: 10, duration: 11_600, blockingDuration: 11_550, scripts: [], styleAndLayoutStart: 0 });
+
+  expect(page.read().loafs.map((loaf) => loaf.durationMs)).toEqual([11_600]);
 });

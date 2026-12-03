@@ -8,6 +8,7 @@ import { applySettlementIslands } from "./terrain-settlement-ground";
 import { groundHeightOfCell } from "./terrain-surface";
 import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
 import { isTerrainWaterBiome, isTerrainWaterCovered, TERRAIN_WATER_LEVEL } from "./terrain-water";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("TerrainField", () => {
   it("is deterministic and keeps projected biome authoritative at cell centers", () => {
@@ -44,7 +45,7 @@ describe("TerrainField", () => {
     for (const drawn of request.cells) {
       const center = terrainHexToWorld(drawn.col, drawn.row);
       const rule = groundHeightOfCell({
-        explored: drawn.explored,
+        explored: isExploredCell(drawn),
         biome: drawn.biome,
         ethereal: drawn.surfacePresentation !== undefined,
       });
@@ -335,7 +336,7 @@ describe("TerrainField", () => {
       unknownCell(3, 0, BiomeType.Ocean),
     ];
     const field = new TerrainField(createRequest(cells));
-    for (const covered of cells.filter((cell) => !cell.explored)) {
+    for (const covered of cells.filter((cell) => !isExploredCell(cell))) {
       const center = terrainHexToWorld(covered.col, covered.row);
       for (let corner = 0; corner < 6; corner += 1) {
         const angle = (corner * Math.PI) / 3 + Math.PI / 6;
@@ -364,11 +365,11 @@ describe("TerrainField", () => {
 });
 
 function cell(col: number, row: number, biome: BiomeType, occupied = false): TerrainCellInput {
-  return { biome, col, explored: true, occupied, previewBiome: biome, row };
+  return { biome, col, occupied, previewBiome: biome, row };
 }
 
 function unknownCell(col: number, row: number, previewBiome: BiomeType): TerrainCellInput {
-  return { biome: null, col, explored: false, occupied: false, previewBiome, row };
+  return { biome: null, col, occupied: false, previewBiome, row };
 }
 
 function createRequest(

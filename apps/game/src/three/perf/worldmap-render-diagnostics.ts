@@ -109,7 +109,6 @@ export type WorldmapForceRefreshReason =
   | "terrain_self_heal"
   | "offscreen_chunk"
   | "shortcut"
-  | "reconnect"
   | "manager_recovery";
 
 interface WorldmapRenderDurationStats {
@@ -239,7 +238,6 @@ const createDiagnosticsState = (): WorldmapRenderDiagnosticsSnapshot => ({
     terrain_self_heal: 0,
     offscreen_chunk: 0,
     shortcut: 0,
-    reconnect: 0,
     manager_recovery: 0,
   },
   terrainPresentation: snapshotActiveWorldmapTerrainPresentationMetrics(),

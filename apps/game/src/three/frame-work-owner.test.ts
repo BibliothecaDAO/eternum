@@ -27,6 +27,16 @@ describe("frame work owner", () => {
     expect(consumeDominantFrameWorkOwner()).toBeNull();
   });
 
+  it("names a nested owner that took most of the enclosing work, counting the enclosing owner only for its own time", () => {
+    const clock = createNowSequence([0, 1, 9, 10]);
+    runWithFrameWorkOwner(
+      "render:backend",
+      () => runWithFrameWorkOwner("render:compile", () => undefined, clock),
+      clock,
+    );
+    expect(consumeDominantFrameWorkOwner()).toEqual({ durationMs: 8, maxCallMs: 8, owner: "render:compile" });
+  });
+
   it("restores ownership when work throws", () => {
     expect(() =>
       runWithFrameWorkOwner("sync:ingest", () => {

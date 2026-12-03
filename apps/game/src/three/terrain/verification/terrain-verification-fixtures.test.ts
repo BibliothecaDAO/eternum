@@ -10,6 +10,7 @@ import {
   TERRAIN_ANCHOR_ROWS,
   TERRAIN_VERIFICATION_SCENE_IDS,
 } from "./terrain-verification-fixtures";
+import { isExploredCell } from "@/three/terrain/terrain-cell";
 
 describe("game-scale all-biomes fixture", () => {
   it("fills a large deterministic field with substantial regions for every biome", () => {
@@ -50,13 +51,10 @@ describe("game-scale all-biomes fixture", () => {
       const second = createTerrainVerificationRequest(sceneId);
 
       expect(second).toEqual(first);
-      expect(first.cells.some(({ explored }) => explored)).toBe(true);
-      expect(first.cells.some(({ explored }) => !explored)).toBe(true);
-      expect(
-        new Set(first.cells.filter(({ explored }) => explored).map(({ biome }) => biome)).size,
-      ).toBeGreaterThanOrEqual(3);
-      expect(first.cells.filter(({ explored, biome }) => !explored && biome !== null)).toHaveLength(0);
-      expect(first.cells.filter(({ explored, previewBiome }) => !explored && !previewBiome)).toHaveLength(0);
+      expect(first.cells.some(isExploredCell)).toBe(true);
+      expect(first.cells.some((cell) => !isExploredCell(cell))).toBe(true);
+      expect(new Set(first.cells.filter(isExploredCell).map(({ biome }) => biome)).size).toBeGreaterThanOrEqual(3);
+      expect(first.cells.filter((cell) => !isExploredCell(cell) && !cell.previewBiome)).toHaveLength(0);
     });
   });
 

@@ -9,7 +9,6 @@ export function createLocalTerrainLabRequest(radius: number) {
     row,
     biome: BiomeType.Grassland,
     previewBiome: BiomeType.Grassland,
-    explored: true,
     occupied: buildable.has(`${col}:${row}`),
   }));
   return createHexceptionTerrainRequest(cells, NEUTRAL_BIOME_CLIMATE, `lab:local:${radius}`);

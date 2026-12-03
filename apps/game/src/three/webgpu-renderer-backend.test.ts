@@ -48,6 +48,7 @@ function createRendererSurface(activeMode: "webgpu" | "webgl2-fallback" = "webgp
   return {
     autoClear: false,
     backend: { isWebGPUBackend: activeMode === "webgpu" },
+    debug: { onNodeBuilderCreated: null },
     clear: vi.fn(),
     clearDepth: vi.fn(),
     dispose: vi.fn(),

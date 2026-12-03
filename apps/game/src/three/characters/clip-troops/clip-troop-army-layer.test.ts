@@ -392,3 +392,19 @@ describe("the clip troop army layer", () => {
     expect(drawnClip(scene, 1)).toBeUndefined();
   });
 });
+
+describe("a set cleared for a retake", () => {
+  it("takes every fallen figure off at once, so the army stands again, fresh, on its next sync", async () => {
+    const { layer, scene } = await readyLayer([army(1)]);
+    const first = drawnClip(scene, 1);
+    layer.fighter(1, new Vector3(1, 0, 0), true)!.fall(1);
+    layer.sync([army(1)]);
+    expect(drawnClip(scene, 1)).toBe(first);
+
+    layer.clearFallen();
+    expect(drawnClip(scene, 1)).toBeUndefined();
+    layer.sync([army(1)]);
+    expect(drawnClip(scene, 1)).toBeDefined();
+    expect(drawnClip(scene, 1)).not.toBe(first);
+  });
+});

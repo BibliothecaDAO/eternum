@@ -40,6 +40,15 @@ declare module "three/webgpu" {
   }
 }
 
+declare module "three/src/renderers/common/nodes/NodeManager.js" {
+  export default class NodeManager {
+    constructor(renderer: unknown, backend: unknown);
+    maxIdleNodeBuilderStates: number;
+    getForRender(renderObject: object): unknown;
+    delete(object: object): unknown;
+  }
+}
+
 declare module "three/src/renderers/common/RenderObject.js" {
   /** What the WebGPU renderer keeps per drawn object and pass; it lives until the object or a material is disposed. */
   export default class RenderObject {
