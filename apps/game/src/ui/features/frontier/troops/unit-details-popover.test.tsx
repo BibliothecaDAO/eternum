@@ -2,11 +2,22 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { buildingName, FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
+import { buildingName, formatPercent, FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
+import { configManager, oathBit } from "@bibliothecadao/eternum";
+import { NativeFactStore, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
+import { GameProvider } from "@/hooks/context/game-context";
+import { oathName, oathRule } from "../army/oath-details";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { HOLD_MS } from "@/ui/design-system/kit/named-tips";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
-import { CLOSE, COMBAT_MARK_WORDS, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
+import {
+  CLOSE,
+  COMBAT_MARK_WORDS,
+  PICK_EFFECT_WORDS,
+  TROOP_TRAIT_WORDS,
+  UNIT_DETAILS_WORDS,
+} from "@/ui/design-system/kit/words";
 
 import { troopTraits } from "../deploy/troop-figures";
 import { PRESET_TROOP_FIGURES } from "../research/progression-fixture";
@@ -269,6 +280,35 @@ describe("UnitDetailsTrigger", () => {
         card.querySelector<HTMLButtonElement>(`button[aria-label="${CLOSE}"]`)!.click();
       });
     }
+  });
+
+  it("reads a held Enlightenment as its share of the game's own regen, and Perfection's loss limit after an if", () => {
+    const rules = release.definition.rules;
+    const store = new NativeFactStore();
+    store.applyFacts([{ model: "SliceRules", key: "0x1", value: { ...rules, game_id: 1 } }] as never);
+    const activeGame = vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
+    const regenPerSecond = rules.troop_stamina_config.stamina_gain_per_tick / rules.tick_config.armies_tick_in_seconds;
+    act(() =>
+      root.render(
+        <GameProvider value={{ store } as never} account={{ address: "0x1" } as never}>
+          <UnitDetailsTrigger
+            subject={{ ...knightSubject, oaths: oathBit(oaths.ENLIGHTENMENT) | oathBit(oaths.PERFECTION) }}
+            openOnClick
+          >
+            <span>Garrison</span>
+          </UnitDetailsTrigger>
+        </GameProvider>,
+      ),
+    );
+    act(() => host.querySelector<HTMLElement>("[data-unit-details-trigger]")!.click());
+    const rowOf = (oath: number) => popover()!.querySelector(`[data-unit-oath="${oath}"]`)?.textContent;
+    expect(rowOf(oaths.ENLIGHTENMENT)).toBe(
+      `${oathName(oaths.ENLIGHTENMENT)}${formatPercent(oaths.ENLIGHTENMENT_REGEN_STAMINA / 3600 / regenPerSecond, { signed: true })} ${PICK_EFFECT_WORDS.oathStaminaRegen}${oathRule(oaths.ENLIGHTENMENT)}`,
+    );
+    expect(rowOf(oaths.PERFECTION)).toBe(
+      `${oathName(oaths.PERFECTION)}${formatPercent((oaths.PERFECTION_PAY_PERCENT - 100) / 100, { signed: true })} ${PICK_EFFECT_WORDS.siteRewardsUnderLoss(formatPercent(oaths.PERFECTION_LOSS_PERCENT / 100))}${oathRule(oaths.PERFECTION)}`,
+    );
+    activeGame.mockRestore();
   });
 
   it("shows oath-adjusted reveal and attack stamina costs when staminaCosts are provided for a deployed army", () => {
