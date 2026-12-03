@@ -56,7 +56,7 @@ import {
   SHOP_WORDS,
   WORDS,
 } from "../../../game/src/ui/design-system/kit/words";
-import { oathEffectDescription, oathName } from "../../../game/src/ui/features/frontier/army/oath-details";
+import { oathEffectDescription, oathName, oathRule } from "../../../game/src/ui/features/frontier/army/oath-details";
 import { triumphHead, worldBaneHead } from "./bane-faces";
 import { relicEffect } from "../../../game/src/ui/features/frontier/relics/relic-catalog";
 import {
@@ -218,6 +218,7 @@ const oathRows = aspectOrders.map((order) => ({
   icon: orderMeaning(order.orderId),
   aspect: aspectName(order.aspect!),
   effect: `${oathEffectDescription(order.orderId, oathEffectBase)}.`,
+  rule: oathRule(order.orderId),
 }));
 
 const buildingRate = (id: BuildingType): string | null => {

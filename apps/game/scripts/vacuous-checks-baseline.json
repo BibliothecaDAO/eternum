@@ -187,7 +187,6 @@
   "apps/game/src/ui/features/frontier/army/army-opens.test.tsx": 1,
   "apps/game/src/ui/features/frontier/army/army-panel.test.tsx": 1,
   "apps/game/src/ui/features/frontier/army/frontier-army.test.tsx": 2,
-  "apps/game/src/ui/features/frontier/army/oath-details.test.ts": 4,
   "apps/game/src/ui/features/frontier/army/oath-pick.test.tsx": 5,
   "apps/game/src/ui/features/frontier/army/oath-sockets.test.tsx": 1,
   "apps/game/src/ui/features/frontier/aspect/aspect-page.test.tsx": 1,

@@ -17,7 +17,11 @@ import {
   RESOURCE_PRECISION,
 } from "@bibliothecadao/types";
 import type { IconMeaning } from "../../../design-system/icon-meaning";
-import { figureStepPieces, PICK_EFFECT_WORDS as WORDS } from "../../../design-system/kit/words";
+import {
+  figureStepPieces,
+  OATH_RULE_WORDS as RULE_WORDS,
+  PICK_EFFECT_WORDS as WORDS,
+} from "../../../design-system/kit/words";
 
 import type { PickEffectBase } from "../pick-effect-format";
 
@@ -177,6 +181,35 @@ const OATH_BADGES: Record<number, (base: PickEffectBase) => OathStatBadge> = {
     icon: "crown",
   }),
 };
+
+const percentOf = (percent: number) => formatPercent(percent / 100);
+
+const OATH_RULES: Record<number, () => string> = {
+  [oaths.GIANTS]: () => RULE_WORDS.giants(percentOf(oaths.GIANTS_REDUCTION_PERCENT)),
+  [oaths.PERFECTION]: () =>
+    RULE_WORDS.perfection(percentOf(oaths.PERFECTION_PAY_PERCENT - 100), percentOf(oaths.PERFECTION_LOSS_PERCENT)),
+  [oaths.RAGE]: () => RULE_WORDS.rage(percentOf(oaths.RAGE_PAY_PERCENT - 100)),
+  [oaths.FOX]: () => RULE_WORDS.fox(percentOf(oaths.FOX_REVEAL_DISCOUNT_PERCENT)),
+  [oaths.TWINS]: () => RULE_WORDS.twins(percentOf(oaths.TWINS_DAMAGE_PERCENT)),
+  [oaths.FURY]: () => RULE_WORDS.fury(percentOf(oaths.FURY_REFUND_PERCENT)),
+  [oaths.REFLECTION]: () =>
+    RULE_WORDS.reflection(percentOf(oaths.REFLECTION_WELL_PERCENT), percentOf(rules.WELL_REFILL_PERCENT)),
+  [oaths.DETECTION]: () => RULE_WORDS.detection(formatExact(oaths.DETECTION_EMPTY_REVEAL_LIMIT)),
+  [oaths.SKILL]: () => RULE_WORDS.skill(formatExact(oaths.SKILL_BELOW_STAMINA), percentOf(oaths.SKILL_DAMAGE_PERCENT)),
+  [oaths.BRILLIANCE]: () => RULE_WORDS.brilliance(percentOf(oaths.BRILLIANCE_PAY_PERCENT - 100)),
+  [oaths.PROTECTION]: () => RULE_WORDS.protection(percentOf(oaths.PROTECTION_REDUCTION_PERCENT)),
+  [oaths.POWER]: () => RULE_WORDS.power(percentOf(oaths.POWER_DAMAGE_PERCENT), oathName(oaths.TWINS)),
+  [oaths.TITANS]: () => RULE_WORDS.titans(formatExact(oaths.TITANS_STAMINA)),
+  [oaths.VITRIOL]: () => RULE_WORDS.vitriol(formatExact(oaths.VITRIOL_TROOPS_PER_TICK)),
+  [oaths.ANGER]: () => RULE_WORDS.anger(formatExact(oaths.ANGER_ATTACK_STAMINA)),
+  [oaths.ENLIGHTENMENT]: () => RULE_WORDS.enlightenment(formatExact(oaths.ENLIGHTENMENT_REGEN_STAMINA)),
+};
+
+export function oathRule(id: number): string {
+  const rule = OATH_RULES[id];
+  if (!rule) throw new Error(`Unknown Oath ${id}`);
+  return rule();
+}
 
 export function oathName(id: number): string {
   if (id === 0) throw new Error(`Unknown Oath ${id}`);
