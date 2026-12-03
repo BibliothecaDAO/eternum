@@ -89,6 +89,7 @@
     "viem": "^2.24.3"
   },
   "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@bibliothecadao/eternum": "workspace:^",
     "@types/node": "^20.17.30",
     "@types/react": "^18.3.20",
@@ -99,6 +100,7 @@
     "eslint": "^9.23.0",
     "postcss": "^8.5.3",
     "prettier": "^3.5.3",
+    "prettier-plugin-tailwindcss": "^0.7.2",
     "sharp": "^0.34.3",
     "tsx": "4.21.0",
     "typescript": "^5.8.2",

@@ -36,9 +36,11 @@
         ]
       },
       "ignoreDependencies": [
+        "@ianvs/prettier-plugin-sort-imports",
         "@types/react",
         "@types/react-dom",
-        "bun-types"
+        "bun-types",
+        "prettier-plugin-tailwindcss"
       ]
     },
     "apps/value-relay": {
