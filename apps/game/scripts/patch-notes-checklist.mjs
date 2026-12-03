@@ -22,7 +22,7 @@ const AREAS = [
   ["Game logic and sync", /^packages\//],
   [
     "Herald and services",
-    /^apps\/(herald|indexer|guardian|launch-service|value-relay|status|status-monitor|agent-runner|amm-indexer)\//,
+    /^apps\/(herald|indexer|guardian|launch-service|value-relay|status|status-monitor|amm-indexer)\//,
   ],
   ["Docs site", /^apps\/game-docs\//],
   ["Infrastructure and deploys", /^(deploy|\.github)\//],

@@ -13,9 +13,9 @@ import {
   BiomeType,
   deepSites,
   getHexesWithinRadius,
-  RESOURCE_PRECISION,
   StructureType,
   TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { applySpireDiscovery, SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
@@ -249,7 +249,7 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
 const siteId = (key: (typeof deepSites)[number]["key"]): bigint =>
   BigInt(800 + deepSites.find((site) => site.key === key)!.id);
 
-const scaled = (amount: number): bigint => BigInt(amount) * BigInt(RESOURCE_PRECISION);
+const scaled = (amount: number): bigint => BigInt(amount) * RESOURCE_PRECISION_BIGINT;
 
 const seasonOneDeepRules = (): NativeRows["DeepRules"] => {
   const deep = frontierSeasonOnePreset.deep;

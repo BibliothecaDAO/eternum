@@ -87,7 +87,6 @@ const activeFrame: ActiveGpuBackendFrame = {
 };
 let hasActiveFrame = false;
 let isPageVisibilityListenerInstalled = false;
-let compiledRenderPipelineCount = 0;
 let gpuBackendAttributionEnabled = false;
 const spikeDigest = { count: 0, maxDurationMs: 0, windowStartedAt: 0, worstReport: "" };
 
@@ -107,10 +106,6 @@ function digestSpikeFrame(durationMs: number, report: string, now: number): void
   spikeDigest.count = 0;
   spikeDigest.maxDurationMs = 0;
   spikeDigest.worstReport = "";
-}
-
-export function getCompiledRenderPipelineCount(): number {
-  return compiledRenderPipelineCount;
 }
 
 export function startGpuBackendFrame(options?: StartGpuBackendFrameOptions): void {
@@ -230,10 +225,6 @@ export function instrumentGpuBackendHotPaths(
       const result = (original as (...fnArgs: unknown[]) => unknown).apply(this, args);
       const endedAt = now();
       const elapsedMs = endedAt - startedAt;
-
-      if (name === "createRenderPipeline") {
-        compiledRenderPipelineCount += 1;
-      }
 
       addHotPathSample(hotPathStats, name, elapsedMs);
       if (COMPILE_HOT_PATHS.includes(name)) {

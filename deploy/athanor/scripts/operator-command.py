@@ -4,11 +4,10 @@ import os
 from pathlib import Path
 import sys
 import shard
-import season
 import teardown
 from operator_token import operator_environment
 
-COMMANDS = {"deploy": "deploy.py", "teardown": "teardown.py", "season": "season.py"}
+COMMANDS = {"deploy": "deploy.py", "teardown": "teardown.py"}
 
 
 def run(command, arguments):
@@ -16,13 +15,11 @@ def run(command, arguments):
         raise ValueError("Use a listed shard command")
     if command == "teardown":
         teardown.parse_arguments(arguments)
-    if command == "season":
-        season.parse_arguments(arguments)
     executable = str(Path(__file__).with_name(COMMANDS[command]))
     os.execve(sys.executable, [sys.executable, executable, *arguments], {**os.environ, **operator_environment()})
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 3:
-        raise SystemExit("Usage: python3 deploy/athanor/scripts/operator-command.py deploy|teardown|season ARGUMENTS")
+        raise SystemExit("Usage: python3 deploy/athanor/scripts/operator-command.py deploy|teardown ARGUMENTS")
     run(sys.argv[1], sys.argv[2:])

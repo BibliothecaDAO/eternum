@@ -1,3 +1,4 @@
+import { chunkKeyOf, parseChunkKey } from "../utils/chunk-geometry";
 import { deriveDirectionalPrefetchChunkKeys } from "./worldmap-directional-prefetch-policy";
 
 interface WarpTravelDirectionalPrefetchAnchor {
@@ -20,18 +21,13 @@ interface ResolveWarpTravelDirectionalPrefetchPlanInput {
   getRenderAreaKeyForChunk: (chunkKey: string) => string;
 }
 
-function parseChunkKey(chunkKey: string): { row: number; col: number } {
-  const [row, col] = chunkKey.split(",").map(Number);
-  return { row, col };
-}
-
 function resolveBoundaryPrefetchChunkKey(input: ResolveWarpTravelDirectionalPrefetchPlanInput): string | null {
   const { anchor, areaBoundaryLookaheadStrides, chunkSize, currentChunk, projectionSuperAreaStrides } = input;
   if (!anchor || !areaBoundaryLookaheadStrides || !projectionSuperAreaStrides) {
     return null;
   }
 
-  const { row, col } = parseChunkKey(currentChunk);
+  const { startRow: row, startCol: col } = parseChunkKey(currentChunk);
   const strideIndex = anchor.movementAxis === "x" ? col / chunkSize : row / chunkSize;
   if (!Number.isFinite(strideIndex)) {
     return null;
@@ -51,7 +47,7 @@ function resolveBoundaryPrefetchChunkKey(input: ResolveWarpTravelDirectionalPref
     anchor.movementSign > 0 ? areaStartIndex + projectionSuperAreaStrides : areaStartIndex - projectionSuperAreaStrides;
   const boundaryRow = anchor.movementAxis === "z" ? boundaryStrideIndex * chunkSize : row;
   const boundaryCol = anchor.movementAxis === "x" ? boundaryStrideIndex * chunkSize : col;
-  return `${boundaryRow},${boundaryCol}`;
+  return chunkKeyOf(boundaryRow, boundaryCol);
 }
 
 function appendFetchPrefetchTarget(
@@ -106,7 +102,7 @@ export function resolveWarpTravelDirectionalPrefetchPlan(input: ResolveWarpTrave
   const desiredAreaKeys: string[] = [];
   const nextPrefetchedAhead = [...input.prefetchedAhead];
   const chunkKeysToEnqueue: string[] = [];
-  const { row: forwardRow, col: forwardCol } = parseChunkKey(input.anchor.forwardChunkKey);
+  const { startRow: forwardRow, startCol: forwardCol } = parseChunkKey(input.anchor.forwardChunkKey);
   const presentationChunkKeysToPrewarm: string[] = [];
 
   for (let forwardStride = 0; forwardStride <= input.forwardDepthStrides; forwardStride += 1) {
@@ -118,7 +114,7 @@ export function resolveWarpTravelDirectionalPrefetchPlan(input: ResolveWarpTrave
       input.anchor.movementAxis === "x"
         ? forwardCol + forwardStride * input.anchor.movementSign * input.chunkSize
         : forwardCol;
-    const chunkKey = `${row},${col}`;
+    const chunkKey = chunkKeyOf(row, col);
     if (!input.pinnedChunkKeys.has(chunkKey) && chunkKey !== input.currentChunk) {
       presentationChunkKeysToPrewarm.push(chunkKey);
     }

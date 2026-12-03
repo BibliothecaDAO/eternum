@@ -3,13 +3,12 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { RELIC_KINDS, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { relicSeconds, type ArmyRelic } from "@/ui/features/frontier/relics/relic-catalog";
 import { armyRelicRank, type ArmyRelicLoadout } from "@bibliothecadao/eternum";
-import { StructureType } from "@bibliothecadao/types";
+import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { siteAt } from "./after-battle-scenario";
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
-const PRECISION = 1_000_000_000n;
 const ARMY = BigInt(SPIRE_ARMY);
 const CARRIED: ArmyRelicLoadout = {
   blade: 2,
@@ -38,7 +37,7 @@ export const relicsScenario = (): LabScenario => {
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: ARMY });
   const ruinTile = besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!);
   store.applyFacts([
-    ...siteAt(store, ruinTile, { ...army.troops, count: 10_000n * PRECISION }, StructureType.Ruin),
+    ...siteAt(store, ruinTile, { ...army.troops, count: 10_000n * RESOURCE_PRECISION_BIGINT }, StructureType.Ruin),
     { model: "RuinRelic", key: "0x1abf0", value: { game_id: 1, entity_id: SITE, kind: "Blade", rank: 2 } },
     ...seedArmyRelics(startsAt),
   ] as never);

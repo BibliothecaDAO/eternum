@@ -1,3 +1,5 @@
+import { chunkKeyOf, readChunkKey } from "../utils/chunk-geometry";
+
 interface ChunkRenderSize {
   width: number;
   height: number;
@@ -7,15 +9,6 @@ interface RenderOverlapChunkKeysInput {
   centerChunkKey: string;
   renderSize: ChunkRenderSize;
   chunkSize: number;
-}
-
-function parseChunkKey(chunkKey: string): { startRow: number; startCol: number } | null {
-  const [startRow, startCol] = chunkKey.split(",").map(Number);
-  if (!Number.isFinite(startRow) || !Number.isFinite(startCol)) {
-    return null;
-  }
-
-  return { startRow, startCol };
 }
 
 function normalizeDimension(value: number): number {
@@ -45,7 +38,7 @@ export function getRenderOverlapStrideRadius(renderDimension: number, chunkSize:
  * Includes the center chunk key.
  */
 export function getRenderOverlapChunkKeys(input: RenderOverlapChunkKeysInput): string[] {
-  const center = parseChunkKey(input.centerChunkKey);
+  const center = readChunkKey(input.centerChunkKey);
   if (!center) {
     return [];
   }
@@ -59,7 +52,7 @@ export function getRenderOverlapChunkKeys(input: RenderOverlapChunkKeysInput): s
     for (let colOffset = -colRadius; colOffset <= colRadius; colOffset += 1) {
       const startRow = center.startRow + rowOffset * stride;
       const startCol = center.startCol + colOffset * stride;
-      chunkKeys.push(`${startRow},${startCol}`);
+      chunkKeys.push(chunkKeyOf(startRow, startCol));
     }
   }
 

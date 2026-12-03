@@ -11,7 +11,6 @@ import {
   evmPaymentRail,
   isAllowedEvmPaymentChain,
   isAllowedSolanaPaymentCluster,
-  isTestLords,
   isTestnetEvmPaymentChain,
   isTestnetSolanaPaymentCluster,
   ledgerDeploymentBlock,
@@ -37,7 +36,6 @@ describe("environment address books", () => {
       BigInt(LORDS[ChainId.SN_MAIN]!.address),
     );
     expect(valuePlaneAddress("lords", "staging")).toBe(dev.lords);
-    expect(isTestLords(valuePlaneAddress("lords", "staging"))).toBe(true);
   });
 
   it.each(["ledger", "mmrToken", "lootChests", "cosmetics"] as const)(
@@ -90,21 +88,7 @@ it("names a deployment block only for a published ledger and refuses undeployed 
   }
 });
 
-describe("test LORDS", () => {
-  it("is any token but Starknet's LORDS, however its address is written", () => {
-    expect(isTestLords(dev.lords)).toBe(true);
-    expect(
-      isTestLords(
-        "0x124aeb495b947201f5fac96fd1138e326ad86195b98df6dec9009158a533b49",
-      ),
-    ).toBe(false);
-    expect(
-      isTestLords(
-        "0x0124AEB495B947201F5FAC96FD1138E326AD86195B98DF6DEC9009158A533B49",
-      ),
-    ).toBe(false);
-  });
-
+describe("race rewards", () => {
   it("names no race rewards beside a ledger no environment book holds", () => {
     expect(() => raceRewardsBeside("0x1")).toThrow(
       "No race rewards address is written beside the ledger 0x1",

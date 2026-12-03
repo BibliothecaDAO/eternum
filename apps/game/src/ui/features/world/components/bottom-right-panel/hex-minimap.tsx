@@ -24,7 +24,7 @@ import {
   isTileOccupierStructure,
   Position,
 } from "@bibliothecadao/eternum";
-import { HexPosition, TileOccupier, type StructureNamingMode } from "@bibliothecadao/types";
+import { HexPosition, TileOccupier, type GameModeName } from "@bibliothecadao/types";
 import {
   useCallback,
   useEffect,
@@ -240,7 +240,7 @@ const SITE_MEANINGS: Partial<Record<number, MinimapMarker["name"]>> = {
 const resolveTileMarker = (
   tile: MinimapTile,
   markers: ReadonlyMap<string, MinimapMarker>,
-  mode: StructureNamingMode,
+  mode: GameModeName,
 ): MinimapMarker | null => {
   const type = tile.occupier_type ?? 0;
   if (!hasTileOccupier(type)) return markers.get(gateMarkerKey(tile.col, tile.row)) ?? null;

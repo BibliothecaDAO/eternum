@@ -5,3 +5,4 @@ export const findResourceById = (value: number) => {
 };
 
 export const RESOURCE_PRECISION = 1_000_000_000;
+export const RESOURCE_PRECISION_BIGINT = BigInt(RESOURCE_PRECISION);

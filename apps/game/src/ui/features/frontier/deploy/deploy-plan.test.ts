@@ -1,6 +1,6 @@
 import { seedScouts } from "@/testing/frontier/scouts-scenario";
 import { computeExploreFoodCosts, setBlockTimestampSource, spawnRing } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, TroopTier, TroopType } from "@bibliothecadao/types";
+import { TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { frontierDay } from "./deploy-fixture";
 import {
@@ -84,7 +84,7 @@ describe("Frontier's deploy", () => {
       {
         model: "ResourceBalance",
         key: "0x8",
-        value: { game_id: 1, entity_id: 7, resource_type: 26, balance: String(2_970n * BigInt(RESOURCE_PRECISION)) },
+        value: { game_id: 1, entity_id: 7, resource_type: 26, balance: String(2_970n * RESOURCE_PRECISION_BIGINT) },
       },
     ] as never);
     const plan = planOf(store, row)!;
@@ -94,7 +94,7 @@ describe("Frontier's deploy", () => {
     expect([reveals, range.troopsMax, range.wheatMax, range.max]).toEqual([7, 2_970, 2_970, 2_775]);
     const left = plan.raise!.wheat - previewDeploy(plan, marchOn(bar, 0), range.max).wheatCost;
     const perReveal = (troops: number) =>
-      computeExploreFoodCosts({ category: TroopType.Knight, count: BigInt(troops) * BigInt(RESOURCE_PRECISION) })
+      computeExploreFoodCosts({ category: TroopType.Knight, count: BigInt(troops) * RESOURCE_PRECISION_BIGINT })
         .wheatPayAmount;
     expect(left).toBe(390);
     expect(left).toBeGreaterThanOrEqual(perReveal(range.max) * reveals);

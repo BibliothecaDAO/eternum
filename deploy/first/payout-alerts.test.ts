@@ -1,12 +1,12 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as processTools from "./process";
 import { ALERT_WEBHOOK_RECORD, payoutAlertSteps } from "./payout-alerts";
 import { PrivateStore } from "./private-store";
 import { runSteps } from "./run";
-import { environments, type Environment } from "./settings";
+import { environments, root, type Environment } from "./settings";
 import type { Deployment } from "./main";
 
 // A deliberately fake address; it never leaves the mocked transport.
@@ -39,7 +39,7 @@ test("dev sends no alerts, so its setup has no alert step", () => {
   expect(payoutAlertSteps(deployment("dev", webhook))).toEqual([]);
 });
 
-test("production checks the box with the webhook on standard input only", async () => {
+test("production checks the box through the co-signer's installer, with the webhook on standard input only", async () => {
   const box = boxAnswers("installed");
   const [step] = payoutAlertSteps(deployment("production", webhook));
   expect(await step!.inspect()).toMatchObject({ done: true });
@@ -47,8 +47,8 @@ test("production checks the box with the webhook on standard input only", async 
   expect(call.input).toBe(webhook);
   expect(call.argv.join(" ")).not.toContain("fixture-webhook-token");
   expect(call.argv).toContain(environments.production.box);
-  expect(call.argv.at(-1)).toStartWith("sudo -n python3 -c ");
-  expect(call.argv.at(-1)).toEndWith(" inspect");
+  const installer = readFileSync(join(root, "deploy/athanor/cosigner/install.sh"), "utf8");
+  expect(call.argv.at(-1)).toBe(`bash -c ${processTools.shell(installer)} install.sh alerts inspect`);
 });
 
 test("setup waits for the co-signer and its current checkout, then installs once and confirms", async () => {

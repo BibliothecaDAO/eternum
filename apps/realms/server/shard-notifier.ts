@@ -36,6 +36,7 @@ import {
   type RestingActor,
   type RestWatch,
 } from "./army-rest";
+import { readHerald } from "./herald-read";
 import { followDeepSites } from "./deep-site-stream";
 import { ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
 import { readReleaseCatalogue, type ReleaseCatalogue } from "./game-facts";
@@ -142,7 +143,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
   }
 
   private async prepareDayOpens(env: IdentityEnv, shard: Required<WatchedShard>): Promise<number | null> {
-    const directory = await readShard<HeraldGameDirectory>(shard.url, "/games");
+    const directory = await readHerald<HeraldGameDirectory>(shard.url, "/games", fetch, SHARD_TIMEOUT_MS);
     if (BigInt(directory.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} changed chain`);
     await this.syncSiteStreams(shard, directory);
     await this.forgetPastPreparations();
@@ -170,7 +171,7 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
 
   private async withWorldAddress(shard: WatchedShard): Promise<Required<WatchedShard>> {
     if (shard.worldAddress) return shard as Required<WatchedShard>;
-    const manifest = await readShard<ShardManifest>(shard.url, "/manifest");
+    const manifest = await readHerald<ShardManifest>(shard.url, "/manifest", fetch, SHARD_TIMEOUT_MS);
     if (BigInt(manifest.chainId) !== BigInt(shard.chainId)) throw new Error(`${shard.url} changed chain`);
     const worldAddress = manifest.contracts.games;
     if (!worldAddress) throw new Error(`${shard.url} names no Games contract`);
@@ -183,9 +184,11 @@ export class ShardNotifier extends DurableObject<Record<string, unknown>> {
   private async readStories(env: IdentityEnv, shard: Required<WatchedShard>): Promise<boolean> {
     const cursor = await this.ctx.storage.get<string>("cursor");
     // A new notifier starts at the shard's head: it alerts on what happens from now on, never on old history.
-    const page = await readShard<HeraldStoryHistoryPage>(
+    const page = await readHerald<HeraldStoryHistoryPage>(
       shard.url,
       cursor ? `/history/story-events?limit=${STORY_PAGE}&after=${cursor}` : "/history/story-events?limit=1",
+      fetch,
+      SHARD_TIMEOUT_MS,
     );
     if (BigInt(page.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} served chain ${page.chain}`);
     let entries: OutboxEntry[] = [];
@@ -623,7 +626,7 @@ const isDayOpen = (entry: OutboxEntry) => entry.envelope.notification.kind === "
 
 /** The Frontier games of this shard still running, by their notification target. */
 const runningFrontierGames = async (shard: WatchedShard): Promise<Set<string>> => {
-  const directory = await readShard<HeraldGameDirectory>(shard.url, "/games");
+  const directory = await readHerald<HeraldGameDirectory>(shard.url, "/games", fetch, SHARD_TIMEOUT_MS);
   if (BigInt(directory.chain) !== BigInt(shard.chainId)) throw new Error(`${shard.url} changed chain`);
   return new Set(
     directory.games
@@ -859,14 +862,8 @@ const wantsGameAlerts = (device: PushSubscriptionRow, now: number) =>
 type Game = HeraldGameDirectory["games"][number];
 
 const gameDirectory = async (url: string) => {
-  const directory = await readShard<HeraldGameDirectory>(url, "/games");
+  const directory = await readHerald<HeraldGameDirectory>(url, "/games", fetch, SHARD_TIMEOUT_MS);
   return new Map(directory.games.map((game) => [game.game_id, game]));
-};
-
-const readShard = async <T>(url: string, path: string): Promise<T> => {
-  const response = await fetch(`${url}${path}`, { signal: AbortSignal.timeout(SHARD_TIMEOUT_MS), redirect: "manual" });
-  if (!response.ok) throw new Error(`${url}${path} answered ${response.status}`);
-  return (await response.json()) as T;
 };
 
 const siteWatchKey = (watch: DeepSiteWatch) => `site-watch:${watch.gameId}:${watch.owner}:${watch.kind}:${watch.day}`;

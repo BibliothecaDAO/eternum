@@ -16,12 +16,6 @@ describe("runWorldmapRefreshRuntime", () => {
         events.push("hydrate");
         expect(suppressed.has("24,24:render")).toBe(true);
         return {
-          presentationRuntime: {
-            phaseDurations: {
-              structureAssetPrewarmMs: 1,
-              terrainPreparedMs: 3,
-            },
-          },
           preparedTerrain: { chunkKey: "24,24" },
           projectionSyncSucceeded: true,
         };
@@ -62,12 +56,6 @@ describe("runWorldmapRefreshRuntime", () => {
     const result = await runWorldmapRefreshRuntime({
       commitRefresh: vi.fn(async () => "skipped"),
       prepareChunk: vi.fn(async () => ({
-        presentationRuntime: {
-          phaseDurations: {
-            structureAssetPrewarmMs: 0,
-            terrainPreparedMs: 0,
-          },
-        },
         preparedTerrain: { chunkKey: "72,72" },
         projectionSyncSucceeded: false,
       })),

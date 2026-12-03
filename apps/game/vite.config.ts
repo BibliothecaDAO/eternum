@@ -1,5 +1,4 @@
 import svgr from "@svgr/rollup";
-import { sentryVitePlugin } from "@sentry/vite-plugin";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
 import path, { resolve } from "path";
@@ -29,19 +28,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
   const appEnv = loadEnv(mode, process.cwd(), "");
   const identity = appIdentity(isDevEnvironment(appEnv.VITE_PUBLIC_ENVIRONMENT));
   const enableAnalyzer = process.env.ANALYZE === "true";
-  const sentryAuthToken = process.env.SENTRY_AUTH_TOKEN;
-  const sentryOrg = process.env.SENTRY_ORG;
-  const sentryProject = process.env.SENTRY_PROJECT;
-  const sentryUploadEnabled = isBuild && Boolean(sentryAuthToken && sentryOrg && sentryProject);
   const rendererViteAliases = resolveRendererViteAliases();
-  const sentryRelease =
-    process.env.SENTRY_RELEASE ||
-    process.env.VERCEL_GIT_COMMIT_SHA ||
-    process.env.GITHUB_SHA ||
-    appEnv.VITE_PUBLIC_SENTRY_RELEASE ||
-    process.env.VITE_PUBLIC_GAME_VERSION ||
-    undefined;
-
   const plugins = [
     llmTxtPlugin(),
     refuseRetiredVariables(),
@@ -115,21 +102,6 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
         },
       }) as any,
     );
-
-    if (sentryUploadEnabled) {
-      plugins.push(
-        sentryVitePlugin({
-          authToken: sentryAuthToken!,
-          org: sentryOrg!,
-          project: sentryProject!,
-          release: sentryRelease,
-          sourcemaps: {
-            assets: "./dist/**",
-            filesToDeleteAfterUpload: ["./dist/**/*.map"],
-          },
-        }),
-      );
-    }
   }
 
   if (enableAnalyzer) {
@@ -190,7 +162,7 @@ export default defineConfig(({ command, mode }: ConfigEnv): UserConfig => {
     },
     build: {
       target: "esnext",
-      sourcemap: sentryUploadEnabled ? "hidden" : true,
+      sourcemap: true,
       chunkSizeWarningLimit: 5000,
       rollupOptions: {
         input: {

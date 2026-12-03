@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { deepSites, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { deepSites, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { encodeNativeCommand } from "@bibliothecadao/provider";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nativeBindings } from "@/runtime/world/native-bindings";
@@ -48,7 +48,7 @@ it("seats the whole army in an open slot of an ally's altar, then withdraws part
   expect(chain.get("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) })).toBeUndefined();
 
   const ally = [...chain.inGame("ExplorerTroops", 1)][0]!;
-  const withdrawn = 100n * BigInt(RESOURCE_PRECISION);
+  const withdrawn = 100n * RESOURCE_PRECISION_BIGINT;
   chain.applyFacts(send(game, chain, OPEN_SLOT, army(ally.explorer_id), withdrawn) as never);
 
   expect(chain.require("Guard", seat).troops.count).toBe(spire.troops.count - withdrawn);

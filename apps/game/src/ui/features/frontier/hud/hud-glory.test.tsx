@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayAtIndex, readExpeditionRules } from "@bibliothecadao/eternum";
 import { ownRaceGlory, readRaceBoard, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { deepSites, formatShort, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { wire } from "@/testing/frontier/facts";
 import { raceScenario } from "@/testing/frontier/race-scenario";
 import { HUD_GLORY_WORDS, SEASON } from "@/ui/design-system/kit/words";
@@ -20,7 +20,6 @@ vi.mock("@/ui/features/event-feed/quick-feed", () => ({
 const GAME_ID = 1;
 const OWN_HOME = 7n;
 const ALLY_HOME = 9n;
-const UNIT = BigInt(RESOURCE_PRECISION);
 
 function siteIdOf(key: (typeof deepSites)[number]["key"]): bigint {
   return BigInt(800 + deepSites.find((site) => site.key === key)!.id);
@@ -94,7 +93,7 @@ function setConfirmedGlory(store: NativeFactStore, wholeGlory: number) {
     {
       model: "RaceMember",
       key: store.wireKeyOf("RaceMember", member)!,
-      value: wire({ ...member, glory: BigInt(wholeGlory) * UNIT }),
+      value: wire({ ...member, glory: BigInt(wholeGlory) * RESOURCE_PRECISION_BIGINT }),
     },
   ] as never);
 }
@@ -105,7 +104,7 @@ describe("HUD Glory reader", () => {
     const { store, startsAt } = scenario;
     const altar = siteIdOf("altar");
     clearAltarGuards(store);
-    setGuard(store, altar, 0, OWN_HOME, 500n * UNIT, "a");
+    setGuard(store, altar, 0, OWN_HOME, 500n * RESOURCE_PRECISION_BIGINT, "a");
 
     const interval = Number(store.require("SliceRules", { game_id: GAME_ID }).tick_config.armies_tick_in_seconds);
     const board = readRaceBoard(store, GAME_ID, OWN_HOME);
@@ -148,12 +147,12 @@ describe("HUD Glory reader", () => {
     claimSiteWithoutGuards(store, foundation);
     claimSiteWithoutGuards(store, core);
     claimSiteWithoutGuards(store, mine);
-    setGuard(store, core, 0, OWN_HOME, 300n * UNIT, "10");
-    setGuard(store, mine, 0, OWN_HOME, 300n * UNIT, "11");
+    setGuard(store, core, 0, OWN_HOME, 300n * RESOURCE_PRECISION_BIGINT, "10");
+    setGuard(store, mine, 0, OWN_HOME, 300n * RESOURCE_PRECISION_BIGINT, "11");
     expect(readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt)).toBe(0);
 
-    setGuard(store, foundation, 0, OWN_HOME, 100n * UNIT + loss, "12");
-    setGuard(store, foundation, 1, ALLY_HOME, 300n * UNIT + loss, "13");
+    setGuard(store, foundation, 0, OWN_HOME, 100n * RESOURCE_PRECISION_BIGINT + loss, "12");
+    setGuard(store, foundation, 1, ALLY_HOME, 300n * RESOURCE_PRECISION_BIGINT + loss, "13");
     const pay = deepSitesInLab(store, startsAt, GAME_ID).find((site) => site.id === foundation)!.buildingPay;
     const rate = readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt);
     expect(rate).toBeCloseTo(pay * 0.25 * (60 / interval), 6);
@@ -169,7 +168,7 @@ describe("HUD Glory reader", () => {
     setGuard(store, altar, 0, OWN_HOME, loss, "20");
     expect(readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt)).toBe(0);
 
-    setGuard(store, altar, 0, OWN_HOME, 1000n * UNIT, "21");
+    setGuard(store, altar, 0, OWN_HOME, 1000n * RESOURCE_PRECISION_BIGINT, "21");
     expect(readActiveGloryPerMinute(store, GAME_ID, OWN_HOME, startsAt)).toBeGreaterThan(0);
 
     const calendar = readExpeditionRules(store, GAME_ID)!;
@@ -178,7 +177,7 @@ describe("HUD Glory reader", () => {
 
     const finished = raceScenario(true);
     clearAltarGuards(finished.store);
-    setGuard(finished.store, altar, 0, OWN_HOME, 1000n * UNIT, "22");
+    setGuard(finished.store, altar, 0, OWN_HOME, 1000n * RESOURCE_PRECISION_BIGINT, "22");
     expect(readActiveGloryPerMinute(finished.store, GAME_ID, OWN_HOME, finished.startsAt)).toBe(0);
   });
 
@@ -193,7 +192,7 @@ describe("HUD Glory reader", () => {
     expect(showHudGlory(idleZero)).toBe(false);
 
     clearAltarGuards(store);
-    setGuard(store, siteIdOf("altar"), 0, OWN_HOME, 500n * UNIT, "30");
+    setGuard(store, siteIdOf("altar"), 0, OWN_HOME, 500n * RESOURCE_PRECISION_BIGINT, "30");
     const earningZero = readHudGlory(race, store, GAME_ID, OWN_HOME, startsAt)!;
     expect(earningZero.glory).toBe(0);
     expect(earningZero.active).toBe(true);

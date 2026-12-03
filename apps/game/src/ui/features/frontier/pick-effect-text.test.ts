@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
+import { TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import release from "../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 import { readPickEffectBase } from "./pick-effect-text";
@@ -44,7 +44,7 @@ describe("an army's effect figures", () => {
         value: {
           ...release.definition.economy.deep.Some,
           game_id: 1,
-          loss_per_tick: String(350n * BigInt(RESOURCE_PRECISION)),
+          loss_per_tick: String(350n * RESOURCE_PRECISION_BIGINT),
         },
       },
     ] as never);

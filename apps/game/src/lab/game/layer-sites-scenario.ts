@@ -1,5 +1,12 @@
 import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
-import { BiomeType, getHexesWithinRadius, getNeighborHexes, StructureType, TileOccupier } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  getHexesWithinRadius,
+  getNeighborHexes,
+  StructureType,
+  TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { wire, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
@@ -7,7 +14,7 @@ import { armyProgress, revealedTile } from "../../testing/frontier/spire-scenari
 import { layerBiomeAt, type PersonalLayer } from "@/three/terrain/layer-biomes";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 
-const GUARD_COUNT = 2_000n * 1_000_000_000n;
+const GUARD_COUNT = 2_000n * RESOURCE_PRECISION_BIGINT;
 const DEPTHS = [0, 1, 2] as const;
 const SITES = [
   { category: StructureType.Rift, occupier: TileOccupier.Rift },

@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { BiomeType, BuildingType, CapacityConfig, TickIds, TroopType } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  BuildingType,
+  CapacityConfig,
+  TickIds,
+  TroopType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { hash } from "starknet";
 import { NativeFactStore } from "../client/native-fact-store";
 import { ClientConfigManager } from "./config-manager";
@@ -51,9 +58,9 @@ describe("native immutable configuration", () => {
         game_id: 54,
         resource_type: resource,
         simple_output: 0n,
-        complex_output: isRelic(resource) ? 0n : 1_000_000_000n,
+        complex_output: isRelic(resource) ? 0n : RESOURCE_PRECISION_BIGINT,
         simple_inputs: [],
-        complex_inputs: isRelic(resource) ? [] : [{ resource_type: 1, amount: 1_000_000_000n }],
+        complex_inputs: isRelic(resource) ? [] : [{ resource_type: 1, amount: RESOURCE_PRECISION_BIGINT }],
       });
     for (let category = 1; category <= 40; category++)
       write("BuildingRule", [54, category], {

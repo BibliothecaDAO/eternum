@@ -31,7 +31,7 @@ PRIVATE_NODE_RPC_URL = "http://madara:9944/rpc/v0_10_2"
 
 
 def validate_runtime_configuration(config):
-    block_time = config.get("block_time", "2s")
+    block_time = config.get("block_time")
     if not isinstance(block_time, str) or not re.fullmatch(r"[1-9][0-9]*s", block_time):
         raise ValueError("block_time must be a positive whole number of seconds")
     bound = config.get("l2_gas_bound")
@@ -211,7 +211,7 @@ def initialize_shard_identity(config, directory, deployer_address):
     # The initialized shard owns identity and cadence; the template is shared by environments.
     template = re.sub(r"^(chain_id|sequencer_address|block_time):.*\n?", "", template, flags=re.MULTILINE)
     (directory / "chain-config.yaml").write_text(
-        template + f'\nblock_time: "{config.get("block_time", "2s")}"\n'
+        template + f'\nblock_time: "{config["block_time"]}"\n'
         + f'chain_id: "{config["chain_id"]}"\nsequencer_address: "{deployer_address}"\n'
     )
 

@@ -51,7 +51,7 @@ class DeployTest(unittest.TestCase):
         ])
 
     def test_the_package_environment_carries_the_deployment_inputs(self):
-        inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "player_capacity": 96,
+        inputs = {"shard_name": "realms-staging-d", "chain_id": "REALMS_STAGING_D", "player_capacity": 96, "block_time": "2s",
                   "guardian_url": "https://staging.test/api/guardian",
                   "public_rpc_url": "https://rpc.staging.test/rpc/v0_10_2",
                   "public_herald_url": "https://herald.staging.test", "l2_gas_bound": "0x47868c00"}
@@ -60,6 +60,9 @@ class DeployTest(unittest.TestCase):
         self.assertIn("BLOCK_TIME=2s\n", rendered)
         dev = deploy.render_environment({**inputs, "block_time": "1s"}, "")
         self.assertIn("BLOCK_TIME=1s\n", dev)
+        without = {key: value for key, value in inputs.items() if key != "block_time"}
+        with self.assertRaises(KeyError):
+            deploy.render_environment(without, "")
         self.assertIn("CHAIN_ID=REALMS_STAGING_D\n", rendered)
         self.assertNotIn("NODE_MEMORY", rendered)
         self.assertNotIn("HERALD_MEMORY", rendered)

@@ -11,7 +11,7 @@ import {
   type NativeFactStore,
   type RaceBoard,
 } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { useAspectBoard } from "../aspect/aspect-page";
 import { readDeepSitePays } from "../deep/deep-site-faces";
 import { useFrontierRealm } from "../frontier-home";
@@ -67,7 +67,7 @@ export function readActiveGloryPerMinute(
   for (const site of map.sites) {
     if (!site.settled || site.buildingPay <= 0 || site.garrisons.length === 0) continue;
     if (!readDeepSitePays(store, gameId, site.kind)?.includes("glory")) continue;
-    const pool = BigInt(site.buildingPay) * BigInt(RESOURCE_PRECISION);
+    const pool = BigInt(site.buildingPay) * RESOURCE_PRECISION_BIGINT;
     scaledPerMin += activeDeepSitePayPerMinute(store, gameId, site, home, pool, timestamp);
   }
   return gloryAmount(scaledPerMin);

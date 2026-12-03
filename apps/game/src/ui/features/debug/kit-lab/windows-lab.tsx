@@ -19,7 +19,14 @@ import { HelpModal } from "@/ui/features/military/components/help-modal";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
 import { createGameViews, type GameClient, structureMapPosition } from "@bibliothecadao/eternum";
 import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ActorType, BuildingType, ResourcesIds, StructureType, TileOccupier } from "@bibliothecadao/types";
+import {
+  ActorType,
+  BuildingType,
+  ResourcesIds,
+  StructureType,
+  TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
@@ -86,8 +93,8 @@ const automatedRecipes = () =>
       resource_type: Number(resource),
       simple_output: 0n,
       simple_inputs: [],
-      complex_output: 1_000_000_000n,
-      complex_inputs: inputs!.map((input) => ({ resource_type: input, amount: 1_000_000_000n })),
+      complex_output: RESOURCE_PRECISION_BIGINT,
+      complex_inputs: inputs!.map((input) => ({ resource_type: input, amount: RESOURCE_PRECISION_BIGINT })),
     },
   }));
 
@@ -109,7 +116,12 @@ const armyRelics = (): unknown[] => [
   ...ARMY_RELICS.map((resource) => ({
     model: "ResourceBalance",
     key: `0x9c${resource}`,
-    value: { game_id: 1, entity_id: LAB_ARMY_ID, resource_type: resource, balance: String(2n * 1_000_000_000n) },
+    value: {
+      game_id: 1,
+      entity_id: LAB_ARMY_ID,
+      resource_type: resource,
+      balance: String(2n * RESOURCE_PRECISION_BIGINT),
+    },
   })),
   ...release.definition.resources.resources
     .filter((rule) => ARMY_RELICS.includes(rule.resource_type))
@@ -171,7 +183,12 @@ const secondArmyAndRelics = (store: NativeFactStore): unknown[] => {
     ...ARMY_ONLY_RELICS.map((resource) => ({
       model: "ResourceBalance",
       key: `0x9e${resource}`,
-      value: { game_id: 1, entity_id: LAB_ARMY_ID, resource_type: resource, balance: String(3n * 1_000_000_000n) },
+      value: {
+        game_id: 1,
+        entity_id: LAB_ARMY_ID,
+        resource_type: resource,
+        balance: String(3n * RESOURCE_PRECISION_BIGINT),
+      },
     })),
     ...release.definition.resources.resources
       .filter((rule) => ARMY_ONLY_RELICS.includes(rule.resource_type))

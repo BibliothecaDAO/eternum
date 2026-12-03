@@ -29,7 +29,7 @@ import { NotFoundPage } from "../not-found";
 import { CodeStep } from "../sign-in/code-step";
 import { ProfileStep } from "../sign-in/profile-step";
 import { StartStep } from "../sign-in/start-step";
-import { useNowSeconds } from "../use-now";
+import { useWallClockSeconds } from "../use-now";
 import {
   LAB_CHAIN,
   LAB_DOORWAYS,
@@ -150,7 +150,7 @@ const LAB_FRONTIER = { mode: "frontier", day_index: 5 } as const;
 /** The doorway into Frontier at one of its holds (/lab/app/<screen>/doorway/<state>), as entering a game draws it. */
 export const LabDoorway = () => {
   const { state } = useParams();
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   const doorway = state && Object.hasOwn(LAB_DOORWAYS, state) ? LAB_DOORWAYS[state as keyof typeof LAB_DOORWAYS] : null;
   if (!doorway) return <NotFoundPage />;
   return (

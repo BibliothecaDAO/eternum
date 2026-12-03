@@ -1,4 +1,5 @@
 import { getRenderFetchBoundsForChunk } from "./worldmap-chunk-bounds";
+import { readChunkKey } from "../utils/chunk-geometry";
 
 interface ChunkSwitchDecisionInput {
   projectionSyncSucceeded: boolean;
@@ -427,12 +428,7 @@ export function shouldForceChunkRefreshForZoomDistanceChange(input: ZoomRefreshD
  * intersect the active render bounds and the scene is stable.
  */
 export function shouldRequestTileRefreshForStructureBoundsChange(input: StructureBoundsRefreshInput): boolean {
-  if (input.currentChunk === "null" || input.isChunkTransitioning) {
-    return false;
-  }
-
-  const [startRow, startCol] = input.currentChunk.split(",").map(Number);
-  if (!Number.isFinite(startRow) || !Number.isFinite(startCol)) {
+  if (input.isChunkTransitioning || readChunkKey(input.currentChunk) === null) {
     return false;
   }
 

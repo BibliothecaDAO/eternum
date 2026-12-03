@@ -5,7 +5,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { type BuildingType, getProducedResource, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { type BuildingType, getProducedResource, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
@@ -153,8 +153,8 @@ export const installLabGame = (
         game_id: 1,
         level,
         costs: [
-          { resource_type: ResourcesIds.Labor, amount: String(BigInt(level * 3_000) * BigInt(RESOURCE_PRECISION)) },
-          { resource_type: ResourcesIds.Wheat, amount: String(BigInt(level * 2_000) * BigInt(RESOURCE_PRECISION)) },
+          { resource_type: ResourcesIds.Labor, amount: String(BigInt(level * 3_000) * RESOURCE_PRECISION_BIGINT) },
+          { resource_type: ResourcesIds.Wheat, amount: String(BigInt(level * 2_000) * RESOURCE_PRECISION_BIGINT) },
         ],
       },
     })),

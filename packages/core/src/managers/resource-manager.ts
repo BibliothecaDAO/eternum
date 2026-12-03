@@ -7,7 +7,14 @@ import { BANE_MODELS, productionPercentAt, readBaneEffects } from "../client/vie
 import { SCOPE_INPUT_MODELS } from "../sync/model-manifest";
 import { productionOutput } from "../utils/production-output";
 import { isModeRuleEnabled } from "../utils/mode-rules";
-import { ID, ResourcesIds, RESOURCE_PRECISION, StructureType, type Resource } from "@bibliothecadao/types";
+import {
+  ID,
+  ResourcesIds,
+  RESOURCE_PRECISION,
+  StructureType,
+  type Resource,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import type { NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { divideByPrecision, gramToKg } from "../utils/utils";
@@ -229,7 +236,7 @@ export class ResourceManager {
           ];
     const cap = caps[level];
     if (cap === undefined) throw new Error(`Unknown castle level ${level}`);
-    return BigInt(cap) * BigInt(RESOURCE_PRECISION);
+    return BigInt(cap) * RESOURCE_PRECISION_BIGINT;
   }
 
   /**
@@ -252,7 +259,7 @@ export class ResourceManager {
         limits.empire_deployment_cap,
       ][structure.base.level];
       if (cap === undefined) throw new Error(`Unknown castle level ${structure.base.level}`);
-      return BigInt(cap) * BigInt(board.troop_store_deploys) * BigInt(RESOURCE_PRECISION);
+      return BigInt(cap) * BigInt(board.troop_store_deploys) * RESOURCE_PRECISION_BIGINT;
     }
     const base = ResourceManager.castleStoreLimit(this.store, this.gameId, structure.base.level, resourceId)!;
     return (base * BigInt(10_000 + this.storerooms() * board.storage_step_bps)) / 10_000n;

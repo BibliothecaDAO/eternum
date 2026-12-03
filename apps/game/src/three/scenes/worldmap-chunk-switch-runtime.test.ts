@@ -28,7 +28,6 @@ describe("prepareWorldmapChunkSwitchRuntime", () => {
     expect(result.previousPinnedChunks).toEqual(["-24,24", "0,0"]);
     expect(result.surroundingChunks).toEqual(["0,24", "24,0"]);
     expect(prepareBounds).toHaveBeenCalledWith({
-      hasFiniteOldChunkCoordinates: false,
       oldChunkCoordinates: null,
       startCol: 24,
       startRow: 24,
@@ -83,10 +82,8 @@ describe("prepareWorldmapChunkSwitchRuntime", () => {
     });
 
     expect(result.oldChunk).toBe("24,48");
-    expect(result.hasFiniteOldChunkCoordinates).toBe(true);
     expect(result.oldChunkCoordinates).toEqual([24, 48]);
     expect(prepareBounds).toHaveBeenCalledWith({
-      hasFiniteOldChunkCoordinates: true,
       oldChunkCoordinates: [24, 48],
       startCol: 72,
       startRow: 72,

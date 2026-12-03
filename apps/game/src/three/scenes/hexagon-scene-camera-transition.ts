@@ -10,11 +10,6 @@ interface CameraTransitionFrameInput {
   markVisibilityDirty: () => void;
 }
 
-export interface CameraTransitionStartResult {
-  cancelledToken: number | null;
-  nextState: CameraTransitionState;
-}
-
 export function createCameraTransitionState(): CameraTransitionState {
   return {
     activeToken: null,
@@ -22,15 +17,9 @@ export function createCameraTransitionState(): CameraTransitionState {
   };
 }
 
-export function resolveCameraTransitionStart(state: CameraTransitionState): CameraTransitionStartResult {
+export function resolveCameraTransitionStart(state: CameraTransitionState): CameraTransitionState {
   const nextToken = state.nextToken + 1;
-  return {
-    cancelledToken: state.activeToken,
-    nextState: {
-      activeToken: nextToken,
-      nextToken,
-    },
-  };
+  return { activeToken: nextToken, nextToken };
 }
 
 export function resolveCameraTransitionCompletion(

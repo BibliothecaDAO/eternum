@@ -3250,6 +3250,7 @@ describe("shared links", () => {
       },
     };
   };
+  const minuteCron = () => settleShareInvites(shareWorldOf(env, fetchShard));
   const pastFirstWeek = (who: { realmsId: string }) =>
     env.DB.prepare(
       `UPDATE "user" SET "createdAt" = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-8 days') WHERE "realmsId" = ?`,
@@ -3328,31 +3329,33 @@ describe("shared links", () => {
       fragmentsEarned: 0,
     });
     friend.earn(FRIEND_GLORY - 1);
+    await minuteCron();
     expect((await sharer.tally()).activated).toBe(0);
     friend.earn(FRIEND_GLORY);
+    await minuteCron();
     expect(await sharer.tally()).toEqual({
       links: 1,
       posted: 1,
       visits: 1,
       joined: 1,
       activated: 1,
-      friendsPaid: 0,
-      fragmentsEarned: 0,
+      friendsPaid: 1,
+      fragmentsEarned: FRIEND_FRAGMENTS,
     });
   });
 
-  it("dates a join from the account's making, and counts Glory earned in the link's game however late it is first read", async () => {
+  it("dates a join from the account's making, and counts Glory earned in the link's game however late it is first settled", async () => {
     const sharer = await player("sharer-late-read");
     const friendBrowser = createBrowser();
     await visit(friendBrowser, await sharer.share(6));
     const friend = await player("friend-late-read", friendBrowser);
     friend.earn(200);
-    // Nobody reads the tally until three weeks later, past any window counted from the read.
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 21 * 24 * 3_600_000, shouldAdvanceTime: true });
     onTestFinished(() => {
       vi.useRealTimers();
     });
-    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1 });
     const row = await env.DB.prepare(
       `SELECT j."joined_at" AS "joinedAt", CAST(strftime('%s', u."createdAt") AS INTEGER) AS "madeAt"
        FROM "share_joins" j JOIN "user" u ON u."realmsId" = j."friend" WHERE j."friend" = ?`,
@@ -3362,9 +3365,8 @@ describe("shared links", () => {
     expect(row!.joinedAt).toBe(row!.madeAt);
   });
 
-  it("settles a join whose Herald stayed silent for weeks once it answers, and a sharer's read settles only their own", async () => {
+  it("settles a join whose Herald stayed silent for weeks once it answers, and a read of the tally or the friends settles nothing", async () => {
     const sharer = await player("sharer-silent-board");
-    const other = await player("sharer-other-reader");
     const friendBrowser = createBrowser();
     await visit(friendBrowser, await sharer.share(7));
     const friend = await player("friend-silent-board", friendBrowser);
@@ -3375,19 +3377,21 @@ describe("shared links", () => {
           .bind(friend.realmsId)
           .first<{ at: number | null }>()
       )?.at ?? null;
-    // Another sharer's read leaves this join for its own sharer's read.
-    await other.tally();
+    expect((await sharer.browser.request("/api/shares/friends")).status).toBe(200);
+    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 0 });
     expect(await activatedAt()).toBeNull();
 
     heralds.delete(raceUrl);
-    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 0, friendsPaid: 0, fragmentsEarned: 0 });
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 0 });
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 28 * 24 * 3_600_000, shouldAdvanceTime: true });
     onTestFinished(() => {
       vi.useRealTimers();
       publishRace();
     });
     publishRace();
-    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1, friendsPaid: 0, fragmentsEarned: 0 });
+    await minuteCron();
+    expect(await sharer.tally()).toMatchObject({ joined: 1, activated: 1 });
   });
 
   it("joins the account that signs in on a browser to the first link that browser opened, once", async () => {
@@ -3624,7 +3628,6 @@ describe("shared links", () => {
     await visit(browser, code);
     return player(name, browser);
   };
-  const minuteCron = () => settleShareInvites(shareWorldOf(env, fetchShard));
   const fragmentCredits = () =>
     relay.mock.calls
       .filter(([operation]) => operation === "creditFragments")
@@ -3668,6 +3671,8 @@ describe("shared links", () => {
     playing.earn(FRIEND_GLORY - 1);
     await minuteCron();
     reached.earn(120);
+    relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
+    await minuteCron();
     const friends = await sharer.browser.request("/api/shares/friends");
     expect(friends.status).toBe(200);
     expect(await friends.json()).toEqual({
@@ -3701,7 +3706,6 @@ describe("shared links", () => {
     for (let index = 0; index < 11; index++) friends.push(await joinBy(code, `payout-friend-${index}`));
     relay.mockClear();
     for (const friend of friends.slice(0, 9)) friend.earn(FRIEND_GLORY);
-    expect(await sharer.tally()).toMatchObject({ activated: 9, friendsPaid: 0, fragmentsEarned: 0 });
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 9, friendsPaid: 9, fragmentsEarned: 9 * FRIEND_FRAGMENTS });
     for (const friend of friends.slice(9)) friend.earn(150);
@@ -3845,9 +3849,8 @@ describe("shared links", () => {
     });
     relay.mockClear();
     relay.mockResolvedValueOnce(Response.json({ error: "fragment_credit_unavailable" }, { status: 503 }));
-    expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 2, fragmentsEarned: 200 });
     await minuteCron();
-    expect(await sharer.tally()).toMatchObject({ friendsPaid: 2, fragmentsEarned: 2 * FRIEND_FRAGMENTS });
+    expect(await sharer.tally()).toMatchObject({ activated: 3, friendsPaid: 2, fragmentsEarned: 2 * FRIEND_FRAGMENTS });
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ friendsPaid: 3, fragmentsEarned: 3 * FRIEND_FRAGMENTS });
     expect(fragmentCredits().map(({ id, gameId: paidIn }) => [id, paidIn])).toEqual([

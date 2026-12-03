@@ -16,7 +16,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
 import { REVERT_WORDS } from "@bibliothecadao/types";
 
-import { ActionNotAppliedError, untilAnswered, untilApplied, untilSettled } from "./action-outcome";
+import { ActionNotAppliedError, untilApplied, untilSettled } from "./action-outcome";
 
 const CHAIN_REASON = "stamina 4 < 20";
 const refusedFor = (reason: string) => ({
@@ -69,7 +69,6 @@ describe("a sent command's own outcome", () => {
 });
 
 describe("an action no answer came for", () => {
-  const noAnswer = () => Promise.reject(new TransactionNoAnswerError("0xabc"));
   const receipt = (status: "SUCCEEDED" | "REJECTED") => ({
     hash: "0xabc",
     block: 9,
@@ -79,31 +78,32 @@ describe("an action no answer came for", () => {
 
   it("stays unanswered, asking for its receipt by hash, until a receipt says it applied", async () => {
     vi.useFakeTimers();
-    const askReceipt = vi
-      .fn()
+    waitForAction.mockRejectedValue(new TransactionNoAnswerError("0xabc"));
+    askReceipt
       .mockRejectedValueOnce(new TransactionNoAnswerError("0xabc"))
       .mockRejectedValueOnce(new Error("the node is away"))
       .mockResolvedValueOnce(receipt("SUCCEEDED"));
     const settled = vi.fn();
-    const answered = untilAnswered(noAnswer(), askReceipt).then(settled);
+    const answered = untilSettled(sent).then(settled);
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(askReceipt.mock.calls).toEqual([["0xabc"], ["0xabc"]]);
+    expect(askReceipt.mock.calls.map((call) => call[2])).toEqual(["0xabc", "0xabc"]);
     expect(settled).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(5_000);
     await answered;
-    expect(settled).toHaveBeenCalledWith(receipt("SUCCEEDED"));
+    expect(settled).toHaveBeenCalledWith("0xabc");
     vi.useRealTimers();
   });
 
   it("failed once its receipt says the game refused it, with the game's reason", async () => {
-    const askReceipt = vi.fn().mockResolvedValueOnce(receipt("REJECTED"));
-    await expect(untilAnswered(noAnswer(), askReceipt)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
+    waitForAction.mockRejectedValue(new TransactionNoAnswerError("0xabc"));
+    askReceipt.mockResolvedValueOnce(receipt("REJECTED"));
+    await expect(untilSettled(sent)).rejects.toMatchObject(refusedFor(CHAIN_REASON));
   });
 
   it("asks for no receipt when the answer came, or the action was refused before it was sent", async () => {
-    const askReceipt = vi.fn();
-    expect(await untilAnswered(Promise.resolve({ block: 7 }), askReceipt)).toEqual({ block: 7 });
-    await expect(untilAnswered(Promise.reject(new Error("not sent")), askReceipt)).rejects.toThrow("not sent");
+    waitForAction.mockResolvedValueOnce({ hash: "0xabc", block: 7, status: "SUCCEEDED" });
+    expect(await untilSettled(sent)).toBe("0xabc");
+    await expect(untilSettled(Promise.reject(new Error("not sent")))).rejects.toThrow("not sent");
     expect(askReceipt).not.toHaveBeenCalled();
   });
 });

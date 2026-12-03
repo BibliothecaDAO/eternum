@@ -8,6 +8,7 @@ import { json } from "../http";
 import { chatMemberHeaders } from "./chat-sockets";
 import { gameRoomsOf, parseChatRoom } from "./rooms";
 import { ChatAccessError, readRoomAccess, requireRoomReadAccess } from "./room-access";
+import { isSessionRefusal, signedInSession } from "../session";
 
 const HISTORY_LIMIT = 50;
 const HISTORY_MAX = 100;
@@ -111,8 +112,8 @@ const routeBlocks = async (request: Request, env: IdentityEnv, owner: string, ta
 const canonical = canonicalFelt;
 
 const chatMemberFrom = async (request: Request, auth: IdentityAuth) => {
-  const session = await auth.api.getSession({ headers: request.headers });
-  if (!session?.user.realmsId) return null;
+  const session = await signedInSession(request, auth);
+  if (isSessionRefusal(session)) return null;
   const { id, name, image } = session.user;
   return {
     realmsId: session.user.realmsId,

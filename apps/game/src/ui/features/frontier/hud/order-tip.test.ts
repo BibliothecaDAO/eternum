@@ -13,6 +13,7 @@ import {
   WHEAT,
 } from "@/ui/design-system/kit/words";
 import { orderFood, orderTip } from "./order-tip";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 const step = (actionType: ActionType, staminaCost?: number) => ({ hex: { col: 0, row: 0 }, actionType, staminaCost });
 type Path = ReturnType<typeof step>[];
@@ -102,7 +103,7 @@ describe("the food an order burns", () => {
   const twoSteps = [step(ActionType.Move), step(ActionType.Move, 1), step(ActionType.Move, 1)];
   const rates = (rates: Record<string, number>) =>
     vi.spyOn(configManager, "getTravelFoodCostConfig").mockReturnValue(rates as never);
-  const troops = (count: number) => ({ category: "Knight", count: BigInt(count) * 1_000_000_000n }) as never;
+  const troops = (count: number) => ({ category: "Knight", count: BigInt(count) * RESOURCE_PRECISION_BIGINT }) as never;
 
   it("is an explore's, or a move's for each step, by the troops' food rule, and nothing for any other order", () => {
     // Blitz: 0.05 wheat a troop to explore, 0.01 a troop each step of a move.

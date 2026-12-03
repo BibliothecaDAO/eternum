@@ -1,11 +1,12 @@
 import type { IdentityAuth } from "./auth";
 import { ONCE_ONLY_SHOP_PACKS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 import { openFrontierGameIds, openSeasonGameIds, readEnrolledAccounts } from "./day-open";
-import { directoryShard, directoryShardOf, fetchShardGames, gamesUrl } from "./directory";
+import { directoryShard, directoryShardOf, fetchShardGames, gamesPath } from "./directory";
 import type { IdentityEnv } from "./env";
 import { readGameFacts, readReleaseCatalogue } from "./game-facts";
 import { json } from "./http";
 import { playerAccounts } from "./player-accounts";
+import { signedInRealmsId } from "./session";
 
 /** The game a shop request names: the chain of its shard and its id. */
 export interface NamedGame {
@@ -98,7 +99,7 @@ export interface FrontierGame extends ShardGame {
 
 const shardListing = async (env: Pick<IdentityEnv, "DB">, fetchShard: typeof fetch) => {
   const shard = await directoryShard(env.DB);
-  return shard && { shard, games: await fetchShardGames(shard, gamesUrl(shard, null), fetchShard) };
+  return shard && { shard, games: await fetchShardGames(shard, gamesPath(null), fetchShard) };
 };
 
 const shardGame = (shard: { chainId: string; url: string }, gameId: number): ShardGame => ({
@@ -116,7 +117,7 @@ export const shopEntitlementsOf = (
   const accountOf = playerAccounts(env);
   return async (realmsId, { chainId, gameId }) => {
     const shard = await directoryShardOf(env.DB, chainId);
-    if (!shard) return { sealHeld: false, claimedPacks: new Set<ShopPackId>() };
+    if (!shard) throw new Error("shard_not_listed");
     const account = await accountOf(realmsId);
     const catalogue = await readReleaseCatalogue(shard.url);
     const facts = await readGameFacts(
@@ -164,9 +165,8 @@ export async function authorizeShop(
   access: ShopAccess,
   named: NamedGame | null,
 ): Promise<{ owner: string } | Response> {
-  const session = await auth.api.getSession({ headers: request.headers });
-  const owner = session?.user.realmsId;
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   if (!named) return json({ error: "invalid_game" }, 400);
   let plays: boolean;
   try {

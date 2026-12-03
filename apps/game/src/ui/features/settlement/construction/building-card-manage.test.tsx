@@ -30,7 +30,6 @@ const controlsOf = (count: number, lane: "portrait" | null) => {
         resource={ResourcesIds.Wheat}
         onClick={() => {}}
         active={false}
-        entityId={undefined}
         useSimpleCost={false}
         requirements={[]}
         count={count}

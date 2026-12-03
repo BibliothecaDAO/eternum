@@ -17,7 +17,6 @@ interface DrainWarpTravelPrefetchQueueInput {
 export function drainWarpTravelPrefetchQueue(input: DrainWarpTravelPrefetchQueueInput): {
   shouldClearQueuedState: boolean;
   startedItems: PrefetchQueueItem[];
-  skippedItems: PrefetchQueueItem[];
 } {
   const initialPlan = resolvePrefetchQueueProcessingPlan({
     isSwitchedOff: input.isSwitchedOff,
@@ -30,12 +29,10 @@ export function drainWarpTravelPrefetchQueue(input: DrainWarpTravelPrefetchQueue
     return {
       shouldClearQueuedState: true,
       startedItems: [],
-      skippedItems: [],
     };
   }
 
   const startedItems: PrefetchQueueItem[] = [];
-  const skippedItems: PrefetchQueueItem[] = [];
   let activePrefetches = input.activePrefetches;
 
   while (
@@ -63,7 +60,6 @@ export function drainWarpTravelPrefetchQueue(input: DrainWarpTravelPrefetchQueue
         pinnedAreaKeys: input.pinnedAreaKeys,
       })
     ) {
-      skippedItems.push(item);
       continue;
     }
 
@@ -74,6 +70,5 @@ export function drainWarpTravelPrefetchQueue(input: DrainWarpTravelPrefetchQueue
   return {
     shouldClearQueuedState: false,
     startedItems,
-    skippedItems,
   };
 }

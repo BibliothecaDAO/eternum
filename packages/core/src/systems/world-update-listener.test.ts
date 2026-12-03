@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { describe, expect, it, vi } from "vitest";
 import { WorldUpdateListener } from "./world-update-listener";
 import { NativeFactStore } from "../client/native-fact-store";
@@ -59,7 +59,7 @@ describe("native scene updates", () => {
             reward:
               amount === null
                 ? null
-                : { resource_type: resourceId, amount: String(BigInt(amount) * BigInt(RESOURCE_PRECISION)) },
+                : { resource_type: resourceId, amount: String(BigInt(amount) * RESOURCE_PRECISION_BIGINT) },
           },
         },
       },
@@ -151,7 +151,7 @@ describe("native scene updates", () => {
           game_id: 1,
           defender_id: defenderId,
           coord: { x: 40, y: 12 },
-          attacker: side(1_498_000_000_000n, 1_498_000_000_000n - lostTroops * 1_000_000_000n),
+          attacker: side(1_498_000_000_000n, 1_498_000_000_000n - lostTroops * RESOURCE_PRECISION_BIGINT),
           defender: side(1_100_000_000_000n, 0n),
           ...at(transaction, 5),
         },
@@ -317,7 +317,7 @@ describe("native scene updates", () => {
               category,
               reward: {
                 resource_type: category === StructureType.Ruin ? ResourcesIds.Lords : ResourcesIds.Labor,
-                amount: String(5n * BigInt(RESOURCE_PRECISION)),
+                amount: String(5n * RESOURCE_PRECISION_BIGINT),
               },
             },
           },
@@ -458,7 +458,7 @@ describe("native scene updates", () => {
         explorerId: 7,
         explorerOwnerAddress: 0xabcn,
         amount: 1,
-        rawAmount: 1000000000n,
+        rawAmount: RESOURCE_PRECISION_BIGINT,
         coord: { x: 10, y: 20 },
       }),
     );

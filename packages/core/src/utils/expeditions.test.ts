@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import * as timestamp from "./timestamp";
 import {
   armyEtherealLayer,
@@ -325,13 +325,13 @@ describe("siteReward", () => {
         game_id: 7,
         row: 0,
         category: StructureType.Beasts,
-        initial_guard_count: troops * 1_000_000_000n,
+        initial_guard_count: troops * RESOURCE_PRECISION_BIGINT,
         clear: null,
       }),
-    ).toEqual({ resourceType: ResourcesIds.Wheat, amount: wheat * 1_000_000_000n });
+    ).toEqual({ resourceType: ResourcesIds.Wheat, amount: wheat * RESOURCE_PRECISION_BIGINT });
   });
   it("pays as the contract does: camp labor and rift Essence follow DepthRules basis points", () => {
-    const guard = 1_100n * 1_000_000_000n;
+    const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
@@ -370,7 +370,7 @@ describe("siteReward", () => {
         game_id: 7,
         row: 0,
         category: StructureType.Beasts,
-        initial_guard_count: 450n * 1_000_000_000n,
+        initial_guard_count: 450n * RESOURCE_PRECISION_BIGINT,
         clear: null,
       }),
     ).toBeNull();
@@ -386,7 +386,7 @@ describe("siteReward", () => {
   });
 
   it("pays nothing more once the site is cleared: the contract pays a site once", () => {
-    const guard = 1_100n * 1_000_000_000n;
+    const guard = 1_100n * RESOURCE_PRECISION_BIGINT;
     expect(
       siteReward(storeWith(expeditionRules) as never, {
         game_id: 7,
@@ -484,7 +484,7 @@ it.each([0, 1, 2, 3])("previews depth %s resources from the site's day band", (d
     game_id: 7,
     row: 80 + depth * 10 + 5,
     category: StructureType.Rift,
-    initial_guard_count: 430n * 1_000_000_000n,
+    initial_guard_count: 430n * RESOURCE_PRECISION_BIGINT,
     clear: null,
   };
   const base = (site.initial_guard_count * BigInt(expeditionRules.DepthRules.rift_essence_bps)) / 10_000n;

@@ -14,7 +14,7 @@ import { gameStartHeadline } from "@/ui/features/news-headlines/news-headline-br
 import { NewsHeadlineBanner } from "@/ui/features/news-headlines/news-headline-banner";
 import { readExpeditionRules, structureMapPosition } from "@bibliothecadao/eternum";
 import { nativeResearchConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ActorType, RESOURCE_PRECISION, ResourcesIds, StructureType, TileOccupier } from "@bibliothecadao/types";
+import { ActorType, ResourcesIds, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { useEffect } from "react";
 import { useParams } from "react-router-dom";
 
@@ -143,7 +143,7 @@ const stockedRealm = (): unknown[] =>
       game_id: 1,
       entity_id: 7,
       resource_type: resource,
-      balance: String(50_000n * BigInt(RESOURCE_PRECISION)),
+      balance: String(50_000n * RESOURCE_PRECISION_BIGINT),
     },
   }));
 
@@ -202,7 +202,7 @@ export const labArmyOut = (store: NativeFactStore, stamina = LAB_ARMY_STAMINA): 
         owner: 7,
         troops: {
           ...ROW_SET.expected.value.troops,
-          count: String(5_000n * 1_000_000_000n),
+          count: String(5_000n * RESOURCE_PRECISION_BIGINT),
           stamina: { Inline: { amount: stamina, settled_at: "350000", remainder: "0" } },
         },
       },
@@ -244,7 +244,7 @@ const enemyArmyBeside = (store: NativeFactStore): unknown[] => {
         owner: ENEMY_REALM_ID,
         troops: {
           ...ROW_SET.expected.value.troops,
-          count: String(3_000n * 1_000_000_000n),
+          count: String(3_000n * RESOURCE_PRECISION_BIGINT),
           stamina: { Inline: { amount: "90", settled_at: "350000", remainder: "0" } },
         },
       },

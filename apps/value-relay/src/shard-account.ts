@@ -1,5 +1,5 @@
 import { relayServiceErrors } from "./ports";
-import { deviceKeyOf, operatorRequest, joinRealmsAccount } from "@bibliothecadao/eternum/realms-account";
+import { approveBotDevice, deviceKeyOf, joinRealmsAccount } from "@bibliothecadao/eternum/realms-account";
 import { botRealmsId } from "@realms-world/identity/account";
 import { oneTransactionAtATime } from "@realms-world/value-ledger/shard";
 import {
@@ -46,20 +46,15 @@ async function joinOperator(env: Environment, chainId: string) {
       shard,
       realmsId: botRealmsId(RELAY_LABEL),
       device: deviceKeyOf(env.SHARD_LEDGER_OPERATOR_PRIVATE_KEY),
-      approve: async (change) => {
-        const approval = await operatorRequest(
-          new URL("/api/devices/bots", env.BASE_URL).href,
-          env.OPERATOR_TOKEN,
-          {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ label: RELAY_LABEL, ...change }),
-          },
-          (url, init) => env.IDENTITY_HTTP.fetch(url, init),
-        );
-        if (!approval.ok) throw await serviceResponseFailure("relay_device_approval_refused", approval);
-        return ((await approval.json()) as { signature: string[] }).signature;
-      },
+      approve: approveBotDevice(
+        {
+          url: new URL("/api", env.BASE_URL).href,
+          operatorToken: env.OPERATOR_TOKEN,
+          send: (url, init) => env.IDENTITY_HTTP.fetch(url, init),
+          refused: (response) => serviceResponseFailure("relay_device_approval_refused", response),
+        },
+        RELAY_LABEL,
+      ),
     }),
   );
   return account.address;

@@ -8,6 +8,7 @@ import {
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { dayClock } from "@/ui/features/frontier/hud/day-clock";
@@ -216,8 +217,8 @@ export const researchPriced = (): LabFact[] => [
         game_id: 1,
         row,
         tier,
-        essence: String(BigInt(2_000 * tier) * BigInt(RESOURCE_PRECISION)),
-        labor: String(BigInt(1_000 * tier) * BigInt(RESOURCE_PRECISION)),
+        essence: String(BigInt(2_000 * tier) * RESOURCE_PRECISION_BIGINT),
+        labor: String(BigInt(1_000 * tier) * RESOURCE_PRECISION_BIGINT),
       },
     })),
   ).flat(),

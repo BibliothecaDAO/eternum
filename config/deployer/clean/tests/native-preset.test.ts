@@ -39,7 +39,8 @@ import {
   ResourcesIds,
   deepSites,
 } from "../../../../packages/types/src/constants";
-import { buildNativeGameParams, loadNativePresetConfiguration } from "../registrar/native-preset";
+import { loadNativePresetConfiguration } from "../registrar/native-preset";
+import { buildCreateGameParams } from "../registrar/preset";
 
 const abi = [...Object.values(schema.types), ...schema.games.entrypoints];
 
@@ -548,22 +549,6 @@ test("rejects missing bridge tokens before registration", () => {
     nativePresets[2]!.bridgeResources = previous;
   }
 });
-describe("fixed Regular Blitz rosters", () => {
-  const input = {
-    gameName: "slot-1",
-    presetId: 2,
-    startMainAt: 2000000000,
-    chainTimestamp: 1999999990,
-    durationSeconds: 3600,
-    devModeOn: false,
-    singleRealmMode: false,
-    useMapOverride: false,
-  };
-  test("a fixed-roster game is never created outside its closed slot", () => {
-    expect(() => buildNativeGameParams(configuration(2), input)).toThrow("launch from a closed slot");
-  });
-});
-
 describe("scaled Frontier presets", () => {
   test("all Frontier modes require the operator's duration and retain their own day unit", () => {
     for (const presetId of [FRONTIER_PRESET_ID, FRONTIER_ACCELERATED_PRESET_ID]) {
@@ -611,7 +596,7 @@ describe("the scaled rehearsals beside Season 1", () => {
     useMapOverride: false,
   });
   const params = (presetId: number, devModeOn: boolean) =>
-    buildNativeGameParams(
+    buildCreateGameParams(
       loadNativePresetConfiguration("madara.frontier", presetId),
       frontierInput(presetId, devModeOn),
     ) as { clock_scale: number };

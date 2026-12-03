@@ -1,8 +1,8 @@
-import { RESOURCE_PRECISION, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { totalToday } from "./today-totals";
 
-const whole = (amount: number) => String(BigInt(amount) * BigInt(RESOURCE_PRECISION));
+const whole = (amount: number) => String(BigInt(amount) * RESOURCE_PRECISION_BIGINT);
 const story = (name: string, payload: Record<string, unknown>, owner = "0x111", timestampMs = 5_000) => ({
   story: name,
   storyPayload: payload,

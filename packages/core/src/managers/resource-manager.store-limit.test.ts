@@ -1,5 +1,5 @@
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
-import { ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import {
   nativeResearchConstants as research,
@@ -10,7 +10,6 @@ import type { GameSyncFact } from "../sync/game-sync-types";
 import { setBuildingCount } from "../utils/packed-data";
 import { ResourceManager } from "./resource-manager";
 
-const PRECISION = 1_000_000_000n;
 const storerooms = (count: number) => ({
   StructureBuildings: {
     game_id: 1,
@@ -56,7 +55,7 @@ const boardRealm = (wheat: bigint) => {
         kingdom_resource_cap: 40000,
         empire_resource_cap: 80000,
         storage_step_bps: 5000,
-        ration_step: PRECISION / 4n,
+        ration_step: RESOURCE_PRECISION_BIGINT / 4n,
       },
     }),
     ...upsert("0x3", { Structure: realm(0) }),
@@ -69,12 +68,12 @@ const boardRealm = (wheat: bigint) => {
 
 describe("a board realm's store limits", () => {
   const settlementLimit =
-    2n * BigInt(release.definition.rules.troop_limit_config.settlement_deployment_cap) * PRECISION;
+    2n * BigInt(release.definition.rules.troop_limit_config.settlement_deployment_cap) * RESOURCE_PRECISION_BIGINT;
 
   it("gives wheat and troops the board's base, labor the release's settlement store, and Essence none", () => {
     const { manager } = boardRealm(0n);
     expect(manager.storeLimit(ResourcesIds.Wheat)).toBe(settlementLimit);
-    expect(manager.storeLimit(ResourcesIds.Labor)).toBe(5_000n * PRECISION);
+    expect(manager.storeLimit(ResourcesIds.Labor)).toBe(5_000n * RESOURCE_PRECISION_BIGINT);
     expect(manager.storeLimit(ResourcesIds.Knight)).toBe(settlementLimit);
     expect(manager.storeLimit(ResourcesIds.Essence)).toBeUndefined();
     expect(manager.storeLimit(ResourcesIds.Lords)).toBeUndefined();
@@ -84,7 +83,7 @@ describe("a board realm's store limits", () => {
     const { store, manager } = boardRealm(0n);
     store.applyFacts(upsert("0x6", storerooms(1)));
     expect(manager.storeLimit(ResourcesIds.Wheat)).toBe((settlementLimit * 3n) / 2n);
-    expect(manager.storeLimit(ResourcesIds.Labor)).toBe((5_000n * PRECISION * 3n) / 2n);
+    expect(manager.storeLimit(ResourcesIds.Labor)).toBe((5_000n * RESOURCE_PRECISION_BIGINT * 3n) / 2n);
     expect(manager.storeLimit(ResourcesIds.Knight)).toBe(settlementLimit);
   });
 
@@ -97,7 +96,7 @@ describe("a board realm's store limits", () => {
   it("raises the limits with the castle's level", () => {
     const { store, manager } = boardRealm(0n);
     store.applyFacts(upsert("0x3", { Structure: realm(1) }));
-    expect(manager.storeLimit(ResourcesIds.Wheat)).toBe(18000n * PRECISION);
+    expect(manager.storeLimit(ResourcesIds.Wheat)).toBe(18000n * RESOURCE_PRECISION_BIGINT);
   });
 
   it("applies the exact S2 caps at every realm level with and without a Storeroom, leaving troop caps unchanged", () => {
@@ -123,12 +122,14 @@ describe("a board realm's store limits", () => {
       store.applyFacts(upsert("0x3", { Structure: realm(level) }));
       for (const count of [0, 1]) {
         store.applyFacts(upsert("0x6", storerooms(count)));
-        const cap = (BigInt([6000, 18000, 40000, 80000][level]!) * PRECISION * BigInt(2 + count)) / 2n;
+        const cap = (BigInt([6000, 18000, 40000, 80000][level]!) * RESOURCE_PRECISION_BIGINT * BigInt(2 + count)) / 2n;
         expect(manager.storeLimit(ResourcesIds.Wheat)).toBe(cap);
         expect(manager.storeLimit(ResourcesIds.Labor)).toBe(
-          (BigInt([5_000, 15_000, 50_000, 100_000][level]!) * PRECISION * BigInt(2 + count)) / 2n,
+          (BigInt([5_000, 15_000, 50_000, 100_000][level]!) * RESOURCE_PRECISION_BIGINT * BigInt(2 + count)) / 2n,
         );
-        expect(manager.storeLimit(ResourcesIds.Knight)).toBe(BigInt([6000, 18000, 50000, 120000][level]!) * PRECISION);
+        expect(manager.storeLimit(ResourcesIds.Knight)).toBe(
+          BigInt([6000, 18000, 50000, 120000][level]!) * RESOURCE_PRECISION_BIGINT,
+        );
       }
     }
   });
@@ -144,7 +145,9 @@ describe("a board realm's store limits", () => {
     const { store } = boardRealm(0n);
     expect(nativeStructureConstants.LABOR_STORES).toEqual([5_000, 15_000, 50_000, 100_000]);
     nativeStructureConstants.LABOR_STORES.forEach((labor, level) =>
-      expect(ResourceManager.castleStoreLimit(store, 1, level, ResourcesIds.Labor)).toBe(BigInt(labor) * PRECISION),
+      expect(ResourceManager.castleStoreLimit(store, 1, level, ResourcesIds.Labor)).toBe(
+        BigInt(labor) * RESOURCE_PRECISION_BIGINT,
+      ),
     );
     expect(() => ResourceManager.castleStoreLimit(store, 1, 4, ResourcesIds.Labor)).toThrow("Unknown castle level 4");
   });

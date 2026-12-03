@@ -7,10 +7,6 @@ import {
 } from "@bibliothecadao/provider";
 import { useGame } from "@/hooks/context/game-context";
 import { toast } from "@/ui/features/event-feed/notify";
-import {
-  addClientTransactionBreadcrumb,
-  reportClientTransactionFailure,
-} from "@/observability/transaction-failure-reporting";
 import { statusAfterFailure, type TransactionStatus, useTransactionStore } from "@/hooks/store/use-transaction-store";
 import { recordAdmissionToVisible } from "@/observability/client-action-latency";
 import { getTxMessage } from "@/ui/components/transaction-center/types";
@@ -58,20 +54,6 @@ export const useTransactionListener = () => {
   useEffect(() => {
     // Called immediately when transaction is submitted to the network
     const handleTransactionSubmitted = (payload: TransactionSubmittedPayload) => {
-      addClientTransactionBreadcrumb({
-        stage: "submitted",
-        message: payload.type ? getTxMessage(payload.type) : "Transaction submitted",
-        context: {
-          surface: "game_provider",
-          operation: payload.type ?? "transaction_submitted",
-          stage: "submit",
-          transactionType: payload.type,
-          transactionHash: payload.transactionHash,
-          transactionCount: payload.transactionCount,
-          entrypoints: payload.entrypoints,
-          contractAddresses: payload.contractAddresses,
-        },
-      });
       addTransaction({
         hash: payload.transactionHash,
         type: payload.type,
@@ -84,20 +66,6 @@ export const useTransactionListener = () => {
     // Called if transaction is still pending after timeout (10s)
     // We already added it in handleTransactionSubmitted, so just ensure it exists
     const handleTransactionPending = (payload: TransactionPendingPayload) => {
-      addClientTransactionBreadcrumb({
-        stage: "pending",
-        message: payload.type ? getTxMessage(payload.type) : "Transaction pending",
-        context: {
-          surface: "game_provider",
-          operation: payload.type ?? "transaction_pending",
-          stage: "background_confirmation",
-          transactionType: payload.type,
-          transactionHash: payload.transactionHash,
-          transactionCount: payload.transactionCount,
-          entrypoints: payload.entrypoints,
-          contractAddresses: payload.contractAddresses,
-        },
-      });
       const existingTx = useTransactionStore.getState().transactions.find((t) => t.hash === payload.transactionHash);
       if (!existingTx) {
         addTransaction({
@@ -115,20 +83,6 @@ export const useTransactionListener = () => {
       const hash = payload.details.transaction_hash;
       recordAdmissionToVisible(payload.admissionToVisibleMs);
       playActionConfirmedHaptic();
-      addClientTransactionBreadcrumb({
-        stage: "completed",
-        message: payload.type ? getTxMessage(payload.type) : "Transaction completed",
-        context: {
-          surface: "game_provider",
-          operation: payload.type ?? "transaction_complete",
-          stage: "confirmation",
-          transactionType: payload.type,
-          transactionHash: hash,
-          transactionCount: payload.transactionCount,
-          entrypoints: payload.entrypoints,
-          contractAddresses: payload.contractAddresses,
-        },
-      });
 
       // First try to update existing transaction
       const existingTx = useTransactionStore.getState().transactions.find((t) => t.hash === hash);
@@ -158,26 +112,8 @@ export const useTransactionListener = () => {
       const classified = classifyTransactionError("error" in payload ? payload.error : payload.message);
       const message =
         classified.reason ?? extractReadableErrorMessage(payload.revertReason ?? payload.message, "Transaction failed");
-      void reportClientTransactionFailure({
-        error: payload.error ?? new Error(message),
-        context: {
-          surface: "game_provider",
-          operation: payload.type ?? "provider_transaction_failure",
-          stage: classified.kind === "user_cancelled" ? "wallet_rejected" : payload.stage,
-          transactionType: payload.type,
-          transactionHash: payload.transactionHash,
-          transactionCount: payload.transactionCount,
-          entrypoints: payload.entrypoints,
-          contractAddresses: payload.contractAddresses,
-          failureKind: payload.failureKind,
-          providerState: payload.providerState,
-          hasTxHash: payload.hasTxHash ?? Boolean(payload.transactionHash),
-          retrySafety: payload.retrySafety,
-        },
-      });
 
       const status = statusAfterFailure(payload);
-      // Reported just above, so the notice alone: the words a handler's toast.failed gives, so the two share a row.
       if (isRefusal(status)) toast.error(extractReadableErrorMessage(payload.error ?? payload.message, NOT_SENT));
       if (payload.transactionHash) {
         // Try to update existing transaction

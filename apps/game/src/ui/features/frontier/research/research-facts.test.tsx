@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { setBlockTimestampSource, RESEARCH_ROWS } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmBoard } from "../build/build-fixture";
 import { FrontierResearch } from "./frontier-research";
@@ -37,7 +37,6 @@ const Probe = ({ realm }: { realm: Parameters<typeof useResearchTree>[0] }) => {
   return null;
 };
 
-const PRECISION = BigInt(RESOURCE_PRECISION);
 const price = (row: number, tier: number) => ({
   model: "ResearchPrice",
   key: `0x${row}${tier}`,
@@ -45,8 +44,8 @@ const price = (row: number, tier: number) => ({
     game_id: 1,
     row,
     tier,
-    essence: String((row === research.ROW_LORE ? 2_000n : 4_000n) * PRECISION),
-    labor: String((row === research.ROW_LORE ? 0n : 3_000n) * PRECISION),
+    essence: String((row === research.ROW_LORE ? 2_000n : 4_000n) * RESOURCE_PRECISION_BIGINT),
+    labor: String((row === research.ROW_LORE ? 0n : 3_000n) * RESOURCE_PRECISION_BIGINT),
   },
 });
 const ALL_PRICES = RESEARCH_ROWS.map((row) => [1, 2, 3, 4].map((tier) => price(row, tier))).flat();
@@ -121,7 +120,7 @@ it("reads the Conscription Camp's troops an hour from the Barracks' own rule in 
         game_id: 1,
         resource_type: ResourcesIds.Knight,
         unit_weight: String(knight.unit_weight),
-        realm_rate: String((180n * PRECISION) / 3600n),
+        realm_rate: String((180n * RESOURCE_PRECISION_BIGINT) / 3600n),
         village_rate: String(knight.village_rate),
       },
     },

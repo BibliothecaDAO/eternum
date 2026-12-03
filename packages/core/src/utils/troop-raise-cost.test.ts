@@ -7,13 +7,13 @@ import { followGameRelease } from "../client/game-release";
 import { nativeFactSchemaIdentity } from "../../../../contracts/l3/world-native/schema/client.gen";
 import retiredTown from "../client/fixtures/retired-town.json";
 import { gameRegistryRow } from "../test-support/game-registry";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 vi.mock("../../../../deploy/release/native-release", async (original) => {
   const { NATIVE_RELEASES } = await original<typeof import("../../../../deploy/release/native-release")>();
   return { NATIVE_RELEASES: { frontier: { ...NATIVE_RELEASES.frontier, since: 1 } } };
 });
 
-const PRECISION = 1_000_000_000n;
 const upsert = (key: string, model: string, value: Record<string, unknown>): GameSyncFact => ({ model, key, value });
 
 /** A realm holding `wheat`, its farm idle, on a game with or without a building board. */
@@ -23,7 +23,12 @@ const realm = (board: boolean, wheat: bigint) => {
   store.applyFacts([
     upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: 0n }),
     upsert("0x1", "SliceRules", { ...release.definition.rules, game_id: 1, mode_rules: 0 }),
-    upsert("0x2", "ResourceWeight", { game_id: 1, entity_id: 7, capacity: 1000n * PRECISION, weight: 0n }),
+    upsert("0x2", "ResourceWeight", {
+      game_id: 1,
+      entity_id: 7,
+      capacity: 1000n * RESOURCE_PRECISION_BIGINT,
+      weight: 0n,
+    }),
     upsert("0x3", "ResourceBalance", { game_id: 1, entity_id: 7, resource_type: 35, balance: wheat }),
     upsert("0x4", "ResourceProduction", {
       remainder: 0,
@@ -40,8 +45,8 @@ const realm = (board: boolean, wheat: bigint) => {
     upsert("0x5", "ProductionRecipe", {
       game_id: 1,
       resource_type: 26,
-      simple_output: PRECISION,
-      simple_inputs: [{ resource_type: 35, amount: 2n * PRECISION }],
+      simple_output: RESOURCE_PRECISION_BIGINT,
+      simple_inputs: [{ resource_type: 35, amount: 2n * RESOURCE_PRECISION_BIGINT }],
       complex_output: 0n,
       complex_inputs: [],
     }),
@@ -53,7 +58,7 @@ const realm = (board: boolean, wheat: bigint) => {
             workshop_rate: 0n,
             output_step_bps: 2500,
             storage_step_bps: 5000,
-            ration_step: PRECISION / 4n,
+            ration_step: RESOURCE_PRECISION_BIGINT / 4n,
             troop_store_deploys: 2,
             settlement_resource_cap: 6000,
             city_resource_cap: 18000,
@@ -68,18 +73,20 @@ const realm = (board: boolean, wheat: bigint) => {
 
 describe("troop raise cost", () => {
   it("charges a board realm its troops' recipe wheat and refuses it when the realm is short", () => {
-    const store = realm(true, 10n * PRECISION);
+    const store = realm(true, 10n * RESOURCE_PRECISION_BIGINT);
     const five = readTroopRaiseCost(store, 1, 7, 26, 5, 100);
-    expect(five).toEqual([{ resource: 35, amount: 10n * PRECISION, held: 10n * PRECISION }]);
+    expect(five).toEqual([
+      { resource: 35, amount: 10n * RESOURCE_PRECISION_BIGINT, held: 10n * RESOURCE_PRECISION_BIGINT },
+    ]);
     expect(canPayTroopRaise(five)).toBe(true);
     expect(canPayTroopRaise(readTroopRaiseCost(store, 1, 7, 26, 6, 100))).toBe(false);
   });
 
   it("keeps the recipe cost unchanged by Conscription research", () => {
-    const store = realm(true, 10n * PRECISION);
+    const store = realm(true, 10n * RESOURCE_PRECISION_BIGINT);
     for (const tier of [0n, 1n, 5n]) {
       store.applyFacts([upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: tier << 14n })]);
-      expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)![0]!.amount).toBe(8n * PRECISION);
+      expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)![0]!.amount).toBe(8n * RESOURCE_PRECISION_BIGINT);
     }
   });
 
@@ -95,7 +102,7 @@ describe("troop raise cost", () => {
         complex_inputs: [],
       }),
     ]);
-    expect(readTroopRaiseCost(store, 1, 7, 26, 1, 100)![0]!.amount).toBe((2n * PRECISION + 2n) / 3n);
+    expect(readTroopRaiseCost(store, 1, 7, 26, 1, 100)![0]!.amount).toBe((2n * RESOURCE_PRECISION_BIGINT + 2n) / 3n);
   });
 
   it("costs nothing beyond the troops on a game without a board, whatever its recipes say", () => {
@@ -111,13 +118,13 @@ describe("troop raise cost", () => {
 });
 
 it("prices every Depot tier independently of Conscription and waits for knowledge", () => {
-  const store = realm(true, 100n * PRECISION);
+  const store = realm(true, 100n * RESOURCE_PRECISION_BIGINT);
   for (let tier = 0n; tier <= 5n; tier++) {
     store.applyFacts([
       upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: (5n << 14n) | (tier << 24n) }),
     ]);
     expect(readTroopRaiseCost(store, 1, 7, 26, 4, 100)).toEqual([
-      { resource: 35, amount: (8n - tier) * PRECISION, held: 100n * PRECISION },
+      { resource: 35, amount: (8n - tier) * RESOURCE_PRECISION_BIGINT, held: 100n * RESOURCE_PRECISION_BIGINT },
     ]);
   }
   store.applyFacts([{ model: "RealmKnowledge", key: "0x8", value: null }]);
@@ -125,7 +132,7 @@ it("prices every Depot tier independently of Conscription and waits for knowledg
 });
 
 it("keeps fractional Rations discounts when the recipe is expressed in whole units", () => {
-  const store = realm(true, 100n * PRECISION);
+  const store = realm(true, 100n * RESOURCE_PRECISION_BIGINT);
   store.applyFacts([
     upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: 1n << 24n }),
     upsert("0x5", "ProductionRecipe", {
@@ -137,15 +144,18 @@ it("keeps fractional Rations discounts when the recipe is expressed in whole uni
       complex_inputs: [],
     }),
   ]);
-  expect(readTroopRaiseCost(store, 1, 7, 26, 1, 100)![0]!.amount).toBe((7n * PRECISION) / 4n);
+  expect(readTroopRaiseCost(store, 1, 7, 26, 1, 100)![0]!.amount).toBe((7n * RESOURCE_PRECISION_BIGINT) / 4n);
 });
 
 for (const historical of [true, false]) {
   it(`rejects retired War Hall knowledge before forecasting a Depot discount: historical=${historical}`, async () => {
-    const store = realm(true, 10n * PRECISION);
+    const store = realm(true, 10n * RESOURCE_PRECISION_BIGINT);
     store.applyFacts([
       upsert("0x8", "RealmKnowledge", { game_id: 1, structure_id: 7, learned: BigInt(retiredTown.learned) }),
-      upsert("0x6", "BoardRules", { ...store.require("BoardRules", { game_id: 1 }), ration_step: PRECISION / 5n }),
+      upsert("0x6", "BoardRules", {
+        ...store.require("BoardRules", { game_id: 1 }),
+        ration_step: RESOURCE_PRECISION_BIGINT / 5n,
+      }),
       upsert("0x9", "GameRelease", { game_id: 1, created_release_id: 1, release_id: 2 }),
       upsert("0xa", "GameRegistry", gameRegistryRow()),
     ]);
@@ -171,7 +181,9 @@ for (const historical of [true, false]) {
         await expect(reading).rejects.toThrow("release 1");
         expect(forecast).toBeUndefined();
       } else {
-        expect(await reading).toEqual([{ resource: 35, amount: 9n * PRECISION, held: 10n * PRECISION }]);
+        expect(await reading).toEqual([
+          { resource: 35, amount: 9n * RESOURCE_PRECISION_BIGINT, held: 10n * RESOURCE_PRECISION_BIGINT },
+        ]);
       }
     } finally {
       gate.dispose();

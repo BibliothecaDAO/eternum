@@ -16,7 +16,7 @@ import {
 } from "@/shell/season-tab/glory-rows";
 import { ASPECT_PAGE_WORDS, SEASON_BOARD_WORDS } from "@/ui/design-system/kit/words";
 import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
-import { aspectName, formatShort, RESOURCE_PRECISION, type AspectId } from "@bibliothecadao/types";
+import { aspectName, formatShort, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 vi.mock("@/hooks/use-player-profile", () => ({
@@ -35,8 +35,8 @@ const OWN = 7n;
 
 const member = (home: number, glory: number): RaceMemberRow => ({
   home: BigInt(home),
-  glory: BigInt(glory) * BigInt(RESOURCE_PRECISION),
-  contribution: BigInt(glory) * BigInt(RESOURCE_PRECISION),
+  glory: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
+  contribution: BigInt(glory) * RESOURCE_PRECISION_BIGINT,
   mine: BigInt(home) === OWN,
 });
 

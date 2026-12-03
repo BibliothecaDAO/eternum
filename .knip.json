@@ -26,7 +26,6 @@
         "deploy/athanor/scripts/inspect-shard-roles.ts",
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
-        "deploy/athanor/scripts/season-dates.ts",
         "docs/taskmarket/*/check.mjs",
         "scripts/ci/run.ts"
       ],
@@ -45,8 +44,8 @@
     },
     "apps/value-relay": {
       "entry": [
-        "src/worker.ts",
-        "src/monitor-worker.ts"
+        "src/worker.ts!",
+        "src/monitor-worker.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare",
@@ -55,8 +54,8 @@
     },
     "apps/admin": {
       "entry": [
-        "src/worker.ts",
-        "public/admin.js",
+        "src/worker.ts!",
+        "public/admin.js!",
         "lab/fixtures.js",
         "scripts/lab.mjs"
       ],
@@ -68,7 +67,7 @@
     },
     "apps/launch-service": {
       "entry": [
-        "src/worker.ts"
+        "src/worker.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare"
@@ -91,7 +90,7 @@
     },
     "apps/guardian": {
       "entry": [
-        "src/worker.ts"
+        "src/worker.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare",
@@ -100,7 +99,7 @@
     },
     "apps/realms": {
       "entry": [
-        "server/worker.ts"
+        "server/worker.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare"
@@ -252,8 +251,8 @@
     },
     "apps/status-monitor": {
       "entry": [
-        "src/worker.ts",
-        "../status/functions/status.json.ts"
+        "src/worker.ts!",
+        "../status/functions/status.json.ts!"
       ],
       "ignoreDependencies": [
         "wrangler"

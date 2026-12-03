@@ -16,6 +16,7 @@ import { isSealCode, sealCodeKeysOf } from "./seal-codes";
 import { createLeaderStore, leaderCodeEvents } from "./referral-leaders";
 import { openSeasonGames } from "./shop-game";
 import type { PendingJoin, ShareGame, SharedLink, SharePayout } from "./share-store";
+import { signedInRealmsId } from "./session";
 
 export interface ShareWorld {
   db: D1Database;
@@ -84,7 +85,7 @@ const sideOf = (world: ShareWorld, sharer: string) => sharerSide(world, sharer).
 export async function handleShareFriends(request: Request, auth: IdentityAuth, world: ShareWorld) {
   const sharer = await signedInRealmsId(request, auth);
   if (typeof sharer !== "string") return sharer;
-  const { games } = await settleShares(world, nowSeconds(), sharer);
+  const games = (await readSeasonGames(world)) ?? [];
   const game = games[0] ?? null;
   const store = createShareStore(world.db);
   const glory = game ? await world.glory(game) : null;
@@ -143,12 +144,10 @@ const visitAnswer = async (world: ShareWorld, { kind, moment, name, sharer }: Sh
   return { kind, moment: side.aspect, name, ...(await inviteSide(world.db, sharer, side.aspect)) };
 };
 
-/** GET /api/shares: what the signed-in account's links brought, its own joins settled first. */
-export async function handleShareTally(request: Request, auth: IdentityAuth, world: ShareWorld) {
+export async function handleShareTally(request: Request, auth: IdentityAuth, db: D1Database) {
   const sharer = await signedInRealmsId(request, auth);
   if (typeof sharer !== "string") return sharer;
-  await settleShares(world, nowSeconds(), sharer);
-  return json(await createShareStore(world.db).tallyOf(sharer));
+  return json(await createShareStore(db).tallyOf(sharer));
 }
 
 /** The channel a visit's body names; null for none, or one no player's link carries. */
@@ -181,9 +180,9 @@ export async function settleShareInvites(world: ShareWorld) {
   await deliverSharePayouts(world, games, now);
 }
 
-async function settleShares(world: ShareWorld, now: number, sharer?: string) {
+async function settleShares(world: ShareWorld, now: number) {
   const store = createShareStore(world.db);
-  const pending = await store.pendingJoins(sharer);
+  const pending = await store.pendingJoins();
   const games = await readSeasonGames(world);
   if (games === null) return { unsettled: pending.length, games: [] };
   const unsettled = new Set<string>();
@@ -296,13 +295,6 @@ const isWholeBetween = (value: unknown, least: number, most: number): value is n
 const chainSpelling = (value: unknown): string | null => {
   if (typeof value !== "string" || !/^0x[0-9a-fA-F]{1,64}$/.test(value)) return null;
   return `0x${BigInt(value).toString(16)}`;
-};
-
-/** The signed-in account's Realms id, or the refusal to answer with. */
-export const signedInRealmsId = async (request: Request, auth: IdentityAuth): Promise<string | Response> => {
-  const session = await auth.api.getSession({ headers: request.headers }).catch(() => undefined);
-  if (session === undefined) return json({ error: "authentication_unavailable" }, 503);
-  return session?.user.realmsId ?? json({ error: "unauthorized" }, 401);
 };
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);

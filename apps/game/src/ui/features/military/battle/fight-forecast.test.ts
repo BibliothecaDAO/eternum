@@ -1,17 +1,18 @@
 import { displayPlayerName, type FightForecast } from "@bibliothecadao/eternum";
 import { describe, expect, it } from "vitest";
 import { combatTitle, describeFightCost, wholeTroops } from "./fight-forecast";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-const troops = (whole: number) => ({ count: BigInt(whole) * 1_000_000_000n }) as never;
+const troops = (whole: number) => ({ count: BigInt(whole) * RESOURCE_PRECISION_BIGINT }) as never;
 
 type FoughtForecast = Exclude<FightForecast, { outcome: "refused" }>;
 
 const fight = (overrides: Partial<FoughtForecast>): FightForecast => ({
   outcome: "wins",
   exchanges: 2,
-  firstExchange: { attackerLoss: 250n * 1_000_000_000n, defenderLoss: 600n * 1_000_000_000n },
-  attackerLoss: 420n * 1_000_000_000n,
-  defenderLoss: 1_100n * 1_000_000_000n,
+  firstExchange: { attackerLoss: 250n * RESOURCE_PRECISION_BIGINT, defenderLoss: 600n * RESOURCE_PRECISION_BIGINT },
+  attackerLoss: 420n * RESOURCE_PRECISION_BIGINT,
+  defenderLoss: 1_100n * RESOURCE_PRECISION_BIGINT,
   staminaSpent: 60n,
   attacker: troops(1_078),
   defender: troops(0),

@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { AppButton, AppCode } from "@/ui/design-system/kit/app-elements";
 import { AppClockChip } from "@/ui/design-system/kit/clock-chip";
-import { useNowSeconds } from "../use-now";
+import { useWallClockSeconds } from "../use-now";
 import { FailureLine } from "./failure-line";
 
 /**
@@ -38,7 +38,7 @@ export const CodeStep = ({
   onTyping: () => void;
 }) => {
   const [code, setCode] = useState("");
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   const expired = expiresAt !== undefined && now >= expiresAt;
   const newCode = (
     <AppButton kind="secondary" icon="mail" onClick={onNewCode} busy={sending ? SIGN_IN_WORDS.sending : undefined}>

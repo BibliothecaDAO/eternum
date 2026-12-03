@@ -9,9 +9,9 @@ import {
   getNeighborHexes,
   type HexEntityInfo,
   type HexPosition,
-  RESOURCE_PRECISION,
   TileOccupier,
   TroopType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ArmyActionManager } from "./army-action-manager";
@@ -88,7 +88,7 @@ function createTestSetup(
           owner: 77,
           troops: {
             category: TroopType.Knight,
-            count: BigInt(RESOURCE_PRECISION),
+            count: RESOURCE_PRECISION_BIGINT,
           },
         },
       ],
@@ -382,11 +382,11 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     );
     components.ExplorerTroops.set("55", {
       owner: 88,
-      troops: { category: TroopType.Knight, count: BigInt(RESOURCE_PRECISION) },
+      troops: { category: TroopType.Knight, count: RESOURCE_PRECISION_BIGINT },
     });
     components.ExplorerTroops.set("56", {
       owner: 99,
-      troops: { category: TroopType.Knight, count: BigInt(RESOURCE_PRECISION) },
+      troops: { category: TroopType.Knight, count: RESOURCE_PRECISION_BIGINT },
     });
     const store = (manager as any).store;
     const baseGet = store.get;

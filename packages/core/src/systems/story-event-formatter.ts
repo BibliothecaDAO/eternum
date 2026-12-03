@@ -48,6 +48,7 @@ import { feltEquals } from "../client/herald-http";
 import { divideByPrecision } from "../utils/utils";
 import { deliveryLandsAt } from "../utils/resource-arrivals";
 import type { NativeStoryVariant } from "../../../../contracts/l3/world-native/schema/client.gen";
+import { battleSidesOf, type BattleSide } from "./battle-sides";
 
 type StoryEventIcon =
   | "realm"
@@ -402,24 +403,23 @@ const formatters: Record<NativeStoryVariant | StoryEventModel | ArchivedStoryVar
     };
   },
   BattleEvent: (event, payload, store, resolvePlayerName) => {
-    const attacker = payload.attacker as Record<string, unknown>;
-    const defender = payload.defender as Record<string, unknown>;
+    const { attacker, defender } = battleSidesOf(payload);
     const frontier = isFrontier(store);
     const attackerName = nameFightParticipant(attacker.player, payload.attacker_id, store, resolvePlayerName);
     const defenderName = nameFightParticipant(defender.player, payload.defender_id, store, resolvePlayerName);
     const outcome = frontier
-      ? VERDICT_WORDS[fightVerdict({ army: BigInt(String(attacker.after)), guard: BigInt(String(defender.after)) })]
+      ? VERDICT_WORDS[fightVerdict({ army: attacker.after, guard: defender.after })]
       : battleOutcome(
-          { name: attackerName, standing: BigInt(String(attacker.after)) > 0n },
-          { name: defenderName, standing: BigInt(String(defender.after)) > 0n },
+          { name: attackerName, standing: attacker.after > 0n },
+          { name: defenderName, standing: defender.after > 0n },
         );
     // A beast guarding an ownerless Frontier site fights as its species ("Troll"), never the troop row the chain keeps.
     const forces = (value: Record<string, unknown>, entityId: unknown) =>
       (frontier && toBigIntSafe(value.player) === 0n ? fightBeast(entityId, store)?.name : undefined) ??
       describeTroopKind(value, frontier);
-    const side = (label: string, value: Record<string, unknown>, entityId: unknown) => [
+    const side = (label: string, value: BattleSide, entityId: unknown) => [
       `${label} forces: ${forces(value, entityId)} [ ${formatUnitAmount(value.before)} ]`,
-      `${label} losses: ${formatResourceAmount(BigInt(String(value.before)) - BigInt(String(value.after)))}`,
+      `${label} losses: ${formatResourceAmount(value.before - value.after)}`,
       `${label} Troops Left: ${formatResourceAmount(value.after)}`,
     ];
     const sides = `${attackerName ?? "Attacker"} vs ${defenderName ?? "Defender"}`;
@@ -963,13 +963,11 @@ const findLine = (found: string, foundBy: string, payload: Record<string, unknow
 
 /** The viewer's side of a fight, when it fell: "Army lost: 1,000 Knights". Null when it stood, or is not theirs. */
 const lostArmyLine = (payload: Record<string, unknown>, viewer: string | null): string | null => {
-  const side = [payload.attacker, payload.defender].find(
-    (entry): entry is Record<string, unknown> =>
-      typeof entry === "object" && entry !== null && feltEquals((entry as Record<string, unknown>).player, viewer),
-  );
-  if (!side || BigInt(String(side.after ?? 1)) !== 0n) return null;
-  const troops = formatExact(divideByPrecision(Number(side.before ?? 0)));
-  return `Army lost: ${troops} ${troopPlural(String(side.category ?? "")) ?? "troops"}`;
+  const { attacker, defender } = battleSidesOf(payload);
+  const side = [attacker, defender].find((entry) => feltEquals(entry.player, viewer));
+  if (!side || side.after !== 0n) return null;
+  const troops = formatExact(divideByPrecision(Number(side.before)));
+  return `Army lost: ${troops} ${troopPlural(String(side.category)) ?? "troops"}`;
 };
 
 function battleOutcome(attacker: { name?: string; standing: boolean }, defender: { name?: string; standing: boolean }) {

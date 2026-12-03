@@ -67,6 +67,7 @@ const harness = async (
   const world: ExternalPaymentWorld = {
     db,
     access: async () => true,
+    readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
     evm: options.evmEnabled === false ? null : evmRail,
     solana: options.solanaEnabled === false ? null : solRail,
     verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },

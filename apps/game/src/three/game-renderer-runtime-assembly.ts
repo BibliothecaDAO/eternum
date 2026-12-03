@@ -37,7 +37,6 @@ interface CreateGameRendererRuntimeAssemblyInput {
   addWindowListener: (type: string, listener: EventListenerOrEventListenerObject) => void;
   createFolder: (name: string) => TrackableGuiFolder;
   isGraphicsDevEnabled: boolean;
-  isMemoryMonitoringEnabled: boolean;
   isMobileDevice: boolean;
   /** Puts the renderer on the page (its canvas shown, its loop running) or takes it off. */
   ownPage: (owns: boolean) => void;
@@ -116,7 +115,6 @@ function createGameRendererMonitoringRuntime(input: CreateGameRendererRuntimeAss
     debugWindow: input.windowObject,
     getSceneName: () => input.resolveRuntimeState().sceneManager?.getCurrentScene() || "unknown",
     isGraphicsDevEnabled: input.isGraphicsDevEnabled,
-    isMemoryMonitoringEnabled: input.isMemoryMonitoringEnabled,
     renderer: input.resolveRuntimeState().renderer as RendererSurfaceLike,
     rendererOwner: input.rendererOwner,
   });

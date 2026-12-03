@@ -1,13 +1,12 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
-import { deepSites, StructureType, TileOccupier } from "@bibliothecadao/types";
+import { deepSites, StructureType, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { readDeepMap, nativeOathConstants as oaths, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { deepScenario, HELD_SITE } from "./deep-scenario";
 import { siteAt } from "./after-battle-scenario";
 import { labBattleEvent, labBattleSide, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 
-const PRECISION = 1_000_000_000n;
 import marks from "../../../../../contracts/l3/world-native/tests/fixtures/frontier-marks.txt?raw";
 const EXCHANGES = marks.trim().split(/\s+/).map(BigInt);
 import oathDamage from "../../../../../contracts/l3/world-native/tests/fixtures/oath-damage.txt?raw";
@@ -188,7 +187,7 @@ function prepareBattleArmy(game: LabScenario) {
   const troops = {
     ...army.troops,
     category: "Archer" as const,
-    count: 1000n * PRECISION,
+    count: 1000n * RESOURCE_PRECISION_BIGINT,
     battle_cooldown_end: 0,
     stamina: { Inline: { amount: 100n, settled_at: game.startsAt, remainder: 0 } },
   };
@@ -242,8 +241,8 @@ function exchange(
     offset + 4,
   );
   if (
-    army.troops.count !== before! * PRECISION ||
-    guard.troops.count !== guardBefore! * PRECISION ||
+    army.troops.count !== before! * RESOURCE_PRECISION_BIGINT ||
+    guard.troops.count !== guardBefore! * RESOURCE_PRECISION_BIGINT ||
     !("Inline" in army.troops.stamina)
   )
     throw new Error("Battle proof has no matching exchange");
@@ -258,7 +257,7 @@ function exchange(
         ...army,
         troops: {
           ...army.troops,
-          count: attackerAfter! * PRECISION,
+          count: attackerAfter! * RESOURCE_PRECISION_BIGINT,
           stamina: { Inline: { amount: army.troops.stamina.Inline.amount - 10n, settled_at: now, remainder: 0 } },
         },
       }),
@@ -266,7 +265,7 @@ function exchange(
     {
       model: "Guard",
       key: store.wireKeyOf("Guard", guard)!,
-      value: wire({ ...guard, troops: { ...guard.troops, count: defenderAfter! * PRECISION } }),
+      value: wire({ ...guard, troops: { ...guard.troops, count: defenderAfter! * RESOURCE_PRECISION_BIGINT } }),
     },
     ...(combat.last_target === target
       ? []
@@ -284,8 +283,18 @@ function exchange(
       defenderOwner: defenderStructure.entity_id,
       winnerId: defenderAfter === 0n ? army.owner : defenderStructure.entity_id,
       coord: { x: defenderTile.col, y: defenderTile.row },
-      attacker: labBattleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
-      defender: labBattleSide(defenderStructure.owner, guard.troops, guard.troops.count, defenderAfter! * PRECISION),
+      attacker: labBattleSide(
+        attackerHome.owner,
+        army.troops,
+        army.troops.count,
+        attackerAfter! * RESOURCE_PRECISION_BIGINT,
+      ),
+      defender: labBattleSide(
+        defenderStructure.owner,
+        guard.troops,
+        guard.troops.count,
+        defenderAfter! * RESOURCE_PRECISION_BIGINT,
+      ),
       timestamp: now,
     }),
   ];
@@ -300,8 +309,8 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
   const offset = combat.last_target === defenderId ? 4 : 0;
   const [before, defenderBefore, attackerAfter, defenderAfter] = EXCHANGES.slice(offset, offset + 4);
   if (
-    army.troops.count !== before! * PRECISION ||
-    defender.troops.count !== defenderBefore! * PRECISION ||
+    army.troops.count !== before! * RESOURCE_PRECISION_BIGINT ||
+    defender.troops.count !== defenderBefore! * RESOURCE_PRECISION_BIGINT ||
     !("Inline" in army.troops.stamina)
   )
     throw new Error("Army battle proof has no matching exchange");
@@ -316,7 +325,7 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
         ...army,
         troops: {
           ...army.troops,
-          count: attackerAfter! * PRECISION,
+          count: attackerAfter! * RESOURCE_PRECISION_BIGINT,
           stamina: { Inline: { amount: army.troops.stamina.Inline.amount - 10n, settled_at: now, remainder: 0 } },
         },
       }),
@@ -324,7 +333,7 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
     {
       model: "ExplorerTroops",
       key: store.wireKeyOf("ExplorerTroops", defenderKey)!,
-      value: wire({ ...defender, troops: { ...defender.troops, count: defenderAfter! * PRECISION } }),
+      value: wire({ ...defender, troops: { ...defender.troops, count: defenderAfter! * RESOURCE_PRECISION_BIGINT } }),
     },
     ...(combat.last_target === defenderId
       ? []
@@ -342,8 +351,18 @@ function armyExchange(store: NativeFactStore, explorerId: bigint, now: number, d
       defenderOwner: defender.owner,
       winnerId: defenderAfter === 0n ? army.owner : defender.owner,
       coord: { x: defenderTile.col, y: defenderTile.row },
-      attacker: labBattleSide(attackerHome.owner, army.troops, army.troops.count, attackerAfter! * PRECISION),
-      defender: labBattleSide(defenderHome.owner, defender.troops, defender.troops.count, defenderAfter! * PRECISION),
+      attacker: labBattleSide(
+        attackerHome.owner,
+        army.troops,
+        army.troops.count,
+        attackerAfter! * RESOURCE_PRECISION_BIGINT,
+      ),
+      defender: labBattleSide(
+        defenderHome.owner,
+        defender.troops,
+        defender.troops.count,
+        defenderAfter! * RESOURCE_PRECISION_BIGINT,
+      ),
       timestamp: now,
     }),
   ];

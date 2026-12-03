@@ -1,4 +1,4 @@
-import type { MapLayer } from "@bibliothecadao/types";
+import type { GameModeName, MapLayer } from "@bibliothecadao/types";
 
 export type FrontierSlot =
   | "frontier.realm.morning"
@@ -13,7 +13,7 @@ export type FrontierSlot =
   | "frontier.deep"
   | "frontier.rollover";
 
-export type PlaylistKey = "app" | "blitz" | "eternum" | FrontierSlot;
+export type PlaylistKey = "app" | Exclude<GameModeName, "frontier"> | FrontierSlot;
 
 type PlaylistOrder = "sequence" | "shuffle";
 

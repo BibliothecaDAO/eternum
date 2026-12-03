@@ -3,9 +3,9 @@ import {
   FRAGMENT_SPEND_COMMANDS,
   type FragmentSpendCommand,
   questCatalog,
-  RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
@@ -412,7 +412,7 @@ function resourceOverflow(manager: ResourceManager, resource: ResourcesIds, amou
   const balance = BigInt(Math.floor(held.balance));
   const room = limit > balance ? limit - balance : 0n;
   if (amount <= room) return 0;
-  return Number((amount - room) / BigInt(RESOURCE_PRECISION));
+  return Number((amount - room) / RESOURCE_PRECISION_BIGINT);
 }
 
 function questReward(
@@ -425,8 +425,8 @@ function questReward(
   const multiplier = 1n << BigInt(level - 1);
   const percent = BigInt(100 + bonusPercent);
   return {
-    labor: ((rules.labor * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
-    essence: ((rules.essence * multiplier * percent) / 100n) * BigInt(grants) * BigInt(RESOURCE_PRECISION),
+    labor: ((rules.labor * multiplier * percent) / 100n) * BigInt(grants) * RESOURCE_PRECISION_BIGINT,
+    essence: ((rules.essence * multiplier * percent) / 100n) * BigInt(grants) * RESOURCE_PRECISION_BIGINT,
     fragments,
   };
 }

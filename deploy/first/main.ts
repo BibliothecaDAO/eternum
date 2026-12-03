@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { Account, RpcProvider, logger } from "starknet";
 import { PrivateStore } from "./private-store";
-import { environments, ledgerAdmin, root, ACCOUNT_CLASS, type Environment, type Inputs } from "./settings";
+import { environments, root, ACCOUNT_CLASS, type Environment, type Inputs } from "./settings";
 import { accountIdentity, classAt, isDeploymentBlock, newKey, prepareAccounts, type Keys } from "./chain";
 import {
   artifactsReady,
@@ -230,7 +230,7 @@ export function preparationSteps(context: Deployment): Step[] {
         await verifyLedgerAccounts(
           context.provider,
           assets.ledger!,
-          ledgerAdmin(context.target, context.inputs, accountIdentity(context.keys.deployer).address),
+          accountIdentity(context.keys.deployer).address,
           accountIdentity(context.keys.relay).address,
           context.inputs.cosignerPublicKey,
         );
@@ -242,12 +242,11 @@ export function preparationSteps(context: Deployment): Step[] {
       },
       apply: async () => {
         const account = signer(context);
-        const admin = ledgerAdmin(context.target, context.inputs!, account.address);
         const treasury = context.inputs!.treasury ?? account.address;
         const assets = existingAssets(context.target);
         for (const plan of assetPlans(
           context.target,
-          admin,
+          account.address,
           accountIdentity(context.keys!.relay).address,
           treasury,
           assets,
@@ -264,7 +263,7 @@ export function preparationSteps(context: Deployment): Step[] {
         }
         const plan = assetPlans(
           context.target,
-          admin,
+          account.address,
           accountIdentity(context.keys!.relay).address,
           treasury,
           assets,
@@ -285,7 +284,7 @@ export function preparationSteps(context: Deployment): Step[] {
     },
     {
       name: "Ledger setup",
-      payer: context.target.coldAdmin ? "cold admin" : "deployer",
+      payer: "deployer",
       cost: "included in the 200 STRK deployment reserve",
       inspect: async () => {
         if (!context.assets || !context.provider || !context.keys || !context.inputs)
@@ -301,20 +300,15 @@ export function preparationSteps(context: Deployment): Step[] {
         };
       },
       apply: async () => {
-        const ready = await configureLedger(
+        await configureLedger(
           signer(context),
           context.target,
           context.assets!,
           accountIdentity(context.keys!.monitor).address,
-          context.inputs!,
           context.store,
           context.output,
           readSetup,
         );
-        if (!ready)
-          context.output(
-            "Cold admin: review and execute the public calls in cold-setup.json with your wallet, then rerun. The script never holds your cold key.",
-          );
       },
     },
     {

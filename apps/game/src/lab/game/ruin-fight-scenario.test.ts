@@ -1,6 +1,6 @@
 import { configManager, WorldUpdateListener, dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import { NativeFactStore, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
@@ -92,7 +92,7 @@ it("answers the attack on the ruin as the chain clears it, and its payout story 
   ).toBe(false);
   expect(chain.get("RuinRelic", { game_id: 1, entity_id: BigInt(SITE) })).toBeUndefined();
   const after = chain.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
-  expect(after.troops.count).toBe(4_011n * 1_000_000_000n);
+  expect(after.troops.count).toBe(4_011n * RESOURCE_PRECISION_BIGINT);
   expect((after.troops.stamina as { Inline: { amount: bigint } }).Inline.amount).toBe(staminaBefore - 50n);
   expect(chain.get("Structure", { game_id: 1, entity_id: SITE })).toBeUndefined();
   expect(chain.require("ExpeditionSite", { game_id: 1, entity_id: BigInt(SITE) }).clear?.reward).toBeNull();
@@ -117,7 +117,7 @@ it("stands the far ruin's army out of an attack's reach, and the card forecasts 
     army,
     timestamp: startsAt,
   });
-  expect(army.troops.count).toBe(1_626n * 1_000_000_000n);
+  expect(army.troops.count).toBe(1_626n * RESOURCE_PRECISION_BIGINT);
   expect(plan.guard?.count).toBe(3_000);
   expect(plan.inReach).toBe(false);
   // Forecast the next attack from beside the ruin; a possible second attack does not belong in this result.

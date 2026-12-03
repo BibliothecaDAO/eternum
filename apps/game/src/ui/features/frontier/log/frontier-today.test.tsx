@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 const OWNER = 0x5eed0154n;
 const NOW = 60;
@@ -26,7 +26,7 @@ vi.mock("@/hooks/store/use-story-events-store", () => ({
               story: "ExplorationReward",
               owner: `0x${OWNER.toString(16)}`,
               timestampMs: 30_000,
-              storyPayload: { resource_type: ResourcesIds.Essence, amount: String(1_200n * 1_000_000_000n) },
+              storyPayload: { resource_type: ResourcesIds.Essence, amount: String(1_200n * RESOURCE_PRECISION_BIGINT) },
             },
           ]
         : [],

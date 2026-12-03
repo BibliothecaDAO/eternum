@@ -4,9 +4,12 @@ vi.mock("./utils", () => ({
   getWorldPositionForHex: ({ col, row }: { col: number; row: number }) => ({ x: col, y: 0, z: row }),
 }));
 import {
+  chunkKeyOf,
   getChunkKeysContainingHexInRenderBoundsAnalytically,
   getRenderBounds,
   isHexWithinRenderBounds,
+  parseChunkKey,
+  readChunkKey,
 } from "./chunk-geometry";
 
 describe("getRenderBounds", () => {
@@ -52,4 +55,20 @@ describe("getChunkKeysContainingHexInRenderBoundsAnalytically", () => {
 
     expect(result.toSorted()).toEqual(["0,0", "0,24", "24,0", "24,24"].toSorted());
   });
+});
+
+describe("chunk keys", () => {
+  it("writes a chunk's start row then its start column and reads them back", () => {
+    expect(chunkKeyOf(-48, 24)).toBe("-48,24");
+    expect(readChunkKey(chunkKeyOf(-48, 24))).toEqual({ startRow: -48, startCol: 24 });
+    expect(parseChunkKey(" 72 , 0 ")).toEqual({ startRow: 72, startCol: 0 });
+  });
+
+  it.each(["null", "", "24", "24,", ",24", ",", "1,2,3", "a,b", "Infinity,0", "NaN,0"])(
+    "reads %j as no chunk, and parsing it throws",
+    (chunkKey) => {
+      expect(readChunkKey(chunkKey)).toBeNull();
+      expect(() => parseChunkKey(chunkKey)).toThrow(`Invalid chunk key: ${chunkKey}`);
+    },
+  );
 });

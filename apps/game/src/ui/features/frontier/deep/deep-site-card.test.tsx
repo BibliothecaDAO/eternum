@@ -30,6 +30,7 @@ import {
   formatShortDuration,
   RESOURCE_PRECISION,
   ResourcesIds,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 import { readArmyMovementReadiness } from "@/ui/features/world/components/armies/army-movement-readiness";
@@ -248,7 +249,7 @@ describe("the Deep site's live native binding", () => {
     const hud = draw(undefined, scenario);
     try {
       const rules = hud.store.require("DeepRules", { game_id: 1 });
-      const perTick = (amount: bigint) => Number(amount / BigInt(RESOURCE_PRECISION));
+      const perTick = (amount: bigint) => Number(amount / RESOURCE_PRECISION_BIGINT);
       const rate = (kind: string) => hud.host.querySelector(`[data-rate='${kind}'] b`)?.textContent;
       const sites = deepSitesInLab(hud.store, scenario.startsAt, 1);
       for (const site of sites) {
@@ -273,7 +274,7 @@ describe("the Deep site's live native binding", () => {
           {
             model: "DeepRules",
             key: hud.store.wireKeyOf("DeepRules", rules)!,
-            value: { ...rules, mine_per_tick: 600n * BigInt(RESOURCE_PRECISION) },
+            value: { ...rules, mine_per_tick: 600n * RESOURCE_PRECISION_BIGINT },
           },
         ]),
       );
@@ -348,9 +349,8 @@ describe("the Deep site's live native binding", () => {
     const hud = drawWithUnpaidTick();
     const site = () =>
       deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
-    const precision = BigInt(RESOURCE_PRECISION);
     const loss = hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick;
-    const guardCount = Number(loss / precision) + 100;
+    const guardCount = Number(loss / RESOURCE_PRECISION_BIGINT) + 100;
     try {
       const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
       expect(hud.button(DEEP_WORDS.guardShort)?.disabled).toBe(false);
@@ -372,7 +372,7 @@ describe("the Deep site's live native binding", () => {
             key: hud.store.wireKeyOf("ExplorerTroops", army)!,
             value: {
               ...army,
-              troops: { ...army.troops, count: army.troops.count - BigInt(guardCount) * precision },
+              troops: { ...army.troops, count: army.troops.count - BigInt(guardCount) * RESOURCE_PRECISION_BIGINT },
             },
           },
           {
@@ -389,7 +389,7 @@ describe("the Deep site's live native binding", () => {
               slot,
               destroyed_tick: 0,
               oaths: 0,
-              troops: { ...existing.troops, count: BigInt(guardCount) * precision },
+              troops: { ...existing.troops, count: BigInt(guardCount) * RESOURCE_PRECISION_BIGINT },
             },
           },
         ]),
@@ -475,7 +475,7 @@ it("forecasts garrison troops and poison from the slot's Oaths rather than the s
     const now = hud.scenario.startsAt + interval;
     const held = () => deepSitesInLab(hud.store, now, 1).find((site) => site.kind === HELD)!;
     const drain = () => hud.host.querySelector("[data-guard-slot] .deep-tile__drain")?.textContent;
-    const base = Number(hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick / BigInt(RESOURCE_PRECISION));
+    const base = Number(hud.store.require("DeepRules", { game_id: 1 }).loss_per_tick / RESOURCE_PRECISION_BIGINT);
     const expected = DEEP_WORDS.slotDrain(base, formatShortDuration(interval));
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
     expect(drain()).toBe(expected);
@@ -505,7 +505,7 @@ it("forecasts garrison troops and poison from the slot's Oaths rather than the s
       ]),
     );
     hud.render(<DeepSiteCard site={held()} onClose={() => {}} />);
-    expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + 50n * BigInt(RESOURCE_PRECISION));
+    expect(held().garrisons[0]?.troops.count).toBe(before.troops.count + 50n * RESOURCE_PRECISION_BIGINT);
     expect(drain()).toBe(DEEP_WORDS.slotDrain(base - 50, formatShortDuration(interval)));
   } finally {
     hud.unmount();
@@ -581,10 +581,10 @@ it("previews the Deep garrison's opening and repeated exchange before sending ea
       );
       hud.render();
       expect(hud.store.require("ExplorerTroops", { game_id: 1, explorer_id: 201 }).troops.count).toBe(
-        BigInt(ownLeft!) * BigInt(RESOURCE_PRECISION),
+        BigInt(ownLeft!) * RESOURCE_PRECISION_BIGINT,
       );
       expect(hud.store.require("Guard", { game_id: 1, structure_id: site.id, slot: 1 }).troops.count).toBe(
-        BigInt(enemyLeft!) * BigInt(RESOURCE_PRECISION),
+        BigInt(enemyLeft!) * RESOURCE_PRECISION_BIGINT,
       );
       expect(hud.store.require("ArmyCombat", { game_id: 1, explorer_id: 201 }).last_target).toBe(site.id);
     }
@@ -629,7 +629,6 @@ it("shows each garrison's share of the next tick from the troops it keeps after 
 
 it("enforces one guard slot per player on the card while allowing reinforcement of the matching slot", () => {
   const hud = drawWithUnpaidTick();
-  const precision = BigInt(RESOURCE_PRECISION);
   try {
     const site = deepSitesInLab(hud.store, hud.scenario.startsAt, 1).find((candidate) => candidate.kind === HELD)!;
     const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;
@@ -655,7 +654,7 @@ it("enforces one guard slot per player on the card while allowing reinforcement 
               ...existing.troops,
               category: army.troops.category,
               tier: army.troops.tier,
-              count: 400n * precision,
+              count: 400n * RESOURCE_PRECISION_BIGINT,
             },
           },
         },
@@ -749,7 +748,7 @@ it("reads guard Oaths and active combat relics from the native fact store and re
             oaths: oathBit(oaths.VITRIOL) | oathBit(oaths.PROTECTION),
             troops: {
               ...existing.troops,
-              count: 800n * BigInt(RESOURCE_PRECISION),
+              count: 800n * RESOURCE_PRECISION_BIGINT,
               boosts: {
                 ...existing.troops.boosts,
                 incr_damage_dealt_percent_num: 1_500,
@@ -882,7 +881,7 @@ it.each([
     const progress = store.require("ArmyProgress", key);
     const slot = loaded ? 0 : 3;
     const siteKey = { game_id: 1, structure_id: site.id, slot };
-    const count = (troops: number) => BigInt(troops) * BigInt(RESOURCE_PRECISION);
+    const count = (troops: number) => BigInt(troops) * RESOURCE_PRECISION_BIGINT;
     store.applyFacts([
       {
         model: "SliceRules",

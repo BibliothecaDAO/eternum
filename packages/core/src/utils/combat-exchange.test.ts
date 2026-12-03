@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { BiomeType, BiomeTypeToId, TroopTier, TroopType } from "@bibliothecadao/types";
+import { BiomeType, BiomeTypeToId, TroopTier, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 import { CombatSimulator } from "./combat-simulator";
 import { nativeOathConstants as oathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -211,23 +211,23 @@ it("protects Frontier Knights only when they hold a guard slot", () => {
     ...recorded.attacker,
     category: "Knight",
     tier: "T1",
-    count: 1_500n * 1_000_000_000n,
+    count: 1_500n * RESOURCE_PRECISION_BIGINT,
     stamina: { amount: 180n, settled_at: recorded.context.timestamp, remainder: 0 },
   };
-  const defender: ExchangeTroops = { ...army, count: 1_000n * 1_000_000_000n };
+  const defender: ExchangeTroops = { ...army, count: 1_000n * RESOURCE_PRECISION_BIGINT };
   const context = { ...recorded.context, attackerIsStructureGuard: false, defenderIsStructureGuard: false };
   const field = resolveExchange(army, defender, context, rules);
   if (!field.ok) throw new Error(field.refusal);
-  expect(field.attackerLoss).toBe(418n * 1_000_000_000n);
-  expect(field.defenderLoss).toBe(627n * 1_000_000_000n);
+  expect(field.attackerLoss).toBe(418n * RESOURCE_PRECISION_BIGINT);
+  expect(field.defenderLoss).toBe(627n * RESOURCE_PRECISION_BIGINT);
   for (const attackerIsStructureGuard of [false, true]) {
     for (const defenderIsStructureGuard of [false, true]) {
       expect(
         resolveExchange(army, defender, { ...context, attackerIsStructureGuard, defenderIsStructureGuard }, rules),
       ).toMatchObject({
         ok: true,
-        attackerLoss: (attackerIsStructureGuard ? 376n : 418n) * 1_000_000_000n,
-        defenderLoss: (defenderIsStructureGuard ? 565n : 627n) * 1_000_000_000n,
+        attackerLoss: (attackerIsStructureGuard ? 376n : 418n) * RESOURCE_PRECISION_BIGINT,
+        defenderLoss: (defenderIsStructureGuard ? 565n : 627n) * RESOURCE_PRECISION_BIGINT,
       });
     }
   }
@@ -308,15 +308,15 @@ it("applies the 85% Archer and 70% Scout damage multipliers while Knights deal f
       const result = resolveExchange(troops(attacker), troops(defender), context, flatRules);
       expect(result).toMatchObject({
         ok: true,
-        defenderLoss: outgoing * 1_000_000_000n,
-        attackerLoss: incoming * 1_000_000_000n,
+        defenderLoss: outgoing * RESOURCE_PRECISION_BIGINT,
+        attackerLoss: incoming * RESOURCE_PRECISION_BIGINT,
       });
     }
   }
   expect(resolveExchange(troops("Archer"), troops("Archer"), context, flatRules)).toMatchObject({
     ok: true,
-    defenderLoss: 372n * 1_000_000_000n,
-    attackerLoss: 372n * 1_000_000_000n,
+    defenderLoss: 372n * RESOURCE_PRECISION_BIGINT,
+    attackerLoss: 372n * RESOURCE_PRECISION_BIGINT,
   });
 });
 
@@ -357,17 +357,17 @@ it("matches native refunds and cooldowns when an attack wipes the defender or ne
         decr_damage_gotten_end_at: 0,
       },
     };
-    expect(resolveExchange(attacker, { ...attacker, count: 1_000_000_000n }, context, rules)).toMatchObject({
+    expect(resolveExchange(attacker, { ...attacker, count: RESOURCE_PRECISION_BIGINT }, context, rules)).toMatchObject({
       ok: true,
-      attackerLoss: shielded ? 0n : 1_000_000_000n,
-      defenderLoss: shielded ? 0n : 1_000_000_000n,
+      attackerLoss: shielded ? 0n : RESOURCE_PRECISION_BIGINT,
+      defenderLoss: shielded ? 0n : RESOURCE_PRECISION_BIGINT,
       attacker: {
-        count: (shielded ? 1000n : 999n) * 1_000_000_000n,
+        count: (shielded ? 1000n : 999n) * RESOURCE_PRECISION_BIGINT,
         stamina: { amount: shielded ? 90n : 100n },
         battle_cooldown_end: context.timestamp + (shielded ? 100 : 0),
       },
       defender: {
-        count: shielded ? 1_000_000_000n : 0n,
+        count: shielded ? RESOURCE_PRECISION_BIGINT : 0n,
         stamina: { amount: 80n },
         battle_cooldown_end: context.timestamp + 100,
       },
@@ -388,7 +388,7 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
     ...base.attacker,
     category,
     tier: "T1",
-    count: count * 1_000_000_000n,
+    count: count * RESOURCE_PRECISION_BIGINT,
     stamina: { amount: 100n, settled_at: base.context.timestamp, remainder: 0 },
     boosts: { ...base.attacker.boosts, incr_damage_dealt_percent_num: 0 },
   });
@@ -404,8 +404,8 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
     const result = resolveExchange(army(a), army(b), context, rules);
     expect(result).toMatchObject({
       ok: true,
-      attackerLoss: taken * 1_000_000_000n,
-      defenderLoss: dealt * 1_000_000_000n,
+      attackerLoss: taken * RESOURCE_PRECISION_BIGINT,
+      defenderLoss: dealt * RESOURCE_PRECISION_BIGINT,
     });
     if (!result.ok) throw new Error(result.refusal);
     expect(result.attacker.stamina.amount).toBe(70n);
@@ -420,8 +420,8 @@ it("resolves bow-first exchanges in both directions, including annihilation and 
     const result = resolveExchange(bowAttacks ? bow : blade, bowAttacks ? blade : bow, context, rules);
     expect(result).toMatchObject({
       ok: true,
-      attackerLoss: bowAttacks ? 0n : 1_000_000_000n,
-      defenderLoss: bowAttacks ? 1_000_000_000n : 0n,
+      attackerLoss: bowAttacks ? 0n : RESOURCE_PRECISION_BIGINT,
+      defenderLoss: bowAttacks ? RESOURCE_PRECISION_BIGINT : 0n,
     });
   }
 });
@@ -469,7 +469,7 @@ it("matches all Oath damage vectors on both sides, including bows and stacked sl
       ...base.attacker,
       category: CATEGORIES[Number(category)]!,
       tier: "T1",
-      count: count * 1_000_000_000n,
+      count: count * RESOURCE_PRECISION_BIGINT,
       stamina: { amount: 100n, settled_at: 1, remainder: 0 },
       boosts: { ...base.attacker.boosts, incr_damage_dealt_percent_num: 0, decr_damage_gotten_percent_num: 0 },
     });
@@ -490,8 +490,8 @@ it("matches all Oath damage vectors on both sides, including bows and stacked sl
     );
     expect(result).toMatchObject({
       ok: true,
-      attacker: { count: afterA! * 1_000_000_000n, stamina: { amount: 90n } },
-      defender: { count: afterB! * 1_000_000_000n, stamina: { amount: 100n } },
+      attacker: { count: afterA! * RESOURCE_PRECISION_BIGINT, stamina: { amount: 90n } },
+      defender: { count: afterB! * RESOURCE_PRECISION_BIGINT, stamina: { amount: 100n } },
     });
     const simulatedArmy = (category: bigint, count: bigint, oaths: bigint) => ({
       troopType: CATEGORIES[Number(category)]! as TroopType,
@@ -538,7 +538,7 @@ describe("the fight Oaths", () => {
     ...base.attacker,
     category: "Knight",
     tier: "T1",
-    count: count * 1_000_000_000n,
+    count: count * RESOURCE_PRECISION_BIGINT,
     stamina: { amount: stamina, settled_at: 1, remainder: 0 },
     boosts: { ...base.attacker.boosts, incr_damage_dealt_percent_num: 0, decr_damage_gotten_percent_num: 0 },
   });
@@ -595,8 +595,8 @@ describe("the fight Oaths", () => {
       );
       expect(result).toMatchObject({
         ok: true,
-        attacker: { count: afterA! * 1_000_000_000n },
-        defender: { count: afterB! * 1_000_000_000n },
+        attacker: { count: afterA! * RESOURCE_PRECISION_BIGINT },
+        defender: { count: afterB! * RESOURCE_PRECISION_BIGINT },
       });
     }
   });

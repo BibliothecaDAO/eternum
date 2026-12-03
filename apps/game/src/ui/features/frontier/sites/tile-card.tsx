@@ -20,7 +20,7 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { useEffect, useMemo, type ReactNode } from "react";
 import { reachMoments } from "../opening/opening-store";
 
@@ -277,7 +277,7 @@ const ATTACK_NOT_SENT = "The attack could not be sent.";
 
 export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
   art: armyArt(army.troops),
-  troops: Number(army.troops.count / BigInt(RESOURCE_PRECISION)),
+  troops: Number(army.troops.count / RESOURCE_PRECISION_BIGINT),
   category: army.troops.category,
   staminaCosts: armyStaminaCosts(store, army),
 });

@@ -2,6 +2,7 @@ import type { EtherealSurface } from "../terrain/ethereal-depths";
 import { worldHexAt, worldHexBoundsForRect } from "../world-origin";
 import { hexCellKey } from "@/three/terrain/hex-cell-key";
 import type { WorldmapCameraGroundBounds } from "./worldmap-camera-ground-bounds";
+import { chunkKeyOf, parseChunkKey } from "../utils/chunk-geometry";
 
 export type WorldmapTerrainPresentationKind = "exact" | "provisional";
 export type WorldmapTerrainPresentationCoverageKind = "chunk" | "visual_page";
@@ -199,7 +200,7 @@ export function resolveWorldmapVisualTerrainWindow(
   const criticalPageKeys = resolveGroundBoundsPages(input, 0);
   const visible = new Set(criticalPageKeys);
   const distance = (key: string) => {
-    const [row, col] = key.split(",").map(Number);
+    const { startRow: row, startCol: col } = parseChunkKey(key);
     return (row + input.pageSize.height / 2 - focusHex.row) ** 2 + (col + input.pageSize.width / 2 - focusHex.col) ** 2;
   };
   const pageKeys = resolveGroundBoundsPages(input, input.paddingHexes).sort(
@@ -234,7 +235,7 @@ function resolveGroundBoundsPages(
   );
   const pages: WorldmapVisualTerrainPageKey[] = [];
   for (let row = min.startRow; row <= max.startRow; row += input.pageSize.height) {
-    for (let col = min.startCol; col <= max.startCol; col += input.pageSize.width) pages.push(`${row},${col}`);
+    for (let col = min.startCol; col <= max.startCol; col += input.pageSize.width) pages.push(chunkKeyOf(row, col));
   }
   return pages;
 }
@@ -477,22 +478,14 @@ export function resolveWorldmapVisualTerrainPageKeyForHex(
   const startCol = Math.floor((hex.col - pageOrigin.col) / pageWidth) * pageWidth + pageOrigin.col;
   const startRow = Math.floor((hex.row - pageOrigin.row) / pageHeight) * pageHeight + pageOrigin.row;
   return {
-    pageKey: `${startRow},${startCol}` as WorldmapVisualTerrainPageKey,
+    pageKey: chunkKeyOf(startRow, startCol),
     startCol,
     startRow,
   };
 }
 
 function compareTerrainPageKeys(leftKey: string, rightKey: string): number {
-  const left = parsePageKey(leftKey);
-  const right = parsePageKey(rightKey);
+  const left = parseChunkKey(leftKey);
+  const right = parseChunkKey(rightKey);
   return left.startRow - right.startRow || left.startCol - right.startCol;
-}
-
-function parsePageKey(pageKey: string): { startRow: number; startCol: number } {
-  const [startRow, startCol] = pageKey.split(",").map(Number);
-  return {
-    startRow: Number.isFinite(startRow) ? startRow : 0,
-    startCol: Number.isFinite(startCol) ? startCol : 0,
-  };
 }

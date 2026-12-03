@@ -42,7 +42,7 @@ import { questBonusOf, SEASON_SPENDS_FRAGMENTS, seasonPlayerHome } from "../seas
 import { chooseSeason } from "../season-pick";
 import { HistoryRow } from "../season-tab/history-row";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
-import { useNowSeconds } from "../use-now";
+import { useWallClockSeconds } from "../use-now";
 import { RealmsSheet, RealmsStatus } from "./holdings-strip";
 
 const useCardProfile = (account: string, own: boolean) => {
@@ -299,7 +299,7 @@ export const RecentGames = ({ account, own }: { account: string; own: boolean })
 
 const History = ({ account, own, titled = false }: { account: string; own: boolean; titled?: boolean }) => {
   const history = useRecentResults(HISTORY, account, true, "frontier");
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   if (history.isError)
     return <ServiceFailure service="results" error={history.error} retry={() => void history.refetch()} />;
   if (history.isPending) return <Loading />;

@@ -12,6 +12,7 @@ import type {
   ExplorerRewardSystemUpdate,
   SitePayoutSystemUpdate,
 } from "./types";
+import { battleSidesOf } from "./battle-sides";
 
 type Fields = Record<string, unknown>;
 const fields = (value: unknown): Fields | undefined =>
@@ -148,8 +149,7 @@ export class WorldUpdateListener {
               defenderId,
               attackerOwner,
               defenderOwner,
-              attacker: troopsOf(battle.attacker),
-              defender: troopsOf(battle.defender),
+              ...rawTroopsOf(battle),
               maxReward,
               timestamp: integer(battle.timestamp),
             },
@@ -159,10 +159,12 @@ export class WorldUpdateListener {
   }
 }
 
-const troopsOf = (side: unknown): BattleTroops => {
-  const troops = fields(side);
-  if (troops?.before === undefined || troops.after === undefined) throw new Error("Malformed battle side");
-  return { before: Number(BigInt(String(troops.before))), after: Number(BigInt(String(troops.after))) };
+const rawTroopsOf = (battle: Fields): { attacker: BattleTroops; defender: BattleTroops } => {
+  const { attacker, defender } = battleSidesOf(battle);
+  return {
+    attacker: { before: Number(attacker.before), after: Number(attacker.after) },
+    defender: { before: Number(defender.before), after: Number(defender.after) },
+  };
 };
 
 /** The transaction that emitted an event: what ties a payout to its battle on the wire. */
@@ -189,12 +191,12 @@ const paidSite = (payload: Fields, story: Fields): PaidSite => {
 
 /** What the winning battle adds: the site's tile and the whole troops the army lost taking it. */
 const wonExchange = (battle: Fields): Pick<SitePayoutSystemUpdate, "coord" | "troopsLost"> => {
-  const attacker = fields(battle.attacker);
+  const { attacker } = battleSidesOf(battle);
   const coord = fields(battle.coord);
-  if (!attacker || !coord) throw new Error("Malformed battle");
+  if (!coord) throw new Error("Malformed battle");
   return {
     coord: { x: integer(coord.x), y: integer(coord.y) },
-    troopsLost: divideByPrecision(Number(BigInt(String(attacker.before)) - BigInt(String(attacker.after)))),
+    troopsLost: divideByPrecision(Number(attacker.before - attacker.after)),
   };
 };
 

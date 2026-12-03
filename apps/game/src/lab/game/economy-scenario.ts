@@ -1,6 +1,6 @@
 import { shipmentTravelSeconds } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds, TileOccupier } from "@bibliothecadao/types";
+import { ResourcesIds, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { nativeArrivalConstants } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { blitzPreset } from "../../../../../config/source/blitz/native";
@@ -9,7 +9,6 @@ import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing
 import { realmScenario } from "../../testing/frontier/realm-scenario";
 import { balancesPaid, besideOnOpenLand } from "../../testing/frontier/spire-scenario";
 
-const PRECISION = BigInt(RESOURCE_PRECISION);
 const HOME = 7n;
 const DESTINATION = 8n;
 
@@ -52,9 +51,14 @@ export const economyScenario = (): LabScenario => {
         max: store.require("StructureBuildings", { game_id: 1, entity_id: HOME }).population.max,
       },
     }),
-    row("ResourceWeight", "0xe0a", { game_id: 1, entity_id: DESTINATION, capacity: 100_000n * PRECISION, weight: 0n }),
-    balance(store, HOME, ResourcesIds.Wheat, 1_000n * PRECISION),
-    balance(store, HOME, ResourcesIds.Donkey, 100n * PRECISION),
+    row("ResourceWeight", "0xe0a", {
+      game_id: 1,
+      entity_id: DESTINATION,
+      capacity: 100_000n * RESOURCE_PRECISION_BIGINT,
+      weight: 0n,
+    }),
+    balance(store, HOME, ResourcesIds.Wheat, 1_000n * RESOURCE_PRECISION_BIGINT),
+    balance(store, HOME, ResourcesIds.Donkey, 100n * RESOURCE_PRECISION_BIGINT),
     balance(store, DESTINATION, ResourcesIds.Wheat, 0n),
     row(
       "ProductionRecipe",
@@ -62,10 +66,10 @@ export const economyScenario = (): LabScenario => {
       {
         game_id: 1,
         resource_type: ResourcesIds.Knight,
-        simple_output: PRECISION,
-        simple_inputs: [{ resource_type: ResourcesIds.Wheat, amount: 2n * PRECISION }],
-        complex_output: 10n * PRECISION,
-        complex_inputs: [{ resource_type: ResourcesIds.Wheat, amount: 2n * PRECISION }],
+        simple_output: RESOURCE_PRECISION_BIGINT,
+        simple_inputs: [{ resource_type: ResourcesIds.Wheat, amount: 2n * RESOURCE_PRECISION_BIGINT }],
+        complex_output: 10n * RESOURCE_PRECISION_BIGINT,
+        complex_inputs: [{ resource_type: ResourcesIds.Wheat, amount: 2n * RESOURCE_PRECISION_BIGINT }],
       },
     ),
     row(
@@ -79,7 +83,7 @@ export const economyScenario = (): LabScenario => {
         entity_id: HOME,
         resource_type: ResourcesIds.Knight,
         building_count: 1,
-        production_rate: PRECISION,
+        production_rate: RESOURCE_PRECISION_BIGINT,
         output_amount_left: 0n,
         last_settled_at: scenario.startsAt,
       },
@@ -140,8 +144,8 @@ const transfer = (command: LabCommand, chain: NativeFactStore, now: number): Lab
     throw new Error("The economy fixture sends wheat between its two realms");
   const rules = chain.require("SliceRules", { game_id: 1 });
   const weight = chain.require("ResourceRule", { game_id: 1, resource_type: Number(resource) }).unit_weight * amount;
-  const capacity = BigInt(rules.capacity_config.donkey_capacity) * PRECISION;
-  const donkeys = ((weight + capacity - 1n) / capacity) * PRECISION;
+  const capacity = BigInt(rules.capacity_config.donkey_capacity) * RESOURCE_PRECISION_BIGINT;
+  const donkeys = ((weight + capacity - 1n) / capacity) * RESOURCE_PRECISION_BIGINT;
   const travel = shipmentTravelSeconds(Number(from), Number(to), chain, false);
   if (travel === undefined) throw new Error("The delivery requires both realms on the map");
   const tick = Math.floor((now + travel) / Number(rules.tick_config.delivery_tick_in_seconds));

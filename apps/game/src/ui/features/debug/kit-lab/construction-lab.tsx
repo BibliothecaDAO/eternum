@@ -64,7 +64,6 @@ const ConstructionCards = () => {
                 onClick={() => setSelected(building)}
                 count={count}
                 badge={<span>{count} built</span>}
-                entityId={undefined}
                 useSimpleCost={false}
                 requirements={[{ resource: ResourcesIds.Wood, current: 100, amount: 10 }]}
                 onBuild={() => setCounts({ ...counts, [building]: count + 1 })}
