@@ -33,7 +33,9 @@ interface WranglerEnvironment {
 }
 const usesEnvironmentBlock = (worker: Worker, target: Target) => worker.id !== "status" || target.statusEnvironment;
 const wranglerEnvironment = (worker: Worker, target: Target): WranglerEnvironment => {
-  const config = Bun.JSONC.parse(readFileSync(resolve(root, worker.directory, worker.config), "utf8")) as WranglerEnvironment & {
+  const config = Bun.JSONC.parse(
+    readFileSync(resolve(root, worker.directory, worker.config), "utf8"),
+  ) as WranglerEnvironment & {
     env?: Record<string, WranglerEnvironment>;
   };
   const environment = usesEnvironmentBlock(worker, target) ? config.env?.[target.worker] : config;
