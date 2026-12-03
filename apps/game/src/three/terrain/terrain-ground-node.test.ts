@@ -10,7 +10,30 @@ import { TerrainBiomeMap } from "./terrain-biome-map";
 import { createTerrainMaterials } from "./terrain-material";
 import { TERRAIN_BIOME_DESCRIPTORS, terrainBiomeTones } from "./terrain-palette";
 
+const fractalNoiseCalls = (glsl: string): number => {
+  const name = /(\w+)\s*\(\s*vec2\s+\w+\s*,\s*int\s+octaves\b/.exec(glsl)?.[1];
+  if (!name) throw new Error("the shader builds no fractal noise");
+  return glsl.split(`${name}(`).length - 1;
+};
+
 describe("WebGL fallback terrain fragment shaders", () => {
+  it("builds each fractal noise of the ground once per pixel, not once for every neighbouring hex it weighs", () => {
+    const biomeMap = new TerrainBiomeMap();
+    const lights = new GroundLights();
+    const surface = createTerrainMaterials(biomeMap.texture, new TerrainVillageMap(), lights);
+
+    try {
+      expect(fractalNoiseCalls(compileWebGLFragmentShader(surface.land))).toBeLessThanOrEqual(6);
+      expect(fractalNoiseCalls(compileWebGLFragmentShader(surface.layer))).toBeLessThanOrEqual(6);
+    } finally {
+      surface.land.dispose();
+      surface.layer.dispose();
+      surface.water.dispose();
+      biomeMap.dispose();
+      lights.dispose();
+    }
+  });
+
   it("index uniform arrays with integer expressions in surface and layer terrain shaders, and compile the Deep floor", () => {
     const biomeMap = new TerrainBiomeMap();
     const lights = new GroundLights();

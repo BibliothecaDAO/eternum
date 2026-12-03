@@ -159,7 +159,7 @@ export function groundSurface(input: GroundSurfaceInput) {
   const { at, biomeMap, time } = input;
   return Fn(() => {
     const drift = mx_fractal_noise_float_2d(at.mul(0.45), 3).toVar();
-    const wobble = mx_fractal_noise_float_2d(at.mul(1.6).add(4.1), 4).mul(0.45);
+    const wobble = mx_fractal_noise_float_2d(at.mul(1.6).add(4.1), 4).mul(0.45).toVar();
     const dry = smoothstep(TERRAIN_WATER_LEVEL - 0.004, TERRAIN_WATER_LEVEL + 0.012, input.world.y);
     const ground = chooseGround({ biomeMap, at, wobble, dry });
     const biome = ground.get("biome") as Node<"float">;
