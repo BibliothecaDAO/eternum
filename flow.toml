@@ -74,6 +74,10 @@ paths = "contracts/ .tool-versions !contracts/l3/world-native/tests/capture/ !co
 cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-motion.mjs --out "$FLOW_TMP/proof"'
 paths = "apps/game/scripts/prove-motion.mjs apps/game/src/lab/motion/ apps/game/src/three/debug/motion-lab-renderer.ts apps/game/src/three/debug/lab-world.ts apps/game/src/three/structures/rigged-beasts.ts apps/game/src/three/characters/clip-troops/clip-troop-actor.ts"
 
+[kind.prove-share-cards]
+cmd = 'pnpm run build:packages && pnpm --dir apps/game exec node ./scripts/prove-share-cards.mjs --out "$FLOW_TMP/proof"'
+paths = "apps/game/scripts/prove-share-cards.mjs apps/game/src/shell/share/ apps/game/src/shell/lab/share-card-overlaps.ts apps/game/src/utils/card-image.ts"
+
 [kind.prove-docs-layout]
 cmd = "pnpm run build:docs && pnpm --dir apps/game-docs test:layout"
 paths = "apps/game-docs/ apps/game/public/docs-media/ apps/game/src/tokens.ts"

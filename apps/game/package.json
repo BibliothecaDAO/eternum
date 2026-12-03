@@ -55,6 +55,7 @@
     "inventory:map-context": "node ./scripts/sheet-map/inventory.mjs",
     "verify:beasts": "vitest run --config vitest.assets.config.ts scripts/frontier-beasts/beast-assets.test.mjs",
     "prove:motion": "node ./scripts/prove-motion.mjs",
+    "prove:share-cards": "node ./scripts/prove-share-cards.mjs",
     "studio:record": "node ./scripts/studio-record.mjs"
   },
   "dependencies": {
