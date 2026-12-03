@@ -3,7 +3,7 @@ import type { AspectId } from "@bibliothecadao/types";
 import { BLITZ_WORDS, SIGN_IN_PROVIDER_NAMES, SIGN_IN_WORDS, WORDS } from "@/ui/design-system/kit/words";
 import { failureSentence } from "@/ui/modules/identity/identity-failures";
 import { IdentityRequestError, SOCIAL_PROVIDERS } from "@realms-world/identity";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 
 import { useHeldRealms } from "@/hooks/use-holdings";
@@ -14,10 +14,15 @@ import { FoundButton } from "@/ui/features/game-entry/game-entry-modal";
 import { EntryModeSwitch, HomeSourcePicker, useChosenRealm } from "@/ui/features/game-entry/home-source-picker";
 import { RealmSideWarning } from "@/ui/features/game-entry/realm-side-warning";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
+import type { DayBest } from "@/ui/features/frontier/rollover/day-share";
+import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
+import type { SiteKind } from "@bibliothecadao/eternum";
+import { CARD_CUTS, type CardCut } from "@/utils/card-image";
 
 import { PlayPage } from "../play/play-page";
 import { PageAddress } from "../frame/page-address";
-import type { SharedDay } from "../share/day-card";
+import { DayCard, type SharedDay } from "../share/day-card";
+import { cardTextFaults, type TextFault } from "./share-card-overlaps";
 import { SignInStage } from "../sign-in/sign-in-stage";
 import { HandoffStep } from "../sign-in/handoff-step";
 import { NotFoundPage } from "../not-found";
@@ -262,6 +267,59 @@ const LAB_SHARED_DAY: SharedDay = {
   trail: ["Ruin", "Rift", "Camp", "Beasts"],
   best: { kind: "clear", site: "Ruin", guard: 640, paid: { resource: "essence", amount: 420 } },
   realm: { name: "Temtinos", order: 5 },
+};
+
+const LONGEST_FIGURE = 99_999;
+
+const LAB_HERO_BESTS: readonly DayBest[] = [
+  ...(Object.keys(TARGET_MARKS) as SiteKind[]).map(
+    (site): DayBest => ({
+      kind: "clear",
+      site,
+      guard: LONGEST_FIGURE,
+      paid: { resource: "essence", amount: LONGEST_FIGURE },
+    }),
+  ),
+  { kind: "reveals", count: LONGEST_FIGURE },
+];
+
+const LAB_SHARE_CARDS = LAB_HERO_BESTS.flatMap((best) =>
+  (Object.keys(CARD_CUTS) as CardCut[]).map((cut) => ({
+    id: `${best.kind === "clear" ? best.site : best.kind}-${cut}`,
+    best,
+    cut,
+  })),
+);
+
+declare global {
+  interface Window {
+    __shareCardFaults?: () => Promise<{ card: string; faults: TextFault[] }[]>;
+  }
+}
+
+export const LabShareCards = () => {
+  useEffect(() => {
+    const cardOf = (id: string) => document.querySelector<HTMLElement>(`[data-share-card="${id}"] .day-card`)!;
+    window.__shareCardFaults = () =>
+      Promise.all(
+        LAB_SHARE_CARDS.map(async ({ id, cut }) => ({
+          card: id,
+          faults: await cardTextFaults(cardOf(id), CARD_CUTS[cut]),
+        })),
+      );
+    return () => {
+      delete window.__shareCardFaults;
+    };
+  }, []);
+  return (
+    <div data-hud-mode="frontier">
+      {LAB_SHARE_CARDS.map(({ id, best, cut }) => (
+        <div key={id} data-share-card={id}>
+          <DayCard cut={cut} shared={{ ...LAB_SHARED_DAY, best }} />
+        </div>
+      ))}
+    </div>
+  );
 };
 
 export const LabDayShare = () => (
