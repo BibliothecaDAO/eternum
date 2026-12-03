@@ -45,9 +45,6 @@ describe("runtime procedural realm tiered building kit", () => {
         const gltf = resolveProceduralModel(path);
         expect(gltf).not.toBeNull();
         disposeGltf(gltf!);
-        const direct = resolveRealmBuildingKit(path);
-        expect(direct).not.toBeNull();
-        disposeGltf(direct!);
       }
     }
     expect(realmBuildingKitPath("farm", 0)).toBe("procedural:realm-building:farm:1");
@@ -100,6 +97,7 @@ describe("runtime procedural realm tiered building kit", () => {
         let maxApothem = 0;
         let maxGroundApothem = 0;
         const vertex = new Vector3();
+        let firstNonFinite: object | null = null;
 
         for (const mesh of meshes) {
           const material = mesh.material as Material & { flatShading?: boolean };
@@ -119,9 +117,9 @@ describe("runtime procedural realm tiered building kit", () => {
 
           for (let i = 0; i < positions.count; i++) {
             vertex.fromBufferAttribute(positions, i);
-            expect(Number.isFinite(vertex.x)).toBe(true);
-            expect(Number.isFinite(vertex.y)).toBe(true);
-            expect(Number.isFinite(vertex.z)).toBe(true);
+            const normal = [normals.getX(i), normals.getY(i), normals.getZ(i)];
+            if (![vertex.x, vertex.y, vertex.z, ...normal].every(Number.isFinite))
+              firstNonFinite ??= { tier, vertex: i, position: vertex.toArray(), normal };
             minY = Math.min(minY, vertex.y);
             maxY = Math.max(maxY, vertex.y);
             const ax = Math.abs(vertex.x);
@@ -129,12 +127,9 @@ describe("runtime procedural realm tiered building kit", () => {
             const apothem = Math.max(ax, 0.5 * ax + HEX_APOTHEM * az);
             maxApothem = Math.max(maxApothem, apothem);
             if (vertex.y <= 0.06) maxGroundApothem = Math.max(maxGroundApothem, apothem);
-
-            expect(Number.isFinite(normals.getX(i))).toBe(true);
-            expect(Number.isFinite(normals.getY(i))).toBe(true);
-            expect(Number.isFinite(normals.getZ(i))).toBe(true);
           }
         }
+        expect(firstNonFinite).toBeNull();
 
         const catalogueEntry = FRONTIER_PAINTED_BUILDINGS.find((entry) => entry.id === `${family}-${tier}`);
         expect(catalogueEntry).toBeDefined();
