@@ -16,6 +16,8 @@ const STILL_MS = 20_000;
 const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 5_000;
 const SLOW_LINK_MS = 500;
+const CLOSE_NOTCHES = 6;
+const CLOSE_SETTLE_MS = 2_000;
 const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
@@ -395,6 +397,15 @@ async function saveStill(device, dir, name) {
   return { still: name };
 }
 
+async function saveCloseStill(device, dir, name) {
+  await device.evaluate(`window.__playtest.wheel(-100, ${CLOSE_NOTCHES})`);
+  await device.sleep(CLOSE_SETTLE_MS);
+  await saveStill(device, dir, name);
+  await device.evaluate(`window.__playtest.wheel(100, ${CLOSE_NOTCHES})`);
+  await device.sleep(CLOSE_SETTLE_MS);
+  return { still: name };
+}
+
 async function saveSlowPrograms(device, dir) {
   const links = JSON.parse(await device.evaluate(`window.__playtest.slowLinks(${SLOW_LINK_MS})`));
   mkdirSync(dir, { recursive: true });
@@ -471,6 +482,7 @@ async function measureOnDevice({
 }) {
   const device = await openDeviceTab(cdpUrl, owner, graphics);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
+  const keepCloseStill = (name) => attempt(() => saveCloseStill(device, evidenceDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
         cdpUrl: device.browserUrl,
@@ -489,12 +501,14 @@ async function measureOnDevice({
       ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
       : null;
     await keepStill("map");
+    await keepCloseStill("map-close");
     const mapStillAgain = await attempt(() => holdStill(device));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
+    if (realmStill) await keepCloseStill("realm-close");
     await attempt(() => saveSlowPrograms(device, evidenceDir));
     const map = await attempt(() => goToSurface(device));
     const pans = await attempt(() => inProfile("pans", () => panAwayAndBack(device)));
