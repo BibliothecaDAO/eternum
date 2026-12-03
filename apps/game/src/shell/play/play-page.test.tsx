@@ -99,6 +99,7 @@ import { setViewportWidth } from "../frame/test-viewport";
 import { PlayPage } from "./play-page";
 
 import { useConnectStore } from "../sign-in/connect";
+import { readsSettled, stateSettles } from "@/testing/settles";
 import {
   COUNTDOWN_WORDS,
   PLAY_WORDS,
@@ -184,13 +185,15 @@ afterEach(async () => {
   useConnectStore.setState({ request: null });
 });
 
+let queries: QueryClient;
+
 const mount = async (width = 1440) => {
   setViewportWidth(width);
   localStorage.clear();
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queries = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const render = () =>
     act(async () =>
       root.render(
@@ -213,7 +216,10 @@ const mount = async (width = 1440) => {
   return { render, text: () => container.textContent ?? "", container };
 };
 
-const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+const settle = async () => {
+  await stateSettles(() => expect(queries.isMutating(), "choices in flight").toBe(0));
+  await readsSettled(queries);
+};
 
 const press = (container: HTMLElement, word: string) =>
   act(async () =>
@@ -614,7 +620,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     quietPlay();
     const page = await mount();
     await settle();
-    await settle();
 
     const prowessCard = page.container.querySelector<HTMLButtonElement>('[data-aspect="Prowess"]')!;
     expect(prowessCard.getAttribute("aria-pressed")).toBe("true");
@@ -629,7 +634,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       document.body.querySelector<HTMLButtonElement>(`[data-order="${perfection!.fullOrderName}"]`)!.click(),
     );
     await press(document.body, `Play as ${perfection!.orderName}`);
-    await settle();
     await settle();
 
     expect(reads.chosen).toEqual([perfection!.orderId]);
@@ -668,7 +672,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     reads.intent = { order: ordersOfAspect(1)[0]!.orderId, members: {} };
     quietPlay();
     const page = await mount();
-    await settle();
     await settle();
 
     const card = () => page.container.querySelector("[data-seal-code]")!;
@@ -756,7 +759,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       );
       await press(document.body, `Play as ${perfection!.orderName}`);
       await settle();
-      await settle();
       expect(page.container.querySelector('[data-aspect="Prowess"]')?.getAttribute("aria-pressed")).toBe("true");
       expect(page.container.querySelector('[data-aspect="Prowess"] [data-chosen-order]')?.textContent).toContain(
         titans.fullOrderName,
@@ -776,7 +778,6 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     });
     try {
       const page = await mount();
-      await settle();
       await settle();
       expect(page.container.querySelectorAll('[role="timer"]')).toHaveLength(1);
       expect(page.container.querySelector('button[data-kind="primary"]')?.textContent).toBe("Play Final testnet");

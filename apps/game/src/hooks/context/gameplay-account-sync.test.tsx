@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DEVICES_PATH } from "@/shell/profile/settings-route";
+import { stateSettles } from "@/testing/settles";
 
 const { identity, joinRealmsAccount, approveDeviceChange, provider } = vi.hoisted(() => ({
   identity: { session: { user: { realmsId: "0xabc" } } as { user: { realmsId: string } } | null },
@@ -36,17 +37,18 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
       : { status: "anonymous", session: null, error: null, retry: vi.fn() },
 }));
 vi.mock("@/runtime/world/shards", () => ({
-  requireOpenShard: async (chainId: string) => ({
+  requireOpenShard: vi.fn(async (chainId: string) => ({
     chainId,
     rpcUrl: "https://rpc.test",
     accountClassHash: "0x3",
     guardianPublicKey: "0x9",
     l2GasBound: "0x47868c00",
-  }),
+  })),
 }));
 vi.mock("@/utils/shard-rpc-provider", () => ({ getShardRpcProvider: () => provider }));
 
 import { useAccountStore } from "@/hooks/store/use-account-store";
+import { requireOpenShard } from "@/runtime/world/shards";
 
 import { isExplicitSpectateSession, resolveSpectateIntent } from "@/utils/spectator-session";
 
@@ -64,7 +66,7 @@ beforeEach(async () => {
   vi.spyOn(Account.prototype, "getTransactionStatus").mockResolvedValue({ finality_status: "PRE_CONFIRMED" } as never);
 });
 
-async function openAt(path: string) {
+async function openAt(path: string, settled: () => void = () => undefined) {
   window.history.pushState({}, "", path);
   const root = createRoot(document.createElement("div"));
   await act(async () =>
@@ -74,12 +76,13 @@ async function openAt(path: string) {
       </BrowserRouter>,
     ),
   );
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await stateSettles(settled);
   await act(async () => root.unmount());
 }
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.mocked(requireOpenShard).mockClear();
   provider.callContract.mockReset().mockResolvedValue(["0x1"]);
   provider.getEvents.mockReset().mockResolvedValue({ events: [] });
   joinRealmsAccount.mockClear();
@@ -92,18 +95,17 @@ afterEach(() => {
 it("joins no account for a game the player only spectates, or on the landing", async () => {
   await openAt("/g/0xa1/1?spectate=true");
   await openAt("/");
-  expect(joinRealmsAccount).not.toHaveBeenCalled();
+  expect([vi.mocked(requireOpenShard), joinRealmsAccount].map((read) => read.mock.calls.length)).toEqual([0, 0]);
 });
 
 it("joins the game's shard when the player enters it to play", async () => {
-  await openAt("/g/0xa1/1");
+  await openAt("/g/0xa1/1", () => expect(useAccountStore.getState().account).not.toBeNull());
   expect(joinRealmsAccount).toHaveBeenCalledOnce();
   expect(joinRealmsAccount.mock.calls[0][0]).toMatchObject({ shard: { chainId: "0xa1" }, realmsId: "0xabc" });
 });
 
 it("clears the gameplay signer when the identity session is absent", async () => {
-  await openAt("/g/0xa1/1");
-  expect(useAccountStore.getState().account).not.toBeNull();
+  await openAt("/g/0xa1/1", () => expect(useAccountStore.getState().account).not.toBeNull());
   identity.session = null;
   await openAt("/");
   expect(useAccountStore.getState()).toMatchObject({ account: null, owner: null });
@@ -117,8 +119,7 @@ it.each([
 ])("shows the recovery for guardian refusal %s", async (code, expected) => {
   provider.getClassHashAt.mockRejectedValueOnce({ code: 20 });
   approveDeviceChange.mockRejectedValueOnce(new IdentityRequestError(403, code));
-  await openAt("/g/0xa1/1");
-  expect(useAccountStore.getState().provisioningError).toBe(expected);
+  await openAt("/g/0xa1/1", () => expect(useAccountStore.getState().provisioningError).toBe(expected));
 });
 
 it("joins the account the moment a spectator presses Play, though the spectated map latched the intent", async () => {
@@ -140,14 +141,12 @@ it("joins the account the moment a spectator presses Play, though the spectated 
   );
   // The spectated map's boot latches the intent, as it does in the game.
   resolveSpectateIntent(window.location);
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-  expect(joinRealmsAccount).not.toHaveBeenCalled();
+  expect([vi.mocked(requireOpenShard), joinRealmsAccount].map((read) => read.mock.calls.length)).toEqual([0, 0]);
 
   // The identity chip's Play leads to the doorway's play entry, in-app: no reload clears the latch.
   await act(async () => navigation.to!("/g/0xa1/1"));
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+  await stateSettles(() => expect(joinRealmsAccount).toHaveBeenCalledOnce());
   expect(isExplicitSpectateSession()).toBe(false);
-  expect(joinRealmsAccount).toHaveBeenCalledOnce();
   expect(joinRealmsAccount.mock.calls[0][0]).toMatchObject({ shard: { chainId: "0xa1" }, realmsId: "0xabc" });
   await act(async () => root.unmount());
 });

@@ -7,14 +7,14 @@ function createHarness(
 ) {
   let now = 0;
   let nextFrameId = 1;
-  const frames = new Map<number, () => void>();
+  const frames = new Map<number, () => Promise<void>>();
   const queue = new FrameBudgetWorkQueue({
     isLoading: options.isLoading,
     onLongTask: options.onLongTask,
     now: () => now,
-    requestDrain: (callback) => {
+    requestDrain: (drain) => {
       const id = nextFrameId++;
-      frames.set(id, callback);
+      frames.set(id, drain);
       return () => frames.delete(id);
     },
   });
@@ -24,10 +24,9 @@ function createHarness(
       now += durationMs;
     },
     flushFrame: async () => {
-      const pending = [...frames.entries()];
+      const pending = [...frames.values()];
       frames.clear();
-      pending.forEach(([, callback]) => callback());
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await Promise.all(pending.map((drain) => drain()));
     },
     frameCount: () => frames.size,
     queue,

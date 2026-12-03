@@ -30,7 +30,7 @@ interface FrameBudgetWorkQueueOptions {
   isLoading?: () => boolean;
   now?: () => number;
   /** Requests the next drain; returns its cancel. Defaults to the next frame or a timer when frames stop. */
-  requestDrain?: (callback: () => void) => () => void;
+  requestDrain?: (drain: () => Promise<void>) => () => void;
   onLongTask?: (task: { durationMs: number; owner: string }) => void;
 }
 
@@ -70,7 +70,7 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
   private readonly loadingFrameBudgetMs: number;
   private readonly isLoading: () => boolean;
   private readonly now: () => number;
-  private readonly requestDrainCallback: (callback: () => void) => () => void;
+  private readonly requestDrainCallback: (drain: () => Promise<void>) => () => void;
   private readonly onLongTask?: (task: { durationMs: number; owner: string }) => void;
   private cancelDrainRequest: (() => void) | null = null;
   private isDraining = false;
@@ -84,7 +84,7 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
     this.loadingFrameBudgetMs = options.loadingFrameBudgetMs ?? LOADING_FRAME_BUDGET_MS;
     this.isLoading = options.isLoading ?? (() => false);
     this.now = options.now ?? (() => performance.now());
-    this.requestDrainCallback = options.requestDrain ?? ((callback) => requestFrameOrTimeout(callback));
+    this.requestDrainCallback = options.requestDrain ?? ((drain) => requestFrameOrTimeout(drain));
     this.onLongTask = options.onLongTask;
   }
 
@@ -142,7 +142,7 @@ export class FrameBudgetWorkQueue implements FrameBudgetWorkScheduler {
 
     this.cancelDrainRequest = this.requestDrainCallback(() => {
       this.cancelDrainRequest = null;
-      void this.drainFrame();
+      return this.drainFrame();
     });
   }
 

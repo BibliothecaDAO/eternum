@@ -4,9 +4,9 @@ import { expect, vi } from "vitest";
 
 export const stateSettles = (check: () => void): Promise<void> => act(async () => void (await vi.waitFor(check)));
 
-export async function readsSettled(client: QueryClient): Promise<void> {
+export async function readsSettled(client: QueryClient, held = 0): Promise<void> {
   do {
-    await stateSettles(() => expect(client.isFetching(), "reads in flight").toBe(0));
+    await stateSettles(() => expect(client.isFetching(), "reads in flight").toBe(held));
     await act(() => new Promise<void>((delivered) => notifyManager.schedule(delivered)));
-  } while (client.isFetching() > 0);
+  } while (client.isFetching() > held);
 }
