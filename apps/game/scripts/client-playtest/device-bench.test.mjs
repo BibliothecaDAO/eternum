@@ -60,7 +60,6 @@ const signedInPage = () => {
     read: () => JSON.stringify(emptyProbe),
     forget: () => undefined,
     pan: (keys) => panned.push(...keys),
-    wheel: async () => undefined,
     slowLinks: () => "[]",
   };
   window.performance.getEntriesByName = () => [{ startTime: window.performance.now() }];
@@ -165,7 +164,6 @@ it("keeps in the run what each still and link record came to, each lab page's st
 
   expect(record.iterations[0].evidence).toEqual({
     coldEntryLinks: { links: 0 },
-    closeStill: { still: "map-close" },
     slowPrograms: { slowPrograms: 0 },
     warmEntryLinks: { links: 0 },
     labPages: [{ still: "lab-1" }],

@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { coldLinksScript } from "./cold-links.mjs";
 import { Cancelled } from "./run-owner.mjs";
-import { readUntil, untilTheMapStopsZooming } from "./wait.mjs";
+import { readUntil } from "./wait.mjs";
 import {
   LAB_PAGE_READY,
   distribution,
@@ -17,6 +17,7 @@ import {
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
 import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
+import { CAMERA_ZOOM_STORAGE_KEY } from "../../src/hooks/store/use-camera-zoom-store.ts";
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
@@ -26,7 +27,6 @@ const STILL_MS = 20_000;
 const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 5_000;
 const SLOW_LINK_MS = 500;
-const CLOSE_NOTCHES = 6;
 const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
@@ -44,6 +44,7 @@ const graphicsWrites = (choice) => {
   return writes;
 };
 const [[GRAPHICS_KEY]] = graphicsWrites({ quality: GRAPHICS_QUALITIES[0], shadows: true });
+const DEFAULT_CAMERA = `localStorage.removeItem(${JSON.stringify(CAMERA_ZOOM_STORAGE_KEY)});`;
 const seededGraphics = (choice) =>
   graphicsWrites(choice)
     .map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
@@ -84,6 +85,7 @@ async function openDeviceTab(cdpUrl, owner, graphics, linkSalt) {
   await send("Target.activateTarget", { targetId });
   await tab("Page.bringToFront");
   await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
+  await tab("Page.addScriptToEvaluateOnNewDocument", { source: DEFAULT_CAMERA });
   if (graphics) await tab("Page.addScriptToEvaluateOnNewDocument", { source: seededGraphics(graphics) });
   if (linkSalt) await tab("Page.addScriptToEvaluateOnNewDocument", { source: coldLinksScript(linkSalt) });
   const evaluate = async (expression) =>
@@ -407,20 +409,6 @@ async function saveStill(device, dir, name) {
   return { still: name };
 }
 
-async function saveCloseStill(device, dir, name) {
-  try {
-    await zoomTheMap(device, -100);
-    return await saveStill(device, dir, name);
-  } finally {
-    await zoomTheMap(device, 100);
-  }
-}
-
-async function zoomTheMap(device, deltaY) {
-  await device.evaluate(`window.__playtest.wheel(${deltaY}, ${CLOSE_NOTCHES})`);
-  await untilTheMapStopsZooming(device.evaluate, { everyMs: POLL_MS, pause: device.sleep });
-}
-
 async function saveEntryLinks(device, dir, entry) {
   const { programLinks } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
   mkdirSync(dir, { recursive: true });
@@ -533,7 +521,6 @@ async function measureOnDevice({
     const coldEntryLinks = await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
     await keepStill("map");
     const mapStillAgain = await attempt(() => holdStill(device));
-    const closeStill = await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
     const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
@@ -551,7 +538,7 @@ async function measureOnDevice({
     for (const [index, path] of labStills.entries())
       labPages.push(await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index)));
     return {
-      evidence: { coldEntryLinks, closeStill, slowPrograms, warmEntryLinks, labPages },
+      evidence: { coldEntryLinks, slowPrograms, warmEntryLinks, labPages },
       returns,
       cold,
       mapStill,
