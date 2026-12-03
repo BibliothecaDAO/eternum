@@ -94,6 +94,12 @@ export interface TopGloryRow {
   glory: string;
 }
 
+export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] {
+  const groups = new Map<number, TopGloryRow[]>();
+  for (const row of rows) groups.set(row.aspectId, [...(groups.get(row.aspectId) ?? []), row]);
+  return [...groups.values()];
+}
+
 const RAIL_LABELS: Record<PurchaseRail, string> = FRAGMENTS_PAGE_WORDS.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
   fragments: FRAGMENTS,

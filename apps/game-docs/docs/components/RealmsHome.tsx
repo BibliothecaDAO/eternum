@@ -21,11 +21,11 @@ export function RealmsHome() {
                 <p className="docs-game-summary">{game.summary}</p>
               </div>
               <div className="docs-game-actions">
-                <a href={playOrigin} className="docs-btn-primary">
-                  Play
-                </a>
-                <a href={firstLinkOf(game)} className="docs-btn-secondary">
+                <a href={firstLinkOf(game)} className="docs-btn-primary">
                   Open {game.text} docs
+                </a>
+                <a href={playOrigin} className="docs-btn-secondary">
+                  Play
                 </a>
               </div>
             </div>

@@ -9,6 +9,7 @@ import {
   loadDashboardData,
   loadDirectory,
   pickDefaultGame,
+  topGloryByAspect,
   readCachedDashboard,
   writeCachedDashboard,
   type ChartPoint,
@@ -200,6 +201,7 @@ export function LiveDashboard() {
   }, [loadForGame]);
 
   const activeGame = games.find((entry) => entry.game_id === selectedId) ?? null;
+  const gloryGroups = topGloryByAspect(snapshot?.topGlory ?? []);
 
   const handleSelectGame = (nextId: number) => {
     setSelectedId(nextId);
@@ -454,30 +456,37 @@ export function LiveDashboard() {
         <table>
           <thead>
             <tr>
-              <th>Aspect</th>
               <th>Rank</th>
               <th>Player</th>
               <th>Realm</th>
               <th>Glory</th>
             </tr>
           </thead>
-          <tbody>
-            {snapshot && snapshot.topGlory && snapshot.topGlory.length > 0 ? (
-              snapshot.topGlory.map((row) => (
-                <tr key={`${row.aspectId}-${row.owner}-${row.realmId}`}>
-                  <td>
-                    <GameIcon name={row.aspectIcon} size={20} />
-                    {row.aspectName}
-                  </td>
-                  <td>#{row.rank}</td>
-                  <td>{row.displayName}</td>
-                  <td>#{row.realmId}</td>
-                  <td>{formatBig(row.glory)}</td>
+          {gloryGroups.length > 0 ? (
+            gloryGroups.map((rows) => (
+              <tbody key={rows[0].aspectId}>
+                <tr>
+                  <th colSpan={4} scope="rowgroup" className="docs-dash-group">
+                    <span>
+                      <GameIcon name={rows[0].aspectIcon} size={20} />
+                      {rows[0].aspectName}
+                    </span>
+                  </th>
                 </tr>
-              ))
-            ) : (
+                {rows.map((row) => (
+                  <tr key={`${row.owner}-${row.realmId}`}>
+                    <td>#{row.rank}</td>
+                    <td className="docs-dash-player">{row.displayName}</td>
+                    <td>#{row.realmId}</td>
+                    <td>{formatBig(row.glory)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))
+          ) : (
+            <tbody>
               <tr>
-                <td colSpan={5}>
+                <td colSpan={4}>
                   {snapshot && snapshot.topGlory === null
                     ? "Could not load Aspect rosters."
                     : activeGame
@@ -485,8 +494,8 @@ export function LiveDashboard() {
                       : "Loading rosters…"}
                 </td>
               </tr>
-            )}
-          </tbody>
+            </tbody>
+          )}
         </table>
       </div>
     </div>
