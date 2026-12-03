@@ -257,6 +257,7 @@ function heldNode(address: string, heldBlocks: number) {
   const held = new Map<bigint, string>();
   const landed: [bigint, string][] = [];
   const sent: [bigint, string][] = [];
+  const awaitingABlock = new Set<() => void>();
   setInterval(() => {
     if ((blocks += 1) <= heldBlocks) return;
     for (let what = held.get(nonce); what; what = held.get(nonce)) {
@@ -264,6 +265,8 @@ function heldNode(address: string, heldBlocks: number) {
       held.delete(nonce);
       nonce += 1n;
     }
+    awaitingABlock.forEach((blockLanded) => blockLanded());
+    awaitingABlock.clear();
   }, 250);
   const hashOf = (at: bigint, what: string) => `0x${Buffer.from(`${what}@${at}`).toString("hex")}`;
   const receive = async (what: string, at: bigint) => {
@@ -283,7 +286,7 @@ function heldNode(address: string, heldBlocks: number) {
   };
   const included = async (transactionHash: string) => {
     while (!landed.some(([at, what]) => hashOf(at, what) === transactionHash))
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise<void>((blockLanded) => awaitingABlock.add(blockLanded));
     return {};
   };
   // The account's own sends, reads and receipt waits: a device change is sent by a starknet.js Account. One sent with

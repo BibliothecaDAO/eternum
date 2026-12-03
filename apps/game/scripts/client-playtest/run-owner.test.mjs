@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Cancelled, createRunOwner } from "./run-owner.mjs";
 
@@ -6,18 +6,28 @@ describe("createRunOwner", () => {
   it("releases what it holds last-acquired first, awaiting each, and records a failed release", async () => {
     const owner = createRunOwner();
     const order = [];
-    owner.adopt("preview", async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-      order.push("preview");
-    });
+    let previewGone;
+    owner.adopt(
+      "preview",
+      () =>
+        new Promise((gone) => {
+          previewGone = () => {
+            order.push("preview");
+            gone();
+          };
+        }),
+    );
     owner.adopt("browser", () => {
       throw new Error("already gone");
     });
     owner.adopt("profile", () => order.push("profile"));
 
-    await owner.releaseAll();
+    const releasing = owner.releaseAll().then(() => order.push("all released"));
+    await vi.waitFor(() => expect(previewGone).toBeDefined());
+    previewGone();
+    await releasing;
 
-    expect(order).toEqual(["profile", "preview"]);
+    expect(order).toEqual(["profile", "preview", "all released"]);
     expect(owner.releaseFailures).toEqual(["browser: already gone"]);
     expect(owner.held()).toEqual([]);
   });
