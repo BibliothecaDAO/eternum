@@ -122,6 +122,14 @@ export const STUDIO_PLACES = (() => {
     king: { col: realm.col, row: realm.row + 4 },
     spires,
     spire: spires.at(-1)!,
+    caught: [
+      { col: 11, row: 9 },
+      { col: 10, row: 6 },
+      { col: 9, row: 2 },
+      { col: 4, row: 3 },
+      { col: 5, row: 8 },
+      { col: 13, row: 4 },
+    ],
     attacker: centre.attacker,
     defender: centre.defender,
     battleLine,
@@ -159,6 +167,7 @@ export type StudioPlace = Exclude<
   | "rift"
   | "fragmentMine"
   | "spires"
+  | "caught"
 >;
 
 export const clearedAtStep = (step: number): Set<string> =>
@@ -175,7 +184,7 @@ export function createStudioEndgameFixture() {
   const { realm, spires } = STUDIO_PLACES;
   const land = createStudioTerrainRequest();
   const cells = [...land.cells, ...createStudioMistRequest(null).cells].filter(isUnderStudioVeil);
-  return { request: { ...land, cells }, spires, realms: [realm], realm };
+  return { request: { ...land, cells }, spires, realms: [realm], realm, armies: [] };
 }
 
 export function createStudioTerrainRequest(): TerrainPageRequest {

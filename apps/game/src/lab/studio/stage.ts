@@ -66,6 +66,7 @@ import {
   isInStudioMist,
   type StudioPlace,
 } from "./fixture";
+import { isWhollyUnderEndgameMist } from "@/three/effects/endgame/field";
 
 type Hex = { col: number; row: number };
 type PreparedLand = {
@@ -113,6 +114,7 @@ const KING = FIRST_MUSTER + STUDIO_PLACES.musters.length;
 const FIRST_RIVAL = KING + 1;
 const EXPLORER = FIRST_RIVAL + STUDIO_PLACES.rivals.flat().length;
 const EXPLORE_REST_SECONDS = 0.6;
+const FIRST_CAUGHT = EXPLORER + 1;
 const STUDIO_ORDER = 5;
 const BANNER_SCALE = 2.5;
 const HYPERSTRUCTURE_DESIGN = 17;
@@ -199,6 +201,7 @@ export class StudioStage {
   private realmLevel = 0;
   private hyperstructureProgress = 0;
   private readonly fallenPairs = new Set<number>();
+  private readonly caughtFallen = new Set<number>();
   private readonly beasts: {
     pair: number;
     species: RiggedBeastSpecies;
@@ -278,6 +281,7 @@ export class StudioStage {
     if (this.standard) this.standard.group.visible = this.cast.has("banner");
     this.context?.terrain.refreshPropOccupancy(() => false);
     this.fallenPairs.clear();
+    this.caughtFallen.clear();
     this.standBeasts();
     this.armies?.clearFallen();
     this.guardsInSight = new Set();
@@ -401,6 +405,7 @@ export class StudioStage {
     for (const { actor } of this.beasts) actor?.update(delta, this.dust, true);
     this.advanceExploration(delta);
     if (this.context && this.veil) this.veil.update(delta, this.context.terrain, this.context.camera);
+    this.fellTheCaught();
     this.combat?.update(delta);
     this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
@@ -492,6 +497,16 @@ export class StudioStage {
     if (!this.context || !this.land || this.landShown === mist) return;
     this.landShown = mist;
     this.context.terrain.present([this.land, mist.page], mist.mask);
+  }
+
+  private fellTheCaught(): void {
+    if (!this.cast.has("veil")) return;
+    STUDIO_PLACES.caught.forEach((hex, index) => {
+      const entityId = FIRST_CAUGHT + index;
+      if (this.caughtFallen.has(entityId) || !isWhollyUnderEndgameMist(this.hexPosition(hex), hex)) return;
+      this.caughtFallen.add(entityId);
+      this.armies?.fall(entityId);
+    });
   }
 
   private explore(): void {
@@ -670,6 +685,19 @@ export class StudioStage {
       const [from, next] = STUDIO_PLACES.exploration;
       armies.place({ entityId: EXPLORER, ...KNIGHT, hex: from!, yaw: facing(from!, next!), color: "#e1b955" });
     }
+    STUDIO_PLACES.caught.forEach((hex, index) => {
+      const entityId = FIRST_CAUGHT + index;
+      if (!this.cast.has("veil")) return armies.withdraw(entityId);
+      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      armies.place({
+        entityId,
+        category,
+        tier: TroopTier.T1,
+        hex,
+        yaw: facing(hex, STUDIO_PLACES.realm),
+        color: "#a33b39",
+      });
+    });
     if (!this.cast.has("king")) armies.withdraw(KING);
     else {
       const { king, realm } = STUDIO_PLACES;

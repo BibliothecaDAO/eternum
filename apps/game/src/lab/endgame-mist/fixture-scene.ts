@@ -20,7 +20,10 @@ import { endgameFrame } from "@/three/effects/endgame/sequence";
 import { installLabGameRules } from "../lab-game-rules";
 import { createEndgameFixture } from "./fixture";
 
-type EndgameFixture = Pick<ReturnType<typeof createEndgameFixture>, "request" | "spires" | "realms" | "realm">;
+type EndgameFixture = Pick<
+  ReturnType<typeof createEndgameFixture>,
+  "request" | "spires" | "realms" | "realm" | "armies"
+>;
 
 /** Offline native facts and actors; the SpireManager and end sequence are the production implementation. */
 export class EndgameFixtureScene {
@@ -42,9 +45,7 @@ export class EndgameFixtureScene {
     const facts = this.fixture.request.cells.flatMap((cell, i) => {
       const hex = { game_id: 1, alt: false, col: cell.col + offset, row: cell.row + offset };
       const nativeSpire = this.fixture.spires.some((p) => p.col === cell.col && p.row === cell.row);
-      const army = this.fixture.realms.some(
-        (p) => cell.row === p.row + 1 && (cell.col === p.col - 1 || cell.col === p.col + 1),
-      );
+      const army = this.fixture.armies.some((p) => p.col === cell.col && p.row === cell.row);
       const realm = this.fixture.realms.some((p) => p.col === cell.col && p.row === cell.row);
       return [
         {
@@ -102,20 +103,19 @@ export class EndgameFixtureScene {
     this.terrain = terrain;
     this.placeRealms(this.fixture.realms);
     this.armies = new ClipTroopArmyLayer(scene, compile);
-    this.actors = this.fixture.realms.flatMap((p, i) =>
-      [0, 1].map((j) => {
-        const w = terrainHexToWorld(p.col + (j ? 1 : -1), p.row + 1);
-        return {
-          category: TroopType.Knight,
-          entityId: i * 2 + j + 1,
-          motion: "idle" as const,
-          groundSpeed: 0,
-          position: new Vector3(w.x, terrain.sampleHeight(w.x, w.z), w.z),
-          rotation: new Euler(0, i, 0),
-          color: i % 2 ? "#a33b39" : "#e1b955",
-        };
-      }),
-    );
+    this.actors = this.fixture.armies.map((p, index) => {
+      const w = terrainHexToWorld(p.col, p.row);
+      const pair = Math.floor(index / 2);
+      return {
+        category: TroopType.Knight,
+        entityId: index + 1,
+        motion: "idle" as const,
+        groundSpeed: 0,
+        position: new Vector3(w.x, terrain.sampleHeight(w.x, w.z), w.z),
+        rotation: new Euler(0, pair, 0),
+        color: pair % 2 ? "#a33b39" : "#e1b955",
+      };
+    });
     await this.armies.prewarmTemplates([TroopType.Knight]);
     const start = performance.now();
     while (this.armies.actorCount !== this.actors.length) {

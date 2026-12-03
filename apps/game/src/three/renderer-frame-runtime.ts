@@ -51,7 +51,7 @@ interface RunRendererFrameInput {
   currentTime: number;
   cycleProgress: number;
   deltaTime: number;
-  gameEnd: { gameId: number; ended: boolean; frontier: boolean };
+  gameEnd: { gameId: number; ended: boolean };
   hexceptionScene: RendererFrameSceneController;
   hudScene: RendererFrameHudController;
   labelRuntime: Pick<RendererLabelRuntime, "render" | "shouldRender">;

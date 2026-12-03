@@ -11,7 +11,6 @@ import {
 import {
   color,
   float,
-  materialColor,
   mix,
   mx_noise_float,
   normalView,
@@ -162,7 +161,6 @@ export class SpireEndEvent {
     else {
       const noise = mx_noise_float(positionWorld.mul(24)).mul(0.5).add(0.5);
       material.maskNode = noise.lessThan(this.appearance.mul(1.1).sub(0.05));
-      material.colorNode = (material.colorNode ?? materialColor) as Node<"vec3">;
     }
     return material;
   }

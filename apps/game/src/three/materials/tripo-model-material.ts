@@ -54,9 +54,6 @@ class TripoStandardNodeMaterial extends MeshStandardNodeMaterial {
     const calibrated = buildCalibratedColorNode(baseRgb, true);
     const painted = applyTroopOwnershipCloth(baseRgb, calibrated, resolveOwnerColorNode(builder.object as Mesh));
     diffuseColor.assign(vec4(painted, float(this.opacity)));
-    if (!this.transparent || this.alphaTest > 0) {
-      diffuseColor.rgb.assign(diffuseColor.rgb);
-    }
   }
 }
 
