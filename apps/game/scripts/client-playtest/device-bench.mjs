@@ -15,6 +15,7 @@ const SCENE_WAIT_MS = 30_000;
 const STILL_MS = 20_000;
 const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 500;
+const SLOW_LINK_MS = 500;
 const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
@@ -377,6 +378,13 @@ async function saveStill(device, dir, name) {
   return { still: name };
 }
 
+async function saveSlowPrograms(device, dir) {
+  const links = JSON.parse(await device.evaluate(`window.__playtest.slowLinks(${SLOW_LINK_MS})`));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "slow-programs.json"), JSON.stringify(links));
+  return { slowPrograms: links.length };
+}
+
 async function heapOverPlay(device, minutes, evidenceDir) {
   const samples = [];
   let realmSwitches = [];
@@ -470,6 +478,7 @@ async function measureOnDevice({
     const realm = await attempt(() => inProfile("realm-press", () => goToRealm(device)));
     const realmStill = realm.switchMs ? await attempt(() => holdStill(device)) : null;
     if (realmStill) await keepStill("realm");
+    await attempt(() => saveSlowPrograms(device, evidenceDir));
     const map = await attempt(() => goToSurface(device));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));

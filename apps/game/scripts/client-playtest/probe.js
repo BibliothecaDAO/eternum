@@ -709,6 +709,9 @@
     forget() {
       for (const list of Object.values(state)) list.length = 0;
     },
+    slowLinks(atLeastMs) {
+      return JSON.stringify(state.glLinkWaits.filter(([, ms]) => ms >= atLeastMs));
+    },
     async pan(keys, msPerKey) {
       for (const code of keys) await holdKey(code, msPerKey);
     },

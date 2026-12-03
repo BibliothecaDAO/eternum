@@ -55,7 +55,12 @@ const signedInPage = () => {
     workers: [],
     messages: [],
   };
-  window.__playtest = { read: () => JSON.stringify(emptyProbe), forget: () => undefined, pan: () => undefined };
+  window.__playtest = {
+    read: () => JSON.stringify(emptyProbe),
+    forget: () => undefined,
+    pan: () => undefined,
+    slowLinks: () => "[]",
+  };
   window.performance.getEntriesByName = () => [{ startTime: window.performance.now() }];
   window.performance.getEntriesByType = () => [];
   window.performance.clearMarks = () => undefined;
