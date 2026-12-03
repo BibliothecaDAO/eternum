@@ -3,6 +3,7 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GRAPHICS_QUALITIES } from "../src/three/graphics-preferences.ts";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
   formatPassTable,
@@ -91,6 +92,8 @@ const OWN_OPTIONS = new Set([
 ]);
 
 function seededGraphicsChoice(quality, shadows) {
+  if (quality !== null && !GRAPHICS_QUALITIES.includes(quality))
+    throw new Error(`--graphics takes ${GRAPHICS_QUALITIES.join(", ")}, not "${quality}"`);
   if (shadows !== null && !["on", "off"].includes(shadows))
     throw new Error(`--shadows takes on or off, not "${shadows}"`);
   if (shadows !== null && quality === null) throw new Error("--shadows is seeded with a quality: give --graphics too");

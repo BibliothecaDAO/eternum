@@ -7,6 +7,7 @@ import { readUntil } from "./wait.mjs";
 import { distribution, flattenScalars, linkWaitsByKind, pipelinesByMaterial, round, spread } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
+import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
@@ -24,8 +25,16 @@ const PAN_THERE_AND_BACK = ["KeyD", "KeyD", "KeyS", "KeyS", "KeyA", "KeyA", "Key
 const PAN_MS_PER_KEY = 1_500;
 const SNAPSHOT_WAIT_MS = 300_000;
 
+const graphicsWrites = (choice) => {
+  const writes = [];
+  writeGraphicsPreferences({ setItem: (key, value) => writes.push([key, value]) }, choice);
+  return writes;
+};
+const [[GRAPHICS_KEY]] = graphicsWrites({ quality: GRAPHICS_QUALITIES[0], shadows: true });
 const seededGraphics = (choice) =>
-  `localStorage.setItem("eternum-graphics", ${JSON.stringify(JSON.stringify(choice))});`;
+  graphicsWrites(choice)
+    .map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
+    .join("");
 
 async function openDeviceTab(cdpUrl, owner, graphics) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
@@ -107,7 +116,7 @@ const ENTERED = `(() => {
     syncMs: window.__eternumGameEntryDurations?.["initial-sync"] ?? null,
     renderer: window.__rendererDiagnostics?.activeMode ?? window.__rendererDiagnostics?.mode ?? null,
     fallbackReason: window.__rendererDiagnostics?.fallbackReason ?? null,
-    graphics: localStorage.getItem("eternum-graphics"),
+    graphics: localStorage.getItem(${JSON.stringify(GRAPHICS_KEY)}),
     gpuValidationErrors: window.__rendererDiagnostics?.gpuTelemetry?.uncapturedErrorCount ?? 0,
     steps: Object.fromEntries(window.__eternumGameEntryTimeline.map((milestone) => [milestone.name, Math.round(milestone.timestamp)])),
     requests: loads.length,

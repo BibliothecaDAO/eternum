@@ -58,6 +58,9 @@ describe("the benchmark command", () => {
       forwarded: [],
     });
     expect(() => readBenchmarkOptions(["--plan", "device", "--shadows", "off"])).toThrow(/give --graphics too/);
+    expect(() => readBenchmarkOptions(["--plan", "device", "--graphics", "ultra"])).toThrow(
+      /--graphics takes low, balanced, high, not "ultra"/,
+    );
     expect(() => readBenchmarkOptions(["--plan", "device", "--graphics", "low", "--shadows", "no"])).toThrow(
       /--shadows takes on or off/,
     );
