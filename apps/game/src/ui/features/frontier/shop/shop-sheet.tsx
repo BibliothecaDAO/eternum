@@ -143,7 +143,10 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   useResumePaymentInFlight(openShopCheckout);
   const [granted, setGranted] = useState<RedeemCodeKind | null>(null);
   const code = <ShopCodeField onGranted={setGranted} />;
-  const reveal = granted && <RedeemedReveal granted={granted} onCollect={() => setGranted(null)} />;
+  const questBonus = useQuestBonusPercents()?.full ?? null;
+  const reveal = granted && (
+    <RedeemedReveal granted={granted} questBonusPercent={questBonus} onCollect={() => setGranted(null)} />
+  );
   if (!sold) {
     return (
       <>
@@ -443,6 +446,13 @@ export const useReturnToShop = (openShop: () => void) => {
   }, [hash, navigate, openShop, pathname, search]);
 };
 
+const useQuestBonusPercents = (): QuestBonusPercents | null => {
+  const { setup } = useGame();
+  useNativeRevision(SHOP_MODELS);
+  const quest = setup.store.get("QuestRules", { game_id: configManager.getActiveGameId() });
+  return quest ? questBonusPercents(questBonusPercent(quest)) : null;
+};
+
 const useOpenShopCheckout = (questBonusPercent: number | null) => {
   const location = useLocation();
   return (selection: CheckoutSelection | null) => {
@@ -482,6 +492,7 @@ function useShopReading(
   const identityOwner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null;
   const now = useCurrentBlockTimestamp();
   useNativeRevision(SHOP_MODELS);
+  const percents = useQuestBonusPercents();
   const fragments = useFragmentsHeld();
   const canBuySeal = useFragmentCommandEnabled("BuySeal");
   const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
@@ -496,7 +507,6 @@ function useShopReading(
     if (giftPurchaseCount > 0) void invalidateGiftedSealCodes(queryClient, identityOwner);
   }, [giftPurchaseCount, identityOwner, queryClient]);
   const seal = readSeasonPass(setup.store, gameId, owner);
-  const quest = setup.store.get("QuestRules", { game_id: gameId });
   const bag = readAccountItems(setup.store, gameId, owner);
   const welcomeClaimed = readPackClaimed(setup.store, gameId, owner, "Welcome");
 
@@ -529,7 +539,6 @@ function useShopReading(
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
 
   if (fragments === null) return null;
-  const percents = quest ? questBonusPercents(questBonusPercent(quest)) : null;
   const bonusSource = readQuestBonus(setup.store, realm, owner, now).known?.source;
   return {
     fragments,

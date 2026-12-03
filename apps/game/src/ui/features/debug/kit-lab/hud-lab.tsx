@@ -84,6 +84,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
 import { RefillButton } from "@/ui/features/frontier/army/refill";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
+import { LAB_QUEST_BONUS } from "@/shell/lab/app-lab-fixtures";
 import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
@@ -1011,7 +1012,9 @@ export const HudLab = () => {
             onClose={noop}
           />
         )}
-        {lab.shop?.granted && <RedeemedReveal granted={lab.shop.granted} onCollect={noop} />}
+        {lab.shop?.granted && (
+          <RedeemedReveal granted={lab.shop.granted} questBonusPercent={LAB_QUEST_BONUS.full} onCollect={noop} />
+        )}
         {(lab.realmView === "build" || lab.realmView === "build-early" || lab.realmView === "build-short") && (
           <BuildView
             tiles={

@@ -13,7 +13,22 @@
     radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--gold) 35%, transparent), transparent 38%),
     radial-gradient(circle at 50% 40%, var(--app-surface-2), var(--app-ground) 75%);
   color: var(--app-ink);
+  --reveal-open: 600ms;
+  --reveal-first-card: 1200ms;
+  --reveal-card-gap: 450ms;
   animation: reward-reveal-in 240ms ease-out both;
+}
+
+.reward-reveal__flash {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 560px;
+  height: 560px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--gold) 80%, white), transparent 70%);
+  transform: translate(-50%, -50%);
+  animation: reward-reveal-flash 700ms ease-out var(--reveal-open) both;
 }
 
 .reward-reveal__rays {
@@ -35,6 +50,7 @@
   line-height: 1.1;
   text-align: center;
   color: var(--gold);
+  animation: reward-reveal-in 300ms ease-out var(--reveal-open) both;
 }
 
 .reward-reveal__art {
@@ -43,7 +59,9 @@
   aspect-ratio: 1;
   object-fit: contain;
   mask-image: radial-gradient(closest-side, black 72%, transparent 100%);
-  animation: reward-reveal-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation:
+    reward-reveal-pop 600ms cubic-bezier(0.2, 1.4, 0.4, 1) both,
+    reward-reveal-open 600ms ease-out var(--reveal-open) both;
 }
 
 .reward-reveal__loot {
@@ -66,7 +84,8 @@
   background: linear-gradient(var(--app-surface-2), var(--app-surface));
   box-shadow: 0 0 22px color-mix(in srgb, var(--gold) 35%, transparent);
   text-align: center;
-  animation: reward-reveal-pop 360ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  animation: reward-reveal-rise 500ms cubic-bezier(0.2, 1.3, 0.4, 1)
+    calc(var(--reveal-first-card) + var(--reveal-card) * var(--reveal-card-gap)) both;
 }
 
 .reward-reveal__card b {
@@ -116,6 +135,8 @@
   position: relative;
   display: grid;
   min-width: 220px;
+  animation: reward-reveal-in 300ms ease-out
+    calc(var(--reveal-first-card) + var(--reveal-cards) * var(--reveal-card-gap)) both;
 }
 
 .reward-reveal__collect > button {
@@ -137,7 +158,10 @@
   .reward-reveal,
   .reward-reveal__rays,
   .reward-reveal__art,
-  .reward-reveal__card {
+  .reward-reveal__flash,
+  .reward-reveal__title,
+  .reward-reveal__card,
+  .reward-reveal__collect {
     animation: none;
   }
 }
@@ -152,6 +176,34 @@
   from {
     opacity: 0;
     transform: scale(0.6);
+  }
+}
+
+@keyframes reward-reveal-open {
+  40% {
+    transform: scale(1.12);
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes reward-reveal-flash {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  30% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.6);
+  }
+}
+
+@keyframes reward-reveal-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-160px) scale(0.3);
   }
 }
 
