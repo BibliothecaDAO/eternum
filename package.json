@@ -89,7 +89,6 @@
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@bibliothecadao/eternum": "workspace:^",
     "@types/node": "^20.17.30",
-    "@vercel/sandbox": "3.3.0",
     "autoprefixer": "^10.4.21",
     "bun-types": "catalog:web",
     "eslint": "^9.23.0",
