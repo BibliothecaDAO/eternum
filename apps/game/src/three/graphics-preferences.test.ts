@@ -25,9 +25,9 @@ it("draws a first visit at High on a desktop that compiles shaders one at a time
   expect(readGraphicsPreferences(storageWith({}), SYNC_COMPILING_DESKTOP)).toEqual({ quality: "high", shadows: true });
 });
 
-it("draws a first visit at Low on a phone that compiles shaders one at a time, and keeps a chosen quality there", () => {
+it("draws a first visit at Balanced on a phone that compiles shaders one at a time, and keeps a chosen quality there", () => {
   const storage = storageWith({});
-  expect(readGraphicsPreferences(storage, SYNC_COMPILES)).toEqual({ quality: "low", shadows: true });
+  expect(readGraphicsPreferences(storage, SYNC_COMPILES)).toEqual({ quality: "balanced", shadows: true });
   writeGraphicsPreferences(storage, { quality: "high", shadows: true });
   expect(readGraphicsPreferences(storage, SYNC_COMPILES)).toEqual({ quality: "high", shadows: true });
 });
@@ -55,7 +55,7 @@ it("falls back to the device's default on an unknown or unreadable stored value"
     readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"ultra"}' }), ASYNC_COMPILES).quality,
   ).toBe("high");
   expect(readGraphicsPreferences(storageWith({ "eternum-graphics": "{" }), SYNC_COMPILES)).toEqual({
-    quality: "low",
+    quality: "balanced",
     shadows: true,
   });
   expect(readGraphicsPreferences(null, ASYNC_COMPILES)).toEqual({ quality: "high", shadows: true });

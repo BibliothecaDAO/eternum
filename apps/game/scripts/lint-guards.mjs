@@ -228,6 +228,14 @@ const ONE_VERTEX_WELD = [
   },
 ];
 
+const PAINTED_ON_THE_CPU = [
+  {
+    selector: "NewExpression[callee.name='CanvasTexture']",
+    message:
+      "A canvas the browser draws on the GPU makes its copy into a texture wait for the frames the GPU is drawing: create a canvas texture with createPaintedTexture (src/three/utils/painted-texture.ts), which paints on the CPU.",
+  },
+];
+
 const SRC_GUARDS = [
   ...NO_BITWISE_ID,
   ...HUD_ROLE_OPACITY,
@@ -237,6 +245,7 @@ const SRC_GUARDS = [
   ...STAMINA_IS_SEGMENTED,
   ...WONDER_LOOK_IS_THE_SKIN,
   ...ONE_VERTEX_WELD,
+  ...PAINTED_ON_THE_CPU,
 ];
 
 const NO_RAW_NODE_BUILDER = [
@@ -289,6 +298,12 @@ const eslint = new ESLint({
       rules: {
         ...HOOK_DEPENDENCIES,
         "no-restricted-syntax": ["error", ...SRC_GUARDS],
+      },
+    },
+    {
+      files: ["apps/game/src/three/utils/painted-texture.ts"],
+      rules: {
+        "no-restricted-syntax": ["error", ...SRC_GUARDS.filter((guard) => !PAINTED_ON_THE_CPU.includes(guard))],
       },
     },
     {

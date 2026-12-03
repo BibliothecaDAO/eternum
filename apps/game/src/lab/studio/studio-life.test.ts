@@ -11,7 +11,6 @@ import { terrainHexToWorld, terrainNeighborCoordinates } from "@/three/terrain/t
 import { createStudioBridge, type StudioWorld } from "./bridge";
 import { cameraPosition, pathDuration, poseAt } from "./camera-path";
 import {
-  EXPLORATION_STAGES,
   STUDIO_BUILDING_PATHS,
   STUDIO_PLACES,
   createStudioEndgameFixture,
@@ -447,23 +446,21 @@ it("brings three armies of each Aspect, in its colour, two hexes in from its own
   expect(new Set(colours)).toEqual(new Set(aspects.map(({ id }) => ASPECT_HEX[id])));
 });
 
-it("lifts the Mist ahead of the explorer as he reaches each stage, each page presented only after its cells are queued to sweep", async () => {
+it("explores one hex at a time as the map does: a one-hex walk with its Mist lifted at once, then a rest once he stands", async () => {
   const stage = stageOnBareLand((trigger, args) => stage.trigger(trigger as never, args));
-  let walked = 0;
+  let walking = false;
   const armies = {
     place: vi.fn(),
     withdraw: vi.fn(),
     update: vi.fn(),
-    march: vi.fn(),
+    march: vi.fn((_entityId: number, _hexes: { col: number; row: number }[]) => (walking = true)),
     clearFallen: vi.fn(),
-    positionOf: () => {
-      const { col, row } = STUDIO_PLACES.exploration[walked]!;
-      return terrainHexToWorld(col, row);
-    },
+    isMoving: () => walking,
   };
   const finds = [STUDIO_PLACES.rift, STUDIO_PLACES.fragmentMine].map((hex) => ({ hex, model: { visible: true } }));
   const land = (name: string) => ({ page: name, mask: null });
-  const lands = { clear: land("clear"), misty: EXPLORATION_STAGES.map((_, index) => land(`misty-${index}`)) };
+  const route = STUDIO_PLACES.exploration;
+  const lands = { clear: land("clear"), misty: route.map((_, step) => land(`misty-${step}`)) };
   Object.assign(stage, { armies, finds, lands, land: "land" });
   const terrain = (stage as unknown as { context: { terrain: Record<string, ReturnType<typeof vi.fn>> } }).context
     .terrain;
@@ -476,10 +473,18 @@ it("lifts the Mist ahead of the explorer as he reaches each stage, each page pre
   expect(events).toEqual(["present misty-0"]);
   expect(finds.map(({ model }) => model.visible)).toEqual([false, false]);
   stage.trigger("explore");
-  expect(armies.march).toHaveBeenCalledWith(expect.any(Number), STUDIO_PLACES.exploration);
-  stage.update(FRAME);
-  expect(events).toEqual(["present misty-0"]);
-  for (walked = 1; walked < STUDIO_PLACES.exploration.length; walked += 1) stage.update(FRAME);
+  for (let frame = 0; frame < 120; frame += 1) stage.update(FRAME);
+  expect(armies.march).toHaveBeenCalledTimes(1);
+  for (let step = 2; step < route.length; step += 1) {
+    walking = false;
+    for (let frame = 0; frame < 30; frame += 1) stage.update(FRAME);
+    expect(armies.march).toHaveBeenCalledTimes(step - 1);
+    for (let frame = 0; frame < 30; frame += 1) stage.update(FRAME);
+    expect(armies.march).toHaveBeenCalledTimes(step);
+  }
+  expect(armies.march.mock.calls.map(([, hexes]) => hexes)).toEqual(
+    nonEmpty(route.slice(1)).map((hex, step) => [route[step], hex]),
+  );
 
   const presents = events.flatMap((event, index) => (event.startsWith("present") ? [index] : []));
   expect(presents.map((index) => events[index])).toEqual(lands.misty.map(({ page }) => `present ${page}`));
@@ -521,7 +526,7 @@ it("explores only in a take that casts the explorer, and leaves the free set's l
   const stage = stageOnBareLand();
   const armies = { place: vi.fn(), withdraw: vi.fn(), update: vi.fn(), march: vi.fn(), clearFallen: vi.fn() };
   const land = (name: string) => ({ page: name, mask: null });
-  const lands = { clear: land("clear"), misty: EXPLORATION_STAGES.map((_, index) => land(`misty-${index}`)) };
+  const lands = { clear: land("clear"), misty: STUDIO_PLACES.exploration.map((_, step) => land(`misty-${step}`)) };
   Object.assign(stage, { armies, lands, land: "land" });
   const terrain = (stage as unknown as { context: { terrain: Record<string, ReturnType<typeof vi.fn>> } }).context
     .terrain;

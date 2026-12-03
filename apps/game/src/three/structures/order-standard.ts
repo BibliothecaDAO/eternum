@@ -3,7 +3,7 @@ import { aspects, catalogOrder, orders, type AspectId } from "@bibliothecadao/ty
 import {
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
+  type CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
@@ -34,6 +34,7 @@ import {
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
 import { mapAnimationTime as time } from "../effects/endgame/state";
 import { createInstancedMesh, createInstancedMeshWithSharedMatrices } from "../utils/create-instanced-mesh";
+import { createPaintedTexture } from "../utils/painted-texture";
 import { loadOrderArtwork } from "./settlement-appearance";
 
 const POLE_HEIGHT = 0.62;
@@ -408,15 +409,9 @@ function signumEmblemMaterial(atlas: CanvasTexture): MeshBasicNodeMaterial {
 }
 
 function createSignumAtlas(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = ATLAS_SIZE;
-  canvas.height = ATLAS_SIZE;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Order signum atlas canvas is unavailable");
+  const { texture: atlas, context } = createPaintedTexture(ATLAS_SIZE, ATLAS_SIZE, "Order signum facets");
   context.fillStyle = SLATE_HEX;
   context.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
-  const atlas = new CanvasTexture(canvas);
-  atlas.name = "Order signum facets";
   atlas.colorSpace = SRGBColorSpace;
   atlas.flipY = false;
   atlas.generateMipmaps = false;

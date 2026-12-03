@@ -3,7 +3,7 @@ import { ASPECT_HEX } from "@/tokens";
 import { aspectMeaning, iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { aspects, catalogOrder, orders, type AspectId } from "@bibliothecadao/types";
 import {
-  CanvasTexture,
+  type CanvasTexture,
   SRGBColorSpace,
   LinearFilter,
   ImageLoader,
@@ -12,6 +12,7 @@ import {
   type Object3D,
 } from "three";
 import { MaterialPool } from "../utils/material-pool";
+import { createPaintedTexture } from "../utils/painted-texture";
 
 export const SETTLEMENT_RELATIONSHIPS = {
   owned: { label: "Owned · green", color: "#438b46" },
@@ -124,11 +125,7 @@ export class SettlementAppearance {
 }
 
 function createBannerTexture(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 512;
-  const texture = new CanvasTexture(canvas);
-  texture.name = "Camp horned helmet imprint";
+  const { texture } = createPaintedTexture(256, 512, "Camp horned helmet imprint");
   texture.colorSpace = SRGBColorSpace;
   texture.flipY = false;
   return texture;
@@ -253,19 +250,17 @@ function drawStampPolygon(context: CanvasRenderingContext2D, points: readonly (r
 
 /** Two fixed atlas rows keep each instanced village's cloth and emblem independent. */
 export function createVillageBannerAtlas(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 512 * VILLAGE_BANNER_ROWS;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Village banner atlas canvas is unavailable");
+  const { texture: atlas, context } = createPaintedTexture(
+    256,
+    512 * VILLAGE_BANNER_ROWS,
+    "Village relationship banners",
+  );
   const stamp = createBannerTexture();
   for (const [row, relationship] of SETTLEMENT_RELATIONSHIP_ORDER.entries()) {
     paintVillageBanner(stamp, SETTLEMENT_RELATIONSHIPS[relationship].color);
     context.drawImage(stamp.image as HTMLCanvasElement, 0, row * 512);
   }
   stamp.dispose();
-  const atlas = new CanvasTexture(canvas);
-  atlas.name = "Village relationship banners";
   atlas.colorSpace = SRGBColorSpace;
   atlas.flipY = false;
   atlas.generateMipmaps = false;
@@ -352,18 +347,16 @@ function drawRealmAtlasTile(
 }
 
 export function createRealmBannerAtlas(): CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = REALM_ATLAS_COLUMNS * REALM_BANNER_TILE.width;
-  canvas.height = REALM_ATLAS_ROWS * REALM_BANNER_TILE.height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("Realm banner atlas canvas is unavailable");
+  const { texture: atlas, context } = createPaintedTexture(
+    REALM_ATLAS_COLUMNS * REALM_BANNER_TILE.width,
+    REALM_ATLAS_ROWS * REALM_BANNER_TILE.height,
+    "Realm order banners",
+  );
   const stamp = createBannerTexture();
   for (const spec of allRealmBannerSpecs()) {
     drawRealmAtlasTile(context, stamp, spec.row, spec.color);
   }
   stamp.dispose();
-  const atlas = new CanvasTexture(canvas);
-  atlas.name = "Realm order banners";
   atlas.colorSpace = SRGBColorSpace;
   atlas.flipY = false;
   atlas.generateMipmaps = false;

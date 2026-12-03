@@ -105,8 +105,8 @@ export class StudioArmies {
     this.clipTroops.clearFallen();
   }
 
-  positionOf(entityId: number): Vector3 | undefined {
-    return this.armies.has(entityId) ? this.model.getInstanceData(entityId)?.position : undefined;
+  isMoving(entityId: number): boolean {
+    return this.model.isEntityMoving(entityId);
   }
 
   async whenReady(): Promise<void> {

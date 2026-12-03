@@ -1,3 +1,4 @@
+import type { RedeemCodeKind } from "@realms-world/identity";
 import type { EtherealLayer } from "@bibliothecadao/eternum";
 import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecadao/eternum";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
@@ -83,6 +84,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
 import { RefillButton } from "@/ui/features/frontier/army/refill";
 import { OathSockets } from "@/ui/features/frontier/army/oath-slots";
+import { RedeemedReveal } from "@/ui/features/frontier/shop/reward-reveal";
 import { ShopCodeField, ShopView } from "@/ui/features/frontier/shop/shop-sheet";
 import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
 import { DayPill } from "@/ui/features/frontier/hud/day-pill";
@@ -693,6 +695,12 @@ const STATES = {
   shop: { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: false } },
   "shop-ready": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: 1_250, held: false } },
   "shop-held": { clock: CLOCK, stores: STORES, armies: ARMIES, shop: { fragments: LAB_FRAGMENTS, held: true } },
+  "shop-seal-redeemed": {
+    clock: CLOCK,
+    stores: STORES,
+    armies: ARMIES,
+    shop: { fragments: LAB_FRAGMENTS, held: true, granted: "seal" },
+  },
   "move-refill": {
     clock: CLOCK,
     stores: STORES,
@@ -798,7 +806,7 @@ type LabState = {
   /** The card a store's ring or plate opened. */
   storeCard?: StoreLine;
   army?: LabArmySheet;
-  shop?: { fragments: number; held: boolean };
+  shop?: { fragments: number; held: boolean; granted?: RedeemCodeKind };
   picked?: "owner";
   realmView?: "build" | "build-early" | "build-short" | "castle" | "castle-short";
   /** A building tapped on the realm's board: its own card. */
@@ -1003,6 +1011,7 @@ export const HudLab = () => {
             onClose={noop}
           />
         )}
+        {lab.shop?.granted && <RedeemedReveal granted={lab.shop.granted} onCollect={noop} />}
         {(lab.realmView === "build" || lab.realmView === "build-early" || lab.realmView === "build-short") && (
           <BuildView
             tiles={

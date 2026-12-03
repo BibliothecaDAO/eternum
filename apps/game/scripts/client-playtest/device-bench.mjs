@@ -24,6 +24,7 @@ const HEAP_SAMPLE_EVERY_MINUTES = 5;
 const SCENE_HOLD_MS = 10_000;
 const PAN_THERE_AND_BACK = ["KeyD", "KeyD", "KeyS", "KeyS", "KeyA", "KeyA", "KeyW", "KeyW"];
 const PAN_MS_PER_KEY = 1_500;
+const PANS_AWAY_AND_BACK = 10;
 const SNAPSHOT_WAIT_MS = 300_000;
 
 const graphicsWrites = (choice) => {
@@ -139,6 +140,22 @@ async function holdStill(device) {
   const from = await device.evaluate("performance.now()");
   const errorsBefore = await gpuValidationErrorCount(device);
   await device.sleep(STILL_MS);
+  return framesSince(device, from, errorsBefore);
+}
+
+async function panAwayAndBack(device) {
+  const from = await device.evaluate("performance.now()");
+  const errorsBefore = await gpuValidationErrorCount(device);
+  for (let pan = 0; pan < PANS_AWAY_AND_BACK; pan += 1) {
+    for (const key of PAN_THERE_AND_BACK) {
+      await device.evaluate(`window.__playtest.pan(${JSON.stringify([key])}, ${PAN_MS_PER_KEY})`);
+    }
+  }
+  return framesSince(device, from, errorsBefore);
+}
+
+async function framesSince(device, from, errorsBefore) {
+  const to = await device.evaluate("performance.now()");
   const probe = JSON.parse(await device.evaluate(`window.__playtest.read(${from})`));
   const intervals = probe.frames.slice(1).map((t, index) => t - probe.frames[index]);
   const frameMs = distribution(intervals) ?? {};
@@ -152,7 +169,7 @@ async function holdStill(device) {
     gpuCallMs: gpuWork("callMs"),
     uploadedMb: round(gpuWork("uploadBytes") / MB),
     frameMs: { p50: round(frameMs.p50), p95: round(frameMs.p95), p99: round(frameMs.p99) },
-    fps: round(intervals.length / (STILL_MS / 1000)),
+    fps: round(intervals.length / ((to - from) / 1000)),
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
     longFrameMs: longFrameCost(longFrames),
@@ -480,6 +497,7 @@ async function measureOnDevice({
     if (realmStill) await keepStill("realm");
     await attempt(() => saveSlowPrograms(device, evidenceDir));
     const map = await attempt(() => goToSurface(device));
+    const pans = await attempt(() => inProfile("pans", () => panAwayAndBack(device)));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
     const returns = {};
@@ -495,6 +513,7 @@ async function measureOnDevice({
       realm,
       realmStill,
       map,
+      pans,
       warm,
       heap,
     };

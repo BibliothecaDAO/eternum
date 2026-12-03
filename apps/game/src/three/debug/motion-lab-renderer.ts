@@ -13,8 +13,8 @@ import {
 import { SIDE_HEX, type Side } from "@/tokens";
 import { ClipTroopActor, LOOPING_TROOP_CLIPS, loadClipTroopTemplate } from "../characters/clip-troops/clip-troop-actor";
 import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
-import { FightPlayer, fightOutcome, type Fighter, type FightPlan, type Reach } from "../combat/fight-choreography";
-import { clipTroopFighter, riggedBeastFighter, troopReach } from "../combat/fighters";
+import { FightPlayer, fightOutcome, type Fighter, type FightPlan } from "../combat/fight-choreography";
+import { clipTroopFighter, riggedBeastFighter } from "../combat/fighters";
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { FRONTIER_BEASTS } from "../structures/frontier-beast";
 import { RiggedBeastEffects } from "../structures/rigged-beast-effects";
@@ -44,9 +44,8 @@ export interface MotionClip {
 interface MotionFigure {
   readonly root: Object3D;
   readonly clips: readonly MotionClip[];
-  readonly lookReach: Reach;
   place(position: Vector3, foe: Vector3 | null): void;
-  fighter(foe: Vector3, reach: Reach): Fighter;
+  fighter(foe: Vector3): Fighter;
   play(clip: string): void;
   update(delta: number): void;
   warm(compile: PipelineCompiler): Promise<void>;
@@ -87,7 +86,6 @@ async function standTroop(
   actor.setCastShadow(true);
   return {
     root: actor.object,
-    lookReach: troopReach(subject.troop),
     place: (position, foe) => {
       actor.object.position.copy(position);
       actor.object.rotation.set(0, foe ? worldYawBetween(position, foe, 0) : 0, 0);
@@ -119,9 +117,8 @@ async function standBeast(
   actor.setPlacement(new Vector3(), 0, scale);
   return {
     root: actor.root,
-    lookReach: actor.reachByLook,
     place: (position, foe) => actor.setPlacement(position, foe ? worldYawBetween(position, foe, 0) : 0, scale),
-    fighter: (foe, reach) => riggedBeastFighter(actor, reach, foe),
+    fighter: (foe) => riggedBeastFighter(actor, actor.reachByLook, foe),
     clips: template.animations.map((clip) => ({
       name: clip.name,
       seconds: clip.duration,
@@ -192,11 +189,6 @@ const standFigure = (
 ): Promise<MotionFigure> =>
   subject.kind === "troop" ? standTroop(subject, scene, side) : standBeast(subject, scene, effects);
 
-function defenderReach(fight: FightSettings, defender: MotionFigure): Reach {
-  if (fight.defender.kind === "troop") return defender.lookReach;
-  return fight.beastReach === "look" ? defender.lookReach : troopReach(fight.guard);
-}
-
 export async function mountMotionLab(
   container: HTMLElement,
   initial: MotionSettings,
@@ -237,8 +229,8 @@ export async function mountMotionLab(
     figure.play(RESTING_MOTION_CLIP);
     opponent.play(RESTING_MOTION_CLIP);
     const fighters = {
-      attacker: figure.fighter(defenderAt, figure.lookReach),
-      defender: opponent.fighter(attackerAt, defenderReach(next, opponent)),
+      attacker: figure.fighter(defenderAt),
+      defender: opponent.fighter(attackerAt),
     };
     const player = new FightPlayer(fighters, fightOutcome(next.preset.attacker, next.preset.defender));
     fight = { key: fightKey(next), settings: next, player, plays: playsBefore + 1 };
