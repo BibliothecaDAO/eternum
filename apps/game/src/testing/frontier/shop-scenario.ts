@@ -7,9 +7,11 @@ import {
 import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
 import type { FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
+import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { type AbiItem, decodeCommandValue } from "./command-abi";
 import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
 
@@ -71,8 +73,15 @@ export const bagScenario = (): LabScenario => {
   return shop;
 };
 
+const itemKindSent = (command: LabCommand): ShopItemKind =>
+  (
+    decodeCommandValue(nativeBindings.commandAbi as unknown as AbiItem[], command.span) as unknown as {
+      value: { item_kind: { kind: ShopItemKind } };
+    }
+  ).value.item_kind.kind;
+
 const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, now: number): LabFact[] => {
-  const kind = command.fields.item_kind as ShopItemKind;
+  const kind = itemKindSent(command);
   const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
   if (current < 1) throw new Error("item not held");
   const consumed = accountItemHeld(player, kind, current - 1);
@@ -85,7 +94,7 @@ const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, n
 };
 
 const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {
-  const kind = command.fields.item_kind as ShopItemKind;
+  const kind = itemKindSent(command);
   const quantity = Number(command.fields.quantity ?? 1);
   const cost = BigInt(SHOP_ITEM_PRICE[kind] * quantity);
   const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
@@ -130,8 +139,11 @@ export const fragmentSpendsOpen = (
 
 export const fragmentSpendsClosed = (store: NativeFactStore): LabFact => fragmentSpendsOpen(store, []);
 
+export const fragmentsHeldBy = (chain: NativeFactStore, player: string): bigint =>
+  chain.get("Fragments", { game_id: 1, account: BigInt(player) })?.balance ?? 0n;
+
 export const fragmentsSpent = (chain: NativeFactStore, player: string, fragments: bigint): LabFact => {
-  const held = chain.require("Fragments", { game_id: 1, account: BigInt(player) }).balance;
+  const held = fragmentsHeldBy(chain, player);
   if (held < fragments) throw new Error("not enough fragments");
   return fragmentsHeld(player, held - fragments);
 };
