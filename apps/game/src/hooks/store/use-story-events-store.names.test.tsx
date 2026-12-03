@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, notifyManager } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
+import { readsSettled, stateSettles } from "@/testing/settles";
 
 /** Identity, held until a test answers it: a name, none, or a failure. */
 const pending = vi.hoisted(() => ({
@@ -78,15 +79,10 @@ it.each([
       await vi.waitFor(() => expect(host.textContent).toBe("… withdrew LORDS"));
       await vi.waitFor(() => expect(pending.answer).toBeDefined());
       // The history read settles first: nothing about the game changes after identity answers.
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      });
-      await act(async () => {
-        pending.answer!(name, failed);
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      });
+      await readsSettled(client);
+      await act(async () => pending.answer!(name, failed));
+      await stateSettles(() => expect(host.textContent).toBe(`${expected} withdrew LORDS`));
       expect(getPlayerDisplayName(account)).toBe(expected);
-      expect(host.textContent).toBe(`${expected} withdrew LORDS`);
     } finally {
       await act(async () => root.unmount());
       client.clear();

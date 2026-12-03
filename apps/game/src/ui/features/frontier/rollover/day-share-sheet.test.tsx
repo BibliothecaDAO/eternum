@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import type { SharedDay } from "@/shell/share/day-card";
 import { SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { readsSettled, stateSettles } from "@/testing/settles";
 
 /** The signed-in Realms account as the app holds it, and identity answering as the Worker does for that account. */
 const identity = vi.hoisted(() => {
@@ -56,6 +57,7 @@ vi.mock("@/utils/card-image", async (original) => ({
 
 const { DayShareSheet } = await import("./day-share-sheet");
 const { setViewportWidth } = await import("@/shell/frame/test-viewport");
+const { cardFile, cardJpeg } = vi.mocked(await import("@/utils/card-image"));
 
 const DAY = {
   day: 2,
@@ -87,9 +89,21 @@ afterEach(() => {
   notifyManager.setNotifyFunction((notify) => notify());
 });
 
-const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+type Asked = { mock: { calls: unknown[]; settledResults: unknown[] } };
+const asked = (): Asked[] => [...Object.values(identity.client), cardJpeg, cardFile];
+const callsMade = () => asked().reduce((sum, call) => sum + call.mock.calls.length, 0);
+const unanswered = () =>
+  callsMade() - asked().reduce((sum, call) => sum + call.mock.settledResults.filter(Boolean).length, 0);
+const settle = async (held = 0) => {
+  let made: number;
+  do {
+    made = callsMade();
+    await stateSettles(() => expect(unanswered(), "calls not yet answered").toBe(held));
+    await readsSettled(client);
+  } while (callsMade() !== made);
+};
 const signIn = (realmsId: string | null) => (identity.state.session = realmsId ? { user: { realmsId } } : null);
-const openSheet = async (shared: SharedDay) => {
+const openSheet = async (shared: SharedDay, held = 0) => {
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -97,7 +111,7 @@ const openSheet = async (shared: SharedDay) => {
       </QueryClientProvider>,
     ),
   );
-  await settle();
+  await settle(held);
 };
 const closeSheet = () =>
   act(async () => root.render(<QueryClientProvider client={client}>{null}</QueryClientProvider>));
@@ -163,7 +177,7 @@ it("hands a phone's share sheet each sheet's own card: another game's day, anoth
   vi.stubGlobal("navigator", Object.assign(Object.create(navigator), { canShare: () => true, share }));
   setViewportWidth(390);
   const shareNow = async () => {
-    for (let tick = 0; tick < 50 && button("Share")?.disabled !== false; tick += 1) await settle();
+    await stateSettles(() => expect(button("Share")?.disabled).toBe(false));
     await act(async () => button("Share").click());
     return share.mock.lastCall![0];
   };
@@ -265,10 +279,10 @@ it("publishes one press after another, so an earlier slow upload never lands ove
     .mockImplementationOnce(async (_code: string, card: Blob) => void uploaded.push(await card.text()));
   await openSheet(sharedDay("0x1"));
   await act(async () => button("Share").click());
-  await settle();
-  await openSheet({ ...sharedDay("0x1"), realm: { name: "Ilmarin", order: 5 } });
+  await settle(1);
+  await openSheet({ ...sharedDay("0x1"), realm: { name: "Ilmarin", order: 5 } }, 1);
   await act(async () => button("Share").click());
-  await settle();
+  await settle(1);
   // The later card waits for the earlier upload, then lands last.
   expect(identity.client.uploadShareCard).toHaveBeenCalledTimes(1);
   await act(async () => finishFirst());

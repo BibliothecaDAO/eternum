@@ -28,7 +28,7 @@ import {
 import { SITE_ALERT_OFFER } from "./use-site-alert-offer";
 
 /** A request the test answers when it chooses: the service's answer for it, or its failure. */
-const unanswered: Array<() => void> = [];
+const unanswered = new Set<() => void>();
 const deferred = () => {
   const calls: Array<{
     sent: { reached: string[]; seen: string[] };
@@ -38,8 +38,19 @@ const deferred = () => {
   identity.add.mockImplementation(
     (sent) =>
       new Promise((answer, fail) => {
-        calls.push({ sent, answer, fail: () => fail(new Error("unreachable")) });
-        unanswered.push(() => fail(new Error("unreachable")));
+        const fails = () => {
+          unanswered.delete(fails);
+          fail(new Error("unreachable"));
+        };
+        unanswered.add(fails);
+        calls.push({
+          sent,
+          answer: (held) => {
+            unanswered.delete(fails);
+            answer(held);
+          },
+          fail: fails,
+        });
       }),
   );
   return calls;
@@ -48,11 +59,20 @@ const unsent = () => {
   const { unsent: pending } = useOpeningStore.getState();
   return { reached: [...pending.reached].sort(), seen: [...pending.seen].sort() };
 };
-const settle = () => new Promise((done) => setTimeout(done, 0));
+let loopsRunning = 0;
+const track = (loop: Promise<void>) => {
+  loopsRunning += 1;
+  const done = () => void (loopsRunning -= 1);
+  loop.then(done, done);
+};
+const settle = () =>
+  vi.waitFor(() =>
+    expect(unanswered.size > 0 || loopsRunning === 0, "the store waits on a held request or is done").toBe(true),
+  );
 
 afterEach(async () => {
   // A request a test left in flight fails here, so the next test's first request is its own.
-  for (const fail of unanswered.splice(0)) fail();
+  for (const fail of [...unanswered]) fail();
   await settle();
 });
 
@@ -76,14 +96,14 @@ beforeEach(async () => {
 
 it("keeps a change a failed request carried, and sends it again with the next request", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   calls[0]!.answer({ reached: [], seen: [] });
   await settle();
-  void reachMoments(["launch"]);
+  track(reachMoments(["launch"]));
   await settle();
   // Launch is in flight; fight is added behind it, and the in-flight request answers first.
-  void reachMoments(["essence"]);
+  track(reachMoments(["essence"]));
   calls[1]!.answer({ reached: ["launch"], seen: [] });
   await settle();
   expect(unsent()).toEqual({ reached: ["essence"], seen: [] });
@@ -92,7 +112,7 @@ it("keeps a change a failed request carried, and sends it again with the next re
   calls[2]!.fail();
   await settle();
   expect(unsent()).toEqual({ reached: ["essence"], seen: [] });
-  void flush();
+  track(flush());
   await settle();
   expect(calls[3]!.sent).toEqual({ reached: ["essence"], seen: [] });
   calls[3]!.answer({ reached: ["essence", "launch"], seen: [] });
@@ -102,14 +122,14 @@ it("keeps a change a failed request carried, and sends it again with the next re
 
 it("serializes requests, so a late answer never clears what a later change added", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   calls[0]!.answer({ reached: [], seen: [] });
   await settle();
-  void reachMoments(["launch"]);
+  track(reachMoments(["launch"]));
   await settle();
-  void reachMoments(["barracks"]);
-  void seeLine("launch");
+  track(reachMoments(["barracks"]));
+  track(seeLine("launch"));
   await settle();
   // One request at a time: nothing else is sent while the first is unanswered.
   expect(calls).toHaveLength(2);
@@ -123,17 +143,17 @@ it("serializes requests, so a late answer never clears what a later change added
 
 it("opens a reload as the session left it, with its unsent change still to send", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   calls[0]!.answer({ reached: ["launch"], seen: [] });
   await settle();
-  void reachMoments(["essence"]);
+  track(reachMoments(["essence"]));
   await settle();
   calls[1]!.fail();
   await settle();
   // The page loads again: what the device kept is shown at once, before the service answers, and the fight is sent.
   useOpeningStore.setState({ owner: null, status: "signed-out", reached: new Set(), seen: new Set() });
-  void loadOpening("a");
+  track(loadOpening("a"));
   const state = useOpeningStore.getState();
   expect([...state.reached].sort()).toEqual(["essence", "launch"]);
   expect(state.status).toBe("loading");
@@ -145,9 +165,9 @@ it("opens a reload as the session left it, with its unsent change still to send"
 
 it("never lets one account's answer or progress reach another's", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
-  void loadOpening("b");
+  track(loadOpening("b"));
   await settle();
   // A's answer arrives after the switch: B's progress holds none of it.
   calls[0]!.answer({ reached: ["launch", "essence"], seen: ["launch"] });
@@ -164,13 +184,13 @@ it("keeps sending after a flush while signed out: the account that signs in next
   const calls = deferred();
   await flush();
   expect(calls).toHaveLength(0);
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   expect(calls).toHaveLength(1);
   calls[0]!.answer({ reached: ["launch"], seen: [] });
   await settle();
   expect(useOpeningStore.getState().status).toBe("ready");
-  void seeLine("launch");
+  track(seeLine("launch"));
   await settle();
   expect(calls[1]!.sent).toEqual({ reached: [], seen: ["launch"] });
   calls[1]!.answer({ reached: ["launch"], seen: ["launch"] });
@@ -180,13 +200,13 @@ it("keeps sending after a flush while signed out: the account that signs in next
 
 it("says whether this device kept the account's progress: a cold load has none, a warm one has", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   expect(useOpeningStore.getState().onDevice).toBe(false);
   calls[0]!.answer({ reached: ["essence"], seen: [] });
   await settle();
   useOpeningStore.setState({ owner: null, status: "signed-out", reached: new Set(), seen: new Set() });
-  void loadOpening("a");
+  track(loadOpening("a"));
   expect(useOpeningStore.getState().onDevice).toBe(true);
 });
 
@@ -194,19 +214,19 @@ it("does not take a cache of this device's own additions for the account's progr
   const calls = deferred();
   const reload = () => {
     useOpeningStore.setState({ owner: null, status: "signed-out", reached: new Set(), seen: new Set() });
-    void loadOpening("a");
+    track(loadOpening("a"));
   };
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   // The read never answers; the HUD records what the realm's state reaches, and the device keeps it.
-  void reachMoments(["launch", "barracks"]);
+  track(reachMoments(["launch", "barracks"]));
   await settle();
   reload();
   expect(accountProgress("a", useOpeningStore.getState()).ownsParts).toBe(false);
   // Once the service has answered, what the device keeps is the account's, and survives further additions.
   calls[0]!.answer({ reached: ["essence", "launch", "barracks"], seen: [] });
   await settle();
-  void reachMoments(["essence"]);
+  track(reachMoments(["essence"]));
   await settle();
   reload();
   expect(accountProgress("a", useOpeningStore.getState()).ownsParts).toBe(true);
@@ -214,39 +234,39 @@ it("does not take a cache of this device's own additions for the account's progr
 
 it("keeps a skip final: no reload, sign-in or later lesson brings the tutorial back", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   calls[0]!.answer({ reached: [], seen: ["barracks"] });
   await settle();
-  void skipTutorial();
+  track(skipTutorial());
   await settle();
   calls[1]!.answer({ reached: [], seen: ["barracks", TUTORIAL_SKIPPED] });
   await settle();
 
   useOpeningStore.setState({ owner: null, loaded: false, status: "signed-out", reached: new Set(), seen: new Set() });
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   calls[2]!.answer({ reached: [], seen: ["barracks", TUTORIAL_SKIPPED] });
   await settle();
-  void seeLine("deploy");
+  track(seeLine("deploy"));
   await settle();
   expect(accountProgress("a", useOpeningStore.getState()).seen.has(TUTORIAL_SKIPPED)).toBe(true);
 });
 
 it("follows the account, not the device: a second device shows no lesson until the server answers, then holds what the first completed", async () => {
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   calls[0]!.answer({ reached: [], seen: [] });
   await settle();
-  void seeLine("barracks");
+  track(seeLine("barracks"));
   await settle();
   calls[1]!.answer({ reached: [], seen: ["barracks"] });
   await settle();
 
   localStorage.clear();
   useOpeningStore.setState({ owner: null, loaded: false, status: "signed-out", reached: new Set(), seen: new Set() });
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   expect(accountProgress("a", useOpeningStore.getState()).known).toBe(false);
   calls[2]!.answer({ reached: [], seen: ["barracks", "deploy"] });
@@ -262,7 +282,7 @@ it("never lets a device's stale cache take away a lesson the server holds", asyn
     JSON.stringify({ reached: [], seen: [], unsent: { reached: [], seen: [] }, complete: true }),
   );
   const calls = deferred();
-  void loadOpening("a");
+  track(loadOpening("a"));
   await settle();
   expect(accountProgress("a", useOpeningStore.getState()).known).toBe(false);
   calls[0]!.answer({ reached: [], seen: ["explore"] });

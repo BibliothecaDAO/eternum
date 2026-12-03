@@ -65,6 +65,9 @@ import { TARGET_MARKS } from "@/ui/features/frontier/sites/site-marks";
 import { setViewportWidth } from "../frame/test-viewport";
 import { ARCHIVED_SEASONS, archivedSeason } from "./archive/archive";
 import { RECAP_WORDS, SEASON_ENDINGS, SHARE_WORDS } from "@/ui/design-system/kit/words";
+import { readPlayerName } from "@/services/identity/player-profiles";
+import { stateSettles } from "@/testing/settles";
+import { nonEmpty } from "@/testing/non-empty";
 
 const SEASON_ONE = { chainId: ARCHIVED_SEASONS[0]!.chainId, gameId: ARCHIVED_SEASONS[0]!.game_id };
 const BOARD = archivedSeason(SEASON_ONE)!.board;
@@ -84,7 +87,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const open = async ({
+const mountRecap = async ({
   width = 1440,
   viewer = CANZI,
   board = BOARD,
@@ -130,8 +133,6 @@ const open = async ({
       </QueryClientProvider>,
     ),
   );
-  // Let identity's names land.
-  await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   unmount = async () => {
     await act(async () => root.unmount());
     host.remove();
@@ -139,6 +140,16 @@ const open = async ({
   // Over the HUD the recap stands at the body's end, where the player meets it; on Results, in the page.
   return document.body;
 };
+const namesAnswered = (board: HeraldFrontierLeaderboard) =>
+  stateSettles(() =>
+    expect(nonEmpty(board.entries).filter(({ address }) => readPlayerName(address).state === "waiting")).toEqual([]),
+  );
+const open = async (options: Parameters<typeof mountRecap>[0] = {}) => {
+  const host = await mountRecap(options);
+  await namesAnswered(options.board ?? BOARD);
+  return host;
+};
+const imageMade = (host: HTMLElement) => vi.waitFor(() => expect(host.querySelector("button[aria-busy]")).toBeNull());
 
 /** The deck, the node Share makes into an image; and one of its cards. */
 const deck = (host: HTMLElement) => host.querySelector<HTMLElement>(".season-deck");
@@ -407,6 +418,7 @@ it("in the iOS app, shares the season in one press through iOS's sheet: the deck
   app.channel = "app-store";
   const shared = shareSheet();
   const host = await open({ width: 390 });
+  await imageMade(host);
   expect(steps(host)).toEqual([
     ["Exit", "secondary"],
     ["Share", "primary"],
@@ -428,11 +440,13 @@ it("in the iOS app, makes the deck's image only once identity has answered for e
   shareSheet();
   let answer = () => {};
   const answered = new Promise<void>((resolve) => (answer = resolve));
-  vi.stubGlobal("fetch", () => answered.then(() => Response.json({ profiles: {} })));
+  const askIdentity = vi.fn(() => answered.then(() => Response.json({ profiles: {} })));
+  vi.stubGlobal("fetch", askIdentity);
   // Players identity has not been asked for yet in this file: their names are still being read.
   const unasked = (address: string) => `0x7${address.slice(3)}`;
   const board = { ...BOARD, entries: BOARD.entries.map((entry) => ({ ...entry, address: unasked(entry.address) })) };
-  await open({ width: 390, board, viewer: unasked(CANZI) });
+  await mountRecap({ width: 390, board, viewer: unasked(CANZI) });
+  await vi.waitFor(() => expect(askIdentity).toHaveBeenCalled());
   expect(snapshot.calls).toEqual([]);
   await act(async () => answer());
   await vi.waitFor(() => expect(snapshot.calls).toHaveLength(1));
@@ -443,6 +457,7 @@ it("in the iOS app, keeps Share when the player closes the sheet", async () => {
   app.channel = "app-store";
   shareSheet(refusal("AbortError"));
   const host = await open({ width: 390 });
+  await imageMade(host);
   await press(host, "Share");
   expect(steps(host).at(-1)).toEqual(["Share", "primary"]);
   expect(host.querySelector("[role=alert]")).toBeNull();
@@ -453,6 +468,7 @@ it("in the iOS app, falls back to the two steps when the sheet does not open, an
   pngClipboard();
   shareSheet(refusal("NotAllowedError"));
   const host = await open({ width: 390 });
+  await imageMade(host);
   await press(host, "Share");
   expect(host.querySelector("[role=alert]")?.textContent).toBe(SHARE_WORDS.shareFailed);
   expect(steps(host)).toEqual([
@@ -493,8 +509,7 @@ const resultsRecap = () => {
         </QueryClientProvider>,
       ),
     );
-    // Let identity's names land and the image be made.
-    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    await namesAnswered(board);
   };
   return { host, show };
 };
@@ -510,6 +525,7 @@ it("in the iOS app, makes no image before the season is known, then one with its
   expect(steps(recap.host).at(-1)).toEqual([SHARE_WORDS.making, "primary"]);
   await recap.show(ARCHIVED_SEASONS[0], CANZI);
   expect(recap.host.textContent).toContain("Playtest");
+  await imageMade(recap.host);
   expect(snapshot.calls).toHaveLength(1);
   await press(recap.host, "Share");
   expect(shared[0]!.text).toBe("Playtest · #3 of 45 realms");
@@ -521,6 +537,7 @@ it("in the iOS app, shares a season no list holds under Frontier's name, once th
   const shared = shareSheet();
   const recap = resultsRecap();
   await recap.show(null, CANZI);
+  await imageMade(recap.host);
   await press(recap.host, "Share");
   expect(shared[0]!.text).toBe("Frontier · #3 of 45 realms");
   expect(await shared[0]!.files[0]!.text()).toContain("Frontier");
@@ -531,10 +548,12 @@ it("in the iOS app, shares the new viewer's deck after the viewer changes, never
   const shared = shareSheet();
   const recap = resultsRecap();
   await recap.show(ARCHIVED_SEASONS[0], CANZI);
+  await imageMade(recap.host);
   expect(snapshot.calls).toHaveLength(1);
   // Both players' names are already read: only the deck itself says the viewer changed.
   await recap.show(ARCHIVED_SEASONS[0], VOLCANIC);
   expect(text(card(recap.host, "place"))).toContain("Volcanic");
+  await imageMade(recap.host);
   await press(recap.host, "Share");
   expect(shared[0]!.text).toBe("Playtest · #1 of 45 realms");
   const image = await shared[0]!.files[0]!.text();
@@ -547,6 +566,7 @@ it("in the iOS app, makes the image again when the board changes under the same 
   const shared = shareSheet();
   const recap = resultsRecap();
   await recap.show(ARCHIVED_SEASONS[0], CANZI);
+  await imageMade(recap.host);
   expect(snapshot.calls).toHaveLength(1);
   // Herald's board answers again with Canzi first: the same viewer, another place.
   const ranked = {
@@ -554,6 +574,7 @@ it("in the iOS app, makes the image again when the board changes under the same 
     entries: BOARD.entries.map((entry) => ({ ...entry, rank: entry.address === CANZI ? 1 : entry.rank })),
   };
   await recap.show(ARCHIVED_SEASONS[0], CANZI, ranked);
+  await imageMade(recap.host);
   await press(recap.host, "Share");
   expect(shared[0]!.text).toBe("Playtest · #1 of 45 realms");
   const image = await shared[0]!.files[0]!.text();
@@ -568,12 +589,12 @@ it("in the iOS app, throws away an image the deck changed under while it was mad
   snapshot.held = new Promise<void>((resolve) => (settle = resolve));
   const recap = resultsRecap();
   await recap.show(ARCHIVED_SEASONS[0], CANZI);
-  expect(snapshot.calls).toHaveLength(1);
+  await vi.waitFor(() => expect(snapshot.calls).toHaveLength(1));
   // Canzi's image is still being made when the viewer changes; it lands after Volcanic's is begun.
   await recap.show(ARCHIVED_SEASONS[0], VOLCANIC);
-  expect(snapshot.calls).toHaveLength(2);
+  await vi.waitFor(() => expect(snapshot.calls).toHaveLength(2));
   await act(async () => settle());
-  await vi.waitFor(() => expect(recap.host.querySelector("button[aria-busy]")).toBeNull());
+  await imageMade(recap.host);
   await press(recap.host, "Share");
   expect(shared).toHaveLength(1);
   expect(await shared[0]!.files[0]!.text()).toBe(snapshot.words[1]);
@@ -585,6 +606,7 @@ it("in the iOS app, makes the image again of the deck drawn anew when the window
   const shared = shareSheet();
   const recap = resultsRecap();
   await recap.show(ARCHIVED_SEASONS[0], CANZI);
+  await imageMade(recap.host);
   const tall = deck(recap.host);
   expect(snapshot.calls).toEqual([{ node: tall, width: 1080, height: 1350 }]);
   // A wider window draws the deck's wide cut, a new node: its image is made of it, at its size.

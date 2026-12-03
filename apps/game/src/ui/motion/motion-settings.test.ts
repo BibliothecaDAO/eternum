@@ -58,11 +58,12 @@ describe("a confirmed action's haptic", () => {
     app.channel = "app-store";
     const refused = vi.fn();
     process.on("unhandledRejection", refused);
-    const calls = installAppBridge(() => Promise.reject(new Error("Haptics plugin is not implemented on ios")));
+    const refuse = vi.fn(() => Promise.reject(new Error("Haptics plugin is not implemented on ios")));
+    const calls = installAppBridge(refuse);
     playActionConfirmedHaptic();
-    await new Promise((settle) => setTimeout(settle, 0));
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    await Promise.allSettled(refuse.mock.results.map(({ value }) => value));
     process.off("unhandledRejection", refused);
-    expect(calls).toHaveLength(1);
     expect(refused).not.toHaveBeenCalled();
   });
 

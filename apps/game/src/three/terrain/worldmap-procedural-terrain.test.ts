@@ -224,8 +224,7 @@ describe("WorldmapProceduralTerrain", () => {
     const fog = vi.spyOn(ProceduralTerrain.prototype, "prepareFogMaskAsync").mockResolvedValue(null);
     const terrain = new WorldmapProceduralTerrain();
     const presentation = terrain.presentAsync(input);
-    await flushMicrotasks();
-    expect(terrain.getPresentedPageKeys()).toEqual([requests[0].pageKey]);
+    await vi.waitFor(() => expect(terrain.getPresentedPageKeys()).toEqual([requests[0].pageKey]));
     expect(terrain.getPresentedCellCount()).toBe(1);
     expect(fog).toHaveBeenCalledWith([expect.objectContaining({ request: requests[0] })]);
     resolveSecond(prepareTerrainPage(requests[1]));
@@ -248,8 +247,11 @@ describe("WorldmapProceduralTerrain", () => {
     vi.spyOn(ProceduralTerrain.prototype, "prepareFogMaskAsync").mockReturnValueOnce(fogReady).mockResolvedValue(null);
     const terrain = new WorldmapProceduralTerrain();
     const presentation = terrain.presentAsync(input);
-    await flushMicrotasks();
-    expect(prepare.mock.calls.map(([request]) => request.pageKey)).toEqual(requests.slice(0, 2).map((r) => r.pageKey));
+    await vi.waitFor(() =>
+      expect(prepare.mock.calls.map(([request]) => request.pageKey)).toEqual(
+        requests.slice(0, 2).map((r) => r.pageKey),
+      ),
+    );
     expect(terrain.getPresentedPageKeys()).toEqual([]);
     releaseFog();
     await expect(presentation).resolves.toMatchObject({ pages: 3 });
@@ -320,8 +322,7 @@ describe("WorldmapProceduralTerrain", () => {
     vi.spyOn(ProceduralTerrain.prototype, "prepareFogMaskAsync").mockReturnValueOnce(fogReady).mockResolvedValue(null);
     const terrain = new WorldmapProceduralTerrain();
     const superseded = terrain.presentAsync(input);
-    await flushMicrotasks();
-    expect(prepare).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(prepare).toHaveBeenCalledTimes(2));
     await expect(terrain.presentAsync({ ...input, cells: [input.cells[0]] })).resolves.toMatchObject({ pages: 1 });
     releaseFog();
     await expect(superseded).resolves.toBeNull();
@@ -348,8 +349,7 @@ describe("WorldmapProceduralTerrain", () => {
       criticalPageKeys: [requests[0].pageKey],
       onCriticalPagesReady: ready,
     });
-    await flushMicrotasks();
-    expect(terrain.getPresentedPageKeys()).toEqual([requests[0].pageKey]);
+    await vi.waitFor(() => expect(terrain.getPresentedPageKeys()).toEqual([requests[0].pageKey]));
     expect(ready).toHaveBeenCalledTimes(1);
     resolveMargin(prepareTerrainPage(requests[1]));
     await presentation;
@@ -372,8 +372,7 @@ describe("WorldmapProceduralTerrain", () => {
     const request = buildWorldmapTerrainPageRequests(input)[1];
     vi.spyOn(ProceduralTerrain.prototype, "preparePageAsync").mockReturnValue(pendingNew);
     const presentation = terrain.presentAsync(input);
-    await flushMicrotasks();
-    expect(terrain.getPresentedPageKeys()).toContain("0,10");
+    await vi.waitFor(() => expect(terrain.getPresentedPageKeys()).toContain("0,10"));
     resolveNew(prepareTerrainPage(request));
     await presentation;
     expect(terrain.getPresentedPageKeys()).toEqual(["0,10", "0,20"]);
@@ -411,8 +410,13 @@ describe("WorldmapProceduralTerrain", () => {
     const terrain = new WorldmapProceduralTerrain();
 
     const superseded = terrain.presentAsync(input, scheduler);
-    await flushMicrotasks();
-    expect(scheduler.owners).toEqual(["terrain:present:partition", "terrain:present:roads", "terrain:present:request"]);
+    await vi.waitFor(() =>
+      expect(scheduler.owners).toEqual([
+        "terrain:present:partition",
+        "terrain:present:roads",
+        "terrain:present:request",
+      ]),
+    );
     scheduler.owners.length = 0;
 
     const latest = terrain.presentAsync(input, scheduler);
@@ -446,7 +450,7 @@ describe("WorldmapProceduralTerrain", () => {
     const terrain = new WorldmapProceduralTerrain();
 
     const superseded = terrain.presentAsync(input);
-    await flushMicrotasks();
+    await vi.waitFor(() => expect(preparePageAsync).toHaveBeenCalledOnce());
     const latest = terrain.presentAsync({ ...singlePageInput(0), cells: [input.cells[0]] });
     resolveFirstPage(prepareTerrainPage(firstRequest));
 
@@ -570,7 +574,7 @@ describe("WorldmapProceduralTerrain", () => {
     expect(terrain.getShroudStats().instances).toBe(1);
 
     const second = terrain.presentAsync(input, scheduler);
-    await scheduler.runAll();
+    await scheduler.runUntilSettled(Promise.allSettled([first, second]));
 
     await expect(first).resolves.toBeNull();
     await expect(second).resolves.toMatchObject({ pages: 1, reusedPages: 1 });
@@ -599,7 +603,7 @@ describe("WorldmapProceduralTerrain", () => {
       commitMode: "ambient",
       priorityPageKeys: ["0,0"],
     });
-    await flushMicrotasks();
+    await vi.waitFor(() => expect(terrain.getPresentedCellCount()).toBe(1));
 
     const focus = terrainHexToWorld(0, 0);
     expect(coldRequest).toBeDefined();
@@ -641,8 +645,7 @@ describe("WorldmapProceduralTerrain", () => {
       cells: [...distantPagesInput().cells, worldCell(20, 0, BiomeType.Taiga)],
       commitMode: "ambient",
     });
-    await flushMicrotasks();
-    expect(preparePage.mock.calls.map(([request]) => request.pageKey)).toEqual(["0,0"]);
+    await vi.waitFor(() => expect(preparePage.mock.calls.map(([request]) => request.pageKey)).toEqual(["0,0"]));
 
     const latest = terrain.presentAsync(singlePageInput(30));
 
@@ -655,12 +658,12 @@ describe("WorldmapProceduralTerrain", () => {
   it("settles stalled callers when cleared or disposed", async () => {
     for (const stop of ["clear", "dispose"] as const) {
       vi.restoreAllMocks();
-      vi.spyOn(ProceduralTerrain.prototype, "preparePageAsync").mockReturnValue(
-        new Promise<PreparedTerrainPage>(() => undefined),
-      );
+      const prepare = vi
+        .spyOn(ProceduralTerrain.prototype, "preparePageAsync")
+        .mockReturnValue(new Promise<PreparedTerrainPage>(() => undefined));
       const terrain = new WorldmapProceduralTerrain();
       const presentation = terrain.presentAsync(singlePageInput(0));
-      await flushMicrotasks();
+      await vi.waitFor(() => expect(prepare).toHaveBeenCalledOnce());
 
       terrain[stop]();
 
@@ -900,14 +903,15 @@ function createRecordingScheduler(): FrameBudgetWorkScheduler & { lanes: Set<Fra
 }
 
 function createControlledScheduler(): FrameBudgetWorkScheduler & {
-  runAll(): Promise<void>;
+  runUntilSettled(presentations: Promise<unknown>): Promise<void>;
   runUntil(owner: string): Promise<void>;
 } {
   const tasks: Array<{ owner: string; run(): Promise<void> }> = [];
+  let taskArrived: () => void = () => undefined;
+  const nextTask = () =>
+    tasks.length > 0 ? Promise.resolve() : new Promise<void>((arrived) => (taskArrived = arrived));
   const runNext = async () => {
-    await flushMicrotasks();
-    const task = tasks.shift();
-    if (!task) return null;
+    const task = tasks.shift()!;
     await task.run();
     return task.owner;
   };
@@ -924,16 +928,19 @@ function createControlledScheduler(): FrameBudgetWorkScheduler & {
             }
           },
         });
+        taskArrived();
       });
     },
-    async runAll() {
-      for (let idlePasses = 0; idlePasses < 3; ) {
-        if (await runNext()) idlePasses = 0;
-        else idlePasses += 1;
+    async runUntilSettled(presentations) {
+      await Promise.race([nextTask(), presentations]);
+      while (tasks.length > 0) {
+        await runNext();
+        await Promise.race([nextTask(), presentations]);
       }
     },
     async runUntil(owner) {
       for (let attempts = 0; attempts < 50; attempts += 1) {
+        await nextTask();
         if ((await runNext()) === owner) return;
       }
       throw new Error(`Scheduled terrain task did not run: ${owner}`);
@@ -943,10 +950,6 @@ function createControlledScheduler(): FrameBudgetWorkScheduler & {
 
 function isPageStep(owner: string): boolean {
   return owner === "terrain:present:page";
-}
-
-function flushMicrotasks(): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 /** Two pages whose cells neighbour each other, so each page's halo holds the other's cell. */
