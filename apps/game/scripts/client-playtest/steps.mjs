@@ -329,13 +329,10 @@ const sentAsDeclared = (verdict, played, actionLatency, sends) => {
 /** Long enough for a live shard's answer and the frames after it; the lab's chain answers in 300 ms. */
 const RESULT_SETTLE_MS = 6_000;
 
+const movedArmy = ({ played }) => played.armyId && { presented: `walk:${played.armyId}` };
+
 const moveToResultStep = (name) =>
-  clickToResultStep(
-    name,
-    "Move",
-    (context) => orderBesideArmy(context, "Move"),
-    ({ played }) => played.armyId && { presented: `walk:${played.armyId}` },
-  );
+  clickToResultStep(name, "Move", (context) => orderBesideArmy(context, "Move"), movedArmy);
 /** A season's entry: the settle answered, then the game booted and the realm drawn, on a throttled phone too. */
 const SETTLE_RESULT_MS = 25_000;
 /** Frames a step recorded with --capture-results, held until its verdict reads them: never in its transcript. */
@@ -6138,13 +6135,21 @@ async function reloadTheLabPage({ browser }) {
   return { reloaded: ready.timeOrigin !== before, readyMs: ready.readyMs, labPageReady: ready.readyMs !== null };
 }
 
-async function idleThenHideTheTab({ browser, sessionMs }) {
+const COVER_TAB = "cover";
+
+const coverTheGame = (browser) => browser.run(["tab", "new", "--label", COVER_TAB]);
+
+function uncoverTheGame(browser, devTools) {
+  browser.run(["tab", "close", COVER_TAB]);
+  browser.run(["tab", devTools.targetId]);
+}
+
+async function idleThenHideTheTab({ browser, devTools, sessionMs }) {
   const idleMs = sessionMs ?? WATCH_IDLE_MS;
   await sleep(Math.max(0, idleMs - HIDDEN_TAB_MS));
-  browser.run(["tab", "new"]);
+  coverTheGame(browser);
   await sleep(HIDDEN_TAB_MS);
-  browser.run(["tab", "close"]);
-  browser.run(["tab", "0"]);
+  uncoverTheGame(browser, devTools);
   return { idleMs, hiddenMs: HIDDEN_TAB_MS };
 }
 
@@ -6184,7 +6189,7 @@ const BACK_WATCH_MS = 60_000;
 const OTHER_DEVICE_MOVES = [exploreBesideTheArmy, panTheMapForTheSession];
 
 async function leaveTheTab({ browser, devTools }, asleep) {
-  browser.run(["tab", "new"]);
+  coverTheGame(browser);
   if (!asleep) return;
   await devTools.send("Network.enable");
   await devTools.send("Network.emulateNetworkConditions", OFFLINE);
@@ -6196,8 +6201,7 @@ async function comeBackToTheTab({ browser, devTools }, asleep) {
     await devTools.send("Page.setWebLifecycleState", { state: "active" });
     await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
   }
-  browser.run(["tab", "close"]);
-  browser.run(["tab", "0"]);
+  uncoverTheGame(browser, devTools);
   const backAt = browser.read("performance.now()");
   await sleep(BACK_WATCH_MS);
   return { backAt };
@@ -6264,57 +6268,71 @@ const COUNT_IDLE_TICKS =
   "window.__playtestIdleTicks = { count: 0, from: performance.now() }; setInterval(() => window.__playtestIdleTicks.count++, 1000)";
 const WARM_MOVES = 2;
 const HIDDEN_WAIT_MS = 5_000;
+const NETWORK_LATE_MS = 3_000;
+const WOKEN_SETTLE_MS = 30_000;
+const COVERED = new Set(["hidden", "frozen", "asleep", "waking", "dead-link"]);
+const FROZEN = new Set(["frozen", "asleep", "waking", "dead-link"]);
+const OFFLINE_AWAY = new Set(["asleep", "waking"]);
 
-async function leaveTheGameOpen({ browser, devTools }, away) {
+async function leaveTheGameOpen({ browser, devTools, relay }, away) {
   browser.run(["eval", COUNT_IDLE_TICKS]);
   const leftAt = browser.read("performance.now()");
-  if (away === "visible") return { leftAt };
-  browser.run(["tab", "new"]);
+  if (!COVERED.has(away)) return { leftAt };
+  coverTheGame(browser);
   const visibilityAway = await readUntil(
     async () => (await devTools.send("Runtime.evaluate", { expression: "document.visibilityState" })).result.value,
     (visibility) => visibility === "hidden",
     HIDDEN_WAIT_MS,
   );
-  if (away !== "hidden") {
-    if (away === "asleep") {
-      await devTools.send("Network.enable");
-      await devTools.send("Network.emulateNetworkConditions", OFFLINE);
-    }
-    await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
+  if (OFFLINE_AWAY.has(away)) {
+    await devTools.send("Network.enable");
+    await devTools.send("Network.emulateNetworkConditions", OFFLINE);
   }
-  return { leftAt, visibilityAway };
+  const deadLinks = away === "dead-link" ? relay.deadenOpenLinks() : null;
+  if (FROZEN.has(away)) await devTools.send("Page.setWebLifecycleState", { state: "frozen" });
+  return { leftAt, visibilityAway, deadLinks };
 }
 
-async function comeBackToTheGame({ browser, devTools }, away) {
-  if (away === "frozen" || away === "asleep") await devTools.send("Page.setWebLifecycleState", { state: "active" });
+const pageNow = async (devTools) =>
+  (await devTools.send("Runtime.evaluate", { expression: "performance.now()" })).result.value;
+
+async function comeBackToTheGame(context, away) {
+  const { browser, devTools } = context;
+  if (FROZEN.has(away)) await devTools.send("Page.setWebLifecycleState", { state: "active" });
   if (away === "asleep") await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
-  if (away !== "visible") {
-    browser.run(["tab", "close"]);
-    browser.run(["tab", "0"]);
-  }
-  return { backAt: browser.read("performance.now()"), idle: browser.read(IDLE_TICKS) };
+  if (COVERED.has(away)) uncoverTheGame(browser, devTools);
+  const backAt = await pageNow(devTools);
+  const networkBack =
+    away === "waking"
+      ? awayFor(NETWORK_LATE_MS)(context).then(async () => {
+          await devTools.send("Network.emulateNetworkConditions", { ...OFFLINE, offline: false });
+          return pageNow(devTools);
+        })
+      : null;
+  return { backAt, networkBack };
 }
 
-async function leaveAndComeBack(context, away, ms) {
-  const left = await leaveTheGameOpen(context, away);
-  const { awayMs } = await awayFor(ms)(context);
-  return { ...left, awayMs, ...(await comeBackToTheGame(context, away)) };
-}
+const awayThenMove = ({ away, ms }) =>
+  async function (context) {
+    const left = await leaveTheGameOpen(context, away);
+    const { awayMs } = await awayFor(ms)(context);
+    const { backAt, networkBack } = await comeBackToTheGame(context, away);
+    const order = await orderBesideArmy(context, "Move");
+    return {
+      ...order,
+      away: { ...left, awayMs, backAt, networkBackAt: await networkBack, idle: context.browser.read(IDLE_TICKS) },
+    };
+  };
 
-const idleThenActSteps = ({ name, away, ms }) => [
-  {
-    name: `away-${name}`,
-    play: (context) => leaveAndComeBack(context, away, ms),
-    settleMs: 0,
-    verify: inScene("map"),
-  },
-  moveToResultStep(`move-first-${name}`),
-  moveToResultStep(`move-next-${name}`),
+const idleThenActSteps = (away) => [
+  clickToResultStep(`move-first-${away.name}`, "Move", awayThenMove(away), movedArmy, { settleMs: WOKEN_SETTLE_MS }),
+  moveToResultStep(`move-next-${away.name}`),
 ];
 
-const idleActionSet = (aways) => ({
+const idleActionSet = (aways, options = {}) => ({
   game: { ...FRONTIER, entersFromHome: true },
   answersStandingPrompts: true,
+  ...options,
   steps: [
     ...firstEntrySteps(),
     ...Array.from({ length: WARM_MOVES }, (_, index) => moveToResultStep(`move-warm-${index + 1}`)),
@@ -7749,6 +7767,13 @@ export const STEP_SETS = {
     { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
     { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
   ]),
+  "idle-action-wake": idleActionSet(
+    [
+      { name: "waking-10min", away: "waking", ms: 10 * 60_000 },
+      { name: "dead-link-10min", away: "dead-link", ms: 10 * 60_000 },
+    ],
+    { relaysItsLinks: true },
+  ),
   "idle-action-long": idleActionSet([
     { name: "visible-30min", away: "visible", ms: 30 * 60_000 },
     { name: "hidden-30min", away: "hidden", ms: 30 * 60_000 },

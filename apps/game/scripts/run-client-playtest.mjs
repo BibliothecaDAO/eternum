@@ -22,6 +22,7 @@ import {
   presentAsChannel,
 } from "./client-playtest/channel.mjs";
 import { clickToResultTable } from "./client-playtest/click-latency.mjs";
+import { siteOf, startLinkRelay } from "./client-playtest/link-relay.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
@@ -137,6 +138,8 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
   if (!STEP_SETS[stepSet]) {
     throw new Error(`--steps takes ${Object.keys(STEP_SETS).join(", ")}, not "${stepSet}"`);
   }
+  if (STEP_SETS[stepSet].relaysItsLinks && !option("--base-url", null))
+    throw new Error(`--steps ${stepSet} relays a deployed origin's links: pass --base-url`);
   if (playsTwoPlayers(stepSet) !== Boolean(ally))
     throw new Error(
       `--steps ${stepSet} ${ally ? "plays one player: run it without --ally" : "plays two players: pass --ally"}`,
@@ -384,7 +387,8 @@ async function playRun(context) {
   const releaseProfile = player
     ? () => {}
     : owner.adopt(`profile ${profile}`, () => rmSync(profile, { recursive: true, force: true }));
-  const page = openBrowser(context, { label, profile });
+  const relay = STEP_SETS[context.stepSet].relaysItsLinks ? await startLinkRelay(siteOf(context.baseUrl)) : null;
+  const page = openBrowser(context, { label, profile, relay });
   const { browser } = page;
   let ally = null;
   let passkeys = null;
@@ -511,18 +515,22 @@ async function playRun(context) {
   }
 }
 
-function openBrowser(context, { label, profile }) {
+function openBrowser(context, { label, profile, relay = null }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
-    chromeArgs: MEMORY_ARGS,
+    chromeArgs: [...MEMORY_ARGS, ...(relay?.chromeArgs ?? [])],
     executablePath: context.integratedGpu?.launcher,
     headed: context.headed,
     initScript: PROBE_PATH,
     profile,
   });
-  const releases = [context.owner.adopt(`browser ${label}`, () => browser.close())];
+  const releases = [
+    ...(relay ? [context.owner.adopt(`link relay ${label}`, () => relay.close())] : []),
+    context.owner.adopt(`browser ${label}`, () => browser.close()),
+  ];
   return {
     browser,
     label,
+    relay,
     releases,
     clientAtOrigin: null,
     release: async () => {
@@ -562,7 +570,7 @@ async function preparePage(context, page, storageState) {
  * Marks the step, plays it, lets it settle, and judges it by what the page then shows and what the probe saw. Any
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
-async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, sessionMs }) {
+async function playStep({ browser, captureResults, devTools, owner, relay, step, base, profiled, sessionMs }) {
   const screenshot = `${base}.png`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
@@ -573,7 +581,7 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     const extraScreenshot = (suffix) => takeScreenshot(browser, `${base}-${suffix}.png`);
     if (profiled) await startCpuProfile(devTools);
     attempt.played =
-      (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, sessionMs })) ?? {};
+      (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, relay, sessionMs })) ?? {};
     await owner.sleep(step.settleMs);
     if (profiled) attempt.played.cpuProfile = await writeCpuProfile(devTools, `${base}.cpuprofile`);
     browser.screenshot(screenshot);
