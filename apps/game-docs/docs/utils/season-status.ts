@@ -2,7 +2,7 @@ import { isSeasonGame } from "@bibliothecadao/types";
 import type { HeraldGameDirectoryEntry } from "../../../../packages/core/src/sync/herald-http-types";
 import { pickDefaultGame } from "./dashboard-data";
 
-export type SeasonPhase = "opens" | "live" | "ended";
+type SeasonPhase = "opens" | "live" | "ended";
 
 export interface SeasonStatus {
   readonly name: string;

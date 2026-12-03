@@ -1,10 +1,8 @@
 import type { ReactNode } from "react";
 
-export const FOLD_CLASS = "docs-fold";
-
 export function Fold({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <details className={FOLD_CLASS}>
+    <details className="docs-fold">
       <summary>{label}</summary>
       <div className="docs-fold-body">{children}</div>
     </details>
