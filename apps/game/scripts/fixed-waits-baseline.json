@@ -12,7 +12,6 @@
   "apps/game/scripts/run-landing-playtest.mjs": 2,
   "apps/game/src/pwa/register-service-worker.test.ts": 3,
   "apps/game/src/three/terrain/worldmap-procedural-terrain.test.ts": 1,
-  "apps/game/src/ui/features/frontier/frontier-hud.test.tsx": 1,
   "apps/game/src/ui/features/frontier/opening/opening-store.test.ts": 1,
   "apps/game/src/ui/realm-provision-runner.test.ts": 1
 }
