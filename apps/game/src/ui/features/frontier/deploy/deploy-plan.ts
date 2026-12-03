@@ -43,6 +43,14 @@ export interface SlotStart {
   start: StaminaBar | undefined;
 }
 
+const startingStamina = (slot: Pick<SlotStart, "start">) => slot.start?.current ?? -Infinity;
+
+export const openSlotsByStamina = <Slot extends Pick<SlotStart, "slot" | "start">>(open: readonly Slot[]): Slot[] =>
+  open.toSorted((left, right) => startingStamina(right) - startingStamina(left) || left.slot - right.slot);
+
+export const bestOpenSlot = <Slot extends Pick<SlotStart, "slot" | "start">>(open: readonly Slot[]): Slot | undefined =>
+  openSlotsByStamina(open)[0];
+
 interface DeployTroopChoice {
   type: TroopType;
   tier: TroopTier;

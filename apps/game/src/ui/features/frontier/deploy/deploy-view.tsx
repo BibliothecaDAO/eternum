@@ -31,7 +31,7 @@ import {
 import { SizeRow } from "../size-row";
 import { CombatMarkBadge } from "../sites/combat-mark";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
-import type { SlotStart } from "./deploy-plan";
+import { openSlotsByStamina, type SlotStart } from "./deploy-plan";
 
 export interface DeployTroopChoiceView {
   category: TroopType;
@@ -200,7 +200,7 @@ const DeploySlots = ({
   onPick: (slot: number) => void;
 }) => (
   <div role="group" aria-label="Army slots" className="deploy-slots__pips">
-    {open.map((slot) => (
+    {openSlotsByStamina(open).map((slot) => (
       <button
         key={slot.slot}
         type="button"

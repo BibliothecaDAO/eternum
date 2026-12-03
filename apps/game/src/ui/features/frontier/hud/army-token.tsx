@@ -188,6 +188,7 @@ export const OpenSlot = ({
     aria-pressed={selected}
     disabled={filling !== undefined}
     data-tip={filling === undefined ? tip : undefined}
+    data-pulse={pulse ? "" : undefined}
     onClick={onDeploy}
     className={cn("ui-pick", TOKEN_LOOK, "border-dashed")}
   >
