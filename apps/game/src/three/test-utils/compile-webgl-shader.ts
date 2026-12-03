@@ -101,11 +101,81 @@ export function compileWebGLShaders(mesh: Mesh): CompiledWebGLShader {
   for (const entry of [...builder.uniforms.fragment, ...builder.uniforms.vertex]) {
     if (entry.node?.isTextureNode && entry.node.value) textures.push(entry.node.value);
   }
+  refuseRepeatedHeavyCalls(builder.vertexShader);
+  refuseRepeatedHeavyCalls(builder.fragmentShader);
   return {
     vertexShader: builder.vertexShader,
     fragmentShader: builder.fragmentShader,
     textures,
   };
+}
+
+const HEAVY_BODY_CHARS = 400;
+
+function refuseRepeatedHeavyCalls(glsl: string): void {
+  const repeated = findRepeatedHeavyCalls(glsl);
+  if (repeated.length > 0) {
+    throw new Error(
+      `the shader makes the same heavy call more than once; keep its value in a .toVar(): ${repeated.join("; ")}`,
+    );
+  }
+}
+
+function closingParenthesis(source: string, open: number): number {
+  let depth = 0;
+  for (let at = open; at < source.length; at += 1) {
+    if (source[at] === "(") depth += 1;
+    else if (source[at] === ")" && --depth === 0) return at;
+  }
+  return source.length - 1;
+}
+
+function closingBrace(source: string, open: number): number {
+  let depth = 0;
+  for (let at = open; at < source.length; at += 1) {
+    if (source[at] === "{") depth += 1;
+    else if (source[at] === "}" && --depth === 0) return at;
+  }
+  return source.length - 1;
+}
+
+function functionBodies(glsl: string): Map<string, string> {
+  const bodies = new Map<string, string>();
+  for (const match of glsl.matchAll(/^\s*\w+\s+(\w+)\s*\([^;{]*\)\s*\{/gm)) {
+    const open = match.index! + match[0].length - 1;
+    bodies.set(match[1]!, glsl.slice(open, closingBrace(glsl, open) + 1));
+  }
+  for (const keyword of ["main", "if", "for", "while", "switch"]) bodies.delete(keyword);
+  return bodies;
+}
+
+function heavyFunctionNames(bodies: Map<string, string>): Set<string> {
+  const heavy = new Set(
+    [...bodies].filter(([, body]) => /\bfor\s*\(/.test(body) || body.length > HEAVY_BODY_CHARS).map(([name]) => name),
+  );
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [name, body] of bodies) {
+      if (!heavy.has(name) && [...heavy].some((callee) => new RegExp(`\\b${callee}\\(`).test(body))) {
+        heavy.add(name);
+        grew = true;
+      }
+    }
+  }
+  return heavy;
+}
+
+export function findRepeatedHeavyCalls(glsl: string): string[] {
+  const main = glsl.slice(Math.max(0, glsl.indexOf("void main()")));
+  const calls = new Map<string, number>();
+  for (const name of heavyFunctionNames(functionBodies(glsl))) {
+    for (const match of main.matchAll(new RegExp(`\\b${name}\\(`, "g"))) {
+      const open = match.index! + name.length;
+      const call = main.slice(match.index!, closingParenthesis(main, open) + 1);
+      calls.set(call, (calls.get(call) ?? 0) + 1);
+    }
+  }
+  return [...calls].filter(([, count]) => count > 1).map(([call, count]) => `${count}x ${call}`);
 }
 
 export function compileWebGLFragmentShader(material: Material): string {
