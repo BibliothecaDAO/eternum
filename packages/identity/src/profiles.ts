@@ -19,7 +19,7 @@ export const IDENTITY_PROFILES_BATCH_LIMIT = 200;
 export async function fetchIdentityProfiles(
   origin: string,
   accounts: readonly string[],
-  fetch: typeof globalThis.fetch = globalThis.fetch,
+  fetch: (url: string) => Promise<{ ok: boolean; status?: number; json(): Promise<unknown> }> = globalThis.fetch,
 ): Promise<Record<string, IdentityProfile>> {
   if (accounts.length === 0) return {};
   if (accounts.length > IDENTITY_PROFILES_BATCH_LIMIT) {
