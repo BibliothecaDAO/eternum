@@ -1,16 +1,16 @@
 // @vitest-environment node
+import { Group, PerspectiveCamera, Scene } from "three";
 import { afterEach, expect, it, vi } from "vitest";
+vi.hoisted(() => vi.stubGlobal("__MODEL_URLS__", {}));
+import { whenModelPreparationSettles } from "./model-preparation";
+import { createPipelineCompiler } from "./pipeline-compiler";
+import { gltfLoader } from "./utils/gltf-loader";
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.resetModules();
 });
 
-/** A compiler whose every compile waits for `finish()`, and the page's preparation it reports to. */
-async function heldCompiler() {
-  const { PerspectiveCamera } = await import("three");
-  const { createPipelineCompiler } = await import("./pipeline-compiler");
-  const { whenModelPreparationSettles } = await import("./model-preparation");
+function heldCompiler() {
   const pending: Array<() => void> = [];
   const compile = createPipelineCompiler({
     getRenderer: () => ({ compileAsync: () => new Promise<void>((resolve) => pending.push(resolve)) }),
@@ -20,17 +20,15 @@ async function heldCompiler() {
     await vi.waitFor(() => expect(pending.length).toBeGreaterThan(0));
     pending.shift()!();
   };
-  return { compile, finish, whenModelPreparationSettles };
+  return { compile, finish };
 }
 
 it("is settled at once when no model loads or compiles", async () => {
-  const { whenModelPreparationSettles } = await import("./model-preparation");
   await expect(whenModelPreparationSettles(1_000)).resolves.toBe("settled");
 });
 
 it("settles only after models compiled one after another have all finished", async () => {
-  const { compile, finish, whenModelPreparationSettles } = await heldCompiler();
-  const { Group, Scene } = await import("three");
+  const { compile, finish } = heldCompiler();
   const scene = new Scene();
   const loop = (async () => {
     for (const model of [new Group(), new Group()]) await compile(model, scene);
@@ -49,7 +47,6 @@ it("settles only after models compiled one after another have all finished", asy
 
 it("counts a model the game's glTF loader is still fetching", async () => {
   let answer: (body: string) => void = () => {};
-  vi.stubGlobal("__MODEL_URLS__", {});
   vi.stubGlobal("ProgressEvent", class extends Event {});
   vi.stubGlobal(
     "Request",
@@ -58,8 +55,6 @@ it("counts a model the game's glTF loader is still fetching", async () => {
     },
   );
   vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = (body) => resolve(new Response(body)))));
-  const { gltfLoader } = await import("./utils/gltf-loader");
-  const { whenModelPreparationSettles } = await import("./model-preparation");
 
   const loading = gltfLoader.loadAsync("/models/realms/city.gltf");
   let settled: string | null = null;
@@ -73,8 +68,7 @@ it("counts a model the game's glTF loader is still fetching", async () => {
 });
 
 it("gives up after its bound while a compile never ends", async () => {
-  const { compile, finish, whenModelPreparationSettles } = await heldCompiler();
-  const { Group, Scene } = await import("three");
+  const { compile, finish } = heldCompiler();
   const compiling = compile(new Group(), new Scene());
   await expect(whenModelPreparationSettles(20)).resolves.toBe("timed-out");
   await finish();
@@ -82,7 +76,6 @@ it("gives up after its bound while a compile never ends", async () => {
 });
 
 it("waits for the work it is handed before it settles, within the same bound", async () => {
-  const { whenModelPreparationSettles } = await import("./model-preparation");
   let workDone: () => void = () => {};
   const work = new Promise<void>((resolve) => (workDone = resolve));
   let settled: string | null = null;
@@ -95,6 +88,5 @@ it("waits for the work it is handed before it settles, within the same bound", a
 });
 
 it("gives up after its bound while the work it is handed never ends", async () => {
-  const { whenModelPreparationSettles } = await import("./model-preparation");
   await expect(whenModelPreparationSettles(20, new Promise(() => {}))).resolves.toBe("timed-out");
 });
