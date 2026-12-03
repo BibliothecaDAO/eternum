@@ -91,7 +91,8 @@ const OWN_OPTIONS = new Set([
 ]);
 
 function seededGraphicsChoice(quality, shadows) {
-  if (shadows !== null && !["on", "off"].includes(shadows)) throw new Error(`--shadows takes on or off, not "${shadows}"`);
+  if (shadows !== null && !["on", "off"].includes(shadows))
+    throw new Error(`--shadows takes on or off, not "${shadows}"`);
   if (shadows !== null && quality === null) throw new Error("--shadows is seeded with a quality: give --graphics too");
   return quality === null ? null : { quality, shadows: shadows !== "off" };
 }

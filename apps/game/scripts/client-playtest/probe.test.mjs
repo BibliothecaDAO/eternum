@@ -233,7 +233,10 @@ it("times the wait on each WebGL2 program's link status, named by the kind of pr
   const vertex = {};
   const fragment = {};
   const program = {};
-  page.gl.shaderSource(vertex, "layout(location = 0) in vec3 position;\nlayout(location = 1) in vec4 terrainTint;\ngl_Position = p;");
+  page.gl.shaderSource(
+    vertex,
+    "layout(location = 0) in vec3 position;\nlayout(location = 1) in vec4 terrainTint;\ngl_Position = p;",
+  );
   page.gl.shaderSource(fragment, "layout(location = 0) out vec4 color;");
   page.gl.attachShader(program, vertex);
   page.gl.attachShader(program, fragment);

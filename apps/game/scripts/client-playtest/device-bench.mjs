@@ -323,7 +323,9 @@ async function switchLayer(device, word) {
 }
 
 async function programsAroundEntry(device, interactiveAt) {
-  const { pipelineLabels, programCodeShapes, programLinks } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  const { pipelineLabels, programCodeShapes, programLinks } = JSON.parse(
+    await device.evaluate("window.__playtest.read(0)"),
+  );
   const before = pipelineLabels.filter(([t]) => t < interactiveAt);
   const linksBefore = programLinks.filter(([t]) => t < interactiveAt);
   const after = pipelineLabels.filter(([t]) => t >= interactiveAt);
