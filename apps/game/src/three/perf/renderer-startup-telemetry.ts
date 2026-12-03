@@ -25,7 +25,3 @@ export function recordRendererStartupTiming(name: RendererStartupTimingName, dur
 export function snapshotRendererStartupTimings(): RendererStartupTimingsSnapshot {
   return { ...rendererStartupTimings };
 }
-
-export function resetRendererStartupTimings(): void {
-  rendererStartupTimings = {};
-}

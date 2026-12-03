@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  isHexWithinTerrainPresentationBounds,
-  resolveTerrainPresentationBounds,
-} from "./worldmap-terrain-bounds-policy";
+import { resolveTerrainPresentationBounds } from "./worldmap-terrain-bounds-policy";
 
 describe("resolveTerrainPresentationBounds", () => {
   const baseInput = {
@@ -24,11 +21,6 @@ describe("resolveTerrainPresentationBounds", () => {
     expect(bounds.maxCol).toBe(12);
     expect(bounds.minRow).toBe(-3);
     expect(bounds.maxRow).toBe(12);
-
-    // An edge hex at col=0 in the raw bounds is now well inside the padded bounds.
-    // A hex at col=-1 (just outside raw bounds but within hex footprint) is included.
-    expect(isHexWithinTerrainPresentationBounds(-1, 0, bounds)).toBe(true);
-    expect(isHexWithinTerrainPresentationBounds(10, 0, bounds)).toBe(true);
   });
 
   it("padded bounds include required terrain height margin", () => {
@@ -55,25 +47,6 @@ describe("resolveTerrainPresentationBounds", () => {
     expect(bounds.maxCol).toBe(147 + 3);
     expect(bounds.minRow).toBe(100 - 3);
     expect(bounds.maxRow).toBe(147 + 3);
-  });
-
-  it("isHexWithinTerrainPresentationBounds returns true for edge hexes inside padding", () => {
-    const bounds = resolveTerrainPresentationBounds(baseInput);
-
-    // Exact boundary hexes should be included
-    expect(isHexWithinTerrainPresentationBounds(bounds.minCol, bounds.minRow, bounds)).toBe(true);
-    expect(isHexWithinTerrainPresentationBounds(bounds.maxCol, bounds.maxRow, bounds)).toBe(true);
-    expect(isHexWithinTerrainPresentationBounds(bounds.minCol, bounds.maxRow, bounds)).toBe(true);
-    expect(isHexWithinTerrainPresentationBounds(bounds.maxCol, bounds.minRow, bounds)).toBe(true);
-  });
-
-  it("isHexWithinTerrainPresentationBounds returns false for hexes outside padding", () => {
-    const bounds = resolveTerrainPresentationBounds(baseInput);
-
-    expect(isHexWithinTerrainPresentationBounds(bounds.minCol - 1, 0, bounds)).toBe(false);
-    expect(isHexWithinTerrainPresentationBounds(bounds.maxCol + 1, 0, bounds)).toBe(false);
-    expect(isHexWithinTerrainPresentationBounds(0, bounds.minRow - 1, bounds)).toBe(false);
-    expect(isHexWithinTerrainPresentationBounds(0, bounds.maxRow + 1, bounds)).toBe(false);
   });
 
   it("custom hexPadding and heightRange are respected", () => {

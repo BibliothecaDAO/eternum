@@ -15,7 +15,7 @@ import {
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
-import { ORDER_STANDARD_NAME, OrderStandard, resolveOrderSignumCell } from "./order-standard";
+import { ORDER_STANDARD_NAME, OrderStandard } from "./order-standard";
 import { SettlementModel } from "./settlement-model";
 
 vi.mock("../utils/contact-shadow", () => ({
@@ -91,8 +91,8 @@ describe("order stone signum", () => {
     const cell = signum.emblem.geometry.getAttribute("signumOrderCell");
     expect(aspect.getX(0)).toBe(power.aspect);
     expect(aspect.getX(1)).toBe(fox.aspect);
-    expect(cell.getX(0)).toBe(resolveOrderSignumCell(power.orderId));
-    expect(cell.getX(1)).toBe(resolveOrderSignumCell(fox.orderId));
+    expect(cell.getX(0)).toBe(orders.findIndex(({ orderId }) => orderId === power.orderId));
+    expect(cell.getX(1)).toBe(orders.findIndex(({ orderId }) => orderId === fox.orderId));
     const powerColor = new Color(power.color);
     expect([cloth.getX(0), cloth.getY(0), cloth.getZ(0)]).toEqual([
       Math.fround(powerColor.r),
@@ -102,7 +102,7 @@ describe("order stone signum", () => {
 
     signum.setOrderAt(0, undefined);
     expect(aspect.getX(0)).toBe(0);
-    expect(cell.getX(0)).toBe(resolveOrderSignumCell(undefined));
+    expect(cell.getX(0)).toBe(orders.length);
 
     const disposeBody = vi.spyOn(signum.body.geometry, "dispose");
     signum.dispose();

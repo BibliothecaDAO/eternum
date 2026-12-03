@@ -1,14 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ResourcesIds, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { ResourceManager } from "@bibliothecadao/eternum";
-import { AutomationUnavailable, readAutomationGameId, readTransferResources } from "./automation-readiness";
+import { AutomationUnavailable, readAutomationBalance, readAutomationGameId } from "./automation-readiness";
 import { useTransferAutomationStore } from "@/hooks/store/use-transfer-automation-store";
 import { useAutomationStore } from "@/hooks/store/use-automation-store";
 
 const config = vi.hoisted(() => ({
   getSeasonConfig: vi.fn(),
-  getResourceWeightKg: vi.fn(),
-  getCapacityConfigKg: vi.fn(),
 }));
 vi.mock("@bibliothecadao/eternum", () => ({
   configManager: config,
@@ -16,8 +14,6 @@ vi.mock("@bibliothecadao/eternum", () => ({
 }));
 beforeEach(() => {
   config.getSeasonConfig.mockReset().mockReturnValue({ startSettlingAt: 10, startMainAt: 20, endAt: 30 });
-  config.getResourceWeightKg.mockReset().mockReturnValue(1);
-  config.getCapacityConfigKg.mockReset().mockReturnValue(10);
   useTransferAutomationStore.setState({ entries: {} });
 });
 const resources = (balance?: number) =>
@@ -25,34 +21,13 @@ const resources = (balance?: number) =>
 
 describe("automation readiness", () => {
   it("preserves a synchronized zero balance as usable data", () => {
-    expect(readTransferResources(resources(0), 1, [ResourcesIds.Wood])).toMatchObject({
-      _tag: "Success",
-      success: { donkeys: 0, capacity: 10 },
-    });
-    const result = readTransferResources(resources(2 * RESOURCE_PRECISION), 1, [ResourcesIds.Wood]);
-    expect(result._tag).toBe("Success");
-    if (result._tag === "Success") expect(result.success.balances.get(ResourcesIds.Wood)).toBe(2);
+    expect(readAutomationBalance(resources(0), 1, ResourcesIds.Wood)).toBe(0);
+    expect(readAutomationBalance(resources(2 * RESOURCE_PRECISION), 1, ResourcesIds.Wood)).toBe(2);
   });
-  it("returns typed unavailability instead of partial or zeroed balances", () => {
-    expect(readTransferResources(resources(), 1, [ResourcesIds.Wood])).toMatchObject({
-      _tag: "Failure",
-      failure: { _tag: "AutomationUnavailable", message: "Wood balance is not synchronized." },
-    });
-  });
-  it("requires both weights and carrying capacity, and recovers when config arrives", () => {
-    config.getResourceWeightKg.mockReturnValueOnce(undefined);
-    expect(readTransferResources(resources(10), 1, [ResourcesIds.Wood])).toMatchObject({
-      _tag: "Failure",
-      failure: { message: "Wood weight is not synchronized." },
-    });
-    config.getCapacityConfigKg.mockImplementationOnce(() => {
-      throw new Error("missing capacity");
-    });
-    expect(readTransferResources(resources(10), 1, [ResourcesIds.Wood])).toMatchObject({
-      _tag: "Failure",
-      failure: { message: "Resource configuration is not ready for transfers." },
-    });
-    expect(readTransferResources(resources(10), 1, [ResourcesIds.Wood])._tag).toBe("Success");
+  it("returns typed unavailability instead of a zeroed balance", () => {
+    expect(() => readAutomationBalance(resources(), 1, ResourcesIds.Wood)).toThrow(
+      new AutomationUnavailable({ message: "Wood balance is not synchronized." }),
+    );
   });
   it("does not create transfers under an unknown game", () => {
     config.getSeasonConfig.mockImplementation(() => {

@@ -2,23 +2,18 @@ import { act, Profiler } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  beginClientActionLatency,
-  clearClientActionLatency,
-  recordClientActionRendered,
-  recordClientActionSendStage,
-  recordClientActionSubmitted,
-} from "@/observability/client-action-latency";
-import { ActionTimelineOverlay } from "./action-timeline-overlay";
-
+let latency: typeof import("@/observability/client-action-latency");
+let ActionTimelineOverlay: typeof import("./action-timeline-overlay").ActionTimelineOverlay;
 let host: HTMLDivElement;
 let root: Root;
 let clock = 0;
 const at = (ms: number) => (clock = ms);
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.spyOn(performance, "now").mockImplementation(() => clock);
-  clearClientActionLatency();
+  vi.resetModules();
+  latency = await import("@/observability/client-action-latency");
+  ({ ActionTimelineOverlay } = await import("./action-timeline-overlay"));
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -44,9 +39,9 @@ describe("the action timeline", () => {
     );
     const mounted = commits;
 
-    act(() => recordClientActionSendStage("1:1", "command"));
-    act(() => recordClientActionSendStage("1:1", "release-ready"));
-    act(() => void beginClientActionLatency({ operation: "explore_reveal", surface: "worldmap" }));
+    act(() => latency.recordClientActionSendStage("1:1", "command"));
+    act(() => latency.recordClientActionSendStage("1:1", "release-ready"));
+    act(() => void latency.beginClientActionLatency({ operation: "explore_reveal", surface: "worldmap" }));
 
     expect(host.textContent).toBe("");
     expect(commits - mounted).toBe(0);
@@ -58,25 +53,25 @@ describe("the action timeline", () => {
 
     act(() => {
       at(1_000);
-      const action = beginClientActionLatency({ operation: "explore_reveal", surface: "worldmap" });
+      const action = latency.beginClientActionLatency({ operation: "explore_reveal", surface: "worldmap" });
       at(1_200);
-      recordClientActionSendStage("1:1", "command");
+      latency.recordClientActionSendStage("1:1", "command");
       at(1_203);
-      recordClientActionSendStage("1:1", "release-ready");
-      recordClientActionSendStage("1:1", "left-queue");
-      recordClientActionSendStage("1:1", "nonce", "known", "0xabc");
+      latency.recordClientActionSendStage("1:1", "release-ready");
+      latency.recordClientActionSendStage("1:1", "left-queue");
+      latency.recordClientActionSendStage("1:1", "nonce", "known", "0xabc");
       at(40_200);
-      recordClientActionSendStage("1:1", "answered", "proxy", "0xabc");
-      recordClientActionSubmitted(action, "0xabc");
+      latency.recordClientActionSendStage("1:1", "answered", "proxy", "0xabc");
+      latency.recordClientActionSubmitted(action, "0xabc");
       at(40_230);
-      recordClientActionSendStage("1:1", "included", "herald", "0xabc");
-      recordClientActionSendStage("1:1", "settled", undefined, "0xabc");
+      latency.recordClientActionSendStage("1:1", "included", "herald", "0xabc");
+      latency.recordClientActionSendStage("1:1", "settled", undefined, "0xabc");
       at(40_500);
-      recordClientActionRendered(action);
+      latency.recordClientActionRendered(action);
       at(41_000);
-      recordClientActionSendStage("1:2", "command");
+      latency.recordClientActionSendStage("1:2", "command");
       at(41_090);
-      recordClientActionSendStage("1:2", "settled", "TransactionNotSentError");
+      latency.recordClientActionSendStage("1:2", "settled", "TransactionNotSentError");
     });
 
     expect([...host.querySelectorAll("li")].map((line) => line.textContent)).toEqual([

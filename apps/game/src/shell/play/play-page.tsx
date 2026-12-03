@@ -17,6 +17,7 @@ import { aspectRaceStandings, directoryDay, seasonEnded, seasonPlayerAspect, sta
 import { hasSeasonRealm } from "../season-pick";
 import { resultsHref } from "../season-tab/results-link";
 import { InviteFriendsButton } from "../referrals/invite-friends-button";
+import { ReferralCodes } from "../referrals/referral-codes";
 import { HyperstructureRaceStage } from "./hyperstructure-stage";
 import type { PlayItem } from "./play-board";
 import { type PlayFacts, type SourceGap, usePlayFacts } from "./play-facts";
@@ -229,6 +230,7 @@ const PlayInviteStrip = () => (
   <AppPanel title={REFERRALS_WORDS.invite} icon="people">
     <div className="play-invite" data-play-invite>
       <p className="play-invite__text text-app-label text-app-gold">{REFERRALS_WORDS.reward}</p>
+      <ReferralCodes />
       <InviteFriendsButton />
     </div>
   </AppPanel>

@@ -69,6 +69,7 @@ import {
   handleCreateInvite,
   handleShareFriends,
   handleShareVisit,
+  handleInviteClaimOpen,
   claimShareCode,
   shareWorldOf,
   signedInRealmsId,
@@ -340,6 +341,8 @@ const routeShares = async (
     return handleCreateInvite(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares/friends" && request.method === "GET")
     return handleShareFriends(request, auth, shareWorldOf(env, platform.fetchShard));
+  if (pathname === "/api/shares/claim" && request.method === "GET")
+    return handleInviteClaimOpen(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares/joined" && request.method === "GET")
     return handleJoinedShare(request, auth, shareWorldOf(env, platform.fetchShard));
   if (pathname === "/api/shares" && request.method === "GET")

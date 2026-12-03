@@ -5,16 +5,27 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import draco from "draco3dgltf";
 import { it, expect } from "vitest";
+import { BEASTS, DEEP_BEASTS, DEEPLESS_FOURTH_LAYER_BEASTS, beastModel } from "@bibliothecadao/types";
 import {
   FRONTIER_BEASTS,
   RIGGED_FRONTIER_BEAST_SPECIES,
   STATIC_FRONTIER_BEAST_SPECIES,
-  largestBeastScale,
 } from "../../src/three/structures/frontier-beast";
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { readSkinnedIdleGeometry } from "../frontier/verify-beast-placement.mjs";
 import { assertDeliveredAsset } from "../tripo/ship-model.mjs";
 import { BEAST_BUDGET } from "./beast-budget.mjs";
+
+const largestBeastScale = (species) => {
+  const rows = [
+    ...Object.values(BEASTS),
+    ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
+    ...Object.values(DEEP_BEASTS),
+  ];
+  const scales = rows.filter((row) => beastModel(row) === species).map((row) => row.scale);
+  if (scales.length === 0) throw new Error(`No beast row stands on the ${species} model`);
+  return Math.max(...scales);
+};
 
 const staticDeliveries = STATIC_FRONTIER_BEAST_SPECIES.map((species) => ({
   species,

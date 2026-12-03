@@ -2,7 +2,6 @@ import { aspects, catalogOrder, formatDate, validUnixSeconds, type AspectId } fr
 import { canonicalRealm } from "@bibliothecadao/eternum";
 import {
   nativeRaceConstants,
-  raceStage,
   raceStageHeight,
   rankRaceStandings,
   questBonusPercents,
@@ -145,9 +144,6 @@ export const stageTriumphsOf = (
 if (TRIUMPH_ENTRIES.length !== RACE_TRIUMPHS.length) {
   throw new Error(`Expected ${RACE_TRIUMPHS.length} Triumph names, found ${TRIUMPH_ENTRIES.length}`);
 }
-
-export const raceStageOf = (height: number, finishHeight: number): number =>
-  raceStage(height, raceStageHeight(finishHeight));
 
 export type AspectRaceStanding = {
   id: AspectId;

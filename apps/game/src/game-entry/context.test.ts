@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildEntryHrefFromEntryContext,
   resolveEntryContextCacheKey,
   resolveEntryContextFromEntryRoute,
   resolveEntryContextFromLandingSelection,
@@ -47,7 +46,7 @@ describe("game-entry context", () => {
     });
   });
 
-  it("builds the entry href from the shared entry context", () => {
+  it("keys the entry context cache by chain and game", () => {
     const context = {
       chainId: "0xb2",
       gameId: 9,
@@ -56,7 +55,6 @@ describe("game-entry context", () => {
       source: "landing" as const,
     };
 
-    expect(buildEntryHrefFromEntryContext(context)).toBe("/g/0xb2/9");
     expect(resolveEntryContextCacheKey(context)).toBe("0xb2:9");
   });
 });

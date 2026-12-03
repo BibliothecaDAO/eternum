@@ -204,12 +204,6 @@ export class RealtimeClient {
     if (seen) tell(seen.zoneId, seen.device);
   }
 
-  /** A room opened again: its answer (who writes) is the room's at the open, so a changed registration reopens it. */
-  reopenZone(zoneId: string) {
-    this.leaveZone(zoneId);
-    this.#openRooms();
-  }
-
   #openRooms() {
     for (const zoneId of this.#options.rooms)
       if (this.#allowed.includes(zoneId) || isLobbyRoom(zoneId)) this.joinZone(zoneId);

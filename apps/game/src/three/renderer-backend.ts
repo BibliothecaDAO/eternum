@@ -84,8 +84,6 @@ export interface RendererFramePipeline {
   sceneName?: string;
 }
 
-export type RendererBackendFactory = (options: { isMobileDevice: boolean; pixelRatio: number }) => RendererBackend;
-
 export function createRendererBackendCapabilities(
   input: Partial<RendererBackendCapabilities> = {},
 ): RendererBackendCapabilities {

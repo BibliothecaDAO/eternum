@@ -185,18 +185,6 @@ describe("RealtimeClient", () => {
     expect(paths().filter((path) => path === "/api/chat/inbox")).toHaveLength(1);
   });
 
-  it("opens a room again on demand, so it answers anew who writes there", () => {
-    const lobby = "slot:0x1:blitz-1630";
-    const { client, sockets, paths } = connect([lobby, "world:global"]);
-    sockets[0].open();
-    sockets[0].receive({ type: "connected", playerId: "p", channels: ["world:global"] });
-    const first = sockets.find(({ url }) => url.includes("slot"))!;
-    first.open();
-    client.reopenZone(lobby);
-    expect(first.closedByClient).toBe(true);
-    expect(paths().filter((path) => path.includes("slot"))).toHaveLength(2);
-  });
-
   it("tells a room when it is seen and on which device, the room it leaves that it no longer is, and a reopened room again", () => {
     const lobby = "slot:0x1:blitz-1630";
     const { client, sockets } = connect([lobby, "world:global"]);

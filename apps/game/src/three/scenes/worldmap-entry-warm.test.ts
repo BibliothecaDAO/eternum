@@ -9,6 +9,7 @@ vi.mock("@/three/model-preparation", async (original) => ({
 const { whenModelPreparationSettles } =
   await vi.importActual<typeof import("@/three/model-preparation")>("@/three/model-preparation");
 const { configManager } = await import("@bibliothecadao/eternum");
+const { settleGraphics } = await import("@/three/render-profile");
 const { default: WorldmapScene } = await import("./worldmap");
 
 afterEach(() => {
@@ -18,8 +19,17 @@ afterEach(() => {
 
 const NEVER_ENDS = () => new Promise<void>(() => {});
 
-const enteringTheMap = (compilesBlockFrames: boolean, exploreSites?: () => Promise<void>) => {
+const DESKTOP_ON_WEBGL = { compilesShadersSynchronously: true, isPhone: false };
+const PHONE_ON_WEBGL = { compilesShadersSynchronously: true, isPhone: true };
+const PHONE_ON_WEBGPU = { compilesShadersSynchronously: false, isPhone: true };
+
+const enteringTheMap = (
+  device: { compilesShadersSynchronously: boolean; isPhone: boolean },
+  exploreSites?: () => Promise<void>,
+) => {
   const order: string[] = [];
+  const compilesBlockFrames = device.compilesShadersSynchronously;
+  settleGraphics(device);
   const step = (name: string) => async () => void order.push(name);
   vi.spyOn(configManager, "isFrontier").mockReturnValue(true);
   preparation.settle.mockImplementation(async (atMostMs: number, afterWork: Promise<unknown>) => {
@@ -42,8 +52,8 @@ const enteringTheMap = (compilesBlockFrames: boolean, exploreSites?: () => Promi
   return { order, entered: scene.waitForEntryModels() };
 };
 
-it("warms the realm and every explore kind behind the doorway where a compile would block the map's frames", async () => {
-  const { order, entered } = enteringTheMap(true);
+it("warms the realm and every explore kind behind the doorway on a desktop where a compile would block the map's frames", async () => {
+  const { order, entered } = enteringTheMap(DESKTOP_ON_WEBGL);
   await entered;
   expect(order).toEqual([
     "troops",
@@ -58,14 +68,20 @@ it("warms the realm and every explore kind behind the doorway where a compile wo
 });
 
 it("leaves the realm and the explore kinds to after the map is interactive where compiles run beside the frames", async () => {
-  const { order, entered } = enteringTheMap(false);
+  const { order, entered } = enteringTheMap(PHONE_ON_WEBGPU);
+  await entered;
+  expect(order).toEqual(["troops", "models settled", "compile the view"]);
+});
+
+it("warms nothing behind the doorway on a phone that compiles one shader at a time", async () => {
+  const { order, entered } = enteringTheMap(PHONE_ON_WEBGL);
   await entered;
   expect(order).toEqual(["troops", "models settled", "compile the view"]);
 });
 
 it("enters the map 10 s after a warm-up step that never ends, as for models that never settle", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const { order, entered } = enteringTheMap(true, NEVER_ENDS);
+  const { order, entered } = enteringTheMap(DESKTOP_ON_WEBGL, NEVER_ENDS);
   await vi.advanceTimersByTimeAsync(9_999);
   expect(order).toEqual(["troops", "realm"]);
 

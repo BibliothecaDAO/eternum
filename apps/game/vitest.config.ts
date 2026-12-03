@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import path from "path";
 import wasm from "vite-plugin-wasm";
 import { defineConfig } from "vitest/config";
+import { resolveRendererViteAliases } from "./build/renderer-vite-config";
 import { ASSET_CHECK_FILES } from "./vitest.assets.files";
 import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
 
@@ -29,6 +30,7 @@ export default defineConfig({
     // summed RSS without it, 6.8 GB with it).
     reporters: ["default", new FileTimeBudget()],
     pool: "vmThreads",
+    server: { deps: { inline: [/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?three\//] } },
     poolOptions: { vmThreads: { memoryLimit: "1GB" } },
     // A test's `window` is jsdom's own here, so jsdom's requestAnimationFrame no longer runs on the faked setTimeout:
     // frames advance with the fake clock only when faked by name.
@@ -74,36 +76,35 @@ export default defineConfig({
     // react-router-dom names its ESM build only under Node's `module-sync` condition, which Vite 5 does not set, and
     // a vm context cannot load the CommonJS build it falls back to (that build requires an .mjs file).
     conditions: ["module-sync"],
-    alias: {
-      // As in vite.config.ts: public assets precede the source root, since alias matching is first-match.
-      "@/assets": path.resolve(__dirname, "./public/assets"),
-      "@": path.resolve(__dirname, "./src"),
-      // Subpath alias must precede the package root: alias matching is
-      // prefix-based, so the root entry would otherwise swallow it.
-      "@bibliothecadao/eternum/game-entity-keys": path.resolve(
-        __dirname,
-        "../../packages/core/src/managers/game-entity-keys.ts",
-      ),
-      "@bibliothecadao/eternum/automation": path.resolve(__dirname, "../../packages/core/src/automation/index.ts"),
-      "@bibliothecadao/eternum/game-sync": path.resolve(__dirname, "../../packages/core/src/sync/index.ts"),
-      "@bibliothecadao/eternum/game-client": path.resolve(__dirname, "../../packages/core/src/client/index.ts"),
-      "@bibliothecadao/eternum/shard": path.resolve(__dirname, "../../packages/core/src/client/shard-reader.ts"),
-      "@bibliothecadao/eternum/biome": path.resolve(__dirname, "../../packages/core/src/utils/biome/biome.ts"),
-      "@bibliothecadao/eternum/troop-stamina": path.resolve(
-        __dirname,
-        "../../packages/core/src/managers/troop-stamina.ts",
-      ),
-      "@bibliothecadao/eternum/expeditions": path.resolve(__dirname, "../../packages/core/src/utils/expeditions.ts"),
-      "@bibliothecadao/eternum": path.resolve(__dirname, "../../packages/core/src/index.ts"),
-      // Subpath alias must precede the package root: alias matching is
-      // prefix-based, so the root entry would otherwise swallow it.
-      "@bibliothecadao/provider/errors": path.resolve(
-        __dirname,
-        "../../packages/provider/src/classify-transaction-error.ts",
-      ),
-      "@bibliothecadao/provider": path.resolve(__dirname, "../../packages/provider/src/index.ts"),
-      "@bibliothecadao/types/terrain": path.resolve(__dirname, "../../packages/types/src/terrain.ts"),
-      "@bibliothecadao/types": path.resolve(__dirname, "../../packages/types/src/index.ts"),
-    },
+    dedupe: ["three"],
+    alias: [
+      ...resolveRendererViteAliases(),
+      ...Object.entries({
+        "@/assets": path.resolve(__dirname, "./public/assets"),
+        "@": path.resolve(__dirname, "./src"),
+        "@bibliothecadao/eternum/game-entity-keys": path.resolve(
+          __dirname,
+          "../../packages/core/src/managers/game-entity-keys.ts",
+        ),
+        "@bibliothecadao/eternum/automation": path.resolve(__dirname, "../../packages/core/src/automation/index.ts"),
+        "@bibliothecadao/eternum/game-sync": path.resolve(__dirname, "../../packages/core/src/sync/index.ts"),
+        "@bibliothecadao/eternum/game-client": path.resolve(__dirname, "../../packages/core/src/client/index.ts"),
+        "@bibliothecadao/eternum/shard": path.resolve(__dirname, "../../packages/core/src/client/shard-reader.ts"),
+        "@bibliothecadao/eternum/biome": path.resolve(__dirname, "../../packages/core/src/utils/biome/biome.ts"),
+        "@bibliothecadao/eternum/troop-stamina": path.resolve(
+          __dirname,
+          "../../packages/core/src/managers/troop-stamina.ts",
+        ),
+        "@bibliothecadao/eternum/expeditions": path.resolve(__dirname, "../../packages/core/src/utils/expeditions.ts"),
+        "@bibliothecadao/eternum": path.resolve(__dirname, "../../packages/core/src/index.ts"),
+        "@bibliothecadao/provider/errors": path.resolve(
+          __dirname,
+          "../../packages/provider/src/classify-transaction-error.ts",
+        ),
+        "@bibliothecadao/provider": path.resolve(__dirname, "../../packages/provider/src/index.ts"),
+        "@bibliothecadao/types/terrain": path.resolve(__dirname, "../../packages/types/src/terrain.ts"),
+        "@bibliothecadao/types": path.resolve(__dirname, "../../packages/types/src/index.ts"),
+      }).map(([find, replacement]) => ({ find, replacement })),
+    ],
   },
 });

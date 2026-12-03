@@ -43,9 +43,6 @@ export const isGameLive = (game: Pick<HeraldGameDirectoryEntry, "status">): bool
 export const isGameOver = (game: Pick<HeraldGameDirectoryEntry, "status">): boolean =>
   GAME_STATUS_PHASE[game.status] === "over";
 
-export const canEnterGame = (game: DirectoryEntry): boolean =>
-  !game.error && !isGameOver(game) && game.mode === "frontier";
-
 /** A finished game in our history, with the shard it lives on. */
 interface HistoryGame extends DirectoryEntry {
   chainId: string;

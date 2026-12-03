@@ -12,25 +12,6 @@ export interface TerrainBiomeDescriptor {
   stone: number;
 }
 
-export const TERRAIN_BIOME_ORDER = Object.freeze([
-  BiomeType.DeepOcean,
-  BiomeType.Ocean,
-  BiomeType.Beach,
-  BiomeType.Scorched,
-  BiomeType.Bare,
-  BiomeType.Tundra,
-  BiomeType.Snow,
-  BiomeType.TemperateDesert,
-  BiomeType.Shrubland,
-  BiomeType.Taiga,
-  BiomeType.Grassland,
-  BiomeType.TemperateDeciduousForest,
-  BiomeType.TemperateRainForest,
-  BiomeType.SubtropicalDesert,
-  BiomeType.TropicalSeasonalForest,
-  BiomeType.TropicalRainForest,
-] as const);
-
 interface TerrainBiomeTones {
   shadow: Color;
   body: Color;

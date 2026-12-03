@@ -251,9 +251,6 @@ const CREATURE_TRAITS = {
 } as const satisfies Record<string, CreatureTraits>;
 
 export type CreatureSpecies = keyof typeof CREATURE_TRAITS;
-export const CREATURE_SPECIES: readonly CreatureSpecies[] = Object.freeze(
-  Object.keys(CREATURE_TRAITS) as CreatureSpecies[],
-);
 
 /** One native species per biome; terrestrial species can visit neighboring land biomes. */
 const CREATURES: Readonly<Record<BiomeType, CreatureSpecies | null>> = {
@@ -282,12 +279,6 @@ export function creatureForBiome(biome: BiomeType | null): CreatureSpecies | nul
   const creature = CREATURES[biome];
   if (creature === undefined) throw new Error(`Missing wildlife mapping for biome ${biome}`);
   return creature;
-}
-
-export function homeBiome(species: CreatureSpecies): BiomeType {
-  const biome = (Object.keys(CREATURES) as BiomeType[]).find((candidate) => CREATURES[candidate] === species);
-  if (!biome) throw new Error(`${species} has no home biome`);
-  return biome;
 }
 
 export function creatureTraits(species: CreatureSpecies): CreatureTraits {

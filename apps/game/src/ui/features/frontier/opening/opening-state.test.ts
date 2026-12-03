@@ -6,7 +6,6 @@ import { OPENING_RULES } from "./opening-fixtures";
 import {
   accountProgress,
   activeOpeningMoment,
-  EMPTY_OPENING_CONTEXT,
   openedMoments,
   openedParts,
   reachedOnContext,
@@ -14,6 +13,45 @@ import {
   stepTutorialMachine,
   TUTORIAL_SKIPPED,
 } from "./opening-state";
+
+const EMPTY_OPENING_CONTEXT: OpeningContext = {
+  hasRealm: false,
+  hasBarracks: false,
+  troopsAtHome: 0,
+  deployedArmies: 0,
+  hasExplored: false,
+  hasOpenOathPick: false,
+  hasSwornOath: false,
+  hasEssence: false,
+  canResearch: false,
+  hasResearched: false,
+  questRunning: false,
+  questProgressed: false,
+  dailyQuestClaimable: false,
+  dailyQuestClaimed: false,
+  hasWellLore: false,
+  hasShrineLore: false,
+  isCity: false,
+  inVeil: false,
+  inEthereal: false,
+  inDeep: false,
+  hasActiveBane: false,
+  hasBrokenBane: false,
+  dayEndingSoon: false,
+  hyperstructureAdvanced: false,
+  hasAspectRace: false,
+  fragmentsSold: false,
+  outOfStamina: false,
+  hasRelic: false,
+  canFillRelics: false,
+  openedToday: false,
+  openedQuest: false,
+  openedResearch: false,
+  openedSeason: false,
+  openedShop: false,
+  openedArmy: false,
+  isSeasonZeroVeteran: false,
+};
 
 it("reaches moments whose live context holds, in priority order", () => {
   expect(

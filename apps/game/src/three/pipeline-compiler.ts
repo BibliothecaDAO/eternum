@@ -73,10 +73,10 @@ export function createPipelineCompiler(input: {
       endPreparation();
     }
   };
-  return Object.assign(compile, { blocksFrames: () => compileBlocksFrames(input.getRenderer()) });
+  return Object.assign(compile, { blocksFrames: () => compilesShadersSynchronously(input.getRenderer()) });
 }
 
-const compileBlocksFrames = (renderer: PipelineCompilingRenderer | undefined): boolean =>
+export const compilesShadersSynchronously = (renderer: PipelineCompilingRenderer | undefined): boolean =>
   Boolean(renderer?.backend) && !renderer?.backend?.isWebGPUBackend && !renderer?.backend?.parallel;
 
 async function compileMainPass(

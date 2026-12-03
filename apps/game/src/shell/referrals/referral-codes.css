@@ -1,0 +1,11 @@
+.referrals__code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.referrals__code b {
+  font-family: var(--app-face-mono);
+  letter-spacing: 0.08em;
+}

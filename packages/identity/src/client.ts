@@ -830,6 +830,14 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
   const joinedShare = async (): Promise<JoinedShare> =>
     readJson(await request("/shares/joined", { method: "GET", cache: "no-store" }), decode(joinedShareSchema));
 
+  const inviteClaimOpen = async (): Promise<boolean | null> =>
+    (
+      await readJson(
+        await request("/shares/claim", { method: "GET", cache: "no-store" }),
+        decode(Schema.Struct({ open: Schema.NullOr(Schema.Boolean) })),
+      )
+    ).open;
+
   const priceFragments = async (
     game: { chainId: string; gameId: number },
     purchase: number | DirectItemTarget,
@@ -1001,6 +1009,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     uploadShareCard,
     openShare,
     joinedShare,
+    inviteClaimOpen,
     shareTally,
     createInvite,
     invitedFriends,
