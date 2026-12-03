@@ -67,7 +67,6 @@ const SCREENS = [
 ] as const;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(MAP_CENTER);
   useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: null } }));
 });

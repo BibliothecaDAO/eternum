@@ -75,7 +75,6 @@ vi.mock("../ui/features/debug/kit-lab/construction-lab", () => ({
   ConstructionLab: () => <Tool name="kit-construction" />,
 }));
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root;
 let container: HTMLDivElement;
 afterEach(async () => {

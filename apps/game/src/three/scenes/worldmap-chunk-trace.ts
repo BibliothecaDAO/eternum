@@ -10,7 +10,6 @@ export type WorldmapChunkTraceEvent =
   | "projection_tiles_synced"
   | "chunk_presentation_timeout"
   | "chunk_transition_hard_timeout"
-  | "connection_failure_recovery"
   | "terrain_shell_started"
   | "terrain_shell_committed"
   | "terrain_shell_replaced"
@@ -32,10 +31,6 @@ export type WorldmapChunkTraceEvent =
   | "visual_page_budget_exhausted"
   | "chunk_recovery_scheduled"
   | "chunk_recovery_executed"
-  | "reconnect_refresh_requested"
-  | "reconnect_refresh_skipped"
-  | "reconnect_refresh_queued"
-  | "reconnect_refresh_drained"
   | "army_authoritative_sweep"
   | "army_authoritative_sweep_slow";
 

@@ -22,7 +22,6 @@ let root: Root;
 let commits: number;
 
 beforeEach(async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.resetModules();
   ({ HexMinimap } = await import("./hex-minimap"));
   ({ publishCameraView, forgetCameraView } = await import("@/three/scenes/worldmap-camera-view"));

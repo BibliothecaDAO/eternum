@@ -49,6 +49,8 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
   identityClient: {
     getOrderIntent: async () => reads.intent,
     joinedShare: async () => reads.joined,
+    createInvite: async () => ({ code: "ABCD2345", aspect: null }),
+    inviteClaimOpen: async () => false,
     chooseOrder: async (order: number) => {
       reads.chosen.push(order);
       const nextMembers = { ...reads.intent.members };
@@ -183,7 +185,6 @@ afterEach(async () => {
 });
 
 const mount = async (width = 1440) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(width);
   localStorage.clear();
   const container = document.createElement("div");

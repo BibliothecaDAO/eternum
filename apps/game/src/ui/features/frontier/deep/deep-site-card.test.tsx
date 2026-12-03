@@ -68,7 +68,6 @@ afterEach(() => {
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!.id;
 
 const draw = (now?: number, scenario = deepScenario()) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = scenario;
   const startsAt = now ?? scenario.startsAt;
   setBlockTimestampSource(() => startsAt);

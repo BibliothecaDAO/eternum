@@ -18,7 +18,6 @@ const ring = (open: (direction: Direction) => boolean): DeployTile[] =>
   }));
 
 const draw = (tiles: DeployTile[], onSelect = vi.fn()) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

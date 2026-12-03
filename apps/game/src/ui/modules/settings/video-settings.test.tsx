@@ -23,7 +23,6 @@ const device = ({ touch, vibrate }: { touch: boolean; vibrate: boolean }) => {
 };
 
 beforeEach(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   localStorage.clear();
   device({ touch: false, vibrate: true });
   host = document.createElement("div");

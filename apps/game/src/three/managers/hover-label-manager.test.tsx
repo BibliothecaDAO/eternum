@@ -8,8 +8,6 @@ import type { ArmyPlate, StructurePlate } from "../map-plates/map-plate-model";
 import { HoverLabelManager } from "./hover-label-manager";
 import type { HoverLabelShowResult } from "./hover-label-show-result";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 describe("HoverLabelManager", () => {
   it("returns a reconcile summary when no hover entity is resolved", () => {
     const manager = new HoverLabelManager(

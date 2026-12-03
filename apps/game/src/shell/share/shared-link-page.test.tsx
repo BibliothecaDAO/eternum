@@ -32,7 +32,6 @@ import { COUNTDOWN_WORDS, SHARED_LINK_WORDS } from "@/ui/design-system/kit/words
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(390);
   service.openShare.mockReset();
   service.redeemSealCode.mockReset();

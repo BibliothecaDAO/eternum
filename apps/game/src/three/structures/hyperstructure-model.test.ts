@@ -59,7 +59,6 @@ describe("procedural hyperstructures", () => {
         const matrix = new Matrix4();
         mesh.getMatrixAt(0, matrix);
         if (matrix.determinant() === 0) continue;
-        mesh.geometry.computeBoundingBox();
         if (mesh.name.includes(":") && !mesh.name.startsWith("course:")) {
           const positions = mesh.geometry.getAttribute("position");
           const point = new Vector3();
@@ -76,20 +75,22 @@ describe("procedural hyperstructures", () => {
     };
     for (let id = 1; id <= 100; id++) {
       let previousHeight = 0;
+      let box = new Box3();
+      let masonry = new Box3();
       for (const progress of [0, 25, 50, 75, 95, 100]) {
         model.setConstructionAt(0, { entityId: id, progress, completed: progress === 100 });
         model.updateAnimations(6);
-        const box = bounds();
-        expect(bounds(true).max.y).toBeGreaterThanOrEqual(previousHeight);
+        box = bounds();
+        masonry = bounds(true);
+        expect(masonry.max.y).toBeGreaterThanOrEqual(previousHeight);
         expect(box.max.x).toBeLessThan(1);
         expect(box.min.x).toBeGreaterThan(-1);
-        previousHeight = bounds(true).max.y;
+        previousHeight = masonry.max.y;
       }
-      expect(bounds(true).max.y).toBeCloseTo(3, 4);
-      expect(bounds().max.y).toBeGreaterThan(3.5);
-      expect(bounds().max.y).toBeLessThanOrEqual(HYPERSTRUCTURE_HEIGHT + 0.001);
-      // What is placed over the tower (its plate) clears every completed design, crown included.
-      expect(model.height).toBeGreaterThanOrEqual(bounds().max.y - 0.001);
+      expect(masonry.max.y).toBeCloseTo(3, 4);
+      expect(box.max.y).toBeGreaterThan(3.5);
+      expect(box.max.y).toBeLessThanOrEqual(HYPERSTRUCTURE_HEIGHT + 0.001);
+      expect(model.height).toBeGreaterThanOrEqual(box.max.y - 0.001);
     }
     model.dispose();
   });

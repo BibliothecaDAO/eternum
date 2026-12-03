@@ -20,7 +20,8 @@ import { modelPath } from "../../utils/model-url";
 import { releaseDrawnObject } from "../../utils/release-drawn-object";
 import { TROOP_CLIPS, type ClipTroopModel } from "./clip-troop-models";
 import { findShieldLogo, type ShieldLogo } from "./shield-logo";
-import { strikeHitTime } from "../../utils/clip-moments";
+import type { FighterTiming } from "../../combat/fight-choreography";
+import { fallLandsTime, strikeHitTime } from "../../utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
 
 export const RESTING_CLIP = TROOP_CLIPS.rest;
@@ -70,7 +71,7 @@ export class ClipTroopActor {
   private readonly clothColor = new Color(0xffffff);
   private playing: AnimationAction | null = null;
   private fallen = false;
-  private hit: { action: AnimationAction; at: number; land: () => void } | null = null;
+  private disposed = false;
 
   constructor(
     template: ClipTroopTemplate,
@@ -108,19 +109,31 @@ export class ClipTroopActor {
     return this.playing?.getClip().name ?? null;
   }
 
-  playOnce(clip: string, onHit?: () => void): void {
+  get fightTiming(): Omit<FighterTiming, "reach"> {
+    const clipOf = (name: string) => this.actions.get(name)?.getClip();
+    const death = clipOf(FINAL_CLIP);
+    return {
+      strikes: this.strikeClips.map((name) => ({
+        clip: name,
+        blowAt: this.strikeLandsAt?.[name] ?? strikeHitTime(clipOf(name)!),
+        seconds: clipOf(name)!.duration,
+      })),
+      hitSeconds: clipOf(TROOP_CLIPS.blowTaken)?.duration ?? 0,
+      fallLiesAt: death ? fallLandsTime(death) : 0,
+    };
+  }
+
+  playOnce(clip: string): void {
     const action = this.actions.get(clip);
-    if (!action || LOOPING_TROOP_CLIPS.has(clip)) return onHit?.();
-    this.landHit();
+    if (!action || LOOPING_TROOP_CLIPS.has(clip) || this.disposed) return;
     if (action === this.playing) action.reset().play();
     else this.play(clip);
-    if (onHit) this.hit = { action, at: this.strikeLandsAt?.[clip] ?? strikeHitTime(action.getClip()), land: onHit };
   }
 
   play(clip: string): void {
+    if (this.disposed) return;
     const next = this.actions.get(clip) ?? this.actions.get(RESTING_CLIP);
     if (!next || next === this.playing) return;
-    this.landHit();
     next.timeScale = 1;
     next.reset().play();
     if (this.playing) this.playing.crossFadeTo(next, CROSSFADE_SECONDS, false);
@@ -138,7 +151,6 @@ export class ClipTroopActor {
 
   update(deltaSeconds: number): void {
     this.mixer.update(deltaSeconds);
-    if (this.hit && this.hit.action.time >= this.hit.at) this.landHit();
   }
 
   wear(headgear: Headgear): void {
@@ -163,7 +175,7 @@ export class ClipTroopActor {
   }
 
   dispose(): void {
-    this.landHit();
+    this.disposed = true;
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.object);
     this.shieldLogo?.dispose();
@@ -171,15 +183,8 @@ export class ClipTroopActor {
     releaseDrawnObject(this.object);
   }
 
-  private landHit(): void {
-    const hit = this.hit;
-    this.hit = null;
-    hit?.land();
-  }
-
   private returnToRest(finished: AnimationAction): void {
     if (finished !== this.playing) return;
-    this.landHit();
     if (finished.getClip().name === FINAL_CLIP) {
       this.fallen = true;
       return;

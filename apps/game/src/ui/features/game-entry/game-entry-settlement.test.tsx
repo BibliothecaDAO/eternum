@@ -79,7 +79,6 @@ afterEach(() => {
 });
 /** Opens the entry for a Frontier account with nothing to choose; returns its page and a way to close it. */
 const openEntry = async (entryIntent: "play" | "settle") => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   state.navigate.mockClear();
   state.milestone.mockClear();

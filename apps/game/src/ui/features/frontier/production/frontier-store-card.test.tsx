@@ -27,7 +27,6 @@ afterEach(() => {
 });
 
 it("keeps an open barracks figure fixed while local time passes, and moves it at the chain's newest head", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, row } = frontierDay();
   context.store = store;
   const rules = readExpeditionRules(store, 1)!;
@@ -80,7 +79,6 @@ it("keeps an open barracks figure fixed while local time passes, and moves it at
 });
 
 it("shows the Farm row's research tier as its rank gem, as the realm's knowledge holds it", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, row } = frontierDay();
   context.store = store;
   const rules = readExpeditionRules(store, 1)!;

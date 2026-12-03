@@ -217,7 +217,6 @@ describe("the Deep's sites on the minimap", () => {
   });
 
   it("re-renders live useFactView markers on garrison drain and day rollover in a quiet game with no new facts", async () => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     const { store, startsAt } = deepMinimap();
     const altarId = String(siteEntity("altar"));
     const slice = store.require("SliceRules", { game_id: 1 });

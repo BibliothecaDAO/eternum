@@ -40,7 +40,6 @@ const Probe = () => {
 };
 let root: ReturnType<typeof createRoot> | undefined;
 const mount = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   root = createRoot(document.createElement("div"));
   await act(async () => root!.render(<Probe />));
 };

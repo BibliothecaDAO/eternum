@@ -45,7 +45,6 @@ const viewport = (compact: boolean) => {
 };
 
 const open = (prepare?: (store: NativeFactStore) => void) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = frontierDay();
   prepare?.(store);
   const host = document.createElement("div");

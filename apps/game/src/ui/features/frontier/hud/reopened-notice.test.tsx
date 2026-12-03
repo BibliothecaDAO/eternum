@@ -8,7 +8,6 @@ import { keepLeavingCause } from "@/utils/page-navigation";
 import { REOPENED_NOTICE_MS, ReopenedNotice } from "./reopened-notice";
 
 const render = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(<ReopenedNotice />));

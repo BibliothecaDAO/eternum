@@ -42,7 +42,6 @@ const barButtons = () =>
   [...host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent);
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);

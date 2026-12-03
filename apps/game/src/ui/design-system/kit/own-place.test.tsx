@@ -26,7 +26,6 @@ afterEach(() => {
 });
 
 const mount = (board: readonly AppBoardEntry[]) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   act(() => root.render(<AppBoard entries={board} rows={10} />));
   const area = host.querySelector<HTMLElement>(".app-board-scroll")!;
   const own = host.querySelector<HTMLElement>(".app-board__item[data-own]")!;
@@ -109,7 +108,6 @@ it("makes the player's row a button even on a board whose rows open nothing, so 
 /** A HUD table of 87 rows of 40 px in a 400 px area under a 40 px head, the player 60th, scrolled to `scrollTop`. */
 const hudTable = (scrollTop: number, { disabled = false } = {}) => {
   const open = vi.fn();
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   act(() =>
     root.render(
       <div style={{ overflowY: "auto" }}>
@@ -182,7 +180,6 @@ it("lets the player's row find its place when its own action leads nowhere, and 
  */
 const firstPlace = (scrollTop: number) => {
   const open = vi.fn();
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   act(() =>
     root.render(
       <div style={{ overflowY: "auto" }}>

@@ -18,7 +18,6 @@ afterEach(() => {
 
 /** The controls a Build card offers for its type, by their names, on the desktop card or the phone's. */
 const controlsOf = (count: number, lane: "portrait" | null) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   layout.lane = lane;
   const host = document.createElement("div");
   document.body.append(host);

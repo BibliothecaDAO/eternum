@@ -128,7 +128,6 @@ import { DAY_BANNER_WORDS, POOL_NOT_PUBLISHED, SEASON_ERROR, SEASON_WORDS, WORDS
 const Opened = () => <p data-opened>{useLocation().pathname}</p>;
 
 const mount = async (width: number) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(width);
   const container = document.createElement("div");
   const root = createRoot(container);

@@ -28,7 +28,6 @@ afterEach(() => {
  * mounted for its owner or for someone else.
  */
 const mountGuards = ({ owner }: { owner: boolean }) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, realm } = realmBoard();
   store.applyFacts([
     { model: "Structure", key: "0x7", value: { ...realm, base: { ...realm.base, troop_max_guard_count: 4 } } },

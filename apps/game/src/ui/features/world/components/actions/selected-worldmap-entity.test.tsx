@@ -52,7 +52,6 @@ const panelFor = (occupierType: TileOccupier) => panelsFor(occupierType)[0] ?? n
 
 describe("the selected tile panel", () => {
   it("opens the army panel for an army only, never for a shrine or well", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useUIStore.getState().selectOnMap({ kind: "hex", hex: { col: 4, row: 5 } });
     expect(panelFor(TileOccupier.ExplorerPaladinT2)).toBe("army");
     useUIStore.getState().selectOnMap(null);

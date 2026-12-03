@@ -38,7 +38,6 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
 const { useTransferSides } = await import("./use-transfer-sides");
 
 it("never weighs a good with no weight rule as zero: it is held, kept out of what can be sent (review P3-2)", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   let sides: ReturnType<typeof useTransferSides> = null;
   const Probe = () => {
     sides = useTransferSides(11, []);

@@ -29,7 +29,6 @@ const copperRules = () => {
 };
 
 const draw = (node: ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -109,7 +108,6 @@ it("says a free building is free and leaves out the burn line where production b
 
 /** A Build card for Copper beside the app's one tooltip, re-rendered with the readings the window would pass it. */
 const liveCard = () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   copperRules();
   const host = document.createElement("div");
   document.body.append(host);

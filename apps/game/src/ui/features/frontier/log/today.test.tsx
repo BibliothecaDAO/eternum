@@ -32,7 +32,6 @@ const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
 }));
 
 const render = (props: Partial<Parameters<typeof TodaySheet>[0]>) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

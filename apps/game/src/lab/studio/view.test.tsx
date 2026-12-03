@@ -8,8 +8,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { StudioBridge } from "./bridge";
 import { StudioLabView } from "./view";
 
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-
 vi.mock("./world", () => ({
   mountStudio: async (_: HTMLElement, stage: { dispose(): void }) => {
     Object.assign(stage, {

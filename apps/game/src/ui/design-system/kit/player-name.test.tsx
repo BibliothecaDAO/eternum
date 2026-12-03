@@ -57,7 +57,6 @@ describe("the one name rule", () => {
   });
 
   it("colours every catalog Aspect through ASPECT_HEX and aspectVariables on explicit props and live NativeFactStore", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     expect(boardEntryAspect([{ address: "0x0123", order: 1 }], "0x123")).toBe(1);
     expect(boardEntryAspect([{ address: "0x0123", order: 1 }], "0x999")).toBeNull();
 

@@ -133,7 +133,6 @@ describe("Frontier's selection sheet", () => {
   it.each([false, true])(
     "opens the player's supply post on what it draws from and the army beside it, whose row opens its reinforcement (reload: %s)",
     async (reload) => {
-      Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
       const store = clearedCamp({ occupied: false, reload });
       tiles.current = [];
       useAccountStore.setState({ account: { address: "0x111" } as never });
@@ -183,7 +182,6 @@ describe("Frontier's selection sheet", () => {
     async ({ reload, occupied, foreign, renamed }) => {
       // The army on the tile is the viewer's own, or, seen from another account, someone else's.
       const viewer = foreign ? "0x222" : "0x111";
-      Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
       const store = clearedCamp({ occupied, reload });
       const expectedName = renamed ? "North Watch" : siteName(SITE);
       if (renamed) setEntityNameLocalStorage(SITE, expectedName);
@@ -243,7 +241,6 @@ describe("Frontier's selection sheet", () => {
   // Owner, 28 October 2026: "when I click on a tile that was cleared but an army is standing on it, army panel must be
   // displayed not the cleared one".
   it("opens no card over the player's own army on a cleared site; the clear's Feed link opens its post", async () => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     const store = clearedCamp({ occupied: true, reload: false });
     tiles.current = [
       {
@@ -288,7 +285,6 @@ describe("Frontier's selection sheet", () => {
   });
 
   it("opens a Frontier card for a spire, and nothing for a tile without one", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     useUIStore.getState().selectOnMap({ kind: "hex", hex: { col: 4, row: 5 } });
     expect(sheetFor(TileOccupier.Spire)).toBe("Spire");
     // An empty tile, an unrevealed one, or an army the dock already shows: no card, and never the old inspector.
@@ -299,7 +295,6 @@ describe("Frontier's selection sheet", () => {
   });
 
   it("opens the unified read-only Army panel for another player's army even when Battle is disabled, and offers Attack only when actionable", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const enemySheet = (battle: boolean) => {
       const { store } = campBeside();
       otherArmyAt(store, 4, 5);
@@ -334,7 +329,6 @@ describe("Frontier's selection sheet", () => {
 });
 
 it("the map's actual transfer selection shows the survivor before the player confirms", async () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const store = transferArmies(2, 0);
   useAccountStore.setState({ account: { address: "0x111" } as never });
   tiles.current = [];
@@ -386,7 +380,6 @@ it("the map's actual transfer selection shows the survivor before the player con
 });
 
 it("opens a building tapped on the realm's board as its own card, never the Research page", () => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const { store } = campBeside();
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   tapped.current = { category: BuildingType.ResourceWheat, innerCol: 11, innerRow: 10 };

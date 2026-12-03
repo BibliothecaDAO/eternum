@@ -21,7 +21,6 @@ const connectorsIn = async (channel: "web" | "play" | "app-store") => {
     seen.push(useConnect().connectors.map((connector) => connector.id));
     return null;
   };
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const root = createRoot(document.createElement("div"));
   await act(async () =>
     root.render(

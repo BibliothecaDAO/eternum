@@ -3,15 +3,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BANNED_WORDS, VOICE_RULES } from "@bibliothecadao/types";
 import { AspectEmissaryDock } from "../tutorial/aspect-emissary-dock";
-import { OpeningPartGate, OpeningProvider } from "./opening-context";
-import { OPENING, OPENING_MOMENTS, partShown, TUTORIAL_WORD_BUDGET, type OpeningMoment } from "./opening";
+import { OpeningProvider, usePartShown } from "./opening-context";
+import { OPENING, OPENING_MOMENTS, partShown, type OpeningMoment } from "./opening";
 import { OPENING_RULES } from "./opening-fixtures";
 import { OK, OPENING_WORDS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -72,7 +71,7 @@ describe("the interface that opens as you play", () => {
       }
       for (const text of texts) {
         const words = text.trim().split(/\s+/).filter(Boolean);
-        expect(words.length, `${moment}: "${text}"`).toBeLessThanOrEqual(TUTORIAL_WORD_BUDGET);
+        expect(words.length, `${moment}: "${text}"`).toBeLessThanOrEqual(14);
         for (const entry of BANNED_WORDS) {
           expect(text, `${moment} used banned phrase ${entry.banned}`).not.toMatch(entry.pattern);
         }
@@ -104,19 +103,16 @@ describe("the interface that opens as you play", () => {
   });
 
   it("draws a gated part once its moment is reached, and every part outside the HUD's provider", () => {
+    const Research = () => (usePartShown("research") ? <i data-part /> : null);
     const draw = (opened?: Set<OpeningMoment>) =>
       act(() =>
         root.render(
           opened ? (
             <OpeningProvider opened={opened}>
-              <OpeningPartGate part="research">
-                <i data-part />
-              </OpeningPartGate>
+              <Research />
             </OpeningProvider>
           ) : (
-            <OpeningPartGate part="research">
-              <i data-part />
-            </OpeningPartGate>
+            <Research />
           ),
         ),
       );

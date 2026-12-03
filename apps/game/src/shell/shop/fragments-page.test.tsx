@@ -210,7 +210,6 @@ const LIVE_GAME = {
 };
 
 const mount = async (entry: string = FRAGMENTS_PATH, spends: boolean | "default" = true) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -255,7 +254,6 @@ const mountOpenDrawer = async (
 };
 
 const mountInGameCheckout = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);

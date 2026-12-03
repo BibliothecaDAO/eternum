@@ -33,7 +33,6 @@ const Listener = () => {
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   provider.emitter = new EventEmitter();
   useEventFeedStore.setState({ notices: [] });
   useTransactionStore.setState({ transactions: [] });

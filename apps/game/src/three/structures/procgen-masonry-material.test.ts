@@ -7,7 +7,7 @@ import { compileWebGLShaders, findFloatArrayIndices } from "../test-utils/compil
 import { createHyperstructureKit } from "./hyperstructure-kit";
 import { HyperstructureModel } from "./hyperstructure-model";
 import { createProcgenMasonryMaterial, isProcgenMasonryMaterial } from "./procgen-masonry-material";
-import { createSeasonOneRealmKit } from "./realm-kit";
+import { resolveProceduralRealmKit, seasonOneRealmKitPath } from "./realm-kit";
 
 function collectPropertyNames(root: Node | null): string[] {
   const names: string[] = [];
@@ -72,7 +72,7 @@ describe("shared procedural masonry node material", () => {
   });
 
   it("is shared across both Season 1 realm kits and Hyperstructure masonry parts with zero grain DataTextures", () => {
-    const realmKit = createSeasonOneRealmKit(1, 3);
+    const realmKit = resolveProceduralRealmKit(seasonOneRealmKitPath(1, 3))!;
     const realmMasonry = realmKit.scene.children[0] as Mesh;
     expect(isProcgenMasonryMaterial(realmMasonry.material as MeshStandardMaterial)).toBe(true);
     expect((realmMasonry.material as FrostedStandardNodeMaterial).map).toBeNull();

@@ -18,7 +18,6 @@ afterEach(() => vi.restoreAllMocks());
 
 /** The Balances table for a holding, once its lazily loaded table is drawn: whether its actions are enabled. */
 const actionsFor = async (entityId: number) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getSeasonConfig").mockReturnValue({ startMainAt: 0 } as never);
   const host = document.createElement("div");
   const root = createRoot(host);

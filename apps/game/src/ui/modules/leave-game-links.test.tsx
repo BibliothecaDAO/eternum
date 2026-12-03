@@ -32,7 +32,6 @@ it.each([
   ["frontier", "https://docs.realms.party/frontier/"],
   ["blitz", "https://docs.realms.party/"],
 ])("links a %s game's Guide to its own guide and What's new to the app's page, each in a new tab", (id, guide) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   mode.id = id;
   const host = document.createElement("div");
   document.body.append(host);

@@ -13,7 +13,6 @@ afterEach(() => setBlockTimestampSource(null));
 
 /** Combat's army column as the simulator holds it: every change it reports is the army it shows next. */
 const mount = () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   frontierDay();
   const host = document.createElement("div");
   document.body.append(host);

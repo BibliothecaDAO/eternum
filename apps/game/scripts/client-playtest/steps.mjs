@@ -2098,19 +2098,28 @@ async function meanViewChange(beforePath, afterPath, region = null) {
   return Math.round((total / before.length) * 10) / 10;
 }
 
+const ZOOM_WAIT_MS = 10_000;
+
+async function zoomTheMap(browser, deltaY, notches) {
+  browser.eval(`window.__playtest.wheel(${deltaY}, ${notches}).then(() => true)`);
+  const zooming = await readUntil(
+    () => browser.read("window.__eternumMapSelection?.zooming ?? false"),
+    (stillZooming) => !stillZooming,
+    ZOOM_WAIT_MS,
+  );
+  if (zooming) throw new Error(`The map still zooms ${ZOOM_WAIT_MS} ms after the wheel stopped`);
+}
+
 async function zoomOutAndIn({ browser }) {
   const distance = () => browser.observe().worldmapDistance;
   // The map keeps a camera distance only once the player zooms; a notch in gives a fresh profile one to start from.
   if (distance() === null) {
-    browser.run(["eval", "void window.__playtest.wheel(-100, 1)"]);
-    await sleep(ZOOM_SETTLE_MS);
+    await zoomTheMap(browser, -100, 1);
   }
   const before = distance();
-  browser.run(["eval", "void window.__playtest.wheel(100, 8)"]);
-  await sleep(ZOOM_SETTLE_MS);
+  await zoomTheMap(browser, 100, 8);
   const zoomedOut = distance();
-  browser.run(["eval", "void window.__playtest.wheel(-100, 8)"]);
-  await sleep(ZOOM_SETTLE_MS);
+  await zoomTheMap(browser, -100, 8);
   return { before, zoomedOut, zoomedIn: distance() };
 }
 
@@ -2131,14 +2140,12 @@ function zoomedOutAndIn(onMap) {
 }
 
 async function zoomAllTheWayIn({ browser }) {
-  browser.run(["eval", `void window.__playtest.wheel(-100, ${ZOOM_IN_NOTCHES})`]);
-  await sleep(ZOOM_SETTLE_MS);
+  await zoomTheMap(browser, -100, ZOOM_IN_NOTCHES);
   return { distance: browser.observe().worldmapDistance };
 }
 
 async function zoomAllTheWayOut({ browser }) {
-  browser.run(["eval", `void window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES})`]);
-  await sleep(ZOOM_SETTLE_MS);
+  await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
   return { distance: browser.observe().worldmapDistance };
 }
 
@@ -3226,8 +3233,7 @@ const LAB_VEIL_STEPS = [
       );
       for (let i = 0; i < ESCAPES_TO_DESELECT; i++) browser.press("Escape");
       if (!onADesktop()) {
-        browser.run(["eval", "void window.__playtest.wheel(100, 4)"]);
-        await sleep(ZOOM_SETTLE_MS);
+        await zoomTheMap(browser, 100, 4);
       }
       const subjects = browser.read(`JSON.stringify((() => {
         const framed = element => {
@@ -3490,8 +3496,7 @@ const CLOSER_NOTCHES = 4;
 
 function zoomCloser(direction) {
   return async ({ browser }) => {
-    browser.run(["eval", `void window.__playtest.wheel(${-100 * direction}, ${CLOSER_NOTCHES})`]);
-    await sleep(ZOOM_SETTLE_MS);
+    await zoomTheMap(browser, -100 * direction, CLOSER_NOTCHES);
     return { distance: browser.observe().worldmapDistance };
   };
 }
@@ -4097,7 +4102,7 @@ const LAB_SETTLE = { ...labSpireGame("settle"), entersFromHome: true };
 /** The spire's game opened on the home page: the run's first step enters it by the card's Resume. */
 const LAB_FROM_HOME = { ...labSpireGame("from-home"), entersFromHome: true };
 /** The spire's army, the one a player picks first: the fixture's SPIRE_ARMY. */
-const PICKED_ARMY = 201;
+export const PICKED_ARMY = 201;
 /** The lab's ally in the field beside the player's army (`fieldAlly` in `deep-scenario.ts`). */
 const FIELD_ALLY_ARMY = 399;
 const MERGE_WAIT_MS = 10_000;
@@ -4535,8 +4540,7 @@ const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) =
       const core = sites?.["deep:core"];
       const center = !onADesktop() && heart && core ? { col: (heart.col + core.col) / 2, row: heart.row } : heart;
       await panToHex(browser, center, onADesktop() ? HEX_CLOSE : 0);
-      browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
-      await sleep(ZOOM_SETTLE_MS);
+      await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
       const framed = await readUntil(
         () => browser.read(DRAWN_SITES),
         (state) =>
@@ -4595,8 +4599,7 @@ const grownGatesMatch = ({ day, gates, spacing }) =>
   );
 const showDeepBoard = async (browser) => {
   await panToHex(browser, browser.read("window.__eternumMapSelection?.siteHexes?.['deep:foundation'] ?? null"));
-  browser.eval(`window.__playtest.wheel(100, ${ZOOM_IN_NOTCHES}).then(() => true)`);
-  await sleep(ZOOM_SETTLE_MS);
+  await zoomTheMap(browser, 100, ZOOM_IN_NOTCHES);
 };
 
 const showUnrolledSite = (browser, { day, spacing }) => {
@@ -5313,8 +5316,7 @@ const armyLabels = (seen) => seen?.things?.filter((thing) => thing.key?.startsWi
  */
 async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
   for (let press = 0; press < ESCAPES_TO_DESELECT; press += 1) browser.press("Escape");
-  browser.run(["eval", `void window.__playtest.wheel(-100, ${ZOOM_IN_NOTCHES})`]);
-  await sleep(ZOOM_SETTLE_MS);
+  await zoomTheMap(browser, -100, ZOOM_IN_NOTCHES);
   const page = browser.read("JSON.stringify({ width: innerWidth, height: innerHeight })");
   const offsetOf = ({ x, y }) => [Math.round(x - page.width / 2), Math.round(y - page.height / 2)];
   const zooms = [];
@@ -5339,8 +5341,7 @@ async function hoverEveryArmyAtEveryZoom({ browser, extraScreenshot }) {
     extraScreenshot(`zoom-${notch}`);
     zooms.push({ distance, armies });
     if (Math.abs(distance - FARTHEST_CAMERA_DISTANCE) <= CLOSEST_DISTANCE_TOLERANCE) break;
-    browser.run(["eval", "void window.__playtest.wheel(100, 1)"]);
-    await sleep(ZOOM_SETTLE_MS);
+    await zoomTheMap(browser, 100, 1);
   }
   return { zooms };
 }

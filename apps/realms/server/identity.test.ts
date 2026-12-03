@@ -3469,6 +3469,28 @@ describe("shared links", () => {
     expect((await second.tally()).joined).toBe(0);
   });
 
+  it("says whether the signed-in account can still join an invite: open in its first week, closed once joined, old or playing", async () => {
+    const claimOpen = async (who: Awaited<ReturnType<typeof player>>) =>
+      ((await (await who.browser.request("/api/shares/claim")).json()) as { open: boolean | null }).open;
+    const sharer = await player("claim-open-sharer");
+    const fresh = await player("claim-open-fresh");
+    expect(await claimOpen(fresh)).toBe(true);
+    expect((await typeCode(fresh, await typedInvite(sharer)))[0]).toBe(200);
+    expect(await claimOpen(fresh)).toBe(false);
+    const old = await player("claim-open-old");
+    await pastFirstWeek(old);
+    expect(await claimOpen(old)).toBe(false);
+    const playing = await player("claim-open-playing");
+    playing.earn(10);
+    expect(await claimOpen(playing)).toBe(false);
+    const unread = await player("claim-open-unread");
+    const games = heralds.get(`${shard}/games`);
+    heralds.delete(`${shard}/games`);
+    expect(await claimOpen(unread)).toBeNull();
+    heralds.set(`${shard}/games`, games);
+    expect((await createBrowser().request("/api/shares/claim")).status).toBe(401);
+  });
+
   it("takes a typed invite code only in an account's first week, and only before it earns Glory", async () => {
     const sharer = await player("typed-window");
     const code = await typedInvite(sharer);

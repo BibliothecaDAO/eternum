@@ -16,7 +16,6 @@ it("writes a cost as the Build card does, the cost first and then what is held, 
 });
 
 it("reads a cost chip as the cost and then what is held, never as a fraction of held over needed", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

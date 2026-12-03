@@ -30,8 +30,6 @@ import { ArmyRelicSlots } from "./army-relic-slots";
 import { canFillArmyRelics, hasArmyRelics, readArmyRelics } from "./army-relics";
 import { relicDuration, relicSeconds } from "./relic-catalog";
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-
 let root: ReturnType<typeof createRoot> | null = null;
 afterEach(() => {
   act(() => root?.unmount());

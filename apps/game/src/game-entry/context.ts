@@ -2,7 +2,7 @@ import type { GameRef } from "@bibliothecadao/eternum/game-client";
 
 import { gameKey } from "@/runtime/world/store";
 import { resolveSpectateIntent } from "@/utils/spectator-session";
-import { buildEntryHref, parseEntryRoute, parsePlayRoute } from "@/play/navigation/play-route";
+import { parseEntryRoute, parsePlayRoute } from "@/play/navigation/play-route";
 
 export type EntryIntent = "play" | "settle" | "spectate";
 
@@ -64,13 +64,4 @@ export const resolveEntryContextFromPlayRoute = (location: LocationLike): Resolv
     autoSettle: false,
     source: "play-route",
   };
-};
-
-export const buildEntryHrefFromEntryContext = (context: ResolvedEntryContext): string => {
-  return buildEntryHref({
-    chainId: context.chainId,
-    gameId: context.gameId,
-    intent: context.intent,
-    autoSettle: context.autoSettle,
-  });
 };

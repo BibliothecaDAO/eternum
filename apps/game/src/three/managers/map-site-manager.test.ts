@@ -120,6 +120,7 @@ import {
   beastModel,
   DEEP_BEASTS,
   deepSites,
+  orders,
   ordersOfAspect,
   RESOURCE_PRECISION,
   TileOccupier,
@@ -128,7 +129,7 @@ import { configManager } from "@bibliothecadao/eternum";
 import { deepGateTiles, nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { DeepLandmarkModel } from "../structures/deep-landmarks";
-import { ORDER_STANDARD_NAME, resolveOrderSignumCell } from "../structures/order-standard";
+import { ORDER_STANDARD_NAME } from "../structures/order-standard";
 import { FRONTIER_BEASTS } from "../structures/frontier-beast";
 import { deepSitePlatePay } from "@/ui/features/frontier/deep/deep-site-faces";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -548,10 +549,11 @@ describe("the Deep's sites on the map", () => {
     const emblem = signum.getObjectByName("Order signum emblem") as InstancedMesh;
     const cell = emblem.geometry.getAttribute("signumOrderCell");
     expect(emblem.count).toBe(3);
+    const atlasCell = (orderId: number) => orders.findIndex((order) => order.orderId === orderId);
     expect([cell.getX(0), cell.getX(1), cell.getX(2)]).toEqual([
-      resolveOrderSignumCell(secondOrder!.orderId),
-      resolveOrderSignumCell(firstOrder!.orderId),
-      resolveOrderSignumCell(rivalOrder!.orderId),
+      atlasCell(secondOrder!.orderId),
+      atlasCell(firstOrder!.orderId),
+      atlasCell(rivalOrder!.orderId),
     ]);
 
     heldSpy.mockClear();
@@ -559,7 +561,7 @@ describe("the Deep's sites on the map", () => {
     expect(heldSpy).toHaveBeenCalledWith(0, SIDE_HEX.ally);
     expect(heldSpy).toHaveBeenCalledWith(0, SIDE_HEX.enemy);
     expect(emblem.count).toBe(1);
-    expect(cell.getX(0)).toBe(resolveOrderSignumCell(firstOrder!.orderId));
+    expect(cell.getX(0)).toBe(atlasCell(firstOrder!.orderId));
 
     heldSpy.mockClear();
     headAt(180);

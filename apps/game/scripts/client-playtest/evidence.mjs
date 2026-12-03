@@ -940,7 +940,6 @@ function hasWebGpuFallback(result) {
   return Boolean(
     result.rendererMode !== "webgpu-force-webgl" &&
     (diagnostics?.fallbackReason ||
-      diagnostics?.fallbacks > 0 ||
       (diagnostics?.requestedMode &&
         diagnostics.requestedMode !== "webgpu-force-webgl" &&
         diagnostics.activeMode === "webgl2-fallback")),

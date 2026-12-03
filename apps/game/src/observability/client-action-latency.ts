@@ -28,7 +28,7 @@ export interface ClientActionLatencyMeasurement {
   send?: { key: string; stages: Array<{ stage: SendStage; at: number; detail?: string }> };
 }
 
-export interface ClientActionLatencySummary {
+interface ClientActionLatencySummary {
   completed: number;
   operation?: string;
   p50ClickToRenderedMs: number;
@@ -50,7 +50,7 @@ let measurements: ClientActionLatencyMeasurement[] = [];
 let admissionToVisibleMs: number[] = [];
 const listeners = new Set<() => void>();
 /** Transactions the stream reported before a record named them, newest last, with their phases. */
-let unclaimedPhases = new Map<string, ClientActionLatencyMeasurement["phases"]>();
+const unclaimedPhases = new Map<string, ClientActionLatencyMeasurement["phases"]>();
 const MAX_UNCLAIMED_TRANSACTIONS = 64;
 
 const now = (): number => (typeof performance === "undefined" ? Date.now() : performance.now());
@@ -331,11 +331,4 @@ export function summarizeClientActionLatency(operation?: string): ClientActionLa
     p95PreConfirmedToRenderedMs: percentile(preConfirmedToRenderedMs, 0.95),
     samplesMs,
   };
-}
-
-export function clearClientActionLatency(): void {
-  measurements = [];
-  unclaimedPhases = new Map();
-  admissionToVisibleMs = [];
-  publish();
 }

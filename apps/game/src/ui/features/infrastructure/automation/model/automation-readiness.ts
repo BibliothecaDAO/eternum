@@ -1,5 +1,5 @@
 import { configManager, ResourceManager } from "@bibliothecadao/eternum";
-import { CapacityConfig, RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, ResourcesIds, resourceName } from "@bibliothecadao/types";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Result from "effect/Result";
@@ -37,34 +37,3 @@ export const readAutomationBalance = (resources: ResourceManager, tick: number, 
     });
   return Number(balance) / RESOURCE_PRECISION;
 };
-
-export const readTransferResources = (resources: ResourceManager, tick: number, resourceIds: ResourcesIds[]) =>
-  Effect.runSync(
-    Effect.result(
-      Effect.try({
-        try: () => {
-          const balances = new Map<ResourcesIds, number>();
-          const weights = new Map<ResourcesIds, number>();
-          for (const id of resourceIds) {
-            balances.set(id, Math.max(0, Math.floor(readAutomationBalance(resources, tick, id))));
-            const weight = configManager.getResourceWeightKg(id);
-            if (weight === undefined)
-              throw new AutomationUnavailable({
-                message: `${resourceName(id, false)} weight is not synchronized.`,
-              });
-            weights.set(id, weight);
-          }
-          return {
-            balances,
-            weights,
-            donkeys: Math.max(0, Math.floor(readAutomationBalance(resources, tick, ResourcesIds.Donkey))),
-            capacity: configManager.getCapacityConfigKg(CapacityConfig.Donkey),
-          };
-        },
-        catch: (cause) =>
-          cause instanceof AutomationUnavailable
-            ? cause
-            : new AutomationUnavailable({ message: "Resource configuration is not ready for transfers.", cause }),
-      }),
-    ),
-  );

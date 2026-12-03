@@ -11,7 +11,6 @@ import {
   resolveTerrainSpeedMultiplier,
   resolveRhythmicLean,
   resolveArrivalSlamScale,
-  resolveAfterimagePositions,
 } from "./spline-path";
 import { EasingType } from "./easing";
 
@@ -335,70 +334,6 @@ describe("resolveArrivalSlamScale", () => {
       const scale = resolveArrivalSlamScale(t, 0.3);
       expect(scale.x).toBe(scale.y);
       expect(scale.y).toBe(scale.z);
-    }
-  });
-});
-
-describe("resolveAfterimagePositions", () => {
-  const waypoints = [new Vector3(0, 0, 0), new Vector3(5, 0, 3), new Vector3(10, 0, 0)];
-
-  it("opacity decreases for later indices", () => {
-    const spline = buildMovementSpline(waypoints);
-    const result = resolveAfterimagePositions({
-      spline,
-      currentProgress: 0.5,
-      easingType: EasingType.Linear,
-      trailOffsets: [0.02, 0.04, 0.06],
-    });
-    expect(result[0].opacity).toBeGreaterThan(result[1].opacity);
-    expect(result[1].opacity).toBeGreaterThan(result[2].opacity);
-  });
-
-  it("computes correct opacity values for 3 offsets", () => {
-    const spline = buildMovementSpline(waypoints);
-    const result = resolveAfterimagePositions({
-      spline,
-      currentProgress: 0.5,
-      easingType: EasingType.Linear,
-      trailOffsets: [0.02, 0.04, 0.06],
-    });
-    expect(result[0].opacity).toBeCloseTo(0.4 * (1 - 0 / 3), 5);
-    expect(result[1].opacity).toBeCloseTo(0.4 * (1 - 1 / 3), 5);
-    expect(result[2].opacity).toBeCloseTo(0.4 * (1 - 2 / 3), 5);
-  });
-
-  it("at currentProgress=0, all positions are at the start of the spline", () => {
-    const spline = buildMovementSpline(waypoints);
-    const result = resolveAfterimagePositions({
-      spline,
-      currentProgress: 0,
-      easingType: EasingType.Linear,
-      trailOffsets: [0.02, 0.04, 0.06],
-    });
-    const startPos = spline.getPointAt(0);
-    for (const ghost of result) {
-      expect(ghost.position.x).toBeCloseTo(startPos.x, 2);
-      expect(ghost.position.y).toBeCloseTo(startPos.y, 2);
-      expect(ghost.position.z).toBeCloseTo(startPos.z, 2);
-    }
-  });
-
-  it("positions trail behind (each is closer to spline start)", () => {
-    const spline = buildMovementSpline(waypoints);
-    const currentProgress = 0.5;
-    const result = resolveAfterimagePositions({
-      spline,
-      currentProgress,
-      easingType: EasingType.Linear,
-      trailOffsets: [0.02, 0.04, 0.06],
-    });
-    const currentPos = resolveSplinePosition(spline, currentProgress, EasingType.Linear);
-
-    // Each ghost is farther from the current position than the one before it
-    for (let i = 0; i < result.length - 1; i++) {
-      const distFromCurrentI = result[i].position.distanceTo(currentPos);
-      const distFromCurrentNext = result[i + 1].position.distanceTo(currentPos);
-      expect(distFromCurrentNext).toBeGreaterThanOrEqual(distFromCurrentI - 0.001);
     }
   });
 });

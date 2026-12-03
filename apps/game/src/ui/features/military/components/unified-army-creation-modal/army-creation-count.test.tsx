@@ -28,7 +28,6 @@ const typeInto = (input: HTMLInputElement, text: string) =>
   });
 
 it("keeps the troop count the player typed in the Military window: its sign, its whole part, at most what is on hand", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = frontierDay();
   const host = document.createElement("div");
   document.body.append(host);
@@ -56,7 +55,6 @@ it("keeps the troop count the player typed in the Military window: its sign, its
 });
 
 it("says in the Military window's foot the stamina a field army starts on, from the game's rules (live-qa-night-2 B-2)", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = frontierDay();
   const host = document.createElement("div");
   document.body.append(host);
@@ -77,7 +75,6 @@ it("says in the Military window's foot the stamina a field army starts on, from 
 });
 
 it("opens on the troop count an order named (Next up's troops on hand), within what is on hand", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store } = frontierDay();
   const host = document.createElement("div");
   document.body.append(host);

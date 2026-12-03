@@ -8,7 +8,6 @@ const renderer = vi.hoisted(() => ({ mount: vi.fn(), dispose: vi.fn() }));
 vi.mock("@/three/debug/procedural-terrain-debug-renderer", () => ({
   mountProceduralTerrainDebugRenderer: renderer.mount,
 }));
-Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 let root: Root, host: HTMLDivElement;
 afterEach(async () => {
   await act(async () => root?.unmount());

@@ -152,7 +152,6 @@ const openList = async () => {
 const focus = HTMLElement.prototype.focus;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // As a browser does: a list still hidden (not yet placed) can't take focus.
   vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
     if (!this.closest('.ui-select__layer[data-placed="false"]')) focus.call(this, options);

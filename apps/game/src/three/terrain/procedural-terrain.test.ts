@@ -20,7 +20,7 @@ import { TERRAIN_GROUND_HEIGHT } from "./terrain-surface";
 import { TerrainFogField } from "./terrain-fog-field";
 import { ProceduralTerrain } from "./procedural-terrain";
 import { prepareTerrainPage } from "./terrain-page-builder";
-import { isLayerPropId } from "./terrain-prop-catalog";
+import { LAYER_PROP_IDS } from "./terrain-prop-catalog";
 import { TerrainPropPools } from "./terrain-prop-pools";
 import type { TerrainCellInput } from "./terrain-types";
 
@@ -51,7 +51,7 @@ describe("ProceduralTerrain", () => {
     expect(new Set(meshes.map((mesh) => mesh.material)).size).toBe(3);
     expect(new Set(meshes.map((mesh) => mesh.geometry)).size).toBe(1);
     expect(frontier.waterBuffers).toBeNull();
-    expect(frontier.propInstances.filter((prop) => !isLayerPropId(prop.archetype))).toEqual([]);
+    expect(frontier.propInstances.filter((prop) => !LAYER_PROP_IDS.some((id) => id === prop.archetype))).toEqual([]);
     const materials = {
       1: "terrain-layer-ground",
       2: "terrain-layer-ground",

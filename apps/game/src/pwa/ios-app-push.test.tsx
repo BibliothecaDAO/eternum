@@ -435,7 +435,6 @@ describe("a tapped alert", () => {
 
 /** Settings' switch for this device in the app: its state once read, after a press when asked. */
 const deviceSwitch = async ({ press = false } = {}) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(identityClient, "getPushConfiguration").mockResolvedValue(CONFIGURATION);
   const Switch = () => {
     const device = useThisDevice(OWNER);
@@ -451,7 +450,6 @@ const deviceSwitch = async ({ press = false } = {}) => {
 };
 
 const mountChat = async (onPress: (press: ChatAlertPress) => void) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const Chat = () => {
     useChatAlertPresses(onPress);
     return null;

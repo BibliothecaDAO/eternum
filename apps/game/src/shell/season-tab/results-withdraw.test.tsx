@@ -71,7 +71,6 @@ const Where = () => {
 const FROM_LIST = { pathname: "/results/0x52-3", state: openedFrom({ pathname: "/p/0xa1", search: "" }) };
 
 const open = async (entry: string | typeof FROM_LIST = FROM_LIST) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () =>

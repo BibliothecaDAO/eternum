@@ -31,7 +31,6 @@ describe("the day's end", () => {
   });
 
   it("tells the day done in three numbers, then Share and Begin", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const onContinue = vi.fn();
     const host = document.createElement("div");
     document.body.append(host);
@@ -66,7 +65,6 @@ describe("the day's end", () => {
   });
 
   it("draws the day's end over the map: nothing on a plain day, Skip in the mist, the summary until Continue, the black", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);

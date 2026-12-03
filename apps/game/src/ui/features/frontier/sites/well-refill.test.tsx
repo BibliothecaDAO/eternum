@@ -14,7 +14,6 @@ const Bar = ({ explorerId, ratio }: { explorerId: number; ratio: number }) => {
 
 describe("a Well's refill", () => {
   it("plays on the used army's bar when its stamina rises, sweeping up from the old fill", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.useFakeTimers();
     const host = document.createElement("div");
     const root = createRoot(host);

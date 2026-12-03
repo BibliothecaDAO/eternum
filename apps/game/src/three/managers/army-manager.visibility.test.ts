@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveArmyVisibilityBoundsDecision, shouldArmyRemainVisibleInBounds } from "./army-visibility";
+import { resolveArmyVisibilityBoundsDecision } from "./army-visibility";
 
 describe("army-manager movement visibility", () => {
   const bounds = {
@@ -10,21 +10,37 @@ describe("army-manager movement visibility", () => {
   };
 
   it("keeps an army visible when destination is out of bounds but source is still inside", () => {
-    expect(shouldArmyRemainVisibleInBounds({ col: 64, row: 64 }, bounds, { col: 48, row: 20 })).toBe(true);
+    expect(
+      resolveArmyVisibilityBoundsDecision({ destination: { col: 64, row: 64 }, bounds, source: { col: 48, row: 20 } })
+        .shouldRemainVisible,
+    ).toBe(true);
   });
 
   it("hides an army when both destination and source are out of bounds", () => {
-    expect(shouldArmyRemainVisibleInBounds({ col: 64, row: 64 }, bounds, { col: 60, row: 60 })).toBe(false);
+    expect(
+      resolveArmyVisibilityBoundsDecision({ destination: { col: 64, row: 64 }, bounds, source: { col: 60, row: 60 } })
+        .shouldRemainVisible,
+    ).toBe(false);
   });
 
   it("keeps an army visible when destination is in bounds", () => {
-    expect(shouldArmyRemainVisibleInBounds({ col: 24, row: 24 }, bounds, { col: -10, row: -10 })).toBe(true);
+    expect(
+      resolveArmyVisibilityBoundsDecision({ destination: { col: 24, row: 24 }, bounds, source: { col: -10, row: -10 } })
+        .shouldRemainVisible,
+    ).toBe(true);
   });
 
   it("treats min/max bounds as inclusive for destination and source", () => {
-    expect(shouldArmyRemainVisibleInBounds({ col: 0, row: 0 }, bounds)).toBe(true);
-    expect(shouldArmyRemainVisibleInBounds({ col: 48, row: 48 }, bounds)).toBe(true);
-    expect(shouldArmyRemainVisibleInBounds({ col: 64, row: 64 }, bounds, { col: 0, row: 48 })).toBe(true);
+    expect(resolveArmyVisibilityBoundsDecision({ destination: { col: 0, row: 0 }, bounds }).shouldRemainVisible).toBe(
+      true,
+    );
+    expect(resolveArmyVisibilityBoundsDecision({ destination: { col: 48, row: 48 }, bounds }).shouldRemainVisible).toBe(
+      true,
+    );
+    expect(
+      resolveArmyVisibilityBoundsDecision({ destination: { col: 64, row: 64 }, bounds, source: { col: 0, row: 48 } })
+        .shouldRemainVisible,
+    ).toBe(true);
   });
 });
 

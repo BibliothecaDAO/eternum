@@ -215,13 +215,6 @@ export class OrderStandard {
   }
 }
 
-export function resolveOrderSignumCell(orderId: number | undefined): number {
-  if (orderId === undefined) return BLANK_CELL;
-  const cell = ORDER_CELLS.get(orderId);
-  if (cell === undefined) throw new Error(`Unknown realm order: ${orderId}`);
-  return cell;
-}
-
 function paintGeometry(geometry: BufferGeometry, hex: string, finialAspect: number): BufferGeometry {
   const nonIndexed = geometry.index ? geometry.toNonIndexed() : geometry;
   if (geometry.index) geometry.dispose();

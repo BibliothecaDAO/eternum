@@ -1,6 +1,7 @@
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { Scene, Vector3 } from "three";
 
+import { troopReach } from "./fighters";
 import { MeleeImpactSystem } from "./melee-impact-system";
 
 export interface CombatPresentation {
@@ -23,7 +24,7 @@ export class CombatPresentationCoordinator {
   }
 
   public replayIndexed(presentation: CombatPresentation): void {
-    if (this.disposed || !strikesInMelee(presentation.troopType)) return;
+    if (this.disposed || troopReach(presentation.troopType) !== "melee") return;
     const direction = new Vector3().copy(presentation.target).sub(presentation.origin);
     if (direction.lengthSq() < 1e-8) direction.set(0, 0, 1);
     else direction.normalize();
@@ -50,8 +51,4 @@ export class CombatPresentationCoordinator {
     this.disposed = true;
     this.meleeImpacts.dispose();
   }
-}
-
-function strikesInMelee(troopType: TroopType): boolean {
-  return troopType === TroopType.Knight || troopType === TroopType.Paladin;
 }

@@ -17,13 +17,12 @@ interface WorldmapChunkTransitionTimeoutRecoveryDecision {
   shouldInvalidateTimedOutTransition: boolean;
 }
 
-interface RunWorldmapChunkTransitionInput<TTransitionPromise extends Promise<unknown>, TResult> {
+interface RunWorldmapChunkTransitionInput<TResult> {
   onFinally?: () => void | Promise<void>;
-  onResolved: (value: Awaited<TTransitionPromise>) => TResult | Promise<TResult>;
   onTransitionStart?: () => void | Promise<void>;
   yieldFrame?: () => Promise<void>;
   state: WorldmapChunkTransitionRuntimeState;
-  transitionPromise: TTransitionPromise;
+  transitionPromise: Promise<TResult>;
   hardTimeoutMs?: number;
   onHardTimeout?: (info: WorldmapChunkTransitionHardTimeoutInfo) => TResult | Promise<TResult>;
 }
@@ -56,8 +55,8 @@ type RaceOutcome<T> =
   | { status: "rejected"; error: unknown }
   | { status: "timed_out" };
 
-export async function runWorldmapChunkTransition<TTransitionPromise extends Promise<unknown>, TResult>(
-  input: RunWorldmapChunkTransitionInput<TTransitionPromise, TResult>,
+export async function runWorldmapChunkTransition<TResult>(
+  input: RunWorldmapChunkTransitionInput<TResult>,
 ): Promise<TResult> {
   input.state.isTransitioning = true;
   let ownershipPromise: Promise<void> | null = null;
@@ -69,8 +68,8 @@ export async function runWorldmapChunkTransition<TTransitionPromise extends Prom
   return await transitionRunPromise;
 }
 
-async function runBoundedWorldmapChunkTransition<TTransitionPromise extends Promise<unknown>, TResult>(
-  input: RunWorldmapChunkTransitionInput<TTransitionPromise, TResult>,
+async function runBoundedWorldmapChunkTransition<TResult>(
+  input: RunWorldmapChunkTransitionInput<TResult>,
   getOwnershipPromise: () => Promise<void> | null,
 ): Promise<TResult> {
   await input.onTransitionStart?.();
@@ -88,15 +87,15 @@ async function runBoundedWorldmapChunkTransition<TTransitionPromise extends Prom
 
     if (hasHardTimeout) {
       const hardTimeoutMs = input.hardTimeoutMs!;
-      const settled: Promise<RaceOutcome<Awaited<TTransitionPromise>>> = input.transitionPromise.then(
-        (value) => ({ status: "resolved" as const, value: value as Awaited<TTransitionPromise> }),
+      const settled: Promise<RaceOutcome<TResult>> = input.transitionPromise.then(
+        (value) => ({ status: "resolved" as const, value }),
         (error) => ({ status: "rejected" as const, error }),
       );
       // Prevent later rejection from the underlying promise from becoming unhandled
       // when we have already moved past the race due to the hard timeout firing.
       settled.catch(() => undefined);
 
-      const timed = new Promise<RaceOutcome<Awaited<TTransitionPromise>>>((resolve) => {
+      const timed = new Promise<RaceOutcome<TResult>>((resolve) => {
         timeoutHandle = setTimeout(() => {
           resolve({ status: "timed_out" });
         }, hardTimeoutMs);
@@ -112,11 +111,10 @@ async function runBoundedWorldmapChunkTransition<TTransitionPromise extends Prom
         throw outcome.error;
       }
 
-      return await input.onResolved(outcome.value);
+      return outcome.value;
     }
 
-    const value = await input.transitionPromise;
-    return await input.onResolved(value as Awaited<TTransitionPromise>);
+    return await input.transitionPromise;
   } finally {
     if (timeoutHandle !== undefined) {
       clearTimeout(timeoutHandle);

@@ -50,7 +50,6 @@ it.each([
   ["Play", lead("play")],
   ["Enter Realm", lead("resume")],
 ] as const)("keeps an unreadable season's %s card, naming the failure in place of its verb", async (verb, card) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   const root = createRoot(container);
   await act(async () => root.render(<MemoryRouter>{card(season)}</MemoryRouter>));

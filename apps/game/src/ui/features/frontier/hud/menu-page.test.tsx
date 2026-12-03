@@ -15,7 +15,6 @@ import { feedInBar, type HudNavForm } from "./hud-places";
 import { MenuPage } from "./menu-page";
 
 it("opens named menu actions independently of their badges, with their own semantic glyphs", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -60,7 +59,6 @@ it("opens named menu actions independently of their badges, with their own seman
 });
 
 it("opens the Guide, the game's guide on the docs site, in a new tab with the guide's mark", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -90,7 +88,6 @@ it("opens the Guide, the game's guide on the docs site, in a new tab with the gu
 });
 
 it("places Feed in bar XOR menu at every viewport form, keeping Feed reachable on tablet 820x1180", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

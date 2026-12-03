@@ -9,7 +9,7 @@ import {
   type ShareTally,
 } from "@realms-world/identity";
 import { catalogAspectId } from "@bibliothecadao/types";
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { identityClient, useIdentitySession } from "@/hooks/context/identity-session";
@@ -210,4 +210,18 @@ export const useJoinedShare = (): JoinedShareReading => {
   if (joined.status === "success") return { status: "ready", joined: joined.data };
   if (joined.status === "error") return { status: "failed", retry: () => void joined.refetch() };
   return { status: "loading" };
+};
+
+export const invalidateOwnShares = (client: QueryClient) => client.invalidateQueries({ queryKey: [OWN_SHARES] });
+
+export const useInviteClaimOpen = (): boolean | null | undefined => {
+  const owner = useShareOwner();
+  const open = useQuery({
+    queryKey: [OWN_SHARES, owner, "joinable"],
+    queryFn: () => identityClient.inviteClaimOpen(),
+    enabled: owner !== null,
+    retry: 1,
+  });
+  if (owner === null) return false;
+  return open.isError ? null : open.data;
 };

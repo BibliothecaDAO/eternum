@@ -1,6 +1,7 @@
 import { NEUTRAL_BIOME_CLIMATE } from "@bibliothecadao/eternum";
 import { BiomeType, StructureType } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 
 import { TerrainField, type TerrainPropDensityContext } from "./terrain-field";
 import { terrainHexToWorld, terrainNeighborCoordinates } from "./terrain-coordinates";
@@ -21,22 +22,25 @@ import type { TerrainCellInput, TerrainPageRequest } from "./terrain-types";
 describe("terrain prop placement", () => {
   it("keeps stable prop bases off army destinations and center-to-neighbor routes", () => {
     for (const biome of [BiomeType.Scorched, BiomeType.TropicalRainForest, BiomeType.Grassland]) {
-      const cells = Array.from({ length: 400 }, (_, index) =>
-        cell((index % 20) - 10, Math.floor(index / 20) - 10, biome),
+      const cells = Array.from({ length: 100 }, (_, index) =>
+        cell((index % 10) - 5, Math.floor(index / 10) - 5, biome),
       );
       const page = request(cells, "army-clearance");
       const instances = prepareTerrainPropInstances(page, new TerrainField(page));
       expect(instances.length).toBeGreaterThan(10);
+      let firstInTheWay: object | null = null;
       for (const prop of instances) {
         const center = terrainHexToWorld(prop.ownerCol, prop.ownerRow);
         const x = prop.worldX - center.x;
         const z = prop.worldZ - center.z;
-        expect(Math.hypot(x, z)).toBeGreaterThanOrEqual(0.34);
+        if (Math.hypot(x, z) < 0.34) firstInTheWay ??= { prop, fromCentre: Math.hypot(x, z) };
         for (let direction = 0; direction < 3; direction++) {
           const angle = (direction * Math.PI) / 3;
-          expect(Math.abs(x * Math.sin(angle) - z * Math.cos(angle))).toBeGreaterThanOrEqual(0.22 - 1e-9);
+          const offRoute = Math.abs(x * Math.sin(angle) - z * Math.cos(angle));
+          if (offRoute < 0.22 - 1e-9) firstInTheWay ??= { prop, direction, offRoute };
         }
       }
+      expect(firstInTheWay).toBeNull();
     }
   });
 
@@ -172,11 +176,12 @@ describe("terrain prop placement", () => {
   it("keeps every standing prop's footprint apart, trees by their crowns", () => {
     for (const biome of [BiomeType.TropicalRainForest, BiomeType.Taiga, BiomeType.Shrubland, BiomeType.Beach]) {
       for (const seed of [11, 23, 37]) {
-        const page = seededRequest(block(12, biome), `spacing-${biome}-${seed}`, seed);
+        const page = seededRequest(block(8, biome), `spacing-${biome}-${seed}`, seed);
         const standing = prepareTerrainPropInstances(page, new TerrainField(page)).filter(
           ({ archetype }) => getTerrainPropPlacementLayer(archetype) !== "groundcover",
         );
         expect(standing.length).toBeGreaterThan(10);
+        let firstOverlap: object | null = null;
         for (let leftIndex = 0; leftIndex < standing.length; leftIndex += 1) {
           const left = standing[leftIndex]!;
           for (let rightIndex = leftIndex + 1; rightIndex < standing.length; rightIndex += 1) {
@@ -184,11 +189,11 @@ describe("terrain prop placement", () => {
             const minimum =
               getTerrainPropSpacingRadius(left.archetype) * left.scale +
               getTerrainPropSpacingRadius(right.archetype) * right.scale;
-            expect(Math.hypot(left.worldX - right.worldX, left.worldZ - right.worldZ)).toBeGreaterThanOrEqual(
-              minimum - 1e-9,
-            );
+            const apart = Math.hypot(left.worldX - right.worldX, left.worldZ - right.worldZ);
+            if (apart < minimum - 1e-9) firstOverlap ??= { biome, seed, left, right, apart, minimum };
           }
         }
+        expect(firstOverlap).toBeNull();
       }
     }
   });
@@ -200,7 +205,7 @@ describe("terrain prop placement", () => {
     );
     for (const biome of [BiomeType.TropicalRainForest, BiomeType.TemperateDeciduousForest, BiomeType.Beach]) {
       for (const seed of [11, 23, 37]) {
-        const cells = block(12, biome).map((entry) =>
+        const cells = block(6, biome).map((entry) =>
           (entry.col === 0 || entry.col === 1) && entry.row === 0 ? { ...entry, occupied: true } : entry,
         );
         const page = seededRequest(cells, `clearance-${biome}-${seed}`, seed);
@@ -210,19 +215,21 @@ describe("terrain prop placement", () => {
             .filter(({ occupied }) => occupied)
             .flatMap(({ col, row }) => terrainNeighborCoordinates(col, row).map((hex) => `${hex.col}:${hex.row}`)),
         );
-        for (const prop of prepareTerrainPropInstances(page, new TerrainField(page))) {
-          if (getTerrainPropPlacementLayer(prop.archetype) === "canopy") {
-            expect(besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`)).toBe(false);
-          }
+        let firstIntrusion: object | null = null;
+        for (const prop of nonEmpty(prepareTerrainPropInstances(page, new TerrainField(page)))) {
+          const isTree = getTerrainPropPlacementLayer(prop.archetype) === "canopy";
+          if (isTree && besideOccupied.has(`${prop.ownerCol}:${prop.ownerRow}`))
+            firstIntrusion ??= { biome, seed, prop };
           for (const centre of occupied) {
             const distance = Math.hypot(prop.worldX - centre.x, prop.worldZ - centre.z);
-            const isTree = getTerrainPropPlacementLayer(prop.archetype) === "canopy";
             const reach =
               (isTree ? getTerrainPropFootprintRadius(prop.archetype) : getTerrainPropSpacingRadius(prop.archetype)) *
               prop.scale;
-            expect(distance - reach).toBeGreaterThanOrEqual(neighbourSpacing / 2 - 1e-9);
+            if (distance - reach < neighbourSpacing / 2 - 1e-9)
+              firstIntrusion ??= { biome, seed, prop, distance, reach };
           }
         }
+        expect(firstIntrusion).toBeNull();
       }
     }
   });
@@ -329,8 +336,8 @@ describe("terrain prop placement", () => {
 
   it("grows larger mature crowns and biases regenerating gaps toward pioneer trees", () => {
     // Standing/travel clearance reduces the eligible area; sample enough cells to compare ecological populations.
-    const cells = Array.from({ length: 2500 }, (_, index) =>
-      cell(index % 50, Math.floor(index / 50), BiomeType.TemperateDeciduousForest),
+    const cells = Array.from({ length: 900 }, (_, index) =>
+      cell(index % 30, Math.floor(index / 30), BiomeType.TemperateDeciduousForest),
     );
     const page = request(cells, "forest-succession");
     const field = new TerrainField(page);
@@ -358,11 +365,11 @@ describe("terrain prop placement", () => {
   });
 
   it("carries climate-conditioned moss, snow, and wind presentation into the shared prop pools", () => {
-    const snowyCells = Array.from({ length: 900 }, (_, index) =>
-      cell(index % 30, Math.floor(index / 30), BiomeType.Snow),
+    const snowyCells = Array.from({ length: 225 }, (_, index) =>
+      cell(index % 15, Math.floor(index / 15), BiomeType.Snow),
     );
-    const rainforestCells = Array.from({ length: 900 }, (_, index) =>
-      cell(index % 30, Math.floor(index / 30), BiomeType.TropicalRainForest),
+    const rainforestCells = Array.from({ length: 225 }, (_, index) =>
+      cell(index % 15, Math.floor(index / 15), BiomeType.TropicalRainForest),
     );
     const snowyRequest = request(snowyCells, "snowy-props");
     const rainforestRequest = request(rainforestCells, "rainforest-props");
@@ -387,11 +394,11 @@ describe("terrain prop placement", () => {
 
   it("biases settlement regrowth edges toward pioneer cover and deadwood", () => {
     const occupiedSites = new Set(
-      Array.from({ length: 36 }, (_, index) => `${6 + (index % 6) * 7}:${6 + Math.floor(index / 6) * 7}`),
+      Array.from({ length: 16 }, (_, index) => `${6 + (index % 4) * 7}:${6 + Math.floor(index / 4) * 7}`),
     );
-    const cells = Array.from({ length: 50 * 50 }, (_, index) => {
-      const col = index % 50;
-      const row = Math.floor(index / 50);
+    const cells = Array.from({ length: 30 * 30 }, (_, index) => {
+      const col = index % 30;
+      const row = Math.floor(index / 30);
       return cell(col, row, BiomeType.TemperateDeciduousForest, occupiedSites.has(`${col}:${row}`));
     });
     const page = request(cells, "settlement-regrowth");

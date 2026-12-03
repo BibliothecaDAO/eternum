@@ -1,19 +1,18 @@
 import { Mesh, Raycaster, Triangle, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { createHyperstructureKit } from "./hyperstructure-kit";
 
 it("grounds the shared foundation and keeps every construction course flush at its ends", () => {
-  const kit = createHyperstructureKit();
-  for (const child of kit.scene.children) {
-    const mesh = child as Mesh;
-    mesh.geometry.computeBoundingBox();
-    if (mesh.name === "base") expect(mesh.geometry.boundingBox!.min.y).toBeCloseTo(0, 6);
-    if (mesh.name.startsWith("course:")) {
-      expect(mesh.geometry.boundingBox!.min.y, mesh.name).toBeCloseTo(0, 6);
-      expect(mesh.geometry.boundingBox!.max.y, mesh.name).toBeCloseTo(1, 6);
-    }
-    mesh.geometry.dispose();
+  const meshes = createHyperstructureKit().scene.children as Mesh[];
+  meshes.forEach((mesh) => mesh.geometry.computeBoundingBox());
+  const base = meshes.find((mesh) => mesh.name === "base")!;
+  expect(base.geometry.boundingBox!.min.y).toBeCloseTo(0, 6);
+  for (const course of nonEmpty(meshes.filter((mesh) => mesh.name.startsWith("course:")))) {
+    expect(course.geometry.boundingBox!.min.y, course.name).toBeCloseTo(0, 6);
+    expect(course.geometry.boundingBox!.max.y, course.name).toBeCloseTo(1, 6);
   }
+  meshes.forEach((mesh) => mesh.geometry.dispose());
 });
 
 describe("hyperstructure construction geometry", () => {

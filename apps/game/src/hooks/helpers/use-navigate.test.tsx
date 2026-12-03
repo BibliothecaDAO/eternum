@@ -16,7 +16,6 @@ import {
 import { useGoToStructure } from "./use-navigate";
 
 it("leaves the visit stream and banner when navigating to an owned structure", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState({}, "", "/g/0xa1/1/map");
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
@@ -50,7 +49,6 @@ it("leaves the visit stream and banner when navigating to an owned structure", a
 });
 
 it("starts a realm visit when opening another player's realm in Frontier and leaves it when returning home", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState({}, "", "/g/0xa1/1/map");
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
@@ -117,7 +115,6 @@ it("starts a realm visit when opening another player's realm in Frontier and lea
 });
 
 it("does not start a realm visit in a non-expedition game when opening another player's realm", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState({}, "", "/g/0xa1/1/map");
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);

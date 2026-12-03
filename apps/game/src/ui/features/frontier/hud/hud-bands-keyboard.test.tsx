@@ -25,7 +25,6 @@ let host: HTMLDivElement;
 const observed: { measure: () => void; target?: Element }[] = [];
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.stubGlobal("innerHeight", SCREEN);
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: false,

@@ -60,7 +60,6 @@ afterEach(() => {
 const entryOpens = (destination: Position | null) => act(async () => settleEntryDestination(destination));
 
 const convergedMap = () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   overrideSpectateIntent(false);
   const token = usePlayRouteReadinessStore.getState().startBoot();
   usePlayRouteReadinessStore.getState().markWorldmapReady(token);
@@ -157,7 +156,6 @@ const realmStanding = (barracks: number) => {
 };
 
 const enterFromPlay = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   overrideSpectateIntent(false);
@@ -182,7 +180,6 @@ it("opens a new Frontier player's realm first, where its Barracks plot is lit, t
 });
 
 it("keeps an entry that opens the map at a site on the map while the boot runs, Barracks or not", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   overrideSpectateIntent(false);
@@ -198,7 +195,6 @@ it("keeps an entry that opens the map at a site on the map while the boot runs, 
 });
 
 it("keeps an entry at the player's own Realm site on the map, as a lab world or a link enters, though the Realm has no first build", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   overrideSpectateIntent(false);

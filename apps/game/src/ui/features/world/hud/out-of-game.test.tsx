@@ -98,7 +98,6 @@ describe("the desktop column", () => {
   let root: ReturnType<typeof createRoot>;
 
   beforeEach(() => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     configManager.setActiveGame(1);
     host = document.createElement("div");
     root = createRoot(host);

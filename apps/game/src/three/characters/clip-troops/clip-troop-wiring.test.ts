@@ -36,18 +36,8 @@ const glbOf = (file: string) => {
   return { json, floats };
 };
 
-const TICK = 1 / 60;
-
-const landingOf = (actor: ClipTroopActor, strike: string): number => {
-  let elapsed = 0;
-  let landedAt: number | null = null;
-  actor.playOnce(strike, () => (landedAt = elapsed));
-  while (landedAt === null && elapsed < 5) {
-    elapsed += TICK;
-    actor.update(TICK);
-  }
-  return landedAt ?? Infinity;
-};
+const landingOf = (actor: ClipTroopActor, strike: string): number =>
+  actor.fightTiming.strikes.find(({ clip }) => clip === strike)?.blowAt ?? Infinity;
 
 const clipsIn = (file: string): string[] => (glbOf(file).json.animations ?? []).map(({ name }) => name);
 

@@ -63,6 +63,7 @@ const SIGHT_CLEARANCE = 2.6;
 const GUARD_SIGHT_CLEARANCE = 1.2;
 const GUARD_SIGHT_REACH = 2;
 const GUARD_TROOPS = [TroopType.Knight, TroopType.Archer, TroopType.Paladin] as const;
+const FOOT_TROOPS = [TroopType.Knight, TroopType.Archer] as const;
 const REALM_FALL_SECONDS = 0.3;
 const REALM_RISE_SECONDS = 0.9;
 const REALM_DUST_SCALE = 1.5;
@@ -253,6 +254,7 @@ export class StudioStage {
     this.dust?.update(delta);
     this.armies?.update(delta);
     this.combat?.update(delta);
+    this.combatBridge?.update(delta);
     this.hyperstructure?.updateAnimations(delta);
     for (const realm of [...this.realms, ...this.castles]) if (realm.group.visible) realm.updateAnimations(delta);
   }
@@ -308,9 +310,8 @@ export class StudioStage {
         defenderId,
         attackerOwner: 1,
         defenderOwner: 2,
-        attackerFell: false,
-        attackerTookLosses: false,
-        defenderFell: false,
+        attacker: { before: 100, after: 100 },
+        defender: { before: 100, after: 60 },
         maxReward: [],
         timestamp: 0,
       },
@@ -421,7 +422,7 @@ export class StudioStage {
     STUDIO_PLACES.routes.forEach(([from, next], index) => {
       const entityId = FIRST_MARCHER + index;
       if (!this.cast.has("column")) return armies.withdraw(entityId);
-      const category = GUARD_TROOPS[index % GUARD_TROOPS.length];
+      const category = FOOT_TROOPS[index % FOOT_TROOPS.length];
       armies.place({ entityId, category, tier: TroopTier.T1, hex: from!, yaw: facing(from!, next!), color: "#e1b955" });
     });
     STUDIO_PLACES.musters.forEach(([from, next], index) => {

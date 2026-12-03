@@ -53,7 +53,6 @@ const footPrice = (host: HTMLElement) => {
 
 describe("the build sheet", () => {
   it("stands the chosen building on the plot as a ghost, builds it there and takes the ghost away", async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
     const placeBuilding = vi.fn(() => Promise.resolve({ transaction_hash: "0x1" }));
@@ -101,7 +100,6 @@ describe("the build sheet", () => {
 
   /** A build sheet whose build is sent and whose outcome the test settles, beside the HUD's ghost of builds in flight. */
   const buildInFlight = () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store, realm } = realmBoard();
     const plot = { col: 11, row: 10 };
     let settle: (outcome: unknown) => void = () => {};
@@ -200,7 +198,6 @@ describe("the build sheet", () => {
    */
   describe("an answer to a Build that arrives late", () => {
     const heldSend = () => {
-      (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
       const { store, realm } = realmBoard();
       let answer: (sent: { transaction_hash: string }) => void = () => {};
       const placeBuilding = vi.fn(() => new Promise((resolve) => (answer = resolve)));
@@ -305,7 +302,6 @@ describe("the build sheet", () => {
   const countsWith = buildingCounts;
 
   const open = (store: ReturnType<typeof realmBoard>["store"], realm: ReturnType<typeof realmBoard>["realm"]) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
@@ -554,7 +550,6 @@ describe("the build sheet", () => {
 });
 
 it("reds only the price lines the realm holds less of, so a training building short of Essence keeps its Labor white", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const { store, realm } = realmBoard();
   const kingdom = atKingdom(realm);
   const balance = (resource: number, amount: bigint) => ({

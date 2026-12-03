@@ -66,7 +66,6 @@ const story = (id: string, kind: string, owner: string, payload: Record<string, 
   }) as unknown as ProcessedStoryEvent;
 let host: HTMLDivElement;
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   host = document.createElement("div");
   game.armies = new Set([9]);
   game.navigate.mockClear();

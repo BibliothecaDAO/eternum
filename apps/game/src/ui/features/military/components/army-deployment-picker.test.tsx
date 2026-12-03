@@ -29,7 +29,6 @@ afterEach(() => {
 
 describe("the shared deployment picker", () => {
   it("opens on the troop the structure holds, in a game that raises no archers", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     // A realm holding only knights, on a board whose recipes raise only knights.
     const { store } = frontierDay();
     const host = document.createElement("div");
@@ -47,7 +46,6 @@ describe("the shared deployment picker", () => {
   });
 
   it("draws a column per troop under its name, every tier in place from T1 down", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store } = frontierDay();
     const host = document.createElement("div");
     document.body.append(host);
@@ -81,7 +79,6 @@ describe("the shared deployment picker", () => {
   });
 
   it("chooses the amount in one row, with the cost beside Deploy and one reason under it when it cannot go", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store } = frontierDay();
     const host = document.createElement("div");
     document.body.append(host);
@@ -141,7 +138,6 @@ const typeInto = (input: HTMLInputElement, text: string) =>
 
 describe("the picker's typed troop count", () => {
   it("keeps the number the player typed, as the old count did: its sign, its whole part, at most what is on hand", () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const { store } = frontierDay();
     const host = document.createElement("div");
     document.body.append(host);

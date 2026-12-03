@@ -142,8 +142,6 @@ export interface RealtimeChatActions {
   setActiveZone(zoneId: string | undefined): void;
   /** The rooms where the player now stands: the transport leaves the ones gone and opens the new ones. */
   setRooms(rooms: readonly string[]): void;
-  /** A room opened again, so it answers anew who writes there (after the player registered in a Blitz lobby). */
-  reopenRoom(zoneId: string): void;
   /** A room did not take the player's message (`code`, as the room said it): it leaves the room, and why is shown. */
   refuseInRoom(zoneId: string, code: string): void;
   setShellOpen(isOpen: boolean): void;

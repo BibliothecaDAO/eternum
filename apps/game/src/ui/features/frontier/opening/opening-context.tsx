@@ -20,7 +20,3 @@ export const OpeningProvider = ({ opened, children }: { opened: Opened; children
 
 /** Whether the HUD shows a part now. */
 export const usePartShown = (part: OpeningPart): boolean => useOpened((state) => partShown(state.opened, part));
-
-/** A part of the HUD that waits on its moment: drawn once the player has reached it. */
-export const OpeningPartGate = ({ part, children }: { part: OpeningPart; children: ReactNode }) =>
-  usePartShown(part) ? children : null;

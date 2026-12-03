@@ -14,7 +14,7 @@ vi.mock("@realms-world/identity/account", async (original) => {
   };
 });
 
-import { type DirectoryGame, fetchDirectories, nextOpenGame, realmsPlayerOf } from "./herald";
+import { fetchDirectories, realmsPlayerOf } from "./herald";
 
 const requests: string[] = [];
 vi.stubGlobal("fetch", async (input: string) => {
@@ -79,32 +79,4 @@ it("works out each player's account once, however many players a room asks for i
   expect(hashes.count - hashedBefore).toBe(8);
   expect(new Set(rounds[0]).size).toBe(8);
   expect(rounds[2]).toEqual(rounds[0]);
-});
-
-it("points the player at a game they can enter now, a live Frontier season first, else the soonest still registering", () => {
-  const game = (overrides: Partial<DirectoryGame>) =>
-    ({
-      chainId: "0xa",
-      game_id: 1,
-      mode: "blitz",
-      status: "Registration",
-      clock: { start_main_at: 500 },
-      ...overrides,
-    }) as DirectoryGame;
-  const registering = game({ game_id: 2, clock: { start_main_at: 400 } } as Partial<DirectoryGame>);
-  const season = game({
-    game_id: 3,
-    mode: "frontier",
-    status: "Live",
-    clock: { start_main_at: 100 },
-  } as Partial<DirectoryGame>);
-  // A live Blitz without the player on its roster is theirs to watch, not to enter.
-  const othersBlitz = game({
-    game_id: 4,
-    status: "Live",
-    clock: { start_main_at: 50 },
-  } as Partial<DirectoryGame>);
-  expect(nextOpenGame([registering, othersBlitz, season])?.game_id).toBe(3);
-  expect(nextOpenGame([registering, othersBlitz])?.game_id).toBe(2);
-  expect(nextOpenGame([othersBlitz])).toBeUndefined();
 });

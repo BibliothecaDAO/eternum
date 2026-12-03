@@ -44,7 +44,6 @@ vi.stubGlobal(
 );
 
 const show = async (headline: Headline, check: (line: string) => void) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -105,7 +104,6 @@ it("still names a player identity answered for with no claimed name by the uncla
 });
 
 it("colours headline player names by their NativeFactStore Aspect", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const store = new NativeFactStore();
   configManager.setActiveGame(1);
   store.applyFacts([

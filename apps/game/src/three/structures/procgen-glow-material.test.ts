@@ -12,7 +12,7 @@ import {
   PROCGEN_ASPECT_GLOW_STYLES,
   createProcgenGlowMaterial,
 } from "./procgen-glow-material";
-import { createAspectWonderKit, createSeasonOneRealmKit } from "./realm-kit";
+import { aspectWonderKitPath, resolveProceduralRealmKit, seasonOneRealmKitPath } from "./realm-kit";
 
 describe("shared procedural glow node material", () => {
   it("builds a textureless FrostedStandardNodeMaterial with one shared program cache key across all presets", () => {
@@ -58,7 +58,10 @@ describe("shared procedural glow node material", () => {
     const keys = new Set<string>();
 
     for (const { id: aspect } of aspects) {
-      for (const kit of [createSeasonOneRealmKit(aspect, 3), createAspectWonderKit(aspect, 3)]) {
+      for (const kit of [
+        resolveProceduralRealmKit(seasonOneRealmKitPath(aspect, 3))!,
+        resolveProceduralRealmKit(aspectWonderKitPath(aspect, 3))!,
+      ]) {
         const glowMesh = kit.scene.children.find((child) => child.name.endsWith(":glow")) as Mesh | undefined;
         expect(glowMesh).toBeDefined();
         const mat = glowMesh!.material as FrostedStandardNodeMaterial;

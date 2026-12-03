@@ -152,24 +152,6 @@ export function resolveArrivalSlamScale(timer: number, duration: number): { x: n
 }
 
 /**
- * Given a spline, current progress, and easing type, returns trailing ghost
- * positions at staggered intervals behind the current position.
- */
-export function resolveAfterimagePositions(input: {
-  spline: CatmullRomCurve3;
-  currentProgress: number;
-  easingType: EasingType;
-  trailOffsets: number[];
-}): { position: Vector3; opacity: number }[] {
-  return input.trailOffsets.map((offset, index) => {
-    const trailT = Math.max(0, input.currentProgress - offset);
-    const position = resolveSplinePosition(input.spline, trailT, input.easingType);
-    const opacity = 0.4 * (1 - index / input.trailOffsets.length);
-    return { position, opacity };
-  });
-}
-
-/**
  * Returns a speed multiplier based on biome type.
  * Grassland is faster (1.2x), mountain/desert biomes are slower (0.75x),
  * and all others (including ocean) are normal (1.0x).

@@ -1,17 +1,12 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   claimWorldmapInteractionOwner,
   getWorldmapInteractionOwnerInstanceId,
   isWorldmapInteractionOwner,
   releaseWorldmapInteractionOwner,
-  resetWorldmapInteractionOwnerForTests,
 } from "./worldmap-interaction-owner";
 
 describe("worldmap interaction owner", () => {
-  beforeEach(() => {
-    resetWorldmapInteractionOwnerForTests();
-  });
-
   it("tracks the most recently claimed owner instance", () => {
     claimWorldmapInteractionOwner(1);
     claimWorldmapInteractionOwner(3);

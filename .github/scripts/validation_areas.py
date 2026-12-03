@@ -274,6 +274,7 @@ AREAS = {
         # The export regression loads the serving client's actual build configuration.
         "apps/game/vite.config.ts",
         "apps/game/build/retired-env.ts",
+        "apps/game/build/stale-packages.ts",
         "apps/game/build/pwa-assets.mjs",
         "apps/game/build/pwa-release.ts",
         "apps/game/build/hashed-models.ts",

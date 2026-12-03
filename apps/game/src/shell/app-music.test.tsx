@@ -9,7 +9,6 @@ import { setAppMusic, useAppMusic } from "./app-music";
 const Shown = () => <p>{useAppMusic() ? "on" : "off"}</p>;
 
 const mount = async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);

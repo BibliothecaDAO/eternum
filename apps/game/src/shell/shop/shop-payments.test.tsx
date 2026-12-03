@@ -165,7 +165,6 @@ const parseLegacySolanaTx = (bytes: Uint8Array) => {
 const unmounts: (() => Promise<void>)[] = [];
 
 const render = async (node: ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

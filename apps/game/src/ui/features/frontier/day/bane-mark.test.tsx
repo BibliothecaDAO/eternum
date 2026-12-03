@@ -21,7 +21,6 @@ vi.mock("./bane-face", async (original) => ({
   useBaneToday: () => day.today,
 }));
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 let root: Root | undefined;
 let host: HTMLDivElement;
 afterEach(() => {

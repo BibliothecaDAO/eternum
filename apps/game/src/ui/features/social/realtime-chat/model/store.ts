@@ -459,10 +459,6 @@ export const useRealtimeChatStore = create<RealtimeChatStore>((set, get) => ({
       set({ rooms: [...rooms] });
       get().client?.setRooms(rooms);
     },
-    reopenRoom: (zoneId) => {
-      set((state) => ({ leftZoneIds: state.leftZoneIds.filter((id) => id !== zoneId) }));
-      get().client?.reopenZone(zoneId);
-    },
     refuseInRoom: (zoneId, code) => {
       const zone = get().worldZones[zoneId];
       // The room answers in order: the refused message is the oldest still being sent there.

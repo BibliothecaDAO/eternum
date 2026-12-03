@@ -11,7 +11,6 @@ import { StyleSheetLab } from "./style-sheet-lab";
 vi.mock("@/ui/features/world/hud/holdings", () => ({ HoldingsList: () => null, useHoldings: () => [] }));
 
 it("focuses Cancel in the mounted style sheet confirm example", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

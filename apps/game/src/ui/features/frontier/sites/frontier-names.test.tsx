@@ -15,7 +15,6 @@ import { campBeside, SITE, SITE_TILE } from "./site-fixture";
 
 /** Inspect visible words and accessible labels, not contract keys or artwork URLs. */
 const publicText = (view: ReactNode) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

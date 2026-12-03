@@ -17,7 +17,6 @@ const draw = (building: string, onDestroy: () => void, busy = false) =>
   act(() => root.render(<DestroyBuildingButton key={building} busy={busy} onDestroy={onDestroy} />));
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   host = document.createElement("div");
   root = createRoot(host);
 });

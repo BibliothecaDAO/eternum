@@ -7,6 +7,7 @@ import { divideByPrecision } from "../utils/utils";
 import { siteKindOf } from "../utils/expeditions";
 import type {
   BattleEventSystemUpdate,
+  BattleTroops,
   BuildingSystemUpdate,
   ExplorerRewardSystemUpdate,
   SitePayoutSystemUpdate,
@@ -147,9 +148,8 @@ export class WorldUpdateListener {
               defenderId,
               attackerOwner,
               defenderOwner,
-              attackerFell: fellWithNoTroopsLeft(battle.attacker),
-              attackerTookLosses: tookLosses(battle.attacker),
-              defenderFell: fellWithNoTroopsLeft(battle.defender),
+              attacker: troopsOf(battle.attacker),
+              defender: troopsOf(battle.defender),
               maxReward,
               timestamp: integer(battle.timestamp),
             },
@@ -159,16 +159,10 @@ export class WorldUpdateListener {
   }
 }
 
-const fellWithNoTroopsLeft = (side: unknown): boolean => {
-  const after = fields(side)?.after;
-  if (after === undefined) throw new Error("Malformed battle side");
-  return BigInt(String(after)) === 0n;
-};
-
-const tookLosses = (side: unknown): boolean => {
+const troopsOf = (side: unknown): BattleTroops => {
   const troops = fields(side);
   if (troops?.before === undefined || troops.after === undefined) throw new Error("Malformed battle side");
-  return BigInt(String(troops.after)) < BigInt(String(troops.before));
+  return { before: Number(BigInt(String(troops.before))), after: Number(BigInt(String(troops.after))) };
 };
 
 /** The transaction that emitted an event: what ties a payout to its battle on the wire. */

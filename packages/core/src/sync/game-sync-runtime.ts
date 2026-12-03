@@ -195,6 +195,10 @@ export class GameSyncRuntime {
     return this.confirmedHead.promise;
   }
 
+  public untilStoreWritten(): Promise<void> {
+    return this.ingestQueue?.drain() ?? Promise.resolve();
+  }
+
   public installWorldSpatialProjection(projection: WorldSpatialProjection): void {
     this.disposeWorldSpatialProjection();
     try {

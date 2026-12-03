@@ -30,7 +30,6 @@ afterEach(() => {
 });
 
 it("keeps drawing Balances as the player's holdings go from none to one and back", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   // The holdings' owner names: no profiles chosen, read by their chain name.
   vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ profiles: {} })));
   const store = installFixtureGame();

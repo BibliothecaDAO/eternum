@@ -28,7 +28,6 @@ const mount = async (node: React.ReactNode) => {
 const streamedTracks = () => streamMusic.mock.calls.map(([trackId]) => trackId);
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   streamMusic.mockClear();
 });
 

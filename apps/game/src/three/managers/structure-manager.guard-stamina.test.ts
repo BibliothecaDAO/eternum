@@ -330,20 +330,20 @@ describe("Frontier camp and supply post models", () => {
     const expectedIndex = ruinVariantModelIndex(ruinVariantForHex(0, 0));
     const mount = vi.fn();
     const unmount = vi.fn();
-    const triggerCombat = vi.fn();
+    const fighter = vi.fn();
     const manager = Object.assign(bindManager(new Map([[StructureType.Ruin, new Map([[expectedIndex, ruinModel]])]])), {
       shouldDiscardVisibleStructurePass: () => false,
       hasCosmeticSkin: () => false,
       beastLayerOf: () => 0,
       applyPendingModelBounds: vi.fn(),
       finalizeVisibleStructurePass: vi.fn(),
-      riggedBeasts: { mount, unmount, triggerCombat },
+      riggedBeasts: { mount, unmount, fighter },
     }) as unknown as {
       commitVisibleStructureDiff(
         snapshot: Record<string, never>,
         diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
       ): boolean;
-      triggerBeastCombat(entityId: number, options: { targetPosition: Vector3; defeated: boolean }): void;
+      combatFighter(entityId: number, foe: Vector3, fallsInFight: boolean): unknown;
     };
 
     const guardedWyvern = {
@@ -361,12 +361,12 @@ describe("Frontier camp and supply post models", () => {
     };
 
     manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [], entering: [guardedWyvern] });
-    manager.triggerBeastCombat(SITE, { targetPosition: new Vector3(2, 0, 1), defeated: false });
+    manager.combatFighter(SITE, new Vector3(2, 0, 1), false);
     manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [guardedWyvern] });
 
     expect(unmount).not.toHaveBeenCalled();
     expect(mount).toHaveBeenCalledTimes(2);
-    expect(triggerCombat).toHaveBeenCalledWith(SITE, { targetPosition: new Vector3(2, 0, 1), defeated: false });
+    expect(fighter).toHaveBeenCalledWith(SITE, new Vector3(2, 0, 1), false);
 
     const clearedRuin = { ...guardedWyvern, frontierBeast: undefined };
     manager.commitVisibleStructureDiff({}, { visibleIds: [SITE], leaving: [SITE], entering: [clearedRuin] });
@@ -412,13 +412,13 @@ describe("Frontier camp and supply post models", () => {
       applyPendingModelBounds: vi.fn(),
       finalizeVisibleStructurePass: vi.fn(),
       isChunkVisible: () => false,
-      riggedBeasts: { mount: riggedMount, unmount: vi.fn(), triggerCombat: () => false },
+      riggedBeasts: { mount: riggedMount, unmount: vi.fn(), fighter: () => undefined },
     }) as unknown as {
       commitVisibleStructureDiff(
         snapshot: Record<string, never>,
         diff: { visibleIds: number[]; leaving: number[]; entering: unknown[] },
       ): boolean;
-      triggerBeastCombat(entityId: number, options: { targetPosition: Vector3; defeated: boolean }): void;
+      combatFighter(entityId: number, foe: Vector3, fallsInFight: boolean): unknown;
       updateAnimations(deltaTime: number, visibility?: unknown, animationsPaused?: boolean): void;
     };
 
@@ -472,7 +472,7 @@ describe("Frontier camp and supply post models", () => {
     expect(riggedMount).toHaveBeenCalledWith(SITE + 1, expect.objectContaining({ rotationY: 0 }));
 
     const beastPos = new Vector3().setFromMatrixPosition(ettinModel.matrices[0]!);
-    manager.triggerBeastCombat(SITE, { targetPosition: attackerPos, defeated: false });
+    manager.combatFighter(SITE, attackerPos, false);
 
     const expectedYaw = worldYawBetween(beastPos, attackerPos);
     expect(yawOf(ettinModel.matrices.at(-1)!)).toBeCloseTo(expectedYaw, 3);
@@ -586,7 +586,7 @@ describe("Frontier camp and supply post models", () => {
           forEachMountedEntityId: (cb: (entityId: number) => void) => mountedBeasts.forEach(cb),
           mount,
           unmount,
-          triggerCombat: vi.fn(),
+          fighter: vi.fn(),
         },
       },
     );

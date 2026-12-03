@@ -30,7 +30,6 @@ const Listed = () => {
 };
 
 it("keeps waiting for a Fragments gift's code while the list holds only a code bought with money in that game", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const bought = code("bought:0x1:7:11", "BUYS2345");
   const fragmentsGift = code(fragmentGiftEventId("0x1", 7, "1"), "FRAG2345");
   const list = vi
@@ -53,7 +52,6 @@ it("keeps waiting for a Fragments gift's code while the list holds only a code b
 });
 
 it("stops asking after ten tries for a code not minted yet, and lists it the next time the shop opens", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   const list = vi.spyOn(identityClient, "giftedSealCodes").mockResolvedValue({ gifts: [] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

@@ -11,7 +11,6 @@ import { RESEARCH_TREE } from "@/ui/design-system/kit/words";
 import { readPickEffectBase } from "../pick-effect-text";
 
 it("draws every Oath socket of an army: its Oaths as icons, each open one explaining how to earn one, the rest locked", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const store = transferArmies();
   const progress = store.require("ArmyProgress", { game_id: 1, explorer_id: 201 });
   const sworn = (1 << (nativeOathConstants.DETECTION - 1)) | (1 << (nativeOathConstants.POWER - 1));

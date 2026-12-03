@@ -35,7 +35,6 @@ afterEach(async () => {
 });
 
 const open = async (path: string) => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   setViewportWidth(1440);
   vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });

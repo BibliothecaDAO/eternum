@@ -53,7 +53,6 @@ afterEach(() => {
 });
 
 it("keeps the visible army bar and movement gate fixed while local time passes, and moves both at the chain's newest head", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(configManager, "getTick").mockImplementation((id) => (id === TickIds.Default ? 1 : 60));
   vi.spyOn(configManager, "getTroopStaminaRules").mockReturnValue({
     stamina_gain_per_tick: 30,
@@ -118,7 +117,6 @@ it("keeps the visible army bar and movement gate fixed while local time passes, 
 
 describe("disbanding an army", () => {
   const mount = (mode: string) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     fixture.mode = mode;
     fixture.troops = null;
     deleteExplorerArmy.mockClear();
@@ -167,7 +165,6 @@ describe("disbanding an army", () => {
 });
 
 it("closes the sheet and asks the map to frame and select the army, as Next up's Select the army does", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState({}, "", "/g/0xa1/1/map");
   fixture.troops = null;
   takeArmySelectRequest();

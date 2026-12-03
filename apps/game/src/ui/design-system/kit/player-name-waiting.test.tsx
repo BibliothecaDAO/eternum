@@ -19,7 +19,6 @@ vi.stubGlobal(
 );
 
 it("shows that a player's name is on its way, never the address's stand-in, until identity answers (qa-app-1 P3-4)", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
@@ -43,7 +42,6 @@ it("shows that a player's name is on its way, never the address's stand-in, unti
 });
 
 it("says a player's name is unavailable when identity's ask fails, never the stand-in", async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
   const container = document.createElement("div");
   document.body.append(container);

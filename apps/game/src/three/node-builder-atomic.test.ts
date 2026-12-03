@@ -1,4 +1,4 @@
-import NodeBuilder from "three/src/nodes/core/NodeBuilder.js";
+import * as webgpu from "three/webgpu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Three's public types omit its internal build API. Exercise the installed, patched implementation.
@@ -8,7 +8,9 @@ interface BuildProbe {
   buildUpdateNodes(): void;
   buildAsync(): Promise<BuildProbe>;
 }
-const ProbeBuilder = NodeBuilder as unknown as new (object: null, renderer: object, parser: null) => BuildProbe;
+const ProbeBuilder = (
+  webgpu as unknown as { NodeBuilder: new (object: null, renderer: object, parser: null) => BuildProbe }
+).NodeBuilder;
 
 describe("WebGPU shader build boundary", () => {
   afterEach(() => vi.unstubAllGlobals());

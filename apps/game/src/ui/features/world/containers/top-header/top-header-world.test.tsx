@@ -42,7 +42,6 @@ const started: (() => void)[] = [];
 const visitedStream = vi.fn();
 
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.spyOn(configManager, "getMapCenter").mockReturnValue(0);
   vi.spyOn(configManager, "getActiveGameId").mockReturnValue(1);
   useAccountStore.setState({ account: { address: "0x111" } as never });

@@ -41,7 +41,6 @@ const CAMP: SiteClear = {
 };
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.useFakeTimers();
   plays.length = 0;
   flights.length = 0;
