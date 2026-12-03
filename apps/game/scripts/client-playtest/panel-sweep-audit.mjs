@@ -43,7 +43,7 @@ const CONTROL_SELECTOR = [
   '[role="menuitem"]',
   '[role="slider"]',
   "[data-oath-slots]",
-  "[data-use-stamina-refill]",
+  "[data-held-item]",
   ".ui-window__foot > *",
   ".ui-actions > *",
   ".ui-foot > *",
@@ -152,11 +152,11 @@ export function buildPanelAuditExpression(selector) {
       if (!isShown(element)) return false;
       if (element.closest(${JSON.stringify(IGNORED_OVERFLOW_SELECTOR)})) return false;
       const isInteractiveLeaf = element.matches(
-        'button, a[href], input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="slider"], [data-oath-slots], [data-use-stamina-refill]'
+        'button, a[href], input, select, textarea, [role="button"], [role="tab"], [role="menuitem"], [role="slider"], [data-oath-slots], [data-held-item]'
       );
       if (!isInteractiveLeaf) {
         const hasInteractiveChild = Boolean(
-          element.querySelector('button, a[href], input, select, textarea, [role="button"], [role="tab"], [data-oath-slots], [data-use-stamina-refill]')
+          element.querySelector('button, a[href], input, select, textarea, [role="button"], [role="tab"], [data-oath-slots], [data-held-item]')
         );
         if (hasInteractiveChild) return false;
       }

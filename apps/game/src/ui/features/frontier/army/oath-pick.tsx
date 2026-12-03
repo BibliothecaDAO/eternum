@@ -70,7 +70,7 @@ export function FrontierOathPick({ realm }: { realm: NativeRows["Structure"] | n
     <WaitingOathPick
       army={army}
       fragments={rerollAllowed ? fragments : null}
-      rerollsHeld={rerollAllowed ? rerollsHeld : 0}
+      rerollsHeld={rerollAllowed ? (rerollsHeld ?? 0) : 0}
     />
   );
 }

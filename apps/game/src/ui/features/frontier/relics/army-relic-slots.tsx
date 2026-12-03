@@ -11,23 +11,14 @@ import { useCurrentBlockTimestamp } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useStreamedStoryEvents } from "@/hooks/store/use-story-events-store";
-import { RELIC_KINDS, relicMeaning, shopItemMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
+import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudTier } from "@/ui/design-system/kit/hud-elements";
 import { type Rank, RELIC_WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 
 import { usePickEffectBase } from "../pick-effect-text";
-import { useFragmentCommandEnabled } from "../value/fragments";
-import { useAccountItemCount } from "../value/shop-items";
-import {
-  ARMY_RELIC_MODELS,
-  canFillArmyRelics,
-  emptyRelicSlotCount,
-  hasArmyRelics,
-  readArmyRelics,
-  type ArmyRelicSlot,
-} from "./army-relics";
+import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, type ArmyRelicSlot } from "./army-relics";
 import { relicCompactStat, relicDuration, relicEffect, relicName, relicSeconds } from "./relic-catalog";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -48,23 +39,12 @@ const MERGE_BEAT_2_MS = 350;
 const MERGE_BEAT_3_MS = 800;
 const MOMENT_DURATION_MS = 4_500;
 
-export const ArmyRelicSlots = ({
-  explorerId,
-  ethereal,
-  readOnly = false,
-}: {
-  explorerId: number;
-  ethereal?: number;
-  readOnly?: boolean;
-}) => {
+export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: number; readOnly?: boolean }) => {
   const { setup, account } = useGame();
   const now = useCurrentBlockTimestamp();
   useNativeRevision(ARMY_RELIC_MODELS);
-  const canUseItem = useFragmentCommandEnabled("UseItem");
-  const fillRelicsHeld = useAccountItemCount("FillRelics");
   const pickBase = usePickEffectBase(explorerId)();
   const switching = useInFlight("army", explorerId) !== undefined;
-  const filling = useInFlight("relics", explorerId) !== undefined;
   const gameId = configManager.getActiveGameId();
   const relics = readArmyRelics(setup.store, gameId, explorerId, now);
   const rules = setup.store.get("SliceRules", { game_id: gameId });
@@ -82,9 +62,6 @@ export const ArmyRelicSlots = ({
 
   const hasAnyRelics = hasArmyRelics(relics);
   if (readOnly && !hasAnyRelics) return null;
-
-  const emptySlotCount = emptyRelicSlotCount(relics);
-  const canFillRelics = !readOnly && canFillArmyRelics(relics, canUseItem, ethereal, fillRelicsHeld);
 
   const fallbackKind =
     relics.byKind.find((slot) => slot.carriedRank > 0)?.kind ??
@@ -106,17 +83,6 @@ export const ArmyRelicSlots = ({
       .then(playOnApplied("relic.chest"))
       .catch((error: unknown) => toast.failed(error, "Could not use the relic."));
   };
-
-  const fillEmptySlots = () =>
-    sendOnce("relics", explorerId, true, () =>
-      setup.systemCalls.use_item({
-        signer: account.account as unknown as Account,
-        itemKind: "FillRelics",
-        explorerId,
-      }),
-    )
-      .then(playOnApplied("relic.chest"))
-      .catch((error: unknown) => toast.failed(error, RELIC_WORDS.fillFailed));
 
   return (
     <section className="relic-dock" aria-label={RELIC_WORDS.title} data-army-relics>
@@ -141,21 +107,6 @@ export const ArmyRelicSlots = ({
           />
         ))}
       </div>
-      {canFillRelics && (
-        <div className="relic-dock__fill">
-          <HudButton
-            kind="primary"
-            size="sm"
-            icon={shopItemMeaning("FillRelics")}
-            data-use-fill-relics=""
-            disabled={switching || filling}
-            busy={filling ? RELIC_WORDS.filling : undefined}
-            onClick={fillEmptySlots}
-          >
-            {RELIC_WORDS.fillEmpty(emptySlotCount, fillRelicsHeld)}
-          </HudButton>
-        </div>
-      )}
       {!readOnly && moment && (
         <RelicCollectMoment
           moment={moment}

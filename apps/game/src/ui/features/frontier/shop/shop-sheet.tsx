@@ -1,6 +1,6 @@
 import "./shop-sheet.css";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "starknet";
@@ -435,6 +435,10 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
     </form>
   );
 };
+
+export const ShopOpener = createContext<(() => void) | null>(null);
+
+export const useShopOpener = () => useContext(ShopOpener);
 
 export const useReturnToShop = (openShop: () => void) => {
   const { pathname, search, hash } = useLocation();

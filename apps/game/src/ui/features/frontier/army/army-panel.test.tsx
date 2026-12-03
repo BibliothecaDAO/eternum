@@ -152,7 +152,7 @@ it("keeps Full in on its own row below stamina and renders the portrait combat m
           secondsToFull: partialSeconds,
         }}
         refill={
-          <button type="button" data-use-stamina-refill="">
+          <button type="button" data-held-item="StaminaRefill" data-held-item-press="use">
             Refill
           </button>
         }
@@ -160,6 +160,6 @@ it("keeps Full in on its own row below stamina and renders the portrait combat m
     ),
   );
   const row = host.querySelector(".army-detail__row")!;
-  expect(row.querySelector("[data-use-stamina-refill]")).not.toBeNull();
+  expect(row.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).not.toBeNull();
   expect(row.querySelector(".army-detail__full")?.textContent).toBe(`${FULL_IN} ${formatDuration(partialSeconds)}`);
 });

@@ -154,11 +154,11 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(sheet.querySelectorAll("[data-oath-slots] [data-open]")).toHaveLength(1);
     expect(sheet.querySelector("[data-oath-effects]")?.textContent).toContain(PICK_EFFECT_WORDS.battleDamageDealt);
     expect(sheet.querySelector("[data-army-relics]")).not.toBeNull();
-    expect(sheet.querySelector("[data-use-fill-relics]")).toBeNull();
+    expect(sheet.querySelector("[data-held-item=FillRelics]")).toBeNull();
     expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(RELIC_WORDS.switchOn))).toBe(
       false,
     );
-    expect(sheet.querySelector("[data-use-stamina-refill]")).toBeNull();
+    expect(sheet.querySelector("[data-held-item=StaminaRefill]")).toBeNull();
     expect(sheet.querySelector('button[aria-label="Delete"]')).toBeNull();
     expect(sheet.querySelector(".ui-window__foot")!.childNodes).toHaveLength(0);
     expect([...sheet.querySelectorAll("button")].some((b) => b.textContent?.includes(ATTACK))).toBe(false);
@@ -228,7 +228,7 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(host.querySelector("[data-kit-sheet] [data-fight-outcome]")?.textContent).toBe(FIGHT_WORDS.armyHolds);
     const attackBtn = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(ATTACK))!;
     expect(attackBtn.disabled).toBe(false);
-    expect(host.querySelector("[data-use-stamina-refill]")).toBeNull();
+    expect(host.querySelector("[data-held-item=StaminaRefill][data-held-item-press=use]")).toBeNull();
     expect(host.querySelector('button[aria-label="Delete"]')).toBeNull();
     await act(async () => attackBtn.click());
     expect(attack).toHaveBeenCalledWith(
