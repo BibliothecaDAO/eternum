@@ -3,6 +3,7 @@ import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sheetsInHistory, sheetsSteppedBack } from "@/testing/sheet-history";
 
 import { ClockLine } from "./clock-line";
 import { DayDial } from "./day-dial";
@@ -29,10 +30,7 @@ beforeEach(() => {
 afterEach(async () => {
   act(() => root.unmount());
   host.remove();
-  // A sheet closed steps back off its history entry a moment later: that step lands here, not in the next test.
-  await vi.waitFor(() =>
-    expect((window.history.state as { kitSheets?: string[] } | null)?.kitSheets ?? []).toEqual([]),
-  );
+  await sheetsSteppedBack();
 });
 
 describe("the clock", () => {
@@ -230,7 +228,7 @@ describe("Sheet", () => {
     );
     act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
     expect(closeLower).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => expect((window.history.state as { kitSheets?: string[] }).kitSheets).toHaveLength(1));
+    await vi.waitFor(() => expect(sheetsInHistory()).toHaveLength(1));
   });
 
   const stacked = (withUpper: boolean) => (
@@ -250,7 +248,7 @@ describe("Sheet", () => {
     const page = { page: "under the sheets" };
     window.history.pushState(page, "");
     act(() => root.render(stacked(true)));
-    expect((window.history.state as { kitSheets?: string[] }).kitSheets).toHaveLength(2);
+    expect(sheetsInHistory()).toHaveLength(2);
     act(() => root.render(stacked(false)));
     act(() => root.render(null));
     await vi.waitFor(() => expect(window.history.state).toEqual(page));
@@ -341,7 +339,7 @@ describe("Sheet", () => {
     const onClose = vi.fn();
     renderSheet(onClose);
     // Its own entry, on top of the page's: the system back leaves that one where it was.
-    expect((window.history.state as { kitSheets?: string[] }).kitSheets).toHaveLength(1);
+    expect(sheetsInHistory()).toHaveLength(1);
     act(() => {
       window.history.replaceState(null, "");
       window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
