@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { Link, MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // The identity client binds fetch when its module loads; nothing in these tests reaches the network.
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
@@ -15,7 +15,7 @@ vi.mock("@/runtime/distribution-channel", () => ({
   opensThirdPartySignIn: () => app.channel !== "app-store",
 }));
 
-import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySession, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { pageNavigation } from "@/utils/page-navigation";
 import { setViewportWidth } from "../frame/test-viewport";
 import { useRequestSignIn, useConnectStore } from "./connect";
@@ -112,6 +112,19 @@ const mount = async (path: string, next?: string, bar = false, page?: ReactNode)
 /** The identity Worker's answer to a sent code: when it stops working, seconds from now. */
 const sentCode = (seconds: number) => ({ success: true as const, expires_at: Date.now() / 1000 + seconds });
 
+const FirstSessionLoad = () => {
+  useIdentitySession();
+  return null;
+};
+
+beforeAll(async () => {
+  const read = vi.spyOn(identityClient, "getSession").mockResolvedValue(null);
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(<FirstSessionLoad />));
+  await act(async () => root.unmount());
+  read.mockRestore();
+});
+
 let answers = accountAnswers();
 beforeEach(() => {
   answers = accountAnswers();
@@ -135,10 +148,7 @@ describe("Connect", () => {
     // An email sign-up is suggested no name (the identity service suggests only a Discord name).
     vi.spyOn(identityClient, "signInWithCode").mockResolvedValue(sessionOf({ suggestedName: null }));
     const save = vi.spyOn(identityClient, "updateUser").mockResolvedValue();
-    // The app's one first session load finds nobody; the refresh after the name is saved finds the named player.
-    vi.spyOn(identityClient, "getSession")
-      .mockResolvedValueOnce(null)
-      .mockResolvedValue(sessionOf({ name: "Ysolde", image: "04", address: null }));
+    vi.spyOn(identityClient, "getSession").mockResolvedValue(sessionOf({ name: "Ysolde", image: "04", address: null }));
     const ui = await mount("/", NEXT);
     try {
       expect(ui.window()).toBeNull();
@@ -1045,7 +1055,8 @@ describe("Connect with Discord on a phone", () => {
   });
 
   it("opens Connect immediately on an explicit request while session is unsettled, while holding background OAuth resume until settled", async () => {
-    vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise(() => {}));
+    let answerRead: (session: Session | null) => void = () => {};
+    vi.spyOn(identityClient, "getSession").mockImplementation(() => new Promise((resolve) => (answerRead = resolve)));
     vi.spyOn(identityClient, "availableSignInProviders").mockResolvedValue(["discord"]);
     useIdentitySessionStore.setState({ status: "loading", session: null });
     rememberSocialStart("discord", NEXT);
@@ -1063,6 +1074,7 @@ describe("Connect with Discord on a phone", () => {
       });
       expect(ui.window()?.getAttribute("aria-label")).toBe("Discord");
     } finally {
+      answerRead(null);
       await ui.unmount();
     }
   });

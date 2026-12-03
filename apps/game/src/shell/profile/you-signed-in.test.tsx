@@ -52,10 +52,9 @@ const TrackLocation = () => {
   return null;
 };
 
-let unmount: (() => Promise<void>) | null = null;
+const mounted: (() => Promise<void>)[] = [];
 afterEach(async () => {
-  await unmount?.();
-  unmount = null;
+  for (const unmount of mounted.splice(0)) await unmount();
   signedIn.games = [];
   vi.restoreAllMocks();
 });
@@ -80,10 +79,10 @@ const open = async (path: string, width: number) => {
       </QueryClientProvider>,
     ),
   );
-  unmount = async () => {
+  mounted.push(async () => {
     await act(async () => root.unmount());
     container.remove();
-  };
+  });
   return container.querySelector('[data-band="body"]')!;
 };
 

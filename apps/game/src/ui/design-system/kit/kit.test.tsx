@@ -29,7 +29,9 @@ afterEach(async () => {
   act(() => root.unmount());
   host.remove();
   // A sheet closed steps back off its history entry a moment later: that step lands here, not in the next test.
-  await new Promise((settled) => setTimeout(settled, 20));
+  await vi.waitFor(() =>
+    expect((window.history.state as { kitSheets?: string[] } | null)?.kitSheets ?? []).toEqual([]),
+  );
 });
 
 describe("the clock", () => {
@@ -271,6 +273,7 @@ describe("a Sheet closed in the tick it opened", () => {
     back.mockRestore();
     vi.useRealTimers();
     window.history.replaceState(null, "");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
   });
 });
 

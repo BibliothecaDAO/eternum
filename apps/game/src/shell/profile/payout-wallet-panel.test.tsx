@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 
@@ -38,15 +38,25 @@ vi.mock("@/ui/modules/identity/passkey", () => ({
   PasskeyUnavailableError: class PasskeyUnavailableError extends Error {},
 }));
 
-import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { IdentityRequestError } from "@realms-world/identity";
-
-import { PayoutWalletPanel } from "./payout-wallet-panel";
-import { noteDefaultWallet } from "@/hooks/context/default-wallet";
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { SEASON_REWARD_WORDS, SHOP_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
 import { formatDate, formatDuration, formatExact } from "@bibliothecadao/types";
 import { shortAddress } from "@/ui/design-system/kit/address";
+
+let identityClient: typeof import("@/hooks/context/identity-session").identityClient;
+let useIdentitySessionStore: typeof import("@/hooks/context/identity-session").useIdentitySessionStore;
+let noteDefaultWallet: typeof import("@/hooks/context/default-wallet").noteDefaultWallet;
+let IdentityRequestError: typeof import("@realms-world/identity").IdentityRequestError;
+let PayoutWalletPanel: typeof import("./payout-wallet-panel").PayoutWalletPanel;
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ identityClient, useIdentitySessionStore } = await import("@/hooks/context/identity-session"));
+  ({ noteDefaultWallet } = await import("@/hooks/context/default-wallet"));
+  ({ IdentityRequestError } = await import("@realms-world/identity"));
+  ({ PayoutWalletPanel } = await import("./payout-wallet-panel"));
+  vi.spyOn(identityClient, "getSession").mockImplementation(async () => useIdentitySessionStore.getState().session);
+});
 
 const mounted: (() => Promise<void>)[] = [];
 

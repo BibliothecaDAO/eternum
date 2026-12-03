@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const importDevMode = async () => {
   vi.resetModules();
@@ -11,6 +11,8 @@ describe("developer mode", () => {
   beforeEach(() => {
     window.history.replaceState({}, "", "/");
     window.localStorage.clear();
+  });
+  afterEach(() => {
     vi.unstubAllEnvs();
   });
 

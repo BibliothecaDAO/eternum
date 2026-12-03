@@ -110,6 +110,9 @@ const { ArmyDock } = await import("../hud/army-dock");
 let host: HTMLDivElement;
 let root: Root;
 
+const selectArmy = (selectedEntityId: number | null) =>
+  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId } }));
+
 beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
@@ -119,7 +122,9 @@ beforeEach(() => {
   game.refillsHeld = 0;
   game.learned = 0n;
   game.staminaKnown = true;
-  game.progress.oath_slots = 1;
+  game.ethereal = undefined;
+  Object.assign(game.progress, { oath_slots: 1, oaths: 0, oath_pick: 0 });
+  selectArmy(null);
   army.troopsFact = { category: "Knight" };
 });
 
@@ -142,7 +147,7 @@ it("opens the army's panel from its row on a desktop, through its existing selec
 });
 
 it("keeps Delete as a trash at the foot's bottom right, asking before it deletes, and offers no Reinforce", () => {
-  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } }));
+  selectArmy(12);
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
   const trash = host.querySelector<HTMLButtonElement>('.ui-window__foot button[aria-label="Delete"]');
   expect(trash?.nextElementSibling).toBeNull();
@@ -156,7 +161,7 @@ it("keeps Delete as a trash at the foot's bottom right, asking before it deletes
 
 it("spells what each sworn Oath grants in the panel, no hover needed", async () => {
   const { nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
-  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } }));
+  selectArmy(12);
   game.progress.oath_slots = 2;
   game.progress.oaths = (1 << (oaths.POWER - 1)) | (1 << (oaths.GIANTS - 1));
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
@@ -167,13 +172,12 @@ it("spells what each sworn Oath grants in the panel, no hover needed", async () 
     ["Giants", `-${oaths.GIANTS_REDUCTION_PERCENT}%`, PICK_EFFECT_WORDS.battleDamageTaken],
     ["Power", `+${oaths.POWER_DAMAGE_PERCENT}%`, PICK_EFFECT_WORDS.battleDamageDealt],
   ]);
-  game.progress.oaths = 0;
 });
 
 vi.mock("../relics/army-relic-slots", () => ({ ArmyRelicSlots: () => null }));
 
 it("shows the army's captured Oath capacity rather than later home research", () => {
-  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } }));
+  selectArmy(12);
   game.learned = 3n << 30n;
   game.progress.oath_slots = 2;
   act(() => root.render(<FrontierArmy realm={{ game_id: 1 } as never} onClose={vi.fn()} />));
@@ -187,7 +191,7 @@ it("shows the army's captured Oath capacity rather than later home research", ()
 });
 
 it("keeps Oath sockets on their own body row above the footer, places Refill in the stamina header when held, and hides it when none are held", () => {
-  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } }));
+  selectArmy(12);
   game.fragments = 0;
   game.refillsHeld = 0;
   game.progress.oath_slots = 5;
@@ -206,6 +210,7 @@ it("keeps Oath sockets on their own body row above the footer, places Refill in 
 it("draws each offered Oath with its Order crest, effect line and the army's slot in the head, without job colours", async () => {
   const { FrontierOathPick } = await import("./oath-pick");
   const { nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
+  selectArmy(12);
   game.progress.oath_slots = 2;
   game.progress.oaths = 1 << (oaths.GIANTS - 1);
   game.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
@@ -224,10 +229,10 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
   game.progress.oath_slots = 1;
   game.progress.oaths = 0;
   game.progress.oath_pick = oaths.POWER - 1 + ((oaths.FOX - 1) << 4) + ((oaths.RAGE - 1) << 8);
-  useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: null } }));
+  selectArmy(null);
   act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
   expect(host.querySelector("[data-oath-pick]")).toBeNull();
-  act(() => useUIStore.setState((state) => ({ entityActions: { ...state.entityActions, selectedEntityId: 12 } })));
+  act(() => selectArmy(12));
   expect(host.querySelectorAll("[data-oath-id]")).toHaveLength(3);
   expect(host.querySelector('button[aria-label="Close"]')).toBeNull();
   act(() => {
@@ -246,6 +251,7 @@ it("opens the earned pick once its army is picked and keeps it through Escape an
 it("opens an earned pick before the army's stamina is known, with cards and Discard immediately answerable", async () => {
   const { FrontierOathPick } = await import("./oath-pick");
   const { nativeOathConstants: oaths } = await import("@bibliothecadao/eternum/game-client");
+  selectArmy(12);
   game.staminaKnown = false;
   game.progress.oath_slots = 1;
   game.progress.oaths = 0;
@@ -287,6 +293,7 @@ it("redraws the card at its place for its Fragments, once a pick, never short of
     game.ethereal = ethereal;
     act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
   };
+  selectArmy(12);
   game.staminaKnown = true;
   game.progress.oath_slots = 1;
   game.progress.oaths = 0;

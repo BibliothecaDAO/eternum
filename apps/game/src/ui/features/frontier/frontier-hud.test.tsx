@@ -68,6 +68,20 @@ const { configManager, getStructureName, Position, readExpeditionRules, setBlock
   await import("@bibliothecadao/eternum");
 const { GameProvider } = await import("@/hooks/context/game-context");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
+const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
+const pinChainTicks = (seconds: number) =>
+  useBlockTimestampStore.setState(
+    Object.defineProperties(
+      {},
+      {
+        ...Object.getOwnPropertyDescriptors(useBlockTimestampStore.getInitialState()),
+        currentBlockTimestamp: { value: seconds, enumerable: true },
+        currentDefaultTick: { value: seconds, enumerable: true },
+        currentArmiesTick: { value: seconds, enumerable: true },
+      },
+    ) as ReturnType<typeof useBlockTimestampStore.getInitialState>,
+    true,
+  );
 const { wire: wireFact } = await import("@/testing/frontier/facts");
 const { raceRules, raceScenario } = await import("@/testing/frontier/race-scenario");
 const { useRealtimeChatStore } = await import("@/ui/features/social/realtime-chat/model/store");
@@ -116,6 +130,8 @@ beforeEach(async () => {
     "fetch",
     vi.fn(async () => new Response(JSON.stringify({ blocked: [], version: 0 }), { status: 200 })),
   );
+  viewport.set(1440);
+  setBlockTimestampSource(() => 350);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -124,6 +140,8 @@ beforeEach(async () => {
 afterEach(async () => {
   act(() => root.unmount());
   host.remove();
+  setBlockTimestampSource(null);
+  useBlockTimestampStore.setState(useBlockTimestampStore.getInitialState(), true);
   // A frame closed steps back off its history entry a moment later: that step lands here, not in the next test's route.
   await historySettles();
 });
@@ -720,6 +738,7 @@ it.each([
       }
       expect(opened).toEqual({ icon: true, words: true });
     } finally {
+      await historySettles();
       window.history.replaceState(null, "", route);
     }
   },
@@ -1401,7 +1420,6 @@ it.each([
 ] as const)(
   "keeps the active tutorial visible on %s (%i px) across view switches and army selection, confirms completion, and persists across reload",
   async (layout, width) => {
-    const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
     const { OPENING_WORDS } = await import("@/ui/design-system/kit/words");
     const { useOpeningStore } = await import("./opening/opening-store");
     const { entityHomeNamespace, expeditionRealmSite, setBuildingCount } = await import("@bibliothecadao/eternum");
@@ -1410,12 +1428,7 @@ it.each([
     const { default: rowFixture } =
       await import("../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json");
     const [packed1, packed2, packed3] = setBuildingCount(BuildingType.ResourceKnightT1, [0n, 0n, 0n], 1);
-    const previousTicks = {
-      currentBlockTimestamp: useBlockTimestampStore.getState().currentBlockTimestamp,
-      currentDefaultTick: useBlockTimestampStore.getState().currentDefaultTick,
-      currentArmiesTick: useBlockTimestampStore.getState().currentArmiesTick,
-    };
-    useBlockTimestampStore.setState({ currentBlockTimestamp: 350, currentDefaultTick: 350, currentArmiesTick: 350 });
+    pinChainTicks(350);
 
     const route = window.location.pathname + window.location.search;
     viewport.set(width);
@@ -1638,7 +1651,6 @@ it.each([
       await mountTutorialHud(false);
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
-      useBlockTimestampStore.setState(previousTicks);
       localStorage.clear();
       window.history.replaceState(null, "", route);
       window.dispatchEvent(new Event("urlChanged"));
@@ -1648,16 +1660,10 @@ it.each([
 
 it("shows the day-end tutorial once in the last hour with own Aspect and reads non-zero Barracks output on a fresh realm", async () => {
   const { formatRate } = await import("@bibliothecadao/types");
-  const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
   const { OPENING_WORDS } = await import("@/ui/design-system/kit/words");
   const { buildingOutput } = await import("@/ui/shared/lib/building-output");
   const { clearConfirmedTutorial, useOpeningStore } = await import("./opening/opening-store");
-  const previousTicks = {
-    currentBlockTimestamp: useBlockTimestampStore.getState().currentBlockTimestamp,
-    currentDefaultTick: useBlockTimestampStore.getState().currentDefaultTick,
-    currentArmiesTick: useBlockTimestampStore.getState().currentArmiesTick,
-  };
-  useBlockTimestampStore.setState({ currentBlockTimestamp: 350, currentDefaultTick: 350, currentArmiesTick: 350 });
+  pinChainTicks(350);
 
   const route = window.location.pathname + window.location.search;
   viewport.set(390);
@@ -1773,7 +1779,6 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
     await mountWithDayUnit(100);
     expect(host.querySelector('[data-tutorial-dock="day-end"]')).toBeNull();
   } finally {
-    useBlockTimestampStore.setState(previousTicks);
     localStorage.clear();
     window.history.replaceState(null, "", route);
     window.dispatchEvent(new Event("urlChanged"));
@@ -1783,13 +1788,7 @@ it("shows the day-end tutorial once in the last hour with own Aspect and reads n
 it.each([1920, 390])(
   "opens the real Deep race scenario on the Deep lesson at %d px with Research still waiting on Essence, tells each line once, and stays clear after reload",
   async (width) => {
-    const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
     const { useOpeningStore } = await import("./opening/opening-store");
-    const previousTicks = {
-      currentBlockTimestamp: useBlockTimestampStore.getState().currentBlockTimestamp,
-      currentDefaultTick: useBlockTimestampStore.getState().currentDefaultTick,
-      currentArmiesTick: useBlockTimestampStore.getState().currentArmiesTick,
-    };
     const route = window.location.pathname + window.location.search;
     viewport.set(width);
     localStorage.clear();
@@ -1812,11 +1811,7 @@ it.each([1920, 390])(
       configManager.setActiveGame(1);
       configManager.setStore(scenario.store);
       setBlockTimestampSource(() => scenario.startsAt);
-      useBlockTimestampStore.setState({
-        currentBlockTimestamp: scenario.startsAt,
-        currentDefaultTick: scenario.startsAt,
-        currentArmiesTick: scenario.startsAt,
-      });
+      pinChainTicks(scenario.startsAt);
       useAccountStore.setState({ account: { address: scenario.player } as never });
       await act(async () => root.render(null));
       await act(async () =>
@@ -1867,7 +1862,6 @@ it.each([1920, 390])(
       await mountRace();
       expect(host.querySelector("[data-tutorial-dock]")).toBeNull();
     } finally {
-      useBlockTimestampStore.setState(previousTicks);
       localStorage.clear();
       window.history.replaceState(null, "", route);
       window.dispatchEvent(new Event("urlChanged"));
@@ -1876,10 +1870,8 @@ it.each([1920, 390])(
 );
 
 it("shows confirmed Season Glory inside the desktop Season button, with a live dot only while guarding a Glory site, and on a phone on the Season page its tab opens, not in the top bar", async () => {
-  const { useBlockTimestampStore } = await import("@/hooks/store/use-block-timestamp-store");
   const { deepSites, formatShort, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
-  const previousTicks = useBlockTimestampStore.getState();
   const route = window.location.pathname + window.location.search;
   const altarId = BigInt(800 + deepSites.find((site) => site.key === "altar")!.id);
   const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
@@ -1891,11 +1883,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
   setActiveGame({ chainId: "0x1ab9", gameId: 1, name: "0x1ab9" });
   configManager.setStore(scenario.store);
   setBlockTimestampSource(() => scenario.startsAt);
-  useBlockTimestampStore.setState({
-    currentBlockTimestamp: scenario.startsAt,
-    currentDefaultTick: scenario.startsAt,
-    currentArmiesTick: scenario.startsAt,
-  });
+  pinChainTicks(scenario.startsAt);
   useAccountStore.setState({ account: { address: scenario.player } as never });
 
   try {
@@ -1971,7 +1959,6 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
     expect(host.querySelector(`section[aria-label="${SEASON_BOARD_WORDS.phoneTitle}"]`)).not.toBeNull();
     expect(host.querySelector("[data-season-board] .ui-table-row[data-own] [data-glory]")?.textContent).toBe("1,250");
   } finally {
-    useBlockTimestampStore.setState(previousTicks);
     window.history.replaceState(null, "", route);
   }
 });

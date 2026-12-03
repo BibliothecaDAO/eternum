@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 
 import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -24,7 +24,7 @@ const opened = () => ({
   toward: useUIStore.getState().pendingMilitaryAction?.direction,
 });
 
-afterEach(() => {
+beforeEach(() => {
   usePopoverStore.getState().close();
   useUIStore.getState().setPendingMilitaryAction(null);
   useUIStore.getState().setLeftNavigationView(LeftView.None);
