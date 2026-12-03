@@ -45,15 +45,6 @@ interface RunManagerChunkUpdateRuntimeInput {
   waitForSettle?: () => Promise<void> | void;
 }
 
-export function createManagerChunkRuntimeState(currentChunk: string | null): ManagerChunkRuntimeState {
-  return {
-    currentChunk,
-    inFlightPromise: null,
-    latestTransitionToken: 0,
-    transitionChunkByToken: new Map(),
-  };
-}
-
 export function bindManagerChunkRuntimeState(input: BindManagerChunkRuntimeStateInput): ManagerChunkRuntimeState {
   return {
     get currentChunk() {

@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { Group, PerspectiveCamera, Scene } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -9,6 +8,7 @@ afterEach(() => {
 
 /** A compiler whose every compile waits for `finish()`, and the page's preparation it reports to. */
 async function heldCompiler() {
+  const { PerspectiveCamera } = await import("three");
   const { createPipelineCompiler } = await import("./pipeline-compiler");
   const { whenModelPreparationSettles } = await import("./model-preparation");
   const pending: Array<() => void> = [];
@@ -30,6 +30,7 @@ it("is settled at once when no model loads or compiles", async () => {
 
 it("settles only after models compiled one after another have all finished", async () => {
   const { compile, finish, whenModelPreparationSettles } = await heldCompiler();
+  const { Group, Scene } = await import("three");
   const scene = new Scene();
   const loop = (async () => {
     for (const model of [new Group(), new Group()]) await compile(model, scene);
@@ -73,6 +74,7 @@ it("counts a model the game's glTF loader is still fetching", async () => {
 
 it("gives up after its bound while a compile never ends", async () => {
   const { compile, finish, whenModelPreparationSettles } = await heldCompiler();
+  const { Group, Scene } = await import("three");
   const compiling = compile(new Group(), new Scene());
   await expect(whenModelPreparationSettles(20)).resolves.toBe("timed-out");
   await finish();

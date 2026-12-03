@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { chatAlertOpening, useChatAlertPresses } from "@/pwa/chat-alert-press";
@@ -8,11 +8,10 @@ import { useChatRevealed } from "@/ui/features/social/realtime-chat/hooks/use-ch
 import { CHAT_PATH } from "@bibliothecadao/notifications";
 import { layoutNow } from "../frame/layout";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
-import { AppButton, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CHAT_WORDS, WORDS } from "@/ui/design-system/kit/words";
 import { RealtimeChatShell, useRealtimeChatInitializer, useRealtimeChatSelector } from "@/ui/features/social";
 import { useSeenRoom } from "@/ui/features/social/realtime-chat/hooks/use-seen-room";
-import { lobbyRoom } from "@/ui/features/social/realtime-chat/model/chat-rooms";
 import { ChatDock, useChatStrip } from "@/ui/features/social/realtime-chat/ui/chat-dock";
 import { GLOBAL_CHAT_CHANNEL_ID } from "@bibliothecadao/types";
 
@@ -36,17 +35,12 @@ export const AppChatConnection = () => {
   useRealtimeChatInitializer(config);
   const identity = useIdentitySession();
   useSeenRoom(usePushDeviceId(identity.status === "signed-in" ? notificationOwnerOf(identity.session) : null));
-  // A chat alert pressed brings the app forward on what it is about: a lobby's page (whose room it opens), or chat on
-  // its room or conversation, on the page that shows chat, else the desktop's pane or the phone's Chat page.
   const navigate = useNavigate();
-  const { pathname } = useLocation();
   const openAlert = useRealtimeChatSelector((state) => state.actions.openAlert);
   useChatAlertPresses((press) => {
     const opening = chatAlertOpening(press);
     if (!("page" in opening)) return openAlert(opening);
-    const { lobby } = useAppChatPlace.getState();
-    if (pathname === opening.page && lobby) openAlert({ room: lobby.zoneId });
-    else navigate(opening.page);
+    navigate(opening.page);
   });
   useChatRevealed(() => {
     if (useAppChatPlace.getState().pages > 0) return;
@@ -124,33 +118,5 @@ export const AppChatDock = () => {
         <AppChatView className="flex-1" />
       </ChatDock>
     </div>
-  );
-};
-
-/**
- * A Blitz lobby's chat, on its page: the one chat with the lobby's room first (any signed-in player reads it; a player
- * registered in the slot writes, as the room answers at its open), opened on that room. `membership` names what the
- * room's answer was taken on (the payout wallet and its registration): the room is opened again when it changes.
- */
-export const LobbyChat = ({ slot, membership }: { slot: { chainId: string; name: string }; membership: string }) => {
-  const { chainId, name } = slot;
-  const room = useMemo(() => lobbyRoom({ chainId, name }), [chainId, name]);
-  const actions = useRealtimeChatSelector((state) => state.actions);
-  useChatPage();
-  useEffect(() => {
-    useAppChatPlace.setState({ lobby: room });
-    actions.showRoom(room.zoneId);
-    return () => useAppChatPlace.setState({ lobby: null });
-  }, [actions, room]);
-  const answeredOn = useRef(membership);
-  useEffect(() => {
-    if (answeredOn.current === membership) return;
-    answeredOn.current = membership;
-    actions.reopenRoom(room.zoneId);
-  }, [actions, membership, room]);
-  return (
-    <AppPanel icon="chat" title={CHAT_WORDS.chat} label={CHAT_WORDS.chat} flush fill className="h-[28rem]">
-      <AppChatView className="flex-1" />
-    </AppPanel>
   );
 };

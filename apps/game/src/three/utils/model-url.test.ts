@@ -1,4 +1,3 @@
-import { DefaultLoadingManager } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => {
@@ -11,6 +10,7 @@ it("has every three.js loader fetch a model at the URL the build serves it at, a
     "/models/realms/city.glb": "/models/realms/city.1f2e3d4c5b6a.glb",
     "/models/characters/dragon/scene.bin": "/models/characters/dragon/scene.0a1b2c3d4e5f.bin",
   });
+  const { DefaultLoadingManager } = await import("three");
   const { modelUrl } = await import("./model-url");
 
   expect(modelUrl("/models/realms/city.glb")).toBe("/models/realms/city.1f2e3d4c5b6a.glb");

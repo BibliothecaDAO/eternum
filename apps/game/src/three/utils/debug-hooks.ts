@@ -1,8 +1,4 @@
-const DEBUG_HOOK_REGISTRY_KEY = "__threeDebugHooksRegistry";
-
-type DebugHookTarget = Record<string, unknown> & {
-  [DEBUG_HOOK_REGISTRY_KEY]?: Set<string>;
-};
+type DebugHookTarget = Record<string, unknown>;
 
 export interface DebugHookInstallOptions {
   target?: Record<string, unknown> | null;
@@ -37,14 +33,6 @@ function resolveTarget(options: DebugHookInstallOptions): DebugHookTarget | null
   return resolveDefaultTarget();
 }
 
-function getOrCreateRegistry(target: DebugHookTarget): Set<string> {
-  if (!target[DEBUG_HOOK_REGISTRY_KEY]) {
-    target[DEBUG_HOOK_REGISTRY_KEY] = new Set<string>();
-  }
-
-  return target[DEBUG_HOOK_REGISTRY_KEY]!;
-}
-
 export function registerDebugHook(name: string, hook: unknown, options: DebugHookInstallOptions = {}): boolean {
   if (!resolveIsDev(options)) {
     return false;
@@ -56,25 +44,5 @@ export function registerDebugHook(name: string, hook: unknown, options: DebugHoo
   }
 
   target[name] = hook;
-  getOrCreateRegistry(target).add(name);
   return true;
-}
-
-export function unregisterDebugHook(name: string, options: DebugHookInstallOptions = {}): void {
-  const target = resolveTarget(options);
-  if (!target) {
-    return;
-  }
-
-  delete target[name];
-  target[DEBUG_HOOK_REGISTRY_KEY]?.delete(name);
-}
-
-export function getRegisteredDebugHooks(options: DebugHookInstallOptions = {}): string[] {
-  const target = resolveTarget(options);
-  if (!target) {
-    return [];
-  }
-
-  return Array.from(target[DEBUG_HOOK_REGISTRY_KEY] ?? []).sort();
 }

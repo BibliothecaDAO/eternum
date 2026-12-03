@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh } from "three";
+import type { Group, Mesh } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FLORA_SPECIES, buildFloraSpeciesGeometry, buildFloraSpeciesMesh, getFloraSpeciesMetadata } from "./flora-kit";
@@ -40,17 +40,17 @@ function readGlbJson(filePath: string): { bytes: number; gltf: GlbJsonChunk } {
   return { bytes: buffer.length, gltf };
 }
 
-function createFakeShippedFloraGltf(id: ShippedFloraId): { scene: Group } {
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
-  geometry.setAttribute("normal", new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  geometry.setAttribute("color", new Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
-  geometry.setAttribute("_wind_weight", new Float32BufferAttribute([0, 0, 1], 1));
-  geometry.setAttribute("_wind_bend", new Float32BufferAttribute([0, 0, 1], 1));
-  geometry.setAttribute("_glow", new Float32BufferAttribute([0, 0, 0], 1));
-  const mesh = new Mesh(geometry);
+function createFakeShippedFloraGltf(three: typeof import("three"), id: ShippedFloraId): { scene: Group } {
+  const geometry = new three.BufferGeometry();
+  geometry.setAttribute("position", new three.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 0, 1, 0], 3));
+  geometry.setAttribute("normal", new three.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  geometry.setAttribute("color", new three.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
+  geometry.setAttribute("_wind_weight", new three.Float32BufferAttribute([0, 0, 1], 1));
+  geometry.setAttribute("_wind_bend", new three.Float32BufferAttribute([0, 0, 1], 1));
+  geometry.setAttribute("_glow", new three.Float32BufferAttribute([0, 0, 0], 1));
+  const mesh = new three.Mesh(geometry);
   mesh.name = `${id}-a`;
-  const scene = new Group();
+  const scene = new three.Group();
   scene.add(mesh);
   return { scene };
 }
@@ -93,6 +93,7 @@ describe("hybrid terrain flora catalog", () => {
 
   it("loads all 22 terrain prop archetypes through the hybrid asset cache", async () => {
     vi.resetModules();
+    const three = await import("three");
     const { gltfLoader } = await import("../utils/gltf-loader");
     const { loadTerrainPropCatalog } = await import("./terrain-prop-asset-cache");
     const pathToId = new Map<string, ShippedFloraId>(
@@ -101,7 +102,7 @@ describe("hybrid terrain flora catalog", () => {
     const loadSpy = vi.spyOn(gltfLoader, "loadAsync").mockImplementation(async (url: string) => {
       const id = pathToId.get(url);
       if (!id) throw new Error(`Unexpected terrain flora GLB path: ${url}`);
-      return createFakeShippedFloraGltf(id) as unknown as Awaited<ReturnType<typeof gltfLoader.loadAsync>>;
+      return createFakeShippedFloraGltf(three, id) as unknown as Awaited<ReturnType<typeof gltfLoader.loadAsync>>;
     });
 
     const catalog = await loadTerrainPropCatalog();
@@ -109,7 +110,7 @@ describe("hybrid terrain flora catalog", () => {
 
     for (const archetype of TERRAIN_PROP_ARCHETYPE_IDS) {
       const object = catalog.scene.getObjectByName(archetype);
-      expect(object, archetype).toBeInstanceOf(Mesh);
+      expect(object, archetype).toBeInstanceOf(three.Mesh);
       const geometry = (object as Mesh).geometry;
       expect(geometry.getAttribute("position").count).toBeGreaterThan(0);
       expect(geometry.getAttribute("normal").count).toBeGreaterThan(0);

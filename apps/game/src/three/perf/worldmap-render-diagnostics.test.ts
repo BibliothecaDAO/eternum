@@ -1,9 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  createWorldmapZoomTelemetrySummary,
   incrementWorldmapForceRefreshReason,
   incrementWorldmapRenderCounter,
-  incrementWorldmapRenderUploadBytes,
   recordWorldmapRenderDuration,
   resetWorldmapRenderDiagnostics,
   setWorldmapRenderGauge,
@@ -27,7 +25,6 @@ describe("worldmap-render-diagnostics", () => {
     recordWorldmapRenderDuration("presentationSkewMs", 0.5);
     setWorldmapRenderGauge("activePaths", 17);
     setWorldmapRenderGauge("visibleArmies", 301);
-    incrementWorldmapRenderUploadBytes("cachedChunkReplay", 256);
     incrementWorldmapRenderCounter("controlsChangeEvents", 4);
     incrementWorldmapRenderCounter("chunkRefreshRequests", 3);
     incrementWorldmapRenderCounter("updateVisibleChunksCalls", 2);
@@ -62,7 +59,6 @@ describe("worldmap-render-diagnostics", () => {
     expect(snapshot.durations.presentationSkewMs.samples).toEqual([0.5]);
     expect(snapshot.gauges.activePaths).toBe(17);
     expect(snapshot.gauges.visibleArmies).toBe(301);
-    expect(snapshot.uploadBytes.cachedChunkReplay).toBe(256);
     expect(snapshot.counters.controlsChangeEvents).toBe(4);
     expect(snapshot.counters.chunkRefreshRequests).toBe(3);
     expect(snapshot.counters.updateVisibleChunksCalls).toBe(2);
@@ -82,7 +78,6 @@ describe("worldmap-render-diagnostics", () => {
   it("resets back to zeroed state", () => {
     recordWorldmapRenderDuration("createPath", 3);
     setWorldmapRenderGauge("activeLabels", 4);
-    incrementWorldmapRenderUploadBytes("cachedChunkReplay", 16);
     incrementWorldmapRenderCounter("controlsChangeEvents");
     incrementWorldmapRenderCounter("pathCreateCalls");
     incrementWorldmapForceRefreshReason("visibility_recovery");
@@ -92,7 +87,6 @@ describe("worldmap-render-diagnostics", () => {
 
     expect(snapshot.durations.createPath.count).toBe(0);
     expect(snapshot.gauges.activeLabels).toBe(0);
-    expect(snapshot.uploadBytes.cachedChunkReplay).toBe(0);
     expect(snapshot.counters.controlsChangeEvents).toBe(0);
     expect(snapshot.counters.pathCreateCalls).toBe(0);
     expect(snapshot.forceRefreshReasons.visibility_recovery).toBe(0);
@@ -120,23 +114,6 @@ describe("worldmap-render-diagnostics", () => {
       samples: [],
       totalMs: 0,
     });
-  });
-
-  it("summarizes zoom telemetry counters for a close-medium-far sequence", () => {
-    incrementWorldmapRenderCounter("controlsChangeEvents", 9);
-    incrementWorldmapRenderCounter("chunkRefreshRequests", 2);
-    incrementWorldmapRenderCounter("updateVisibleChunksCalls", 1);
-    incrementWorldmapRenderCounter("zoomTransitionsStarted", 2);
-    incrementWorldmapRenderCounter("zoomTransitionsCompleted", 2);
-
-    const summary = createWorldmapZoomTelemetrySummary(snapshotWorldmapRenderDiagnostics());
-
-    expect(summary.controlsChangeEvents).toBe(9);
-    expect(summary.chunkRefreshRequests).toBe(2);
-    expect(summary.updateVisibleChunksCalls).toBe(1);
-    expect(summary.zoomTransitions.started).toBe(2);
-    expect(summary.zoomTransitions.completed).toBe(2);
-    expect(summary.zoomTransitions.cancelled).toBe(0);
   });
 
   it("tracks ghost-army recovery counters for pending removal cancellation sources", () => {

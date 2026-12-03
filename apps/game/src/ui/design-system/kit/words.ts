@@ -1832,7 +1832,6 @@ export const LINK_WALLET_FOR_LORDS = "Link a wallet to receive your LORDS";
 /** The same once the season is over: unpaid LORDS lapse at the ledger's claim deadline and return to the treasury. */
 export const linkWalletBy = (deadline: string) => `Link a wallet by ${deadline} or these LORDS return to the treasury`;
 export const TRANSACTION = "Transaction";
-export const PAYOUTS_PAUSED = "Payouts paused";
 export const paidWhenResumed = (amount: string) => `Payouts paused: ${amount} waiting`;
 export const AUTOMATIC_LORDS_PAYOUT = "LORDS are paid out automatically at season end";
 /** A withdrawal with no answer from the game: it may still apply, so it is never sent again on its own. */
@@ -2008,7 +2007,6 @@ export const SIGN_IN_WORDS = {
 
 export const BLITZ_WORDS = {
   preparing: "Preparing…",
-  lobby: "Lobby",
 } as const;
 
 export const DESKTOP_APP_PLACES = ["play", "season", "cosmetics", "shop"] as const;
@@ -2770,12 +2768,6 @@ export const BATTLE_OUTCOME_WORDS = {
   Victory: "Victory: the enemy was defeated",
   Defeat: "Defeat: your force was defeated",
   Draw: "Both armies survive: no decisive result",
-} as const;
-
-export const TRIBE_WORDS = {
-  deleteTribe: "Delete Tribe",
-  leaveTribe: "Leave Tribe",
-  exportTitle: "Download social data",
 } as const;
 
 export const VILLAGE_INFO_TITLE = "Village info";

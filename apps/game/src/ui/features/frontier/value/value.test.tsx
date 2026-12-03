@@ -10,7 +10,6 @@ import { SeasonPayoutRow } from "./season-payout";
 import {
   AUTOMATIC_LORDS_PAYOUT,
   LINK_WALLET_FOR_LORDS,
-  PAYOUTS_PAUSED,
   linkWalletBy,
   paidWhenResumed,
 } from "@/ui/design-system/kit/words";
@@ -94,8 +93,9 @@ describe("Withdraw", () => {
   });
 
   it("says why nothing can leave, and that a withdrawal recorded in a pause pays when payouts resume", () => {
-    render({ refusal: "Payouts paused" });
-    expect(host.textContent).toContain(PAYOUTS_PAUSED);
+    const refusal = "Payouts paused";
+    render({ refusal });
+    expect(host.textContent).toContain(refusal);
     expect(button("Withdraw")!.disabled).toBe(true);
     render({ step: { kind: "waiting", amount: 500 } });
     expect(host.textContent).toContain(paidWhenResumed("500"));

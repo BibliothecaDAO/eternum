@@ -59,17 +59,6 @@ export function resolveTerrainPresentationBounds(input: TerrainPresentationBound
   };
 }
 
-/**
- * Check whether a hex is within the padded terrain presentation bounds.
- */
-export function isHexWithinTerrainPresentationBounds(
-  col: number,
-  row: number,
-  bounds: TerrainPresentationBounds,
-): boolean {
-  return col >= bounds.minCol && col <= bounds.maxCol && row >= bounds.minRow && row <= bounds.maxRow;
-}
-
 export function resolveTerrainPresentationWorldBounds(input: TerrainPresentationBoundsInput): {
   box: Box3;
   sphere: Sphere;

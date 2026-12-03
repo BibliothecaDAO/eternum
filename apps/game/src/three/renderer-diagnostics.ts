@@ -10,14 +10,9 @@ import {
   markRendererGpuDeviceReady,
   recordRendererGpuUncapturedError,
   recordRendererInitTelemetry,
-  resetRendererGpuTelemetry,
   snapshotRendererGpuTelemetry,
 } from "./perf/renderer-gpu-telemetry";
-import {
-  resetRendererStartupTimings,
-  snapshotRendererStartupTimings,
-  type RendererStartupTimingsSnapshot,
-} from "./perf/renderer-startup-telemetry";
+import { snapshotRendererStartupTimings, type RendererStartupTimingsSnapshot } from "./perf/renderer-startup-telemetry";
 
 interface RendererDiagnosticsSnapshot {
   activeMode: RendererInitDiagnostics["activeMode"] | null;
@@ -26,9 +21,7 @@ interface RendererDiagnosticsSnapshot {
   capabilities: RendererBackendCapabilities | null;
   degradations: RendererFeatureDegradation[];
   fallbackReason: string | null;
-  fallbacks: number;
   gpuTelemetry: ReturnType<typeof snapshotRendererGpuTelemetry>;
-  initErrors: number;
   initTimeMs: number | null;
   requestedMode: RendererInitDiagnostics["requestedMode"] | null;
   sceneName: string | null;
@@ -46,9 +39,7 @@ const createRendererDiagnosticsState = (): RendererDiagnosticsSnapshot => ({
   capabilities: null,
   degradations: [],
   fallbackReason: null,
-  fallbacks: 0,
   gpuTelemetry: snapshotRendererGpuTelemetry(),
-  initErrors: 0,
   initTimeMs: null,
   requestedMode: null,
   sceneName: null,
@@ -148,11 +139,6 @@ export function setRendererDiagnosticSceneName(sceneName: string): void {
   syncRendererDiagnosticsWindow();
 }
 
-export function incrementRendererDiagnosticError(type: "fallbacks" | "initErrors", amount: number = 1): void {
-  rendererDiagnosticsState[type] += Math.max(0, Math.floor(amount));
-  syncRendererDiagnosticsWindow();
-}
-
 export function snapshotRendererDiagnostics(): RendererDiagnosticsSnapshot {
   return {
     ...rendererDiagnosticsState,
@@ -166,11 +152,4 @@ export function snapshotRendererDiagnostics(): RendererDiagnosticsSnapshot {
 
 export function getRendererDiagnosticActiveMode(): RendererActiveMode | null {
   return rendererDiagnosticsState.activeMode;
-}
-
-export function resetRendererDiagnostics(): void {
-  resetRendererGpuTelemetry();
-  resetRendererStartupTimings();
-  rendererDiagnosticsState = createRendererDiagnosticsState();
-  syncRendererDiagnosticsWindow();
 }

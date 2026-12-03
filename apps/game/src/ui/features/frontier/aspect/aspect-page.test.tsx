@@ -3,10 +3,15 @@ import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
 import { rowsOf, wire } from "@/testing/frontier/facts";
-import { NativeFactStore, raceFinishHeight, readRaceBoard } from "@bibliothecadao/eternum/game-client";
+import {
+  NativeFactStore,
+  raceFinishHeight,
+  raceStage,
+  raceStageHeight,
+  readRaceBoard,
+} from "@bibliothecadao/eternum/game-client";
 import { configManager } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION } from "@bibliothecadao/types";
-import { raceStageOf } from "@/shell/season";
 import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
 import { FrontierAspectPage, seasonBoard } from "./aspect-page";
 
@@ -41,9 +46,9 @@ describe("the race board from native facts", () => {
       { aspect: 3, rank: 3, height: 2800, stage: 2 },
       { aspect: 4, rank: 4, height: 900, stage: 1 },
     ]);
-    const finishHeight = raceFinishHeight(board.rules.stage_height);
+    const stageHeight = raceStageHeight(raceFinishHeight(board.rules.stage_height));
     for (const row of board.standings) {
-      expect(raceStageOf(row.height, finishHeight)).toBe(row.stage);
+      expect(raceStage(row.height, stageHeight)).toBe(row.stage);
     }
     expect(
       board.own!.members.map(({ home, glory, contribution, mine }) => ({

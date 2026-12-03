@@ -1,13 +1,6 @@
 import { isGuardedSite, readFrontierBeast, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import {
-  BEASTS,
-  DEEP_BEASTS,
-  DEEPLESS_FOURTH_LAYER_BEASTS,
-  StructureType,
-  beastModel,
-  type BeastModel,
-} from "@bibliothecadao/types";
+import { StructureType } from "@bibliothecadao/types";
 import type { FrontierSpecies, FrontierBeast } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
 import { RUIN_KIT_PATHS, RUIN_VARIANTS, ruinKitPath, type RuinVariant } from "./ruin-kit";
@@ -62,16 +55,6 @@ export const STATIC_FRONTIER_BEAST_SPECIES: readonly StaticBeastSpecies[] = BEAS
   (species): species is StaticBeastSpecies => !isRiggedBeastSpecies(species),
 );
 
-export const largestBeastScale = (species: BeastModel): number => {
-  const rows = [
-    ...Object.values(BEASTS),
-    ...Object.values(DEEPLESS_FOURTH_LAYER_BEASTS),
-    ...Object.values(DEEP_BEASTS),
-  ];
-  const scales = rows.filter((row) => beastModel(row) === species).map((row) => row.scale);
-  if (scales.length === 0) throw new Error(`No beast row stands on the ${species} model`);
-  return Math.max(...scales);
-};
 export const FRONTIER_BEAST_PATHS = BEAST_ORDER.map((beast) => FRONTIER_BEASTS[beast].path);
 export const FALLEN_REALM_MODEL_PATHS = [FALLEN_REALM_RUIN_PATH, ...FRONTIER_BEAST_PATHS, ...RUIN_KIT_PATHS.slice(1)];
 export const SITE_LANDMARK_MODEL_INDEX = 0;
