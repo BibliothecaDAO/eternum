@@ -70,7 +70,7 @@ import {
   stageTriumphsOf,
 } from "../season";
 import { chooseSeason } from "../season-pick";
-import { useNowSeconds } from "../use-now";
+import { useWallClockSeconds } from "../use-now";
 import { AspectRoster, GlobalGloryRoster } from "./aspect-roster";
 import { devCosmeticsUnlocked } from "@bibliothecadao/eternum";
 import { FrontierRows } from "./frontier-rows";
@@ -115,7 +115,7 @@ const AspectSeasonView = ({
   rows: number;
 }) => {
   const [selectedAspect, setSelectedAspect] = useState<AspectId | 0>(0);
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   const day = directoryDay(season, now);
   const { finishHeight, byAspect } = aspectRaceStandings(season.aspect_race, season.aspect_members ?? null);
   const triumphs = stageTriumphsOf(season.aspect_race);
@@ -259,7 +259,7 @@ const AspectStandingActions = ({ season }: { season: AspectSeasonGame }) => (
 );
 
 const FrontierDay = ({ season }: { season: DirectoryGame }) => {
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   return (
     <AppChip icon="hourglass">{`${seasonTitle(season)} · ${DAY} ${directoryDay(season, now).day ?? UNKNOWN}`}</AppChip>
   );

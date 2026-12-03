@@ -3,7 +3,7 @@ import { mineMeaning, realmMeaning, structureMeaning } from "@/ui/design-system/
 import type { IconMeaning } from "@/ui/design-system/icon";
 import type { StructureWithMetadata } from "@/ui/features/world/containers/top-header/structure-picker/chip";
 import { presentedMineKind } from "@bibliothecadao/eternum";
-import { StructureType, structurePlural, type StructureNamingMode } from "@bibliothecadao/types";
+import { StructureType, structurePlural, type GameModeName } from "@bibliothecadao/types";
 
 /**
  * The one grammar every list of the player's holdings reads by: the HUD's holdings panel, the transfer window's Send
@@ -43,7 +43,7 @@ const mineKindOf = (holding: Pick<ListedHolding, "category" | "structure">): num
  */
 export const kindsHeld = (
   holdings: ReadonlyArray<Pick<ListedHolding, "category" | "structure">>,
-  mode?: StructureNamingMode,
+  mode?: GameModeName,
 ) => {
   const counts = new Map<StructureType, number>();
   const mineKinds = new Set<number>();
@@ -94,7 +94,7 @@ export const listHoldings = <T extends ListedHolding>(holdings: T[], kind: LeftL
 /** A realm shows its age's painting, a mine its kind's (a rift's rift), every other holding its category's. */
 export const holdingIcon = (
   holding: Pick<ListedHolding, "category" | "realmLevel" | "showsWonder" | "realmPainting" | "structure">,
-  mode?: StructureNamingMode,
+  mode?: GameModeName,
 ): IconMeaning => {
   if (holding.category === StructureType.Realm)
     return realmMeaning(holding.realmLevel, holding.showsWonder, holding.realmPainting);

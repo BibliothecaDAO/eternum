@@ -1,9 +1,7 @@
-import { useNativeRow } from "@/hooks/helpers/use-native-facts";
 import { heldAgainstNeed } from "@/ui/design-system/kit/words";
 import { type ResourceRequirement } from "@/ui/design-system/molecules/requirement-chips";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
-import { adjustWonderLordsCost } from "@/ui/utils/utils";
-import { configManager, holdsWonder } from "@bibliothecadao/eternum";
+import { configManager } from "@bibliothecadao/eternum";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { type BuildingType, formatExact, formatFigure, resourceName, ResourcesIds } from "@bibliothecadao/types";
 import clsx from "clsx";
@@ -17,7 +15,6 @@ export const BuildingHover = ({
   name,
   building,
   resource,
-  entityId,
   useSimpleCost,
   gives,
   requirements,
@@ -25,21 +22,13 @@ export const BuildingHover = ({
   name: string;
   building: BuildingType;
   resource: ResourcesIds | undefined;
-  entityId: number | undefined;
   useSimpleCost: boolean;
   gives: string | null | undefined;
   requirements: ResourceRequirement[] | undefined;
 }) => {
-  const structure = useNativeRow(
-    "Structure",
-    entityId === undefined ? undefined : { game_id: configManager.getActiveGameId(), entity_id: entityId },
-  );
   const frontier = useGameModeConfig().id === "frontier";
   const population = configManager.getBuildingCategoryConfig(building).population_cost;
-  const recipe =
-    resource === undefined
-      ? null
-      : recipeLine(resource, useSimpleCost, structure !== undefined && holdsWonder(structure), frontier);
+  const recipe = resource === undefined ? null : recipeLine(resource, useSimpleCost, frontier);
   return (
     <div className="flex min-w-44 max-w-64 flex-col gap-1 text-left text-hud-label text-hud-ink">
       <div className="flex items-baseline justify-between gap-3">
@@ -83,11 +72,10 @@ const BuildCost = ({
 };
 
 /** One production cycle, what it makes from what it burns; null when it burns nothing or the recipe is unknown. */
-const recipeLine = (resource: ResourcesIds, simple: boolean, hasWonder: boolean, frontier: boolean): string | null => {
-  const read = configManager.getRecipeInputs(resource, simple);
+const recipeLine = (resource: ResourcesIds, simple: boolean, frontier: boolean): string | null => {
+  const inputs = configManager.getRecipeInputs(resource, simple);
   const output = configManager.getRecipeOutput(resource, simple);
-  if (!read || read.length === 0 || !output) return null;
-  const inputs = resource === ResourcesIds.Donkey && hasWonder ? adjustWonderLordsCost(read) : read;
+  if (!inputs || inputs.length === 0 || !output) return null;
   const burns = inputs.map(({ resource: input, amount }) => `${formatFigure(amount)} ${resourceName(input, frontier)}`);
   return `${formatFigure(output)} ${resourceName(resource, frontier)} from ${burns.join(" · ")}`;
 };

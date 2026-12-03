@@ -7,7 +7,7 @@ import {
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import { nativeBaneConstants, nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
-import { BiomeType, getHexesWithinRadius, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { BiomeType, getHexesWithinRadius, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type LabScenario, wire } from "@/testing/frontier/facts";
 import { withoutArmies } from "./day-turn-scenario";
 import { labQuestRulesFact, questScenario } from "./quest-scenario";
@@ -74,7 +74,7 @@ export function baneScenario(stage: BaneCase): LabScenario {
       },
     },
     ...(received
-      ? [receipt("LaborGrant", scenario.player, 1000n * BigInt(RESOURCE_PRECISION), 1500n * BigInt(RESOURCE_PRECISION))]
+      ? [receipt("LaborGrant", scenario.player, 1000n * RESOURCE_PRECISION_BIGINT, 1500n * RESOURCE_PRECISION_BIGINT)]
       : []),
     ...(stage === "team"
       ? [
@@ -93,8 +93,8 @@ export function baneScenario(stage: BaneCase): LabScenario {
           },
         ]
       : []),
-    resource(store, ResourcesIds.Labor, (received ? 1500n : 500n) * BigInt(RESOURCE_PRECISION)),
-    resource(store, ResourcesIds.Essence, (received ? 1500n : 0n) * BigInt(RESOURCE_PRECISION)),
+    resource(store, ResourcesIds.Labor, (received ? 1500n : 500n) * RESOURCE_PRECISION_BIGINT),
+    resource(store, ResourcesIds.Essence, (received ? 1500n : 0n) * RESOURCE_PRECISION_BIGINT),
     ...getHexesWithinRadius(opensOn.col, opensOn.row, 4)
       .filter((hex) => !store.get("TileOpt", { game_id: 1, alt: false, col: hex.col, row: hex.row }))
       .map((hex, index) =>

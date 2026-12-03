@@ -1,23 +1,18 @@
-interface WorldmapRefreshPreparationResult<TPreparedTerrain, TPresentationRuntime> {
-  presentationRuntime: TPresentationRuntime;
+interface WorldmapRefreshPreparationResult<TPreparedTerrain> {
   preparedTerrain: TPreparedTerrain | null;
   projectionSyncSucceeded: boolean;
 }
 
-interface RunWorldmapRefreshRuntimeInput<TPreparedTerrain, TPresentationRuntime, TCommitStatus> {
-  commitRefresh: (
-    preparationResult: WorldmapRefreshPreparationResult<TPreparedTerrain, TPresentationRuntime>,
-  ) => Promise<TCommitStatus>;
-  prepareChunk: () => Promise<WorldmapRefreshPreparationResult<TPreparedTerrain, TPresentationRuntime>>;
-  onPreparedTerrainReady: (
-    preparationResult: WorldmapRefreshPreparationResult<TPreparedTerrain, TPresentationRuntime>,
-  ) => void;
+interface RunWorldmapRefreshRuntimeInput<TPreparedTerrain, TCommitStatus> {
+  commitRefresh: (preparationResult: WorldmapRefreshPreparationResult<TPreparedTerrain>) => Promise<TCommitStatus>;
+  prepareChunk: () => Promise<WorldmapRefreshPreparationResult<TPreparedTerrain>>;
+  onPreparedTerrainReady: (preparationResult: WorldmapRefreshPreparationResult<TPreparedTerrain>) => void;
   refreshAreaKey: string;
   suppressedAreaKeys: Set<string>;
 }
 
-export async function runWorldmapRefreshRuntime<TPreparedTerrain, TPresentationRuntime, TCommitStatus>(
-  input: RunWorldmapRefreshRuntimeInput<TPreparedTerrain, TPresentationRuntime, TCommitStatus>,
+export async function runWorldmapRefreshRuntime<TPreparedTerrain, TCommitStatus>(
+  input: RunWorldmapRefreshRuntimeInput<TPreparedTerrain, TCommitStatus>,
 ): Promise<TCommitStatus> {
   input.suppressedAreaKeys.add(input.refreshAreaKey);
 

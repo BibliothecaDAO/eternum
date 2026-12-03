@@ -25,22 +25,19 @@ import {
   type Object3D,
 } from "three";
 import type { WebGPURenderer } from "three/webgpu";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWorldFxBackend } from "./fx/world-fx-backends";
 import { MapFinish } from "./map-finish";
 import { createPipelineCompiler } from "./pipeline-compiler";
-import { resetWorldmapRenderDiagnostics, snapshotWorldmapRenderDiagnostics } from "./perf/worldmap-render-diagnostics";
 import { createWebGPURendererBackend } from "./webgpu-renderer-backend";
 
 describe("createPipelineCompiler", () => {
-  beforeEach(() => resetWorldmapRenderDiagnostics());
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("records elapsed compilation time even when pipeline preparation fails", async () => {
-    vi.spyOn(performance, "now").mockReturnValueOnce(100).mockReturnValueOnce(350);
+  it("rejects with the renderer's failure when pipeline preparation fails", async () => {
     const failure = new Error("pipeline failed");
     const compile = createPipelineCompiler({
       getRenderer: () => ({
@@ -51,9 +48,6 @@ describe("createPipelineCompiler", () => {
       getCamera: () => new PerspectiveCamera(),
     });
     await expect(compile(new Group(), new Scene())).rejects.toBe(failure);
-    const diagnostics = snapshotWorldmapRenderDiagnostics();
-    expect(diagnostics.durations.pipelineCompileMs.samples).toEqual([250]);
-    expect(diagnostics.counters.pipelinePrecompiles).toBe(0);
   });
   it("compiles the object against the target scene with the live renderer and camera", async () => {
     const compileAsync = vi.fn(async () => undefined);

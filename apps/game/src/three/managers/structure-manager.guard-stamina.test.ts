@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { StructureType, TileOccupier, orderAspect } from "@bibliothecadao/types";
+import { StructureType, TileOccupier, orderAspect, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { Matrix4, Object3D, Quaternion, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -59,7 +59,7 @@ const realmWithGuard = (tier: "T2" | "T3", stamina: { amount: number; settledAt:
         troops: {
           ...rowFixture.expected.value.troops,
           tier,
-          count: String(300n * 1_000_000_000n),
+          count: String(300n * RESOURCE_PRECISION_BIGINT),
           stamina: { Inline: { amount: String(stamina.amount), settled_at: String(stamina.settledAt), remainder: 0 } },
         },
         destroyed_tick: 0,

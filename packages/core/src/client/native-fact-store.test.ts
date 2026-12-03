@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeOathConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { gameRegistryRow } from "../test-support/game-registry";
 import { StaminaManager } from "../managers/stamina-manager";
@@ -708,7 +708,7 @@ describe("declared fact absence", () => {
   it("opens a same-day slot whose roaming Deep army has died of poison", () => {
     const store = new NativeFactStore();
     const tickSeconds = 10;
-    const baseLoss = 200n * BigInt(RESOURCE_PRECISION);
+    const baseLoss = 200n * RESOURCE_PRECISION_BIGINT;
     const initialCount = baseLoss * 2n;
     store.applyFacts([
       set("0x100", "SliceRules", {

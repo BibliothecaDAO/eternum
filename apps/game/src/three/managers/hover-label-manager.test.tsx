@@ -18,7 +18,6 @@ describe("HoverLabelManager", () => {
         },
       },
       () => ({}),
-      undefined,
       vi.fn(),
     );
 
@@ -44,7 +43,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       vi.fn(),
     );
 
@@ -70,7 +68,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       vi.fn(),
     );
 
@@ -96,7 +93,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       vi.fn(),
     );
 
@@ -123,7 +119,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       vi.fn(),
     );
 
@@ -151,7 +146,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: armyId === undefined ? undefined : { id: armyId, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -179,7 +173,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: armyId === undefined ? undefined : { id: armyId, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -203,7 +196,6 @@ describe("HoverLabelManager", () => {
       (hexCoords) => ({
         army: { id: hexCoords.col, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -227,7 +219,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -251,7 +242,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -272,7 +262,6 @@ describe("HoverLabelManager", () => {
         },
       },
       () => ({}),
-      undefined,
       vi.fn(),
     );
 
@@ -292,7 +281,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -315,7 +303,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -338,7 +325,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -366,7 +352,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 
@@ -388,7 +373,6 @@ describe("HoverLabelManager", () => {
       () => ({
         army: { id: 42, owner: 1n },
       }),
-      undefined,
       markLabelsDirty,
     );
 

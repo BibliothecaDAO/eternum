@@ -33,7 +33,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
-import { type AspectId, formatExact, frontierTroopName, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, formatExact, frontierTroopName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { useMemo } from "react";
 
 import { TROOPS } from "@/ui/design-system/kit/words";
@@ -191,7 +191,7 @@ const armyNames = (armies: readonly NativeRows["ExplorerTroops"][]): string[] =>
 };
 
 const troopCount = (troops: NativeRows["ExplorerTroops"]["troops"]): number =>
-  Number(troops.count / BigInt(RESOURCE_PRECISION));
+  Number(troops.count / RESOURCE_PRECISION_BIGINT);
 
 export const armyName = (category: string, troops: number): string =>
   `${formatExact(troops)} ${frontierTroopName(category, troops) ?? TROOPS}`;

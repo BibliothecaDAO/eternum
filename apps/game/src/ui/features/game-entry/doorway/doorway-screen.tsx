@@ -5,7 +5,7 @@ import { useLayout } from "@/shell/frame/layout";
 import { PageFrame } from "@/shell/frame/page-frame";
 import { gamePainting } from "@/shell/game-links";
 import { DEVICES_PATH } from "@/shell/profile/settings-route";
-import { useNowSeconds } from "@/shell/use-now";
+import { useWallClockSeconds } from "@/shell/use-now";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
@@ -176,7 +176,7 @@ const Hold = ({
 };
 
 const WaitingHold = ({ startsAt }: { startsAt?: number }) => {
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   return (
     <div className="flex w-full flex-col items-stretch gap-4">
       <div className="flex flex-col items-center gap-1.5 text-center">

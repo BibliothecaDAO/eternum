@@ -26,7 +26,7 @@ vi.mock("@/ui/motion/moments/banked-flight", () => ({
 
 import { ResourceManager, WorldUpdateListener } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
 import { playSiteClear } from "./site-clear-moment";
 import { payoutSprites, type SiteClear } from "./site-outcome";
@@ -60,9 +60,8 @@ describe("the site-cleared moment", () => {
     "applies a Beasts receipt of %s Labor to the live moment and keeps the confirmed stores",
     async (amount) => {
       const { store, site } = campBeside("Beasts");
-      const precision = BigInt(RESOURCE_PRECISION);
-      const reward = { resource_type: ResourcesIds.Labor, amount: BigInt(amount) * precision };
-      const balance = (1000n + BigInt(amount)) * precision;
+      const reward = { resource_type: ResourcesIds.Labor, amount: BigInt(amount) * RESOURCE_PRECISION_BIGINT };
+      const balance = (1000n + BigInt(amount)) * RESOURCE_PRECISION_BIGINT;
       const counter = document.createElement("span");
       counter.dataset.flyTarget = `resource-${ResourcesIds.Labor}`;
       document.body.append(counter);

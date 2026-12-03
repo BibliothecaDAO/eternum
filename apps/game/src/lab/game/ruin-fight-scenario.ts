@@ -3,7 +3,7 @@ import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { collectArmyRelic } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes, StructureType, TroopType } from "@bibliothecadao/types";
+import { getNeighborHexes, StructureType, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { siteAt } from "../../testing/frontier/after-battle-scenario";
 import {
@@ -18,7 +18,6 @@ import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-sc
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { offeredPick } from "./oath-pick-scenario";
 
-const PRECISION = 1_000_000_000n;
 /** The realm the army comes from, and whose player the lab signs as. */
 const HOME = 7;
 /** The owner's fight on prod (10-25): 4,015 knights against a ruin's 999. */
@@ -79,7 +78,11 @@ const ruinScenario = (
       key: "0x74",
       value: wire({
         ...army,
-        troops: { ...army.troops, category: category ?? army.troops.category, count: armyTroops * PRECISION },
+        troops: {
+          ...army.troops,
+          category: category ?? army.troops.category,
+          count: armyTroops * RESOURCE_PRECISION_BIGINT,
+        },
       }),
     },
     {
@@ -87,7 +90,7 @@ const ruinScenario = (
       key: store.wireKeyOf("ExpeditionDiscovery", discoveryKey) ?? "0x1ab9f",
       value: wire(discovery ?? { ...discoveryKey, ruin_cleared: false }),
     },
-    ...siteAt(store, ruinTile, { ...army.troops, count: guardTroops * PRECISION }, StructureType.Ruin),
+    ...siteAt(store, ruinTile, { ...army.troops, count: guardTroops * RESOURCE_PRECISION_BIGINT }, StructureType.Ruin),
     {
       model: "RuinRelic",
       key: "0x1ab9c",
@@ -156,7 +159,7 @@ const clearTheRuin = (chain: NativeFactStore, explorerId: bigint, player: string
       : [];
   const stamina = army.troops.stamina as { Inline: { amount: bigint } };
   const before = army.troops.count;
-  const after = before - TROOPS_LOST * PRECISION;
+  const after = before - TROOPS_LOST * RESOURCE_PRECISION_BIGINT;
   const reward = null;
   return [
     {

@@ -13,7 +13,7 @@ import { BUILDINGS_GROUPS, buildingModelPaths, getStructureModelPaths } from "@/
 import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
 import { FRONTIER_CAMP_MODEL_PATH } from "@/three/structures/frontier-beast";
 
-export type GameModeId = "frontier" | "blitz";
+export type GameModeId = ReturnType<typeof nativeGameModeOfFamily>;
 
 export interface GameModeConfig {
   id: GameModeId;

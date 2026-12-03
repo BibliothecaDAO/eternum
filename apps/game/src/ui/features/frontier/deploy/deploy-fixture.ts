@@ -2,7 +2,7 @@ import { gameRegistryRow } from "../../../../../../../packages/core/src/test-sup
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, StructureType } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const DEPLOY_SLOT_KEY = "0x9";
@@ -76,7 +76,7 @@ export const frontierDay = () => {
       game_id: 1,
       entity_id: 7,
       resource_type: 26,
-      balance: String(420n * BigInt(RESOURCE_PRECISION)),
+      balance: String(420n * RESOURCE_PRECISION_BIGINT),
     }),
     set("0xa", "BoardRules", {
       game_id: 1,
@@ -97,7 +97,7 @@ export const frontierDay = () => {
       game_id: 1,
       resource_type: 26,
       simple_output: String(RESOURCE_PRECISION),
-      simple_inputs: [{ resource_type: 35, amount: String(2n * BigInt(RESOURCE_PRECISION)) }],
+      simple_inputs: [{ resource_type: 35, amount: String(2n * RESOURCE_PRECISION_BIGINT) }],
       complex_output: "0",
       complex_inputs: [],
     }),
@@ -105,7 +105,7 @@ export const frontierDay = () => {
       game_id: 1,
       entity_id: 7,
       resource_type: 35,
-      balance: String(1000n * BigInt(RESOURCE_PRECISION)),
+      balance: String(1000n * RESOURCE_PRECISION_BIGINT),
     }),
     set(DEPLOY_SLOT_KEY, "ArmySlot", {
       game_id: 1,

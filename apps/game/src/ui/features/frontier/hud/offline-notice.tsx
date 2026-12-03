@@ -4,7 +4,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { OFFLINE_BANNER, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
-import { triggerConnectionForceReconnect } from "@/ui/features/world/components/network-status-retry";
+import { recoverGameSyncSession } from "@/sync/active-game-client";
 import { pageNavigation } from "@/utils/page-navigation";
 
 type OfflineState = "reconnecting" | "lost" | "outdated";
@@ -36,7 +36,7 @@ export const OfflineNotice = () => {
   return (
     <OfflineBanner
       state={globalStatus === "reconnecting" ? "reconnecting" : "lost"}
-      onAct={() => void triggerConnectionForceReconnect()}
+      onAct={() => void recoverGameSyncSession()}
     />
   );
 };

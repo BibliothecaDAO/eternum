@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { readExpeditionRules, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { bindChainTime } from "@/sync/chain-time-binding";
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
@@ -69,7 +69,7 @@ it("keeps an open barracks figure fixed while local time passes, and moves it at
     expect(troopRow()).toContain("424");
     expect(
       store.require("ResourceBalance", { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Knight }).balance,
-    ).toBe(420n * BigInt(RESOURCE_PRECISION));
+    ).toBe(420n * RESOURCE_PRECISION_BIGINT);
   } finally {
     act(() => root.unmount());
     host.remove();

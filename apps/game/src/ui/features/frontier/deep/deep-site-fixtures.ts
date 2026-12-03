@@ -2,7 +2,13 @@ import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { deepLossForArmy, emptyTransferLoadout, oathBit } from "@bibliothecadao/eternum";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
-import { formatDuration, RESOURCE_PRECISION, type AspectId, type Troops } from "@bibliothecadao/types";
+import {
+  formatDuration,
+  RESOURCE_PRECISION,
+  type AspectId,
+  type Troops,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 
 import type { UnitRelicBoost } from "../troops/unit-details-popover";
 import type { DeepGarrisonSlot, DeepSide, DeepSiteProps, DeepTransfer } from "./deep-site-view";
@@ -24,7 +30,7 @@ const slot = (
   relics: readonly UnitRelicBoost[] = [],
 ): DeepGarrisonSlot => {
   const drain =
-    Number(deepLossForArmy(oathMask, BigInt(LOSS_PER_TICK) * BigInt(RESOURCE_PRECISION), 0)) / RESOURCE_PRECISION;
+    Number(deepLossForArmy(oathMask, BigInt(LOSS_PER_TICK) * RESOURCE_PRECISION_BIGINT, 0)) / RESOURCE_PRECISION;
   return {
     slot,
     owner,

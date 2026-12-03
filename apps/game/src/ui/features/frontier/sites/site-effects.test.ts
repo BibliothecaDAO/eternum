@@ -13,7 +13,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { raceRules } from "@/testing/frontier/race-scenario";
 import { readPlateReward } from "@/three/map-plates/plate-reward";
-import { ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { ResourcesIds, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { campBeside, relicEffectFact, SITE_TILE } from "./site-fixture";
@@ -87,7 +87,7 @@ it.each([
   [true, true, 825],
 ] as const)("shares Blood Moon %s and Pale Moon %s strength between guards and the card", (blood, pale, count) => {
   const { store, site, structure } = effectSite(blood, pale);
-  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(BigInt(count) * 1_000_000_000n);
+  expect(getGuardsByStructure(structure, store)?.[0].troops.count).toBe(BigInt(count) * RESOURCE_PRECISION_BIGINT);
   expect(readSiteCard(store, site, structure, null).guard?.count).toBe(count);
   expect(store.require("Guard", { game_id: 1, structure_id: ENTITY, slot: 0 }).troops.count).toBe(1_100_000_000_000n);
 });

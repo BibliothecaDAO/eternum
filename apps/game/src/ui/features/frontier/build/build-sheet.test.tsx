@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { REVERT_WORDS } from "@bibliothecadao/types";
+import { REVERT_WORDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 
 vi.mock("@/audio/core/AudioManager", () => ({
@@ -23,7 +23,6 @@ import {
   formatCharge,
   FRONTIER_BUILDING_TYPES,
   rankName,
-  RESOURCE_PRECISION,
   ResourcesIds,
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -296,7 +295,7 @@ describe("the build sheet", () => {
         game_id: 1,
         entity_id: 7,
         resource_type: ResourcesIds.Labor,
-        balance: String(amount * BigInt(RESOURCE_PRECISION)),
+        balance: String(amount * RESOURCE_PRECISION_BIGINT),
       }),
     ] as never);
 
@@ -386,7 +385,7 @@ describe("the build sheet", () => {
       const rule = release.definition.structures.buildings.find((entry) => entry.category === category)!.rule;
       return rule.simple_cost.map(({ resource_type, amount }) => {
         const of = STORE_KINDS.find((store) => FRONTIER_STORES[store].resource === resource_type)! as Price["of"];
-        return { of, amount: Number(BigInt(amount) / BigInt(RESOURCE_PRECISION)) };
+        return { of, amount: Number(BigInt(amount) / RESOURCE_PRECISION_BIGINT) };
       });
     };
 
@@ -438,7 +437,7 @@ describe("the build sheet", () => {
     store.applyFacts([
       fact(`0x6${BuildingType.ResourceLabor}`, "BuildingRule", {
         ...workshop.rule,
-        simple_cost: [{ resource_type: ResourcesIds.Labor, amount: String(2_000n * BigInt(RESOURCE_PRECISION)) }],
+        simple_cost: [{ resource_type: ResourcesIds.Labor, amount: String(2_000n * RESOURCE_PRECISION_BIGINT) }],
         category: BuildingType.ResourceLabor,
         game_id: 1,
       }),
@@ -499,7 +498,7 @@ describe("the build sheet", () => {
         entity_id: 7,
         resource_type: ResourcesIds.Labor,
         building_count: 1,
-        production_rate: String((100n * BigInt(RESOURCE_PRECISION)) / 3_600n),
+        production_rate: String((100n * RESOURCE_PRECISION_BIGINT) / 3_600n),
         output_amount_left: (1n << 128n) - 1n,
         last_settled_at: 350,
       }),
@@ -557,7 +556,7 @@ it("reds only the price lines the realm holds less of, so a training building sh
     model: "ResourceBalance",
     // The fixture's own row keys: one per resource balance of the realm.
     key: resource === ResourcesIds.Labor ? "0x75" : "0x7638",
-    value: { game_id: 1, entity_id: 7, resource_type: resource, balance: amount * BigInt(RESOURCE_PRECISION) },
+    value: { game_id: 1, entity_id: 7, resource_type: resource, balance: amount * RESOURCE_PRECISION_BIGINT },
   });
   // The Barracks' two research purchases bought, so training buildings show their price.
   store.applyFacts([
@@ -575,8 +574,8 @@ it("reds only the price lines the realm holds less of, so a training building sh
       value: {
         ...supplyYard,
         simple_cost: [
-          { resource_type: ResourcesIds.Essence, amount: 6000n * BigInt(RESOURCE_PRECISION) },
-          { resource_type: ResourcesIds.Labor, amount: 1500n * BigInt(RESOURCE_PRECISION) },
+          { resource_type: ResourcesIds.Essence, amount: 6000n * RESOURCE_PRECISION_BIGINT },
+          { resource_type: ResourcesIds.Labor, amount: 1500n * RESOURCE_PRECISION_BIGINT },
         ],
       },
     },

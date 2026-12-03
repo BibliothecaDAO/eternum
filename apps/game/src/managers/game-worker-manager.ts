@@ -7,39 +7,23 @@ import type {
   GameWorkerResponseMessage,
   GameWorkerWorldState,
 } from "../workers/game-worker-messages";
-import {
-  incrementWorldmapRenderCounter,
-  recordWorldmapRenderDuration,
-} from "../three/perf/worldmap-render-diagnostics";
 
 type PathRequest = {
-  startedAt: number;
   resolve: (path: Position[]) => void;
   reject: (error: Error) => void;
 };
 
-type GameWorkerLike = Pick<Worker, "onerror" | "onmessage" | "postMessage" | "terminate">;
-
-interface CreateGameWorkerManagerInput {
-  createWorker?: () => GameWorkerLike;
-  incrementCounter?: typeof incrementWorldmapRenderCounter;
-  now?: () => number;
-  recordDuration?: typeof recordWorldmapRenderDuration;
-}
-
 class GameWorkerManager {
-  private worker: GameWorkerLike | null = null;
+  private worker: Worker | null = null;
   private requestMap = new Map<number, PathRequest>();
   private nextRequestId = 1;
 
-  constructor(private readonly input: Required<CreateGameWorkerManagerInput>) {}
-
-  private ensureWorker(): GameWorkerLike {
+  private ensureWorker(): Worker {
     if (this.worker) {
       return this.worker;
     }
 
-    const worker = this.input.createWorker();
+    const worker = new GameWorker();
     worker.onmessage = (event) => this.handleWorkerMessage(event.data as GameWorkerResponseMessage);
     worker.onerror = (event) =>
       this.handleWorkerFailure(event.error ?? new Error(event.message ?? "Unknown worker error"));
@@ -108,12 +92,7 @@ class GameWorkerManager {
 
   private registerPathRequest(resolve: PathRequest["resolve"], reject: PathRequest["reject"]): number {
     const requestId = this.nextRequestId++;
-    this.input.incrementCounter("workerFindPathCalls");
-    this.requestMap.set(requestId, {
-      startedAt: this.input.now(),
-      resolve,
-      reject,
-    });
+    this.requestMap.set(requestId, { resolve, reject });
     return requestId;
   }
 
@@ -132,21 +111,11 @@ class GameWorkerManager {
     }
 
     request.resolve(this.buildResolvedPath(message.path));
-    this.finishPathRequest(message.requestId);
+    this.requestMap.delete(message.requestId);
   }
 
   private buildResolvedPath(path: GameWorkerPosition[]): Position[] {
     return path.map((position) => Position.fromNormalized({ x: position.x, y: position.y }));
-  }
-
-  private finishPathRequest(requestId: number) {
-    const request = this.requestMap.get(requestId);
-    if (!request) {
-      return;
-    }
-
-    this.input.recordDuration("workerFindPath", this.input.now() - request.startedAt);
-    this.requestMap.delete(requestId);
   }
 
   private handleWorkerFailure(error: unknown) {
@@ -163,7 +132,7 @@ class GameWorkerManager {
   private rejectPendingPathRequests(error: Error) {
     for (const [requestId, request] of this.requestMap.entries()) {
       request.reject(error);
-      this.finishPathRequest(requestId);
+      this.requestMap.delete(requestId);
     }
   }
 }
@@ -172,15 +141,7 @@ function hasWorldStateEntries(worldState: GameWorkerWorldState): boolean {
   return worldState.armies.length > 0 || worldState.exploredTiles.length > 0 || worldState.structures.length > 0;
 }
 
-const createGameWorkerManager = (input: CreateGameWorkerManagerInput = {}): GameWorkerManager =>
-  new GameWorkerManager({
-    createWorker: input.createWorker ?? (() => new GameWorker()),
-    incrementCounter: input.incrementCounter ?? incrementWorldmapRenderCounter,
-    now: input.now ?? (() => performance.now()),
-    recordDuration: input.recordDuration ?? recordWorldmapRenderDuration,
-  });
-
-export const gameWorkerManager = createGameWorkerManager();
+export const gameWorkerManager = new GameWorkerManager();
 
 export type {
   GameWorkerEntityHex,

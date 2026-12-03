@@ -1,6 +1,6 @@
 import { sendOnce } from "@/hooks/store/use-actions-in-flight";
 import { isDefinitelyNotApplied, type SentCommand } from "@/sync/action-outcome";
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 /** One destination's goods, in whole units. */
 export interface Shipment {
@@ -55,5 +55,5 @@ const sendShipment = async (
 const shipmentCall = (sourceId: number, shipment: Shipment): ShipmentCall => ({
   sender_entity_id: BigInt(sourceId),
   recipient_entity_id: BigInt(shipment.destinationId),
-  resources: shipment.lines.flatMap((line) => [line.resource, BigInt(line.amount) * BigInt(RESOURCE_PRECISION)]),
+  resources: shipment.lines.flatMap((line) => [line.resource, BigInt(line.amount) * RESOURCE_PRECISION_BIGINT]),
 });

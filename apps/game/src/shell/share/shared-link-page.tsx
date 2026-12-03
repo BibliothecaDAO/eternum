@@ -17,7 +17,7 @@ import { StageFrame } from "../frame/stage-frame";
 import { ageOf } from "../play/ages";
 import { CreateAccount } from "../play/season-countdown";
 import { seasonOpening } from "../season";
-import { useNowSeconds } from "../use-now";
+import { useWallClockSeconds } from "../use-now";
 
 /** A shared link's code as identity makes it; anything else in the address is no link. */
 const SHARE_CODE = /^[A-Za-z0-9]{8}$/;
@@ -44,7 +44,7 @@ export const SharedLinkPage = () => {
   const { status } = useIdentitySession();
   const signedIn = status === "signed-in";
   const calendar = useSeasonCalendar();
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   const opening = calendar.data ? seasonOpening(calendar.data.phases, now) : null;
   const notice = !valid || opened.isError ? <AppNotice tone="warn" line={SHARED_LINK_WORDS.unknown} /> : undefined;
   const shared = opened.data;

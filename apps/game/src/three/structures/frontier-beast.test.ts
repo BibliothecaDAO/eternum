@@ -10,10 +10,10 @@ import { basename } from "node:path";
 import {
   BEASTS,
   DEEP_BEASTS,
-  RESOURCE_PRECISION,
   StructureType,
   beastModel,
   beastsOfFamily,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { getStructureModelPaths } from "../constants/scene-constants";
 import { getGameModeConfig } from "@/config/game-modes";
@@ -38,7 +38,7 @@ const DEPTH_BOUNDS = [
   { beast_weak_lower: 2400, beast_weak_upper: 2800, beast_strong_lower: 3600, beast_strong_upper: 4400 },
   { beast_weak_lower: 6000, beast_weak_upper: 7000, beast_strong_lower: 9000, beast_strong_upper: 11000 },
 ];
-const scaled = (count: number) => BigInt(count) * BigInt(RESOURCE_PRECISION);
+const scaled = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;
 const facts = (category: StructureType, depth = 0, initialCount = 325, remaining = 1, cleared = false) => {
   const rows = {
     SliceRules: { day_unit_seconds: 86400 },

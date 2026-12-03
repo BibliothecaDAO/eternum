@@ -50,7 +50,6 @@ const markOf = ({ story, storyPayload }: DayStory): DayMark | null => {
   if (story === "SitePayout") return siteKindOf(Number(storyPayload.category));
   if (story !== "BattleEvent") return null;
   const record = battleRecordOf(storyPayload);
-  if (!record) return null;
   const verdict = fightVerdict({ army: record.army.after, guard: record.guard.after });
   return verdict === "victory" ? null : verdict;
 };
@@ -145,7 +144,7 @@ const clearOf = (payout: Record<string, unknown>, stories: readonly DayStory[]) 
         story === "BattleEvent" && String(storyPayload.defender_id) === String(payout.site_id),
     )
     .map(({ storyPayload }) => battleRecordOf(storyPayload))
-    .find((record) => record?.guard.after === 0);
+    .find((record) => record.guard.after === 0);
   const reward = someReward(payout.reward);
   return {
     kind: "clear" as const,

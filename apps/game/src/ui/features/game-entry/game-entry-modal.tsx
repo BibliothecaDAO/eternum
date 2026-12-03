@@ -52,6 +52,7 @@ import {
 import { parseRendererOptions } from "@/play/navigation/play-route";
 import { resolveGameEntryTarget } from "./game-entry-navigation";
 import { isSelectedWorldEntityWaitAborted, waitForSelectedWorldEntityState } from "./selected-world-entity-wait";
+import { useWallClockSeconds } from "@/shell/use-now";
 
 const SETTLEMENT_SYNC_TIMEOUT_MS = 90000;
 const SEASON_SETTLEMENT_COUNT = 1;
@@ -164,7 +165,6 @@ export const GameEntryModal = ({
   const [preflightError, setPreflightError] = useState<Error | null>(null);
   const [preflightRetryNonce, setPreflightRetryNonce] = useState(0);
   const [settlementCheckComplete, setSettlementCheckComplete] = useState(false);
-  const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
 
   // Settlement state
   const [settleStage, setSettleStage] = useState<SettleStage>("idle");
@@ -225,20 +225,7 @@ export const GameEntryModal = ({
     };
   }, [game, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
-    setNowSec(Math.floor(Date.now() / 1000));
-    const id = window.setInterval(() => {
-      setNowSec(Math.floor(Date.now() / 1000));
-    }, 1000);
-
-    return () => window.clearInterval(id);
-  }, [isOpen]);
-
-  const nowSeconds = nowSec;
+  const nowSeconds = useWallClockSeconds(isOpen);
   const seasonStartAt = worldMeta?.clock.start_settling_at ?? null;
   const seasonHasStarted = seasonStartAt != null && seasonStartAt <= nowSeconds;
   const endAt = worldMeta?.clock.end_at;

@@ -9,7 +9,15 @@ import { nativeOathConstants as oaths, nativeStructureConstants } from "@bibliot
 import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import { afterEach, describe, expect, it } from "vitest";
 import { armyRelicReward, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { BiomeType, BiomeTypeToId, deepSites, ResourcesIds, TroopTier, TroopType } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  BiomeTypeToId,
+  deepSites,
+  ResourcesIds,
+  TroopTier,
+  TroopType,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { nativeTilePackingConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { readDeepSiteFight, readArmyCard, readSiteCard } from "./site-card-plan";
@@ -113,7 +121,7 @@ describe("Frontier's tile card", () => {
 it("shows only the camp reward that fits in the home labor store", () => {
   const { store, site, structure, attack } = campBeside();
   const home = attack({ col: 41, row: 12, alt: false }).army.owner;
-  const limit = BigInt(nativeStructureConstants.LABOR_STORES[0]!) * 1_000_000_000n;
+  const limit = BigInt(nativeStructureConstants.LABOR_STORES[0]!) * RESOURCE_PRECISION_BIGINT;
   store.applyFacts([
     {
       model: "ResourceBalance",
@@ -122,7 +130,7 @@ it("shows only the camp reward that fits in the home labor store", () => {
         game_id: 1,
         entity_id: home,
         resource_type: ResourcesIds.Labor,
-        balance: String(limit - 10n * 1_000_000_000n),
+        balance: String(limit - 10n * RESOURCE_PRECISION_BIGINT),
       },
     },
   ] as never);
@@ -198,7 +206,7 @@ it("says a stronger band holds an Oath, as the contract offers a pick on its cle
   const own = attack({ col: 41, row: 12, alt: false });
   const { spacing } = store.require("SettlementRules", { game_id: 1 });
   const bounds = store.require("DepthRules", { game_id: 1, depth: Math.floor(site.row / spacing) % 4 });
-  const withGuards = (count: number) => ({ ...site, initial_guard_count: BigInt(count) * 1_000_000_000n });
+  const withGuards = (count: number) => ({ ...site, initial_guard_count: BigInt(count) * RESOURCE_PRECISION_BIGINT });
   expect(readSiteCard(store, withGuards(bounds.beast_strong_lower), structure, own).holdsOath).toBe(true);
   expect(readSiteCard(store, withGuards(bounds.beast_weak_upper), structure, own).holdsOath).toBe(false);
 });
@@ -206,7 +214,7 @@ it("says a stronger band holds an Oath, as the contract offers a pick on its cle
 it("shows a herd's wheat from initial guards as its resource payout", () => {
   const { store, site, structure, attack } = campBeside("Beasts");
   const own = attack({ col: 41, row: 12, alt: false });
-  const limit = BigInt(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) * 1_000_000_000n;
+  const limit = BigInt(store.require("BoardRules", { game_id: 1 }).settlement_resource_cap) * RESOURCE_PRECISION_BIGINT;
   store.applyFacts([
     {
       model: "ResourceBalance",
@@ -269,11 +277,11 @@ it("forecasts Blade, Ward and Plunder at the attack second and drops them exactl
 it("clips the Plunder reward after applying its bonus and leaves wheat unchanged", () => {
   const { store, site, structure, attack } = campBeside();
   const action = attack({ col: 41, row: 12, alt: false });
-  const limit = BigInt(nativeStructureConstants.LABOR_STORES[0]!) * 1_000_000_000n;
+  const limit = BigInt(nativeStructureConstants.LABOR_STORES[0]!) * RESOURCE_PRECISION_BIGINT;
   const keys = { game_id: 1, entity_id: action.army.owner, resource_type: ResourcesIds.Labor };
   store.applyFacts([
     relicEffectFact("Plunder"),
-    { model: "ResourceBalance", key: "0x79", value: { ...keys, balance: limit - 900n * 1_000_000_000n } },
+    { model: "ResourceBalance", key: "0x79", value: { ...keys, balance: limit - 900n * RESOURCE_PRECISION_BIGINT } },
   ]);
   expect(readSiteCard(store, site, structure, action).payout).toEqual({
     resourceId: ResourcesIds.Labor,
@@ -344,7 +352,7 @@ it("pays Perfection's share more only when the attack clears the camp with under
     {
       model: "Guard",
       key: store.wireKeyOf("Guard", guardKey)!,
-      value: { ...guard, troops: { ...guard.troops, count: 10n * 1_000_000_000n } },
+      value: { ...guard, troops: { ...guard.troops, count: 10n * RESOURCE_PRECISION_BIGINT } },
     },
   ]);
   expect(readSiteCard(store, site, structure, action)).toMatchObject({

@@ -1,11 +1,10 @@
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import { StructureType } from "@bibliothecadao/types";
+import { StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { siteAt } from "../../testing/frontier/after-battle-scenario";
 import type { LabScenario } from "@/testing/frontier/facts";
 import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
 
-const PRECISION = 1_000_000_000n;
 /** A camp's guard, as the site fixture stands one (campBeside): 1,100 of the army's troop. */
 const GUARD_TROOPS = 1_100n;
 
@@ -21,7 +20,7 @@ export const campScenario = (): LabScenario => {
     siteAt(
       store,
       besideOnOpenLand(store, store.entityOccupancy(1, SPIRE_ARMY)!),
-      { ...army.troops, count: GUARD_TROOPS * PRECISION },
+      { ...army.troops, count: GUARD_TROOPS * RESOURCE_PRECISION_BIGINT },
       StructureType.Camp,
     ) as never,
   );

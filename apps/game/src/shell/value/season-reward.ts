@@ -18,6 +18,7 @@ import { endedSeasons, realmHomeOf, seasonTitle } from "../season";
 import { seasonRealm } from "../season-pick";
 import { environmentRaceRewards, lordsOf } from "./ledger";
 import type { SeasonRewardState } from "./season-reward-context";
+import { useWallClockSeconds } from "../use-now";
 
 export const URGENT_REWARD_WINDOW_SECONDS = 24 * 3600;
 
@@ -204,17 +205,6 @@ export const seasonRewardRosterKey = (chainId: string, gameId: number, aspect: A
 export const seasonRewardLedgerKey = (chainId: string, gameId: number, home: number) =>
   ["shell", "season-reward-ledger", chainId, gameId, home] as const;
 
-const useActiveRewardClock = (active: boolean): number => {
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
-  useEffect(() => {
-    if (!active) return;
-    setNow(Math.floor(Date.now() / 1000));
-    const timer = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return now;
-};
-
 export const useSeasonReward = (): SeasonRewardState | null => {
   const identity = useIdentitySession();
   const directory = useDirectory();
@@ -267,7 +257,7 @@ export const useSeasonReward = (): SeasonRewardState | null => {
     !ledgerQuery.data.paid &&
     !ledgerQuery.data.closed &&
     ledgerQuery.data.postedAt !== null;
-  const now = useActiveRewardClock(ticking);
+  const now = useWallClockSeconds(ticking);
 
   if (!candidate || !realm || aspect === null || !rosterQuery.data) return null;
   return deriveSeasonRewardState({

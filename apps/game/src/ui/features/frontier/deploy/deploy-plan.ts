@@ -27,6 +27,7 @@ import {
   TROOP_TYPES,
   type TroopTier,
   type TroopType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 /**
@@ -219,7 +220,7 @@ export const readTroopRaise = (
 };
 
 const marchWheat = (category: TroopType, troops: number, reveals: number): bigint => {
-  const perReveal = computeExploreFoodCosts({ category, count: BigInt(troops) * BigInt(RESOURCE_PRECISION) });
+  const perReveal = computeExploreFoodCosts({ category, count: BigInt(troops) * RESOURCE_PRECISION_BIGINT });
   return BigInt(Math.round(perReveal.wheatPayAmount * reveals * RESOURCE_PRECISION));
 };
 

@@ -4,7 +4,6 @@ import type { AspectId } from "@bibliothecadao/types";
 import { fetchHeraldGameHistory, requireShard, storyParticipants } from "@bibliothecadao/eternum/game-client";
 import { storyPayloadId } from "@/utils/native-id";
 import { buildStoryEventPresentation, configManager, hasStoryPresentation } from "@bibliothecadao/eternum";
-import * as Sentry from "@sentry/react";
 import type { GameSyncEvent, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import {
   eventConfirmationRank,
@@ -205,7 +204,6 @@ export const isPresentableStory = (event: Pick<StoryEventData, "story">): boolea
   const error = new Error(`No presentation for story ${event.story}`);
   if (!import.meta.env.PROD) throw error;
   console.error(`[story events] dropped a ${event.story} row: it has no presentation`);
-  Sentry.captureException(error, { tags: { story: event.story } });
   return false;
 };
 

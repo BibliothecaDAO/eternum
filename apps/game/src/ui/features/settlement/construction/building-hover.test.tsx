@@ -54,7 +54,6 @@ it("leaves the numbers off the Build card and writes them compactly in its hover
       resource={ResourcesIds.Copper}
       onClick={() => {}}
       active={false}
-      entityId={undefined}
       useSimpleCost={false}
       gives="Copper +120/min"
       requirements={[
@@ -91,7 +90,6 @@ it("says a free building is free and leaves out the burn line where production b
       buildingName="Workers Hut"
       onClick={() => {}}
       active={false}
-      entityId={undefined}
       useSimpleCost={false}
       gives="+6 population cap"
       requirements={[]}
@@ -126,7 +124,6 @@ const liveCard = () => {
               onClick={() => {}}
               onBuild={() => {}}
               active={false}
-              entityId={undefined}
               useSimpleCost={false}
               gives={gives}
               requirements={[{ resource: ResourcesIds.Wood, current: held, amount: cost }]}

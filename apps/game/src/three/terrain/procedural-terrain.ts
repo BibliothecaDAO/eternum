@@ -334,10 +334,6 @@ export class ProceduralTerrain {
     };
   }
 
-  setPropsVisible(visible: boolean): void {
-    if (this.propPools) this.propPools.object3d.visible = visible;
-  }
-
   setGridAtRest(strength: number): void {
     this.materials.grid.rest.value = strength;
   }

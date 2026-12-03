@@ -2,11 +2,11 @@ import {
   getLayeredAttackDistance,
   getLayerNeighborHexes,
   getNeighborHexes,
-  RESOURCE_PRECISION,
   StructureType,
   TileOccupier,
   type BiomeType,
   type Troops,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeOathConstants as oathRules } from "../../../../contracts/l3/world-native/schema/balance.gen";
@@ -186,7 +186,7 @@ function fightOf(scene: Scene, sides: FightSides): AttackForecast | undefined {
   }
   const fight = forecastFight(sides.attacker.troops, sides.defender.troops, context, scene.rules);
   if (fight.outcome === "refused") return { outcome: "refused", refusal: fight.refusal, sides };
-  const certainLoss = exchange.attacker.count < BigInt(RESOURCE_PRECISION);
+  const certainLoss = exchange.attacker.count < RESOURCE_PRECISION_BIGINT;
   return { outcome: "fights", sides, biome, exchange, fight, certainLoss };
 }
 
@@ -218,7 +218,7 @@ function forecastWhenStaminaReady(
   return {
     exchange,
     fight,
-    certainLoss: exchange.attacker.count < BigInt(RESOURCE_PRECISION),
+    certainLoss: exchange.attacker.count < RESOURCE_PRECISION_BIGINT,
     assumesRefill: wait.kind === "day-ends-first",
   };
 }

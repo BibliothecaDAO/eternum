@@ -14,13 +14,21 @@ vi.mock("@/shell/herald", async (original) => ({
   useRealmsPlayer: () => ({ data: signedInPlayer.current }),
 }));
 
-const settling = vi.hoisted(() => ({ answer: null as Promise<string> | null }));
-vi.mock("@/sync/action-outcome", async (original) => ({
-  ...(await original<typeof import("@/sync/action-outcome")>()),
-  untilSettled: async (sent: Promise<unknown>) => {
-    await sent;
-    return settling.answer ?? "0x1";
-  },
+const settling = vi.hoisted(() => ({
+  answer: null as Promise<object> | null,
+  lost: null as Error | null,
+  receipt: vi.fn(),
+}));
+vi.mock("@/sync/active-game-client", async (original) => ({
+  ...(await original<typeof import("@/sync/active-game-client")>()),
+  requireActiveGameClient: () => ({
+    shard: { worldAddress: "0x1ab" },
+    setup: { network: { provider: { provider: { getTransactionReceipt: settling.receipt } } } },
+    waitForAction: async (hash: string) => {
+      if (settling.lost) throw settling.lost;
+      return (await settling.answer) ?? { hash, block: 7, status: "SUCCEEDED" };
+    },
+  }),
 }));
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -86,6 +94,9 @@ afterEach(() => {
   appChannel.current = "web";
   signedInPlayer.current = null;
   localStorage.clear();
+  settling.answer = null;
+  settling.lost = null;
+  settling.receipt.mockReset();
   vi.restoreAllMocks();
 });
 
@@ -334,8 +345,8 @@ describe("the shop", () => {
 
   it("holds a Seal payment in game, and the dollar one, until it is answered, and sends it once", async () => {
     const buy_gift_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
-    let answer = (_hash: string) => {};
-    settling.answer = new Promise<string>((resolve) => (answer = resolve));
+    let answer = (_outcome: object) => {};
+    settling.answer = new Promise<object>((resolve) => (answer = resolve));
     renderShop(
       [SEAL_ROW, { model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "2500" } }],
       true,
@@ -352,7 +363,7 @@ describe("the shop", () => {
     expect(buy_gift_seal).toHaveBeenCalledOnce();
     cancelConfirm();
     await act(async () => {
-      answer("0x2");
+      answer({ hash: "0x2", block: 7, status: "SUCCEEDED" });
       await settling.answer;
     });
     settling.answer = null;
@@ -532,9 +543,9 @@ describe("the shop", () => {
   });
 
   it("executes real BuySeal, BuyGiftSeal, and BuyItem commands end-to-end inside ShopSheet and surfaces failures", async () => {
-    const buy_seal = vi.fn().mockResolvedValue("0x1");
-    const buy_gift_seal = vi.fn().mockResolvedValue("0x2");
-    const buy_item = vi.fn().mockResolvedValue("0x3");
+    const buy_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
+    const buy_gift_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
+    const buy_item = vi.fn().mockResolvedValue({ transaction_hash: "0x3" });
     const failed = vi.spyOn(toast, "failed").mockImplementation(() => "");
 
     renderShop([{ model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "1500" } }], true, {
@@ -583,6 +594,55 @@ describe("the shop", () => {
       await Promise.resolve();
     });
     expect(buy_gift_seal).toHaveBeenCalledWith({ signer: expect.objectContaining({ address: PLAYER }) });
+  });
+
+  it("fails an in-game Seal or item only when the game refused it, and settles an unanswered one by its receipt", async () => {
+    const buy_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x1" });
+    const buy_item = vi.fn().mockResolvedValue({ transaction_hash: "0x3" });
+    const failed = vi.spyOn(toast, "failed").mockImplementation(() => "");
+    const refused = Promise.resolve({ hash: "0x1", block: 7, status: "REJECTED", revertReason: "seal already held" });
+    const failedWith = (words: string) =>
+      expect(failed).toHaveBeenLastCalledWith(expect.objectContaining({ rawRevertReason: "seal already held" }), words);
+    renderShop([{ model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "5000" } }], true, {
+      buy_seal,
+      buy_item,
+    });
+
+    settling.answer = refused;
+    act(() => buyCard("seal")!.click());
+    await act(async () => payFragments(PASS_PRICE)!.click());
+    await vi.waitFor(() => failedWith(SHOP_WORDS.passFailed));
+
+    await vi.waitFor(() => expect(buyCard("item:StaminaRefill")?.disabled).toBe(false));
+    await act(async () => buyCard("item:StaminaRefill")!.click());
+    await act(async () => payFragments(SHOP_ITEM_PRICE.StaminaRefill)!.click());
+    await vi.waitFor(() => failedWith(SHOP_WORDS.itemFailed));
+    expect(failed).toHaveBeenCalledTimes(2);
+
+    settling.answer = null;
+    settling.lost = new Error("Game client disposed");
+    settling.receipt.mockResolvedValue({ block_number: 9 });
+    act(() => buyCard("seal")!.click());
+    await act(async () => payFragments(PASS_PRICE)!.click());
+    await vi.waitFor(() => expect(settling.receipt).toHaveBeenCalledWith("0x1"));
+    await vi.waitFor(() => expect(text()).not.toContain(SHOP_WORDS.passFailed));
+    expect(failed).toHaveBeenCalledTimes(2);
+
+    const buy_gift_seal = vi.fn().mockResolvedValue({ transaction_hash: "0x2" });
+    renderShop(
+      [SEAL_ROW, { model: "Fragments", key: "0xf", value: { game_id: 1, account: PLAYER, balance: "5000" } }],
+      true,
+      { buy_gift_seal },
+    );
+    settling.receipt.mockResolvedValue({
+      block_number: 9,
+      execution_status: "REVERTED",
+      revert_reason: "seal already held",
+    });
+    act(() => buyCard("gift:seal")!.click());
+    await act(async () => payFragments(PASS_PRICE)!.click());
+    await vi.waitFor(() => failedWith(SHOP_WORDS.giftFailed));
+    expect(buy_gift_seal).toHaveBeenCalledOnce();
   });
 
   it("buys individual items and a gift Ancient Seal with Fragments, routes packs to direct checkout, and marks the Welcome Pack owned", async () => {

@@ -1,4 +1,4 @@
-import { env } from "@/../env";
+import { SOCIAL_SHARE_LINK } from "@/config/app-address";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { usePlayerName, usePlayerNames } from "@/hooks/use-player-profile";
 import { LoadingAnimation } from "@/ui/design-system/molecules/loading-animation";
@@ -237,7 +237,7 @@ export const BattleLab = ({
       attackerTroopsText: `${Math.floor(state.attacker.troopCount)} ${state.attacker.tier} ${state.attacker.troopType}`,
       defenderTroopsText: `${Math.floor(state.defender.troopCount)} ${state.defender.tier} ${state.defender.troopType}`,
       defenderNameText: `${names.text(defender.addressOwner ?? 0n)} ${defenderGuild ? `from ${defenderGuild}` : ""}`,
-      url: env.VITE_SOCIAL_LINK,
+      url: SOCIAL_SHARE_LINK,
     });
   };
   const share =

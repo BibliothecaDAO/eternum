@@ -1381,7 +1381,8 @@ it.each([
     const { useOpeningStore } = await import("./opening/opening-store");
     const { entityHomeNamespace, expeditionRealmSite, setBuildingCount } = await import("@bibliothecadao/eternum");
     const { nativeResearchConstants } = await import("@bibliothecadao/eternum/game-client");
-    const { ResourcesIds, TileOccupier, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
+    const { ResourcesIds, TileOccupier, RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } =
+      await import("@bibliothecadao/types");
     const { default: rowFixture } =
       await import("../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json");
     const [packed1, packed2, packed3] = setBuildingCount(BuildingType.ResourceKnightT1, [0n, 0n, 0n], 1);
@@ -1475,7 +1476,7 @@ it.each([
                         owner: 7,
                         troops: {
                           ...rowFixture.expected.value.troops,
-                          count: String(100n * BigInt(RESOURCE_PRECISION)),
+                          count: String(100n * RESOURCE_PRECISION_BIGINT),
                           stamina: { Inline: { amount: "100", settled_at: "360", remainder: 0 } },
                         },
                       },
@@ -1823,7 +1824,7 @@ it.each([1920, 390])(
 );
 
 it("shows confirmed Season Glory inside the desktop Season button, with a live dot only while guarding a Glory site, and on a phone on the Season page its tab opens, not in the top bar", async () => {
-  const { deepSites, formatShort, RESOURCE_PRECISION } = await import("@bibliothecadao/types");
+  const { deepSites, formatShort, RESOURCE_PRECISION_BIGINT } = await import("@bibliothecadao/types");
   const scenario = raceScenario();
   const altarId = BigInt(800 + deepSites.find((site) => site.key === "altar")!.id);
   const interval = Number(scenario.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
@@ -1885,7 +1886,7 @@ it("shows confirmed Season Glory inside the desktop Season button, with a live d
           game_id: 1,
           structure_id: altarId,
           slot: 0,
-          troops: { ...sampleGuard.troops, count: 500n * BigInt(RESOURCE_PRECISION) },
+          troops: { ...sampleGuard.troops, count: 500n * RESOURCE_PRECISION_BIGINT },
           destroyed_tick: 0,
           oaths: 0,
         }),

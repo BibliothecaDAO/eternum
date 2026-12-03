@@ -18,7 +18,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
 
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
-const { RESOURCE_PRECISION, ResourcesIds } = await import("@bibliothecadao/types");
+const { RESOURCE_PRECISION_BIGINT, ResourcesIds } = await import("@bibliothecadao/types");
 const active = await import("@/sync/active-game-client");
 const { overrideSpectateIntent } = await import("@/utils/spectator-session");
 const { UnifiedHudLab } = await import("@/ui/features/debug/kit-lab/unified-hud-lab");
@@ -116,7 +116,7 @@ const realmLords = (lords: number) => ({
     game_id: 1,
     entity_id: 7,
     resource_type: ResourcesIds.Lords,
-    balance: String(BigInt(lords) * BigInt(RESOURCE_PRECISION)),
+    balance: String(BigInt(lords) * RESOURCE_PRECISION_BIGINT),
   },
 });
 

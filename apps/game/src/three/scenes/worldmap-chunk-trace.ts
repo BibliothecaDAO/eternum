@@ -34,22 +34,6 @@ export type WorldmapChunkTraceEvent =
   | "army_authoritative_sweep"
   | "army_authoritative_sweep_slow";
 
-export interface WorldmapChunkTraceEntry {
-  id: number;
-  event: WorldmapChunkTraceEvent;
-  atMs: number;
-  atIso: string;
-  details: Record<string, unknown>;
-}
-
-interface WorldmapChunkTraceBuffer {
-  entries: WorldmapChunkTraceEntry[];
-  nextId: number;
-  maxEntries: number;
-}
-
-const DEFAULT_WORLD_CHUNK_TRACE_LIMIT = 256;
-
 const readConsoleField = (value: unknown): string | number | boolean | bigint | null | undefined => {
   if (
     value === null ||
@@ -69,44 +53,4 @@ export function formatWorldmapChunkWarning(
 ): string {
   const fields = Object.fromEntries(Object.entries(details).map(([name, value]) => [name, readConsoleField(value)]));
   return appendConsoleFields(`[WorldmapChunk] ${event}`, fields);
-}
-
-export function createWorldmapChunkTraceBuffer(
-  maxEntries: number = DEFAULT_WORLD_CHUNK_TRACE_LIMIT,
-): WorldmapChunkTraceBuffer {
-  return {
-    entries: [],
-    nextId: 1,
-    maxEntries: Math.max(1, Math.floor(maxEntries)),
-  };
-}
-
-export function appendWorldmapChunkTrace(
-  buffer: WorldmapChunkTraceBuffer,
-  event: WorldmapChunkTraceEvent,
-  details: Record<string, unknown>,
-): WorldmapChunkTraceEntry {
-  const entry: WorldmapChunkTraceEntry = {
-    id: buffer.nextId,
-    event,
-    atMs: Date.now(),
-    atIso: new Date().toISOString(),
-    details,
-  };
-
-  buffer.nextId += 1;
-  buffer.entries.push(entry);
-
-  if (buffer.entries.length > buffer.maxEntries) {
-    buffer.entries.splice(0, buffer.entries.length - buffer.maxEntries);
-  }
-
-  return entry;
-}
-
-export function snapshotWorldmapChunkTrace(buffer: WorldmapChunkTraceBuffer): WorldmapChunkTraceEntry[] {
-  return buffer.entries.map((entry) => ({
-    ...entry,
-    details: { ...entry.details },
-  }));
 }

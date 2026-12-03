@@ -10,7 +10,6 @@ function createMockDeps(overrides?: Partial<StatsRecorderDeps>): StatsRecorderDe
       programs: [{ length: 2 }],
     }),
     getSceneName: () => "WorldMap",
-    getMemoryStatsProvider: () => undefined,
     isGraphicsDevEnabled: false,
     ...overrides,
   };
@@ -30,20 +29,23 @@ describe("StatsRecorder", () => {
     expect(samples).toEqual([]);
   });
 
-  it("includes memory stats when provider is available", () => {
-    const recorder = new StatsRecorder(
-      createMockDeps({
-        getMemoryStatsProvider: () => ({
-          getCurrentStats: () => ({ heapUsedMB: 100, heapTotalMB: 200 }),
-        }),
-      }),
-    );
-    recorder.start();
-    recorder.capture();
-    const samples = recorder.stop();
-    expect(samples).toHaveLength(1);
-    expect(samples[0].heapUsedMB).toBe(100);
-    expect(samples[0].heapTotalMB).toBe(200);
+  it("records the browser heap in each sample when the browser exposes it", () => {
+    const megabyte = 1024 * 1024;
+    Object.defineProperty(performance, "memory", {
+      configurable: true,
+      value: { usedJSHeapSize: 100 * megabyte, totalJSHeapSize: 200 * megabyte },
+    });
+    try {
+      const recorder = new StatsRecorder(createMockDeps());
+      recorder.start();
+      recorder.capture();
+      const samples = recorder.stop();
+      expect(samples).toHaveLength(1);
+      expect(samples[0].heapUsedMB).toBe(100);
+      expect(samples[0].heapTotalMB).toBe(200);
+    } finally {
+      delete (performance as { memory?: unknown }).memory;
+    }
   });
 
   it("accumulates samples while recording", () => {

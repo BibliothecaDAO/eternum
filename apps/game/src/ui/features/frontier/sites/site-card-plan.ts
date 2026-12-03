@@ -29,17 +29,15 @@ import {
 import { resolveExplorerCombatTroops } from "@bibliothecadao/eternum/troop-stamina";
 import {
   layerName,
-  RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
   type Troops,
   type TroopTier,
   type TroopType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { attackTargetName } from "./site-marks";
-
-const PRECISION = BigInt(RESOURCE_PRECISION);
 
 /** An army about to attack a site, and the moment it would: everything the exchange depends on beyond the facts. */
 export interface SiteAttack {
@@ -160,8 +158,8 @@ export function readDeepSiteFight(
   const sides = forecast.sides;
   if (!sides?.defender) return undefined;
   return {
-    army: Number(sides.attacker.troops.count / PRECISION),
-    defender: Number(sides.defender.troops.count / PRECISION),
+    army: Number(sides.attacker.troops.count / RESOURCE_PRECISION_BIGINT),
+    defender: Number(sides.defender.troops.count / RESOURCE_PRECISION_BIGINT),
     attackerTroops: { category: sides.attacker.troops.category, tier: sides.attacker.troops.tier },
     defenderTroops: { category: sides.defender.troops.category, tier: sides.defender.troops.tier },
     result: siteFight(forecast),
@@ -175,7 +173,7 @@ const fittingPayout = (
   reward: { resourceType: ResourcesIds; amount: bigint },
   attack: SiteAttack | null,
 ): SiteCardPlan["payout"] => {
-  const raw = Number(reward.amount) / Number(PRECISION);
+  const raw = Number(reward.amount) / Number(RESOURCE_PRECISION_BIGINT);
   if (!hasCastleLimit(reward.resourceType)) return { resourceId: reward.resourceType, amount: raw, fits: raw };
   const actor = store.subscriptionScope().known?.actor;
   const home =
@@ -194,14 +192,14 @@ const fittingPayout = (
   if (!held) return undefined;
   const limit = manager.storeLimit(reward.resourceType);
   if (limit === undefined) return { resourceId: reward.resourceType, amount: raw, fits: raw };
-  const fits = Math.min(raw, Math.max(0, (Number(limit) - held.balance) / Number(PRECISION)));
+  const fits = Math.min(raw, Math.max(0, (Number(limit) - held.balance) / Number(RESOURCE_PRECISION_BIGINT)));
   return { resourceId: reward.resourceType, amount: raw, fits };
 };
 
 const troopsOf = (troops: Pick<Troops, "category" | "tier" | "count">) => ({
   type: troops.category as TroopType,
   tier: troops.tier as TroopTier,
-  count: Number(troops.count / PRECISION),
+  count: Number(troops.count / RESOURCE_PRECISION_BIGINT),
 });
 
 const planAttack = (
@@ -240,8 +238,8 @@ const siteFight = (forecast: AttackForecast | undefined): SiteFight | undefined 
   const projected = projectedFightOf(forecast);
   if (projected) {
     return {
-      troopsLost: Number(projected.exchange.attackerLoss / PRECISION),
-      guardLeft: Number(projected.exchange.defender.count / PRECISION),
+      troopsLost: Number(projected.exchange.attackerLoss / RESOURCE_PRECISION_BIGINT),
+      guardLeft: Number(projected.exchange.defender.count / RESOURCE_PRECISION_BIGINT),
       ...(projected.assumesRefill ? { assumesRefill: true } : {}),
     };
   }

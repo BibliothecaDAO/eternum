@@ -1,5 +1,4 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import * as Sentry from "@sentry/react";
 import { HudButton, HudPanel } from "@/ui/design-system/kit/hud-elements";
 import React, { Component, ReactNode } from "react";
 import { selectHasPendingTransactions, useTransactionStore } from "@/hooks/store/use-transaction-store";
@@ -32,14 +31,6 @@ export class ErrorBoundary extends Component<Props, State> {
       claimNewVersionReload(window, selectHasPendingTransactions(useTransactionStore.getState()));
 
     console.error("ErrorBoundary caught an error:", error, errorInfo);
-
-    Sentry.captureException(error, {
-      tags: { error_boundary: true, dynamic_import_error: isDynamicImportError },
-      extra: {
-        dynamic_import_auto_reload: shouldAutoReload,
-        component_stack: errorInfo.componentStack,
-      },
-    });
 
     if (shouldAutoReload) {
       console.warn("[ErrorBoundary] Recovering from dynamic import error via page reload.");

@@ -70,7 +70,6 @@ describe("construction model thumbnails", () => {
         buildingName="Farm"
         active={false}
         onClick={() => {}}
-        entityId={undefined}
         useSimpleCost={false}
         requirements={[{ resource: ResourcesIds.Wood, current: 20, amount: 10 }]}
       />,

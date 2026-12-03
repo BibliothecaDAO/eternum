@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 
+const wallClockSeconds = () => Math.floor(Date.now() / 1000);
+
 /** Ticks every second for countdowns; presentation only, never a game fact. */
-export function useNowSeconds(): number {
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+export function useWallClockSeconds(active: boolean = true): number {
+  const [now, setNow] = useState(wallClockSeconds);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    if (!active) return;
+    setNow(wallClockSeconds());
+    const timer = setInterval(() => setNow(wallClockSeconds()), 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [active]);
   return now;
 }

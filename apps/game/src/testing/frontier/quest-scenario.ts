@@ -1,5 +1,5 @@
 import { readDailyQuest } from "@bibliothecadao/eternum";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { type LabScenario, wire } from "@/testing/frontier/facts";
@@ -33,7 +33,7 @@ export function questScenario(): LabScenario {
     ...[...store.entries("SettledRealm")].map(([key]) => ({ model: "SettledRealm", key, value: null })),
     ...[...store.entries("Seal")].map(([key]) => ({ model: "Seal", key, value: null })),
     labQuestRulesFact("0xa70"),
-    resource(store, ResourcesIds.Labor, 500n * BigInt(RESOURCE_PRECISION)),
+    resource(store, ResourcesIds.Labor, 500n * RESOURCE_PRECISION_BIGINT),
     resource(store, ResourcesIds.Essence, 0n),
   ]);
   const today = readDailyQuest(store, 1, 7, startsAt)!;

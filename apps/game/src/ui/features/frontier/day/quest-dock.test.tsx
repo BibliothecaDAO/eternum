@@ -13,9 +13,9 @@ import {
   orderAspect,
   questCatalog,
   questLine,
-  RESOURCE_PRECISION,
   ResourcesIds,
   worldBanes,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { nativeBaneConstants, nativeQuestConstants, safeInteger } from "@bibliothecadao/eternum/game-client";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -158,8 +158,8 @@ function worldDay(aspect: AspectId = 2) {
       home: 7,
       day: BANE_DAY,
       account: fixtureGame.scenario.player,
-      amount: BigInt(labor) * BigInt(RESOURCE_PRECISION),
-      essence: BigInt(essence) * BigInt(RESOURCE_PRECISION),
+      amount: BigInt(labor) * RESOURCE_PRECISION_BIGINT,
+      essence: BigInt(essence) * RESOURCE_PRECISION_BIGINT,
     },
   });
   const win = () =>
@@ -545,7 +545,7 @@ describe("bane collection", () => {
       {
         model: "ResourceBalance",
         key: laborEntry[0],
-        value: { ...laborEntry[1], balance: 5000n * BigInt(RESOURCE_PRECISION) },
+        value: { ...laborEntry[1], balance: 5000n * RESOURCE_PRECISION_BIGINT },
       },
     ] as never);
     game.draw();
@@ -567,7 +567,7 @@ describe("bane collection", () => {
         {
           model: "ResourceBalance",
           key: laborEntry[0],
-          value: { ...laborEntry[1], balance: 1000n * BigInt(RESOURCE_PRECISION) },
+          value: { ...laborEntry[1], balance: 1000n * RESOURCE_PRECISION_BIGINT },
         },
       ] as never),
     );
@@ -579,7 +579,7 @@ describe("bane collection", () => {
         {
           model: "ResourceBalance",
           key: laborEntry[0],
-          value: { ...laborEntry[1], balance: 5000n * BigInt(RESOURCE_PRECISION) },
+          value: { ...laborEntry[1], balance: 5000n * RESOURCE_PRECISION_BIGINT },
         },
       ] as never),
     );

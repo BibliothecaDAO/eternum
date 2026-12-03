@@ -862,6 +862,20 @@ it("leads a fight the viewer's army fell in with the army it cost", () => {
   expect(fight(null)).toBe("Lord 0123 vs Lord 0456 · Lord 0123 wins");
 });
 
+it("refuses a fight whose side has lost its troop counts, instead of telling the viewer they lost no troops", () => {
+  const fight = () =>
+    buildStoryEventPresentation({
+      ...story("BattleEvent", {
+        attacker_id: 20,
+        defender_id: 21,
+        attacker: { player: "0x123", category: "Archer", tier: "T2", before: "10000000000", after: "9000000000" },
+        defender: { player: "0x456", category: "Knight", tier: "T1" },
+      }),
+      viewerAddress: "0x456",
+    });
+  expect(fight).toThrow("Malformed battle side");
+});
+
 it("says what an explore found, not where nor the points every tile scores", () => {
   const title = buildStoryEventPresentation(
     story("ExplorationReward", {

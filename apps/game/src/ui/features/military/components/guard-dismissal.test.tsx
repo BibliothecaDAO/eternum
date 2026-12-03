@@ -13,6 +13,7 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import { CANCEL, GUARD_WORDS } from "@/ui/design-system/kit/words";
 import { GuardDismissal } from "./guard-dismissal";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 afterEach(() => setBlockTimestampSource(null));
 
@@ -29,7 +30,7 @@ const mount = (id: string) => {
         game_id: 1,
         structure_id: 7,
         slot: 0,
-        troops: { ...rowFixture.expected.value.troops, count: String(300n * 1_000_000_000n) },
+        troops: { ...rowFixture.expected.value.troops, count: String(300n * RESOURCE_PRECISION_BIGINT) },
         destroyed_tick: 0,
         oaths: 0,
       },

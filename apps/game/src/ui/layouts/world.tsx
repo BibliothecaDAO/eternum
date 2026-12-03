@@ -1,7 +1,6 @@
 import { SeasonOver } from "@/shell/season-tab/season-over";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
 import { useOpenGameSeats } from "@/hooks/use-watched-side";
-import { SentryUserSync } from "@/observability/sentry-user-sync";
 import { ArmyMovementLatencyOverlay } from "../debug/army-movement-latency-overlay";
 import { DevSyncOverlay } from "../debug/dev-sync-overlay";
 import { ActionTimelineOverlay } from "../debug/action-timeline-overlay";
@@ -28,7 +27,7 @@ import { MotionLayer } from "@/ui/motion/motion-layer";
 import { PlayOverlayManager } from "./play-overlay-manager";
 import { BuildTag } from "./build-tag";
 
-export const World = ({ backgroundImage }: { backgroundImage: string }) => {
+export const World = () => {
   return (
     <>
       {/* Background managers and effects (no UI) */}
@@ -43,7 +42,7 @@ export const World = ({ backgroundImage }: { backgroundImage: string }) => {
         className="world-selector fixed antialiased top-0 left-0 z-0 w-screen h-dvh overflow-hidden ornate-borders pointer-events-none"
       >
         {/* Game systems */}
-        <GameSystems backgroundImage={backgroundImage} />
+        <GameSystems />
 
         {/* HUD (heads-up display) elements */}
         {FLIGHT_TRACE_ENABLED ? (
@@ -77,7 +76,6 @@ const BackgroundSystems = () => (
     <GameCycleEffects />
     <AutomationSystems />
     <ExpeditionRollover />
-    <SentryUserSync />
   </>
 );
 
@@ -95,10 +93,10 @@ const AutomationSystems = () => {
 /**
  * Core game systems that render interactive content.
  */
-const GameSystems = ({ backgroundImage }: { backgroundImage: string }) => (
+const GameSystems = () => (
   <>
     <SurfaceHost />
-    <PlayOverlayManager backgroundImage={backgroundImage} />
+    <PlayOverlayManager />
   </>
 );
 

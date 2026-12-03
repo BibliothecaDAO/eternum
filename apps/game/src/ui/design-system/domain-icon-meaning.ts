@@ -11,7 +11,7 @@ import {
   TroopType,
   type AspectId,
   type RelicInfo,
-  type StructureNamingMode,
+  type GameModeName,
 } from "@bibliothecadao/types";
 import {
   frontierBeast,
@@ -110,11 +110,7 @@ export function deepSiteMeaning(kind: number): IconMeaning {
   return DEEP_SITE_MEANINGS[site.key];
 }
 
-export function structureMeaning(
-  category: StructureType,
-  mode?: StructureNamingMode,
-  guard?: FrontierSpecies,
-): IconMeaning {
+export function structureMeaning(category: StructureType, mode?: GameModeName, guard?: FrontierSpecies): IconMeaning {
   if (mode === "frontier") {
     if (guard) return beastMeaning(guard);
     // A ruin keeps its landmark; every other guarded site is drawn as its guard.

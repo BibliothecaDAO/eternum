@@ -16,7 +16,7 @@ import {
   type NativeFactStore,
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { BuildingType, RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { useMemo } from "react";
 
@@ -36,7 +36,7 @@ const RESEARCH_MODELS = [
   "ResourceProduction",
 ] as const;
 
-const whole = (amount: bigint): number => Number(amount / BigInt(RESOURCE_PRECISION));
+const whole = (amount: bigint): number => Number(amount / RESOURCE_PRECISION_BIGINT);
 
 /** A price the tree reads that the store does not hold yet: the tree stays unknown until it arrives. */
 class PricePending extends Error {}

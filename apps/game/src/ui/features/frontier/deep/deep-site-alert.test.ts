@@ -3,7 +3,7 @@ import { siteGuardTroops } from "../../../../../../realms/server/fixtures/shard-
 import { expect, it } from "vitest";
 import { deepScenario, HELD_SITE } from "@/testing/frontier/deep-scenario";
 import { planDeepSiteWatches } from "../../../../../../realms/server/deep-site-watch";
-import { deepSites, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { deepSites, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeRuleConstants, type NativeModelName, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
 const HELD = deepSites.find(({ key }) => key === HELD_SITE)!;
@@ -36,7 +36,7 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
   change(
     "ExplorerTroops",
     { game_id: 1, explorer_id: 201 },
-    { troops: { ...army.troops, count: 1500n * BigInt(RESOURCE_PRECISION) } },
+    { troops: { ...army.troops, count: 1500n * RESOURCE_PRECISION_BIGINT } },
   );
   change(
     "ArmySlot",
@@ -56,7 +56,7 @@ function fixture(guardCounts = [siteGuardTroops(1)]) {
   change("Structure", site, { owner: rival.owner });
   for (const [index, count] of guardCounts.entries()) {
     const slot = nativeRuleConstants.DEEP_GUARD_SLOTS - 1 - index;
-    const troops = { ...held.troops, count: BigInt(count) * BigInt(RESOURCE_PRECISION) };
+    const troops = { ...held.troops, count: BigInt(count) * RESOURCE_PRECISION_BIGINT };
     const home = index === 0 ? mine.home : BigInt(90 + index);
     if (index > 0) {
       write("Structure", { ...rival, entity_id: home, owner: rival.owner + BigInt(index) });
@@ -89,7 +89,7 @@ it("forecasts every rival garrison in order with the same surviving attacker", (
   expect(watches[0]!.dueAt).toBeGreaterThan(pair.startsAt * 1000);
   expect(pair.plan(watches[0]!.dueAt / 1000)[0]!.dueAt).toBe(watches[0]!.dueAt);
   expect(pair.store.require("Guard", { game_id: 1, structure_id: pair.site.entity_id, slot: 3 }).troops.count).toBe(
-    BigInt(siteGuardTroops(1)) * BigInt(RESOURCE_PRECISION),
+    BigInt(siteGuardTroops(1)) * RESOURCE_PRECISION_BIGINT,
   );
 });
 
@@ -129,7 +129,7 @@ it("promises a site at the tick its last rival garrison drains out when the army
   tiny.change(
     "ExplorerTroops",
     { game_id: 1, explorer_id: 201 },
-    { troops: { ...army.troops, count: BigInt(RESOURCE_PRECISION) } },
+    { troops: { ...army.troops, count: RESOURCE_PRECISION_BIGINT } },
   );
   const [watch] = tiny.plan();
   const tickSeconds = Number(tiny.store.require("SliceRules", { game_id: 1 }).tick_config.armies_tick_in_seconds);
@@ -161,7 +161,7 @@ it("uses the largest army across all of the player's homes without substituting 
     ...army,
     explorer_id: 202n,
     owner: 12n,
-    troops: { ...army.troops, count: 2000n * BigInt(RESOURCE_PRECISION) },
+    troops: { ...army.troops, count: 2000n * RESOURCE_PRECISION_BIGINT },
   });
   f.write("ArmySlot", { ...slot, structure_id: 12n, explorer_id: 202n });
   f.write("ArmyProgress", { ...progress, explorer_id: 202n });
@@ -186,7 +186,7 @@ it("forecasts the same opportunity regardless of the last attacked target", () =
   );
   const key = { game_id: 1, explorer_id: 201n };
   const army = f.store.require("ExplorerTroops", key);
-  f.change("ExplorerTroops", key, { troops: { ...army.troops, count: 1000n * BigInt(RESOURCE_PRECISION) } });
+  f.change("ExplorerTroops", key, { troops: { ...army.troops, count: 1000n * RESOURCE_PRECISION_BIGINT } });
   f.change("ArmyCombat", key, { last_target: f.site.entity_id });
   const due = f.plan().map(({ dueAt }) => dueAt);
   const tickSeconds = Number(rules.tick_config.armies_tick_in_seconds);

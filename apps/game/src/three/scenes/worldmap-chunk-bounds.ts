@@ -1,4 +1,4 @@
-import { getRenderBounds } from "../utils/chunk-geometry";
+import { chunkKeyOf, getRenderBounds, parseChunkKey } from "../utils/chunk-geometry";
 
 interface ChunkRenderSize {
   width: number;
@@ -19,27 +19,6 @@ export function isHexInsideAnyBounds(col: number, row: number, bounds: readonly 
   );
 }
 
-function parseChunkKey(chunkKey: string): { startRow: number; startCol: number } {
-  const segments = chunkKey.split(",");
-  if (segments.length !== 2) {
-    throw new Error(`Invalid chunk key: ${chunkKey}`);
-  }
-
-  const rowToken = segments[0].trim();
-  const colToken = segments[1].trim();
-  if (rowToken.length === 0 || colToken.length === 0) {
-    throw new Error(`Invalid chunk key: ${chunkKey}`);
-  }
-
-  const startRow = Number(rowToken);
-  const startCol = Number(colToken);
-  if (!Number.isFinite(startRow) || !Number.isFinite(startCol)) {
-    throw new Error(`Invalid chunk key: ${chunkKey}`);
-  }
-
-  return { startRow, startCol };
-}
-
 export function getRenderAreaKeyForChunk(chunkKey: string, chunkSize: number, superAreaStrides: number): string {
   const { startRow, startCol } = parseChunkKey(chunkKey);
   const chunkRowIdx = startRow / chunkSize;
@@ -47,7 +26,7 @@ export function getRenderAreaKeyForChunk(chunkKey: string, chunkSize: number, su
   const areaRowIdx = Math.floor(chunkRowIdx / superAreaStrides) * superAreaStrides;
   const areaColIdx = Math.floor(chunkColIdx / superAreaStrides) * superAreaStrides;
 
-  return `${areaRowIdx * chunkSize},${areaColIdx * chunkSize}`;
+  return chunkKeyOf(areaRowIdx * chunkSize, areaColIdx * chunkSize);
 }
 
 export function getRenderFetchBoundsForChunk(

@@ -142,8 +142,8 @@ spectate URLs (`scripts/run-client-playtest.mjs`).
 CORS** — `apps/herald/src/http.ts:23-24`), game-chain Starknet RPC (`VITE_PUBLIC_NODE_URL`), identity server
 (`VITE_PUBLIC_IDENTITY_ORIGIN`, SIWS + gameplay-account bind/rotate, served by `apps/realms/server`), public mainnet RPC
 for SIWS verification, realtime-server chat (`VITE_PUBLIC_CHAT_URL`, raw WebSocket, not socket.io), launch-service
-(factory only), Sentry. No Torii, no GraphQL, no gRPC-web, no analytics SDK. A mobile app points at exactly the same
-URLs; nothing server-side changes for read paths.
+(factory only). No Torii, no GraphQL, no gRPC-web, no analytics SDK. A mobile app points at exactly the same URLs;
+nothing server-side changes for read paths.
 
 **Sync runtime is pure TypeScript with injected edges.** `HeraldGameSyncTransport` parses JSON over a `WebSocket` behind
 a `socketFactory` (`packages/core/src/sync/herald-game-sync-transport.ts:56-84,428-437`); the scheduler is an interface
@@ -260,7 +260,7 @@ afternoon.
   iOS.
 - **Instrument memory where it actually works:** a Capacitor/native hook reporting `os_proc_available_memory` and
   counting `webViewWebContentProcessDidTerminate`, plus a `isContextLost()` poll and draw-call floor for silent
-  GPU-process kills. Ship the result into `StatsRecorder` and Sentry so phone sessions are attributable.
+  GPU-process kills. Ship the result into `StatsRecorder` so phone sessions are attributable.
 - Replace the device-loss **page reload** with in-place renderer recreation; remove `setSize` from the frame-error path.
 - Add a Save-Data / `connection.effectiveType` guard to `prefetch-play-assets.ts`, and `snapshotModels` subsetting for
   the mobile lane (drop models the phone HUD never reads).
@@ -305,9 +305,9 @@ Links on `play.realms.party/enter/*` and `/play/*` plus an `eternum://` scheme; 
 (`@capacitor/browser` → the `apps/realms` sign-in page → redirect back with a short-lived token that the identity server
 issues for the app origin; extend the loopback-only Bearer fallback in `packages/identity/src/client.ts:31-32` to the
 Capacitor origin); gameplay key in Keychain/Keystore via a `StorageLike` backed by a secure-storage plugin;
-`webViewWebContentProcessDidTerminate` handler that restores the last route; Sentry Capacitor SDK; push notifications
-(new on both ends: device-token registration on the identity server and a notifier fed by Herald's global events —
-Herald has no push today).
+`webViewWebContentProcessDidTerminate` handler that restores the last route; push notifications (new on both ends:
+device-token registration on the identity server and a notifier fed by Herald's global events — Herald has no push
+today).
 
 **Gate:** TestFlight and Play internal-track builds install, deep-link into a game from a realms.world link, sign in
 once and stay signed in across restarts, and receive one push for "army under attack".

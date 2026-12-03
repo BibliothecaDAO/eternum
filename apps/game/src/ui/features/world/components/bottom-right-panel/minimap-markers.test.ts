@@ -6,7 +6,7 @@ import {
   setBlockTimestampSource,
   setChainProvenTimestampSource,
 } from "@bibliothecadao/eternum";
-import { ContractAddress, deepSites, RESOURCE_PRECISION, StructureType } from "@bibliothecadao/types";
+import { ContractAddress, deepSites, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -79,7 +79,7 @@ describe("minimap icon meanings from game facts", () => {
       {
         model: "ExplorerTroops",
         key: "0x74",
-        value: { ...army, troops: { ...army.troops, count: 6000n * BigInt(RESOURCE_PRECISION) } },
+        value: { ...army, troops: { ...army.troops, count: 6000n * RESOURCE_PRECISION_BIGINT } },
       },
       { model: "GuildMember", key: "0x81", value: { game_id: 1, actor: 0x111, guild_id: 8 } },
       { model: "GuildMember", key: "0x82", value: { game_id: 1, actor: 0x222, guild_id: 8 } },

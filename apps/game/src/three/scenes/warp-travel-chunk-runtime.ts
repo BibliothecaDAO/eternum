@@ -8,8 +8,6 @@ export interface WarpTravelChunkCoordinatesInput {
 }
 
 export interface WarpTravelChunkCoordinates {
-  chunkX: number;
-  chunkZ: number;
   startCol: number;
   startRow: number;
   chunkKey: string;
@@ -45,13 +43,7 @@ export function resolveWarpTravelChunkCoordinates(input: WarpTravelChunkCoordina
     chunkSize: input.chunkSize,
   });
 
-  // Derive chunkX/chunkZ from startCol/startRow for backwards compatibility
-  const chunkX = result.startCol / input.chunkSize;
-  const chunkZ = result.startRow / input.chunkSize;
-
   return {
-    chunkX,
-    chunkZ,
     startCol: result.startCol,
     startRow: result.startRow,
     chunkKey: result.chunkKey,

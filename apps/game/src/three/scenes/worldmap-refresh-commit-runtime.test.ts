@@ -7,11 +7,9 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     const result = await handleWorldmapRefreshCommitRuntime({
       chunkKey: "24,24",
       commitPreparedTerrain: vi.fn(),
-      diagnostics: { id: "diagnostics" } as never,
       force: true,
       onStaleDrop: vi.fn(),
       preparedTerrain: { chunkKey: "24,24" },
-      recordChunkDiagnosticsEvent: vi.fn(),
       refreshDecision: { shouldCommit: false, shouldDropAsStale: false },
       runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
       projectionSyncSucceeded: false,
@@ -21,16 +19,14 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     expect(result).toBe("skipped");
   });
 
-  it("records stale drops and skips manager catch-up", async () => {
-    const recordChunkDiagnosticsEvent = vi.fn();
+  it("reports stale drops and skips manager catch-up", async () => {
+    const onStaleDrop = vi.fn();
     const result = await handleWorldmapRefreshCommitRuntime({
       chunkKey: "24,24",
       commitPreparedTerrain: vi.fn(),
-      diagnostics: { id: "diagnostics" } as never,
       force: true,
-      onStaleDrop: vi.fn(),
+      onStaleDrop,
       preparedTerrain: { chunkKey: "24,24" },
-      recordChunkDiagnosticsEvent,
       refreshDecision: { shouldCommit: false, shouldDropAsStale: true },
       runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
       projectionSyncSucceeded: true,
@@ -38,7 +34,7 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     });
 
     expect(result).toBe("stale_dropped");
-    expect(recordChunkDiagnosticsEvent).toHaveBeenCalledWith({ id: "diagnostics" }, "stale_terrain_refresh_dropped");
+    expect(onStaleDrop).toHaveBeenCalledTimes(1);
   });
 
   it("drops stale prepared terrain", async () => {
@@ -46,11 +42,9 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     const result = await handleWorldmapRefreshCommitRuntime({
       chunkKey: "24,24",
       commitPreparedTerrain: vi.fn(),
-      diagnostics: { id: "diagnostics" } as never,
       force: true,
       onStaleDrop: vi.fn(),
       preparedTerrain,
-      recordChunkDiagnosticsEvent: vi.fn(),
       refreshDecision: { shouldCommit: false, shouldDropAsStale: true },
       runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
       projectionSyncSucceeded: true,
@@ -66,11 +60,9 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     const result = await handleWorldmapRefreshCommitRuntime({
       chunkKey: "24,24",
       commitPreparedTerrain,
-      diagnostics: { id: "diagnostics" } as never,
       force: true,
       onStaleDrop: vi.fn(),
       preparedTerrain,
-      recordChunkDiagnosticsEvent: vi.fn(),
       refreshDecision: { shouldCommit: false, shouldDropAsStale: false },
       runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
       projectionSyncSucceeded: true,
@@ -85,11 +77,9 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     const result = await handleWorldmapRefreshCommitRuntime({
       chunkKey: "48,48",
       commitPreparedTerrain: vi.fn(),
-      diagnostics: { id: "diagnostics" } as never,
       force: true,
       onStaleDrop: vi.fn(),
       preparedTerrain: { chunkKey: "48,48" },
-      recordChunkDiagnosticsEvent: vi.fn(),
       refreshDecision: { shouldCommit: true, shouldDropAsStale: false },
       runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
       projectionSyncSucceeded: true,
@@ -106,11 +96,9 @@ describe("handleWorldmapRefreshCommitRuntime", () => {
     const result = await handleWorldmapRefreshCommitRuntime({
       chunkKey: "48,48",
       commitPreparedTerrain,
-      diagnostics: { id: "diagnostics" } as never,
       force: true,
       onStaleDrop: vi.fn(),
       preparedTerrain: { chunkKey: "48,48" },
-      recordChunkDiagnosticsEvent: vi.fn(),
       refreshDecision: { shouldCommit: true, shouldDropAsStale: false },
       runImmediateCriticalManagerCatchUp,
       projectionSyncSucceeded: true,

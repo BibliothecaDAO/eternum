@@ -54,14 +54,11 @@ describe("publishCameraTransitionFrame", () => {
 });
 
 describe("camera transition state", () => {
-  it("starts a transition without cancellation when no scripted zoom is active", () => {
-    const result = resolveCameraTransitionStart(createCameraTransitionState());
-
-    expect(result.nextState).toEqual({
+  it("starts a transition with the first token when no scripted zoom is active", () => {
+    expect(resolveCameraTransitionStart(createCameraTransitionState())).toEqual({
       activeToken: 1,
       nextToken: 1,
     });
-    expect(result.cancelledToken).toBeNull();
   });
 
   it("retargets by cancelling the active scripted zoom and issuing a new token", () => {
@@ -70,10 +67,7 @@ describe("camera transition state", () => {
       nextToken: 2,
     };
 
-    const result = resolveCameraTransitionStart(activeState);
-
-    expect(result.cancelledToken).toBe(2);
-    expect(result.nextState).toEqual({
+    expect(resolveCameraTransitionStart(activeState)).toEqual({
       activeToken: 3,
       nextToken: 3,
     });
