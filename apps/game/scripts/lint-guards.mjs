@@ -22,6 +22,7 @@ import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./pl
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import { VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
+import { benchBoundaryGuardConfigs } from "./bench-boundary-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -360,6 +361,7 @@ const eslint = new ESLint({
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...vacuousCheckGuardConfigs,
+    ...benchBoundaryGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],
       ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],

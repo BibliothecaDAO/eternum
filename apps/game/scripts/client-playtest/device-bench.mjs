@@ -2,20 +2,33 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from
 import { basename, join } from "node:path";
 
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
+import { coldLinksScript } from "./cold-links.mjs";
 import { Cancelled } from "./run-owner.mjs";
 import { readUntil } from "./wait.mjs";
-import { distribution, flattenScalars, linkWaitsByKind, pipelinesByMaterial, round, spread } from "./evidence.mjs";
+import {
+  LAB_PAGE_READY,
+  distribution,
+  flattenScalars,
+  linkWaitsByKind,
+  pipelinesByMaterial,
+  round,
+  spread,
+} from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
 import { GRAPHICS_QUALITIES, writeGraphicsPreferences } from "../../src/three/graphics-preferences.ts";
 
 const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8");
 const ENTRY_WAIT_MS = 120_000;
+const freshLinkSalt = () => 1 + Math.floor(Math.random() * 1e9);
 const SCENE_WAIT_MS = 30_000;
 const STILL_MS = 20_000;
 const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 5_000;
 const SLOW_LINK_MS = 500;
+const CLOSE_NOTCHES = 6;
+const ZOOM_WAIT_MS = 10_000;
+const MAP_ZOOMED = "window.__eternumMapSelection?.zooming === false";
 const PROFILE_WAIT_MS = 60_000;
 const POLL_MS = 250;
 const CALL_WAIT_MS = 15_000;
@@ -38,7 +51,7 @@ const seededGraphics = (choice) =>
     .map(([key, value]) => `localStorage.setItem(${JSON.stringify(key)}, ${JSON.stringify(value)});`)
     .join("");
 
-async function openDeviceTab(cdpUrl, owner, graphics) {
+async function openDeviceTab(cdpUrl, owner, graphics, linkSalt) {
   const { webSocketDebuggerUrl } = await (await fetch(new URL("/json/version", cdpUrl))).json();
   const address = new URL(webSocketDebuggerUrl);
   address.host = new URL(cdpUrl).host;
@@ -74,6 +87,7 @@ async function openDeviceTab(cdpUrl, owner, graphics) {
   await tab("Page.bringToFront");
   await tab("Page.addScriptToEvaluateOnNewDocument", { source: PROBE_SOURCE });
   if (graphics) await tab("Page.addScriptToEvaluateOnNewDocument", { source: seededGraphics(graphics) });
+  if (linkSalt) await tab("Page.addScriptToEvaluateOnNewDocument", { source: coldLinksScript(linkSalt) });
   const evaluate = async (expression) =>
     (await tab("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true })).result.value;
   return {
@@ -395,6 +409,32 @@ async function saveStill(device, dir, name) {
   return { still: name };
 }
 
+async function saveCloseStill(device, dir, name) {
+  await zoomTheMap(device, -100);
+  await saveStill(device, dir, name);
+  await zoomTheMap(device, 100);
+  return { still: name };
+}
+
+async function zoomTheMap(device, deltaY) {
+  await device.evaluate(`window.__playtest.wheel(${deltaY}, ${CLOSE_NOTCHES})`);
+  return waitFor(device, MAP_ZOOMED, ZOOM_WAIT_MS);
+}
+
+async function saveEntryLinks(device, dir, entry) {
+  const { programLinks } = JSON.parse(await device.evaluate("window.__playtest.read(0)"));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `entry-links-${entry}.json`), JSON.stringify(programLinks));
+  return { links: programLinks.length };
+}
+
+async function saveLabStill(device, gameUrl, path, dir, index) {
+  await device.tab("Page.navigate", { url: new URL(`/lab/${path}`, gameUrl).href });
+  if (!(await waitFor(device, LAB_PAGE_READY, ENTRY_WAIT_MS))) return { missing: path };
+  await holdStill(device);
+  return saveStill(device, dir, `lab-${index + 1}`);
+}
+
 async function saveSlowPrograms(device, dir) {
   const links = JSON.parse(await device.evaluate(`window.__playtest.slowLinks(${SLOW_LINK_MS})`));
   mkdirSync(dir, { recursive: true });
@@ -468,8 +508,10 @@ async function measureOnDevice({
   evidenceDir,
   profileEntry,
   graphics,
+  labStills,
+  coldLinks,
 }) {
-  const device = await openDeviceTab(cdpUrl, owner, graphics);
+  const device = await openDeviceTab(cdpUrl, owner, graphics, coldLinks ? freshLinkSalt() : null);
   const keepStill = (name) => attempt(() => saveStill(device, evidenceDir, name));
   const build = distDir
     ? await serveClientAtOrigin({
@@ -488,7 +530,9 @@ async function measureOnDevice({
     const entryPrograms = cold.interactiveMs
       ? await attempt(() => programsAroundEntry(device, cold.interactiveMs))
       : null;
+    await attempt(() => saveEntryLinks(device, evidenceDir, "cold"));
     await keepStill("map");
+    await attempt(() => saveCloseStill(device, evidenceDir, "map-close"));
     const mapStillAgain = await attempt(() => holdStill(device));
     const chatOpen = await attempt(() => holdChatOpen(device, evidenceDir, distDir));
     const layers = await timeEachLayer(device, keepStill);
@@ -499,9 +543,12 @@ async function measureOnDevice({
     const map = await attempt(() => goToSurface(device));
     const pans = await attempt(() => inProfile("pans", () => panAwayAndBack(device)));
     const warm = await attempt(() => enterTheGame(device, gameUrl, false));
+    await attempt(() => saveEntryLinks(device, evidenceDir, "warm"));
     const heap = await attempt(() => heapOverPlay(device, heapMinutes, evidenceDir));
     const returns = {};
     for (const minutes of awayMinutes) returns[`${minutes}min`] = await attempt(() => comeBackAfter(device, minutes));
+    for (const [index, path] of labStills.entries())
+      await attempt(() => saveLabStill(device, gameUrl, path, evidenceDir, index));
     return {
       returns,
       cold,
@@ -555,6 +602,8 @@ export async function runDevicePasses({
   benchDir,
   profileEntry = false,
   graphics = null,
+  labStills = [],
+  coldLinks = false,
 }) {
   const everyTarget = labScenarios
     ? labScenarios.map((scenario) => labTarget(baseUrl, scenario))
@@ -579,6 +628,8 @@ export async function runDevicePasses({
         evidenceDir: join(benchDir, `evidence-${game.name}-${iteration}`),
         profileEntry,
         graphics,
+        labStills,
+        coldLinks,
       }).catch(unlessCancelled);
       runs.push({
         iteration,
