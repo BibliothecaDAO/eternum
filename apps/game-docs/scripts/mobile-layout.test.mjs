@@ -11,6 +11,8 @@ const DIST = fileURLToPath(new URL("../dist", import.meta.url));
 const WIDTHS = [320, 360, 390, 414, 768];
 const VIEWPORT_HEIGHT = 844;
 const TOLERANCE_PX = 1;
+const PHONE_WIDTH = 390;
+const MIN_TEXT_PX = 14;
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -315,6 +317,40 @@ test("every built docs page fits inside 320, 360, 390, 414 and 768 viewports wit
         failures.push(`${route} @${width}: docScroll=${report.docScroll}, clipped=${report.overflowCount} (${items})`);
       }
     }
+  }
+  assert.deepEqual(failures, []);
+});
+
+const READING_EXPRESSION = `(() => {
+  const small = new Set();
+  for (const el of document.querySelectorAll(".vocs_Content *")) {
+    const ownText = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim());
+    if (!ownText || !el.checkVisibility()) continue;
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    if (size < ${MIN_TEXT_PX}) small.add(el.tagName.toLowerCase() + "@" + size + "px");
+  }
+  const scrollingTables = [...document.querySelectorAll(".vocs_Content .docs-table:has(td[data-label])")]
+    .filter((box) => box.checkVisibility() && box.scrollWidth > box.clientWidth + ${TOLERANCE_PX})
+    .map((box) => box.querySelector("th")?.textContent ?? "a table");
+  return { small: [...small], scrollingTables };
+})()`;
+
+test(`every built docs page shows no text under ${MIN_TEXT_PX}px and no written table that scrolls sideways at ${PHONE_WIDTH}px`, async () => {
+  const failures = [];
+  await browser.page("Emulation.setDeviceMetricsOverride", {
+    width: PHONE_WIDTH,
+    height: VIEWPORT_HEIGHT,
+    deviceScaleFactor: 1,
+    mobile: true,
+    screenWidth: PHONE_WIDTH,
+    screenHeight: VIEWPORT_HEIGHT,
+  });
+  for (const route of builtRoutes(DIST)) {
+    await openPage(`${host.baseUrl}${route}`);
+    await laidOutAt(PHONE_WIDTH);
+    const { small, scrollingTables } = await browser.evaluate(READING_EXPRESSION);
+    if (small.length) failures.push(`${route}: text under ${MIN_TEXT_PX}px (${small.join(", ")})`);
+    if (scrollingTables.length) failures.push(`${route}: tables scroll sideways (${scrollingTables.join(", ")})`);
   }
   assert.deepEqual(failures, []);
 });
