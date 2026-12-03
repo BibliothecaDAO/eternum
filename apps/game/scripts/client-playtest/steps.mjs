@@ -6262,7 +6262,7 @@ const IDLE_TICKS = `JSON.stringify((() => {
 })())`;
 const COUNT_IDLE_TICKS =
   "window.__playtestIdleTicks = { count: 0, from: performance.now() }; setInterval(() => window.__playtestIdleTicks.count++, 1000)";
-const WARM_MOVES = 3;
+const WARM_MOVES = 2;
 
 async function leaveTheGameOpen({ browser, devTools }, away) {
   browser.run(["eval", COUNT_IDLE_TICKS]);
@@ -6291,20 +6291,17 @@ async function comeBackToTheGame({ browser, devTools }, away) {
   return { backAt: browser.read("performance.now()"), idle: browser.read(IDLE_TICKS) };
 }
 
+async function leaveAndComeBack(context, away, ms) {
+  const left = await leaveTheGameOpen(context, away);
+  await sleep(ms);
+  return { ...left, awayMs: ms, ...(await comeBackToTheGame(context, away)) };
+}
+
 const idleThenActSteps = ({ name, away, ms }) => [
   {
-    name: `leave-${name}`,
-    play: (context) => leaveTheGameOpen(context, away),
+    name: `away-${name}`,
+    play: (context) => leaveAndComeBack(context, away, ms),
     settleMs: 0,
-    opensPage: true,
-    verify: () => completed(),
-  },
-  { name: `away-${name}`, play: awayFor(ms), settleMs: 0, verify: () => completed() },
-  {
-    name: `back-${name}`,
-    play: (context) => comeBackToTheGame(context, away),
-    settleMs: 0,
-    opensPage: true,
     verify: inScene("map"),
   },
   moveToResultStep(`move-first-${name}`),
@@ -7740,11 +7737,9 @@ export const STEP_SETS = {
       { name: "other-tab-10min", asleep: false, ms: 10 * 60_000, elsewhere: OTHER_DEVICE_MOVES, inAnotherTab: true },
     ]),
   },
-  "idle-action-open": idleActionSet([
+  "idle-action-ten": idleActionSet([
     { name: "visible-10min", away: "visible", ms: 10 * 60_000 },
     { name: "hidden-10min", away: "hidden", ms: 10 * 60_000 },
-  ]),
-  "idle-action-frozen": idleActionSet([
     { name: "frozen-10min", away: "frozen", ms: 10 * 60_000 },
     { name: "asleep-10min", away: "asleep", ms: 10 * 60_000 },
   ]),
