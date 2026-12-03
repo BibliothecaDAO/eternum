@@ -210,15 +210,32 @@ export async function claimShareCode(world: ShareWorld, friend: string, code: st
   const link = await store.sharedLink(code);
   if (!link) return null;
   if (link.sharer === friend || (await store.sharesBrowserWith(code, friend))) return { refused: "own_invite_code" };
-  if (await store.joinedLink(friend)) return { refused: "referrer_held" };
-  if (!(await store.isNewAccount(friend))) return { refused: "account_too_old" };
-  const earned = await hasEarnedGlory(world, friend);
-  if (earned === null) return "unknown";
-  if (earned) return { refused: "already_playing" };
+  const closed = await inviteClaimClosed(world, friend);
+  if (closed === "unknown") return "unknown";
+  if (closed) return { refused: closed };
   await store.recordJoin(friend, code);
   return (await store.joinedLink(friend))?.sharer === link.sharer
     ? { invite: { name: link.name } }
     : { refused: "referrer_held" };
+}
+
+const inviteClaimClosed = async (
+  world: ShareWorld,
+  friend: string,
+): Promise<Exclude<InviteRefusal, "own_invite_code"> | "unknown" | null> => {
+  const store = createShareStore(world.db);
+  if (await store.joinedLink(friend)) return "referrer_held";
+  if (!(await store.isNewAccount(friend))) return "account_too_old";
+  const earned = await hasEarnedGlory(world, friend);
+  if (earned === null) return "unknown";
+  return earned ? "already_playing" : null;
+};
+
+export async function handleInviteClaimOpen(request: Request, auth: IdentityAuth, world: ShareWorld) {
+  const friend = await signedInRealmsId(request, auth);
+  if (typeof friend !== "string") return friend;
+  const closed = await inviteClaimClosed(world, friend);
+  return json({ open: closed === "unknown" ? null : closed === null });
 }
 
 const readSeasonGames = (world: ShareWorld): Promise<ShareGame[] | null> => world.seasonGames().catch(() => null);

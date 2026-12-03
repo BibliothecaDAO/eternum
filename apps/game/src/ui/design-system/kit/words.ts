@@ -1630,6 +1630,8 @@ const REFERRAL_PROGRAM = "Referral program";
 export const REFERRALS_WORDS = {
   title: REFERRAL_PROGRAM,
   invite: "Invite friends",
+  yourCode: "Your code",
+  friendCode: "A friend's code",
   reward: `+${formatExact(FRIEND_FRAGMENTS)} ${FRAGMENTS} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",

@@ -17,20 +17,14 @@ import { Icon } from "@/ui/design-system/icon";
 import { AppButton, AppNotice, AppPanel, AppSkeleton } from "@/ui/design-system/kit/app-elements";
 import { CardGrid } from "@/ui/design-system/kit/hud-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import {
-  CLOSE,
-  INVITE_WORDS,
-  REFERRALS_WORDS,
-  SEAL_CODE_WORDS,
-  SHOP_WORDS,
-  TRY_AGAIN,
-} from "@/ui/design-system/kit/words";
+import { CLOSE, INVITE_WORDS, REFERRALS_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 import { openXPost } from "@/utils/x-post";
 
 import { PageFrame } from "../frame/page-frame";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { SignedInOnly } from "../profile/profile-pages";
 import { useGiveFragments, useInvitedFriends, useOwnInvite, useShareTally } from "../share/own-shares";
+import { ReferralCodes } from "./referral-codes";
 import { APP_GIFT_SURFACE } from "../shop/app-gift-surface";
 import { GiftedSealCodesList } from "../shop/gifted-seal-codes-list";
 
@@ -76,10 +70,9 @@ const Referrals = ({ owner }: { owner: string }) => {
 
 const InviteCard = () => {
   const link = useOwnInvite();
-  const { copy, copied, failed } = useCopy<"link" | "code">();
+  const { copy, copied, failed } = useCopy<"link">();
   const aspect = link.aspect == null ? null : aspectName(link.aspect);
-  const code = link.code;
-  const making = code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
+  const making = link.code === undefined && !link.failed ? INVITE_WORDS.making : undefined;
   const post = () => {
     openXPost(INVITE_WORDS.line(aspect), link.url("x"));
     link.posted();
@@ -115,15 +108,7 @@ const InviteCard = () => {
             {INVITE_WORDS.post}
           </AppButton>
         </div>
-        {code !== undefined && (
-          <div className="referrals__code" data-referrals-code={code}>
-            <span className="text-app-label text-app-muted">{SEAL_CODE_WORDS.label}</span>
-            <b className="text-app-strong text-app-ink">{code}</b>
-            <AppButton kind="secondary" icon="copy" onClick={() => copy("code", code)}>
-              {copied("code") ? SHOP_WORDS.copied : SHOP_WORDS.copyCode}
-            </AppButton>
-          </div>
-        )}
+        <ReferralCodes />
         {link.failed && (
           <AppNotice
             tone="bad"
