@@ -9,6 +9,11 @@ export const ENDGAME_SEQUENCE = {
   turbulence: 2.4,
   opacity: 0.84,
   endOpacity: 0.86,
+  shadowLead: 3.5,
+  shadowOpacity: 0.55,
+  domeRadius: 1.05,
+  domeLead: 1,
+  domeHeight: 1.3,
 } as const;
 
 /** How long before an end the veil's model and shaders load, so it plays on time without costing every boot. */
