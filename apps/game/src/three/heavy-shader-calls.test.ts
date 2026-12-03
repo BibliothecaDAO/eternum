@@ -66,6 +66,8 @@ const COMPILED_BY_THEIR_OWN_TESTS = [
   "structures/spire-kit.ts",
 ];
 
+const NOT_YET_SWEPT_CAP = 6;
+
 const NOT_YET_SWEPT = [
   "debug/lab-sky.ts",
   "effects/endgame/presentation.ts",
@@ -115,5 +117,21 @@ describe("heavy shader calls", () => {
     const accounted = new Set([...Object.keys(SWEPT), ...COMPILED_BY_THEIR_OWN_TESTS, ...NOT_YET_SWEPT]);
 
     expect(modulesBuildingNoise().filter((module) => !accounted.has(module))).toEqual([]);
+  });
+
+  it("holds the not-yet-swept list to modules that still build noise, never longer than the six it started with", () => {
+    const building = new Set(modulesBuildingNoise());
+
+    expect(NOT_YET_SWEPT.length).toBeLessThanOrEqual(NOT_YET_SWEPT_CAP);
+    expect(NOT_YET_SWEPT.filter((module) => !building.has(module))).toEqual([]);
+  });
+
+  it("counts a module as compiled by its own test only when that test compiles shaders", () => {
+    const compilesShaders = (module: string) =>
+      /compileWebGL(Shaders|FragmentShader)\(/.test(
+        readFileSync(join(THREE_DIR, module.replace(/\.ts$/, ".test.ts")), "utf8"),
+      );
+
+    expect(COMPILED_BY_THEIR_OWN_TESTS.filter((module) => !compilesShaders(module))).toEqual([]);
   });
 });
