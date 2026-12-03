@@ -1,14 +1,16 @@
 import { globSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { wordAt } from "./words-table.mjs";
+
 const APP_STYLESHEETS = [
   "apps/game/src/shell/**/*.css",
   "apps/game/src/ui/design-system/kit/app-*.css",
   "apps/game/src/ui/features/game-entry/**/*.css",
 ];
-const APP_TEXT_FLOOR_PX = 14;
+const TOKENS = "apps/game/src/tokens.ts";
 const ROOT_PX = 16;
-const RULE = `an app page's text is at least ${APP_TEXT_FLOOR_PX}px (APP_TYPE's label, src/tokens.ts): size it by an app role, var(--app-text-<role>).`;
+const SIZED_BY_A_ROLE = /^(var\(--(app|hud)-text-[a-z]+\)|inherit)$/;
 
 const pixelsOf = (length) => {
   const [, amount, unit] = /^(-?[\d.]+)(px|rem)$/.exec(length.trim()) ?? [];
@@ -17,21 +19,30 @@ const pixelsOf = (length) => {
 };
 
 const smallestSizeOf = (value) => {
-  const clamped = /^clamp\(([^,]+),/.exec(value.trim());
+  const clamped = /^clamp\(([^,]+),/.exec(value);
   return pixelsOf(clamped ? clamped[1] : value);
 };
 
-const isUnderTheFloor = (value) => (smallestSizeOf(value) ?? APP_TEXT_FLOOR_PX) < APP_TEXT_FLOOR_PX;
+const isReadable = (value, floor) =>
+  SIZED_BY_A_ROLE.test(value) || (smallestSizeOf(value) ?? Number.NEGATIVE_INFINITY) >= floor;
 
-export const findAppTextUnderTheFloor = (repo) =>
-  APP_STYLESHEETS.flatMap((pattern) => globSync(pattern, { cwd: repo })).flatMap((file) =>
-    readFileSync(resolve(repo, file), "utf8")
-      .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
-      .split("\n")
-      .flatMap((text, index) => {
-        const [, value] = /font-size:\s*([^;]+);/.exec(text) ?? [];
-        return value !== undefined && isUnderTheFloor(value)
-          ? [`${file}:${index + 1} font-size: ${value}; ${RULE}`]
-          : [];
-      }),
+const appTextFloorOf = (repo) => pixelsOf(wordAt("APP_TYPE.label.size", readFileSync(resolve(repo, TOKENS), "utf8")));
+
+const declarationsOf = (css) =>
+  css
+    .replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "))
+    .split("\n")
+    .flatMap((text, index) => {
+      const [, property, value] = /\b(font-size|font):\s*([^;]+);/.exec(text) ?? [];
+      return property === undefined ? [] : [{ line: index + 1, property, value: value.trim() }];
+    });
+
+export const findAppTextUnderTheFloor = (repo) => {
+  const floor = appTextFloorOf(repo);
+  const rule = `an app page's text is at least ${floor}px (APP_TYPE's label, ${TOKENS}): size it by a text role, var(--app-text-<role>), or in px or rem at the floor.`;
+  return APP_STYLESHEETS.flatMap((pattern) => globSync(pattern, { cwd: repo })).flatMap((file) =>
+    declarationsOf(readFileSync(resolve(repo, file), "utf8"))
+      .filter(({ property, value }) => property === "font" || !isReadable(value, floor))
+      .map(({ line, property, value }) => `${file}:${line} ${property}: ${value}; ${rule}`),
   );
+};
