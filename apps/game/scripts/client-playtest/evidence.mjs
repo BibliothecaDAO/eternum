@@ -656,6 +656,7 @@ export function summarizePlaytestResults(results) {
 }
 
 function entryFailures(result, entryReadyTimeoutMs) {
+  if (result.game?.home) return [];
   if (result.game?.page) {
     return isFiniteNumber(result.metrics?.labPageReadyMs) && result.metrics.labPageReadyMs <= entryReadyTimeoutMs
       ? []

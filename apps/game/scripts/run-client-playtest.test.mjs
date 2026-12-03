@@ -132,6 +132,38 @@ describe("readPlaytestOptions", () => {
     );
   });
 
+  it("sends from the wallet only for the step list that sends, held at the network with --send-held", () => {
+    const wallet = ["--steps", "s1-wallet-send", "--player", "a@b.c", "--passkeys", "keys.json"];
+    expect(readPlaytestOptions([...wallet, "--send", "LORDS:1:0x1a2b", "--send-held"]).send).toEqual({
+      token: "LORDS",
+      amount: "1",
+      to: "0x1a2b",
+      held: true,
+    });
+    expect(readPlaytestOptions([...wallet, "--send", "STRK:0.5:0x1a2b"]).send).toEqual({
+      token: "STRK",
+      amount: "0.5",
+      to: "0x1a2b",
+      held: false,
+    });
+    expect(readPlaytestOptions(["--player", "a@b.c"]).send).toBeNull();
+    expect(readPlaytestOptions(["--steps", "lab-actions"]).send).toBeNull();
+    expect(() => readPlaytestOptions(["--steps", "lab-actions", "--send", "LORDS:1:0x1a2b"])).toThrow(
+      "--steps lab-actions sends nothing: run it without --send",
+    );
+    expect(() => readPlaytestOptions(wallet)).toThrow("--steps s1-wallet-send sends: pass --send");
+    expect(() => readPlaytestOptions(["--player", "a@b.c", "--send", "LORDS:1:0x1a2b"])).toThrow(
+      "--steps player sends nothing: run it without --send",
+    );
+    expect(() => readPlaytestOptions([...wallet, "--send", "1 LORDS to 0x1a2b"])).toThrow(
+      '--send takes <token>:<amount>:<address>, not "1 LORDS to 0x1a2b"',
+    );
+    expect(() => readPlaytestOptions([...wallet, "--send-held"])).toThrow("--send-held holds a --send: pass --send");
+    expect(() =>
+      readPlaytestOptions(["--steps", "s1-wallet-send", "--player", "a@b.c", "--send", "LORDS:1:0x1a2b"]),
+    ).toThrow("--send signs with the player's passkey: pass --passkeys");
+  });
+
   it("refuses options that cannot describe a run", () => {
     expect(() => readPlaytestOptions(["--iterations", "0"])).toThrow("--iterations must be an integer of at least 1");
     expect(() => readPlaytestOptions(["--iterations", "two"])).toThrow("--iterations must be an integer of at least 1");

@@ -37,6 +37,7 @@ import {
 import { watchReleaseMove } from "./stale-release.mjs";
 import { readUntil, sleep } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
+import { walletSendStep } from "./wallet-send.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   nativeOathConstants as oathRules,
@@ -7054,6 +7055,7 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: seatThen(holdingsStep),
   },
+  "s1-wallet-send": { game: { home: true }, steps: [walletSendStep] },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
