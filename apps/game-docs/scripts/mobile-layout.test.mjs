@@ -355,6 +355,27 @@ test(`every built docs page shows no text under ${MIN_TEXT_PX}px and no written 
   assert.deepEqual(failures, []);
 });
 
+const LONGEST_OPEN_CODE_LINES = 5;
+
+const UNFOLDED_CODE_EXPRESSION = `(() => {
+  const folded = (el) => Boolean(el.closest("details.docs-fold:not([open])"));
+  const copyBoxes = [...document.querySelectorAll(".vocs_Content .docs-snippet")].filter((box) => !folded(box));
+  const longCode = [...document.querySelectorAll(".vocs_Content pre")].filter(
+    (pre) => !pre.closest(".docs-snippet") && pre.textContent.trim().split("\\n").length > ${LONGEST_OPEN_CODE_LINES} && !folded(pre),
+  );
+  return [...copyBoxes, ...longCode].map((el) => el.textContent.trim().slice(0, 40));
+})()`;
+
+test(`every copy box and every code block over ${LONGEST_OPEN_CODE_LINES} lines opens from a closed fold`, async () => {
+  const failures = [];
+  for (const route of builtRoutes(DIST)) {
+    await openPage(`${host.baseUrl}${route}`);
+    const unfolded = await browser.evaluate(UNFOLDED_CODE_EXPRESSION);
+    if (unfolded.length) failures.push(`${route}: ${unfolded.join(" | ")}`);
+  }
+  assert.deepEqual(failures, []);
+});
+
 test("overflow detector catches a clipped child inside an overflow-x:hidden container even when scrollWidth equals viewport", async () => {
   await browser.page("Emulation.setDeviceMetricsOverride", {
     width: 390,

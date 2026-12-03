@@ -861,6 +861,8 @@ article.vocs_Content,
   word-break: break-word !important;
   max-width: 100% !important;
   font-size: max(0.875em, 14px);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 @media (max-width: 640px) {
@@ -959,6 +961,50 @@ article.vocs_Content,
   vertical-align: middle;
   object-fit: contain;
   margin-right: 6px;
+}
+
+.docs-fold {
+  margin: 1rem 0;
+  border: 1px solid var(--realm-border-etched);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--plate) 70%, transparent);
+}
+
+.docs-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--docs-tap-min);
+  padding: 0.5rem 1rem;
+  font-weight: 700;
+  color: var(--gold2);
+  cursor: pointer;
+  list-style: none;
+}
+
+.docs-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-fold > summary::before {
+  content: "▸";
+  transition: transform 120ms ease;
+}
+
+.docs-fold[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.docs-fold-body {
+  padding: 0 1rem 1rem;
+}
+
+.docs-fold-body > :first-child {
+  margin-top: 0;
+}
+
+.docs-fold-body > :last-child {
+  margin-bottom: 0;
 }
 
 .docs-snippet {
@@ -1286,6 +1332,20 @@ article.vocs_Content,
   font-weight: 700;
   font-size: 15px;
   color: var(--cream);
+}
+
+.vocs_Content th.docs-dash-group {
+  color: var(--cream);
+}
+
+.docs-dash-group span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.docs-dash-player {
+  white-space: nowrap;
 }
 
 .docs-dash-aspect-meta {
