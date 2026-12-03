@@ -2,7 +2,7 @@ import { normalizeStarknetAddress } from "@realms-world/identity";
 import type { IdentityEnv } from "./env";
 
 /** The external co-signer resolves the receipt's gameplay account directly from identity, never from the relay. */
-export async function readPayoutIdentity(db: D1Database, account: string) {
+async function readPayoutIdentity(db: D1Database, account: string) {
   return db
     .prepare(
       `SELECT u."realmsId", u.address AS wallet, u."walletLinkedAt" AS "linkedAt" FROM realms_accounts a

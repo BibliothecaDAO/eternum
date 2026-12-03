@@ -38,7 +38,7 @@ const APP_CODE = new RegExp(
     .join("|")})`,
 );
 const TEST_SUPPORT =
-  /(^|\/)(testing|test-utils|test-isolation|fixtures)\/|(fixtures?|test-support|test-harness|testing|mock)[^/]*$|setupTests\.ts$/;
+  /(^|\/)(testing|test-utils|test-isolation|fixtures)\/|(fixtures?|test-support|harness|testing|mock)[^/]*$|setupTests\.ts$/;
 
 const isAppCode = (file) => APP_CODE.test(file);
 

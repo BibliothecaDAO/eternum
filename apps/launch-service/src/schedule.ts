@@ -1,6 +1,6 @@
 import { launchFailure } from "./errors";
 import { Effect, Result } from "effect";
-import { isRunning, type CalendarStore, type FrontierSeasonPhase } from "./calendar";
+import { isRunning, type CalendarStore } from "./calendar";
 import { frontierSeasonRequest } from "./schemas";
 import { databaseOperation, type LaunchServiceStore } from "./store";
 
@@ -11,7 +11,7 @@ export const runLaunchSchedule = (store: LaunchServiceStore, calendar: CalendarS
     if (Result.isSuccess(calendarResult)) {
       const frontier = calendarResult.success.find((entry) => entry.phase === "frontier");
       if (frontier && isRunning(frontier, now.getTime()))
-        yield* runScheduleStep("schedule frontier season", () => scheduleFrontierSeason(store, frontier));
+        yield* runScheduleStep("schedule frontier season", () => store.schedule(frontierSeasonRequest(frontier)));
     } else {
       console.error("launch_schedule_step_failed", {
         operation: "read the season calendar",
@@ -27,9 +27,3 @@ const runScheduleStep = <A>(operation: string, task: () => Promise<A>) =>
       console.error("launch_schedule_step_failed", { operation, ...launchFailure(result.failure) });
   });
 
-/**
- * The season is created once, whatever becomes of its run, so a tick never resets a launch in progress; a season whose
- * launch failed is continued only by the operator.
- */
-export const scheduleFrontierSeason = (store: LaunchServiceStore, season: FrontierSeasonPhase) =>
-  store.schedule(frontierSeasonRequest(season));

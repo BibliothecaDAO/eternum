@@ -12,6 +12,7 @@ test("counts each app file's exports that only tests reach, and an app file only
       "apps/game/src/ui/features/frontier/deep/deep-site-fixtures.ts",
       "apps/game/scripts/live-data/read.mjs",
       "apps/realms/server/fixtures/shard-world.ts",
+      "apps/realms/server/workerd-harness.ts",
       "apps/realms/scripts/rehearsal.ts",
     ],
     issues: [

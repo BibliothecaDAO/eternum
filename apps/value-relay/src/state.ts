@@ -253,7 +253,7 @@ const heldKey = (held: HeldObligation) => {
   return `held:${held.kind === "receipt" ? held.receipt.transactionHash : held.withdrawal.transactionHash}`;
 };
 
-export async function listStoredValues<A>(
+async function listStoredValues<A>(
   storage: DurableObjectStorage | DurableObjectTransaction,
   prefix: string,
 ): Promise<A[]> {
