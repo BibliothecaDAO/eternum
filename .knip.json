@@ -130,9 +130,7 @@
         "scripts/check-realm-ownership-indexer.mjs"
       ],
       "ignoreDependencies": [
-        "@apibara/protocol",
-        "@realms-world/identity",
-        "vite-tsconfig-paths"
+        "@apibara/protocol"
       ]
     },
     "packages/db": {
