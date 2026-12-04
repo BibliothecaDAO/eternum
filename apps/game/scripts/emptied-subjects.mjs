@@ -40,16 +40,31 @@ const subjectStems = (testFile) => {
   return homes.flatMap((home) => stems.map((stem) => join(home, stem)));
 };
 
-const IMPORTED = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
-
 const fileOf = (root, stem) => {
   const found = SUBJECT_EXTENSIONS.find((extension) => existsSync(resolve(root, stem + extension)));
   return found ? stem + found : null;
 };
 
-const importedFiles = (root, testFile, source) =>
-  [...source.matchAll(IMPORTED)]
-    .map(([, specifier]) => specifier)
+const syntaxOf = (root, file) =>
+  tseslint.parser.parseForESLint(readFileSync(resolve(root, file), "utf8"), {
+    sourceType: "module",
+    ecmaFeatures: { jsx: /x$/.test(file) },
+  }).ast;
+
+const childrenOf = (node) =>
+  Object.entries(node)
+    .filter(([key]) => key !== "parent")
+    .flatMap(([, value]) => (Array.isArray(value) ? value : [value]))
+    .filter((value) => value && typeof value.type === "string");
+
+const valueImports = (node) => {
+  if (node.type === "ImportDeclaration") return node.importKind === "type" ? [] : [node.source.value];
+  if (node.type === "ImportExpression" && node.source.type === "Literal") return [node.source.value];
+  return childrenOf(node).flatMap(valueImports);
+};
+
+const importedFiles = (root, testFile) =>
+  valueImports(syntaxOf(root, testFile))
     .filter((specifier) => specifier.startsWith(".") || specifier.startsWith("@/"))
     .map((specifier) =>
       specifier.startsWith("@/")
@@ -65,7 +80,7 @@ const asSubject = (testFile, file) => ({
 });
 
 const subjectOf = (root, testFile) => {
-  const imported = importedFiles(root, testFile, readFileSync(resolve(root, testFile), "utf8"));
+  const imported = importedFiles(root, testFile);
   const named = subjectStems(testFile)
     .map((stem) => fileOf(root, stem))
     .find((file) => file !== null && imported.includes(file));
@@ -96,13 +111,7 @@ const exportsOf = (node) => {
     .map((specifier) => ({ name: specifier.exported.name, callable: true }));
 };
 
-const exportNames = (root, file) =>
-  tseslint.parser
-    .parseForESLint(readFileSync(resolve(root, file), "utf8"), {
-      sourceType: "module",
-      ecmaFeatures: { jsx: /x$/.test(file) },
-    })
-    .ast.body.flatMap(exportsOf);
+const exportNames = (root, file) => syntaxOf(root, file).body.flatMap(exportsOf);
 
 const emptiedHeader = (source, specifier, names) =>
   [
