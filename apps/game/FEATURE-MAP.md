@@ -126,9 +126,9 @@ middle of the scroll; pressed again in its place, it does what its row does (ope
 
 `prove:app <base-url> <out-dir> board-load` measures a board of many players through its real path, the app lab's
 `?field=<players>` (Frontier's board read at Herald's route on its 30 s refresh): for 87, 1,000 and 3,000 players, on
-the desktop and a phone's viewport with the CPU slowed 4×, three runs each, the time from a click on Season to every row
-drawn, the frame Herald's refresh lands in, and a scroll's frames, with the machine's load beside each and a summary of
-each field and device (median and range).
+the desktop and a phone's viewport, both as this machine runs them (a phone's own figures come from the A20e), three
+runs each, the time from a click on Season to every row drawn, the frame Herald's refresh lands in, and a scroll's
+frames, with the machine's load beside each and a summary of each field and device (median and range).
 
 `prove:app <base-url> <out-dir> phone` plays every surface that had a Back link or a row arrow as a phone: 390×844 with
 touch and an iPhone's safe area (47 px notch, 34 px home indicator) through DevTools. It checks no Back control and
