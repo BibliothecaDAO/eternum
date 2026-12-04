@@ -49,7 +49,7 @@ export async function startWorldmapEntryReadiness(input: StartWorldmapEntryReadi
   try {
     await settledWithinVisibleTime(input.commitCriticalPass(), CRITICAL_PASS_LIMIT_MS);
   } catch (error) {
-    if (input.isCurrent()) reportSceneFailure(SceneName.WorldMap, error);
+    if (input.isCurrent()) reportSceneFailure(SceneName.WorldMap);
     throw error;
   }
   if (!input.isCurrent()) {
