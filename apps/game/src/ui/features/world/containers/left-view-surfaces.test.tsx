@@ -8,9 +8,7 @@ import { dragHeader, panelOf, placementOf } from "@/ui/design-system/molecules/s
 
 import { LeftViewSurfaces } from "./left-view-surfaces";
 import { InGame } from "@/testing/in-game";
-import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
-
-const EMPTY_GAME = new NativeFactStore();
+import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 
 // A player in a game whose play is open; each workspace's own contents are not this test's business, only its frame.
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true, refusedBeforePlay: () => false }));
@@ -34,7 +32,6 @@ vi.mock("@/ui/features/world/containers/military-modal", async () => {
     ),
   };
 });
-vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({}) }));
 
 const CENTRED = ["translateX(-50%)", "274px"];
 
@@ -57,7 +54,7 @@ it("opens each workspace the player switches to centred, not where the last one 
   await switchTo(LeftView.ConstructionView);
   await act(async () =>
     root.render(
-      <InGame store={EMPTY_GAME}>
+      <InGame store={frontierDay().store}>
         <LeftViewSurfaces />
       </InGame>,
     ),

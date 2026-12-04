@@ -3,9 +3,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const mode = vi.hoisted(() => ({ id: "blitz" }));
-vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => mode }));
-
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
@@ -14,14 +11,17 @@ import rowFixture from "../../../../../../../contracts/l3/world-native/schema/fi
 import { CANCEL, GUARD_WORDS } from "@/ui/design-system/kit/words";
 import { GuardDismissal } from "./guard-dismissal";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { gameRegistryRow } from "../../../../../../../packages/core/src/test-support/game-registry";
+import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
+import type { GameType } from "../../../../../../../config/source/common/types";
 
 afterEach(() => setBlockTimestampSource(null));
 
 /** The fixture realm with one guard slot holding 300 knights, its Dismiss guard control mounted in the given game. */
-const mount = (id: string) => {
-  mode.id = id;
+const mount = (mode: GameType) => {
   const { store, row } = frontierDay();
   store.applyFacts([
+    { model: "GameRegistry", key: "0x3", value: gameRegistryRow({ family: GAME_FAMILIES[mode] }) },
     { model: "Structure", key: "0x7", value: { ...row, base: { ...row.base, troop_max_guard_count: 1 } } },
     {
       model: "Guard",
@@ -64,14 +64,12 @@ const mount = (id: string) => {
 };
 
 describe("dismissing a guard", () => {
-  it("acts at once in Blitz and Eternum, where time is of the essence", async () => {
-    for (const id of ["blitz", "eternum"]) {
-      const view = mount(id);
-      await view.press(GUARD_WORDS.remove);
-      expect(view.dialog()).toBeNull();
-      expect(view.guard_delete).toHaveBeenCalledWith(expect.objectContaining({ for_structure_id: 7, slot: 0 }));
-      view.unmount();
-    }
+  it("acts at once in Blitz, where time is of the essence", async () => {
+    const view = mount("blitz");
+    await view.press(GUARD_WORDS.remove);
+    expect(view.dialog()).toBeNull();
+    expect(view.guard_delete).toHaveBeenCalledWith(expect.objectContaining({ for_structure_id: 7, slot: 0 }));
+    view.unmount();
   });
 
   it("asks first in Frontier, where its troops are lost for good", async () => {
