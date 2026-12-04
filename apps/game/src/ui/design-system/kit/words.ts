@@ -2244,7 +2244,7 @@ export const WALLET_WORDS = {
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
   sendTo: "To",
-  sendToHint: "An exchange deposit address, or your own wallet",
+  sendToHint: "An exchange deposit address, or another wallet of yours",
   sendAmount: "Amount",
   inWallet: (amount: string, symbol: string) => `${amount} ${symbol} in your wallet`,
   sendToken: "Token",
@@ -2252,6 +2252,7 @@ export const WALLET_WORDS = {
   sendLine: (amount: string, symbol: string, to: string) => `Send ${amount} ${symbol} to ${to}`,
   sent: "Sent",
   notAnAddress: "Not a Starknet address",
+  ownAddress: "This is your Realms wallet's own address. Send to another wallet.",
   notAnAmount: "Enter an amount up to what your wallet holds",
   sendMax: "Max",
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
