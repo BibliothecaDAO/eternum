@@ -20,6 +20,7 @@ HTMLElement.prototype.checkVisibility = function (this: HTMLElement) {
 
 afterEach(() => {
   document.body.innerHTML = "";
+  delete (window as { __eternumMapSelection?: unknown }).__eternumMapSelection;
 });
 
 const readPage = (expression: string) => JSON.parse(new Function(`return (${expression})`)() ?? "null");
@@ -29,7 +30,11 @@ const selectArmy = async () => {
   const step = STEP_SETS.player.steps.find((each: { name: string }) => each.name === "select-army")!;
   const play = step.play as unknown as (input: { browser: object }) => Promise<unknown>;
   const armies = readPage(ARMIES_EXPRESSION);
-  await play({ browser: { armies: () => armies, read: readPage, click: (name: string) => clicked.push(name) } });
+  const click = (name: string) => {
+    clicked.push(name);
+    Object.assign(window, { __eternumMapSelection: { army: { id: 1, orders: 1 }, camera: { col: 1, row: 1 } } });
+  };
+  await play({ browser: { armies: () => armies, read: readPage, click } });
   return { armies, clicked };
 };
 

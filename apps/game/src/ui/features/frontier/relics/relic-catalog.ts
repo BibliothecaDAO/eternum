@@ -7,6 +7,7 @@ import {
   RESOURCE_PRECISION,
   TIER_WORDS,
   type RankedWords,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { type RelicKind } from "../../../design-system/domain-icon-meaning";
@@ -36,9 +37,9 @@ const RELICS = {
       return PICK_EFFECT_WORDS.deepPoisonTroops(antidoteTroopsPerTick(rank));
     }
     const rawBase = base.deepBaseLossPerTick ?? base.deepLossPerTick;
-    const precision = BigInt(RESOURCE_PRECISION);
     const next =
-      Number(deepLossForArmy(base.oaths ?? 0, BigInt(Math.round(rawBase)) * precision, rank)) / RESOURCE_PRECISION;
+      Number(deepLossForArmy(base.oaths ?? 0, BigInt(Math.round(rawBase)) * RESOURCE_PRECISION_BIGINT, rank)) /
+      RESOURCE_PRECISION;
     return `${PICK_EFFECT_WORDS.deepPoisonTitle}: ${formatExact(base.deepLossPerTick)} → ${formatExact(next)} (${PICK_EFFECT_WORDS.less})`;
   },
 } satisfies Record<RelicKind, (rank: number, base: PickEffectBase) => string>;

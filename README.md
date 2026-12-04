@@ -57,7 +57,6 @@ Workers.
 | `apps/realms`                                            | Identity Worker: sign-in, accounts, the shard directory, ratings, chat                                                                       |
 | [`apps/launch-service`](./apps/launch-service/README.md) | Game launches and Blitz slots                                                                                                                |
 | [`apps/value-relay`](./apps/value-relay/README.md)       | Ledger reads and payouts between the shards and Starknet                                                                                     |
-| [`apps/agent-runner`](./apps/agent-runner/README.md)     | Runs one hired agent that plays through the game client                                                                                      |
 | `apps/web`                                               | realms.world                                                                                                                                 |
 | `apps/admin`, `guardian`, `status`, `status-monitor`     | The operator page, device-change approvals, the public status page and its monitor                                                           |
 | `apps/indexer`, `apps/amm-indexer`                       | Starknet indexers: Realms, the bridge and veLORDS; the AMM                                                                                   |

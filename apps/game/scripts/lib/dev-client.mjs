@@ -6,6 +6,7 @@ import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readUntil } from "../client-playtest/wait.mjs";
 
 const APP = fileURLToPath(new URL("../../", import.meta.url));
 const START_SECONDS = 30;
@@ -23,12 +24,9 @@ export async function withDevClient({ base, port, out }, prove) {
   server.stdout.on("data", (chunk) => (log += chunk));
   server.stderr.on("data", (chunk) => (log += chunk));
   try {
-    const deadline = Date.now() + START_SECONDS * 1000;
-    while (!log.includes("Local:")) {
-      if (server.exitCode !== null || server.signalCode !== null || Date.now() > deadline)
-        throw new Error(`Client did not start: ${log}`);
-      await new Promise((done) => setTimeout(done, 200));
-    }
+    const ended = () => server.exitCode !== null || server.signalCode !== null;
+    await readUntil(() => log.includes("Local:") || ended(), Boolean, START_SECONDS * 1000, { everyMs: 200 });
+    if (!log.includes("Local:")) throw new Error(`Client did not start: ${log}`);
     return await prove(`https://127.0.0.1:${port}`);
   } finally {
     if (server.exitCode === null && server.signalCode === null) {

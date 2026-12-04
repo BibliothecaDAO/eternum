@@ -3,7 +3,6 @@
   "ignore": [
     "**/*.js",
     "apps/game-docs/docs/**",
-    "apps/game-docs/env.ts",
     "config/generated/**",
     "contracts/**",
     "**/global.d.ts"
@@ -26,7 +25,6 @@
         "deploy/athanor/scripts/inspect-shard-roles.ts",
         "deploy/athanor/scripts/warm-native-classes.ts",
         "deploy/athanor/scripts/read-rpc.ts",
-        "deploy/athanor/scripts/season-dates.ts",
         "docs/taskmarket/*/check.mjs",
         "scripts/ci/run.ts"
       ],
@@ -34,21 +32,27 @@
         "@bibliothecadao/eternum": [
           "packages/core/src/index.ts"
         ]
-      }
+      },
+      "ignoreDependencies": [
+        "@ianvs/prettier-plugin-sort-imports",
+        "bun-types",
+        "prettier-plugin-tailwindcss"
+      ]
     },
     "apps/value-relay": {
       "entry": [
-        "src/worker.ts",
-        "src/monitor-worker.ts"
+        "src/worker.ts!",
+        "src/monitor-worker.ts!"
       ],
       "ignoreDependencies": [
-        "cloudflare"
+        "cloudflare",
+        "wrangler"
       ]
     },
     "apps/admin": {
       "entry": [
-        "src/worker.ts",
-        "public/admin.js",
+        "src/worker.ts!",
+        "public/admin.js!",
         "lab/fixtures.js",
         "scripts/lab.mjs"
       ],
@@ -60,7 +64,7 @@
     },
     "apps/launch-service": {
       "entry": [
-        "src/worker.ts"
+        "src/worker.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare"
@@ -83,15 +87,16 @@
     },
     "apps/guardian": {
       "entry": [
-        "src/worker.ts"
+        "src/worker.ts!"
       ],
       "ignoreDependencies": [
-        "cloudflare"
+        "cloudflare",
+        "wrangler"
       ]
     },
     "apps/realms": {
       "entry": [
-        "server/worker.ts"
+        "server/worker.ts!"
       ],
       "ignoreDependencies": [
         "cloudflare"
@@ -114,6 +119,9 @@
         "apibara.config.ts",
         "indexers/*.indexer.ts",
         "scripts/check-realm-ownership-indexer.mjs"
+      ],
+      "ignoreDependencies": [
+        "@apibara/protocol"
       ]
     },
     "packages/db": {
@@ -199,6 +207,11 @@
         "scripts/lib/page-touch-worker.mjs!",
         "src/sw.ts!",
         "scripts/build-brand-surfaces.ts!"
+      ],
+      "ignoreDependencies": [
+        "@gltf-transform/cli",
+        "buffer",
+        "wrangler"
       ]
     },
     "apps/herald": {
@@ -218,7 +231,9 @@
       }
     },
     "apps/game-docs": {
-      "entry": ["vocs.config.ts"],
+      "entry": [
+        "vocs.config.ts"
+      ],
       "paths": {
         "@bibliothecadao/types": [
           "../../packages/types/src/index.ts"
@@ -233,8 +248,11 @@
     },
     "apps/status-monitor": {
       "entry": [
-        "src/worker.ts",
-        "../status/functions/status.json.ts"
+        "src/worker.ts!",
+        "../status/functions/status.json.ts!"
+      ],
+      "ignoreDependencies": [
+        "wrangler"
       ]
     },
     "packages/value-ledger": {
@@ -246,6 +264,25 @@
           "../core/src/account/device-signer.ts"
         ]
       }
+    },
+    "apps/amm-indexer": {
+      "ignoreDependencies": [
+        "@apibara/indexer",
+        "@apibara/plugin-drizzle"
+      ]
+    },
+    "apps/ios": {
+      "ignoreDependencies": [
+        "@capacitor/core",
+        "@capacitor/haptics",
+        "@capacitor/ios",
+        "@capacitor/push-notifications"
+      ]
+    },
+    "apps/web": {
+      "ignoreDependencies": [
+        "@vercel/og"
+      ]
     }
   },
   "ignoreIssues": {

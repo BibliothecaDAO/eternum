@@ -1,7 +1,7 @@
 import { D1CalendarStore } from "./calendar-store";
 import { frontierSeasonEnd } from "./test-dates";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { scheduleFrontierSeason } from "./schedule";
+import { frontierSeasonRequest } from "./schemas";
 import { D1LaunchStore } from "./store";
 import { completeFreeFixture, createLaunchTestDatabase, testChain, TEST_CHAIN } from "./test-database";
 
@@ -15,7 +15,6 @@ afterEach(async () => {
 
 const frontierSummary = (gameName: string, seasonStart: string) => ({
   environment: "madara.frontier" as const,
-  chain: "madara" as const,
   gameType: "frontier" as const,
   gameName,
   gameId: 9,
@@ -77,9 +76,12 @@ test("one Frontier season is created once by every tick and continued like any f
   const store = new D1LaunchStore(database.db, testChain());
   const seasonStart = "2027-01-01T00:00:00.000Z";
   await new D1CalendarStore(database.db).set(season(seasonStart), Date.parse(seasonStart) - 1);
-  const queued = await scheduleFrontierSeason(store, season(seasonStart));
+  const queued = await store.schedule(frontierSeasonRequest(season(seasonStart)));
   expect(queued.name).toBe("frontier-1798761600");
-  expect(await scheduleFrontierSeason(store, season(seasonStart))).toMatchObject({ id: queued.id, status: "queued" });
+  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({
+    id: queued.id,
+    status: "queued",
+  });
   const run = (await store.startNext(Date.now()))!;
   expect(run.request).toMatchObject({
     gameStartTime: seasonStart,
@@ -87,27 +89,30 @@ test("one Frontier season is created once by every tick and continued like any f
   });
   await store.retry(run.id, "rpc down", 60_000);
   // A tick while the season waits to retry must not reset its attempts or its delay.
-  expect(await scheduleFrontierSeason(store, season(seasonStart))).toMatchObject({
+  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({
     attempts: 1,
     errorMessage: "rpc down",
   });
   expect(await store.startNext(Date.now())).toBeNull();
 
   await database.db.prepare("UPDATE launch_runs SET status = 'failed' WHERE id = ?").bind(run.id).run();
-  expect(await scheduleFrontierSeason(store, season(seasonStart))).toMatchObject({ id: run.id, status: "failed" });
+  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({
+    id: run.id,
+    status: "failed",
+  });
   const continued = await store.enqueue(run.request);
   expect(continued).toMatchObject({ name: queued.name, status: "queued", attempts: 0 });
   expect(continued.errorMessage).toBeUndefined();
   const retried = (await store.startNext(Date.now()))!;
   await completeFreeFixture(store, retried.id, frontierSummary(retried.name, seasonStart));
-  expect(await scheduleFrontierSeason(store, season(seasonStart))).toMatchObject({
+  expect(await store.schedule(frontierSeasonRequest(season(seasonStart)))).toMatchObject({
     id: retried.id,
     status: "complete",
   });
   expect(await store.list("madara.frontier")).toHaveLength(1);
 
   await new D1CalendarStore(database.db).set(season("2027-04-30T00:00:00.000Z"), Date.parse("2027-04-29T00:00:00Z"));
-  const next = await scheduleFrontierSeason(store, season("2027-04-30T00:00:00.000Z"));
+  const next = await store.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
   expect(next.id).not.toBe(queued.id);
   expect((await store.startNext(Date.now()))?.id).toBe(next.id);
 });
@@ -117,12 +122,12 @@ test("every game run's name is listed per environment and chain, whatever its st
   const chain = new D1LaunchStore(database.db, testChain("0x1"));
   const other = new D1LaunchStore(database.db, testChain("0x2"));
   await new D1CalendarStore(database.db).set(season(seasonStart), Date.parse(seasonStart) - 1);
-  const done = await scheduleFrontierSeason(chain, season(seasonStart));
+  const done = await chain.schedule(frontierSeasonRequest(season(seasonStart)));
   await completeFreeFixture(chain, (await chain.startNext(Date.now()))!.id, frontierSummary(done.name, seasonStart));
   await new D1CalendarStore(database.db).set(season("2027-04-30T00:00:00.000Z"), Date.parse("2027-04-29T00:00:00Z"));
-  const next = await scheduleFrontierSeason(chain, season("2027-04-30T00:00:00.000Z"));
+  const next = await chain.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
   await chain.enqueue({ environment: "madara.blitz", gameName: "bltz-7" });
-  const elsewhere = await scheduleFrontierSeason(other, season("2027-04-30T00:00:00.000Z"));
+  const elsewhere = await other.schedule(frontierSeasonRequest(season("2027-04-30T00:00:00.000Z")));
   expect((await chain.gameNames("madara.frontier")).sort()).toEqual([done.name, next.name].sort());
   expect(await other.gameNames("madara.frontier")).toEqual([elsewhere.name]);
 });
@@ -139,7 +144,7 @@ test("retirement preserves history while unfinished live work remains observable
     gameId: 7,
   });
   await new D1CalendarStore(database.db).set(season(seasonStart), Date.parse(seasonStart) - 1);
-  const oldSeason = await scheduleFrontierSeason(oldChain, season(seasonStart));
+  const oldSeason = await oldChain.schedule(frontierSeasonRequest(season(seasonStart)));
 
   const newChain = new D1LaunchStore(database.db, testChain("0x2"));
   expect(await newChain.playerDirectoryGames()).toEqual([
@@ -152,7 +157,7 @@ test("retirement preserves history while unfinished live work remains observable
   await completeFreeFixture(oldChain, frontier.id, frontierSummary(oldSeason.name, seasonStart));
   expect(await newChain.pending()).toEqual([]);
   expect(await newChain.list("madara.blitz")).toEqual([]);
-  const newSeason = await scheduleFrontierSeason(newChain, season(seasonStart));
+  const newSeason = await newChain.schedule(frontierSeasonRequest(season(seasonStart)));
   expect(newSeason).toMatchObject({ name: oldSeason.name, chainId: "0x2", status: "queued" });
   expect(newSeason.id).not.toBe(oldSeason.id);
   const next = (await newChain.startNext(Date.now()))!;

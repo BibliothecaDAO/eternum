@@ -464,7 +464,6 @@ export interface Config {
 
   // Config for calling the setup function
   setup?: {
-    chain: string;
     addresses: SeasonAddresses;
   };
 }

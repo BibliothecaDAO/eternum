@@ -4,7 +4,7 @@ import { basename, join } from "node:path";
 import { serveClientAtOrigin } from "./client-at-origin.mjs";
 import { coldLinksScript } from "./cold-links.mjs";
 import { Cancelled } from "./run-owner.mjs";
-import { readUntil } from "./wait.mjs";
+import { readUntil, watchFor } from "./wait.mjs";
 import {
   LAB_PAGE_READY,
   distribution,
@@ -23,6 +23,7 @@ const PROBE_SOURCE = readFileSync(new URL("./probe.js", import.meta.url), "utf8"
 const ENTRY_WAIT_MS = 120_000;
 const freshLinkSalt = () => 1 + Math.floor(Math.random() * 1e9);
 const SCENE_WAIT_MS = 30_000;
+const MENU_WAIT_MS = 5_000;
 const STILL_MS = 20_000;
 const PROFILE_MS = 5_000;
 const PROFILE_SAMPLE_US = 5_000;
@@ -70,9 +71,10 @@ async function openDeviceTab(cdpUrl, owner, graphics, linkSalt) {
   const send = (method, params = {}, sessionId, waitMs = CALL_WAIT_MS) =>
     new Promise((resolve, reject) => {
       nextId += 1;
-      const unanswered = setTimeout(() => reject(new Error(`${method}: the device did not answer`)), waitMs);
+      AbortSignal.timeout(waitMs).addEventListener("abort", () =>
+        reject(new Error(`${method}: the device did not answer`)),
+      );
       replies.set(nextId, (reply) => {
-        clearTimeout(unanswered);
         if (reply.error) reject(new Error(`${method}: ${reply.error.message}`));
         else resolve(reply.result);
       });
@@ -97,12 +99,12 @@ async function openDeviceTab(cdpUrl, owner, graphics, linkSalt) {
       listeners.set(method, listener);
       return () => listeners.delete(method);
     },
-    sleep: (ms) => owner.sleep(ms),
+    pause: owner.sleep,
     awayFor: async (ms) => {
       const away = await send("Target.createTarget", { url: "about:blank" });
       await send("Target.activateTarget", { targetId: away.targetId });
       try {
-        await owner.sleep(ms);
+        await watchFor(ms, { pause: owner.sleep });
       } finally {
         await send("Target.activateTarget", { targetId });
         await tab("Page.bringToFront");
@@ -120,7 +122,7 @@ async function openDeviceTab(cdpUrl, owner, graphics, linkSalt) {
 
 async function waitFor(device, expression, timeoutMs) {
   const read = () => device.evaluate(expression).catch(() => null);
-  return (await readUntil(read, Boolean, timeoutMs, { everyMs: POLL_MS, pause: device.sleep })) || null;
+  return (await readUntil(read, Boolean, timeoutMs, { everyMs: POLL_MS, pause: device.pause })) || null;
 }
 
 const ENTERED = `(() => {
@@ -153,7 +155,7 @@ const gpuValidationErrorCount = async (device) =>
 async function holdStill(device) {
   const from = await device.evaluate("performance.now()");
   const errorsBefore = await gpuValidationErrorCount(device);
-  await device.sleep(STILL_MS);
+  await watchFor(STILL_MS, { pause: device.pause });
   return framesSince(device, from, errorsBefore);
 }
 
@@ -219,7 +221,7 @@ const layerRow = (word) => `[data-surface-deep-switch] [role="tab"][aria-label="
 
 async function pressLayerRow(device, word) {
   await device.evaluate(OPEN_LAYER_MENU);
-  await device.sleep(500);
+  await waitFor(device, `Boolean(document.querySelector('[data-surface-deep-switch] [role="tab"]'))`, MENU_WAIT_MS);
   return device.evaluate(pressAt(layerRow(word)));
 }
 
@@ -285,7 +287,7 @@ async function holdChatOpen(device, evidenceDir, distDir) {
 
 async function profileOpenChat(device, evidenceDir, distDir) {
   const { samples, scripts } = await profiled(device, { evidenceDir, distDir, name: "chat-open" }, () =>
-    device.sleep(PROFILE_MS),
+    watchFor(PROFILE_MS, { pause: device.pause }),
   );
   return { samples, scripts };
 }
@@ -445,14 +447,14 @@ async function heapOverPlay(device, minutes, evidenceDir) {
     }
     if (minute === minutes) break;
     realmSwitches.push((await playAMinute(device)).switchMs);
-    await device.sleep(Math.max(0, 60_000 - (Date.now() - startedAt)));
+    await watchFor(Math.max(0, 60_000 - (Date.now() - startedAt)), { pause: device.pause });
   }
   return samples;
 }
 
 async function playAMinute(device) {
   const realm = await goToRealm(device);
-  await device.sleep(SCENE_HOLD_MS);
+  await watchFor(SCENE_HOLD_MS, { pause: device.pause });
   await goToSurface(device);
   await device.evaluate(`window.__playtest.pan(${JSON.stringify(PAN_THERE_AND_BACK)}, ${PAN_MS_PER_KEY})`);
   return realm;

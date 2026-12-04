@@ -49,6 +49,7 @@ const ask = async (
     {
       db,
       access: options.access ?? seated,
+      readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
       readLordsQuote: options.market ?? market(0.003637),
       payee: { token: "0x55", treasury: "0x7a", veLords: "0x91b" },
       now: () => 1_000,

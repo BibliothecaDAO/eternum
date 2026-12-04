@@ -49,11 +49,6 @@ import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { getGameModeConfig } from "@/config/game-modes";
 import type { GameModeConfig } from "@/config/game-modes";
 import InstancedModel, { LAND_NAME } from "@/three/managers/instanced-model";
-import {
-  incrementWorldmapRenderCounter,
-  recordWorldmapRenderDuration,
-  setWorldmapRenderGauge,
-} from "@/three/perf/worldmap-render-diagnostics";
 import type { PipelineCompiler } from "@/three/pipeline-compiler";
 import { CameraView, HexagonScene } from "@/three/scenes/hexagon-scene";
 import { resolveWorldmapContentLadder, type WorldmapContentLadder } from "@/three/scenes/worldmap-content-ladder";
@@ -88,7 +83,7 @@ import type { AnimationVisibilityContext } from "../types/animation";
 import type { RenderChunkSize } from "../types/common";
 import { getWorldPositionForHex, getWorldPositionForHexCoordsInto, hashCoordinates } from "../utils";
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
-import { getRenderBounds } from "../utils/chunk-geometry";
+import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
 import { presentedMineKind } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
@@ -208,17 +203,6 @@ interface VisibleStructureWindow {
   structures: Map<ID, EntityStructureRenderable>;
 }
 
-interface StructureManagerMetrics {
-  structureInfoCacheHits: number;
-  structureInfoCacheMisses: number;
-  visibleStructureBoundsQueries: number;
-  visibleStructureChangeSetUpdates: number;
-  fullRefreshSlices: number;
-  fullRefreshMaxSliceMs: number;
-  hiddenModelGroups: number;
-  compactLabelsShown: number;
-}
-
 /** Scratch state shared by every slice of one visible pass. */
 const STATIC_BEAST_COMBAT_RETURN_SECONDS = 1.6;
 
@@ -303,7 +287,6 @@ export class StructureManager {
   private chunkAssetPrewarmPromises: Map<string, Promise<void>> = new Map();
   private chunkStride: number;
   private hasPendingModelBounds = false;
-  private visibleStructureCount = 0;
   private readonly visibleStructurePassFence = createAsyncPassFence();
   private pendingVisibleStructureWorkLane: FrameBudgetWorkLane = "visible";
   private shouldRefreshExistingStructures = false;
@@ -313,16 +296,6 @@ export class StructureManager {
   private visibleStructureWindow?: VisibleStructureWindow;
   private readonly structureInfoCache = new Map<ID, StructureInfo>();
   private readonly unpresentableStructures = new Set<ID>();
-  private readonly metrics: StructureManagerMetrics = {
-    structureInfoCacheHits: 0,
-    structureInfoCacheMisses: 0,
-    visibleStructureBoundsQueries: 0,
-    visibleStructureChangeSetUpdates: 0,
-    fullRefreshSlices: 0,
-    fullRefreshMaxSliceMs: 0,
-    hiddenModelGroups: 0,
-    compactLabelsShown: 0,
-  };
   private isDestroyed = false;
 
   private readonly worldSpatialProjection: WorldSpatialProjection;
@@ -404,7 +377,6 @@ export class StructureManager {
     });
 
     const refreshEntityIds = this.applyStructureChangesToVisibleWindow(changes);
-    this.metrics.visibleStructureChangeSetUpdates += 1;
     if (refreshEntityIds.size > 0) {
       void this.requestVisibleStructuresRefresh({ refreshEntityIds });
     }
@@ -537,13 +509,11 @@ export class StructureManager {
 
     const cached = this.structureInfoCache.get(renderable.entityId);
     if (cached) {
-      this.metrics.structureInfoCacheHits += 1;
       return cached;
     }
 
     // A structure the client could not present stays out, reported once, until its facts change.
     if (this.unpresentableStructures.has(renderable.entityId)) return undefined;
-    this.metrics.structureInfoCacheMisses += 1;
     // A structure the client cannot present is left out, loudly, and the rest of the world still draws.
     const structure = presentOrSkip(
       "Structure",
@@ -774,15 +744,6 @@ export class StructureManager {
       model.group.visible = visible;
     });
     this.riggedBeasts?.setVisible(visible);
-    this.metrics.hiddenModelGroups = this.countHiddenModelGroups();
-  }
-
-  private countHiddenModelGroups(): number {
-    let hidden = 0;
-    this.forEachStructureModel((model) => {
-      if (!model.group.visible) hidden += 1;
-    });
-    return hidden;
   }
 
   private forEachStructureModel(callback: (model: StructureModel) => void): void {
@@ -856,7 +817,6 @@ export class StructureManager {
     this.structureInfoCache.clear();
     this.chunkAssetPrewarmPromises.clear();
     this.visibleStructureWindow = undefined;
-    this.visibleStructureCount = 0;
     this.pendingVisibleStructureRefreshIds.clear();
     this.pendingVisibleStructureTransitionToken = undefined;
     this.shouldRefreshExistingStructures = true;
@@ -947,10 +907,11 @@ export class StructureManager {
       return existing;
     }
 
-    const [startRow, startCol] = chunkKey.split(",").map(Number);
-    if (!Number.isFinite(startRow) || !Number.isFinite(startCol)) {
+    const origin = readChunkKey(chunkKey);
+    if (!origin) {
       return Promise.resolve();
     }
+    const { startRow, startCol } = origin;
 
     const prewarmPromise = (async () => {
       const visibleStructures = this.queryStructureInfosInChunk(startRow, startCol);
@@ -1029,7 +990,6 @@ export class StructureManager {
     if (structureType === StructureType.Hyperstructure) return new HyperstructureModel(STRUCTURE_INSTANCE_CAPACITY);
     const startedAt = performance.now();
     const gltf = await gltfLoader.loadAsync(modelPath);
-    recordWorldmapRenderDuration("structureModelLoadMs", performance.now() - startedAt);
     recordGameEntryDuration(`structure-model-load:${modelPath}`, performance.now() - startedAt);
     const model = createStructureModel(gltf, modelPath, STRUCTURE_INSTANCE_CAPACITY, StructureType[structureType]);
     try {
@@ -1111,7 +1071,6 @@ export class StructureManager {
         model.setWorldBounds(this.currentChunkBounds);
       }
     });
-    this.metrics.hiddenModelGroups = this.countHiddenModelGroups();
   }
 
   private async loadCosmeticStructureModels(cosmeticId: string, assetPaths: string[]): Promise<StructureModel[]> {
@@ -1218,14 +1177,6 @@ export class StructureManager {
       },
       transitionChunkByToken: this.transitionChunkByToken,
     });
-  }
-
-  public getVisibleCount(): number {
-    return this.visibleStructureCount;
-  }
-
-  public getStructureManagerMetrics(): StructureManagerMetrics {
-    return { ...this.metrics };
   }
 
   // Component rows change facts, not positions: only structures inside the window need a pass.
@@ -1386,39 +1337,30 @@ export class StructureManager {
       return false;
     }
 
-    const updateStartedAt = performance.now();
     if (!isCommittedManagerChunk(this.currentChunk)) {
-      this.visibleStructureCount = 0;
-      setWorldmapRenderGauge("visibleStructures", 0);
       return false;
     }
-    try {
-      const visibleStructurePassSnapshot = this.captureVisibleStructurePassSnapshot(options.transitionToken);
+    const visibleStructurePassSnapshot = this.captureVisibleStructurePassSnapshot(options.transitionToken);
 
-      const visibleStructures = this.resolveVisibleStructuresForChunk(visibleStructurePassSnapshot.chunkKey);
-      const preloadPlan = this.createStructureModelPreloadPlan(visibleStructures);
-      await this.preloadStructureModels(preloadPlan, visibleStructures);
+    const visibleStructures = this.resolveVisibleStructuresForChunk(visibleStructurePassSnapshot.chunkKey);
+    const preloadPlan = this.createStructureModelPreloadPlan(visibleStructures);
+    await this.preloadStructureModels(preloadPlan, visibleStructures);
 
-      if (this.shouldDiscardVisibleStructurePass(visibleStructurePassSnapshot)) {
-        return false;
-      }
-
-      const renderableStructures = visibleStructures.filter((structure) => this.isStructureRenderable(structure));
-      const currentVisibleIds = new Set<ID>(this.structureInstanceBindings.keys());
-      this.riggedBeasts?.forEachMountedEntityId((entityId) => currentVisibleIds.add(entityId));
-      const visibilityDiff = createManagerVisibilityDiff({
-        // A superseded sliced pass can own instances before its visible-ID list commits.
-        currentVisibleIds,
-        nextVisibleEntities: renderableStructures,
-        getEntityId: (structure) => structure.entityId,
-        refreshEntityIds: options.refreshEntityIds,
-        refreshExisting: options.refreshExisting,
-      });
-      return await this.scheduleVisibleStructureCommit(visibleStructurePassSnapshot, visibilityDiff, options);
-    } finally {
-      recordWorldmapRenderDuration("performVisibleStructuresUpdate", performance.now() - updateStartedAt);
-      setWorldmapRenderGauge("visibleStructures", this.visibleStructureCount);
+    if (this.shouldDiscardVisibleStructurePass(visibleStructurePassSnapshot)) {
+      return false;
     }
+
+    const renderableStructures = visibleStructures.filter((structure) => this.isStructureRenderable(structure));
+    const currentVisibleIds = new Set<ID>(this.structureInstanceBindings.keys());
+    this.riggedBeasts?.forEachMountedEntityId((entityId) => currentVisibleIds.add(entityId));
+    const visibilityDiff = createManagerVisibilityDiff({
+      currentVisibleIds,
+      nextVisibleEntities: renderableStructures,
+      getEntityId: (structure) => structure.entityId,
+      refreshEntityIds: options.refreshEntityIds,
+      refreshExisting: options.refreshExisting,
+    });
+    return await this.scheduleVisibleStructureCommit(visibleStructurePassSnapshot, visibilityDiff, options);
   }
 
   // A full refresh rebuilds the whole window and is sliced; a targeted or chunk diff is one
@@ -1595,10 +1537,7 @@ export class StructureManager {
       schedule: (work, owner) => scheduleFrameBudgetWork(this.chunkWorkScheduler, lane, work, owner),
       owner: "manager:structure-full-refresh",
       sliceBudgetMs: FULL_REFRESH_SLICE_BUDGET_MS,
-      endSlice: (sliceMs) => {
-        this.endVisibleStructureSlice(pass);
-        this.recordFullRefreshSlice(sliceMs);
-      },
+      endSlice: () => this.endVisibleStructureSlice(pass),
     });
   }
 
@@ -1636,13 +1575,7 @@ export class StructureManager {
   private commitVisibleStructureIds(visibleIds: ID[], pass: VisibleStructurePassScratch): void {
     this.flushDirtyStructureModels(pass);
     this.applyPendingModelBounds();
-    this.visibleStructureCount = visibleIds.length;
     this.finalizeVisibleStructurePass(new Set(visibleIds));
-  }
-
-  private recordFullRefreshSlice(sliceMs: number): void {
-    this.metrics.fullRefreshSlices += 1;
-    this.metrics.fullRefreshMaxSliceMs = Math.max(this.metrics.fullRefreshMaxSliceMs, sliceMs);
   }
 
   private addVisibleStructureInstance(structure: StructureInfo, dirtyModels: Set<StructureModel>): void {
@@ -1852,7 +1785,6 @@ export class StructureManager {
 
   // An overflow is a sizing bug, not a runtime condition: count it, warn once, and keep the pass alive.
   private refuseStructureInstanceOverflow(entityId: ID): void {
-    incrementWorldmapRenderCounter("structureInstanceCapacityOverflow");
     if (this.hasWarnedStructureCapacityOverflow) return;
     this.hasWarnedStructureCapacityOverflow = true;
     console.error(
@@ -1966,7 +1898,6 @@ export class StructureManager {
       ),
     });
     this.compactLabelIds.add(structure.entityId);
-    this.metrics.compactLabelsShown = this.compactLabelIds.size;
   }
 
   /**
@@ -1984,13 +1915,11 @@ export class StructureManager {
   private removeStructureCompactLabel(entityId: ID): void {
     this.plates.removeLabel(entityId);
     this.compactLabelIds.delete(entityId);
-    this.metrics.compactLabelsShown = this.compactLabelIds.size;
   }
 
   private clearStructureCompactLabels(): void {
     this.plates.clear();
     this.compactLabelIds.clear();
-    this.metrics.compactLabelsShown = 0;
   }
 
   private resolveVisibleStructuresForChunk(chunkKey: string): StructureInfo[] {
@@ -2003,7 +1932,7 @@ export class StructureManager {
       return this.visibleStructureWindow;
     }
 
-    const [startRow, startCol] = chunkKey.split(",").map(Number);
+    const { startRow, startCol } = parseChunkKey(chunkKey);
     const bounds = this.resolveStructurePresentationBounds(startRow, startCol);
     const structures = new Map<ID, EntityStructureRenderable>();
     this.queryStructuresInBounds(bounds).forEach((renderable) => {
@@ -2020,7 +1949,6 @@ export class StructureManager {
   }
 
   private queryStructuresInBounds(bounds: WorldSpatialBounds): readonly StructureSpatialRenderable[] {
-    this.metrics.visibleStructureBoundsQueries += 1;
     return this.worldSpatialProjection.getStructuresInBounds(bounds);
   }
 

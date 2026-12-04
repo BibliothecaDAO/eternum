@@ -24,11 +24,6 @@ import { ASPECT_HEX } from "@/tokens";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { resolveArmyOwnerState } from "@/three/managers/army-owner-resolution";
 import { ArmyModel } from "@/three/managers/army-model";
-import {
-  incrementWorldmapRenderCounter,
-  recordWorldmapRenderDuration,
-  setWorldmapRenderGauge,
-} from "@/three/perf/worldmap-render-diagnostics";
 import { CameraView, HexagonScene } from "@/three/scenes/hexagon-scene";
 import { resolveWorldmapContentLadder, type WorldmapContentLadder } from "@/three/scenes/worldmap-content-ladder";
 import { playerColorManager, PlayerColorProfile } from "@/three/systems/player-colors";
@@ -76,7 +71,6 @@ import type {
 import { AspectId, BiomeType, ID, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
 import { getEntityName } from "@bibliothecadao/eternum";
 import { Color, Euler, Scene, Vector3 } from "three";
-import { env } from "../../../env";
 import { resolveArmyCosmetic } from "../cosmetics";
 import { ArmyData, RenderChunkSize } from "../types";
 import {
@@ -86,10 +80,9 @@ import {
   hashCoordinates,
 } from "../utils";
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
-import { getRenderBounds } from "../utils/chunk-geometry";
+import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { trackGuiFolder, type TrackableGuiFolder } from "../utils/gui-folder-lifecycle";
 import { getBattleTimerLeft, getCombatAngles } from "../utils/combat-directions";
-import { MemoryMonitor } from "../utils/memory-monitor";
 import type { HoverLabelShowResult } from "./hover-label-show-result";
 import { destroyArmyManagerOwnedResources } from "./army-manager-ownership-lifecycle";
 import { FXManager } from "./fx-manager";
@@ -134,8 +127,6 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { armyHomeStructureId } from "@/utils/native-id";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
-
-const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
 interface MovingArmySourceState {
   col: number;
@@ -218,7 +209,6 @@ export class ArmyManager {
   private chunkSwitchPromise: Promise<void> | null = null; // Track ongoing chunk switches
   private latestTransitionToken = 0;
   private transitionChunkByToken: Map<number, string> = new Map();
-  private memoryMonitor?: MemoryMonitor;
   private debugStatsIntervalId?: ReturnType<typeof setInterval>;
   private unsubscribeAccountStore?: () => void;
   private unsubscribePlayers?: () => void;
@@ -298,13 +288,6 @@ export class ArmyManager {
       this.armyPresentations.forEach((army) => this.refreshArmyCompactLabel(army)),
     );
     this.unsubscribeTriumphVfx = subscribeTriumphTroopVfx((aspectId) => this.playAspectTriumphOnTroops(aspectId));
-
-    // Initialize memory monitor for tracking army operations
-    if (MEMORY_MONITORING_ENABLED) {
-      this.memoryMonitor = new MemoryMonitor({
-        spikeThresholdMB: 25, // Lower threshold for army operations
-      });
-    }
 
     // Subscribe to camera view changes if scene is provided
     if (hexagonScene) {
@@ -537,7 +520,7 @@ export class ArmyManager {
 
   private isProjectedArmyInCurrentChunk(renderable: ArmySpatialRenderable): boolean {
     if (renderable.hexCoords.alt !== activeMapLayer() || !isCommittedManagerChunk(this.currentChunkKey)) return false;
-    const [startRow, startCol] = this.currentChunkKey.split(",").map(Number);
+    const { startRow, startCol } = parseChunkKey(this.currentChunkKey);
     const bounds = this.getChunkBounds(startRow, startCol);
     const normalized = Position.fromContract({
       x: renderable.hexCoords.col,
@@ -722,7 +705,7 @@ export class ArmyManager {
     }
 
     // Parse current chunk to get center position
-    const [startRow, startCol] = this.currentChunkKey.split(",").map(Number);
+    const { startRow, startCol } = parseChunkKey(this.currentChunkKey);
     const bounds = this.getChunkBounds(startRow, startCol);
     const centerCol = Math.floor((bounds.minCol + bounds.maxCol) / 2);
     const centerRow = Math.floor((bounds.minRow + bounds.maxRow) / 2);
@@ -953,8 +936,9 @@ export class ArmyManager {
   }
 
   public async prewarmChunkAssets(chunkKey: string): Promise<void> {
-    const [startRow, startCol] = chunkKey.split(",").map(Number);
-    if (!Number.isFinite(startRow) || !Number.isFinite(startCol)) return;
+    const origin = readChunkKey(chunkKey);
+    if (!origin) return;
+    const { startRow, startCol } = origin;
     await this.preloadMissingProjectedArmyModels(this.getProjectedArmiesForChunk(startRow, startCol));
   }
 
@@ -1112,7 +1096,6 @@ export class ArmyManager {
     const shouldFlushBuffers = this.visibleArmyBuffersDirty;
     this.visibleArmyPresentationDirty = false;
     this.visibleArmyBuffersDirty = false;
-    setWorldmapRenderGauge("visibleArmies", this.visibleArmyOrder.length);
     if (shouldFlushBuffers) {
       this.updateVisibleArmyBuffers();
     }
@@ -1370,7 +1353,6 @@ export class ArmyManager {
     }
 
     const layerRevision = this.layerRevision;
-    const renderStartedAt = performance.now();
     if (
       !shouldRunManagerChunkUpdate({
         chunkKey,
@@ -1384,7 +1366,7 @@ export class ArmyManager {
 
     this.isArmyChunkTransitioning = true;
     try {
-      const [startRow, startCol] = chunkKey.split(",").map(Number);
+      const { startRow, startCol } = parseChunkKey(chunkKey);
       await this.ensureProjectedArmyPresentationsForChunk(startRow, startCol);
       if (layerRevision !== this.layerRevision) return;
       const computeVisibleArmies = () => this.getVisibleArmiesForChunk(startRow, startCol);
@@ -1471,9 +1453,6 @@ export class ArmyManager {
         drainDeferredQueue: () => this.drainDeferredArmyQueue(),
         drainPreCommitQueue: () => this.drainPreCommitArmyQueue(),
       });
-      recordWorldmapRenderDuration("executeRenderForChunk", performance.now() - renderStartedAt);
-      setWorldmapRenderGauge("visibleArmies", this.visibleArmyOrder.length);
-      setWorldmapRenderGauge("activePaths", this.getActivePathCount());
     }
   }
 
@@ -1577,7 +1556,7 @@ export class ArmyManager {
   private pruneArmyPresentationsOutsideCurrentChunk(): void {
     if (!isCommittedManagerChunk(this.currentChunkKey)) return;
 
-    const [startRow, startCol] = this.currentChunkKey.split(",").map(Number);
+    const { startRow, startCol } = parseChunkKey(this.currentChunkKey);
     const retained = new Set(this.getProjectedArmiesForChunk(startRow, startCol).map(({ entityId }) => entityId));
     this.movingArmySourceBuckets.forEach((_, entityId) => retained.add(entityId));
     this.debugSpawnedArmyIds.forEach((entityId) => retained.add(entityId));
@@ -1591,7 +1570,7 @@ export class ArmyManager {
       return false;
     }
 
-    const [startRow, startCol] = this.currentChunkKey.split(",").map(Number);
+    const { startRow, startCol } = parseChunkKey(this.currentChunkKey);
     return this.isArmyVisible(army, this.getChunkBounds(startRow, startCol));
   }
 
@@ -1654,7 +1633,6 @@ export class ArmyManager {
     if (this.armyPresentations.has(params.entityId)) return;
 
     // Monitor memory usage before adding army
-    this.memoryMonitor?.getCurrentStats(`addArmy-${params.entityId}`);
     const numericEntityId = this.toNumericId(params.entityId);
 
     const { x, y } = params.hexCoords.getContract();
@@ -1824,9 +1802,6 @@ export class ArmyManager {
       maxHex !== undefined &&
       isRoutable(armyData.hexCoords, hexCoords, maxHex) &&
       shouldUseWorkerPathForArmy({ isMine: armyData.isMine });
-    if (!shouldUseWorkerPath) {
-      incrementWorldmapRenderCounter("workerFindPathBypasses");
-    }
 
     const route =
       orderedRoute?.hexes ??
@@ -1943,7 +1918,6 @@ export class ArmyManager {
     if (this.armyPresentations.get(entityId)?.isMine) presentResult(`army-gone:${numericEntityId}`);
 
     // Monitor memory usage before removing army
-    this.memoryMonitor?.getCurrentStats(`removeArmy-${entityId}`);
 
     // console.debug(`[ArmyManager] removeArmy invoked for entity ${entityId}`);
 
@@ -2015,10 +1989,6 @@ export class ArmyManager {
     return updatedArmyIds;
   }
 
-  public getVisibleCount(): number {
-    return this.visibleArmyOrder.length;
-  }
-
   public collectVisibleTerrainMovementInteractions(target: TerrainMovementInteraction[]): void {
     let interactionCount = 0;
     for (const army of this.visibleArmyRecords()) {
@@ -2037,10 +2007,6 @@ export class ArmyManager {
       interactionCount += 1;
     }
     target.length = interactionCount;
-  }
-
-  public getActivePathCount(): number {
-    return this.pathRenderer.getStats().activePaths;
   }
 
   /** The selected army: its walk draws in full on the map, and its character goes first in the layer's budget. */
@@ -2367,7 +2333,6 @@ export class ArmyManager {
         case "orphaned-drawn-slot":
           this.armyModel.purgeDrawnSlot(violation.slot);
           purgedAny = true;
-          incrementWorldmapRenderCounter("armyRenderIntegrityHealOrphanSlot");
           break;
         case "duplicate-drawn-owner": {
           const ssotSlot = this.armyModel.getEntitySlot(violation.owner);
@@ -2376,16 +2341,13 @@ export class ArmyManager {
             this.armyModel.purgeDrawnSlot(slot);
             purgedAny = true;
           }
-          incrementWorldmapRenderCounter("armyRenderIntegrityHealDuplicateOwner");
           break;
         }
         case "stale-drawn-position":
           void this.renderArmyIntoCurrentChunkIfVisible(violation.entityId);
-          incrementWorldmapRenderCounter("armyRenderIntegrityHealStalePosition");
           break;
         default:
           void this.renderArmyIntoCurrentChunkIfVisible(this.toNumericId(violation.entityId));
-          incrementWorldmapRenderCounter("armyRenderIntegrityHealVisibleUndrawn");
           break;
       }
 

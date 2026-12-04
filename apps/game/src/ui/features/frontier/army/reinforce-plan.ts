@@ -9,9 +9,9 @@ import {
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   getDirectionBetweenAdjacentHexes,
-  RESOURCE_PRECISION,
   type TroopTier,
   type TroopType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { type March, readTroopRaise, troopRange, type TroopRaise, type TroopRange } from "../deploy/deploy-plan";
@@ -22,8 +22,6 @@ export interface ReinforcePlan {
   stock: number;
   raise: TroopRaise;
 }
-
-const PRECISION = BigInt(RESOURCE_PRECISION);
 
 /** The army's reinforcement from its realm today; unknown while its troops, a balance or the realm's research is. */
 export const readReinforcePlan = (
@@ -39,9 +37,9 @@ export const readReinforcePlan = (
   const realmId = safeInteger(realm.entity_id);
   const held = getBalance(realmId, getTroopResourceId(troops.type, troops.tier), defaultTick, store).balance;
   if (held === undefined) return undefined;
-  const current = Number(army.troops.count / PRECISION);
+  const current = Number(army.troops.count / RESOURCE_PRECISION_BIGINT);
   const cap = configManager.getMaxArmySize(realm.base.level, troops.tier);
-  const stock = Number(BigInt(held) / PRECISION);
+  const stock = Number(BigInt(held) / RESOURCE_PRECISION_BIGINT);
   const raise = readTroopRaise(store, realm, troops, roomFor({ current, cap, stock }), defaultTick);
   return raise && { current, cap, stock, raise };
 };

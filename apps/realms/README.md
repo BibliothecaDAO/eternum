@@ -38,9 +38,9 @@ The Realms collection and rating token come from `contracts/common/addresses/dev
 `ENVIRONMENT`, like the ledger. Both environments run on mainnet. Staging uses `dev.json`: its own ledger, test token,
 rating token and collections, and the real Realms collection. Production uses `mainnet.json`. No missing dev address
 falls back to production. Realm holdings have one reader, `server/realm-holdings.ts`, reached by the relay through the
-private `ValueIdentity.holdsRealm` and `heldRealms` bindings. A holder check, which grants the Realm, is the chain's
-live `owner_of` only, so a sale the marketplace index has not seen yet never credits the seller; a check the chain does
-not answer is a retry, not a refusal. The wallet's Realm list for the picker comes from the marketplace index
+private `ValueIdentity.holdsRealm` and `heldRealmsWithMaps` bindings. A holder check, which grants the Realm, is the
+chain's live `owner_of` only, so a sale the marketplace index has not seen yet never credits the seller; a check the
+chain does not answer is a retry, not a refusal. The wallet's Realm list for the picker comes from the marketplace index
 (`MARKETPLACE_API_URL`) and has no chain fallback. Rating readers live in separate Worker deployments; every token
 lookup selects the environment book directly.
 
@@ -90,9 +90,9 @@ title, description and address saying who shared which moment (`SHARED_MOMENT_WO
 `twitter:image` naming the link's card once the sharer published one. The share sheet makes the card into a JPEG on the
 device as it opens and publishes it (`PUT /api/shares/<code>/card`, the sharer only, at most 1 MB) only when the player
 presses Post on X or Share; a sheet closed without that press publishes nothing. The card is kept in R2 (`SHARE_CARDS`,
-the environment's `shareCardBucket`, which setup creates) and served at `GET /api/shares/<code>/card` while its link
-exists (a deleted account's links cascade, and its card is then refused whatever R2 holds), with a one-day public cache.
-Publishing again replaces it. Until the card is kept, or for a code no link has, the page's own preview stands. A
+the bucket its wrangler environment names, which setup creates) and served at `GET /api/shares/<code>/card` while its
+link exists (a deleted account's links cascade, and its card is then refused whatever R2 holds), with a one-day public
+cache. Publishing again replaces it. Until the card is kept, or for a code no link has, the page's own preview stands. A
 crawler that read the link before its card landed holds the game's preview for as long as it caches the unfurl.
 
 What a link exposes to anyone holding it: the sharer's current public name and the day (page title, landing, visit

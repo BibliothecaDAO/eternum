@@ -12,8 +12,6 @@ describe("resolveWarpTravelChunkCoordinates", () => {
         hexSize: 1,
       }),
     ).toEqual({
-      chunkX: 1,
-      chunkZ: 1,
       startCol: 24,
       startRow: 24,
       chunkKey: "24,24",

@@ -1,6 +1,5 @@
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
-
-const PRECISION = BigInt(RESOURCE_PRECISION);
+import { battleSidesOf, type BattleSide } from "@bibliothecadao/eternum";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 /** One side's whole troops before and after a battle. */
 type TroopsChange = { before: number; after: number };
@@ -11,16 +10,13 @@ interface FightRecord {
   guard: TroopsChange;
 }
 
-/** A battle story's record; null for a payload that is no battle's. */
-export const battleRecordOf = (payload: Record<string, unknown>): FightRecord | null => {
-  const army = troopsOf(payload.attacker);
-  const guard = troopsOf(payload.defender);
-  return army && guard ? { army, guard } : null;
+export const battleRecordOf = (payload: Record<string, unknown>): FightRecord => {
+  const { attacker, defender } = battleSidesOf(payload);
+  return { army: troopsOf(attacker), guard: troopsOf(defender) };
 };
 
 /** One side's whole troops before and after the battle, as its story carries them in game precision. */
-const troopsOf = (side: unknown): TroopsChange | null => {
-  if (!side || typeof side !== "object" || !("before" in side) || !("after" in side)) return null;
-  const whole = (count: unknown) => Number(BigInt(String(count)) / PRECISION);
-  return { before: whole(side.before), after: whole(side.after) };
-};
+const troopsOf = (side: BattleSide): TroopsChange => ({
+  before: Number(side.before / RESOURCE_PRECISION_BIGINT),
+  after: Number(side.after / RESOURCE_PRECISION_BIGINT),
+});

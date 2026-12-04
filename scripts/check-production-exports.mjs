@@ -6,7 +6,17 @@ import { pathToFileURL } from "node:url";
 
 const BASELINE = resolve(import.meta.dirname, "production-exports-baseline.json");
 
-const KNIP = [
+const SOURCES = {
+  "apps/game": "src",
+  "apps/realms": "server",
+  "apps/value-relay": "src",
+  "apps/launch-service": "src",
+  "apps/admin": "src",
+  "apps/guardian": "src",
+  "apps/status-monitor": "src",
+};
+
+const knipArguments = (workspace) => [
   "dlx",
   "knip@5.80.0",
   "--config",
@@ -15,15 +25,19 @@ const KNIP = [
   "--include",
   "exports,files",
   "--workspace",
-  "apps/game",
+  workspace,
   "--reporter",
   "json",
   "--no-exit-code",
 ];
 
-const APP_CODE = /^apps\/game\/src\//;
+const APP_CODE = new RegExp(
+  `^(${Object.entries(SOURCES)
+    .map(([workspace, source]) => `${workspace}/${source}/`)
+    .join("|")})`,
+);
 const TEST_SUPPORT =
-  /(^|\/)(testing|test-utils|test-isolation)\/|(fixtures?|test-support|test-harness|testing|mock)[^/]*$|setupTests\.ts$/;
+  /(^|\/)(testing|test-utils|test-isolation|fixtures)\/|(fixtures?|test-support|harness|testing|mock)[^/]*$|setupTests\.ts$/;
 
 const isAppCode = (file) => APP_CODE.test(file);
 
@@ -41,9 +55,9 @@ export function filesGainingExports(counts, baseline) {
   return Object.keys(counts).filter((file) => counts[file] > (baseline[file] ?? 0));
 }
 
-const readReport = () =>
+const readWorkspaceReport = (workspace) =>
   JSON.parse(
-    execFileSync("pnpm", KNIP, {
+    execFileSync("pnpm", knipArguments(workspace), {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
       env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=8192" },
@@ -52,6 +66,17 @@ const readReport = () =>
       .split("\n")
       .at(-1),
   );
+
+const ownReport = (workspace) => {
+  const report = readWorkspaceReport(workspace);
+  const owns = (file) => file.startsWith(`${workspace}/${SOURCES[workspace]}/`);
+  return { files: report.files.filter(owns), issues: report.issues.filter((issue) => owns(issue.file)) };
+};
+
+const readReport = () => {
+  const reports = Object.keys(SOURCES).map(ownReport);
+  return { files: reports.flatMap((report) => report.files), issues: reports.flatMap((report) => report.issues) };
+};
 
 const lowered = (counts, baseline) =>
   Object.fromEntries(
@@ -74,5 +99,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     writeFileSync(BASELINE, `${JSON.stringify(lowered(counts, baseline), null, 2)}\n`);
   }
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  console.log(`${total} exports in ${Object.keys(counts).length} game files reached only by tests, none new`);
+  console.log(`${total} exports in ${Object.keys(counts).length} app files reached only by tests, none new`);
 }

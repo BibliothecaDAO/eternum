@@ -10,13 +10,15 @@ import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 import { contractRefusals } from "../../../packages/provider/scripts/contract-refusals.mjs";
 import { CATALOG_RULE, catalogGuardConfigs, planCatalogBaseline } from "./catalog-guards.mjs";
+import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
-import { FIXED_WAIT_RULE, fixedWaitGuardConfigs } from "./fixed-wait-guards.mjs";
+import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
 import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
+import { precisionGuardConfigs } from "./precision-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
@@ -348,6 +350,7 @@ const eslint = new ESLint({
     },
     // Only the imperative consumers reach the imperative name readers, by resolved module (name-guards.mjs).
     ...nameGuardConfigs,
+    ...precisionGuardConfigs,
     // No Back link or row arrow on any screen (no-back-guards.mjs).
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
@@ -380,7 +383,7 @@ const line = ({ file, message }) => `${file}:${message.line}:${message.column} $
 const BASELINES = [
   { rule: CATALOG_RULE, file: "catalog-copies-baseline.json", flag: "--write-catalog-baseline" },
   { rule: PLAIN_WORDS_RULE, file: "plain-words-baseline.json", flag: "--write-plain-words-baseline" },
-  { rule: FIXED_WAIT_RULE, file: "fixed-waits-baseline.json", flag: "--write-fixed-waits-baseline" },
+  { rule: WATCH_WINDOW_RULE, file: "watch-windows-baseline.json", flag: "--write-watch-windows-baseline" },
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
@@ -475,6 +478,23 @@ const findBuffersSentEveryFrame = () =>
         ),
     );
 
+const LINT_GUARDS = "apps/game/scripts/lint-guards.mjs";
+
+const findCpuSlowdowns = () =>
+  globSync("apps/game/scripts/**/*.{mjs,js,ts}", { cwd: REPO })
+    .filter((file) => file !== LINT_GUARDS)
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /setCPUThrottlingRate|emulateCPUThrottling/.test(text)
+            ? [
+                `${file}:${index + 1} slows this machine's CPU to stand in for a phone; a phone's figures come from the phone (the A20e), so measure there or measure this machine as it runs.`,
+              ]
+            : [],
+        ),
+    );
+
 const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
@@ -510,7 +530,10 @@ const hits = [
   ...findPageLeavesOutsidePageNavigation(),
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
+  ...findCpuSlowdowns(),
   ...findContractReasonsReadFromMessages(),
+  ...findPythonFixedWaits(REPO),
+  ...findAppTextUnderTheFloor(REPO),
 ];
 for (const hit of hits) console.log(hit);
 console.log(`lint guards: ${hits.length} hit(s)`);

@@ -16,6 +16,10 @@ SETTINGS=$ROOT/etc/payout-cosigner
 LOG=$ROOT/var/log/payout-cosigner-install.log
 BUN=$ROOT/usr/local/bin/bun
 PNPM_TOOLS=$ROOT/opt/pnpm
+COSIGNER=$CHECKOUT/deploy/athanor/cosigner
+WEBHOOK=$SETTINGS/discord-webhook
+UNITS=$ROOT/etc/systemd/system
+ALERT_UNITS=(payout-alerts.service payout-alerts.timer)
 
 # One install step, its output in the log. Any failure ends the install and names the step: a failed fetch or checkout
 # can never let the install finish on the revision that was there before.
@@ -75,8 +79,58 @@ start() {
   exit 1
 }
 
+cosigner_running() {
+  sudo test -f "$SETTINGS/config.json" && systemctl is-active --quiet payout-cosigner.service
+}
+
+checkout_has_alerts() {
+  local unit
+  for unit in "${ALERT_UNITS[@]}"; do [ -f "$COSIGNER/$unit" ] || return 1; done
+}
+
+wired_answer() {
+  sudo -u "$USER_NAME" "$BUN" "$COSIGNER/alerts.ts" wired "$SETTINGS/config.json" <<<"$1" 2>/dev/null || true
+}
+
+alerts_installed() {
+  local webhook=$1 unit
+  [ "$(sudo stat -c '%F %a %U' "$WEBHOOK" 2>/dev/null)" = "regular file 600 $USER_NAME" ] || return 1
+  [ "$(sudo cat "$WEBHOOK")" = "$webhook" ] || return 1
+  for unit in "${ALERT_UNITS[@]}"; do cmp -s "$COSIGNER/$unit" "$UNITS/$unit" || return 1; done
+  systemctl is-active --quiet payout-alerts.timer
+}
+
+install_alerts() {
+  local webhook=$1 unit
+  sudo install -m 0600 -o "$USER_NAME" -g "$USER_NAME" /dev/stdin "$WEBHOOK" <<<"$webhook"
+  for unit in "${ALERT_UNITS[@]}"; do sudo install -m 0644 "$COSIGNER/$unit" "$UNITS/$unit"; done
+  sudo systemctl daemon-reload
+  sudo systemctl enable --now --quiet payout-alerts.timer
+  sudo systemctl start payout-alerts.service >/dev/null 2>&1 || true
+}
+
+alerts() {
+  local mode=$1 webhook
+  webhook=$(cat)
+  cosigner_running || { echo no-cosigner; return; }
+  checkout_has_alerts || { echo old-checkout; return; }
+  [ "$mode" = inspect ] || install_alerts "$webhook"
+  alerts_installed "$webhook" || { echo missing; return; }
+  case "$(wired_answer "$webhook")" in
+    wired) echo installed ;;
+    unwired) echo unconfirmed ;;
+    *) echo old-checkout ;;
+  esac
+}
+
+usage() {
+  echo "usage: install.sh prepare REVISION | start < config.json | alerts inspect|install < webhook" >&2
+  exit 1
+}
+
 case "${1:-}" in
   prepare) prepare "${2:-}" ;;
   start) start ;;
-  *) echo "usage: install.sh prepare REVISION | start < config.json" >&2; exit 1 ;;
+  alerts) case "${2:-}" in inspect | install) alerts "$2" ;; *) usage ;; esac ;;
+  *) usage ;;
 esac

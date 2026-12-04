@@ -1,4 +1,4 @@
-import { BiomeType } from "@bibliothecadao/types";
+import { BiomeType, GAME_MODES } from "@bibliothecadao/types";
 import { createTerrainVerificationRequest } from "@/three/terrain/verification/terrain-verification-fixtures";
 import type { TerrainPageRequest } from "@/three/terrain/terrain-types";
 
@@ -23,7 +23,7 @@ export const MAP_CHAPTERS = {
   sites: ["Camp", "Rift", "Hyperstructure site", "Spire", "Crate", "Fog edge", "Undiscovered", "Revealed"],
 } as const;
 export type MapChapter = keyof typeof MAP_CHAPTERS;
-export const MAP_COLUMNS = ["today", "blitz", "frontier", "eternum"] as const;
+export const MAP_COLUMNS = ["today", ...GAME_MODES] as const;
 export type MapColumn = (typeof MAP_COLUMNS)[number];
 
 export function specimenHex(column: number, index: number) {

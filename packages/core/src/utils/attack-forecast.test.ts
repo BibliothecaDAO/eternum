@@ -3,9 +3,9 @@ import {
   BiomeType,
   BiomeTypeToId,
   getNeighborHexes,
-  RESOURCE_PRECISION,
   StructureType,
   TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
@@ -31,7 +31,7 @@ const SPACING = 1024;
 const DEEP = deepCenter(SPACING);
 const RIVAL = 0xdefn;
 const PLAYER = 0xabcn;
-const troops = (count: number) => BigInt(count) * BigInt(RESOURCE_PRECISION);
+const troops = (count: number) => BigInt(count) * RESOURCE_PRECISION_BIGINT;
 const NO_BOOSTS = {
   incr_damage_dealt_percent_num: 0,
   incr_damage_dealt_end_at: 0,
@@ -496,8 +496,9 @@ describe("one attack forecast for every combat surface", () => {
     const twins = 1 << (nativeOathConstants.TWINS - 1);
     game.army(10, 1, at, { oaths: twins });
     const alone = guardLoss(game.forecast(10, 50))!;
-    const precision = BigInt(RESOURCE_PRECISION);
-    const share = ((companion * BigInt(nativeOathConstants.TWINS_DAMAGE_PERCENT)) / 100n / precision) * precision;
+    const share =
+      ((companion * BigInt(nativeOathConstants.TWINS_DAMAGE_PERCENT)) / 100n / RESOURCE_PRECISION_BIGINT) *
+      RESOURCE_PRECISION_BIGINT;
     expect(share).toBeGreaterThan(0n);
     game.army(30, 1, first!, { count: 2_000 });
     expect(guardLoss(game.forecast(10, 50))).toBe(alone + share);

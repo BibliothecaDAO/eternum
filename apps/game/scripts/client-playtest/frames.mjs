@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import sharp from "sharp";
 
+import { watchFor } from "./wait.mjs";
+
 /**
  * The page's frames as the compositor produced them, and where they change from one to the next: what a still view
  * shimmers with (shadow edges, water, smoke, flags) shows as the pixels that keep changing on a camera that never moves.
@@ -24,7 +26,7 @@ export async function recordFrames(devTools, owner, dir, durationMs) {
   await devTools.send("Page.enable");
   await devTools.send("Page.startScreencast", { format: "png", everyNthFrame: 1 });
   try {
-    await owner.sleep(durationMs);
+    await watchFor(durationMs, { pause: owner.sleep });
   } finally {
     await devTools.send("Page.stopScreencast");
     stop();

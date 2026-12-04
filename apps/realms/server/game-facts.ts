@@ -7,6 +7,7 @@ import {
 import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
+import { readHerald } from "./herald-read";
 
 const MANIFEST_TIMEOUT_MS = 10_000;
 
@@ -14,12 +15,12 @@ export type ReleaseCatalogue = NativeReleases;
 
 /** The shard's release catalogue, the one the game client checks a game's pins against. */
 export const readReleaseCatalogue = async (shardUrl: string): Promise<ReleaseCatalogue> => {
-  const response = await fetch(`${shardUrl}/manifest`, {
-    signal: AbortSignal.timeout(MANIFEST_TIMEOUT_MS),
-    redirect: "manual",
-  });
-  if (!response.ok) throw new Error(`${shardUrl}/manifest answered ${response.status}`);
-  const { releases } = (await response.json()) as { releases?: ReleaseCatalogue };
+  const { releases } = await readHerald<{ releases?: ReleaseCatalogue }>(
+    shardUrl,
+    "/manifest",
+    fetch,
+    MANIFEST_TIMEOUT_MS,
+  );
   if (typeof releases !== "object" || releases === null) throw new Error(`${shardUrl}/manifest names no releases`);
   return releases;
 };

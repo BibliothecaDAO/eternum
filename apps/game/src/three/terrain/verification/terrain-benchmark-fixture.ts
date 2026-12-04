@@ -2,6 +2,7 @@ import { NEUTRAL_BIOME_CLIMATE, type BiomeClimateConfig } from "@bibliothecadao/
 import { BiomeType } from "@bibliothecadao/types";
 
 import { hashTerrainCoordinates, terrainHashToUnitFloat } from "../terrain-hash";
+import { chunkKeyOf } from "../../utils/chunk-geometry";
 
 const TERRAIN_BENCHMARK_FIXTURE_ID = "fullscreen-balanced-v2";
 const TERRAIN_BENCHMARK_PAGE_SIZE = 24;
@@ -69,7 +70,7 @@ export function createTerrainBenchmarkFixture(): TerrainBenchmarkFixture {
 function terrainBenchmarkPageKey(col: number, row: number): string {
   const startCol = TERRAIN_BENCHMARK_PAGE_ORIGIN.col + col * TERRAIN_BENCHMARK_PAGE_SIZE;
   const startRow = TERRAIN_BENCHMARK_PAGE_ORIGIN.row + row * TERRAIN_BENCHMARK_PAGE_SIZE;
-  return `${startRow},${startCol}`;
+  return chunkKeyOf(startRow, startCol);
 }
 
 function createPageCells(pageCol: number, pageRow: number): TerrainBenchmarkCell[] {

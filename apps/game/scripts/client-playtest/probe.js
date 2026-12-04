@@ -652,12 +652,12 @@
   }
 
   // Synthetic input for camera moves: MapControls reads key codes on the body and wheel events on its surface.
-  const sleep = (ms) => new Promise((resolve) => raw.setTimeout(resolve, ms));
+  const watchFor = (ms) => new Promise((resolve) => raw.setTimeout(resolve, ms));
   const holdKey = async (code, ms, repeatMs = 33) => {
     const until = performance.now() + ms;
     while (performance.now() < until) {
       document.body.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, code, key: code.replace("Key", "") }));
-      await sleep(repeatMs);
+      await watchFor(repeatMs);
     }
     document.body.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, code, key: code.replace("Key", "") }));
   };
@@ -675,7 +675,7 @@
           deltaY,
         }),
       );
-      await sleep(intervalMs);
+      await watchFor(intervalMs);
     }
   };
 

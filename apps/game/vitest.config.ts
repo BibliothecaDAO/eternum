@@ -65,18 +65,6 @@ export default defineConfig({
     // The vm pool's file boundary comes after the common setup, which gives jsdom its performance timeline.
     setupFiles: [CLIENT_TEST_SETUP, "./src/test-isolation/file-boundary.setup.ts"],
     css: true,
-    coverage: {
-      provider: "v8",
-      reporter: ["text", "json-summary", "html"],
-      include: ["src/three/**/*.{ts,tsx}"],
-      exclude: ["src/three/**/*.test.ts", "src/three/**/__tests__/*.test.ts", "src/three/docs/**"],
-      thresholds: {
-        lines: 15,
-        functions: 40,
-        branches: 60,
-        statements: 15,
-      },
-    },
   },
   resolve: {
     // react-router-dom names its ESM build only under Node's `module-sync` condition, which Vite 5 does not set, and

@@ -5,9 +5,9 @@ import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   getNeighborHexes,
   RealmLevels,
-  RESOURCE_PRECISION,
   type TroopTier,
   type TroopType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
@@ -81,7 +81,7 @@ const answerRecruit = (command: LabCommand, chain: NativeFactStore, now: number)
   if (!reinforcementSource(chain, realm, Number(army.explorer_id), now, recruit.supplyPost))
     throw new Error("Army is not beside its supply source");
   const troop = getTroopResourceId(army.troops.category as TroopType, army.troops.tier as TroopTier);
-  const whole = Number(recruit.amount / BigInt(RESOURCE_PRECISION));
+  const whole = Number(recruit.amount / RESOURCE_PRECISION_BIGINT);
   const raise = readTroopRaiseCost(chain, 1, Number(army.owner), troop, whole, now);
   if (!raise) throw new Error(`The lab's realm ${army.owner} holds an unknown balance its raise needs`);
   return [

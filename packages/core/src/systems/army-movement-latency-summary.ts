@@ -25,10 +25,6 @@ export interface ArmyMovementLatencySummary {
   phasePairs: ArmyMovementLatencyPhasePairSummary[];
 }
 
-interface ArmyMovementLatencySummaryTarget {
-  __armyMovementLatencySummary?: ArmyMovementLatencySummary;
-}
-
 const RECENT_DELTA_WINDOW = 10;
 
 export const ARMY_MOVEMENT_LATENCY_PHASE_PAIRS: readonly ArmyMovementLatencyPhasePair[] = [
@@ -115,11 +111,6 @@ function summarizePair(
   };
 }
 
-function getSummaryTarget(): ArmyMovementLatencySummaryTarget | null {
-  if (typeof globalThis === "undefined") return null;
-  return globalThis as ArmyMovementLatencySummaryTarget;
-}
-
 export function summarizeArmyMovementLatency(): ArmyMovementLatencySummary {
   const entries = snapshotArmyMovementLatencyTrace();
   const entityIds = new Set<number>();
@@ -127,16 +118,9 @@ export function summarizeArmyMovementLatency(): ArmyMovementLatencySummary {
     if (entry.entityId !== undefined) entityIds.add(entry.entityId);
   }
 
-  const summary: ArmyMovementLatencySummary = {
+  return {
     generatedAtMs: Date.now(),
     sampleCount: entityIds.size,
     phasePairs: ARMY_MOVEMENT_LATENCY_PHASE_PAIRS.map((pair) => summarizePair(entries, pair)),
   };
-
-  const target = getSummaryTarget();
-  if (target) {
-    target.__armyMovementLatencySummary = summary;
-  }
-
-  return summary;
 }

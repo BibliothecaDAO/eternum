@@ -627,7 +627,6 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
                           resource={resourceId}
                           productionStatus={productionStatus}
                           troopHint={troopHint}
-                          entityId={entityId}
                           useSimpleCost={useSimpleCost}
                           disabled={disabled}
                           disabledReason={disabledReason}
@@ -703,7 +702,6 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
                           buildingName={resourceName(resourceId, mode.id === "frontier")}
                           resource={resourceId}
                           productionStatus={productionStatus}
-                          entityId={entityId}
                           useSimpleCost={useSimpleCost}
                           disabled={disabled}
                           disabledReason={disabledReason}
@@ -802,7 +800,6 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
                   resource={configManager.getResourceBuildingProduced(building)}
                   isWorkersHut={isWorkersHut}
                   productionStatus={productionStatus}
-                  entityId={entityId}
                   useSimpleCost={useSimpleCost}
                   disabled={disabled}
                   disabledReason={disabledReason}
@@ -912,7 +909,6 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
                             buildingName={buildingName(building, mode.id === "frontier")}
                             resource={configManager.getResourceBuildingProduced(building)}
                             productionStatus={productionStatus}
-                            entityId={entityId}
                             useSimpleCost={useSimpleCost}
                             disabled={!canBuild}
                             disabledReason={disabledReason}
@@ -1012,7 +1008,6 @@ export const BuildingCard = ({
   resource,
   isWorkersHut,
   productionStatus,
-  entityId,
   useSimpleCost,
   requirements,
   disabled = false,
@@ -1040,7 +1035,6 @@ export const BuildingCard = ({
   resource?: ResourcesIds;
   isWorkersHut?: boolean;
   productionStatus?: ResourceProductionStatus;
-  entityId: number | undefined;
   useSimpleCost: boolean;
   /** Held / needed per resource, shown while the card is hovered. */
   requirements: ResourceRequirement[] | undefined;
@@ -1073,7 +1067,6 @@ export const BuildingCard = ({
       name={buildingName}
       building={buildingId}
       resource={resource}
-      entityId={entityId}
       useSimpleCost={useSimpleCost}
       gives={gives}
       requirements={requirements}

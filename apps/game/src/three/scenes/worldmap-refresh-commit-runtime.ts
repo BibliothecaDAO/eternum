@@ -1,13 +1,9 @@
-import type { WorldmapChunkDiagnostics } from "./worldmap-chunk-diagnostics";
-
 interface HandleWorldmapRefreshCommitRuntimeInput {
   chunkKey: string;
   commitPreparedTerrain: (preparedTerrain: unknown) => void | Promise<void>;
-  diagnostics: WorldmapChunkDiagnostics;
   force: boolean;
   onStaleDrop?: () => void;
   preparedTerrain: unknown;
-  recordChunkDiagnosticsEvent: (diagnostics: WorldmapChunkDiagnostics, event: "stale_terrain_refresh_dropped") => void;
   refreshDecision: {
     shouldCommit: boolean;
     shouldDropAsStale: boolean;
@@ -30,7 +26,6 @@ export async function handleWorldmapRefreshCommitRuntime(
   const hasPreparedTerrain = input.preparedTerrain !== null && input.preparedTerrain !== undefined;
 
   if (input.refreshDecision.shouldDropAsStale) {
-    input.recordChunkDiagnosticsEvent(input.diagnostics, "stale_terrain_refresh_dropped");
     input.onStaleDrop?.();
     return "stale_dropped";
   }

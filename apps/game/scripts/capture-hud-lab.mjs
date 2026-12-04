@@ -28,11 +28,11 @@ import { openPageDevTools, touchAtPhoneWidth } from "./client-playtest/browser-s
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
 import { wordAt, wordTemplateAt } from "./words-table.mjs";
 import { runAgentBrowser } from "./lib/agent-browser.mjs";
+import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 
 const VIEWPORT = [1920, 1080];
 /** The desktop sizes the HUD's layout is held at: the narrowest desktop, a small laptop, a laptop, a full HD screen. */
 const DESKTOPS = [[1024, 768], [1280, 720], [1440, 900], VIEWPORT];
-const SETTLE_MS = "1200";
 /** Two phones: a common one and the owner's Galaxy S22+, the narrowest the HUD is held at. */
 const PHONES = [
   [390, 844],
@@ -315,6 +315,16 @@ const HUD_LAYOUT_PAGES = [
   "hud/stores",
 ];
 
+const settleTheLab = (run, shows = "true") => {
+  run("eval", SETTLE_RESET);
+  try {
+    run("wait", "--fn", settledPage(shows));
+  } catch {
+    return false;
+  }
+  return true;
+};
+
 const holdHudLayout = ({ baseUrl, out, run }) => {
   const results = [];
   for (const [width, height] of DESKTOPS) {
@@ -323,7 +333,7 @@ const holdHudLayout = ({ baseUrl, out, run }) => {
       run("open", `${baseUrl}/lab/kit/${page}`, "--ignore-https-errors");
       // The HUD mounts once the lab's game has opened its shard: wait for its column, then let the parts settle.
       run("wait", "[data-hud-column]");
-      run("wait", HUD_SETTLE_MS);
+      settleTheLab(run);
       const verdict = judgeHudLayout(JSON.parse(JSON.parse(run("eval", HUD_LAYOUT_EXPRESSION))));
       run("screenshot", join(out, `hud-layout-${width}x${height}-${page.replace("/", "-")}.png`));
       results.push({ size: `${width}x${height}`, page, ...verdict });
@@ -333,9 +343,6 @@ const holdHudLayout = ({ baseUrl, out, run }) => {
   writeFileSync(join(out, "hud-layout.json"), JSON.stringify(results, null, 2));
   return results.filter(({ status }) => status !== "completed");
 };
-
-/** How long the HUD's parts take to settle once its column is drawn (panels that size to what they read). */
-const HUD_SETTLE_MS = "1500";
 
 const main = async () => {
   const { values } = parseArgs({
@@ -379,7 +386,7 @@ const main = async () => {
         run("set", "viewport", String(width), String(height));
         await touchAtPhoneWidth(devTools, width);
         run("open", `${values["base-url"]}${path}`, "--ignore-https-errors");
-        run("wait", SETTLE_MS);
+        settleTheLab(run, `document.querySelector('[data-lab="${mark}"]') !== null`);
         if (waitFor) run("wait", waitFor);
         if (name === "frontier-merge") run("wait", '[role="dialog"][aria-label="Transfer troops"]');
         if (name === "home-icons") {

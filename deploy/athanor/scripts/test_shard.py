@@ -41,7 +41,7 @@ def operator_fixture(data, testcase):
 def configuration():
     return {
         "shard": "smoke", "chain_id": "SHARD_A", "port_base": 28050, "cpuset": "8-11,20-23",
-        "player_capacity": 96,
+        "player_capacity": 96, "block_time": "1s",
         "herald_image": "sha256:" + "b" * 64,
         "init_image": "sha256:" + "d" * 64,
         "metrics_image": "sha256:" + "f" * 64,
@@ -476,7 +476,7 @@ class ShardTest(unittest.TestCase):
             root = Path(temporary)
             output = root / "samples.jsonl"
             (root / "cpu.stat").write_text("usage_usec 999999\n")
-            container = root / "athanor.slice" / ("docker-" + "a" * 64 + ".scope")
+            container = root / "node.slice" / ("docker-" + "a" * 64 + ".scope")
             container.mkdir(parents=True)
             stats = container / "cpu.stat"
             stats.write_text("usage_usec 120\nuser_usec 80\nsystem_usec 40\nnr_periods 5\nnr_throttled 2\nthrottled_usec 7\n")

@@ -8,9 +8,9 @@ import {
   ordersOfAspect,
   ResourcesIds,
   StructureType,
-  RESOURCE_PRECISION,
   TroopTier,
   TroopType,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { campBeside, SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/schema/client.gen";
@@ -93,7 +93,7 @@ describe("guard and site icon meanings", () => {
         {
           model: "ExpeditionSite",
           key: "0x72",
-          value: { ...site, row: 2, initial_guard_count: BigInt(count) * BigInt(RESOURCE_PRECISION) },
+          value: { ...site, row: 2, initial_guard_count: BigInt(count) * RESOURCE_PRECISION_BIGINT },
         },
       ]);
       expect(readStructureMeaning(store, structure)).toBe(expected);

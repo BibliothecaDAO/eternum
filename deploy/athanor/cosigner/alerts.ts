@@ -285,6 +285,8 @@ function readWalletsOrNull(path: string, realmsIds: string[]) {
   }
 }
 
+export const channelWired = (statePath: string, channel: Channel) => readState(statePath).wiredTo === channel.id;
+
 function readState(path: string): AlertState {
   if (!existsSync(path)) return QUIET;
   const stored = JSON.parse(privateFile(path)) as Partial<AlertState> & SilenceBeforeSources;
@@ -302,10 +304,7 @@ function writeState(path: string, state: AlertState) {
   renameSync(temporary, path);
 }
 
-if (import.meta.main) {
-  const [command, configPath, webhookPath] = process.argv.slice(2);
-  if (command !== "check" || !configPath || !webhookPath)
-    throw new Error("usage: alerts.ts check CONFIG_FILE WEBHOOK_FILE");
+async function runCheck(configPath: string, webhookPath: string) {
   const config = readConfig(configPath);
   const webhook = privateFile(webhookPath);
   const accepted = await checkPayoutAlerts(
@@ -316,4 +315,17 @@ if (import.meta.main) {
     channelOf(webhook, config.ledgerAddress),
   );
   if (accepted.length) console.log(JSON.stringify({ service: "payout-alerts", accepted: accepted.length }));
+}
+
+async function printWired(configPath: string) {
+  const webhook = (await Bun.stdin.text()).trim();
+  const channel = channelOf(webhook, readConfig(configPath).ledgerAddress);
+  console.log(channelWired(ALERT_STATE, channel) ? "wired" : "unwired");
+}
+
+if (import.meta.main) {
+  const [command, configPath, webhookPath] = process.argv.slice(2);
+  if (command === "check" && configPath && webhookPath) await runCheck(configPath, webhookPath);
+  else if (command === "wired" && configPath) await printWired(configPath);
+  else throw new Error("usage: alerts.ts check CONFIG_FILE WEBHOOK_FILE | wired CONFIG_FILE < WEBHOOK");
 }

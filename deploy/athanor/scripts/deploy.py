@@ -184,7 +184,7 @@ def render_environment(inputs, images):
     values = {
         "SHARD_NAME": inputs["shard_name"], "CHAIN_ID": inputs["chain_id"], "GUARDIAN_URL": inputs["guardian_url"],
         "PUBLIC_RPC_URL": inputs["public_rpc_url"], "PUBLIC_HERALD_URL": inputs["public_herald_url"],
-        "BLOCK_TIME": inputs.get("block_time", "2s"),
+        "BLOCK_TIME": inputs["block_time"],
         "L2_GAS_BOUND": inputs["l2_gas_bound"],
         "PLAYER_CAPACITY": inputs["player_capacity"],
         # Each environment sizes its shard: a small staging playtest, a large perf or production shard.

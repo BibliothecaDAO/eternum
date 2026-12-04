@@ -114,8 +114,6 @@ export const resourceName = (id: ResourcesIds | number | undefined, frontier: bo
   return troop ? troopName(troop[1] as TroopType, troop[2] ?? "T1", frontier) : name;
 };
 
-export type StructureNamingMode = "frontier" | "blitz" | "eternum";
-
 export const structureName = (type: StructureType, mineKind?: number): string =>
   type === StructureType.Mine && mineKind !== undefined
     ? getMinePresentation(mineKind).name

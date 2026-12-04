@@ -11,7 +11,7 @@ import {
   readRaceBoard,
 } from "@bibliothecadao/eternum/game-client";
 import { configManager } from "@bibliothecadao/eternum";
-import { aspectName, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
 import { FrontierAspectPage, seasonBoard } from "./aspect-page";
 
@@ -33,8 +33,6 @@ function fixture(finished = false) {
   configManager.setActiveGame(1);
   return { ...scenario, read: () => readRaceBoard(store, 1, 7n) };
 }
-
-const precision = BigInt(RESOURCE_PRECISION);
 
 describe("the race board from native facts", () => {
   it("ranks all Aspects and preserves raw weighted Glory", () => {
@@ -58,8 +56,18 @@ describe("the race board from native facts", () => {
         mine,
       })),
     ).toEqual([
-      { home: 9n, glory: 3750n * precision, contribution: 3900n * precision, mine: false },
-      { home: 7n, glory: 1250n * precision, contribution: 1300n * precision, mine: true },
+      {
+        home: 9n,
+        glory: 3750n * RESOURCE_PRECISION_BIGINT,
+        contribution: 3900n * RESOURCE_PRECISION_BIGINT,
+        mine: false,
+      },
+      {
+        home: 7n,
+        glory: 1250n * RESOURCE_PRECISION_BIGINT,
+        contribution: 1300n * RESOURCE_PRECISION_BIGINT,
+        mine: true,
+      },
     ]);
     const named = (entity: bigint) => {
       const realm = entity === 14n ? undefined : store.get("Structure", { game_id: 1, entity_id: entity });
@@ -89,7 +97,7 @@ describe("the race board from native facts", () => {
     ]);
     expect(page.own).toMatchObject({
       aspect: 1,
-      member: { rank: 2, entity_id: "7", glory: String(1250n * precision) },
+      member: { rank: 2, entity_id: "7", glory: String(1250n * RESOURCE_PRECISION_BIGINT) },
       place: 4,
     });
     expect([page.estimates.get("9"), page.estimates.get("7")]).toEqual([39_000, 13_000]);

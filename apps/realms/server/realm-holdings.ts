@@ -16,7 +16,7 @@ interface HoldingsEnvironment {
 }
 
 /** A holdings answer could not be had from either source; the player can retry. */
-export class RealmHoldingsUnavailableError extends Error {
+class RealmHoldingsUnavailableError extends Error {
   constructor() {
     super("realm_holdings_unavailable");
   }

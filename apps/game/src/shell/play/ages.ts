@@ -1,8 +1,8 @@
-import { GAME_MODE_NAMES } from "@bibliothecadao/types";
+import { GAME_MODE_NAMES, type GameModeName } from "@bibliothecadao/types";
 import type { Painting } from "@/ui/design-system/kit/paintings";
 
 /** The modes as the lore's four ages, each with the lore's painting and words, for the app's paintings and labels. */
-export type AgeMode = "blitz" | "frontier" | "eternum" | "dominion";
+export type AgeMode = GameModeName | "dominion";
 
 type Age = {
   mode: AgeMode;

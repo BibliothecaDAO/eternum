@@ -57,7 +57,6 @@ import {
   Vector3,
 } from "three";
 import { type MapControls } from "three/addons/controls/MapControls.js";
-import { incrementWorldmapRenderCounter } from "../perf/worldmap-render-diagnostics";
 import { SceneName } from "../types";
 import { openMapArea } from "../utils/labels/hud-clearance";
 import { WORLD_HEX_SPACE, type HexSpace } from "../utils/utils";
@@ -194,7 +193,6 @@ export abstract class HexagonScene {
         this.controls.dispatchEvent({ type: "change" });
       },
       markVisibilityDirty: () => {
-        incrementWorldmapRenderCounter("controlsChangeEvents");
         this.visibilityManager?.markDirty();
         const targetHex = this.hexSpace.hexForPosition(this.controls.target);
         this.shadowRefreshPolicy.markCameraCell(targetHex.col, targetHex.row);
@@ -850,11 +848,7 @@ export abstract class HexagonScene {
   ) {
     const camera = this.controls.object;
     const target = this.controls.target;
-    const transitionStart = resolveCameraTransitionStart(this.cameraTransitionState);
-    this.cameraTransitionState = transitionStart.nextState;
-    if (transitionStart.cancelledToken !== null) {
-      incrementWorldmapRenderCounter("zoomTransitionsCancelled");
-    }
+    this.cameraTransitionState = resolveCameraTransitionStart(this.cameraTransitionState);
     this.takeCamera();
 
     const duration = transitionDuration || 2;

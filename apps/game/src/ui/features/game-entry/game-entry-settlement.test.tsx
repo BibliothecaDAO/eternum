@@ -10,6 +10,8 @@ const state = vi.hoisted(() => ({
   entryLoading: false,
   /** What each founding asked the chain for: settle_season's props, the signer left out. */
   founded: [] as { order?: number; selectedRealm?: number }[],
+  refused: false,
+  closed: false,
   navigate: vi.fn(),
   milestone: vi.fn(),
   entry: {
@@ -21,6 +23,11 @@ const state = vi.hoisted(() => ({
     aspect_members: undefined as Record<number, number> | undefined,
   },
 }));
+const chainAnswer = vi.hoisted(() => (hash: string) => {
+  if (state.refused) return { hash, block: 3, status: "REJECTED", revertReason: "realm already settled" };
+  state.settled = true;
+  return { hash, block: 3, status: "SUCCEEDED" };
+});
 vi.mock("react-router-dom", async (original) => ({
   ...(await original<typeof import("react-router-dom")>()),
   useNavigate: () => state.navigate,
@@ -49,32 +56,40 @@ vi.mock("./selected-world-entity-wait", () => ({
   },
   isSelectedWorldEntityWaitAborted: () => false,
 }));
-vi.mock("@/services/game-command", () => ({
-  submitGameCommand: async (
-    _context: unknown,
-    submit: (client: { setup: { systemCalls: { settle_season: (props: never) => Promise<void> } } }) => Promise<void>,
-  ) => {
-    await submit({
-      setup: {
-        systemCalls: {
-          settle_season: async ({ order, selectedRealm }: { order?: number; selectedRealm?: number }) => {
-            state.founded.push({ order, selectedRealm });
-          },
+vi.mock("@/init/bootstrap", () => ({
+  attachGameClient: async () => ({
+    shard: { worldAddress: "0x1ab" },
+    setup: {
+      network: { provider: { provider: {} } },
+      systemCalls: {
+        settle_season: async ({ order, selectedRealm }: { order?: number; selectedRealm?: number }) => {
+          state.founded.push({ order, selectedRealm });
+          return { transaction_hash: "0xf" };
         },
       },
-    });
-    state.settled = true;
-  },
+    },
+    waitForAction: async (hash: string) => {
+      if (state.closed) throw new Error("Game client disposed");
+      return chainAnswer(hash);
+    },
+  }),
+}));
+vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
+  ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
+  waitForConfirmedActionReceipt: async (_provider: unknown, _world: string, hash: string) => chainAnswer(hash),
 }));
 vi.mock("@/ui/layouts/game-entry-timeline", () => ({ markGameEntryMilestone: state.milestone }));
 
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { GameEntryModal } from "./game-entry-modal";
 import { ASPECT_STEP_WORDS, COUNTDOWN_WORDS } from "@/ui/design-system/kit/words";
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
+  state.refused = false;
+  state.closed = false;
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -137,6 +152,33 @@ it.each(["play", "settle"] as const)(
     expect(state.navigate).toHaveBeenCalledTimes(1);
   },
 );
+
+it("founds a home whose game client closed before its answer by the confirmed receipt, and enters the map", async () => {
+  state.settled = false;
+  state.closed = true;
+  const { host, close } = await openEntry("settle");
+  try {
+    expect(state.settled).toBe(true);
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(enteredAt()).toBe("/g/0xa1/8/map");
+  } finally {
+    await close();
+  }
+});
+
+it("shows a founding the game refused as failed and stays off the map", async () => {
+  state.settled = false;
+  state.refused = true;
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const { host, close } = await openEntry("settle");
+  try {
+    expect(host.textContent).toContain(new ActionNotAppliedError("realm already settled").message);
+    expect(state.navigate).not.toHaveBeenCalled();
+  } finally {
+    await close();
+    errors.mockRestore();
+  }
+});
 
 it("opens a returning player's session on the map", async () => {
   state.settled = true;

@@ -5,7 +5,7 @@ import type { Tone } from "@/ui/design-system/kit/tone";
 import { knownAmount } from "@/ui/utils/utils";
 import { DEEP_PAYOUT_MODELS, type ExpeditionRules, getBalance, ResourceManager } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, type ResourcesIds } from "@bibliothecadao/types";
+import { type ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmPerHour, secondsUntilHeld } from "./hud/army-order";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "./stores";
@@ -36,7 +36,7 @@ export const readRealmStore = (
   const realmId = safeInteger(realm.entity_id);
   const amount = wholeBalance(store, realmId, stock, clock.now, realm.game_id);
   const rawLimit = new ResourceManager(store, realmId, realm.game_id).storeLimit(stock);
-  const limit = rawLimit === undefined ? undefined : Number(rawLimit / BigInt(RESOURCE_PRECISION));
+  const limit = rawLimit === undefined ? undefined : Number(rawLimit / RESOURCE_PRECISION_BIGINT);
   const perHour = realmPerHour(store, realmId, stock, clock.now);
   const fullIn = secondsUntilFull(amount, limit, perHour);
   const nextIn = secondsUntilNextUnit(store, realmId, stock, clock.now, perHour, realm.game_id);

@@ -8,6 +8,6 @@
   border: 1.5px solid currentColor;
   border-radius: 50%;
   font-family: var(--font-ui);
-  font-size: 0.85em;
+  font-size: var(--app-text-label);
   line-height: 1;
 }

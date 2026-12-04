@@ -17,9 +17,8 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "settlements"))
 from settlement_geometry import (
-    block, mesh, bake_instance_transforms, consolidate_static_materials, export_glb,
+    block, mesh, bake_instance_transforms, consolidate_static_materials, export_glb, material, glowing_material,
 )
-from town_architecture import palette
 from stone_textures import bake_limestone
 
 SOURCE = ROOT / ".context/ethereal-layer/spire"
@@ -31,13 +30,13 @@ def build_spire():
     bpy.ops.object.delete(use_global=False)
     SOURCE.mkdir(parents=True, exist_ok=True)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    materials = palette()
-    stone = bake_limestone(materials["stone_light"], SOURCE)
+    stone = bake_limestone(material("Limestone coping", (0.65, 0.59, 0.46)), SOURCE)
+    essence = glowing_material("Refined essence", (0.025, 0.52, 0.43), 0.45)
     build_socket(stone)
     for side in [-1, 1]:
-        build_obelisk(side, stone, materials["teal"])
+        build_obelisk(side, stone, essence)
     finish_stone(stone)
-    build_portal(materials["purple"])
+    build_portal(glowing_material("Raw essence", (0.30, 0.035, 0.47), 0.35))
     bake_instance_transforms()
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE / "spire.blend"))
     consolidate_static_materials()

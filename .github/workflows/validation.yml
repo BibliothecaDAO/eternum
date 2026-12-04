@@ -110,7 +110,7 @@ jobs:
   runtime:
     needs: scope
     if: needs.scope.outputs.runtime == 'true'
-    uses: ./.github/workflows/test-agent-runtime.yml
+    uses: ./.github/workflows/test-harness.yml
 
   amm:
     needs: scope

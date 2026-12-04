@@ -31,7 +31,7 @@ some builders overwrite production GLBs and some rebuild a whole family. A direc
 intended target, is:
 
 ```bash
-blender --background --python apps/game/scripts/settlements/build-kingdom.py
+blender --background --python apps/game/scripts/spires/build-spire.py
 ```
 
 A Blender connector is optional for these scripts. Preserve reusable texture inputs and source scripts; use the

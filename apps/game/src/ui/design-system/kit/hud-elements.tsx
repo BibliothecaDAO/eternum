@@ -122,7 +122,7 @@ export const HudPlaceMedal = ({ place, size = 22, below }: { place: number; size
           background: MEDAL_COLORS.faces[place - 1],
           borderColor: MEDAL_COLORS.rims[place - 1],
           color: MEDAL_COLORS.ink,
-          fontSize: Math.round(size * 0.48),
+          fontSize: `max(${Math.round(size * 0.48)}px, var(--hud-text-badge))`,
         }}
       >
         {place}

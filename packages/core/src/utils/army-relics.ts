@@ -1,4 +1,4 @@
-import { ARMY_RELIC_KIND_NAMES, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ARMY_RELIC_KIND_NAMES, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import type { NativeFactStore } from "../client/native-fact-store";
@@ -103,7 +103,7 @@ export function collectArmyRelic(
 
 export function deepLossForArmy(oaths: number, baseLoss: bigint, antidoteRank: number): bigint {
   const afterVitriol = oathDeepLossPerTick(oaths, baseLoss);
-  const reduction = BigInt(antidoteTroopsPerTick(antidoteRank)) * BigInt(RESOURCE_PRECISION);
+  const reduction = BigInt(antidoteTroopsPerTick(antidoteRank)) * RESOURCE_PRECISION_BIGINT;
   return afterVitriol > reduction ? afterVitriol - reduction : 0n;
 }
 

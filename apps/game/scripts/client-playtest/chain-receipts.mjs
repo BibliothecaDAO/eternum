@@ -1,6 +1,7 @@
 import { gameplayRejection } from "@bibliothecadao/provider";
 
 import { nodeRpc } from "./node-rpc.mjs";
+import { readUntil } from "./wait.mjs";
 
 const RECEIPT_WAIT_MS = 60_000;
 const RECEIPT_POLL_MS = 1_000;
@@ -51,19 +52,20 @@ export async function receiptsOf(owner, shard, actions) {
 export const allApplied = (receipts) => receipts.length > 0 && receipts.every(({ applied }) => applied);
 
 async function readReceipt(owner, shard, hash) {
-  const end = Date.now() + RECEIPT_WAIT_MS;
   let seen = null;
-  while (Date.now() < end) {
+  const readSeen = async () => {
     owner.throwIfCancelled();
     const reply = await nodeRpc(shard.rpcUrl, "starknet_getTransactionReceipt", { transaction_hash: hash });
     if (reply.error && reply.error.code !== NOT_FOUND)
       throw new Error(`Receipt of ${hash}: ${JSON.stringify(reply.error)}`);
     if (Number.isSafeInteger(reply.result?.block_number)) seen = reply.result;
-    if (seen && (CONFIRMED.includes(seen.finality_status) || seen.execution_status === "REVERTED")) return seen;
-    await owner.sleep(RECEIPT_POLL_MS);
-  }
-  return seen;
+    return seen;
+  };
+  return readUntil(readSeen, isSettled, RECEIPT_WAIT_MS, { everyMs: RECEIPT_POLL_MS, pause: owner.sleep });
 }
+
+const isSettled = (seen) =>
+  Boolean(seen && (CONFIRMED.includes(seen.finality_status) || seen.execution_status === "REVERTED"));
 
 function judgeReceipt(action, receipt, shard) {
   if (!receipt) return { ...action, applied: false, why: "no confirmed receipt" };

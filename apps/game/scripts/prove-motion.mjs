@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { createBrowserSession } from "./client-playtest/browser-session.mjs";
+import { watchFor } from "./client-playtest/wait.mjs";
 import { withDevClient } from "./lib/dev-client.mjs";
 
 const arg = (name, fallback) => {
@@ -60,7 +61,7 @@ function openPage(browser, urlBase, screen) {
   waitFor(browser, "Boolean(window.__motionLab?.status())", 120000);
 }
 
-function proveSubject(browser, name, screen) {
+async function proveSubject(browser, name, screen) {
   press(browser, name);
   waitFor(browser, standingAs(name));
   const stood = status(browser);
@@ -72,7 +73,7 @@ function proveSubject(browser, name, screen) {
   for (const clip of stood.clips) {
     press(browser, `${clip.name} · ${clip.seconds.toFixed(1)} s`);
     const at = (STILL_AT[clip.name] ?? STILL_AT.default) * clip.seconds;
-    browser.run(["wait", String(Math.round(at * 1000))]);
+    await watchFor(Math.round(at * 1000));
     const playing = status(browser);
     const file = `${screen}-${stood.subject}-${clip.name}.png`;
     browser.screenshot(join(out, file));
@@ -83,7 +84,16 @@ function proveSubject(browser, name, screen) {
   if (stood.clips.some((clip) => !clip.loops)) {
     const oneShot = stood.clips.find((clip) => !clip.loops);
     press(browser, `${oneShot.name} · ${oneShot.seconds.toFixed(1)} s`);
-    browser.run(["wait", String(Math.round((oneShot.seconds * 2 + 2) * 1000))]);
+    browser.run(
+      [
+        "wait",
+        "--fn",
+        "(window.__motionLab?.status()?.plays ?? 0) >= 2",
+        "--timeout",
+        String(Math.round((oneShot.seconds * 2 + 2) * 1000)),
+      ],
+      { allowFailure: true },
+    );
     check(status(browser).plays >= 2, `${name} replays ${oneShot.name} after it ends`);
   }
   transcript.subjects.push(record);
@@ -134,7 +144,7 @@ try {
       check(transcript.adapter && !transcript.adapter.isFallbackAdapter, "the lab renders on a hardware GPU");
       const subjects = [...subjectButtons(browser, "Troops"), ...subjectButtons(browser, "Beasts")];
       check(subjects.length > 0, `the page lists ${subjects.length} rigged subjects: ${subjects.join(", ")}`);
-      for (const name of subjects) proveSubject(browser, name, "desktop");
+      for (const name of subjects) await proveSubject(browser, name, "desktop");
       proveFights(browser, urlBase);
       openPage(browser, urlBase, "phone");
       browser.screenshot(join(out, "phone-page.png"));

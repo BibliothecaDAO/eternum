@@ -281,16 +281,15 @@ export function createShareStore(db: D1Database) {
       .bind(friend, INVITE_CODE_DAYS)
       .first()) !== null;
 
-  const pendingJoins = async (sharer?: string): Promise<PendingJoin[]> =>
+  const pendingJoins = async (): Promise<PendingJoin[]> =>
     (
       await db
         .prepare(
           `SELECT j."friend", l."sharer"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
-           WHERE j."activated_at" IS NULL AND (?1 IS NULL OR l."sharer" = ?1)
+           WHERE j."activated_at" IS NULL
              AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
         )
-        .bind(sharer ?? null)
         .all<PendingJoin>()
     ).results;
 

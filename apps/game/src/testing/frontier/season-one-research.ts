@@ -1,4 +1,4 @@
-import { RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { wire } from "@/testing/frontier/facts";
@@ -11,8 +11,8 @@ export function seasonOneResearchPrices(store: NativeFactStore) {
       game_id: 1,
       row,
       tier,
-      essence: BigInt(essenceCost) * BigInt(RESOURCE_PRECISION),
-      labor: BigInt(laborCost) * BigInt(RESOURCE_PRECISION),
+      essence: BigInt(essenceCost) * RESOURCE_PRECISION_BIGINT,
+      labor: BigInt(laborCost) * RESOURCE_PRECISION_BIGINT,
     }),
   }));
 }

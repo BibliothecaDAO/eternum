@@ -12,7 +12,7 @@ import type { PriceKind } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { knownAmount } from "@/ui/utils/utils";
 import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
-import { BUILDINGS_CENTER, RESOURCE_PRECISION, ResourcesIds, formatRate } from "@bibliothecadao/types";
+import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { realmPerHour, secondsUntilHeld } from "../hud/army-order";
 import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
@@ -128,4 +128,4 @@ const castlePriceKind = (resource: number): PriceKind => {
 };
 
 const wholeOrUnknown = (amount: bigint | undefined): number | undefined =>
-  amount === undefined ? undefined : Number(amount / BigInt(RESOURCE_PRECISION));
+  amount === undefined ? undefined : Number(amount / RESOURCE_PRECISION_BIGINT);

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { afterEach, expect, it } from "vitest";
 
-import { holdingInserts, storeOver } from "./held-push-registrations";
+import { holdingInserts, storeOver } from "./push-store-test-support";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 

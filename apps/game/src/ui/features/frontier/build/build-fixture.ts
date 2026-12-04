@@ -5,16 +5,15 @@ import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum"
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import {
   type BuildingType,
-  RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
   TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
 const set = (key: string, model: string, value: Record<string, unknown>) => ({ model, key, value });
 export const HOUR = 3600;
-const PRECISION = BigInt(RESOURCE_PRECISION);
 
 /**
  * A Frontier realm holding 1,000 labor and growing 300 wheat an hour with no barracks yet, on a board whose workshop
@@ -42,10 +41,10 @@ export const realmBoard = () => {
     set("0x70", "BoardRules", {
       game_id: 1,
       demolition_refund_bps: 0,
-      workshop_rate: String((50n * PRECISION) / BigInt(HOUR)),
+      workshop_rate: String((50n * RESOURCE_PRECISION_BIGINT) / BigInt(HOUR)),
       output_step_bps: 2500,
       storage_step_bps: 5000,
-      ration_step: String(PRECISION / 4n),
+      ration_step: String(RESOURCE_PRECISION_BIGINT / 4n),
       troop_store_deploys: 2,
       settlement_resource_cap: 6000,
       city_resource_cap: 18000,
@@ -98,7 +97,7 @@ export const realmBoard = () => {
       entity_id: 7,
       resource_type: ResourcesIds.Wheat,
       building_count: 1,
-      production_rate: String((300n * PRECISION) / BigInt(HOUR)),
+      production_rate: String((300n * RESOURCE_PRECISION_BIGINT) / BigInt(HOUR)),
       output_amount_left: "0",
       last_settled_at: 1,
     }),
@@ -117,7 +116,7 @@ export const realmBoard = () => {
       game_id: 1,
       entity_id: 7,
       resource_type: ResourcesIds.Labor,
-      balance: String(1000n * PRECISION),
+      balance: String(1000n * RESOURCE_PRECISION_BIGINT),
     }),
   ] as never);
   setBlockTimestampSource(() => 350);

@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { beforeAll, expect, it } from "vitest";
 
 import type { ChatInbox } from "./chat/chat-inbox";
-import { holdingInserts, storeOver } from "./held-push-registrations";
+import { holdingInserts, storeOver } from "./push-store-test-support";
 
 import {
   buildWorkerBundle,

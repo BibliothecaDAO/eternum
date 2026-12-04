@@ -16,7 +16,7 @@ import {
   publishCloudflare,
 } from "./publish";
 import { NATIVE_RELEASES } from "../release/native-release";
-import { Platform, databaseWorkers, workers, workerSecrets, type Secrets } from "./platform";
+import { Platform, databaseWorkers, workerName, workers, workerSecrets, type Secrets } from "./platform";
 import { PrivateStore } from "./private-store";
 import { environments, shardInputs, type Inputs } from "./settings";
 import { releaseLine } from "../../packages/core/src/test-support/releases";
@@ -618,7 +618,7 @@ const objectIds = (prefix: string, count: number) =>
  */
 function chatRoutes(value: Platform, { namespaces = ["ChatRoom", "ChatInbox"], refuse = false } = {}) {
   value.store.write("secrets.json", { operator: "operator-test" } as Secrets);
-  const script = `realms-identity${value.target.workerSuffix}`;
+  const script = workerName(workers.find((worker) => worker.id === "identity")!, value.target);
   const rooms = objectIds("a", 151);
   const inboxes = objectIds("b", 2);
   const calls: { url: string; authorization: string | null; body: { className: string; ids: string[] } }[] = [];

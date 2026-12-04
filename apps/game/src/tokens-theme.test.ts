@@ -42,4 +42,18 @@ describe("the sheets' CSS variables", () => {
       HUD_TYPE.strong.line,
     ]);
   });
+
+  it("give a HUD element the app shows its readable sizes: no HUD text role under the app's label", () => {
+    const app = appVariables();
+    const sizes = Object.entries(HUD_TYPE).map(([role, { size }]) => [role, app[`--hud-text-${role}`] ?? size]);
+    expect(Object.fromEntries(sizes)).toEqual({
+      hero: HUD_TYPE.hero.size,
+      display: HUD_TYPE.display.size,
+      title: HUD_TYPE.title.size,
+      body: HUD_TYPE.body.size,
+      strong: HUD_TYPE.strong.size,
+      label: "var(--app-text-label)",
+      badge: "var(--app-text-label)",
+    });
+  });
 });

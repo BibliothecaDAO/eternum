@@ -29,6 +29,9 @@ const keyboardInsetOf = (
   return inset >= KEYBOARD_LEAST_PX ? inset : 0;
 };
 
+const keepTypedFormInSight = (focused: Element | null) =>
+  (focused?.closest("form") ?? focused)?.scrollIntoView({ block: "nearest" });
+
 /** The keyboard's height as last read, and who follows it: one reading, whatever changed it (a resize, a scroll). */
 let held = 0;
 const followers = new Set<() => void>();
@@ -67,10 +70,12 @@ export const useKeyboardInset = () =>
     const root = document.documentElement;
     const update = () => {
       const inset = keyboardInsetOf(root.clientHeight, visual, document.activeElement);
+      const opened = inset > 0 && held === 0;
       root.style.setProperty("--keyboard", `${inset}px`);
       if (inset > 0) root.dataset.keyboard = "open";
       else delete root.dataset.keyboard;
       hold(inset);
+      if (opened) keepTypedFormInSight(document.activeElement);
     };
     let focusMoved: ReturnType<typeof setTimeout> | undefined;
     const afterFocusMoves = () => {

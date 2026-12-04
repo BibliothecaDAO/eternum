@@ -6,10 +6,10 @@ import { ADMIN_ACCESS } from "./admin-access";
 import { requireCloudflareResources, setUpDirectory } from "./cloudflare";
 import { PublicError } from "./errors";
 import { preparationSteps, type Deployment } from "./main";
-import { Platform, workers } from "./platform";
+import { Platform, bucketsOf, workerName, workers } from "./platform";
 import { PrivateStore } from "./private-store";
 import { runSteps } from "./run";
-import { environments, root, type Inputs } from "./settings";
+import { environments, root, type Inputs, type Target } from "./settings";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -90,7 +90,7 @@ test("bootstrap PUT shares the sanitized Workers refusal", async () => {
 
 test("a Worker's serving version is its newest deployment, read across a deployment history of many pages", async () => {
   const guardian = workers.find((worker) => worker.id === "guardian")!;
-  const script = guardian.name + environments.dev.workerSuffix;
+  const script = workerName(guardian, environments.dev);
   // Newest first, as Cloudflare lists them; 25 deployments, ten a page.
   const deployments = Array.from({ length: 25 }, (_, index) => ({
     versions: [{ version_id: `v${25 - index}`, percentage: 100 }],
@@ -252,7 +252,7 @@ function crowdedAccount() {
     ],
     [`/accounts/${account}/workers/scripts`]: [],
   };
-  const buckets = [...others("bucket"), { name: target.statusBucket }, { name: target.shareCardBucket }];
+  const buckets = [...others("bucket"), ...bucketsOf(target).map((name) => ({ name }))];
   globalThis.fetch = (async (url, init) => {
     const method = init?.method ?? "GET";
     const parsed = new URL(String(url));
@@ -418,4 +418,30 @@ test("publishing refuses a directory set up before the admin had Access, before 
   expect(() => setUpDirectory(directory)).toThrow("Admin access is not set up yet");
   store.write(ADMIN_ACCESS, { teamDomain: "realms.cloudflareaccess.com", audience: "aud", operators: [], writers: [] });
   expect(setUpDirectory(directory).inputs).toEqual(inputs);
+});
+
+test("each environment's Worker and bucket names are the ones its wrangler configs declare", () => {
+  const names = (target: Target) =>
+    Object.fromEntries(workers.map((worker) => [worker.id, workerName(worker, target)]));
+  expect(names(environments.dev)).toEqual({
+    guardian: "realms-guardian-staging",
+    identity: "realms-identity-staging",
+    relay: "realms-value-relay-staging",
+    monitor: "realms-value-monitor-staging",
+    launch: "realms-launch-staging",
+    status: "realms-status-monitor-staging",
+    admin: "realms-admin-staging",
+  });
+  expect(names(environments.production)).toEqual({
+    guardian: "realms-guardian",
+    identity: "realms-identity",
+    relay: "realms-value-relay",
+    monitor: "realms-value-monitor",
+    launch: "realms-launch",
+    status: "realms-status-monitor",
+    admin: "realms-admin",
+  });
+  expect(bucketsOf(environments.dev)).toEqual(["realms-status-staging", "realms-share-cards-staging"]);
+  expect(bucketsOf(environments.production)).toEqual(["realms-status", "realms-share-cards"]);
+  expect(() => workerName(workers[0], { ...environments.dev, worker: "absent" })).toThrow("has no absent environment");
 });

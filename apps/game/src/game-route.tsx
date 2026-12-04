@@ -29,7 +29,6 @@ import type { BootstrapTask } from "./game-entry/bootstrap-controller";
 if (import.meta.env.DEV) void import("./hooks/store/transaction-debug");
 
 type ReadyAppProps = {
-  backgroundImage: string;
   setupResult: SetupResult;
   account: Account | AccountInterface;
 };
@@ -44,7 +43,7 @@ const GameMusic = () => {
   return modeId === "frontier" ? <FrontierMusic /> : <MusicRouter playlist={modeId} waitsForWorld />;
 };
 
-const ReadyApp = ({ backgroundImage, setupResult, account }: ReadyAppProps) => {
+const ReadyApp = ({ setupResult, account }: ReadyAppProps) => {
   return (
     <GameProvider value={setupResult} account={account}>
       <GameMusic />
@@ -53,7 +52,7 @@ const ReadyApp = ({ backgroundImage, setupResult, account }: ReadyAppProps) => {
         <StoryEventAudioCues />
         <NewsHeadlineBridge />
         <TransactionListenerBridge />
-        <World backgroundImage={backgroundImage} />
+        <World />
         <WorldLoading />
       </ErrorBoundary>
     </GameProvider>
@@ -75,7 +74,7 @@ const resolveCurrentTaskLabel = ({
   return activeTask?.label ?? currentTask ?? phase;
 };
 
-const GameRoute = ({ backgroundImage }: { backgroundImage: string }) => {
+const GameRoute = () => {
   const state = usePlayRouteBootController();
   const { phase, setupResult, account, retry, isReconnectRequired, currentTask, tasks, bootToken, reconnectError } =
     state;
@@ -122,9 +121,7 @@ const GameRoute = ({ backgroundImage }: { backgroundImage: string }) => {
           currentTaskLabel={currentTaskLabel}
         />
       )}
-      {hasGameContext && (
-        <ReadyApp key={bootToken} backgroundImage={backgroundImage} setupResult={setupResult} account={account} />
-      )}
+      {hasGameContext && <ReadyApp key={bootToken} setupResult={setupResult} account={account} />}
     </>
   );
 };

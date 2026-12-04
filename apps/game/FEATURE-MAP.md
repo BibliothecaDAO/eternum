@@ -126,9 +126,9 @@ middle of the scroll; pressed again in its place, it does what its row does (ope
 
 `prove:app <base-url> <out-dir> board-load` measures a board of many players through its real path, the app lab's
 `?field=<players>` (Frontier's board read at Herald's route on its 30 s refresh): for 87, 1,000 and 3,000 players, on
-the desktop and a phone's viewport with the CPU slowed 4×, three runs each, the time from a click on Season to every row
-drawn, the frame Herald's refresh lands in, and a scroll's frames, with the machine's load beside each and a summary of
-each field and device (median and range).
+the desktop and a phone's viewport, both as this machine runs them (a phone's own figures come from the A20e), three
+runs each, the time from a click on Season to every row drawn, the frame Herald's refresh lands in, and a scroll's
+frames, with the machine's load beside each and a summary of each field and device (median and range).
 
 `prove:app <base-url> <out-dir> phone` plays every surface that had a Back link or a row arrow as a phone: 390×844 with
 touch and an iPhone's safe area (47 px notch, 34 px home indicator) through DevTools. It checks no Back control and
@@ -140,11 +140,7 @@ A Blitz game's players (`/lab/kit/standings?mode=blitz`) have one tab, Players, 
 card beside the list on a desktop and in its place on a phone, and the lit Players tab steps back to the list.
 `prove:app … phone` plays it too.
 
-Play's paths have a command: `pnpm --dir apps/game prove:play --base-url https://127.0.0.1:<port> --out <dir>` drives
-Play against a running dev build. It opens each lab fixture and the live page signed out at desktop and phone sizes,
-counts what is on the page, presses each row's verb and checks that it reached that row's own game or results
-(`scripts/prove-play.mjs`, writing `play-proof.json` and screenshots into a new directory per run, and exiting 1 unless
-every press arrived). The places beyond Play have their own:
+The app's places have a command:
 `pnpm --dir apps/game prove:shell --base-url https://127.0.0.1:<port> --out <dir> [--state <file>]` presses each flow of
 Season, What's new (from You's Settings), the terms from the footer, You and Settings from a fresh Play at both sizes,
 as a new visitor or, given a saved signed-in browser state, as a returning player, scrolling to and clicking each

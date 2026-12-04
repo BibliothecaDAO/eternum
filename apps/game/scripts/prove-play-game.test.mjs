@@ -1,8 +1,7 @@
 import { JSDOM } from "jsdom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { gameAddresses, proveGame, spiralPoints } from "./prove-play-game.mjs";
-import { parseArgs } from "./prove-play.mjs";
+import { gameAddresses, parseArgs, proveGame, spiralPoints } from "./prove-play-game.mjs";
 
 /**
  * A browser on an ended game: every entrance shows the ended plate and its Results leads to the game's Results. Each
@@ -68,7 +67,8 @@ describe("a game's proof", () => {
     expect(() => gameAddresses("0xa")).toThrow("--game expects <chain>:<game>");
   });
 
-  it("needs a signed-in profile for a game", () => {
+  it("needs a game and a signed-in profile for it", () => {
+    expect(() => parseArgs(["--profile", "/p"])).toThrow("a game is needed");
     expect(() => parseArgs(["--game", "0xa:7"])).toThrow("--game needs --profile");
     expect(
       parseArgs(["--game", "0xa:7", "--profile", "/p", "--at-rest", "--watch", "--until-end", "40", "--ended"]),
@@ -155,6 +155,11 @@ const documentOf = (markup) => {
     const [left, top, width, height] = (this.dataset.box ?? "0,0,0,0").split(",").map(Number);
     return { left, top, width, height, right: left + width, bottom: top + height };
   };
+  Object.assign(window.document, { fonts: { status: "loaded" }, getAnimations: () => [] });
+  Object.assign(window, {
+    __eternumGameEntryTimeline: [{ name: "world-interactive" }],
+    __eternumMapSelection: { camera: { col: 0, row: 0 } },
+  });
   return window.document;
 };
 
@@ -179,12 +184,14 @@ const liveMapBrowser = ({ page, onPress = () => {}, consoleErrors = [] }) => ({
     if (js.includes("dataset.bootState")) return true;
     // A control the task names is on the page: the runner marks it, then clicks it.
     if (js.includes("data-proof-press")) return "[data-proof-press]";
+    const document = documentOf(page());
     return Function(
       "document",
+      "window",
       "innerWidth",
       "innerHeight",
       `return (${js})`,
-    )(documentOf(page()), SCREEN.innerWidth, SCREEN.innerHeight);
+    )(document, document.defaultView, SCREEN.innerWidth, SCREEN.innerHeight);
   },
 });
 

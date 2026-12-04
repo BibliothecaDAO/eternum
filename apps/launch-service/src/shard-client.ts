@@ -80,7 +80,6 @@ export class LaunchShard extends ShardOperator implements ReleaseChain {
   private summaryOf(request: CreateGameRequest, gameId: number, game: ShardGame): LaunchGameSummary {
     return {
       environment: request.environment,
-      chain: "madara",
       gameType: resolveDeploymentEnvironment(request.environment).gameType,
       gameName: request.gameName,
       gameId,

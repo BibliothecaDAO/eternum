@@ -1,4 +1,3 @@
-import * as Sentry from "@sentry/react";
 import { verboseLog } from "@/utils/dev-mode";
 import {
   setRendererDiagnosticCapabilities,
@@ -73,13 +72,6 @@ function completeRendererBackendInitialization(
     fallbackReason: diagnostics.fallbackReason,
     initTimeMs: Math.round(diagnostics.initTimeMs),
     requestedMode: diagnostics.requestedMode,
-  });
-  // Resolved backend rides every Sentry report — the webgl2-fallback question
-  // stays answerable from error data now that product analytics is gone.
-  Sentry.getCurrentScope().setTags({
-    renderer_backend: diagnostics.activeMode,
-    renderer_build_mode: diagnostics.buildMode,
-    ...(diagnostics.fallbackReason ? { renderer_fallback_reason: diagnostics.fallbackReason } : {}),
   });
 
   return {

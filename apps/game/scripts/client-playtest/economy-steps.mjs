@@ -1,6 +1,7 @@
 import { completed, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
 import { balanceChange } from "./lab-answers.mjs";
+import { wordAt } from "../words-table.mjs";
 
 const PRODUCTION = '[role="dialog"][aria-label="Production"]';
 const TRANSFER = '[role="dialog"][aria-label="Transfer"]';
@@ -9,9 +10,9 @@ const TRANSFER = '[role="dialog"][aria-label="Transfer"]';
 export const ECONOMY_STEPS = [
   {
     name: "produce-knights",
-    settleMs: 500,
+    watchMs: 0,
     play: async ({ browser, owner }) => {
-      browser.click("Production");
+      browser.click(wordAt("PRODUCTION"));
       await until(owner, () => browser.read(`Boolean(document.querySelector('${PRODUCTION}'))`));
       if (
         browser.read(
@@ -44,7 +45,7 @@ export const ECONOMY_STEPS = [
   },
   {
     name: "send-wheat-and-read-arrival",
-    settleMs: 500,
+    watchMs: 0,
     play: async ({ browser, owner }) => {
       browser.run(["click", `${PRODUCTION} button[aria-label="Close"]`]);
       browser.click("Transfer");

@@ -1,6 +1,6 @@
 import { getBalance, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds, TileOccupier } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, ResourcesIds, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { frontierDay } from "./deploy/deploy-fixture";
@@ -29,7 +29,7 @@ describe("the realm's stores", () => {
           game_id: 1,
           entity_id: 7,
           resource_type: 26,
-          balance: String(BigInt(limit) * BigInt(RESOURCE_PRECISION)),
+          balance: String(BigInt(limit) * RESOURCE_PRECISION_BIGINT),
         },
       },
     ] as never);
@@ -40,7 +40,6 @@ describe("the realm's stores", () => {
   it("raises a held Essence Core's home Essence and Ethereal Mine's home Labor each tick without a command and caps Labor at its store limit", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;
-    const precision = BigInt(RESOURCE_PRECISION);
     const guardAt = (siteId: number, slot: number, count: bigint) => ({
       game_id: 1,
       structure_id: siteId,
@@ -75,10 +74,10 @@ describe("the realm's stores", () => {
           ring_spacing: 6,
           growth: [100, 200],
           edge_rings: 1,
-          beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * precision), bow: kind % 2 === 1 })),
-          loss_per_tick: String(200n * precision),
-          core_per_tick: String(300n * precision),
-          mine_per_tick: String(300n * precision),
+          beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * RESOURCE_PRECISION_BIGINT), bow: kind % 2 === 1 })),
+          loss_per_tick: String(200n * RESOURCE_PRECISION_BIGINT),
+          core_per_tick: String(300n * RESOURCE_PRECISION_BIGINT),
+          mine_per_tick: String(300n * RESOURCE_PRECISION_BIGINT),
           building_pay: { center: 2, ring: 1 },
           altar_threshold: 1500,
         },
@@ -87,12 +86,22 @@ describe("the realm's stores", () => {
       {
         model: "ResourceBalance",
         key: "0xdee2",
-        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: String(100n * precision) },
+        value: {
+          game_id: 1,
+          entity_id: 7,
+          resource_type: ResourcesIds.Essence,
+          balance: String(100n * RESOURCE_PRECISION_BIGINT),
+        },
       },
       {
         model: "ResourceBalance",
         key: "0xdee3",
-        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Labor, balance: String(4800n * precision) },
+        value: {
+          game_id: 1,
+          entity_id: 7,
+          resource_type: ResourcesIds.Labor,
+          balance: String(4800n * RESOURCE_PRECISION_BIGINT),
+        },
       },
       {
         model: "TileOccupancy",
@@ -137,9 +146,9 @@ describe("the realm's stores", () => {
 
     store.applyFacts([
       { model: "GarrisonSlot", key: "0xdee6", value: { game_id: 1, structure_id: 800, slot: 0, home: 7 } },
-      { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 2000n * precision) },
+      { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 2000n * RESOURCE_PRECISION_BIGINT) },
       { model: "GarrisonSlot", key: "0xdee8", value: { game_id: 1, structure_id: 801, slot: 0, home: 7 } },
-      { model: "Guard", key: "0xdee9", value: guardAt(801, 0, 2000n * precision) },
+      { model: "Guard", key: "0xdee9", value: guardAt(801, 0, 2000n * RESOURCE_PRECISION_BIGINT) },
     ] as never);
 
     expect(readRealmStore(store, row, rules, "essence", { now: 239 }).amount).toBe(100);
@@ -157,9 +166,14 @@ describe("the realm's stores", () => {
       {
         model: "ResourceBalance",
         key: "0xdee2",
-        value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Essence, balance: String(400n * precision) },
+        value: {
+          game_id: 1,
+          entity_id: 7,
+          resource_type: ResourcesIds.Essence,
+          balance: String(400n * RESOURCE_PRECISION_BIGINT),
+        },
       },
-      { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 1800n * precision) },
+      { model: "Guard", key: "0xdee7", value: guardAt(800, 0, 1800n * RESOURCE_PRECISION_BIGINT) },
     ] as never);
 
     expect(readRealmStore(store, row, rules, "essence", { now: 240 }).amount).toBe(400);
@@ -170,14 +184,18 @@ describe("the realm's stores", () => {
   it("keeps a filling store calm below 80% even within an hour of full, amber at 80%+ while filling, and ember at 100%", () => {
     const { store, row } = frontierDay();
     const rules = readExpeditionRules(store, 1)!;
-    const precision = BigInt(RESOURCE_PRECISION);
     const clock = { now: 350 };
     const setWheat = (amount: bigint, ratePerSecond: bigint) => {
       store.applyFacts([
         {
           model: "ResourceBalance",
           key: "0xc",
-          value: { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Wheat, balance: String(amount * precision) },
+          value: {
+            game_id: 1,
+            entity_id: 7,
+            resource_type: ResourcesIds.Wheat,
+            balance: String(amount * RESOURCE_PRECISION_BIGINT),
+          },
         },
         {
           model: "ResourceProduction",
@@ -187,7 +205,7 @@ describe("the realm's stores", () => {
             entity_id: 7,
             resource_type: ResourcesIds.Wheat,
             building_count: ratePerSecond > 0n ? 5 : 0,
-            production_rate: String(ratePerSecond * precision),
+            production_rate: String(ratePerSecond * RESOURCE_PRECISION_BIGINT),
             output_amount_left: "0",
             last_settled_at: clock.now,
             remainder: 0,

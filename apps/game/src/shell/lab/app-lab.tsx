@@ -6,8 +6,8 @@ import {
   FRAGMENT_CENTS,
   leaderEarnedCents,
   leaderGiftCents,
-  RESOURCE_PRECISION,
   type AspectId,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -235,7 +235,7 @@ const labAspectRoster = (
       entity_id: String(realmId + 10_000),
       realm_id: realmId,
       owner,
-      glory: String(BigInt(glory) * BigInt(RESOURCE_PRECISION)),
+      glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
       ancient_seal: index === 0,
     })),
   };
@@ -285,14 +285,14 @@ const seedLabSeasonReward = (client: QueryClient, screen: LabScreen) => {
       entity_id: String(realm.entity_id),
       realm_id: realm.realm_id,
       owner: LAB_PLAYER,
-      glory: String(5_000n * BigInt(RESOURCE_PRECISION)),
+      glory: String(5_000n * RESOURCE_PRECISION_BIGINT),
     },
     {
       rank: 2,
       entity_id: "99999",
       realm_id: 1,
       owner: Object.keys(LAB_PROFILES)[0] ?? LAB_PLAYER,
-      glory: String(5_000n * BigInt(RESOURCE_PRECISION)),
+      glory: String(5_000n * RESOURCE_PRECISION_BIGINT),
     },
   ];
   const ledger: SeasonRewardLedgerRead = {

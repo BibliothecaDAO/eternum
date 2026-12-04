@@ -1,6 +1,6 @@
 import { learnResearch } from "@bibliothecadao/eternum";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { actionsScenario } from "../../testing/frontier/actions-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
@@ -43,7 +43,7 @@ export function townScenario(): LabScenario {
         game_id: 1,
         entity_id: 7,
         resource_type: ResourcesIds.Archer,
-        balance: 600n * BigInt(RESOURCE_PRECISION),
+        balance: 600n * RESOURCE_PRECISION_BIGINT,
       }),
     },
   ]);

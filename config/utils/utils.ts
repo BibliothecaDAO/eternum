@@ -1,7 +1,6 @@
 import frontierMadaraConfig from "../generated/frontier.madara.json";
 
 import type { GameType } from "../source/common/types";
-import type { ConfigurationNetwork } from "../shared/game-environments";
 export type { GameType };
 import blitzMadaraConfig from "../generated/blitz.madara.json";
 
@@ -9,29 +8,15 @@ type NetworkConfigDocument = {
   configuration: any;
 };
 
-const configs: Record<GameType, Partial<Record<ConfigurationNetwork, NetworkConfigDocument>>> = {
-  frontier: { madara: frontierMadaraConfig },
-  blitz: {
-    madara: blitzMadaraConfig,
-  },
+const configs: Record<GameType, NetworkConfigDocument> = {
+  frontier: frontierMadaraConfig,
+  blitz: blitzMadaraConfig,
 };
 
-function resolveConfigDocument(chain: ConfigurationNetwork, gameType: GameType): NetworkConfigDocument {
-  const gameConfigs = configs[gameType];
-  if (!gameConfigs) {
-    throw new Error(`Invalid game type: ${gameType}. Must be "blitz" or "frontier".`);
-  }
-
-  const configDocument = gameConfigs[chain];
-  if (!configDocument) {
-    throw new Error(`Invalid chain: ${chain}`);
-  }
-
-  return configDocument;
-}
-
-export function getConfigFromNetwork(chain: ConfigurationNetwork, gameType: GameType) {
-  return resolveConfigDocument(chain, gameType).configuration as any;
+export function getGeneratedConfig(gameType: GameType) {
+  const configDocument = configs[gameType];
+  if (!configDocument) throw new Error(`Invalid game type: ${gameType}. Must be "blitz" or "frontier".`);
+  return configDocument.configuration as any;
 }
 
 export {

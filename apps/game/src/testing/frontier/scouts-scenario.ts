@@ -1,5 +1,5 @@
 import { nativeResearchConstants as research, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
-import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { actionsScenario } from "./actions-scenario";
 import { wire, type LabScenario } from "@/testing/frontier/facts";
 
@@ -26,7 +26,7 @@ export function seedScouts(store: NativeFactStore): void {
         game_id: 1,
         entity_id: 7,
         resource_type: ResourcesIds.Paladin,
-        balance: 600n * BigInt(RESOURCE_PRECISION),
+        balance: 600n * RESOURCE_PRECISION_BIGINT,
       }),
     },
   ]);

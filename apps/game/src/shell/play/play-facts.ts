@@ -3,7 +3,7 @@ import { useIdentitySession } from "@/hooks/context/identity-session";
 import { useDirectory, useRealmsPlayer, useRecentResults } from "../herald";
 import { seasonOpening } from "../season";
 import { useSeasonCalendar } from "../season-calendar";
-import { useNowSeconds } from "../use-now";
+import { useWallClockSeconds } from "../use-now";
 import { playBoard } from "./play-board";
 import { readSeenResults } from "./seen-results";
 
@@ -46,7 +46,7 @@ export const usePlayFacts = () => {
   const { status, error: identityError, retry: retryIdentity } = useIdentitySession();
   const directory = useDirectory();
   const calendar = useSeasonCalendar();
-  const now = useNowSeconds();
+  const now = useWallClockSeconds();
   const player = useRealmsPlayer();
   const signedIn = status === "signed-in";
   const history = useRecentResults(RECENT_FINISHED, player.data, signedIn && player.data !== null, "frontier");

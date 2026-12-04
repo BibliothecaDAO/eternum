@@ -14,11 +14,11 @@ import {
   BiomeType,
   BUILDINGS_CENTER,
   getNeighborOffsets,
-  RESOURCE_PRECISION,
   ResourcesIds,
   TileOccupier,
   TROOP_TYPES,
   TROOP_TIERS,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { exploreStaminaCost, musterStamina, openArmySlots } from "@bibliothecadao/eternum/troop-stamina";
@@ -35,7 +35,7 @@ import { armySpent, balancesPaid, revealedTile } from "./spire-scenario";
 
 type Hex = { col: number; row: number };
 
-const REVEAL_PAY = 91n * BigInt(RESOURCE_PRECISION);
+const REVEAL_PAY = 91n * RESOURCE_PRECISION_BIGINT;
 type Answer = (command: LabCommand, chain: NativeFactStore, now: number) => LabFact[];
 
 /**
@@ -197,7 +197,7 @@ const deployArmy: Answer = (command, chain, now) => {
   });
   if (typeof occupier !== "number") throw new Error(`Missing occupancy for ${category} ${tier}`);
   const troops = getTroopResourceId(category, tier);
-  const whole = Number(amount / BigInt(RESOURCE_PRECISION));
+  const whole = Number(amount / RESOURCE_PRECISION_BIGINT);
   const raise = readTroopRaiseCost(chain, 1, Number(structureId), troops, whole, now);
   if (!raise) throw new Error(`The lab's realm ${structureId} holds an unknown balance its raise needs`);
   const realm = chain.require("Structure", { game_id: 1, entity_id: structureId });

@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import { join, resolve } from "node:path";
 
 import { createBrowserSession } from "./client-playtest/browser-session.mjs";
+import { readUntil } from "./client-playtest/wait.mjs";
 import { withDevClient } from "./lib/dev-client.mjs";
 
 const arg = (name, fallback) => {
@@ -120,16 +121,14 @@ function checkMemory(profile) {
 }
 
 async function recordedResult(browser, profile) {
-  const deadline = Date.now() + RECORD_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    await new Promise((resume) => setTimeout(resume, POLL_MS));
+  const readRecorded = () => {
     checkMemory(profile);
-    const result = browser.read(
+    return browser.read(
       "JSON.stringify(window.__recorded === undefined ? { error: 'the page reloaded during the recording' } : window.__recorded)",
     );
-    if (result) return result;
-  }
-  return { error: `the recording did not end in ${RECORD_TIMEOUT_MS / 1000} s` };
+  };
+  const result = await readUntil(readRecorded, Boolean, RECORD_TIMEOUT_MS, { everyMs: POLL_MS });
+  return result || { error: `the recording did not end in ${RECORD_TIMEOUT_MS / 1000} s` };
 }
 
 async function recordTake(browser, profile, receiver, urlBase, take, frame, { width, height }) {
@@ -144,7 +143,6 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
     "--timeout",
     "180000",
   ]);
-  browser.run(["wait", "2000"]);
   const mp4 = join(out, `${name}.mp4`);
   const encoder = openEncoder(mp4);
   receiver.into(encoder);

@@ -977,8 +977,14 @@ export const appVariables = (): Record<string, string> =>
       [`--app-weight-${role}`, weight],
       [`--app-face-${role}`, FONTS[face]],
     ]),
+    ...hudTextOnAppFloor(),
     ...Object.entries(appAgeVariables("blitz")),
   ]);
+
+const hudTextOnAppFloor = (): [string, string][] =>
+  Object.entries(HUD_TYPE)
+    .filter(([, { size }]) => parseFloat(size) < parseFloat(APP_TYPE.label.size))
+    .map(([role]) => [`--hud-text-${role}`, "var(--app-text-label)"]);
 
 /** A game's age, wherever the app shows one (`data-age` on its card or page): the HUD's own age colours, one source. */
 export const appAgeVariables = (age: HudMode): Record<string, string> => ({

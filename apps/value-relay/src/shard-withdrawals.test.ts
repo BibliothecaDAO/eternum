@@ -4,7 +4,7 @@ import { ledgerCall } from "../../../packages/value-ledger/test-support/ledger-a
 import { gamesAbi, gamesEventAbi as abi, withdrawalEvent } from "../../../packages/value-ledger/test-support/abi";
 import { Effect } from "effect";
 import { beforeEach, expect, it, vi } from "vitest";
-import { ShardReader, readFirstRelease, shardConnection } from "./shard-rpc";
+import { ShardReader, shardConnection } from "./shard-rpc";
 import { shardWithdrawalPorts } from "./shard-withdrawals";
 import { RelayFailure } from "./ports";
 import { SHARD_PAGE_BLOCKS } from "./shard-page";
@@ -417,18 +417,6 @@ it("connects to a registered shard from the first release its manifest maps", ()
   expect(() =>
     shardConnection({ ...manifest, releases: { latest: { schema: "0xs", family: 1, previous: 0 } } }),
   ).toThrow("invalid_shard_manifest_releases");
-});
-
-it("reads a shard's first release from the manifest its Herald serves, for that chain only", async () => {
-  const herald = (status: number, body: unknown) => (async () => Response.json(body, { status })) as typeof fetch;
-  const manifest = { chainId: DEV_CHAIN, releases: releaseLine("0xs", [6, 5]) };
-  expect(await readFirstRelease("https://herald.test", DEV_CHAIN, herald(200, manifest))).toBe(5);
-  await expect(readFirstRelease("https://herald.test", "0x1", herald(200, manifest))).rejects.toThrow(
-    "herald_manifest_chain_differs",
-  );
-  await expect(readFirstRelease("https://herald.test", DEV_CHAIN, herald(503, {}))).rejects.toThrow(
-    "herald_manifest_unavailable",
-  );
 });
 
 it("pays a withdrawal the relics logic emits under its own event enum, read from its transaction receipt", async () => {

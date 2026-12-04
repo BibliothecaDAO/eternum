@@ -3,8 +3,8 @@ import {
   BUILDINGS_CENTER,
   BuildingType,
   getBuildingFromResource,
-  RESOURCE_PRECISION,
   ResourcesIds,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { installBuildingRules } from "./fixture-game";
@@ -69,7 +69,7 @@ export const installBlitzBuildRealm = (store: NativeFactStore, stocked: boolean)
             game_id: 1,
             entity_id: BLITZ_REALM_ID,
             resource_type: resource,
-            balance: String(50_000n * BigInt(RESOURCE_PRECISION)),
+            balance: String(50_000n * RESOURCE_PRECISION_BIGINT),
           },
         }))
       : []),

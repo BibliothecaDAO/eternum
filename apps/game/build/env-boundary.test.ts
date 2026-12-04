@@ -39,7 +39,7 @@ async function emitted(variables: Record<string, string>) {
 it("emits no variable the app does not list, a leftover RPC key included, and still emits the listed ones", async () => {
   const code = await emitted({
     VITE_PUBLIC_L2_RPC_URL: `https://rpc.example/${LEFTOVER_KEY}`,
-    VITE_SOCIAL_LINK: LISTED_VALUE,
+    VITE_PUBLIC_GAME_VERSION: LISTED_VALUE,
   });
   expect(code).toContain(LISTED_VALUE);
   expect(code).not.toContain(LEFTOVER_KEY);

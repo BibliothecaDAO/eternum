@@ -7,7 +7,7 @@ export { nativeModelDefinition } from "./native-models";
 export * from "./submit";
 export * from "./shard";
 export * from "./story-participants";
-export { waitForConfirmedActionReceipt } from "./transaction-outcome";
+export { type ActionOutcome, waitForConfirmedActionReceipt } from "./transaction-outcome";
 export { TransactionNoAnswerError } from "./transaction-answer";
 
 export type {

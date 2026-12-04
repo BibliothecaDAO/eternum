@@ -1,8 +1,3 @@
-/**
- * What a shard's public RPC answers, apart from plays: read-rpc.ts, and read-only-rpc.ts (deploy/shard), which stands
- * in for a proxy older than the write switch while a final backup is taken. Dependency-free, so a box runs that stand-in
- * from its checkout with no install.
- */
 export const READ_METHODS = new Set([
   "starknet_specVersion",
   "starknet_chainId",

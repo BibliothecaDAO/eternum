@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { BiomeType, BiomeTypeToId, deepSites, ResourcesIds, StructureType, TileOccupier } from "@bibliothecadao/types";
+import {
+  BiomeType,
+  BiomeTypeToId,
+  deepSites,
+  ResourcesIds,
+  StructureType,
+  TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
 import { gameRegistryRow } from "../test-support/game-registry";
@@ -26,7 +34,6 @@ import { dayAtIndex } from "./days";
 import { oathBit } from "./oaths";
 
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
-const precision = 1_000_000_000n;
 const fixture = () => {
   const rows: Record<string, Record<string, unknown>[]> = {
     SliceRules: [
@@ -42,11 +49,11 @@ const fixture = () => {
     DeepRules: [
       {
         game_id: 7,
-        loss_per_tick: precision,
+        loss_per_tick: RESOURCE_PRECISION_BIGINT,
         ring_spacing: 6,
         growth: [12, 24],
         edge_rings: 1,
-        beasts: [0, 1, 2, 3].map((kind) => ({ count: 10n * precision, bow: kind % 2 === 1 })),
+        beasts: [0, 1, 2, 3].map((kind) => ({ count: 10n * RESOURCE_PRECISION_BIGINT, bow: kind % 2 === 1 })),
         building_pay: { center: 2, ring: 1 },
       },
     ],
@@ -55,8 +62,8 @@ const fixture = () => {
     DeepTick: [{ game_id: 7, paid_tick: 6n }],
     ArmyDay: [{ game_id: 7, explorer_id: 11n, day: 0n }],
     ArmyProgress: [{ game_id: 7, explorer_id: 11n, logistics: 0, oath_slots: 1, oaths: 0, oath_pick: 0 }],
-    ExplorerTroops: [{ game_id: 7, explorer_id: 11n, owner: 1n, troops: { count: 10n * precision } }],
-    ResourceWeight: [{ game_id: 7, entity_id: 11n, weight: 0n, capacity: 100n * precision }],
+    ExplorerTroops: [{ game_id: 7, explorer_id: 11n, owner: 1n, troops: { count: 10n * RESOURCE_PRECISION_BIGINT } }],
+    ResourceWeight: [{ game_id: 7, entity_id: 11n, weight: 0n, capacity: 100n * RESOURCE_PRECISION_BIGINT }],
     TileOccupancy: [{ game_id: 7, entity_id: 11n, col: 512, row: 3584, alt: false }],
     HomeAspect: [
       { game_id: 7, home: 1n, aspect: 1 },
@@ -105,14 +112,14 @@ describe("the shared Deep", () => {
 
   it("projects count and capacity from the last paid tick without changing or charging the source twice", () => {
     const { store, army } = fixture();
-    expect(currentArmy(store, army, 419).troops.count).toBe(10n * precision);
+    expect(currentArmy(store, army, 419).troops.count).toBe(10n * RESOURCE_PRECISION_BIGINT);
     const atTick = currentArmy(store, army, 420);
-    expect(atTick.troops.count).toBe(9n * precision);
-    expect(currentArmy(store, atTick, 480).troops.count).toBe(8n * precision);
-    expect(army.troops.count).toBe(10n * precision);
+    expect(atTick.troops.count).toBe(9n * RESOURCE_PRECISION_BIGINT);
+    expect(currentArmy(store, atTick, 480).troops.count).toBe(8n * RESOURCE_PRECISION_BIGINT);
+    expect(army.troops.count).toBe(10n * RESOURCE_PRECISION_BIGINT);
     const weight = store.require("ResourceWeight", { game_id: 7, entity_id: 11n });
-    expect(currentResourceWeight(store, weight, 480).capacity).toBe(80n * precision);
-    expect(weight.capacity).toBe(100n * precision);
+    expect(currentResourceWeight(store, weight, 480).capacity).toBe(80n * RESOURCE_PRECISION_BIGINT);
+    expect(weight.capacity).toBe(100n * RESOURCE_PRECISION_BIGINT);
     expect(currentArmy(store, army, 960).troops.count).toBe(0n);
   });
 
@@ -121,7 +128,7 @@ describe("the shared Deep", () => {
     const end = dayAtIndex(calendar, 0).end;
     rows.DeepArmy![0]!.last_tick = BigInt(end / 60 - 1);
     const army = store.require("ExplorerTroops", { game_id: 7, explorer_id: 11n });
-    expect(currentArmy(store, army, end + 3600).troops.count).toBe(9n * precision);
+    expect(currentArmy(store, army, end + 3600).troops.count).toBe(9n * RESOURCE_PRECISION_BIGINT);
     rows.ArmyDay = [];
     expect(() => currentArmy(store, army, end)).toThrow("requires its rules and army facts");
   });
@@ -146,7 +153,7 @@ describe("the shared Deep", () => {
       game_id: 7,
       structure_id: 20n,
       slot,
-      troops: { count: BigInt(slot * 5 + 4) * precision },
+      troops: { count: BigInt(slot * 5 + 4) * RESOURCE_PRECISION_BIGINT },
     }));
     rows.GarrisonSlot = [1, 3].map((slot) => ({ game_id: 7, structure_id: 20n, slot, home: BigInt(4 - slot) }));
     rows.Structure = [{ game_id: 7, entity_id: 20n, owner: 0x222n }];
@@ -157,13 +164,13 @@ describe("the shared Deep", () => {
       holder: 0x222n,
       buildingPay: 2,
       garrisons: [
-        { slot: 3, home: 1n, troops: { count: 18n * precision } },
-        { slot: 1, home: 3n, troops: { count: 8n * precision } },
+        { slot: 3, home: 1n, troops: { count: 18n * RESOURCE_PRECISION_BIGINT } },
+        { slot: 1, home: 3n, troops: { count: 8n * RESOURCE_PRECISION_BIGINT } },
       ],
     });
     expect(readDeepSite(store, dayAtIndex(calendar, 0).end, 20n, 7)).toMatchObject({
       settled: false,
-      beastTroops: 10n * precision,
+      beastTroops: 10n * RESOURCE_PRECISION_BIGINT,
       aspect: 0,
       holder: 0n,
       garrisons: [],
@@ -303,17 +310,17 @@ describe("unsettled Deep Essence and Labor projection", () => {
         kingdom_resource_cap: 40000,
         empire_resource_cap: 80000,
         storage_step_bps: 5000,
-        ration_step: String(precision / 4n),
+        ration_step: String(RESOURCE_PRECISION_BIGINT / 4n),
       }),
       put("0x4", "DeepRules", {
         game_id: 7,
         ring_spacing: 6,
         growth: [12, 24],
         edge_rings: 1,
-        beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * precision), bow: kind % 2 === 1 })),
-        loss_per_tick: String(200n * precision),
-        core_per_tick: String(300n * precision),
-        mine_per_tick: String(300n * precision),
+        beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * RESOURCE_PRECISION_BIGINT), bow: kind % 2 === 1 })),
+        loss_per_tick: String(200n * RESOURCE_PRECISION_BIGINT),
+        core_per_tick: String(300n * RESOURCE_PRECISION_BIGINT),
+        mine_per_tick: String(300n * RESOURCE_PRECISION_BIGINT),
         building_pay: { center: 2, ring: 1 },
         altar_threshold: 1500,
       }),
@@ -402,7 +409,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x11", "GarrisonSlot", { game_id: 7, structure_id: 50, slot: 0, home: 1 }),
-      put("0x12", "Guard", guardRow(50, 0, 401n * precision)),
+      put("0x12", "Guard", guardRow(50, 0, 401n * RESOURCE_PRECISION_BIGINT)),
       put("0x13", "DeepSite", {
         game_id: 7,
         entity_id: 51,
@@ -412,17 +419,17 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x14", "GarrisonSlot", { game_id: 7, structure_id: 51, slot: 0, home: 1 }),
-      put("0x15", "Guard", guardRow(51, 0, 1000n * precision)),
+      put("0x15", "Guard", guardRow(51, 0, 1000n * RESOURCE_PRECISION_BIGINT)),
     ] as never);
 
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 419)).toBe(0n);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420)).toBe(300n * precision);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 480)).toBe(600n * precision);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(600n * precision);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420)).toBe(300n * RESOURCE_PRECISION_BIGINT);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 480)).toBe(600n * RESOURCE_PRECISION_BIGINT);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(600n * RESOURCE_PRECISION_BIGINT);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Labor, 480)).toBe(0n);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Wheat, 480)).toBe(0n);
 
-    store.applyFacts([put("0x12", "Guard", guardRow(50, 0, 200n * precision))] as never);
+    store.applyFacts([put("0x12", "Guard", guardRow(50, 0, 200n * RESOURCE_PRECISION_BIGINT))] as never);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420)).toBe(0n);
   });
 
@@ -438,17 +445,21 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x11", "GarrisonSlot", { game_id: 7, structure_id: 50, slot: 0, home: 1 }),
-      put("0x12", "Guard", guardRow(50, 0, 5000n * precision)),
+      put("0x12", "Guard", guardRow(50, 0, 5000n * RESOURCE_PRECISION_BIGINT)),
     ] as never);
 
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 359)).toBe(0n);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 660)).toBe(1500n * precision);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 900)).toBe(1500n * precision);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 660)).toBe(
+      1500n * RESOURCE_PRECISION_BIGINT,
+    );
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 900)).toBe(
+      1500n * RESOURCE_PRECISION_BIGINT,
+    );
 
     store.applyFacts([
       put("0x20", "RaceResult", { game_id: 7, winner: 1, ended_at: 480, scheduled_end_at: 288360 }),
     ] as never);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 660)).toBe(600n * precision);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 660)).toBe(600n * RESOURCE_PRECISION_BIGINT);
   });
 
   it("handles two slots held by one realm and exact multi-home remainder splits", () => {
@@ -459,8 +470,8 @@ describe("unsettled Deep Essence and Labor projection", () => {
         ring_spacing: 6,
         growth: [12, 24],
         edge_rings: 1,
-        beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * precision), bow: kind % 2 === 1 })),
-        loss_per_tick: String(200n * precision),
+        beasts: [0, 1, 2, 3].map((kind) => ({ count: String(10n * RESOURCE_PRECISION_BIGINT), bow: kind % 2 === 1 })),
+        loss_per_tick: String(200n * RESOURCE_PRECISION_BIGINT),
         core_per_tick: "10",
         mine_per_tick: "13",
         building_pay: { center: 2, ring: 1 },
@@ -475,9 +486,9 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x11", "GarrisonSlot", { game_id: 7, structure_id: 50, slot: 0, home: 1 }),
-      put("0x12", "Guard", guardRow(50, 0, 400n * precision)),
+      put("0x12", "Guard", guardRow(50, 0, 400n * RESOURCE_PRECISION_BIGINT)),
       put("0x13", "GarrisonSlot", { game_id: 7, structure_id: 50, slot: 1, home: 1 }),
-      put("0x14", "Guard", guardRow(50, 1, 801n * precision)),
+      put("0x14", "Guard", guardRow(50, 1, 801n * RESOURCE_PRECISION_BIGINT)),
     ] as never);
 
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 600)).toBe(40n);
@@ -492,11 +503,11 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x16", "GarrisonSlot", { game_id: 7, structure_id: 51, slot: 0, home: 2 }),
-      put("0x17", "Guard", guardRow(51, 0, 500n * precision)),
+      put("0x17", "Guard", guardRow(51, 0, 500n * RESOURCE_PRECISION_BIGINT)),
       put("0x18", "GarrisonSlot", { game_id: 7, structure_id: 51, slot: 1, home: 1 }),
-      put("0x19", "Guard", guardRow(51, 1, 500n * precision)),
+      put("0x19", "Guard", guardRow(51, 1, 500n * RESOURCE_PRECISION_BIGINT)),
       put("0x1a", "GarrisonSlot", { game_id: 7, structure_id: 51, slot: 2, home: 3 }),
-      put("0x1b", "Guard", guardRow(51, 2, 700n * precision)),
+      put("0x1b", "Guard", guardRow(51, 2, 700n * RESOURCE_PRECISION_BIGINT)),
     ] as never);
 
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Labor, 420)).toBe(4n);
@@ -524,13 +535,13 @@ describe("unsettled Deep Essence and Labor projection", () => {
         game_id: 7,
         entity_id: 1,
         resource_type: ResourcesIds.Essence,
-        balance: String(1000n * precision),
+        balance: String(1000n * RESOURCE_PRECISION_BIGINT),
       }),
       put("0x31", "ResourceBalance", {
         game_id: 7,
         entity_id: 1,
         resource_type: ResourcesIds.Labor,
-        balance: String(4800n * precision),
+        balance: String(4800n * RESOURCE_PRECISION_BIGINT),
       }),
       put("0x10", "DeepSite", {
         game_id: 7,
@@ -541,7 +552,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x11", "GarrisonSlot", { game_id: 7, structure_id: 50, slot: 0, home: 1 }),
-      put("0x12", "Guard", guardRow(50, 0, 2000n * precision)),
+      put("0x12", "Guard", guardRow(50, 0, 2000n * RESOURCE_PRECISION_BIGINT)),
       put("0x13", "DeepSite", {
         game_id: 7,
         entity_id: 51,
@@ -551,17 +562,17 @@ describe("unsettled Deep Essence and Labor projection", () => {
         aspect: 1,
       }),
       put("0x14", "GarrisonSlot", { game_id: 7, structure_id: 51, slot: 0, home: 1 }),
-      put("0x15", "Guard", guardRow(51, 0, 2000n * precision)),
+      put("0x15", "Guard", guardRow(51, 0, 2000n * RESOURCE_PRECISION_BIGINT)),
     ] as never);
 
     const beforeSettleEssence = manager.balanceWithProduction(480, ResourcesIds.Essence)!;
     const beforeSettleLabor = manager.balanceWithProduction(480, ResourcesIds.Labor)!;
-    expect(beforeSettleEssence.balance).toBe(Number(1600n * precision));
-    expect(beforeSettleLabor.balance).toBe(Number(5000n * precision));
+    expect(beforeSettleEssence.balance).toBe(Number(1600n * RESOURCE_PRECISION_BIGINT));
+    expect(beforeSettleLabor.balance).toBe(Number(5000n * RESOURCE_PRECISION_BIGINT));
     expect(beforeSettleLabor.hasReachedMaxCapacity).toBe(true);
     expect(
       store.get("ResourceBalance", { game_id: 7, entity_id: 1, resource_type: ResourcesIds.Essence })?.balance,
-    ).toBe(1000n * precision);
+    ).toBe(1000n * RESOURCE_PRECISION_BIGINT);
 
     const beforeNotifies = notifications;
     store.applyFacts([
@@ -570,16 +581,16 @@ describe("unsettled Deep Essence and Labor projection", () => {
         game_id: 7,
         entity_id: 1,
         resource_type: ResourcesIds.Essence,
-        balance: String(1600n * precision),
+        balance: String(1600n * RESOURCE_PRECISION_BIGINT),
       }),
       put("0x31", "ResourceBalance", {
         game_id: 7,
         entity_id: 1,
         resource_type: ResourcesIds.Labor,
-        balance: String(5000n * precision),
+        balance: String(5000n * RESOURCE_PRECISION_BIGINT),
       }),
-      put("0x12", "Guard", guardRow(50, 0, 1600n * precision)),
-      put("0x15", "Guard", guardRow(51, 0, 1600n * precision)),
+      put("0x12", "Guard", guardRow(50, 0, 1600n * RESOURCE_PRECISION_BIGINT)),
+      put("0x15", "Guard", guardRow(51, 0, 1600n * RESOURCE_PRECISION_BIGINT)),
     ] as never);
 
     expect(notifications).toBeGreaterThan(beforeNotifies);
@@ -587,15 +598,15 @@ describe("unsettled Deep Essence and Labor projection", () => {
     expect(manager.balanceWithProduction(480, ResourcesIds.Labor)!.balance).toBe(beforeSettleLabor.balance);
 
     const beforeGuardNotify = notifications;
-    store.applyFacts([put("0x12", "Guard", guardRow(50, 0, 1400n * precision))] as never);
+    store.applyFacts([put("0x12", "Guard", guardRow(50, 0, 1400n * RESOURCE_PRECISION_BIGINT))] as never);
     expect(notifications).toBeGreaterThan(beforeGuardNotify);
     stop();
   });
 
   it("matches projectedDeepResourcePayout on the next tick and stops on drain-to-zero, day-end, or RaceResult", () => {
     const { store, rows } = fixture();
-    const amountPerTick = 300n * precision;
-    const loss = 100n * precision;
+    const amountPerTick = 300n * RESOURCE_PRECISION_BIGINT;
+    const loss = 100n * RESOURCE_PRECISION_BIGINT;
     rows.DeepRules = [
       {
         game_id: 7,
@@ -616,15 +627,15 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
     ];
     rows.Guard = [
-      { game_id: 7, structure_id: 50n, slot: 0, oaths: 0, troops: { count: 200n * precision } },
-      { game_id: 7, structure_id: 50n, slot: 1, oaths: 0, troops: { count: 400n * precision } },
+      { game_id: 7, structure_id: 50n, slot: 0, oaths: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
+      { game_id: 7, structure_id: 50n, slot: 1, oaths: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
     ];
 
     const site = {
       day: 0,
       garrisons: [
-        { slot: 1, home: 2n, oaths: 0, troops: { count: 400n * precision } },
-        { slot: 0, home: 1n, oaths: 0, troops: { count: 200n * precision } },
+        { slot: 1, home: 2n, oaths: 0, troops: { count: 400n * RESOURCE_PRECISION_BIGINT } },
+        { slot: 0, home: 1n, oaths: 0, troops: { count: 200n * RESOURCE_PRECISION_BIGINT } },
       ],
     };
     const nextTickProjected = projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 420);
@@ -646,9 +657,9 @@ describe("unsettled Deep Essence and Labor projection", () => {
 
   it("splits Deep payouts after draining each slot at its own rate, including zero loss", () => {
     const { store, rows } = fixture();
-    const amount = 300n * precision;
+    const amount = 300n * RESOURCE_PRECISION_BIGINT;
     const vitriol = oathBit(nativeOathConstants.VITRIOL);
-    rows.DeepRules = [{ game_id: 7, loss_per_tick: 200n * precision, core_per_tick: amount }];
+    rows.DeepRules = [{ game_id: 7, loss_per_tick: 200n * RESOURCE_PRECISION_BIGINT, core_per_tick: amount }];
     rows.DeepTick = [{ game_id: 7, paid_tick: 6n }];
     rows.DeepSite = [{ game_id: 7, entity_id: 50n, kind: nativeRuleConstants.DEEP_CORE, ring: 0, day: 0n, aspect: 1 }];
     rows.GarrisonSlot = [
@@ -656,18 +667,18 @@ describe("unsettled Deep Essence and Labor projection", () => {
       { game_id: 7, structure_id: 50n, slot: 1, home: 2n },
     ];
     const garrisons = [
-      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 450n * precision } },
-      { slot: 1, home: 2n, oaths: 0, troops: { count: 500n * precision } },
+      { slot: 0, home: 1n, oaths: vitriol, troops: { count: 450n * RESOURCE_PRECISION_BIGINT } },
+      { slot: 1, home: 2n, oaths: 0, troops: { count: 500n * RESOURCE_PRECISION_BIGINT } },
     ];
     rows.Guard = garrisons.map((guard) => ({ ...guard, game_id: 7, structure_id: 50n }));
     expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(330n * precision);
-    expect(projectedDeepResourcePayout(store, 7, 2n, ResourcesIds.Essence, 540)).toBe(270n * precision);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(330n * RESOURCE_PRECISION_BIGINT);
+    expect(projectedDeepResourcePayout(store, 7, 2n, ResourcesIds.Essence, 540)).toBe(270n * RESOURCE_PRECISION_BIGINT);
 
-    rows.DeepRules[0]!.loss_per_tick = 40n * precision;
-    garrisons[0]!.troops.count = precision;
-    garrisons[1]!.troops.count = 41n * precision;
+    rows.DeepRules[0]!.loss_per_tick = 40n * RESOURCE_PRECISION_BIGINT;
+    garrisons[0]!.troops.count = RESOURCE_PRECISION_BIGINT;
+    garrisons[1]!.troops.count = 41n * RESOURCE_PRECISION_BIGINT;
     expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
-    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(750n * precision);
+    expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(750n * RESOURCE_PRECISION_BIGINT);
   });
 });

@@ -65,7 +65,7 @@ const rosterAnswer = (url: URL) => {
     entity_id: String(realm + 1000),
     realm_id: realm,
     owner,
-    glory: String(BigInt(glory) * 1_000_000_000n),
+    glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
     ancient_seal: owner === SEALED_OWNER,
   });
   const custom = roster.byAspect[aspect];
@@ -123,6 +123,7 @@ import { setViewportWidth } from "../frame/test-viewport";
 import { mergeAspectRosters } from "./glory-rows";
 import { SeasonPage } from "./season-page";
 import { DAY_BANNER_WORDS, POOL_NOT_PUBLISHED, SEASON_ERROR, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
+import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 /** Where a row led: the Results address it opened. */
 const Opened = () => <p data-opened>{useLocation().pathname}</p>;
@@ -508,7 +509,7 @@ it("merges Aspect rosters into one global Glory leaderboard sorted by compareAsp
     entity_id: entityId,
     realm_id: realmId,
     owner,
-    glory: String(BigInt(glory) * 1_000_000_000n),
+    glory: String(BigInt(glory) * RESOURCE_PRECISION_BIGINT),
     ancient_seal: false,
   });
   const aspectOneMembers = Array.from({ length: 6 }, (_, index) =>

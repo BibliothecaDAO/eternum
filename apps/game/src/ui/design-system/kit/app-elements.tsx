@@ -10,6 +10,7 @@ import {
   type MouseEvent,
   type ReactNode,
   useId,
+  useLayoutEffect,
   useRef,
 } from "react";
 import { Link, type To, useNavigate } from "react-router-dom";
@@ -320,6 +321,16 @@ const TAB_KEYS: Record<string, (index: number, count: number) => number> = {
   End: (_index, count) => count - 1,
 };
 
+const showChosenTab = (row: HTMLElement | null) => {
+  const chosen = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (!row || !chosen) return;
+  const start =
+    chosen.getBoundingClientRect().left - row.getBoundingClientRect().left - row.clientLeft + row.scrollLeft;
+  const end = start + chosen.offsetWidth;
+  if (start < row.scrollLeft) row.scrollLeft = start;
+  else if (end > row.scrollLeft + row.clientWidth) row.scrollLeft = end - row.clientWidth;
+};
+
 /**
  * A switch between views of one thing (Blitz | Eternum, Off | Important | All); the chosen one raised, and the chosen
  * view below it as its panel. One tab stop: the arrows, Home and End move the choice, as tabs do.
@@ -342,6 +353,10 @@ export const AppTabs = <K extends string | number>({
 }) => {
   const id = useId();
   const tabId = (key: K) => `${id}-tab-${key}`;
+  const row = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    showChosenTab(row.current);
+  }, [value]);
   const choose = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const move = TAB_KEYS[event.key];
     if (disabled || !move || !onChange) return;
@@ -352,7 +367,7 @@ export const AppTabs = <K extends string | number>({
   };
   return (
     <>
-      <div className="app-tabs" role="tablist" aria-label={label}>
+      <div ref={row} className="app-tabs" role="tablist" aria-label={label}>
         {tabs.map((tab, index) => (
           <button
             key={tab.key}

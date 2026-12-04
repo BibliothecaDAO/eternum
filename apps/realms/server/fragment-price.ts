@@ -25,7 +25,7 @@ interface LordsQuote {
 export interface FragmentPriceWorld {
   db: D1Database;
   access: ShopAccess;
-  readEntitlements?: ReadShopEntitlements | undefined;
+  readEntitlements: ReadShopEntitlements;
   readLordsQuote: LordsQuoteReader;
   payee: LordsPayee;
   now: () => number;

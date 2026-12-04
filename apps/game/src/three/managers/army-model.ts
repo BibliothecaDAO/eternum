@@ -4,10 +4,7 @@ import { FELT_CENTER } from "@/ui/config";
 import { bakeShipWorldScale } from "@/three/characters/ships/ship-design";
 import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
 import { Color, Euler, Group, InstancedMesh, Matrix4, Mesh, Object3D, Scene, Vector3 } from "three";
-import { incrementWorldmapRenderCounter } from "../perf/worldmap-render-diagnostics";
 import { createSlotDirtyRange, flushSlotDirtyRange, markSlotDirty } from "../utils/instance-update-ranges";
-import { env } from "../../../env";
-import { VERBOSE_LOGS_ENABLED } from "@/utils/dev-mode";
 import {
   ARMY_MOVEMENT_SPEED,
   buildArmyModelAssetPath,
@@ -21,7 +18,6 @@ import { getHexForWorldPosition } from "../utils";
 import { applyEasing, EasingType, easingSlope } from "../utils/easing";
 import { getArmyGroundOffset, groundModelMatrix } from "../utils/model-grounding";
 import { MaterialPool } from "../utils/material-pool";
-import { MemoryMonitor } from "../utils/memory-monitor";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "./army-model-materials";
 import { ArmyContactShadows } from "./army-contact-shadow";
 import { ArmyRelicGlow } from "./army-relic-glow";
@@ -52,8 +48,6 @@ import { warnIfModelLoadStalls } from "../utils/model-load-watch";
 import { worldYawBetween, worldYawFromDirection, type HorizontalPoint } from "../utils/unit-facing";
 import { armyGroundSpeedOf, type ClipTroopMotion } from "../characters/clip-troops/clip-troop-army-layer";
 import { TROOP_CLIPS } from "../characters/clip-troops/clip-troop-models";
-
-const MEMORY_MONITORING_ENABLED = env.VITE_PUBLIC_ENABLE_MEMORY_MONITORING;
 
 const flushArmyModelSlotUploads = (modelData: ModelData): void => {
   flushSlotDirtyRange(modelData.dirtySlots, [
@@ -161,7 +155,6 @@ export class ArmyModel {
   private readonly relicGlow: ArmyRelicGlow;
 
   // Memory monitoring
-  private memoryMonitor?: MemoryMonitor;
 
   // Material sharing
   private static materialPool = MaterialPool.getInstance();
@@ -190,18 +183,6 @@ export class ArmyModel {
     }
     this.dummyObject = new Object3D();
     this.loadPromise = Promise.resolve();
-
-    // Initialize memory monitor for army model operations
-    if (MEMORY_MONITORING_ENABLED) {
-      this.memoryMonitor = new MemoryMonitor({
-        spikeThresholdMB: 20, // Lower threshold for model operations
-        onMemorySpike: (spike) => {
-          if (VERBOSE_LOGS_ENABLED) {
-            console.warn(`🪖  Army Model Memory Spike: +${spike.increaseMB.toFixed(1)}MB in ${spike.context}`);
-          }
-        },
-      });
-    }
   }
 
   private async ensureModel(modelType: ModelType): Promise<ModelData> {
@@ -414,7 +395,6 @@ export class ArmyModel {
     if (requiredCount <= this.ARMY_INSTANCE_CAPACITY) {
       return true;
     }
-    incrementWorldmapRenderCounter("armyInstanceCapacityOverflow");
     if (!this.hasWarnedInstanceCapacityOverflow) {
       this.hasWarnedInstanceCapacityOverflow = true;
       console.error(
@@ -1045,8 +1025,6 @@ export class ArmyModel {
   ): void {
     if (path.length < 2) return;
 
-    const memoryMeasurement = this.memoryMonitor?.beginScopedMeasurement(`startMovement-${entityId}`, 5);
-
     // Log material sharing stats periodically (every 10th movement)
     if (entityId % 10 === 0) {
       ArmyModel.materialPool.logSharingStats();
@@ -1098,10 +1076,6 @@ export class ArmyModel {
         isArrivalSlamming: false,
         endpointCache: new Vector3(),
       });
-    }
-
-    if (memoryMeasurement) {
-      this.memoryMonitor?.finishScopedMeasurement(memoryMeasurement);
     }
   }
 
@@ -1164,11 +1138,6 @@ export class ArmyModel {
   }
 
   public updateMovements(deltaTime: number): void {
-    // Monitor memory usage when processing multiple army movements
-    if (this.movingInstances.size > 5) {
-      this.memoryMonitor?.getCurrentStats(`updateMovements-bulk-${this.movingInstances.size}`);
-    }
-
     this.movingInstances.forEach((movement, entityId) => {
       const instanceData = this.instanceData.get(entityId);
       if (!instanceData) {

@@ -1,5 +1,5 @@
 import type { GameClient } from "@bibliothecadao/eternum";
-import { TransactionNoAnswerError, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
+import { type ActionOutcome, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
 import { revertLine, TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { requireActiveGameClient } from "./active-game-client";
@@ -16,8 +16,9 @@ export class ActionNotAppliedError extends Error {
 export type SentCommand = object;
 
 /** The sent command's transaction. A command that resolves without one cannot be followed, which is a bug to hear of. */
-export const sentTransactionHash = (sent: SentCommand): string => {
-  const hash = "transaction_hash" in sent ? sent.transaction_hash : undefined;
+export const sentTransactionHash = (sent: unknown): string => {
+  const hash =
+    typeof sent === "object" && sent !== null && "transaction_hash" in sent ? sent.transaction_hash : undefined;
   if (typeof hash !== "string") throw new Error("The command was sent without a transaction hash");
   return hash;
 };
@@ -31,54 +32,35 @@ export const sentTransactionHash = (sent: SentCommand): string => {
  */
 export const untilApplied = async (sent: Promise<SentCommand>): Promise<string> => {
   const transactionHash = sentTransactionHash(await sent);
-  const outcome = await requireActiveGameClient().waitForAction(transactionHash);
-  if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
+  appliedOrRefused(await requireActiveGameClient().waitForAction(transactionHash));
   return transactionHash;
 };
 
-type ActionReceipt = Awaited<ReturnType<typeof waitForConfirmedActionReceipt>>;
+export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> => {
+  const transactionHash = sentTransactionHash(await sent);
+  appliedOrRefused(await settledOutcome(requireActiveGameClient(), transactionHash));
+  return transactionHash;
+};
 
 const RECEIPT_RETRY_MS = 3_000;
 
-export const untilAnswered = async <T>(
-  answer: Promise<T>,
-  askReceipt: (transactionHash: string) => Promise<ActionReceipt>,
-): Promise<T | ActionReceipt> => {
-  try {
-    return await answer;
-  } catch (error) {
-    if (!(error instanceof TransactionNoAnswerError)) throw error;
-    const receipt = await receiptOnceGiven(error.transactionHash, askReceipt);
-    if (receipt.status !== "SUCCEEDED") throw new ActionNotAppliedError(receipt.revertReason);
-    return receipt;
-  }
-};
-
-const receiptOnceGiven = async (
-  transactionHash: string,
-  askReceipt: (transactionHash: string) => Promise<ActionReceipt>,
-): Promise<ActionReceipt> => {
+export const settledOutcome = async (client: GameClient, transactionHash: string): Promise<ActionOutcome> => {
+  const answered = await client.waitForAction(transactionHash).catch(() => null);
+  if (answered) return answered;
   for (;;) {
-    const receipt = await askReceipt(transactionHash).catch(() => null);
+    const receipt = await waitForConfirmedActionReceipt(
+      client.setup.network.provider.provider,
+      client.shard.worldAddress,
+      transactionHash,
+    ).catch(() => null);
     if (receipt) return receipt;
     await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
   }
 };
 
-export const receiptOf = (client: GameClient) => (transactionHash: string) =>
-  waitForConfirmedActionReceipt(client.setup.network.provider.provider, client.shard.worldAddress, transactionHash);
-
-export const outcomeOrNoAnswer = (client: GameClient, transactionHash: string) =>
-  client.waitForAction(transactionHash).catch(() => {
-    throw new TransactionNoAnswerError(transactionHash);
-  });
-
-export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> => {
-  const transactionHash = sentTransactionHash(await sent);
-  const client = requireActiveGameClient();
-  const outcome = await untilAnswered(outcomeOrNoAnswer(client, transactionHash), receiptOf(client));
+export const appliedOrRefused = (outcome: ActionOutcome): ActionOutcome => {
   if (outcome.status !== "SUCCEEDED") throw new ActionNotAppliedError(outcome.revertReason);
-  return transactionHash;
+  return outcome;
 };
 
 /**

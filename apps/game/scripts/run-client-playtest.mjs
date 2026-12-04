@@ -62,6 +62,7 @@ import {
 import { restorePasskeys } from "./client-playtest/passkeys.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
+import { readUntil, watchFor } from "./client-playtest/wait.mjs";
 import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 
 /**
@@ -74,7 +75,7 @@ import { STAGING_ORIGIN } from "../src/config/app-address.ts";
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPTS_DIR, "../../..");
 const PROBE_PATH = join(SCRIPTS_DIR, "client-playtest/probe.js");
-const DEFAULTS = { port: 4173, iterations: 3, rendererModes: RENDERER_MODES, timeoutMs: 30_000, cpuThrottle: 1 };
+const DEFAULTS = { port: 4173, iterations: 3, rendererModes: RENDERER_MODES, timeoutMs: 30_000 };
 const POLL_INTERVAL_MS = 500;
 const LOAD_SAMPLE_MS = 5_000;
 const MEMORY_ARGS = ["--enable-precise-memory-info"];
@@ -171,7 +172,6 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     channel,
     clientAtOrigin,
     chainId: option("--chain-id", ""),
-    cpuThrottle: integer("--cpu-throttle", DEFAULTS.cpuThrottle, 1),
     deviceScale: positiveNumber("--device-scale", 1),
     gameId: Number(option("--game-id", "0")),
     gpu,
@@ -388,7 +388,7 @@ async function resolvePlaytestGame({ baseUrl, chainId, gameId, mode }) {
  * written with all it recorded, and its browser, DevTools connection and temporary profile are released.
  */
 async function playRun(context) {
-  const { cpuThrottle, game, iteration, owner, player, rendererMode, runDir, timeoutMs } = context;
+  const { game, iteration, owner, player, rendererMode, runDir, timeoutMs } = context;
   const label = `${player ? "player" : "spectator"}-${rendererMode}-${iteration}`;
   const { game: stepsGame, steps, answersStandingPrompts: answersPrompts = false } = STEP_SETS[context.stepSet];
   const record = {
@@ -446,7 +446,6 @@ async function playRun(context) {
         if (result.cancelled) throw result.cancelled;
       }
     };
-    if (cpuThrottle > 1) await devTools.send("Emulation.setCPUThrottlingRate", { rate: cpuThrottle });
     if (context.network) await emulateNetwork(devTools, context.network);
     record.rpcSends = await recordRpcSends(devTools);
     if (context.modelOverride) record.modelsServed = await serveModelOverrides(devTools, context.modelOverride);
@@ -598,7 +597,7 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     if (profiled) await startCpuProfile(devTools);
     attempt.played =
       (await step.play?.({ base, browser, captureResults, devTools, extraScreenshot, owner, send, sessionMs })) ?? {};
-    await owner.sleep(step.settleMs);
+    await watchFor(step.watchMs, { pause: owner.sleep });
     if (profiled) attempt.played.cpuProfile = await writeCpuProfile(devTools, `${base}.cpuprofile`);
     browser.screenshot(screenshot);
     await devTools.send("HeapProfiler.collectGarbage");
@@ -687,7 +686,6 @@ function writeRunEvidence({ browser, context, record }) {
     iteration: record.iteration,
     machine: {
       cpus: availableParallelism(),
-      cpuThrottle: context.cpuThrottle,
       gpu: context.gpu,
       drewOnIntegratedGpu: context.integratedGpu ? drewOn(renderer, context.integratedGpu.gpu) : null,
       network: context.network ?? null,
@@ -795,14 +793,13 @@ async function signInAsPlayer({
   return signIn;
 }
 
-async function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
-  const startedAt = Date.now();
-  let snapshot = browser.read(ENTRY_SNAPSHOT_EXPRESSION);
-  while (!hasBootFinished(snapshot, game) && Date.now() - startedAt < timeoutMs) {
-    await owner.sleep(POLL_INTERVAL_MS);
-    snapshot = browser.read(ENTRY_SNAPSHOT_EXPRESSION);
-  }
-  return snapshot;
+function waitForEntrySnapshot(browser, owner, timeoutMs, game) {
+  return readUntil(
+    () => browser.read(ENTRY_SNAPSHOT_EXPRESSION),
+    (snapshot) => hasBootFinished(snapshot, game),
+    timeoutMs,
+    { everyMs: POLL_INTERVAL_MS, pause: owner.sleep },
+  );
 }
 
 const hasBootFinished = (snapshot, game) =>

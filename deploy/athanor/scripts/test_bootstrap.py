@@ -37,7 +37,6 @@ class BootstrapTests(unittest.TestCase):
           configure_firewall() { echo firewall; }
           configure_time() { echo time; }
           mount_backup() { echo backup; }
-          install_slice() { echo slice; }
           create_workspace() { echo workspace; }
           install_tunnel() { echo tunnel; }
           docker() { echo "Docker version test"; }
@@ -45,8 +44,8 @@ class BootstrapTests(unittest.TestCase):
           main'''
         result = run_bootstrap(script, "operator")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.splitlines()[:7], [
-            "packages:operator", "firewall", "time", "backup", "slice", "workspace", "tunnel",
+        self.assertEqual(result.stdout.splitlines()[:6], [
+            "packages:operator", "firewall", "time", "backup", "workspace", "tunnel",
         ])
 
 

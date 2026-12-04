@@ -139,16 +139,6 @@ describe("summarizeArmyMovementLatency", () => {
     expect(pair?.recentDeltasMs.length).toBeLessThanOrEqual(10);
   });
 
-  it("publishes summary to globalThis", () => {
-    record(1, "move_requested", 10);
-    record(1, "movement_started", 110);
-
-    summarizeArmyMovementLatency();
-
-    const published = (globalThis as { __armyMovementLatencySummary?: unknown }).__armyMovementLatencySummary;
-    expect(published).toBeDefined();
-  });
-
   it("exposes the expected canonical phase pairs", () => {
     const pairs = ARMY_MOVEMENT_LATENCY_PHASE_PAIRS.map((p) => `${p.from}->${p.to}`);
 

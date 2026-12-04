@@ -4,6 +4,7 @@ import type { IdentityAuth } from "./auth";
 import { json } from "./http";
 import { readOperatorCredits, type OperatorCreditRecord } from "./operator-credits";
 import { readPaidPurchases, type PaidPurchase } from "./paid-purchases";
+import { signedInRealmsId } from "./session";
 
 type AccountPurchase = Omit<PaidPurchase, "owner">;
 
@@ -41,10 +42,8 @@ const readRedeemedCodes = async (db: D1Database, owner: string): Promise<Account
 
 export async function handleAccountHistory(request: Request, auth: IdentityAuth, db: D1Database): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-  const session = await auth.api.getSession({ headers: request.headers }).catch(() => undefined);
-  if (session === undefined) return json({ error: "authentication_unavailable" }, 503);
-  const owner = session?.user.realmsId;
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const history: AccountHistory = {
     purchases: await readPurchases(db, owner),
     credits: await readOperatorCredits(db, owner),

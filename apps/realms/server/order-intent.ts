@@ -3,6 +3,7 @@ import { Data, Effect } from "effect";
 
 import type { IdentityAuth } from "./auth";
 import { json, readBody } from "./http";
+import { signedInRealmsId } from "./session";
 
 const BODY_BYTES = 256;
 
@@ -28,12 +29,8 @@ function serveOrderIntent(
   seasonStart: () => Promise<number | null>,
 ) {
   return Effect.gen(function* () {
-    const session = yield* Effect.tryPromise({
-      try: () => auth.api.getSession({ headers: request.headers }),
-      catch: () => new OrderIntentError({ code: "authentication_unavailable", status: 503 }),
-    });
-    if (!session?.user.realmsId) return json({ error: "unauthorized" }, 401);
-    const owner = session.user.realmsId;
+    const owner = yield* Effect.promise(() => signedInRealmsId(request, auth));
+    if (typeof owner !== "string") return owner;
     if (request.method === "GET") return json(yield* readIntent(db, owner));
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json")

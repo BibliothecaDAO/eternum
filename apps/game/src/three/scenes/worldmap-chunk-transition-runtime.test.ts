@@ -13,10 +13,8 @@ describe("runWorldmapChunkTransition", () => {
     const transitionPromise = new Promise<boolean>((resolve) => {
       resolveTransition = resolve;
     });
-    const onFinally = vi.fn();
 
     const runPromise = runWorldmapChunkTransition({
-      onFinally,
       state,
       transitionPromise,
     });
@@ -28,7 +26,6 @@ describe("runWorldmapChunkTransition", () => {
     resolveTransition(true);
 
     await expect(runPromise).resolves.toBe(true);
-    expect(onFinally).toHaveBeenCalledTimes(1);
     expect(state.isTransitioning).toBe(false);
     expect(state.activePromise).toBeNull();
   });
@@ -55,11 +52,9 @@ describe("runWorldmapChunkTransition", () => {
       // Never resolves during the test.
       const transitionPromise = new Promise<boolean>(() => {});
       const onHardTimeout = vi.fn(() => false);
-      const onFinally = vi.fn();
 
       const runPromise = runWorldmapChunkTransition({
         hardTimeoutMs: 1_000,
-        onFinally,
         onHardTimeout,
         state,
         transitionPromise,
@@ -78,7 +73,6 @@ describe("runWorldmapChunkTransition", () => {
 
       await expect(runPromise).resolves.toBe(false);
       expect(onHardTimeout).toHaveBeenCalledWith({ timeoutMs: 1_000 });
-      expect(onFinally).toHaveBeenCalledTimes(1);
       expect(state.isTransitioning).toBe(false);
       expect(state.activePromise).toBeNull();
     } finally {

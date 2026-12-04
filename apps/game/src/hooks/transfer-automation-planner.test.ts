@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { ResourcesIds, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { ResourcesIds, RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@bibliothecadao/eternum", () => {
@@ -120,7 +120,7 @@ describe("assessDonkeyCapacity", () => {
 
 describe("toRawUnits", () => {
   it("scales by RESOURCE_PRECISION and floors", () => {
-    expect(toRawUnits(1)).toBe(BigInt(RESOURCE_PRECISION));
+    expect(toRawUnits(1)).toBe(RESOURCE_PRECISION_BIGINT);
     expect(toRawUnits(2.5)).toBe(BigInt(Math.floor(2.5 * RESOURCE_PRECISION)));
   });
 
@@ -137,7 +137,7 @@ describe("buildSendResourcesArgs", () => {
     ]);
     expect(args).toEqual([
       ResourcesIds.Wood,
-      BigInt(RESOURCE_PRECISION),
+      RESOURCE_PRECISION_BIGINT,
       ResourcesIds.Coal,
       BigInt(2 * RESOURCE_PRECISION),
     ]);

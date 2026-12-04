@@ -24,7 +24,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { ActionPaths, ActionType, setBlockTimestampSource, setEntityNameLocalStorage } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
-import { REVERT_WORDS, siteName } from "@bibliothecadao/types";
+import { REVERT_WORDS, siteName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import type { ComponentProps } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { letGoOfClearedSite, letGoOfLostSelection } from "@/three/scenes/worldmap-lost-selection";
@@ -54,7 +54,7 @@ afterEach(() => {
   useUIStore.getState().updateEntityActionActionPaths(new Map());
 });
 
-const whole = (troops: number) => String(BigInt(troops) * 1_000_000_000n);
+const whole = (troops: number) => String(BigInt(troops) * RESOURCE_PRECISION_BIGINT);
 let battles = 0;
 /** The battle an attack fought, reaching the client with the action's facts: both sides before and after. */
 const battleArrives = (army: [number, number], guard: [number, number], defenderId: number = SITE) =>

@@ -16,7 +16,6 @@ import {
 import { vec4 } from "three/tsl";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import { beginModelPreparation } from "./model-preparation";
-import { incrementWorldmapRenderCounter, recordWorldmapRenderDuration } from "./perf/worldmap-render-diagnostics";
 
 export type PipelineCompiler = ((object: Object3D, targetScene: Scene) => Promise<void>) & {
   blocksFrames?: () => boolean;
@@ -55,7 +54,6 @@ export function createPipelineCompiler(input: {
       }
       return;
     }
-    const startedAt = performance.now();
     const endPreparation = beginModelPreparation();
     try {
       const camera = input.getCamera();
@@ -67,9 +65,7 @@ export function createPipelineCompiler(input: {
           await compileShadowPasses(renderer, object, targetScene);
         });
       });
-      incrementWorldmapRenderCounter("pipelinePrecompiles");
     } finally {
-      recordWorldmapRenderDuration("pipelineCompileMs", performance.now() - startedAt);
       endPreparation();
     }
   };

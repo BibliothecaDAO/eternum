@@ -62,14 +62,10 @@ jobs:
         run: bun test ./.github/scripts/workflow-credentials.test.ts
 
       - name: Check committed env files name no third-party RPC
-        run: |
-          node --test scripts/check-committed-env-rpc.test.mjs
-          node scripts/check-committed-env-rpc.mjs
+        run: pnpm check:committed-env-rpc
 
       - name: Check every package's test script runs once
-        run: |
-          node --test scripts/check-test-scripts-run-once.test.mjs
-          node scripts/check-test-scripts-run-once.mjs
+        run: pnpm check:test-scripts
 
       - name: Check Worker code asks fetch for no option the Workers runtime refuses
         run: pnpm check:worker-fetch

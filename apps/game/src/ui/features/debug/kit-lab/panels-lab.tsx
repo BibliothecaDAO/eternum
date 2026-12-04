@@ -19,10 +19,10 @@ import {
   BiomeTypeToId,
   BUILDINGS_CENTER,
   BuildingType,
-  RESOURCE_PRECISION,
   ResourcesIds,
   StructureType,
   TileOccupier,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -138,7 +138,7 @@ const installGuardedRealm = (store: NativeFactStore) => {
         slot: 0,
         troops: {
           ...ROW_SET.expected.value.troops,
-          count: String(1_000n * BigInt(RESOURCE_PRECISION)),
+          count: String(1_000n * RESOURCE_PRECISION_BIGINT),
           stamina: { Inline: { amount: "100", settled_at: "350000", remainder: "0" } },
         },
         destroyed_tick: 0,
@@ -154,7 +154,7 @@ const installGuardedRealm = (store: NativeFactStore) => {
           game_id: 1,
           entity_id: 7,
           resource_type: resource,
-          balance: String(BigInt(1_000 + 500 * index) * BigInt(RESOURCE_PRECISION)),
+          balance: String(BigInt(1_000 + 500 * index) * RESOURCE_PRECISION_BIGINT),
         },
       })),
   ] as never);
@@ -166,7 +166,7 @@ const installRift = (store: NativeFactStore) => {
   const held = (resource: ResourcesIds, amount: bigint, key: string) => ({
     model: "ResourceBalance",
     key,
-    value: { game_id: 1, entity_id: 7, resource_type: resource, balance: String(amount * BigInt(RESOURCE_PRECISION)) },
+    value: { game_id: 1, entity_id: 7, resource_type: resource, balance: String(amount * RESOURCE_PRECISION_BIGINT) },
   });
   store.applyFacts([
     {

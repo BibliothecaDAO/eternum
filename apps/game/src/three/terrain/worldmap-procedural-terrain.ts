@@ -8,12 +8,7 @@ import type { Group, Scene } from "three";
 import type { PipelineCompiler } from "../pipeline-compiler";
 
 import { scheduleFrameBudgetWork, type FrameBudgetWorkScheduler } from "../frame-budget-work-queue";
-import {
-  ProceduralTerrain,
-  type TerrainPresentationDiagnostics,
-  type TerrainQuality,
-  type TerrainUploadMetrics,
-} from "./procedural-terrain";
+import { ProceduralTerrain, type TerrainPresentationDiagnostics, type TerrainQuality } from "./procedural-terrain";
 import { worldOrigin } from "../world-origin";
 import { hexCellKey } from "./hex-cell-key";
 import type { TerrainFogMask } from "./terrain-fog-mask";
@@ -34,6 +29,7 @@ import type { TerrainPropLod } from "./terrain-prop-catalog";
 import { TERRAIN_PROP_POOL_PAGE_SLOTS } from "./terrain-prop-pools";
 import type { TerrainFogFieldStats } from "./terrain-fog-field";
 import type { TerrainMovementInteraction } from "./terrain-movement-effects";
+import { chunkKeyOf } from "../utils/chunk-geometry";
 
 interface WorldmapProceduralCell {
   surfacePresentation?: EtherealSurface;
@@ -310,10 +306,6 @@ export class WorldmapProceduralTerrain {
     this.terrain.groundLights.setStrength(strength);
   }
 
-  setPropsVisible(visible: boolean): void {
-    this.terrain.setPropsVisible(visible);
-  }
-
   setPropLod(lod: TerrainPropLod): void {
     this.terrain.setPropLod(lod);
   }
@@ -352,10 +344,6 @@ export class WorldmapProceduralTerrain {
 
   sampleHeight(worldX: number, worldZ: number): number {
     return this.terrain.sampleHeight(worldX, worldZ);
-  }
-
-  getUploadMetrics(): TerrainUploadMetrics {
-    return this.terrain.getUploadMetrics();
   }
 
   getEtherealPresentation() {
@@ -1013,7 +1001,7 @@ function resolvePageCells(
   const key = hexCellKey(startCol, startRow);
   let page = pagesByKey.get(key);
   if (!page) {
-    page = { cells: [], pageKey: `${startRow},${startCol}`, startCol, startRow };
+    page = { cells: [], pageKey: chunkKeyOf(startRow, startCol), startCol, startRow };
     pagesByKey.set(key, page);
   }
   return page;

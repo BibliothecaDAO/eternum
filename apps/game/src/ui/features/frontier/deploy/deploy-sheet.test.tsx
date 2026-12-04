@@ -1,7 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { REVERT_WORDS } from "@bibliothecadao/types";
+import { REVERT_WORDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import {
   COMBAT_MARK_WORDS,
   DEPLOY_WORDS,
@@ -54,7 +54,7 @@ import {
   spawnRing,
 } from "@bibliothecadao/eternum";
 import { nativeRuleConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
-import { Direction, RESOURCE_PRECISION, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
+import { Direction, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
 import { frontierDay } from "./deploy-fixture";
 import { DeploySheet } from "./deploy-sheet";
 import { troopFigures, troopTraits } from "./troop-figures";
@@ -454,7 +454,7 @@ describe("the Deploy sheet", () => {
       {
         model: "ResourceBalance",
         key: "0xc",
-        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(108n * 1_000_000_000n) },
+        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(108n * RESOURCE_PRECISION_BIGINT) },
       },
     ] as never);
     const { host, root } = render(store, row);
@@ -507,7 +507,7 @@ describe("the Deploy sheet", () => {
       {
         model: "ResourceBalance",
         key: "0xc",
-        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(18n * BigInt(RESOURCE_PRECISION)) },
+        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(18n * RESOURCE_PRECISION_BIGINT) },
       },
       {
         model: "ResourceProduction",
@@ -519,7 +519,7 @@ describe("the Deploy sheet", () => {
           entity_id: 7,
           resource_type: 35,
           building_count: 1,
-          production_rate: String((720n * BigInt(RESOURCE_PRECISION)) / 3_600n),
+          production_rate: String((720n * RESOURCE_PRECISION_BIGINT) / 3_600n),
           output_amount_left: String((1n << 128n) - 1n),
           last_settled_at: 3,
         },
@@ -554,7 +554,7 @@ describe("the Deploy sheet", () => {
       {
         model: "ResourceBalance",
         key: "0xc",
-        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(BigInt(RESOURCE_PRECISION)) },
+        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(RESOURCE_PRECISION_BIGINT) },
       },
     ] as never);
     const onClose = vi.fn();
@@ -667,7 +667,7 @@ describe("the Deploy sheet", () => {
           entity_id: 7,
           resource_type: resource,
           building_count: 1,
-          production_rate: String((360n * BigInt(RESOURCE_PRECISION)) / 3_600n),
+          production_rate: String((360n * RESOURCE_PRECISION_BIGINT) / 3_600n),
           output_amount_left: String((1n << 128n) - 1n),
           last_settled_at: 3,
         },

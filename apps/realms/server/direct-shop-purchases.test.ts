@@ -547,6 +547,7 @@ it("delivers pending direct fulfillments on the minute settlement loop", async (
     {
       db,
       access: async () => true,
+      readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
       readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
       payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
       now: () => NOW,
@@ -778,6 +779,51 @@ it("stops retrying and queues unfulfilled_refused refunds on permanent 409/400 r
     lordsWorld,
   );
   expect(pending.status).toBe(202);
+});
+
+it("keeps a paid credit pending when the relay answers 409 or 400 with a code it does not list as a refusal", async () => {
+  const { db, lordsWorld, receipts } = await setup();
+  const answers = [
+    Response.json({ error: "relay_refusal_added_later" }, { status: 409 }),
+    new Response("not json", { status: 400 }),
+  ];
+  let calls = 0;
+  lordsWorld.creditFragments = async () => answers[calls++ % answers.length]!.clone();
+
+  for (const txHash of ["0x921", "0x922"]) {
+    const quoted = (await (
+      await handleFragmentPrice(
+        new Request("https://realms.test/api/shop/fragments?chain=0x1&game=7&fragments=500"),
+        signedIn(OWNER),
+        {
+          db,
+          access: async () => true,
+          readEntitlements: lordsWorld.readEntitlements,
+          readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
+          payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
+          now: () => NOW,
+        },
+      )
+    ).json()) as { quote: { id: string; lordsWei: string } };
+    receipts.set(txHash, payingLords(BigInt(quoted.quote.lordsWei)));
+    const paid = await handleFragmentPay(
+      new Request("https://realms.test/api/shop/fragments/pay", {
+        method: "POST",
+        body: JSON.stringify({ quoteId: quoted.quote.id, transactionHash: txHash }),
+      }),
+      signedIn(OWNER),
+      lordsWorld,
+    );
+    expect(paid.status).toBe(202);
+  }
+
+  await settleFragmentPayments(lordsWorld);
+  const refunds = (await (await handleShopRefunds(db)).json()) as { refunds: unknown[] };
+  expect(refunds.refunds).toEqual([]);
+  expect(
+    (await db.prepare(`SELECT COUNT(*) AS "pending" FROM "fragment_credits" WHERE "status" = 'pending'`).first())
+      ?.pending,
+  ).toBe(2);
 });
 
 it("lets a player repurchase a once-only Welcome Pack after a pending Stripe payment is fully refunded", async () => {

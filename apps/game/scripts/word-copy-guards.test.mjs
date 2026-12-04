@@ -5,8 +5,9 @@ import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
 import { copiesAPhrase, readPlayerPhrases, SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
-import { wordAt } from "./words-table.mjs";
+import { wordAt, wordTemplateAt } from "./words-table.mjs";
 import {
+  ASPECT_STEP_WORDS,
   CLOSE,
   COSMETICS_WORDS,
   DAY_BANNER_WORDS,
@@ -59,6 +60,8 @@ describe("the player phrases the guard reads", () => {
     expect([...phrases.whole]).toEqual(["A lantern waits by the gate", "Barracks"]);
     expect(copiesAPhrase(phrases, "Rain falls at 50% across the far hills")).toBe(true);
     expect(copiesAPhrase(phrases, "Rain falls on the hills")).toBe(false);
+    const mostlyFilledIn = "Rain falls at the gate while the army waits for its orders, then 50% across the far hills";
+    expect(copiesAPhrase(phrases, mostlyFilledIn)).toBe(false);
     expect(() => readPlayerPhrases(['export const W = { tiny: "Close" };'])).toThrow("No player phrases");
   });
 });
@@ -70,6 +73,7 @@ describe("the guard", () => {
     expect(await hits(TEST, `await press(ui, ${quoted(WALLET_WORDS.createWallet)});`)).toBe(1);
     expect(await hits(TEST, `it.each([["wallet", ${quoted(WALLET_WORDS.createWallet)}]])("%s", () => {});`)).toBe(1);
     expect(await hits(STEPS, `const LOST = ${quoted(FIGHT_WORDS.armyLost)};`)).toBe(1);
+    expect(await hits(STEPS, `const WORDS = { lost: ${quoted(FIGHT_WORDS.armyLost)} };`)).toBe(1);
     expect(await hits(TEST, "expect(line).toEqual(expect.any(String));")).toBe(1);
   });
 
@@ -121,5 +125,11 @@ describe("a playtest step's word", () => {
     expect(wordAt("HOME_STEP_WORDS.found")).toBe(HOME_STEP_WORDS.found);
     expect(wordAt("COSMETICS_WORDS.yours")).toBe(COSMETICS_WORDS.yours);
     expect(() => wordAt("FIGHT_WORDS.noSuchWord")).toThrow("No written phrase at FIGHT_WORDS.noSuchWord");
+    expect(wordTemplateAt("ASPECT_STEP_WORDS.invitedTo", ["Linden", "Luminary"])).toBe(
+      ASPECT_STEP_WORDS.invitedTo("Linden", "Luminary"),
+    );
+    expect(wordTemplateAt("ASPECT_STEP_WORDS.invitedTo", ["Luminary"])).toBe(
+      ASPECT_STEP_WORDS.invitedTo(null, "Luminary"),
+    );
   });
 });

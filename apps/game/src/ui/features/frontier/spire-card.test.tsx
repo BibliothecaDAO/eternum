@@ -38,7 +38,7 @@ import {
   armyRealmSpire,
   setBlockTimestampSource,
 } from "@bibliothecadao/eternum";
-import { aspectName, layerName, REVERT_WORDS, StructureType } from "@bibliothecadao/types";
+import { aspectName, layerName, REVERT_WORDS, StructureType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useArmyPanelOpens } from "./army/army-opens";
 import { useArmySpireStatus } from "./spire-card";
@@ -209,7 +209,7 @@ describe("a realm's spire, from the player's path", () => {
           game_id: 1,
           entity_id: 711,
           category: StructureType.Camp,
-          initial_guard_count: 1_600n * 1_000_000_000n,
+          initial_guard_count: 1_600n * RESOURCE_PRECISION_BIGINT,
           alt: false,
           ...tile,
           clear: { explorer_id: BigInt(ARMY), home_id: 7n, reward: null },

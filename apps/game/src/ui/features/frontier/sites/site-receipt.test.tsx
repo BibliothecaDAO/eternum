@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
-import { TileOccupier } from "@bibliothecadao/types";
+import { TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { campBeside, reloadSiteFacts, SITE, SITE_TILE } from "./site-fixture";
 import { readClearedSite, SiteReceipt } from "./site-receipt";
 
@@ -34,7 +34,7 @@ it.each([0n, 1n, 10_000_000_000n, 550_000_000_000n])(
     clear(store, amount);
     const receipt = readClearedSite(store, 1, SITE_TILE)!;
     const markup = renderToStaticMarkup(<SiteReceipt selected={receipt} />);
-    expect(markup).toContain(`<strong>${amount === 1n ? "&lt;1" : amount / 1_000_000_000n}</strong>`);
+    expect(markup).toContain(`<strong>${amount === 1n ? "&lt;1" : amount / RESOURCE_PRECISION_BIGINT}</strong>`);
     expect(markup).toContain("Labor");
     expect(receipt.site.clear?.reward?.amount).toBe(amount);
   },

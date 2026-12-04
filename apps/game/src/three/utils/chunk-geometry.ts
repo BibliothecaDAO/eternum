@@ -10,6 +10,26 @@ interface ChunkBounds {
   maxRow: number;
 }
 
+interface ChunkOrigin {
+  startRow: number;
+  startCol: number;
+}
+
+export const chunkKeyOf = (startRow: number, startCol: number): `${number},${number}` => `${startRow},${startCol}`;
+
+export function readChunkKey(chunkKey: string): ChunkOrigin | null {
+  const tokens = chunkKey.split(",").map((token) => token.trim());
+  if (tokens.length !== 2 || tokens.some((token) => token.length === 0)) return null;
+  const [startRow, startCol] = tokens.map(Number);
+  return Number.isFinite(startRow) && Number.isFinite(startCol) ? { startRow, startCol } : null;
+}
+
+export function parseChunkKey(chunkKey: string): ChunkOrigin {
+  const origin = readChunkKey(chunkKey);
+  if (!origin) throw new Error(`Invalid chunk key: ${chunkKey}`);
+  return origin;
+}
+
 /**
  * Compute the center of a chunk given its start row/col and chunk stride.
  * Uses the same rounding strategy everywhere to keep managers in sync.
@@ -80,7 +100,7 @@ export function getChunkKeysContainingHexInRenderBoundsAnalytically(input: Analy
 
   for (let rowStep = startRowMinStep; rowStep <= startRowMaxStep; rowStep++) {
     for (let colStep = startColMinStep; colStep <= startColMaxStep; colStep++) {
-      const chunkKey = `${rowStep * input.chunkSize},${colStep * input.chunkSize}`;
+      const chunkKey = chunkKeyOf(rowStep * input.chunkSize, colStep * input.chunkSize);
       if (input.hasChunkKey(chunkKey)) {
         matches.push(chunkKey);
       }

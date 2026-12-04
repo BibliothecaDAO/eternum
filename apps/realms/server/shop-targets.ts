@@ -137,12 +137,11 @@ export async function directTargetConflict(
     now: number;
     includeInFlight: boolean;
     excludeReceipt?: string | undefined;
-    readEntitlements?: ReadShopEntitlements | undefined;
+    readEntitlements: ReadShopEntitlements;
   },
 ): Promise<DirectTargetConflict | null> {
   if (input.gift || !isOnceOnlyDirectTarget(input.targetKind, input.packId)) return null;
   const code: DirectTargetConflict = input.targetKind === "seal" ? "seal_already_held" : "pack_already_claimed";
-  if (!input.readEntitlements) throw new Error("shop_entitlements_reader_required");
 
   const entitlements = await input.readEntitlements(input.owner, input.game);
   if (input.targetKind === "seal" && entitlements.sealHeld) return code;

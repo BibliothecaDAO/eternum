@@ -46,6 +46,7 @@ import {
   type ReadShopEntitlements,
   type ShardGame,
 } from "./shop-game";
+import { signedInRealmsId } from "./session";
 
 const BODY_BYTES = 256;
 const OPERATOR_BODY_BYTES = 1024;
@@ -185,12 +186,8 @@ export function handleSealCode(
 function serveSealCode(request: Request, auth: IdentityAuth, world: SealCodeWorld, claimInvite: ClaimInvite) {
   return Effect.gen(function* () {
     const { db } = world;
-    const session = yield* Effect.tryPromise({
-      try: () => auth.api.getSession({ headers: request.headers }),
-      catch: () => new SealCodeError({ code: "authentication_unavailable", status: 503 }),
-    });
-    if (!session?.user.realmsId) return json({ error: "unauthorized" }, 401);
-    const owner = session.user.realmsId;
+    const owner = yield* Effect.promise(() => signedInRealmsId(request, auth));
+    if (typeof owner !== "string") return owner;
     if (request.method === "GET") return json(yield* sealCodeOf(world, owner));
     if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
     if (!(yield* sealStorage(() => world.allowsAttempt(owner)))) return json({ error: "too_many_attempts" }, 429);
@@ -796,14 +793,8 @@ export async function handleGiftedSealCodes(
   world: GiftSealWorld,
 ): Promise<Response> {
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
-  let session: Awaited<ReturnType<IdentityAuth["api"]["getSession"]>>;
-  try {
-    session = await auth.api.getSession({ headers: request.headers });
-  } catch {
-    return json({ error: "authentication_unavailable" }, 503);
-  }
-  const owner = session?.user.realmsId;
-  if (!owner) return json({ error: "unauthorized" }, 401);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
   const requested = readRequestedGiftGame(new URL(request.url));
   if (requested === "invalid") return json({ error: "invalid_game" }, 400);
   try {

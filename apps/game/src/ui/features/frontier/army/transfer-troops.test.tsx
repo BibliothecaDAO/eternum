@@ -1,7 +1,7 @@
 import { pressFocusedEnter } from "../transfer-keyboard-fixture";
 import { ActionNotAppliedError } from "@/sync/action-outcome";
 import { toast } from "@/ui/features/event-feed/notify";
-import { ActionRefusedError } from "@bibliothecadao/types";
+import { ActionRefusedError, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -28,7 +28,6 @@ import { relicName } from "../relics/relic-catalog";
 import { transferArmies, transferTrainedArmies } from "./transfer-fixture";
 import { TransferTroopsSheet, useSelectedTransfer } from "./transfer-troops";
 
-const PRECISION = 1_000_000_000n;
 /** The fixture's army (explorer 201, 1,498 knights) stands at (41, 12); its realm's second army stands beside it. */
 const PICKED = { col: 41, row: 12 };
 const TAPPED = getNeighborHexes(PICKED.col, PICKED.row)[0]!;
@@ -61,7 +60,7 @@ const twoArmies = ({ tier = "T1" }: { tier?: string } = {}) => {
     {
       model: "ExplorerTroops",
       key: "0x74",
-      value: wire({ ...first, troops: { ...first.troops, count: 1498n * PRECISION } }),
+      value: wire({ ...first, troops: { ...first.troops, count: 1498n * RESOURCE_PRECISION_BIGINT } }),
     },
     {
       model: "ExplorerTroops",
@@ -69,7 +68,7 @@ const twoArmies = ({ tier = "T1" }: { tier?: string } = {}) => {
       value: wire({
         ...first,
         explorer_id: 202,
-        troops: { ...first.troops, stamina: { Slot: 1 }, tier, count: 300n * PRECISION },
+        troops: { ...first.troops, stamina: { Slot: 1 }, tier, count: 300n * RESOURCE_PRECISION_BIGINT },
       }),
     },
     {
@@ -227,7 +226,7 @@ it("confirms the loss of stronger Logistics in a 500 into 1,500 merge", async ()
     expect.objectContaining({
       from_explorer_id: 201,
       to_explorer_id: 202,
-      count: 500 * Number(PRECISION),
+      count: 500 * Number(RESOURCE_PRECISION_BIGINT),
     }),
   );
   expect(close).toHaveBeenCalledOnce();
@@ -253,7 +252,7 @@ it("merges into the more trained army in one click when the map reverses the pai
     expect.objectContaining({
       from_explorer_id: 202,
       to_explorer_id: 201,
-      count: 1500 * Number(PRECISION),
+      count: 1500 * Number(RESOURCE_PRECISION_BIGINT),
     }),
   );
 });
@@ -266,8 +265,9 @@ it("opens at all the tapped army can take, and sends the amount the player slide
       model: "ExplorerTroops",
       key: "0x74",
       value: JSON.parse(
-        JSON.stringify({ ...first, troops: { ...first.troops, count: 2998n * PRECISION } }, (_, field) =>
-          typeof field === "bigint" ? field.toString() : field,
+        JSON.stringify(
+          { ...first, troops: { ...first.troops, count: 2998n * RESOURCE_PRECISION_BIGINT } },
+          (_, field) => (typeof field === "bigint" ? field.toString() : field),
         ),
       ),
     },
@@ -293,7 +293,7 @@ it("opens at all the tapped army can take, and sends the amount the player slide
       from_explorer_id: 201,
       to_explorer_id: 202,
       to_explorer_direction: getDirectionBetweenAdjacentHexes(PICKED, TAPPED),
-      count: Number(599n * PRECISION),
+      count: Number(599n * RESOURCE_PRECISION_BIGINT),
     }),
   );
   expect(close).toHaveBeenCalledOnce();
@@ -308,8 +308,9 @@ it("sends the way the map chose: picking the other army sends from it, and all e
       model: "ExplorerTroops",
       key: "0x74",
       value: JSON.parse(
-        JSON.stringify({ ...first, troops: { ...first.troops, count: 200n * PRECISION } }, (_, field) =>
-          typeof field === "bigint" ? field.toString() : field,
+        JSON.stringify(
+          { ...first, troops: { ...first.troops, count: 200n * RESOURCE_PRECISION_BIGINT } },
+          (_, field) => (typeof field === "bigint" ? field.toString() : field),
         ),
       ),
     },
@@ -329,7 +330,7 @@ it("sends the way the map chose: picking the other army sends from it, and all e
       from_explorer_id: 202,
       to_explorer_id: 201,
       to_explorer_direction: getDirectionBetweenAdjacentHexes(TAPPED, PICKED),
-      count: Number(300n * PRECISION),
+      count: Number(300n * RESOURCE_PRECISION_BIGINT),
     }),
   );
 });
@@ -370,12 +371,12 @@ it("lowers the amount when troops change while the sheet is open, and sends only
       {
         model: "ExplorerTroops",
         key: "0x74",
-        value: wire({ ...now(201), troops: { ...now(201).troops, count: 100n * PRECISION } }),
+        value: wire({ ...now(201), troops: { ...now(201).troops, count: 100n * RESOURCE_PRECISION_BIGINT } }),
       },
       {
         model: "ExplorerTroops",
         key: "0x92",
-        value: wire({ ...now(202), troops: { ...now(202).troops, count: 100n * PRECISION } }),
+        value: wire({ ...now(202), troops: { ...now(202).troops, count: 100n * RESOURCE_PRECISION_BIGINT } }),
       },
     ] as never),
   );
@@ -390,7 +391,11 @@ it("lowers the amount when troops change while the sheet is open, and sends only
   if (confirmButton()) await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
   expect(swap).toHaveBeenCalledWith(
-    expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: Number(100n * PRECISION) }),
+    expect.objectContaining({
+      from_explorer_id: 201,
+      to_explorer_id: 202,
+      count: Number(100n * RESOURCE_PRECISION_BIGINT),
+    }),
   );
 });
 
@@ -403,7 +408,7 @@ it("tells two armies of the same troops apart by their slot", () => {
     {
       model: "ExplorerTroops",
       key: "0x74",
-      value: wire({ ...now(201), troops: { ...now(201).troops, count: 300n * PRECISION } }),
+      value: wire({ ...now(201), troops: { ...now(201).troops, count: 300n * RESOURCE_PRECISION_BIGINT } }),
     },
   ] as never);
   render(store);
@@ -425,7 +430,11 @@ it.each([2, 3, 4])(
     expect(confirmButton()).toBeDefined();
     await act(async () => confirmButton()!.click());
     expect(swap).toHaveBeenCalledWith(
-      expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: 600 * Number(PRECISION) }),
+      expect.objectContaining({
+        from_explorer_id: 201,
+        to_explorer_id: 202,
+        count: 600 * Number(RESOURCE_PRECISION_BIGINT),
+      }),
     );
   },
 );
@@ -459,7 +468,7 @@ it("keeps partial transfers free of a merge's losses", async () => {
     ["500 Knights", "550"],
   ]);
   await act(async () => button("Move 50 to 500 Knights")!.click());
-  expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 50 * Number(PRECISION) }));
+  expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 50 * Number(RESOURCE_PRECISION_BIGINT) }));
 });
 
 it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
@@ -482,7 +491,7 @@ it.each(["progress", "troops", "stamina", "position", "removed", "day"])(
           ...store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }),
           troops: {
             ...store.require("ExplorerTroops", { game_id: 1, explorer_id: 202 }).troops,
-            count: 400n * PRECISION,
+            count: 400n * RESOURCE_PRECISION_BIGINT,
           },
         }),
       },
@@ -546,7 +555,7 @@ it("asks before dissolving an army with a whole upgrade more progression, then s
     expect.objectContaining({
       from_explorer_id: 201,
       to_explorer_id: 202,
-      count: 600 * Number(PRECISION),
+      count: 600 * Number(RESOURCE_PRECISION_BIGINT),
     }),
   );
   expect(close).toHaveBeenCalledOnce();
@@ -569,7 +578,7 @@ it("clears confirmation when the amount changes, and lets the stronger army surv
     expect.objectContaining({
       from_explorer_id: 202,
       to_explorer_id: 201,
-      count: 500 * Number(PRECISION),
+      count: 500 * Number(RESOURCE_PRECISION_BIGINT),
     }),
   );
 });
@@ -656,7 +665,7 @@ it("labels the amount's two ends, none and all the picked army holds, each takin
   expect(amount()).toBe("600");
   await act(async () => button("Merge into 500 Knights")!.click());
   await act(async () => confirmButton()!.click());
-  expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 600 * Number(PRECISION) }));
+  expect(swap).toHaveBeenCalledWith(expect.objectContaining({ count: 600 * Number(RESOURCE_PRECISION_BIGINT) }));
 });
 
 it("confirms loss of held Oaths even with equal capacity", async () => {
@@ -681,7 +690,11 @@ it("confirms loss of held Oaths even with equal capacity", async () => {
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
   expect(swap).toHaveBeenCalledWith(
-    expect.objectContaining({ from_explorer_id: 201, to_explorer_id: 202, count: 600 * Number(PRECISION) }),
+    expect.objectContaining({
+      from_explorer_id: 201,
+      to_explorer_id: 202,
+      count: 600 * Number(RESOURCE_PRECISION_BIGINT),
+    }),
   );
 });
 
@@ -725,8 +738,9 @@ it.each(["press", "receipt"])("explains a field tick taking 100 after 1,150 of 1
         model: "ExplorerTroops",
         key: "0x74",
         value: JSON.parse(
-          JSON.stringify({ ...before, troops: { ...before.troops, count: BigInt(troops) * PRECISION } }, (_, part) =>
-            typeof part === "bigint" ? part.toString() : part,
+          JSON.stringify(
+            { ...before, troops: { ...before.troops, count: BigInt(troops) * RESOURCE_PRECISION_BIGINT } },
+            (_, part) => (typeof part === "bigint" ? part.toString() : part),
           ),
         ),
       },
@@ -773,8 +787,9 @@ it("explains the receiving army's cap when Max cannot send the whole source", ()
       model: "ExplorerTroops",
       key: "0x92",
       value: JSON.parse(
-        JSON.stringify({ ...tapped, troops: { ...tapped.troops, count: 2800n * PRECISION } }, (_, value) =>
-          typeof value === "bigint" ? value.toString() : value,
+        JSON.stringify(
+          { ...tapped, troops: { ...tapped.troops, count: 2800n * RESOURCE_PRECISION_BIGINT } },
+          (_, value) => (typeof value === "bigint" ? value.toString() : value),
         ),
       ),
     },
@@ -811,7 +826,7 @@ it("names the carried relic that ends on a whole merge and omits it for a partia
   await act(async () => confirmButton()!.click());
   expect(swap).toHaveBeenCalledOnce();
   expect(swap).toHaveBeenCalledWith(
-    expect.objectContaining({ count: 600 * Number(PRECISION), expected_source_ends: true }),
+    expect.objectContaining({ count: 600 * Number(RESOURCE_PRECISION_BIGINT), expected_source_ends: true }),
   );
 });
 

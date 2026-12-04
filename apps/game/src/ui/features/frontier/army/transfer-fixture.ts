@@ -1,5 +1,5 @@
 import { nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
-import { getNeighborHexes } from "@bibliothecadao/types";
+import { getNeighborHexes, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { campBeside } from "../sites/site-fixture";
 
 const TRANSFER_PICKED = { col: 41, row: 12 };
@@ -16,7 +16,11 @@ export const transferArmies = (pickedLogistics = 1, tappedLogistics = 0) => {
         value: {
           ...first,
           explorer_id: id,
-          troops: { ...first.troops, count: BigInt(slot === 0 ? 600 : 500) * 1_000_000_000n, stamina: { Slot: slot } },
+          troops: {
+            ...first.troops,
+            count: BigInt(slot === 0 ? 600 : 500) * RESOURCE_PRECISION_BIGINT,
+            stamina: { Slot: slot },
+          },
         },
       },
       {
@@ -83,7 +87,7 @@ export const transferTrainedArmies = () => {
             ...army,
             troops: {
               ...army.troops,
-              count: BigInt(index === 0 ? 500 : 1500) * 1_000_000_000n,
+              count: BigInt(index === 0 ? 500 : 1500) * RESOURCE_PRECISION_BIGINT,
               stamina: { Slot: slot },
             },
           },

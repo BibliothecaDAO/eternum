@@ -1,12 +1,13 @@
 import { GAME_TASKS } from "./game-tasks.mjs";
-import { sleep, waitFor } from "./proof-wait.mjs";
+import { MAP_CAMERA, PAGE_AT_REST, sameCameraHex, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { readUntil, readUntilStill } from "./client-playtest/wait.mjs";
 
 /** The sizes a task runs at: a desktop, a phone upright, and the same phone on its side (the compact HUD's two lanes). */
 const VIEWPORTS = { desktop: [1440, 900], wide: [1920, 1080], phone: [390, 844], landscape: [844, 390] };
 const MAP_READY = `document.documentElement.dataset.bootState === "app-ready" && document.querySelector("canvas") !== null`;
 const READY_TIMEOUT_MS = 60_000;
 const STEP_TIMEOUT_MS = 20_000;
-const AT_REST_SETTLE_MS = 8_000;
+const HOVER_WAIT_MS = 300;
 const CRATE_SEARCH = { radius: 240, step: 40 };
 /** Another holding sits further off than a crate beside an army: the search reaches across the map's middle. */
 const HOLDING_SEARCH = { radius: 480, step: 40 };
@@ -114,6 +115,28 @@ const findControl = (press, token) => `(() => {
     return "[data-proof-press]";
   })()`;
 
+const pressReady = (press, token) => {
+  if (press.fill || press.dblclick)
+    return `document.querySelector(${JSON.stringify(press.fill ?? press.dblclick)}) !== null`;
+  if (press.word) return `document.body.innerText.includes(${JSON.stringify(press.word)})`;
+  if (press.key) return "true";
+  if (pressesTheMap(press)) return `${PAGE_AT_REST} && ${ORDERS_PLANNED}`;
+  return `${findControl(press, token)} !== null`;
+};
+
+const pressesTheMap = (press) => Boolean(press.drag || press.tile || press.holdingTile || press.hover);
+
+const ORDERS_PLANNED = `(() => {
+  const army = window.__eternumMapSelection?.army;
+  return !army || army.orders > 0;
+})()`;
+
+const cameraAtRest = (b) =>
+  readUntilStill(async () => JSON.parse(await b.evaluate(MAP_CAMERA)), STEP_TIMEOUT_MS, {
+    same: sameCameraHex,
+    everyMs: 300,
+  });
+
 /** The pointer rests on one of the player's holdings other than the one the HUD has selected. */
 const ANOTHER_HOLDING_HOVERED = `(() => {
   const hovered = window.__eternumMapSelection?.hovered;
@@ -125,8 +148,7 @@ const pointAtTileWhere = async (b, layout, search, found) => {
   const centre = VIEWPORTS[layout].map((side) => side / 2);
   for (const point of spiralPoints(centre, search)) {
     await b.run("mouse", "move", String(point[0]), String(point[1]));
-    await sleep(150);
-    if (await b.evaluate(found)) return point;
+    if (await waitFor(b, found, HOVER_WAIT_MS)) return point;
   }
   return null;
 };
@@ -153,7 +175,7 @@ export const proveTask = async (b, base, addresses, name, layout, out) => {
       screenshots: [await shot(b, out, `task-${name}-${layout}-not-ready.png`)],
       problem: "map not ready",
     };
-  await sleep(AT_REST_SETTLE_MS);
+  await waitFor(b, WORLD_INTERACTIVE, READY_TIMEOUT_MS);
   const presses = task.presses.filter((each) => !each.layout || each.layout === layout);
   // A token this run alone writes (a message's words), which its reading finds again.
   const token = `${name}-${Date.now().toString(36)}`;
@@ -164,7 +186,9 @@ export const proveTask = async (b, base, addresses, name, layout, out) => {
     // The reading is taken where the order is given, just before its last press, so opening a panel counts for nothing.
     if (index === presses.length - 1 && reading) before = await b.evaluate(reading);
     const pressed = await pressStep(b, press, layout, token);
-    await sleep(1500);
+    const next = presses[index + 1];
+    if (pressed && next && pressesTheMap(next)) await cameraAtRest(b);
+    if (pressed && next) await waitFor(b, pressReady(next, token), STEP_TIMEOUT_MS);
     record.inputs.push({ ...press, pressed });
     record.screenshots.push(await shot(b, out, `task-${name}-${layout}-${record.inputs.length}.png`));
     if (!pressed) return { ...record, problem: `nothing to press for ${press.name}` };
@@ -183,22 +207,20 @@ export const proveTask = async (b, base, addresses, name, layout, out) => {
 };
 
 /** Waits for a task's end state and, for a task that changes the game, for its reading to change as it expects. */
-const waitForOutcome = async (b, task, reading, before) => {
-  const until = Date.now() + STEP_TIMEOUT_MS;
-  let outcome;
-  do {
-    const after = reading ? await b.evaluate(reading) : undefined;
-    outcome = {
-      after,
-      problem: (await b.evaluate(`Boolean(${task.done})`))
-        ? taskProblem(task, before, after)
-        : "the task's end state did not show",
-    };
-    if (outcome.problem === null) return outcome;
-    await sleep(500);
-  } while (Date.now() < until);
-  return outcome;
-};
+const waitForOutcome = (b, task, reading, before) =>
+  readUntil(
+    async () => {
+      const after = reading ? await b.evaluate(reading) : undefined;
+      return {
+        after,
+        problem: (await b.evaluate(`Boolean(${task.done})`))
+          ? taskProblem(task, before, after)
+          : "the task's end state did not show",
+      };
+    },
+    (outcome) => outcome.problem === null,
+    STEP_TIMEOUT_MS,
+  );
 
 /**
  * Why a task's readings do not show its order, or null when they do: a task that changes the game has a reading on

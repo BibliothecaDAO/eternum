@@ -7,7 +7,6 @@ interface FinalizeWarpTravelChunkSwitchInput {
   previousChunk: string;
   currentChunk: string;
   previousPinnedChunks: string[];
-  hasFiniteOldChunkCoordinates: boolean;
   oldChunkCoordinates: [number, number] | null;
   startRow: number;
   startCol: number;
@@ -45,11 +44,7 @@ export async function finalizeWarpTravelChunkSwitch(
     input.unregisterChunk(input.targetChunk);
 
     if (input.previousChunk && input.previousChunk !== "null") {
-      if (
-        chunkSwitchActions.shouldRestorePreviousState &&
-        input.hasFiniteOldChunkCoordinates &&
-        input.oldChunkCoordinates
-      ) {
+      if (chunkSwitchActions.shouldRestorePreviousState && input.oldChunkCoordinates) {
         await input.restorePreviousChunkVisuals(
           input.oldChunkCoordinates[0],
           input.oldChunkCoordinates[1],

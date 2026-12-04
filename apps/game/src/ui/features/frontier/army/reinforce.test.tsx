@@ -28,6 +28,7 @@ import {
   ResourcesIds,
   siteName,
   TroopTier,
+  RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -264,7 +265,7 @@ it("offers nothing to raise into an army at its cap", () => {
       key: "0x74",
       value: JSON.parse(
         JSON.stringify(
-          { ...army, troops: { ...army.troops, count: BigInt(cap) * BigInt(RESOURCE_PRECISION) } },
+          { ...army, troops: { ...army.troops, count: BigInt(cap) * RESOURCE_PRECISION_BIGINT } },
           (_, field) => (typeof field === "bigint" ? field.toString() : field),
         ),
       ),

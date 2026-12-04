@@ -50,7 +50,9 @@ vi.mock("@/hooks/context/identity-session", async (original) => {
 const testSigner = vi.hoisted(() => ({
   address: "0x1",
   getChainId: async () => "0x52",
-  getTransactionReceipt: vi.fn<() => Promise<{ block_number: number }>>(async () => ({ block_number: 15 })),
+  getTransactionReceipt: vi.fn<
+    () => Promise<{ block_number: number; execution_status?: "REVERTED"; revert_reason?: string }>
+  >(async () => ({ block_number: 15 })),
 }));
 const joinGameplayAccount = vi.hoisted(() => vi.fn(async () => testSigner));
 vi.mock("@/hooks/context/gameplay-account-sync", async (original) => ({
@@ -70,6 +72,7 @@ vi.mock("@/init/bootstrap", () => ({
     return {
       shard: { worldAddress: "0x1ab" },
       setup: {
+        network: { provider: { provider: testSigner } },
         systemCalls: {
           set_realm_skin: async (command: unknown) => {
             player.sent.push({ context, command });
@@ -537,7 +540,41 @@ describe("the Cosmetics wardrobe page", () => {
     await pick(reopened, "base");
     expect(buttonNamed(reopened, COSMETICS_WORDS.equipping)?.disabled).toBe(true);
     await act(async () => finishWait());
-    expect(buttonNamed(reopened, TRY_AGAIN)?.disabled).toBe(false);
+    expect(buttonNamed(reopened, COSMETICS_WORDS.equipping)?.disabled).toBe(true);
+    directory.confirmedBlock = 15;
+    await drawAgain();
+    expect(buttonNamed(reopened, TRY_AGAIN)).toBeUndefined();
+    expect(buttonNamed(reopened, COSMETICS_WORDS.equip)?.disabled).toBe(false);
+  });
+
+  it("never shows an equip the chain confirmed as failed when the game client closes before its answer", async () => {
+    player.signedIn = true;
+    player.beforeOutcome = () => Promise.reject(new Error("Game client disposed"));
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    const container = await open();
+    await pick(container, "base");
+    await press(container, COSMETICS_WORDS.equip);
+    expect(testSigner.getTransactionReceipt).toHaveBeenCalledWith("0x1");
+    expect(buttonNamed(container, TRY_AGAIN)).toBeUndefined();
+    expect(buttonNamed(container, COSMETICS_WORDS.equipping)?.disabled).toBe(true);
+    directory.confirmedBlock = 15;
+    await drawAgain();
+    expect(buttonNamed(container, COSMETICS_WORDS.equip)?.disabled).toBe(false);
+  });
+
+  it("asks to try again once the receipt of an unanswered equip shows it reverted", async () => {
+    player.signedIn = true;
+    player.beforeOutcome = () => Promise.reject(new Error("Game client disposed"));
+    testSigner.getTransactionReceipt.mockResolvedValue({
+      block_number: 15,
+      execution_status: "REVERTED",
+      revert_reason: "game is over",
+    });
+    directory.games = [season([realm({ aspect: 3, has_wonder: true })], false)];
+    const container = await open();
+    await pick(container, "base");
+    await press(container, COSMETICS_WORDS.equip);
+    expect(buttonNamed(container, TRY_AGAIN)?.disabled).toBe(false);
   });
 
   it("falls back to Base for a Wonder realm without an Aspect and offers no reset action when Base matches automatic selection", async () => {

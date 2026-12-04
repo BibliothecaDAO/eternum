@@ -461,7 +461,6 @@
   }
   .app-tabs__tab {
     padding: 0 theme(spacing.1);
-    font-size: clamp(0.65rem, 2.9vw, var(--app-text-label));
     letter-spacing: 0;
   }
 }
