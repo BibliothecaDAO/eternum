@@ -1,6 +1,6 @@
 import "./season-reward.css";
 
-import { formatDate, formatDuration, formatExact, LORDS } from "@bibliothecadao/types";
+import { formatDate, formatDuration, LORDS } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -10,6 +10,7 @@ import { AppButton } from "@/ui/design-system/kit/app-elements";
 import { LATER, LINK_WALLET, SEASON_REWARD_WORDS, linkWalletBy } from "@/ui/design-system/kit/words";
 
 import { ShellWindow } from "../frame/shell-window";
+import { lordsTextOf } from "./ledger";
 import { WALLET_PATH } from "../profile/settings-route";
 import { rewardWindowProgress, useRewardPopupState, useSeasonReward } from "./season-reward";
 import { SeasonRewardContext, useCurrentSeasonReward } from "./season-reward-context";
@@ -37,7 +38,7 @@ const SeasonRewardPopup = () => {
 
   if (!popup.open || !reward || reward.status !== "waiting") return null;
 
-  const formattedLords = formatExact(reward.lords);
+  const formattedLords = lordsTextOf(reward.lords);
   const left = formatDuration(reward.secondsLeft);
   const deadline = formatDate(reward.deadline);
   const linkToWallet = () => {

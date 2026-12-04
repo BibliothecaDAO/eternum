@@ -1,6 +1,6 @@
 import "./season-reward.css";
 
-import { formatDate, formatDuration, formatExact } from "@bibliothecadao/types";
+import { formatDate, formatDuration } from "@bibliothecadao/types";
 
 import { Icon } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -9,12 +9,13 @@ import { PAYOUT_WALLET_CHANGE_SECONDS } from "@realms-world/value-ledger/payout-
 import { SEASON_REWARD_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 import { WALLET_PATH } from "../profile/settings-route";
+import { lordsTextOf } from "./ledger";
 import { type SeasonRewardState, useCurrentSeasonReward } from "./season-reward-context";
 
 export const RewardWaitingPill = () => {
   const reward = useCurrentSeasonReward();
   if (!reward || reward.status !== "waiting") return null;
-  const formattedLords = formatExact(reward.lords);
+  const formattedLords = lordsTextOf(reward.lords);
   const left = formatDuration(reward.secondsLeft);
   return (
     <AppLink to={WALLET_PATH} className="reward-pill" data-reward-pill data-urgent={reward.urgent}>
@@ -28,7 +29,7 @@ export const RewardWaitingPill = () => {
 export const RewardWaitingBar = () => {
   const reward = useCurrentSeasonReward();
   if (!reward || reward.status !== "waiting") return null;
-  const formattedLords = formatExact(reward.lords);
+  const formattedLords = lordsTextOf(reward.lords);
   const left = formatDuration(reward.secondsLeft);
   return (
     <AppLink to={WALLET_PATH} className="reward-phone-bar" data-reward-bar data-urgent={reward.urgent}>
@@ -48,7 +49,7 @@ export const RewardWaitingDot = ({ className }: { className: string }) => {
 };
 
 export const PayoutWalletRewardBanner = ({ reward }: { reward: SeasonRewardState }) => {
-  const formattedLords = formatExact(reward.lords);
+  const formattedLords = lordsTextOf(reward.lords);
   if (reward.status === "waiting") {
     const left = formatDuration(reward.secondsLeft);
     const deadline = formatDate(reward.deadline);

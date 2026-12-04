@@ -8,7 +8,7 @@ import {
   decodeWithdrawalPayment,
 } from "@realms-world/value-ledger/codecs";
 
-import { formatTokenBalance } from "@bibliothecadao/types";
+import { formatTokenBalance, formatTokenShort } from "@bibliothecadao/types";
 
 import { L2_LEDGER, L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 
@@ -17,10 +17,12 @@ import { L2_LEDGER, L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
  * signs, on the environment's one ledger, decoded by the ledger's one codec module.
  */
 
-const LORDS_UNIT = 10n ** 18n;
+const LORDS_DECIMALS = 18;
+const LORDS_UNIT = 10n ** BigInt(LORDS_DECIMALS);
 
-/** LORDS in whole units, as a player counts them (18 decimals on chain): what is held, rounded down. */
-export const lordsOf = (wei: bigint): number => Number(wei / LORDS_UNIT);
+export const lordsTextOf = (wei: bigint): string => tokenBalanceTextOf(wei, LORDS_DECIMALS);
+
+export const lordsShortTextOf = (wei: bigint): string => formatTokenShort(tokenTextOf(wei, LORDS_DECIMALS));
 
 export const tokenBalanceTextOf = (units: bigint, decimals: number): string =>
   formatTokenBalance(tokenTextOf(units, decimals));

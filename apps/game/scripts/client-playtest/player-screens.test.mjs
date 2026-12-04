@@ -1,0 +1,91 @@
+import { aspectName, aspects, catalogOrder } from "@bibliothecadao/types";
+import { describe, expect, it } from "vitest";
+
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
+import {
+  aspectPreselectedStep,
+  cosmeticsLoadStep,
+  realmCardStep,
+  supplyBuyStep,
+  walletScreensStep,
+} from "./player-screens.mjs";
+
+const verdict = (step, played) => step.verify({ played }).status;
+
+describe("the wallet's screens", () => {
+  const seen = {
+    lordsHeld: "0.9",
+    chip: "0.9",
+    ownAddressError: wordAt("WALLET_WORDS.ownAddress"),
+    fee: wordAt("WALLET_WORDS.feeSponsored"),
+  };
+
+  it("passes the own address refused as its own, a held balance on the chip and a fee line", () => {
+    expect(verdict(walletScreensStep, seen)).toBe("completed");
+  });
+
+  it("fails the own address read as no address, a held balance shown as 0, or no fee line", () => {
+    expect(verdict(walletScreensStep, { ...seen, ownAddressError: wordAt("WALLET_WORDS.notAnAddress") })).toBe(
+      "failed",
+    );
+    expect(verdict(walletScreensStep, { ...seen, chip: "0" })).toBe("failed");
+    expect(verdict(walletScreensStep, { ...seen, fee: null })).toBe("failed");
+    expect(verdict(walletScreensStep, { ...seen, lordsHeld: "0", chip: "0" })).toBe("completed");
+  });
+});
+
+describe("the wardrobe's first seconds", () => {
+  it("fails a skin drawn as locked and then owned, and passes a wardrobe that waited", () => {
+    const owned = { base: "owned", "season-1": "owned" };
+    expect(verdict(cosmeticsLoadStep, { flipped: [] })).toBe("completed");
+    expect(verdict(cosmeticsLoadStep, { flipped: [{ standings: { ...owned, "season-1": "pass" } }] })).toBe("failed");
+  });
+});
+
+describe("a supply bought in the shop", () => {
+  const name = wordAt("SHOP_ITEM_WORDS.OathReroll.name");
+  const held = (count) => ({ held: count, text: `${name}${wordTemplateAt("heldCount", [String(count)])}` });
+  const seen = { bought: wordTemplateAt("SHOP_WORDS.itemBought", [name]), before: held(0), after: held(1) };
+
+  it("passes a buy the shop confirmed with the held count one higher, in words", () => {
+    expect(verdict(supplyBuyStep, seen)).toBe("completed");
+  });
+
+  it("fails a buy with no confirmation, no new count, or a count written with ×", () => {
+    expect(verdict(supplyBuyStep, { ...seen, bought: null })).toBe("failed");
+    expect(verdict(supplyBuyStep, { ...seen, after: held(0) })).toBe("failed");
+    expect(verdict(supplyBuyStep, { ...seen, after: { held: 1, text: `${name}×1` } })).toBe("failed");
+  });
+});
+
+describe("the realm card", () => {
+  const order = catalogOrder(1).fullOrderName;
+
+  it("passes a card that names its Aspect and keeps its Order in the tip", () => {
+    const hovered = { line: order, crest: "crest" };
+    expect(verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered })).toBe(
+      "completed",
+    );
+    expect(
+      verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered: null }),
+    ).toBe("failed");
+  });
+
+  it("fails a card with no Aspect, or one that still writes its Order", () => {
+    expect(verdict(realmCardStep, { line: `WindsharinSettlement${order}`, aspect: null, tip: null })).toBe("failed");
+    expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "1", tip: order })).toBe("failed");
+  });
+});
+
+describe("the Aspect step of a player with no realm", () => {
+  const shown = aspects.map(({ name }) => name);
+
+  it("passes one Aspect preselected, and fails none", () => {
+    expect(verdict(aspectPreselectedStep, { shown, open: true, pressed: [aspectName(4)] })).toBe("completed");
+    expect(verdict(aspectPreselectedStep, { shown, open: true, pressed: [] })).toBe("failed");
+  });
+
+  it("fails an account whose realm fixes its Aspect", () => {
+    expect(verdict(aspectPreselectedStep, { shown, open: false, pressed: [aspectName(4)] })).toBe("failed");
+  });
+});

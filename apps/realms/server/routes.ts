@@ -20,6 +20,7 @@ import { json } from "./http";
 import { handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
 import { keepBrowser, noteBrowser } from "./browsers";
+import { firstTouchOf, noteFirstTouch } from "./first-touch";
 import { ekuboQuote } from "./lords-price";
 import { handleFragmentPrice } from "./fragment-price";
 import {
@@ -395,7 +396,10 @@ const accountSession = async (
   headers.set("cache-control", "no-store");
   const browser = keepBrowser(request, headers);
   const user = (JSON.parse(body || "null") as { user?: { id?: unknown; realmsId?: unknown } } | null)?.user;
-  if (response.ok && typeof user?.id === "string" && typeof user.realmsId === "string")
+  if (response.ok && typeof user?.id === "string" && typeof user.realmsId === "string") {
     afterResponse(noteBrowser(db, user.realmsId, browser).run());
+    const touch = firstTouchOf(request);
+    if (touch) afterResponse(noteFirstTouch(db, user.realmsId, touch, Date.now()).run());
+  }
   return new Response(body, { status: response.status, headers });
 };

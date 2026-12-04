@@ -25,7 +25,7 @@ import {
   formatUtcOpening,
   type CountdownParts,
 } from "@/ui/design-system/kit/words";
-import { aspectOffer, invitedFirst, type AspectOffer } from "@/ui/features/game-entry/aspect-picker";
+import { aspectOffer, invitedFirst, preselectedAspect, type AspectOffer } from "@/ui/features/game-entry/aspect-picker";
 
 import { ShellWindow } from "../frame/shell-window";
 import { StageFrame } from "../frame/stage-frame";
@@ -91,6 +91,15 @@ export const SeasonCountdown = ({
             members={members}
             chosenOrder={chosenOrder}
             offered={offered}
+            preselected={
+              signedIn && joined.status === "loading"
+                ? null
+                : preselectedAspect(
+                    chosenOrder?.aspect ?? null,
+                    offered,
+                    members && ((aspect) => aspectMembers(members, aspect)),
+                  )
+            }
             intentError={signedIn && intent.isError ? intent.error : null}
             retryIntent={() => void intent.refetch()}
             retryInvite={retryInvite}
@@ -202,6 +211,7 @@ const AspectAndInviteCard = ({
   members,
   chosenOrder,
   offered,
+  preselected,
   intentError,
   retryIntent,
   retryInvite,
@@ -211,6 +221,7 @@ const AspectAndInviteCard = ({
   members: OrderIntent["members"] | null;
   chosenOrder: ChosenOrder | null;
   offered: AspectOffer | null;
+  preselected: AspectId | null;
   intentError: unknown;
   retryIntent: () => void;
   retryInvite: (() => void) | null;
@@ -245,7 +256,7 @@ const AspectAndInviteCard = ({
                     type="button"
                     data-aspect={name}
                     data-aspect-id={id}
-                    aria-pressed={isJoined}
+                    aria-pressed={preselected === id}
                     className="app-choice preseason-aspect-tile"
                     onClick={() => onPickAspect(id)}
                   >

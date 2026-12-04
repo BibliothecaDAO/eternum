@@ -1,4 +1,8 @@
+import { aspectName, catalogOrder, rankName } from "@bibliothecadao/types";
 import { act } from "react";
+import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
+import { iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { useNamedTips } from "@/ui/design-system/kit/named-tips";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -100,7 +104,34 @@ it("offers a desktop's four places in order, Settings named, each a panel its pr
   expect(places("settings")[3].getAttribute("aria-selected")).toBe("true");
 });
 
-it("renders the Aspect medallion tinted in the Aspect color, and the rank and Order of Power beside the Realm name", () => {
+const NamedTips = () => {
+  useNamedTips();
+  return null;
+};
+
+const orderTip = (anchor: Element) => {
+  const tips = createRoot(document.createElement("div"));
+  act(() => tips.render(<NamedTips />));
+  const over = new MouseEvent("pointerover", { bubbles: true });
+  Object.defineProperty(over, "pointerType", { value: "mouse" });
+  act(() => anchor.dispatchEvent(over));
+  const tip = document.createElement("div");
+  const tipRoot = createRoot(tip);
+  act(() => tipRoot.render(<>{useTooltipStore.getState().tooltip?.content}</>));
+  const shown = {
+    line: tip.textContent,
+    crest: tip
+      .querySelector("img")
+      ?.getAttribute("src")
+      ?.match(/\/[^/]+\.webp$/)?.[0],
+  };
+  act(() => tipRoot.unmount());
+  act(() => tips.unmount());
+  useTooltipStore.getState().setTooltip(null);
+  return shown;
+};
+
+it("renders the Aspect medallion tinted in the Aspect color, and the Aspect and rank beside the Realm name, its Order only in the tip", () => {
   const onHome = vi.fn();
   act(() =>
     root.render(
@@ -108,12 +139,12 @@ it("renders the Aspect medallion tinted in the Aspect color, and the rank and Or
         <RealmCard
           name="Duskbite"
           kind="realm"
-          level={1}
+          level={0}
           aspect={1}
-          orderId={12}
+          orderId={1}
           stores={STORES}
           fragments={0}
-          lords={0}
+          lords={0n}
           onHome={onHome}
         />
       </>,
@@ -124,8 +155,13 @@ it("renders the Aspect medallion tinted in the Aspect color, and the rank and Or
   expect(identity.querySelector('[data-aspect-mark="1"]')).not.toBeNull();
   expect(identity.querySelector(".frontier-aspect-medallion")?.getAttribute("style")).toContain("--hud-aspect");
   expect(identity.querySelector('img[src*="portraits"]')).toBeNull();
-  expect(card.querySelector(".frontier-realm-card__sub")?.textContent).toBe("CityOrder of Power");
-  expect(card.querySelector('[data-order-id="12"] img')).not.toBeNull();
+  const sub = card.querySelector(".frontier-realm-card__sub")!;
+  expect(sub.textContent).toBe(`${aspectName(1)}${rankName(0)}`);
+  expect(sub.querySelector('[data-realm-aspect="1"] [data-aspect-mark="1"]')).not.toBeNull();
+  expect(orderTip(sub.querySelector("[data-realm-aspect]")!)).toEqual({
+    line: catalogOrder(1).fullOrderName,
+    crest: `/${iconDefinition(orderMeaning(1)).art}.webp`,
+  });
   act(() => identity.click());
   expect(onHome).toHaveBeenCalledTimes(1);
 });
@@ -144,7 +180,7 @@ it("shows every stock with its rate, Fragments opening the shop, and the next ra
         orderId={12}
         stores={STORE_KINDS.map((kind) => store(kind, 0, 6_000))}
         fragments={250}
-        lords={320}
+        lords={320n * 10n ** 18n}
         onShop={onShop}
       />,
     ),
@@ -234,7 +270,7 @@ it("says Upgrading on the button while the rank-up is sent, and takes no second 
 });
 
 it("shows the LORDS being read, then their amount, or says the read had no answer", () => {
-  const lordsLabel = (lords: "reading" | "failed" | number) => {
+  const lordsLabel = (lords: "reading" | "failed" | bigint) => {
     act(() =>
       root.render(<RealmCard name="Duskbite" kind="realm" level={1} stores={STORES} fragments={null} lords={lords} />),
     );
@@ -244,6 +280,7 @@ it("shows the LORDS being read, then their amount, or says the read had no answe
   expect(lordsLabel("reading")).toEqual(["LORDS", "LORDS: loading wallet…"]);
   expect(host.querySelector('[data-store="lords"] .ui-spinner')).not.toBeNull();
   expect(lordsLabel("failed")).toEqual(["—Failed", "LORDS: could not load wallet"]);
-  expect(lordsLabel(1_000)).toEqual(["1KLORDS", "LORDS 1K"]);
+  expect(lordsLabel(1_000n * 10n ** 18n)).toEqual(["1KLORDS", "LORDS 1K"]);
+  expect(lordsLabel((10n ** 18n * 9n) / 10n)).toEqual(["0.9LORDS", "LORDS 0.9"]);
   expect(host.querySelector('[data-store="lords"] .ui-spinner')).toBeNull();
 });

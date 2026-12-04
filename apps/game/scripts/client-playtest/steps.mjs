@@ -38,6 +38,13 @@ import { watchReleaseMove } from "./stale-release.mjs";
 import { MAP_CAMERA, sameCameraHex } from "../proof-wait.mjs";
 import { readUntil, readUntilStill, watchFor } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
+import {
+  aspectPreselectedStep,
+  cosmeticsLoadStep,
+  realmCardStep,
+  supplyBuyStep,
+  walletScreensStep,
+} from "./player-screens.mjs";
 import { walletSendStep } from "./wallet-send.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
@@ -1043,10 +1050,12 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
+const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
+
 async function refillTheArmy({ browser }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
-  const refill = await readUntil(() => browser.read(buttonLabelled("^Refill ×")), Boolean, SHEET_WAIT_MS);
+  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
   reportTheFirstFrame(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);
@@ -7197,6 +7206,11 @@ export const STEP_SETS = {
     steps: seatThen(holdingsStep),
   },
   "s1-wallet-send": { game: { home: true }, steps: [walletSendStep] },
+  "s1-wallet-screens": { game: { home: true }, steps: [walletScreensStep] },
+  "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
+  "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
+  "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
+  "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,

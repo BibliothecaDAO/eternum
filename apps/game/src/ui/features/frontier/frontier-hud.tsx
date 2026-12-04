@@ -17,9 +17,9 @@ import { IdentityChip } from "@/ui/features/world/containers/top-header/identity
 import { HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { useUnreadImportantCount } from "@/ui/features/event-feed/quick-feed";
 import { SettingsPanel } from "@/ui/modules/settings/settings";
-import { configManager, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
+import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { catalogAspectId, rankName } from "@bibliothecadao/types";
+import { rankName } from "@bibliothecadao/types";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { type ComponentType, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -589,14 +589,13 @@ const HudMenu = ({
 
 const useRealmFace = (realm: NativeRows["Structure"]) => {
   const facts = useNativeFacts(REALM_SKIN_MODELS);
-  const aspectId = facts.store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
   const painting = realmSkinPainting(facts.store, realm);
   const kind: HomeKind = isWonderPainting(painting) ? painting : "realm";
   return {
     name: useGameModeConfig().structure.getName(realm).name,
     kind,
     painting,
-    aspect: aspectId !== undefined ? catalogAspectId(aspectId) : undefined,
+    aspect: realmAspect(facts.store, realm) ?? undefined,
   };
 };
 

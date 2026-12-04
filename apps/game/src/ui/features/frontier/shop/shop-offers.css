@@ -366,17 +366,11 @@
   line-height: 1.2;
 }
 
-.shop-offers__held {
-  position: absolute;
-  top: theme(spacing.1);
-  right: theme(spacing.1);
-  padding: 0 theme(spacing.2);
-  border: 1px solid color-mix(in srgb, var(--offer-gold) 50%, transparent);
-  border-radius: 9999px;
-  background: var(--offer-well);
+.shop-offers__tile-held {
   color: var(--offer-gold);
   font-weight: 800;
   font-size: var(--offer-text-label);
+  line-height: 1.2;
 }
 
 .shop-offers__chips {

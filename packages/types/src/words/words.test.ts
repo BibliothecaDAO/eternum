@@ -21,6 +21,7 @@ import {
   formatRate,
   formatShort,
   formatTokenBalance,
+  formatTokenShort,
   formatShortChange,
   formatTypedNumber,
   readTypedNumber,
@@ -82,6 +83,18 @@ describe("numbers", () => {
     expect(formatTokenBalance("2500")).toBe("2,500");
     expect(formatTokenBalance("0.00002")).toBe("<0.0001");
     expect(formatTokenBalance("0")).toBe("0");
+  });
+
+  it("writes a token balance in a chip short from a thousand, truncated, and never a balance under one as 0", () => {
+    expect(formatTokenShort("0.9")).toBe("0.9");
+    expect(formatTokenShort("0.07")).toBe("0.07");
+    expect(formatTokenShort("0.069591485170615733")).toBe("0.0695");
+    expect(formatTokenShort("0.00002")).toBe("<0.0001");
+    expect(formatTokenShort("999.999")).toBe("999.99");
+    expect(formatTokenShort("1000")).toBe("1K");
+    expect(formatTokenShort("102399.99")).toBe("102.3K");
+    expect(formatTokenShort("1999999")).toBe("1.9M");
+    expect(formatTokenShort("0")).toBe("0");
   });
 
   it("writes a chip's number short from a thousand, signed for a gain", () => {

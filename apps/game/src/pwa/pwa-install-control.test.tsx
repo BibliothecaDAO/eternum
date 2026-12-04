@@ -3,7 +3,10 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 const app = vi.hoisted(() => ({ channel: "web" as "web" | "play" | "app-store" }));
-vi.mock("@/runtime/distribution-channel", () => ({ distributionChannel: () => app.channel }));
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
+  distributionChannel: () => app.channel,
+}));
 
 import { useInstallState } from "./install-state";
 

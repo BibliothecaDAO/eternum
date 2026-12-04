@@ -83,7 +83,7 @@ const wheatLine: StoreLine = {
 
 const everyFigure = (
   <>
-    <RealmCard name="Num" kind="realm" level={1} stores={[wheat]} fragments={0} lords={0} />
+    <RealmCard name="Num" kind="realm" level={1} stores={[wheat]} fragments={0} lords={0n} />
     <StoreCard line={wheatLine} onSpend={() => undefined} onBuild={() => undefined} />
     <ArmyCard
       label="Knights"

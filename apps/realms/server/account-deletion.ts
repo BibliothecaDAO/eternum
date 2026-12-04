@@ -88,6 +88,7 @@ export const DELETED_BY_REALMS_ID = [
   ["device_sessions", "realmsId"],
   ["revoked_devices", "realmsId"],
   ["account_browsers", "realmsId"],
+  ["account_first_touch", "realmsId"],
   ["opening_progress", "owner"],
   ["order_intents", "owner"],
   ["seal_grants", "owner"],

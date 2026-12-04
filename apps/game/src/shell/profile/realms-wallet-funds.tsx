@@ -161,7 +161,8 @@ const SendForm = ({
   const choices = holdings.filter((each) => each.balance > 0n || each.key === chosen);
   const units = tokenUnitsOf(amount, decimals);
   const amountOk = holding !== undefined && units !== null && units > 0n && units <= balance;
-  const toOk = isStarknetAddress(to) && !isSameStarknetAddress(to, self);
+  const toRefusal = recipientRefusalOf(to, self);
+  const toOk = toRefusal === null;
   return (
     <form
       className="flex flex-col gap-3"
@@ -198,7 +199,7 @@ const SendForm = ({
         spellCheck={false}
         value={to}
         hint={WALLET_WORDS.sendToHint}
-        error={to && !toOk ? WALLET_WORDS.notAnAddress : undefined}
+        error={to ? (toRefusal ?? undefined) : undefined}
         onChange={(event) => setTo(event.target.value)}
       />
       <AppField
@@ -225,6 +226,12 @@ const SendForm = ({
       </div>
     </form>
   );
+};
+
+const recipientRefusalOf = (to: string, self: string): string | null => {
+  if (!isStarknetAddress(to)) return WALLET_WORDS.notAnAddress;
+  if (isSameStarknetAddress(to.trim(), self)) return WALLET_WORDS.ownAddress;
+  return null;
 };
 
 const isStarknetAddress = (text: string) => {

@@ -16,7 +16,7 @@ import { gameKey } from "../play/play-board";
 import { isWalletTabLocation } from "../profile/settings-route";
 import { endedSeasons, realmHomeOf, seasonTitle } from "../season";
 import { seasonRealm } from "../season-pick";
-import { environmentRaceRewards, lordsOf } from "./ledger";
+import { environmentRaceRewards } from "./ledger";
 import type { SeasonRewardState } from "./season-reward-context";
 import { useWallClockSeconds } from "../use-now";
 
@@ -46,8 +46,8 @@ export const seasonRewardAmountLords = (
   homeEntityId: number,
   aspect: AspectId,
   members: readonly HeraldAspectRosterMember[],
-): number => {
-  if (game.aspect_race.winner === undefined) return 0;
+): bigint => {
+  if (game.aspect_race.winner === undefined) return 0n;
   const { rewards } = raceRewards({
     winner: game.aspect_race.winner,
     heights: aspects.map(({ id }) => ({ aspect: id, height: game.aspect_race.heights[id] })),
@@ -58,14 +58,14 @@ export const seasonRewardAmountLords = (
     })),
   });
   const own = rewards.find((reward) => reward.home === BigInt(homeEntityId));
-  return own ? lordsOf(own.amount) : 0;
+  return own?.amount ?? 0n;
 };
 
 export const deriveSeasonRewardState = (input: {
   seasonKey: string;
   seasonTitle: string;
   aspect: AspectId;
-  earnedLords: number;
+  earnedLords: bigint;
   payoutWallet: string | null;
   ledger: SeasonRewardLedgerRead | null;
   now: number;
@@ -84,12 +84,12 @@ export const deriveSeasonRewardState = (input: {
     return {
       ...base,
       status: "paid",
-      lords: lordsOf(input.ledger.paid.amount),
+      lords: input.ledger.paid.amount,
       wallet: input.ledger.paid.wallet,
       transactionUrl: input.ledger.transactionHash ? `${explorer}/tx/${input.ledger.transactionHash}` : null,
     };
   }
-  if (input.earnedLords <= 0) return null;
+  if (input.earnedLords <= 0n) return null;
   if (input.ledger.closed || input.ledger.postedAt === null) return null;
   const deadline = input.ledger.postedAt + RACE_CLAIM_WINDOW_SECONDS;
   const secondsLeft = deadline - input.now;
@@ -248,10 +248,10 @@ export const useSeasonReward = (): SeasonRewardState | null => {
   const earnedLords =
     candidate && realm && aspect !== null && rosterQuery.data
       ? seasonRewardAmountLords(candidate, realm.entity_id, aspect, rosterQuery.data)
-      : 0;
+      : 0n;
   const ticking =
     candidate !== null &&
-    earnedLords > 0 &&
+    earnedLords > 0n &&
     ledgerQuery.data !== null &&
     ledgerQuery.data !== undefined &&
     !ledgerQuery.data.paid &&

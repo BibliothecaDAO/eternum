@@ -1,6 +1,6 @@
-import { formatExact, formatPercent } from "@bibliothecadao/types";
+import { formatExact, formatPercent, type AspectId } from "@bibliothecadao/types";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
-import { orderMeaning } from "@/ui/design-system/icon-meaning";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { HudStamina, HudTierChip, type StaminaBar } from "@/ui/design-system/kit/hud-elements";
 import { UNDEFENDED } from "@/ui/design-system/kit/words";
 import { combatMarkOf, type CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
@@ -35,7 +35,7 @@ interface TokenReading {
   stamina: StaminaBar | null;
   /** To a watching viewer, its player's initial on the disk, in their seat's colour. */
   mark: PlateWatched["mark"];
-  crest: number | null;
+  crest: AspectId | null;
 }
 
 export const tokenReading = (plate: MapPlate): TokenReading => {
@@ -120,7 +120,7 @@ const TokenView = ({ reading }: { reading: TokenReading }) => (
       {reading.combat && <MapCombatBadge mark={reading.combat} />}
       {reading.crest !== null && (
         <span className="mp-token__crest" aria-hidden>
-          <Icon name={orderMeaning(reading.crest)} size={CREST_SIZE} />
+          <Icon name={aspectMeaning(reading.crest)} size={CREST_SIZE} />
         </span>
       )}
     </span>

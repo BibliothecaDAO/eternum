@@ -129,6 +129,8 @@ it("lists the tokens the wallet holds and sends any of them, the whole balance a
   await type(to!, "0xnot");
   expect(funds.textContent).toContain(WALLET_WORDS.notAnAddress);
   await type(to!, ADDRESS);
+  expect(funds.textContent).toContain(WALLET_WORDS.ownAddress);
+  expect(funds.textContent).not.toContain(WALLET_WORDS.notAnAddress);
   expect(button(funds, WALLET_WORDS.review)!.disabled).toBe(true);
   await type(to!, EXCHANGE);
   await type(amount!, "25.000001");

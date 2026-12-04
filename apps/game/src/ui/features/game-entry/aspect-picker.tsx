@@ -5,6 +5,7 @@ import {
   aspects,
   catalogAspectId,
   catalogOrder,
+  leastJoinedAspect,
   orderAspect,
   ordersOfAspect,
   type AspectId,
@@ -57,9 +58,9 @@ export function AspectPicker({
   const realm = realmOrder === null ? null : catalogOrder(realmOrder);
   const fixed = realm === null ? null : aspectOfOrder(realm.orderId);
   const kept = realm === null && keptOrder !== null ? aspectOfOrder(keptOrder) : null;
-  const picked = fixed ?? chosen ?? kept;
-  const ordersOf = fixed === null ? picked : null;
   const invite = fixed === null && kept === null ? offered : null;
+  const picked = fixed ?? chosen ?? (waiting ? null : preselectedAspect(kept, invite, membersOf(members)));
+  const ordersOf = fixed === null ? picked : null;
   const title = fixed === null ? ASPECT_STEP_WORDS.title : ASPECT_STEP_WORDS.yours;
   const foundingAspect = joining === null ? null : aspectOfOrder(joining);
   return (
@@ -166,6 +167,14 @@ const OrderChoices = ({
 );
 
 /** The catalog's Aspects, the invited one first; the catalog's order otherwise. */
+export const preselectedAspect = (
+  kept: AspectId | null,
+  offered: AspectOffer | null,
+  members: ((aspect: AspectId) => number) | null,
+): AspectId | null => kept ?? offered?.aspect ?? (members && leastJoinedAspect(members));
+
+const membersOf = (members: AspectMembers) => members && ((aspect: AspectId) => members[aspect]);
+
 export const invitedFirst = (invite: AspectOffer | null) =>
   invite === null
     ? aspects

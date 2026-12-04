@@ -8,7 +8,7 @@ import { type DirectoryGame, gameRefOf, useDirectory, useRealmsPlayer } from "..
 import { hasSeasonRealm, seasonRealm } from "../season-pick";
 import { playedSeasonGame } from "../value/holdings-pill";
 
-interface CosmeticStanding {
+export interface CosmeticStanding {
   readonly facts: RealmSkinFacts;
   readonly rank: number | null;
   readonly game: DirectoryGame | null;
@@ -36,9 +36,11 @@ const cosmeticStandingOf = (
   };
 };
 
-export const useCosmeticStanding = (): CosmeticStanding => {
-  const games = useDirectory().data?.games ?? [];
+export const useCosmeticStanding = (): CosmeticStanding | null => {
+  const directory = useDirectory().data;
   const playerAddress = useRealmsPlayer().data;
+  if (directory === undefined) return null;
+  const games = directory.games;
   const held = games.filter(hasSeasonRealm);
   const playable = held.filter((game) => game.realm_skin_enabled === true && game.status === "Live");
   const active = getActiveGame();

@@ -4,7 +4,8 @@ import { expect, it } from "vitest";
 import {
   ledgerReader,
   lordsCentsTextOf,
-  lordsOf,
+  lordsShortTextOf,
+  lordsTextOf,
   tokenBalanceTextOf,
   tokenTextOf,
   tokenUnitsOf,
@@ -13,8 +14,13 @@ import {
 
 const WEI = 10n ** 18n;
 
-it("counts held LORDS in whole units, rounded down", () => {
-  expect(lordsOf(1_234n * WEI + 999n)).toBe(1234);
+it("writes held LORDS truncated, never rounded, and never a non-zero balance under one as 0", () => {
+  expect(lordsTextOf((WEI * 9n) / 10n)).toBe("0.9");
+  expect(lordsShortTextOf((WEI * 9n) / 10n)).toBe("0.9");
+  expect(lordsShortTextOf((WEI * 7n) / 100n)).toBe("0.07");
+  expect(lordsShortTextOf(1n)).toBe("<0.0001");
+  expect(lordsTextOf(1_234n * WEI + (WEI * 999n) / 1000n)).toBe("1,234.99");
+  expect(lordsShortTextOf(102_399n * WEI)).toBe("102.3K");
 });
 
 it("reads the LORDS token from the ledger itself, and balances on the token it names", async () => {

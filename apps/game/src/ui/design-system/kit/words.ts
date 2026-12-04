@@ -629,6 +629,7 @@ export const RANK = "Rank";
 export const SITES = "Sites";
 export const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
+const heldCount = (count: number) => `${formatExact(count)} owned`;
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
@@ -690,9 +691,9 @@ export const OATH_PICK = {
   another: "Choose another",
   swap: "Swap",
   swapFor: (oath: string, price: string) => `Swap ${oath} for ${price}`,
-  rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} (×${formatExact(held)})`,
+  rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} · ${heldCount(held)}`,
   swapWithItem: (oath: string, held: number) =>
-    `Swap ${oath} using held ${SHOP_ITEM_WORDS.OathReroll.name} (×${formatExact(held)})`,
+    `Swap ${oath} using an ${SHOP_ITEM_WORDS.OathReroll.name} · ${heldCount(held)}`,
   swapsPerSlot: "1 swap per slot",
   swapsPerSlotShort: "1 / slot",
   rerollsUsed: "Rerolls used",
@@ -1695,8 +1696,8 @@ const benefitDuration = (days: number | null): string =>
 export const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${FRAGMENTS} ${formatExact(held)}`,
-  bagCount: (count: number) => `×${formatExact(count)}`,
-  ownedCount: (count: number) => `Owned: ×${formatExact(count)}`,
+  packCount: (count: number) => `×${formatExact(count)}`,
+  heldCount,
   oncePerSeason: "Once per season",
   youGet: "You get",
   opened: (name: string) => `${name} opened`,
@@ -1723,6 +1724,7 @@ export const SHOP_WORDS = {
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
   itemFailed: "Could not buy item.",
+  itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
   giftPass: `Gift ${ANCIENT_SEAL}`,
   giftShort: "Gift",
   forMe: "For me",
@@ -1736,7 +1738,7 @@ export const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}`,
+  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: ANCIENT_SEAL,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
   fragmentsOnly: `${FRAGMENTS} only`,
@@ -1809,7 +1811,7 @@ export const FRAGMENTS_PAGE_WORDS = {
   linkWallet: "Link a wallet to pay",
   payFrom: (wallet: string) => `Pay from your wallet ${wallet}`,
   tokenCost: (amount: number, symbol: string) => `≈ ${formatFigure(amount)} ${symbol}`,
-  lordsCost: (lords: number) => `${formatExact(lords)} LORDS`,
+  lordsCost: (lords: string) => `${lords} LORDS`,
   holds: (amount: number) => `Holds ${formatFigure(amount)}`,
   pricingTokens: "Reading your wallet…",
   tooLittle: (cents: number, symbols: readonly string[]) =>
@@ -2244,7 +2246,7 @@ export const WALLET_WORDS = {
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
   sendTo: "To",
-  sendToHint: "An exchange deposit address, or your own wallet",
+  sendToHint: "An exchange deposit address, or another wallet of yours",
   sendAmount: "Amount",
   inWallet: (amount: string, symbol: string) => `${amount} ${symbol} in your wallet`,
   sendToken: "Token",
@@ -2252,10 +2254,12 @@ export const WALLET_WORDS = {
   sendLine: (amount: string, symbol: string, to: string) => `Send ${amount} ${symbol} to ${to}`,
   sent: "Sent",
   notAnAddress: "Not a Starknet address",
+  ownAddress: "This is your Realms wallet's own address. Send to another wallet.",
   notAnAmount: "Enter an amount up to what your wallet holds",
   sendMax: "Max",
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
   networkFee: (about: string, most: string) => `Network fee about ${about} LORDS, at most ${most}`,
+  feeSponsored: "No network fee: Realms pays it",
   pricing: "Estimating fee…",
   feeRose: "The network fee went up. Check it and confirm again.",
   /** What a send asks for and its fee's max are more than the wallet holds. */

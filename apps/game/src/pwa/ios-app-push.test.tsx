@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 // Every test here is the iOS app's page; ios-app-bridge.test.ts holds that no other channel reaches the bridge.
-vi.mock("@/runtime/distribution-channel", () => ({ distributionChannel: () => "app-store" }));
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
+  distributionChannel: () => "app-store",
+}));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { useThisDevice } from "@/shell/profile/this-device";

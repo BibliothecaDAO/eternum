@@ -281,7 +281,7 @@ describe("the Deep's sites on the map", () => {
     clock.tick = 0;
   });
 
-  it("draws each Aspect's gate on its tile as a portal wearing its first Order's crest, named from the catalog, the viewer's own gate in their colour", () => {
+  it("draws each Aspect's gate on its tile as a portal wearing its Aspect's crest, named from the catalog, the viewer's own gate in their colour", () => {
     mode.id = "frontier";
     clock.tick = 0;
     viewer.address = 0x111n;
@@ -330,9 +330,7 @@ describe("the Deep's sites on the map", () => {
       plate.crest,
       plate.relation,
     ]);
-    expect(drawn).toEqual(
-      aspects.map(({ id, name }) => [id, name, "portal", ordersOfAspect(id)[0]!.orderId, id === 2 ? "own" : "neutral"]),
-    );
+    expect(drawn).toEqual(aspects.map(({ id, name }) => [id, name, "portal", id, id === 2 ? "own" : "neutral"]));
     const [north] = deepGateTiles(geometry, gateDay, 1024);
     manager.hover({ col: north!.col, row: north!.row });
     expect(gates.setHover).toHaveBeenLastCalledWith(north!.aspect);
@@ -479,7 +477,7 @@ describe("the Deep's sites on the map", () => {
       true,
       ownerAndAspect(getPlayerDisplayName(0x222n), aspectName(2)),
       ringKinds[0]!.name,
-      secondOrder!.orderId,
+      2,
       [knights(1_000), knights(500)],
     ]);
     expect(claimed(11)).toEqual([
@@ -487,7 +485,7 @@ describe("the Deep's sites on the map", () => {
       true,
       ownerAndAspect(getPlayerDisplayName(0x333n), aspectName(3)),
       ringKinds[1]!.name,
-      rivalOrder!.orderId,
+      3,
       [knights(500)],
     ]);
     expect(claimed(12)).toEqual([
@@ -495,7 +493,7 @@ describe("the Deep's sites on the map", () => {
       true,
       ownerAndAspect(getPlayerDisplayName(0x111n), aspectName(2)),
       ringKinds[2]!.name,
-      firstOrder!.orderId,
+      2,
       [],
     ]);
     const altar = plateOf(altarSite);

@@ -23,11 +23,12 @@ const LINGER_MS = 1_600;
 const TOP_EDGE_PX = 96;
 
 type BaneNote = { line: string; icon: IconMeaning };
-type Named = { anchor: HTMLElement; line: RankedWords | string | null; bane: BaneNote[] };
+type Named = { anchor: HTMLElement; line: RankedWords | string | null; icon: IconMeaning | null; bane: BaneNote[] };
 
 /** A name on the tooltip, in the HUD sheet's tip line (the tooltip wraps it inside a phone's width), its ranks as gems. */
-export const TipLine = ({ line }: { line: RankedWords | string }) => (
+export const TipLine = ({ line, icon = null }: { line: RankedWords | string; icon?: IconMeaning | null }) => (
   <span className="ui-tip__line">
+    {icon && <Icon name={icon} size={16} />}
     <HudRanked words={line} />
   </span>
 );
@@ -39,9 +40,9 @@ const BaneTipLine = ({ note }: { note: BaneNote }) => (
   </span>
 );
 
-const NamedTip = ({ line, bane }: Pick<Named, "line" | "bane">) => (
+const NamedTip = ({ line, icon, bane }: Pick<Named, "line" | "icon" | "bane">) => (
   <>
-    {line !== null && <TipLine line={line} />}
+    {line !== null && <TipLine line={line} icon={icon} />}
     {bane.map((note) => (
       <BaneTipLine key={note.line} note={note} />
     ))}
@@ -106,7 +107,8 @@ const namedAt = (target: EventTarget | null): Named | null => {
   if (!anchor || coversScreen(anchor)) return null;
   const line = ownWords(anchor);
   const bane = baneNotes(anchor);
-  return line === null && bane.length === 0 ? null : { anchor, line, bane };
+  const icon = line !== null && anchor.dataset.tipIcon ? (anchor.dataset.tipIcon as IconMeaning) : null;
+  return line === null && bane.length === 0 ? null : { anchor, line, icon, bane };
 };
 
 /** A name sits above its thing, clear of the finger; under it when the thing is at the top of the screen. */
@@ -125,11 +127,11 @@ export const useNamedTips = (): void => {
     let linger: number | undefined;
     let heldThisPress = false;
 
-    const show = ({ anchor, line, bane }: Named, held: boolean) => {
+    const show = ({ anchor, line, icon, bane }: Named, held: boolean) => {
       window.clearTimeout(linger);
       shown = anchor;
       setTooltip({
-        content: <NamedTip line={line} bane={bane} />,
+        content: <NamedTip line={line} icon={icon} bane={bane} />,
         anchorElement: anchor,
         position: sideFor(anchor),
         held,

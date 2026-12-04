@@ -3,6 +3,7 @@
 // @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { aspectMeaning, iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { COMBAT_MARK_WORDS } from "@/ui/design-system/kit/words";
 import { Plate } from "./map-plates";
 
@@ -80,8 +81,10 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     ).toContain(`data-combat-mark="${COMBAT_MARK_WORDS.bow}"`);
   });
 
-  it("wears the crest its plate names on the disk's corner", () => {
-    expect(tokenReading({ ...rift, crest: 7 }).crest).toBe(7);
+  it("wears its holder's Aspect as the crest on the disk's corner, never an Order", () => {
+    const crest = renderToStaticMarkup(<Token plate={{ ...rift, crest: 3 }} />);
+    expect(crest).toContain(`/${iconDefinition(aspectMeaning(3)).art}.webp`);
+    expect(crest).not.toContain(`/${iconDefinition(orderMeaning(3)).art}.webp`);
   });
 
   it("tells an undefended structure from a Frontier realm, which has no guard to tell", () => {

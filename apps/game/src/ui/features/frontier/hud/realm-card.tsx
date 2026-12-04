@@ -4,7 +4,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon, type HomeKind, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { Icon } from "@/ui/design-system/icon";
 import { CardGrid, HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
-import { OrderLine } from "@/ui/design-system/kit/order-emblem";
+import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
 import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
 import {
   CLOSE,
@@ -20,6 +20,7 @@ import { TickNumber } from "@/ui/motion/tick-number";
 import { aspectName, FRAGMENTS, formatShort, LORDS, rankName, type AspectId, UNKNOWN } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
+import { lordsShortTextOf } from "@/shell/value/ledger";
 import type { LordsReading } from "@/shell/value/use-lords-balance";
 
 import { BaneFigure } from "../day/bane-mark";
@@ -103,8 +104,8 @@ export const RealmCard = ({
             <SealHolderMark account={owner} size={20} />
           </span>
           <span className="frontier-realm-card__sub">
+            <RealmAspectLine orderId={orderId} homeAspect={aspect} size={16} className="frontier-realm-card__aspect" />
             <span>{rankName(level)}</span>
-            <OrderLine orderId={orderId} size={16} className="frontier-realm-card__order" />
           </span>
         </span>
       </button>
@@ -313,8 +314,8 @@ const lockedLine = ({ name, refusal }: RealmRankUp) =>
   refusal ? `${UPGRADE} · ${name}: ${refusal}` : `${UPGRADE} · ${name}`;
 
 const lordsValue = (lords: LordsReading | null) =>
-  typeof lords === "number" ? (
-    formatShort(lords)
+  typeof lords === "bigint" ? (
+    lordsShortTextOf(lords)
   ) : lords === "reading" ? (
     <span className="ui-spinner" aria-hidden="true" />
   ) : (
@@ -324,6 +325,6 @@ const lordsValue = (lords: LordsReading | null) =>
 const lordsLine = (lords: LordsReading | null) =>
   lords === null
     ? LORDS
-    : typeof lords === "number"
-      ? `${LORDS} ${formatShort(lords)}`
+    : typeof lords === "bigint"
+      ? `${LORDS} ${lordsShortTextOf(lords)}`
       : `${LORDS}: ${lords === "failed" ? REALM_CARD_WORDS.lordsUnread : REALM_CARD_WORDS.lordsReading}`;

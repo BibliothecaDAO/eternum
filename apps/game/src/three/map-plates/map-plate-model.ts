@@ -1,4 +1,4 @@
-import type { RankedWords } from "@bibliothecadao/types";
+import type { AspectId, RankedWords } from "@bibliothecadao/types";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
@@ -100,7 +100,7 @@ export interface StructurePlate {
   inBattle?: boolean;
   /** Its kind's painting, drawn only as the pin of a plate with no room. */
   icon: IconMeaning;
-  crest?: number;
+  crest?: AspectId;
   /** Whose it is to a watching viewer; absent while the viewer plays. */
   watched?: PlateWatched;
 }
