@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 /** The app the client runs in; the web unless a test says otherwise. */
 const app = vi.hoisted(() => ({ channel: "web" as "web" | "play" | "app-store" }));
-vi.mock("@/runtime/distribution-channel", () => ({ distributionChannel: () => app.channel }));
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
+  distributionChannel: () => app.channel,
+}));
 
 import { isInstalledApp, runsServiceWorker } from "./browser-capabilities";
 import { localNotificationCapability } from "./local-notification-client";

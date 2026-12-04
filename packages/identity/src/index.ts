@@ -3,6 +3,7 @@ export * from "./mentions";
 export * from "./address";
 export * from "./printed-codes";
 export * from "./client";
+export * from "./first-touch";
 export * from "./holdings";
 export * from "./operator";
 export * from "./profiles";
