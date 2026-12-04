@@ -43,6 +43,7 @@ export const BOUNDARY_EXPORTS = {
   "@realms-world/value-ledger/shard": ["ShardOperator"],
   "apps/game/src/audio/core/AudioManager": ["AudioManager"],
   "apps/game/src/hooks/context/identity-session": ["identityClient"],
+  "apps/game/src/init/bootstrap": ["attachGameClient"],
   "apps/game/src/runtime/l2-rpc": ["l2Provider"],
   "apps/game/src/runtime/world/shards": ["openDirectoryShard", "requireOpenShard"],
   "apps/game/src/shell/value/ledger": ["environmentLedger"],
@@ -126,17 +127,38 @@ const replacedExports = (spread) => spread.properties.filter(({ type }) => type 
 const BOUNDARY_TABLE = "BOUNDARY_EXPORTS in apps/game/scripts/test-double-guards.mjs";
 
 const message = (specifier, how) =>
-  `${how} "${specifier}", a module of this repo: the test checks the fake, not the code. Run the real module, or spread importOriginal() and override only a boundary call (network, browser, WebGL, a third-party SDK) named in ${BOUNDARY_TABLE}.`;
+  `${how} "${specifier}", a module of this repo: the test checks the fake, not the code. Run the real module, or spread importOriginal() and override only a boundary call (network, browser, WebGL, a third-party SDK) named in ${BOUNDARY_TABLE}, or give only such calls without loading the module.`;
+
+const returnedObject = ({ body }) => {
+  if (body.type === "ObjectExpression") return body;
+  const returned = body.type === "BlockStatement" ? body.body.findLast(({ type }) => type === "ReturnStatement") : null;
+  return returned?.argument?.type === "ObjectExpression" ? returned.argument : null;
+};
+
+const fakedBeyondBoundary = (filename, specifier, names) => {
+  const boundary = BOUNDARY_EXPORTS[moduleIdOf(filename, specifier)] ?? [];
+  return names.filter((name) => !boundary.includes(name));
+};
+
+const fakedMessage = (specifier, faked) =>
+  message(specifier, `A factory replaces ${faked.map((name) => name ?? "a computed export").join(", ")} of`);
+
+const boundaryOnlyVerdict = (filename, specifier, factory) => {
+  const given = returnedObject(factory);
+  const spelledOut = given !== null && given.properties.length > 0;
+  if (!spelledOut || given.properties.some(({ type }) => type === "SpreadElement"))
+    return message(specifier, "A factory replaces");
+  const faked = fakedBeyondBoundary(filename, specifier, given.properties.map(keyName));
+  return faked.length === 0 ? null : fakedMessage(specifier, faked);
+};
 
 const spreadVerdict = (filename, specifier, factory) => {
   const spread = spreadObjects(factory)[0];
-  if (!callsOriginal(factory) || spread === undefined) return message(specifier, "A factory replaces");
+  if (!callsOriginal(factory) || spread === undefined) return boundaryOnlyVerdict(filename, specifier, factory);
   const replaced = replacedExports(spread);
   if (replaced.length === 0) return `A factory keeps all of "${specifier}" and replaces nothing: delete the mock.`;
-  const boundary = BOUNDARY_EXPORTS[moduleIdOf(filename, specifier)] ?? [];
-  const faked = replaced.filter((name) => !boundary.includes(name));
-  if (faked.length === 0) return null;
-  return message(specifier, `A factory replaces ${faked.map((name) => name ?? "a computed export").join(", ")} of`);
+  const faked = fakedBeyondBoundary(filename, specifier, replaced);
+  return faked.length === 0 ? null : fakedMessage(specifier, faked);
 };
 
 const noModuleFake = {
