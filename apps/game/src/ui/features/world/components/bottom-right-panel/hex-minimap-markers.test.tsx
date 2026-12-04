@@ -45,11 +45,8 @@ describe("a site the world places with no entity of its own", () => {
 });
 
 describe("an entity on the tile", () => {
-  it("draws a live entity's own marker", () => {
+  it("draws a live entity's own marker, and nothing on an empty tile that still carries a stale entity id", () => {
     expect(draw(TileOccupier.RealmRegularLevel1, "42")).toContain('data-marker="map-realm" data-owner="own"');
-  });
-
-  it("draws nothing on an empty tile that still carries a stale entity id", () => {
     expect(draw(TileOccupier.None, "42")).not.toContain("data-marker=");
   });
 });

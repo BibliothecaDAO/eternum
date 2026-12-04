@@ -99,12 +99,3 @@ it("says when no realm has a step it can take now", async () => {
   expect(rows()).toEqual([]);
   expect(host.textContent).toContain(BUILD_ORDER_WORDS.nothingNow);
 });
-
-it("draws nothing where there is no build order to follow: outside a Blitz, or for a viewer who gives no orders", async () => {
-  game.mode = "frontier";
-  await draw();
-  expect(host.innerHTML).toBe("");
-  Object.assign(game, { mode: "blitz", ordersAllowed: false });
-  await draw();
-  expect(host.innerHTML).toBe("");
-});

@@ -41,6 +41,8 @@ it("keeps one uncertain send per wallet in this browser, the newest", () => {
 });
 
 it("holds no connected wallet's send: a shop payment is the drawer's record, so a stored one blocks nothing", () => {
+  rememberUncertain(passkeySend());
+  expect(uncertainSendOf(WALLET)).toMatchObject({ owner: WALLET });
   localStorage.setItem("realms.uncertain-sends", JSON.stringify([{ via: "wallet", owner: WALLET, hash: null, at: 1 }]));
   expect(uncertainSendOf(WALLET)).toBeUndefined();
 });

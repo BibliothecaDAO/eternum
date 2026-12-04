@@ -78,6 +78,7 @@ it("takes a browser bar coming and going for no keyboard", () => {
 it("leaves the page as it was once gone", () => {
   typeIn();
   act(() => visual.show(508));
+  expect(keyboard()).toEqual({ inset: "336px", open: "open" });
   act(() => root.unmount());
   expect(keyboard()).toEqual({ inset: "", open: null });
   page = document.createElement("div");

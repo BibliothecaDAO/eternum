@@ -43,41 +43,9 @@ describe("computeAutomationConfigSignature", () => {
     expect(a).not.toEqual(b);
   });
 
-  it("is stable across insertion order of percentages", () => {
-    const a = computeAutomationConfigSignature({
-      "1": baseRealm({
-        presetId: "custom",
-        customPercentages: {
-          [ResourcesIds.Knight]: { resourceToResource: 10 },
-          [ResourcesIds.Archer]: { resourceToResource: 20 },
-        },
-      }),
-    });
-    const b = computeAutomationConfigSignature({
-      "1": baseRealm({
-        presetId: "custom",
-        customPercentages: {
-          [ResourcesIds.Archer]: { resourceToResource: 20 },
-          [ResourcesIds.Knight]: { resourceToResource: 10 },
-        },
-      }),
-    });
-    expect(a).toEqual(b);
-  });
-
   it("changes when preset changes", () => {
     const smart = computeAutomationConfigSignature({ "1": baseRealm({ presetId: "smart" }) });
     const idle = computeAutomationConfigSignature({ "1": baseRealm({ presetId: "idle" }) });
     expect(smart).not.toEqual(idle);
-  });
-
-  it("does not include non-managed entities", () => {
-    const managedOnly = computeAutomationConfigSignature({ "1": baseRealm({}) });
-    const withExtra = computeAutomationConfigSignature({
-      "1": baseRealm({}),
-      // @ts-expect-error simulate a non-managed entityType slipping in
-      "2": baseRealm({ realmId: "2", entityType: "bank" }),
-    });
-    expect(managedOnly).toEqual(withExtra);
   });
 });

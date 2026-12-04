@@ -94,6 +94,8 @@ describe("the desktop HUD's keys", () => {
     press("m");
     expect(actions.build).not.toHaveBeenCalled();
     expect(actions.military).not.toHaveBeenCalled();
+    press("b");
+    expect(actions.build).toHaveBeenCalledTimes(1);
   });
 
   it("leaves letter shortcuts working when a HUD button has focus", () => {
@@ -128,9 +130,12 @@ describe("the desktop HUD's keys", () => {
     act(() => {
       document.body.dispatchEvent(key);
     });
-    selected.stop();
     expect(selected.ids).toEqual([]);
     expect(key.defaultPrevented).toBe(false);
+    act(() => root.render(<Keys idle={[7, 9]} />));
+    press("i");
+    selected.stop();
+    expect(selected.ids).toEqual([7]);
   });
 });
 
