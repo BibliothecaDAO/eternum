@@ -3,15 +3,15 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
 import { RESOURCE_PRECISION, ResourcesIds, StructureType } from "@bibliothecadao/types";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
+const EMPTY_GAME = new NativeFactStore();
+
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({
   useGameModeConfig: () => ({ id: "blitz", structure: { getName: () => ({ name: "Home" }) } }),
 }));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentDefaultTick: () => 1 }));
-vi.mock("@/hooks/helpers/use-native-facts", async () =>
-  (await import("@/hooks/helpers/native-facts-mock")).nativeFactsMock(),
-);
 vi.mock("@/hooks/use-fact-view", () => ({
   useFactView: () => [{ entityId: 11, category: StructureType.Realm, structure: {} }],
 }));
@@ -44,7 +44,13 @@ it("never weighs a good with no weight rule as zero: it is held, kept out of wha
     return null;
   };
   const root = createRoot(document.createElement("div"));
-  act(() => root.render(<Probe />));
+  act(() =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <Probe />
+      </InGame>,
+    ),
+  );
   expect(sides!.goods).toEqual([{ resource: ResourcesIds.Wheat, have: 100, weightKg: 0.1 }]);
   expect(sides!.unweighed).toEqual([{ resource: ResourcesIds.Essence, have: 300 }]);
   act(() => root.unmount());

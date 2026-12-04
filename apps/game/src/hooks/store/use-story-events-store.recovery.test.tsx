@@ -17,7 +17,6 @@ const history = vi.hoisted(() =>
   ),
 );
 
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
 // Names are not what these reads are about: no player has one, and none ever lands.
 const NAMES = vi.hoisted(() => ({ text: () => "", reading: () => ({ state: "waiting" as const, text: "…" }) }));
 vi.mock("@/hooks/use-player-profile", () => ({ usePlayerNames: () => NAMES }));
@@ -45,6 +44,10 @@ import {
   useStoryEvents,
   useStoryReads,
 } from "./use-story-events-store";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 const scope = { chainId: "0x1", worldAddress: "0xabc", gameId: 1 };
 
@@ -106,9 +109,11 @@ beforeEach(async () => {
   root = createRoot(host);
   await act(async () =>
     root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <Finalized />
-      </QueryClientProvider>,
+      <InGame store={EMPTY_GAME}>
+        <QueryClientProvider client={new QueryClient()}>
+          <Finalized />
+        </QueryClientProvider>
+      </InGame>,
     ),
   );
 });
@@ -215,9 +220,11 @@ describe("an Aspect's story read", () => {
     const logRoot = createRoot(log);
     await act(async () =>
       logRoot.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <AspectFights />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={new QueryClient()}>
+            <AspectFights />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     expect(history).toHaveBeenLastCalledWith(expect.anything(), 1, expect.objectContaining({ aspect: 2 }));
@@ -243,9 +250,11 @@ describe("several story reads", () => {
     const logRoot = createRoot(log);
     await act(async () =>
       logRoot.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <PlayerFightsAndStructureCaptures />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={new QueryClient()}>
+            <PlayerFightsAndStructureCaptures />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     await act(async () => {
@@ -270,9 +279,11 @@ describe("a story read", () => {
     const logRoot = createRoot(log);
     await act(async () =>
       logRoot.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <PlayerBattles />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={new QueryClient()}>
+            <PlayerBattles />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     await act(async () => {
@@ -304,9 +315,11 @@ describe("a story read", () => {
     const feed = createRoot(document.createElement("div"));
     await act(async () =>
       feed.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <Feed />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={new QueryClient()}>
+            <Feed />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     await act(async () => story(1, { ExplorerMove: {} }));
@@ -335,9 +348,11 @@ describe("a story read", () => {
     const logRoot = createRoot(log);
     await act(async () =>
       logRoot.render(
-        <QueryClientProvider client={new QueryClient()}>
-          <Log />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={new QueryClient()}>
+            <Log />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     // One block's stories share a timestamp; only their place on the chain orders them.
@@ -365,9 +380,11 @@ describe("a history answer that lands late", () => {
     const client = new QueryClient();
     await act(async () =>
       root.render(
-        <QueryClientProvider client={client}>
-          <PlayerBattles />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={client}>
+            <PlayerBattles />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     let finish!: (through: number) => void;
@@ -439,9 +456,11 @@ it("asks a failed history read again once on each handshake, never on a remount 
   const show = () =>
     act(async () =>
       root.render(
-        <QueryClientProvider client={client}>
-          <PlayerBattles />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={client}>
+            <PlayerBattles />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
   await show();
@@ -500,9 +519,11 @@ it("reads the world's stories again each time a reader opens, so another player'
     const logRoot = createRoot(log);
     await act(async () =>
       logRoot.render(
-        <QueryClientProvider client={client}>
-          <World />
-        </QueryClientProvider>,
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={client}>
+            <World />
+          </QueryClientProvider>
+        </InGame>,
       ),
     );
     await readsSettled(client);
