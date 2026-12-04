@@ -1,6 +1,9 @@
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
+import { InGame } from "@/testing/in-game";
 
 import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
 import { ASPECT_PAGE_WORDS, DAY_BANNER_WORDS, TRIUMPH_WORDS, dayLeftCompact } from "@/ui/design-system/kit/words";
@@ -15,14 +18,8 @@ import { buildAspectTriumphs, triumphTimingLine } from "./aspect-status-model";
 import { TriumphAnnouncements } from "./triumph-announcements";
 import { TriumphHudPill } from "./triumph-hud-pill";
 
-const context = vi.hoisted(() => ({ store: null as unknown as NativeFactStore, now: 0 }));
-
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({ setup: { store: context.store } }),
-}));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useNowSeconds: () => context.now,
-}));
+const context = { store: null as unknown as NativeFactStore, now: 0 };
+const inGame = (ui: ReactNode) => <InGame store={context.store}>{ui}</InGame>;
 
 function setupTriumphFixture() {
   const scenario = raceScenario(false);
@@ -43,6 +40,7 @@ function setupTriumphFixture() {
   const home = store.require("Structure", { game_id: 1, entity_id: 7 });
   context.store = store;
   context.now = startsAt + 60;
+  useChainTimeStore.getState().anchor({ timestamp: context.now * 1_000 });
   return { store, rules, home, startsAt };
 }
 
@@ -56,7 +54,7 @@ describe("Triumph HUD pill and announcements", () => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
 
-    act(() => root.render(<TriumphHudPill realm={home} rules={rules} />));
+    act(() => root.render(inGame(<TriumphHudPill realm={home} rules={rules} />)));
     expect(host.querySelector("[data-triumph-hud-pill]")).toBeNull();
 
     store.applyFacts([
@@ -66,7 +64,7 @@ describe("Triumph HUD pill and announcements", () => {
         value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
       },
     ]);
-    act(() => root.render(<TriumphHudPill realm={home} rules={rules} />));
+    act(() => root.render(inGame(<TriumphHudPill realm={home} rules={rules} />)));
     const expectedLeft = dayLeftCompact(dayClock(rules, context.now).secondsLeft);
     const expectedRule = DAY_BANNER_WORDS.triumphRule[2](
       store.require("RaceRules", { game_id: 1 }).second_wind_percent,
@@ -105,7 +103,7 @@ describe("Triumph HUD pill and announcements", () => {
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
 
-    act(() => root.render(<TriumphAnnouncements realm={home} rules={rules} />));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
     expect(host.querySelector("[data-triumph-banner]")).toBeNull();
 
     store.applyFacts([
@@ -115,7 +113,7 @@ describe("Triumph HUD pill and announcements", () => {
         value: { game_id: 1, aspect: 2, stage: 3, day: 1 },
       },
     ]);
-    act(() => root.render(<TriumphAnnouncements realm={home} rules={rules} />));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
     expect(host.querySelector("[data-triumph-banner]")).toBeNull();
     const rivalNotice = useEventFeedStore
       .getState()
@@ -131,7 +129,7 @@ describe("Triumph HUD pill and announcements", () => {
         value: { game_id: 1, aspect: 1, stage: 2, day: 0 },
       },
     ]);
-    act(() => root.render(<TriumphAnnouncements realm={home} rules={rules} />));
+    act(() => root.render(inGame(<TriumphAnnouncements realm={home} rules={rules} />)));
     const banner = host.querySelector('[data-triumph-banner="active"]');
     expect(banner).not.toBeNull();
     expect(banner?.textContent).toContain(ASPECT_PAGE_WORDS.triumph[2]);
