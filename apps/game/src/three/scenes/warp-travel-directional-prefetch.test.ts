@@ -25,6 +25,29 @@ describe("resolveWarpTravelDirectionalPrefetchPlan", () => {
     });
   });
 
+  it("plans the forward chunks without a boundary chunk while the map stands on no chunk, as when it opens again", () => {
+    const result = resolveWarpTravelDirectionalPrefetchPlan({
+      anchor: { forwardChunkKey: "48,24", movementAxis: "z", movementSign: 1 },
+      chunkSize: 24,
+      forwardDepthStrides: 0,
+      sideRadiusStrides: 0,
+      areaBoundaryLookaheadStrides: 1,
+      projectionSuperAreaStrides: 2,
+      pinnedChunkKeys: new Set(),
+      currentChunk: "null",
+      prefetchedAhead: [],
+      maxPrefetchedAhead: 4,
+      getRenderAreaKeyForChunk: (chunkKey) => `${chunkKey}:area`,
+    });
+
+    expect(result).toEqual({
+      desiredAreaKeys: ["48,24:area"],
+      chunkKeysToEnqueue: ["48,24"],
+      presentationChunkKeysToPrewarm: ["48,24"],
+      nextPrefetchedAhead: ["48,24"],
+    });
+  });
+
   it("filters out pinned, current, and already-prefetched targets", () => {
     const result = resolveWarpTravelDirectionalPrefetchPlan({
       anchor: {
