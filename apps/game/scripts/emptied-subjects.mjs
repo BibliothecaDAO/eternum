@@ -4,8 +4,8 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import tseslint from "typescript-eslint";
 
 const USAGE =
-  "usage: node scripts/emptied-subjects.mjs [--root <package>] [--config <vitest config>] [--out <report.json>] [test files…]\n" +
-  "Reruns each test file with every export of the module it tests replaced by a function returning undefined, the module itself never loaded; a test that still passes tests nothing.";
+  "usage: node scripts/emptied-subjects.mjs [--root <package>] [--config <vitest config>] [--out <report.json>] [--every-import] [test files…]\n" +
+  "Reruns each test file with every export of the module it tests replaced by a function returning undefined, the module itself never loaded; a test that still passes tests nothing. With --every-import, every module of this package the test imports is emptied at once.";
 
 const COPY = ".emptied-subject.test.";
 const SUBJECT_EXTENSIONS = [".ts", ".tsx", ".mjs", ".js", "/index.ts", "/index.tsx"];
@@ -21,6 +21,7 @@ const readArguments = (args) => {
     root: resolve(optionAfter(args, "--root", ".")),
     config: optionAfter(args, "--config"),
     out: resolve(optionAfter(args, "--out", ".context/emptied-subjects.json")),
+    everyImport: args.includes("--every-import"),
     files: args.filter((arg) => !arg.startsWith("--") && !values.has(arg)),
   };
 };
@@ -79,14 +80,18 @@ const asSubject = (testFile, file) => ({
   specifier: `./${relative(dirname(testFile), file).replace(/\.[^./]+$/, "")}`,
 });
 
-const subjectOf = (root, testFile) => {
+const subjectsOf = (root, testFile, everyImport) => {
   const imported = importedFiles(root, testFile);
+  if (everyImport) {
+    const every = [...new Set(imported)];
+    return every.length > 0 ? every.map((file) => asSubject(testFile, file)) : null;
+  }
   const named = subjectStems(testFile)
     .map((stem) => fileOf(root, stem))
     .find((file) => file !== null && imported.includes(file));
   const besides = [...new Set(imported.filter((file) => dirname(file) === dirname(testFile)))];
   const subject = named ?? (besides.length === 1 ? besides[0] : null);
-  return subject ? asSubject(testFile, subject) : null;
+  return subject ? [asSubject(testFile, subject)] : null;
 };
 
 const importsVi = (source) => /import\s*\{[^}]*\bvi\b[^}]*\}\s*from\s*["']vitest["']/.test(source);
@@ -113,27 +118,28 @@ const exportsOf = (node) => {
 
 const exportNames = (root, file) => syntaxOf(root, file).body.flatMap(exportsOf);
 
-const emptiedHeader = (source, specifier, names) =>
+const emptiedMock = (specifier, names) => [
+  `vi.mock(${JSON.stringify(specifier)}, () => ({`,
+  ...names.map(
+    ({ name, callable }) =>
+      `  ${JSON.stringify(name)}: ${callable ? "function () { return undefined; }" : "undefined"},`,
+  ),
+  "}));",
+];
+
+const emptiedHeader = (root, source, subjects) =>
   [
     importsVi(source) ? "" : 'import { vi } from "vitest";',
-    `vi.mock(${JSON.stringify(specifier)}, () => ({`,
-    ...names.map(
-      ({ name, callable }) =>
-        `  ${JSON.stringify(name)}: ${callable ? "function () { return undefined; }" : "undefined"},`,
-    ),
-    "}));",
+    ...subjects.flatMap(({ file, specifier }) => emptiedMock(specifier, exportNames(root, file))),
     "",
   ].join("\n");
 
 const copyPathOf = (testFile) => testFile.replace(/\.test\.([^.]+)$/, `${COPY}$1`);
 
-const writeEmptiedCopy = (root, testFile, subject) => {
+const writeEmptiedCopy = (root, testFile, subjects) => {
   const source = readFileSync(resolve(root, testFile), "utf8");
   const copy = copyPathOf(testFile);
-  writeFileSync(
-    resolve(root, copy),
-    emptiedHeader(source, subject.specifier, exportNames(root, subject.file)) + source,
-  );
+  writeFileSync(resolve(root, copy), emptiedHeader(root, source, subjects) + source);
   return copy;
 };
 
@@ -168,11 +174,11 @@ const verdictOf = (result) => {
 
 const judge = (root, copies, vitest) => {
   const byCopy = new Map(vitest.testResults.map((result) => [relative(root, result.name), result]));
-  return copies.map(({ testFile, subject, copy }) => {
+  return copies.map(({ testFile, subjects, copy }) => {
     const result = byCopy.get(copy);
     return {
       testFile,
-      subject: subject.file,
+      subjects: subjects.map(({ file }) => file),
       ...(result
         ? verdictOf(result)
         : { passed: 0, failed: 0, passesEmptied: false, testsPassingEmptied: [], notRun: true }),
@@ -183,11 +189,14 @@ const judge = (root, copies, vitest) => {
 const main = () => {
   const args = process.argv.slice(2);
   if (args.includes("--help")) return console.log(USAGE);
-  const { root, config, out, files } = readArguments(args);
+  const { root, config, out, everyImport, files } = readArguments(args);
   removeCopies(root);
-  const tests = testFilesOf(root, files).map((testFile) => ({ testFile, subject: subjectOf(root, testFile) }));
-  const withSubject = tests.filter(({ subject }) => subject !== null);
-  const copies = withSubject.map((test) => ({ ...test, copy: writeEmptiedCopy(root, test.testFile, test.subject) }));
+  const tests = testFilesOf(root, files).map((testFile) => ({
+    testFile,
+    subjects: subjectsOf(root, testFile, everyImport),
+  }));
+  const withSubject = tests.filter(({ subjects }) => subjects !== null);
+  const copies = withSubject.map((test) => ({ ...test, copy: writeEmptiedCopy(root, test.testFile, test.subjects) }));
   const cleanUp = () => removeCopies(root);
   process.on("SIGINT", () => (cleanUp(), process.exit(130)));
   process.on("SIGTERM", () => (cleanUp(), process.exit(143)));
@@ -210,9 +219,9 @@ const main = () => {
     const report = {
       root: relative(process.cwd(), root) || ".",
       testFiles: tests.length,
-      withoutSubject: tests.filter(({ subject }) => subject === null).map(({ testFile }) => testFile),
+      withoutSubject: tests.filter(({ subjects }) => subjects === null).map(({ testFile }) => testFile),
       emptied: verdicts.length,
-      passesEmptied: passing.map(({ testFile, subject, passed }) => ({ testFile, subject, passed })),
+      passesEmptied: passing.map(({ testFile, subjects, passed }) => ({ testFile, subjects, passed })),
       testsPassingEmptied: testsPassing,
       notRun: verdicts.filter(({ notRun }) => notRun).map(({ testFile }) => testFile),
       files: verdicts,
