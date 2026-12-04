@@ -1723,6 +1723,7 @@ export const SHOP_WORDS = {
   items: SHOP_ITEM_WORDS,
   packs: SHOP_PACK_WORDS,
   itemFailed: "Could not buy item.",
+  itemBought: (kind: ShopItemKind) => `${SHOP_ITEM_WORDS[kind].name} bought`,
   giftPass: `Gift ${ANCIENT_SEAL}`,
   giftShort: "Gift",
   forMe: "For me",

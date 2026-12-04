@@ -1010,6 +1010,7 @@ export const HudLab = () => {
             bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
             welcomeClaimed={lab.shop.held}
             buyingItem={null}
+            boughtItem={null}
             sealPayment={{ sending: null, refused: null }}
             gifts={[]}
             onBuyItem={noop}

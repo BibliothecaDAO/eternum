@@ -126,6 +126,7 @@ export interface ShopViewProps {
   bag: Record<ShopItemKind, number>;
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
+  boughtItem: ShopItemKind | null;
   sealPayment: SealPayment;
   gifts: readonly GiftedSealCode[];
   onBuyItem: ((kind: ShopItemKind) => unknown) | null;
@@ -192,6 +193,7 @@ export const ShopView = ({
   bag,
   welcomeClaimed,
   buyingItem,
+  boughtItem,
   sealPayment,
   gifts,
   onBuyItem,
@@ -270,6 +272,7 @@ export const ShopView = ({
               <SuppliesShelf
                 bag={bag}
                 buyingItem={buyingItem}
+                boughtItem={boughtItem}
                 onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
               />
             )}
@@ -362,13 +365,20 @@ const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
 const SuppliesShelf = ({
   bag,
   buyingItem,
+  boughtItem,
   onAsk,
 }: {
   bag: Record<ShopItemKind, number>;
   buyingItem: ShopItemKind | null;
+  boughtItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
 }) => (
   <OfferSection title={SHOP_WORDS.gameSupplies} cue={SHOP_WORDS.fragmentsOnly}>
+    {boughtItem && (
+      <span data-shop-bought={boughtItem}>
+        <HudNotice tone="good" icon={shopItemMeaning(boughtItem)} line={SHOP_WORDS.itemBought(boughtItem)} />
+      </span>
+    )}
     <OfferShelf data-shop-items="">
       {SHOP_ITEM_KINDS.map((kind) => (
         <OfferTile
@@ -502,6 +512,7 @@ function useShopReading(
   const canBuyGiftSeal = useFragmentCommandEnabled("BuyGiftSeal");
   const canBuyItem = useFragmentCommandEnabled("BuyItem");
   const buyingItem = useInFlight("shopItem", ITEM_ACTION_KEY) ?? null;
+  const [boughtItem, setBoughtItem] = useState<ShopItemKind | null>(null);
   const gameId = configManager.getActiveGameId();
   const sealPayment = useSealPayment(gameId);
   const owner = BigInt(account.account.address);
@@ -531,8 +542,9 @@ function useShopReading(
       })
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.giftFailed));
 
-  const buyItem = (kind: ShopItemKind) =>
-    payOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
+  const buyItem = (kind: ShopItemKind) => {
+    setBoughtItem(null);
+    return payOnce("shopItem", ITEM_ACTION_KEY, kind, () =>
       setup.systemCalls.buy_item({
         signer: account.account as unknown as Account,
         itemKind: kind,
@@ -540,7 +552,11 @@ function useShopReading(
       }),
     )
       .then(playOnApplied("shop.buy"))
+      .then((settled) => {
+        if (settled !== null) setBoughtItem(kind);
+      })
       .catch((error: unknown) => toast.failed(error, SHOP_WORDS.itemFailed));
+  };
 
   if (fragments === null) return null;
   const bonusSource = readQuestBonus(setup.store, realm, owner, now).known?.source;
@@ -556,6 +572,7 @@ function useShopReading(
     bag,
     welcomeClaimed,
     buyingItem,
+    boughtItem,
     sealPayment,
     gifts: giftsQuery.data?.gifts ?? [],
     onBuyItem: canBuyItem ? buyItem : null,

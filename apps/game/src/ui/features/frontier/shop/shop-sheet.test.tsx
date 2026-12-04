@@ -145,6 +145,7 @@ const view = (over: Partial<ShopViewProps>) => {
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0 }}
         welcomeClaimed={false}
         buyingItem={null}
+        boughtItem={null}
         sealPayment={{ sending: null, refused: null }}
         gifts={[]}
         onBuyItem={onBuyItem}
@@ -571,6 +572,11 @@ describe("the shop", () => {
       itemKind: "StaminaRefill",
       quantity: 1,
     });
+    await vi.waitFor(() =>
+      expect(host.querySelector('[data-shop-bought="StaminaRefill"]')?.textContent).toBe(
+        SHOP_WORDS.itemBought("StaminaRefill"),
+      ),
+    );
 
     const boom = new Error("rpc failed");
     buy_item.mockRejectedValueOnce(boom);
@@ -618,6 +624,7 @@ describe("the shop", () => {
     await act(async () => payFragments(SHOP_ITEM_PRICE.StaminaRefill)!.click());
     await vi.waitFor(() => failedWith(SHOP_WORDS.itemFailed));
     expect(failed).toHaveBeenCalledTimes(2);
+    expect(host.querySelector("[data-shop-bought]")).toBeNull();
 
     settling.answer = null;
     settling.lost = new Error("Game client disposed");
