@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const device = vi.hoisted(() => ({ state: "off" as "off" | "on" | "install" | "blocked", toggle: vi.fn() }));
 const account = vi.hoisted(() => ({ level: "off", save: vi.fn(), install: vi.fn() }));
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
   notificationOwnerOf: () => "0x7",
   identityClient: { addOpeningProgress: (additions: { seen?: string[] }) => service.add(additions) },

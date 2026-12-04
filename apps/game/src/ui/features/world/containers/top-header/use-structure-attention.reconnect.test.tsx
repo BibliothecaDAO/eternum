@@ -37,7 +37,10 @@ vi.mock("@/hooks/store/use-ui-store", () => ({
 }));
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => world.structures }));
 vi.mock("@/sync/fact-views", () => ({ playerStructuresView: {} }));
-vi.mock("@/three/utils/utils", () => ({ isAddressEqualToAccount: (address: string) => BigInt(address) === 0xabcn }));
+vi.mock("@/three/utils/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/utils/utils")>()),
+  isAddressEqualToAccount: (address: string) => BigInt(address) === 0xabcn,
+}));
 
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } from "@/hooks/store/use-story-events-store";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";

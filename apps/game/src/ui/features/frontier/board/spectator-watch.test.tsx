@@ -13,7 +13,11 @@ const { startVisit, leader, board, signedIn, watching } = vi.hoisted(() => {
   };
 });
 vi.mock("./season-board", () => ({ useSeasonBoard: () => board }));
-vi.mock("@/sync/active-game-client", () => ({ startRealmVisit: startVisit, useRealmVisit: () => watching.visit }));
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
+  startRealmVisit: startVisit,
+  useRealmVisit: () => watching.visit,
+}));
 vi.mock("@/shell/herald", () => ({ useRealmsPlayer: () => ({ data: signedIn.player }) }));
 
 import { resetEntryDestination, whenEntryDestinationSettled } from "@/game-entry/entry-destination";

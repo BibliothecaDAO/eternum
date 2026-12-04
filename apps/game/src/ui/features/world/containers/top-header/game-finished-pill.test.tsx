@@ -4,7 +4,10 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
-vi.mock("@/audio/hooks/useAudio", () => ({ useAudio: () => ({ play: () => Promise.resolve() }) }));
+vi.mock("@/audio/hooks/useAudio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/hooks/useAudio")>()),
+  useAudio: () => ({ play: () => Promise.resolve() }),
+}));
 
 import { setActiveGame } from "@/runtime/world/store";
 import { GameFinishedPill } from "./game-finished-pill";

@@ -33,7 +33,8 @@ vi.mock("./shard-rpc", async (original) => ({
     }
   },
 }));
-vi.mock("@realms-world/value-ledger/shard", () => ({
+vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     view = io.view;
     admin = io.admin;

@@ -16,7 +16,8 @@ const calls = vi.hoisted(() => ({
   toastError: vi.fn(),
 }));
 
-vi.mock("@/sync/active-game-client", () => ({
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => ({ waitForAction: calls.waitForAction }),
 }));
 vi.mock("@/hooks/context/game-context", () => ({

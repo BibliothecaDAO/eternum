@@ -63,10 +63,12 @@ vi.mock("@/runtime/world/store", async (original) => ({
   ...(await original<typeof import("@/runtime/world/store")>()),
   getActiveGame: () => player.activeGame,
 }));
-vi.mock("@/runtime/world/shards", () => ({
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
   requireOpenShard: async (chainId: string) => ({ chainId }),
 }));
-vi.mock("@/init/bootstrap", () => ({
+vi.mock("@/init/bootstrap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/init/bootstrap")>()),
   attachGameClient: async (context: unknown) => {
     player.beforeAttach();
     return {

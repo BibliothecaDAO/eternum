@@ -2,7 +2,10 @@ import type { UpgradeRealmProps } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const waitForAction = vi.fn();
-vi.mock("@/sync/active-game-client", () => ({ requireActiveGameClient: () => ({ waitForAction }) }));
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
+  requireActiveGameClient: () => ({ waitForAction }),
+}));
 
 import { inFlight } from "@/hooks/store/use-actions-in-flight";
 import { startRealmProvisionRunner, type RealmProvisionCandidate } from "@/ui/realm-provision-runner";

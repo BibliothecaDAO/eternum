@@ -8,7 +8,8 @@ const { plays, flights, rises } = vi.hoisted(() => ({
   flights: [] as Array<{ to: unknown; onArrive?: (index: number) => void }>,
   rises: [] as Array<{ at: unknown; label: string }>,
 }));
-vi.mock("@/audio/core/AudioManager", () => ({
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
   AudioManager: {
     getInstance: () => ({
       play: (id: string, options?: { detuneCents?: number }) => {
@@ -22,7 +23,10 @@ vi.mock("../motion-layer", () => ({
   flySprites: (flight: { to: unknown; onArrive?: (index: number) => void }) => flights.push(flight),
   riseSprite: (rise: { at: unknown; label: string }) => rises.push(rise),
 }));
-vi.mock("@/three/sound/utils", () => ({ getResourceSoundId: (id: number) => `collect.${id}` }));
+vi.mock("@/three/sound/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/sound/utils")>()),
+  getResourceSoundId: (id: number) => `collect.${id}`,
+}));
 
 import { bankedCounterTarget } from "./banked-flight";
 

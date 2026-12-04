@@ -18,7 +18,10 @@ const state = vi.hoisted(() => ({
   toast: { error: vi.fn(), failed: vi.fn(), warning: vi.fn(), success: vi.fn() },
 }));
 const identity = vi.hoisted(() => ({ gameId: 1, shard: { chainId: "0x1", worldAddress: "0xabc" } }));
-vi.mock("@/sync/active-game-client", () => ({ requireActiveGameClient: () => identity }));
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
+  requireActiveGameClient: () => identity,
+}));
 vi.mock("@/hooks/context/game-context", () => ({
   useGame: () => ({
     setup: { store: state.store, systemCalls: state.systemCalls },

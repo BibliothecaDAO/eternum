@@ -5,7 +5,8 @@ vi.mock("@/three/constants", () => ({
   HEX_SIZE: 1,
 }));
 
-vi.mock("@/three/utils/utils", () => ({
+vi.mock("@/three/utils/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/utils/utils")>()),
   gltfLoader: {
     loadAsync: vi.fn(async () => ({ scene: new THREE.Group() })),
   },

@@ -38,7 +38,8 @@ vi.mock("@/utils/card-image", async (original) => ({
   ...(await original<typeof import("@/utils/card-image")>()),
   cardJpeg: vi.fn(async () => new Blob(["card"], { type: "image/jpeg" })),
 }));
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0xa11ce" } } }),
   notificationOwnerOf: () => null,
   identityClient: shares,

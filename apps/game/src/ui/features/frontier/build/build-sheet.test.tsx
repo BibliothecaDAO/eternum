@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { REVERT_WORDS, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { setViewportWidth } from "@/shell/frame/test-viewport";
 
-vi.mock("@/audio/core/AudioManager", () => ({
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
   AudioManager: { getInstance: () => ({ play: () => Promise.resolve(null) }) },
 }));
 

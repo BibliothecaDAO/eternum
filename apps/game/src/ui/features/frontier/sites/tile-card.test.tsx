@@ -8,7 +8,10 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => 350,
   useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
 }));
-vi.mock("@/audio/unit-command-audio", () => ({ playUnitCommandSound: () => {} }));
+vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
+  playUnitCommandSound: () => {},
+}));
 /** The outcome of the action the card sent, settled by each test: applied unless it says otherwise. */
 const waitForAction = vi.fn();
 vi.mock("@/sync/active-game-client", async (original) => ({

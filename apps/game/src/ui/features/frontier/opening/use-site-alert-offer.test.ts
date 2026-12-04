@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   notificationOwnerOf: () => "a",
   useIdentitySession: () => ({ session: null }),
 }));

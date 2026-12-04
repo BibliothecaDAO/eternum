@@ -35,7 +35,8 @@ vi.mock("@/hooks/store/use-ui-store", () => ({
 }));
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => [{ entityId: 1 }] }));
 vi.mock("@/sync/fact-views", () => ({ playerStructuresView: {} }));
-vi.mock("@/three/utils/utils", () => ({
+vi.mock("@/three/utils/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/utils/utils")>()),
   isAddressEqualToAccount: (address: string) => BigInt(address) === BigInt(ME),
 }));
 vi.mock("@bibliothecadao/eternum", () => ({

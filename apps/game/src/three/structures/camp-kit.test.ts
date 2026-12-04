@@ -12,7 +12,8 @@ import { resolveRealmBannerRow } from "./settlement-appearance";
 import { SettlementModel } from "./settlement-model";
 import { StructureType } from "@bibliothecadao/types";
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   getContactShadowResources: () => ({ geometry: new PlaneGeometry(1, 1), material: new MeshBasicMaterial() }),
 }));
 

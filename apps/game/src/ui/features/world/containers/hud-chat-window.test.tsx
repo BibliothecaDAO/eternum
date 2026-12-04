@@ -12,7 +12,10 @@ const fixture = vi.hoisted(() => ({
   connection: "connected",
   zone: {} as Record<string, unknown>,
 }));
-vi.mock("@/hooks/context/identity-session", () => ({ useIdentitySession: () => ({ status: fixture.status }) }));
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
+  useIdentitySession: () => ({ status: fixture.status }),
+}));
 vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => fixture.signIn }));
 const NAMES = vi.hoisted(() => ({ text: () => "Ada", reading: () => ({ state: "waiting" as const, text: "…" }) }));
 vi.mock("@/hooks/use-player-profile", () => ({ usePlayerNames: () => NAMES }));

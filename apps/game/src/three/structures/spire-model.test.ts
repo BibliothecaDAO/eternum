@@ -19,7 +19,8 @@ import { placedModelPhase } from "../utils/placed-model-phase";
 import { MaterialPool } from "../utils/material-pool";
 import { SpireModel } from "./spire-model";
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   getContactShadowResources: () => ({ geometry: new PlaneGeometry(), material: new MeshBasicMaterial() }),
 }));
 

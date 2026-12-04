@@ -8,7 +8,10 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => 350,
   useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
 }));
-vi.mock("@/audio/unit-command-audio", () => ({ playUnitCommandSound: () => {} }));
+vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
+  playUnitCommandSound: () => {},
+}));
 vi.mock("@/sync/active-game-client", async (original) => ({
   ...(await original<typeof import("@/sync/active-game-client")>()),
   // Each attack's outcome, applied as the chain answers it, so no order stays in flight into the next case.

@@ -8,7 +8,8 @@ const { plays, flights, toasts, game } = vi.hoisted(() => ({
   game: { setup: {} as GameClientSetup },
 }));
 vi.mock("@/hooks/context/game-context", () => ({ useGame: () => game }));
-vi.mock("@/audio/core/AudioManager", () => ({
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
   AudioManager: {
     getInstance: () => ({
       play: (id: string) => (plays.push(id), Promise.resolve(null)),
@@ -18,7 +19,10 @@ vi.mock("@/audio/core/AudioManager", () => ({
 }));
 vi.mock("@/ui/motion/motion-settings", () => ({ playHaptic: () => {}, useReducedMotion: () => true }));
 vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { success: (text: string) => toasts.push(text) } }));
-vi.mock("@/three/sound/utils", () => ({ getResourceSoundId: (id: number) => `collect.${id}` }));
+vi.mock("@/three/sound/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/sound/utils")>()),
+  getResourceSoundId: (id: number) => `collect.${id}`,
+}));
 vi.mock("@/ui/motion/moments/banked-flight", () => ({
   findBankedCounter: (id: number) => document.querySelector(`[data-fly-target="resource-${id}"]`),
   flyToBankedCounter: (flight: { count: number; announce?: number; leaves?: Promise<void> }) => flights.push(flight),

@@ -4,7 +4,8 @@ import { BuildingType, REVERT_WORDS } from "@bibliothecadao/types";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const client = vi.hoisted(() => ({ place: vi.fn(), outcome: vi.fn() }));
-vi.mock("@/sync/active-game-client", () => ({
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => ({ actions: { placeBuilding: client.place }, waitForAction: client.outcome }),
 }));
 

@@ -13,7 +13,8 @@ import { nativeStoryVariants } from "../../../../../contracts/l3/world-native/sc
 import { NOTIFICATION_KIND_WORDS } from "@/ui/design-system/kit/words";
 
 const save = vi.hoisted(() => vi.fn());
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
   notificationOwnerOf: () => "0x7",
   identityClient: { getPushConfiguration: async () => ({ enabled: false }) },

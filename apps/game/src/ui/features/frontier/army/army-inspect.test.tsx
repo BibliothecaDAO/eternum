@@ -9,7 +9,10 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentDefaultTick: () => 350,
   useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
 }));
-vi.mock("@/audio/unit-command-audio", () => ({ playUnitCommandSound: () => {} }));
+vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
+  playUnitCommandSound: () => {},
+}));
 vi.mock("@/sync/action-outcome", async (original) => ({
   ...(await original<typeof import("@/sync/action-outcome")>()),
   untilApplied: async (sent: Promise<unknown>) => {

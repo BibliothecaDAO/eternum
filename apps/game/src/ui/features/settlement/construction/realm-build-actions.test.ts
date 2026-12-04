@@ -36,7 +36,8 @@ vi.mock("@bibliothecadao/eternum", () => ({
   buildableRadius: () => 1,
 }));
 vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { error: state.error, failed: state.error } }));
-vi.mock("@/sync/active-game-client", () => ({
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => activeClient,
   getActiveGameStore: () => activeClient?.setup.store ?? null,
 }));
