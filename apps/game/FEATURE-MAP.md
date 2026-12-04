@@ -383,18 +383,19 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   verb **Create your Realm** with **Free to play**. Beside the hero (below on phone), **Season 1 Aspect** lets players
   optionally pick or change their Season 1 Aspect and Order any time before Season 1 opens (`/api/order-intent`) from a
   2x2 grid showing member counts (when signed in), **Joined** plus the chosen Order on the active tile, and an invited
-  Aspect first tagged **<name> invited you**; clicking an Aspect opens sign-in when signed out or the Order picker
-  window (**Choose your Order**, **Play as <Order's name>**, with **Try again** on failure and graceful refresh if the
-  server locks the Aspect with `409 aspect_chosen` once the season starts) when signed in. An inline **Invite friends**
-  strip inside that card shows the friend Fragment reward rule and opens Referrals. **Season 1 Rewards** shows the
-  Aspect LORDS pool rule and, for signed-in players, a compact collapsible **Have an Ancient Seal code? Apply**
-  disclosure (`/api/seal-code` with a secondary submit button; once held, a quiet **Your Ancient Seal is held** pill).
-  Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab: `/lab/app/preseason` (signed out),
-  `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen` (Aspect kept; code SEAL2345
-  redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick` (invited to Prowess),
-  `/lab/app/preseason-testnet` (signed out with live Final testnet) and `/lab/app/preseason-testnet-chosen` (signed in
-  with Aspect kept and live Final testnet); proof: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each,
-  desktop and phone).
+  Aspect first tagged **<name> invited you**; one tile is preselected: the kept Aspect, else the invite's, else the
+  Aspect with the fewest members (`leastJoinedAspect`, a tie to the catalog's first); clicking an Aspect opens sign-in
+  when signed out or the Order picker window (**Choose your Order**, **Play as <Order's name>**, with **Try again** on
+  failure and graceful refresh if the server locks the Aspect with `409 aspect_chosen` once the season starts) when
+  signed in. An inline **Invite friends** strip inside that card shows the friend Fragment reward rule and opens
+  Referrals. **Season 1 Rewards** shows the Aspect LORDS pool rule and, for signed-in players, a compact collapsible
+  **Have an Ancient Seal code? Apply** disclosure (`/api/seal-code` with a secondary submit button; once held, a quiet
+  **Your Ancient Seal is held** pill). Operator codes: `apps/realms` README, Free Ancient Seal codes. Lab:
+  `/lab/app/preseason` (signed out), `/lab/app/preseason-member` (signed in, no Aspect yet), `/lab/app/preseason-chosen`
+  (Aspect kept; code SEAL2345 redeems), `/lab/app/preseason-sealed` (code held), `/lab/app/preseason-invited-pick`
+  (invited to Prowess), `/lab/app/preseason-testnet` (signed out with live Final testnet) and
+  `/lab/app/preseason-testnet-chosen` (signed in with Aspect kept and live Final testnet); proof:
+  `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (each, desktop and phone).
 - Creating a Frontier home (the game's entry): with nothing to choose (no Realm held, so a free home) the realm is
   created without a press, the doorway's bar saying **Preparing your realm**; a failure asks with the picker below. A
   Realm holder gets **Choose your home**, **You play as <name>** (changed on You), then **Create your realm**, pinned in
@@ -1061,12 +1062,14 @@ also cover Ward, Plunder, expiry and incomplete snapshots in the site-card regre
 
 ## Season 1 Aspect founding
 
-A Season 1 free home chooses one of four Aspects on the game entry screen. Tap its card to found the home; its four
-Orders and current member count come from the shared catalog and Herald's directory. A held Realm inherits its Order's
-Aspect. A founded home takes no Realm later. An account that kept an Order before the season founds in that Order's
-Aspect (its Orders offered, the other Aspects shut). A held Realm in another Aspect than the kept Order or a friend's
-invite is warned once: **Play my Realm** (keeps the quest bonus) or **Join <Aspect> for free** (a free home in that
-Aspect, no Realm sent).
+A Season 1 free home chooses one of four Aspects on the game entry screen, one preselected with its Orders shown: the
+kept Order's Aspect, else a friend's invite's, else the one with the fewest members (`leastJoinedAspect`, a tie to the
+catalog's first), none while the counts, the invite or the kept Order are read. Tap another card to change it, then an
+Order to found the home; its four Orders and current member count come from the shared catalog and Herald's directory. A
+held Realm inherits its Order's Aspect. A founded home takes no Realm later. An account that kept an Order before the
+season founds in that Order's Aspect (its Orders offered, the other Aspects shut). A held Realm in another Aspect than
+the kept Order or a friend's invite is warned once: **Play my Realm** (keeps the quest bonus) or **Join <Aspect> for
+free** (a free home in that Aspect, no Realm sent).
 
 Presentation: `/lab/app/wallet-ready/doorway/aspect`, `aspect-realm`, `aspect-kept` and `realm-side` (the warning) under
 `/lab/app/wallet-ready/doorway/` mount the production picker;

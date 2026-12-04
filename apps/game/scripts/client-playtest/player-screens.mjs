@@ -158,6 +158,48 @@ const REALM_CARD_LINE = `JSON.stringify((() => {
   };
 })())`;
 
+export const aspectPreselectedStep = {
+  name: "aspect-preselected",
+  opensPage: true,
+  watchMs: 0,
+  play: openTheAspectStep,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    if (!played.open) return failed("the account's Aspect is fixed by a realm it holds in this game", played);
+    if (played.pressed.length !== 1) return failed("the Aspect step preselects no single Aspect", played);
+    return completed(played);
+  },
+};
+
+async function openTheAspectStep({ browser, extraScreenshot }) {
+  const entered = await until(() => clickSelector(browser, 'main button[data-kind="primary"]'));
+  if (!entered) return { failed: "the home page offers no way into the game" };
+  const drawn = await until(
+    () => browser.read(ASPECT_STEP) ?? (browser.read(HOLDS_A_REALM) ? { holdsRealm: true } : null),
+  );
+  if (!drawn) return { failed: "the game's entry asked for no Aspect" };
+  if (drawn.holdsRealm) return { failed: "the account already holds a realm in this game" };
+  const settled = (await until(() => preselectedOf(browser.read(ASPECT_STEP)))) ?? browser.read(ASPECT_STEP);
+  extraScreenshot("aspect-step");
+  return { ...settled, preselectedAfterMs: settled.pressed.length > 0 ? settled.t - drawn.t : null };
+}
+
+const HOLDS_A_REALM = `JSON.stringify(Boolean(document.querySelector(${JSON.stringify(REALM_IDENTITY)})))`;
+
+const preselectedOf = (step) => (step?.pressed.length > 0 ? step : null);
+
+const ASPECT_STEP = `JSON.stringify((() => {
+  const cards = [...document.querySelectorAll('[aria-label] button[data-aspect]')];
+  if (cards.length !== 4) return null;
+  return {
+    t: performance.now(),
+    shown: cards.map((card) => card.dataset.aspect),
+    open: cards.every((card) => !card.disabled),
+    pressed: cards.filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.dataset.aspect),
+    orders: document.querySelectorAll("button[data-order]").length,
+  };
+})())`;
+
 export const supplyBuyStep = {
   name: "supply-bought-and-held",
   watchMs: 0,

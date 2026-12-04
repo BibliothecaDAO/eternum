@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { aspects, ordersOfAspect, questCatalog, questObjective } from "@bibliothecadao/types";
+import { aspectName, aspects, ordersOfAspect, questCatalog, questObjective } from "@bibliothecadao/types";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { DAY_BANNER_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
@@ -186,6 +186,9 @@ afterEach(async () => {
 });
 
 let queries: QueryClient;
+
+const preselected = (container: Element) =>
+  [...container.querySelectorAll('[data-aspect][aria-pressed="true"]')].map((card) => card.getAttribute("data-aspect"));
 
 const mount = async (width = 1440) => {
   setViewportWidth(width);
@@ -644,7 +647,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(luminaryCard.querySelector("[data-chosen-order]")?.textContent).toContain(perfection!.fullOrderName);
   });
 
-  it("puts the Aspect a friend invited the account to first with who invited it; a game invite is ignored", async () => {
+  it("puts the Aspect a friend invited the account to first and preselected, with who invited it; a game invite is ignored and the Aspect with the fewest members preselected", async () => {
     reads.directory = answered({ games: [] });
     reads.calendar = answered(seasonOne(startsAt));
     reads.joined = { kind: "aspect", chainId: null, gameId: null, moment: 3, name: "Dana" };
@@ -655,6 +658,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
     expect(cards.map((card) => card.getAttribute("data-aspect"))).toEqual(["Havoc", "Prowess", "Luminary", "Insight"]);
     expect(page.container.querySelectorAll("[data-aspect-invited]")).toHaveLength(1);
     expect(cards[0]!.querySelector("[data-aspect-invited]")?.textContent).toBe("Dana invited you");
+    expect(preselected(page.container)).toEqual([aspectName(3)]);
 
     await cleanup?.();
     reads.joined = { kind: "aspect", chainId: "0xa", gameId: 1, moment: 3, name: "Dana" };
@@ -664,6 +668,7 @@ describe("the season's countdown, while its first day is ahead and Play has no g
       [...again.container.querySelectorAll("[data-aspect]")].map((card) => card.getAttribute("data-aspect")),
     ).toEqual(aspects.map(({ name }) => name));
     expect(again.container.querySelector("[data-aspect-invited]")).toBeNull();
+    expect(preselected(again.container)).toEqual([aspectName(1)]);
   });
 
   it("renders SealCodeCard as a compact secondary disclosure with a secondary submit button and holds a valid code", async () => {

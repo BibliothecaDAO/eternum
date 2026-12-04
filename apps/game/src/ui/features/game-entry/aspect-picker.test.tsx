@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { ordersOfAspect } from "@bibliothecadao/types";
+import { aspectName, ordersOfAspect } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AspectPicker, aspectOffer, type AspectMembers } from "./aspect-picker";
@@ -42,6 +42,9 @@ const draw = (props: Partial<Parameters<typeof AspectPicker>[0]> = {}) => {
   };
 };
 
+const pressed = (cards: HTMLButtonElement[]) =>
+  cards.filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.getAttribute("data-aspect"));
+
 afterEach(() => {
   act(() => root?.unmount());
   host?.remove();
@@ -68,9 +71,13 @@ describe("AspectPicker", () => {
     expect(cards[0]!.querySelectorAll('[data-icon^="order-"]')).toHaveLength(4);
   });
 
-  it("chooses the Aspect tapped and selects no Order until an Order is tapped", () => {
+  it("preselects the Aspect with the fewest members with its Orders, selects no Order until one is tapped, and chooses the Aspect tapped", () => {
     const { onChoose, onSelectOrder, cards, orders } = draw();
-    expect(orders).toHaveLength(0);
+    expect(pressed(cards)).toEqual([aspectName(4)]);
+    expect(orders.map((order) => order.getAttribute("aria-label"))).toEqual(
+      ordersOfAspect(4).map(({ fullOrderName }) => `Play as ${fullOrderName}`),
+    );
+    expect(orders.map((order) => order.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false"]);
     act(() => cards[2]!.click());
     expect(onChoose).toHaveBeenCalledWith(3);
     expect(onSelectOrder).not.toHaveBeenCalled();
@@ -123,8 +130,22 @@ describe("AspectPicker", () => {
     expect(cards.some((card) => card.querySelector(".aspect-picker__members"))).toBe(false);
   });
 
-  it("lists a friend's invited Aspect first, marked, names who invited, every card still open", () => {
+  it("breaks a tie for the fewest members by the catalog's order", () => {
+    expect(pressed(draw({ members: { 1: 5, 2: 3, 3: 3, 4: 9 } }).cards)).toEqual([aspectName(2)]);
+  });
+
+  it("preselects nothing while the counts, the invite or the kept Order are still being read", () => {
+    expect(pressed(draw({ waiting: true }).cards)).toEqual([]);
+    act(() => root?.unmount());
+    host?.remove();
+    const { cards, orders } = draw({ members: null });
+    expect(pressed(cards)).toEqual([]);
+    expect(orders).toHaveLength(0);
+  });
+
+  it("lists a friend's invited Aspect first, preselected and marked, names who invited, every card still open", () => {
     const { onChoose, cards } = draw({ offered: { aspect: 3, sender: "Linden" } });
+    expect(pressed(cards)).toEqual([aspectName(3)]);
     expect(cards.map((card) => card.getAttribute("aria-label"))).toEqual([
       "Join Havoc",
       "Join Prowess",

@@ -1,8 +1,14 @@
-import { catalogOrder } from "@bibliothecadao/types";
+import { aspectName, aspects, catalogOrder } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
-import { cosmeticsLoadStep, realmCardStep, supplyBuyStep, walletScreensStep } from "./player-screens.mjs";
+import {
+  aspectPreselectedStep,
+  cosmeticsLoadStep,
+  realmCardStep,
+  supplyBuyStep,
+  walletScreensStep,
+} from "./player-screens.mjs";
 
 const verdict = (step, played) => step.verify({ played }).status;
 
@@ -68,5 +74,18 @@ describe("the realm card", () => {
   it("fails a card with no Aspect, or one that still writes its Order", () => {
     expect(verdict(realmCardStep, { line: `WindsharinSettlement${order}`, aspect: null, tip: null })).toBe("failed");
     expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "1", tip: order })).toBe("failed");
+  });
+});
+
+describe("the Aspect step of a player with no realm", () => {
+  const shown = aspects.map(({ name }) => name);
+
+  it("passes one Aspect preselected, and fails none", () => {
+    expect(verdict(aspectPreselectedStep, { shown, open: true, pressed: [aspectName(4)] })).toBe("completed");
+    expect(verdict(aspectPreselectedStep, { shown, open: true, pressed: [] })).toBe("failed");
+  });
+
+  it("fails an account whose realm fixes its Aspect", () => {
+    expect(verdict(aspectPreselectedStep, { shown, open: false, pressed: [aspectName(4)] })).toBe("failed");
   });
 });

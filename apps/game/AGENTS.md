@@ -174,7 +174,9 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   drawn and then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its
   Aspect and keep its Order, crest and name, to the hover, which it opens. `--steps s1-supply-buy` enters the game on
   whichever view it opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and
-  its card's held count, in words, rise by one.
+  its card's held count, in words, rise by one. `--steps s1-aspect-step` opens the home page's game for an account with
+  no realm in it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how
+  long after the cards were drawn.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and
