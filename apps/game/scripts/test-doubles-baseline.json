@@ -100,7 +100,7 @@
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 9,
   "apps/game/src/ui/features/frontier/rollover/day-ranks.test.tsx": 3,
   "apps/game/src/ui/features/frontier/rollover/day-share-sheet.test.tsx": 1,
-  "apps/game/src/ui/features/frontier/sites/site-clear.test.ts": 4,
+  "apps/game/src/ui/features/frontier/sites/site-clear.test.ts": 3,
   "apps/game/src/ui/features/frontier/sites/use-site.test.ts": 2,
   "apps/game/src/ui/features/frontier/spire-card.test.tsx": 5,
   "apps/game/src/ui/features/frontier/unknown-before-known.contract.test.tsx": 1,
