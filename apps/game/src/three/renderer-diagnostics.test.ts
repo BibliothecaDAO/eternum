@@ -147,16 +147,11 @@ describe("renderer-diagnostics", () => {
   // Phase 3.6: setRendererDiagnosticSceneName runs every rendered frame, but the
   // scene name almost never changes. Skip the deep window snapshot when it is
   // unchanged instead of re-mirroring ~1000 times/second.
-  it("does not re-mirror the window diagnostics when the scene name is unchanged", () => {
+  it("re-mirrors the window diagnostics when the scene name changes, and only then", () => {
     diagnostics.setRendererDiagnosticSceneName("worldmap");
     const firstMirror = (window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics;
     diagnostics.setRendererDiagnosticSceneName("worldmap");
     expect((window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics).toBe(firstMirror);
-  });
-
-  it("re-mirrors the window diagnostics when the scene name changes", () => {
-    diagnostics.setRendererDiagnosticSceneName("worldmap");
-    const firstMirror = (window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics;
     diagnostics.setRendererDiagnosticSceneName("hexception");
     const secondMirror = (window as { __rendererDiagnostics?: { sceneName?: string } }).__rendererDiagnostics;
     expect(secondMirror).not.toBe(firstMirror);

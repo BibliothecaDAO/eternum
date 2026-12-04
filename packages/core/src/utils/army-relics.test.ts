@@ -43,21 +43,18 @@ describe("the stamina relic's regeneration boost", () => {
     }) as never;
   const running = (rank: number, expires_at: bigint) => facts(43_200, { known: { rank, expires_at } });
 
-  it("raises regeneration by the step a level for the seconds the relic still runs", () => {
+  it("raises regeneration by the step a level for the seconds the relic still runs, and is not known until the effect is", () => {
     expect(staminaRegenBoost(running(3, 1_000n), army, 400)).toEqual({
       incr_stamina_regen_percent_num: 3 * nativeRuleConstants.STAMINA_REGEN_RELIC_STEP_PERCENT * 100,
       incr_stamina_regen_seconds_left: 600,
     });
+    expect(staminaRegenBoost(facts(43_200, { unknown: "INCOMPLETE_SNAPSHOT" }), army, 400)).toBeUndefined();
   });
 
   it("adds nothing once the relic has run out, without one, or in a game without army relics", () => {
     expect(staminaRegenBoost(running(3, 1_000n), army, 1_000)).toEqual(none);
     expect(staminaRegenBoost(running(0, 0n), army, 400)).toEqual(none);
     expect(staminaRegenBoost(facts(0, { unknown: "unread" }), army, 400)).toEqual(none);
-  });
-
-  it("is not known until the army's relic effect is", () => {
-    expect(staminaRegenBoost(facts(43_200, { unknown: "INCOMPLETE_SNAPSHOT" }), army, 400)).toBeUndefined();
   });
 });
 

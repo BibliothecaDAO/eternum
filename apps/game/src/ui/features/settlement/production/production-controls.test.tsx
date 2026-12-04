@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
 import { act, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => 3,
-  useCurrentBlockTimestamp: () => 350,
-  useNowSeconds: () => 350,
-}));
 // The game clock's gate is not what these cases read: play is open.
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true, useActNowRefusal: () => null }));
 
@@ -24,6 +20,8 @@ import {
 } from "@bibliothecadao/types";
 import { ProductionControls } from "./production-controls";
 import { ProductionWorkflows } from "./production-workflows";
+
+beforeEach(() => onChainClock(350));
 
 /** The Production window's manual workflow as a phone shows it: its Resource selector picks the output. */
 const Workflow = ({ realm }: { realm: RealmInfo }) => {

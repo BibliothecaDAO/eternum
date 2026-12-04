@@ -11,7 +11,10 @@ import { HudSelect, HudSheet } from "./hud-elements";
 import { Sheet } from "./sheet";
 
 vi.mock("@/utils/can-issue-orders", () => ({ refusedBeforePlay: () => false }));
-vi.mock("@/audio/hooks/useAudio", () => ({ useAudio: () => ({ play: () => {} }) }));
+vi.mock("@/audio/hooks/useAudio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/hooks/useAudio")>()),
+  useAudio: () => ({ play: () => {} }),
+}));
 
 const SCREENS = { phone: [390, 844], desktop: [1440, 900] } as const;
 

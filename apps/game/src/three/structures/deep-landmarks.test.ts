@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { DEEP_EMPTY_GEM, DeepLandmarkModel, loadDeepLandmark } from "./deep-landmarks";
 import { isGroundLight } from "./procgen-ground-light";
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   getContactShadowResources: () => ({ geometry: new PlaneGeometry(1, 1), material: new MeshStandardMaterial() }),
 }));
 

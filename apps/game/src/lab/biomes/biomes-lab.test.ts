@@ -82,7 +82,7 @@ describe("the biomes lab's ground", () => {
 });
 
 describe("the biomes lab's address", () => {
-  it("keeps every choice in the URL and reads back what it wrote", () => {
+  it("keeps every choice in the URL, reads back what it wrote, and falls back to the defaults for what it does not know", () => {
     const chosen = {
       ...DEFAULT_BIOMES_LAB_SETTINGS,
       layer: 3 as const,
@@ -100,9 +100,6 @@ describe("the biomes lab's address", () => {
     );
     expect(readBiomesLabSettings(written)).toEqual(chosen);
     expect(writeBiomesLabSettings(DEFAULT_BIOMES_LAB_SETTINGS).toString()).toBe("");
-  });
-
-  it("falls back to the defaults for a layer, biome or time it does not know", () => {
     expect(readBiomesLabSettings(new URLSearchParams("layer=9&biome=Lava&time=dawn&camera=sky"))).toEqual(
       DEFAULT_BIOMES_LAB_SETTINGS,
     );

@@ -3,18 +3,16 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => {
-  vi.doUnmock("@/runtime/distribution-channel");
+  vi.restoreAllMocks();
   vi.resetModules();
 });
 
+const IOS_APP_USER_AGENT = `${navigator.userAgent} RealmsApp/ios`;
+
 /** The wallets the provider offers in this app, as the one surface with connectors (wallet-actions.tsx) lists them. */
-const connectorsIn = async (channel: "web" | "play" | "app-store") => {
+const connectorsIn = async (userAgent: string) => {
   vi.resetModules();
-  vi.doMock("@/runtime/distribution-channel", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
-    distributionChannel: () => channel,
-    opensThirdPartySignIn: () => channel !== "app-store",
-  }));
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
   const { StarknetProvider } = await import("./starknet-provider");
   const { useConnect } = await import("@starknet-react/core");
   const seen: string[][] = [];
@@ -36,9 +34,9 @@ const connectorsIn = async (channel: "web" | "play" | "app-store") => {
 
 // One page makes one Controller (its package keeps the first), so the web stands for both channels that open wallets.
 it("offers every wallet a player links on the web", async () => {
-  expect(await connectorsIn("web")).toEqual(["controller", "argentX", "argentWebWallet", "braavos"]);
+  expect(await connectorsIn(navigator.userAgent)).toEqual(["controller", "argentX", "argentWebWallet", "braavos"]);
 });
 
 it("offers no wallet inside the iOS app, so none is listed or prompted there", async () => {
-  expect(await connectorsIn("app-store")).toEqual([]);
+  expect(await connectorsIn(IOS_APP_USER_AGENT)).toEqual([]);
 });

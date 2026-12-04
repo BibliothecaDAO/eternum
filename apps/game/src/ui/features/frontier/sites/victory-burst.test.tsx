@@ -197,6 +197,7 @@ it("rises the troops the fight cost in red beside it", () => {
 it("goes by itself", () => {
   vi.useFakeTimers();
   burst(clearOf(null, 0));
+  expect(host.querySelector("[data-victory-burst]")).not.toBeNull();
   act(() => vi.advanceTimersByTime(2_000));
   expect(host.querySelector("[data-victory-burst]")).toBeNull();
   vi.useRealTimers();
@@ -204,6 +205,7 @@ it("goes by itself", () => {
 
 it("ends at a tap anywhere, so what waits on it comes at once", () => {
   burst(clearOf(null, 0));
+  expect(host.querySelector("[data-victory-burst]")).not.toBeNull();
   act(() => window.dispatchEvent(new Event("pointerdown")));
   expect(host.querySelector("[data-victory-burst]")).toBeNull();
 });

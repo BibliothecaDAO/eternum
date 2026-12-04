@@ -19,7 +19,6 @@ vi.mock("@realms-world/identity", async (original) => ({
           : resolve(Object.fromEntries(accounts.map((account) => [account, { name, portrait: null }])));
     }),
 }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
   requireShard: () => ({ url: "http://herald.test", chainId: "0x1", worldAddress: "0xabc" }),
@@ -32,6 +31,10 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
 
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents, useStoryEvents } from "./use-story-events-store";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 // Each account is new to the profile service, so its name is asked once, with nothing else in the batch.
 it.each([
@@ -50,9 +53,11 @@ it.each([
     const render = () =>
       act(async () =>
         root.render(
-          <QueryClientProvider client={client}>
-            <Log />
-          </QueryClientProvider>,
+          <InGame store={EMPTY_GAME}>
+            <QueryClientProvider client={client}>
+              <Log />
+            </QueryClientProvider>
+          </InGame>,
         ),
       );
     try {

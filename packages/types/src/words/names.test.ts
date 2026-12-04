@@ -6,8 +6,8 @@ describe("a nameless place's lore name, read off its id", () => {
   const ids = Array.from({ length: 2_000 }, (_, serial) => 7 * 2 ** 32 + serial);
 
   it("gives the same id the same name every time, on every client", () => {
-    expect(siteName(129)).toBe(siteName(129));
-    expect(siteName(7 * 2 ** 32 + 103)).toBe(siteName(7 * 2 ** 32 + 103));
+    expect([siteName(129), siteName(129)]).toEqual(["Stormreach", "Stormreach"]);
+    expect(siteName(7 * 2 ** 32 + 103)).toBe("Stormpeak");
   });
 
   it("is one short capitalised word: no id, no space, two halves, at most eleven letters", () => {

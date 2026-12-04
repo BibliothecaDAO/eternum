@@ -12,7 +12,10 @@ const state = vi.hoisted(() => ({
   } | null,
 }));
 
-vi.mock("@/hooks/context/identity-session", () => ({ useIdentitySession: () => ({ status: "anonymous" }) }));
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
+  useIdentitySession: () => ({ status: "anonymous" }),
+}));
 vi.mock("@/hooks/use-game-entry", () => ({ useGameEntry: () => ({ data: state.entry }) }));
 vi.mock("@/hooks/store/use-account-store", () => ({
   useAccountStore: (selector: (s: { account: null }) => unknown) => selector({ account: null }),

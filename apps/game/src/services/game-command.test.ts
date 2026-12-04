@@ -7,7 +7,10 @@ const CLIENT = {
   shard: { worldAddress: "0x1ab" },
   waitForAction: answers.waitForAction,
 };
-vi.mock("@/init/bootstrap", () => ({ attachGameClient: async () => CLIENT }));
+vi.mock("@/init/bootstrap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/init/bootstrap")>()),
+  attachGameClient: async () => CLIENT,
+}));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
   waitForConfirmedActionReceipt: answers.askReceipt,

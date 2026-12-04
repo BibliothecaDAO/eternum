@@ -51,6 +51,7 @@ describe("the wheel's zoom on the world map", () => {
       zoomTowardCursor(panned.camera, panned.target, cursor, () => placeAt(panned.camera, panned.target, distance));
     });
 
+    expect(zoomed.target.distanceTo(view(30).target)).toBeGreaterThan(1);
     expect(panned.target.x - zoomed.target.x).toBeCloseTo(2, 6);
     expect(panned.target.z - zoomed.target.z).toBeCloseTo(0, 6);
   });
@@ -60,5 +61,6 @@ describe("the wheel's zoom on the world map", () => {
     const centre = target.clone();
     zoomTowardCursor(camera, target, null, () => placeAt(camera, target, 14));
     expect(target).toEqual(centre);
+    expect(camera.position.distanceTo(target)).toBeCloseTo(14, 6);
   });
 });

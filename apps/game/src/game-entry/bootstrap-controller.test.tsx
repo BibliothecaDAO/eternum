@@ -6,7 +6,8 @@ const boot = vi.hoisted(() => ({
   settle: { resolve: (_session: unknown) => {}, reject: (_error: Error) => {} },
   lifecycle: {} as { onWorldSelectionStarted?: () => void; onWorldSelectionCompleted?: () => void },
 }));
-vi.mock("@/init/bootstrap", () => ({
+vi.mock("@/init/bootstrap", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/init/bootstrap")>()),
   getCachedBootstrappedEntrySession: () => null,
   bootstrapGameForEntryContext: (_context: unknown, lifecycle: typeof boot.lifecycle) => {
     boot.lifecycle = lifecycle;

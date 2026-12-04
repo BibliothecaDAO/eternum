@@ -2,7 +2,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-vi.mock("@/audio/core/AudioManager", () => ({ AudioManager: { getInstance: () => ({ setMuted: vi.fn() }) } }));
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
+  AudioManager: { getInstance: () => ({ setMuted: vi.fn() }) },
+}));
 
 import { setAppMusic, useAppMusic } from "./app-music";
 

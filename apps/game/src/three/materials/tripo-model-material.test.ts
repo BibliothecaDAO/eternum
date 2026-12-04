@@ -29,7 +29,8 @@ import {
 import spec from "./tripo-model-material.json";
 import { resolveTripoPbr } from "./tripo-pbr-rules.mjs";
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   disposeContactShadowResources: vi.fn(),
   getContactShadowResources: () => ({
     geometry: new PlaneGeometry(1, 1),

@@ -22,9 +22,6 @@ vi.mock("@/ui/features/frontier/hud/day-clock", () => ({
     return { shareLeft: day.shareLeft };
   },
 }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({
-  useNativeFacts: () => ({ store: { get: () => undefined } }),
-}));
 vi.mock("@bibliothecadao/eternum", async (original) => ({
   ...(await original<object>()),
   configManager: { getTick: () => day.tickDuration, getActiveGameId: () => 1 },
@@ -36,11 +33,21 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { DAY_PHASE_PROGRESS, SURFACE_MOOD_PROGRESS } from "@/utils/cycle-progress";
 
 import { GameCycleEffects } from "./game-cycle-effects";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 let unmount: (() => void) | null = null;
 const render = () => {
   const root = createRoot(document.body.appendChild(document.createElement("div")));
-  act(() => root.render(<GameCycleEffects />));
+  act(() =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <GameCycleEffects />
+      </InGame>,
+    ),
+  );
   unmount = () => act(() => root.unmount());
 };
 const frontierDay = (shareLeft: number | undefined) => {

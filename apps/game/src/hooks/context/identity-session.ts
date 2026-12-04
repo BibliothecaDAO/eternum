@@ -11,7 +11,7 @@ import { create } from "zustand";
  * gameplay account is derived from the session by `GameplayAccountSync` and may lag it while it deploys.
  */
 /** The identity Worker answers under this app's own /api, so no request crosses origins. */
-export const identityClient = createIdentityClient({ apiUrl: "/api", fetch: fetchApi });
+export const identityClient = createIdentityClient({ apiUrl: "/api", fetch: fetchApi, firstTouch });
 
 /** The identity chip's popover id: a signed-in player's account panel opens from it. */
 export const IDENTITY_POPOVER_ID = "identity";
@@ -94,7 +94,7 @@ async function readSessionRevision(
   set: (partial: Partial<IdentitySessionStore>) => void,
 ): Promise<void> {
   try {
-    const session = await identityClient.getSession(firstTouch());
+    const session = await identityClient.getSession();
     if (revision === sessionRevision) get().applySession(session);
   } catch (error) {
     if (revision !== sessionRevision) return;

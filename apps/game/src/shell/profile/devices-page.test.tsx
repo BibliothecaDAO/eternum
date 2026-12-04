@@ -11,7 +11,10 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
   getOrCreateDeviceKey: () => ({ publicKey: "0xd0e5" }),
   readAccountDevices: async () => read.devices,
 }));
-vi.mock("@/runtime/world/shards", () => ({ openDirectoryShard: async () => ({ rpcUrl: "https://rpc.test" }) }));
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
+  openDirectoryShard: async () => ({ rpcUrl: "https://rpc.test" }),
+}));
 vi.mock("../herald", () => ({ useRealmsPlayer: () => ({ data: "0x7", isError: false }) }));
 
 import { DevicesCard } from "./devices-page";

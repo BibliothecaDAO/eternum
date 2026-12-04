@@ -25,26 +25,26 @@ const REALMS_TO_ACCOUNT: Record<string, string> = {
   [UNKNOWN_ID]: UNKNOWN_ACCOUNT,
 };
 
-const fixture = vi.hoisted(() => ({ store: null as unknown as NativeFactStore }));
+const fixture = { store: null as unknown as NativeFactStore };
 
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({ setup: { store: fixture.store } }),
-  useOptionalGame: () => ({ setup: { store: fixture.store } }),
-}));
-vi.mock("@/shell/herald", () => ({
+vi.mock("@/shell/herald", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shell/herald")>()),
   useRealmsAccountOf: () => (realmsId: string) => REALMS_TO_ACCOUNT[realmsId] ?? null,
 }));
-vi.mock("@/hooks/use-player-profile", () => ({
+vi.mock("@/hooks/use-player-profile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-player-profile")>()),
   usePlayers: () => [],
   usePlayerNames: () => ({
     reading: (account: string) => ({ state: "named" as const, claimed: false, text: account }),
     profile: () => ({ known: false, portrait: null }),
   }),
 }));
-vi.mock("@/ui/features/social/realtime-chat/hooks/use-chat-mentions", () => ({
+vi.mock("@/ui/features/social/realtime-chat/hooks/use-chat-mentions", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/ui/features/social/realtime-chat/hooks/use-chat-mentions")>()),
   useChatMentions: () => ({ me: null, choices: [], names: [] }),
 }));
-vi.mock("@/runtime/world/store", () => ({
+vi.mock("@/runtime/world/store", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/store")>()),
   getActiveGame: () => ({ chainId: "0x1", gameId: 1, name: "Frontier 1" }),
 }));
 
@@ -55,6 +55,7 @@ const { GameChatMap } = await import("@/ui/features/social/realtime-chat/ui/shar
 const { useGamePlayerAspect } = await import("@/ui/features/social/realtime-chat/ui/shared/use-chat-map");
 const { RealtimeChatShell } = await import("@/ui/features/social/realtime-chat/ui/realtime-chat-shell");
 const { useChatStrip } = await import("@/ui/features/social/realtime-chat/ui/chat-dock");
+const { InGame } = await import("@/testing/in-game");
 
 const realmRow = (entityId: number, owner: string) => ({
   model: "Structure",
@@ -245,10 +246,12 @@ describe("realtime chat Aspect username colors via NativeFactStore", () => {
 
     act(() =>
       root.render(
-        <GameChatMap>
-          <StripPreview />
-          <RealtimeChatShell rooms={[GLOBAL_ROOM]} />
-        </GameChatMap>,
+        <InGame store={fixture.store}>
+          <GameChatMap>
+            <StripPreview />
+            <RealtimeChatShell rooms={[GLOBAL_ROOM]} />
+          </GameChatMap>
+        </InGame>,
       ),
     );
 

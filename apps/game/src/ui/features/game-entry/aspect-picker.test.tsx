@@ -125,13 +125,15 @@ describe("AspectPicker", () => {
     expect(cards.every((card) => card.disabled)).toBe(true);
   });
 
-  it("draws no count while the members are being read", () => {
-    const { cards } = draw({ members: null });
-    expect(cards.some((card) => card.querySelector(".aspect-picker__members"))).toBe(false);
-  });
-
-  it("breaks a tie for the fewest members by the catalog's order", () => {
-    expect(pressed(draw({ members: { 1: 5, 2: 3, 3: 3, 4: 9 } }).cards)).toEqual([aspectName(2)]);
+  it("breaks a tie for the fewest members by the catalog's order, and draws no count while the members are being read", () => {
+    const counted = (cards: HTMLButtonElement[]) =>
+      cards.filter((card) => card.querySelector(".aspect-picker__members")).length;
+    const { cards } = draw({ members: { 1: 5, 2: 3, 3: 3, 4: 9 } });
+    expect(pressed(cards)).toEqual([aspectName(2)]);
+    expect(counted(cards)).toBe(4);
+    act(() => root?.unmount());
+    host?.remove();
+    expect(counted(draw({ members: null }).cards)).toBe(0);
   });
 
   it("preselects nothing while the counts, the invite or the kept Order are still being read", () => {

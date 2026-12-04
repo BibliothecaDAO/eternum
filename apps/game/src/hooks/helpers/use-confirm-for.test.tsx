@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vitest";
+import { configManager } from "@bibliothecadao/eternum";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { expect, it } from "vitest";
 
-const mode = vi.hoisted(() => ({ id: "blitz" }));
-vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => mode }));
-
+import { GameProvider } from "@/hooks/context/game-context";
+import { gameRegistryRow } from "../../../../../packages/core/src/test-support/game-registry";
+import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import type { GameType } from "../../../../../config/source/common/types";
 import { useConfirmFor, useConfirmsLoss } from "./use-confirm-for";
 
 it("opens a confirm for its target only, and closes it for good when the target changes", () => {
@@ -29,19 +32,28 @@ it("opens a confirm for its target only, and closes it for good when the target 
 });
 
 /** What the rule answers in a game of the given mode, read through a mounted component as a caller reads it. */
-const asksFirst = (id: string) => {
-  mode.id = id;
+const asksFirst = (mode: GameType) => {
+  configManager.setActiveGame(1);
+  const store = new NativeFactStore();
+  store.applyFacts([
+    { model: "GameRegistry", key: "0x1", value: gameRegistryRow({ family: GAME_FAMILIES[mode] }) },
+  ] as never);
   const host = document.createElement("div");
   const root = createRoot(host);
   const Probe = () => <p>{String(useConfirmsLoss())}</p>;
-  act(() => root.render(<Probe />));
+  act(() =>
+    root.render(
+      <GameProvider value={{ store } as never} account={{ address: "0x1" } as never}>
+        <Probe />
+      </GameProvider>,
+    ),
+  );
   const answer = host.textContent;
   act(() => root.unmount());
   return answer;
 };
 
-it("asks before a loss that cannot be undone only in Frontier; Blitz and Eternum act at once", () => {
+it("asks before a loss that cannot be undone only in Frontier; Blitz acts at once", () => {
   expect(asksFirst("frontier")).toBe("true");
   expect(asksFirst("blitz")).toBe("false");
-  expect(asksFirst("eternum")).toBe("false");
 });

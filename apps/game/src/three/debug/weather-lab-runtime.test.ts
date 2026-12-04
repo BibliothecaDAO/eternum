@@ -1,4 +1,5 @@
-vi.mock("../utils/utils", () => ({
+vi.mock("../utils/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/utils")>()),
   loadKtx2Texture: vi.fn(() => Promise.resolve(new Texture())),
   WORLD_HEX_SPACE: { positionForHex: () => new Vector3(), hexForPosition: () => ({ col: 0, row: 0 }) },
 }));

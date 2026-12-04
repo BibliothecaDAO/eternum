@@ -6,7 +6,7 @@ import {
 } from "./worldmap-shortcut-selection-runtime";
 
 describe("settleWorldmapShortcutSelectionProtection", () => {
-  it("waits for the chunk switch and pending refresh when protection should be held", async () => {
+  it("waits for the chunk switch and pending refresh only when protection should be held", async () => {
     const awaitActiveChunkSwitch = vi.fn(async () => undefined);
     const awaitRequestedRefresh = vi.fn(async () => undefined);
     const warn = vi.fn();
@@ -24,6 +24,19 @@ describe("settleWorldmapShortcutSelectionProtection", () => {
     expect(awaitActiveChunkSwitch).toHaveBeenCalledTimes(1);
     expect(awaitRequestedRefresh).toHaveBeenCalledWith(5);
     expect(warn).not.toHaveBeenCalled();
+
+    await settleWorldmapShortcutSelectionProtection({
+      awaitActiveChunkSwitch,
+      awaitRequestedRefresh,
+      currentRefreshToken: 0,
+      hasGlobalChunkSwitchPromise: false,
+      hasPendingChunkRefreshTimer: false,
+      isChunkRefreshRunning: false,
+      warn,
+    });
+
+    expect(awaitActiveChunkSwitch).toHaveBeenCalledTimes(1);
+    expect(awaitRequestedRefresh).toHaveBeenCalledTimes(1);
   });
 
   it("warns and continues when either wait path fails", async () => {
@@ -46,24 +59,6 @@ describe("settleWorldmapShortcutSelectionProtection", () => {
     });
 
     expect(warn).toHaveBeenCalledTimes(2);
-  });
-
-  it("skips all waits when no protection hold is needed", async () => {
-    const awaitActiveChunkSwitch = vi.fn(async () => undefined);
-    const awaitRequestedRefresh = vi.fn(async () => undefined);
-
-    await settleWorldmapShortcutSelectionProtection({
-      awaitActiveChunkSwitch,
-      awaitRequestedRefresh,
-      currentRefreshToken: 0,
-      hasGlobalChunkSwitchPromise: false,
-      hasPendingChunkRefreshTimer: false,
-      isChunkRefreshRunning: false,
-      warn: vi.fn(),
-    });
-
-    expect(awaitActiveChunkSwitch).not.toHaveBeenCalled();
-    expect(awaitRequestedRefresh).not.toHaveBeenCalled();
   });
 });
 

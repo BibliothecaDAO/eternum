@@ -62,16 +62,6 @@ vi.mock("@/hooks/store/use-story-events-store", () => {
   };
 });
 vi.mock("@/hooks/store/use-events-filter-store", () => ({ useEventsFilter: () => [world.filter, () => undefined] }));
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({
-    setup: {
-      store: { inGame: () => [] },
-    },
-  }),
-}));
-vi.mock("@/hooks/helpers/use-native-facts", async () =>
-  (await import("@/hooks/helpers/native-facts-mock")).nativeFactsMock(),
-);
 vi.mock("@bibliothecadao/eternum", () => ({ configManager: { getTick: () => 60, getActiveGameId: () => 1 } }));
 vi.mock("@/ui/design-system/molecules/popover", () => ({
   PopoverPanel: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -91,6 +81,10 @@ import { QuickFeedRows, useEventsFeed } from "./quick-feed";
 import { EventsCard } from "../world/hud/events-card";
 import { HISTORY, LOG_BUTTON } from "../../../../scripts/prove-play-game.mjs";
 import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 const REFUSED = "stamina 4 < 20";
 
@@ -144,14 +138,27 @@ it.each(["all"] as const)(
         payload: { explorer_id: 10, benefit: { Shrine: 200 } },
       },
     );
-    act(() => root.render(<EventLogPanel onDismiss={() => undefined} isInsideAnchor={() => false} />));
+    act(() =>
+      root.render(
+        <InGame store={EMPTY_GAME}>
+          <EventLogPanel onDismiss={() => undefined} isInsideAnchor={() => false} />
+        </InGame>,
+      ),
+    );
     expect(rows()).toEqual(["theirs", "well", "shrine"]);
   },
 );
 
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-const draw = () => act(() => root.render(<QuickFeedRows />));
+const draw = () =>
+  act(() =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <QuickFeedRows />
+      </InGame>,
+    ),
+  );
 const rows = () => [...host.querySelectorAll("i")].map((row) => row.textContent);
 const toasts = () => [...host.querySelectorAll("b")].map((toast) => toast.textContent);
 
@@ -263,13 +270,25 @@ it("opens the Log on the same Important stories the strip keeps", () => {
   world.filter = "important";
   history.push(fight("mine3", 99_000, PLAYER), fight("mine2", 98_000, PLAYER), fight("mine1", 97_000, PLAYER));
   history.push(fight("mine0", 96_000, PLAYER), ...othersFights(350, 200_000), ...routineStories(150, 300_000));
-  act(() => root.render(<EventLogPanel onDismiss={() => undefined} isInsideAnchor={() => false} />));
+  act(() =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <EventLogPanel onDismiss={() => undefined} isInsideAnchor={() => false} />
+      </InGame>,
+    ),
+  );
   expect(rows()).toEqual(["mine3", "mine2", "mine1", "mine0"]);
 });
 
 it("opens the Log under All on the world's history as one list, with no second list under it", () => {
   history.push(fight("theirs", 99_000), { ...routineStories(1, 98_000)[0], id: "made" }, fight("mine", 97_000, PLAYER));
-  act(() => root.render(<EventLogPanel onDismiss={() => undefined} isInsideAnchor={() => false} />));
+  act(() =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <EventLogPanel onDismiss={() => undefined} isInsideAnchor={() => false} />
+      </InGame>,
+    ),
+  );
   expect(rows()).toEqual(["theirs", "made", "mine"]);
   expect(host.textContent).not.toContain("World history");
 });
@@ -350,7 +369,13 @@ it("opens history through the game runner's selectors on the rendered sheet cont
     const [open, setOpen] = useState(false);
     return <EventsCard logOpen={open} onLogToggle={() => setOpen((value) => !value)} />;
   };
-  act(() => root.render(<Rail />));
+  act(() =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <Rail />
+      </InGame>,
+    ),
+  );
   const button = host.querySelector<HTMLButtonElement>(LOG_BUTTON)!;
   expect(button).not.toBeNull();
   expect(host.querySelector(HISTORY)).toBeNull();

@@ -1,7 +1,10 @@
 import { expect, it, vi } from "vitest";
 import type { DataTexture } from "three";
 const loadKtx2Texture = vi.hoisted(() => vi.fn());
-vi.mock("../utils/utils", () => ({ loadKtx2Texture }));
+vi.mock("../utils/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/utils")>()),
+  loadKtx2Texture,
+}));
 import { spriteSheetFrame, spriteSheetOffset, WEATHER_SPRITE_SHEETS } from "./weather-sprite-sheet";
 
 async function freshPage() {

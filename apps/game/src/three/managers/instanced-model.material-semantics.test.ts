@@ -22,7 +22,8 @@ import {
 // tests finish in ~2s when the machine isn't saturated.
 vi.setConfig({ testTimeout: 30_000 });
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   disposeContactShadowResources: vi.fn(),
   getContactShadowResources: () => ({
     geometry: new PlaneGeometry(1, 1),

@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/context/identity-session", () => ({ useIdentitySession: () => ({ status: "anonymous" }) }));
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
+  useIdentitySession: () => ({ status: "anonymous" }),
+}));
 
 import { startWorldmapEntryReadiness } from "@/three/scenes/worldmap-entry-readiness";
 

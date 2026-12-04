@@ -94,9 +94,15 @@ describe("following an army through a spire", () => {
     expect(input.finishMovement).not.toHaveBeenCalled();
     expect(input.setLayer).not.toHaveBeenCalled();
     expect(input.lookThrough).not.toHaveBeenCalled();
+    input.changes = setup().input.changes;
+    await followArmyCrossing(input);
+    expect(input.setLayer).toHaveBeenCalledWith(true);
   });
 
   it("does not follow an unselected army", async () => {
+    const followed = setup();
+    await followArmyCrossing(followed.input);
+    expect(followed.input.setLayer).toHaveBeenCalledWith(true);
     const { input, selectOther } = setup();
     selectOther();
     await followArmyCrossing(input);
@@ -110,6 +116,7 @@ describe("following an army through a spire", () => {
       return true;
     });
     await followArmyCrossing(input);
+    expect(input.lookThrough).toHaveBeenCalledOnce();
     expect(input.select).not.toHaveBeenCalled();
   });
 

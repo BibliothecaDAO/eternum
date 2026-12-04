@@ -4,24 +4,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const identity = vi.hoisted(() => ({
   read: vi.fn(),
-  status: "signed-in" as "loading" | "anonymous" | "signed-in",
-  realmsId: "0xa",
+  getSession: vi.fn(),
 }));
-vi.mock("./identity-session", () => {
-  const sessionOf = () => (identity.status === "signed-in" ? { user: { realmsId: identity.realmsId } } : null);
-  return {
-    identityClient: { readDefaultWallet: identity.read },
-    useIdentitySessionStore: {
-      getState: () => ({ status: identity.status, session: sessionOf() }),
-    },
-    useIdentitySession: () =>
-      identity.status === "signed-in"
-        ? { status: "signed-in", session: { user: { realmsId: identity.realmsId } }, error: null, retry: () => {} }
-        : identity.status === "anonymous"
-          ? { status: "anonymous", session: null, error: null, retry: () => {} }
-          : { status: "loading", error: null, retry: () => {} },
-  };
-});
+vi.mock("@realms-world/identity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@realms-world/identity")>()),
+  createIdentityClient: () => ({ getSession: identity.getSession, readDefaultWallet: identity.read }),
+}));
+
+const signedIn = (realmsId: string) => ({ user: { realmsId } });
 
 const WALLET = {
   address: "0x123",
@@ -32,6 +22,7 @@ const WALLET = {
 };
 
 let noteDefaultWallet: typeof import("./default-wallet").noteDefaultWallet;
+let sessions: typeof import("./identity-session").useIdentitySessionStore;
 let useDefaultWallet: typeof import("./default-wallet").useDefaultWallet;
 let seen: ReturnType<typeof useDefaultWallet>;
 const Probe = () => {
@@ -50,29 +41,35 @@ const unmount = async () => {
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.resetModules();
+  identity.getSession.mockResolvedValue(signedIn("0xa"));
   ({ noteDefaultWallet, useDefaultWallet } = await import("./default-wallet"));
+  ({ useIdentitySessionStore: sessions } = await import("./identity-session"));
 });
+const signIn = (realmsId: string) => {
+  identity.getSession.mockResolvedValue(signedIn(realmsId));
+  sessions.getState().applySession(signedIn(realmsId) as never);
+};
 afterEach(async () => {
   await unmount();
   vi.useRealTimers();
-  identity.status = "signed-in";
   identity.read.mockReset();
+  identity.getSession.mockReset();
 });
 
 it("keeps wallet unknown while identity is loading instead of reporting no wallet", async () => {
-  identity.status = "loading";
+  identity.getSession.mockReturnValue(new Promise(() => {}));
   await mount();
   expect(seen).toMatchObject({ wallet: undefined, failed: false });
   expect(identity.read).not.toHaveBeenCalled();
 
   await unmount();
-  identity.status = "anonymous";
+  act(() => sessions.getState().applySession(null));
   await mount();
   expect(seen).toMatchObject({ wallet: null, failed: false });
 });
 
 it("reads again by itself a while after a failure, so the wallet arrives without a reload", async () => {
-  identity.realmsId = "0xd";
+  signIn("0xd");
   identity.read.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(WALLET);
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
   await mount();
@@ -87,11 +84,11 @@ it("reads again by itself a while after a failure, so the wallet arrives without
 
 it("tries again the read of the account signed in when the retry comes, not the one that failed first", async () => {
   const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-  identity.realmsId = "0xe";
+  signIn("0xe");
   identity.read.mockRejectedValueOnce(new Error("timeout"));
   await mount();
   await unmount();
-  identity.realmsId = "0xf";
+  signIn("0xf");
   identity.read.mockRejectedValueOnce(new Error("timeout")).mockResolvedValueOnce(WALLET);
   await mount();
   expect(seen.failed).toBe(true);
@@ -103,7 +100,7 @@ it("tries again the read of the account signed in when the retry comes, not the 
 });
 
 it("keeps a failed read unknown, never none, and reads again when a surface mounts", async () => {
-  identity.realmsId = "0xa";
+  signIn("0xa");
   identity.read.mockRejectedValueOnce(new Error("offline"));
   await mount();
   expect(seen.wallet).toBeUndefined();
@@ -117,7 +114,7 @@ it("keeps a failed read unknown, never none, and reads again when a surface moun
 });
 
 it("reads again on retry after a failure", async () => {
-  identity.realmsId = "0xb";
+  signIn("0xb");
   identity.read.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(null);
   await mount();
   expect(seen.failed).toBe(true);
@@ -126,7 +123,7 @@ it("reads again on retry after a failure", async () => {
 });
 
 it("never lets an older empty read replace the wallet just made", async () => {
-  identity.realmsId = "0xc";
+  signIn("0xc");
   let finish!: (value: null) => void;
   identity.read.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   await mount();

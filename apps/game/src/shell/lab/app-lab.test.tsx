@@ -26,7 +26,8 @@ const identity = vi.hoisted(() => {
     },
   };
 });
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   identityClient: identity.client,
   useIdentitySessionStore: Object.assign(
     <T,>(selector: (state: typeof identity.state) => T) => selector(identity.state),

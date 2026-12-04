@@ -1,6 +1,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { InGame } from "@/testing/in-game";
 import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
 import { rowsOf, wire } from "@/testing/frontier/facts";
 import {
@@ -14,17 +15,6 @@ import { configManager } from "@bibliothecadao/eternum";
 import { aspectName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { SEASON_BOARD_WORDS, SEASON_ERROR } from "@/ui/design-system/kit/words";
 import { FrontierAspectPage, seasonBoard } from "./aspect-page";
-
-const context = vi.hoisted(() => ({ store: null as unknown }));
-vi.mock("@/hooks/context/game-context", () => ({
-  useOptionalGame: () => null,
-  useGame: () => ({ setup: { store: context.store } }),
-}));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({
-  useNativeRevision: () => 0,
-  useOptionalNativeSelection: (_models: unknown, _select: unknown, fallback: unknown) => fallback,
-}));
-vi.mock("../frontier-home", () => ({ useFrontierRealm: () => null }));
 
 function fixture(finished = false) {
   const scenario = raceScenario(finished);
@@ -172,11 +162,16 @@ it("reads an expired race from its final snapshot without inventing a finisher",
 
 describe("the Season page before its board can be drawn", () => {
   const shown = (store: NativeFactStore) => {
-    context.store = store;
     configManager.setActiveGame(1);
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
-    act(() => root.render(<FrontierAspectPage onClose={() => {}} />));
+    act(() =>
+      root.render(
+        <InGame store={store}>
+          <FrontierAspectPage onClose={() => {}} />
+        </InGame>,
+      ),
+    );
     const page = {
       skeletonRows: host.querySelectorAll(".ui-skeleton").length,
       notice: host.querySelector<HTMLElement>(".ui-notice"),

@@ -4,7 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes, useParams } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 
-vi.mock("@/hooks/context/identity-session", () => ({ useIdentitySession: () => ({ status: "anonymous" }) }));
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
+  useIdentitySession: () => ({ status: "anonymous" }),
+}));
 
 import { DoorwayScreen } from "./doorway-screen";
 import { doorwayView, type GameRefusal } from "./doorway-view";

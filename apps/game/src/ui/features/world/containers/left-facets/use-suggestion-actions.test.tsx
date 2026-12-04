@@ -2,6 +2,10 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 // The build's send stands in, held open until the test lets it land, so a second press arrives while it is in flight.
 const send = vi.hoisted(() => ({ build: vi.fn(), land: () => {} }));
@@ -17,7 +21,6 @@ vi.mock("@/utils/can-issue-orders", () => ({
   refusedBeforePlay: () => false,
 }));
 vi.mock("@/ui/features/settlement/production/production-modal", () => ({ ProductionModal: () => null }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({}) }));
 vi.mock("@bibliothecadao/eternum", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum")>()),
@@ -70,10 +73,12 @@ const Surface = ({ name }: { name: string }) => {
 it("sends a step once while it is in flight, whichever surface presses it, and shows it sending on both", async () => {
   await act(async () =>
     root.render(
-      <>
-        <Surface name="Build plan" />
-        <Surface name="Attention" />
-      </>,
+      <InGame store={EMPTY_GAME}>
+        <>
+          <Surface name="Build plan" />
+          <Surface name="Attention" />
+        </>
+      </InGame>,
     ),
   );
   const press = (name: string) =>
@@ -109,7 +114,13 @@ const pressStep = async (step: never) => {
     const { handleSuggestionClick } = useSuggestionActions();
     return <button onClick={() => void handleSuggestionClick(step)}>Take</button>;
   };
-  await act(async () => root.render(<Step />));
+  await act(async () =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <Step />
+      </InGame>,
+    ),
+  );
   await act(async () => host.querySelector("button")!.click());
 };
 

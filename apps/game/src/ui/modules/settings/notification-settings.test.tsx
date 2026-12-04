@@ -7,7 +7,8 @@ const client = vi.hoisted(() => ({
   saveNotificationPreferences: vi.fn(),
 }));
 const device = vi.hoisted(() => ({ state: "unavailable", failed: false, toggle: vi.fn() }));
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0x7" } } }),
   notificationOwnerOf: () => "0x7",
   identityClient: client,

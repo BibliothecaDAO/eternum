@@ -14,8 +14,9 @@ const doubleClick = (target: DoubleClickTarget) => {
 const STRUCTURES = Object.values(StructureType).filter((value): value is StructureType => typeof value === "number");
 
 describe("a double-click on the world map goes inside only what has an inside", () => {
-  it("passes through a spire into its Ethereal layer", () => {
+  it("passes through a spire into its Ethereal layer, and ignores an army or an empty tile", () => {
     expect(doubleClick({ kind: "spire" })).toBe("throughSpire");
+    expect(doubleClick({ kind: "other" })).toBe("nothing");
   });
 
   it("opens the local view of a realm or a village, and of no other structure: a beast's lair has none", () => {
@@ -34,9 +35,5 @@ describe("a double-click on the world map goes inside only what has an inside", 
       Beasts: "nothing",
       DeepSite: "nothing",
     });
-  });
-
-  it("ignores an army or an empty tile", () => {
-    expect(doubleClick({ kind: "other" })).toBe("nothing");
   });
 });

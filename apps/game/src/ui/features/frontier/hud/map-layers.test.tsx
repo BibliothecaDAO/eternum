@@ -1,8 +1,9 @@
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
+import { InGame } from "@/testing/in-game";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import {
@@ -22,13 +23,19 @@ import { campBeside } from "../sites/site-fixture";
 import { selectLayer, type MapLayers, useMapLayers } from "./map-layers";
 import { PlaceSwitch } from "./surface-deep-switch";
 
-const context = vi.hoisted(() => ({
+const context = {
   store: null as NativeFactStore | null,
   mapView: true,
+};
+const showMap = (shown: boolean) => {
+  context.mapView = shown;
+  window.history.replaceState({}, "", shown ? "/g/0xa1/1/map" : "/g/0xa1/1/hex");
+};
+const inGame = (ui: ReactNode) => <InGame store={context.store!}>{ui}</InGame>;
+vi.mock("@/three/scenes/worldmap-layer-request", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/scenes/worldmap-layer-request")>()),
+  requestLayerView: vi.fn(),
 }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: context.store } }) }));
-vi.mock("@/hooks/helpers/use-query", () => ({ useQuery: () => ({ isMapView: context.mapView }) }));
-vi.mock("@/three/scenes/worldmap-layer-request", () => ({ requestLayerView: vi.fn() }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -37,6 +44,7 @@ beforeEach(() => {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
+  showMap(true);
 });
 
 afterEach(() => {
@@ -126,8 +134,8 @@ const LayerSwitch = ({ rules, realm }: { rules: ExpeditionRules; realm: NativeRo
 describe("the layer switch over the real layers", () => {
   it("locks all depths before Veil and selects Realm on the realm board", () => {
     const { rules, realm } = researchedDay(0n);
-    context.mapView = true;
-    act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
+    showMap(true);
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
     expect(
       placeRows()
         .filter((row) => row.dataset.depth !== undefined)
@@ -136,8 +144,8 @@ describe("the layer switch over the real layers", () => {
     act(() => host.querySelector<HTMLButtonElement>("[data-place-pill]")!.click());
 
     const unlocked = researchedDay(3n);
-    context.mapView = false;
-    act(() => root.render(<LayerSwitch rules={unlocked.rules} realm={unlocked.realm} />));
+    showMap(false);
+    act(() => root.render(inGame(<LayerSwitch rules={unlocked.rules} realm={unlocked.realm} />)));
     expect(host.querySelector('[data-place-switch] button[aria-label="Realm"]')!.getAttribute("aria-pressed")).toBe(
       "true",
     );
@@ -174,9 +182,9 @@ describe("the shared Deep in the map layer menu", () => {
       { model: "DeepRules", key: "0xdeef", value: DEEP_RULES },
     ] as never);
     const rules = readExpeditionRules(store, 1)!;
-    context.mapView = true;
+    showMap(true);
     useUIStore.setState({ cameraTargetHex: { col: 512, row: 512 } });
-    act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
     expect(
       placeRows()
         .filter((row) => row.dataset.depth !== undefined)
@@ -202,9 +210,9 @@ describe("the shared Deep in the map layer menu", () => {
       { model: "HomeAspect", key: "0xa59", value: { game_id: 1, home: realm.entity_id, aspect: 2 } },
     ] as never);
     const rules = readExpeditionRules(store, 1)!;
-    context.mapView = true;
+    showMap(true);
     useUIStore.setState({ cameraTargetHex: { col: 512, row: 512 } });
-    act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
+    act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
     pressTab("Deep");
     expect(requestLayerView).toHaveBeenLastCalledWith({ col: 499, row: 3575 });
   });
@@ -222,14 +230,14 @@ describe("the shared Deep in the map layer menu", () => {
     const rules = readExpeditionRules(store, 1)!;
     const site = structureMapPosition(store, realm)!;
     expect(site.x).not.toBe(deepCenter(rules.spacing).col);
-    context.mapView = true;
+    showMap(true);
     useUIStore.setState({ cameraTargetHex: deepCenter(rules.spacing) });
     const seen: { current: MapLayers | null } = { current: null };
     const Probe = () => {
       seen.current = useMapLayers(rules, realm, realm);
       return null;
     };
-    act(() => root.render(<Probe />));
+    act(() => root.render(inGame(<Probe />)));
     expect(seen.current?.shown).toBe("deep");
     expect(seen.current?.layers).toEqual([0]);
     act(() => seen.current!.go(0));
@@ -280,9 +288,9 @@ describe("the shared Deep in the map layer menu", () => {
     const projection = new WorldSpatialProjection({ store, bucketSize: 4 });
     projection.start();
     try {
-      context.mapView = true;
+      showMap(true);
       useUIStore.setState({ cameraTargetHex: origin });
-      act(() => root.render(<LayerSwitch rules={rules} realm={realm} />));
+      act(() => root.render(inGame(<LayerSwitch rules={rules} realm={realm} />)));
 
       pressTab("Veil");
       expect(requestLayerView).toHaveBeenLastCalledWith(veil);

@@ -11,7 +11,8 @@ import { isProceduralModelPath, resolveProceduralModel } from "./procedural-mode
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { SettlementModel } from "./settlement-model";
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   getContactShadowResources: () => ({ geometry: new PlaneGeometry(1, 1), material: new MeshBasicMaterial() }),
 }));
 

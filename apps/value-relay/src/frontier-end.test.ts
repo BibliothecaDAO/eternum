@@ -2,7 +2,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { settleEndedFrontierGames } from "./frontier-end";
 
 const calls = vi.hoisted(() => ({ games: vi.fn(), settle: vi.fn() }));
-vi.mock("@realms-world/value-ledger/shard", () => ({
+vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     settleGame = calls.settle;
   },

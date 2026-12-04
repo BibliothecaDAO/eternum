@@ -39,7 +39,8 @@ vi.mock("../../../packages/value-ledger/src/rpc", async (original) => ({
     }),
   }),
 }));
-vi.mock("@realms-world/value-ledger/shard", () => ({
+vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     settleGame = shardNode.settleGame;
   },

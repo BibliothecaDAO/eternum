@@ -52,7 +52,8 @@ vi.mock("@/hooks/context/game-context", () => ({
     account: { account: { address: "0x1" } },
   }),
 }));
-vi.mock("@/sync/active-game-client", () => ({
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => ({
     waitForAction: async (hash: string) => {
       if (world.hold) await world.hold;

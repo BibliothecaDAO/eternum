@@ -1,4 +1,7 @@
-vi.mock("../utils/utils", () => ({ loadKtx2Texture: vi.fn(() => Promise.resolve(new Texture())) }));
+vi.mock("../utils/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/utils")>()),
+  loadKtx2Texture: vi.fn(() => Promise.resolve(new Texture())),
+}));
 import { Group, InstancedMesh, Matrix4, PerspectiveCamera, Scene, Texture, Vector3 } from "three";
 import { afterEach, expect, it, vi } from "vitest";
 import { RainEffect } from "./rain-effect";

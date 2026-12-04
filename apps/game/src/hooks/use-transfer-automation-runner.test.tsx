@@ -4,11 +4,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
 import { useTransferAutomationRunner } from "./use-transfer-automation-runner";
 import type { TransferAutomationEntry } from "./store/use-transfer-automation-store";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 const state = vi.hoisted(() => ({
   entries: {} as Record<string, TransferAutomationEntry>,
   account: { address: "0x1" },
-  store: {},
   systemCalls: { send_resources_multiple: vi.fn() },
   update: vi.fn(),
   scheduleNext: vi.fn(),
@@ -18,12 +21,9 @@ const state = vi.hoisted(() => ({
   toast: { error: vi.fn(), failed: vi.fn(), warning: vi.fn(), success: vi.fn() },
 }));
 const identity = vi.hoisted(() => ({ gameId: 1, shard: { chainId: "0x1", worldAddress: "0xabc" } }));
-vi.mock("@/sync/active-game-client", () => ({ requireActiveGameClient: () => identity }));
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({
-    setup: { store: state.store, systemCalls: state.systemCalls },
-    account: { account: state.account },
-  }),
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
+  requireActiveGameClient: () => identity,
 }));
 vi.mock("@/hooks/store/use-account-store", () => ({ accountAddress: () => 1n }));
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({ id: "blitz" }) }));
@@ -32,7 +32,10 @@ vi.mock("@/utils/entity-ownership", () => ({ isEntityOwnedByAccount: () => true 
 vi.mock("./store/use-transfer-automation-store", () => ({
   useTransferAutomationStore: (selector: (s: typeof state) => unknown) => selector(state),
 }));
-vi.mock("@bibliothecadao/eternum/game-client", () => ({ safeInteger: Number, getScopedGameId: () => 1 }));
+vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
+  getScopedGameId: () => 1,
+}));
 vi.mock("@bibliothecadao/eternum", () => ({
   configManager: {
     getSeasonConfig: () => ({ startSettlingAt: 1, startMainAt: 2, endAt: 3 }),
@@ -55,7 +58,13 @@ const mount = async () => {
     useTransferAutomationRunner();
     return null;
   }
-  await act(async () => root.render(<Runner />));
+  await act(async () =>
+    root.render(
+      <InGame store={EMPTY_GAME} systemCalls={state.systemCalls as never} player={state.account.address}>
+        <Runner />
+      </InGame>,
+    ),
+  );
   return root;
 };
 beforeEach(() => {

@@ -9,7 +9,10 @@ const identity = vi.hoisted(() => ({
     ) => Promise<{ reached: string[]; seen: string[] }>
   >(),
 }));
-vi.mock("@/hooks/context/identity-session", () => ({ identityClient: { addOpeningProgress: identity.add } }));
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
+  identityClient: { addOpeningProgress: identity.add },
+}));
 
 import { ACCOUNT_OPENING_MOMENTS } from "@realms-world/identity";
 import { setActiveGame } from "@/runtime/world/store";

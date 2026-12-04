@@ -4,11 +4,6 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-// The game's provider, as the listener hears it: the events a send emits.
-const provider = vi.hoisted(() => ({ emitter: null as EventEmitter | null }));
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({ setup: { network: { provider: provider.emitter } } }),
-}));
 /** The app the client runs in; the web unless a test says otherwise. */
 const app = vi.hoisted(() => ({ channel: "web" as "web" | "play" | "app-store" }));
 vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
@@ -21,6 +16,9 @@ const { REVERT_WORDS } = await import("@bibliothecadao/types");
 const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
 const { useTransactionStore } = await import("@/hooks/store/use-transaction-store");
 const { useTransactionListener } = await import("./use-transaction-listener");
+const { GameProvider } = await import("@/hooks/context/game-context");
+
+let provider: EventEmitter;
 
 /** The notices the Events strip shows above the stories, by their words. */
 const shownNotices = () => useEventFeedStore.getState().notices.map((notice) => notice.title);
@@ -33,12 +31,18 @@ const Listener = () => {
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(async () => {
-  provider.emitter = new EventEmitter();
+  provider = new EventEmitter();
   useEventFeedStore.setState({ notices: [] });
   useTransactionStore.setState({ transactions: [] });
   host = document.createElement("div");
   root = createRoot(host);
-  await act(async () => root.render(<Listener />));
+  await act(async () =>
+    root.render(
+      <GameProvider value={{ network: { provider } } as never} account={{ address: "0x1" } as never}>
+        <Listener />
+      </GameProvider>,
+    ),
+  );
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -48,7 +52,7 @@ afterEach(async () => {
 
 const fail = (payload: Record<string, unknown>) =>
   act(async () => {
-    provider.emitter!.emit("transactionFailed", { type: TransactionType.TRAVEL_HEX, ...payload });
+    provider.emit("transactionFailed", { type: TransactionType.TRAVEL_HEX, ...payload });
   });
 
 it.each([
@@ -113,7 +117,7 @@ const installAppBridge = () => {
 
 const confirm = (hash: string) =>
   act(async () => {
-    provider.emitter!.emit("transactionComplete", {
+    provider.emit("transactionComplete", {
       type: TransactionType.TRAVEL_HEX,
       details: { transaction_hash: hash },
       admissionToVisibleMs: 120,

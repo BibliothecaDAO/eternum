@@ -14,7 +14,10 @@ const shards = vi.hoisted(() => ({
     throw new Error("unexpected shard read");
   }),
 }));
-vi.mock("@/runtime/world/shards", () => ({ requireOpenShard: shards.open }));
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
+  requireOpenShard: shards.open,
+}));
 const reads = vi.hoisted(() => ({
   directory: {} as unknown,
   board: {} as unknown,

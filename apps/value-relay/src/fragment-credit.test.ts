@@ -4,7 +4,8 @@ import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { creditFriendFragments, creditFriendPack, grantDirectSeal } from "./fragment-credit";
 
 const admin = vi.hoisted(() => vi.fn());
-vi.mock("@realms-world/value-ledger/shard", () => ({
+vi.mock("@realms-world/value-ledger/shard", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@realms-world/value-ledger/shard")>()),
   ShardOperator: class {
     admin = admin;
   },

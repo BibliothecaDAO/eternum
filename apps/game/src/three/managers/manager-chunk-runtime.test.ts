@@ -98,10 +98,11 @@ describe("runManagerChunkUpdateRuntime", () => {
   it("skips settle work when the update executor reports that no chunk update ran", async () => {
     const state = chunkRuntimeAt("0,0");
     const waitForSettle = vi.fn(async () => undefined);
+    const executeChunkUpdate = vi.fn(async (): Promise<false> => false);
 
     await runManagerChunkUpdateRuntime({
       chunkKey: "24,24",
-      executeChunkUpdate: vi.fn(async (): Promise<false> => false),
+      executeChunkUpdate,
       isDestroyed: () => false,
       options: { force: true, transitionToken: 4 },
       shouldAcceptRequest,
@@ -109,6 +110,7 @@ describe("runManagerChunkUpdateRuntime", () => {
       waitForSettle,
     });
 
+    expect(executeChunkUpdate).toHaveBeenCalledOnce();
     expect(waitForSettle).not.toHaveBeenCalled();
   });
 

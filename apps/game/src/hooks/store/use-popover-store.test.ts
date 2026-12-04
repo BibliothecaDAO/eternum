@@ -1,43 +1,50 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { beforeEach, describe, expect, it } from "vitest";
 
-const gate = vi.hoisted(() => ({ closed: true, told: [] as string[] }));
-// The one act-now gate, as the clock gives it: shut before play opens (telling the player), open after.
-vi.mock("@/utils/can-issue-orders", () => ({
-  refusedBeforePlay: () => {
-    if (gate.closed) gate.told.push("Starts in 4m 00s");
-    return gate.closed;
-  },
-}));
-
+import { useEventFeedStore } from "@/ui/features/event-feed/event-feed-store";
+import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
+import { refusalBefore } from "@/utils/can-issue-orders";
 import { usePopoverStore } from "./use-popover-store";
 
-/** Production as the resource chip, the resource table and a building's double-click each open it. */
+const PLAY_OPENS_AT = 100;
+const clock = { now: 0 };
+
 const openProductionFromAnEntrance = () =>
   usePopoverStore.getState().openSurface({ id: "production", content: null, anchor: "right-edge" });
 
+const told = () => useEventFeedStore.getState().notices.map((notice) => notice.title);
+
 beforeEach(() => {
-  gate.closed = true;
-  gate.told = [];
+  configManager.setActiveGame(1);
+  configManager.setStore(frontierDay().store);
+  setBlockTimestampSource(() => clock.now);
+  clock.now = PLAY_OPENS_AT - 240;
+  useEventFeedStore.setState({ notices: [] });
   usePopoverStore.getState().close();
 });
 
 describe("an order surface", () => {
   it("does not open before play opens, whichever entrance asks, and the player is told when it does", () => {
+    const startsIn = refusalBefore(PLAY_OPENS_AT, clock.now);
     openProductionFromAnEntrance();
+    expect(usePopoverStore.getState().openId).toBeNull();
+    expect(told()).toEqual([startsIn]);
+    useEventFeedStore.getState().dismiss();
     usePopoverStore.getState().openSurface({ id: "quick-attack", content: null });
     expect(usePopoverStore.getState().openId).toBeNull();
-    expect(gate.told).toEqual(["Starts in 4m 00s", "Starts in 4m 00s"]);
+    expect(told()).toEqual([startsIn]);
   });
 
   it("opens once play opens", () => {
-    gate.closed = false;
+    clock.now = PLAY_OPENS_AT;
     openProductionFromAnEntrance();
     expect(usePopoverStore.getState().openId).toBe("production");
+    expect(told()).toEqual([]);
   });
 });
 
 it("leaves a surface that gives no order, the leaderboard, open before play opens", () => {
   usePopoverStore.getState().openSurface({ id: "leaderboard", content: null });
   expect(usePopoverStore.getState().openId).toBe("leaderboard");
-  expect(gate.told).toEqual([]);
+  expect(told()).toEqual([]);
 });

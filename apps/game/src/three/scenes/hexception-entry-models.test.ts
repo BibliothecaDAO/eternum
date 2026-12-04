@@ -20,7 +20,8 @@ const route = vi.hoisted(() => ({ tiles: null as unknown }));
 vi.mock("@/play/navigation/play-route-target", () => ({
   resolvePlayRouteTarget: () => ({ hexRealmPosition: { col: 3, row: 4 }, routeWorldPosition: { col: 3, row: 4 } }),
 }));
-vi.mock("@/sync/active-game-client", () => ({
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => ({ views: { buildingTiles: () => route.tiles } }),
 }));
 

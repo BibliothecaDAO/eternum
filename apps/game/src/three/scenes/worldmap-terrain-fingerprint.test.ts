@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createWorldmapTerrainFingerprint } from "./worldmap-terrain-fingerprint";
 
 describe("createWorldmapTerrainFingerprint", () => {
-  it("is stable regardless of entry order", () => {
+  it("is stable regardless of entry order, and differs for other terrain", () => {
     const first = createWorldmapTerrainFingerprint([
       { col: 10, row: 10, biomeKey: "Ocean" },
       { col: 10, row: 11, biomeKey: "TemperateRainForest" },
@@ -14,6 +14,7 @@ describe("createWorldmapTerrainFingerprint", () => {
     ]);
 
     expect(first).toBe(second);
+    expect(first).not.toBe(createWorldmapTerrainFingerprint([{ col: 10, row: 10, biomeKey: "Ocean" }]));
   });
 
   it("changes when biome identity changes at the same hex", () => {

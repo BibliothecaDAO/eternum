@@ -19,10 +19,10 @@ const { identity, joinRealmsAccount, approveDeviceChange, provider } = vi.hoiste
     waitForTransaction: vi.fn(async () => ({})),
   },
 }));
-vi.mock("@bibliothecadao/eternum", async () => {
-  const account = await import("../../../../../packages/core/src/account/realms-account");
-  joinRealmsAccount.mockImplementation(account.joinRealmsAccount);
-  return { ...account, getOrCreateDeviceKey: () => ({ privateKey: "0x1", publicKey: "0x2" }), joinRealmsAccount };
+vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@bibliothecadao/eternum")>();
+  joinRealmsAccount.mockImplementation(actual.joinRealmsAccount);
+  return { ...actual, getOrCreateDeviceKey: () => ({ privateKey: "0x1", publicKey: "0x2" }), joinRealmsAccount };
 });
 vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
@@ -36,7 +36,8 @@ vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
       ? { status: "signed-in", session: identity.session, error: null, retry: vi.fn() }
       : { status: "anonymous", session: null, error: null, retry: vi.fn() },
 }));
-vi.mock("@/runtime/world/shards", () => ({
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
   requireOpenShard: vi.fn(async (chainId: string) => ({
     chainId,
     rpcUrl: "https://rpc.test",
@@ -45,7 +46,10 @@ vi.mock("@/runtime/world/shards", () => ({
     l2GasBound: "0x47868c00",
   })),
 }));
-vi.mock("@/utils/shard-rpc-provider", () => ({ getShardRpcProvider: () => provider }));
+vi.mock("@/utils/shard-rpc-provider", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/utils/shard-rpc-provider")>()),
+  getShardRpcProvider: () => provider,
+}));
 
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { requireOpenShard } from "@/runtime/world/shards";

@@ -23,9 +23,10 @@ import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
-import { VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
+import { UNNAMED_THROW_RULE, VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
 import { benchBoundaryGuardConfigs } from "./bench-boundary-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
+import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCES = ["apps/game/src/**/*.{ts,tsx}", "packages/*/src/**/*.{ts,tsx}"];
@@ -365,6 +366,7 @@ const eslint = new ESLint({
     ...classSelectorGuardConfigs,
     ...vacuousCheckGuardConfigs,
     ...benchBoundaryGuardConfigs,
+    ...testDoubleGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],
       ignores: ["**/*.test.{ts,tsx}", "apps/game/src/ui/design-system/kit/sheet-closes.tsx"],
@@ -373,7 +375,7 @@ const eslint = new ESLint({
   ],
 });
 
-const results = await eslint.lintFiles([...SOURCES, ...SCRIPTS]);
+const results = await eslint.lintFiles([...new Set([...SOURCES, ...SCRIPTS, ...TEST_DOUBLE_FILES])]);
 const errors = results.flatMap((result) =>
   result.messages
     .filter((message) => message.fatal || message.severity === 2)
@@ -388,7 +390,9 @@ const BASELINES = [
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
+  { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
+  { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
 

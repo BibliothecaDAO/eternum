@@ -30,7 +30,8 @@ vi.mock("@/hooks/context/game-context", () => ({
   }),
 }));
 const deleteExplorerArmy = vi.hoisted(() => vi.fn(async () => {}));
-vi.mock("@/sync/active-game-client", () => ({
+vi.mock("@/sync/active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/sync/active-game-client")>()),
   requireActiveGameClient: () => ({ actions: { deleteExplorerArmy } }),
 }));
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({ id: fixture.mode }) }));

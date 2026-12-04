@@ -41,15 +41,12 @@ describe("the one name a player reads for an army or a structure", () => {
     expect(getEntityName(12884901891, store)).not.toMatch(/\bcamps?\b/i);
   });
 
-  it("reads an army's given name", () => {
+  it("reads an army's given name, and names nothing the store does not hold", () => {
     const store = storeOf({
       ExplorerTroops: { "5": { explorer_id: 5 } },
       EntityName: { "5": { name: 0x52617665726fn } },
     });
     expect(getEntityName(5, store)).toBe("Ravero");
-  });
-
-  it("names nothing the store does not hold", () => {
-    expect(getEntityName(9, storeOf({}))).toBeUndefined();
+    expect(getEntityName(9, store)).toBeUndefined();
   });
 });

@@ -9,15 +9,13 @@ const REALM = 1;
 const BANK = 2;
 /** 2026-10-17 01:37:40 UTC: 100 s into the 01:36-01:39 delivery tick. */
 const NOW = Date.UTC(2026, 9, 17, 1, 37, 40) / 1000;
-const store = vi.hoisted(() => ({ current: null as unknown }));
-
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: store.current } }) }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentDefaultTick: () => 0, useNowSeconds: () => NOW }));
 vi.mock("@/hooks/helpers/use-resources", () => ({
   useResourceManager: () => ({ balanceWithProduction: () => ({ balance: 1_000_000_000_000 }) }),
 }));
 vi.mock("@/ui/design-system/molecules/resource-icon", () => ({ ResourceIcon: () => null }));
 
+import { onChainClock } from "@/testing/chain-clock";
+import { InGame } from "@/testing/in-game";
 import { TravelInfo } from "./travel-info";
 
 /** A realm at (10, 10), 12 hex steps from its bank at (16, 22); goods 9 s a step, troops 27. */
@@ -68,8 +66,10 @@ const shown = (hours: number, minutes: number) => {
 };
 
 let host: HTMLDivElement;
+let store: NativeFactStore;
 beforeEach(() => {
-  store.current = world();
+  store = world();
+  onChainClock(NOW);
   host = document.createElement("div");
 });
 afterEach(() => vi.restoreAllMocks());
@@ -77,7 +77,13 @@ afterEach(() => vi.restoreAllMocks());
 /** The arrival a pickup of these goods from the bank shows, as swap and liquidity render it. */
 const arrival = async (resources: Array<{ resourceId: ResourcesIds; amount: number }>) => {
   const root = createRoot(host);
-  await act(async () => root.render(<TravelInfo entityId={REALM} bankId={BANK} resources={resources} isAmm />));
+  await act(async () =>
+    root.render(
+      <InGame store={store}>
+        <TravelInfo entityId={REALM} bankId={BANK} resources={resources} isAmm />
+      </InGame>,
+    ),
+  );
   const term = [...host.querySelectorAll("dt")].find((dt) => dt.textContent === "Estimated Arrival");
   const text = term?.nextElementSibling?.textContent?.trim();
   await act(async () => root.unmount());

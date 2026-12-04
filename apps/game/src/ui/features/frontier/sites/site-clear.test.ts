@@ -1,14 +1,13 @@
 import { createElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { plays, flights, toasts, game } = vi.hoisted(() => ({
+const { plays, flights, toasts } = vi.hoisted(() => ({
   plays: [] as string[],
   flights: [] as Array<{ count: number; announce?: number; leaves?: Promise<void> }>,
   toasts: [] as string[],
-  game: { setup: {} as GameClientSetup },
 }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => game }));
-vi.mock("@/audio/core/AudioManager", () => ({
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
   AudioManager: {
     getInstance: () => ({
       play: (id: string) => (plays.push(id), Promise.resolve(null)),
@@ -18,7 +17,10 @@ vi.mock("@/audio/core/AudioManager", () => ({
 }));
 vi.mock("@/ui/motion/motion-settings", () => ({ playHaptic: () => {}, useReducedMotion: () => true }));
 vi.mock("@/ui/features/event-feed/notify", () => ({ toast: { success: (text: string) => toasts.push(text) } }));
-vi.mock("@/three/sound/utils", () => ({ getResourceSoundId: (id: number) => `collect.${id}` }));
+vi.mock("@/three/sound/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/sound/utils")>()),
+  getResourceSoundId: (id: number) => `collect.${id}`,
+}));
 vi.mock("@/ui/motion/moments/banked-flight", () => ({
   findBankedCounter: (id: number) => document.querySelector(`[data-fly-target="resource-${id}"]`),
   flyToBankedCounter: (flight: { count: number; announce?: number; leaves?: Promise<void> }) => flights.push(flight),
@@ -32,6 +34,7 @@ import { playSiteClear } from "./site-clear-moment";
 import { payoutSprites, type SiteClear } from "./site-outcome";
 import { readClearedSite, SiteReceipt } from "./site-receipt";
 import { renderToStaticMarkup } from "react-dom/server";
+import { InGame } from "@/testing/in-game";
 
 const CAMP: SiteClear = {
   siteId: 9,
@@ -131,7 +134,9 @@ describe("the site-cleared moment", () => {
           expect(new ResourceManager(facts, 7, 1).balance(ResourcesIds.Labor)).toBe(balance);
           const selected = readClearedSite(facts, 1, SITE_TILE)!;
           expect(selected.site.clear?.reward).toEqual(reward);
-          const receipt = renderToStaticMarkup(createElement(SiteReceipt, { selected }));
+          const receipt = renderToStaticMarkup(
+            createElement(InGame, { store: facts, children: createElement(SiteReceipt, { selected }) }),
+          );
           expect(receipt).toContain(`<strong>${amount}</strong>`);
           expect(receipt).toContain("Labor");
         }
@@ -175,7 +180,9 @@ describe("the site-cleared moment", () => {
       for (const facts of [store, reloadSiteFacts(store)]) {
         const selected = readClearedSite(facts, 1, SITE_TILE)!;
         expect(selected.site.clear?.reward).toBeNull();
-        const receipt = renderToStaticMarkup(createElement(SiteReceipt, { selected }));
+        const receipt = renderToStaticMarkup(
+          createElement(InGame, { store: facts, children: createElement(SiteReceipt, { selected }) }),
+        );
         expect(receipt).toContain("Cleared");
         expect(receipt).toContain("Cleared");
         expect(receipt).not.toContain("LORDS");

@@ -1,7 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const chain = vi.hoisted(() => ({ nonce: "0x5" }));
-vi.mock("@/runtime/l2-rpc", () => ({ l2Provider: () => ({ getNonceForAddress: async () => chain.nonce }) }));
+vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/l2-rpc")>()),
+  l2Provider: () => ({ getNonceForAddress: async () => chain.nonce }),
+}));
 
 import { identityClient } from "@/hooks/context/identity-session";
 

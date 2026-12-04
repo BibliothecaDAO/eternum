@@ -45,6 +45,11 @@ describe("the action timeline", () => {
 
     expect(host.textContent).toBe("");
     expect(commits - mounted).toBe(0);
+
+    window.history.replaceState({}, "", "/g/0x1/2/map?logs=1");
+    act(() => root.render(<ActionTimelineOverlay key="logs" />));
+    act(() => latency.recordClientActionSendStage("1:2", "command"));
+    expect(host.textContent).not.toBe("");
   });
 
   it("names, under ?logs=1, each step of an action's send and its stream, timed from the click", () => {

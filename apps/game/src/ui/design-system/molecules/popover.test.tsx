@@ -12,7 +12,10 @@ import { dragHeader, panelOf, placementOf } from "./surface-panel-testing";
 
 // Play is open, and the HUD's sounds are not this test's business.
 vi.mock("@/utils/can-issue-orders", () => ({ refusedBeforePlay: () => false }));
-vi.mock("@/audio/hooks/useAudio", () => ({ useAudio: () => ({ play: () => {} }) }));
+vi.mock("@/audio/hooks/useAudio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/hooks/useAudio")>()),
+  useAudio: () => ({ play: () => {} }),
+}));
 
 /** Where an order was given on the map: a tile low on the right of a 1440×900 screen. */
 const TILE: SurfaceAnchor = { left: 1200, right: 1200, top: 700, bottom: 700 };

@@ -21,12 +21,9 @@ const storeWith = (data: bigint | undefined) => {
 };
 
 describe("stored biome", () => {
-  it("reads a revealed tile's biome from the row the chain stored", () => {
+  it("reads a revealed tile's biome from the row the chain stored, and names none for a tile no command revealed", () => {
     const store = storeWith(FAR_EAST.data);
     expect(storedBiomeAt(store, false, FAR_EAST.col, FAR_EAST.row, 1)).toBe(BiomeType.Shrubland);
-  });
-
-  it("names no biome for a tile no command has revealed", () => {
     expect(storedBiomeAt(storeWith(undefined), false, FAR_EAST.col, FAR_EAST.row, 1)).toBeUndefined();
   });
 });

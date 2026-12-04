@@ -17,9 +17,10 @@ import { createCameraTransitionState } from "./hexagon-scene-camera-transition";
 import WorldmapScene from "./worldmap";
 
 import { worldMapCamera } from "./worldmap-camera.test-support";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: { get: () => undefined } } }) }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0 }));
+const EMPTY_GAME = new NativeFactStore();
 
 const { FeedRowLine } = await import("@/ui/features/event-feed/feed-row-line");
 
@@ -72,7 +73,13 @@ const theMapAtHome = () => {
 const drawRow = async (event: ProcessedStoryEvent) => {
   const host = document.createElement("div");
   const root = createRoot(host);
-  await act(async () => root.render(<FeedRowLine event={event} />));
+  await act(async () =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <FeedRowLine event={event} />
+      </InGame>,
+    ),
+  );
   started.push(() => act(() => root.unmount()));
   return { click: () => act(async () => host.querySelector("button")!.click()) };
 };

@@ -59,7 +59,7 @@ describe("what a right-click on a tile does, said before the click", () => {
     expect(line([step(ActionType.Move), step(ActionType.CreateArmy)], { byRealm: true })).toBeNull();
   });
 
-  it("puts what the order costs on one compact line under it, rounded as every charge reads", () => {
+  it("puts what the order costs on one compact line under it, rounded as every charge reads, and none when it costs nothing", () => {
     const explore = [step(ActionType.Move), step(ActionType.Explore)];
     expect(cost(explore, { food: { wheat: 100, fish: 0 } })).toBe("21 stamina · 100 wheat");
     expect(cost(explore, { food: { wheat: 28.15, fish: 0 } })).toBe("21 stamina · 28 wheat");
@@ -72,9 +72,6 @@ describe("what a right-click on a tile does, said before the click", () => {
       "1 stamina · <1 fish",
     );
     expect(cost([step(ActionType.Move), step(ActionType.Attack, 30)])).toBe("30 stamina");
-  });
-
-  it("says an order that costs nothing with no cost line", () => {
     expect(cost([step(ActionType.Move), step(ActionType.Help)])).toBeNull();
   });
 

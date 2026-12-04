@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 
-vi.mock("@/audio/core/AudioManager", () => ({
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
   AudioManager: { getInstance: () => ({ play: () => Promise.resolve(null) }) },
 }));
 const { rises } = vi.hoisted(() => ({ rises: [] as Array<{ label: string }> }));
@@ -8,7 +9,10 @@ vi.mock("@/ui/motion/motion-layer", () => ({
   flySprites: () => undefined,
   riseSprite: (rise: { label: string }) => rises.push(rise),
 }));
-vi.mock("@/three/sound/utils", () => ({ getResourceSoundId: (id: number) => `collect.${id}` }));
+vi.mock("@/three/sound/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/sound/utils")>()),
+  getResourceSoundId: (id: number) => `collect.${id}`,
+}));
 
 const { buildStoryEventPresentation, configManager, WorldUpdateListener } = await import("@bibliothecadao/eternum");
 const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");

@@ -74,7 +74,8 @@ vi.mock("@/utils/card-image", async (original) => ({
 const CARD_FILE = vi.hoisted(() => new File(["card"], "day-card.png", { type: "image/png" }));
 /** The signed-in Realms account whose links the share sheet makes. */
 const SIGNED_IN = vi.hoisted(() => ({ status: "signed-in" as const, session: { user: { realmsId: "0xa11ce" } } }));
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => SIGNED_IN,
   notificationOwnerOf: () => alerts.owner,
   identityClient: {

@@ -7,7 +7,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const shardReads = vi.hoisted(() => ({
   open: vi.fn(async () => ({ url: "https://herald.test/" })),
 }));
-vi.mock("@/runtime/world/shards", () => ({ requireOpenShard: shardReads.open }));
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
+  requireOpenShard: shardReads.open,
+}));
 
 // Staging's guardian and account class, and a Realms id whose account they place at `PLAYER`.
 const GUARDIAN = {

@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
 vi.mock("@/hooks/use-world-spatial-tiles", () => ({ useWorldSpatialTiles: () => [] }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => 3,
-  useCurrentBlockTimestamp: () => 350,
-}));
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
@@ -16,6 +13,8 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
 import { ArmyDeploymentPicker } from "./army-deployment-picker";
 import { formatTroopTypeLabel } from "./unified-army-creation-modal/field-army-room";
+
+beforeEach(() => onChainClock(350));
 
 let mounted: { root: ReturnType<typeof createRoot>; host: HTMLDivElement } | undefined;
 afterEach(() => {

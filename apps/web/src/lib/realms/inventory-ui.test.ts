@@ -26,12 +26,17 @@ describe("Realm inventory selection", () => {
     });
   });
 
-  it.each([undefined, "", "not-a-token", "12invalid", -1, 1.5, NaN])("rejects malformed token ID %o", (value) => {
-    expect(parseRealmTokenId(value)).toBeUndefined();
-  });
-
-  it.each([3324, "3324", "0003324"])("parses token ID %o", (value) => {
-    expect(parseRealmTokenId(value)).toBe(3324);
+  it("parses a token ID written as a number or digits, and rejects every malformed one", () => {
+    expect([3324, "3324", "0003324"].map(parseRealmTokenId)).toEqual([3324, 3324, 3324]);
+    expect([undefined, "", "not-a-token", "12invalid", -1, 1.5, NaN].map(parseRealmTokenId)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
   });
 });
 

@@ -71,23 +71,26 @@ describe("bootstrapRendererStartupRuntime", () => {
     expect(prepareScenes).toHaveBeenCalledWith("hex");
   });
 
-  it("skips startup work entirely when destruction wins the race", () => {
+  it("skips startup work entirely when destruction wins the race, and does it all otherwise", () => {
     const attachInteractionRuntime = vi.fn();
+    const startUp = (isDestroyed: boolean) =>
+      bootstrapRendererStartupRuntime({
+        animate: vi.fn(),
+        attachInteractionRuntime,
+        document,
+        initializeHudScene: vi.fn(),
+        initialSceneName: "map" as never,
+        isDestroyed,
+        prepareScenes: vi.fn(),
+        rendererDomElement: document.createElement("canvas"),
+        syncRouteFromLocation: vi.fn(),
+        warn: vi.fn(),
+      });
 
-    bootstrapRendererStartupRuntime({
-      animate: vi.fn(),
-      attachInteractionRuntime,
-      document,
-      initializeHudScene: vi.fn(),
-      initialSceneName: "map" as never,
-      isDestroyed: true,
-      prepareScenes: vi.fn(),
-      rendererDomElement: document.createElement("canvas"),
-      syncRouteFromLocation: vi.fn(),
-      warn: vi.fn(),
-    });
-
+    startUp(true);
     expect(attachInteractionRuntime).not.toHaveBeenCalled();
     expect(document.body.childElementCount).toBe(0);
+    startUp(false);
+    expect(attachInteractionRuntime).toHaveBeenCalledOnce();
   });
 });

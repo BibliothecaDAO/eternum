@@ -63,6 +63,7 @@ export interface IdentityClientOptions {
   /** The identity API root: `/api` when it is served under the page's own origin, or an absolute URL. */
   apiUrl: string;
   fetch?: IdentityFetch;
+  firstTouch?: () => string;
 }
 
 export interface WalletDeployment {
@@ -495,7 +496,7 @@ const resolveApiUrl = (apiUrl: string): string =>
 
 const READ_TIMEOUT_MS = 10_000;
 
-export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: IdentityClientOptions) => {
+export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTouch }: IdentityClientOptions) => {
   const api = resolveApiUrl(apiUrl);
   const request = async (path: string, init?: RequestInit) => {
     try {
@@ -510,8 +511,8 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     }
   };
 
-  const getSession = async (firstTouch?: string): Promise<Session | null> => {
-    const headers = firstTouch === undefined ? undefined : { [FIRST_TOUCH_HEADER]: firstTouch };
+  const getSession = async (): Promise<Session | null> => {
+    const headers = firstTouch === undefined ? undefined : { [FIRST_TOUCH_HEADER]: firstTouch() };
     const response = await request("/auth/get-session", { method: "GET", headers });
     return response.status === 401 ? null : await readJson(response, decode(sessionSchema));
   };

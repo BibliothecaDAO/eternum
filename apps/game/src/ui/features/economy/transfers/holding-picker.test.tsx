@@ -10,7 +10,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const facts = vi.hoisted(() => ({ structures: [] as unknown[] }));
 
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({ id: "blitz" }) }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => facts.structures }));
 vi.mock("@/sync/fact-views", () => ({ playerStructuresView: {} }));
 vi.mock("@/ui/features/world/containers/top-header/structure-picker/use-structures-with-metadata", () => ({
@@ -19,6 +18,10 @@ vi.mock("@/ui/features/world/containers/top-header/structure-picker/use-structur
 vi.mock("@/ui/design-system/icon", () => ({ Icon: () => null }));
 
 import { HoldingPicker } from "./holding-picker";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 const ESSENCE_RIFT = 1;
 const holding = (entityId: number, category: StructureType, displayName: string) => ({
@@ -68,7 +71,11 @@ const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')]
 
 it("offers every kind held, a Hyperstructure among them, as compact tabs in a row that wraps rather than leave its panel", () => {
   act(() =>
-    root.render(<HoldingPicker title="Send to" chosen={[]} otherEnd={[]} onPick={vi.fn()} note={() => null} />),
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <HoldingPicker title="Send to" chosen={[]} otherEnd={[]} onPick={vi.fn()} note={() => null} />
+      </InGame>,
+    ),
   );
 
   expect(tabs().map((tab) => tab.getAttribute("aria-label"))).toEqual([
@@ -92,7 +99,11 @@ it("offers every kind held, a Hyperstructure among them, as compact tabs in a ro
 it("sends to a Hyperstructure held: its tab lists it, the heading names it, and picking it chooses it", () => {
   const onPick = vi.fn();
   act(() =>
-    root.render(<HoldingPicker title="Send to" chosen={[]} otherEnd={[1]} onPick={onPick} note={() => null} />),
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <HoldingPicker title="Send to" chosen={[]} otherEnd={[1]} onPick={onPick} note={() => null} />
+      </InGame>,
+    ),
   );
 
   act(() =>

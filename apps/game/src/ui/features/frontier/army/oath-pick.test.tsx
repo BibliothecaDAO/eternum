@@ -19,7 +19,6 @@ const state = vi.hoisted(() => ({
   rerollsHeld: 0,
   canReroll: true,
   signer: { address: "0x111" },
-  gameStore: undefined as { get: () => undefined } | undefined,
   progress: {
     game_id: 1,
     explorer_id: 12n,
@@ -48,15 +47,6 @@ const army = {
   secondsToFull: 232,
 };
 
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({
-    setup: {
-      systemCalls: { choose_oath: state.chooseOath, reroll_oath: state.rerollOath },
-      store: state.gameStore,
-    },
-    account: { account: state.signer },
-  }),
-}));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeFacts: () => ({
     store: { get: (model: string) => (model === "ArmyProgress" ? state.progress : undefined) },
@@ -80,13 +70,28 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { FrontierOathPick } from "./oath-pick";
 import { showVictoryBurst, victoryBurstDue, VictoryBurst } from "../sites/victory-burst";
 import { configManager, setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 let host: HTMLDivElement;
 let root: Root;
 
 const pickArmy = (explorerId: number | null) =>
   act(() => useUIStore.setState((ui) => ({ entityActions: { ...ui.entityActions, selectedEntityId: explorerId } })));
-const draw = () => act(() => root.render(<FrontierOathPick realm={{ game_id: 1 } as never} />));
+const draw = () =>
+  act(() =>
+    root.render(
+      <InGame
+        store={EMPTY_GAME}
+        systemCalls={{ choose_oath: state.chooseOath, reroll_oath: state.rerollOath } as never}
+        player={state.signer.address}
+      >
+        <FrontierOathPick realm={{ game_id: 1 } as never} />
+      </InGame>,
+    ),
+  );
 const cards = () => [...host.querySelectorAll<HTMLElement>(".oath-choice")];
 const swear = () => host.querySelector<HTMLButtonElement>("[data-oath-swear]")!;
 
@@ -97,7 +102,6 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.fragments = 100;
   state.pickBase.deepLossPerTick = 200;
-  state.gameStore = undefined;
   state.rerollsHeld = 0;
   state.canReroll = true;
   state.progress.oath_slots = 2;
@@ -125,15 +129,20 @@ it("shows Enlightenment as its share of the game's regen, and Perfection's loss 
 });
 
 it("waits while the clear's Victory burst is due at the blow and while it plays, and opens the moment a tap ends it", () => {
-  state.gameStore = { get: () => undefined };
   setBlockTimestampSource(() => 1_000);
   const tick = vi.spyOn(configManager, "getTick").mockReturnValue(60);
   act(() =>
     root.render(
-      <>
-        <VictoryBurst />
-        <FrontierOathPick realm={{ game_id: 1 } as never} />
-      </>,
+      <InGame
+        store={EMPTY_GAME}
+        systemCalls={{ choose_oath: state.chooseOath, reroll_oath: state.rerollOath } as never}
+        player={state.signer.address}
+      >
+        <>
+          <VictoryBurst />
+          <FrontierOathPick realm={{ game_id: 1 } as never} />
+        </>
+      </InGame>,
     ),
   );
   act(() => victoryBurstDue());

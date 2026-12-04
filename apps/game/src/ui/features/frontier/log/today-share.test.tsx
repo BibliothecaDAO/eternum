@@ -2,11 +2,16 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
 import { dayBounds } from "../hud/day-clock";
 import { RECORDED_DAY } from "../rollover/recorded-day-history";
 import { TODAY_WORDS } from "@/ui/design-system/kit/words";
 import { readsSettled } from "@/testing/settles";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+beforeEach(() => onChainClock(RECORDED_DAY.openedAt));
 
 /**
  * Today's page of an earlier day, for a player who missed that day's end (owner, 10 Nov 2026: "I didnt get the recap
@@ -38,7 +43,8 @@ vi.mock("@/utils/card-image", async (original) => ({
   ...(await original<typeof import("@/utils/card-image")>()),
   cardJpeg: vi.fn(async () => new Blob(["card"], { type: "image/jpeg" })),
 }));
-vi.mock("@/hooks/context/identity-session", () => ({
+vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({ status: "signed-in", session: { user: { realmsId: "0xa11ce" } } }),
   notificationOwnerOf: () => null,
   identityClient: shares,
@@ -62,14 +68,8 @@ vi.mock("@/hooks/store/use-account-store", async (importOriginal) => ({
     select({ account: viewer.address ? { address: viewer.address } : null }),
 }));
 // Opened on day 3, after the player played on in it.
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowSeconds: () => RECORDED_DAY.openedAt }));
-vi.mock("@/hooks/context/game-context", async () => {
-  const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
-  const store = new NativeFactStore();
-  // A game whose complete snapshot holds no race rules ranks players by the sites they cleared.
-  store.setSnapshot({ gameId: 1, complete: true, actor: null, timestamp: 0 });
-  return { useGame: () => ({ setup: { store } }) };
-});
+const GAME_WITHOUT_RACE_RULES = new NativeFactStore();
+GAME_WITHOUT_RACE_RULES.setSnapshot({ gameId: 1, complete: true, actor: null, timestamp: 0 });
 vi.mock("../hud/dock-armies", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../hud/dock-armies")>()),
   useDockArmies: () => [],
@@ -125,9 +125,11 @@ const openToday = async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(
-      <QueryClientProvider client={client}>
-        <FrontierToday rules={RULES} realm={REALM} onClose={() => undefined} />
-      </QueryClientProvider>,
+      <InGame store={GAME_WITHOUT_RACE_RULES}>
+        <QueryClientProvider client={client}>
+          <FrontierToday rules={RULES} realm={REALM} onClose={() => undefined} />
+        </QueryClientProvider>
+      </InGame>,
     ),
   );
   await readsSettled(client);

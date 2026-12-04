@@ -8,7 +8,8 @@ const channel = (index: number) => Array.from({ length: SIZE * SIZE }, (_, texel
 const spread = (values: number[]) => Math.max(...values) - Math.min(...values);
 
 describe("the ground's detail tile", () => {
-  it("varies in every channel: stones with cracks, a grain, and the stones' slopes either way", () => {
+  it("varies in every channel: stones with cracks, a grain, and the stones' slopes either way, the same tile every time it is built", () => {
+    expect(buildDetailTileTexels(SIZE)).toEqual(texels);
     expect(spread(channel(0))).toBeGreaterThan(150);
     expect(spread(channel(1))).toBeGreaterThan(80);
     expect(spread(channel(2))).toBeGreaterThan(40);
@@ -24,10 +25,6 @@ describe("the ground's detail tile", () => {
       within += Math.abs(grain(SIZE - 2, y) - grain(SIZE - 1, y));
     }
     expect(across).toBeLessThan(within * 2 + SIZE);
-  });
-
-  it("is the same tile every time it is built", () => {
-    expect(buildDetailTileTexels(SIZE)).toEqual(texels);
   });
 });
 

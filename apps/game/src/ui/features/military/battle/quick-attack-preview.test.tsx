@@ -3,7 +3,10 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/audio/unit-command-audio", () => ({ playUnitCommandSound: () => {} }));
+vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
+  playUnitCommandSound: () => {},
+}));
 vi.mock("@/hooks/use-player-profile", () => ({ usePlayerDisplayName: () => "a player" }));
 
 import { GameProvider } from "@/hooks/context/game-context";

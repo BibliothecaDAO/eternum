@@ -79,6 +79,7 @@ describe("Frontier's build options", () => {
 
   it("knows no option while the realm's research is unknown", () => {
     const { store, realm } = realmBoard();
+    expect(readBuildOptions(store, realm, true, 350)!.length).toBeGreaterThan(0);
     store.applyFacts([{ model: "RealmKnowledge", key: "0x77", value: null }] as never);
     expect(readBuildOptions(store, realm, true, 350)).toBeUndefined();
   });

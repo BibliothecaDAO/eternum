@@ -9,6 +9,7 @@ import { attachMapSelectionPositions } from "@/hooks/store/map-selection";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient, startRealmVisit } from "@/sync/active-game-client";
+import { InGame } from "@/testing/in-game";
 
 /** The player's realm 1 and the realm 2 they visit, each on its Frontier site (contract hexes). */
 const HOME = { id: 1, owner: 0x111n, site: { x: 97_316_650, y: 850 } };
@@ -18,8 +19,6 @@ const REALMS = [HOME, VISITED];
 const game = vi.hoisted(() => ({
   store: null as unknown as import("@bibliothecadao/eternum/game-client").NativeFactStore,
 }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: game.store } }) }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeFacts: () => ({ store: game.store, revision: 0 }) }));
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({
   useGameModeConfig: () => ({
     id: "frontier",
@@ -95,7 +94,13 @@ const visitingRealm2 = (streamed: typeof REALMS) => {
 const pressWorld = async () => {
   const host = document.createElement("div");
   const root = createRoot(host);
-  await act(async () => root.render(<TopHeader />));
+  await act(async () =>
+    root.render(
+      <InGame store={game.store}>
+        <TopHeader />
+      </InGame>,
+    ),
+  );
   started.push(() => act(() => root.unmount()));
   const world = [...host.querySelectorAll("button")].find((button) => button.textContent === "World");
   await act(async () => world!.click());

@@ -20,7 +20,8 @@ import { createSpireKit, isSpireModelPath, parseSpireModelPath, SPIRE_MODEL_PATH
 import { SPIRE_LAYER_VARIANTS, spireLayerForDepth, spireLayerLabel } from "./spire-layer";
 import { SpireModel } from "./spire-model";
 
-vi.mock("../utils/contact-shadow", () => ({
+vi.mock("../utils/contact-shadow", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
   getContactShadowResources: () => ({ geometry: new PlaneGeometry(), material: new MeshBasicMaterial() }),
 }));
 
