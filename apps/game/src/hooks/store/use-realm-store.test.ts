@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useUIStore } from "./use-ui-store";
-import { configManager, Position } from "@bibliothecadao/eternum";
-import type { GameClient } from "@bibliothecadao/eternum/game-client";
+import { configManager, Position, type GameClient } from "@bibliothecadao/eternum";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { installActiveGameClient } from "@/sync/active-game-client";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
