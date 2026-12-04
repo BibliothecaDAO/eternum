@@ -167,6 +167,13 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   step passes only when it carried the passkey's signature, the page shows it not sent, keeps nothing to send again, and
   the nonce and every balance stayed. Without it the send goes, and the step waits for its receipt and records its hash
   and Voyager link. A real send moves funds on mainnet: run it only with the owner's go.
+- **A signed-in player's own screens.** With `--player`, `--steps s1-wallet-screens` opens the wallet page and reads the
+  holdings beside the top bar's LORDS chip (a balance held must never read 0), types the wallet's own address into Send
+  (refused as its own), then Max to another address and Review, reading the network fee line, and cancels: nothing is
+  signed. `--steps s1-cosmetics-load` opens Cosmetics and reads every skin's standing each 100 ms for 12 s: a standing
+  drawn and then changed fails it. `--steps s1-supply-buy` enters the game on whichever view it opens, opens the Shop
+  and buys one Oath Reroll with Fragments: the shop must say it was bought and its card's held count, in words, rise by
+  one.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and
