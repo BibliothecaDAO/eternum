@@ -928,19 +928,22 @@ describe("waitForChunkTransitionToSettle", () => {
     expect(iterations).toBeLessThanOrEqual(51);
   });
 
-  it("returns when isSwitchedOff becomes true mid-loop", async () => {
-    let iterations = 0;
-    const getTransitionPromise = () => {
-      iterations++;
-      return Promise.resolve();
+  it("reads no transition once the scene is switched off: none if it is off at the start, five if it goes off after the fifth", async () => {
+    const readsUntil = async (switchedOffAfter: number) => {
+      let reads = 0;
+      const getTransitionPromise = () => {
+        reads++;
+        return Promise.resolve();
+      };
+      await waitForChunkTransitionToSettle(getTransitionPromise, undefined, {
+        isSwitchedOff: () => reads >= switchedOffAfter,
+        maxIterations: 100,
+      });
+      return reads;
     };
 
-    await waitForChunkTransitionToSettle(getTransitionPromise, undefined, {
-      isSwitchedOff: () => iterations >= 5,
-      maxIterations: 100,
-    });
-    expect(iterations).toBeGreaterThanOrEqual(5);
-    expect(iterations).toBeLessThan(100);
+    expect(await readsUntil(0)).toBe(0);
+    expect(await readsUntil(5)).toBe(5);
   });
 });
 
