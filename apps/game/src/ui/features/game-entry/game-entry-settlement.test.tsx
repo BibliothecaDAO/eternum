@@ -56,8 +56,7 @@ vi.mock("./selected-world-entity-wait", () => ({
   },
   isSelectedWorldEntityWaitAborted: () => false,
 }));
-vi.mock("@/init/bootstrap", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/init/bootstrap")>()),
+vi.mock("@/init/bootstrap", () => ({
   attachGameClient: async () => ({
     shard: { worldAddress: "0x1ab" },
     setup: {

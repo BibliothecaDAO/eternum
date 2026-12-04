@@ -47,6 +47,15 @@ describe("a test runs this repo's modules, faking only the boundary", () => {
       "the original spread with nothing overridden",
       `vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({ ...(await importOriginal()) }));`,
     ],
+    [
+      "a factory that gives a boundary call and a call of this repo's own without loading the module",
+      `vi.mock("@/init/bootstrap", () => ({ attachGameClient: vi.fn(), getCachedBootstrappedEntrySession: () => null }));`,
+    ],
+    ["a factory that returns an object it does not spell out", `vi.mock("@/init/bootstrap", () => fakeBootstrap);`],
+    [
+      "a factory that gives the repo's own entry flow in place of its boundary call",
+      `vi.mock("@/init/bootstrap", () => ({ bootstrapGameForEntryContext: vi.fn() }));`,
+    ],
   ])("refuses %s", async (_, source) => {
     expect(await rulesHit(source)).toEqual([TEST_DOUBLE_RULE]);
   });
@@ -67,6 +76,14 @@ describe("a test runs this repo's modules, faking only the boundary", () => {
     [
       "the original read through importActual",
       `vi.mock("@/sync/active-game-client", async () => { const actual = await vi.importActual("@/sync/active-game-client"); return { ...actual, requireActiveGameClient: vi.fn() }; });`,
+    ],
+    [
+      "a boundary's module given only its boundary calls, so its own code is never loaded",
+      `vi.mock("@/init/bootstrap", () => ({ attachGameClient: vi.fn() }));`,
+    ],
+    [
+      "a boundary's module given only its boundary calls from a block",
+      `vi.mock("@/init/bootstrap", async () => { const client = {}; return { attachGameClient: async () => client }; });`,
     ],
     ["every call spied on, the original kept", `vi.mock("./season", { spy: true });`],
     ["a third-party SDK", `vi.mock("starknet", () => ({ RpcProvider: vi.fn() }));`],
@@ -101,6 +118,6 @@ it("names in its boundary table only exports the repo's modules hold", () => {
   const missing = Object.entries(BOUNDARY_EXPORTS).flatMap(([id, names]) =>
     names.filter((name) => !sourcesOf(id).some((file) => exportsName(file, name))).map((name) => `${id} ${name}`),
   );
-  expect(Object.keys(BOUNDARY_EXPORTS).length).toBe(23);
+  expect(Object.keys(BOUNDARY_EXPORTS).length).toBe(24);
   expect(missing).toEqual([]);
 });
