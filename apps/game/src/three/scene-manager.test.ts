@@ -377,7 +377,7 @@ describe("SceneManager transitions", () => {
     expect(hexception.onSwitchOff).toHaveBeenCalledOnce();
     expect(hexception.onSwitchOff).toHaveBeenCalledWith(SceneName.WorldMap);
     expect(hexception.moveCameraToURLLocation).not.toHaveBeenCalled();
-    expect(errorSpy).toHaveBeenCalledWith("[SceneManager] Failed to set up scene hex: setup failed");
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("setup failed"));
     // The entry waiting on the realm view learns it did not open, in words a player can read.
     // The held frame of the flight toward the scene that failed is dropped: it would stay over the map and its HUD.
     expect(transitionManager.abandonFlight).toHaveBeenCalledOnce();

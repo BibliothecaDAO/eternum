@@ -1,4 +1,4 @@
-import { chunkKeyOf, parseChunkKey } from "../utils/chunk-geometry";
+import { chunkKeyOf, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { deriveDirectionalPrefetchChunkKeys } from "./worldmap-directional-prefetch-policy";
 
 interface WarpTravelDirectionalPrefetchAnchor {
@@ -27,11 +27,12 @@ function resolveBoundaryPrefetchChunkKey(input: ResolveWarpTravelDirectionalPref
     return null;
   }
 
-  const { startRow: row, startCol: col } = parseChunkKey(currentChunk);
-  const strideIndex = anchor.movementAxis === "x" ? col / chunkSize : row / chunkSize;
-  if (!Number.isFinite(strideIndex)) {
+  const current = readChunkKey(currentChunk);
+  if (!current) {
     return null;
   }
+  const { startRow: row, startCol: col } = current;
+  const strideIndex = anchor.movementAxis === "x" ? col / chunkSize : row / chunkSize;
 
   const areaStartIndex = Math.floor(strideIndex / projectionSuperAreaStrides) * projectionSuperAreaStrides;
   const distanceToBoundary =

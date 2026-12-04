@@ -233,6 +233,28 @@ describe("startWorldmapEntryReadiness", () => {
     expect(markWorldmapConverged).toHaveBeenCalledWith(20);
   });
 
+  it("fails the entry on a map whose critical pass threw, and names the cause in the console", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const bootToken = usePlayRouteReadinessStore.getState().startBoot();
+    const cause = new Error("Invalid chunk key: null");
+
+    const setup = startWorldmapEntryReadiness({
+      bootToken,
+      commitCriticalPass: () => Promise.reject(cause),
+      isCurrent: () => bootToken === getCurrentPlayRouteBootToken(),
+      markCriticalPassReady: vi.fn(),
+      markWorldmapConverged: vi.fn(),
+      requiresAmbientConvergence: false,
+      reportAmbientConvergenceError: vi.fn(),
+      waitForAmbientConvergence: async () => {},
+    });
+
+    await expect(setup).rejects.toBe(cause);
+    expect(usePlayRouteReadinessStore.getState().sceneFailure?.scene).toBe("map");
+    expect(errors).toHaveBeenCalledWith(expect.stringContaining("Invalid chunk key: null"));
+    errors.mockRestore();
+  });
+
   it("readies a boot that starts while the map is shown, and not from the earlier boot's late convergence", async () => {
     const readiness = () => usePlayRouteReadinessStore.getState();
     const earlierConvergence = createControlledAsyncCall<[], void>();

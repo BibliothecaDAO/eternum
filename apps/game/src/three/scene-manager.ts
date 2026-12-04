@@ -16,8 +16,9 @@ import type { PlayScene } from "@/play/navigation/play-route";
  * A scene that did not set up fails the entry waiting on it rather than leaving it to wait. The player reads which view
  * did not open; the cause is already in the console.
  */
-export const reportSceneFailure = (sceneName: SceneName): void => {
+export const reportSceneFailure = (sceneName: SceneName, cause: unknown): void => {
   const { scene, sentence } = SCENE_FAILURES[sceneName];
+  console.error(`[SceneManager] ${sentence} ${formatReadableErrorForConsole(cause)}`);
   usePlayRouteReadinessStore.getState().markSceneFailed(getCurrentPlayRouteBootToken(), scene, new Error(sentence));
 };
 
@@ -200,10 +201,7 @@ export class SceneManager {
       }
       if (!setupResult.succeeded) {
         this.switchOffUnownedScene(scene, previousSceneName);
-        console.error(
-          `[SceneManager] Failed to set up scene ${sceneName}: ${formatReadableErrorForConsole(setupResult.error)}`,
-        );
-        reportSceneFailure(sceneName);
+        reportSceneFailure(sceneName, setupResult.error);
         return;
       }
 
@@ -211,8 +209,7 @@ export class SceneManager {
       scene.activateInputSurface?.();
       setupSucceeded = true;
     } catch (error) {
-      console.error(`[SceneManager] Failed to set up scene ${sceneName}: ${formatReadableErrorForConsole(error)}`);
-      reportSceneFailure(sceneName);
+      reportSceneFailure(sceneName, error);
     } finally {
       if (this.preparingScene?.token === transitionToken) this.preparingScene = undefined;
       if (!setupSucceeded) {
