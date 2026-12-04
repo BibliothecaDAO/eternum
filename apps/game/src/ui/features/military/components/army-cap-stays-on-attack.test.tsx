@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
 vi.mock("@/hooks/use-world-spatial-tiles", () => ({ useWorldSpatialTiles: () => [] }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => 3,
-  useCurrentBlockTimestamp: () => 350,
-}));
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
@@ -16,6 +13,8 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ArmyTypeToggle } from "./unified-army-creation-modal/army-type-toggle";
 import { useArmyCreation } from "./unified-army-creation-modal/use-army-creation";
+
+beforeEach(() => onChainClock(350));
 
 afterEach(() => setBlockTimestampSource(null));
 

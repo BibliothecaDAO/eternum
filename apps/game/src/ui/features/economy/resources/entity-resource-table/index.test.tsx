@@ -1,10 +1,10 @@
 import { configManager } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
 vi.mock("@/hooks/use-fact-view", () => ({ useFactView: () => [{ entityId: 5 }, { entityId: 6 }] }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useCurrentBlockTimestamp: () => 100 }));
 vi.mock("./entity-resource-table-old", () => ({
   EntityResourceTableOld: ({ disableButtons }: { disableButtons?: boolean }) => (
     <output>{disableButtons ? "disabled" : "enabled"}</output>
@@ -13,6 +13,8 @@ vi.mock("./entity-resource-table-old", () => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { EntityResourceTable } from "./index";
+
+beforeEach(() => onChainClock(100));
 
 afterEach(() => vi.restoreAllMocks());
 

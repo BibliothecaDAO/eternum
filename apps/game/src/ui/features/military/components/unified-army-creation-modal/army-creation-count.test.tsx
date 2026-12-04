@@ -1,13 +1,10 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
 vi.mock("@/hooks/use-world-spatial-tiles", () => ({ useWorldSpatialTiles: () => [] }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => 3,
-  useCurrentBlockTimestamp: () => 350,
-}));
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
@@ -17,6 +14,8 @@ import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { UnifiedArmyCreationBody } from "./unified-army-creation-modal";
 import { NEW_ARMY, startsOn } from "@/ui/design-system/kit/words";
+
+beforeEach(() => onChainClock(350));
 
 afterEach(() => setBlockTimestampSource(null));
 

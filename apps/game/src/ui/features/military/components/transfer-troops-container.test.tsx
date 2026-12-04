@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useBlockTimestamp: () => ({ currentBlockTimestamp: 350, currentDefaultTick: 3, currentArmiesTick: 3 }),
-  useCurrentDefaultTick: () => 3,
-  useCurrentBlockTimestamp: () => 350,
-}));
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
 import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
@@ -19,6 +14,8 @@ import { TransferTroopsContainer } from "./transfer-troops-container";
 import { TransferDirection } from "./transfer-troops/transfer-direction";
 import { TRANSFER_TROOPS } from "@/ui/design-system/kit/words";
 import { HudWindow } from "@/ui/design-system/kit/hud-elements";
+
+beforeEach(() => onChainClock(350));
 
 const HYPERSTRUCTURE = 900;
 const EXPLORER = 201;

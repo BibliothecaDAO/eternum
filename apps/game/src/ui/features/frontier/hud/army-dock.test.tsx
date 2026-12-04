@@ -1,11 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => 3,
-  useNowSeconds: () => 350,
-}));
 const layout = { current: "phone" };
 vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
   ...(await original<typeof import("@/hooks/helpers/use-compact-hud")>()),
@@ -15,7 +12,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { setBlockTimestampSource } from "@bibliothecadao/eternum";
+import { getBlockTimestamp, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 
 import { frontierDay } from "../deploy/deploy-fixture";
@@ -23,6 +20,8 @@ import { ArmyDock, readArmySlots } from "./army-dock";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import { LAYER_NAMES, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { startsOn } from "@/ui/design-system/kit/words";
+
+beforeEach(() => onChainClock(350));
 
 const BELOW_SURFACE = LAYER_NAMES.slice(1)
   .map((name) => `[aria-label="${name}"]`)
@@ -48,7 +47,7 @@ it.each(["phone", "desktop"])("shows every open slot and its start on %s, and op
         epoch: "0",
         slot: 2,
         explorer_id: 0,
-        stamina: { amount: "7", settled_at: "3", remainder: 0 },
+        stamina: { amount: "7", settled_at: String(getBlockTimestamp().currentDefaultTick), remainder: 0 },
       },
     },
   ] as never);
@@ -100,7 +99,7 @@ it("pulses the open slot whose army would start with the most stamina, not the l
         epoch: "0",
         slot: 1,
         explorer_id: 0,
-        stamina: { amount: "7", settled_at: "3", remainder: 0 },
+        stamina: { amount: "7", settled_at: String(getBlockTimestamp().currentDefaultTick), remainder: 0 },
       },
     },
   ] as never);

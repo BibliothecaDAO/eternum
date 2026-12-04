@@ -1,14 +1,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useNowSeconds: () => 350,
-  useCurrentBlockTimestamp: () => 350,
-  useCurrentArmiesTick: () => 3,
-  useCurrentDefaultTick: () => 350,
-  useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
-}));
 vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
   playUnitCommandSound: () => {},
@@ -58,6 +52,8 @@ import { nativeCommandBits } from "../../../../../../../contracts/l3/world-nativ
 import { TileOccupier } from "@bibliothecadao/types";
 import { useSelectionCard } from "../frontier-selection-sheet";
 import { campBeside, otherArmyAt } from "../sites/site-fixture";
+
+beforeEach(() => onChainClock(350));
 
 const SelectionHost = ({ realm }: { realm: Parameters<typeof useSelectionCard>[0]["realm"] }) =>
   useSelectionCard({ realm, onResearch: () => undefined })?.sheet ?? null;

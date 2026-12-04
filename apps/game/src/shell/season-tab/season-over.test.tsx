@@ -2,7 +2,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 import { readsSettled } from "@/testing/settles";
 
 const facts = vi.hoisted(() => ({
@@ -14,7 +15,6 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
   distributionChannel: () => "web",
 }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowSeconds: () => 0 }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
   useOptionalNativeSelection: (_models: unknown, _select: unknown, fallback: unknown) => fallback,
@@ -79,6 +79,8 @@ vi.mock("@/ui/features/frontier/aspect/aspect-page", () => ({
 
 import { setViewportWidth } from "../frame/test-viewport";
 import { SeasonOver } from "./season-over";
+
+beforeEach(() => onChainClock(0));
 
 const CANZI = "0x648174392d94df37bc7d59c3abf22116d20df16ddf0e380c5ff79aff86738c4";
 let unmount: (() => Promise<void>) | null = null;

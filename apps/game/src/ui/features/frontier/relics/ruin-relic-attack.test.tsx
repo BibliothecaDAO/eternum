@@ -1,13 +1,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { onChainClock } from "@/testing/chain-clock";
 
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useNowSeconds: () => 350,
-  useCurrentBlockTimestamp: () => 350,
-  useCurrentDefaultTick: () => 350,
-  useBlockTimestamp: () => ({ currentArmiesTick: 3, armiesTickTimeRemaining: 60 }),
-}));
 vi.mock("@/audio/unit-command-audio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/audio/unit-command-audio")>()),
   playUnitCommandSound: () => {},
@@ -32,6 +27,8 @@ import { TileCard } from "../sites/tile-card";
 import { relicDuration } from "./relic-catalog";
 import { ruinRelicState } from "./ruin-relic-choice";
 import { RELIC_WORDS } from "@/ui/design-system/kit/words";
+
+beforeEach(() => onChainClock(350));
 
 let unmount = () => {};
 afterEach(() => {
