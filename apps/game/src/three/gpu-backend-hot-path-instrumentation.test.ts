@@ -53,6 +53,7 @@ describe("GPU backend hot-path instrumentation", () => {
     const wrapped = backend.updateTexture;
     instrumentGpuBackendHotPaths(backend);
 
+    expect(wrapped).not.toBe(updateTexture);
     expect(backend.updateTexture).toBe(wrapped);
   });
 
@@ -207,7 +208,7 @@ describe("GPU backend hot-path instrumentation", () => {
     discardGpuBackendFrame();
   });
 
-  it("discards expected animation throttling while the page is hidden", () => {
+  it("discards expected animation throttling while the page is hidden, and reports the next visible spike", () => {
     const warn = vi.fn();
 
     startFrame(0, warn, false);
@@ -215,6 +216,11 @@ describe("GPU backend hot-path instrumentation", () => {
     startFrame(2_000, warn, false);
 
     expect(warn).not.toHaveBeenCalled();
+    startFrame(2_040, warn, false);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledWith(
+      "[FramePerf] spike renderer_mode=webgpu duration_ms=40 frame_owner=unattributed gpu_attribution=disabled",
+    );
   });
 
   it("discards an active sample as soon as the page becomes hidden", () => {

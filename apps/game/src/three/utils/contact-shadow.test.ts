@@ -44,29 +44,17 @@ describe("contact-shadow resource lifecycle", () => {
     }
   });
 
-  it("returns fresh objects after disposal", () => {
+  it("returns the cached objects until disposal, survives a repeated disposal, and returns fresh objects after it", () => {
     const first = getContactShadowResources();
+    expect(getContactShadowResources()).toBe(first);
+    disposeContactShadowResources();
     disposeContactShadowResources();
 
     const second = getContactShadowResources();
 
+    expect(second.geometry).toBeDefined();
     expect(second).not.toBe(first);
     expect(second.geometry).not.toBe(first.geometry);
     expect(second.material).not.toBe(first.material);
-  });
-
-  it("is idempotent — repeated disposal does not throw", () => {
-    getContactShadowResources();
-    disposeContactShadowResources();
-
-    expect(() => disposeContactShadowResources()).not.toThrow();
-    expect(() => disposeContactShadowResources()).not.toThrow();
-  });
-
-  it("returns the same cached instance on repeated calls without disposal", () => {
-    const first = getContactShadowResources();
-    const second = getContactShadowResources();
-
-    expect(first).toBe(second);
   });
 });

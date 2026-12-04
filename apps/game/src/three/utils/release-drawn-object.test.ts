@@ -54,23 +54,15 @@ describe("releaseDrawnObject", () => {
     material.hasEventListener("dispose", renderObject.onMaterialDispose) ||
     shadowMaterial.hasEventListener("dispose", renderObject.onMaterialDispose);
 
-  it("frees the render objects of every mesh it releases, in both passes, while their materials live on", () => {
+  it("frees the render objects of every mesh it releases, in both passes, while their materials live on, which disposing the geometries alone does not", () => {
     const { group, renderObjects } = page();
+    group.traverse((object) => (object instanceof Mesh ? object.geometry.dispose() : undefined));
+    expect(renderObjects.map(held)).toEqual([true, true, true, true]);
     releaseDrawnObject(group);
     expect(renderObjects).toHaveLength(4);
     for (const renderObject of renderObjects) {
       expect(renderObject.onDispose).toHaveBeenCalledOnce();
       expect(held(renderObject)).toBe(false);
-    }
-  });
-
-  it("is what frees them: disposing the geometries alone leaves every render object held by the materials", () => {
-    const { group, renderObjects } = page();
-    group.traverse((object) => (object instanceof Mesh ? object.geometry.dispose() : undefined));
-    group.clear();
-    for (const renderObject of renderObjects) {
-      expect(renderObject.onDispose).not.toHaveBeenCalled();
-      expect(held(renderObject)).toBe(true);
     }
   });
 });

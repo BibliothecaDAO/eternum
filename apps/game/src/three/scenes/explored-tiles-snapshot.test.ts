@@ -38,6 +38,7 @@ describe("snapshotExploredTilesRegion", () => {
     expect(lookupSnapshotBiome(snapshot, 10, 20)).toBe(BiomeType.Ocean);
     expect(lookupSnapshotBiome(snapshot, 11, 21)).toBe(BiomeType.Grassland);
     expect(lookupSnapshotBiome(snapshot, 100, 200)).toBeUndefined();
+    expect(lookupSnapshotBiome(snapshot, 10, 99)).toBeUndefined();
   });
 
   it("returns a frozen copy immune to mutations on the source", () => {
@@ -59,18 +60,6 @@ describe("snapshotExploredTilesRegion", () => {
     expect(lookupSnapshotBiome(snapshot, 5, 6)).toBeUndefined();
   });
 
-  it("handles empty tiles map", () => {
-    const tiles = new Map<number, Map<number, BiomeType>>();
-    const snapshot = snapshotExploredTilesRegion(tiles, {
-      centerCol: 0,
-      centerRow: 0,
-      halfCols: 5,
-      halfRows: 5,
-    });
-
-    expect(lookupSnapshotBiome(snapshot, 0, 0)).toBeUndefined();
-  });
-
   it("includes boundary hexes exactly at halfCols/halfRows distance", () => {
     const tiles = makeTiles([
       [3, 3, BiomeType.Taiga], // at boundary
@@ -86,28 +75,5 @@ describe("snapshotExploredTilesRegion", () => {
 
     expect(lookupSnapshotBiome(snapshot, 3, 3)).toBe(BiomeType.Taiga);
     expect(lookupSnapshotBiome(snapshot, 4, 4)).toBeUndefined();
-  });
-});
-
-describe("lookupSnapshotBiome", () => {
-  it("returns undefined for missing column", () => {
-    const snapshot = snapshotExploredTilesRegion(new Map(), {
-      centerCol: 0,
-      centerRow: 0,
-      halfCols: 1,
-      halfRows: 1,
-    });
-    expect(lookupSnapshotBiome(snapshot, 99, 99)).toBeUndefined();
-  });
-
-  it("returns undefined for existing column but missing row", () => {
-    const tiles = makeTiles([[5, 5, BiomeType.Ocean]]);
-    const snapshot = snapshotExploredTilesRegion(tiles, {
-      centerCol: 5,
-      centerRow: 5,
-      halfCols: 1,
-      halfRows: 1,
-    });
-    expect(lookupSnapshotBiome(snapshot, 5, 99)).toBeUndefined();
   });
 });

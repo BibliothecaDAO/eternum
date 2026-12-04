@@ -294,6 +294,8 @@ describe("resolveRhythmicLean", () => {
     const slow = resolveRhythmicLean({ elapsedTime: 0.1, speed: 1.25, baseFrequency: 3.0 });
     const fast = resolveRhythmicLean({ elapsedTime: 0.1, speed: 3, baseFrequency: 3.0 });
     // Both are at full lean, so only the rhythm's phase differs.
+    expect(slow).toBeLessThan(0);
+    expect(fast).toBeLessThan(0);
     expect(slow).not.toBeCloseTo(fast, 3);
   });
 });

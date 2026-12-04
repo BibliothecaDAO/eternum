@@ -89,6 +89,7 @@ describe("resolveArmyOwnerState", () => {
     });
 
     expect(first).toEqual(second);
+    expect(second).toEqual({ address: 900n, ownerName: "Dawn", guildName: "Gold" });
   });
 
   it("tracks latest owner across rapid A->B->A transitions", () => {

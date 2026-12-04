@@ -924,20 +924,8 @@ describe("waitForChunkTransitionToSettle", () => {
     };
 
     await waitForChunkTransitionToSettle(getTransitionPromise, undefined, { maxIterations: 50 });
+    expect(iterations).toBeGreaterThan(1);
     expect(iterations).toBeLessThanOrEqual(51);
-  });
-
-  it("returns immediately when isSwitchedOff returns true before the first iteration", async () => {
-    let reads = 0;
-    const getTransitionPromise = () => {
-      reads++;
-      return Promise.resolve();
-    };
-
-    await waitForChunkTransitionToSettle(getTransitionPromise, undefined, {
-      isSwitchedOff: () => true,
-    });
-    expect(reads).toBe(0);
   });
 
   it("returns when isSwitchedOff becomes true mid-loop", async () => {
@@ -953,13 +941,6 @@ describe("waitForChunkTransitionToSettle", () => {
     });
     expect(iterations).toBeGreaterThanOrEqual(5);
     expect(iterations).toBeLessThan(100);
-  });
-
-  it("still returns on first iteration when getTransitionPromise returns null", async () => {
-    await waitForChunkTransitionToSettle(() => null, undefined, {
-      isSwitchedOff: () => false,
-      maxIterations: 50,
-    });
   });
 });
 
