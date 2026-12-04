@@ -10,7 +10,10 @@ const facts = vi.hoisted(() => ({
   viewer: null as string | null,
 }));
 // The web: season-recap.test.tsx plays the recap in each app.
-vi.mock("@/runtime/distribution-channel", () => ({ distributionChannel: () => "web" }));
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
+  distributionChannel: () => "web",
+}));
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowSeconds: () => 0 }));
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,

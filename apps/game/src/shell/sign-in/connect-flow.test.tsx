@@ -10,7 +10,8 @@ vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status:
 
 /** The app the client runs in; the web unless a test is about the iOS app. */
 const app = vi.hoisted(() => ({ channel: "web" as "web" | "play" | "app-store" }));
-vi.mock("@/runtime/distribution-channel", () => ({
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
   distributionChannel: () => app.channel,
   opensThirdPartySignIn: () => app.channel !== "app-store",
 }));

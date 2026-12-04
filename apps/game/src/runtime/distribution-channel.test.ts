@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { decodeFirstTouch } from "@realms-world/identity";
 import { resolveDistributionChannel, type LaunchSigns } from "./distribution-channel";
 
 const SAFARI =
@@ -21,6 +22,9 @@ const page = (signs: Partial<LaunchSigns>): LaunchSigns => ({
   search: "",
   referrer: "",
   session: tab(),
+  host: "play.realms.party",
+  browser: tab(),
+  now: 1_700_000_000_000,
   ...signs,
 });
 
@@ -98,6 +102,8 @@ describe("the page's channel", () => {
     vi.resetModules();
     window.history.replaceState(null, "", "/");
     sessionStorage.clear();
+    localStorage.clear();
+    Reflect.deleteProperty(document, "referrer");
   });
 
   /** The module as a page boots it, from the page's own signs. */
@@ -108,12 +114,65 @@ describe("the page's channel", () => {
     return import("./distribution-channel");
   };
 
+  const touchAt = async (path: string, referrer = "") => {
+    Object.defineProperty(document, "referrer", { value: referrer, configurable: true });
+    return decodeFirstTouch((await boot(CHROME_ANDROID, path)).firstTouch());
+  };
+
   it("is read once, at boot: the launch's address leaving later changes nothing", async () => {
     const page = await boot(CHROME_ANDROID, "/?channel=play");
     expect(page.distributionChannel()).toBe("play");
     window.history.replaceState(null, "", "/play");
     sessionStorage.clear();
     expect(page.distributionChannel()).toBe("play");
+  });
+
+  it("keeps the referrer's host alone, never its path or query", async () => {
+    expect((await touchAt("/", "https://t.co/AbC123?amp=1"))?.referrerHost).toBe("t.co");
+    localStorage.clear();
+    expect((await touchAt("/", "https://www.google.com/search?q=realms"))?.referrerHost).toBe("www.google.com");
+  });
+
+  it("keeps no referrer for the site itself, a referrer-less open or one it cannot read", async () => {
+    expect((await touchAt("/", `${location.origin}/s/abc?via=x`))?.referrerHost).toBeNull();
+    localStorage.clear();
+    expect((await touchAt("/", ""))?.referrerHost).toBeNull();
+    localStorage.clear();
+    expect((await touchAt("/", "not an address"))?.referrerHost).toBeNull();
+  });
+
+  it("keeps the launch's campaign tags, each cut to 40 characters, and its channel", async () => {
+    const campaign = "c".repeat(60);
+    const path = `/?utm_source=x&utm_medium=post&utm_campaign=${campaign}&via=system&channel=play&code=7`;
+    expect(await touchAt(path)).toMatchObject({
+      referrerHost: null,
+      tags: { utm_source: "x", utm_medium: "post", utm_campaign: campaign.slice(0, 40), via: "system" },
+      channel: "play",
+    });
+  });
+
+  it("replaces a kept value it cannot send, and still answers where the browser refuses storage", async () => {
+    localStorage.setItem("realms:first-touch", "channel=web&at=1&ip=192.0.2.1");
+    expect((await touchAt("/?utm_source=x"))?.tags).toEqual({ utm_source: "x" });
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+      setItem: () => {
+        throw new Error("SecurityError");
+      },
+    });
+    expect((await touchAt("/?utm_source=discord"))?.tags).toEqual({ utm_source: "discord" });
+  });
+
+  it("keeps the first touch at boot, so a later page of the same browser sends the first launch's", async () => {
+    const first = await boot(CHROME_ANDROID, "/?utm_source=test-ft&utm_campaign=s1-check");
+    const kept = first.firstTouch();
+    window.history.replaceState(null, "", "/play");
+    expect(decodeFirstTouch(kept)?.tags).toEqual({ utm_source: "test-ft", utm_campaign: "s1-check" });
+    expect(first.firstTouch()).toBe(kept);
+    const later = await boot(CHROME_ANDROID, "/?utm_source=other");
+    expect(later.firstTouch()).toBe(kept);
   });
 
   it("opens third-party sign-in (a social provider, a wallet) everywhere but the iOS app", async () => {

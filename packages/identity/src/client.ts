@@ -14,6 +14,7 @@ import {
   type PushRegistration,
 } from "@bibliothecadao/notifications";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "./account-rules";
+import { FIRST_TOUCH_HEADER } from "./first-touch";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
 import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
@@ -509,8 +510,9 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch }: Ident
     }
   };
 
-  const getSession = async (): Promise<Session | null> => {
-    const response = await request("/auth/get-session", { method: "GET" });
+  const getSession = async (firstTouch?: string): Promise<Session | null> => {
+    const headers = firstTouch === undefined ? undefined : { [FIRST_TOUCH_HEADER]: firstTouch };
+    const response = await request("/auth/get-session", { method: "GET", headers });
     return response.status === 401 ? null : await readJson(response, decode(sessionSchema));
   };
 

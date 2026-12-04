@@ -6,6 +6,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   buildSiwsMessage,
+  encodeFirstTouch,
+  FIRST_TOUCH_HEADER,
   normalizeStarknetAddress,
   payoutWalletStatement,
   type IdentityChainId,
@@ -313,7 +315,13 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
   /** `file`: a body sent as itself, under its own type (an image), in place of JSON. */
   const request = async (
     path: string,
-    init: { method?: string; body?: unknown; token?: string; file?: { bytes: Uint8Array; type: string } } = {},
+    init: {
+      method?: string;
+      body?: unknown;
+      token?: string;
+      file?: { bytes: Uint8Array; type: string };
+      headers?: Record<string, string>;
+    } = {},
   ) => {
     const response = await routeIdentityRequest(
       new Request(`${ORIGIN}${path}`, {
@@ -323,6 +331,7 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
           "content-type": init.file?.type ?? "application/json",
           cookie: [...parentDomainCookies, ...[...cookies].map(([name, value]) => `${name}=${value}`)].join("; "),
           ...(init.token ? { authorization: `Bearer ${init.token}` } : {}),
+          ...init.headers,
         },
         ...(init.file ? { body: init.file.bytes } : init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
       }),
@@ -358,6 +367,16 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
     } | null;
   return { request, session };
 };
+
+const readSessionTouched = async (browser: ReturnType<typeof createBrowser>, touch: string) =>
+  expect((await browser.request("/api/auth/get-session", { headers: { [FIRST_TOUCH_HEADER]: touch } })).status).toBe(
+    200,
+  );
+
+const firstTouchRow = (realmsId: string) =>
+  env.DB.prepare(`SELECT * FROM "account_first_touch" WHERE "realmsId" = ?`)
+    .bind(realmsId)
+    .first<Record<string, string | null> & { at: string }>();
 
 /** Proves a wallet to the identity service, to link it or to recover the account it is linked to. */
 const proveWallet = async (
@@ -597,6 +616,58 @@ describe("identity Worker", () => {
     expect((await signInWithCode(second, "LORD@realms.test")).status).toBe(200);
     expect((await second.session())?.user.id).toBe(created?.user.id);
     expect(await userCount()).toBe(before + 1);
+  });
+
+  it("keeps an account's first touch from the first session read that carries one, and never another", async () => {
+    const browser = createBrowser();
+    expect((await signInWithCode(browser, "touched@realms.test")).status).toBe(200);
+    const { realmsId } = (await browser.session())!.user;
+    const first = {
+      referrerHost: "t.co",
+      tags: { utm_source: "x", utm_campaign: "s1" },
+      channel: "web",
+      at: 1,
+    } as const;
+    const later = { referrerHost: "discord.com", tags: { via: "system" }, channel: "play", at: 2 } as const;
+
+    await readSessionTouched(browser, encodeFirstTouch(first));
+    await readSessionTouched(browser, encodeFirstTouch(later));
+
+    expect(await firstTouchRow(realmsId)).toEqual({
+      realmsId,
+      referrer_host: "t.co",
+      utm_source: "x",
+      utm_medium: null,
+      utm_campaign: "s1",
+      via: null,
+      channel: "web",
+      at: new Date(1).toISOString(),
+    });
+  });
+
+  it("refuses a first touch with an oversized, unknown or malformed field, and keeps the next good one", async () => {
+    const browser = createBrowser();
+    expect((await signInWithCode(browser, "untouched@realms.test")).status).toBe(200);
+    const { realmsId } = (await browser.session())!.user;
+    const refused = [
+      `utm_campaign=${"c".repeat(41)}&channel=web&at=1`,
+      `referrer_host=${"h".repeat(254)}&channel=web&at=1`,
+      "referrer_host=t.co%2Fstatus%2F1&channel=web&at=1",
+      "channel=web&at=1&ip=192.0.2.1",
+      "channel=web&at=1&channel=play",
+      "utm_source=line%0Abreak&channel=web&at=1",
+      "channel=television&at=1",
+      "channel=web&at=yesterday",
+      "channel=web",
+    ];
+    for (const touch of refused) await readSessionTouched(browser, touch);
+    expect(await firstTouchRow(realmsId)).toBeNull();
+
+    const future = Date.now() + 86_400_000;
+    await readSessionTouched(browser, encodeFirstTouch({ referrerHost: null, tags: {}, channel: "web", at: future }));
+    const kept = await firstTouchRow(realmsId);
+    expect(kept).toMatchObject({ referrer_host: null, utm_source: null, channel: "web" });
+    expect(Date.parse(kept!.at)).toBeLessThan(future);
   });
 
   it("stores a ten-minute code lifetime and returns its authoritative expiry", async () => {

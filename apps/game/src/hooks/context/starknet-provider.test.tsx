@@ -10,7 +10,8 @@ afterEach(() => {
 /** The wallets the provider offers in this app, as the one surface with connectors (wallet-actions.tsx) lists them. */
 const connectorsIn = async (channel: "web" | "play" | "app-store") => {
   vi.resetModules();
-  vi.doMock("@/runtime/distribution-channel", () => ({
+  vi.doMock("@/runtime/distribution-channel", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
     distributionChannel: () => channel,
     opensThirdPartySignIn: () => channel !== "app-store",
   }));

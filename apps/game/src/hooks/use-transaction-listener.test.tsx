@@ -11,7 +11,10 @@ vi.mock("@/hooks/context/game-context", () => ({
 }));
 /** The app the client runs in; the web unless a test says otherwise. */
 const app = vi.hoisted(() => ({ channel: "web" as "web" | "play" | "app-store" }));
-vi.mock("@/runtime/distribution-channel", () => ({ distributionChannel: () => app.channel }));
+vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
+  distributionChannel: () => app.channel,
+}));
 
 const { revertLine, TransactionType } = await import("@bibliothecadao/provider");
 const { REVERT_WORDS } = await import("@bibliothecadao/types");

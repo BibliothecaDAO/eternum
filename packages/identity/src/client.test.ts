@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createIdentityClient, IdentityInvalidResponse, IdentityRequestError } from "./client";
+import { encodeFirstTouch, FIRST_TOUCH_HEADER } from "./first-touch";
 
 describe("identity client", () => {
   it("uses the credentialed identity transport for preference reads and conditional saves", async () => {
@@ -75,6 +76,18 @@ describe("identity client", () => {
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
 
     await expect(client.getSession()).resolves.toBeNull();
+  });
+
+  it("carries the browser's first touch on the session read, and only when it has one", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 401 }));
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    const touch = encodeFirstTouch({ referrerHost: "t.co", tags: { utm_source: "x" }, channel: "web", at: 1 });
+
+    await client.getSession(touch);
+    await client.getSession();
+
+    const sent = fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get(FIRST_TOUCH_HEADER));
+    expect(sent).toEqual([touch, null]);
   });
 });
 

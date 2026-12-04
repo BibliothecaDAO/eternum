@@ -1,5 +1,6 @@
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { fetchApi } from "@/runtime/app-api";
+import { firstTouch } from "@/runtime/distribution-channel";
 import { createIdentityClient, profileOfIdentityUser, type Session } from "@realms-world/identity";
 import { useEffect } from "react";
 import { create } from "zustand";
@@ -93,7 +94,7 @@ async function readSessionRevision(
   set: (partial: Partial<IdentitySessionStore>) => void,
 ): Promise<void> {
   try {
-    const session = await identityClient.getSession();
+    const session = await identityClient.getSession(firstTouch());
     if (revision === sessionRevision) get().applySession(session);
   } catch (error) {
     if (revision !== sessionRevision) return;
