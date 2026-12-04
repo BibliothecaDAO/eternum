@@ -7,6 +7,10 @@ import { LeftView } from "@/types";
 import { dragHeader, panelOf, placementOf } from "@/ui/design-system/molecules/surface-panel-testing";
 
 import { LeftViewSurfaces } from "./left-view-surfaces";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 
 // A player in a game whose play is open; each workspace's own contents are not this test's business, only its frame.
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true, refusedBeforePlay: () => false }));
@@ -31,7 +35,6 @@ vi.mock("@/ui/features/world/containers/military-modal", async () => {
   };
 });
 vi.mock("@/config/game-modes/use-game-mode-config", () => ({ useGameModeConfig: () => ({}) }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRow: () => undefined }));
 
 const CENTRED = ["translateX(-50%)", "274px"];
 
@@ -52,7 +55,13 @@ const switchTo = (view: LeftView) => act(async () => useUIStore.getState().setLe
 it("opens each workspace the player switches to centred, not where the last one was dragged", async () => {
   const root = createRoot(document.createElement("div"));
   await switchTo(LeftView.ConstructionView);
-  await act(async () => root.render(<LeftViewSurfaces />));
+  await act(async () =>
+    root.render(
+      <InGame store={EMPTY_GAME}>
+        <LeftViewSurfaces />
+      </InGame>,
+    ),
+  );
   await dragHeader("build", { x: 300, y: 200 });
   expect(placementOf("build")).toEqual(["translateX(-50%) translate(300px, 200px)", "274px"]);
 
