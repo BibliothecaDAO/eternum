@@ -61,8 +61,11 @@ export const wordAt = (path, source = readFileSync(KIT_WORDS, "utf8")) => {
 
 export const wordTemplateAt = (path, formattedValues, source = readFileSync(KIT_WORDS, "utf8")) => {
   const expression = expressionAt(path, source);
-  const template = expression?.type === "ArrowFunctionExpression" && expression.body;
-  if (template?.type !== "TemplateLiteral" || template.expressions.length !== formattedValues.length)
-    throw new Error(`No written template at ${path} for ${formattedValues.length} values`);
+  const body = expression?.type === "ArrowFunctionExpression" ? expression.body : undefined;
+  const branches = body?.type === "ConditionalExpression" ? [body.consequent, body.alternate] : [body];
+  const template = branches.find(
+    (branch) => branch?.type === "TemplateLiteral" && branch.expressions.length === formattedValues.length,
+  );
+  if (!template) throw new Error(`No written template at ${path} for ${formattedValues.length} values`);
   return template.quasis.map((part, index) => part.value.cooked + (formattedValues[index] ?? "")).join("");
 };

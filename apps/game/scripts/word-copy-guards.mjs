@@ -62,17 +62,19 @@ export const readPlayerPhrases = (
   for (const source of sources) visit(tseslint.parser.parseForESLint(source).ast, undefined, found);
   const whole = new Set([...found.whole].filter((text) => text.trim().length >= minLength));
   if (whole.size === 0) throw new Error("No player phrases read from the words modules");
-  const templates = found.templates.filter(({ length }) => length >= minLength).map(({ pattern }) => pattern);
+  const templates = found.templates.filter(({ length }) => length >= minLength);
   return { whole, templates, minLength };
 };
 
 export const copiesAPhrase = ({ whole, templates, minLength }, text) =>
-  text.trim().length >= minLength && (whole.has(text) || templates.some((template) => template.test(text)));
+  text.trim().length >= minLength &&
+  (whole.has(text) || templates.some(({ pattern, length }) => length * 2 >= text.trim().length && pattern.test(text)));
 
 const PHRASES = readPlayerPhrases();
 const LONG_PHRASES = readPlayerPhrases(undefined, LONG_COPY_LENGTH);
 
 const TEST_CALLS = new Set(["describe", "it", "test"]);
+const TEST_FILE = /\.test\.[cm]?[jt]sx?$/;
 const calleeRoot = (callee) => (callee?.type === "MemberExpression" ? calleeRoot(callee.object) : callee);
 const isExpectation = (node) => node.type === "CallExpression" && calleeRoot(node.callee)?.name === "expect";
 const isTitle = (node, parent) =>
@@ -142,7 +144,9 @@ const copiedPhraseRule = ({ short }) => ({
     },
   },
   create: (context) => {
+    const feedsFixtures = TEST_FILE.test(context.filename ?? "");
     const isChecked = (node) => {
+      if (!feedsFixtures) return true;
       const ancestors = context.sourceCode.getAncestors(node);
       if (ancestors.some(isExpectation)) return true;
       const parent = ancestors.at(-1);

@@ -900,7 +900,7 @@ const ASPECT_SETTLE_INVITED_STEPS = [
           ["Join Havoc", null],
           ["Join Insight", null],
         ]) &&
-      played.line === "Linden invited you to Luminary" &&
+      played.line === wordTemplateAt("ASPECT_STEP_WORDS.invitedTo", ["Linden", "Luminary"]) &&
       played.settles.length === 1 &&
       JSON.stringify(played.settles[0]) === JSON.stringify(["1", "0", played.orders?.[0]?.order]) &&
       JSON.stringify(played.aspects) === JSON.stringify([2])
@@ -1608,28 +1608,28 @@ const BANE_COLLECTIONS = {
     receipts: ["LaborGrant"],
     quest: "The Cull",
     count: "2,500 of 2,500",
-    head: "World Bane: Ash Fall",
+    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
   },
   again: {
-    button: "Collect again",
+    button: wordAt("DAY_BANNER_WORDS.collectAgain"),
     receipts: ["BaneGrant"],
     quest: "The Cull",
     count: "2,500 of 2,500",
-    head: "World Bane: Ash Fall",
+    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
   },
   late: {
     button: "Collect",
     receipts: ["LaborGrant", "BaneGrant"],
     quest: "The Cull",
     count: "2,500 of 2,500",
-    head: "World Bane: Ash Fall",
+    head: wordTemplateAt("DAY_BANNER_WORDS.worldBaneTitle", ["Ash Fall"]),
   },
   team: {
     button: "Collect",
     receipts: ["LaborGrant"],
     quest: "The Stand",
     count: "3 of 3",
-    head: "Bane from Prowess",
+    head: wordTemplateAt("DAY_BANNER_WORDS.teamBaneTitle", ["Prowess"]),
   },
 };
 
@@ -3480,7 +3480,7 @@ const LAB_DOUBLE_CLICK_STEPS = [
   { name: "double-click-camp", play: doubleClickTheTileOffering("Attack"), watchMs: 0, verify: leftTheMapAsItWas },
   {
     name: "double-click-spire",
-    play: doubleClickTheTileOffering("Enter the Spire"),
+    play: doubleClickTheTileOffering(wordAt("SPIRE_WORDS.order")),
     watchMs: 0,
     verify: viewWentIntoTheEtherealBelow,
   },
@@ -4353,7 +4353,7 @@ function raceBoardSteps(result) {
               played.state.moment === "deep" &&
               played.state.lines.length > 0 &&
               played.state.lines[0].includes("Hold sites to earn") &&
-              !played.state.places.includes("Research")
+              !played.state.places.includes(HUD_WORDS.research)
                 ? completed(played)
                 : failed(
                     "The Deep race session must open on the Deep contextual lesson, with Research still waiting on Essence",
@@ -5696,7 +5696,7 @@ const RECORDED_DAY_2 = {
 /** Day 2 past the history read: each total a dash, and the card says why. */
 const DAY_2_OUT_OF_REACH = {
   totals: ["—Reveals", "—Sites cleared", "—Labor", "—Essence"],
-  notice: "Day totals unavailable",
+  notice: wordAt("DAY_TOTALS_UNKNOWN"),
 };
 /** Realm 7's site on day 3 of the lab's calendar: its region's column, four regions a day down (contract hexes). */
 const LAB_DAY_3_SITE = { col: 650, row: 850 };

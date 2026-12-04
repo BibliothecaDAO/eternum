@@ -1,6 +1,7 @@
 import { completed, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
 import { balanceChange } from "./lab-answers.mjs";
+import { wordAt } from "../words-table.mjs";
 
 const PRODUCTION = '[role="dialog"][aria-label="Production"]';
 const TRANSFER = '[role="dialog"][aria-label="Transfer"]';
@@ -11,7 +12,7 @@ export const ECONOMY_STEPS = [
     name: "produce-knights",
     watchMs: 0,
     play: async ({ browser, owner }) => {
-      browser.click("Production");
+      browser.click(wordAt("PRODUCTION"));
       await until(owner, () => browser.read(`Boolean(document.querySelector('${PRODUCTION}'))`));
       if (
         browser.read(
