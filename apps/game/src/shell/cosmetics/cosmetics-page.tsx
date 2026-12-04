@@ -35,7 +35,7 @@ import { PageFrame } from "../frame/page-frame";
 import { PROFILE_PATH } from "../profile/settings-route";
 import { FRAGMENTS_PATH } from "../shop/fragments-route";
 import { useRequestSignIn } from "../sign-in/connect";
-import { useCosmeticStanding } from "./cosmetic-facts";
+import { type CosmeticStanding, useCosmeticStanding } from "./cosmetic-facts";
 import { COSMETICS_HASH } from "./cosmetics-route";
 import { useRealmSkinEquip } from "./realm-skin-equip";
 
@@ -83,23 +83,27 @@ const WearingPill = ({
 
 export const CosmeticsPage = () => {
   const layout = useLayout();
-  const { facts, rank, realm } = useCosmeticStanding();
+  const standing = useCosmeticStanding();
   if (layout !== "desktop") return <Navigate to={{ pathname: PROFILE_PATH, hash: COSMETICS_HASH }} replace />;
-  const worn = realm ? wornWardrobeFamily(facts) : undefined;
-  const shownRank = isRank(rank) ? rank : RealmLevels.Kingdom;
   return (
-    <PageFrame
-      title={COSMETICS_WORDS.title}
-      aside={worn && <WearingPill family={worn} facts={facts} rank={shownRank} />}
-    >
+    <PageFrame title={COSMETICS_WORDS.title} aside={standing && <WornPill standing={standing} />}>
       <CosmeticsWorkspace />
     </PageFrame>
   );
 };
 
+const WornPill = ({ standing: { facts, rank, realm } }: { standing: CosmeticStanding }) => {
+  const worn = realm ? wornWardrobeFamily(facts) : undefined;
+  return worn && <WearingPill family={worn} facts={facts} rank={isRank(rank) ? rank : RealmLevels.Kingdom} />;
+};
+
 export const CosmeticsWorkspace = () => {
+  const standing = useCosmeticStanding();
+  return standing ? <Wardrobe standing={standing} /> : <AppSkeleton rows={4} />;
+};
+
+const Wardrobe = ({ standing: { facts, rank, game, realm } }: { standing: CosmeticStanding }) => {
   const layout = useLayout();
-  const { facts, rank, game, realm } = useCosmeticStanding();
   const [chosen, pick] = useState<WardrobeSkinFamily | null>(null);
   const worn = realm ? wornWardrobeFamily(facts) : undefined;
   const picked = chosen ?? worn ?? BASE_WARDROBE_FAMILY;
@@ -530,7 +534,9 @@ const OwnedFamilyAction = ({
 };
 
 export const RealmCosmeticsShortcut = ({ onOpen }: { onOpen: () => void }) => {
-  const { facts, rank } = useCosmeticStanding();
+  const standing = useCosmeticStanding();
+  if (!standing) return <AppSkeleton rows={1} />;
+  const { facts, rank } = standing;
   const unlocked = ownedFamiliesOf(facts).length;
   return (
     <AppPanel>

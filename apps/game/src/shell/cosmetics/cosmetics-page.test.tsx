@@ -251,6 +251,18 @@ describe("the Cosmetics wardrobe page", () => {
     });
   });
 
+  it("shows the loading state, never a skin as locked, until the directory has answered", async () => {
+    directory.games = null;
+    const container = await open();
+    expect(container.querySelector('[data-state="unknown"]')).not.toBeNull();
+    expect(container.querySelector("[data-skin]")).toBeNull();
+    expect(container.textContent).not.toContain(COSMETICS_WORDS.locked);
+    directory.games = [season([realm({ aspect: 3 })], true)];
+    await drawAgain();
+    expect(standings(container)["season-1"]).toBe("owned");
+    expect(container.querySelector('[data-state="unknown"]')).toBeNull();
+  });
+
   it("owns Season 1 once the Seal is held and Wonder on a Wonder realm", async () => {
     directory.games = [season([realm({ aspect: 3, has_wonder: true })], true)];
     const container = await open();
@@ -335,7 +347,7 @@ describe("the Cosmetics wardrobe page", () => {
     directory.games = null;
     const container = await open();
     const stage = () => container.querySelector<HTMLElement>("[data-preview]")!;
-    expect(stage().dataset.preview).toBe("base");
+    expect(container.querySelector("[data-preview]")).toBeNull();
 
     directory.games = [season([realm({ aspect: 4, has_wonder: true, level: 1 })], false)];
     await drawAgain();
