@@ -33,7 +33,10 @@ describe("StoryEvent identity", () => {
       ...record,
       event_position: { ...record.event_position, block_number: 12, transaction_index: 4 },
     };
-    expect(storyEventIdentity(scope, pending)).toBe(storyEventIdentity(scope, confirmed));
+    expect([storyEventIdentity(scope, pending), storyEventIdentity(scope, confirmed)]).toEqual([
+      "story:v2:0x1:0xabc:0x36:0xfeed:0x2",
+      "story:v2:0x1:0xabc:0x36:0xfeed:0x2",
+    ]);
   });
 
   it("separates chains, deployed worlds and games", () => {

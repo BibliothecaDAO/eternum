@@ -66,7 +66,7 @@ const armies = (held: { field: number[]; count: bigint; lastTick: number }) => {
 const army = (id: number, count: bigint) =>
   ({ game_id: 1, explorer_id: BigInt(id), troops: { count } }) as NativeRows["ExplorerTroops"];
 
-it("drains an army waiting in the field of the Deep exactly as its attrition says, with its ticks left", () => {
+it("drains an army waiting in the field of the Deep exactly as its attrition says, with its ticks left, and none above it", () => {
   const first = Math.floor(start / tick);
   const field = armies({ field: [1], count: 100n, lastTick: first });
   expect(armyDrain(field, army(1, 100n), start)).toMatchObject({ lossPerTick: 20n, ticksToEmpty: 5, ticksLeft: 5 });
@@ -76,11 +76,7 @@ it("drains an army waiting in the field of the Deep exactly as its attrition say
   expect(later!.secondsLeft).toBe(3 * tick);
   // Five ticks on, none is left and no tick remains.
   expect(armyDrain(field, army(1, 100n), start + 5 * tick)).toMatchObject({ ticksToEmpty: 0, ticksLeft: 0 });
-});
-
-it("drains no army that stands above the Deep", () => {
-  const above = armies({ field: [1], count: 100n, lastTick: 0 });
-  expect(armyDrain(above, army(3, 100n), start)).toBeUndefined();
+  expect(armyDrain(field, army(3, 100n), start)).toBeUndefined();
 });
 
 it("subtracts flat Vitriol and Antidote protection through the expiry tick", () => {

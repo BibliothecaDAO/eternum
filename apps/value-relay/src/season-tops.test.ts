@@ -130,11 +130,11 @@ it("posts the complete top from 2,000 participants in one transaction without re
 it("rejects incomplete population and a changed source head", async () => {
   const f = fixture();
   f.season.participantCount = 4;
-  await expect(f.tick("post")).rejects.toThrow();
+  await expect(f.tick("post")).rejects.toMatchObject({ _tag: "RelayFailure", operation: "season_post" });
   expect(f.ports.post).not.toHaveBeenCalled();
   f.season.participantCount = 3;
   f.ports.blockHash = async () => "0xb";
-  await expect(f.tick("post")).rejects.toThrow();
+  await expect(f.tick("post")).rejects.toMatchObject({ _tag: "RelayFailure", operation: "season_post" });
   expect(f.ports.post).not.toHaveBeenCalled();
 });
 

@@ -10,15 +10,12 @@ import {
 } from "./velords-utils";
 
 describe("parseOptionalStakeAmount", () => {
-  it("returns undefined for empty or zero stake values", () => {
+  it("parses positive stake values, and reads empty or zero values as no stake", () => {
+    expect(parseOptionalStakeAmount("1.25")).toBe(parseEther("1.25"));
     expect(parseOptionalStakeAmount("")).toBeUndefined();
     expect(parseOptionalStakeAmount("   ")).toBeUndefined();
     expect(parseOptionalStakeAmount("0")).toBeUndefined();
     expect(parseOptionalStakeAmount("0.0")).toBeUndefined();
-  });
-
-  it("parses positive stake values", () => {
-    expect(parseOptionalStakeAmount("1.25")).toBe(parseEther("1.25"));
   });
 });
 
@@ -27,11 +24,8 @@ describe("computeTvlUsd", () => {
     expect(computeTvlUsd(0n, 0.5)).toBe(0);
   });
 
-  it("returns expected USD TVL for valid inputs", () => {
+  it("returns expected USD TVL for valid inputs, and none while the price is unavailable", () => {
     expect(computeTvlUsd(parseEther("100"), 0.25)).toBe(25);
-  });
-
-  it("returns undefined when price is unavailable", () => {
     expect(computeTvlUsd(parseEther("100"), undefined)).toBeUndefined();
   });
 });

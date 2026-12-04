@@ -70,17 +70,12 @@ function shard(
 
 const published = (...releases: number[]) => ({ releases: releaseLine(SCHEMA, releases) });
 
-test("a running Frontier game on release 1 takes release 2 once it is registered and published", async () => {
-  const { chain, applied } = shard(2, { 1: 1 });
+test("a running Frontier game on release 1 takes release 2 once it is registered and published, and new games stay on 1", async () => {
+  const { chain, applied, opened } = shard(2, { 1: 1 });
   expect(await advanceGames(chain, published(1, 2), candidate(2), ["game-1"])).toEqual([
     { gameId: 1, from: 1, to: 2, transactions: ["0x12"] },
   ]);
   expect(applied).toEqual([[1, 2]]);
-});
-
-test("advancing the running games leaves the release closed to new games", async () => {
-  const { chain, opened } = shard(2, { 1: 1 });
-  await advanceGames(chain, published(1, 2), candidate(2), ["game-1"]);
   expect(await chain.openReleaseOf(FRONTIER)).toBe(1);
   expect(opened).toEqual([]);
 });

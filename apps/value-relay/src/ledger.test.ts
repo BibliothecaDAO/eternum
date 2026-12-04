@@ -173,7 +173,9 @@ it("refuses a ledger event page whose head changes while it is read", async () =
     rpc.block.mockResolvedValue({ status: "ACCEPTED_ON_L2", block_number: 1000, block_hash: "0xb", timestamp: 1000 });
     return { events: [] };
   });
-  await expect(Effect.runPromise(ledgerChestChanges("https://ledger.test", ledger, undefined, null))).rejects.toThrow();
+  const read = () => Effect.runPromise(ledgerChestChanges("https://ledger.test", ledger, undefined, null));
+  await expect(read()).rejects.toMatchObject({ _tag: "RelayFailure", operation: "read chest requests" });
+  await expect(read()).resolves.toMatchObject({ head: 1000, rows: [] });
 });
 
 it("restarts pagination on a replaced checkpoint and anchors an old cursor by replaying it once", async () => {
