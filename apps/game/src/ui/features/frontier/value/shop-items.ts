@@ -60,7 +60,7 @@ const packItems = (packId: ShopPackId, questBonusPercent: number | null): readon
     ...(content.fragments > 0 ? [fragmentsItem(content.fragments)] : []),
     ...content.items.map(({ kind, count }) => ({
       icon: shopItemMeaning(kind),
-      figure: SHOP_WORDS.bagCount(count),
+      figure: SHOP_WORDS.packCount(count),
       label: SHOP_WORDS.items[kind].name,
       line: SHOP_WORDS.itemCount(kind, count),
     })),

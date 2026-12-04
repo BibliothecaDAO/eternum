@@ -1001,11 +1001,12 @@ hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Rea
 to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
 Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
 exists it says the Ancient Seal is held), the **Game supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
-Relics** with owned badges, plus **Expedition Pack** on web), **Value Packs** (once-only **Welcome Pack** + ×10
-bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only singles, and the Fragments row
-with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable cash-only packs; **Seal** shows
-the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**. Kit lab: `shop`, `shop-ready`,
-`shop-held`.
+Relics**, each with how many the player owns in words, "6 owned", under its name, never beside its price; a Fragments
+buy says "Oath Reroll bought" over the grid once the game applied it; plus **Expedition Pack** on web), **Value Packs**
+(once-only **Welcome Pack** + ×10 bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only
+singles, and the Fragments row with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable
+cash-only packs; **Seal** shows the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**.
+Kit lab: `shop`, `shop-ready`, `shop-held`.
 
 **Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **Get
 Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's packs (100,

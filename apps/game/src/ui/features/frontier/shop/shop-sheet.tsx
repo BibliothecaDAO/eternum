@@ -389,15 +389,17 @@ const SuppliesShelf = ({
               <Icon name={shopItemMeaning(kind)} size={112} />
             </span>
           }
-          corner={
-            bag[kind] > 0 && (
-              <span className="shop-offers__held" aria-label={SHOP_WORDS.ownedCount(bag[kind])}>
-                {SHOP_WORDS.bagCount(bag[kind])}
-              </span>
-            )
-          }
           name={SHOP_WORDS.items[kind].name}
-          details={<span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>}
+          details={
+            <>
+              <span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>
+              {bag[kind] > 0 && (
+                <span className="shop-offers__tile-held" data-held-count={bag[kind]}>
+                  {SHOP_WORDS.heldCount(bag[kind])}
+                </span>
+              )}
+            </>
+          }
           prices={onAsk ? [{ fragments: SHOP_ITEM_PRICE[kind] }] : []}
           buy={onAsk && { target: offerTarget.item(kind), disabled: buyingItem !== null, onBuy: () => onAsk(kind) }}
         />

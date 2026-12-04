@@ -224,7 +224,7 @@ const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
     {packContents(packId).map(({ kind, count }) => (
       <span key={kind} className="shop-offers__chip" aria-label={SHOP_WORDS.itemCount(kind, count)}>
         <Icon name={shopItemMeaning(kind)} size={16} />
-        {SHOP_WORDS.bagCount(count)}
+        {SHOP_WORDS.packCount(count)}
       </span>
     ))}
   </span>

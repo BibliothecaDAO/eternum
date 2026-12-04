@@ -180,7 +180,8 @@ describe("the shop", () => {
     expect(card("Welcome")?.textContent).toContain(formatDollars(packRetailCents("Welcome")));
     expect(card("Welcome")?.textContent).toContain(SHOP_WORDS.saveBadge(packSavingsPercent("Welcome")!));
     expect(host.querySelector("[data-code]")).not.toBeNull();
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.bagCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).not.toContain(SHOP_WORDS.packCount(2));
     expect([...host.querySelectorAll("[data-shop-item]")].map((el) => el.getAttribute("data-shop-item"))).toEqual([
       ...SHOP_ITEM_KINDS,
     ]);
@@ -404,7 +405,7 @@ describe("the shop", () => {
     for (const packId of SHOP_PACK_IDS) {
       const labels = purchaseItems({ kind: "pack", packId }, 50).map(({ label, figure }) => `${figure} ${label}`);
       for (const { kind, count } of SHOP_PACK_CONTENTS[packId].items) {
-        expect(labels).toContain(`${SHOP_WORDS.bagCount(count)} ${SHOP_WORDS.items[kind].name}`);
+        expect(labels).toContain(`${SHOP_WORDS.packCount(count)} ${SHOP_WORDS.items[kind].name}`);
       }
     }
     const welcome = purchaseItems({ kind: "pack", packId: "Welcome" }, 50).map(({ line }) => line);
@@ -440,10 +441,10 @@ describe("the shop", () => {
   it("lists a pack's contents only when it holds more than one kind of item, so a ×10 pack says ×10 once", () => {
     view({});
     const expedition = host.querySelector('[data-shop-pack="Expedition"]')?.textContent ?? "";
-    expect(expedition).toContain(SHOP_WORDS.bagCount(nativeFragmentConstants.EXPEDITION_PACK_REFILLS));
+    expect(expedition).toContain(SHOP_WORDS.packCount(nativeFragmentConstants.EXPEDITION_PACK_REFILLS));
     for (const packId of ["Refills10", "Rerolls10", "FillRelics10"] as const) {
       const tile = host.querySelector(`[data-shop-pack="${packId}"]`)?.textContent ?? "";
-      expect(tile.split(SHOP_WORDS.bagCount(10)).length - 1).toBe(1);
+      expect(tile.split(SHOP_WORDS.packCount(10)).length - 1).toBe(1);
     }
   });
 
@@ -748,7 +749,7 @@ describe("the shop", () => {
 
   it("still shows what the bag holds when buying items is switched off", () => {
     view({ onBuyItem: null, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0 } });
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.bagCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
     expect(buyCard("item:StaminaRefill")).toBeUndefined();
     expect(host.querySelector('[data-shop-item="StaminaRefill"] [data-offer-price]')).toBeNull();
     view({ onBuyItem: null });
@@ -1094,9 +1095,9 @@ describe("the shop", () => {
     );
 
     expect(host.querySelector("[data-bag-probe]")?.getAttribute("data-bag-probe")).toBe("2,1,3");
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.bagCount(2));
-    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).toContain(SHOP_WORDS.bagCount(1));
-    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.bagCount(3));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
+    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).toContain(SHOP_WORDS.heldCount(1));
+    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.heldCount(3));
 
     act(() =>
       store.applyFacts([
@@ -1107,9 +1108,9 @@ describe("the shop", () => {
     );
 
     expect(host.querySelector("[data-bag-probe]")?.getAttribute("data-bag-probe")).toBe("1,0,2");
-    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.bagCount(1));
-    expect(host.querySelector('[data-shop-item="OathReroll"]')?.textContent).not.toContain(SHOP_WORDS.bagCount(1));
-    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.bagCount(2));
+    expect(host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent).toContain(SHOP_WORDS.heldCount(1));
+    expect(host.querySelector('[data-shop-item="OathReroll"] [data-held-count]')).toBeNull();
+    expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
   });
 });
 

@@ -1043,10 +1043,12 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
+const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
+
 async function refillTheArmy({ browser }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
-  const refill = await readUntil(() => browser.read(buttonLabelled("^Refill ×")), Boolean, SHEET_WAIT_MS);
+  const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
   reportTheFirstFrame(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);

@@ -629,6 +629,7 @@ export const RANK = "Rank";
 export const SITES = "Sites";
 export const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
+const heldCount = (count: number) => `${formatExact(count)} owned`;
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
@@ -690,9 +691,9 @@ export const OATH_PICK = {
   another: "Choose another",
   swap: "Swap",
   swapFor: (oath: string, price: string) => `Swap ${oath} for ${price}`,
-  rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} (×${formatExact(held)})`,
+  rerollItem: (held: number) => `Use ${SHOP_ITEM_WORDS.OathReroll.short} · ${heldCount(held)}`,
   swapWithItem: (oath: string, held: number) =>
-    `Swap ${oath} using held ${SHOP_ITEM_WORDS.OathReroll.name} (×${formatExact(held)})`,
+    `Swap ${oath} using an ${SHOP_ITEM_WORDS.OathReroll.name} · ${heldCount(held)}`,
   swapsPerSlot: "1 swap per slot",
   swapsPerSlotShort: "1 / slot",
   rerollsUsed: "Rerolls used",
@@ -1695,8 +1696,8 @@ const benefitDuration = (days: number | null): string =>
 export const SHOP_WORDS = {
   title: "Shop",
   fragments: (held: number) => `${FRAGMENTS} ${formatExact(held)}`,
-  bagCount: (count: number) => `×${formatExact(count)}`,
-  ownedCount: (count: number) => `Owned: ×${formatExact(count)}`,
+  packCount: (count: number) => `×${formatExact(count)}`,
+  heldCount,
   oncePerSeason: "Once per season",
   youGet: "You get",
   opened: (name: string) => `${name} opened`,
@@ -1737,7 +1738,7 @@ export const SHOP_WORDS = {
   copyCode: "Copy code",
   copyLink: "Share link",
   copied: "Copied",
-  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} ×${formatExact(held)}`,
+  itemShort: (kind: ShopItemKind, held: number) => `${SHOP_ITEM_WORDS[kind].short} · ${heldCount(held)}`,
   pass: ANCIENT_SEAL,
   sealPaysNext: (days: number) => `${formatExact(days)} daily quests pay back ${ANCIENT_SEAL}`,
   fragmentsOnly: `${FRAGMENTS} only`,
