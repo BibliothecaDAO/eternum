@@ -7,7 +7,10 @@ const CLIENT = {
   setup: { network: { provider: { provider: { node: "game A" } } } },
   shard: { worldAddress: "0x1ab" },
 };
-vi.mock("./active-game-client", () => ({ requireActiveGameClient: () => CLIENT }));
+vi.mock("./active-game-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./active-game-client")>()),
+  requireActiveGameClient: () => CLIENT,
+}));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
   waitForConfirmedActionReceipt: askReceipt,

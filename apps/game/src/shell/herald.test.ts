@@ -1,7 +1,10 @@
 import playerAccount from "../../../../contracts/l3/player-account/class-hash.json";
 import { expect, it, vi } from "vitest";
 
-vi.mock("@/runtime/world/shards", () => ({ requireOpenShard: async () => undefined }));
+vi.mock("@/runtime/world/shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world/shards")>()),
+  requireOpenShard: async () => undefined,
+}));
 const hashes = vi.hoisted(() => ({ count: 0 }));
 vi.mock("@realms-world/identity/account", async (original) => {
   const account = await original<typeof import("@realms-world/identity/account")>();

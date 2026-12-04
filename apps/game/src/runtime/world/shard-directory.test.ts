@@ -2,7 +2,10 @@ import { beforeEach, expect, it, vi } from "vitest";
 
 /** Herald's directory as the shard answers it now: a test may list a new game between reads. */
 const reads = vi.hoisted(() => ({ count: 0, games: [{ game_id: 3, name: "blitz-3" }] }));
-vi.mock("./shards", () => ({ requireOpenShard: async (chainId: string) => ({ url: "https://shard.test", chainId }) }));
+vi.mock("./shards", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./shards")>()),
+  requireOpenShard: async (chainId: string) => ({ url: "https://shard.test", chainId }),
+}));
 vi.mock("@bibliothecadao/eternum/shard", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum/shard")>()),
   fetchHeraldGameDirectory: async () => {

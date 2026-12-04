@@ -12,7 +12,10 @@ import { createWorldmapInteractionAdapter } from "./worldmap-interaction-adapter
 import { bindOwnershipRings } from "./worldmap-ownership-rings";
 import { bindMapSelection } from "./worldmap-map-selection";
 
-vi.mock("@/audio/core/AudioManager", () => ({ AudioManager: { getInstance: () => ({ play: () => {} }) } }));
+vi.mock("@/audio/core/AudioManager", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/audio/core/AudioManager")>()),
+  AudioManager: { getInstance: () => ({ play: () => {} }) },
+}));
 
 const GAME = 13;
 const ALICE = 0xa11cen;

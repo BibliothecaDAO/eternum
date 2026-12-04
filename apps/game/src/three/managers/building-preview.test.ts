@@ -5,7 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import { BUILDING_TURN_LIMIT, buildingTurnY, prepareBuildingModel } from "../scenes/hexception-models";
 import { BuildingPreview } from "./building-preview";
 
-vi.mock("@/three/sound/hover-sound", () => ({
+vi.mock("@/three/sound/hover-sound", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/three/sound/hover-sound")>()),
   HoverSound: class {
     play() {}
   },
