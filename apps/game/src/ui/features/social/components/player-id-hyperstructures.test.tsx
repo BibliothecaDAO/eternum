@@ -11,14 +11,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 
-const fixture = vi.hoisted(() => ({ store: null as unknown as NativeFactStore }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: fixture.store } }) }));
-vi.mock("@/hooks/use-player-profile", () => ({
+const fixture = { store: null as unknown as NativeFactStore };
+vi.mock("@/hooks/use-player-profile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-player-profile")>()),
   usePlayerDisplayName: () => "Player",
   usePlayerProfile: () => ({ name: null, portrait: null, known: true }),
 }));
-vi.mock("@/ui/design-system/icon", () => ({ Icon: () => null }));
 
+import { InGame } from "@/testing/in-game";
 import { PlayerId } from "./player-id";
 
 const PLAYER = 123n;
@@ -27,7 +27,14 @@ const put = (model: string, keys: number[], value: object) =>
 
 let host: HTMLDivElement;
 let root: Root;
-const draw = () => act(() => root.render(<PlayerId selectedPlayer={PLAYER} />));
+const draw = () =>
+  act(() =>
+    root.render(
+      <InGame store={fixture.store}>
+        <PlayerId selectedPlayer={PLAYER} />
+      </InGame>,
+    ),
+  );
 
 beforeEach(() => {
   fixture.store = new NativeFactStore();

@@ -1,4 +1,4 @@
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { readExpeditionRules, setBlockTimestampSource, setChainProvenTimestampSource } from "@bibliothecadao/eternum";
@@ -7,11 +7,12 @@ import { RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bi
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { bindChainTime } from "@/sync/chain-time-binding";
 import { BlockTimestampPoller } from "@/ui/shared/components/block-timestamp-poller";
+import { InGame } from "@/testing/in-game";
 import { frontierDay } from "../deploy/deploy-fixture";
 import { FrontierStoreCard } from "./frontier-store-card";
 
-const context = vi.hoisted(() => ({ store: null as NativeFactStore | null }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: context.store } }) }));
+const context = { store: null as NativeFactStore | null };
+const inGame = (ui: ReactNode) => <InGame store={context.store!}>{ui}</InGame>;
 vi.mock("../frontier-home", async (original) => ({
   ...(await original<typeof import("../frontier-home")>()),
   useGoToFrontierPlace: () => vi.fn(),
@@ -53,10 +54,12 @@ it("keeps an open barracks figure fixed while local time passes, and moves it at
   try {
     act(() =>
       root.render(
-        <>
-          <BlockTimestampPoller />
-          <FrontierStoreCard realm={row} rules={rules} store="troops" onDone={() => {}} />
-        </>,
+        inGame(
+          <>
+            <BlockTimestampPoller />
+            <FrontierStoreCard realm={row} rules={rules} store="troops" onDone={() => {}} />
+          </>,
+        ),
       ),
     );
     const troopRow = () => host.querySelector("[data-store-card='troops']")!.closest("section")!.textContent;
@@ -96,7 +99,7 @@ it("shows the Farm row's research tier as its rank gem, as the realm's knowledge
       },
     ]);
   try {
-    act(() => root.render(<FrontierStoreCard realm={row} rules={rules} store="wheat" onDone={() => {}} />));
+    act(() => root.render(inGame(<FrontierStoreCard realm={row} rules={rules} store="wheat" onDone={() => {}} />)));
     expect(gems()).toEqual(["Untrained"]);
     act(() => learn(3n));
     expect(gems()).toEqual(["III"]);

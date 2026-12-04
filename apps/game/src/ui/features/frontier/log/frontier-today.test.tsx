@@ -10,8 +10,6 @@ const OWNER = 0x5eed0154n;
 const NOW = 60;
 const asked = vi.hoisted(() => ({ owners: [] as Array<string | undefined>, failed: false }));
 
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({ useNowSeconds: () => NOW }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: new NativeFactStore() } }) }));
 vi.mock("@/hooks/store/use-story-events-store", () => ({
   useStoryEvents: (_limit: number, _story: string | undefined, owner: string | undefined) => {
     asked.owners.push(owner);
@@ -40,6 +38,8 @@ vi.mock("@/hooks/store/use-story-events-store", () => ({
 }));
 
 const { FrontierToday } = await import("./frontier-today");
+const { InGame } = await import("@/testing/in-game");
+const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
 
 const RULES = {
   dayUnitSeconds: 100,
@@ -50,9 +50,14 @@ const RULES = {
 } as never;
 const WATCHED = { game_id: 1, entity_id: 7, owner: OWNER } as never;
 
-const inGame = (today: ReactNode) => <QueryClientProvider client={new QueryClient()}>{today}</QueryClientProvider>;
+const inGame = (today: ReactNode) => (
+  <InGame store={new NativeFactStore()}>
+    <QueryClientProvider client={new QueryClient()}>{today}</QueryClientProvider>
+  </InGame>
+);
 
 const draw = () => {
+  useChainTimeStore.getState().anchor({ timestamp: NOW * 1_000 });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
