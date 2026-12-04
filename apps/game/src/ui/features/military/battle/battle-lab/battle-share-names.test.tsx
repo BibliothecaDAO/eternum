@@ -8,7 +8,6 @@ import { expect, it, vi } from "vitest";
 const held = vi.hoisted(() => ({
   answer: undefined as undefined | ((name: string | null, fail: boolean) => void),
   live: null as any,
-  store: {},
   account: { address: "0x5eedaa00" },
 }));
 vi.mock("@realms-world/identity", async (original) => ({
@@ -23,9 +22,6 @@ vi.mock("@realms-world/identity", async (original) => ({
           : resolve(Object.fromEntries(accounts.map((a) => [a, { name, portrait: null }])));
     });
   },
-}));
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({ setup: { store: held.store, systemCalls: {} }, account: { account: held.account } }),
 }));
 vi.mock("@bibliothecadao/eternum", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum")>()),
@@ -61,6 +57,10 @@ vi.mock("@/ui/design-system/kit/hud-elements", () => ({
 }));
 import { BattleLab } from "./battle-lab";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
+import { InGame } from "@/testing/in-game";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+
+const EMPTY_GAME = new NativeFactStore();
 it.each([
   ["0x5eedba01", "Maelis", false, "Maelis"],
   ["0x5eedba02", null, true, "—"],
@@ -105,7 +105,13 @@ it.each([
       return new URL(String(opened.mock.lastCall![0])).searchParams.get("text")!;
     };
     try {
-      await act(async () => root.render(<BattleLab mode="live" />));
+      await act(async () =>
+        root.render(
+          <InGame store={EMPTY_GAME} systemCalls={{}} player={held.account.address}>
+            <BattleLab mode="live" />
+          </InGame>,
+        ),
+      );
       await vi.waitFor(() => expect(held.answer).toBeDefined());
       expect(share()).toContain("…");
       await act(async () => held.answer!(name, failed));
