@@ -9,7 +9,7 @@ import { preparationSteps, type Deployment } from "./main";
 import { Platform, bucketsOf, workerName, workers } from "./platform";
 import { PrivateStore } from "./private-store";
 import { runSteps } from "./run";
-import { environments, root, type Inputs } from "./settings";
+import { environments, root, type Inputs, type Target } from "./settings";
 
 const originalFetch = globalThis.fetch;
 afterEach(() => {
@@ -421,9 +421,27 @@ test("publishing refuses a directory set up before the admin had Access, before 
 });
 
 test("each environment's Worker and bucket names are the ones its wrangler configs declare", () => {
-  for (const target of [environments.dev, environments.production]) {
-    for (const worker of workers) expect(workerName(worker, target)).toStartWith(worker.name);
-    expect(bucketsOf(target)).toHaveLength(2);
-  }
+  const names = (target: Target) =>
+    Object.fromEntries(workers.map((worker) => [worker.id, workerName(worker, target)]));
+  expect(names(environments.dev)).toEqual({
+    guardian: "realms-guardian-staging",
+    identity: "realms-identity-staging",
+    relay: "realms-value-relay-staging",
+    monitor: "realms-value-monitor-staging",
+    launch: "realms-launch-staging",
+    status: "realms-status-monitor-staging",
+    admin: "realms-admin-staging",
+  });
+  expect(names(environments.production)).toEqual({
+    guardian: "realms-guardian",
+    identity: "realms-identity",
+    relay: "realms-value-relay",
+    monitor: "realms-value-monitor",
+    launch: "realms-launch",
+    status: "realms-status-monitor",
+    admin: "realms-admin",
+  });
+  expect(bucketsOf(environments.dev)).toEqual(["realms-status-staging", "realms-share-cards-staging"]);
+  expect(bucketsOf(environments.production)).toEqual(["realms-status", "realms-share-cards"]);
   expect(() => workerName(workers[0], { ...environments.dev, worker: "absent" })).toThrow("has no absent environment");
 });
