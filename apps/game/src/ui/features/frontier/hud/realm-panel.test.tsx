@@ -1,4 +1,8 @@
+import { aspectName, catalogOrder, rankName } from "@bibliothecadao/types";
 import { act } from "react";
+import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
+import { iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
+import { useNamedTips } from "@/ui/design-system/kit/named-tips";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -100,7 +104,34 @@ it("offers a desktop's four places in order, Settings named, each a panel its pr
   expect(places("settings")[3].getAttribute("aria-selected")).toBe("true");
 });
 
-it("renders the Aspect medallion tinted in the Aspect color, and the rank and Order of Power beside the Realm name", () => {
+const NamedTips = () => {
+  useNamedTips();
+  return null;
+};
+
+const orderTip = (anchor: Element) => {
+  const tips = createRoot(document.createElement("div"));
+  act(() => tips.render(<NamedTips />));
+  const over = new MouseEvent("pointerover", { bubbles: true });
+  Object.defineProperty(over, "pointerType", { value: "mouse" });
+  act(() => anchor.dispatchEvent(over));
+  const tip = document.createElement("div");
+  const tipRoot = createRoot(tip);
+  act(() => tipRoot.render(<>{useTooltipStore.getState().tooltip?.content}</>));
+  const shown = {
+    line: tip.textContent,
+    crest: tip
+      .querySelector("img")
+      ?.getAttribute("src")
+      ?.match(/\/[^/]+\.webp$/)?.[0],
+  };
+  act(() => tipRoot.unmount());
+  act(() => tips.unmount());
+  useTooltipStore.getState().setTooltip(null);
+  return shown;
+};
+
+it("renders the Aspect medallion tinted in the Aspect color, and the Aspect and rank beside the Realm name, its Order only in the tip", () => {
   const onHome = vi.fn();
   act(() =>
     root.render(
@@ -108,9 +139,9 @@ it("renders the Aspect medallion tinted in the Aspect color, and the rank and Or
         <RealmCard
           name="Duskbite"
           kind="realm"
-          level={1}
+          level={0}
           aspect={1}
-          orderId={12}
+          orderId={1}
           stores={STORES}
           fragments={0}
           lords={0n}
@@ -124,8 +155,13 @@ it("renders the Aspect medallion tinted in the Aspect color, and the rank and Or
   expect(identity.querySelector('[data-aspect-mark="1"]')).not.toBeNull();
   expect(identity.querySelector(".frontier-aspect-medallion")?.getAttribute("style")).toContain("--hud-aspect");
   expect(identity.querySelector('img[src*="portraits"]')).toBeNull();
-  expect(card.querySelector(".frontier-realm-card__sub")?.textContent).toBe("CityOrder of Power");
-  expect(card.querySelector('[data-order-id="12"] img')).not.toBeNull();
+  const sub = card.querySelector(".frontier-realm-card__sub")!;
+  expect(sub.textContent).toBe(`${aspectName(1)}${rankName(0)}`);
+  expect(sub.querySelector('[data-realm-aspect="1"] [data-aspect-mark="1"]')).not.toBeNull();
+  expect(orderTip(sub.querySelector("[data-realm-aspect]")!)).toEqual({
+    line: catalogOrder(1).fullOrderName,
+    crest: `/${iconDefinition(orderMeaning(1)).art}.webp`,
+  });
   act(() => identity.click());
   expect(onHome).toHaveBeenCalledTimes(1);
 });

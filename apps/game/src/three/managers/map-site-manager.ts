@@ -26,7 +26,7 @@ import {
   aspectName,
   aspects,
   beastModel,
-  ordersOfAspect,
+  catalogAspectId,
   type AspectId,
   deepSites,
   TileOccupier,
@@ -363,11 +363,7 @@ export class MapSiteManager {
   }
 
   private claimedPlate(kind: DeepKind, site: DeepSiteView): MapPlate {
-    const game_id = configManager.getActiveGameId();
     const owner = site.holder;
-    const realm = [...this.store.structuresOwnedBy(game_id, owner)].find(
-      (structure) => this.store.get("HomeAspect", { game_id, home: structure.entity_id })?.aspect === site.aspect,
-    );
     const name = getPlayerDisplayName(owner);
     return {
       kind: "structure",
@@ -376,7 +372,7 @@ export class MapSiteManager {
       named: true,
       owner: site.aspect ? ownerAndAspect(name, aspectName(site.aspect)) : name,
       icon: DEEP_SITE_FACES[kind.key].icon,
-      crest: realm?.metadata.order,
+      crest: site.aspect ? catalogAspectId(site.aspect) : undefined,
       guards: site.garrisons
         .toSorted((left, right) => left.slot - right.slot)
         .map(({ troops }) => ({ type: plateTroopType(troops.category), tier: null, count: troopsOf(troops) })),
@@ -627,7 +623,7 @@ const gatePlate = (aspect: AspectId, own: boolean): MapPlate => ({
   named: true,
   owner: DEEP_WORDS.gate,
   icon: "portal",
-  crest: ordersOfAspect(aspect)[0]!.orderId,
+  crest: aspect,
   guards: null,
   arrivals: [],
 });

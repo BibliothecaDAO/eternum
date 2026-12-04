@@ -3,7 +3,7 @@ import { LORDS, formatShort, layerName, orderAspect } from "@bibliothecadao/type
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudAspectName, HudButton, HudChip, HudSheet } from "@/ui/design-system/kit/hud-elements";
 import { TARGET_MARKS } from "../sites/site-marks";
-import { OrderEmblem, OrderLine } from "@/ui/design-system/kit/order-emblem";
+import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
 import { CHESTS, ESSENCE, LABOR, LAYER, SEASON, SITES_CLEARED, VISIT } from "@/ui/design-system/kit/words";
 
 /** A realm's season, as Herald totals it. */
@@ -52,15 +52,11 @@ export const SeasonDetailSheet = ({
   >
     <div className="flex flex-col gap-3">
       <header className="flex items-center justify-between gap-2.5">
-        {detail.order > 0 ? (
-          <OrderLine
-            orderId={detail.order}
-            size={30}
-            className="inline-flex min-w-0 items-center gap-2 font-hud-display text-hud-body text-hud-ink"
-          />
-        ) : (
-          <OrderEmblem order={detail.order} size={30} />
-        )}
+        <RealmAspectLine
+          orderId={detail.order}
+          size={30}
+          className="inline-flex min-w-0 items-center gap-2 font-hud-display text-hud-body text-hud-ink"
+        />
         <HudChip icons={["victory"]} label={SEASON}>
           {`#${detail.rank}`}
         </HudChip>

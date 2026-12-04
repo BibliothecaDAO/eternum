@@ -1,3 +1,4 @@
+import { aspectName, catalogOrder } from "@bibliothecadao/types";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -22,6 +23,7 @@ import { configManager, type GameClient } from "@bibliothecadao/eternum";
 import { type GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { aspectVariables } from "@/tokens";
 import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation } from "./realm-visit";
+import { VisitFoot } from "./visit-foot";
 
 const realmRow = (entityId: number, owner: string) => ({
   model: "Structure",
@@ -110,6 +112,13 @@ const renderFoot = (
   );
 
 describe("a realm visit", () => {
+  it("marks the visited realm by its Aspect, its Order only in the tip", () => {
+    act(() => root.render(<VisitFoot label="Rival" order={1} name="Rival" arriving={false} />));
+    const mark = host.querySelector('[data-realm-aspect="1"]')!;
+    expect(mark.querySelector('[data-aspect-mark="1"]')?.getAttribute("alt")).toBe(aspectName(1));
+    expect(mark.getAttribute("data-tip")).toBe(catalogOrder(1).fullOrderName);
+  });
+
   it("renders the spectated player's display name in SpectatedPlayerChip and opens on press", () => {
     const onOpen = vi.fn();
     act(() => root.render(<SpectatedPlayerChip player="0x222" onOpen={onOpen} />));

@@ -38,7 +38,7 @@ import { watchReleaseMove } from "./stale-release.mjs";
 import { MAP_CAMERA, sameCameraHex } from "../proof-wait.mjs";
 import { readUntil, readUntilStill, watchFor } from "./wait.mjs";
 import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
-import { cosmeticsLoadStep, supplyBuyStep, walletScreensStep } from "./player-screens.mjs";
+import { cosmeticsLoadStep, realmCardStep, supplyBuyStep, walletScreensStep } from "./player-screens.mjs";
 import { walletSendStep } from "./wallet-send.mjs";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
@@ -7203,6 +7203,7 @@ export const STEP_SETS = {
   "s1-wallet-screens": { game: { home: true }, steps: [walletScreensStep] },
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
+  "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,

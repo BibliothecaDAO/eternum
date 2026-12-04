@@ -4,7 +4,7 @@ import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { homeIcon, type HomeKind, type HomePaintingKind } from "@/ui/design-system/home-icons";
 import { Icon } from "@/ui/design-system/icon";
 import { CardGrid, HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
-import { OrderLine } from "@/ui/design-system/kit/order-emblem";
+import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
 import { PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
 import {
   CLOSE,
@@ -104,8 +104,8 @@ export const RealmCard = ({
             <SealHolderMark account={owner} size={20} />
           </span>
           <span className="frontier-realm-card__sub">
+            <RealmAspectLine orderId={orderId} homeAspect={aspect} size={16} className="frontier-realm-card__aspect" />
             <span>{rankName(level)}</span>
-            <OrderLine orderId={orderId} size={16} className="frontier-realm-card__order" />
           </span>
         </span>
       </button>

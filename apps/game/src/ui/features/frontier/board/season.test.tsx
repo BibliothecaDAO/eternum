@@ -8,7 +8,7 @@ import { SeasonDetailSheet } from "./season-detail";
 import { SeasonList, type SeasonListRow } from "./season-list";
 import { seasonPodium } from "./season-pool";
 import { TARGET_MARKS } from "../sites/site-marks";
-import { catalogOrder, LAYER_NAMES, LORDS } from "@bibliothecadao/types";
+import { aspectName, catalogOrder, LAYER_NAMES, LORDS, orderAspect } from "@bibliothecadao/types";
 import {
   CHESTS,
   ESSENCE,
@@ -211,7 +211,11 @@ describe("the season list", () => {
     };
     const onVisit = vi.fn();
     const other = render(<SeasonDetailSheet detail={detail} label="Aldric" onVisit={onVisit} onClose={vi.fn()} />);
-    expect(other.host.textContent).toContain(catalogOrder(detail.order).fullOrderName);
+    expect(other.host.textContent).toContain(aspectName(orderAspect(detail.order)!));
+    expect(other.host.textContent).not.toContain(catalogOrder(detail.order).fullOrderName);
+    expect(other.host.querySelector("[data-realm-aspect]")?.getAttribute("data-tip")).toBe(
+      catalogOrder(detail.order).fullOrderName,
+    );
     expect(other.host.textContent).toContain(SITES_CLEARED);
     expect(other.host.textContent).toContain(CHESTS);
     expect(other.host.textContent).toContain(LORDS);

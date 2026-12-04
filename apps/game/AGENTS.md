@@ -171,9 +171,10 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   holdings beside the top bar's LORDS chip (a balance held must never read 0), types the wallet's own address into Send
   (refused as its own), then Max to another address and Review, reading the network fee line, and cancels: nothing is
   signed. `--steps s1-cosmetics-load` opens Cosmetics and reads every skin's standing each 100 ms for 12 s: a standing
-  drawn and then changed fails it. `--steps s1-supply-buy` enters the game on whichever view it opens, opens the Shop
-  and buys one Oath Reroll with Fragments: the shop must say it was bought and its card's held count, in words, rise by
-  one.
+  drawn and then changed fails it. `--steps s1-realm-card` enters the game and reads its realm card: it must name its
+  Aspect and keep its Order, crest and name, to the hover, which it opens. `--steps s1-supply-buy` enters the game on
+  whichever view it opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and
+  its card's held count, in words, rise by one.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and

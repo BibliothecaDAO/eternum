@@ -1,7 +1,8 @@
+import { catalogOrder } from "@bibliothecadao/types";
 import { describe, expect, it } from "vitest";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
-import { cosmeticsLoadStep, supplyBuyStep, walletScreensStep } from "./player-screens.mjs";
+import { cosmeticsLoadStep, realmCardStep, supplyBuyStep, walletScreensStep } from "./player-screens.mjs";
 
 const verdict = (step, played) => step.verify({ played }).status;
 
@@ -48,5 +49,24 @@ describe("a supply bought in the shop", () => {
     expect(verdict(supplyBuyStep, { ...seen, bought: null })).toBe("failed");
     expect(verdict(supplyBuyStep, { ...seen, after: held(0) })).toBe("failed");
     expect(verdict(supplyBuyStep, { ...seen, after: { held: 1, text: `${name}×1` } })).toBe("failed");
+  });
+});
+
+describe("the realm card", () => {
+  const order = catalogOrder(1).fullOrderName;
+
+  it("passes a card that names its Aspect and keeps its Order in the tip", () => {
+    const hovered = { line: order, crest: "crest" };
+    expect(verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered })).toBe(
+      "completed",
+    );
+    expect(
+      verdict(realmCardStep, { line: "WindsharinProwessSettlement", aspect: "1", tip: order, hovered: null }),
+    ).toBe("failed");
+  });
+
+  it("fails a card with no Aspect, or one that still writes its Order", () => {
+    expect(verdict(realmCardStep, { line: `WindsharinSettlement${order}`, aspect: null, tip: null })).toBe("failed");
+    expect(verdict(realmCardStep, { line: `WindsharinProwess${order}`, aspect: "1", tip: order })).toBe("failed");
   });
 });
