@@ -1,9 +1,10 @@
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
-import { TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
+import { BOUNDARY_EXPORTS, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const guard = new ESLint({ cwd: REPO, overrideConfigFile: true, overrideConfig: testDoubleGuardConfigs });
@@ -34,18 +35,38 @@ describe("a test runs this repo's modules, faking only the boundary", () => {
       `vi.mock("./season", async (importOriginal) => { await importOriginal(); return { readSeason: vi.fn() }; });`,
     ],
     ["a module named by its import", `vi.mock(import("./season"), () => ({ readSeason: vi.fn() }));`],
+    [
+      "the original spread with a call of this repo's own overridden",
+      `vi.mock("@/three/utils/utils", async (importOriginal) => ({ ...(await importOriginal()), loadKtx2Texture: vi.fn(), isAddressEqualToAccount: () => true }));`,
+    ],
+    [
+      "a boundary's module with a call beside the boundary overridden",
+      `vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({ ...(await importOriginal()), getScopedGameId: () => 1 }));`,
+    ],
+    [
+      "the original spread with nothing overridden",
+      `vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({ ...(await importOriginal()) }));`,
+    ],
   ])("refuses %s", async (_, source) => {
     expect(await rulesHit(source)).toEqual([TEST_DOUBLE_RULE]);
   });
 
   it.each([
     [
-      "the original spread with one call overridden",
-      `vi.mock("./season", async (importOriginal) => ({ ...(await importOriginal()), readSeason: vi.fn() }));`,
+      "the original spread with its network client overridden",
+      `vi.mock("@/hooks/context/identity-session", async (importOriginal) => ({ ...(await importOriginal()), identityClient: {} }));`,
+    ],
+    [
+      "a module beside the test, named relatively, with its boundary overridden",
+      `vi.mock("../three/utils/utils", async (importOriginal) => ({ ...(await importOriginal()), loadKtx2Texture: vi.fn() }));`,
+    ],
+    [
+      "a workspace package with its Herald read overridden",
+      `vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({ ...(await importOriginal()), requireShard: () => ({}) }));`,
     ],
     [
       "the original read through importActual",
-      `vi.mock("@/sync/fact-views", async () => { const actual = await vi.importActual("@/sync/fact-views"); return { ...actual, read: vi.fn() }; });`,
+      `vi.mock("@/sync/active-game-client", async () => { const actual = await vi.importActual("@/sync/active-game-client"); return { ...actual, requireActiveGameClient: vi.fn() }; });`,
     ],
     ["every call spied on, the original kept", `vi.mock("./season", { spy: true });`],
     ["a third-party SDK", `vi.mock("starknet", () => ({ RpcProvider: vi.fn() }));`],
@@ -55,4 +76,31 @@ describe("a test runs this repo's modules, faking only the boundary", () => {
   ])("allows %s", async (_, source) => {
     expect(await rulesHit(source)).toEqual([]);
   });
+});
+
+const packageSources = (name) => {
+  const manifest = globSync("{apps,packages}/*/package.json", { cwd: REPO }).find((file) =>
+    name.startsWith(JSON.parse(readFileSync(resolve(REPO, file), "utf8")).name),
+  );
+  return manifest ? globSync(`${dirname(manifest)}/src/**/*.{ts,tsx}`, { cwd: REPO }) : [];
+};
+
+const sourcesOf = (id) =>
+  id.startsWith("@")
+    ? packageSources(id)
+    : [".ts", ".tsx", ".mjs", ".js"]
+        .map((extension) => id + extension)
+        .filter((file) => existsSync(resolve(REPO, file)));
+
+const exportsName = (file, name) =>
+  new RegExp(
+    `export\\s+(?:declare\\s+)?(?:async\\s+)?(?:const|let|function\\*?|class)\\s+${name}\\b|export\\s*\\{[^}]*\\b${name}\\b`,
+  ).test(readFileSync(resolve(REPO, file), "utf8"));
+
+it("names in its boundary table only exports the repo's modules hold", () => {
+  const missing = Object.entries(BOUNDARY_EXPORTS).flatMap(([id, names]) =>
+    names.filter((name) => !sourcesOf(id).some((file) => exportsName(file, name))).map((name) => `${id} ${name}`),
+  );
+  expect(Object.keys(BOUNDARY_EXPORTS).length).toBe(23);
+  expect(missing).toEqual([]);
 });

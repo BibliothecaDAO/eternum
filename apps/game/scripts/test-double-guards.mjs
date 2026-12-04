@@ -1,5 +1,5 @@
 import { globSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
@@ -25,6 +25,50 @@ const isInRepo = (specifier) =>
   specifier.startsWith(".") || specifier.startsWith("@/") || isWorkspacePackage(specifier);
 
 const isBoundaryModule = (specifier) => !isInRepo(specifier);
+
+export const BOUNDARY_EXPORTS = {
+  "@bibliothecadao/eternum/game-client": [
+    "configureGameplayAccountSubmits",
+    "fetchHeraldDayRanks",
+    "fetchHeraldGameHistory",
+    "fetchHeraldGameSnapshot",
+    "requireShard",
+    "waitForConfirmedActionReceipt",
+  ],
+  "@bibliothecadao/eternum/shard": ["fetchHeraldGameDirectory"],
+  "@bibliothecadao/types": ["RealtimeClient"],
+  "@realms-world/chain": ["ekuboExactIn", "ekuboLordsCost", "ekuboLordsPurchase"],
+  "@realms-world/identity": ["createIdentityClient", "fetchIdentityProfiles"],
+  "@realms-world/value-ledger": ["readConfirmedLedgerHead", "readFinalLedgerHead", "readRegisteredShard", "rpcAt"],
+  "@realms-world/value-ledger/shard": ["ShardOperator"],
+  "apps/game/src/audio/core/AudioManager": ["AudioManager"],
+  "apps/game/src/hooks/context/identity-session": ["identityClient"],
+  "apps/game/src/runtime/l2-rpc": ["l2Provider"],
+  "apps/game/src/runtime/world/shards": ["openDirectoryShard", "requireOpenShard"],
+  "apps/game/src/shell/value/ledger": ["environmentLedger"],
+  "apps/game/src/sync/active-game-client": ["requireActiveGameClient", "startRealmVisit"],
+  "apps/game/src/three/terrain/creatures/biome-creature-assets": ["loadBiomeCreature"],
+  "apps/game/src/three/utils/contact-shadow": ["disposeContactShadowResources", "getContactShadowResources"],
+  "apps/game/src/three/utils/utils": ["gltfLoader", "loadKtx2Texture"],
+  "apps/game/src/utils/card-image": ["cardFile", "cardJpeg"],
+  "apps/game/src/utils/shard-rpc-provider": ["getShardRpcProvider"],
+  "apps/realms/server/l2": ["identityProvider"],
+  "apps/value-relay/src/environment": ["ledgerAddress", "ledgerContractOf"],
+  "apps/value-relay/src/shard-rpc": ["ShardReader"],
+  "apps/value-relay/src/shard-snapshot": ["readConfirmedSnapshot"],
+  "packages/value-ledger/src/rpc": ["rpcAt", "rpcBatch"],
+};
+
+const appOf = (file) => file.split("/").slice(0, 2).join("/");
+
+const moduleIdOf = (filename, specifier) => {
+  if (isWorkspacePackage(specifier)) return specifier;
+  const file = relative(REPO, filename);
+  const path = specifier.startsWith("@/")
+    ? join(appOf(file), "src", specifier.slice(2))
+    : join(dirname(file), specifier);
+  return path.replace(/\.[cm]?[jt]sx?$/, "");
+};
 
 const MOCKERS = new Set(["mock", "doMock"]);
 
@@ -64,12 +108,36 @@ const callsOriginal = (factory) => {
   );
 };
 
-const spreads = (factory) => someNode(factory.body, (node) => node.type === "SpreadElement");
+const spreadObjects = (factory) => {
+  const found = [];
+  someNode(factory.body, (node) => {
+    if (node.type === "ObjectExpression" && node.properties.some(({ type }) => type === "SpreadElement"))
+      found.push(node);
+    return false;
+  });
+  return found;
+};
 
-const keepsTheOriginal = (factory) => callsOriginal(factory) && spreads(factory);
+const keyName = ({ key, computed }) =>
+  computed ? null : key.type === "Identifier" ? key.name : typeof key.value === "string" ? key.value : null;
+
+const replacedExports = (spread) => spread.properties.filter(({ type }) => type !== "SpreadElement").map(keyName);
+
+const BOUNDARY_TABLE = "BOUNDARY_EXPORTS in apps/game/scripts/test-double-guards.mjs";
 
 const message = (specifier, how) =>
-  `${how} "${specifier}", a module of this repo: the test checks the fake, not the code. Run the real module, or spread importOriginal() and override the one boundary call (network, browser, WebGL, timers, a third-party SDK).`;
+  `${how} "${specifier}", a module of this repo: the test checks the fake, not the code. Run the real module, or spread importOriginal() and override only a boundary call (network, browser, WebGL, a third-party SDK) named in ${BOUNDARY_TABLE}.`;
+
+const spreadVerdict = (filename, specifier, factory) => {
+  const spread = spreadObjects(factory)[0];
+  if (!callsOriginal(factory) || spread === undefined) return message(specifier, "A factory replaces");
+  const replaced = replacedExports(spread);
+  if (replaced.length === 0) return `A factory keeps all of "${specifier}" and replaces nothing: delete the mock.`;
+  const boundary = BOUNDARY_EXPORTS[moduleIdOf(filename, specifier)] ?? [];
+  const faked = replaced.filter((name) => !boundary.includes(name));
+  if (faked.length === 0) return null;
+  return message(specifier, `A factory replaces ${faked.map((name) => name ?? "a computed export").join(", ")} of`);
+};
 
 const noModuleFake = {
   create: (context) => ({
@@ -78,9 +146,10 @@ const noModuleFake = {
       const specifier = specifierOf(node.arguments[0]);
       if (specifier === null || isBoundaryModule(specifier)) return;
       const factory = node.arguments[1];
-      if (factory === undefined) context.report({ node, message: message(specifier, "An automock replaces") });
-      else if (isFunction(factory) && !keepsTheOriginal(factory))
-        context.report({ node, message: message(specifier, "A factory replaces") });
+      if (factory === undefined) return context.report({ node, message: message(specifier, "An automock replaces") });
+      if (!isFunction(factory)) return;
+      const verdict = spreadVerdict(context.filename, specifier, factory);
+      if (verdict !== null) context.report({ node, message: verdict });
     },
   }),
 };
