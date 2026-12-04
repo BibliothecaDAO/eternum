@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 
 const USAGE =
   "usage: node scripts/emptied-subjects.mjs [--root <package>] [--config <vitest config>] [--out <report.json>] [test files…]\n" +
-  "Reruns each test file with every export of the module it tests replaced by a function returning undefined, the module itself never loaded; a file that still passes tests nothing.";
+  "Reruns each test file with every export of the module it tests replaced by a function returning undefined, the module itself never loaded; a test that still passes tests nothing.";
 
 const COPY = ".emptied-subject.test.";
 const SUBJECT_EXTENSIONS = [".ts", ".tsx", ".mjs", ".js", "/index.ts", "/index.tsx"];
@@ -157,11 +157,12 @@ const runVitest = (root, config, copies, reportFile) => {
 };
 
 const verdictOf = (result) => {
-  const passed = result.assertionResults.filter((test) => test.status === "passed").length;
+  const passing = result.assertionResults.filter((test) => test.status === "passed");
   return {
-    passed,
-    failed: result.assertionResults.length - passed,
-    passesEmptied: result.status === "passed" && passed > 0,
+    passed: passing.length,
+    failed: result.assertionResults.length - passing.length,
+    passesEmptied: result.status === "passed" && passing.length > 0,
+    testsPassingEmptied: passing.map((test) => test.fullName),
   };
 };
 
@@ -172,7 +173,9 @@ const judge = (root, copies, vitest) => {
     return {
       testFile,
       subject: subject.file,
-      ...(result ? verdictOf(result) : { passed: 0, failed: 0, passesEmptied: false, notRun: true }),
+      ...(result
+        ? verdictOf(result)
+        : { passed: 0, failed: 0, passesEmptied: false, testsPassingEmptied: [], notRun: true }),
     };
   });
 };
@@ -201,20 +204,25 @@ const main = () => {
       ),
     );
     const passing = verdicts.filter(({ passesEmptied }) => passesEmptied);
+    const testsPassing = verdicts.flatMap(({ testFile, testsPassingEmptied }) =>
+      testsPassingEmptied.map((test) => ({ testFile, test })),
+    );
     const report = {
       root: relative(process.cwd(), root) || ".",
       testFiles: tests.length,
       withoutSubject: tests.filter(({ subject }) => subject === null).map(({ testFile }) => testFile),
       emptied: verdicts.length,
       passesEmptied: passing.map(({ testFile, subject, passed }) => ({ testFile, subject, passed })),
+      testsPassingEmptied: testsPassing,
       notRun: verdicts.filter(({ notRun }) => notRun).map(({ testFile }) => testFile),
       files: verdicts,
     };
     writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
     for (const { testFile, passed } of report.passesEmptied)
       console.log(`passes emptied: ${testFile} (${passed} tests)`);
+    for (const { testFile, test } of testsPassing) console.log(`test passes emptied: ${testFile} > ${test}`);
     console.log(
-      `emptied-subjects: ${report.testFiles} test files, ${report.emptied} with a subject, ${passing.length} pass with it emptied, ${report.notRun.length} not run; report ${out}`,
+      `emptied-subjects: ${report.testFiles} test files, ${report.emptied} with a subject, ${passing.length} pass with it emptied (${testsPassing.length} single tests do), ${report.notRun.length} not run; report ${out}`,
     );
   } finally {
     cleanUp();
