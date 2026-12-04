@@ -4,7 +4,7 @@ import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
-import { VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
+import { UNNAMED_THROW_RULE, VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TEST_FILE = "apps/game/src/zz-guard-fixture.test.ts";
@@ -57,6 +57,25 @@ describe("a check over a list fails when the list is empty", () => {
       "a filter that must be empty over nonEmpty",
       "expect(nonEmpty(shaders).filter((glsl) => glsl.includes('float'))).toEqual([]);",
     ],
+  ])("lets %s through", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([]);
+  });
+});
+
+describe("a check that the code throws names what it throws", () => {
+  it.each([
+    ["a bare toThrow", "expect(() => parse('')).toThrow();"],
+    ["a bare rejects.toThrow", "await expect(read()).rejects.toThrow();"],
+    ["a bare toThrowError", "expect(() => parse('')).toThrowError();"],
+  ])("refuses %s", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([UNNAMED_THROW_RULE]);
+  });
+
+  it.each([
+    ["a message", "expect(() => parse('')).toThrow('empty input');"],
+    ["a pattern", "await expect(read()).rejects.toThrow(/head moved/);"],
+    ["a class", "expect(() => parse('')).toThrowError(RangeError);"],
+    ["no throw at all", "expect(() => parse('1')).not.toThrow();"],
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source)).toEqual([]);
   });

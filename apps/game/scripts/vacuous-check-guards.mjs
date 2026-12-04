@@ -1,6 +1,16 @@
+import tseslint from "typescript-eslint";
+
 export const VACUOUS_CHECK_RULE = "vacuous/no-check-over-nothing";
+export const UNNAMED_THROW_RULE = "vacuous/no-unnamed-throw";
 
 const TESTS = ["apps/game/src/**/*.test.{ts,tsx}", "apps/game/build/**/*.test.ts", "apps/game/scripts/**/*.test.mjs"];
+
+const EVERY_PACKAGE_TESTS = [
+  "apps/*/src/**/*.test.{ts,tsx,mjs,js}",
+  "apps/*/server/**/*.test.{ts,tsx,mjs,js}",
+  "apps/game/scripts/**/*.test.mjs",
+  "packages/*/src/**/*.test.{ts,tsx,mjs,js}",
+];
 
 const MESSAGE =
   "A check over a list passes when the list is empty: run it over nonEmpty(items) (src/testing/non-empty.ts) or a literal list.";
@@ -112,10 +122,40 @@ const noCheckOverNothing = {
   },
 };
 
+const UNNAMED_THROW_MESSAGE =
+  "A bare toThrow() passes on any error, the TypeError of a broken subject included: name the error the code throws, by its message, a RegExp or its class.";
+
+const THROW_MATCHERS = new Set(["toThrow", "toThrowError"]);
+
+const isNegated = (member) => member.object.type === "MemberExpression" && member.object.property.name === "not";
+
+const isUnnamedThrow = ({ callee, arguments: args }) =>
+  callee.type === "MemberExpression" &&
+  callee.property.type === "Identifier" &&
+  THROW_MATCHERS.has(callee.property.name) &&
+  args.length === 0 &&
+  !isNegated(callee);
+
+const noUnnamedThrow = {
+  create: (context) => ({
+    CallExpression(node) {
+      if (isUnnamedThrow(node)) context.report({ node, message: UNNAMED_THROW_MESSAGE });
+    },
+  }),
+};
+
+const vacuous = { rules: { "no-check-over-nothing": noCheckOverNothing, "no-unnamed-throw": noUnnamedThrow } };
+
 export const vacuousCheckGuardConfigs = [
   {
     files: TESTS,
-    plugins: { vacuous: { rules: { "no-check-over-nothing": noCheckOverNothing } } },
+    plugins: { vacuous },
     rules: { [VACUOUS_CHECK_RULE]: "error" },
+  },
+  {
+    files: EVERY_PACKAGE_TESTS,
+    languageOptions: { parser: tseslint.parser },
+    plugins: { vacuous },
+    rules: { [UNNAMED_THROW_RULE]: "error" },
   },
 ];
