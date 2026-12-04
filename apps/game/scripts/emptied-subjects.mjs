@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import tseslint from "typescript-eslint";
 
 const USAGE =
-  "usage: node scripts/emptied-subjects.mjs [--root <package>] [--out <report.json>] [test files…]\n" +
-  "Reruns each test file with every export of the module it tests replaced by a function returning undefined; a file that still passes tests nothing.";
+  "usage: node scripts/emptied-subjects.mjs [--root <package>] [--config <vitest config>] [--out <report.json>] [test files…]\n" +
+  "Reruns each test file with every export of the module it tests replaced by a function returning undefined, the module itself never loaded; a file that still passes tests nothing.";
 
 const COPY = ".emptied-subject.test.";
 const SUBJECT_EXTENSIONS = [".ts", ".tsx", ".mjs", ".js", "/index.ts", "/index.tsx"];
@@ -15,9 +16,10 @@ const optionAfter = (args, name, fallback) => {
 };
 
 const readArguments = (args) => {
-  const values = new Set([optionAfter(args, "--root"), optionAfter(args, "--out")]);
+  const values = new Set([optionAfter(args, "--root"), optionAfter(args, "--out"), optionAfter(args, "--config")]);
   return {
     root: resolve(optionAfter(args, "--root", ".")),
+    config: optionAfter(args, "--config"),
     out: resolve(optionAfter(args, "--out", ".context/emptied-subjects.json")),
     files: args.filter((arg) => !arg.startsWith("--") && !values.has(arg)),
   };
@@ -38,27 +40,79 @@ const subjectStems = (testFile) => {
   return homes.flatMap((home) => stems.map((stem) => join(home, stem)));
 };
 
+const IMPORTED = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
+
+const fileOf = (root, stem) => {
+  const found = SUBJECT_EXTENSIONS.find((extension) => existsSync(resolve(root, stem + extension)));
+  return found ? stem + found : null;
+};
+
+const importedFiles = (root, testFile, source) =>
+  [...source.matchAll(IMPORTED)]
+    .map(([, specifier]) => specifier)
+    .filter((specifier) => specifier.startsWith(".") || specifier.startsWith("@/"))
+    .map((specifier) =>
+      specifier.startsWith("@/")
+        ? join("src", specifier.slice(2))
+        : join(dirname(testFile), specifier).replace(/\.[cm]?[jt]sx?$/, ""),
+    )
+    .map((stem) => fileOf(root, stem))
+    .filter((file) => file !== null && !/\.test\.|fixture|test-support|\/testing\//.test(file));
+
+const asSubject = (testFile, file) => ({
+  file,
+  specifier: `./${relative(dirname(testFile), file).replace(/\.[^./]+$/, "")}`,
+});
+
 const subjectOf = (root, testFile) => {
-  for (const stem of subjectStems(testFile)) {
-    const found = SUBJECT_EXTENSIONS.find((extension) => existsSync(resolve(root, stem + extension)));
-    if (found)
-      return {
-        file: stem + found,
-        specifier: `./${relative(dirname(testFile), stem + found).replace(/\.[^./]+$/, "")}`,
-      };
-  }
-  return null;
+  const imported = importedFiles(root, testFile, readFileSync(resolve(root, testFile), "utf8"));
+  const named = subjectStems(testFile)
+    .map((stem) => fileOf(root, stem))
+    .find((file) => file !== null && imported.includes(file));
+  const besides = [...new Set(imported.filter((file) => dirname(file) === dirname(testFile)))];
+  const subject = named ?? (besides.length === 1 ? besides[0] : null);
+  return subject ? asSubject(testFile, subject) : null;
 };
 
 const importsVi = (source) => /import\s*\{[^}]*\bvi\b[^}]*\}\s*from\s*["']vitest["']/.test(source);
 
-const emptiedHeader = (source, specifier) =>
+const CALLABLE = new Set(["ArrowFunctionExpression", "FunctionExpression", "ClassExpression"]);
+
+const declaredExports = (declaration) => {
+  if (declaration.type === "VariableDeclaration")
+    return declaration.declarations.map(({ id, init }) => ({ name: id.name, callable: CALLABLE.has(init?.type) }));
+  if (declaration.type === "FunctionDeclaration" || declaration.type === "ClassDeclaration")
+    return [{ name: declaration.id.name, callable: true }];
+  if (declaration.type === "TSEnumDeclaration") return [{ name: declaration.id.name, callable: false }];
+  return [];
+};
+
+const exportsOf = (node) => {
+  if (node.type === "ExportDefaultDeclaration") return [{ name: "default", callable: true }];
+  if (node.type !== "ExportNamedDeclaration" || node.exportKind === "type") return [];
+  if (node.declaration) return declaredExports(node.declaration);
+  return node.specifiers
+    .filter((specifier) => specifier.exportKind !== "type")
+    .map((specifier) => ({ name: specifier.exported.name, callable: true }));
+};
+
+const exportNames = (root, file) =>
+  tseslint.parser
+    .parseForESLint(readFileSync(resolve(root, file), "utf8"), {
+      sourceType: "module",
+      ecmaFeatures: { jsx: /x$/.test(file) },
+    })
+    .ast.body.flatMap(exportsOf);
+
+const emptiedHeader = (source, specifier, names) =>
   [
     importsVi(source) ? "" : 'import { vi } from "vitest";',
-    `vi.mock(${JSON.stringify(specifier)}, async (importOriginal) => {`,
-    "  const actual = await importOriginal();",
-    '  return Object.fromEntries(Object.keys(actual).map((name) => [name, typeof actual[name] === "function" ? function () { return undefined; } : undefined]));',
-    "});",
+    `vi.mock(${JSON.stringify(specifier)}, () => ({`,
+    ...names.map(
+      ({ name, callable }) =>
+        `  ${JSON.stringify(name)}: ${callable ? "function () { return undefined; }" : "undefined"},`,
+    ),
+    "}));",
     "",
   ].join("\n");
 
@@ -67,7 +121,10 @@ const copyPathOf = (testFile) => testFile.replace(/\.test\.([^.]+)$/, `${COPY}$1
 const writeEmptiedCopy = (root, testFile, subject) => {
   const source = readFileSync(resolve(root, testFile), "utf8");
   const copy = copyPathOf(testFile);
-  writeFileSync(resolve(root, copy), emptiedHeader(source, subject.specifier) + source);
+  writeFileSync(
+    resolve(root, copy),
+    emptiedHeader(source, subject.specifier, exportNames(root, subject.file)) + source,
+  );
   return copy;
 };
 
@@ -76,12 +133,17 @@ const removeCopies = (root) => {
     rmSync(resolve(root, copy), { force: true });
 };
 
-const runVitest = (root, copies, reportFile) => {
+const runVitest = (root, config, copies, reportFile) => {
   rmSync(reportFile, { force: true });
-  spawnSync("pnpm", ["exec", "vitest", "run", "--reporter=json", `--outputFile=${reportFile}`, ...copies], {
-    cwd: root,
-    stdio: ["ignore", "ignore", "inherit"],
-  });
+  const configArgs = config ? ["--config", config] : [];
+  spawnSync(
+    "pnpm",
+    ["exec", "vitest", "run", ...configArgs, "--reporter=json", `--outputFile=${reportFile}`, ...copies],
+    {
+      cwd: root,
+      stdio: ["ignore", "ignore", "inherit"],
+    },
+  );
   return existsSync(reportFile) ? JSON.parse(readFileSync(reportFile, "utf8")) : { testResults: [] };
 };
 
@@ -109,7 +171,7 @@ const judge = (root, copies, vitest) => {
 const main = () => {
   const args = process.argv.slice(2);
   if (args.includes("--help")) return console.log(USAGE);
-  const { root, out, files } = readArguments(args);
+  const { root, config, out, files } = readArguments(args);
   removeCopies(root);
   const tests = testFilesOf(root, files).map((testFile) => ({ testFile, subject: subjectOf(root, testFile) }));
   const withSubject = tests.filter(({ subject }) => subject !== null);
@@ -124,6 +186,7 @@ const main = () => {
       copies,
       runVitest(
         root,
+        config,
         copies.map(({ copy }) => copy),
         `${out}.vitest.json`,
       ),
