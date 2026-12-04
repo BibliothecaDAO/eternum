@@ -98,7 +98,7 @@
   "apps/game/src/ui/features/frontier/opening/use-site-alert-offer.test.ts": 3,
   "apps/game/src/ui/features/frontier/relics/army-relic-slots.test.tsx": 1,
   "apps/game/src/ui/features/frontier/rollover/day-done.test.tsx": 9,
-  "apps/game/src/ui/features/frontier/rollover/day-ranks.test.tsx": 7,
+  "apps/game/src/ui/features/frontier/rollover/day-ranks.test.tsx": 3,
   "apps/game/src/ui/features/frontier/rollover/day-share-sheet.test.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/site-clear.test.ts": 4,
   "apps/game/src/ui/features/frontier/sites/use-site.test.ts": 2,
