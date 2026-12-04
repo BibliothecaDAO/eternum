@@ -24,7 +24,7 @@ const CONTROL = /\p{Cc}/u;
 
 export const encodeFirstTouch = ({ referrerHost, tags, channel, at }: FirstTouch): string =>
   new URLSearchParams([
-    ...(referrerHost === null ? [] : [[REFERRER_HOST, referrerHost]]),
+    ...keptHost(referrerHost),
     ...FIRST_TOUCH_TAGS.flatMap((tag) => keptTag(tag, tags[tag])),
     [CHANNEL, channel],
     [AT, String(at)],
@@ -45,6 +45,11 @@ export const decodeFirstTouch = (value: string): FirstTouch | null => {
     (referrerHost === null || HOST.test(referrerHost)) &&
     Object.values(tags).every(isTag);
   return valid ? { referrerHost, tags, channel, at: Number(at) } : null;
+};
+
+const keptHost = (host: string | null): [string, string][] => {
+  const normal = host?.toLowerCase().replace(/\.$/, "");
+  return normal !== undefined && HOST.test(normal) ? [[REFERRER_HOST, normal]] : [];
 };
 
 const keptTag = (tag: FirstTouchTag, value: string | undefined): [string, string][] => {
