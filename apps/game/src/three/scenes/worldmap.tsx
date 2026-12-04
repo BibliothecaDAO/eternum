@@ -4096,7 +4096,6 @@ export default class WorldmapScene extends WarpTravel {
       },
       setupCameraZoomHandler: () => this.setupCameraZoomHandler(),
       refreshScene: (setupContext) => this.refreshWarpTravelScene(setupContext),
-      reportSetupError: (error, phase) => this.reportWarpTravelRefreshError(error, phase),
       disposeStoreSubscriptions: () => this.disposeStoreSubscriptions(),
       onAfterDisposeSubscriptions: () => this.disposeWorldUpdateSubscriptions(),
       detachManagerLabels: () => this.detachWorldmapManagerLabels(),
@@ -4154,9 +4153,7 @@ export default class WorldmapScene extends WarpTravel {
 
   /** A boot that starts while the map is shown gets the same entry readiness a setup would have given it. */
   private announceEntryReadinessWhileShown(): void {
-    this.refreshWarpTravelScene({ isCurrent: () => !this.isSwitchedOff }).catch((error) =>
-      this.reportWarpTravelRefreshError(error, "resume"),
-    );
+    this.refreshWarpTravelScene({ isCurrent: () => !this.isSwitchedOff }).catch(() => {});
   }
 
   /**
@@ -4330,10 +4327,6 @@ export default class WorldmapScene extends WarpTravel {
     // Frontier's deploy order stays open as the map comes up: its tile is picked here.
     if (!this.isFrontierHud() || deployShownOnMap() === null)
       useUIStore.getState().setLeftNavigationView(LeftView.None);
-  }
-
-  private reportWarpTravelRefreshError(error: unknown, phase: "initial" | "resume"): void {
-    console.error(`Failed to update visible chunks (${phase}):`, error);
   }
 
   private resetZoomHardeningRuntimeState(): void {

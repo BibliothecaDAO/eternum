@@ -17,7 +17,6 @@ export interface WarpTravelLifecycleAdapter {
   refreshScene: (setupContext: SceneSetupContext) => Promise<void>;
   onInitialSetupComplete?: () => void | Promise<void>;
   onResumeComplete?: () => void | Promise<void>;
-  reportSetupError?: (error: unknown, phase: "initial" | "resume") => void;
   onSwitchOffStart?: () => void;
   disposeStoreSubscriptions: () => void;
   onAfterDisposeSubscriptions?: () => void;
@@ -38,9 +37,6 @@ async function activateWarpTravelLifecycle(
   try {
     await adapter.refreshScene(setupContext);
   } catch (error) {
-    if (setupContext.isCurrent()) {
-      adapter.reportSetupError?.(error, phase);
-    }
     if (phase === "initial") {
       throw error;
     }

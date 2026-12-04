@@ -7,6 +7,8 @@ import {
 } from "@/game-entry/play-route-readiness-store";
 
 import { createControlledAsyncCall, flushMicrotasks } from "./worldmap-test-harness";
+import { reportSceneFailure } from "@/three/scene-manager";
+import { SceneName } from "@/three/types";
 import { startWorldmapEntryReadiness } from "./worldmap-entry-readiness";
 
 describe("startWorldmapEntryReadiness", () => {
@@ -233,7 +235,7 @@ describe("startWorldmapEntryReadiness", () => {
     expect(markWorldmapConverged).toHaveBeenCalledWith(20);
   });
 
-  it("fails the entry on a map whose critical pass threw, and names the cause in the console", async () => {
+  it("fails the entry on a map whose critical pass threw, and names the cause in the console once, though the setup reports it again", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const bootToken = usePlayRouteReadinessStore.getState().startBoot();
     const cause = new Error("Invalid chunk key: null");
@@ -250,8 +252,9 @@ describe("startWorldmapEntryReadiness", () => {
     });
 
     await expect(setup).rejects.toBe(cause);
+    reportSceneFailure(SceneName.WorldMap, cause);
     expect(usePlayRouteReadinessStore.getState().sceneFailure?.scene).toBe("map");
-    expect(errors).toHaveBeenCalledWith(expect.stringContaining("Invalid chunk key: null"));
+    expect(errors.mock.calls).toEqual([[expect.stringContaining("Invalid chunk key: null")]]);
     errors.mockRestore();
   });
 
