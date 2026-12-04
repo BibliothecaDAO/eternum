@@ -6,13 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /** Where the army and the site stand on screen: the test puts them in the map's open area or out of it. */
 const onScreen = vi.hoisted(() => ({ point: { x: 700, y: 450 } }));
 vi.mock("@/three/utils/project-hex-to-screen", () => ({ projectHexToScreen: () => onScreen.point }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: {} } }) }));
 
 const { configManager, Position } = await import("@bibliothecadao/eternum");
 const { useUIStore } = await import("@/hooks/store/use-ui-store");
 const { usePickArmy } = await import("@/ui/features/frontier/army/army-opens");
 const { requestArmySelection, takeArmySelectRequest } = await import("./worldmap-army-select-request");
 const { MAP_CENTER, worldMapCamera } = await import("./worldmap-camera.test-support");
+const { NativeFactStore } = await import("@bibliothecadao/eternum/game-client");
+const { InGame } = await import("@/testing/in-game");
 
 const ARMY = 7;
 /** The army's tile and a site beside it, as the scene's hexes. */
@@ -52,7 +53,13 @@ const pickFromArmiesList = (explorerId: number) => {
   };
   const host = document.createElement("div");
   const root = createRoot(host);
-  act(() => root.render(<Row />));
+  act(() =>
+    root.render(
+      <InGame store={new NativeFactStore()}>
+        <Row />
+      </InGame>,
+    ),
+  );
   act(() => host.querySelector("button")!.click());
   act(() => root.unmount());
 };

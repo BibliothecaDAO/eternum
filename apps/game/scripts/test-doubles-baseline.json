@@ -49,7 +49,7 @@
   "apps/game/src/three/managers/thunderbolt-manager.test.ts": 2,
   "apps/game/src/three/managers/transition-manager.test.tsx": 1,
   "apps/game/src/three/scenes/hexception-entry-models.test.ts": 2,
-  "apps/game/src/three/scenes/worldmap-army-select-camera.test.tsx": 2,
+  "apps/game/src/three/scenes/worldmap-army-select-camera.test.tsx": 1,
   "apps/game/src/three/scenes/worldmap-far-link.test.tsx": 2,
   "apps/game/src/three/structures/order-standard.test.ts": 1,
   "apps/game/src/three/terrain/procedural-terrain.test.ts": 1,
