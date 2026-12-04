@@ -2,18 +2,18 @@
 import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 
-const game = vi.hoisted(() => ({ store: null as unknown }));
-vi.mock("@/hooks/context/game-context", () => ({ useGame: () => ({ setup: { store: game.store } }) }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0 }));
+import { GameProvider } from "@/hooks/context/game-context";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { FeedRowLine } from "./feed-row-line";
 
-const { FeedRowLine } = await import("./feed-row-line");
+const game = { store: null as unknown as NativeFactStore };
 
 /** The fixture's season: day 0 runs over chain seconds [100, 400), day 1 from 400. */
 const DAY_0 = 350;
@@ -54,7 +54,13 @@ afterEach(() => {
 const drawRow = async (event: ProcessedStoryEvent) => {
   const host = document.createElement("div");
   const root = createRoot(host);
-  await act(async () => root.render(<FeedRowLine event={event} />));
+  await act(async () =>
+    root.render(
+      <GameProvider value={{ store: game.store } as never} account={{ address: "0x2" } as never}>
+        <FeedRowLine event={event} />
+      </GameProvider>,
+    ),
+  );
   unmount = () => act(() => root.unmount());
   return { button: () => host.querySelector("button") };
 };

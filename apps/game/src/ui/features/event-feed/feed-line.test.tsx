@@ -1,7 +1,3 @@
-// @vitest-environment jsdom
-// @vitest-environment jsdom
-// @vitest-environment jsdom
-// @vitest-environment jsdom
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { aspectVariables } from "@/tokens";
 import { installHudSheet } from "@/ui/design-system/kit/hud-sheet-test-support";
@@ -30,24 +26,25 @@ const nameOf = (address: string | bigint) => NAMES[`0x${BigInt(address).toString
 const CAMP = 9001;
 const STORY_AT = 1_792_948_877;
 
-const game = vi.hoisted(() => ({ store: null as unknown as NativeFactStore }));
-vi.mock("@/hooks/context/game-context", () => ({
-  useGame: () => ({ setup: { store: game.store } }),
-  useOptionalGame: () => ({ setup: { store: game.store } }),
-}));
-vi.mock("@/hooks/use-player-profile", () => ({
+const game = { store: null as unknown as NativeFactStore };
+vi.mock("@/hooks/use-player-profile", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/use-player-profile")>()),
   usePlayerNames: () => ({ text: (address: string) => nameOf(address) ?? "?" }),
 }));
 // Where a row opens is the opener's, covered by its own tests (feed-row-line.test.tsx).
 vi.mock("./story-feed-row", () => ({ useStoryOpener: () => null }));
 // Herald, as the game's shard names it; its answers are the `fetch` each test serves.
-vi.mock("@/runtime/world", () => ({ getActiveGame: () => ({ chainId: "0x1" }) }));
+vi.mock("@/runtime/world", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/runtime/world")>()),
+  getActiveGame: () => ({ chainId: "0x1" }),
+}));
 vi.mock("@bibliothecadao/eternum/game-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@bibliothecadao/eternum/game-client")>()),
   requireShard: () => ({ url: "http://herald.test", chainId: "0x1", worldAddress: "0xabc" }),
 }));
 
 const { FeedLine, FeedRuleLine } = await import("./feed-line");
+const { GameProvider } = await import("@/hooks/context/game-context");
 const { useAccountStore } = await import("@/hooks/store/use-account-store");
 const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
 
@@ -131,9 +128,11 @@ const scaled = (units: number) => String(BigInt(Math.round(units * 1_000_000_000
 const draw = async (row: ProcessedStoryEvent, Line = FeedLine) => {
   await act(async () =>
     root.render(
-      <QueryClientProvider client={queries}>
-        <Line story={row} />
-      </QueryClientProvider>,
+      <GameProvider value={{ store: game.store } as never} account={{ address: DJIZUS } as never}>
+        <QueryClientProvider client={queries}>
+          <Line story={row} />
+        </QueryClientProvider>
+      </GameProvider>,
     ),
   );
   await readsSettled(queries);
