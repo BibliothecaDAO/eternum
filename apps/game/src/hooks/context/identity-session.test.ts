@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const client = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn() }));
-vi.mock("@realms-world/identity", () => ({ createIdentityClient: () => client }));
+vi.mock("@realms-world/identity", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@realms-world/identity")>()),
+  createIdentityClient: () => client,
+}));
 vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
   firstTouch: () => "channel=web&at=1",
