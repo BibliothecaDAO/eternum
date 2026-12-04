@@ -18,8 +18,10 @@ import type { PlayScene } from "@/play/navigation/play-route";
  */
 export const reportSceneFailure = (sceneName: SceneName, cause: unknown): void => {
   const { scene, sentence } = SCENE_FAILURES[sceneName];
+  const readiness = usePlayRouteReadinessStore.getState();
+  if (readiness.sceneFailure?.scene === scene) return;
   console.error(`[SceneManager] ${sentence} ${formatReadableErrorForConsole(cause)}`);
-  usePlayRouteReadinessStore.getState().markSceneFailed(getCurrentPlayRouteBootToken(), scene, new Error(sentence));
+  readiness.markSceneFailed(getCurrentPlayRouteBootToken(), scene, new Error(sentence));
 };
 
 const SCENE_FAILURES: Record<SceneName, { scene: PlayScene; sentence: string }> = {
