@@ -1317,7 +1317,7 @@ const LabRealmCard = ({ lab }: { lab: LabState }) => (
     orderId={LAB_ORDER_ID}
     stores={everyStore(lab.stores)}
     fragments={LAB_FRAGMENTS}
-    lords={lab.visiting ? null : (lab.purse?.lords ?? LAB_LORDS)}
+    lords={lab.visiting ? null : BigInt(lab.purse?.lords ?? LAB_LORDS) * 10n ** 18n}
     openStore={lab.storeCard?.kind}
     storeCard={lab.storeCard && <StoreCard line={lab.storeCard} onSpend={noop} onBuild={noop} />}
     onStore={noop}

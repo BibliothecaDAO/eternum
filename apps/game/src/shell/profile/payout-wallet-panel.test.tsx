@@ -40,7 +40,7 @@ vi.mock("@/ui/modules/identity/passkey", () => ({
 
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { SEASON_REWARD_WORDS, SHOP_WORDS, TRANSACTION, WALLET_WORDS } from "@/ui/design-system/kit/words";
-import { formatDate, formatDuration, formatExact } from "@bibliothecadao/types";
+import { formatDate, formatDuration } from "@bibliothecadao/types";
 import { shortAddress } from "@/ui/design-system/kit/address";
 
 let identityClient: typeof import("@/hooks/context/identity-session").identityClient;
@@ -271,17 +271,17 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
     seasonTitle: "Season 1",
     aspect: 1,
     aspectLabel: "Luminary",
-    lords: 1_420,
+    lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     deadline,
     secondsLeft: 5 * 86_400,
     urgent: false,
   };
   const waiting = await mount(null, () => {}, waitingReward);
   expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
-    SEASON_REWARD_WORDS.waitingBadge(formatExact(1_420)),
+    SEASON_REWARD_WORDS.waitingBadge("1,420.5"),
   );
   expect(waiting.textContent).toContain(formatDuration(5 * 86_400));
-  expect(waiting.textContent).toContain(SEASON_REWARD_WORDS.waitingPanelNote(formatExact(1_420), formatDate(deadline)));
+  expect(waiting.textContent).toContain(SEASON_REWARD_WORDS.waitingPanelNote("1,420.5", formatDate(deadline)));
   expect(waiting.querySelector('[data-reward-banner="waiting"]')?.textContent).toContain(
     WALLET_WORDS.newWalletWaits(24),
   );
@@ -292,7 +292,7 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
     seasonTitle: "Season 1",
     aspect: 1,
     aspectLabel: "Luminary",
-    lords: 1_420,
+    lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     wallet,
     deadline,
     secondsLeft: 5 * 86_400,
@@ -302,7 +302,7 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
   expect(sending.querySelector('[data-reward-banner="sending"]')?.textContent).toContain(
     SEASON_REWARD_WORDS.sendingTitle,
   );
-  expect(sending.textContent).toContain(SEASON_REWARD_WORDS.sendingBody(formatExact(1_420), shortAddress(wallet)));
+  expect(sending.textContent).toContain(SEASON_REWARD_WORDS.sendingBody("1,420.5", shortAddress(wallet)));
 
   const paidReward: SeasonRewardState = {
     status: "paid",
@@ -310,13 +310,13 @@ it("renders waiting, queued, and paid season reward banners inside the existing 
     seasonTitle: "Season 1",
     aspect: 1,
     aspectLabel: "Luminary",
-    lords: 1_420,
+    lords: 1_420n * 10n ** 18n + 10n ** 17n * 5n,
     wallet,
     transactionUrl: "https://voyager.online/tx/0xabc",
   };
   const paid = await mount(wallet, () => {}, paidReward);
   expect(paid.querySelector('[data-reward-banner="paid"]')?.textContent).toContain(
-    SEASON_REWARD_WORDS.paidTitle(formatExact(1_420)),
+    SEASON_REWARD_WORDS.paidTitle("1,420.5"),
   );
   expect(paid.textContent).toContain(SEASON_REWARD_WORDS.paidChip);
   expect(paid.textContent).toContain(TRANSACTION);

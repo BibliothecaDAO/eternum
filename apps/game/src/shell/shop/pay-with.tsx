@@ -8,7 +8,7 @@ import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
 import { Loading } from "../loading";
 import { PayTokenPicker } from "./external-pay-tokens";
-import { lordsOf } from "../value/ledger";
+import { lordsCentsTextOf } from "../value/ledger";
 import { tokenBalanceQuery } from "../value/token-balance";
 import {
   PAY_TOKEN_ICONS,
@@ -195,7 +195,7 @@ const isAffordable = (option: TokenOption): option is TokenOption & { held: bigi
 
 const costOf = (token: PayToken, cost: bigint) =>
   token.key === "lords"
-    ? FRAGMENTS_PAGE_WORDS.lordsCost(lordsOf(cost))
+    ? FRAGMENTS_PAGE_WORDS.lordsCost(lordsCentsTextOf(cost, "up"))
     : FRAGMENTS_PAGE_WORDS.tokenCost(unitsOf(cost, token), token.symbol);
 
 const unitsOf = (amount: bigint, token: PayToken) => Number(amount) / 10 ** token.decimals;

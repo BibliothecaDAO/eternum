@@ -10,6 +10,7 @@ import { Icon } from "@/ui/design-system/icon";
 import { useDirectory } from "../herald";
 import { FRAGMENTS_PATH, shopGameOf } from "../shop/fragments-route";
 import { holdingsOf } from "./holdings-pill";
+import { lordsShortTextOf } from "./ledger";
 import { useLordsBalance } from "./use-lords-balance";
 import { usePayer } from "./use-payer";
 
@@ -28,10 +29,10 @@ const TopBarHoldings = () => {
         <span
           className="app-bar__balance app-bar__well"
           data-lords-balance
-          aria-label={`${formatShort(lords)} ${LORDS}`}
+          aria-label={`${lordsShortTextOf(lords)} ${LORDS}`}
         >
           <Icon name="lords" size={18} />
-          <span>{formatShort(lords)}</span>
+          <span>{lordsShortTextOf(lords)}</span>
         </span>
       )}
       {fragments !== null && (

@@ -2,7 +2,6 @@ import {
   aspects,
   formatDate,
   formatDuration,
-  formatExact,
   raceRewards,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
@@ -33,6 +32,7 @@ import {
   URGENT_REWARD_WINDOW_SECONDS,
   type SeasonRewardLedgerRead,
 } from "./season-reward";
+import { lordsTextOf } from "./ledger";
 import { SeasonRewardProvider } from "./season-reward-popup";
 
 const mounted: (() => Promise<void>)[] = [];
@@ -180,14 +180,14 @@ describe("seasonRewardAmountLords", () => {
         members: ROSTER.map((member) => ({ home: BigInt(member.entity_id), aspect, glory: BigInt(member.glory) })),
       }).rewards;
 
-    const expectedAspect1Own = Number(fromRelay(1).find((row) => row.home === 1n)!.amount / 10n ** 18n);
-    const expectedAspect2Own = Number(fromRelay(2).find((row) => row.home === 1n)!.amount / 10n ** 18n);
+    const expectedAspect1Own = fromRelay(1).find((row) => row.home === 1n)!.amount;
+    const expectedAspect2Own = fromRelay(2).find((row) => row.home === 1n)!.amount;
 
     expect(seasonRewardAmountLords(tied, 1, 1, ROSTER)).toBe(expectedAspect1Own);
     expect(seasonRewardAmountLords(tied, 1, 2, ROSTER)).toBe(expectedAspect2Own);
     expect(expectedAspect2Own).toBe(expectedAspect1Own);
-    expect(seasonRewardAmountLords({ aspect_race: { ...tied.aspect_race, winner: undefined } }, 1, 2, ROSTER)).toBe(0);
-    expect(seasonRewardAmountLords(tied, 99, 2, ROSTER)).toBe(0);
+    expect(seasonRewardAmountLords({ aspect_race: { ...tied.aspect_race, winner: undefined } }, 1, 2, ROSTER)).toBe(0n);
+    expect(seasonRewardAmountLords(tied, 99, 2, ROSTER)).toBe(0n);
   });
 });
 
@@ -197,7 +197,7 @@ describe("deriveSeasonRewardState", () => {
     seasonKey: "0x5245414c4d53:3",
     seasonTitle: "Season 1",
     aspect: 1 as const,
-    earnedLords: 1_420,
+    earnedLords: 1_420n * 10n ** 18n,
     payoutWallet: null,
     ledger: { postedAt, closed: false, paid: null, transactionHash: null } satisfies SeasonRewardLedgerRead,
   };
@@ -230,6 +230,11 @@ describe("deriveSeasonRewardState", () => {
     ).toBeNull();
   });
 
+  it("keeps a reward under 1 LORDS as earned, never as nothing", () => {
+    const half = deriveSeasonRewardState({ ...base, earnedLords: 10n ** 18n / 2n, now: postedAt + 3600 });
+    expect(half).toMatchObject({ status: "waiting", lords: 10n ** 18n / 2n });
+  });
+
   it("transitions to sending once a wallet is linked and paid once the ledger records payment", () => {
     const wallet = "0x04a1";
     const sending = deriveSeasonRewardState({ ...base, payoutWallet: wallet, now: postedAt + 3600 });
@@ -249,7 +254,7 @@ describe("deriveSeasonRewardState", () => {
     });
     expect(paid).toMatchObject({
       status: "paid",
-      lords: 1_420,
+      lords: 1_420n * 10n ** 18n,
       wallet,
       transactionUrl: "https://voyager.online/tx/0xabc",
     });
@@ -275,7 +280,7 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
 
     await mountProvider({ postedAt, closed: false, paid: null, transactionHash: null }, "/");
     const dialog = document.body.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.title(formatExact(expectedLords)));
+    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.title(lordsTextOf(expectedLords)));
     expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.automaticLine);
     expect(dialog?.textContent).toContain(linkWalletBy(formatDate(deadline)));
     expect(dialog?.textContent).toContain(LINK_WALLET);
@@ -307,7 +312,7 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
     expect(urgentDialog?.textContent).toContain(
       SEASON_REWARD_WORDS.urgentTitle(
         formatDuration(urgentPostedAt + RACE_CLAIM_WINDOW_SECONDS - now),
-        formatExact(expectedLords),
+        lordsTextOf(expectedLords),
       ),
     );
   });

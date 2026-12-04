@@ -6,7 +6,7 @@ interface SeasonRewardBase {
   seasonTitle: string;
   aspect: AspectId;
   aspectLabel: string;
-  lords: number;
+  lords: bigint;
 }
 
 export type SeasonRewardState =

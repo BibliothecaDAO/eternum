@@ -1,6 +1,6 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 
-import { environmentLedger, lordsOf } from "./ledger";
+import { environmentLedger } from "./ledger";
 
 type WalletFunds = { token: string; balance: bigint };
 
@@ -48,12 +48,12 @@ export const useWalletFunds = (owner: string | null) => {
   });
 };
 
-export type LordsReading = number | "reading" | "failed";
+export type LordsReading = bigint | "reading" | "failed";
 
 export const useLordsBalance = (owner: string | null) => {
   const funds = useWalletFunds(owner);
   if (owner === null) return { owner, lords: null, reading: null as LordsReading | null };
-  const lords = funds.data ? lordsOf(funds.data.balance) : null;
+  const lords = funds.data?.balance ?? null;
   const unreadable = funds.isError || environmentLedger() === null;
   const reading: LordsReading = lords ?? (unreadable ? "failed" : "reading");
   return { owner, lords, reading };

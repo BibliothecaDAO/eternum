@@ -1809,7 +1809,7 @@ export const FRAGMENTS_PAGE_WORDS = {
   linkWallet: "Link a wallet to pay",
   payFrom: (wallet: string) => `Pay from your wallet ${wallet}`,
   tokenCost: (amount: number, symbol: string) => `≈ ${formatFigure(amount)} ${symbol}`,
-  lordsCost: (lords: number) => `${formatExact(lords)} LORDS`,
+  lordsCost: (lords: string) => `${lords} LORDS`,
   holds: (amount: number) => `Holds ${formatFigure(amount)}`,
   pricingTokens: "Reading your wallet…",
   tooLittle: (cents: number, symbols: readonly string[]) =>

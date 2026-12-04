@@ -8,7 +8,7 @@ const state = vi.hoisted(() => ({
   signedIn: true,
   realmsId: "0x7" as string | null,
   payer: null as string | null,
-  lords: null as number | null,
+  lords: null as bigint | null,
   sealHeld: false,
   games: [] as DirectoryGame[],
   getSealCode: vi.fn(),
@@ -39,10 +39,11 @@ vi.mock("./use-payer", () => ({
   usePayer: () => ({ payer: state.payer, passkey: false, failed: false, retry: vi.fn() }),
 }));
 
-vi.mock("./use-lords-balance", () => ({
-  useLordsBalance: (owner: string | null) => ({
-    owner,
-    lords: owner !== null ? state.lords : null,
+vi.mock("./ledger", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./ledger")>()),
+  environmentLedger: () => ({
+    lordsToken: async () => "0x124",
+    balanceOf: async () => state.lords ?? 0n,
   }),
 }));
 
@@ -52,6 +53,8 @@ import type { DirectoryGame } from "../herald";
 import { useRedeemSealCode } from "../play/seal-code";
 import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { readsSettled } from "@/testing/settles";
+
+const WEI = 10n ** 18n;
 
 const directoryGame = (fragments: number | null, ancient_seal: boolean): DirectoryGame =>
   ({
@@ -134,7 +137,7 @@ describe.each([
   it("hides all holdings and skips reading seal status while signed out", async () => {
     state.signedIn = false;
     state.payer = "0x123";
-    state.lords = 40;
+    state.lords = 40n * WEI;
     state.sealHeld = true;
     state.games = [directoryGame(1_500, true)];
     const { container: rootEl } = await mountFrame(width);
@@ -148,7 +151,7 @@ describe.each([
 
   it("shows only the LORDS pill when signed in with a wallet and no Fragments or Ancient Seal held", async () => {
     state.payer = "0x123";
-    state.lords = 40;
+    state.lords = 40n * WEI;
     state.sealHeld = false;
     const { container: rootEl } = await mountFrame(width);
     const bar = topBand(rootEl);
@@ -156,6 +159,14 @@ describe.each([
     expect(bar.querySelector("[data-lords-balance]")?.getAttribute("aria-label")).toBe("40 LORDS");
     expect(bar.querySelector("[data-fragments-balance]")).toBeNull();
     expect(rootEl.querySelector("[data-seal-holder]")).toBeNull();
+  });
+
+  it("shows a LORDS balance under 1 as held, truncated, never as 0", async () => {
+    state.payer = "0x123";
+    state.lords = (WEI * 9n) / 10n;
+    const { container: rootEl } = await mountFrame(width);
+    await vi.waitFor(() => expect(topBand(rootEl).querySelector("[data-lords-balance]")?.textContent).toBe("0.9"));
+    expect(topBand(rootEl).querySelector("[data-lords-balance]")?.getAttribute("aria-label")).toBe("0.9 LORDS");
   });
 
   it("marks the player's portrait with the Ancient Seal from a redeemed code, even without a linked wallet", async () => {
@@ -175,7 +186,7 @@ describe.each([
 
   it("shows LORDS, Fragments, and exactly one Ancient Seal when both a redeemed code and an on-chain seal are held", async () => {
     state.payer = "0x123";
-    state.lords = 2500;
+    state.lords = 2_500n * WEI;
     state.sealHeld = true;
     state.games = [directoryGame(1_500, true)];
     const { container: rootEl } = await mountFrame(width);

@@ -20,6 +20,7 @@ import { TickNumber } from "@/ui/motion/tick-number";
 import { aspectName, FRAGMENTS, formatShort, LORDS, rankName, type AspectId, UNKNOWN } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
+import { lordsShortTextOf } from "@/shell/value/ledger";
 import type { LordsReading } from "@/shell/value/use-lords-balance";
 
 import { BaneFigure } from "../day/bane-mark";
@@ -313,8 +314,8 @@ const lockedLine = ({ name, refusal }: RealmRankUp) =>
   refusal ? `${UPGRADE} · ${name}: ${refusal}` : `${UPGRADE} · ${name}`;
 
 const lordsValue = (lords: LordsReading | null) =>
-  typeof lords === "number" ? (
-    formatShort(lords)
+  typeof lords === "bigint" ? (
+    lordsShortTextOf(lords)
   ) : lords === "reading" ? (
     <span className="ui-spinner" aria-hidden="true" />
   ) : (
@@ -324,6 +325,6 @@ const lordsValue = (lords: LordsReading | null) =>
 const lordsLine = (lords: LordsReading | null) =>
   lords === null
     ? LORDS
-    : typeof lords === "number"
-      ? `${LORDS} ${formatShort(lords)}`
+    : typeof lords === "bigint"
+      ? `${LORDS} ${lordsShortTextOf(lords)}`
       : `${LORDS}: ${lords === "failed" ? REALM_CARD_WORDS.lordsUnread : REALM_CARD_WORDS.lordsReading}`;

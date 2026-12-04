@@ -113,7 +113,7 @@ it("renders the Aspect medallion tinted in the Aspect color, and the rank and Or
           orderId={12}
           stores={STORES}
           fragments={0}
-          lords={0}
+          lords={0n}
           onHome={onHome}
         />
       </>,
@@ -144,7 +144,7 @@ it("shows every stock with its rate, Fragments opening the shop, and the next ra
         orderId={12}
         stores={STORE_KINDS.map((kind) => store(kind, 0, 6_000))}
         fragments={250}
-        lords={320}
+        lords={320n * 10n ** 18n}
         onShop={onShop}
       />,
     ),
@@ -234,7 +234,7 @@ it("says Upgrading on the button while the rank-up is sent, and takes no second 
 });
 
 it("shows the LORDS being read, then their amount, or says the read had no answer", () => {
-  const lordsLabel = (lords: "reading" | "failed" | number) => {
+  const lordsLabel = (lords: "reading" | "failed" | bigint) => {
     act(() =>
       root.render(<RealmCard name="Duskbite" kind="realm" level={1} stores={STORES} fragments={null} lords={lords} />),
     );
@@ -244,6 +244,7 @@ it("shows the LORDS being read, then their amount, or says the read had no answe
   expect(lordsLabel("reading")).toEqual(["LORDS", "LORDS: loading wallet…"]);
   expect(host.querySelector('[data-store="lords"] .ui-spinner')).not.toBeNull();
   expect(lordsLabel("failed")).toEqual(["—Failed", "LORDS: could not load wallet"]);
-  expect(lordsLabel(1_000)).toEqual(["1KLORDS", "LORDS 1K"]);
+  expect(lordsLabel(1_000n * 10n ** 18n)).toEqual(["1KLORDS", "LORDS 1K"]);
+  expect(lordsLabel((10n ** 18n * 9n) / 10n)).toEqual(["0.9LORDS", "LORDS 0.9"]);
   expect(host.querySelector('[data-store="lords"] .ui-spinner')).toBeNull();
 });

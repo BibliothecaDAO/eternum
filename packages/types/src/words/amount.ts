@@ -80,6 +80,22 @@ export const formatTokenBalance = (exact: string): string => {
   return units === 0n && /[1-9]/.test(fraction) ? TOKEN_DUST : groupedWhole.format(units);
 };
 
+const SHORT_TOKEN_SCALES = [
+  { at: 10n ** 12n, suffix: "T" },
+  { at: 10n ** 9n, suffix: "B" },
+  { at: 10n ** 6n, suffix: "M" },
+  { at: 10n ** 3n, suffix: "K" },
+] as const;
+
+export const formatTokenShort = (exact: string): string => {
+  const units = BigInt(exact.split(".")[0] || "0");
+  const scale = SHORT_TOKEN_SCALES.find(({ at }) => units >= at);
+  if (!scale) return formatTokenBalance(exact);
+  const tenths = (units * 10n) / scale.at;
+  const fraction = tenths % 10n;
+  return `${groupedWhole.format(tenths / 10n)}${fraction ? `.${fraction}` : ""}${scale.suffix}`;
+};
+
 /**
  * A chip's before and after ("1.2K → 1K"), each short, unless the two would read alike while they differ: a 10 LORDS
  * price from 1,240 is "1,240 → 1,230", never "1.2K → 1.2K", a change that reads as none.

@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-const ledger = vi.hoisted(() => ({ fail: false, missing: false, hang: false }));
+const ledger = vi.hoisted(() => ({ fail: false, missing: false, hang: false, held: 9n * 10n ** 17n }));
 
 vi.mock("./ledger", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./ledger")>()),
@@ -16,7 +16,7 @@ vi.mock("./ledger", async (importOriginal) => ({
             if (ledger.hang) return new Promise<string>(() => undefined);
             return "0x124";
           },
-          balanceOf: async () => 1_000n * 10n ** 18n,
+          balanceOf: async () => ledger.held,
         },
 }));
 
@@ -55,7 +55,7 @@ afterEach(() => {
 
 it("returns null when there is no owner instead of spinning forever, and reads the amount once an owner answers", async () => {
   expect(await read(null)).toBe("null");
-  expect(await read("0x7")).toBe("1000");
+  expect(await read("0x7")).toBe(String(ledger.held));
 });
 
 it("says the read failed, and logs it, when the ledger does not answer", async () => {
