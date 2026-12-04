@@ -2257,6 +2257,7 @@ export const WALLET_WORDS = {
   sendMax: "Max",
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
   networkFee: (about: string, most: string) => `Network fee about ${about} LORDS, at most ${most}`,
+  feeSponsored: "No network fee: Realms pays it",
   pricing: "Estimating fee…",
   feeRose: "The network fee went up. Check it and confirm again.",
   /** What a send asks for and its fee's max are more than the wallet holds. */

@@ -240,6 +240,27 @@ it("shows the Realms wallet's fee in LORDS before its passkey confirms, and open
   }
 });
 
+it("says a sponsored send's network fee is paid by Realms before its passkey confirms", async () => {
+  const send = await import("@/ui/modules/identity/wallet-send");
+  vi.spyOn(send, "prepareDefaultWalletSend").mockResolvedValue({
+    execution: { primaryType: "OutsideExecution", id: "sponsored" } as never,
+    fee: null,
+  });
+  const sendFromDefault = vi.spyOn(send, "sendFromDefaultWallet").mockResolvedValue({ kind: "landed" });
+  const { signOut } = await withRealmsWallet();
+  try {
+    const { container, landed } = await openSend();
+    await settled(() => expect(buttonsOf(container)).toEqual([WALLET_WORDS.confirmPasskey]));
+    expect(container.textContent).toContain(WALLET_WORDS.feeSponsored);
+    await press(container, WALLET_WORDS.confirmPasskey);
+    await settled(() => expect(landed).toHaveBeenCalledOnce());
+    expect(sendFromDefault).toHaveBeenCalledOnce();
+  } finally {
+    signOut();
+    vi.restoreAllMocks();
+  }
+});
+
 it("signs nothing whose fee rose past the one shown: a stale send is priced again and its new fee shown first", async () => {
   const send = await import("@/ui/modules/identity/wallet-send");
   const shown = preparedPaying(9n * LORDS, "shown");

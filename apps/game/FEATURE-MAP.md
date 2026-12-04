@@ -331,12 +331,13 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
   minutes is asked for the emailed code first. **I have a wallet** links one as before
   (`shell/profile/payout-wallet-panel.tsx`).
-- **Realms wallet** (You → **Wallet**): its LORDS and **Send** (address and amount; the network fee is priced as the
-  form opens and shown, **Max** is the balance less the most the fee may take, and a balance short of the fee says how
-  much it needs; **Review**, the send's own fee shown again, then **Confirm with your passkey**). The wallet pays its
-  fee in LORDS through AVNU's gasless mode; only a recovery step is sponsored. It stays listed with Send when another
-  wallet is linked. Every paid action whose wallet is the Realms wallet shows its fee and confirms with the passkey
-  instead of opening a wallet (`shell/value/wallet-actions.tsx`, `WalletSign`).
+- **Realms wallet** (You → **Wallet**): its holdings and **Send** (token, address and amount, **Max** the whole balance;
+  the wallet's own address is refused in words; **Review**, one line saying Realms pays the network fee, then **Confirm
+  with your passkey**). A Send (one token transfer) and a Convert are sponsored, a few a day per account, as a recovery
+  step is (`apps/realms/server/default-wallet-plugin.ts`, `sponsoredStepOf`). Every other paid action whose wallet is
+  the Realms wallet pays its own fee in LORDS through AVNU's gasless mode: the fee is priced as it opens and shown
+  before **Confirm with your passkey**, and a balance short of it says how much to leave. It stays listed with Send when
+  another wallet is linked (`shell/value/wallet-actions.tsx`, `WalletSign`).
 - **Recovery** (You → **Wallet**, under the Realms wallet): **Lost your passkey?** → **Make a new passkey** (refused on
   a device that still holds the wallet's passkey) → the emailed code; the escape starts on chain and the account's email
   is told. The wallet then shows **Recovery in progress** with the day the new passkey takes over, and **Not you? Cancel

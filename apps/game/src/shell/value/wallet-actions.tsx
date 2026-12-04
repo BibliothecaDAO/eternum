@@ -311,7 +311,7 @@ const PasskeySend = ({
   return (
     <div className="flex w-full flex-col gap-2.5">
       {state.kind === "failed" && <span className="text-app-label text-app-bad">{state.line}</span>}
-      {priced.kind === "priced" && priced.fee && <FeeLine fee={priced.fee} />}
+      {priced.kind === "priced" && <FeeLine fee={priced.fee} />}
       <AppButton
         kind="primary"
         icon="lock"
@@ -359,9 +359,11 @@ const feeRose = (shown: WalletFee | null, built: WalletFee | null) =>
   built !== null && (shown === null || built.max > shown.max);
 
 /** The network fee the default wallet pays itself: about its estimate, never more than its max. */
-const FeeLine = ({ fee }: { fee: WalletFee }) => (
-  <span className="text-app-label text-app-muted">
-    {WALLET_WORDS.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))}
+const FeeLine = ({ fee }: { fee: WalletFee | null }) => (
+  <span className="text-app-label text-app-muted" data-network-fee={fee ? "paid" : "sponsored"}>
+    {fee
+      ? WALLET_WORDS.networkFee(lordsCentsTextOf(fee.estimated, "up"), lordsCentsTextOf(fee.max, "up"))
+      : WALLET_WORDS.feeSponsored}
   </span>
 );
 
