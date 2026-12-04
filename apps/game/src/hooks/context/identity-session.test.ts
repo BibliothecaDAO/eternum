@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const client = vi.hoisted(() => ({ getSession: vi.fn(), signOut: vi.fn() }));
+const created = vi.hoisted(() => ({ options: null as { firstTouch?: () => string } | null }));
 vi.mock("@realms-world/identity", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@realms-world/identity")>()),
-  createIdentityClient: () => client,
+  createIdentityClient: (options: { firstTouch?: () => string }) => {
+    created.options = options;
+    return client;
+  },
 }));
 vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/runtime/distribution-channel")>()),
@@ -24,10 +28,8 @@ it("starts loading with no session so pages render neutral placeholders until ge
   });
 });
 
-it("carries the browser's first touch on its session read", async () => {
-  client.getSession.mockResolvedValueOnce(null);
-  await useIdentitySessionStore.getState().refresh();
-  expect(client.getSession).toHaveBeenCalledWith("channel=web&at=1");
+it("hands the identity client the browser's first touch, so every session read carries it", () => {
+  expect(created.options?.firstTouch?.()).toBe("channel=web&at=1");
 });
 
 it("sign-out clears the signer even without a mounted gameplay sync", async () => {

@@ -78,16 +78,23 @@ describe("identity client", () => {
     await expect(client.getSession()).resolves.toBeNull();
   });
 
-  it("carries the browser's first touch on the session read, and only when it has one", async () => {
-    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 401 }));
-    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+  it("carries the browser's first touch on every session read, the one a code sign-in makes among them", async () => {
     const touch = encodeFirstTouch({ referrerHost: "t.co", tags: { utm_source: "x" }, channel: "web", at: 1 });
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 401 }));
+    const touched = createIdentityClient({ apiUrl: "https://realms.test/api", fetch, firstTouch: () => touch });
+    const plain = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
 
-    await client.getSession(touch);
-    await client.getSession();
+    fetch.mockResolvedValueOnce(Response.json({ status: true }));
+    await touched.signInWithCode("player@realms.test", "123456").catch(() => undefined);
+    await touched.getSession();
+    await plain.getSession();
 
-    const sent = fetch.mock.calls.map(([, init]) => new Headers(init?.headers).get(FIRST_TOUCH_HEADER));
-    expect(sent).toEqual([touch, null]);
+    const sessionReads = fetch.mock.calls.filter(([url]) => String(url).endsWith("/auth/get-session"));
+    expect(sessionReads.map(([, init]) => new Headers(init?.headers).get(FIRST_TOUCH_HEADER))).toEqual([
+      touch,
+      touch,
+      null,
+    ]);
   });
 });
 
