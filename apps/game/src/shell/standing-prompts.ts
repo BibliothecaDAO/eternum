@@ -36,6 +36,8 @@ export const useStandingPrompt = (prompt: StandingPrompt, due: boolean): { open:
     useStanding.setState({ prompt });
     void seeLine(prompt);
   }, [due, prompt, unanswered, standing]);
-  useEffect(() => () => release(prompt), [prompt]);
+  useEffect(() => {
+    return () => release(prompt);
+  }, [prompt]);
   return { open: standing === prompt && due, close: () => release(prompt) };
 };

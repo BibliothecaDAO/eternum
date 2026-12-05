@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
@@ -202,9 +204,10 @@ const ASPECT_STEP = `JSON.stringify((() => {
   };
 })())`;
 
-const GAME_OPENS = JSON.parse(
-  `[${readFileSync(new URL("../../../../packages/identity/src/client.ts", import.meta.url), "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`,
-);
+const IDENTITY_CLIENT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/identity/src/client.ts");
+
+const gameOpens = () =>
+  JSON.parse(`[${readFileSync(IDENTITY_CLIENT, "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
 const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
 const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
@@ -217,7 +220,7 @@ export const invitePopupStep = {
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
     if (played.opens.length === 0) return failed("this open of the game was not counted", played);
-    const last = played.opens.length === GAME_OPENS.length;
+    const last = played.opens.length === gameOpens().length;
     if (!last && played.shown) return failed("the invite popup opened before the last counted open", played);
     if (last && !played.shown) return failed("the last counted open showed no invite popup", played);
     if (played.shown && played.after !== "/referrals") return failed("Invite friends did not open Referrals", played);
@@ -231,7 +234,7 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
   if (!counted) return { failed: "the account's opening progress was never read" };
   const shown = await until(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
-    counted.opens.length === GAME_OPENS.length ? POPUP_WAIT_MS : POLL_MS * 4,
+    counted.opens.length === gameOpens().length ? POPUP_WAIT_MS : POLL_MS * 4,
   );
   extraScreenshot(shown ? "popup" : "map");
   const opening = readAccountOpening(browser);
@@ -248,7 +251,7 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
 const readAccountOpening = (browser) =>
   parsed(
     browser.read(`JSON.stringify((() => {
-      const opens = ${JSON.stringify(GAME_OPENS)};
+      const opens = ${JSON.stringify(gameOpens())};
       const kept = Object.keys(localStorage)
         .filter((key) => key.startsWith("eternum:opening:") && !key.startsWith("eternum:opening:guest:"))
         .map((key) => JSON.parse(localStorage.getItem(key)));
