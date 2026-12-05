@@ -290,6 +290,8 @@ export const SURFACES = [
   // Twelve-digit sides whose short figures would read alike: exact, set smaller to fit, on the attack card.
   { name: "frontier-site-alike", path: "/lab/kit/hud/site-alike", mark: "frontier", ...FIGHT_FITS },
   { name: "frontier-day-done", path: "/lab/kit/hud/day-done-full", mark: "frontier", sizes: CARDS },
+  { name: "frontier-alerts-popup", path: "/lab/kit/hud/alerts-popup", mark: "frontier", sizes: CARDS },
+  { name: "frontier-invite-popup", path: "/lab/kit/hud/invite-popup", mark: "frontier", sizes: CARDS },
 ];
 
 /**

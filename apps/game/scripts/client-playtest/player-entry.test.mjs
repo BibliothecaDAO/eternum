@@ -1,9 +1,9 @@
 import { JSDOM } from "jsdom";
+import { STANDING_PROMPTS } from "@realms-world/identity";
 import { describe, expect, it, vi } from "vitest";
 
-import { ALERTS_POPUP } from "../../src/ui/design-system/kit/words";
 import {
-  ALERTS_PROMPT,
+  STANDING_POPUP,
   answerStandingPrompts,
   continuePastTheDaySummary,
   continueWithoutWallet,
@@ -173,7 +173,7 @@ describe("a turned day's summary over the map", () => {
     const browser = { read: (expression) => dom.window.eval(expression), run, press: vi.fn(), click: vi.fn() };
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      alerts: false,
+      standing: false,
       day: true,
     });
     expect(run).toHaveBeenCalledOnce();
@@ -202,22 +202,23 @@ describe("a turned day's summary over the map", () => {
   });
 });
 
-describe("the alerts popup over a clear map", () => {
-  const popup = `<section role="dialog" aria-label="${ALERTS_POPUP.title}"><button>Not now</button></section>`;
+describe("a standing popup over a clear map", () => {
+  const popup = (prompt) =>
+    `<section role="dialog" aria-label="A popup" data-standing-popup="${prompt}"><button>Not now</button></section>`;
   const pageWith = (html) => {
     const dom = page(html);
     const press = vi.fn((key) => {
       expect(key).toBe("Escape");
-      dom.window.document.querySelector(ALERTS_PROMPT)?.remove();
+      dom.window.document.querySelector(STANDING_POPUP)?.remove();
     });
     return { dom, browser: { read: (expression) => dom.window.eval(expression), run: vi.fn(), press } };
   };
 
-  it("is declined with Escape and reported as shown", async () => {
-    const { dom, browser } = pageWith(popup);
+  it.each(STANDING_PROMPTS)("%s is declined with Escape and reported by its name", async (prompt) => {
+    const { dom, browser } = pageWith(popup(prompt));
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      alerts: true,
+      standing: prompt,
       day: false,
     });
     expect(browser.press).toHaveBeenCalledOnce();
@@ -228,7 +229,7 @@ describe("the alerts popup over a clear map", () => {
     const { dom, browser } = pageWith('<section role="dialog" aria-label="Army 1"></section>');
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      alerts: false,
+      standing: false,
       day: false,
     });
     expect(browser.press).not.toHaveBeenCalled();
