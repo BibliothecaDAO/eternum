@@ -1343,7 +1343,7 @@ describe("identity Worker", () => {
     expect((await ask({ ...request, action: "REVOKE", account: playerAccount }, OPERATOR_TOKEN)).status).toBe(403);
   });
 
-  it("names an account only through our guardian's approval, never through the Realms id it claims", async () => {
+  it("names an account and gives its Realms id only through our guardian's approval, never through the Realms id it claims", async () => {
     const browser = createBrowser();
     await signInWithCode(browser, "galen@realms.test");
     expect((await browser.request("/api/auth/update-user", { body: { name: "Ser Galen" } })).status).toBe(200);
@@ -1355,7 +1355,14 @@ describe("identity Worker", () => {
     const impostor = realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, ec.starkCurve.getStarkKey("0x5eed"));
     const stranger = createBrowser();
     const response = await stranger.request(`/api/profiles?accounts=${approved.account},${impostor}`);
-    expect(await response.json()).toEqual({ profiles: { [approved.account]: { name: "Ser Galen", portrait: null } } });
+    expect(await response.json()).toEqual({
+      profiles: { [approved.account]: { name: "Ser Galen", portrait: null, realmsId } },
+    });
+    expect(await (await stranger.request(`/api/profiles/${realmsId}`)).json()).toEqual({
+      name: "Ser Galen",
+      portrait: null,
+      realmsId,
+    });
 
     const tooMany = Array.from({ length: 201 }, (_, index) => `0x${(index + 1).toString(16)}`).join(",");
     expect((await stranger.request(`/api/profiles?accounts=${tooMany}`)).status).toBe(400);

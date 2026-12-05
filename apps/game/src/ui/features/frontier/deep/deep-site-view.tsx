@@ -84,7 +84,7 @@ export type DeepSide = "own" | "ally" | "rival" | "held";
 
 export interface DeepGarrisonSlot {
   slot: number;
-  owner: string;
+  ownerName: string;
   aspectId: AspectId;
   side: DeepSide;
   troops: Pick<Troops, "category" | "tier">;
@@ -102,7 +102,7 @@ export type DeepGuard =
   | { kind: "open" }
   | {
       kind: "taken";
-      owner: string;
+      ownerName: string;
       aspectId: AspectId;
       side: DeepSide;
       slots: readonly DeepGarrisonSlot[];
@@ -271,7 +271,7 @@ const DeepTitle = ({ site, name, guard }: { site: DeepSiteProps["site"]; name: s
           <span>
             ·{" "}
             <HudAspectName as="strong" aspect={guard.aspectId}>
-              {guard.owner}
+              {guard.ownerName}
             </HudAspectName>{" "}
             · {aspectName(guard.aspectId)}
           </span>
@@ -509,12 +509,12 @@ const GuardTile = ({
   onReinforce: (() => void) | undefined;
   onWithdraw: (() => void) | undefined;
 }) => {
-  const owner = slot.side === "own" ? YOU : slot.owner;
+  const ownerName = slot.side === "own" ? YOU : slot.ownerName;
   const cadence = rates ? cadenceOf(rates) : "";
   const drain = rates ? DEEP_WORDS.slotDrain(slot.drain, cadence) : undefined;
   const gloryRate = rates && rates.glory > 0 && slot.share > 0 ? Math.round(rates.glory * slot.share) / 100 : undefined;
   const art = troopMeaning(slot.troops);
-  const troopName = frontierTroopName(slot.troops.category) ?? owner;
+  const troopName = frontierTroopName(slot.troops.category) ?? ownerName;
   const role = slot.side === "own" ? "ownGuard" : slot.side === "ally" ? "allyGuard" : "enemyGuard";
   const actions =
     onReinforce || onWithdraw
@@ -555,7 +555,7 @@ const GuardTile = ({
       className="deep-tile-trigger"
       subject={{
         role,
-        name: slot.side === "own" ? troopName : owner,
+        name: slot.side === "own" ? troopName : ownerName,
         art,
         category: slot.troops.category,
         strength: slot.count,
@@ -584,7 +584,7 @@ const GuardTile = ({
         </span>
         <b className="deep-tile__count">{formatExact(slot.count)}</b>
         <HudAspectName aspect={slot.aspectId} className="deep-tile__owner">
-          {owner}
+          {ownerName}
         </HudAspectName>
         {drain && <span className="deep-tile__drain">{drain}</span>}
         {onReinforce && <span className="deep-tile__action">{DEEP_WORDS.reinforceShort}</span>}
@@ -650,7 +650,7 @@ const FightPreview = ({
   const result = fight.result && !("refused" in fight.result) ? fight.result : undefined;
   const front = guard.kind === "taken" ? inFightOrder(guard.slots)[0] : undefined;
   const attackerArt = troopMeaning(fight.attackerTroops);
-  const defenderLabel = guard.kind === "beast" ? DEEP_BEASTS[site].name : (front?.owner ?? siteName(site));
+  const defenderLabel = guard.kind === "beast" ? DEEP_BEASTS[site].name : (front?.ownerName ?? siteName(site));
   const defenderArt =
     guard.kind === "beast" ? beastMeaning(beastModel(DEEP_BEASTS[site])) : troopMeaning(fight.defenderTroops);
   const defenderCategory = guard.kind === "beast" ? guard.category : fight.defenderTroops.category;
@@ -910,7 +910,7 @@ const frontName = (site: DeepSiteProps["site"], guard: DeepGuard) =>
   guard.kind === "beast"
     ? DEEP_BEASTS[site].name
     : guard.kind === "taken"
-      ? inFightOrder(guard.slots)[0]?.owner
+      ? inFightOrder(guard.slots)[0]?.ownerName
       : undefined;
 
 const OrderFoot = ({

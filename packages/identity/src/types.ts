@@ -19,6 +19,7 @@ export interface IdentityUser {
 export interface IdentityProfile {
   name: string | null;
   portrait: string | null;
+  realmsId?: string;
 }
 
 export interface IdentitySessionRecord {

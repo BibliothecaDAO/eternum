@@ -144,7 +144,7 @@ export const PlayerCard = ({
               )}
             </div>
             <div className="profile-hero__info">
-              <h2 className="profile-hero__name max-w-full">
+              <h2 data-player-name className="profile-hero__name max-w-full">
                 <PlayerName account={account} aspect={aspect} profile={profile.known ? profile : undefined} />
               </h2>
               {order ? (

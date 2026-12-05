@@ -21,6 +21,7 @@ const ADDRESSES_PER_STATEMENT = 100;
 
 interface NamedAccountRow {
   address: string;
+  realmsId: string;
   id: string;
   name: string;
   image: string | null;
@@ -52,21 +53,25 @@ const approvedProfiles = async (db: D1Database, addresses: string[]): Promise<Ma
     chunks.map((chunk) =>
       db
         .prepare(
-          `SELECT a."address", u."id", u."name", u."image" FROM "realms_accounts" a
+          `SELECT a."address", a."realmsId", u."id", u."name", u."image" FROM "realms_accounts" a
            JOIN "user" u ON u."realmsId" = a."realmsId"
            WHERE a."address" IN (${chunk.map(() => "?").join(", ")})`,
         )
         .bind(...chunk),
     ),
   );
-  return new Map(results.flatMap(({ results: rows }) => rows.map((row) => [row.address, profileOfIdentityUser(row)])));
+  return new Map(
+    results.flatMap(({ results: rows }) =>
+      rows.map((row) => [row.address, { ...profileOfIdentityUser(row), realmsId: row.realmsId }]),
+    ),
+  );
 };
 
 /** Verified L2 wallet links use the same public profile source as gameplay accounts, never the rating cache. */
 export async function profilesOfRatingOwners(db: D1Database, owners: string[]) {
   const chunks = addressChunks([...new Set(owners.map(canonical))]);
   if (!chunks.length) return new Map<string, IdentityProfile & { realmsId: string }>();
-  const results = await db.batch<NamedAccountRow & { realmsId: string }>(
+  const results = await db.batch<NamedAccountRow>(
     chunks.map((chunk) =>
       db
         .prepare(

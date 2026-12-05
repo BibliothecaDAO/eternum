@@ -69,7 +69,7 @@ const Where = () => {
 };
 
 /** A list opens Results with where its Back leads; Play and a match's end open it bare. */
-const FROM_LIST = { pathname: "/results/0x52-3", state: openedFrom({ pathname: "/p/0xa1", search: "" }) };
+const FROM_LIST = { pathname: "/results/0x52-3", state: openedFrom({ pathname: "/p/qc7af5", search: "" }) };
 
 const open = async (entry: string | typeof FROM_LIST = FROM_LIST) => {
   const container = document.createElement("div");

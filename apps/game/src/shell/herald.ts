@@ -115,6 +115,11 @@ export const useRealmsAccountOf = (): ((realmsId: string) => string | null) => {
   return useCallback((realmsId: string) => realmsPlayerOf(realmsId, guardian), [guardian]);
 };
 
+export const useRealmsAccount = (realmsId: string) => {
+  const guardian = useQuery(GUARDIAN_QUERY);
+  return { ...guardian, data: realmsPlayerOf(realmsId, guardian.data) };
+};
+
 export const useRealmsPlayer = () => {
   const identity = useIdentitySession();
   const loadingIdentity = identity.status === "loading";

@@ -436,7 +436,7 @@ function guardView(
     const aspect = homeAspect(store, game_id, garrison.home);
     return {
       slot: garrison.slot,
-      owner: nameOf(homeOwner),
+      ownerName: nameOf(homeOwner),
       aspectId: catalogAspectId(aspect),
       side: sideFor(homeOwner, aspect, viewer),
       troops: { category: garrison.troops.category, tier: garrison.troops.tier },
@@ -469,7 +469,7 @@ function guardView(
     (side === "own" || side === "ally" ? viewerHomeInAspect(store, game_id, viewer.address, site.aspect) : undefined);
   return {
     kind: "taken",
-    owner: nameOf(owner),
+    ownerName: nameOf(owner),
     aspectId: catalogAspectId(site.aspect),
     side,
     slots,

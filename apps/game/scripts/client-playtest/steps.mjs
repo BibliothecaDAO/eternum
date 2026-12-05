@@ -3211,6 +3211,53 @@ const SHARE_CARD_STEPS = [
   },
 ];
 
+const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
+const RIVAL_ROW = "button[data-board-row]:not([data-own])";
+const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
+const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
+  const row = document.querySelector(${JSON.stringify(RIVAL_ROW)});
+  if (!row || row.querySelector("[aria-busy]")) return null;
+  row.scrollIntoView({ block: "center" });
+  const box = row.getBoundingClientRect();
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), text: row.textContent };
+})())`;
+const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
+  const name = document.querySelector("[data-player-name]")?.textContent.trim();
+  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"]');
+  return open && name ? { path: location.pathname, name } : null;
+})())`;
+
+async function openARivalsPage({ browser, extraScreenshot }) {
+  const game = browser.read("JSON.stringify(location.href)");
+  browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
+  const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
+  if (row) browser.run(["batch", `mouse move ${row.x} ${row.y}`, "mouse down", "mouse up"]);
+  const page = row ? await readUntil(() => browser.read(PLAYER_PAGE_SHOWN), Boolean, PLAYABLE_WAIT_MS) : null;
+  const path = browser.read("JSON.stringify(location.pathname)");
+  const shot = extraScreenshot("player-page");
+  browser.run(["open", game]);
+  await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
+  return { row: row?.text ?? null, page, path, shot };
+}
+
+const PLAYER_PAGE_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "player-page",
+    play: openARivalsPage,
+    watchMs: 0,
+    verify: ({ played }) => {
+      if (!played.row) return failed("the Season board drew no rival's row", played);
+      if (!played.page) return failed("a rival's row opened no player's page", played);
+      if (!played.row.includes(played.page.name))
+        return failed(`the player's page names ${played.page.name}, not the player on the row`, played);
+      if (!PLAYER_KEY_PATH.test(played.path))
+        return failed(`the player's page address ${played.path} is not a base-36 key short of an address`, played);
+      return completed(played);
+    },
+  },
+];
+
 const hudParts = (layout) => Object.keys(layout?.parts ?? {});
 const opensAPartBeyond = (before) => (layout) => hudParts(layout).some((part) => !before.includes(part));
 const hudPartsAtRest = (browser) => readUntilStill(() => hudParts(browser.hudLayout()), SHEET_WAIT_MS);
@@ -7679,6 +7726,7 @@ export const STEP_SETS = {
   },
   "lab-hud-sheets": { game: labSpireGame("panels"), steps: HUD_SHEET_STEPS },
   "lab-share-cards": { game: labSpireGame("panels"), steps: SHARE_CARD_STEPS },
+  "lab-player-page": { game: labSpireGame("panels"), steps: PLAYER_PAGE_STEPS },
   "lab-race-expired": { game: labSpireGame("race-expired"), steps: raceBoardSteps("expired") },
   "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceBoardSteps("won") },
 

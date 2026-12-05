@@ -15,6 +15,7 @@ import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AppButton, AppPanel, AppSetting, AppSkeleton, AppSwitch, AppTabs } from "@/ui/design-system/kit/app-elements";
+import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { forgetDeviceKey } from "@bibliothecadao/eternum";
 
 import { setAppMusic, useAppMusic } from "../app-music";
@@ -22,7 +23,7 @@ import { CosmeticsWorkspace, RealmCosmeticsShortcut } from "../cosmetics/cosmeti
 import { COSMETICS_PATH } from "../cosmetics/cosmetics-route";
 import { useLayout } from "../frame/layout";
 import { PageFrame } from "../frame/page-frame";
-import { useRealmsPlayer } from "../herald";
+import { useRealmsAccount, useRealmsPlayer } from "../herald";
 import { NothingHere } from "../not-found";
 import { nextOf } from "../return-path";
 import { REFERRALS_PATH } from "../referrals/referrals-route";
@@ -33,6 +34,7 @@ import { DevicesCard } from "./devices-page";
 import { NotificationsCard } from "./notifications";
 import { PayoutWalletPanel } from "./payout-wallet-panel";
 import { BoughtPanel, CreditedPanel, GiftCodesPanel } from "./purchases-panel";
+import { realmsIdOfPlayerKey } from "./player-route";
 import { PlayerCard, ProfileView, RealmsShowcase, RecentGames, useOwnSeasonStanding } from "./profile-view";
 import { hubTabFromLocation, PROFILE_TAB_HASH, PURCHASES_ID, type ProfileHubTab } from "./settings-route";
 import { useCurrentSeasonReward } from "../value/season-reward-context";
@@ -211,9 +213,16 @@ const AccountHub = ({ account, tab }: { account: string; tab: ProfileHubTab }) =
 };
 
 export const PlayerPage = () => {
-  const { address = "" } = useParams();
-  const known = /^0x[0-9a-fA-F]{1,64}$/.test(address);
-  return <PageFrame>{known ? <ProfileView account={address} own={false} /> : <NothingHere />}</PageFrame>;
+  const { player = "" } = useParams();
+  const realmsId = realmsIdOfPlayerKey(player);
+  return <PageFrame>{realmsId === null ? <NothingHere /> : <PlayerProfile realmsId={realmsId} />}</PageFrame>;
+};
+
+const PlayerProfile = ({ realmsId }: { realmsId: string }) => {
+  const account = useRealmsAccount(realmsId);
+  if (account.isError)
+    return <ServiceFailure service="identity" error={account.error} retry={() => void account.refetch()} />;
+  return account.data ? <ProfileView account={account.data} own={false} /> : <AppSkeleton rows={4} />;
 };
 
 export const SignedInOnly = ({

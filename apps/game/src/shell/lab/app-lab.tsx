@@ -26,7 +26,8 @@ import {
 } from "@realms-world/identity";
 
 import { PageAddress } from "../frame/page-address";
-import type { DirectoryGame } from "../herald";
+import { type DirectoryGame, GUARDIAN_QUERY } from "../herald";
+import { appQueryClient } from "@/runtime/query-client";
 import { AccountDeletionPage, CreditsPage, PrivacyPage, TermsPage } from "../legal";
 import { SHELL_ROUTE_PATHS } from "../shell-routes";
 import { WhatsNewPage } from "../news/news";
@@ -314,6 +315,7 @@ function installLabFixtures(screen: LabScreen, field: number | null): () => void
   const previousWebSocket = window.WebSocket;
   const previousSession = useIdentitySessionStore.getState().session;
   answerAppReads(screen, field);
+  appQueryClient.setQueryData(GUARDIAN_QUERY.queryKey, LAB_GUARDIAN);
   answerLabChat({ history: () => LAB_GLOBAL_CHAT });
   const restoreIdentity = answerIdentity(screen);
   const restoreBalances = answerTokenBalances();
@@ -512,7 +514,7 @@ const profilesOf = (screen: LabScreen, accounts: readonly string[]) =>
     accounts.flatMap((account) => {
       const profile =
         BigInt(account) === BigInt(LAB_PLAYER)
-          ? { name: labPlayerName(screen), portrait: LAB_SESSION.user.image }
+          ? { name: labPlayerName(screen), portrait: LAB_SESSION.user.image, realmsId: LAB_SESSION.user.realmsId }
           : (LAB_PROFILES[account] ?? LAB_CHAT_PROFILES.get(BigInt(account)));
       return profile ? [[account, profile]] : [];
     }),

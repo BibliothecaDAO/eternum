@@ -591,11 +591,11 @@ const BoardRow = ({ entry, columns }: { entry: AppBoardEntry; columns: number })
       }
     : entry.onClick;
   return press ? (
-    <button type="button" className="app-board__row" data-own={own} onClick={press}>
+    <button type="button" className="app-board__row" data-board-row data-own={own} onClick={press}>
       {cells}
     </button>
   ) : (
-    <div className="app-board__row" data-own={own}>
+    <div className="app-board__row" data-board-row data-own={own}>
       {cells}
     </div>
   );

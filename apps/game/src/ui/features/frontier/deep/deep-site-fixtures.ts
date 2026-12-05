@@ -19,7 +19,7 @@ const LOSS_PER_TICK = deep.lossPerTick;
 
 const slot = (
   slot: number,
-  owner: string,
+  ownerName: string,
   aspectId: AspectId,
   side: DeepSide,
   category: Troops["category"],
@@ -33,7 +33,7 @@ const slot = (
     Number(deepLossForArmy(oathMask, BigInt(LOSS_PER_TICK) * RESOURCE_PRECISION_BIGINT, 0)) / RESOURCE_PRECISION;
   return {
     slot,
-    owner,
+    ownerName,
     aspectId,
     side,
     troops: { category, tier: "T1" },
@@ -148,7 +148,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
-      owner: "Kael",
+      ownerName: "Kael",
       aspectId: 2,
       side: "own",
       slots: ownAndAlly,
@@ -171,7 +171,7 @@ export const DEEP_SITE_CASES = {
     rates: altarRates,
     guard: {
       kind: "taken",
-      owner: "Vex",
+      ownerName: "Vex",
       aspectId: 1,
       side: "rival",
       slots: rivals,
@@ -187,7 +187,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
-      owner: "Kael",
+      ownerName: "Kael",
       aspectId: 2,
       side: "own",
       slots: [],
@@ -209,7 +209,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, glory: 0, labor: deep.minePerTick },
     guard: {
       kind: "taken",
-      owner: "Mira",
+      ownerName: "Mira",
       aspectId: 2,
       side: "ally",
       slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
@@ -226,7 +226,7 @@ export const DEEP_SITE_CASES = {
     rates: altarRates,
     guard: {
       kind: "taken",
-      owner: "Mira",
+      ownerName: "Mira",
       aspectId: 2,
       side: "ally",
       slots: [slot(0, "Mira", 2, "ally", "Archer", 4_000, 100)],
@@ -242,7 +242,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
-      owner: "Kael",
+      ownerName: "Kael",
       aspectId: 2,
       side: "ally",
       slots: [
@@ -264,7 +264,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, glory: 0, essence: deep.corePerTick },
     guard: {
       kind: "taken",
-      owner: "Vex",
+      ownerName: "Vex",
       aspectId: 1,
       side: "held",
       slots: rivals,
@@ -295,7 +295,7 @@ export const DEEP_SITE_CASES = {
     rates: altarRates,
     guard: {
       kind: "taken",
-      owner: "Vex",
+      ownerName: "Vex",
       aspectId: 1,
       side: "rival",
       slots: rivals,
@@ -341,7 +341,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
-      owner: "Kael",
+      ownerName: "Kael",
       aspectId: 2,
       side: "own",
       slots: [slot(0, "Kael", 2, "own", "Knight", LAST_GUARD_COUNT, 100)],
@@ -363,7 +363,7 @@ export const DEEP_SITE_CASES = {
     rates: { ...rates, height: deep.buildingPay.center },
     guard: {
       kind: "taken",
-      owner: "Kael",
+      ownerName: "Kael",
       aspectId: 2,
       side: "own",
       slots: [

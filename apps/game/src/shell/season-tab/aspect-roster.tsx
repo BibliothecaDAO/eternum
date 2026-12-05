@@ -1,5 +1,4 @@
 import { aspectName, aspects, type AspectId } from "@bibliothecadao/types";
-import { useLocation, useNavigate } from "react-router-dom";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { AppBoard, type AppBoardEntry, AppButton, AppEmpty, AppRank } from "@/ui/design-system/kit/app-elements";
@@ -8,7 +7,7 @@ import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { ASPECT_PAGE_WORDS, SEASON_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
-import { openedFrom } from "../frame/opened-from";
+import { usePlayerLink } from "../profile/player-route";
 import { type DirectoryGame, gameRefOf, ROSTER_TOP, useAllAspectRosters, useAspectRoster } from "../herald";
 import { Loading } from "../loading";
 import { type GloryRow, gloryRowOf, mergeAspectRosters } from "./glory-rows";
@@ -23,8 +22,7 @@ export const GlobalGloryRoster = ({
   rows: number;
 }) => {
   const queries = useAllAspectRosters(gameRefOf(season));
-  const navigate = useNavigate();
-  const here = useLocation();
+  const playerLink = usePlayerLink();
   const failed = queries.find((query) => query.isError);
   if (failed) {
     return (
@@ -64,7 +62,6 @@ export const GlobalGloryRoster = ({
       </section>
     );
   }
-  const open = (owner: string) => navigate(`/p/${owner}`, { state: openedFrom(here) });
   return (
     <section className="flex flex-col" data-global-roster>
       <div className="season-board__subhead">
@@ -78,7 +75,7 @@ export const GlobalGloryRoster = ({
             gloryBoardEntry(
               gloryRowOf(entry.rank, entry.member, entry.member.realm_id === ownRealmId, entry.aspect),
               entry.aspect,
-              () => open(entry.member.owner),
+              playerLink(entry.member.owner),
             ),
           )}
       />
@@ -100,8 +97,7 @@ export const AspectRoster = ({
   rows: number;
 }) => {
   const roster = useAspectRoster(gameRefOf(season), aspect);
-  const navigate = useNavigate();
-  const here = useLocation();
+  const playerLink = usePlayerLink();
   if (roster.isError) {
     return (
       <section className="p-4" data-aspect-roster={aspect}>
@@ -126,7 +122,6 @@ export const AspectRoster = ({
   const heading = ownAspect
     ? SEASON_WORDS.aspectRoster(roster.data.total)
     : SEASON_WORDS.aspectTopPlayers(aspectName(aspect), roster.data.total);
-  const open = (owner: string) => navigate(`/p/${owner}`, { state: openedFrom(here) });
   return (
     <section className="flex flex-col" data-aspect-roster={aspect}>
       <div className="season-board__subhead">
@@ -135,8 +130,10 @@ export const AspectRoster = ({
       <AppBoard
         rows={rows}
         entries={roster.data.members.map((member) =>
-          gloryBoardEntry(gloryRowOf(member.rank, member, member.realm_id === ownRealmId), aspect, () =>
-            open(member.owner),
+          gloryBoardEntry(
+            gloryRowOf(member.rank, member, member.realm_id === ownRealmId),
+            aspect,
+            playerLink(member.owner),
           ),
         )}
       />
