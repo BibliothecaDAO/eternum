@@ -260,6 +260,43 @@ fn a_second_command_in_the_same_tick_does_not_pay_the_garrison_twice() {
     }
 }
 
+#[test]
+fn two_allies_garrisoning_a_mine_share_its_labor_by_their_troops() {
+    let (d, game_id) = setup(98);
+    let target = site(d, game_id, crate::rules::DEEP_MINE);
+    let rules = crate::logic::deep_sites::rules();
+    let owner = deployed(d, game_id, 1, 1500);
+    let ally_player = player(d, 9801);
+    let ally = deployed(ally_player, game_id, 1, 500);
+    let homes = array![
+        ResourceKey { game_id, entity_id: army(d, owner).owner },
+        ResourceKey { game_id, entity_id: army(d, ally).owner },
+    ];
+    let held = array![seize(d, owner, target, 0), seize(ally_player, ally, target, 1)];
+    let mut before = array![];
+    for home in homes.span() {
+        stop_passive_labor(d, *home);
+        before.append(balance(d, *home, crate::resources::LABOR));
+    }
+    let interval = crate::tests::context(d.games, game_id).rules.unbox().tick_config.armies_tick_in_seconds;
+    let boundary = (FIXTURE_START / interval + 1) * interval;
+    applied(
+        d,
+        game_id,
+        Command::SetEntityName(crate::names::SetEntityName { entity_id: (*homes.at(0)).entity_id, name: 'share' }),
+        boundary,
+    );
+    let mut shares = array![];
+    for index in 0..2_u32 {
+        shares.append(crate::deep::DeepShare { home: (*homes.at(index)).entity_id, troops: garrisoned(d, *held.at(index)) });
+    }
+    let expected = crate::race::split_payment(rules.mine_per_tick, shares.span());
+    for index in 0..2_u32 {
+        assert_eq!(balance(d, *homes.at(index), crate::resources::LABOR) - *before.at(index), *expected.at(index));
+    }
+    assert!(*expected.at(1) > 0 && *expected.at(0) > *expected.at(1), "the larger garrison earns more");
+}
+
 fn waiting_oath(d: Deployment, key: ExplorerKey, offered: u8) -> crate::oaths::ChooseOath {
     let pick = Into::<u8, u16>::into(offered)
         - 1
