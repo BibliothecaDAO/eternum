@@ -206,8 +206,7 @@ const ASPECT_STEP = `JSON.stringify((() => {
 
 const IDENTITY_CLIENT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/identity/src/client.ts");
 
-const gameOpens = () =>
-  JSON.parse(`[${readFileSync(IDENTITY_CLIENT, "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
+const gameOpens = () => JSON.parse(`[${readFileSync(IDENTITY_CLIENT, "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
 const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
 const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
