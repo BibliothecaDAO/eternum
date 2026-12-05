@@ -736,9 +736,14 @@ describe("HeraldGameSyncTransport", () => {
     expect(warning).toHaveBeenCalledWith(expect.stringContaining("No hello within 10000ms"));
     staleMessage({ data: JSON.stringify(hello("stale", 0)) });
     expect(harness.sockets[1]!.sent).toEqual([]);
-    harness.sockets[1]!.receive(hello("current", 0));
+    const current = harness.sockets[1]!;
+    current.receive(hello("current", 0));
     const writer = await subscribed;
-    await vi.advanceTimersByTimeAsync(20_000);
+    snapshot("current", 0, "0x1", 1).forEach((message) => current.receive(message));
+    for (let seq = 1; seq <= 40; seq += 1) {
+      current.receive({ block: 12 + seq, epoch: "current", preconfirmed: false, seq, timestamp: seq, type: "head" });
+      await vi.advanceTimersByTimeAsync(500);
+    }
     expect(harness.sockets).toHaveLength(2);
     writer.cancel();
     warning.mockRestore();
