@@ -44,6 +44,8 @@ const army = (over: Partial<DockArmy> = {}): DockArmy =>
   ({ explorerId: 201, stamina: { current: 20, max: 150, perExplore: 20 }, ethereal: undefined, ...over }) as DockArmy;
 
 const DECAYING = nativeReleaseConstants.DECAYING_REFILLS_RELEASE;
+
+const homeOf = (store: NativeFactStore) => store.require("ExplorerTroops", { game_id: 1, explorer_id: 201n }).owner;
 const SHARES = nativeFragmentConstants.STAMINA_REFILL_PERCENTS;
 
 const slotRefills = (used: number, epoch = 0) => ({
