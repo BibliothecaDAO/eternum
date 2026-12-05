@@ -10,7 +10,7 @@ import {
   encodeFirstTouch,
   FIRST_TOUCH_HEADER,
   normalizeStarknetAddress,
-  walletLinkStatement,
+  payoutWalletStatement,
   type IdentityChainId,
 } from "@realms-world/identity";
 import { botRealmsId, deviceChangeHash, realmsAccountAddress } from "@realms-world/identity/account";
@@ -21,7 +21,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, 
 import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";
 import { createIdentityAuth } from "./auth";
-import { payersOfAccount } from "./linked-wallet";
 import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
 import { ACCOUNT_CLASS_HASH, type IdentityEnv } from "./env";
 import { PaymasterRefusedError, type Paymaster, type WalletFee } from "./paymaster";
@@ -364,7 +363,6 @@ const createBrowser = (parentDomainCookies: string[] = []) => {
         name: string;
         realmsId: string;
         address?: string | null;
-        starknetWallet?: string | null;
         suggestedName?: string | null;
       };
     } | null;
@@ -382,9 +380,10 @@ const firstTouchRow = (realmsId: string) =>
     .first<Record<string, string | null> & { at: string }>();
 
 /** Proves a wallet to the identity service, to link it or to recover the account it is linked to. */
-const signedProof = async (
+const proveWallet = async (
   browser: ReturnType<typeof createBrowser>,
   address: string,
+  path: "link",
   chainId: IdentityChainId = environmentL2(env.ENVIRONMENT).chain,
 ) => {
   const { nonce, realmsId } = (await (await browser.request("/api/auth/siws/nonce", { body: { address } })).json()) as {
@@ -397,33 +396,20 @@ const signedProof = async (
     domain: new URL(ORIGIN).host,
     nonce,
     uri: ORIGIN,
-    statement: walletLinkStatement(realmsId),
+    statement: payoutWalletStatement(realmsId),
   });
   const { r, s } = ec.starkCurve.sign(
     typedData.getMessageHash(message as unknown as TypedData, address),
     walletKeys.get(BigInt(address).toString(16))!,
   );
-  return { message: JSON.stringify(message), signature: [`0x${r.toString(16)}`, `0x${s.toString(16)}`], address };
-};
-
-const proveWallet = async (
-  browser: ReturnType<typeof createBrowser>,
-  address: string,
-  path: "link",
-  chainId: IdentityChainId = environmentL2(env.ENVIRONMENT).chain,
-) => {
-  const proof = await signedProof(browser, address, chainId);
-  return browser.request(`/api/auth/siws/${path}`, { body: { ...proof, otp: await walletCode(browser) } });
-};
-
-const proveWalletToPay = async (browser: ReturnType<typeof createBrowser>, address: string) =>
-  browser.request("/api/auth/siws/link", { body: await signedProof(browser, address) });
-
-const ageSignIn = async (browser: ReturnType<typeof createBrowser>) => {
-  const { user } = (await browser.session())!;
-  await env.DB.prepare(`UPDATE session SET "createdAt" = ? WHERE "userId" = ?`)
-    .bind(new Date(Date.now() - 11 * 60 * 1000).toISOString(), user.id)
-    .run();
+  return browser.request(`/api/auth/siws/${path}`, {
+    body: {
+      message: JSON.stringify(message),
+      signature: [`0x${r.toString(16)}`, `0x${s.toString(16)}`],
+      address,
+      otp: await walletCode(browser),
+    },
+  });
 };
 
 /** A fresh code for a wallet change; each helper models a new code-send window. */
@@ -1834,7 +1820,6 @@ describe("identity Worker", () => {
       200,
     );
     expect((await holder.session())?.user.address ?? null).toBeNull();
-    expect((await holder.session())?.user.starknetWallet ?? null).toBeNull();
     expect((await proveWallet(other, first, "link")).status).toBe(200);
 
     const second = createWallet();
@@ -1936,7 +1921,7 @@ describe("identity Worker", () => {
       domain: new URL(ORIGIN).host,
       nonce,
       uri: ORIGIN,
-      statement: walletLinkStatement("0xdead"),
+      statement: payoutWalletStatement("0xdead"),
     });
     const { r, s } = ec.starkCurve.sign(
       typedData.getMessageHash(message as unknown as TypedData, address),
@@ -1971,76 +1956,6 @@ describe("identity Worker", () => {
       200,
     );
     expect((await browser.session())!.user.address).toBeNull();
-  });
-
-  it("proves a wallet that pays without a code, and makes it the payout wallet of a fresh sign-in that has none", async () => {
-    const browser = createBrowser();
-    await signInWithCode(browser, "pay-first@realms.test");
-    const wallet = createWallet();
-    const proved = await proveWalletToPay(browser, wallet);
-    expect(await proved.json()).toEqual({ address: normalizeStarknetAddress(wallet) });
-    const { user } = (await browser.session())!;
-    expect(user.address).toBe(normalizeStarknetAddress(wallet));
-    expect(user.starknetWallet).toBe(normalizeStarknetAddress(wallet));
-    expect(await payersOfAccount(env.DB, user.realmsId)).toEqual([normalizeStarknetAddress(wallet)]);
-  });
-
-  it("keeps a wallet that pays on a stale sign-in for paying only, until the code links it for payouts", async () => {
-    const browser = createBrowser();
-    await signInWithCode(browser, "pay-stale@realms.test");
-    await ageSignIn(browser);
-    const wallet = normalizeStarknetAddress(createWallet());
-    expect(await (await proveWalletToPay(browser, wallet)).json()).toEqual({ address: wallet });
-    const paying = (await browser.session())!.user;
-    expect(paying.address).toBeNull();
-    expect(paying.starknetWallet).toBe(wallet);
-    expect(await payersOfAccount(env.DB, paying.realmsId)).toEqual([wallet]);
-
-    expect(await (await proveWallet(browser, wallet, "link")).json()).toEqual({ address: wallet });
-    expect((await browser.session())!.user.address).toBe(wallet);
-  });
-
-  it("makes the wallet that pays the payout wallet with the emailed code alone, at collect", async () => {
-    const browser = createBrowser();
-    await signInWithCode(browser, "pay-collect@realms.test");
-    const refused = await browser.request("/api/auth/siws/payout", { body: { otp: await walletCode(browser) } });
-    expect(refused.status).toBe(400);
-    expect(((await refused.json()) as { message: string }).message).toBe("NO_STARKNET_WALLET");
-    await ageSignIn(browser);
-    const wallet = normalizeStarknetAddress(createWallet());
-    expect((await proveWalletToPay(browser, wallet)).status).toBe(200);
-
-    expect((await browser.request("/api/auth/siws/payout", { body: { otp: "000000" } })).status).toBe(400);
-    expect((await browser.session())!.user.address).toBeNull();
-    const paid = await browser.request("/api/auth/siws/payout", { body: { otp: await walletCode(browser) } });
-    expect(await paid.json()).toEqual({ address: wallet });
-    expect((await browser.session())!.user.address).toBe(wallet);
-  });
-
-  it("never replaces a payout wallet with a wallet that pays without a code", async () => {
-    const browser = createBrowser();
-    await signInWithCode(browser, "pay-second@realms.test");
-    const payout = normalizeStarknetAddress(createWallet());
-    expect((await proveWallet(browser, payout, "link")).status).toBe(200);
-    const paying = normalizeStarknetAddress(createWallet());
-    expect(await (await proveWalletToPay(browser, paying)).json()).toEqual({ address: paying });
-    const { user } = (await browser.session())!;
-    expect(user.address).toBe(payout);
-    expect(user.starknetWallet).toBe(paying);
-    expect(await payersOfAccount(env.DB, user.realmsId)).toEqual([payout, paying]);
-  });
-
-  it("refuses a wallet another account pays with", async () => {
-    const first = createBrowser();
-    await signInWithCode(first, "pay-holder@realms.test");
-    await ageSignIn(first);
-    const wallet = createWallet();
-    expect((await proveWalletToPay(first, wallet)).status).toBe(200);
-    const second = createBrowser();
-    await signInWithCode(second, "pay-taker@realms.test");
-    const refused = await proveWalletToPay(second, wallet);
-    expect(refused.status).toBe(409);
-    expect((await second.session())!.user.starknetWallet).toBeNull();
   });
 
   it("keeps link history after replacement and unlink", async () => {
@@ -2093,14 +2008,11 @@ describe("identity Worker", () => {
           body: { address, message: JSON.stringify(proof[0]), signature: proof[1] },
         })
       ).status,
-    ).toBe(401);
-    await browser.request("/api/auth/update-user", {
-      body: { address: createWallet(), walletLinkedAt: 0, starknetWallet: createWallet() },
-    });
+    ).toBe(400);
+    await browser.request("/api/auth/update-user", { body: { address: createWallet(), walletLinkedAt: 0 } });
     const after = (await browser.session())!.user;
     expect(after.address).toBe(before.address);
     expect(after.walletLinkedAt).toBe(before.walletLinkedAt);
-    expect(after.starknetWallet).toBe(before.starknetWallet);
   });
 
   it("suggests a new player's display name from their Discord name, and nothing from their email", async () => {
@@ -2461,6 +2373,12 @@ describe("default wallet", () => {
   });
 
   /** Ages the browser's session past the minutes a sign-in vouches for a first wallet. */
+  const ageSignIn = async (browser: ReturnType<typeof createBrowser>) => {
+    const { user } = (await browser.session())!;
+    await env.DB.prepare(`UPDATE session SET "createdAt" = ? WHERE "userId" = ?`)
+      .bind(new Date(Date.now() - 11 * 60 * 1000).toISOString(), user.id)
+      .run();
+  };
   const passkeyBody = (passkey: ReturnType<typeof makePasskey>) => ({
     credentialId: passkey.credentialId,
     publicKey: passkey.publicKey,

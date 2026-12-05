@@ -1,4 +1,4 @@
-import { buildSiwsMessage, walletLinkStatement } from "@realms-world/identity";
+import { buildSiwsMessage, payoutWalletStatement } from "@realms-world/identity";
 import { ec, hash, typedData, RpcProvider, RpcError, type TypedData } from "starknet";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { verifyWalletOnL2 } from "./wallet-signature";
@@ -30,7 +30,7 @@ const fixture = (classHash = READY, guarded = false) => {
     domain: "play.realms.party",
     uri: "https://play.realms.party",
     nonce: "account-bound-nonce",
-    statement: walletLinkStatement("0x2"),
+    statement: payoutWalletStatement("0x2"),
   });
   const signature = ec.starkCurve.sign(typedData.getMessageHash(message as TypedData, address), secret);
   const guardianSignature = ec.starkCurve.sign(typedData.getMessageHash(message as TypedData, address), guardianSecret);

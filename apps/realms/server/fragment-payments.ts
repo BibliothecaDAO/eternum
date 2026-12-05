@@ -9,6 +9,7 @@ import {
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
+import { readDefaultWallet } from "./default-wallets";
 import {
   creditFragmentsOf,
   creditPackOf,
@@ -23,7 +24,7 @@ import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
 import { isPaymentPendingOnL2, readPaymentReceipt, readRecentTransfers, type RecentTransfer } from "./l2";
-import { payersOfAccount } from "./linked-wallet";
+import { readLinkedWallet } from "./linked-wallet";
 import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
@@ -108,7 +109,11 @@ export const fragmentPaymentWorldOf = (
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
     isTransactionSeen: (transactionHash) => isPaymentPendingOnL2(env, transactionHash),
     readRecentTransfers: (token) => readRecentTransfers(env, token),
-    payersOf: (realmsId) => payersOfAccount(env.DB, realmsId),
+    payersOf: async (realmsId) =>
+      [
+        (await readDefaultWallet(env.DB, realmsId))?.address,
+        (await readLinkedWallet(env.DB, realmsId))?.address,
+      ].filter((address): address is string => Boolean(address)),
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),

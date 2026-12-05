@@ -8,6 +8,7 @@ import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum
 import type { SealCall } from "@/hooks/store/use-actions-in-flight";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
+import { Icon } from "@/ui/design-system/icon";
 import {
   FragmentTile,
   OfferCard,
@@ -35,7 +36,8 @@ import {
   REPEATABLE_SHOP_PACKS,
   purchaseItems,
 } from "@/ui/features/frontier/value/shop-items";
-import { AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { AppButton, AppChip, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
+import { shortAddress } from "@/ui/design-system/kit/address";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
@@ -46,9 +48,10 @@ import { Loading } from "../loading";
 import { useGiftedSealCodes } from "../play/gifted-seal-codes";
 import { SealCodeCard } from "../play/seal-code-card";
 import { SignedInOnly } from "../profile/profile-pages";
+import { linkWalletHref } from "../profile/settings-route";
 import { nextOf } from "../return-path";
 import { SEASON_SPENDS_FRAGMENTS, questBonusOf } from "../season";
-import { usePayingWallets, type PayingWallets } from "../value/use-payer";
+import { usePayer } from "../value/use-payer";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
 import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
 import { APP_CONFIRM_SURFACE } from "./app-confirm-surface";
@@ -56,7 +59,7 @@ import { APP_GIFT_SURFACE } from "./app-gift-surface";
 import { GiftedSealCodesList } from "./gifted-seal-codes-list";
 import { GameSupplies } from "./game-supplies";
 import { useSealFragments, type SealFragments } from "./seal-fragments";
-import { ShopCheckoutDrawer, useShopCheckout } from "./shop-checkout-drawer";
+import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
   keyof typeof STORE_PRODUCTS,
@@ -94,7 +97,8 @@ const OpenFragmentsPage = () => (
 );
 
 const SignedInShopPage = ({ account, owner }: { account: string; owner: string }) => {
-  const { search } = useLocation();
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const directory = useDirectory();
   const explicitGame = namedShopGameOf(search);
   const games = directory.data?.games ?? [];
@@ -105,10 +109,14 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
       ? { error: directory.error, retry: () => void directory.refetch() }
       : null;
   const questBonusPercent = questBonusOf(useShopGameEntry(game))?.full ?? null;
-  const wallet = usePayingWallets();
+  const webCheckout = allowsWebCheckout();
+  const { payer, passkey, failed, retry } = usePayer();
+  const linkWalletTo = linkWalletHref(`${pathname}${search}`);
+  const wallet: CheckoutWalletState = { payer, failed, retry, linkWalletTo };
+  const aside = webCheckout ? <ShopHeaderAside payer={payer} onLinkWallet={() => navigate(linkWalletTo)} /> : undefined;
 
   return (
-    <PageFrame title={WORDS.shop}>
+    <PageFrame title={WORDS.shop} aside={aside}>
       {waitingDirectory ? (
         <Loading />
       ) : (
@@ -119,11 +127,31 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
           questBonusPercent={questBonusPercent}
           directoryFailure={directoryFailure}
           wallet={wallet}
+          passkey={passkey}
           next={nextOf(search)}
         />
       )}
     </PageFrame>
   );
+};
+
+const ShopHeaderAside = ({ payer, onLinkWallet }: { payer: string | null | undefined; onLinkWallet: () => void }) => {
+  if (payer) {
+    return (
+      <AppChip tone="good">
+        <Icon name="lords" size={14} />
+        {shortAddress(payer)}
+      </AppChip>
+    );
+  }
+  if (payer === null) {
+    return (
+      <AppButton kind="secondary" icon="lords" data-shop-link-wallet onClick={onLinkWallet}>
+        {FRAGMENTS_PAGE_WORDS.linkWallet}
+      </AppButton>
+    );
+  }
+  return null;
 };
 
 const ShopWorkspace = ({
@@ -133,6 +161,7 @@ const ShopWorkspace = ({
   questBonusPercent,
   directoryFailure,
   wallet,
+  passkey,
   next,
 }: {
   account: string;
@@ -140,7 +169,8 @@ const ShopWorkspace = ({
   game: ShopGameRef | null;
   questBonusPercent: number | null;
   directoryFailure: DirectoryFailure | null;
-  wallet: PayingWallets;
+  wallet: CheckoutWalletState;
+  passkey: boolean;
   next: string | null;
 }) => {
   const navigate = useNavigate();
@@ -149,6 +179,7 @@ const ShopWorkspace = ({
   const checkout = useShopCheckout({
     account,
     game,
+    payer: wallet.payer,
     webCheckout,
     initialSelection: null,
   });
@@ -182,6 +213,17 @@ const ShopWorkspace = ({
       {offSeason && (
         <div className="shop-offseason-banner" data-shop-offseason>
           <AppNotice line={FRAGMENTS_PAGE_WORDS.noLiveSeason} />
+          {phone && wallet.payer === null && (
+            <AppButton
+              kind="secondary"
+              icon="lords"
+              className="w-full"
+              data-shop-link-wallet
+              onClick={() => navigate(wallet.linkWalletTo)}
+            >
+              {FRAGMENTS_PAGE_WORDS.linkWallet}
+            </AppButton>
+          )}
         </div>
       )}
       <ShopGallery
@@ -199,6 +241,7 @@ const ShopWorkspace = ({
         game={game}
         questBonusPercent={questBonusPercent}
         wallet={wallet}
+        passkey={passkey}
         phone={phone}
         onDone={next ? () => navigate(next) : undefined}
       />

@@ -183,7 +183,7 @@ it("unlinks only with the emailed code, and names a wrong code", async () => {
 
 it("links a wallet with its SIWS proof and the emailed code, through the services' identity client", async () => {
   vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue({ success: true, expires_at: 0 });
-  const link = vi.spyOn(identityClient, "linkWallet").mockResolvedValue({ address: "0x4a1" });
+  const link = vi.spyOn(identityClient, "linkWallet").mockResolvedValue("0x4a1");
   const onChanged = vi.fn();
   const panel = await mount(null, onChanged);
 
@@ -261,63 +261,6 @@ it("creates a default passkey wallet, asks for an emailed code when required, an
   const retryPanel = await mount(null);
   await press(retryPanel, WALLET_WORDS.createWallet);
   expect(retryPanel.textContent).toContain("Passkey");
-});
-
-const WAITING_REWARD: SeasonRewardState = {
-  status: "waiting",
-  seasonKey: "0x1:3",
-  seasonTitle: "Season 1",
-  aspect: 1,
-  aspectLabel: "Luminary",
-  lords: 30_900n * 10n ** 18n,
-  deadline: Math.floor(Date.now() / 1000) + 5 * 86_400,
-  secondsLeft: 5 * 86_400,
-  urgent: false,
-};
-
-const signInWithoutPayout = (starknetWallet: string | null) => {
-  useIdentitySessionStore.setState({
-    status: "signed-in",
-    session: {
-      session: { id: "s", expiresAt: "2099-01-01T00:00:00.000Z", userId: "u" },
-      user: { id: "u", realmsId: "0x7", name: "Ysolde", email: "you@mail.test", starknetWallet },
-    },
-  });
-  vi.spyOn(identityClient, "readDefaultWallet").mockResolvedValue(null);
-};
-
-const buttonWords = (container: HTMLElement) =>
-  [...container.querySelectorAll("button")].map((button) => button.textContent ?? "");
-
-it("leads with Create my wallet only while a reward waits for a player with no Starknet wallet", async () => {
-  signInWithoutPayout(null);
-  const idle = buttonWords(await mount(null));
-  expect(idle.findIndex((word) => word.includes(WALLET_WORDS.haveOne))).toBeLessThan(
-    idle.indexOf(WALLET_WORDS.createWallet),
-  );
-  const collecting = buttonWords(await mount(null, () => {}, WAITING_REWARD));
-  expect(collecting.indexOf(WALLET_WORDS.createWallet)).toBeLessThan(
-    collecting.findIndex((word) => word.includes(WALLET_WORDS.haveOne)),
-  );
-});
-
-it("pays a reward to the Starknet wallet that paid, with the emailed code and no new wallet", async () => {
-  signInWithoutPayout("0x05b2000000000000000000000000000000000000000000000000000000007e41");
-  vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue({ success: true, expires_at: 300 });
-  const receive = vi.spyOn(identityClient, "receiveOnStarknetWallet").mockResolvedValue({ address: "0x5b2" });
-  const create = vi.spyOn(identityClient, "createDefaultWallet");
-  const onChanged = vi.fn();
-  const panel = await mount(null, onChanged, WAITING_REWARD);
-  const words = buttonWords(panel);
-  expect(words[words.findIndex((word) => word.includes("0x05b2…7e41")) + 1]).toBe(WALLET_WORDS.receiveHere);
-  expect(words).not.toContain(WALLET_WORDS.createWallet);
-
-  await press(panel, WALLET_WORDS.receiveHere);
-  expect(panel.textContent).toContain(WALLET_WORDS.codeSentTo);
-  await typeCode(panel, "123456");
-  expect(receive).toHaveBeenCalledWith("123456");
-  expect(create).not.toHaveBeenCalled();
-  expect(onChanged).toHaveBeenCalledOnce();
 });
 
 it("renders waiting, queued, and paid season reward banners inside the existing payout wallet panel", async () => {

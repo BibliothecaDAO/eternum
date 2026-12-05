@@ -21,7 +21,7 @@ import {
   evmHexChainId,
   type Eip1193Provider,
 } from "./evm-wallet";
-import { availableMethods, shopRefusalOf } from "./fragment-payment";
+import { availableRails, shopRefusalOf } from "./fragment-payment";
 import { paymentStatusOf, reportPayment } from "./payment-in-flight";
 import SolanaCheckout from "./solana-checkout";
 import {
@@ -185,17 +185,16 @@ afterEach(async () => {
   privy.finishConnect = null;
 });
 
-describe("checkout methods", () => {
-  it("lists the Realms wallet first when held, then configured rails, and refuses unsupported chains or clusters", () => {
+describe("available payment rails", () => {
+  it("lists configured mainnet or testnet rails in checkout order and refuses unsupported chains or clusters", () => {
     const prodEnabled: ShopPaymentMethods = {
       starknet: true,
       evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
       stripe: { publishableKey: "pk_test_123" },
     };
-    expect(availableMethods(prodEnabled, false)).toEqual(["stripe", "evm", "solana", "starknet"]);
-    expect(availableMethods(prodEnabled, true)).toEqual(["realms", "stripe", "evm", "solana", "starknet"]);
-    expect(availableMethods(undefined, true)).toEqual(["realms", "starknet"]);
+    expect(availableRails(prodEnabled)).toEqual(["stripe", "starknet", "evm", "solana"]);
+    expect(availableRails(undefined)).toEqual(["starknet"]);
 
     const devEnabled: ShopPaymentMethods = {
       starknet: true,
@@ -203,7 +202,7 @@ describe("checkout methods", () => {
       solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
       stripe: null,
     };
-    expect(availableMethods(devEnabled, false)).toEqual(["evm", "solana", "starknet"]);
+    expect(availableRails(devEnabled)).toEqual(["starknet", "evm", "solana"]);
 
     const wrongChain: ShopPaymentMethods = {
       starknet: true,
@@ -211,7 +210,7 @@ describe("checkout methods", () => {
       solana: { cluster: "testnet" as "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
       stripe: null,
     };
-    expect(availableMethods(wrongChain, false)).toEqual(["starknet"]);
+    expect(availableRails(wrongChain)).toEqual(["starknet"]);
   });
 });
 

@@ -35,9 +35,8 @@ vi.mock("../herald", async (importOriginal) => ({
   useDirectory: () => ({ data: { games: state.games } }),
 }));
 
-vi.mock("./use-payer", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./use-payer")>()),
-  usePayingWallets: () => ({ realms: state.payer, starknet: null, failed: false, retry: vi.fn() }),
+vi.mock("./use-payer", () => ({
+  usePayer: () => ({ payer: state.payer, passkey: false, failed: false, retry: vi.fn() }),
 }));
 
 vi.mock("./ledger", async (importOriginal) => ({

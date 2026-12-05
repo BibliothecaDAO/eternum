@@ -48,7 +48,6 @@ const WalletPicker = lazy(() =>
  */
 type Change =
   | { kind: "link"; proof: SignInOptions }
-  | { kind: "starknet"; address: string }
   | { kind: "unlink" }
   /** The passkey just made, which the server keeps only once the code lets the wallet in; none when it has one. */
   | { kind: "default"; passkey: NewPasskey | undefined }
@@ -107,7 +106,7 @@ export const PayoutWalletPanel = ({
           onRecover={recover}
         />
       );
-    return <Linking step={step} email={email} reward={reward} onStep={setStep} onChanged={changed} />;
+    return <Linking step={step} email={email} onStep={setStep} onChanged={changed} />;
   };
   return (
     <div className="flex flex-col gap-4" data-payout-wallet={wallet === null ? "none" : "linked"}>
@@ -138,13 +137,11 @@ const RealmsWallet = ({ address, onRecover }: { address: string; onRecover: () =
 const Linking = ({
   step,
   email,
-  reward,
   onStep,
   onChanged,
 }: {
   step: Step;
   email: string;
-  reward: SeasonRewardState | null;
   onStep: (step: Step) => void;
   onChanged: () => void;
 }) => {
@@ -162,59 +159,26 @@ const Linking = ({
         </>
       );
     default:
-      return <Choose rewardWaiting={reward?.status === "waiting"} onStep={onStep} onChanged={onChanged} />;
+      return <Choose onStep={onStep} onChanged={onChanged} />;
   }
 };
 
-const Choose = ({
-  rewardWaiting,
-  onStep,
-  onChanged,
-}: {
-  rewardWaiting: boolean;
-  onStep: (step: Step) => void;
-  onChanged: () => void;
-}) => {
-  const identity = useIdentitySession();
-  const starknet = identity.status === "signed-in" ? (identity.session.user.starknetWallet ?? null) : null;
-  const createLeads = rewardWaiting && !starknet;
-  const create = (
+const Choose = ({ onStep, onChanged }: { onStep: (step: Step) => void; onChanged: () => void }) => (
+  <>
+    <PrizesGoHere />
     <CreateWallet
-      lead={createLeads}
       onCreated={onChanged}
       onCodeNeeded={(passkey) => onStep({ kind: "code", change: { kind: "default", passkey } })}
     />
-  );
-  return (
-    <>
-      <PrizesGoHere />
-      {starknet && (
-        <ReceiveOnStarknetWallet
-          address={starknet}
-          onReceive={() => onStep({ kind: "code", change: { kind: "starknet", address: starknet } })}
-        />
-      )}
-      {createLeads && create}
-      {opensThirdPartySignIn() && (
-        <AppChoice
-          icon="backpack"
-          title={WALLET_WORDS.haveOne}
-          detail={WALLET_WORDS.haveOneLine}
-          onClick={() => onStep({ kind: "pick" })}
-        />
-      )}
-      {!createLeads && !starknet && create}
-    </>
-  );
-};
-
-const ReceiveOnStarknetWallet = ({ address, onReceive }: { address: string; onReceive: () => void }) => (
-  <div className="flex flex-col gap-2.5" data-receive-on-starknet>
-    <WalletCard address={address} name={WALLET_WORDS.starknetWallet} chip={null} />
-    <AppButton kind="primary" icon="lords" onClick={onReceive}>
-      {WALLET_WORDS.receiveHere}
-    </AppButton>
-  </div>
+    {opensThirdPartySignIn() && (
+      <AppChoice
+        icon="backpack"
+        title={WALLET_WORDS.haveOne}
+        detail={WALLET_WORDS.haveOneLine}
+        onClick={() => onStep({ kind: "pick" })}
+      />
+    )}
+  </>
 );
 
 /**
@@ -223,11 +187,9 @@ const ReceiveOnStarknetWallet = ({ address, onReceive }: { address: string; onRe
  * change is.
  */
 const CreateWallet = ({
-  lead,
   onCreated,
   onCodeNeeded,
 }: {
-  lead: boolean;
   onCreated: () => void;
   onCodeNeeded: (passkey: NewPasskey | undefined) => void;
 }) => {
@@ -260,7 +222,7 @@ const CreateWallet = ({
   return (
     <div className="flex flex-col gap-2.5">
       <AppButton
-        kind={lead ? "primary" : "secondary"}
+        kind="primary"
         icon="lock"
         disabled={unknown}
         busy={busy ? WALLET_WORDS.confirmPasskey : undefined}
@@ -287,32 +249,23 @@ const writeDefaultWallet = async (code: string, passkey: NewPasskey | undefined)
   if (realmsId) noteDefaultWallet(realmsId, wallet);
 };
 
-const failedActionOf = (change: Change) => {
-  if (change.kind === "default") return "wallet";
-  return change.kind === "starknet" ? "link" : change.kind;
-};
-
 /** The emailed code (useEmailCode), spent on the change. A link then asks the wallet for its signature. */
 const CodeStep = ({ change, email, onDone }: { change: Change; email: string; onDone: () => void }) => {
   const entry = useEmailCode(
     email,
     async (code) => {
       if (change.kind === "link") await identityClient.linkWallet({ ...change.proof, code });
-      else if (change.kind === "starknet") await identityClient.receiveOnStarknetWallet(code);
       else if (change.kind === "unlink") await identityClient.unlinkWallet(code);
       else if (change.kind === "recover") await startRecovery(code, change.passkey);
       else await writeDefaultWallet(code, change.passkey);
       onDone();
     },
-    (cause) => failureSentence(failedActionOf(change), cause),
+    (cause) => failureSentence(change.kind === "default" ? "wallet" : change.kind, cause),
   );
   return (
     <>
       {change.kind === "link" && <Track at={1} />}
       {change.kind === "link" && <WalletCard address={change.proof.address} chip={null} />}
-      {change.kind === "starknet" && (
-        <WalletCard address={change.address} name={WALLET_WORDS.starknetWallet} chip={null} />
-      )}
       <EmailCodeBoxes entry={entry} />
       {entry.busy && change.kind === "link" && <AppNotice line={WALLET_WORDS.confirmInWallet} />}
       {change.kind === "unlink" && <AppNotice tone="warn" line={WALLET_WORDS.nothingPaysOut} />}

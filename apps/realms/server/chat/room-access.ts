@@ -2,7 +2,7 @@ import { BLITZ_SLOT_NAME_PATTERN } from "@realms-world/identity";
 import { environmentL2 } from "@realms-world/chain";
 import { readLedgerRegistration, readLedgerSlot } from "@realms-world/value-ledger";
 import { identityProvider, verifyIdentityChain } from "../l2";
-import { readAccountWallets } from "../linked-wallet";
+import { readLinkedWallet } from "../linked-wallet";
 import { z } from "zod";
 import type { IdentityEnv } from "../env";
 import { isRoomMember, slotRoomKey, type ChatRoomId } from "./rooms";
@@ -58,7 +58,7 @@ export async function requireRoomReadAccess(
 async function readSlotAccess(env: RoomAccessEnv, realmsId: string, room: string) {
   try {
     const slot = await readSlotKey(env.LAUNCH, room);
-    const wallet = (await readAccountWallets(env.DB, realmsId))?.address;
+    const wallet = (await readLinkedWallet(env.DB, realmsId))?.address;
     if (!wallet) return { canWrite: false };
     const { ledger } = environmentL2(env.ENVIRONMENT);
     if (!ledger) throw new Error("Slot ledger is not deployed");

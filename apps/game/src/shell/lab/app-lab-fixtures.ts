@@ -304,7 +304,6 @@ export const LAB_SCREENS = {
   // Your shared days on You (/profile): what a player's posted Frontier days brought.
   "shared-days": { signedIn: true, games: [frontier(true), liveBlitz(false), eternum] },
   "reward-waiting": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
-  "reward-starknet": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   "reward-urgent": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   "reward-sending": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
   "reward-paid": { signedIn: true, games: [endedFrontier, liveBlitz(false), eternum] },
@@ -352,10 +351,6 @@ export const LAB_NAMES: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
   "long-name": "WWWWWWWWWWWWWWWWWWWW",
   // Identity names a new account by its id until a name is claimed.
   unnamed: LAB_SESSION.user.id,
-};
-
-export const LAB_PAYING_WALLETS: Partial<Record<keyof typeof LAB_SCREENS, string>> = {
-  "reward-starknet": "0x05b2c1d9e8f7a6b5c4d3e2f1a0b9c8d7e6f5a4b3c2d1e0f9a8b7c6d5e4f37e41",
 };
 
 /** The payout wallet linked on each screen's session; a screen not named here has none. */

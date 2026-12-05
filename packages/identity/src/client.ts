@@ -18,7 +18,7 @@ import { FIRST_TOUCH_HEADER } from "./first-touch";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
 import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
-import { buildSiwsMessage, walletLinkStatement } from "./siws";
+import { buildSiwsMessage, payoutWalletStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
 
 export type SignTypedData = (message: SiwsTypedData) => Promise<string[]>;
@@ -92,7 +92,6 @@ const sessionSchema = Schema.NullOr(
       email: Schema.String,
       walletLinkedAt: Schema.optional(Schema.NullOr(Schema.Number)),
       address: Schema.optional(Schema.NullOr(Schema.String)),
-      starknetWallet: Schema.optional(Schema.NullOr(Schema.String)),
       emailVerified: Schema.optional(Schema.Boolean),
       suggestedName: Schema.optional(Schema.NullOr(Schema.String)),
       image: Schema.optional(Schema.NullOr(Schema.String)),
@@ -555,7 +554,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     const message = buildSiwsMessage({
       ...options,
       nonce,
-      ...(linking ? { statement: walletLinkStatement(realmsId!) } : {}),
+      ...(linking ? { statement: payoutWalletStatement(realmsId!) } : {}),
     });
     return {
       address: options.address,
@@ -577,14 +576,16 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     return requireSession();
   };
 
-  const linkWallet = async (options: SignInOptions & { code?: string }) =>
-    readJson(
+  const linkWallet = async (options: SignInOptions & { code: string }): Promise<string> => {
+    const linked = await readJson(
       await request("/auth/siws/link", {
         method: "POST",
         body: JSON.stringify({ ...(await siwsProof(options, true)), otp: options.code }),
       }),
       decode(Schema.Struct({ address: Schema.String })),
     );
+    return linked.address;
+  };
 
   /** Unlinks the account's wallet, freeing it for another account. */
   const unlinkWallet = async (code: string): Promise<void> => {
@@ -593,12 +594,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
       decode(Schema.Struct({ address: Schema.Null })),
     );
   };
-
-  const receiveOnStarknetWallet = async (code: string) =>
-    readJson(
-      await request("/auth/siws/payout", { method: "POST", body: JSON.stringify({ otp: code }) }),
-      decode(Schema.Struct({ address: Schema.String })),
-    );
 
   /**
    * Deletes the signed-in Realms account, confirmed by an emailed sign-in code (`sendSignInCode`). The session ends with
@@ -979,7 +974,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     signIn,
     linkWallet,
     unlinkWallet,
-    receiveOnStarknetWallet,
     deleteAccount,
     listSignInProviders,
     /** The providers the identity service offers, in the sheet's order. */

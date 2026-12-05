@@ -1764,13 +1764,15 @@ export const SHOP_WORDS = {
 
 export const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${FRAGMENTS}`,
+  noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
+  walletPending: "Checking your wallet…",
   webCheckoutOnly: `${FRAGMENTS} purchases are available on the web.`,
   paymentMethodLabel: "Payment method",
   rails: {
     stripe: "Card / Apple Pay",
-    starknet: "Starknet wallet",
-    evm: "Ethereum wallet",
-    solana: "Solana wallet",
+    starknet: "Starknet",
+    evm: "Ethereum",
+    solana: "Solana",
   },
   stripeHeading: "Pay with card, Apple Pay, or Google Pay",
   stripeLoading: "Loading card checkout…",
@@ -2241,8 +2243,6 @@ export const WALLET_WORDS = {
   yourWallet: "Your wallet",
   realmsWallet: "Realms wallet",
   createWallet: "Create my wallet",
-  starknetWallet: "Your Starknet wallet",
-  receiveHere: "Receive my LORDS here",
   createLine: "One tap with your face, fingerprint or screen lock. No seed phrase.",
   confirmPasskey: "Confirm with your passkey",
   send: "Send",
@@ -2296,14 +2296,6 @@ export const WALLET_WORDS = {
   chooseWallet: "Choose your wallet",
 } as const;
 
-export const CHECKOUT_METHOD_WORDS = {
-  realms: { name: WALLET_WORDS.realmsWallet, detail: "Your passkey" },
-  stripe: { name: FRAGMENTS_PAGE_WORDS.rails.stripe, detail: "Google Pay too" },
-  evm: { name: FRAGMENTS_PAGE_WORDS.rails.evm, detail: "MetaMask, Rabby, Coinbase" },
-  solana: { name: FRAGMENTS_PAGE_WORDS.rails.solana, detail: "Phantom, Solflare" },
-  starknet: { name: FRAGMENTS_PAGE_WORDS.rails.starknet, detail: WALLET_WORDS.haveOneLine },
-} as const;
-
 /** What every value screen shares: a fee the payout wallet cannot pay yet. */
 export const VALUE_WORDS = {
   confirming: "Confirming…",
@@ -2354,28 +2346,25 @@ export const SEASON_REWARD_WORDS = {
   title: (lords: string) => `You earned ${lords} LORDS`,
   endedEyebrow: (season: string, aspect: string) => `${season} ended · ${aspect}`,
   gloryReward: "Glory reward",
-  automaticLine: "Collect, and your LORDS send automatically.",
-  realmsWalletLine: "We make your Realms wallet: one tap with your face or fingerprint. No fee.",
-  starknetWalletLine: (address: string) =>
-    `They go to your Starknet wallet ${address}. Confirm with the code we email you. No fee.`,
-  timeLeftToCollect: (left: string) => `${left} left to collect`,
+  automaticLine: "Link a wallet and your LORDS send automatically.",
+  noFeeLine: "No manual transaction or network fee needed.",
+  timeLeftToLink: (left: string) => `${left} left to link a wallet`,
   closesAt: (date: string) => `Closes ${date}`,
-  collectBy: (date: string) => `Collect by ${date} or these LORDS return to the treasury`,
-  urgentTitle: (left: string, lords: string) => `${left} left: collect today to receive ${lords} LORDS`,
+  urgentTitle: (left: string, lords: string) => `${left} left: link a wallet today to receive ${lords} LORDS`,
   urgentSub: "Unpaid LORDS return to the treasury when the window closes.",
   waitingBadge: (lords: string) => `${lords} LORDS waiting`,
   waitingCompact: (lords: string, left: string) => `${lords} LORDS · ${left}`,
   waitingSeason: (season: string) => `${season} reward · Unpaid`,
   waitingPanelNote: (lords: string, date: string) =>
-    `Collect below and your ${lords} LORDS send automatically once its wait is over. Closes ${date}.`,
+    `Link a wallet below and your ${lords} LORDS send automatically once its wait is over. Closes ${date}.`,
   sendingTitle: "Sending payout automatically",
   sendingBody: (lords: string, address: string) =>
     `Your ${lords} LORDS send to ${address} once its wait is over. Nothing else to sign.`,
   paidTitle: (lords: string) => `${lords} LORDS paid`,
   paidSub: (season: string, address: string) => `${season} reward received in ${address}`,
   paidChip: "Paid",
-  collectAction: "Collect",
-  collect: (lords: string) => `Collect ${lords} LORDS`,
+  linkAction: "Link",
+  linkWalletNow: "Link wallet now",
   windowLabel: "Season reward",
 } as const;
 

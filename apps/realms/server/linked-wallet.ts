@@ -1,19 +1,8 @@
 import { normalizeStarknetAddress } from "@realms-world/identity";
 
-import { readDefaultWallet } from "./default-wallets";
-
 /** Always read the current link, never the caller's session copy. */
-export const readAccountWallets = (db: D1Database, realmsId: string) =>
-  db
-    .prepare('SELECT "address", "starknetWallet" FROM "user" WHERE "realmsId" = ?')
-    .bind(realmsId)
-    .first<{ address: string | null; starknetWallet: string | null }>();
-
-export const payersOfAccount = async (db: D1Database, realmsId: string) => {
-  const linked = await readAccountWallets(db, realmsId);
-  const payers = [(await readDefaultWallet(db, realmsId))?.address, linked?.address, linked?.starknetWallet];
-  return [...new Set(payers.filter((address): address is string => Boolean(address)))];
-};
+export const readLinkedWallet = (db: D1Database, realmsId: string) =>
+  db.prepare('SELECT "address" FROM "user" WHERE "realmsId" = ?').bind(realmsId).first<{ address: string | null }>();
 
 const ACCOUNTS_PER_READ = 90;
 

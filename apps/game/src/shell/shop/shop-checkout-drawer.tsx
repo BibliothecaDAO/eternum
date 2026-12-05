@@ -3,44 +3,38 @@ import "./fragments-page.css";
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IdentityRequestError, type ShopPaymentMethods, type SignInOptions } from "@realms-world/identity";
+import { useLocation, useNavigate } from "react-router-dom";
+import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { isCardPayable } from "@bibliothecadao/eternum/game-client";
 
 import { playSound } from "@/audio/sound-cues";
-import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
+import { identityClient } from "@/hooks/context/identity-session";
 import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
-import {
-  CHECKOUT_METHOD_WORDS,
-  CLOSE,
-  FRAGMENTS_PAGE_WORDS,
-  SHOP_WORDS,
-  TRY_AGAIN,
-  VALUE_WORDS,
-  WALLET_WORDS,
-} from "@/ui/design-system/kit/words";
-import { failureSentence } from "@/ui/modules/identity/identity-failures";
+import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, VALUE_WORDS } from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
 import { Loading } from "../loading";
 import { SignedInOnly } from "../profile/profile-pages";
+import { linkWalletHref } from "../profile/settings-route";
+import { returnPathOf } from "../return-path";
 import { invalidateWalletBalances } from "../value/use-lords-balance";
-import { usePayingWallets, type PayingWallets } from "../value/use-payer";
+import { usePayer } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
 import {
-  availableMethods,
+  availableRails,
   directTargetCents,
   purchaseSummary,
   shopRefusalOf,
   cancelCheckoutLabel,
   purchaseShowcase,
-  type CheckoutMethod,
+  type PaymentRailKey,
   type ShopGameRef,
 } from "./fragment-payment";
 import {
@@ -55,6 +49,7 @@ import {
 import type { DirectPurchaseTarget } from "./fragments-route";
 import {
   DEFAULT_FRAGMENT_BUNDLE,
+  SHOP_RETURN,
   useInGameShopCheckoutStore,
   type CheckoutSelection,
   type InGameShopCheckoutRequest,
@@ -67,26 +62,20 @@ import { GiftReveal, RewardReveal } from "@/ui/features/frontier/shop/reward-rev
 const StripeCheckout = lazy(() => import("./stripe-checkout"));
 const EvmCheckout = lazy(() => import("./evm-checkout"));
 const SolanaCheckout = lazy(() => import("./solana-checkout"));
-const WalletPicker = lazy(() =>
-  import("@/shell/value/wallet-actions").then((module) => ({ default: module.WalletPicker })),
-);
 
 const PACKS = Object.values(STORE_PRODUCTS);
 const POLL_MS = 3_000;
 
-const METHOD_ICONS = {
-  realms: "backpack",
+const RAIL_ICONS = {
   stripe: "fragment",
+  starknet: "strk",
   evm: "brand-eth",
   solana: "brand-sol",
-  starknet: "strk",
-} as const satisfies Record<CheckoutMethod, IconMeaning>;
+} as const satisfies Record<PaymentRailKey, IconMeaning>;
 
 type Paying =
   | {
       readonly rail: "starknet";
-      readonly payer: string;
-      readonly passkey: boolean;
       readonly fragments: number;
       readonly cents: number;
       readonly quote: FragmentQuote;
@@ -97,6 +86,13 @@ type Paying =
       readonly fragments: number;
       readonly target?: DirectPurchaseTarget;
     };
+
+export interface CheckoutWalletState {
+  readonly payer: string | null | undefined;
+  readonly failed: boolean;
+  readonly retry: () => void;
+  readonly linkWalletTo: string;
+}
 
 export interface ShopCheckoutController {
   readonly selection: CheckoutSelection | null;
@@ -119,12 +115,14 @@ export interface ShopCheckoutController {
 export function useShopCheckout({
   account,
   game,
+  payer,
   webCheckout,
   initialSelection,
   onDismiss,
 }: {
   account: string;
   game: ShopGameRef | null;
+  payer: string | null | undefined;
   webCheckout: boolean;
   initialSelection: CheckoutSelection | null;
   onDismiss?: () => void;
@@ -147,7 +145,7 @@ export function useShopCheckout({
   });
   const methods = methodsQuery.data;
   const canBuyNow = webCheckout && game !== null;
-  const activeRailReady = canRenderActiveRail(paying, game, methods);
+  const activeRailReady = canRenderActiveRail(paying, game, payer ?? null, methods);
   const drawerVisible =
     webCheckout && (inFlight !== null ? !deliveryDismissed : activeRailReady || (selection !== null && game !== null));
 
@@ -241,13 +239,15 @@ export const ShopCheckoutDrawer = ({
   game,
   questBonusPercent,
   wallet,
+  passkey,
   phone,
   onDone,
 }: {
   checkout: ShopCheckoutController;
   game: ShopGameRef | null;
   questBonusPercent: number | null;
-  wallet: PayingWallets;
+  wallet: CheckoutWalletState;
+  passkey: boolean;
   phone: boolean;
   onDone?: () => void;
 }) => {
@@ -266,6 +266,8 @@ export const ShopCheckoutDrawer = ({
         <ActiveRailStep
           game={game}
           paying={checkout.paying}
+          payer={wallet.payer ?? null}
+          passkey={passkey}
           methods={checkout.methods}
           onAsking={checkout.askingPayment}
           onPaid={checkout.recordPayment}
@@ -342,10 +344,18 @@ const SignedInGameShopCheckout = ({
   phone: boolean;
   onClose: () => void;
 }) => {
-  const wallet = usePayingWallets();
+  const location = useLocation();
+  const { payer, passkey, failed, retry } = usePayer();
+  const wallet: CheckoutWalletState = {
+    payer,
+    failed,
+    retry,
+    linkWalletTo: linkWalletHref(`${returnPathOf(location)}${SHOP_RETURN}`),
+  };
   const checkout = useShopCheckout({
     account,
     game: request.game,
+    payer,
     webCheckout: true,
     initialSelection: request.selection,
     onDismiss: onClose,
@@ -356,6 +366,7 @@ const SignedInGameShopCheckout = ({
       game={request.game}
       questBonusPercent={request.questBonusPercent}
       wallet={wallet}
+      passkey={passkey}
       phone={phone}
     />
   );
@@ -395,10 +406,11 @@ const CheckoutDrawer = ({ phone, onClose, children }: { phone: boolean; onClose:
 const canRenderActiveRail = (
   paying: Paying | null,
   game: ShopGameRef | null,
+  payer: string | null,
   methods: ShopPaymentMethods | undefined,
 ): boolean => {
   if (!paying) return false;
-  if (paying.rail === "starknet") return true;
+  if (paying.rail === "starknet") return payer !== null;
   if (!game) return false;
   if (paying.rail === "stripe") return Boolean(methods?.stripe);
   if (paying.rail === "evm") return Boolean(methods?.evm);
@@ -408,6 +420,8 @@ const canRenderActiveRail = (
 const ActiveRailStep = ({
   game,
   paying,
+  payer,
+  passkey,
   methods,
   onAsking,
   onPaid,
@@ -415,13 +429,17 @@ const ActiveRailStep = ({
 }: {
   game: ShopGameRef | null;
   paying: Paying;
+  payer: string | null;
+  passkey: boolean;
   methods: ShopPaymentMethods | undefined;
   onAsking: (payment: PaymentInFlight) => () => void;
   onPaid: (payment: PaymentInFlight) => void;
   onCancel: () => void;
 }) => {
-  if (paying.rail === "starknet")
-    return <Pay paying={paying} onAsking={onAsking} onPaid={onPaid} onCancel={onCancel} />;
+  if (paying.rail === "starknet" && payer)
+    return (
+      <Pay payer={payer} passkey={passkey} paying={paying} onAsking={onAsking} onPaid={onPaid} onCancel={onCancel} />
+    );
   if (game && paying.rail === "stripe" && methods?.stripe) {
     return (
       <Suspense fallback={<Loading />}>
@@ -479,54 +497,80 @@ const useShopRailPay = ({
   onPriced,
 }: {
   game: ShopGameRef;
-  wallet: PayingWallets;
+  wallet: CheckoutWalletState;
   methods: ShopPaymentMethods | undefined;
   purchase: number | DirectPurchaseTarget;
   onPriced: (paying: Paying) => void;
 }) => {
-  const [chosenMethod, setChosenMethod] = useState<CheckoutMethod | null>(null);
-  const [proving, setProving] = useState(false);
+  const navigate = useNavigate();
+  const [waitingWallet, setWaitingWallet] = useState(false);
+  const [chosenRail, setChosenRail] = useState<PaymentRailKey | null>(null);
   const target = typeof purchase === "number" ? undefined : purchase;
-  const offered = availableMethods(methods, Boolean(wallet.realms)).filter(
-    (method) => method !== "stripe" || isCardPayable(target),
-  );
-  const activeMethod =
-    [chosenMethod, ...walletMethodsOf(wallet), offered[0]].find(
-      (method): method is CheckoutMethod => method != null && offered.includes(method),
-    ) ?? "starknet";
+  const rails = availableRails(methods).filter((rail) => rail !== "stripe" || isCardPayable(target));
+  const activeRail: PaymentRailKey = chosenRail && rails.includes(chosenRail) ? chosenRail : (rails[0] ?? "starknet");
   const fragments = typeof purchase === "number" ? purchase : 0;
   const price = useMutation({
     mutationFn: (wanted: number | DirectPurchaseTarget) => identityClient.priceFragments(game, wanted),
   });
+  const { mutate: requestPrice } = price;
 
-  const priceFrom = (payer: string, passkey: boolean) =>
-    price.mutate(purchase, {
-      onSuccess: ({ fragments: priced, cents, quote }) =>
-        quote &&
-        onPriced({ rail: "starknet", payer, passkey, fragments: priced, cents, quote, ...(target ? { target } : {}) }),
-    });
+  useEffect(() => {
+    if (!waitingWallet || activeRail !== "starknet") return;
+    if (wallet.failed) {
+      setWaitingWallet(false);
+      return;
+    }
+    if (wallet.payer === null) {
+      setWaitingWallet(false);
+      navigate(wallet.linkWalletTo);
+      return;
+    }
+    if (wallet.payer) {
+      setWaitingWallet(false);
+      requestPrice(purchase, {
+        onSuccess: ({ fragments: priced, cents, quote }) =>
+          quote && onPriced({ rail: "starknet", fragments: priced, cents, quote, ...(target ? { target } : {}) }),
+      });
+    }
+  }, [
+    waitingWallet,
+    activeRail,
+    wallet.failed,
+    wallet.payer,
+    wallet.linkWalletTo,
+    purchase,
+    target,
+    navigate,
+    requestPrice,
+    onPriced,
+  ]);
 
   const pay = () => {
-    const payer = payingWalletOf(activeMethod, wallet);
-    if (payer) return priceFrom(payer, activeMethod === "realms");
-    if (activeMethod === "starknet") return setProving(true);
-    if (activeMethod !== "realms") onPriced({ rail: activeMethod, fragments, ...(target ? { target } : {}) });
+    if (activeRail !== "starknet") {
+      onPriced({ rail: activeRail, fragments, ...(target ? { target } : {}) });
+      return;
+    }
+    if (wallet.payer === null) {
+      navigate(wallet.linkWalletTo);
+      return;
+    }
+    if (wallet.payer === undefined) {
+      setWaitingWallet(true);
+      return;
+    }
+    requestPrice(purchase, {
+      onSuccess: ({ fragments: priced, cents, quote }) =>
+        quote && onPriced({ rail: "starknet", fragments: priced, cents, quote, ...(target ? { target } : {}) }),
+    });
   };
 
-  const proved = (address: string) => {
-    setProving(false);
-    void useIdentitySessionStore.getState().refresh();
-    priceFrom(address, false);
-  };
+  const busy = waitingWallet
+    ? FRAGMENTS_PAGE_WORDS.walletPending
+    : price.isPending
+      ? FRAGMENTS_PAGE_WORDS.pricing
+      : undefined;
 
-  const choose = (method: CheckoutMethod) => {
-    setProving(false);
-    setChosenMethod(method);
-  };
-
-  const busy = price.isPending ? FRAGMENTS_PAGE_WORDS.pricing : undefined;
-
-  return { offered, activeMethod, choose, price, busy, pay, proving, proved, stopProving: () => setProving(false) };
+  return { rails, activeRail, setChosenRail, price, busy, pay };
 };
 
 const DirectCheckout = ({
@@ -541,7 +585,7 @@ const DirectCheckout = ({
   game: ShopGameRef;
   questBonusPercent: number | null;
   target: DirectPurchaseTarget;
-  wallet: PayingWallets;
+  wallet: CheckoutWalletState;
   methods: ShopPaymentMethods | undefined;
   onPriced: (paying: Paying) => void;
   onClear: () => void;
@@ -549,8 +593,13 @@ const DirectCheckout = ({
   const summary = purchaseSummary(0, target);
   const showcase = purchaseShowcase(0, target, questBonusPercent);
   const cents = directTargetCents(target);
-  const rail = useShopRailPay({ game, wallet, methods, purchase: target, onPriced });
-  const { price, pay } = rail;
+  const { rails, activeRail, setChosenRail, price, busy, pay } = useShopRailPay({
+    game,
+    wallet,
+    methods,
+    purchase: target,
+    onPriced,
+  });
   const refusal = shopRefusalOf(price.error);
 
   return (
@@ -562,16 +611,14 @@ const DirectCheckout = ({
         rewards={showcase.rewards}
         note={target.gift ? SHOP_WORDS.giftNote : undefined}
       />
-      {rail.offered.length > 1 && !rail.proving && (
-        <MethodSelector offered={rail.offered} active={rail.activeMethod} onSelect={rail.choose} />
-      )}
+      {rails.length > 1 && <RailSelector rails={rails} active={activeRail} onSelect={setChosenRail} />}
       {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
       {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
       {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
       {price.isError && !refusal && !isDailyCap(price.error) && (
         <ServiceFailure service="season" error={price.error} retry={pay} />
       )}
-      <CheckoutFoot summary={summary} rail={rail} wallet={wallet} />
+      <CheckoutFoot summary={summary} activeRail={activeRail} wallet={wallet} busy={busy} onPay={pay} />
       <AppButton kind="quiet" className="w-full" data-clear-direct-target="" onClick={onClear}>
         {FRAGMENTS_PAGE_WORDS.buyFragmentsInstead}
       </AppButton>
@@ -589,13 +636,18 @@ const FragmentBundleCheckout = ({
 }: {
   game: ShopGameRef;
   fragments: number;
-  wallet: PayingWallets;
+  wallet: CheckoutWalletState;
   methods: ShopPaymentMethods | undefined;
   onPickFragments: (fragments: number) => void;
   onPriced: (paying: Paying) => void;
 }) => {
-  const rail = useShopRailPay({ game, wallet, methods, purchase: fragments, onPriced });
-  const { price, pay } = rail;
+  const { rails, activeRail, setChosenRail, price, busy, pay } = useShopRailPay({
+    game,
+    wallet,
+    methods,
+    purchase: fragments,
+    onPriced,
+  });
   const refusal = shopRefusalOf(price.error);
 
   return (
@@ -622,114 +674,100 @@ const FragmentBundleCheckout = ({
           );
         })}
       </div>
-      {rail.offered.length > 1 && !rail.proving && (
-        <MethodSelector offered={rail.offered} active={rail.activeMethod} onSelect={rail.choose} />
-      )}
+      {rails.length > 1 && <RailSelector rails={rails} active={activeRail} onSelect={setChosenRail} />}
       {price.data && !price.data.quote && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.noPrice} />}
       {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
       {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
       {price.isError && !refusal && !isDailyCap(price.error) && (
         <ServiceFailure service="season" error={price.error} retry={pay} />
       )}
-      <CheckoutFoot summary={purchaseSummary(fragments)} rail={rail} wallet={wallet} />
+      <CheckoutFoot
+        summary={purchaseSummary(fragments)}
+        activeRail={activeRail}
+        wallet={wallet}
+        busy={busy}
+        onPay={pay}
+      />
     </div>
   );
 };
 
-const MethodSelector = ({
-  offered,
+const RailSelector = ({
+  rails,
   active,
   onSelect,
 }: {
-  offered: readonly CheckoutMethod[];
-  active: CheckoutMethod;
-  onSelect: (method: CheckoutMethod) => void;
+  rails: readonly PaymentRailKey[];
+  active: PaymentRailKey;
+  onSelect: (rail: PaymentRailKey) => void;
 }) => (
   <div className="shop-rails" data-payment-rails>
     <span className="text-app-label text-app-muted">{FRAGMENTS_PAGE_WORDS.paymentMethodLabel}</span>
     <div className="shop-rails__grid">
-      {offered.map((method) => (
+      {rails.map((rail) => (
         <button
-          key={method}
+          key={rail}
           type="button"
           className="app-choice shop-rail"
-          data-rail={method}
-          aria-pressed={active === method}
-          onClick={() => onSelect(method)}
+          data-rail={rail}
+          aria-pressed={active === rail}
+          onClick={() => onSelect(rail)}
         >
-          <Icon name={METHOD_ICONS[method]} size={22} />
-          <span>{CHECKOUT_METHOD_WORDS[method].name}</span>
-          <span className="shop-rail__detail">{CHECKOUT_METHOD_WORDS[method].detail}</span>
+          <Icon name={RAIL_ICONS[rail]} size={18} />
+          <span>{FRAGMENTS_PAGE_WORDS.rails[rail]}</span>
         </button>
       ))}
     </div>
   </div>
 );
 
-const walletMethodsOf = (wallet: PayingWallets): CheckoutMethod[] => [
-  ...(wallet.realms ? (["realms"] as const) : []),
-  ...(wallet.starknet ? (["starknet"] as const) : []),
-];
-
-const payingWalletOf = (method: CheckoutMethod, wallet: PayingWallets) => {
-  if (method === "realms") return wallet.realms ?? null;
-  return method === "starknet" ? wallet.starknet : null;
-};
-
 const CheckoutFoot = ({
   summary,
-  rail,
+  activeRail,
   wallet,
+  busy,
+  onPay,
 }: {
   summary: ReturnType<typeof purchaseSummary>;
-  rail: ReturnType<typeof useShopRailPay>;
-  wallet: PayingWallets;
+  activeRail: PaymentRailKey;
+  wallet: CheckoutWalletState;
+  busy?: string;
+  onPay: () => void;
 }) => {
-  if (rail.proving) return <StarknetWalletProof onProved={rail.proved} onCancel={rail.stopProving} />;
-  const payingWallet = payingWalletOf(rail.activeMethod, wallet);
+  const starknet = activeRail === "starknet";
   return (
     <div className="shop-checkout">
-      {payingWallet && (
-        <p className="shop-wallet-connected">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(payingWallet))}</p>
+      {starknet && wallet.payer && (
+        <p className="shop-wallet-connected">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(wallet.payer))}</p>
       )}
-      {wallet.failed && wallet.realms === undefined && <WalletUnread onRetry={wallet.retry} />}
-      <AppButton kind="primary" size="lg" icon={summary.icon} className="w-full" busy={rail.busy} onClick={rail.pay}>
-        {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
-      </AppButton>
-    </div>
-  );
-};
-
-const StarknetWalletProof = ({ onProved, onCancel }: { onProved: (address: string) => void; onCancel: () => void }) => {
-  const [error, setError] = useState<string | null>(null);
-  const prove = async (proof: SignInOptions) => {
-    setError(null);
-    try {
-      onProved((await identityClient.linkWallet(proof)).address);
-    } catch (cause) {
-      setError(failureSentence("link", cause));
-    }
-  };
-  return (
-    <div className="shop-checkout" data-starknet-wallet-proof>
-      <span className="text-app-label text-app-muted">{WALLET_WORDS.chooseWallet}</span>
-      <Suspense fallback={<Loading />}>
-        <WalletPicker onProof={(proof) => void prove(proof)} />
-      </Suspense>
-      {error && <AppNotice tone="bad" line={error} />}
-      <AppButton kind="quiet" className="w-full" onClick={onCancel}>
-        {FRAGMENTS_PAGE_WORDS.goBack}
-      </AppButton>
+      {starknet && wallet.payer === undefined && wallet.failed ? (
+        <WalletUnread onRetry={wallet.retry} />
+      ) : (
+        <>
+          <AppButton kind="primary" size="lg" icon={summary.icon} className="w-full" busy={busy} onClick={onPay}>
+            {FRAGMENTS_PAGE_WORDS.pay(summary.cents)}
+          </AppButton>
+          {starknet && wallet.payer === null && (
+            <p className="shop-wallet-note" data-wallet-deferred>
+              {FRAGMENTS_PAGE_WORDS.noWalletNote}
+            </p>
+          )}
+        </>
+      )}
     </div>
   );
 };
 
 const Pay = ({
+  payer,
+  passkey,
   paying,
   onAsking,
   onPaid,
   onCancel,
 }: {
+  payer: string;
+  passkey: boolean;
   paying: Extract<Paying, { rail: "starknet" }>;
   onAsking: (payment: PaymentInFlight) => () => void;
   onPaid: (payment: PaymentInFlight) => void;
@@ -741,7 +779,7 @@ const Pay = ({
     rail: "starknet",
     fragments: paying.fragments,
     ...(paying.target ? { target: paying.target } : {}),
-    owner: paying.payer,
+    owner: payer,
     nonce: asked.current,
     hash,
     expiresAt: paying.quote.expiresAt,
@@ -753,8 +791,8 @@ const Pay = ({
       <div className="flex flex-col gap-3" data-fragment-quote={paying.quote.id}>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(paying.cents)} />
         <PayWith
-          payer={paying.payer}
-          passkey={paying.passkey}
+          payer={payer}
+          passkey={passkey}
           quote={paying.quote}
           cents={paying.cents}
           onAsking={(nonce) => {

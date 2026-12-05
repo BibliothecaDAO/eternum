@@ -37,7 +37,7 @@ export const RewardWaitingBar = () => {
         <Icon name="lords" size={18} />
         <span>{SEASON_REWARD_WORDS.waitingCompact(formattedLords, left)}</span>
       </span>
-      <span className="reward-phone-bar__cta">{SEASON_REWARD_WORDS.collectAction}</span>
+      <span className="reward-phone-bar__cta">{SEASON_REWARD_WORDS.linkAction}</span>
     </AppLink>
   );
 };

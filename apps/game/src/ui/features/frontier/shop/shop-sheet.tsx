@@ -2,7 +2,7 @@ import "./shop-sheet.css";
 
 import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { Account } from "starknet";
 import type { RedeemCodeKind } from "@realms-world/identity";
 import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/eternum";
@@ -47,7 +47,7 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
-import { useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
+import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
 import { paymentInFlightOf } from "@/shell/shop/payment-in-flight";
 import { useRealmsPlayer } from "@/shell/herald";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -451,6 +451,16 @@ export const ShopCodeField = ({ onGranted }: { onGranted?: (kind: RedeemCodeKind
 export const ShopOpener = createContext<(() => void) | null>(null);
 
 export const useShopOpener = () => useContext(ShopOpener);
+
+export const useReturnToShop = (openShop: () => void) => {
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (hash !== SHOP_RETURN) return;
+    openShop();
+    navigate({ pathname, search }, { replace: true });
+  }, [hash, navigate, openShop, pathname, search]);
+};
 
 const useQuestBonusPercents = (): QuestBonusPercents | null => {
   const { setup } = useGame();

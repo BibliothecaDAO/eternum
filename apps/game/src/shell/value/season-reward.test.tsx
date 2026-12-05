@@ -17,8 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import { shortAddress } from "@/ui/design-system/kit/address";
-import { LATER, SEASON_REWARD_WORDS } from "@/ui/design-system/kit/words";
+import { LATER, LINK_WALLET, SEASON_REWARD_WORDS, linkWalletBy } from "@/ui/design-system/kit/words";
 
 import type { DirectoryGame } from "../herald";
 import { linkWalletHref, WALLET_PATH } from "../profile/settings-route";
@@ -123,9 +122,9 @@ const SESSION: Session = {
   },
 } as unknown as Session;
 
-const mountProvider = async (ledger: SeasonRewardLedgerRead, path = "/", session: Session = SESSION) => {
-  vi.spyOn(identityClient, "getSession").mockResolvedValue(session);
-  useIdentitySessionStore.getState().applySession(session);
+const mountProvider = async (ledger: SeasonRewardLedgerRead, path = "/") => {
+  vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
+  useIdentitySessionStore.getState().applySession(SESSION);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   client.setQueryData(["shell", "directory", "0x7"], { games: [ENDED_SEASON] });
   client.setQueryData(["shell", "history", "all"], []);
@@ -283,9 +282,8 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
     const dialog = document.body.querySelector('[role="dialog"]');
     expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.title(lordsTextOf(expectedLords)));
     expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.automaticLine);
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.realmsWalletLine);
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.collectBy(formatDate(deadline)));
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.collect(lordsTextOf(expectedLords)));
+    expect(dialog?.textContent).toContain(linkWalletBy(formatDate(deadline)));
+    expect(dialog?.textContent).toContain(LINK_WALLET);
 
     const laterButton = [...document.body.querySelectorAll("button")].find((button) => button.textContent === LATER)!;
     await act(async () => laterButton.click());
@@ -310,22 +308,13 @@ describe("SeasonRewardProvider and SeasonRewardPopup", () => {
     const urgentPostedAt = now - (RACE_CLAIM_WINDOW_SECONDS - (11 * 3600 + 42 * 60));
     await mountProvider({ postedAt: urgentPostedAt, closed: false, paid: null, transactionHash: null }, "/");
     const urgentDialog = document.body.querySelector('[role="dialog"]');
-    expect(urgentDialog?.textContent).toContain(SEASON_REWARD_WORDS.collect(lordsTextOf(expectedLords)));
+    expect(urgentDialog?.textContent).toContain(SEASON_REWARD_WORDS.linkWalletNow);
     expect(urgentDialog?.textContent).toContain(
       SEASON_REWARD_WORDS.urgentTitle(
         formatDuration(urgentPostedAt + RACE_CLAIM_WINDOW_SECONDS - now),
         lordsTextOf(expectedLords),
       ),
     );
-  });
-
-  it("tells a player whose Starknet wallet has paid that Collect sends the LORDS there with the emailed code", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const ledger: SeasonRewardLedgerRead = { postedAt: now - 3600, closed: false, paid: null, transactionHash: null };
-    await mountProvider(ledger, "/", { ...SESSION, user: { ...SESSION.user, starknetWallet: "0x5b2" } } as Session);
-    const dialog = document.body.querySelector('[role="dialog"]');
-    expect(dialog?.textContent).toContain(SEASON_REWARD_WORDS.starknetWalletLine(shortAddress("0x5b2")));
-    expect(dialog?.textContent).not.toContain(SEASON_REWARD_WORDS.realmsWalletLine);
   });
 
   it("stays suppressed whenever the profile wallet tab is open (#wallet or ?next=)", async () => {

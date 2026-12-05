@@ -12,10 +12,11 @@ import { FRAGMENTS_PATH, shopGameOf } from "../shop/fragments-route";
 import { holdingsOf } from "./holdings-pill";
 import { lordsShortTextOf } from "./ledger";
 import { useLordsBalance } from "./use-lords-balance";
-import { payerOf, usePayingWallets } from "./use-payer";
+import { usePayer } from "./use-payer";
 
 const TopBarHoldings = () => {
-  const { lords } = useLordsBalance(payerOf(usePayingWallets()) ?? null);
+  const { payer } = usePayer();
+  const { lords } = useLordsBalance(payer ?? null);
   const directory = useDirectory();
   const { pathname, search } = useLocation();
   const games = directory.data?.games ?? [];
