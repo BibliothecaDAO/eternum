@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   aspectPreselectedStep,
+  countedKey,
   cosmeticsLoadStep,
   invitePopupStep,
   realmCardStep,
@@ -111,7 +112,11 @@ describe("the Aspect step of a player with no realm", () => {
 });
 
 describe("the invite popup's step on a page", () => {
-  const page = (reached, popup) => {
+  const OPENING_KEY = "eternum:opening:0x7:0x1:4";
+  const keep = (dom, reached, unsent = []) =>
+    dom.window.localStorage.setItem(OPENING_KEY, JSON.stringify({ reached, seen: [], unsent: { reached: unsent, seen: [] } }));
+  const countThisOpen = (dom) => dom.window.sessionStorage.setItem(countedKey(), "0x7");
+  const page = (reached, popup, { counted = true } = {}) => {
     const dom = new JSDOM(
       `<!doctype html><body>${popup ? `<div role="dialog" data-standing-popup="invite-popup"><button></button></div>` : ""}</body>`,
       {
@@ -119,13 +124,14 @@ describe("the invite popup's step on a page", () => {
         runScripts: "outside-only",
       },
     );
-    dom.window.localStorage.setItem("eternum:opening:0x7:0x1:4", JSON.stringify({ reached, seen: [] }));
+    keep(dom, reached);
+    if (counted) countThisOpen(dom);
     const invite = dom.window.document.querySelector("button");
     if (invite) {
       invite.textContent = wordAt("REFERRALS_WORDS.invite");
       invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
     }
-    return { read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
+    return { dom, read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
   };
   const play = (browser) => invitePopupStep.play({ browser, extraScreenshot: vi.fn() });
 
@@ -139,5 +145,15 @@ describe("the invite popup's step on a page", () => {
     const played = await play(page(GAME_OPENS.slice(0, 1), false));
     expect(played).toEqual({ opens: GAME_OPENS.slice(0, 1), shown: false });
     expect(verdict(invitePopupStep, played)).toBe("completed");
+  });
+
+  it("waits for this tab's own open to be counted and sent, not the opens an earlier run left", async () => {
+    const browser = page(GAME_OPENS.slice(0, 1), false, { counted: false });
+    setTimeout(() => {
+      countThisOpen(browser.dom);
+      keep(browser.dom, GAME_OPENS.slice(0, 2), GAME_OPENS.slice(1, 2));
+    }, 600);
+    setTimeout(() => keep(browser.dom, GAME_OPENS.slice(0, 2)), 1_200);
+    expect(await play(browser)).toEqual({ opens: GAME_OPENS.slice(0, 2), shown: false });
   });
 });

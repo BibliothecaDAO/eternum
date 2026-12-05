@@ -204,9 +204,10 @@ const ASPECT_STEP = `JSON.stringify((() => {
   };
 })())`;
 
-const IDENTITY_CLIENT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../packages/identity/src/client.ts");
-
-const gameOpens = () => JSON.parse(`[${readFileSync(IDENTITY_CLIENT, "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
+const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
+const gameOpens = () =>
+  JSON.parse(`[${sourceOf("../../../../packages/identity/src/client.ts").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
+export const countedKey = () => sourceOf("../../src/shell/referrals/invite-ask.ts").match(/COUNTED_KEY = "([^"]+)"/)[1];
 const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
 const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
@@ -229,14 +230,17 @@ export const invitePopupStep = {
 
 async function openTheGameOnce({ browser, extraScreenshot }) {
   if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
-  const counted = await until(() => readAccountOpening(browser)?.opens.length > 0 && readAccountOpening(browser));
-  if (!counted) return { failed: "the account's opening progress was never read" };
+  const counted = await until(() => {
+    const now = readAccountOpening(browser);
+    return now?.counted && now.unsent === 0 && now;
+  });
+  if (!counted) return { failed: "this open was never counted and sent" };
   const shown = await until(
     () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
     counted.opens.length === gameOpens().length ? POPUP_WAIT_MS : POLL_MS * 4,
   );
   extraScreenshot(shown ? "popup" : "map");
-  const opening = readAccountOpening(browser);
+  const opening = { opens: readAccountOpening(browser).opens };
   if (!shown) return { ...opening, shown: false };
   if (!pressButton(browser, wordAt("REFERRALS_WORDS.invite")))
     return { ...opening, shown, failed: "no Invite friends" };
@@ -254,7 +258,11 @@ const readAccountOpening = (browser) =>
         .filter((key) => key.startsWith("eternum:opening:") && !key.startsWith("eternum:opening:guest:"))
         .map((key) => JSON.parse(localStorage.getItem(key)));
       const reached = new Set(kept.flatMap((sets) => sets.reached ?? []));
-      return { opens: opens.filter((open) => reached.has(open)) };
+      return {
+        opens: opens.filter((open) => reached.has(open)),
+        counted: sessionStorage.getItem(${JSON.stringify(countedKey())}) !== null,
+        unsent: kept.reduce((count, sets) => count + (sets.unsent?.reached?.length ?? 0), 0),
+      };
     })())`);
 
 export const supplyBuyStep = {
