@@ -1125,9 +1125,7 @@ describe("the shop", () => {
     const pin = store.require("GameRelease", { game_id: 1 });
     const decaying = { ...pin, release_id: nativeReleaseConstants.DECAYING_REFILLS_RELEASE };
     act(() =>
-      store.applyFacts([
-        { model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: decaying },
-      ] as never),
+      store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: decaying }] as never),
     );
     expect(detail()).toBe(STAMINA_REFILL_WORDS.sharesDetail);
   });
