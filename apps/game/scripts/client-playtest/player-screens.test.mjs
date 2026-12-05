@@ -1,6 +1,7 @@
 import { aspectName, aspects, catalogOrder } from "@bibliothecadao/types";
 import { GAME_OPENS } from "@realms-world/identity";
-import { describe, expect, it } from "vitest";
+import { JSDOM } from "jsdom";
+import { describe, expect, it, vi } from "vitest";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
@@ -106,5 +107,34 @@ describe("the Aspect step of a player with no realm", () => {
 
   it("fails an account whose realm fixes its Aspect", () => {
     expect(verdict(aspectPreselectedStep, { shown, open: false, pressed: [aspectName(4)] })).toBe("failed");
+  });
+});
+
+describe("the invite popup's step on a page", () => {
+  const page = (reached, popup) => {
+    const dom = new JSDOM(`<!doctype html><body>${popup ? `<div role="dialog" data-standing-popup="invite-popup"><button></button></div>` : ""}</body>`, {
+      url: "https://play.test/play",
+      runScripts: "outside-only",
+    });
+    dom.window.localStorage.setItem("eternum:opening:0x7:0x1:4", JSON.stringify({ reached, seen: [] }));
+    const invite = dom.window.document.querySelector("button");
+    if (invite) {
+      invite.textContent = wordAt("REFERRALS_WORDS.invite");
+      invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
+    }
+    return { read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
+  };
+  const play = (browser) => invitePopupStep.play({ browser, extraScreenshot: vi.fn() });
+
+  it("reads the counted opens the page keeps and follows Invite friends to Referrals", async () => {
+    const played = await play(page([...GAME_OPENS], true));
+    expect(played).toEqual({ opens: [...GAME_OPENS], shown: true, after: "/referrals" });
+    expect(verdict(invitePopupStep, played)).toBe("completed");
+  });
+
+  it("reads an earlier open with no popup as counted and passed", async () => {
+    const played = await play(page(GAME_OPENS.slice(0, 1), false));
+    expect(played).toEqual({ opens: GAME_OPENS.slice(0, 1), shown: false });
+    expect(verdict(invitePopupStep, played)).toBe("completed");
   });
 });

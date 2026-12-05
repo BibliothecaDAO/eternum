@@ -248,16 +248,14 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
 }
 
 const readAccountOpening = (browser) =>
-  parsed(
-    browser.read(`JSON.stringify((() => {
+  browser.read(`JSON.stringify((() => {
       const opens = ${JSON.stringify(gameOpens())};
       const kept = Object.keys(localStorage)
         .filter((key) => key.startsWith("eternum:opening:") && !key.startsWith("eternum:opening:guest:"))
         .map((key) => JSON.parse(localStorage.getItem(key)));
       const reached = new Set(kept.flatMap((sets) => sets.reached ?? []));
       return { opens: opens.filter((open) => reached.has(open)) };
-    })())`),
-  );
+    })())`);
 
 export const supplyBuyStep = {
   name: "supply-bought-and-held",
