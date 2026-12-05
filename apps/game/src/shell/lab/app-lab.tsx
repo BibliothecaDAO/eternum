@@ -69,6 +69,7 @@ import {
   LAB_EMAIL_CODE,
   LAB_NAMES,
   LAB_PAYOUT_WALLETS,
+  LAB_PAYING_WALLETS,
   LAB_REALMS_WALLET,
   labCalendar,
   labOrderIntent,
@@ -171,7 +172,7 @@ const useLabSession = (screen: LabScreen) => {
       ...LAB_SESSION.user,
       name: labPlayerName(screen),
       address: LAB_PAYOUT_WALLETS[screen] ?? null,
-      starknetWallet: LAB_PAYOUT_WALLETS[screen] ?? null,
+      starknetWallet: LAB_PAYOUT_WALLETS[screen] ?? LAB_PAYING_WALLETS[screen] ?? null,
     };
     const session = { ...LAB_SESSION, user };
     useIdentitySessionStore.getState().applySession(LAB_SCREENS[screen].signedIn ? session : null);
@@ -266,6 +267,7 @@ const createLabClient = (screen: LabScreen, field: number | null) => {
 
 const LAB_REWARD_SCREENS: ReadonlySet<LabScreen> = new Set([
   "reward-waiting",
+  "reward-starknet",
   "reward-urgent",
   "reward-sending",
   "reward-paid",
@@ -488,6 +490,12 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
         : null,
     addOpeningProgress: async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS }),
     unlinkWallet: spend,
+    receiveOnStarknetWallet: async (code) => {
+      const paying = LAB_PAYING_WALLETS[screen];
+      if (!paying) throw new IdentityRequestError(400, "NO_STARKNET_WALLET");
+      await spend(code);
+      return { address: paying };
+    },
     linkWallet: async ({ code, address }) => {
       if (code !== undefined) await spend(code);
       return { address };

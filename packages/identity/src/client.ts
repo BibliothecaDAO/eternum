@@ -594,6 +594,12 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     );
   };
 
+  const receiveOnStarknetWallet = async (code: string) =>
+    readJson(
+      await request("/auth/siws/payout", { method: "POST", body: JSON.stringify({ otp: code }) }),
+      decode(Schema.Struct({ address: Schema.String })),
+    );
+
   /**
    * Deletes the signed-in Realms account, confirmed by an emailed sign-in code (`sendSignInCode`). The session ends with
    * it; what the server keeps, and why, is listed on apps/realms/server/account-deletion.ts.
@@ -973,6 +979,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     signIn,
     linkWallet,
     unlinkWallet,
+    receiveOnStarknetWallet,
     deleteAccount,
     listSignInProviders,
     /** The providers the identity service offers, in the sheet's order. */

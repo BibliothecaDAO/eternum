@@ -216,6 +216,16 @@ it("binds wallet links to the server's Realms id and carries the email code for 
   expect(JSON.parse(String(fetch.mock.calls[2]![1]!.body))).toEqual({ otp: "654321" });
 });
 
+it("makes the account's paying Starknet wallet its payout wallet with the emailed code", async () => {
+  const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(Response.json({ address: "0x5b2" }));
+  const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+  expect(await client.receiveOnStarknetWallet("123456")).toEqual({ address: "0x5b2" });
+  expect(fetch.mock.calls[0]).toMatchObject([
+    "https://realms.test/api/auth/siws/payout",
+    { credentials: "include", method: "POST", body: JSON.stringify({ otp: "123456" }) },
+  ]);
+});
+
 it("proves a wallet that pays with the same linking statement and no email code", async () => {
   const fetch = vi
     .fn<typeof globalThis.fetch>()

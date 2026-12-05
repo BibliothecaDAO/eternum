@@ -2000,6 +2000,23 @@ describe("identity Worker", () => {
     expect((await browser.session())!.user.address).toBe(wallet);
   });
 
+  it("makes the wallet that pays the payout wallet with the emailed code alone, at collect", async () => {
+    const browser = createBrowser();
+    await signInWithCode(browser, "pay-collect@realms.test");
+    const refused = await browser.request("/api/auth/siws/payout", { body: { otp: await walletCode(browser) } });
+    expect(refused.status).toBe(400);
+    expect(((await refused.json()) as { message: string }).message).toBe("NO_STARKNET_WALLET");
+    await ageSignIn(browser);
+    const wallet = normalizeStarknetAddress(createWallet());
+    expect((await proveWalletToPay(browser, wallet)).status).toBe(200);
+
+    expect((await browser.request("/api/auth/siws/payout", { body: { otp: "000000" } })).status).toBe(400);
+    expect((await browser.session())!.user.address).toBeNull();
+    const paid = await browser.request("/api/auth/siws/payout", { body: { otp: await walletCode(browser) } });
+    expect(await paid.json()).toEqual({ address: wallet });
+    expect((await browser.session())!.user.address).toBe(wallet);
+  });
+
   it("never replaces a payout wallet with a wallet that pays without a code", async () => {
     const browser = createBrowser();
     await signInWithCode(browser, "pay-second@realms.test");

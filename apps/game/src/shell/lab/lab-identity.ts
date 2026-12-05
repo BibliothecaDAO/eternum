@@ -13,6 +13,7 @@ const SIGNED_OUT = {
   signIn: unauthorized,
   linkWallet: unauthorized,
   unlinkWallet: unauthorized,
+  receiveOnStarknetWallet: unauthorized,
   deleteAccount: unauthorized,
   listSignInProviders: unauthorized,
   availableSignInProviders: unauthorized,

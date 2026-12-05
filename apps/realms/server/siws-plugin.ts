@@ -157,6 +157,16 @@ export const siws = (options: SiwsPluginOptions) => {
           return ctx.json({ address: owner });
         },
       ),
+      payout: createAuthEndpoint(
+        "/siws/payout",
+        { method: "POST", body: z.object({ otp: EmailCode }), use: [sessionMiddleware] },
+        async (ctx) => {
+          const wallet = (await readAccountWallets(options.db, realmsIdOf(ctx)))?.starknetWallet ?? null;
+          if (wallet === null) throw new APIError("BAD_REQUEST", { message: "NO_STARKNET_WALLET" });
+          await changeWallet(options, ctx.context, ctx.context.session.user, wallet, ctx.body.otp);
+          return ctx.json({ address: wallet });
+        },
+      ),
       unlink: createAuthEndpoint(
         "/siws/unlink",
         { method: "POST", body: z.object({ otp: EmailCode }), use: [sessionMiddleware] },

@@ -7,7 +7,8 @@ import { useNavigate } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { Icon } from "@/ui/design-system/icon";
 import { AppButton } from "@/ui/design-system/kit/app-elements";
-import { LATER, LINK_WALLET, SEASON_REWARD_WORDS, linkWalletBy } from "@/ui/design-system/kit/words";
+import { shortAddress } from "@/ui/design-system/kit/address";
+import { LATER, SEASON_REWARD_WORDS } from "@/ui/design-system/kit/words";
 
 import { ShellWindow } from "../frame/shell-window";
 import { lordsTextOf } from "./ledger";
@@ -35,13 +36,15 @@ const SeasonRewardPopup = () => {
   const reward = useCurrentSeasonReward();
   const popup = useRewardPopupState(reward);
   const navigate = useNavigate();
+  const identity = useIdentitySession();
+  const starknet = identity.status === "signed-in" ? identity.session.user.starknetWallet : null;
 
   if (!popup.open || !reward || reward.status !== "waiting") return null;
 
   const formattedLords = lordsTextOf(reward.lords);
   const left = formatDuration(reward.secondsLeft);
   const deadline = formatDate(reward.deadline);
-  const linkToWallet = () => {
+  const collect = () => {
     popup.dismiss();
     navigate(WALLET_PATH);
   };
@@ -69,7 +72,11 @@ const SeasonRewardPopup = () => {
 
         <div className="reward-popup__copy">
           <strong>{SEASON_REWARD_WORDS.automaticLine}</strong>
-          <span className="reward-popup__copy-sub">{SEASON_REWARD_WORDS.noFeeLine}</span>
+          <span className="reward-popup__copy-sub">
+            {starknet
+              ? SEASON_REWARD_WORDS.starknetWalletLine(shortAddress(starknet))
+              : SEASON_REWARD_WORDS.realmsWalletLine}
+          </span>
         </div>
 
         <div className="reward-popup__countdown" data-urgent={reward.urgent}>
@@ -79,7 +86,7 @@ const SeasonRewardPopup = () => {
               <span>
                 {reward.urgent
                   ? SEASON_REWARD_WORDS.urgentTitle(left, formattedLords)
-                  : SEASON_REWARD_WORDS.timeLeftToLink(left)}
+                  : SEASON_REWARD_WORDS.timeLeftToCollect(left)}
               </span>
             </span>
             <span>{SEASON_REWARD_WORDS.closesAt(deadline)}</span>
@@ -88,13 +95,13 @@ const SeasonRewardPopup = () => {
             <div className="reward-popup__bar-fill" style={{ width: `${rewardWindowProgress(reward.secondsLeft)}%` }} />
           </div>
           <span className="reward-popup__deadline-line">
-            {reward.urgent ? SEASON_REWARD_WORDS.urgentSub : linkWalletBy(deadline)}
+            {reward.urgent ? SEASON_REWARD_WORDS.urgentSub : SEASON_REWARD_WORDS.collectBy(deadline)}
           </span>
         </div>
 
         <div className="reward-popup__actions">
-          <AppButton kind="primary" size="lg" icon="backpack" className="w-full" onClick={linkToWallet}>
-            {reward.urgent ? SEASON_REWARD_WORDS.linkWalletNow : LINK_WALLET}
+          <AppButton kind="primary" size="lg" icon="backpack" className="w-full" onClick={collect}>
+            {SEASON_REWARD_WORDS.collect(formattedLords)}
           </AppButton>
           <AppButton kind="quiet" className="w-full" onClick={popup.dismiss}>
             {LATER}
