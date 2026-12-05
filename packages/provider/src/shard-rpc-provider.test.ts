@@ -21,4 +21,24 @@ describe("createShardRpcProvider", () => {
     expect(init.headers).toEqual({ "Content-Type": "text/plain" });
     expect(JSON.parse(init.body as string).method).toBe("starknet_chainId");
   });
+
+  it("fails a request the node never answers, so the game's entry does not wait on it forever", async () => {
+    const controller = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+    fetch.mockImplementationOnce(
+      (_url: unknown, init?: RequestInit) =>
+        new Promise<Response>((_resolve, reject) =>
+          init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true }),
+        ),
+    );
+    try {
+      const read = createShardRpcProvider("https://rpc.hung.test").getChainId();
+      const failed = expect(read).rejects.toThrow("no answer");
+      expect(timeout).toHaveBeenCalledWith(15_000);
+      controller.abort(new Error("no answer"));
+      await failed;
+    } finally {
+      timeout.mockRestore();
+    }
+  });
 });

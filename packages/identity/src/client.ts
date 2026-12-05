@@ -498,6 +498,7 @@ const resolveApiUrl = (apiUrl: string): string =>
     : resolveEndpoint(apiUrl, { name: "identity API URL", browserFacing: true });
 
 const READ_TIMEOUT_MS = 10_000;
+const WRITE_TIMEOUT_MS = 30_000;
 
 export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTouch }: IdentityClientOptions) => {
   const api = resolveApiUrl(apiUrl);
@@ -505,7 +506,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     try {
       return await fetch(`${api}${path}`, {
         ...init,
-        signal: init?.signal ?? (init?.method === "GET" ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined),
+        signal: init?.signal ?? AbortSignal.timeout(init?.method === "GET" ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS),
         credentials: "include",
         headers: { "content-type": "application/json", ...init?.headers },
       });

@@ -2082,6 +2082,7 @@ export const DOORWAY_WORDS = {
   map: "Loading the map",
   play: "Entering the world",
   secondsLeft: (seconds: number) => `About ${seconds} s left`,
+  tooLong: (doing: string) => `${doing} is taking too long.`,
   /** The bar, named for assistive technology. */
   entering: "Entering the game",
   enteringRealm: (name: string) => `Entering ${name}`,

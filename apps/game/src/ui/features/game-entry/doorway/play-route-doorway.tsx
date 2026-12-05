@@ -21,6 +21,7 @@ import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 import { doorwayRealmFromId, doorwayRealmOf, toPaddedFeltAddress } from "./doorway-realm";
 import { DoorwayScreen, type DoorwayRealm } from "./doorway-screen";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
+import { useEntryStalled } from "./entry-stall";
 
 export const PlayRouteDoorway = ({
   phase,
@@ -48,6 +49,7 @@ export const PlayRouteDoorway = ({
   const realm = useOwnRealm(setup, audience, entry);
   const failedScene = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
   const modelShare = useSyncExternalStore(subscribeModelPreparation, modelPreparationShare);
+  const stalled = useEntryStalled(`${phase}:${Math.floor(modelShare * 100)}`);
   const view = doorwayView({
     source: "boot",
     phase,
@@ -59,6 +61,7 @@ export const PlayRouteDoorway = ({
     refused,
     waiting: entry !== null && !ended && isGameNotStarted(entry),
     modelShare,
+    stalled,
   });
   return (
     <DoorwayScreen

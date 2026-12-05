@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DOORWAY_WORDS } from "@/ui/design-system/kit/words";
+
 import { doorwayView } from "./doorway-view";
 
 const track = (view: ReturnType<typeof doorwayView>) =>
@@ -27,6 +29,33 @@ describe("the doorway", () => {
     expect(track(boot("handoff_scene"))).toBe("account:done realm:done map:done play:running");
     expect(track(boot("ready"))).toBe("account:done realm:done map:done play:done");
     expect(boot("ready").blocker).toBeNull();
+  });
+
+  it("offers a retry on the step that stopped moving, named by what it does, and keeps any blocker already shown", () => {
+    const stalledBoot = (phase: Parameters<typeof doorwayView>[0]["phase"]) =>
+      doorwayView({ source: "boot", phase: phase as never, audience: "player", stalled: true });
+    expect(stalledBoot("await_account").blocker).toEqual({
+      kind: "retry",
+      line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.account),
+    });
+    expect(stalledBoot("initial_sync").blocker).toEqual({
+      kind: "retry",
+      line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.map),
+    });
+    expect(track(stalledBoot("initial_sync"))).toBe("account:done realm:done map:running play:waiting");
+    expect(stalledBoot("handoff_scene").blocker).toEqual({
+      kind: "retry",
+      line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.play),
+    });
+    expect(stalledBoot("ready").blocker).toBeNull();
+    expect(stalledBoot("reconnect_required").blocker).toEqual({ kind: "sign-in" });
+    expect(
+      doorwayView({ source: "entry", phase: "loading", audience: "player", signedIn: true, stalled: true }).blocker,
+    ).toEqual({ kind: "retry", line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS.account) });
+    expect(
+      doorwayView({ source: "entry", phase: "settlement-waiting", audience: "player", signedIn: true, stalled: true })
+        .blocker,
+    ).toEqual({ kind: "waiting", for: "settlement" });
   });
 
   it("walks a spectator only through the map and play", () => {
