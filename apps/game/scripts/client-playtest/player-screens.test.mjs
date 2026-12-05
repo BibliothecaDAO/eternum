@@ -114,7 +114,10 @@ describe("the Aspect step of a player with no realm", () => {
 describe("the invite popup's step on a page", () => {
   const OPENING_KEY = "eternum:opening:0x7:0x1:4";
   const keep = (dom, reached, unsent = []) =>
-    dom.window.localStorage.setItem(OPENING_KEY, JSON.stringify({ reached, seen: [], unsent: { reached: unsent, seen: [] } }));
+    dom.window.localStorage.setItem(
+      OPENING_KEY,
+      JSON.stringify({ reached, seen: [], unsent: { reached: unsent, seen: [] } }),
+    );
   const countThisOpen = (dom) => dom.window.sessionStorage.setItem(countedKey(), "0x7");
   const page = (reached, popup, { counted = true } = {}) => {
     const dom = new JSDOM(
