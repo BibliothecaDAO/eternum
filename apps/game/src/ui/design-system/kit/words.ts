@@ -1695,7 +1695,7 @@ export const LEAVE = "Leave";
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 export const STAMINA_REFILL_WORDS = {
-  restores: (percent: number, held: number) => `Restore ${refillShare(percent)} · ${heldCount(held)}`,
+  restores: (percent: number, held: number) => `+${refillShare(percent)} · ${heldCount(held)}`,
   backIn: (secondsLeft: number | undefined) => `${SHOP_ITEM_WORDS.StaminaRefill.short} in ${dayLength(secondsLeft)}`,
 } as const;
 
