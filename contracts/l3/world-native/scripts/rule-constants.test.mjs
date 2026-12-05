@@ -271,7 +271,7 @@ test("the release in the tree stores 5k, 15k, 50k and 100k labor by castle level
 
 test("devcon holders are read from src/devcon_holders.cairo with strict ordering and no overlap", async () => {
   const holders = await readDevconHolders(root);
-  assert.equal(holders.GOLDEN_DEVCON_HOLDERS.length, 8);
+  assert.equal(holders.GOLDEN_DEVCON_HOLDERS.length, 9);
   assert.equal(holders.REGULAR_DEVCON_HOLDERS.length, 116);
   const overlap = holders.GOLDEN_DEVCON_HOLDERS.filter((address) => holders.REGULAR_DEVCON_HOLDERS.includes(address));
   assert.deepEqual(overlap, []);
