@@ -56,8 +56,7 @@ const dailyRefills = (used: number, day = 0) => ({
   value: { game_id: 1, home: homeOf(transferArmies()), day, used },
 });
 
-const refillLabel = () =>
-  host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill]")?.textContent;
+const refillLabel = () => host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill]")?.textContent;
 
 const render = (
   heldRefills: number,

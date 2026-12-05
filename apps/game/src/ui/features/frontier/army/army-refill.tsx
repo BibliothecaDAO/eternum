@@ -77,7 +77,9 @@ export const ArmyRefill = ({ army }: { army: DockArmy }) => {
       item="StaminaRefill"
       press={press}
       busy={sending ? REFILLING : undefined}
-      label={press.action === "use" && typeof left === "number" ? DAILY_REFILL_WORDS.button(press.held, left) : undefined}
+      label={
+        press.action === "use" && typeof left === "number" ? DAILY_REFILL_WORDS.button(press.held, left) : undefined
+      }
       spent={spent}
       onUse={spent ? () => toast.info(DAILY_REFILL_WORDS.usedToday) : useRefill}
       onShop={() => openShop?.()}
