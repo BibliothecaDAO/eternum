@@ -1182,12 +1182,12 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This Aspect has not received an Altar charge in this game.",
       };
-    if (row.name === "DailyRefills")
+    if (row.name === "ArmySlotRefills")
       row.absence = {
         parent: "Structure",
-        parentKeys: { entity_id: "home" },
+        parentKeys: { entity_id: "structure_id" },
         value: "zero",
-        meaning: "This home has used no stamina refill on this day.",
+        meaning: "No stamina refill was used in this army slot on this season day.",
       };
     if (row.name === "QuestProgress")
       row.absence = {
@@ -1305,16 +1305,7 @@ export function defineFactModels({ struct, model: declare }) {
       ],
       [{ name: "expires_at", type: "core::integer::u64" }],
     ),
-    model(
-      "DailyRefills",
-      "game",
-      [
-        { name: "game_id", type: "core::integer::u32" },
-        { name: "home", type: "core::integer::u64" },
-        { name: "day", type: "core::integer::u64" },
-      ],
-      [{ name: "used", type: "core::integer::u8" }],
-    ),
+
     model(
       "GiftSealPurchase",
       "game",
@@ -1554,6 +1545,7 @@ export function defineFactModels({ struct, model: declare }) {
       [{ name: "active", type: "core::integer::u32" }],
     ),
     model("ArmySlot", "game", struct("troops::ArmySlotKey"), struct("troops::ArmySlot")),
+    model("ArmySlotRefills", "game", struct("troops::ArmySlotKey"), [{ name: "used", type: "core::integer::u8" }]),
     model("ExplorerTroops", "game", struct("troops::ExplorerKey"), struct("troops::ExplorerRecord")),
     model("ExpeditionSite", "game", struct("resources::ResourceKey"), struct("expeditions::ExpeditionSite")),
     model("Structure", "game", struct("resources::ResourceKey"), struct("structures::Structure")),
@@ -1843,7 +1835,6 @@ export const syncScopes = {
   AccountItem: { owners: ["account"] },
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
-  DailyRefills: { entities: ["home"] },
   GiftSealPurchase: { owners: ["buyer"] },
   SpendLords: { owners: ["account"] },
   PrincipalWithdrawal: { owners: ["account"] },
@@ -1870,6 +1861,7 @@ export const syncScopes = {
   GarrisonSlot: shared,
   DeepArmy: shared,
   ArmySlot: { entities: ["structure_id"], epoch: "epoch" },
+  ArmySlotRefills: { entities: ["structure_id"], epoch: "epoch" },
   ExplorerTroops: { entities: ["explorer_id"] },
   Guard: { entities: ["structure_id"] },
   BattleEvent: { entities: ["attacker_id", "defender_id"] },

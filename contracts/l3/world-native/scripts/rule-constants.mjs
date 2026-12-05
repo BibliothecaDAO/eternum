@@ -152,7 +152,8 @@ async function readRealmSkinConstants(root) {
 }
 
 async function readFragmentConstants(root) {
-  return unsignedConstants(await readFile(new URL("src/fragments.cairo", root), "utf8"), "8|16|32");
+  const source = await readFile(new URL("src/fragments.cairo", root), "utf8");
+  return { ...unsignedConstants(source, "8|16|32"), ...unsignedLists(source) };
 }
 
 async function readArrivalConstants(root) {

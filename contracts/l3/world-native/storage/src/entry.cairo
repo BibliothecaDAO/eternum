@@ -26,5 +26,4 @@ pub struct EntryAdministrationStorage {
     pub seal_credits: Map<(u32, felt252), Option<ContractAddress>>,
     pub quest_drip_grants: Map<(u32, ContractAddress, u64), u8>,
     pub welcome_drip_claims: Map<(u32, ContractAddress), u8>,
-    pub daily_refills: Map<(u32, u64, u64), u8>,
 }
