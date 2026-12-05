@@ -164,7 +164,8 @@ export const frontierPhrases = (
   const settingsQualitiesOr = listOr(Object.values(settingsWords.qualities));
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
-  const staminaRule = `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
+  const refillShares = listAnd(nativeFragments.STAMINA_REFILL_PERCENTS.map((percent) => `${n(percent)}%`));
+  const staminaRule = `Each army's refills in one game day restore ${refillShares} of its maximum stamina, in that order; the next waits until the game day turns. Works on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only), not inside the ${LAYER_NAMES[3]}.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
   const oathSlotPrices = preset.research
     .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)
@@ -372,6 +373,7 @@ export const frontierPhrases = (
         `Clearing the last defender claims the site for your player. Your army stays beside the site`,
         ...deepSites.map((site) => site.name),
         `a claimed Deep site has ${n(nativeRules.DEEP_GUARD_SLOTS)} guard slots.`,
+        "Any player of the owner's Aspect can garrison any Deep site, guarded or not.",
         `including an Essence core's ${n(preset.deep.corePerTick)} Essence and an Ethereal mine's ${n(preset.deep.minePerTick)} labor — is one pool for the whole site, split among its surviving guards by troop count.`,
         `the Heart pays ${n(preset.deep.buildingPay.center)} hyperstructure height and Glory per tick. A ring Archive pays ${n(preset.deep.buildingPay.ring)}.`,
         `armies and garrison slots lose ${n(preset.deep.lossPerTick)} troops each, or ${n(vitriolLoss)} with Vitriol`,
