@@ -1014,6 +1014,32 @@ describe("HeraldGameSyncTransport", () => {
     warning.mockRestore();
   });
 
+  it("drops a stream gone silent while its resumed snapshot streams, and lets the held send leave on the next", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const harness = streamHarness();
+    const { socket: slept, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => slept.receive(message));
+    slept.close();
+    await vi.advanceTimersByTimeAsync(200);
+    const woken = harness.sockets[1]!;
+    woken.receive(hello("epoch-b", 0));
+    woken.receive(snapshot("epoch-b", 0, "0x1", 2)[0]);
+    let sent = false;
+    void harness.transport.untilCurrent().then(() => (sent = true));
+
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(woken.closed).toBe(true);
+    expect(harness.sockets).toHaveLength(3);
+    const reconnected = harness.sockets[2]!;
+    reconnected.receive(hello("epoch-b", 0));
+    snapshot("epoch-b", 0, "0x1", 3).forEach((message) => reconnected.receive(message));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toBe(true);
+    writer.cancel();
+    warning.mockRestore();
+  });
+
   it("fails a send still waiting for the stream once the client is disposed", async () => {
     vi.useFakeTimers();
     const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
