@@ -173,7 +173,7 @@ describe("a turned day's summary over the map", () => {
     const browser = { read: (expression) => dom.window.eval(expression), run, press: vi.fn(), click: vi.fn() };
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      alerts: false,
+      standing: false,
       day: true,
     });
     expect(run).toHaveBeenCalledOnce();
