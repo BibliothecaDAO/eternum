@@ -19,11 +19,11 @@ it("settles a first visit at Balanced on a phone whose chosen backend compiles s
 
 it("draws High as today's picture, Balanced as the old Balanced (ratio 1, 512 shadows), and Low at 30 fps without the post chain", () => {
   expect(createRenderProfile("high", true)).toMatchObject({
-    maxFps: null,
+    maxFps: 60,
     visuals: { pixelRatio: 1.25, postProcessing: true, shadowMapSize: 1024, shadows: true },
   });
   expect(createRenderProfile("balanced", true)).toMatchObject({
-    maxFps: null,
+    maxFps: 60,
     visuals: { pixelRatio: 1, postProcessing: true, shadowMapSize: 512, shadows: true },
   });
   expect(createRenderProfile("low", true)).toMatchObject({
