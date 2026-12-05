@@ -91,7 +91,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   host.remove();
   appChannel.current = "web";
@@ -101,6 +101,7 @@ afterEach(() => {
   settling.lost = null;
   settling.receipt.mockReset();
   vi.restoreAllMocks();
+  await paySealOnce(1, "buy_seal", async () => null);
 });
 
 const text = () => host.textContent ?? "";
