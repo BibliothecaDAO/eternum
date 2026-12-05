@@ -18,6 +18,10 @@ export const SHOP_ITEM_PRICE = {
   FillRelics: nativeFragmentConstants.ITEM_PRICE_FILL_RELICS,
 } as const satisfies Record<ShopItemKind, number>;
 
+const STAMINA_REFILL_PERCENTS: readonly number[] = nativeFragmentConstants.STAMINA_REFILL_PERCENTS;
+
+export const staminaRefillPercent = (used: number): number => STAMINA_REFILL_PERCENTS[used] ?? 0;
+
 export const SHOP_PACK_PRICE_CENTS = {
   Welcome: nativeFragmentConstants.PACK_PRICE_WELCOME,
   Expedition: nativeFragmentConstants.PACK_PRICE_EXPEDITION,

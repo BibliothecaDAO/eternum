@@ -1,6 +1,6 @@
 import type { Account } from "starknet";
 import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { staminaRefillPercent, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { useGame } from "@/hooks/context/game-context";
 import { useCoarseNowSeconds } from "@/hooks/helpers/use-block-timestamp";
@@ -35,7 +35,7 @@ const readNextRefillPercent = (
   const key = { game_id: gameId, structure_id: army.owner, epoch: armyDay.day, slot: army.troops.stamina.Slot };
   const used =
     store.get("ArmySlotRefills", key)?.used ?? (store.absenceKnown("ArmySlotRefills", key).known ? 0 : undefined);
-  return used === undefined ? undefined : (nativeFragmentConstants.STAMINA_REFILL_PERCENTS[used] ?? 0);
+  return used === undefined ? undefined : staminaRefillPercent(used);
 };
 
 const useNextRefillPercent = (explorerId: number): number | null | undefined => {

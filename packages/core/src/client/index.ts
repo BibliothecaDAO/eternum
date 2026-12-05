@@ -108,6 +108,7 @@ export {
   SHOP_PACK_CONTENTS,
   SHOP_PACK_IDS,
   SHOP_PACK_PRICE_CENTS,
+  staminaRefillPercent,
   type ShopItemKind,
   type ShopPackId,
 } from "./views/shop";
