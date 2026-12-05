@@ -112,10 +112,13 @@ describe("the Aspect step of a player with no realm", () => {
 
 describe("the invite popup's step on a page", () => {
   const page = (reached, popup) => {
-    const dom = new JSDOM(`<!doctype html><body>${popup ? `<div role="dialog" data-standing-popup="invite-popup"><button></button></div>` : ""}</body>`, {
-      url: "https://play.test/play",
-      runScripts: "outside-only",
-    });
+    const dom = new JSDOM(
+      `<!doctype html><body>${popup ? `<div role="dialog" data-standing-popup="invite-popup"><button></button></div>` : ""}</body>`,
+      {
+        url: "https://play.test/play",
+        runScripts: "outside-only",
+      },
+    );
     dom.window.localStorage.setItem("eternum:opening:0x7:0x1:4", JSON.stringify({ reached, seen: [] }));
     const invite = dom.window.document.querySelector("button");
     if (invite) {
