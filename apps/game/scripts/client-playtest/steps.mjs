@@ -1053,11 +1053,12 @@ const SHOP_ACTION_STEPS = [
 
 const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
 
-async function refillTheArmy({ browser }) {
+async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
   const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
+  extraScreenshot("refill-offered");
   reportTheFirstFrame(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);
   return { bought: refill.name, watching: true, region: panel.region };
