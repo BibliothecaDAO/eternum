@@ -252,25 +252,14 @@ only what you changed.
 
 ## Parallel Lanes
 
-Parallel work runs as lanes in one herdr workspace, one pane per lane, each started from a checkout of the integration
-branch so every lane reads this file as it stands there. Coordinate lanes through the `herdr` CLI, not through separate
-terminals or workspaces:
+Parallel work runs as lanes, each a herdr-core terminal under the lead with its own worktree on the landing branch, so
+every lane reads this file as it stands there. The global landing rules say how: the lead writes the brief and starts
+the lane with `lane.sh <lane> <role> --start <engine>`, lead and lanes talk with `hc send`, and a lane queues its head
+with `ready.sh` for the lander. Two rules are this project's own:
 
-- `herdr agent list` shows every lane, its pane and whether it is idle, working or blocked.
-- The reviewer keeps its own tab, alone and full height; never split the reviewer's pane. Lanes go in other tabs,
-  grouped by kind of work (for example build, art, audit). Reuse a group tab from
-  `herdr tab list --workspace "$HERDR_WORKSPACE_ID"`, or create one with
-  `herdr tab create --label <group> --cwd <checkout> --no-focus` and start the first lane in its
-  `.result.root_pane.pane_id`. Further lanes of the group split that pane with
-  `herdr pane split <pane> --direction right|down --cwd <checkout> --no-focus`. Start each with
-  `herdr agent start <lane> --kind <kind> --pane <pane>`.
-- A lane already split beside the reviewer moves to its group with `herdr pane move <pane> --tab <tab> --split right`
-  (or `--new-tab --label <group>`); keep addressing it by its lane name.
-- Hand an idle lane its brief with `herdr agent prompt <lane> "<brief>" --wait`, and read its answer with
-  `herdr agent read <lane> --source recent-unwrapped`. Never type into a lane that is working.
-- A lane shown as `blocked` is waiting for the owner's approval in its own pane. Tell the owner; never answer it for
+- `hc ls` shows every lane and whether it is working, done or blocked. Never type into a lane that is working.
+- A lane shown as blocked is waiting for the owner's approval in its own terminal. Tell the owner; never answer it for
   them.
-- Close a lane's pane once its work has landed.
 
 ## Non-Negotiable Rule
 
