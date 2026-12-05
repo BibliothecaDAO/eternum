@@ -1,6 +1,11 @@
-import type { AuthContext, User } from "better-auth";
+import type { AuthContext, Session, User } from "better-auth";
 import { APIError } from "better-auth/api";
 import { Effect } from "effect";
+
+const FRESH_SIGN_IN_MS = 10 * 60 * 1000;
+
+export const isFreshSignIn = (session: Pick<Session, "createdAt">) =>
+  Date.now() - new Date(session.createdAt).getTime() <= FRESH_SIGN_IN_MS;
 
 /** What a security notice is about: the payout wallet changed, or a recovery of the default wallet started. */
 type WalletNoticeKind = "payout" | "recovery";

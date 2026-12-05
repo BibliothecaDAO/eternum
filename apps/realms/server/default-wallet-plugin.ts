@@ -18,7 +18,7 @@ import type { IdentityEnv } from "./env";
 import { PaymasterRefusedError, SponsoredFeeTooHighError, walletExecutionOf } from "./paymaster";
 import { isWalletConvert, type WalletCall } from "./wallet-convert";
 import type { BuiltExecution, GasPayer, Paymaster } from "./paymaster";
-import { changeWallet, deliverWalletNotices, linkFirstWallet, spendSignInCode } from "./wallet-changes";
+import { changeWallet, deliverWalletNotices, isFreshSignIn, linkFirstWallet, spendSignInCode } from "./wallet-changes";
 import type { SendWalletNotice } from "./wallet-changes";
 import {
   freeSponsoredSteps,
@@ -46,9 +46,6 @@ interface DefaultWalletOptions {
   checkCode(context: AuthContext, email: string, otp: string): Promise<unknown>;
   sendNotice: SendWalletNotice;
 }
-
-/** A sign-in this recent vouches for a first payout wallet in place of a new emailed code. */
-const FRESH_SIGN_IN_MS = 10 * 60 * 1000;
 
 const base64Url = z.string().regex(/^[A-Za-z0-9_-]+$/);
 const Passkey = z.object({ credentialId: base64Url.max(1400), publicKey: base64Url.max(200) }).strict();
@@ -163,8 +160,7 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
     const { user, session } = ctx.context.session;
     if ((user as { address?: string | null }).address === address) return;
     if (otp) return changeWallet(options, ctx.context, user, address, otp, record);
-    if (Date.now() - new Date(session.createdAt).getTime() > FRESH_SIGN_IN_MS)
-      throw new APIError("FORBIDDEN", { message: "CODE_REQUIRED" });
+    if (!isFreshSignIn(session)) throw new APIError("FORBIDDEN", { message: "CODE_REQUIRED" });
     await linkFirstWallet(options, user, address, record);
   };
 

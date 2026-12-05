@@ -162,5 +162,4 @@ function assertShortString(label: string, value: string) {
 }
 
 /** The account identity is covered by the wallet signature using the canonical message statement. */
-export const payoutWalletStatement = (realmsId: string): string =>
-  `Link this payout wallet to Realms account ${realmsId}`;
+export const walletLinkStatement = (realmsId: string): string => `Link this wallet to Realms account ${realmsId}`;
