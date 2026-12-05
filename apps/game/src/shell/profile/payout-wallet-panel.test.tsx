@@ -183,7 +183,7 @@ it("unlinks only with the emailed code, and names a wrong code", async () => {
 
 it("links a wallet with its SIWS proof and the emailed code, through the services' identity client", async () => {
   vi.spyOn(identityClient, "sendSignInCode").mockResolvedValue({ success: true, expires_at: 0 });
-  const link = vi.spyOn(identityClient, "linkWallet").mockResolvedValue("0x4a1");
+  const link = vi.spyOn(identityClient, "linkWallet").mockResolvedValue({ address: "0x4a1" });
   const onChanged = vi.fn();
   const panel = await mount(null, onChanged);
 

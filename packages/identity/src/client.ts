@@ -18,7 +18,7 @@ import { FIRST_TOUCH_HEADER } from "./first-touch";
 import { DAY_SHARE_KINDS, INVITED_FRIEND_STATES, SHARE_CARD, type ShareChannel, type ShareKind } from "./shares";
 import { PURCHASE_RAILS } from "./revenue";
 import type { SiwsTypedData } from "./siws";
-import { buildSiwsMessage, payoutWalletStatement } from "./siws";
+import { buildSiwsMessage, walletLinkStatement } from "./siws";
 import type { IdentityChainId, Session } from "./types";
 
 export type SignTypedData = (message: SiwsTypedData) => Promise<string[]>;
@@ -92,6 +92,7 @@ const sessionSchema = Schema.NullOr(
       email: Schema.String,
       walletLinkedAt: Schema.optional(Schema.NullOr(Schema.Number)),
       address: Schema.optional(Schema.NullOr(Schema.String)),
+      starknetWallet: Schema.optional(Schema.NullOr(Schema.String)),
       emailVerified: Schema.optional(Schema.Boolean),
       suggestedName: Schema.optional(Schema.NullOr(Schema.String)),
       image: Schema.optional(Schema.NullOr(Schema.String)),
@@ -554,7 +555,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     const message = buildSiwsMessage({
       ...options,
       nonce,
-      ...(linking ? { statement: payoutWalletStatement(realmsId!) } : {}),
+      ...(linking ? { statement: walletLinkStatement(realmsId!) } : {}),
     });
     return {
       address: options.address,
@@ -576,20 +577,14 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     return requireSession();
   };
 
-  /**
-   * Links the wallet to the signed-in Realms account, replacing the wallet it had; the server refuses a wallet another
-   * account holds.
-   */
-  const linkWallet = async (options: SignInOptions & { code: string }): Promise<string> => {
-    const linked = await readJson(
+  const linkWallet = async (options: SignInOptions & { code?: string }) =>
+    readJson(
       await request("/auth/siws/link", {
         method: "POST",
         body: JSON.stringify({ ...(await siwsProof(options, true)), otp: options.code }),
       }),
       decode(Schema.Struct({ address: Schema.String })),
     );
-    return linked.address;
-  };
 
   /** Unlinks the account's wallet, freeing it for another account. */
   const unlinkWallet = async (code: string): Promise<void> => {

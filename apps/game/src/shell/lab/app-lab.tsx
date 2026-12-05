@@ -171,6 +171,7 @@ const useLabSession = (screen: LabScreen) => {
       ...LAB_SESSION.user,
       name: labPlayerName(screen),
       address: LAB_PAYOUT_WALLETS[screen] ?? null,
+      starknetWallet: LAB_PAYOUT_WALLETS[screen] ?? null,
     };
     const session = { ...LAB_SESSION, user };
     useIdentitySessionStore.getState().applySession(LAB_SCREENS[screen].signedIn ? session : null);
@@ -487,7 +488,10 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
         : null,
     addOpeningProgress: async () => ({ reached: [], seen: ACCOUNT_OPENING_MOMENTS }),
     unlinkWallet: spend,
-    linkWallet: async ({ code }) => spend(code).then(() => LAB_PLAYER),
+    linkWallet: async ({ code, address }) => {
+      if (code !== undefined) await spend(code);
+      return { address };
+    },
     deleteAccount: spend,
   });
 };

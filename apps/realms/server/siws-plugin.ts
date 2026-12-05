@@ -5,11 +5,12 @@ import { z } from "zod";
 import {
   normalizeStarknetAddress,
   parseSiwsTypedData,
-  payoutWalletStatement,
+  walletLinkStatement,
   SIGN_IN_CODE_LENGTH,
 } from "@realms-world/identity";
 
-import { changeWallet, type SendWalletNotice } from "./wallet-changes";
+import { readAccountWallets } from "./linked-wallet";
+import { changeWallet, isFreshSignIn, linkFirstWallet, type SendWalletNotice } from "./wallet-changes";
 import { authorizeSiwsNonce, SiwsVerificationError } from "./siws-verification";
 import { WalletNotDeployedError, type VerifyWalletSignature } from "./wallet-signature";
 
@@ -64,7 +65,7 @@ export const siws = (options: SiwsPluginOptions) => {
   const verifyProof = async (ctx: SignedInContext, proof: z.infer<typeof SiwsProof>): Promise<string> => {
     const owner = normalizeStarknetAddress(proof.address);
     const message = parseSiwsTypedData(proof.message);
-    if (message.message.statement !== payoutWalletStatement(realmsIdOf(ctx)))
+    if (message.message.statement !== walletLinkStatement(realmsIdOf(ctx)))
       throw unauthorized("Realms account mismatch");
     const nonce = await ctx.context.internalAdapter.findVerificationValue(`siws_${realmsIdOf(ctx)}_${owner}`);
     if (!nonce || new Date() > nonce.expiresAt) throw unauthorized("Invalid or expired nonce");
@@ -93,8 +94,31 @@ export const siws = (options: SiwsPluginOptions) => {
     return owner;
   };
 
-  const findUserByWallet = (ctx: { context: AuthContext }, owner: string) =>
-    ctx.context.adapter.findOne<{ id: string }>({ model: "user", where: [{ field: "address", value: owner }] });
+  const refuseWalletOfAnotherAccount = async (ctx: SignedInContext, owner: string) => {
+    const holder = await options.db
+      .prepare(`SELECT "id" FROM "user" WHERE ("address" = ?1 OR "starknetWallet" = ?1) AND "id" != ?2 LIMIT 1`)
+      .bind(owner, ctx.context.session.user.id)
+      .first();
+    if (holder) throw new APIError("CONFLICT", { message: "WALLET_LINKED_ELSEWHERE" });
+  };
+
+  const keepStarknetWallet = (userId: string, owner: string, asPayout: boolean) =>
+    options.db
+      .prepare(`UPDATE "user" SET "starknetWallet" = ?1 WHERE "id" = ?2 AND (?3 = 0 OR "address" = ?1)`)
+      .bind(owner, userId, asPayout ? 1 : 0);
+
+  const linkProvenWallet = async (ctx: SignedInContext, owner: string, otp: string | undefined) => {
+    const { user, session } = ctx.context.session;
+    if (otp) return changeWallet(options, ctx.context, user, owner, otp, [keepStarknetWallet(user.id, owner, true)]);
+    const payout = (await readAccountWallets(options.db, realmsIdOf(ctx)))?.address ?? null;
+    if (payout === null && user.emailVerified && isFreshSignIn(session))
+      return linkFirstWallet(options, user, owner, [keepStarknetWallet(user.id, owner, true)]);
+    await keepStarknetWallet(user.id, owner, false)
+      .run()
+      .catch(() => {
+        throw new APIError("CONFLICT", { message: "WALLET_LINKED_ELSEWHERE" });
+      });
+  };
 
   return {
     id: "sign-in-with-starknet",
@@ -103,6 +127,7 @@ export const siws = (options: SiwsPluginOptions) => {
         fields: {
           address: { type: "string", unique: true, required: false, input: false },
           walletLinkedAt: { type: "number", required: false, input: false },
+          starknetWallet: { type: "string", unique: true, required: false, input: false },
         },
       },
     },
@@ -124,14 +149,11 @@ export const siws = (options: SiwsPluginOptions) => {
       ),
       link: createAuthEndpoint(
         "/siws/link",
-        { method: "POST", body: SiwsProof.extend({ otp: EmailCode }), use: [sessionMiddleware] },
+        { method: "POST", body: SiwsProof.extend({ otp: EmailCode.optional() }), use: [sessionMiddleware] },
         async (ctx) => {
           const owner = await verifyProof(ctx, ctx.body);
-          // Who holds the wallet is the database's answer, never the session's copy of the account.
-          const holder = await findUserByWallet(ctx, owner);
-          if (holder && holder.id !== ctx.context.session.user.id)
-            throw new APIError("CONFLICT", { message: "WALLET_LINKED_ELSEWHERE" });
-          await changeWallet(options, ctx.context, ctx.context.session.user, owner, ctx.body.otp);
+          await refuseWalletOfAnotherAccount(ctx, owner);
+          await linkProvenWallet(ctx, owner, ctx.body.otp);
           return ctx.json({ address: owner });
         },
       ),
@@ -139,7 +161,12 @@ export const siws = (options: SiwsPluginOptions) => {
         "/siws/unlink",
         { method: "POST", body: z.object({ otp: EmailCode }), use: [sessionMiddleware] },
         async (ctx) => {
-          await changeWallet(options, ctx.context, ctx.context.session.user, null, ctx.body.otp);
+          const { user } = ctx.context.session;
+          await changeWallet(options, ctx.context, user, null, ctx.body.otp, [
+            options.db
+              .prepare(`UPDATE "user" SET "starknetWallet" = NULL WHERE "id" = ? AND "address" IS NULL`)
+              .bind(user.id),
+          ]);
           return ctx.json({ address: null });
         },
       ),

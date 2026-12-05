@@ -4,6 +4,7 @@ export interface IdentityUser {
   realmsId: string;
   walletLinkedAt?: number | null;
   address?: string | null;
+  starknetWallet?: string | null;
   name: string;
   email: string;
   /** Whether the player signed in with a code sent to `email`, so the address is theirs. */
