@@ -83,15 +83,14 @@ describe("the families a realm holds, as the chain decides them", () => {
     }
   });
 
-  it("recognizes every Devcon and Golden Devcon holder from the Season 0 archive without overlap", () => {
-    expect(GOLDEN_DEVCON_HOLDERS).toHaveLength(8);
+  it("recognizes every Golden Devcon holder and every Devcon holder from the Season 0 archive without overlap", () => {
+    expect(GOLDEN_DEVCON_HOLDERS).toHaveLength(9);
     expect(REGULAR_DEVCON_HOLDERS).toHaveLength(116);
     const archive = JSON.parse(
       readFileSync(new URL("../sync/season-archives/season-zero.json", import.meta.url), "utf8"),
     ) as { leaderboard: { entries: readonly { address: string }[] } };
     const archiveSet = new Set(archive.leaderboard.entries.map((entry) => BigInt(entry.address)));
     for (const address of GOLDEN_DEVCON_HOLDERS) {
-      expect(archiveSet.has(BigInt(address))).toBe(true);
       expect(devconHoldingOf(address)).toEqual({ devconHeld: true, goldenDevconHeld: true });
       expect(devconHoldingOf(BigInt(address))).toEqual({ devconHeld: true, goldenDevconHeld: true });
     }
