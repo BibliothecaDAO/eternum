@@ -1,7 +1,7 @@
 import "./settings.css";
 
 import { pageNavigation } from "@/utils/page-navigation";
-import { PROFILE_WORDS, SETTINGS_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { PROFILE_WORDS, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AudioCategory, useAudio } from "@/audio";
 import {
@@ -11,7 +11,6 @@ import {
   useIdentitySessionStore,
 } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { useCopy } from "@/hooks/use-copy";
 import { usePlayerProfile } from "@/hooks/use-player-profile";
 import { playerPortraitUrl } from "@/services/identity/player-portrait";
 import {
@@ -30,7 +29,6 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { ContractAddress } from "@bibliothecadao/types";
 
 import { useState } from "react";
-import { shortAddress } from "@/ui/design-system/kit/address";
 import { LeaveGameRows, useHowToPlay } from "../leave-game-links";
 import { AppSettings } from "./app-settings";
 import { SettingsSection } from "./settings-section";
@@ -57,7 +55,6 @@ export const SettingsPanel = () => {
         </SettingsSection>
         <AppSettings onShowKeys={() => setKeys(true)} />
         <LeaveGameRows guide={guide} />
-        <AddressRow />
       </div>
       <footer className="ui-settings__foot">
         <HudButton kind="secondary" size="sm" onClick={() => pageNavigation.open("/")}>
@@ -101,9 +98,7 @@ function ProfileHeader() {
         ) : (
           <>
             <p className="truncate text-hud-title text-hud-ink">{shownName}</p>
-            <p className="truncate text-hud-label text-hud-muted">
-              {[...facts, address && shortAddress(address)].filter(Boolean).join(" · ")}
-            </p>
+            <p className="truncate text-hud-label text-hud-muted">{facts.join(" · ")}</p>
           </>
         )}
       </div>
@@ -171,28 +166,6 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
         </div>
       )}
     </form>
-  );
-}
-
-function AddressRow() {
-  const address = useAccountStore((state) => state.account?.address ?? null);
-  const { copy, failed } = useCopy<"address">();
-  if (!address) return null;
-  return (
-    <>
-      <HudSetting name={shortAddress(address)}>
-        <HudButton
-          kind="secondary"
-          size="sm"
-          icon="copy"
-          aria-label={WALLET_WORDS.copyAddress}
-          onClick={() => copy("address", address)}
-        >
-          {SETTINGS_WORDS.copy}
-        </HudButton>
-      </HudSetting>
-      {failed && <HudNotice tone="bad" line={WALLET_WORDS.copyAddressFailed} />}
-    </>
   );
 }
 

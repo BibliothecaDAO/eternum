@@ -766,7 +766,6 @@ export const SETTINGS_WORDS = {
   appliesAfterReload: "Applies after reload",
   reload: "Reload",
   leaveGame: "Leave game",
-  copy: "Copy",
 } as const;
 export const EXIT = "Exit";
 export const SIGN_IN = "Sign in";
