@@ -201,7 +201,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     }),
     readSolanaBlockhash: async () => "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi",
     isEvmClaimable: async () => true,
-    readRecentTreasuryPayments: async () => [],
+    readRecentTreasuryPayments: async () => ({ payments: [], through: null }),
     readQuoteNamer: async () => () => false,
     creditFragments,
     creditPack,
