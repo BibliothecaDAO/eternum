@@ -12,7 +12,7 @@ const countsAsNewOpen = (owner: string): boolean => {
     if (window.sessionStorage.getItem(COUNTED_KEY) === owner) return false;
     window.sessionStorage.setItem(COUNTED_KEY, owner);
   } catch {
-    return true;
+    return false;
   }
   return true;
 };

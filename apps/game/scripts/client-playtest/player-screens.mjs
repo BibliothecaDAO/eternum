@@ -219,7 +219,7 @@ export const invitePopupStep = {
     if (played.opens.length === 0) return failed("this open of the game was not counted", played);
     const last = played.opens.length === GAME_OPENS.length;
     if (!last && played.shown) return failed("the invite popup opened before the last counted open", played);
-    if (last && !played.shown && !played.seen) return failed("the last counted open showed no invite popup", played);
+    if (last && !played.shown) return failed("the last counted open showed no invite popup", played);
     if (played.shown && played.after !== "/referrals") return failed("Invite friends did not open Referrals", played);
     return completed(played);
   },
@@ -253,8 +253,7 @@ const readAccountOpening = (browser) =>
         .filter((key) => key.startsWith("eternum:opening:") && !key.startsWith("eternum:opening:guest:"))
         .map((key) => JSON.parse(localStorage.getItem(key)));
       const reached = new Set(kept.flatMap((sets) => sets.reached ?? []));
-      const seen = new Set(kept.flatMap((sets) => sets.seen ?? []));
-      return { opens: opens.filter((open) => reached.has(open)), seen: seen.has("invite-popup") };
+      return { opens: opens.filter((open) => reached.has(open)) };
     })())`),
   );
 

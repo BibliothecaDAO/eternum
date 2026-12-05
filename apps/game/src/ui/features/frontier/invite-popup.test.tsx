@@ -148,3 +148,12 @@ it("takes the player to the Referral Program page by Invite friends, and closes"
   expect(read()).toBeNull();
   expect(path).toBe(REFERRALS_PATH);
 });
+
+it("counts no open where the browser refuses this tab's storage, so it never mistakes one open for three", async () => {
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new DOMException("The operation is insecure.", "SecurityError");
+  });
+  expect(await openGame()).toBeNull();
+  expect(await reloadPage()).toBeNull();
+  expect(service.reached.size).toBe(0);
+});

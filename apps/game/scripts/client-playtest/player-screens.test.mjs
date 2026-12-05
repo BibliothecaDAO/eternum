@@ -64,19 +64,16 @@ describe("the invite popup across a player's game opens", () => {
   const opens = (count) => GAME_OPENS.slice(0, count);
 
   it("passes no popup before the last open, the popup on it and Referrals after Invite friends", () => {
-    expect(verdict(invitePopupStep, { opens: opens(1), seen: false, shown: false })).toBe("completed");
-    expect(verdict(invitePopupStep, { opens: opens(2), seen: false, shown: false })).toBe("completed");
-    expect(verdict(invitePopupStep, { opens: opens(3), seen: true, shown: true, after: "/referrals" })).toBe(
-      "completed",
-    );
-    expect(verdict(invitePopupStep, { opens: opens(3), seen: true, shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(1), shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(2), shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(3), shown: true, after: "/referrals" })).toBe("completed");
   });
 
   it("fails an uncounted open, an early popup, a missing one and an Invite that goes nowhere", () => {
-    expect(verdict(invitePopupStep, { opens: [], seen: false, shown: false })).toBe("failed");
-    expect(verdict(invitePopupStep, { opens: opens(2), seen: true, shown: true, after: "/referrals" })).toBe("failed");
-    expect(verdict(invitePopupStep, { opens: opens(3), seen: false, shown: false })).toBe("failed");
-    expect(verdict(invitePopupStep, { opens: opens(3), seen: true, shown: true, after: null })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: [], shown: false })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(2), shown: true, after: "/referrals" })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(3), shown: false })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(3), shown: true, after: null })).toBe("failed");
   });
 });
 
