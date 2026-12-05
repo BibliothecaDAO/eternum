@@ -1,6 +1,6 @@
 import type { Account } from "starknet";
 import { configManager, DEEP_DEPTH } from "@bibliothecadao/eternum";
-import { staminaRefillPercent, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { gameReleaseReached, staminaRefillPercent, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { useGame } from "@/hooks/context/game-context";
 import { useCoarseNowSeconds } from "@/hooks/helpers/use-block-timestamp";
@@ -26,9 +26,9 @@ const readNextRefillPercent = (
   gameId: number,
   explorerId: number,
 ): number | null | undefined => {
-  const release = store.get("GameRelease", { game_id: gameId });
-  if (release === undefined) return undefined;
-  if (release.release_id < nativeReleaseConstants.DECAYING_REFILLS_RELEASE) return null;
+  const decaying = gameReleaseReached(store, gameId, nativeReleaseConstants.DECAYING_REFILLS_RELEASE);
+  if (decaying === undefined) return undefined;
+  if (!decaying) return null;
   const army = store.get("ExplorerTroops", { game_id: gameId, explorer_id: BigInt(explorerId) });
   const armyDay = store.get("ArmyDay", { game_id: gameId, explorer_id: BigInt(explorerId) });
   if (!army || !armyDay || !("Slot" in army.troops.stamina)) return undefined;

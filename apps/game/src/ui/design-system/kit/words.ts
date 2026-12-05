@@ -641,7 +641,7 @@ const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENTS.map(refillShare).join(", ")} a day · above the ${DEEP}`,
+    detail: `Full bar · above the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
@@ -996,6 +996,7 @@ export const DEEP_WORDS = {
   beastTip: (beast: string, mark: string) => `${beast} · ${mark}`,
   slotDrain: (drain: number, cadence: string) => `${drain > 0 ? "−" : ""}${formatExact(drain)}/${cadence}`,
   openSlotTip: (aspect: string) => `Open slot · Owner & ${aspect} allies may guard (one slot per player)`,
+  openOwnerSlotTip: "Open slot · Owner may guard (one slot per player)",
   oneSlotPerPlayer: "One slot per player · reinforce your slot",
   guardAmount: (count: number) => `Guard ${formatExact(count)}`,
   reinforceAmount: (count: number) => `Reinforce ${formatExact(count)}`,
@@ -1034,6 +1035,7 @@ export const DEEP_WORDS = {
   inTheDeep: `In the ${DEEP}`,
   attack: "Attack",
   take: "Take",
+  ownerOnly: "Only the site's owner may guard here",
   pickArmy: `Select an army in the ${DEEP}`,
   otherDay: "Only today's armies can fight here",
   noTroops: "Army has no troops left",
@@ -1695,6 +1697,7 @@ export const LEAVE = "Leave";
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 export const STAMINA_REFILL_WORDS = {
+  sharesDetail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENTS.map(refillShare).join(", ")} a day · above the ${DEEP}`,
   restores: (percent: number, held: number) => `+${refillShare(percent)} · ${heldCount(held)}`,
   backIn: (secondsLeft: number | undefined) => `${SHOP_ITEM_WORDS.StaminaRefill.short} in ${dayLength(secondsLeft)}`,
 } as const;

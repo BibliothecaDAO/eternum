@@ -321,11 +321,13 @@ describe("a Deep site's card", () => {
       guard: {
         ...fixture.guard,
         slots: fixture.guard.slots.filter((slot) => slot.side !== "own"),
+        alliesMayGuard: false,
+        mayAdd: true,
       },
       order: "noAdjacent",
     });
     expect([...document.querySelectorAll("[data-empty]")].map((tile) => tile.getAttribute("data-tip"))).toEqual(
-      Array.from({ length: 3 }, () => DEEP_WORDS.openSlotTip(aspectName(fixture.guard.aspectId))),
+      Array.from({ length: 3 }, () => DEEP_WORDS.openOwnerSlotTip),
     );
   });
 
@@ -658,12 +660,13 @@ describe("a Deep site's card", () => {
     expect(document.querySelector("[data-empty]")).toBeNull();
   });
 
-  it("invites a player of the holder's Aspect to guard a Mine the ally holds, as on every other site", () => {
-    draw(DEEP_SITE_CASES["Ethereal mine held by an ally, no army beside"]);
-    expect(note()).toBe(DEEP_WORDS.noAdjacent);
+  it("tells a player of the holder's Aspect that only the owner guards a Mine, its empty tiles muted", () => {
+    draw(DEEP_SITE_CASES["Ethereal mine held by an ally, where only its owner guards"]);
+    expect(note()).toBe(DEEP_WORDS.ownerOnly);
     expect(
       [...document.querySelectorAll("[data-empty]")].map((tile) => [tile.textContent, tile.getAttribute("data-tip")]),
-    ).toEqual(Array.from({ length: 3 }, () => [SLOT_EMPTY, DEEP_WORDS.openSlotTip(aspectName(2))]));
+    ).toEqual(Array.from({ length: 3 }, () => [SLOT_EMPTY, DEEP_WORDS.ownerOnly]));
+    expect(labels([DEEP_WORDS.guardShort])).toHaveLength(0);
   });
 
   it("offers Take on a held site with no guard to a rival beside it, without telling the rival to place a guard", () => {

@@ -26,6 +26,7 @@ import {
 } from "@bibliothecadao/eternum";
 import {
   currentArmy,
+  deepAlliesGarrison,
   deepTroopsLife,
   homeAspect,
   isBesideDeepSite,
@@ -190,6 +191,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     );
   };
   const guardOrder = (): DeepOrder | DeepBlock => {
+    if (!mayGuard(setup.store, game_id, site, viewer)) return "ownerOnly";
     if (block === "otherDay" || block === "noTroops") return block;
     if (!selected || !adjacent) return (selected && move) || "noAdjacent";
     const plan = transferPlan(setup.store, game_id, site, selected, viewer);
@@ -319,6 +321,10 @@ type Selected = ReturnType<typeof useSelectedOwnArmy>;
 type Viewer = { address: bigint | null; aspects: Set<number> };
 
 const defended = (site: Site) => site.beastTroops > 0n || site.garrisons.length > 0;
+
+function mayGuard(store: NativeFactStore, game_id: number, site: Site, viewer: Viewer): boolean {
+  return deepAlliesGarrison(store, game_id, site.kind) || isViewerOwner(site.holder, viewer.address);
+}
 
 function slotCap(store: NativeFactStore, game_id: number, home: bigint, tier: TroopTier): number {
   return configManager.getMaxArmySize(store.require("Structure", { game_id, entity_id: home }).base.level, tier);
@@ -467,6 +473,8 @@ function guardView(
     aspectId: catalogAspectId(site.aspect),
     side,
     slots,
+    mayAdd: mayGuard(store, game_id, site, viewer),
+    alliesMayGuard: deepAlliesGarrison(store, game_id, site.kind),
     gloryWon: gloryHome === undefined ? undefined : confirmedGlory(store, game_id, gloryHome, mine !== undefined),
   };
 }

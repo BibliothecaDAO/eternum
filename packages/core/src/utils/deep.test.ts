@@ -14,6 +14,7 @@ import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
+  nativeReleaseConstants,
   nativeTilePackingConstants,
   type NativeModelName,
 } from "../../../../contracts/l3/world-native/schema/client.gen";
@@ -22,6 +23,7 @@ import {
   activeDeepSitePayPerMinute,
   currentArmy,
   currentResourceWeight,
+  deepAlliesGarrison,
   deepTerrain,
   deepTiles,
   projectedDeepResourcePayout,
@@ -662,4 +664,20 @@ describe("unsettled Deep Essence and Labor projection", () => {
     expect(activeDeepSitePayPerMinute(store, 7, { day: 0, garrisons }, 1n, amount, 360)).toBe(amount / 2n);
     expect(projectedDeepResourcePayout(store, 7, 1n, ResourcesIds.Essence, 540)).toBe(750n * RESOURCE_PRECISION_BIGINT);
   });
+});
+
+it("lets allies garrison only a foundation and an altar before the allied garrisons release, and every site from it", () => {
+  const pinnedAt = (release_id: number) => {
+    const store = new NativeFactStore();
+    store.applyFacts([
+      { model: "GameRelease", key: "0x1ab0", value: { game_id: 7, release_id, created_release_id: release_id } },
+    ] as never);
+    return store;
+  };
+  const allies = (store: NativeFactStore) => deepSites.map(({ id }) => deepAlliesGarrison(store, 7, id));
+  const sharedBefore = ({ id }: { id: number }) =>
+    id === nativeRuleConstants.DEEP_FOUNDATION || id === nativeRuleConstants.DEEP_ALTAR;
+  expect(allies(pinnedAt(nativeReleaseConstants.ALLIED_GARRISONS_RELEASE - 1))).toEqual(deepSites.map(sharedBefore));
+  expect(allies(pinnedAt(nativeReleaseConstants.ALLIED_GARRISONS_RELEASE))).toEqual(deepSites.map(() => true));
+  expect(deepSites.filter(sharedBefore)).toHaveLength(2);
 });
