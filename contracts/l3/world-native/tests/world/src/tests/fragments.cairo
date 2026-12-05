@@ -105,18 +105,22 @@ fn held_items(d: super::Deployment, game_id: u32, kind: ShopItemKind) -> u16 {
 }
 
 fn set_stamina(d: super::Deployment, key: crate::troops::ExplorerKey, deficit: u64) -> u64 {
+    set_stamina_at(d, key, deficit, FIXTURE_START + 10)
+}
+
+fn set_stamina_at(d: super::Deployment, key: crate::troops::ExplorerKey, deficit: u64, at: u64) -> u64 {
     snforge_std::interact_with_state(
         d.games,
         || {
             let original = crate::logic::troops::explorer(key).unwrap();
             let mut army = crate::logic::army_slot_storage::resolve(key, original, None);
-            let rules = crate::commands::load_context(key.game_id, 0, FIXTURE_START + 10).rules.unbox();
+            let rules = crate::commands::load_context(key.game_id, 0, at).rules.unbox();
             let maximum = crate::progression::stamina_max(
                 crate::logic::progression::require(key), army.troops.category, rules.troop_stamina_config,
             );
             let mut bar = army.troops.stamina.inline();
             bar.amount = maximum - deficit;
-            bar.settled_at = (FIXTURE_START + 10).try_into().unwrap();
+            bar.settled_at = at.try_into().unwrap();
             bar.remainder = 0;
             army.troops.stamina = StaminaSource::Inline(bar);
             crate::logic::army_slot_storage::persist(key, original.into_record(), army.troops);
@@ -446,6 +450,120 @@ fn stamina_refill_item_is_refused_in_the_deep() {
     set_stamina(d, key, 20);
     super::progression::place_army_at_depth(d, key, 3);
     use_item(d, key, ShopItemKind::StaminaRefill);
+}
+
+const REFILL_AT: u64 = FIXTURE_START + 240;
+
+fn refill(key: crate::troops::ExplorerKey) -> crate::commands::Command {
+    crate::commands::Command::UseItem(UseItem { item_kind: ShopItemKind::StaminaRefill, explorer_id: key.explorer_id })
+}
+
+fn refill_tired(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) {
+    set_stamina_at(d, key, 20, at);
+    super::resource_commands::assert_executes(d, key.game_id, refill(key), at);
+}
+
+fn refused_refill(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> ByteArray {
+    set_stamina_at(d, key, 20, at);
+    refusal(d, key.game_id, refill(key), at)
+}
+
+fn hold_refills(d: super::Deployment, game_id: u32, quantity: u8) {
+    earn(d, game_id, ITEM_PRICE_STAMINA_REFILL.into() * quantity.into());
+    buy_item(d, game_id, ShopItemKind::StaminaRefill, quantity);
+}
+
+fn home_of(d: super::Deployment, key: crate::troops::ExplorerKey) -> crate::resources::ResourceKey {
+    let owner = snforge_std::interact_with_state(d.games, || crate::logic::troops::explorer(key).unwrap().owner);
+    crate::resources::ResourceKey { game_id: key.game_id, entity_id: owner }
+}
+
+fn army_slots(d: super::Deployment, home: crate::resources::ResourceKey) -> u8 {
+    snforge_std::interact_with_state(
+        d.games, || crate::logic::structures::record(home).base.troop_max_explorer_count.try_into().unwrap(),
+    )
+}
+
+fn muster_in_slot(d: super::Deployment, home: crate::resources::ResourceKey, day: u64, at: u64) -> crate::troops::ExplorerKey {
+    let category = super::registrar::held_troop(d, home);
+    super::resource_commands::fund_troops(d, home, crate::troops::troop_resource(category, 0), crate::rules::RESOURCE_PRECISION);
+    super::resource_commands::assert_executes(
+        d, home.game_id, super::registrar::muster_command(home, category.into(), 0, 0), at,
+    );
+    let slot = crate::troops::ArmySlotKey { game_id: home.game_id, structure_id: home.entity_id, epoch: day, slot: 0 };
+    let explorer_id = snforge_std::interact_with_state(
+        d.games, || crate::logic::army_slot_storage::read(slot).unwrap().explorer_id,
+    );
+    crate::troops::ExplorerKey { game_id: home.game_id, explorer_id }
+}
+
+#[test]
+fn a_realm_takes_one_refill_a_day_for_each_army_slot_and_keeps_the_rest_held() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let slots = army_slots(d, home_of(d, key));
+    assert_eq!(slots.into(), crate::balance::rules::TROOP_LIMIT_CONFIG.settlement_armies);
+    hold_refills(d, game_id, slots + 1);
+    for _ in 0..slots {
+        refill_tired(d, key, REFILL_AT);
+    }
+    assert_eq!(refused_refill(d, key, REFILL_AT), "no refill left today");
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
+}
+
+#[test]
+fn the_next_game_day_gives_the_realm_its_refills_again() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let home = home_of(d, key);
+    let slots = army_slots(d, home);
+    hold_refills(d, game_id, slots + 1);
+    for _ in 0..slots {
+        refill_tired(d, key, REFILL_AT);
+    }
+    let tomorrow = super::registrar::day_start(d, game_id, 1);
+    let fresh = muster_in_slot(d, home, 1, tomorrow);
+    refill_tired(d, fresh, tomorrow);
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
+}
+
+#[test]
+fn a_disbanded_and_redeployed_army_does_not_restore_the_realm_s_refills() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let home = home_of(d, key);
+    let slots = army_slots(d, home);
+    hold_refills(d, game_id, slots + 1);
+    for _ in 0..slots {
+        refill_tired(d, key, REFILL_AT);
+    }
+    super::resource_commands::assert_executes(
+        d,
+        game_id,
+        crate::commands::Command::ManageTroops(
+            crate::troop_management::ManageTroops::RemoveExplorer(key.explorer_id),
+        ),
+        REFILL_AT,
+    );
+    let redeployed = muster_in_slot(d, home, 0, REFILL_AT);
+    assert!(redeployed.explorer_id != key.explorer_id);
+    assert_eq!(refused_refill(d, redeployed, REFILL_AT), "no refill left today");
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
+}
+
+#[test]
+fn a_castle_level_raises_the_realm_s_refills_with_its_army_slots() {
+    let (d, game_id, key) = super::registrar::setup_frontier_relics();
+    let home = home_of(d, key);
+    for cost in crate::logic::upgrades::recipe(1).costs {
+        super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
+    }
+    super::resource_commands::assert_executes(d, game_id, crate::commands::Command::LevelUp(home.entity_id), REFILL_AT);
+    let slots = army_slots(d, home);
+    assert_eq!(slots.into(), crate::balance::rules::TROOP_LIMIT_CONFIG.city_armies);
+    hold_refills(d, game_id, slots + 1);
+    for _ in 0..slots {
+        refill_tired(d, key, REFILL_AT);
+    }
+    assert_eq!(refused_refill(d, key, REFILL_AT), "no refill left today");
+    assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
 }
 
 #[test]
