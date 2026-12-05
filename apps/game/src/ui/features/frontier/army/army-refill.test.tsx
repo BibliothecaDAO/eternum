@@ -11,13 +11,15 @@ vi.mock("@/sync/action-outcome", async (original) => ({
 }));
 
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { GameProvider } from "@/hooks/context/game-context";
-import { SHOP_WORDS } from "@/ui/design-system/kit/words";
+import { toast } from "@/ui/features/event-feed/notify";
+import { DAILY_REFILL_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { ShopOpener } from "../shop/shop-sheet";
-import { ArmyRefill, staminaRefillPress } from "./army-refill";
+import { ArmyRefill, readRefillsLeftToday, staminaRefillPress } from "./army-refill";
 import { transferArmies } from "./transfer-fixture";
 
 const PLAYER = "0x111";
@@ -39,6 +41,19 @@ afterEach(() => {
 const army = (over: Partial<DockArmy> = {}): DockArmy =>
   ({ explorerId: 201, stamina: { current: 20, max: 150, perExplore: 20 }, ethereal: undefined, ...over }) as DockArmy;
 
+const CAPPED = nativeReleaseConstants.DAILY_REFILLS_RELEASE;
+
+const homeOf = (store: NativeFactStore) => store.require("ExplorerTroops", { game_id: 1, explorer_id: 201n }).owner;
+
+const armySlots = (store: NativeFactStore) =>
+  store.require("Structure", { game_id: 1, entity_id: homeOf(store) }).base.troop_max_explorer_count;
+
+const dailyRefills = (store: NativeFactStore, used: number, day = 0) => ({
+  model: "DailyRefills",
+  key: `0xd7${day}`,
+  value: { game_id: 1, home: homeOf(store), day, used },
+});
+
 const render = (
   heldRefills: number,
   shown: DockArmy,
@@ -46,10 +61,12 @@ const render = (
   selling: boolean | readonly FragmentSpendCommand[] = true,
   shopHere = true,
   signedIn = true,
+  usedToday?: number,
 ) => {
   const store = transferArmies();
   store.applyFacts([
     ...sellingFragments(store, selling),
+    ...(usedToday === undefined ? [] : [dailyRefills(store, usedToday)]),
     {
       model: "AccountItem",
       key: "0x17e0",
@@ -130,4 +147,44 @@ it("hides stamina refills when UseItem is disabled or before Seal release", () =
   expect(host.querySelectorAll("button")).toHaveLength(0);
   render(3, army(), nativeReleaseConstants.SEAL_RELEASE - 1);
   expect(host.querySelectorAll("button")).toHaveLength(0);
+});
+
+it("names the refills the realm has left today, one a day for each army slot, and uses one", async () => {
+  const slots = armySlots(transferArmies());
+  const { useItem } = render(3, army(), CAPPED, true, true, true, 1);
+  const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
+  expect(button?.textContent).toBe(DAILY_REFILL_WORDS.button(3, slots - 1));
+  await act(async () => button!.click());
+  expect(useItem).toHaveBeenCalledOnce();
+});
+
+it("tells why when the realm has used today's refills, and sends nothing", async () => {
+  const told = vi.spyOn(toast, "info");
+  const slots = armySlots(transferArmies());
+  const { useItem } = render(3, army(), CAPPED, true, true, true, slots);
+  const spent = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=spent]");
+  expect(spent?.textContent).toBe(DAILY_REFILL_WORDS.button(3, 0));
+  await act(async () => spent!.click());
+  expect(useItem).not.toHaveBeenCalled();
+  expect(told).toHaveBeenCalledWith(DAILY_REFILL_WORDS.usedToday);
+});
+
+it("counts only the army's own day, and sets no daily limit before the release that brings it", () => {
+  const store = transferArmies();
+  const slots = armySlots(store);
+  store.applyFacts([
+    { model: "GameRelease", key: "0x1ab0", value: { game_id: 1, release_id: CAPPED, created_release_id: CAPPED } },
+    dailyRefills(store, slots, 1),
+  ] as never);
+  expect(readRefillsLeftToday(store, 1, 201)).toBe(slots);
+  store.applyFacts([dailyRefills(store, 2, 0)] as never);
+  expect(readRefillsLeftToday(store, 1, 201)).toBe(slots - 2);
+  store.applyFacts([
+    {
+      model: "GameRelease",
+      key: "0x1ab0",
+      value: { game_id: 1, release_id: CAPPED - 1, created_release_id: CAPPED - 1 },
+    },
+  ] as never);
+  expect(readRefillsLeftToday(store, 1, 201)).toBeNull();
 });

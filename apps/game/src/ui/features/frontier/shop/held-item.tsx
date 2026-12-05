@@ -21,6 +21,8 @@ export const HeldItemButton = ({
   press,
   busy,
   disabled = false,
+  label,
+  spent = false,
   onUse,
   onShop,
 }: {
@@ -28,23 +30,26 @@ export const HeldItemButton = ({
   press: HeldItemPress;
   busy?: string;
   disabled?: boolean;
+  label?: string;
+  spent?: boolean;
   onUse: () => void;
   onShop: () => void;
 }) => {
   const uses = press.action === "use";
+  const ready = uses && !spent;
   return (
     <HudButton
-      kind={uses ? "primary" : "secondary"}
-      tone={uses ? undefined : "muted"}
+      kind={ready ? "primary" : "secondary"}
+      tone={ready ? undefined : "muted"}
       size="sm"
       icon={shopItemMeaning(item)}
       busy={busy}
       disabled={uses && disabled}
       data-held-item={item}
-      data-held-item-press={press.action}
+      data-held-item-press={spent ? "spent" : press.action}
       onClick={uses ? onUse : onShop}
     >
-      <span className="tabular-nums">{SHOP_WORDS.itemShort(item, press.held)}</span>
+      <span className="tabular-nums">{label ?? SHOP_WORDS.itemShort(item, press.held)}</span>
       {!uses && <Icon name="shop" size={14} alt={SHOP_WORDS.title} />}
     </HudButton>
   );

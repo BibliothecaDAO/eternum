@@ -1690,6 +1690,11 @@ export const LEAVE = "Leave";
 /** Buying stamina points for LORDS. */
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
+export const DAILY_REFILL_WORDS = {
+  button: (held: number, left: number) =>
+    `${SHOP_ITEM_WORDS.StaminaRefill.short} · ${heldCount(held)} · ${formatExact(left)} left today`,
+  usedToday: "Your realm used today's refills: one a day for each army slot. More tomorrow.",
+} as const;
 
 const benefitDuration = (days: number | null): string =>
   days === null ? "for the season" : formatCount(days, "day", "days");
