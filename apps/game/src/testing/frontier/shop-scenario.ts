@@ -52,11 +52,7 @@ export const shopScenario = (): LabScenario => {
   };
 };
 
-const musteredInFirstSlot = (
-  store: NativeFactStore,
-  army: NativeRows["ExplorerTroops"],
-  now: number,
-): LabFact[] => {
+const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): LabFact[] => {
   const { day } = store.require("ArmyDay", { game_id: 1, explorer_id: army.explorer_id });
   const slot = { game_id: 1, structure_id: army.owner, epoch: day, slot: 0 };
   return [
@@ -124,7 +120,9 @@ const refillTaken = (chain: NativeFactStore, explorerId: bigint, max: bigint, no
   return [
     {
       model: "ArmySlotRefills",
-      key: chain.wireKeyOf("ArmySlotRefills", slotKey) ?? `0x5f${army.owner.toString(16)}${day.toString(16)}${slotKey.slot}`,
+      key:
+        chain.wireKeyOf("ArmySlotRefills", slotKey) ??
+        `0x5f${army.owner.toString(16)}${day.toString(16)}${slotKey.slot}`,
       value: wire({ ...slotKey, used: used + 1 }),
     },
     armySpent(chain, explorerId, amount - restored, now),
