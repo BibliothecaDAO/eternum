@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "7edd201e3a53caef8d76f034bd0a58744e011e648ddf3df024256343eef74a3b",
+  "schemaIdentity": "407a0aff8edc9333d2d3364124a9a500944b7c9d1cf37da82ca12585c54282df",
   "commandAbi": [
     {
       "type": "interface",
@@ -1109,10 +1109,6 @@
       "scope": "game"
     },
     {
-      "name": "DailyRefills",
-      "scope": "game"
-    },
-    {
       "name": "GiftSealPurchase",
       "scope": "game"
     },
@@ -1342,6 +1338,10 @@
     },
     {
       "name": "ArmySlot",
+      "scope": "game"
+    },
+    {
+      "name": "ArmySlotRefills",
       "scope": "game"
     },
     {

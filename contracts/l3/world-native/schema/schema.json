@@ -107,7 +107,12 @@
       "WELCOME_PACK_REROLLS": 1,
       "EXPEDITION_PACK_REFILLS": 3,
       "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1
+      "EXPEDITION_PACK_FILL_RELICS": 1,
+      "STAMINA_REFILL_PERCENTS": [
+        100,
+        50,
+        25
+      ]
     },
     "family": {
       "FRONTIER": 1,
@@ -2601,47 +2606,6 @@
       "valueLength": 1
     },
     {
-      "name": "DailyRefills",
-      "identity": "0x4461696c79526566696c6c73",
-      "scope": "game",
-      "keys": [
-        {
-          "name": "game_id",
-          "type": "core::integer::u32",
-          "feltLength": 1
-        },
-        {
-          "name": "home",
-          "type": "core::integer::u64",
-          "feltLength": 1
-        },
-        {
-          "name": "day",
-          "type": "core::integer::u64",
-          "feltLength": 1
-        }
-      ],
-      "members": [
-        {
-          "name": "used",
-          "type": "core::integer::u8",
-          "id": "0x75736564",
-          "feltLength": 1
-        }
-      ],
-      "keyLength": 3,
-      "valueLength": 1,
-      "absence": {
-        "parent": "Structure",
-        "parentKeys": {
-          "game_id": "game_id",
-          "entity_id": "home"
-        },
-        "value": "zero",
-        "meaning": "This home has used no stamina refill on this day."
-      }
-    },
-    {
       "name": "GiftSealPurchase",
       "identity": "0x476966745365616c5075726368617365",
       "scope": "game",
@@ -4976,6 +4940,52 @@
         },
         "value": "unused",
         "meaning": "This army slot has not been used on this season day."
+      }
+    },
+    {
+      "name": "ArmySlotRefills",
+      "identity": "0x41726d79536c6f74526566696c6c73",
+      "scope": "game",
+      "keys": [
+        {
+          "name": "game_id",
+          "type": "core::integer::u32",
+          "feltLength": 1
+        },
+        {
+          "name": "structure_id",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "epoch",
+          "type": "core::integer::u64",
+          "feltLength": 1
+        },
+        {
+          "name": "slot",
+          "type": "core::integer::u8",
+          "feltLength": 1
+        }
+      ],
+      "members": [
+        {
+          "name": "used",
+          "type": "core::integer::u8",
+          "id": "0x75736564",
+          "feltLength": 1
+        }
+      ],
+      "keyLength": 4,
+      "valueLength": 1,
+      "absence": {
+        "parent": "Structure",
+        "parentKeys": {
+          "game_id": "game_id",
+          "entity_id": "structure_id"
+        },
+        "value": "zero",
+        "meaning": "No stamina refill was used in this army slot on this season day."
       }
     },
     {
@@ -11014,5 +11024,5 @@
       ]
     }
   },
-  "identity": "7edd201e3a53caef8d76f034bd0a58744e011e648ddf3df024256343eef74a3b"
+  "identity": "407a0aff8edc9333d2d3364124a9a500944b7c9d1cf37da82ca12585c54282df"
 }
