@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   buildSiwsMessage,
+  GAME_OPENS,
   encodeFirstTouch,
   FIRST_TOUCH_HEADER,
   normalizeStarknetAddress,
@@ -1435,10 +1436,24 @@ describe("identity Worker", () => {
     expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
     expect(await (await browser.request("/api/opening")).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
 
+    const [firstOpen, secondOpen] = GAME_OPENS;
+    await inSeason(SEASON_ONE, { reached: [firstOpen] });
+    expect(await (await inSeason(SEASON_TWO, { reached: [secondOpen] })).json()).toEqual({
+      reached: [firstOpen, secondOpen],
+      seen: ["alerts-popup"],
+    });
+    expect(await (await inSeason(SEASON_ONE)).json()).toEqual({
+      reached: ["barracks", firstOpen, secondOpen],
+      seen: ["alerts-popup", "barracks", "tutorial-skipped"],
+    });
+
     const unseasoned = await browser.request("/api/opening", { body: { seen: ["barracks"] } });
     expect([unseasoned.status, await unseasoned.json()]).toEqual([400, { error: "season_required" }]);
     expect((await inSeason("season-one")).status).toBe(400);
-    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({ reached: [], seen: ["alerts-popup"] });
+    expect(await (await inSeason(SEASON_TWO)).json()).toEqual({
+      reached: [firstOpen, secondOpen],
+      seen: ["alerts-popup"],
+    });
   });
 
   it("keeps each account's Order once the season has started, changed only to another Order of its Aspect, and counts every Order's members", async () => {
