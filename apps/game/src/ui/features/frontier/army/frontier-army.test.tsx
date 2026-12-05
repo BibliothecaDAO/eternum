@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { formatCount, formatShort, FRAGMENT, FRAGMENTS } from "@bibliothecadao/types";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import type { DockArmy } from "../hud/dock-armies";
+import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 
 const game = vi.hoisted(() => ({
   spendPoint: vi.fn(() => Promise.resolve({ transaction_hash: "0x7" })),
@@ -62,7 +63,9 @@ vi.mock("@/hooks/context/game-context", () => ({
               ? { learned: game.learned }
               : model === "ExplorerTroops"
                 ? undefined
-                : game.rules,
+                : model === "GameRelease"
+                  ? { release_id: nativeReleaseConstants.SEAL_RELEASE }
+                  : game.rules,
         require: (model: string) =>
           model === "SliceRules"
             ? { troop_stamina_config: { stamina_explore_stamina_cost: 20, stamina_attack_req: 30 } }

@@ -153,20 +153,24 @@ it("hides stamina refills when UseItem is disabled or before Seal release", () =
   expect(host.querySelectorAll("button")).toHaveLength(0);
 });
 
-it("names the refills the realm has left today, one a day for each army slot, and uses one", async () => {
+const MANY = 20;
+
+it("names the refills the realm can still use today, its daily ones or its held ones if fewer, and uses one", async () => {
   const slots = armySlots();
-  const { useItem } = render(3, army(), CAPPED, true, true, true, [dailyRefills(1)]);
+  const { useItem } = render(MANY, army(), CAPPED, true, true, true, [dailyRefills(1)]);
   const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-  expect(button?.textContent).toBe(DAILY_REFILL_WORDS.button(3, slots - 1));
+  expect(button?.textContent).toBe(DAILY_REFILL_WORDS.button(slots - 1));
   await act(async () => button!.click());
   expect(useItem).toHaveBeenCalledOnce();
+  render(1, army(), CAPPED, true, true, true, [dailyRefills(0)]);
+  expect(refillLabel()).toBe(DAILY_REFILL_WORDS.button(1));
 });
 
 it("tells why when the realm has used today's refills, and sends nothing", async () => {
   const told = vi.spyOn(toast, "info");
-  const { useItem } = render(3, army(), CAPPED, true, true, true, [dailyRefills(armySlots())]);
+  const { useItem } = render(MANY, army(), CAPPED, true, true, true, [dailyRefills(armySlots())]);
   const spent = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=spent]");
-  expect(spent?.textContent).toBe(DAILY_REFILL_WORDS.button(3, 0));
+  expect(spent?.textContent).toBe(DAILY_REFILL_WORDS.button(0));
   await act(async () => spent!.click());
   expect(useItem).not.toHaveBeenCalled();
   expect(told).toHaveBeenCalledWith(DAILY_REFILL_WORDS.usedToday);
@@ -174,10 +178,10 @@ it("tells why when the realm has used today's refills, and sends nothing", async
 
 it("counts only the army's own day, and names no daily limit before the release that brings it", () => {
   const slots = armySlots();
-  render(3, army(), CAPPED, true, true, true, [dailyRefills(slots, 1)]);
-  expect(refillLabel()).toBe(DAILY_REFILL_WORDS.button(3, slots));
-  render(3, army(), CAPPED, true, true, true, [dailyRefills(slots, 1), dailyRefills(2, 0)]);
-  expect(refillLabel()).toBe(DAILY_REFILL_WORDS.button(3, slots - 2));
-  render(3, army(), CAPPED - 1, true, true, true, [dailyRefills(slots)]);
-  expect(refillLabel()).toBe(SHOP_WORDS.itemShort("StaminaRefill", 3));
+  render(MANY, army(), CAPPED, true, true, true, [dailyRefills(slots, 1)]);
+  expect(refillLabel()).toBe(DAILY_REFILL_WORDS.button(slots));
+  render(MANY, army(), CAPPED, true, true, true, [dailyRefills(slots, 1), dailyRefills(2, 0)]);
+  expect(refillLabel()).toBe(DAILY_REFILL_WORDS.button(slots - 2));
+  render(MANY, army(), CAPPED - 1, true, true, true, [dailyRefills(slots)]);
+  expect(refillLabel()).toBe(SHOP_WORDS.itemShort("StaminaRefill", MANY));
 });

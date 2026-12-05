@@ -1691,8 +1691,7 @@ export const LEAVE = "Leave";
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 export const DAILY_REFILL_WORDS = {
-  button: (held: number, left: number) =>
-    `${SHOP_ITEM_WORDS.StaminaRefill.short} · ${heldCount(held)} · ${formatExact(left)} left today`,
+  button: (usable: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} · ${formatExact(usable)} left today`,
   usedToday: "Your realm used today's refills: one a day for each army slot. More tomorrow.",
 } as const;
 
