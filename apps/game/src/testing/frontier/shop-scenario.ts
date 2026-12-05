@@ -86,11 +86,25 @@ const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, n
   if (current < 1) throw new Error("item not held");
   const consumed = accountItemHeld(player, kind, current - 1);
   if (kind === "StaminaRefill") {
+    const explorerId = BigInt(command.fields.explorer_id);
     const rules = chain.require("SliceRules", { game_id: 1 });
     const max = BigInt(rules.troop_stamina_config.stamina_knight_max);
-    return [consumed, armySpent(chain, BigInt(command.fields.explorer_id), -max, now)];
+    return [consumed, dailyRefillTaken(chain, explorerId), armySpent(chain, explorerId, -max, now)];
   }
   return [consumed];
+};
+
+const dailyRefillTaken = (chain: NativeFactStore, explorerId: bigint): LabFact => {
+  const home = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId }).owner;
+  const day = chain.require("ArmyDay", { game_id: 1, explorer_id: explorerId }).day;
+  const slots = chain.require("Structure", { game_id: 1, entity_id: home }).base.troop_max_explorer_count;
+  const used = chain.get("DailyRefills", { game_id: 1, home, day })?.used ?? 0;
+  if (used >= slots) throw new Error("no refill left today");
+  return {
+    model: "DailyRefills",
+    key: `0xd7${home.toString(16)}${day.toString(16)}`,
+    value: wire({ game_id: 1, home, day, used: used + 1 }),
+  };
 };
 
 const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {
