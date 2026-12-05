@@ -17,7 +17,7 @@ import { playOnApplied } from "@/audio/sound-cues";
 
 const DAILY_REFILL_MODELS = ["GameRelease", "ExplorerTroops", "ArmyDay", "Structure", "DailyRefills"] as const;
 
-export const readRefillsLeftToday = (
+const readRefillsLeftToday = (
   store: Pick<NativeFactStore, "get" | "absenceKnown">,
   gameId: number,
   explorerId: number,
