@@ -187,41 +187,70 @@ export async function readEvmQuoteNamer(options: {
 
 const SAFE_RECEIVED_TOPIC = "0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d";
 const ETHEREUM_BLOCK_SECONDS = 12;
+const EVM_LOG_BLOCKS = 10;
+const EVM_SCAN_BLOCKS = 60;
+
+interface EvmTreasuryScan {
+  payments: string[];
+  through: number;
+}
 
 export async function readEvmTreasuryPayments(options: {
   rpcUrl: string;
   usdc: string;
   treasury: string;
   seconds: number;
+  after: number | null;
   fetchImpl?: typeof fetch;
-}): Promise<string[]> {
-  const head = await evmRpcCall<string>(options.rpcUrl, "eth_blockNumber", [], options.fetchImpl);
-  const blocks = Math.ceil(options.seconds / ETHEREUM_BLOCK_SECONDS);
-  const fromBlock = `0x${Math.max(0, Number(BigInt(head)) - blocks).toString(16)}`;
+}): Promise<EvmTreasuryScan> {
+  const head = await finalizedBlockOf(options);
+  const oldest = Math.max(0, head - Math.ceil(options.seconds / ETHEREUM_BLOCK_SECONDS));
+  const from = options.after === null ? oldest : Math.max(options.after + 1, oldest);
+  const through = Math.min(head, from + EVM_SCAN_BLOCKS - 1);
+  const logs: EvmLog[] = [];
+  for (let start = from; start <= through; start += EVM_LOG_BLOCKS)
+    logs.push(...(await readTreasuryLogs(options, start, Math.min(through, start + EVM_LOG_BLOCKS - 1))));
+  return {
+    payments: [...new Set(logs.flatMap((log) => (log.transactionHash ? [log.transactionHash] : [])))],
+    through: Math.max(through, options.after ?? through),
+  };
+}
+
+const finalizedBlockOf = async (options: { rpcUrl: string; fetchImpl?: typeof fetch }): Promise<number> => {
+  const block = await evmRpcCall<{ number?: string } | null>(
+    options.rpcUrl,
+    "eth_getBlockByNumber",
+    ["finalized", false],
+    options.fetchImpl,
+  );
+  const number = parseHexNumber(block?.number);
+  if (number === null) throw new Error("evm_rpc_finalized_block_missing");
+  return number;
+};
+
+const readTreasuryLogs = async (
+  options: { rpcUrl: string; usdc: string; treasury: string; fetchImpl?: typeof fetch },
+  from: number,
+  to: number,
+): Promise<EvmLog[]> => {
+  const range = { fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` };
   const topicOf = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
   const [usdc, eth] = await Promise.all([
     evmRpcCall<EvmLog[]>(
       options.rpcUrl,
       "eth_getLogs",
-      [
-        {
-          fromBlock,
-          toBlock: "latest",
-          address: options.usdc,
-          topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)],
-        },
-      ],
+      [{ ...range, address: options.usdc, topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)] }],
       options.fetchImpl,
     ),
     evmRpcCall<EvmLog[]>(
       options.rpcUrl,
       "eth_getLogs",
-      [{ fromBlock, toBlock: "latest", address: options.treasury, topics: [SAFE_RECEIVED_TOPIC] }],
+      [{ ...range, address: options.treasury, topics: [SAFE_RECEIVED_TOPIC] }],
       options.fetchImpl,
     ),
   ]);
-  return [...new Set([...usdc, ...eth].flatMap((log) => (log.transactionHash ? [log.transactionHash] : [])))];
-}
+  return [...usdc, ...eth];
+};
 
 const matchesQuote = (tx: EvmTransaction, quote: { token: string; quoteId: string; quotedUnits: bigint }) =>
   isNativeEth(quote.token)

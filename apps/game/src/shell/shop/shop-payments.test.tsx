@@ -844,13 +844,17 @@ describe("native coin checkouts", () => {
 });
 
 describe("rail-aware payment delivery polling", () => {
-  it("asks each rail's server for a payment by its quote, and reports a sent payment once, on its own rail", async () => {
+  it("sends a sent payment's hash again with every read that finds its quote still awaiting one, each on its own rail", async () => {
     const starknetStatus = vi.spyOn(identityClient, "fragmentQuoteStatus");
     const starknetPay = vi.spyOn(identityClient, "payFragments");
     const externalStatus = vi
       .spyOn(identityClient, "externalQuoteStatus")
+      .mockResolvedValueOnce({ state: "awaiting" })
       .mockResolvedValueOnce({ state: "delivered", fragments: 1_000 });
-    const externalPay = vi.spyOn(identityClient, "payExternalPayment").mockResolvedValueOnce({ state: "delivering" });
+    const externalPay = vi
+      .spyOn(identityClient, "payExternalPayment")
+      .mockResolvedValueOnce({ state: "delivering" })
+      .mockResolvedValueOnce({ state: "delivering" });
     const stripeStatus = vi
       .spyOn(identityClient, "stripePayment")
       .mockResolvedValueOnce({ state: "delivered", fragments: 1_000 });
@@ -865,14 +869,18 @@ describe("rail-aware payment delivery polling", () => {
       at: 1,
     };
     reportPayment(evm);
-    expect(externalPay.mock.calls).toEqual([[EVM_QUOTE_ID, EVM_TX_HASH]]);
+    await expect(paymentStatusOf(evm)).resolves.toEqual({ state: "delivering" });
     await expect(paymentStatusOf(evm)).resolves.toEqual({ state: "delivered", fragments: 1_000 });
-    expect(externalStatus).toHaveBeenCalledWith(EVM_QUOTE_ID);
+    expect(externalPay.mock.calls).toEqual([
+      [EVM_QUOTE_ID, EVM_TX_HASH],
+      [EVM_QUOTE_ID, EVM_TX_HASH],
+    ]);
+    expect(externalStatus.mock.calls).toEqual([[EVM_QUOTE_ID], [EVM_QUOTE_ID]]);
     const stripe = { ...evm, quoteId: "pi_123", rail: "stripe" as const, hash: "pi_123", expiresAt: null };
     reportPayment(stripe);
     await expect(paymentStatusOf(stripe)).resolves.toEqual({ state: "delivered", fragments: 1_000 });
     expect(stripeStatus).toHaveBeenCalledWith("pi_123");
-    expect(externalPay).toHaveBeenCalledOnce();
+    expect(externalPay).toHaveBeenCalledTimes(2);
     expect(starknetStatus).not.toHaveBeenCalled();
     expect(starknetPay).not.toHaveBeenCalled();
   });

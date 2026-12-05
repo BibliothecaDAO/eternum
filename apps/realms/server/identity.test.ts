@@ -1,4 +1,4 @@
-import { convertCalls, encodeChainName, environmentL2, MAINNET_TOKENS } from "@realms-world/chain";
+import { convertCalls, encodeChainName, environmentL2, lordsPurchaseCalls, MAINNET_TOKENS } from "@realms-world/chain";
 import { readdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -2449,7 +2449,7 @@ describe("default wallet", () => {
     paymaster.build.mockReset();
   });
 
-  it("sponsors a convert of the wallet's tokens through Ekubo's router, and refuses six calls of anything else", async () => {
+  it("sponsors a convert of the wallet's tokens through Ekubo's router, and builds a shop payment in STRK at the wallet's fee", async () => {
     const { browser, wallet } = await withWallet();
     isDeployed.mockResolvedValue(true);
     try {
@@ -2474,10 +2474,20 @@ describe("default wallet", () => {
       const convert = await browser.request("/api/auth/wallet/default/build", { body: { calls } });
       expect(convert.status).toBe(200);
       expect(paymaster.build).toHaveBeenLastCalledWith(wallet.address, calls, null, "sponsor");
-      paymaster.build.mockClear();
-      const six = await browser.request("/api/auth/wallet/default/build", { body: { calls: Array(6).fill(transfer) } });
-      expect([six.status, ((await six.json()) as { message: string }).message]).toEqual([400, "TOO_MANY_CALLS"]);
-      expect(paymaster.build).not.toHaveBeenCalled();
+      const lordsWei = 803n * 10n ** 18n;
+      const payment = [
+        ...lordsPurchaseCalls(
+          { sellToken: strk.address, lordsWei, slippageBps: 50n },
+          [{ pools: [pool(strk.address)], lordsWei }],
+          64n * 10n ** 18n,
+        ),
+        { contractAddress: LORDS, entrypoint: "transfer", calldata: ["0x7a57", "0x2b5e3af16b1880000", "0x0"] },
+        { contractAddress: LORDS, entrypoint: "transfer", calldata: ["0x5e1f", "0x22b1c8c1227a0000", "0x0"] },
+      ];
+      paymaster.build.mockResolvedValueOnce(built(executionFor(payment)));
+      const paid = await browser.request("/api/auth/wallet/default/build", { body: { calls: payment } });
+      expect(paid.status).toBe(200);
+      expect(paymaster.build).toHaveBeenLastCalledWith(wallet.address, payment, null, "wallet");
     } finally {
       isDeployed.mockResolvedValue(false);
       paymaster.build.mockReset();

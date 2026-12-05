@@ -66,7 +66,6 @@ const BuildBody = z
       .max(CONVERT_MAX_SELLS * CONVERT_CALLS_PER_SELL),
   })
   .strict();
-const PLAIN_CALLS = 5;
 const ExecuteBody = z
   .object({ typedData: z.record(z.string(), z.unknown()), ownerSignature: Felt.array().max(400) })
   .strict();
@@ -226,8 +225,6 @@ export const defaultWallet = (options: DefaultWalletOptions) => {
               calldata: call.calldata,
             })),
           );
-          if (ctx.body.calls.length > PLAIN_CALLS && step !== "send")
-            throw new APIError("BAD_REQUEST", { message: "TOO_MANY_CALLS" });
           requireSponsor(step);
           if (step && (await freeSponsoredSteps(options.db, realmsIdOf(ctx), step)) < 1) throw stepsSpent(step);
           try {

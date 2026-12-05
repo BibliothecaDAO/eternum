@@ -67,3 +67,38 @@ it("goes on past a payment whose read fails, and reads nothing while no quote is
   await claimUnreported(idle.rail);
   expect(recent).not.toHaveBeenCalled();
 });
+
+it("marks its payments read only once every one of them was handled, so a failed read is read again", async () => {
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  const runOf = async (options: Parameters<typeof railOf>[0]) => {
+    const { rail } = railOf(options);
+    let marked = 0;
+    await claimUnreported({
+      ...rail,
+      markRead: async () => {
+        marked += 1;
+      },
+    });
+    return marked;
+  };
+  expect(await runOf({ open: ["q1"], payments: [{ id: "tx-none", pays: null }] })).toBe(1);
+  expect(
+    await runOf({
+      open: ["q1"],
+      payments: [
+        { id: "tx-1", pays: "q1" },
+        { id: "tx-after", pays: new Error("rpc 429") },
+      ],
+    }),
+  ).toBe(1);
+  expect(
+    await runOf({
+      open: ["q1"],
+      payments: [
+        { id: "tx-bad", pays: new Error("rpc 429") },
+        { id: "tx-1", pays: "q1" },
+      ],
+    }),
+  ).toBe(0);
+  expect(await runOf({ open: [], payments: [{ id: "tx-1", pays: "q1" }] })).toBe(0);
+});
