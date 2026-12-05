@@ -4,7 +4,7 @@ export const NativeTroopType = {
   "Paladin": "Paladin",
   "Archer": "Archer"
 } as const;
-export const nativeFactSchemaIdentity = "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05";
+export const nativeFactSchemaIdentity = "7edd201e3a53caef8d76f034bd0a58744e011e648ddf3df024256343eef74a3b";
 export const nativeIdentifiers = {
   "rule": {
     "ENTRY_ENTITLEMENT": 0,
@@ -227,6 +227,7 @@ export interface NativeRows {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics"; readonly count: number };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10"; readonly claimed: boolean };
   QuestBoost: { readonly game_id: number; readonly account: bigint; readonly expires_at: bigint };
+  DailyRefills: { readonly game_id: number; readonly home: bigint; readonly day: bigint; readonly used: number };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint; readonly buyer: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint; readonly available: bigint; readonly consumed: bigint; readonly swept: bigint };
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint; readonly amount: bigint };
@@ -324,6 +325,7 @@ export interface NativeKeys {
   AccountItem: { readonly game_id: number; readonly account: bigint; readonly item_kind: "StaminaRefill" | "OathReroll" | "FillRelics" };
   PackClaimed: { readonly game_id: number; readonly account: bigint; readonly pack_id: "Welcome" | "Expedition" | "Refills10" | "Rerolls10" | "FillRelics10" };
   QuestBoost: { readonly game_id: number; readonly account: bigint };
+  DailyRefills: { readonly game_id: number; readonly home: bigint; readonly day: bigint };
   GiftSealPurchase: { readonly game_id: number; readonly id: bigint };
   SpendLords: { readonly game_id: number; readonly account: bigint };
   PrincipalWithdrawal: { readonly game_id: number; readonly account: bigint };
@@ -626,6 +628,29 @@ export const nativeFactModels = {
       "game_id": "u32",
       "account": "felt",
       "expires_at": "u64"
+    }
+  },
+  "DailyRefills": {
+    "keys": [
+      "game_id",
+      "home",
+      "day"
+    ],
+    "scope": "game",
+    "fields": {
+      "game_id": "u32",
+      "home": "u64",
+      "day": "u64",
+      "used": "u8"
+    },
+    "absence": {
+      "parent": "Structure",
+      "parentKeys": {
+        "game_id": "game_id",
+        "entity_id": "home"
+      },
+      "value": "zero",
+      "meaning": "This home has used no stamina refill on this day."
     }
   },
   "GiftSealPurchase": {
@@ -2399,6 +2424,11 @@ export const nativeSyncScopes = {
   "QuestBoost": {
     "owners": [
       "account"
+    ]
+  },
+  "DailyRefills": {
+    "entities": [
+      "home"
     ]
   },
   "GiftSealPurchase": {

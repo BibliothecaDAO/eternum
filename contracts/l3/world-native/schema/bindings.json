@@ -1,5 +1,5 @@
 {
-  "schemaIdentity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05",
+  "schemaIdentity": "7edd201e3a53caef8d76f034bd0a58744e011e648ddf3df024256343eef74a3b",
   "commandAbi": [
     {
       "type": "interface",
@@ -1106,6 +1106,10 @@
     },
     {
       "name": "QuestBoost",
+      "scope": "game"
+    },
+    {
+      "name": "DailyRefills",
       "scope": "game"
     },
     {

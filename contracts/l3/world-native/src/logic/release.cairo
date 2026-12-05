@@ -1,5 +1,6 @@
 pub const RUIN_DEPTH_LIMIT_RELEASE: u32 = 9;
 pub const SEAL_RELEASE: u32 = 10;
+pub const DAILY_REFILLS_RELEASE: u32 = 40;
 
 pub use games_storage::release::Release;
 use starknet::ClassHash;
