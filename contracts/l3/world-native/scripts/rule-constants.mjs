@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const TUNABLE =
-  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENT|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|BOOST_SECONDS|QTY)$/;
+  /^(?:ITEM_PRICE_|PACK_PRICE_)|_(BPS|PERCENTS?|STAMINA|PER_TICK|PER_RANK|PER_FRAGMENT|FRAGMENTS|LIMIT|CAP|SHARE|BASE|STEPS|STORES|BOOST_SECONDS|QTY)$/;
 
 export function identifierConstants(balance) {
   return Object.fromEntries(
