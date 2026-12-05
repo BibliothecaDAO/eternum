@@ -41,16 +41,16 @@ vi.mock("@/runtime/l2-rpc", async (importOriginal) => ({
 vi.mock("@/hooks/context/starknet-provider", async () => ({
   StarknetProvider: (await import("@/ui/modules/identity/test-wallet.test-support")).StandInStarknetProvider,
 }));
-const sessionWallet = vi.hoisted(() => ({ address: "0x4a1" as string | null }));
+const sessionWallet = vi.hoisted(() => ({ address: "0x4a1" as string | null, starknet: "0x4a1" as string | null }));
 vi.mock("@/hooks/context/identity-session", async (original) => ({
   ...(await original<typeof import("@/hooks/context/identity-session")>()),
   useIdentitySession: () => ({
     status: "signed-in",
-    session: { user: { realmsId: "realms-1", address: sessionWallet.address } },
+    session: { user: { realmsId: "realms-1", address: sessionWallet.address, starknetWallet: sessionWallet.starknet } },
   }),
 }));
 const defaultWallet = vi.hoisted(() => ({
-  read: { wallet: null as null | undefined, failed: false, retry: () => {} },
+  read: { wallet: null as null | undefined | { address: string }, failed: false, retry: () => {} },
 }));
 const directoryGames = vi.hoisted(() => ({
   games: [] as {
@@ -156,7 +156,7 @@ import {
   SHOP_PACK_PRICE_CENTS,
   TransactionNoAnswerError,
 } from "@bibliothecadao/eternum/game-client";
-import { identityClient } from "@/hooks/context/identity-session";
+import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import { holdOnce } from "@/hooks/store/use-actions-in-flight";
 import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
@@ -164,14 +164,15 @@ import { packContents, REPEATABLE_SHOP_PACKS, purchaseItems } from "@/ui/feature
 import { installWallet } from "@/ui/modules/identity/test-wallet.test-support";
 
 import { setViewportWidth } from "../frame/test-viewport";
-import { linkWalletHref } from "../profile/settings-route";
 import { SEASON_SPENDS_FRAGMENTS } from "../season";
 import { FragmentsPage } from "./fragments-page";
 import { FRAGMENTS_PATH } from "./fragments-route";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
 import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
+import { shortAddress } from "@/ui/design-system/kit/address";
 import {
   CANCEL,
+  CHECKOUT_METHOD_WORDS,
   CLOSE,
   FRAGMENTS_PAGE_WORDS,
   SEAL_CODE_WORDS,
@@ -348,6 +349,7 @@ afterEach(async () => {
   l2.lords = QUOTE.token;
   sessionSignedIn.current = true;
   sessionWallet.address = WALLET;
+  sessionWallet.starknet = WALLET;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
   directoryGames.games = [];
   directoryGames.isError = false;
@@ -641,15 +643,16 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
   expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
   await vi.waitFor(() => expect(page.querySelector("[data-payment-rails]")).not.toBeNull());
   expect([...page.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
-    "starknet",
     "evm",
     "solana",
+    "starknet",
   ]);
 });
 
-it("lets a player without a linked wallet browse packs and apply a Seal code, prompting wallet link only at Pay", async () => {
+it("lets a player without a wallet browse packs and apply a Seal code, and proves a Starknet wallet inside the checkout at Pay", async () => {
   setViewportWidth(1440);
   sessionWallet.address = null;
+  sessionWallet.starknet = null;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
   directoryGames.games = [
     {
@@ -671,7 +674,6 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
 
   expect(page.querySelector('[data-shop-offer="seal"]')).not.toBeNull();
   expect(page.querySelector("[data-fragment-packs]")).not.toBeNull();
-  expect(page.querySelector("[data-shop-link-wallet]")).not.toBeNull();
 
   await vi.waitFor(() => expect(page.querySelector('[data-seal-code="open"]')).not.toBeNull());
   const input = page.querySelector<HTMLInputElement>('[data-seal-code="open"] input')!;
@@ -693,10 +695,63 @@ it("lets a player without a linked wallet browse packs and apply a Seal code, pr
   expect(price).not.toHaveBeenCalled();
 
   await act(async () => page.querySelector<HTMLButtonElement>('[data-offer-buy="fragments:1000"]')!.click());
-  expect(page.querySelector("[data-wallet-deferred]")?.textContent).toBe(FRAGMENTS_PAGE_WORDS.noWalletNote);
+  installWallet("braavos", { account: "0x5b2" });
   await press(page, FRAGMENTS_PAGE_WORDS.pay(1_000));
   expect(price).not.toHaveBeenCalled();
-  expect(page.querySelector("[data-where]")?.textContent).toBe(linkWalletHref("/shop"));
+  expect(page.querySelector("[data-starknet-wallet-proof]")).not.toBeNull();
+  expect(page.querySelector("[data-payment-rails]")).toBeNull();
+  const link = vi.spyOn(identityClient, "linkWallet").mockResolvedValue({ address: "0x5b2" });
+  const refresh = vi.spyOn(useIdentitySessionStore.getState(), "refresh").mockResolvedValue();
+  price.mockResolvedValue({ fragments: 1_000, cents: 1_000, quote: QUOTE });
+  const braavosRow = () =>
+    [...page.querySelectorAll<HTMLButtonElement>("[data-starknet-wallet-proof] button")].find((button) =>
+      button.textContent?.includes(WALLET_WORDS.braavos),
+    );
+  await settled(() => expect(braavosRow()).toBeDefined());
+  await act(async () => braavosRow()!.click());
+  await vi.waitFor(() => expect(link).toHaveBeenCalledOnce());
+  expect(BigInt(link.mock.calls[0]![0].address)).toBe(0x5b2n);
+  expect(link.mock.calls[0]![0]).not.toHaveProperty("code");
+  expect(refresh).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(price).toHaveBeenCalledWith(GAME, 1_000));
+  await vi.waitFor(() => expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.payFrom(shortAddress("0x5b2"))));
+});
+
+it("offers the Realms wallet first and prices from it with the passkey when the account has one", async () => {
+  setViewportWidth(1440);
+  sessionWallet.address = null;
+  sessionWallet.starknet = "0x5b2";
+  defaultWallet.read = { wallet: { address: "0xd3f" }, failed: false, retry: () => {} };
+  paymentMethods.read = {
+    starknet: true,
+    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
+    stripe: null,
+  };
+  vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
+  const price = vi
+    .spyOn(identityClient, "priceFragments")
+    .mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
+  const page = await mountOpenDrawer('[data-offer-buy="fragments:500"]', "default");
+  await vi.waitFor(() => expect(page.querySelector("[data-payment-rails]")).not.toBeNull());
+  const methods = [...page.querySelectorAll("[data-rail]")];
+  expect(methods.map((node) => node.getAttribute("data-rail"))).toEqual(["realms", "evm", "starknet"]);
+  expect(methods.map((node) => node.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+  expect(methods[0]!.textContent).toBe(`${CHECKOUT_METHOD_WORDS.realms.name}${CHECKOUT_METHOD_WORDS.realms.detail}`);
+  expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.payFrom(shortAddress("0xd3f")));
+
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-rail="starknet"]')!.click());
+  expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.payFrom(shortAddress("0x5b2")));
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-rail="realms"]')!.click());
+  const passkeyFee = vi
+    .spyOn(identityClient, "buildDefaultWalletCall")
+    .mockRejectedValue(new IdentityRequestError(503, "paymaster_unavailable"));
+  await press(page, FRAGMENTS_PAGE_WORDS.pay(500));
+  expect(price).toHaveBeenCalledOnce();
+  await vi.waitFor(() => expect(passkeyFee).toHaveBeenCalled());
+  expect(page.querySelector("[data-payment-rails]")).toBeNull();
+  expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.payFrom(shortAddress("0xd3f")));
+  expect(page.textContent).not.toContain(FRAGMENTS_PAGE_WORDS.payFrom(shortAddress("0x5b2")));
 });
 
 it("renders the Option B single-column gallery on phone and opens Checkout in a bottom sheet drawer", async () => {
@@ -1162,9 +1217,9 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
   expect(webPage.querySelector('[data-shop-offer="seal"]')).not.toBeNull();
   expect([...webPage.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
     "stripe",
-    "starknet",
     "evm",
     "solana",
+    "starknet",
   ]);
   expect(webPage.querySelector("[data-store-shell]")).toBeNull();
 
@@ -1420,6 +1475,7 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
 it("keeps every Buy button rendered (disabled) with inline off-season notice and never routes payments into testnet rehearsals", async () => {
   setViewportWidth(1440);
   sessionWallet.address = null;
+  sessionWallet.starknet = null;
   defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
   directoryGames.games = [
     {
@@ -1437,7 +1493,6 @@ it("keeps every Buy button rendered (disabled) with inline off-season notice and
   const page = await mount("/shop");
 
   expect(page.querySelector("[data-shop-offseason]")?.textContent).toContain(FRAGMENTS_PAGE_WORDS.noLiveSeason);
-  expect(page.querySelector("[data-shop-link-wallet]")).not.toBeNull();
   await vi.waitFor(() => expect(page.querySelector('[data-seal-code="open"]')).not.toBeNull());
   expect(page.querySelector('[data-shop-offer="seal"]')?.textContent).toContain(
     FRAGMENTS_PAGE_WORDS.price(SEAL_PRICE_CENTS),
@@ -1626,16 +1681,6 @@ it("lets Starknet checkout cancel back to the offer and lets a failing Delivery 
   expect(settledVisit.querySelector("[data-shop-checkout-drawer]")).toBeNull();
   await openSealCheckout(settledVisit);
   expect(settledVisit.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
-});
-
-it("shows no Link wallet action in the Shop header for signed-out visitors", async () => {
-  setViewportWidth(1440);
-  sessionSignedIn.current = false;
-  sessionWallet.address = null;
-  defaultWallet.read = { wallet: null, failed: false, retry: () => {} };
-  const page = await mount("/shop");
-  expect(page.querySelector("[data-sign-in-card]")).not.toBeNull();
-  expect(page.querySelector("[data-shop-link-wallet]")).toBeNull();
 });
 
 it("surfaces 409 relay refusals cleanly on fragment bundle checkout, delivery polling, and gift seal codes without Try again", async () => {

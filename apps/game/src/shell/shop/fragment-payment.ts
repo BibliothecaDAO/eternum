@@ -93,12 +93,18 @@ const isShopRefusal = (code: string | undefined): code is ShopRefusal =>
 export const shopRefusalOf = (error: unknown): ShopRefusal | null =>
   error instanceof IdentityRequestError && isShopRefusal(error.code) ? error.code : null;
 
-export const availableRails = (methods: ShopPaymentMethods | undefined): PaymentRailKey[] => {
-  if (!methods) return ["starknet"];
-  const rails: PaymentRailKey[] = [];
-  if (methods.stripe?.publishableKey) rails.push("stripe");
-  if (methods.starknet) rails.push("starknet");
-  if (methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) rails.push("evm");
-  if (methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) rails.push("solana");
-  return rails;
+export type CheckoutMethod = "realms" | PaymentRailKey;
+
+export const availableMethods = (
+  methods: ShopPaymentMethods | undefined,
+  hasRealmsWallet: boolean,
+): CheckoutMethod[] => {
+  const starknet = !methods || methods.starknet;
+  const found: CheckoutMethod[] = [];
+  if (starknet && hasRealmsWallet) found.push("realms");
+  if (methods?.stripe?.publishableKey) found.push("stripe");
+  if (methods?.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) found.push("evm");
+  if (methods?.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) found.push("solana");
+  if (starknet) found.push("starknet");
+  return found;
 };

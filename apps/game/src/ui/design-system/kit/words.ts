@@ -1764,15 +1764,13 @@ export const SHOP_WORDS = {
 
 export const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${FRAGMENTS}`,
-  noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
-  walletPending: "Checking your wallet…",
   webCheckoutOnly: `${FRAGMENTS} purchases are available on the web.`,
   paymentMethodLabel: "Payment method",
   rails: {
     stripe: "Card / Apple Pay",
-    starknet: "Starknet",
-    evm: "Ethereum",
-    solana: "Solana",
+    starknet: "Starknet wallet",
+    evm: "Ethereum wallet",
+    solana: "Solana wallet",
   },
   stripeHeading: "Pay with card, Apple Pay, or Google Pay",
   stripeLoading: "Loading card checkout…",
@@ -2294,6 +2292,14 @@ export const WALLET_WORDS = {
   paymentFailed: "Wallet did not confirm",
   tryAgain: "Try again",
   chooseWallet: "Choose your wallet",
+} as const;
+
+export const CHECKOUT_METHOD_WORDS = {
+  realms: { name: WALLET_WORDS.realmsWallet, detail: "Your passkey" },
+  stripe: { name: FRAGMENTS_PAGE_WORDS.rails.stripe, detail: "Google Pay too" },
+  evm: { name: FRAGMENTS_PAGE_WORDS.rails.evm, detail: "MetaMask, Rabby, Coinbase" },
+  solana: { name: FRAGMENTS_PAGE_WORDS.rails.solana, detail: "Phantom, Solflare" },
+  starknet: { name: FRAGMENTS_PAGE_WORDS.rails.starknet, detail: WALLET_WORDS.haveOneLine },
 } as const;
 
 /** What every value screen shares: a fee the payout wallet cannot pay yet. */

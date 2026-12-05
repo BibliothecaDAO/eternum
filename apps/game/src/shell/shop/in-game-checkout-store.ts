@@ -5,7 +5,6 @@ import type { ShopGameRef } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 
 export const DEFAULT_FRAGMENT_BUNDLE = STORE_PRODUCTS["fragments-500"].fragments;
-export const SHOP_RETURN = "#shop";
 
 export type CheckoutSelection =
   | { readonly kind: "fragments"; readonly fragments: number }

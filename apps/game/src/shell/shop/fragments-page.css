@@ -286,6 +286,12 @@
   color: var(--gold2);
 }
 
+.shop-rail__detail {
+  font-size: var(--app-text-label);
+  line-height: var(--app-leading-label);
+  color: var(--app-muted);
+}
+
 .shop-stripe-element {
   min-height: 2.5rem;
 }
@@ -298,14 +304,6 @@
   border-radius: var(--app-radius-control);
   background: var(--app-well);
   padding: 0.9rem 1rem;
-}
-
-.shop-wallet-note {
-  margin: 0;
-  text-align: center;
-  font-size: var(--app-text-label);
-  line-height: var(--app-leading-label);
-  color: var(--app-muted);
 }
 
 .shop-wallet-connected {

@@ -67,7 +67,7 @@ import { HudBands } from "./hud/hud-bands";
 import { MenuPage } from "./hud/menu-page";
 import { useHowToPlay } from "@/ui/modules/leave-game-links";
 import { useFragmentsHeld } from "./value/fragments";
-import { ShopOpener, ShopSheet, useReturnToShop } from "./shop/shop-sheet";
+import { ShopOpener, ShopSheet } from "./shop/shop-sheet";
 import { homeIcon, isWonderPainting, realmSkinPainting, type HomeKind } from "@/ui/design-system/home-icons";
 import { ReopenedNotice } from "./hud/reopened-notice";
 import { SceneFailureNotice } from "./hud/scene-failure-notice";
@@ -88,7 +88,7 @@ import { FrontierResearch } from "./research/frontier-research";
 import { BuildingsInFlight } from "./build/build-sheet";
 import { STORE_KINDS } from "./stores";
 import { type LordsReading, useLordsBalance } from "@/shell/value/use-lords-balance";
-import { usePayer } from "@/shell/value/use-payer";
+import { payerOf, usePayingWallets } from "@/shell/value/use-payer";
 import { useRealmLevelUp } from "@/ui/modules/entity-details/hooks/use-realm-level-up";
 import { DayDone } from "./rollover/day-done";
 
@@ -170,7 +170,6 @@ const FrontierHudBody = ({
     onSurfaceChange(surface);
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
-  useReturnToShop(openShop);
   const research = useResearchTree(realm);
   useEffect(() => {
     if (surface !== "research") setResearchPick(undefined);
@@ -678,7 +677,9 @@ const useRealmBag = (own: NativeRows["Structure"] | null): RealmBag | undefined 
 };
 
 const useWalletLords = (): LordsReading | null => {
-  const { payer, failed } = usePayer();
+  const wallets = usePayingWallets();
+  const payer = payerOf(wallets);
+  const { failed } = wallets;
   const { reading } = useLordsBalance(payer ?? null);
   if (failed) return "failed";
   if (payer === undefined) return "reading";
