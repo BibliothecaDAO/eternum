@@ -484,9 +484,13 @@ fn army_slots(d: super::Deployment, home: crate::resources::ResourceKey) -> u8 {
     )
 }
 
-fn muster_in_slot(d: super::Deployment, home: crate::resources::ResourceKey, day: u64, at: u64) -> crate::troops::ExplorerKey {
+fn muster_in_slot(
+    d: super::Deployment, home: crate::resources::ResourceKey, day: u64, at: u64,
+) -> crate::troops::ExplorerKey {
     let category = super::registrar::held_troop(d, home);
-    super::resource_commands::fund_troops(d, home, crate::troops::troop_resource(category, 0), crate::rules::RESOURCE_PRECISION);
+    super::resource_commands::fund_troops(
+        d, home, crate::troops::troop_resource(category, 0), crate::rules::RESOURCE_PRECISION,
+    );
     super::resource_commands::assert_executes(
         d, home.game_id, super::registrar::muster_command(home, category.into(), 0, 0), at,
     );
@@ -537,9 +541,7 @@ fn a_disbanded_and_redeployed_army_does_not_restore_the_realm_s_refills() {
     super::resource_commands::assert_executes(
         d,
         game_id,
-        crate::commands::Command::ManageTroops(
-            crate::troop_management::ManageTroops::RemoveExplorer(key.explorer_id),
-        ),
+        crate::commands::Command::ManageTroops(crate::troop_management::ManageTroops::RemoveExplorer(key.explorer_id)),
         REFILL_AT,
     );
     let redeployed = muster_in_slot(d, home, 0, REFILL_AT);
