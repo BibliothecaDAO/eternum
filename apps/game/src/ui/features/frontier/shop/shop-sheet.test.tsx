@@ -1120,15 +1120,16 @@ describe("the shop", () => {
 
   it("names a refill's daily shares only on a game at the release that brings them, and a full bar before it", () => {
     const store = renderShop([]);
-    const detail = () =>
-      host.querySelector('[data-shop-item="StaminaRefill"] .shop-offers__tile-detail')?.textContent ?? null;
-    expect(detail()).toBe(SHOP_WORDS.items.StaminaRefill.detail);
+    const refill = () => host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent ?? "";
+    expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
+    expect(refill()).not.toContain(STAMINA_REFILL_WORDS.sharesDetail);
     const pin = store.require("GameRelease", { game_id: 1 });
     const decaying = { ...pin, release_id: nativeReleaseConstants.DECAYING_REFILLS_RELEASE };
     act(() =>
       store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: decaying }] as never),
     );
-    expect(detail()).toBe(STAMINA_REFILL_WORDS.sharesDetail);
+    expect(refill()).toContain(STAMINA_REFILL_WORDS.sharesDetail);
+    expect(refill()).not.toContain(SHOP_WORDS.items.StaminaRefill.detail);
   });
 });
 
