@@ -622,6 +622,14 @@ its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landin
 drives both recorded-effect fixtures at desktop and phone sizes. Native lifecycle tests prove Explore settlement and
 quorum timing.
 
+A player's page is `/p/<their Realms id in base 36>` (`src/shell/profile/player-route.ts`), opened from a Season board's
+row; no page address carries an account or 0x-hex. `--steps lab-player-page` opens the lab's running Season
+(`/lab/app/season-running/season?field=20`), taps a rival's row with the mouse and fails unless that player's page opens
+showing their name, at a base-36 key: no 0x, and too short to hold an address.
+
+A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
+the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
+
 Supply posts: `/lab/game?scenario=supply-post`, select the cleared camp beside the realm's first army, with nothing or
 that army selected (the player's own post takes the click from a selected army): the map lights the armies beside it as
 it does for the realm, and its panel names the realm stock it draws from, when it ends and those armies; right-click (a

@@ -39,12 +39,17 @@ type SubmittedTransaction = {
   inBlock?: Promise<void>;
 };
 
+const SHARD_RPC_DEADLINE_MS = 15_000;
+
+const fetchWithinDeadline: typeof fetch = (input, init) =>
+  fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(SHARD_RPC_DEADLINE_MS) });
+
 /**
  * A shard's RPC. Its node reads the JSON-RPC body whatever type the request declares, and a `text/plain` POST is a CORS
  * simple request: the browser sends it without the preflight a JSON one waits for on each new connection.
  */
 export const createShardRpcProvider = (nodeUrl?: string): RpcProvider =>
-  new RpcProvider({ nodeUrl, headers: { "Content-Type": "text/plain" } });
+  new RpcProvider({ nodeUrl, headers: { "Content-Type": "text/plain" }, baseFetch: fetchWithinDeadline });
 
 export {
   classifyTransactionError,

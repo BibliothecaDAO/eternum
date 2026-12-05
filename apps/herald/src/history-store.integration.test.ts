@@ -136,6 +136,11 @@ describe("native confirmed history", () => {
       store = new HistoryStore(url.toString(), "madara", manifest.world.address, nativeHistoryCodec);
       await store.initialize();
       expect(await store.reviewSnapshot("1")).toEqual(snapshot);
+      expect(await store.reviewModelRows(["Structure", "GameRelease"])).toEqual(
+        snapshot.models
+          .filter(({ model }) => model === "Structure" || model === "GameRelease")
+          .map(({ model, rows }) => ({ gameId: "1", model, rows })),
+      );
       const repeated = vi.fn(() => {
         throw new Error("Finalized review must not be rebuilt");
       });

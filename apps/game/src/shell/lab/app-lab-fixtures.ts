@@ -6,7 +6,7 @@ import {
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
-import { orderAspect, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
+import { orderAspect, realmName, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import type { AccountHistory, Session, ShareTally } from "@realms-world/identity";
@@ -51,6 +51,7 @@ export const LAB_SESSION: Session = {
 
 const REALM = {
   entity_id: 1,
+  name: realmName(1),
   category: StructureType.Realm,
   level: 1,
   realm_id: 3098,
@@ -558,7 +559,9 @@ const NAMES = [
   "Rhoswen the Unbowed",
   "Peredur",
 ];
-const rival = (index: number) => `0x${(0xb000 + index).toString(16)}`;
+const rivalRealmsId = (index: number) => `0x${(0xb000 + index).toString(16)}`;
+const rival = (index: number) =>
+  realmsAccountAddress(rivalRealmsId(index), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey);
 
 /** Rivals' sites cleared, best first: the painted board's numbers. */
 const RIVAL_SITES = [148, 132, 127, 121, 116, 112, 108, 103, 99, 96, 91];
@@ -699,13 +702,17 @@ const SEASON_ONE_ENTRIES = archivedSeason({ chainId: SEASON_ONE!.chainId, gameId
 export const LAB_FRONTIER_UNPUBLISHED_BOARD: HeraldFrontierLeaderboard = { ...LAB_FRONTIER_BOARD, prize: null };
 
 /** Names for the rivals the identity Worker would serve; the unnamed one reads "Lord" and its last four. */
-export const LAB_PROFILES: Record<string, { name: string | null; portrait: string }> = Object.fromEntries([
-  ...NAMES.map((name, index) => [rival(index), { name, portrait: `0${(index % 9) + 1}` }]),
-  ...SEASON_ONE_NAMES.map((name, index) => [
-    SEASON_ONE_ENTRIES[index]!.address,
-    { name, portrait: `0${(index % 9) + 1}` },
-  ]),
-]);
+export const LAB_PROFILES: Record<string, { name: string | null; portrait: string; realmsId?: string }> =
+  Object.fromEntries([
+    ...NAMES.map((name, index) => [
+      rival(index),
+      { name, portrait: `0${(index % 9) + 1}`, realmsId: rivalRealmsId(index) },
+    ]),
+    ...SEASON_ONE_NAMES.map((name, index) => [
+      SEASON_ONE_ENTRIES[index]!.address,
+      { name, portrait: `0${(index % 9) + 1}` },
+    ]),
+  ]);
 
 export const LAB_FINISHED_BLITZ = {
   ...liveBlitz(true),
@@ -732,7 +739,7 @@ const chatPlayerId = (name: string) => `0x${(100 + SEAT_NAMES.indexOf(name)).toS
 export const LAB_CHAT_PROFILES = new Map(
   SEAT_NAMES.map((name, position) => [
     BigInt(realmsAccountAddress(chatPlayerId(name), LAB_GUARDIAN.accountClassHash, LAB_GUARDIAN.publicKey)),
-    { name, portrait: `0${((position + 4) % 9) + 1}` },
+    { name, portrait: `0${((position + 4) % 9) + 1}`, realmsId: chatPlayerId(name) },
   ]),
 );
 

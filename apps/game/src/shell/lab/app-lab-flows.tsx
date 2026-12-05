@@ -8,7 +8,7 @@ import { useParams } from "react-router-dom";
 
 import { useHeldRealms } from "@/hooks/use-holdings";
 import { Pill } from "@/ui/design-system/kit/pill";
-import { doorwayRealmFromId } from "@/ui/features/game-entry/doorway/doorway-realm";
+import { doorwayHeldRealm } from "@/ui/features/game-entry/doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "@/ui/features/game-entry/doorway/doorway-screen";
 import { FoundButton } from "@/ui/features/game-entry/game-entry-modal";
 import { EntryModeSwitch, HomeSourcePicker, useChosenRealm } from "@/ui/features/game-entry/home-source-picker";
@@ -231,7 +231,7 @@ const LabHomeStep = () => {
   const heldCount = held.data?.length ?? 0;
   const chosenRealm = useChosenRealm(value, []);
   const chosen = playingFree ? "" : chosenRealm;
-  const realm = chosen !== "" ? doorwayRealmFromId(Number(chosen)) : null;
+  const realm = chosen !== "" ? doorwayHeldRealm(Number(chosen)) : null;
   return (
     <>
       <EntryModeSwitch

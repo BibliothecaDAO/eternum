@@ -51,6 +51,7 @@ interface EntrySide {
   /** Founding the realm failed; its detail is in the console. */
   foundingFailed?: boolean;
   ended?: boolean;
+  stalled?: boolean;
 }
 
 /** The play route's side: the world map booting, then the hand-off to play. */
@@ -71,12 +72,18 @@ interface BootSide {
   waiting?: boolean;
   /** The share of the opening view's model loads and compiles done (model-preparation), while the map waits on them. */
   modelShare?: number;
+  stalled?: boolean;
 }
 
 const SPECTATOR_STEPS: DoorwayStep[] = ["map", "play"];
 const PLAYER_STEPS: DoorwayStep[] = ["account", "realm", "map", "play"];
 
 const SIGN_IN: DoorwayBlocker = { kind: "sign-in" };
+const tooLong = (step: DoorwayStep): DoorwayBlocker => ({
+  kind: "retry",
+  line: DOORWAY_WORDS.tooLong(DOORWAY_WORDS[step]),
+});
+const isRunning = (place: Place): boolean => !place.done && place.blocker === null && place.spectating === null;
 const WORLD_DID_NOT_ANSWER: DoorwayBlocker = { kind: "retry", line: failureLine("world") };
 
 /**
@@ -86,7 +93,8 @@ const WORLD_DID_NOT_ANSWER: DoorwayBlocker = { kind: "retry", line: failureLine(
  */
 export const doorwayView = (side: EntrySide | BootSide): DoorwayView => {
   const steps = side.audience === "spectator" ? SPECTATOR_STEPS : PLAYER_STEPS;
-  const found = side.source === "entry" ? entryPlace(side) : bootPlace(side);
+  const placed = side.source === "entry" ? entryPlace(side) : bootPlace(side);
+  const found = side.stalled && isRunning(placed) ? { ...placed, blocker: tooLong(placed.step) } : placed;
   // A step the audience does not walk (a spectator's account) stands at the first one it does.
   const at = steps.includes(found.step) ? found : { ...found, step: steps[0] };
   const within = at.done ? 1 : side.source === "boot" && at.step === "map" ? mapShare(side) : 0;

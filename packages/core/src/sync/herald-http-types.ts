@@ -32,6 +32,7 @@ export interface HeraldGameSettlementConfig {
 /** One structure the requesting player owns in the game. */
 export interface HeraldPlayerStructure {
   entity_id: number;
+  name: string | null;
   category: number;
   /** Structure progression level; the original model is tier I. */
   level: number;

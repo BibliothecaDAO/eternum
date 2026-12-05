@@ -18,7 +18,7 @@ import { useMemo, useSyncExternalStore } from "react";
  * known yet: until then a surface shows an empty ring, never the address's stock face. Their name reads through
  * `usePlayerName`, the one rule.
  */
-type PlayerProfile = Pick<Player, "name" | "portrait"> & { known: boolean };
+type PlayerProfile = Pick<Player, "name" | "portrait"> & { known: boolean; realmsId?: string };
 
 const NO_PROFILE: PlayerProfile = { name: null, portrait: null, known: true };
 const PLAYER_FACTS = ["PlayerEntry"] as const;

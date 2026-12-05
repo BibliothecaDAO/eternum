@@ -767,7 +767,6 @@ export const SETTINGS_WORDS = {
   appliesAfterReload: "Applies after reload",
   reload: "Reload",
   leaveGame: "Leave game",
-  copy: "Copy",
 } as const;
 export const EXIT = "Exit";
 export const SIGN_IN = "Sign in";
@@ -2085,6 +2084,7 @@ export const DOORWAY_WORDS = {
   map: "Loading the map",
   play: "Entering the world",
   secondsLeft: (seconds: number) => `About ${seconds} s left`,
+  tooLong: (doing: string) => `${doing} is taking too long.`,
   /** The bar, named for assistive technology. */
   entering: "Entering the game",
   enteringRealm: (name: string) => `Entering ${name}`,

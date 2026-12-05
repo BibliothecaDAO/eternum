@@ -330,25 +330,25 @@ const FrontierHudBody = ({
   );
   const spectatorVisit =
     spectating && visit ? <SpectatedPlayerChip player={visit.player} onOpen={() => setSurface("season")} /> : undefined;
-  const spectatorAccount =
+  const spectatorChip =
     spectating && !isPlayingVisitor ? (
       <IdentityChip compact season={desktop ? { rank: seasonRank, onOpen: () => setSurface("season") } : undefined} />
     ) : undefined;
   const spectatorLead =
-    spectatorVisit || spectatorAccount ? (
+    spectatorVisit || spectatorChip ? (
       <>
         {spectatorVisit}
-        {spectatorAccount}
+        {spectatorChip}
       </>
     ) : undefined;
   const phoneSpectatorChip =
-    spectatorVisit && spectatorAccount ? (
+    spectatorVisit && spectatorChip ? (
       <div className="flex flex-wrap items-center gap-1.5">
         {spectatorVisit}
-        {spectatorAccount}
+        {spectatorChip}
       </div>
     ) : (
-      (spectatorVisit ?? spectatorAccount)
+      (spectatorVisit ?? spectatorChip)
     );
   const topBar = (
     <FrontierTopBar

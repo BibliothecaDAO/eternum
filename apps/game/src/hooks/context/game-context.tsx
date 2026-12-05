@@ -1,12 +1,10 @@
 import { createContext, ReactNode, useContext, useMemo } from "react";
 
-import { displayAddress } from "@/ui/utils/utils";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { Account, AccountInterface } from "starknet";
 
 interface GameAccount {
   account: AccountInterface;
-  accountDisplay: string;
 }
 
 interface GameContextType extends GameClientSetup {
@@ -36,19 +34,8 @@ export const GameProvider = ({ children, value, account }: GameProviderProps) =>
     throw new Error("GameProvider can only be used once");
   }
 
-  const accountAddress = "address" in account ? account.address : "";
-
   // Memoize the context value to prevent unnecessary re-renders of all useGame() consumers
-  const contextValue = useMemo(
-    () => ({
-      ...value,
-      account: {
-        account,
-        accountDisplay: displayAddress(accountAddress ?? ""),
-      },
-    }),
-    [value, account, accountAddress],
-  );
+  const contextValue = useMemo(() => ({ ...value, account: { account } }), [value, account]);
 
   return <GameContext.Provider value={contextValue}>{children}</GameContext.Provider>;
 };

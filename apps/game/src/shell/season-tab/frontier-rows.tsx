@@ -1,6 +1,5 @@
 import { formatAmount, LORDS, orderAspect } from "@bibliothecadao/types";
 import type { HeraldFrontierLeaderboardEntry } from "@bibliothecadao/eternum/game-sync";
-import { useLocation, useNavigate } from "react-router-dom";
 
 import { AspectMark } from "@/ui/design-system/aspect-mark";
 import { entryRealmPainting } from "@/ui/design-system/home-icons";
@@ -10,7 +9,7 @@ import { PlayerName } from "@/ui/design-system/kit/player-name";
 import { SEASON_WORDS } from "@/ui/design-system/kit/words";
 import { wholeLords } from "@/ui/features/frontier/board/standings";
 
-import { openedFrom } from "../frame/opened-from";
+import { usePlayerLink } from "../profile/player-route";
 
 /**
  * A Frontier board's rows, every realm's: each realm's rank (the first three's medals) and home, its player, the sites
@@ -28,13 +27,11 @@ export const FrontierRows = ({
   rows: number;
   devUnlocked?: boolean;
 }) => {
-  const navigate = useNavigate();
-  const here = useLocation();
-  const open = (address: string) => navigate(`/p/${address}`, { state: openedFrom(here) });
+  const playerLink = usePlayerLink();
   return (
     <AppBoard
       rows={rows}
-      entries={entries.map((entry) => frontierEntry(entry, entry === own, devUnlocked, () => open(entry.address)))}
+      entries={entries.map((entry) => frontierEntry(entry, entry === own, devUnlocked, playerLink(entry.address)))}
     />
   );
 };
@@ -43,7 +40,7 @@ const frontierEntry = (
   entry: HeraldFrontierLeaderboardEntry,
   own: boolean,
   devUnlocked: boolean,
-  onClick: () => void,
+  onClick: (() => void) | undefined,
 ): AppBoardEntry => {
   const aspect = orderAspect(entry.order);
   return {

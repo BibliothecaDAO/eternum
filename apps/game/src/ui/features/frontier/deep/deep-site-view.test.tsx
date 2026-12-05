@@ -126,7 +126,7 @@ describe("a Deep site's card", () => {
       sides.map((side) => [DEEP_WORDS.tag.ring(fixture.ring), null, side, DEEP_WORDS.side[side]]),
     );
     const holderName = document.querySelector<HTMLElement>("[data-deep-holder] .ui-aspect-name")!;
-    expect(holderName.textContent).toBe(fixture.guard.owner);
+    expect(holderName.textContent).toBe(fixture.guard.ownerName);
     expect(holderName.getAttribute("data-aspect")).toBe(String(fixture.guard.aspectId));
     const slotOwners = [
       ...document.querySelectorAll<HTMLElement>("[data-guard-slot] .deep-tile__owner.ui-aspect-name"),

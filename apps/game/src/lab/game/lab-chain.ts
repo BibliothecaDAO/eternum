@@ -12,7 +12,9 @@ import {
   equippedRealmSkin,
   fragmentsSold,
   frontierCalendarOf,
+  getRealmName,
   holdsWonder,
+  isRealmCategory,
   nativeGameModeOfFamily,
   raceSeasonDaysOf,
   readExpeditionRules,
@@ -199,6 +201,7 @@ const playerState = (chain: NativeFactStore, player: string) => {
     .filter((structure) => BigInt(structure.owner) === BigInt(player))
     .map((structure) => ({
       entity_id: Number(structure.entity_id),
+      name: isRealmCategory(structure.base.category) ? getRealmName(structure, chain) : null,
       category: structure.base.category,
       level: structure.base.level,
       realm_id: structure.metadata.realm_id,

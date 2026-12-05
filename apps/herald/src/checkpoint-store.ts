@@ -18,6 +18,7 @@ interface CheckpointRow {
 export interface LoadedCheckpoint {
   confirmedBlock: number;
   fold: WorldFold;
+  finalizedModels?: readonly string[];
 }
 
 export class CheckpointStore {
@@ -61,7 +62,11 @@ export class CheckpointStore {
       console.warn(JSON.stringify({ confirmedBlock, event: "herald_checkpoint_discarded", mismatch }));
       return undefined;
     }
-    return { confirmedBlock, fold: WorldFold.restore(registry, checkpoint) };
+    return {
+      confirmedBlock,
+      fold: WorldFold.restore(registry, checkpoint),
+      finalizedModels: checkpoint.finalized_models,
+    };
   }
 
   public async save(chain: string, confirmedBlock: number, fold: WorldFold): Promise<void> {

@@ -45,7 +45,7 @@ export const APP_SPEC: readonly SpecPage[] = [
   },
   {
     page: "A player",
-    route: "/p/:address",
+    route: "/p/:player",
     job: "Another player's card and finished games, opened from a board.",
     primary: "None (open a game's Results).",
     verdict: "merge",
