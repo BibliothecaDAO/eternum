@@ -60,7 +60,7 @@ export const ArmyRefill = ({ army }: { army: DockArmy }) => {
   const sending = useInFlight("refill", army.explorerId) !== undefined;
   const openShop = useShopOpener();
   const press = staminaRefillPress(army, commands, held);
-  if (press === null || left === undefined) return null;
+  if (press === null || (press.action === "use" && left === undefined)) return null;
   const spent = press.action === "use" && left === 0;
   const useRefill = () =>
     sendOnce("refill", army.explorerId, true, () =>
@@ -77,7 +77,7 @@ export const ArmyRefill = ({ army }: { army: DockArmy }) => {
       item="StaminaRefill"
       press={press}
       busy={sending ? REFILLING : undefined}
-      label={left === null || press.action !== "use" ? undefined : DAILY_REFILL_WORDS.button(press.held, left)}
+      label={press.action === "use" && typeof left === "number" ? DAILY_REFILL_WORDS.button(press.held, left) : undefined}
       spent={spent}
       onUse={spent ? () => toast.info(DAILY_REFILL_WORDS.usedToday) : useRefill}
       onShop={() => openShop?.()}

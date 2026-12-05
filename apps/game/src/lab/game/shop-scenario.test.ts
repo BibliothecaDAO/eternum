@@ -4,7 +4,7 @@ import { SHOP_ITEM_PRICE, type NativeFactStore } from "@bibliothecadao/eternum/g
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
-import { chainOf, keyedAsHeldOnChain, type LabCommand, type LabScenario } from "@/testing/frontier/facts";
+import { chainOf, keyedAsHeldOnChain, wire, type LabCommand, type LabScenario } from "@/testing/frontier/facts";
 import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
 import { LAB_SCENARIOS } from "./lab-games";
 
@@ -54,9 +54,11 @@ it("answers a realm's refills one a day for each army slot, as the contract coun
   const home = chain.require("ExplorerTroops", { game_id: 1, explorer_id }).owner;
   const day = chain.require("ArmyDay", { game_id: 1, explorer_id }).day;
   const slots = chain.require("Structure", { game_id: 1, entity_id: home }).base.troop_max_explorer_count;
-  chain.applyFacts([
-    { model: "DailyRefills", key: "0xd7", value: { game_id: 1, home, day, used: slots - 1 } },
-  ] as never);
+  chain.applyFacts(
+    [{ model: "DailyRefills", key: "0xd7", value: wire({ game_id: 1, home, day, used: slots - 1 }) }].map(
+      keyedAsHeldOnChain,
+    ) as never,
+  );
   const refill = sentAsTheClientSends({
     kind: "UseItem",
     value: { item_kind: { kind: "StaminaRefill", value: undefined }, explorer_id: SPIRE_ARMY },
