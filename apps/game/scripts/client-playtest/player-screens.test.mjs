@@ -1,10 +1,12 @@
 import { aspectName, aspects, catalogOrder } from "@bibliothecadao/types";
+import { GAME_OPENS } from "@realms-world/identity";
 import { describe, expect, it } from "vitest";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   aspectPreselectedStep,
   cosmeticsLoadStep,
+  invitePopupStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
@@ -55,6 +57,26 @@ describe("a supply bought in the shop", () => {
     expect(verdict(supplyBuyStep, { ...seen, bought: null })).toBe("failed");
     expect(verdict(supplyBuyStep, { ...seen, after: held(0) })).toBe("failed");
     expect(verdict(supplyBuyStep, { ...seen, after: { held: 1, text: `${name}×1` } })).toBe("failed");
+  });
+});
+
+describe("the invite popup across a player's game opens", () => {
+  const opens = (count) => GAME_OPENS.slice(0, count);
+
+  it("passes no popup before the last open, the popup on it and Referrals after Invite friends", () => {
+    expect(verdict(invitePopupStep, { opens: opens(1), seen: false, shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(2), seen: false, shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(3), seen: true, shown: true, after: "/referrals" })).toBe(
+      "completed",
+    );
+    expect(verdict(invitePopupStep, { opens: opens(3), seen: true, shown: false })).toBe("completed");
+  });
+
+  it("fails an uncounted open, an early popup, a missing one and an Invite that goes nowhere", () => {
+    expect(verdict(invitePopupStep, { opens: [], seen: false, shown: false })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(2), seen: true, shown: true, after: "/referrals" })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(3), seen: false, shown: false })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(3), seen: true, shown: true, after: null })).toBe("failed");
   });
 });
 

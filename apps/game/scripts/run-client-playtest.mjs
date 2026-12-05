@@ -430,7 +430,7 @@ async function playRun(context) {
         const base = join(runDir, `${label}-${String(first + index + 1).padStart(2, "0")}-${step.name}`);
         const stepPage = step.as === "ally" ? ally : page;
         const answered = answersPrompts && (await answerStandingPrompts(stepPage.browser, owner));
-        if (answered && (answered.wallet || answered.alerts || answered.day))
+        if (answered && (answered.wallet || answered.standing || answered.day))
           record.answeredPrompts.push({ step: step.name, ...answered });
         const result = await playStep({
           ...stepPage,

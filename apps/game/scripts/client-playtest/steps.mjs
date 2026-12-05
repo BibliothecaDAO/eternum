@@ -41,6 +41,7 @@ import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./p
 import {
   aspectPreselectedStep,
   cosmeticsLoadStep,
+  invitePopupStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
@@ -7210,6 +7211,7 @@ export const STEP_SETS = {
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
+  "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },

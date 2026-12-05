@@ -123,22 +123,24 @@ export async function findHomeCardEntry(browser, owner, timeoutMs, { card, game 
   return entry;
 }
 
-export const ALERTS_PROMPT = '[role="dialog"][aria-label="Know when to come back"]';
+export const STANDING_POPUP = '[role="dialog"][data-standing-popup]';
 
 export async function answerStandingPrompts(browser, owner) {
   return {
     wallet: await continueWithoutWallet(browser, owner),
-    alerts: await declineAlerts(browser, owner),
+    standing: await declineStandingPopup(browser, owner),
     day: await continuePastTheDaySummary(browser, owner),
   };
 }
 
-async function declineAlerts(browser, owner) {
-  const shown = () => browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`);
-  if (!shown()) return false;
+async function declineStandingPopup(browser, owner) {
+  const shown = () =>
+    browser.read(`document.querySelector(${JSON.stringify(STANDING_POPUP)})?.getAttribute("aria-label") ?? false`);
+  const declined = shown();
+  if (!declined) return false;
   browser.press("Escape");
-  await waitUntil(owner, () => !shown(), "the alerts popup did not close on Escape");
-  return true;
+  await waitUntil(owner, () => !shown(), `the popup ${declined} did not close on Escape`);
+  return declined;
 }
 
 /** Closes the optional wallet invitation through its visible close button before playing the map. */

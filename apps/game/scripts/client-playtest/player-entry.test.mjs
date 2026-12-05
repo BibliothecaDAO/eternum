@@ -1,9 +1,9 @@
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 
-import { ALERTS_POPUP } from "../../src/ui/design-system/kit/words";
+import { ALERTS_POPUP, INVITE_POPUP_TITLE } from "../../src/ui/design-system/kit/words";
 import {
-  ALERTS_PROMPT,
+  STANDING_POPUP,
   answerStandingPrompts,
   continuePastTheDaySummary,
   continueWithoutWallet,
@@ -202,22 +202,23 @@ describe("a turned day's summary over the map", () => {
   });
 });
 
-describe("the alerts popup over a clear map", () => {
-  const popup = `<section role="dialog" aria-label="${ALERTS_POPUP.title}"><button>Not now</button></section>`;
+describe("a standing popup over a clear map", () => {
+  const popup = (title) =>
+    `<section role="dialog" aria-label="${title}" data-standing-popup><button>Not now</button></section>`;
   const pageWith = (html) => {
     const dom = page(html);
     const press = vi.fn((key) => {
       expect(key).toBe("Escape");
-      dom.window.document.querySelector(ALERTS_PROMPT)?.remove();
+      dom.window.document.querySelector(STANDING_POPUP)?.remove();
     });
     return { dom, browser: { read: (expression) => dom.window.eval(expression), run: vi.fn(), press } };
   };
 
-  it("is declined with Escape and reported as shown", async () => {
-    const { dom, browser } = pageWith(popup);
+  it.each([ALERTS_POPUP.title, INVITE_POPUP_TITLE])("%s is declined with Escape and reported by its title", async (title) => {
+    const { dom, browser } = pageWith(popup(title));
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      alerts: true,
+      standing: title,
       day: false,
     });
     expect(browser.press).toHaveBeenCalledOnce();
@@ -228,7 +229,7 @@ describe("the alerts popup over a clear map", () => {
     const { dom, browser } = pageWith('<section role="dialog" aria-label="Army 1"></section>');
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      alerts: false,
+      standing: false,
       day: false,
     });
     expect(browser.press).not.toHaveBeenCalled();

@@ -23,7 +23,13 @@ export const StandingPopupCard = ({
   notNow: () => void;
 }) => (
   <HudModalLayer onClose={notNow}>
-    <section className="ui-confirm standing-popup" role="dialog" aria-modal="true" aria-label={title}>
+    <section
+      className="ui-confirm standing-popup"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      data-standing-popup
+    >
       <div className="standing-popup__art">
         <img {...paintingSources(painting)} sizes="26rem" alt="" />
         <span className="standing-popup__medal">

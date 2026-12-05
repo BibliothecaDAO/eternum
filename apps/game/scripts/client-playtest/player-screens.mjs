@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
@@ -199,6 +201,59 @@ const ASPECT_STEP = `JSON.stringify((() => {
     orders: document.querySelectorAll("button[data-order]").length,
   };
 })())`;
+
+const GAME_OPENS = JSON.parse(
+  `[${readFileSync(new URL("../../../../packages/identity/src/client.ts", import.meta.url), "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`,
+);
+const INVITE_PROMPT = `[role="dialog"][aria-label=${JSON.stringify(wordAt("INVITE_POPUP_TITLE"))}]`;
+const ALERTS_PROMPT = `[role="dialog"][aria-label=${JSON.stringify(wordAt("ALERTS_POPUP.title"))}]`;
+const POPUP_WAIT_MS = 20_000;
+
+export const invitePopupStep = {
+  name: "invite-popup",
+  opensPage: true,
+  watchMs: 0,
+  play: openTheGameOnce,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    if (played.opens.length === 0) return failed("this open of the game was not counted", played);
+    const last = played.opens.length === GAME_OPENS.length;
+    if (!last && played.shown) return failed("the invite popup opened before the last counted open", played);
+    if (last && !played.shown && !played.seen) return failed("the last counted open showed no invite popup", played);
+    if (played.shown && played.after !== "/referrals") return failed("Invite friends did not open Referrals", played);
+    return completed(played);
+  },
+};
+
+async function openTheGameOnce({ browser, extraScreenshot }) {
+  if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
+  const counted = await until(() => readAccountOpening(browser)?.opens.length > 0 && readAccountOpening(browser));
+  if (!counted) return { failed: "the account's opening progress was never read" };
+  const shown = await until(
+    () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
+    counted.opens.length === GAME_OPENS.length ? POPUP_WAIT_MS : POLL_MS * 4,
+  );
+  extraScreenshot(shown ? "popup" : "map");
+  const opening = readAccountOpening(browser);
+  if (!shown) return { ...opening, shown: false };
+  if (!pressButton(browser, wordAt("REFERRALS_WORDS.invite"))) return { ...opening, shown, failed: "no Invite friends" };
+  const after = await until(() => browser.read('JSON.stringify(location.pathname === "/referrals" && location.pathname)'));
+  extraScreenshot("referrals");
+  return { ...opening, shown, after };
+}
+
+const readAccountOpening = (browser) =>
+  parsed(
+    browser.read(`JSON.stringify((() => {
+      const opens = ${JSON.stringify(GAME_OPENS)};
+      const kept = Object.keys(localStorage)
+        .filter((key) => key.startsWith("eternum:opening:") && !key.startsWith("eternum:opening:guest:"))
+        .map((key) => JSON.parse(localStorage.getItem(key)));
+      const reached = new Set(kept.flatMap((sets) => sets.reached ?? []));
+      const seen = new Set(kept.flatMap((sets) => sets.seen ?? []));
+      return { opens: opens.filter((open) => reached.has(open)), seen: seen.has("invite-popup") };
+    })())`),
+  );
 
 export const supplyBuyStep = {
   name: "supply-bought-and-held",
