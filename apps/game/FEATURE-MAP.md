@@ -884,12 +884,12 @@ browser is told to put Realms on its Home Screen first, with **Add to Home Scree
 any device (the same answered prompts as Your wallet), and stands on its page until answered; after that Settings keeps
 the switch (`useAlertsPopup`, `shell/profile/alerts-ask.ts`; `frontier/alerts-popup.tsx`; lab:
 `/lab/kit/hud/alerts-popup`, `alerts-popup-install`). On the same clear map, the third time the account opens the game
-(a new tab or app launch, counted on the account across devices) the invite popup shows once: the citadel painting
-with a Fragment, "Earn Fragments with friends", the reward per friend who reaches 1 Glory, then **Not now** and
-**Invite friends**, which opens Referral program (`useInvitePopup`, `shell/referrals/invite-ask.ts`;
-`frontier/invite-popup.tsx`; lab: `/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). The standing popups
-open one at a time: one due while another stands waits for it to close (`shell/standing-prompts.ts`). Code:
-`hooks/store/use-day-end-store.ts`, `ExpeditionRollover`, `rollover/day-done.tsx` and `day-end-screen.tsx`.
+(a new tab or app launch, counted on the account across devices) the invite popup shows once: the citadel painting with
+a Fragment, "Earn Fragments with friends", the reward per friend who reaches 1 Glory, then **Not now** and **Invite
+friends**, which opens Referral program (`useInvitePopup`, `shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`;
+lab: `/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). The standing popups open one at a time: one due
+while another stands waits for it to close (`shell/standing-prompts.ts`). Code: `hooks/store/use-day-end-store.ts`,
+`ExpeditionRollover`, `rollover/day-done.tsx` and `day-end-screen.tsx`.
 
 **Share your day**, on the day-done card, and on Today's page of an earlier day the player played (the dial opens Today,
 ← steps back; a day missed at its end is shared from there), once the day's totals are whole: the day's card in the

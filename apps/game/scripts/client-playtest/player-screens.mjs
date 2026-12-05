@@ -236,8 +236,11 @@ async function openTheGameOnce({ browser, extraScreenshot }) {
   extraScreenshot(shown ? "popup" : "map");
   const opening = readAccountOpening(browser);
   if (!shown) return { ...opening, shown: false };
-  if (!pressButton(browser, wordAt("REFERRALS_WORDS.invite"))) return { ...opening, shown, failed: "no Invite friends" };
-  const after = await until(() => browser.read('JSON.stringify(location.pathname === "/referrals" && location.pathname)'));
+  if (!pressButton(browser, wordAt("REFERRALS_WORDS.invite")))
+    return { ...opening, shown, failed: "no Invite friends" };
+  const after = await until(() =>
+    browser.read('JSON.stringify(location.pathname === "/referrals" && location.pathname)'),
+  );
   extraScreenshot("referrals");
   return { ...opening, shown, after };
 }
