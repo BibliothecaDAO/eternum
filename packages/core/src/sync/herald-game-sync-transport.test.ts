@@ -1040,6 +1040,48 @@ describe("HeraldGameSyncTransport", () => {
     warning.mockRestore();
   });
 
+  it("drops a silent stream the moment the page wakes, though its hidden timers never ran", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let wake = () => {};
+    const harness = streamHarness({ wakes: (wakeNow) => ((wake = wakeNow), () => (wake = () => {})) });
+    const { socket: hidden, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => hidden.receive(message));
+
+    vi.setSystemTime(Date.now() + 60_000);
+    wake();
+    expect(hidden.closed).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(harness.sockets).toHaveLength(2);
+    writer.cancel();
+    wake();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(harness.sockets).toHaveLength(2);
+    warning.mockRestore();
+  });
+
+  it("reconnects the moment the page wakes, though Herald's absence had stretched the retries", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let wake = () => {};
+    const harness = streamHarness({ wakes: (wakeNow) => ((wake = wakeNow), () => (wake = () => {})) });
+    const { socket, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => socket.receive(message));
+    socket.close();
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await vi.advanceTimersByTimeAsync(5_000);
+      harness.sockets.at(-1)!.onerror!();
+    }
+    const attempts = harness.sockets.length;
+
+    wake();
+    expect(harness.sockets).toHaveLength(attempts + 1);
+    harness.sockets.at(-1)!.receive(hello("epoch-a", 5));
+    expect(harness.sockets.at(-1)!.sent).toEqual([{ epoch: "epoch-a", seq: 5, type: "resume" }]);
+    writer.cancel();
+    warning.mockRestore();
+  });
+
   it("fails a send still waiting for the stream once the client is disposed", async () => {
     vi.useFakeTimers();
     const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
