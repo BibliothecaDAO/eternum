@@ -332,7 +332,12 @@ import {
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
-import type { QuestBonusSource, ShopItemKind, ShopPackId } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeFragmentConstants,
+  type QuestBonusSource,
+  type ShopItemKind,
+  type ShopPackId,
+} from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KIND_NAMES,
   aspectName,
@@ -631,11 +636,12 @@ export const SITES = "Sites";
 export const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
+const refillShare = (percent: number) => formatPercent(percent / 100);
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `Full bar · above the ${DEEP}`,
+    detail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENTS.map(refillShare).join(", ")} a day · above the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
@@ -1690,9 +1696,9 @@ export const LEAVE = "Leave";
 /** Buying stamina points for LORDS. */
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
-export const DAILY_REFILL_WORDS = {
-  button: (usable: number) => `${SHOP_ITEM_WORDS.StaminaRefill.short} · ${formatExact(usable)} left today`,
-  usedToday: "Your realm used today's refills: one a day for each army slot. More tomorrow.",
+export const STAMINA_REFILL_WORDS = {
+  restores: (percent: number, held: number) => `Restore ${refillShare(percent)} · ${heldCount(held)}`,
+  backIn: (secondsLeft: number | undefined) => `${SHOP_ITEM_WORDS.StaminaRefill.short} in ${dayLength(secondsLeft)}`,
 } as const;
 
 const benefitDuration = (days: number | null): string =>

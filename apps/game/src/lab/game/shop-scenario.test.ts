@@ -6,6 +6,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
 import { chainOf, keyedAsHeldOnChain, wire, type LabCommand, type LabScenario } from "@/testing/frontier/facts";
 import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
+import { armySpent } from "@/testing/frontier/spire-scenario";
 import { LAB_SCENARIOS } from "./lab-games";
 
 const sentAsTheClientSends = (command: Parameters<typeof encodeNativeCommand>[1]): LabCommand => {
@@ -47,25 +48,37 @@ it("buys the item and quantity the client sends", () => {
   expect(fragmentsBefore - fragmentsHeldBy(chain, game.player)).toBe(BigInt(SHOP_ITEM_PRICE.OathReroll * 2));
 });
 
-it("answers a realm's refills one a day for each army slot, as the contract counts them, and refuses the next", () => {
+const slotOf = (chain: NativeFactStore, explorer_id: bigint) => {
+  const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id });
+  if (!("Slot" in army.troops.stamina)) throw new Error("army has no slot");
+  const { day } = chain.require("ArmyDay", { game_id: 1, explorer_id });
+  return { game_id: 1, structure_id: army.owner, epoch: day, slot: army.troops.stamina.Slot };
+};
+
+it("answers an army's refills with all, then half, then a quarter of its bar, as the contract does, and refuses the fourth", () => {
   const game = LAB_SCENARIOS.shop!();
   const chain = chainOf(game);
   const explorer_id = BigInt(SPIRE_ARMY);
-  const home = chain.require("ExplorerTroops", { game_id: 1, explorer_id }).owner;
-  const day = chain.require("ArmyDay", { game_id: 1, explorer_id }).day;
-  const slots = chain.require("Structure", { game_id: 1, entity_id: home }).base.troop_max_explorer_count;
-  chain.applyFacts(
-    [{ model: "DailyRefills", key: "0xd7", value: wire({ game_id: 1, home, day, used: slots - 1 }) }].map(
-      keyedAsHeldOnChain,
-    ) as never,
-  );
+  const slot = slotOf(chain, explorer_id);
+  const max = BigInt(chain.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max);
+  const refills = { game_id: 1, account: BigInt(game.player), item_kind: "StaminaRefill", count: 4 };
+  chain.applyFacts([{ model: "AccountItem", key: "0x17e0", value: wire(refills) }].map(keyedAsHeldOnChain) as never);
   const refill = sentAsTheClientSends({
     kind: "UseItem",
     value: { item_kind: { kind: "StaminaRefill", value: undefined }, explorer_id: SPIRE_ARMY },
   });
+  const drain = () => {
+    const amount = chain.require("ArmySlot", slot).stamina.amount;
+    chain.applyFacts([armySpent(chain, explorer_id, amount, game.startsAt)].map(keyedAsHeldOnChain) as never);
+  };
 
-  chain.applyFacts(game.answer(refill, chain, game.startsAt).map(keyedAsHeldOnChain) as never);
+  const restored = [100n, 50n, 25n].map((percent) => {
+    drain();
+    chain.applyFacts(game.answer(refill, chain, game.startsAt).map(keyedAsHeldOnChain) as never);
+    return [chain.require("ArmySlot", slot).stamina.amount, (max * percent) / 100n];
+  });
 
-  expect(chain.get("DailyRefills", { game_id: 1, home, day })?.used).toBe(slots);
+  expect(restored.map(([amount]) => amount)).toEqual(restored.map(([, share]) => share));
+  expect(chain.get("ArmySlotRefills", slot)?.used).toBe(3);
   expect(() => game.answer(refill, chain, game.startsAt)).toThrow("no refill left today");
 });

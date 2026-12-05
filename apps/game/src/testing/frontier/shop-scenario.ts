@@ -2,6 +2,7 @@ import {
   nativeFragmentConstants,
   SHOP_ITEM_PRICE,
   type NativeFactStore,
+  type NativeRows,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
 import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
@@ -36,17 +37,7 @@ export const shopScenario = (): LabScenario => {
   store.applyFacts([
     accountItemHeld(spire.player, "StaminaRefill", INITIAL_REFILLS),
     ...seedArmyRelics(spire.startsAt),
-    {
-      model: "ExplorerTroops",
-      key: store.wireKeyOf("ExplorerTroops", army)!,
-      value: wire({
-        ...army,
-        troops: {
-          ...army.troops,
-          stamina: { Inline: { amount: STAMINA_LEFT, settled_at: spire.startsAt, remainder: 0 } },
-        },
-      }),
-    },
+    ...musteredInFirstSlot(store, army, spire.startsAt),
   ] as never);
   return {
     ...spire,
@@ -59,6 +50,31 @@ export const shopScenario = (): LabScenario => {
       return spire.answer(command, chain, now);
     },
   };
+};
+
+const musteredInFirstSlot = (
+  store: NativeFactStore,
+  army: NativeRows["ExplorerTroops"],
+  now: number,
+): LabFact[] => {
+  const { day } = store.require("ArmyDay", { game_id: 1, explorer_id: army.explorer_id });
+  const slot = { game_id: 1, structure_id: army.owner, epoch: day, slot: 0 };
+  return [
+    {
+      model: "ExplorerTroops",
+      key: store.wireKeyOf("ExplorerTroops", army)!,
+      value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: slot.slot } } }),
+    },
+    {
+      model: "ArmySlot",
+      key: store.wireKeyOf("ArmySlot", slot) ?? "0x5a01",
+      value: wire({
+        ...slot,
+        explorer_id: army.explorer_id,
+        stamina: { amount: STAMINA_LEFT, settled_at: now, remainder: 0 },
+      }),
+    },
+  ];
 };
 
 export const bagScenario = (): LabScenario => {
@@ -89,22 +105,30 @@ const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, n
     const explorerId = BigInt(command.fields.explorer_id);
     const rules = chain.require("SliceRules", { game_id: 1 });
     const max = BigInt(rules.troop_stamina_config.stamina_knight_max);
-    return [consumed, dailyRefillTaken(chain, explorerId), armySpent(chain, explorerId, -max, now)];
+    return [consumed, ...refillTaken(chain, explorerId, max, now)];
   }
   return [consumed];
 };
 
-const dailyRefillTaken = (chain: NativeFactStore, explorerId: bigint): LabFact => {
-  const home = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId }).owner;
-  const day = chain.require("ArmyDay", { game_id: 1, explorer_id: explorerId }).day;
-  const slots = chain.require("Structure", { game_id: 1, entity_id: home }).base.troop_max_explorer_count;
-  const used = chain.get("DailyRefills", { game_id: 1, home, day })?.used ?? 0;
-  if (used >= slots) throw new Error("no refill left today");
-  return {
-    model: "DailyRefills",
-    key: `0xd7${home.toString(16)}${day.toString(16)}`,
-    value: wire({ game_id: 1, home, day, used: used + 1 }),
-  };
+const refillTaken = (chain: NativeFactStore, explorerId: bigint, max: bigint, now: number): LabFact[] => {
+  const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
+  if (!("Slot" in army.troops.stamina)) throw new Error("army has no slot");
+  const { day } = chain.require("ArmyDay", { game_id: 1, explorer_id: explorerId });
+  const slotKey = { game_id: 1, structure_id: army.owner, epoch: day, slot: army.troops.stamina.Slot };
+  const used = chain.get("ArmySlotRefills", slotKey)?.used ?? 0;
+  const percent = nativeFragmentConstants.STAMINA_REFILL_PERCENTS[used] ?? 0;
+  if (percent === 0) throw new Error("no refill left today");
+  const amount = chain.require("ArmySlot", slotKey).stamina.amount;
+  const filled = amount + (max * BigInt(percent)) / 100n;
+  const restored = filled < max ? filled : max;
+  return [
+    {
+      model: "ArmySlotRefills",
+      key: chain.wireKeyOf("ArmySlotRefills", slotKey) ?? `0x5f${army.owner.toString(16)}${day.toString(16)}${slotKey.slot}`,
+      value: wire({ ...slotKey, used: used + 1 }),
+    },
+    armySpent(chain, explorerId, amount - restored, now),
+  ];
 };
 
 const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {

@@ -1051,8 +1051,8 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
-const REFILL_SHORT = wordAt("SHOP_ITEM_WORDS.StaminaRefill.short");
-const REFILL_HELD = `^(?:${wordTemplateAt("SHOP_WORDS.itemShort", [REFILL_SHORT, wordTemplateAt("heldCount", ["[0-9,]+"])])}|${wordTemplateAt("DAILY_REFILL_WORDS.button", [REFILL_SHORT, "[1-9][0-9,]*"])})`;
+const REFILLS_HELD = wordTemplateAt("heldCount", ["[1-9][0-9,]*"]);
+const REFILL_HELD = `^(?:${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), REFILLS_HELD])}|${wordTemplateAt("STAMINA_REFILL_WORDS.restores", ["[0-9]+%", REFILLS_HELD])})`;
 
 async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
@@ -1067,7 +1067,7 @@ async function refillTheArmy({ browser, extraScreenshot }) {
 
 const staminaRefilled = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "ExplorerTroops")?.value.troops.stamina.Inline?.amount;
+  const bought = answer?.answered.find(({ model }) => model === "ArmySlot")?.value.stamina.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
   return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));
