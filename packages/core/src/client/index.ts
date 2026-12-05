@@ -74,6 +74,7 @@ export {
   type QuestBonusSource,
 } from "./views/quests";
 export { activeDeepSitePayPerMinute, currentArmy, currentResourceWeight, deepAlliesGarrison } from "../utils/deep";
+export { gameReleaseReached } from "../utils/game-release";
 export {
   deepAxialToTile,
   deepCenter,
@@ -108,6 +109,7 @@ export {
   SHOP_PACK_CONTENTS,
   SHOP_PACK_IDS,
   SHOP_PACK_PRICE_CENTS,
+  staminaRefillPercent,
   type ShopItemKind,
   type ShopPackId,
 } from "./views/shop";

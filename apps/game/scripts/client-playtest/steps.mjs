@@ -1051,13 +1051,23 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
-const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
+const wordPattern = (path, patterns) =>
+  patterns.reduce(
+    (text, pattern, index) => text.replace(`\u0000${index}`, pattern),
+    wordTemplateAt(
+      path,
+      patterns.map((_, index) => `\u0000${index}`),
+    ).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+  );
+const REFILLS_HELD = wordTemplateAt("heldCount", ["[1-9][0-9,]*"]);
+const REFILL_HELD = `^(?:${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), REFILLS_HELD])}|${wordPattern("STAMINA_REFILL_WORDS.restores", ["[0-9]+%", REFILLS_HELD])})`;
 
-async function refillTheArmy({ browser }) {
+async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
   const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
+  extraScreenshot("refill-offered");
   reportTheFirstFrame(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);
   return { bought: refill.name, watching: true, region: panel.region };
@@ -1065,7 +1075,7 @@ async function refillTheArmy({ browser }) {
 
 const staminaRefilled = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "ExplorerTroops")?.value.troops.stamina.Inline?.amount;
+  const bought = answer?.answered.find(({ model }) => model === "ArmySlot")?.value.stamina.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
   return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));

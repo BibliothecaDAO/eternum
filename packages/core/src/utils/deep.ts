@@ -10,7 +10,12 @@ import { deepCenter, deepMapRadius, deepMapSize, isDeepTile, isOnDeepMap } from 
 import { dayAtIndex } from "./days";
 import { readExpeditionRules } from "./expeditions";
 import { getBlockTimestamp } from "./timestamp";
-import { nativeTilePackingConstants, type NativeRows } from "../../../../contracts/l3/world-native/schema/client.gen";
+import {
+  nativeReleaseConstants,
+  nativeTilePackingConstants,
+  type NativeRows,
+} from "../../../../contracts/l3/world-native/schema/client.gen";
+import { gameReleaseReached } from "./game-release";
 import {
   nativeOathConstants as oathRules,
   nativeRuleConstants,
@@ -30,8 +35,10 @@ export const DEEP_PAYOUT_MODELS = [
   "SettlementRules",
 ] as const;
 
-export const deepAlliesGarrison = (kind: number): boolean =>
-  kind === nativeRuleConstants.DEEP_FOUNDATION || kind === nativeRuleConstants.DEEP_ALTAR;
+export const deepAlliesGarrison = (store: Pick<NativeFactStore, "get">, gameId: number, kind: number): boolean =>
+  gameReleaseReached(store, gameId, nativeReleaseConstants.ALLIED_GARRISONS_RELEASE) === true ||
+  kind === nativeRuleConstants.DEEP_FOUNDATION ||
+  kind === nativeRuleConstants.DEEP_ALTAR;
 
 export function armiesBlockTile(
   store: Pick<NativeFactStore, "get">,

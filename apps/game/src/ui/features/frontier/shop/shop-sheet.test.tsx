@@ -74,8 +74,10 @@ import {
   INVITE_WORDS,
   SEAL_CODE_WORDS,
   SHOP_WORDS,
+  STAMINA_REFILL_WORDS,
   TRY_AGAIN,
 } from "@/ui/design-system/kit/words";
+import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 
 const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
 
@@ -89,7 +91,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
-afterEach(() => {
+afterEach(async () => {
   act(() => root.unmount());
   host.remove();
   appChannel.current = "web";
@@ -99,6 +101,7 @@ afterEach(() => {
   settling.lost = null;
   settling.receipt.mockReset();
   vi.restoreAllMocks();
+  await paySealOnce(1, "buy_seal", async () => null);
 });
 
 const text = () => host.textContent ?? "";
@@ -144,6 +147,7 @@ const view = (over: Partial<ShopViewProps>) => {
         questBonus={50}
         bonusNote={null}
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0 }}
+        refillShares={false}
         welcomeClaimed={false}
         buyingItem={null}
         boughtItem={null}
@@ -1113,6 +1117,20 @@ describe("the shop", () => {
     expect(host.querySelector('[data-shop-item="OathReroll"] [data-held-count]')).toBeNull();
     expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
   });
+
+  it("names a refill's daily shares only on a game at the release that brings them, and a full bar before it", () => {
+    const store = renderShop([]);
+    const refill = () => host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent ?? "";
+    expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
+    expect(refill()).not.toContain(STAMINA_REFILL_WORDS.sharesDetail);
+    const pin = store.require("GameRelease", { game_id: 1 });
+    const decaying = { ...pin, release_id: nativeReleaseConstants.DECAYING_REFILLS_RELEASE };
+    act(() =>
+      store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: decaying }] as never),
+    );
+    expect(refill()).toContain(STAMINA_REFILL_WORDS.sharesDetail);
+    expect(refill()).not.toContain(SHOP_WORDS.items.StaminaRefill.detail);
+  });
 });
 
 let renderRun = 0;
@@ -1144,6 +1162,7 @@ const renderShop = (
       </MemoryRouter>,
     ),
   );
+  return store;
 };
 
 const Opened = () => {

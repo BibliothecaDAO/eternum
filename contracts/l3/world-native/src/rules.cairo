@@ -512,9 +512,6 @@ pub const DEEP_FOUNDATION: u8 = 0;
 pub const DEEP_CORE: u8 = 1;
 pub const DEEP_MINE: u8 = 2;
 pub const DEEP_ALTAR: u8 = 3;
-pub fn deep_allies_garrison(kind: u8) -> bool {
-    kind == DEEP_FOUNDATION || kind == DEEP_ALTAR
-}
 pub const DEEP_KIND_COUNT: u8 = 4;
 pub const DEEP_GROWTH_LIMIT: u8 = 2;
 pub const DEEP_SITE_SPACING: u128 = 3;
