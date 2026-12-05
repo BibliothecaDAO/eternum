@@ -288,7 +288,10 @@ fn two_allies_garrisoning_a_mine_share_its_labor_by_their_troops() {
     );
     let mut shares = array![];
     for index in 0..2_u32 {
-        shares.append(crate::deep::DeepShare { home: (*homes.at(index)).entity_id, troops: garrisoned(d, *held.at(index)) });
+        shares
+            .append(
+                crate::deep::DeepShare { home: (*homes.at(index)).entity_id, troops: garrisoned(d, *held.at(index)) },
+            );
     }
     let expected = crate::race::split_payment(rules.mine_per_tick, shares.span());
     for index in 0..2_u32 {

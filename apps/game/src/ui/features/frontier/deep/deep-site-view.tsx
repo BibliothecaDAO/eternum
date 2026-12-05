@@ -379,8 +379,7 @@ const GuardRow = ({
       : Array.from({ length: SLOTS - filled }, (_, index) => index);
   const hasOwnSlot = held.some((slot) => slot.side === "own");
   const canAdd = Boolean(orders?.guard && onPick && !hasOwnSlot);
-  const showUndefended =
-    guard.kind === "taken" && held.length === 0 && (guard.side === "own" || guard.side === "ally");
+  const showUndefended = guard.kind === "taken" && held.length === 0 && (guard.side === "own" || guard.side === "ally");
   return (
     <div data-deep-guards className="deep-guards">
       <div className="deep-guards__head">
