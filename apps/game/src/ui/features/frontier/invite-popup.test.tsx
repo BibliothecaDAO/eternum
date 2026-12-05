@@ -18,7 +18,11 @@ const SESSION = {
   user: { id: PLAYER, realmsId: PLAYER, name: "Player", email: "player@mail.test" },
 } satisfies Session;
 
+const HOUR = 60 * 60_000;
+
 let service = accountAnswers();
+let now = 0;
+let visibility: DocumentVisibilityState = "visible";
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 let path = "";
@@ -31,6 +35,10 @@ const Where = () => {
 beforeEach(() => {
   service = accountAnswers();
   path = "";
+  now = Date.parse("2026-12-05T12:00:00Z");
+  visibility = "visible";
+  vi.spyOn(Date, "now").mockImplementation(() => now);
+  vi.spyOn(document, "visibilityState", "get").mockImplementation(() => visibility);
   vi.spyOn(identityClient, "getSession").mockResolvedValue(SESSION);
   vi.spyOn(identityClient, "addOpeningProgress").mockImplementation((additions) => service.add(additions));
   useIdentitySessionStore.getState().applySession(SESSION);
@@ -81,7 +89,26 @@ const remount = async () => {
 const openGame = async (where: "same" | "another" = "same", clear = true) => {
   await remount();
   await leaveThePage(where);
+  now += HOUR;
   return draw(clear);
+};
+
+const returnToTheKeptTab = async () => {
+  await remount();
+  await loadOpening(null);
+  now += HOUR;
+  return draw();
+};
+
+const lookAway = async (minutes: number) => {
+  visibility = "hidden";
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  now += minutes * 60_000;
+  visibility = "visible";
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  await act(async () => {});
+  await act(async () => {});
+  return read();
 };
 
 const openGameUntilLast = async () => {
@@ -114,11 +141,25 @@ it("opens on the last counted game open, saying what a friend earns, with Not no
   expect([...service.seen]).toEqual(["invite-popup"]);
 });
 
-it("counts a reload of the same tab as the same open", async () => {
+it("counts a reload within ten minutes as the same open", async () => {
   expect(await openGame()).toBeNull();
   expect(await reloadPage()).toBeNull();
   expect(await reloadPage()).toBeNull();
   expect([...service.reached]).toEqual(GAME_OPENS.slice(0, 1));
+});
+
+it("counts the player's return to a tab the browser kept as a new open, an hour later", async () => {
+  expect(await openGame()).toBeNull();
+  expect(await returnToTheKeptTab()).toBeNull();
+  expect(await returnToTheKeptTab()).toEqual(INVITE_CARD);
+});
+
+it("counts the game coming back into view after ten minutes away as a new open, and a short look away as none", async () => {
+  expect(await openGame()).toBeNull();
+  expect(await lookAway(60)).toBeNull();
+  expect(await lookAway(5)).toBeNull();
+  expect([...service.reached]).toEqual(GAME_OPENS.slice(0, 2));
+  expect(await lookAway(60)).toEqual(INVITE_CARD);
 });
 
 it("counts no open while the map is not the player's own clear map", async () => {
@@ -149,7 +190,7 @@ it("takes the player to the Referral Program page by Invite friends, and closes"
   expect(path).toBe(REFERRALS_PATH);
 });
 
-it("counts no open where the browser refuses this tab's storage, so it never mistakes one open for three", async () => {
+it("counts no open where the browser refuses storage, so it never mistakes one open for three", async () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
     throw new DOMException("The operation is insecure.", "SecurityError");
   });

@@ -178,7 +178,8 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   no realm in it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how
   long after the cards were drawn. `--steps s1-invite-popup` enters the game once and reads the account's counted game
   opens: before the last no invite popup may open, on the last it must, and its Invite friends must open Referrals. Run
-  it with `--iterations 3` on an account that has not seen it: each run is a new browser, so a new open.
+  it three times, at least ten minutes apart, on an account that has not seen it: a run sooner after the last counted
+  open counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and

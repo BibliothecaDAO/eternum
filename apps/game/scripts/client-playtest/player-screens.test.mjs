@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   aspectPreselectedStep,
-  countedKey,
+  openedAtKey,
   cosmeticsLoadStep,
   invitePopupStep,
   realmCardStep,
@@ -118,7 +118,12 @@ describe("the invite popup's step on a page", () => {
       OPENING_KEY,
       JSON.stringify({ reached, seen: [], unsent: { reached: unsent, seen: [] } }),
     );
-  const countThisOpen = (dom) => dom.window.sessionStorage.setItem(countedKey(), "0x7");
+  const countOpenAt = (dom, minutesFromPage) =>
+    dom.window.localStorage.setItem(
+      `${openedAtKey()}0x7`,
+      String(dom.window.performance.timeOrigin + minutesFromPage * 60_000),
+    );
+  const countThisOpen = (dom) => countOpenAt(dom, 0);
   const page = (reached, popup, { counted = true } = {}) => {
     const dom = new JSDOM(
       `<!doctype html><body>${popup ? `<div role="dialog" data-standing-popup="invite-popup"><button></button></div>` : ""}</body>`,
@@ -150,7 +155,18 @@ describe("the invite popup's step on a page", () => {
     expect(verdict(invitePopupStep, played)).toBe("completed");
   });
 
-  it("waits for this tab's own open to be counted and sent, not the opens an earlier run left", async () => {
+  it("blocks a visit that came under ten minutes after the last counted open, which counts none", async () => {
+    const browser = page(GAME_OPENS.slice(0, 1), false, { counted: false });
+    countOpenAt(browser.dom, -5);
+    const played = await play(browser);
+    expect(played).toEqual({
+      opens: GAME_OPENS.slice(0, 1),
+      blocked: "this visit came under ten minutes after the last counted open",
+    });
+    expect(verdict(invitePopupStep, played)).toBe("blocked");
+  });
+
+  it("waits for this visit's own open to be counted and sent, not the opens an earlier visit left", async () => {
     const browser = page(GAME_OPENS.slice(0, 1), false, { counted: false });
     setTimeout(() => {
       countThisOpen(browser.dom);

@@ -884,7 +884,8 @@ browser is told to put Realms on its Home Screen first, with **Add to Home Scree
 any device (the same answered prompts as Your wallet), and stands on its page until answered; after that Settings keeps
 the switch (`useAlertsPopup`, `shell/profile/alerts-ask.ts`; `frontier/alerts-popup.tsx`; lab:
 `/lab/kit/hud/alerts-popup`, `alerts-popup-install`). On the same clear map, the third time the account opens the game
-(a new tab or app launch, counted on the account across devices) the invite popup shows once: the citadel painting with
+(a visit to the map, or the game back in view, at least ten minutes after the last open counted on that device;
+counted on the account across devices) the invite popup shows once: the citadel painting with
 a Fragment, "Earn Fragments with friends", the reward per friend who reaches 1 Glory, then **Not now** and **Invite
 friends**, which opens Referral program (`useInvitePopup`, `shell/referrals/invite-ask.ts`; `frontier/invite-popup.tsx`;
 lab: `/lab/kit/hud/invite-popup`; proof: `--steps s1-invite-popup`). The standing popups open one at a time: one due

@@ -207,7 +207,9 @@ const ASPECT_STEP = `JSON.stringify((() => {
 const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
 const gameOpens = () =>
   JSON.parse(`[${sourceOf("../../../../packages/identity/src/client.ts").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
-export const countedKey = () => sourceOf("../../src/shell/referrals/invite-ask.ts").match(/COUNTED_KEY = "([^"]+)"/)[1];
+const inviteAsk = () => sourceOf("../../src/shell/referrals/invite-ask.ts");
+export const openedAtKey = () => inviteAsk().match(/OPENED_AT_KEY = "([^"]+)"/)[1];
+const openGapMs = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]) * 60_000;
 const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
 const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
@@ -219,6 +221,7 @@ export const invitePopupStep = {
   play: openTheGameOnce,
   verify: ({ played }) => {
     if (played.failed) return failed(played.failed, played);
+    if (played.blocked) return blocked(played.blocked, played);
     if (played.opens.length === 0) return failed("this open of the game was not counted", played);
     const last = played.opens.length === gameOpens().length;
     if (!last && played.shown) return failed("the invite popup opened before the last counted open", played);
@@ -230,9 +233,12 @@ export const invitePopupStep = {
 
 async function openTheGameOnce({ browser, extraScreenshot }) {
   if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
+  const arrived = readAccountOpening(browser);
+  if (arrived && arrived.countedAt < arrived.pageAt && arrived.pageAt - arrived.countedAt < openGapMs())
+    return { opens: arrived.opens, blocked: "this visit came under ten minutes after the last counted open" };
   const counted = await until(() => {
     const now = readAccountOpening(browser);
-    return now?.counted && now.unsent === 0 && now;
+    return now && now.countedAt >= now.pageAt && now.unsent === 0 && now;
   });
   if (!counted) return { failed: "this open was never counted and sent" };
   const shown = await until(
@@ -260,7 +266,10 @@ const readAccountOpening = (browser) =>
       const reached = new Set(kept.flatMap((sets) => sets.reached ?? []));
       return {
         opens: opens.filter((open) => reached.has(open)),
-        counted: sessionStorage.getItem(${JSON.stringify(countedKey())}) !== null,
+        countedAt: Math.max(0, ...Object.keys(localStorage)
+          .filter((key) => key.startsWith(${JSON.stringify(openedAtKey())}))
+          .map((key) => Number(localStorage.getItem(key)))),
+        pageAt: performance.timeOrigin,
         unsent: kept.reduce((count, sets) => count + (sets.unsent?.reached?.length ?? 0), 0),
       };
     })())`);
