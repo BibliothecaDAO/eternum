@@ -124,21 +124,21 @@ describe("the invite popup's step on a page", () => {
       String(dom.window.performance.timeOrigin + minutesFromPage * 60_000),
     );
   const countThisOpen = (dom) => countOpenAt(dom, 0);
+  const drawPopup = (dom) => {
+    const popup = dom.window.document.createElement("div");
+    popup.setAttribute("role", "dialog");
+    popup.dataset.standingPopup = "invite-popup";
+    const invite = dom.window.document.createElement("button");
+    invite.textContent = wordAt("REFERRALS_WORDS.invite");
+    invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
+    popup.append(invite);
+    dom.window.document.body.append(popup);
+  };
   const page = (reached, popup, { counted = true } = {}) => {
-    const dom = new JSDOM(
-      `<!doctype html><body>${popup ? `<div role="dialog" data-standing-popup="invite-popup"><button></button></div>` : ""}</body>`,
-      {
-        url: "https://play.test/play",
-        runScripts: "outside-only",
-      },
-    );
+    const dom = new JSDOM("<!doctype html><body></body>", { url: "https://play.test/play", runScripts: "outside-only" });
     keep(dom, reached);
     if (counted) countThisOpen(dom);
-    const invite = dom.window.document.querySelector("button");
-    if (invite) {
-      invite.textContent = wordAt("REFERRALS_WORDS.invite");
-      invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
-    }
+    if (popup) drawPopup(dom);
     return { dom, read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
   };
   const play = (browser) => invitePopupStep.play({ browser, extraScreenshot: vi.fn() });
@@ -167,12 +167,15 @@ describe("the invite popup's step on a page", () => {
   });
 
   it("waits for this visit's own open to be counted and sent, not the opens an earlier visit left", async () => {
-    const browser = page(GAME_OPENS.slice(0, 1), false, { counted: false });
+    const browser = page(GAME_OPENS.slice(0, 2), false, { counted: false });
     setTimeout(() => {
       countThisOpen(browser.dom);
-      keep(browser.dom, GAME_OPENS.slice(0, 2), GAME_OPENS.slice(1, 2));
+      keep(browser.dom, [...GAME_OPENS], GAME_OPENS.slice(2));
     }, 600);
-    setTimeout(() => keep(browser.dom, GAME_OPENS.slice(0, 2)), 1_200);
-    expect(await play(browser)).toEqual({ opens: GAME_OPENS.slice(0, 2), shown: false });
+    setTimeout(() => keep(browser.dom, [...GAME_OPENS]), 1_200);
+    setTimeout(() => drawPopup(browser.dom), 3_000);
+    const played = await play(browser);
+    expect(played).toEqual({ opens: [...GAME_OPENS], shown: true, after: "/referrals" });
+    expect(verdict(invitePopupStep, played)).toBe("completed");
   });
 });
