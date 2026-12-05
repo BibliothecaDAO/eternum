@@ -1182,6 +1182,13 @@ export function defineFactModels({ struct, model: declare }) {
         value: "zero",
         meaning: "This Aspect has not received an Altar charge in this game.",
       };
+    if (row.name === "DailyRefills")
+      row.absence = {
+        parent: "Structure",
+        parentKeys: { entity_id: "home" },
+        value: "zero",
+        meaning: "This home has used no stamina refill on this day.",
+      };
     if (row.name === "QuestProgress")
       row.absence = {
         parent: "Structure",
@@ -1297,6 +1304,16 @@ export function defineFactModels({ struct, model: declare }) {
         { name: "account", type: "core::starknet::contract_address::ContractAddress" },
       ],
       [{ name: "expires_at", type: "core::integer::u64" }],
+    ),
+    model(
+      "DailyRefills",
+      "game",
+      [
+        { name: "game_id", type: "core::integer::u32" },
+        { name: "home", type: "core::integer::u64" },
+        { name: "day", type: "core::integer::u64" },
+      ],
+      [{ name: "used", type: "core::integer::u8" }],
     ),
     model(
       "GiftSealPurchase",
@@ -1826,6 +1843,7 @@ export const syncScopes = {
   AccountItem: { owners: ["account"] },
   PackClaimed: { owners: ["account"] },
   QuestBoost: { owners: ["account"] },
+  DailyRefills: { entities: ["home"] },
   GiftSealPurchase: { owners: ["buyer"] },
   SpendLords: { owners: ["account"] },
   PrincipalWithdrawal: { owners: ["account"] },

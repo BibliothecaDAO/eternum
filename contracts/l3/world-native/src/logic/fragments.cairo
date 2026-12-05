@@ -18,6 +18,10 @@ pub fn is_pack_claimed(game_id: u32, account: ContractAddress, pack: ShopPackId)
     crate::state::read().entry.pack_claimed.read((game_id, account, pack_id_index(pack)))
 }
 
+fn daily_refills(game_id: u32, home: u64, day: u64) -> u8 {
+    crate::state::read().entry.daily_refills.read((game_id, home, day))
+}
+
 pub fn quest_boost_expires_at(game_id: u32, account: ContractAddress) -> u64 {
     crate::state::read().entry.quest_boosts.read((game_id, account))
 }
@@ -167,6 +171,7 @@ fn apply_stamina_refill(
     );
     let mut stamina = army.troops.stamina.inline();
     assert!(stamina.amount < maximum, "stamina is already full");
+    take_daily_refill(game_id, army.owner, execution);
     consume_item(game_id, actor, ShopItemKind::StaminaRefill);
     stamina.amount = maximum;
     stamina.remainder = 0;
@@ -176,6 +181,17 @@ fn apply_stamina_refill(
         crate::troops::ExplorerRecordTrait::into_record(crate::logic::troops::explorer(key).expect('missing explorer')),
         crate::troops::Troops { stamina: crate::troops::StaminaSource::Inline(stamina), ..army.troops },
     );
+}
+
+fn take_daily_refill(game_id: u32, home: u64, execution: crate::commands::ExecutionContext) {
+    let day = crate::logic::army_days::today(execution.game.unbox(), execution.timestamp);
+    let slots = crate::logic::structures::record(crate::resources::ResourceKey { game_id, entity_id: home })
+        .base
+        .troop_max_explorer_count;
+    let used = daily_refills(game_id, home, day);
+    assert!(used.into() < slots, "no refill left today");
+    crate::state::write().entry.daily_refills.write((game_id, home, day), used + 1);
+    emit('DailyRefills', array![game_id.into(), home.into(), day.into()], array![(used + 1).into()]);
 }
 
 fn apply_fill_relics(game_id: u32, actor: ContractAddress, key: crate::troops::ExplorerKey, timestamp: u64) {
