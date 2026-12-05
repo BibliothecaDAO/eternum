@@ -24,9 +24,6 @@ pub fn assert_garrison(key: GuardKey, army_home: u64, troops: Troops, context: E
         "only the owner and his Aspect garrison this site",
     );
     let army_owner = crate::logic::structures::owner(ResourceKey { game_id: key.game_id, entity_id: army_home });
-    if !crate::rules::deep_allies_garrison(site.kind) {
-        assert!(army_owner == crate::logic::structures::owner(site_key(key)), "only the owner garrisons this site");
-    }
     let holder = home(key);
     assert!(holder == 0 || holder == army_home, "slot belongs to another player");
     let held = crate::logic::guards::guard(key).troops;

@@ -1,4 +1,3 @@
-use snforge_std::fs::{FileTrait, read_txt};
 use crate::deep::DeepShare;
 use crate::race::split_payment;
 
@@ -9,20 +8,6 @@ fn glory_and_height_pay_two_at_the_heart_and_one_on_every_ring() {
     for ring in 1_u8..5 {
         assert_eq!(crate::deep::site_pay(pay, ring), 1);
     }
-}
-
-#[test]
-fn allies_garrison_a_foundation_and_an_altar_but_only_the_owner_a_core_or_a_mine_as_the_client_vectors_say() {
-    let data = read_txt(@FileTrait::new("../fixtures/deep-ally-garrison.txt"));
-    let mut fields = data.span();
-    let mut kinds = 0;
-    while !fields.is_empty() {
-        let (kind, allies): (u8, bool) = Serde::deserialize(ref fields).unwrap();
-        assert_eq!(kind, kinds);
-        assert_eq!(crate::rules::deep_allies_garrison(kind), allies);
-        kinds += 1;
-    }
-    assert_eq!(kinds, crate::rules::DEEP_KIND_COUNT);
 }
 
 #[test]

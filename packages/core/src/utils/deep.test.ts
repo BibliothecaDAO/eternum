@@ -22,7 +22,6 @@ import {
   activeDeepSitePayPerMinute,
   currentArmy,
   currentResourceWeight,
-  deepAlliesGarrison,
   deepTerrain,
   deepTiles,
   projectedDeepResourcePayout,
@@ -252,24 +251,6 @@ it("matches the shared Vitriol and Antidote Deep loss vectors including expiry s
 
 it("pays buildings by their distance from the Heart", () => {
   expect([0, 1, 2, 3, 4].map((ring) => sitePay({ center: 2, ring: 1 }, ring))).toEqual([2, 1, 1, 1, 1]);
-});
-
-it("lets allies garrison a site by the native ally-garrison vectors for each kind", async () => {
-  const { readFileSync } = await import("node:fs");
-  const fields = readFileSync(
-    new URL("../../../../contracts/l3/world-native/tests/fixtures/deep-ally-garrison.txt", import.meta.url),
-    "utf8",
-  )
-    .trim()
-    .split(/\s+/)
-    .map(Number);
-  expect(fields.length).toBe(deepSites.length * 2);
-  for (const { id } of deepSites) {
-    const [kind, allies] = fields.splice(0, 2) as [number, number];
-    expect(kind).toBe(id);
-    expect([0, 1]).toContain(allies);
-    expect(deepAlliesGarrison(kind)).toBe(allies === 1);
-  }
 });
 
 describe("unsettled Deep Essence and Labor projection", () => {

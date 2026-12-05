@@ -106,8 +106,6 @@ export type DeepGuard =
       aspectId: AspectId;
       side: DeepSide;
       slots: readonly DeepGarrisonSlot[];
-      mayAdd: boolean;
-      alliesMayGuard: boolean;
       gloryWon: number | undefined;
     };
 
@@ -118,7 +116,6 @@ export type DeepBlock =
   | "noAdjacent"
   | "alreadyGuarding"
   | "slotsFull"
-  | "ownerOnly"
   | "settling"
   | "syncing";
 
@@ -383,7 +380,7 @@ const GuardRow = ({
   const hasOwnSlot = held.some((slot) => slot.side === "own");
   const canAdd = Boolean(orders?.guard && onPick && !hasOwnSlot);
   const showUndefended =
-    guard.kind === "taken" && held.length === 0 && (guard.side === "own" || (guard.side === "ally" && guard.mayAdd));
+    guard.kind === "taken" && held.length === 0 && (guard.side === "own" || guard.side === "ally");
   return (
     <div data-deep-guards className="deep-guards">
       <div className="deep-guards__head">
@@ -594,13 +591,7 @@ const GuardTile = ({
 };
 
 const emptyTip = (guard: DeepGuard) =>
-  guard.kind !== "taken"
-    ? SLOT_EMPTY
-    : !guard.mayAdd
-      ? DEEP_WORDS.ownerOnly
-      : guard.alliesMayGuard
-        ? DEEP_WORDS.openSlotTip(aspectName(guard.aspectId))
-        : DEEP_WORDS.openOwnerSlotTip;
+  guard.kind !== "taken" ? SLOT_EMPTY : DEEP_WORDS.openSlotTip(aspectName(guard.aspectId));
 
 const EmptyTile = ({
   guard,

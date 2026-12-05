@@ -30,9 +30,6 @@ export const DEEP_PAYOUT_MODELS = [
   "SettlementRules",
 ] as const;
 
-export const deepAlliesGarrison = (kind: number): boolean =>
-  kind === nativeRuleConstants.DEEP_FOUNDATION || kind === nativeRuleConstants.DEEP_ALTAR;
-
 export function armiesBlockTile(
   store: Pick<NativeFactStore, "get">,
   game_id: number,
