@@ -1051,7 +1051,8 @@ const SHOP_ACTION_STEPS = [
   clickToResultStep("get-pass", "BuySeal", getThePass, ({ played }) => played.watching && { watch: "pass-held" }),
 ];
 
-const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
+const REFILL_SHORT = wordAt("SHOP_ITEM_WORDS.StaminaRefill.short");
+const REFILL_HELD = `^(?:${wordTemplateAt("SHOP_WORDS.itemShort", [REFILL_SHORT, wordTemplateAt("heldCount", ["[0-9,]+"])])}|${wordTemplateAt("DAILY_REFILL_WORDS.button", [REFILL_SHORT, "[1-9][0-9,]*"])})`;
 
 async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
