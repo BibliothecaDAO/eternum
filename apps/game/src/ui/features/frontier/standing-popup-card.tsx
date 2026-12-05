@@ -6,17 +6,22 @@ import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudModalLayer } from "@/ui/design-system/kit/hud-elements";
 import { type Painting, paintingSources } from "@/ui/design-system/kit/paintings";
 import { NOT_NOW } from "@/ui/design-system/kit/words";
+import type { StandingPrompt } from "@/shell/standing-prompts";
 
 export const StandingPopupCard = ({
+  prompt,
   title,
   painting,
+  focus,
   medal,
   lines,
   action,
   notNow,
 }: {
+  prompt: StandingPrompt;
   title: string;
   painting: Painting;
+  focus: string;
   medal: IconMeaning;
   lines: ReactNode;
   action: ReactNode;
@@ -28,10 +33,10 @@ export const StandingPopupCard = ({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      data-standing-popup
+      data-standing-popup={prompt}
     >
       <div className="standing-popup__art">
-        <img {...paintingSources(painting)} sizes="26rem" alt="" />
+        <img {...paintingSources(painting)} sizes="26rem" alt="" style={{ objectPosition: focus }} />
         <span className="standing-popup__medal">
           <Icon name={medal} size={52} />
         </span>

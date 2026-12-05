@@ -21,8 +21,10 @@ export const AlertsPopupCard = ({ ask }: { ask: AlertsPopupAsk }) => {
   const install = ask.kind === "install";
   return (
     <StandingPopupCard
+      prompt="alerts-popup"
       title={ALERTS_POPUP.title}
       painting="frontier-mist"
+      focus="center 62%"
       medal="notifications"
       notNow={ask.notNow}
       lines={

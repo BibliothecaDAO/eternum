@@ -1,7 +1,7 @@
 import { JSDOM } from "jsdom";
+import { STANDING_PROMPTS } from "@realms-world/identity";
 import { describe, expect, it, vi } from "vitest";
 
-import { ALERTS_POPUP, INVITE_POPUP_TITLE } from "../../src/ui/design-system/kit/words";
 import {
   STANDING_POPUP,
   answerStandingPrompts,
@@ -203,8 +203,8 @@ describe("a turned day's summary over the map", () => {
 });
 
 describe("a standing popup over a clear map", () => {
-  const popup = (title) =>
-    `<section role="dialog" aria-label="${title}" data-standing-popup><button>Not now</button></section>`;
+  const popup = (prompt) =>
+    `<section role="dialog" aria-label="A popup" data-standing-popup="${prompt}"><button>Not now</button></section>`;
   const pageWith = (html) => {
     const dom = page(html);
     const press = vi.fn((key) => {
@@ -214,11 +214,11 @@ describe("a standing popup over a clear map", () => {
     return { dom, browser: { read: (expression) => dom.window.eval(expression), run: vi.fn(), press } };
   };
 
-  it.each([ALERTS_POPUP.title, INVITE_POPUP_TITLE])("%s is declined with Escape and reported by its title", async (title) => {
-    const { dom, browser } = pageWith(popup(title));
+  it.each(STANDING_PROMPTS)("%s is declined with Escape and reported by its name", async (prompt) => {
+    const { dom, browser } = pageWith(popup(prompt));
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
-      standing: title,
+      standing: prompt,
       day: false,
     });
     expect(browser.press).toHaveBeenCalledOnce();

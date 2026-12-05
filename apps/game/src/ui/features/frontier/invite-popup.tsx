@@ -16,8 +16,10 @@ export const InvitePopupCard = ({ ask }: { ask: InvitePopupAsk }) => {
   const navigate = useNavigate();
   return (
     <StandingPopupCard
+      prompt="invite-popup"
       title={INVITE_POPUP_TITLE}
       painting="season-citadel"
+      focus="center 30%"
       medal="fragment"
       notNow={ask.close}
       lines={<span>{REFERRALS_WORDS.reward}</span>}

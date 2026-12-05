@@ -3,9 +3,9 @@ import { create } from "zustand";
 
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { loadOpening, seeLine, useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
-import type { ACCOUNT_OPENING_MOMENTS } from "@realms-world/identity";
+import type { STANDING_PROMPTS } from "@realms-world/identity";
 
-type StandingPrompt = (typeof ACCOUNT_OPENING_MOMENTS)[number];
+export type StandingPrompt = (typeof STANDING_PROMPTS)[number];
 
 const useStanding = create<{ prompt: StandingPrompt | null }>(() => ({ prompt: null }));
 

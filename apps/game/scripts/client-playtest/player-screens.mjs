@@ -205,8 +205,8 @@ const ASPECT_STEP = `JSON.stringify((() => {
 const GAME_OPENS = JSON.parse(
   `[${readFileSync(new URL("../../../../packages/identity/src/client.ts", import.meta.url), "utf8").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`,
 );
-const INVITE_PROMPT = `[role="dialog"][aria-label=${JSON.stringify(wordAt("INVITE_POPUP_TITLE"))}]`;
-const ALERTS_PROMPT = `[role="dialog"][aria-label=${JSON.stringify(wordAt("ALERTS_POPUP.title"))}]`;
+const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
+const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
 
 export const invitePopupStep = {

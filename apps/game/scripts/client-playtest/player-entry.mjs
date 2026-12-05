@@ -135,7 +135,7 @@ export async function answerStandingPrompts(browser, owner) {
 
 async function declineStandingPopup(browser, owner) {
   const shown = () =>
-    browser.read(`document.querySelector(${JSON.stringify(STANDING_POPUP)})?.getAttribute("aria-label") ?? false`);
+    browser.read(`document.querySelector(${JSON.stringify(STANDING_POPUP)})?.dataset.standingPopup ?? false`);
   const declined = shown();
   if (!declined) return false;
   browser.press("Escape");
