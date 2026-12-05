@@ -6,7 +6,7 @@ import {
   triumphPercentsOf,
 } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-sync";
-import { orderAspect, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
+import { orderAspect, realmName, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import type { AccountHistory, Session, ShareTally } from "@realms-world/identity";
@@ -51,6 +51,7 @@ export const LAB_SESSION: Session = {
 
 const REALM = {
   entity_id: 1,
+  name: realmName(1),
   category: StructureType.Realm,
   level: 1,
   realm_id: 3098,

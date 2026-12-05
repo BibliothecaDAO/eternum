@@ -50,6 +50,7 @@ const season = (gameId: number, startMainAt: number, ownRealm: boolean): Directo
             aspect: null,
             has_wonder: false,
             realm_skin: 0,
+            name: "Tulleli",
           },
         ]
       : [],
@@ -85,6 +86,7 @@ describe("the season a screen shows", () => {
             aspect: null,
             has_wonder: false,
             realm_skin: 0,
+            name: null,
           },
         ],
       },

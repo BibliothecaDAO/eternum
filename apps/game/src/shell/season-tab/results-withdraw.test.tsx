@@ -200,6 +200,7 @@ it("offers Withdraw on an ended Aspect season when the player holds a realm ther
           aspect: null,
           has_wonder: false,
           realm_skin: 0,
+          name: "Tulleli",
         },
       ],
     },

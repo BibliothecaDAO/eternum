@@ -125,6 +125,7 @@ const realm = (over: Partial<HeraldPlayerStructure>): HeraldPlayerStructure => (
   aspect: null,
   has_wonder: false,
   realm_skin: 0,
+  name: "Tulleli",
   ...over,
 });
 

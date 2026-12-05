@@ -741,7 +741,12 @@ describe("a game's rule rows follow its release", () => {
       save: vi.fn(),
     };
     const rpc = { blockNumber: vi.fn(async () => 12), readBlock: vi.fn() } as unknown as MadaraRpc;
-    const history = { frontierHistory: async () => [], appendEvents: vi.fn(), historyProgress: vi.fn(async () => 12) };
+    const history = {
+      frontierHistory: async () => [],
+      reviewModelRows: async () => [],
+      appendEvents: vi.fn(),
+      historyProgress: vi.fn(async () => 12),
+    };
     const loaded = await loadNativeWorld({ chain: "madara", checkpointStore, history, native: restarted.native, rpc });
     expect(clientBarracksPrice(loaded.fold)).toEqual([{ resource: ResourcesIds.Labor, amount: 500 }]);
     expect(ruleRows(loaded.fold)).toEqual(ruleRows(launchedOn(upgraded)));

@@ -2,6 +2,7 @@ import type { CheckpointStore } from "../checkpoint-store";
 import type { HistoryStore } from "../history-store";
 import type { MadaraRpc } from "../madara-rpc";
 import { WorldFold } from "../world-fold";
+import { FINALIZED_GAME_MODELS } from "./read-models";
 import { NativeReceiptRejected, type NativeIngestion } from "./ingestion";
 
 import { replayWithFrontierDays } from "./frontier-day-ranks";
@@ -12,7 +13,7 @@ const REPLAY_WINDOW_BLOCKS = 64;
 export async function loadNativeWorld(input: {
   chain: string;
   checkpointStore: Pick<CheckpointStore, "initialize" | "load" | "save">;
-  history: Pick<HistoryStore, "appendEvents" | "historyProgress" | "frontierHistory">;
+  history: Pick<HistoryStore, "appendEvents" | "historyProgress" | "frontierHistory" | "reviewModelRows">;
   rpc: MadaraRpc;
   native: NativeIngestion;
 }) {
@@ -24,6 +25,7 @@ export async function loadNativeWorld(input: {
   let confirmedBlock = checkpoint?.confirmedBlock ?? 0;
   if (checkpoint && checkpoint.confirmedBlock > targetBlock) throw new Error("Native checkpoint is ahead of chain");
   const fold = checkpoint?.fold ?? new WorldFold(registry);
+  const filledRows = checkpoint ? await fillDroppedFinalizedRows(fold, checkpoint.finalizedModels, input.history) : 0;
   if (checkpoint) input.native.restoreReleaseRules(fold, checkpoint.confirmedBlock);
   const metrics = { decoded_events: 0, event_messages: 0, store_events: 0, pages: 0 };
   let checkpointBlock = checkpoint?.confirmedBlock;
@@ -44,9 +46,23 @@ export async function loadNativeWorld(input: {
     checkpointBlock,
     confirmedBlock,
     fold,
-    metrics: { ...metrics, retained_rows: fold.retainedRowCount() },
+    metrics: { ...metrics, retained_rows: fold.retainedRowCount(), finalized_rows_filled: filledRows },
     startupMs: Math.round(performance.now() - started),
   };
+}
+
+async function fillDroppedFinalizedRows(
+  fold: WorldFold,
+  keptAtSave: readonly string[] | undefined,
+  history: Pick<HistoryStore, "reviewModelRows">,
+): Promise<number> {
+  const finalized = fold.finalizedGameIds();
+  const dropped = [...FINALIZED_GAME_MODELS].filter(
+    (model) => !keptAtSave?.includes(model) && finalized.some((gameId) => fold.gameRows(model, gameId).length === 0),
+  );
+  if (dropped.length === 0) return 0;
+  const reviewed = await history.reviewModelRows(dropped);
+  return reviewed.reduce((filled, { gameId, model, rows }) => filled + fold.fillFinalizedRows(gameId, model, rows), 0);
 }
 
 /** No decoded rows or receipt arrays escape a window into the startup loop. */

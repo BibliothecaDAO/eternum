@@ -705,7 +705,7 @@ export const SeasonRaceRecap = ({
     winner,
   } = aspectRaceStandings(game.aspect_race, game.aspect_members ?? null);
   const seasonDays = seasonDaysOf(game);
-  const { realm, order, aspect: ownAspect } = seasonPlayerHome(game);
+  const { name, order, aspect: ownAspect } = seasonPlayerHome(game);
   return (
     <section
       data-surface="shell"
@@ -760,12 +760,12 @@ export const SeasonRaceRecap = ({
           </article>
           <article className="season-card" data-card="sites">
             <span className="season-card__step">
-              {realm ? RECAP_WORDS.raceCardNames.standing : RECAP_WORDS.raceCardNames.field}
+              {name ? RECAP_WORDS.raceCardNames.standing : RECAP_WORDS.raceCardNames.field}
             </span>
-            {realm && ownAspect !== null ? (
+            {name && ownAspect !== null ? (
               <div className="flex flex-col items-center gap-3">
                 <AspectMark aspect={ownAspect} size={64} decorative />
-                <span className="season-card__title">{realm.name}</span>
+                <span className="season-card__title">{name}</span>
                 <span className="text-app-label text-app-muted">
                   {`${aspectName(ownAspect)}${order ? ` · ${order.orderName}` : ""}`}
                 </span>

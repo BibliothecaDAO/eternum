@@ -34,9 +34,9 @@ import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/worl
 import { isGameOver } from "@/runtime/world/directory";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
 import { resultsHref } from "@/shell/season-tab/results-link";
-import { questBonusOf } from "@/shell/season";
+import { questBonusOf, seasonPlayerHome } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
-import { doorwayRealmFromId, toPaddedFeltAddress } from "./doorway/doorway-realm";
+import { doorwayHeldRealm, doorwayHome, toPaddedFeltAddress } from "./doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "./doorway/doorway-screen";
 import { doorwayView } from "./doorway/doorway-view";
 import { useEntryStalled } from "./doorway/entry-stall";
@@ -646,9 +646,9 @@ export const GameEntryModal = ({
 
   const doorwayRealm =
     foundedRealm !== undefined
-      ? doorwayRealmFromId(foundedRealm)
+      ? doorwayHome(seasonPlayerHome(worldMeta))
       : homeRealm !== null
-        ? doorwayRealmFromId(homeRealm)
+        ? doorwayHeldRealm(homeRealm)
         : null;
   const doorwayNamesHome =
     foundedRealm !== undefined || registeredRealmId !== null || choosingHome || settleStage !== "idle";

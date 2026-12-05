@@ -1,6 +1,6 @@
 import { safeInteger } from "./safe-integer";
 import { structureMapPosition } from "./expeditions";
-import { ID, RealmInfo } from "@bibliothecadao/types";
+import { ID, RealmInfo, realmName } from "@bibliothecadao/types";
 import type { NativeFactStore } from "../client/native-fact-store";
 import { configManager } from "../managers/config-manager";
 import { ResourceManager } from "../managers/resource-manager";
@@ -15,6 +15,24 @@ export const getRealmNameById = (realmId: ID): string => {
   } catch {
     return "";
   }
+};
+
+const FIRST_RELEASE_NAMING_UNHELD_HOMES = 3;
+
+interface RealmHome {
+  realmId: number;
+  homeId: bigint;
+  hasWonder: boolean;
+  createdReleaseId: number;
+  settledHome: bigint | null;
+}
+
+export const homeName = (home: RealmHome): string => {
+  const name =
+    home.createdReleaseId < FIRST_RELEASE_NAMING_UNHELD_HOMES || home.settledHome === home.homeId
+      ? getRealmNameById(home.realmId)
+      : realmName(safeInteger(home.homeId));
+  return home.hasWonder ? `WONDER - ${name}` : name;
 };
 
 export function getRealmInfo(

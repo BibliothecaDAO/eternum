@@ -1,4 +1,4 @@
-import { canonicalRealm, getStructureName } from "@bibliothecadao/eternum";
+import { canonicalRealm, getRealmNameById, getStructureName } from "@bibliothecadao/eternum";
 import { isRealmCategory } from "@bibliothecadao/eternum/expeditions";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { orderAspect } from "@bibliothecadao/types";
@@ -26,12 +26,22 @@ export const toPaddedFeltAddress = (address: string | null | undefined): string 
   }
 };
 
-export const doorwayRealmFromId = (realmId: number): DoorwayRealm | null => {
+export const doorwayHome = ({
+  realmId,
+  name,
+}: {
+  realmId: number | null;
+  name: string | null;
+}): DoorwayRealm | null => {
+  if (realmId === null || name === null) return null;
   const realm = canonicalRealm(realmId);
   if (!realm) return null;
   return {
-    name: realm.name,
+    name,
     emblem: realm.order === 0 ? null : orderEmblem(realm.order),
     aspect: realm.order === 0 ? null : orderAspect(realm.order),
   };
 };
+
+export const doorwayHeldRealm = (realmId: number): DoorwayRealm | null =>
+  doorwayHome({ realmId, name: getRealmNameById(realmId) });

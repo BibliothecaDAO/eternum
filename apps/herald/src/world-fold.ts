@@ -299,6 +299,7 @@ export class WorldFold {
       })),
       version: 2,
       native_schema_identity: this.registry.nativeSchemaIdentity,
+      finalized_models: [...FINALIZED_GAME_MODELS].sort(),
       world_address: this.registry.worldAddress,
     };
   }
@@ -419,6 +420,24 @@ export class WorldFold {
   }
 
   /** Drops each finalized game's rows beyond its directory and standings; call once its review snapshot is frozen. */
+  public fillFinalizedRows(gameId: string, model: string, rows: readonly FoldRow[]): number {
+    if (!FINALIZED_GAME_MODELS.has(model) || this.gameRows(model, gameId).length > 0) return 0;
+    const codec = this.registry.persistent.find(({ definition }) => definition.name === model)!;
+    const keys = new Set(codec.manifest.members.filter(({ key }) => key).map(({ name }) => name));
+    const stored = this.rowsByModel.get(model)!;
+    for (const row of rows) {
+      const fields = Object.entries(normalizeArchivedTroopValues(row.value));
+      const filled = {
+        key: Object.fromEntries(fields.filter(([name]) => keys.has(name))),
+        value: Object.fromEntries(fields.filter(([name]) => !keys.has(name))),
+      };
+      stored.set(row.key, filled);
+      this.addEntityToGameIndex(model, row.key, filled);
+      this.updateDirectoryIndex(model, row.key, undefined, filled);
+    }
+    return rows.length;
+  }
+
   public evictFinalizedGames(): void {
     if (this.parent) throw new Error("Only the confirmed fold evicts finalized games");
     for (const gameId of this.finalizedGameIds()) {

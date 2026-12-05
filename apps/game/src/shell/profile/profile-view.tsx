@@ -64,7 +64,7 @@ const useSeasonStanding = (account: string, own: boolean) => {
   const home = own && aspectSeason ? seasonPlayerHome(season) : null;
   const standingOrder = standing ? catalogOrder(standing.order) : (home?.order ?? null);
   const aspect = home?.aspect ?? standingOrder?.aspect ?? null;
-  return { season, standing, field: entries?.length, order: standingOrder, aspect, realm: home?.realm ?? null };
+  return { season, standing, field: entries?.length, order: standingOrder, aspect, home: home?.name ?? null };
 };
 
 type SeasonStanding = ReturnType<typeof useSeasonStanding>;
@@ -104,7 +104,7 @@ export const PlayerCard = ({
   standing: SeasonStanding;
 }) => {
   const profile = useCardProfile(account, own);
-  const { standing, field, order, aspect, realm } = seasonStanding;
+  const { standing, field, order, aspect, home } = seasonStanding;
   const frontier = ageOf("frontier");
   const cardStyle = aspect !== null ? (aspectVariables(aspect) as CSSProperties) : undefined;
   return (
@@ -120,10 +120,10 @@ export const PlayerCard = ({
               <b className="text-app-gold">{`#${standing.rank}`}</b>
               {SEASON_WORDS.of} {formatAmount(field)}
             </span>
-          ) : realm && aspect !== null ? (
+          ) : home && aspect !== null ? (
             <span className="flex items-center gap-1.5">
               <AspectMark aspect={aspect} size={20} decorative />
-              <span className="text-app-ink">{realm.name}</span>
+              <span className="text-app-ink">{home}</span>
             </span>
           ) : undefined
         }

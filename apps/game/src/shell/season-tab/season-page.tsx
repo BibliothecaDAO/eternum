@@ -199,8 +199,8 @@ const AspectPlayerStanding = ({
   finishHeight: number;
   byAspect: Record<AspectId, AspectRaceStanding>;
 }) => {
-  const { realm, order, aspect } = seasonPlayerHome(season);
-  if (!realm || aspect === null) {
+  const { name, order, aspect } = seasonPlayerHome(season);
+  if (!name || aspect === null) {
     return (
       <AppPanel title={SEASON_WORDS.yourStanding} icon="realm">
         <div className="flex flex-col gap-3">
@@ -219,7 +219,7 @@ const AspectPlayerStanding = ({
         <div className="flex items-center gap-3">
           <AspectMark aspect={aspect} size={46} decorative />
           <div className="flex min-w-0 flex-col">
-            <span className="text-app-heading text-app-ink">{realm.name}</span>
+            <span className="text-app-heading text-app-ink">{name}</span>
             <span className="flex flex-wrap items-center gap-2 text-app-label text-app-muted">
               <span className="season-standing__aspect">{aspectName(aspect)}</span>
               {order && (

@@ -83,6 +83,7 @@ const ENDED_SEASON: DirectoryGame = {
         aspect: 1,
         has_wonder: false,
         realm_skin: 0,
+        name: "Tulleli",
       },
     ],
   },
