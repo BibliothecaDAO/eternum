@@ -1,11 +1,9 @@
-import "./alerts-popup.css";
-
 import { kindsAtLevel } from "@bibliothecadao/notifications";
 import { ASKED_LEVEL, type AlertsPopupAsk, useAlertsPopup } from "@/shell/profile/alerts-ask";
-import { Icon } from "@/ui/design-system/icon";
-import { HudButton, HudModalLayer } from "@/ui/design-system/kit/hud-elements";
-import { paintingSources } from "@/ui/design-system/kit/paintings";
+import { HudButton } from "@/ui/design-system/kit/hud-elements";
 import { ADD_TO_HOME_SCREEN, ALERTS_POPUP } from "@/ui/design-system/kit/words";
+
+import { StandingPopupCard } from "./standing-popup-card";
 
 /** The popup that asks for alerts, over the player's own map once `clear` (useAlertsPopup says when it opens). */
 export const AlertsPopup = ({ clear }: { clear: boolean }) => {
@@ -22,28 +20,22 @@ export const AlertsPopup = ({ clear }: { clear: boolean }) => {
 export const AlertsPopupCard = ({ ask }: { ask: AlertsPopupAsk }) => {
   const install = ask.kind === "install";
   return (
-    <HudModalLayer onClose={ask.notNow}>
-      <section className="ui-confirm alerts-popup" role="dialog" aria-modal="true" aria-label={ALERTS_POPUP.title}>
-        <div className="alerts-popup__art">
-          <img {...paintingSources("frontier-mist")} sizes="26rem" alt="" />
-          <span className="alerts-popup__medal">
-            <Icon name="notifications" size={52} />
-          </span>
-        </div>
-        <div className="ui-confirm__body alerts-popup__body">
-          <span className="ui-confirm__question">{ALERTS_POPUP.title}</span>
+    <StandingPopupCard
+      title={ALERTS_POPUP.title}
+      painting="frontier-mist"
+      medal="notifications"
+      notNow={ask.notNow}
+      lines={
+        <>
           <span>{ALERTS_POPUP.brings(kindsAtLevel(ASKED_LEVEL))}</span>
-          {install && <span className="alerts-popup__install">{ALERTS_POPUP.install}</span>}
-        </div>
-        <footer className="ui-window__foot ui-actions">
-          <HudButton kind="secondary" onClick={ask.notNow}>
-            {ALERTS_POPUP.notNow}
-          </HudButton>
-          <HudButton kind="primary" icon={install ? "download" : "notifications"} onClick={ask.act}>
-            {install ? ADD_TO_HOME_SCREEN : ALERTS_POPUP.turnOn}
-          </HudButton>
-        </footer>
-      </section>
-    </HudModalLayer>
+          {install && <span className="standing-popup__note">{ALERTS_POPUP.install}</span>}
+        </>
+      }
+      action={
+        <HudButton kind="primary" icon={install ? "download" : "notifications"} onClick={ask.act}>
+          {install ? ADD_TO_HOME_SCREEN : ALERTS_POPUP.turnOn}
+        </HudButton>
+      }
+    />
   );
 };

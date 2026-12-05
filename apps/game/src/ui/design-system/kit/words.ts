@@ -514,6 +514,7 @@ export const OFFLINE_BANNER = {
 export const TRY_AGAIN = "Try again";
 export const LATER = "Later";
 export const CLOSE = "Close";
+export const NOT_NOW = "Not now";
 export const OK = "OK";
 /** The safe choice on a confirm: the primary. */
 export const KEEP = "Keep";
@@ -1244,7 +1245,7 @@ export const OPENING_WORDS = {
   alertOffer: `Alert me when a ${DEEP} site can be taken`,
   alertOn: "Turn on",
   alertRetry: "Try again",
-  alertDecline: "Not now",
+  alertDecline: NOT_NOW,
   /** Why the alert is not on yet, by what stood in the way. */
   alertProblem: {
     preferences: "Could not save alert setting.",
@@ -1852,8 +1853,8 @@ export const ALERTS_POPUP = {
   brings: (kinds: readonly NotificationKind[]) => `A push for ${kindsList(kinds)}.`,
   install: "On an iPhone, alerts need Realms on your Home Screen first.",
   turnOn: "Turn on alerts",
-  notNow: "Not now",
 } as const;
+export const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS} with friends`;
 export const REALM_NUMBER = "Realm number";
 export const YOUR_REALMS = "Your Realms";
 /** A held Realm as a pick or a row names it: its number, then its name where it has one ("711 · Ket ek Ëtläl"). */

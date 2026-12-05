@@ -8,6 +8,7 @@ import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertsPopup } from "../alerts-popup";
+import { InvitePopup } from "../invite-popup";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
 import { useGloryHeld } from "../log/day-gains";
@@ -103,6 +104,7 @@ export const DayDone = ({
       <DayEndScreen summary={summary} />
       {summary && sheet}
       <AlertsPopup clear={clear} />
+      <InvitePopup clear={clear} />
     </>
   );
 };
