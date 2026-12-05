@@ -242,7 +242,10 @@ past the daily limit is kept for a refund. A transaction that succeeded and paid
 that names it), but that no quote could be paid with, is refused and kept in `refused_payments`: its quote takes another
 transaction, and the list's `reviews` name it, without a payer or an amount, until a quote claims it. A claimed Ethereum
 or Solana payment its chain has not shown an hour after its quote's expiry is refused and kept the same way: it may
-still land, or never. A wallet's transfer pays one quote, whenever it was sent. The operator pays each refund by hand
+still land, or never. An Ethereum or Solana payment reported before its chain shows it is kept beside its quote
+(`reported_tx_hash`), unclaimed, and the minute cron claims it once its chain shows it; one never reported is found
+among the treasury's transfers, on Ethereum read ten finalized blocks at a time from where the last read ended
+(`evm_treasury_scans`). A wallet's transfer pays one quote, whenever it was sent. The operator pays each refund by hand
 from the list, then records the transfer that paid it, which takes it off the list; recording the same transfer again
 changes nothing, and another transfer for a refund already recorded is refused:
 

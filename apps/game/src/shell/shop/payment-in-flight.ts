@@ -60,22 +60,30 @@ export const usePaymentInFlight = (account: string): PaymentInFlight | null => {
 };
 
 export const reportPayment = (payment: PaymentInFlight) => {
-  const { quoteId, hash, rail } = payment;
-  if (!hash || rail === "stripe") return;
-  const report =
-    rail === "starknet" ? identityClient.payFragments(quoteId, hash) : identityClient.payExternalPayment(quoteId, hash);
-  void report.catch((error: unknown) => console.error("payment_not_reported", error));
+  void reportOf(payment)?.catch((error: unknown) => console.error("payment_not_reported", error));
 };
 
 export const paymentStatusOf = async (payment: PaymentInFlight): Promise<FragmentPayment> => {
-  const answer =
-    payment.rail === "stripe"
-      ? await identityClient.stripePayment(payment.quoteId)
-      : payment.rail === "starknet"
-        ? await identityClient.fragmentQuoteStatus(payment.quoteId)
-        : await identityClient.externalQuoteStatus(payment.quoteId);
-  if (answer.state === "awaiting" && (await isNeverSent(payment))) throw new IdentityRequestError(410, "quote_expired");
+  const answer = await quoteStatusOf(payment);
+  if (answer.state !== "awaiting") return answer;
+  const reported = reportOf(payment);
+  if (reported) return reported;
+  if (await isNeverSent(payment)) throw new IdentityRequestError(410, "quote_expired");
   return answer;
+};
+
+const quoteStatusOf = ({ quoteId, rail }: PaymentInFlight): Promise<FragmentPayment> => {
+  if (rail === "stripe") return identityClient.stripePayment(quoteId);
+  return rail === "starknet"
+    ? identityClient.fragmentQuoteStatus(quoteId)
+    : identityClient.externalQuoteStatus(quoteId);
+};
+
+const reportOf = ({ quoteId, rail, hash }: PaymentInFlight): Promise<FragmentPayment> | null => {
+  if (hash === null || rail === "stripe") return null;
+  return rail === "starknet"
+    ? identityClient.payFragments(quoteId, hash)
+    : identityClient.payExternalPayment(quoteId, hash);
 };
 
 const isNeverSent = async ({ owner, nonce, hash, expiresAt }: PaymentInFlight) =>

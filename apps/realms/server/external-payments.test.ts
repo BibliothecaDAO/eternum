@@ -74,7 +74,7 @@ const harness = async (
     verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
     isEvmClaimable: async () => true,
-    readRecentTreasuryPayments: async (rail) => recentPaid[rail],
+    readRecentTreasuryPayments: async (rail) => ({ payments: recentPaid[rail], through: null }),
     readQuoteNamer: async (_rail, txHash) => (quote) => namedBy.get(txHash) === quote.id,
     readEthUsd: async () => prices.ethUsd,
     readSolUsd: async () => prices.solUsd,
@@ -581,7 +581,7 @@ it("never drops a claimed payment its chain is still confirming, however late", 
   expect(reviews.map(({ rail, transactionHash }) => [rail, transactionHash])).toEqual([["evm", EVM_HASH]]);
 });
 
-it("claims no transaction the chain has not shown for the quote, and says the quote expired once it has", async () => {
+it("claims no transaction the chain has not shown, and says its quote expired only once the hour a payment may still land in has passed", async () => {
   const { world, quote, pay, status } = await harness();
   const [, evmBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });
   const evmOffer = evmBody.quote as { id: string; expiresAt: number };
@@ -592,6 +592,8 @@ it("claims no transaction the chain has not shown for the quote, and says the qu
   expect(await pay((solBody.quote as { id: string }).id, SOL_SIG)).toEqual([202, { state: "delivering" }]);
   expect(await status(SOL_SIG)).toEqual([404, { error: "unknown_quote" }]);
   world.now = () => evmOffer.expiresAt + 1;
+  expect(await pay(evmOffer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  world.now = () => evmOffer.expiresAt + 3_601;
   expect(await pay(evmOffer.id, EVM_HASH)).toEqual([410, { error: "quote_expired" }]);
 });
 
@@ -969,6 +971,73 @@ it("credits EVM and Solana payments their client never reported, once each, thro
   expect(await pay(evmOffer.id, EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
   expect(await pay(solOffer.id, SOL_SIG)).toEqual([200, deliveredFragments(500)]);
   expect(credits.map(({ id }) => id).sort()).toEqual([`evm:1:${EVM_HASH}`, `sol:${SOL_SIG}`]);
+});
+
+it("credits a payment reported before its chain showed it, on the minute the chain shows it", async () => {
+  const { quote, pay, status, evmAnswers, credits, world } = await harness();
+  const shown = new Set<string>();
+  world.isEvmClaimable = async ({ txHash }) => shown.has(txHash);
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
+  const offer = body.quote as { id: string };
+  expect(await pay(offer.id, EVM_HASH)).toEqual([202, { state: "delivering" }]);
+  await settleExternalPayments(world);
+  expect((await status(EVM_HASH))[0]).toBe(404);
+
+  shown.add(EVM_HASH);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 15,
+  });
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 1_000 }]);
+});
+
+it("keeps a reported hash that never lands off its quote, so the transaction that replaced it is credited", async () => {
+  const { quote, pay, status, evmAnswers, recentPaid, namedBy, credits, world } = await harness();
+  const replaced = `0x${"ef".repeat(32)}`;
+  world.isEvmClaimable = async ({ txHash }) => txHash !== replaced;
+  const [, body] = await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
+  const offer = body.quote as { id: string };
+  expect(await pay(offer.id, replaced)).toEqual([202, { state: "delivering" }]);
+  namedBy.set(EVM_HASH, offer.id);
+  recentPaid.evm.push(EVM_HASH);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: 10_000_000n,
+    timestamp: NOW + 30,
+  });
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(1_000)]);
+  expect((await status(replaced))[0]).toBe(404);
+  expect(credits.map(({ id }) => id)).toEqual([`evm:1:${EVM_HASH}`]);
+});
+
+it("reads the Ethereum treasury on from where its last read ended, and again from there when a payment's read failed", async () => {
+  const { quote, recentPaid, world } = await harness();
+  const asked: (number | null)[] = [];
+  let through = 100;
+  world.readRecentTreasuryPayments = async (rail, after) => {
+    if (rail === "evm") asked.push(after);
+    return { payments: recentPaid[rail], through: rail === "evm" ? through : null };
+  };
+  await quote({ chain: "0x1", game: 7, fragments: 1_000, rail: "evm", networkChainId: 1 });
+  await settleExternalPayments(world);
+  through = 160;
+  await settleExternalPayments(world);
+  recentPaid.evm.push(EVM_HASH);
+  world.readQuoteNamer = async () => {
+    throw new Error("evm_rpc_http_429");
+  };
+  through = 220;
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+  expect(asked).toEqual([null, 100, 160, 160]);
 });
 
 it("claims no quote for a treasury payment that names none of the open quotes", async () => {

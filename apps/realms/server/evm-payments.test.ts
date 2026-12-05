@@ -477,35 +477,44 @@ const answering = (answers: Record<string, (params: unknown[]) => unknown>) => {
 };
 
 describe("unreported payments to the EVM treasury", () => {
-  it("lists the treasury's USDC transfers and the Safe's received ETH over the window, each transaction once", async () => {
-    const { fetchImpl, asked } = answering({
-      eth_blockNumber: () => "0x1000",
-      eth_getLogs: ([filter]) =>
-        (filter as { address: string }).address === PROD_RAIL.usdc
-          ? [{ transactionHash: "0xa" }]
-          : [{ transactionHash: "0xb" }, { transactionHash: "0xa" }],
-    });
-    const paid = await readEvmTreasuryPayments({
-      rpcUrl: "https://eth.test",
-      usdc: PROD_RAIL.usdc,
-      treasury: PROD_RAIL.treasury,
-      seconds: 3_600,
-      fetchImpl,
-    });
-    expect(paid).toEqual(["0xa", "0xb"]);
-    const [usdc, eth] = asked.filter(({ method }) => method === "eth_getLogs").map(({ params }) => params[0]);
-    expect(usdc).toEqual({
-      fromBlock: `0x${(0x1000 - 300).toString(16)}`,
-      toBlock: "latest",
-      address: PROD_RAIL.usdc,
-      topics: [TRANSFER_TOPIC, null, topicAddress(PROD_RAIL.treasury)],
-    });
-    expect(eth).toEqual({
-      fromBlock: `0x${(0x1000 - 300).toString(16)}`,
-      toBlock: "latest",
-      address: PROD_RAIL.treasury,
-      topics: ["0x3d0ce9bfc3ed7d6862dbb28b2dea94561fe714a1b4d019aa8af39730d1ad7c3d"],
-    });
+  it("reads the treasury's USDC transfers and the Safe's received ETH in finalized blocks only, in ranges a 10-block provider answers, from where its last read ended", async () => {
+    const HEAD = 0x1000;
+    const landed = [
+      { block: HEAD - 290, address: PROD_RAIL.usdc, transactionHash: "0xa" },
+      { block: HEAD - 250, address: PROD_RAIL.treasury, transactionHash: "0xb" },
+      { block: HEAD - 250, address: PROD_RAIL.usdc, transactionHash: "0xb" },
+      { block: HEAD - 200, address: PROD_RAIL.usdc, transactionHash: "0xc" },
+    ];
+    const asked: { from: number; to: number }[] = [];
+    const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const { method, params } = JSON.parse(String(init?.body)) as { method: string; params: unknown[] };
+      if (method === "eth_getBlockByNumber") {
+        expect(params).toEqual(["finalized", false]);
+        return Response.json({ jsonrpc: "2.0", id: 1, result: { number: `0x${HEAD.toString(16)}` } });
+      }
+      const filter = params[0] as { fromBlock: string; toBlock: string; address: string };
+      const [from, to] = [Number(filter.fromBlock), Number(filter.toBlock)];
+      if (to - from + 1 > 10) return new Response("block range too large", { status: 400 });
+      asked.push({ from, to });
+      const logs = landed.filter((log) => log.address === filter.address && log.block >= from && log.block <= to);
+      return Response.json({ jsonrpc: "2.0", id: 1, result: logs });
+    }) as typeof fetch;
+    const read = (after: number | null) =>
+      readEvmTreasuryPayments({
+        rpcUrl: "https://eth.test",
+        usdc: PROD_RAIL.usdc,
+        treasury: PROD_RAIL.treasury,
+        seconds: 3_600,
+        after,
+        fetchImpl,
+      });
+
+    expect(await read(null)).toEqual({ payments: ["0xa", "0xb"], through: HEAD - 241 });
+    expect(asked[0]).toEqual({ from: HEAD - 300, to: HEAD - 291 });
+    expect(await read(HEAD - 241)).toEqual({ payments: ["0xc"], through: HEAD - 181 });
+    expect(await read(HEAD - 5)).toEqual({ payments: [], through: HEAD });
+    expect(await read(HEAD)).toEqual({ payments: [], through: HEAD });
+    expect(await read(HEAD - 10_000)).toEqual({ payments: ["0xa", "0xb"], through: HEAD - 241 });
   });
 
   it("names a USDC quote by its calldata memo and an ETH quote by its amount's tag, from one read of the transaction", async () => {
