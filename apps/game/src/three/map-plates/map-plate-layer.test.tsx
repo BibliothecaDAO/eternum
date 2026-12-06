@@ -433,6 +433,20 @@ describe("the map's plate layer, as the world map's managers drive it", () => {
     expect(element.style.transform).not.toBe(before);
   });
 
+  it("places its labels with the camera that drew the last frame, not one moved since and not yet drawn", async () => {
+    layer.createScope("army").setLabel({ entityId: 2, position: new Vector3(2, 0, 0), plate: army });
+    await frame();
+    const element = container.querySelector<HTMLElement>('[data-key="army:2"]')!;
+    const drawn = placeOf(element);
+    camera.position.x += 4;
+    camera.updateMatrixWorld();
+    layer.placeOrderLine({ at: { x: 40, y: 40 }, size: { width: 80, height: 40 } });
+    const beforeTheDraw = placeOf(element);
+    camera.position.x -= 4;
+    camera.updateMatrixWorld();
+    expect(beforeTheDraw).toEqual(drawn);
+  });
+
   it("steps a token beside a HUD column it would reach under", async () => {
     const column = document.createElement("aside");
     Object.entries(HUD_COLUMN_MARK).forEach(([name, value]) => column.setAttribute(name, value));

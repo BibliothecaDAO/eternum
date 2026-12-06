@@ -1,7 +1,7 @@
 import type { ID } from "@bibliothecadao/types";
 import { memo } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { type Camera, Matrix4, type Ray, Vector3 } from "three";
+import { Camera, type Ray, Vector3 } from "three";
 
 import "./map-plates.css";
 import { ARMY_MODEL_TOP, ARMY_PLATE_HEIGHT } from "../constants/army-constants";
@@ -109,11 +109,10 @@ export class MapPlateLayer {
   private closed = new Set<string>();
   private orderLineAsk: OrderLineAsk | null = null;
   private orderLineAt: { x: number; y: number } | null = null;
-  private lastFrame: { camera: Camera; width: number; height: number } | null = null;
+  private drawnSize: { width: number; height: number } | null = null;
+  private readonly drawn = new Camera();
   private renderQueued = false;
   private layoutDirty = true;
-  private readonly lastView = new Matrix4();
-  private readonly lastProjection = new Matrix4();
   private lastViewport = "";
   private lastLayoutAt = -Infinity;
   private readonly point = new Vector3();
@@ -166,7 +165,7 @@ export class MapPlateLayer {
   public placeOrderLine(ask: OrderLineAsk | null): { x: number; y: number } | null {
     this.orderLineAsk = ask;
     this.layoutDirty = true;
-    if (this.lastFrame) this.layout(this.lastFrame.camera, this.lastFrame.width, this.lastFrame.height);
+    if (this.drawnSize) this.layout(this.drawnSize.width, this.drawnSize.height);
     return ask && this.orderLineAt;
   }
 
@@ -200,18 +199,19 @@ export class MapPlateLayer {
     if (
       !this.layoutDirty &&
       viewport === this.lastViewport &&
-      this.lastView.equals(camera.matrixWorld) &&
-      this.lastProjection.equals(camera.projectionMatrix) &&
+      this.drawn.matrixWorld.equals(camera.matrixWorld) &&
+      this.drawn.projectionMatrix.equals(camera.projectionMatrix) &&
       now - this.lastLayoutAt < RELAYOUT_MS
     )
       return;
     this.layoutDirty = false;
     this.lastViewport = viewport;
-    this.lastView.copy(camera.matrixWorld);
-    this.lastProjection.copy(camera.projectionMatrix);
+    this.drawn.matrixWorld.copy(camera.matrixWorld);
+    this.drawn.matrixWorldInverse.copy(camera.matrixWorldInverse);
+    this.drawn.projectionMatrix.copy(camera.projectionMatrix);
     this.lastLayoutAt = now;
-    this.lastFrame = { camera, width, height };
-    this.layout(camera, width, height);
+    this.drawnSize = { width, height };
+    this.layout(width, height);
   }
 
   /**
@@ -333,14 +333,13 @@ export class MapPlateLayer {
 
   /** Each thing on screen, where its token stands; the layout hides the rest after its reads. */
   private onScreen(
-    camera: Camera,
     width: number,
     height: number,
   ): { placed: { entry: PlateEntry; x: number; y: number }[]; offScreen: string[] } {
     const placed: { entry: PlateEntry; x: number; y: number }[] = [];
     const offScreen: string[] = [];
     for (const entry of this.entries.values()) {
-      this.point.copy(entry.position).project(camera);
+      this.point.copy(entry.position).project(this.drawn);
       const x = ((this.point.x + 1) / 2) * width;
       const y = ((1 - this.point.y) / 2) * height;
       if (this.point.z < 1 && x > -60 && x < width + 60 && y > -60 && y < height + 60) placed.push({ entry, x, y });
@@ -365,8 +364,8 @@ export class MapPlateLayer {
    * Every read (the drawn sizes, the HUD's columns) comes before the first write (each element's place, or its hiding
    * off screen), so the browser lays the page out once per layout, not once per label.
    */
-  private layout(camera: Camera, width: number, height: number): void {
-    const { placed, offScreen } = this.onScreen(camera, width, height);
+  private layout(width: number, height: number): void {
+    const { placed, offScreen } = this.onScreen(width, height);
     const things: PlateThing[] = placed.map(({ entry, x, y }) => {
       const asked = this.askedViewOf(entry);
       return {
