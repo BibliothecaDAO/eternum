@@ -60,7 +60,7 @@ import {
   signInIfSignedOut,
 } from "./client-playtest/player-entry.mjs";
 import { restorePasskeys } from "./client-playtest/passkeys.mjs";
-import { holdProfile } from "./client-playtest/profile-lock.mjs";
+import { holdProfiles } from "./client-playtest/profile-lock.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { readUntil, watchFor } from "./client-playtest/wait.mjs";
@@ -403,8 +403,8 @@ async function playRun(context) {
   record.loadSamples = [loadavg()[0]];
   const sampler = setInterval(() => record.loadSamples.push(loadavg()[0]), LOAD_SAMPLE_MS);
   // A spectator starts with a cold cache, as a first visit does; a player keeps the profile that signed them in.
-  const { profile, release: releaseProfile } = player
-    ? await holdPlayerProfile(owner, player)
+  const { profile, allyProfile, release: releaseProfile } = player
+    ? await holdPlayerProfiles(owner, player, context.ally)
     : temporaryProfile(owner);
   const page = openBrowser(context, { label, profile });
   const { browser } = page;
@@ -463,7 +463,8 @@ async function playRun(context) {
     // A player is signed in first, through Connect on the home page, then opens the run's page.
     if (player) record.signIn = await signInAsPlayer({ ...context, browser, url: record.url });
     if (context.ally) {
-      ally = await openAllyBrowser(context, `${label}-ally`, profile);
+      const allyBrowserProfile = context.otherDevice ? copyProfile(owner, allyProfile) : allyProfile;
+      ally = openBrowser(context, { label: `${label}-ally`, profile: allyBrowserProfile });
       await preparePage(context, ally, context.allyStorageState);
       record.allySignIn = await signInAsPlayer({
         ...context,
@@ -549,14 +550,6 @@ function openBrowser(context, { label, profile }) {
       for (const next of [...releases].reverse()) await next();
     },
   };
-}
-
-async function openAllyBrowser(context, label, playerProfile) {
-  if (context.otherDevice) return openBrowser(context, { label, profile: copyProfile(context.owner, playerProfile) });
-  const hold = await holdPlayerProfile(context.owner, context.ally);
-  const page = openBrowser(context, { label, profile: hold.profile });
-  page.releases.unshift(hold.release);
-  return page;
 }
 
 const emulateDeviceScale = (devTools, deviceScaleFactor) =>
@@ -762,10 +755,11 @@ function copyProfile(owner, profile) {
 }
 
 /** One profile per player, kept between runs: what signed them in stays signed in. */
-async function holdPlayerProfile(owner, email) {
-  const profile = join(REPO_ROOT, ".context/playtest-profiles", email);
-  mkdirSync(profile, { recursive: true });
-  return { profile, release: await holdProfile(profile, owner) };
+async function holdPlayerProfiles(owner, player, ally) {
+  const profileOf = (email) => join(REPO_ROOT, ".context/playtest-profiles", email);
+  const profiles = [player, ally].filter(Boolean).map(profileOf);
+  for (const profile of profiles) mkdirSync(profile, { recursive: true });
+  return { profile: profileOf(player), allyProfile: ally && profileOf(ally), release: await holdProfiles(profiles, owner) };
 }
 
 function temporaryProfile(owner) {

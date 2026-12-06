@@ -54,7 +54,7 @@ const takeOrFindHolder = (lock) => {
   }
 };
 
-export async function holdProfile(profile, owner) {
+async function holdProfile(profile, owner) {
   const lock = lockOf(profile);
   let toldHolder = null;
   const tryHold = () => {
@@ -74,4 +74,12 @@ export async function holdProfile(profile, owner) {
     );
   }
   return owner.adopt(`profile lock ${lock}`, () => dropLock(lock));
+}
+
+export async function holdProfiles(profiles, owner) {
+  const releases = [];
+  for (const profile of [...new Set(profiles)].sort()) releases.push(await holdProfile(profile, owner));
+  return async () => {
+    for (const release of releases.reverse()) await release();
+  };
 }

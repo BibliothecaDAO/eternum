@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { holdProfile } from "./profile-lock.mjs";
+import { holdProfiles } from "./profile-lock.mjs";
 import { Cancelled, createRunOwner } from "./run-owner.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -36,9 +36,9 @@ const otherJobHolding = (profilePath, heldMs) =>
       [
         "--input-type=module",
         "-e",
-        `import { holdProfile } from ${JSON.stringify(PROFILE_LOCK)};
+        `import { holdProfiles } from ${JSON.stringify(PROFILE_LOCK)};
          import { createRunOwner } from ${JSON.stringify(RUN_OWNER)};
-         await holdProfile(${JSON.stringify(profilePath)}, createRunOwner());
+         await holdProfiles([${JSON.stringify(profilePath)}], createRunOwner());
          console.log("held");
          setTimeout(() => {}, ${heldMs});`,
       ],
@@ -60,7 +60,7 @@ it("waits while another job holds the player's profile, naming it once, and take
   const job = await otherJobHolding(profile, 1_500);
   const owner = createRunOwner();
 
-  const hold = holdProfile(profile, owner);
+  const hold = holdProfiles([profile], owner);
   const state = settled(hold);
   await vi.waitFor(() => expect(said).toEqual([`profile ${profile} is in use by process ${job.pid}: waiting for it`]));
   expect(state.done).toBe(false);
@@ -75,7 +75,7 @@ it("stops waiting for a profile in use when the run is cancelled", async () => {
   const job = await otherJobHolding(profile, 5_000);
   const owner = createRunOwner();
 
-  const hold = holdProfile(profile, owner);
+  const hold = holdProfiles([profile], owner);
   await vi.waitFor(() => expect(said).toHaveLength(1));
   owner.cancel("stop");
 
@@ -85,10 +85,29 @@ it("stops waiting for a profile in use when the run is cancelled", async () => {
 
 it("refuses at once a profile this run already holds, rather than waiting on itself", async () => {
   const owner = createRunOwner();
-  const release = await holdProfile(profile, owner);
+  const release = await holdProfiles([profile], owner);
 
-  await expect(holdProfile(profile, owner)).rejects.toThrow(
+  await expect(holdProfiles([profile], owner)).rejects.toThrow(
     `this process already holds ${profile}.lock: one run opens a profile once`,
   );
   await release();
 });
+
+it("takes a run's profiles in one order whatever order they are named, holding none it waits behind", async () => {
+  const first = join(dir, "a@example.com");
+  const second = join(dir, "b@example.com");
+  const job = await otherJobHolding(first, 1_500);
+  const owner = createRunOwner();
+
+  const hold = holdProfiles([second, first], owner);
+  await vi.waitFor(() => expect(said).toEqual([`profile ${first} is in use by process ${job.pid}: waiting for it`]));
+  expect(existsSync(`${second}.lock`)).toBe(false);
+
+  const release = await hold;
+  expect([readFileSync(`${first}.lock`, "utf8"), readFileSync(`${second}.lock`, "utf8")]).toEqual([
+    String(process.pid),
+    String(process.pid),
+  ]);
+  await release();
+  expect([existsSync(`${first}.lock`), existsSync(`${second}.lock`)]).toEqual([false, false]);
+}, 10_000);
