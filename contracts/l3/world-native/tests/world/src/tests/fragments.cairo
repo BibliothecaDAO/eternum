@@ -463,10 +463,10 @@ fn drained(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> u6
     set_stamina_at(d, key, maximum, at)
 }
 
-fn assert_refill_restores(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64, percent: u8) {
+fn assert_refill_fills(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) {
     let maximum = drained(d, key, at);
     super::resource_commands::assert_executes(d, key.game_id, refill(key), at);
-    assert_eq!(stamina(d, key), maximum * percent.into() / 100);
+    assert_eq!(stamina(d, key), maximum);
 }
 
 fn refused_refill(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) -> ByteArray {
@@ -477,12 +477,6 @@ fn refused_refill(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64
 fn hold_refills(d: super::Deployment, game_id: u32, quantity: u8) {
     earn(d, game_id, ITEM_PRICE_STAMINA_REFILL.into() * quantity.into());
     buy_item(d, game_id, ShopItemKind::StaminaRefill, quantity);
-}
-
-fn use_every_share(d: super::Deployment, key: crate::troops::ExplorerKey, at: u64) {
-    for percent in array![100_u8, 50, 25] {
-        assert_refill_restores(d, key, at, percent);
-    }
 }
 
 fn home_of(d: super::Deployment, key: crate::troops::ExplorerKey) -> crate::resources::ResourceKey {
@@ -508,10 +502,10 @@ fn muster_in_slot(
 }
 
 #[test]
-fn an_army_s_refills_restore_all_then_half_then_a_quarter_of_its_bar_and_the_fourth_is_refused() {
+fn an_army_s_refill_fills_its_bar_once_a_game_day_and_the_second_is_refused_keeping_the_item() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
-    hold_refills(d, game_id, 4);
-    use_every_share(d, key, REFILL_AT);
+    hold_refills(d, game_id, 2);
+    assert_refill_fills(d, key, REFILL_AT);
     assert_eq!(refused_refill(d, key, REFILL_AT), "no refill left today");
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
 }
@@ -519,20 +513,20 @@ fn an_army_s_refills_restore_all_then_half_then_a_quarter_of_its_bar_and_the_fou
 #[test]
 fn the_next_game_day_restores_a_full_bar_again() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
-    hold_refills(d, game_id, 4);
-    use_every_share(d, key, REFILL_AT);
+    hold_refills(d, game_id, 2);
+    assert_refill_fills(d, key, REFILL_AT);
     let tomorrow = super::registrar::day_start(d, game_id, 1);
     let fresh = muster_in_slot(d, home_of(d, key), 1, tomorrow);
-    assert_refill_restores(d, fresh, tomorrow, 100);
+    assert_refill_fills(d, fresh, tomorrow);
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 0);
 }
 
 #[test]
-fn a_disbanded_and_redeployed_army_keeps_its_day_s_refills_used_while_another_army_starts_full() {
+fn a_disbanded_and_redeployed_army_keeps_its_day_s_refill_used_while_another_army_starts_full() {
     let (d, game_id, key) = super::registrar::setup_frontier_relics();
     let (_, other) = super::registrar::expedition_armies(d, home_of(d, key));
-    hold_refills(d, game_id, 5);
-    use_every_share(d, key, REFILL_AT);
+    hold_refills(d, game_id, 3);
+    assert_refill_fills(d, key, REFILL_AT);
     super::resource_commands::assert_executes(
         d,
         game_id,
@@ -542,7 +536,7 @@ fn a_disbanded_and_redeployed_army_keeps_its_day_s_refills_used_while_another_ar
     let redeployed = muster_in_slot(d, home_of(d, other), 0, REFILL_AT);
     assert!(redeployed.explorer_id != key.explorer_id);
     assert_eq!(refused_refill(d, redeployed, REFILL_AT), "no refill left today");
-    assert_refill_restores(d, other, REFILL_AT, 100);
+    assert_refill_fills(d, other, REFILL_AT);
     assert_eq!(held_items(d, game_id, ShopItemKind::StaminaRefill), 1);
 }
 

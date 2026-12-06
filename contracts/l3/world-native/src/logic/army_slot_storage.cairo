@@ -109,7 +109,7 @@ pub fn persist(key: ExplorerKey, previous: ExplorerRecord, mut troops: Troops) -
     troops
 }
 
-pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) -> u8 {
+pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) {
     let slot = match previous.troops.stamina {
         StaminaSource::Slot(slot) => slot,
         StaminaSource::Inline(_) => panic!("army has no slot"),
@@ -117,10 +117,8 @@ pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) -> u8 {
     let slot_key = key_for(key, previous.owner, slot);
     let stored = (slot_key.game_id, slot_key.structure_id, slot_key.epoch, slot_key.slot);
     let used = crate::state::read().troops.slot_refills.read(stored);
-    let percent = crate::fragments::stamina_refill_percent(used);
-    assert!(percent != 0, "no refill left today");
+    assert!(used < crate::fragments::STAMINA_REFILL_DAILY_LIMIT, "no refill left today");
     crate::state::write().troops.slot_refills.write(stored, used + 1);
-    percent
 }
 
 pub fn release(key: ExplorerKey, explorer: ExplorerTroops) {

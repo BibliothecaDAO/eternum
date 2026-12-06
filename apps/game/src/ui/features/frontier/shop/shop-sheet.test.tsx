@@ -74,10 +74,9 @@ import {
   INVITE_WORDS,
   SEAL_CODE_WORDS,
   SHOP_WORDS,
-  STAMINA_REFILL_WORDS,
   TRY_AGAIN,
 } from "@/ui/design-system/kit/words";
-import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
+import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
 
 const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
 
@@ -147,7 +146,6 @@ const view = (over: Partial<ShopViewProps>) => {
         questBonus={50}
         bonusNote={null}
         bag={{ StaminaRefill: 0, OathReroll: 0, FillRelics: 0 }}
-        refillShares={false}
         welcomeClaimed={false}
         buyingItem={null}
         boughtItem={null}
@@ -1118,22 +1116,17 @@ describe("the shop", () => {
     expect(host.querySelector('[data-shop-item="FillRelics"]')?.textContent).toContain(SHOP_WORDS.heldCount(2));
   });
 
-  it("names a refill's daily shares only on a game at the release that brings them, and a full bar before it", () => {
+  it("states a refill's full bar once per army each game day on a game at the current release", () => {
     const store = renderShop([]);
     const refill = () => host.querySelector('[data-shop-item="StaminaRefill"]')?.textContent ?? "";
-    expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
-    expect(refill()).not.toContain(STAMINA_REFILL_WORDS.sharesDetail);
     const pin = store.require("GameRelease", { game_id: 1 });
-    const decaying = { ...pin, release_id: nativeReleaseConstants.DECAYING_REFILLS_RELEASE };
+    const current = { ...pin, release_id: NATIVE_RELEASES.frontier.release };
     act(() =>
-      store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: decaying }] as never),
+      store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: current }] as never),
     );
-    expect(refill()).toContain(STAMINA_REFILL_WORDS.sharesDetail);
-    expect(refill()).not.toContain(SHOP_WORDS.items.StaminaRefill.detail);
+    expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
   });
 });
-
-let renderRun = 0;
 
 const renderShop = (
   facts: object[],
