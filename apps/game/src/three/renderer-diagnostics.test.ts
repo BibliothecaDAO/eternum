@@ -18,23 +18,13 @@ describe("renderer-diagnostics", () => {
       requestedMode: "webgpu-auto",
     });
     diagnostics.setRendererDiagnosticCapabilities({
-      supportsBloom: false,
-      supportsChromaticAberration: false,
-      supportsColorGrade: false,
       supportsEnvironmentIbl: false,
-      supportsToneMappingControl: true,
-      supportsVignette: false,
-      supportsWideLines: false,
     });
     diagnostics.setRendererDiagnosticDegradations([
       {
         detail: "webgpu backend does not own PMREM-based environment yet",
         feature: "environmentIbl",
         reason: "unsupported-backend",
-      },
-      {
-        feature: "bloom",
-        reason: "disabled-by-profile",
       },
     ]);
     diagnostics.setRendererDiagnosticSceneName("worldmap");
@@ -44,23 +34,13 @@ describe("renderer-diagnostics", () => {
       adapterInfo: null,
       buildMode: "webgpu-auto",
       capabilities: {
-        supportsBloom: false,
-        supportsChromaticAberration: false,
-        supportsColorGrade: false,
         supportsEnvironmentIbl: false,
-        supportsToneMappingControl: true,
-        supportsVignette: false,
-        supportsWideLines: false,
       },
       degradations: [
         {
           detail: "webgpu backend does not own PMREM-based environment yet",
           feature: "environmentIbl",
           reason: "unsupported-backend",
-        },
-        {
-          feature: "bloom",
-          reason: "disabled-by-profile",
         },
       ],
       fallbackReason: "webgpu-device-lost",
@@ -88,13 +68,7 @@ describe("renderer-diagnostics", () => {
       requestedMode: "webgpu-force-webgl",
     });
     diagnostics.setRendererDiagnosticCapabilities({
-      supportsBloom: true,
-      supportsChromaticAberration: true,
-      supportsColorGrade: true,
       supportsEnvironmentIbl: true,
-      supportsToneMappingControl: true,
-      supportsVignette: true,
-      supportsWideLines: false,
     });
 
     expect((window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics).toEqual({
@@ -102,13 +76,7 @@ describe("renderer-diagnostics", () => {
       adapterInfo: null,
       buildMode: "webgpu-force-webgl",
       capabilities: {
-        supportsBloom: true,
-        supportsChromaticAberration: true,
-        supportsColorGrade: true,
         supportsEnvironmentIbl: true,
-        supportsToneMappingControl: true,
-        supportsVignette: true,
-        supportsWideLines: false,
       },
       degradations: [],
       fallbackReason: "webgpu-device-lost",

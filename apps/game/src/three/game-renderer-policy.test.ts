@@ -4,7 +4,6 @@ import {
   resolveLabelRenderDecision,
   resolveLabelRenderIntervalMs,
 } from "./game-renderer-policy";
-import { createRendererBackendCapabilities } from "./renderer-backend";
 
 describe("resolveLabelRenderIntervalMs", () => {
   it("floors the close-view cadence at one frame on desktop", () => {
@@ -102,9 +101,7 @@ describe("resolveRendererEnvironmentPolicy", () => {
   it("applies environment IBL with the requested intensity when the backend supports it", () => {
     expect(
       resolveRendererEnvironmentPolicy({
-        capabilities: createRendererBackendCapabilities({
-          supportsEnvironmentIbl: true,
-        }),
+        capabilities: { supportsEnvironmentIbl: true },
         intensity: 0.55,
       }),
     ).toEqual({
@@ -117,7 +114,7 @@ describe("resolveRendererEnvironmentPolicy", () => {
   it("reports an explicit fallback lighting degradation when environment IBL is unavailable", () => {
     expect(
       resolveRendererEnvironmentPolicy({
-        capabilities: createRendererBackendCapabilities(),
+        capabilities: { supportsEnvironmentIbl: false },
         intensity: 0.45,
       }),
     ).toEqual({

@@ -17,18 +17,18 @@ it("settles a first visit at High where the chosen renderer is WebGPU, and at Ba
   );
 });
 
-it("draws High as today's picture with no frame cap, Balanced as the old Balanced (ratio 1, 512 shadows), and Low at 30 fps without the post chain", () => {
+it("draws High as today's picture with no frame cap, Balanced as the old Balanced (ratio 1, 512 shadows), and Low as Balanced at 30 fps", () => {
   expect(createRenderProfile("high", true)).toMatchObject({
     maxFps: null,
-    visuals: { pixelRatio: 1.25, postProcessing: true, shadowMapSize: 1024, shadows: true },
+    visuals: { pixelRatio: 1.25, shadowMapSize: 1024, shadows: true },
   });
   expect(createRenderProfile("balanced", true)).toMatchObject({
     maxFps: 60,
-    visuals: { pixelRatio: 1, postProcessing: true, shadowMapSize: 512, shadows: true },
+    visuals: { pixelRatio: 1, shadowMapSize: 512, shadows: true },
   });
   expect(createRenderProfile("low", true)).toMatchObject({
     maxFps: 30,
-    visuals: { pixelRatio: 1, postProcessing: false, shadows: true },
+    visuals: { pixelRatio: 1, shadowMapSize: 512, shadows: true },
   });
 });
 

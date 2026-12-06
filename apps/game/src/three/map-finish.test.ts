@@ -1,85 +1,76 @@
 import { PerspectiveCamera, Scene } from "three";
-import { bloom } from "three/addons/tsl/display/BloomNode.js";
-import { smaa } from "three/addons/tsl/display/SMAANode.js";
-import { pass } from "three/tsl";
-import { RenderPipeline, type WebGPURenderer } from "three/webgpu";
+import { dof } from "three/addons/tsl/display/DepthOfFieldNode.js";
+import { pass, uniform } from "three/tsl";
+import { RenderPipeline } from "three/webgpu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { MapFinish } from "./map-finish";
+import type { RendererSurfaceLike } from "./renderer-backend";
 
 afterEach(() => vi.restoreAllMocks());
 
 const classOf = (node: object) => Object.getPrototypeOf(node) as { dispose(): void };
 
-function watchReleases() {
-  vi.spyOn(RenderPipeline.prototype, "render").mockImplementation(() => {});
+function watchOffscreen() {
+  const piped = vi.spyOn(RenderPipeline.prototype, "render").mockImplementation(() => {});
   const scenePass = pass(new Scene(), new PerspectiveCamera());
-  const released = [scenePass, bloom(scenePass.getTextureNode()), smaa(scenePass.getTextureNode())].map((node) =>
-    vi.spyOn(classOf(node), "dispose"),
-  );
-  return () => released.map((spy) => spy.mock.calls.length);
+  const lens = dof(scenePass.getTextureNode(), scenePass.getViewZNode(), uniform(1), uniform(1), uniform(1));
+  const released = [scenePass, lens].map((node) => vi.spyOn(classOf(node), "dispose"));
+  return { piped: () => piped.mock.calls.length, released: () => released.map((spy) => spy.mock.calls.length) };
 }
 
-function watchPasses() {
-  const made: Array<{ scene: unknown; camera: unknown }> = [];
-  const passClass = classOf(pass(new Scene(), new PerspectiveCamera())) as unknown as { setMRT(mrt: unknown): unknown };
-  const setMRT = passClass.setMRT;
-  vi.spyOn(passClass, "setMRT").mockImplementation(function (this: { scene: unknown; camera: unknown }, mrt) {
-    made.push(this);
-    return setMRT.call(this, mrt);
-  });
-  return made;
+function screenRenderer() {
+  return { render: vi.fn(), compileAsync: vi.fn(async () => {}) };
 }
+
+const LENS = { focus: 12, depth: 4, bokeh: 2 };
 
 describe("the map's finish", () => {
-  it("draws the realm and the map through one set of offscreen passes, each frame the scene and camera asked", () => {
-    const releases = watchReleases();
-    const passes = watchPasses();
-    const finish = new MapFinish({} as WebGPURenderer);
+  it("draws the realm and the map straight to the screen, each frame the scene and camera asked, through no offscreen pass", () => {
+    const offscreen = watchOffscreen();
+    const renderer = screenRenderer();
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
     const map = { scene: new Scene(), camera: new PerspectiveCamera() };
     const realm = { scene: new Scene(), camera: new PerspectiveCamera() };
 
     finish.render(map.scene, map.camera);
     finish.render(realm.scene, realm.camera);
-    expect(passes).toHaveLength(1);
-    expect(passes[0]).toMatchObject({ scene: realm.scene, camera: realm.camera });
 
-    finish.render(map.scene, map.camera);
-    expect(passes[0]).toMatchObject({ scene: map.scene, camera: map.camera });
-    expect(releases()).toEqual([0, 0, 0]);
+    expect(renderer.render.mock.calls).toEqual([
+      [map.scene, map.camera],
+      [realm.scene, realm.camera],
+    ]);
+    expect(offscreen.piped()).toBe(0);
   });
 
-  it("compiles a model before the map's first frame into its scene pass's target and outputs, then restores the renderer's", async () => {
-    const passes = watchPasses();
-    const drawing = { target: null as unknown, mrt: null as unknown };
-    const compiledInto: unknown[] = [];
-    const renderer = {
-      getRenderTarget: () => drawing.target,
-      setRenderTarget: (target: unknown) => (drawing.target = target),
-      getMRT: () => drawing.mrt,
-      setMRT: (mrt: unknown) => (drawing.mrt = mrt),
-      compileAsync: vi.fn(async () => void compiledInto.push(drawing.target, drawing.mrt)),
-    };
-    const finish = new MapFinish(renderer as unknown as WebGPURenderer);
+  it("compiles a model before the map's first frame with the renderer that draws it", async () => {
+    const renderer = screenRenderer();
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
     const map = { scene: new Scene(), camera: new PerspectiveCamera() };
     const model = new Scene();
 
     await finish.compileObjectAsync(model, map.camera, map.scene);
 
-    expect(passes).toHaveLength(1);
-    const scenePass = passes[0] as unknown as { renderTarget: unknown; getMRT(): unknown };
     expect(renderer.compileAsync).toHaveBeenCalledWith(model, map.camera, map.scene);
-    expect(compiledInto).toEqual([scenePass.renderTarget, scenePass.getMRT()]);
-    expect(drawing).toEqual({ target: null, mrt: null });
   });
 
-  it("releases its offscreen passes once when the map leaves, however often it leaves", () => {
-    const releases = watchReleases();
-    const finish = new MapFinish({} as WebGPURenderer);
-    finish.render(new Scene(), new PerspectiveCamera());
-    finish.render(new Scene(), new PerspectiveCamera());
+  it("draws through one depth-of-field pass while the studio's lens is set, then straight again, releasing that pass once", () => {
+    const offscreen = watchOffscreen();
+    const renderer = screenRenderer();
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
+    const shot = { scene: new Scene(), camera: new PerspectiveCamera() };
+
+    finish.setLens(LENS);
+    finish.render(shot.scene, shot.camera);
+    finish.setLens({ ...LENS, focus: 20 });
+    finish.render(shot.scene, shot.camera);
+    expect(offscreen.piped()).toBe(2);
+    expect(renderer.render).not.toHaveBeenCalled();
+
+    finish.setLens(null);
+    finish.render(shot.scene, shot.camera);
     finish.dispose();
-    finish.dispose();
-    expect(releases()).toEqual([1, 1, 1]);
+    expect(renderer.render).toHaveBeenCalledWith(shot.scene, shot.camera);
+    expect(offscreen.released()).toEqual([1, 1]);
   });
 });
