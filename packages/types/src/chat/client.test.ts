@@ -101,6 +101,25 @@ describe("RealtimeClient", () => {
     expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/inbox"]);
   });
 
+  it("gives up a socket not open in 10 s, so a handshake lost on a dead link holds no other socket to its host", () => {
+    const { sockets, paths, reconnecting } = connect();
+    vi.advanceTimersByTime(9_999);
+    expect(sockets[0].closedByClient).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(sockets[0].closedByClient).toBe(true);
+    expect(reconnecting()).toBe(1);
+    vi.advanceTimersByTime(1_000);
+    expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/inbox"]);
+  });
+
+  it("never gives up a socket that opened, however long it then stays quiet", () => {
+    const { sockets, paths } = connect();
+    sockets[0].open();
+    vi.advanceTimersByTime(60_000);
+    expect(sockets[0].closedByClient).toBe(false);
+    expect(paths()).toEqual(["/api/chat/inbox"]);
+  });
+
   it("waits longer after each failure in a row, and starts over once a socket has opened", () => {
     const { sockets, paths } = connect();
     sockets[0].drop();
