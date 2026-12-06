@@ -846,9 +846,9 @@ it("asks for the post chain with the device the chosen backend draws with: core 
   await startedOn("webgl2-fallback", { COMPLETION_STATUS_KHR: 0x91b1 }, 8);
 
   expect(devices).toEqual([
-    { compilesShadersSynchronously: false, isPhone: true },
-    { compilesShadersSynchronously: true, isPhone: true },
-    { compilesShadersSynchronously: false, isPhone: true },
+    { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true },
+    { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true },
+    { drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: true },
   ]);
   warnings.mockRestore();
 });
