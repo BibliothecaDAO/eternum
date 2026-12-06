@@ -150,7 +150,7 @@ export default class GameRenderer {
       isMobileDevice: this.isMobileDevice,
       onDeviceLost: (event) => this.handleRendererDeviceLost(event),
       pixelRatio: resolveRendererTargetPixelRatio({ devicePixelRatio: window.devicePixelRatio, cap: 1 }),
-      postProcessingOn: (device) => settleGraphics(device).profile.visuals.postProcessing,
+      settleGraphics,
       search: window.location.search,
     });
     if (this.isDestroyed) {

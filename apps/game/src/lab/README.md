@@ -125,8 +125,8 @@ screenshots and a JSON transcript. It uses the existing isolated browser driver 
 
 ## Film studio
 
-`/lab/studio` is a set for shooting the reels on the game's own renderer and finish (bloom, grade, vignette), with a
-lens: the biomes lab's hexless land, light and weather (`src/three/debug/lab-world.ts`), a realm and its guard, a
+`/lab/studio` is a set for shooting the reels on the game's own renderer, with a lens (depth of field, the one offscreen
+pass left): the biomes lab's hexless land, light and weather (`src/three/debug/lab-world.ts`), a realm and its guard, a
 Hyperstructure foundation and two armies facing each other, under a sky and haze only the studio draws
 (`src/three/debug/lab-sky.ts`). Every moment plays through the production code: the tower through
 `HyperstructureModel.setConstructionAt`, each fight from its battle's troop counts through the world map's combat bridge

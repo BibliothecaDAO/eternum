@@ -1,6 +1,5 @@
 import { configureRendererColorOutput } from "./renderer-color-output";
 import { MapFinish } from "./map-finish";
-import type { WebGPURenderer } from "three/webgpu";
 import { VERBOSE_LOGS_ENABLED, verboseLog } from "@/utils/dev-mode";
 
 import type { RendererSurfaceLike } from "./renderer-backend";
@@ -9,7 +8,6 @@ import { reportRendererValidationError } from "./renderer-failure-reporting";
 import type { GraphicsDevice } from "./graphics-preferences";
 import { compilesShadersSynchronously } from "./pipeline-compiler";
 import {
-  createRendererBackendCapabilities,
   canDraw3d,
   createRendererInitDiagnostics,
   GraphicsBlockedError,
@@ -17,6 +15,7 @@ import {
   type RendererAdapterInfo,
   type RendererActiveMode,
   type RendererBackend,
+  type RendererBackendCapabilities,
   type RendererDeviceLostEvent,
   type RendererFramePipeline,
   type RendererFallbackReason,
@@ -140,7 +139,7 @@ function sendInstanceMatricesAsAttributes(renderer: WebGPURendererSurface): void
 
 const defaultDependencies: WebGPURendererBackendDependencies = {
   createRenderer: createDefaultWebGPURenderer,
-  createFinish: (renderer) => new MapFinish(renderer as unknown as WebGPURenderer),
+  createFinish: (renderer) => new MapFinish(renderer),
   now: () => performance.now(),
   canDraw3d,
 };
@@ -154,15 +153,7 @@ const WEBGL2_BACKEND_STARTUP_TIMEOUT_MS = 15_000;
 let webGpuFrameRecoveryWarned = false;
 let webGpuRendererModulesPromise: Promise<WebGpuRendererModules> | null = null;
 
-const WEBGPU_RENDERER_BACKEND_CAPABILITIES = createRendererBackendCapabilities({
-  supportsBloom: true,
-  supportsChromaticAberration: false,
-  supportsColorGrade: true,
-  supportsEnvironmentIbl: false,
-  supportsToneMappingControl: true,
-  supportsVignette: true,
-  supportsWideLines: false,
-});
+const WEBGPU_RENDERER_BACKEND_CAPABILITIES: RendererBackendCapabilities = { supportsEnvironmentIbl: false };
 
 async function importWebGpuRendererModules(): Promise<WebGpuRendererModules> {
   // Let the real renderer request its adapter once; do not import the capability addon
@@ -233,14 +224,6 @@ function resolveWebGpuRendererDevice(renderer: WebGPURendererSurface): WebGPURen
 
   return rendererWithBackend.backend?.device;
 }
-
-const drawsPlain = (renderer: RendererSurfaceLike): SceneFinish => ({
-  compileObjectAsync: async (object, camera, targetScene) => {
-    await renderer.compileAsync?.(object, camera, targetScene);
-  },
-  render: (scene, camera) => renderer.render(scene, camera),
-  dispose: () => {},
-});
 
 function readMaxTextureSize(renderer: RendererSurfaceLike): number | undefined {
   const { backend } = renderer as RendererSurfaceLike & {
@@ -419,7 +402,7 @@ export function createWebGPURendererBackend(
     isMobileDevice: boolean;
     onDeviceLost?: (event: RendererDeviceLostEvent) => void;
     pixelRatio: number;
-    postProcessingOn: (device: GraphicsDevice) => boolean;
+    settleGraphics: (device: GraphicsDevice) => void;
     requestedMode: RendererBuildMode;
   },
   dependencies: Partial<WebGPURendererBackendDependencies> = defaultDependencies,
@@ -596,9 +579,8 @@ export function createWebGPURendererBackend(
           compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
           isPhone: options.isMobileDevice,
         };
-        finish = options.postProcessingOn(device)
-          ? resolvedDependencies.createFinish(lane.renderer)
-          : drawsPlain(lane.renderer);
+        options.settleGraphics(device);
+        finish = resolvedDependencies.createFinish(lane.renderer);
 
         return createRendererInitDiagnostics({
           activeMode: lane.activeMode,
