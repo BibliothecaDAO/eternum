@@ -10,31 +10,35 @@ const storageWith = (entries: Record<string, string>) => {
   };
 };
 
-const ASYNC_COMPILES = { compilesShadersSynchronously: false, isPhone: true };
-const SYNC_COMPILES = { compilesShadersSynchronously: true, isPhone: true };
-const SYNC_COMPILING_DESKTOP = { compilesShadersSynchronously: true, isPhone: false };
+const WEBGPU_PHONE = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true };
+const WEBGL_PHONE = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true };
+const WEBGL_DESKTOP = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: false };
+const WEBGL_PARALLEL_DESKTOP = { drawsWithWebGpu: false, compilesShadersSynchronously: false, isPhone: false };
 
-it("draws a first visit at High with shadows, and keeps a chosen quality and shadows across reloads", () => {
+it("draws a first visit at High with shadows where the renderer is WebGPU, and keeps a chosen quality and shadows across reloads", () => {
   const storage = storageWith({});
-  expect(readGraphicsPreferences(storage, ASYNC_COMPILES)).toEqual({ quality: "high", shadows: true });
+  expect(readGraphicsPreferences(storage, WEBGPU_PHONE)).toEqual({ quality: "high", shadows: true });
   writeGraphicsPreferences(storage, { quality: "low", shadows: false });
-  expect(readGraphicsPreferences(storage, ASYNC_COMPILES)).toEqual({ quality: "low", shadows: false });
+  expect(readGraphicsPreferences(storage, WEBGPU_PHONE)).toEqual({ quality: "low", shadows: false });
 });
 
-it("draws a first visit at High on a desktop that compiles shaders one at a time, as Firefox does on WebGL2", () => {
-  expect(readGraphicsPreferences(storageWith({}), SYNC_COMPILING_DESKTOP)).toEqual({ quality: "high", shadows: true });
+it.each([
+  ["a desktop on WebGL2 that compiles shaders one at a time, as Firefox does", WEBGL_DESKTOP],
+  ["a desktop on WebGL2 that compiles shaders in parallel", WEBGL_PARALLEL_DESKTOP],
+  ["a phone on WebGL2", WEBGL_PHONE],
+])("draws a first visit at Balanced on %s", (_, device) => {
+  expect(readGraphicsPreferences(storageWith({}), device)).toEqual({ quality: "balanced", shadows: true });
 });
 
-it("draws a first visit at Balanced on a phone that compiles shaders one at a time, and keeps a chosen quality there", () => {
+it("keeps a quality chosen on WebGL2 over its Balanced default", () => {
   const storage = storageWith({});
-  expect(readGraphicsPreferences(storage, SYNC_COMPILES)).toEqual({ quality: "balanced", shadows: true });
   writeGraphicsPreferences(storage, { quality: "high", shadows: true });
-  expect(readGraphicsPreferences(storage, SYNC_COMPILES)).toEqual({ quality: "high", shadows: true });
+  expect(readGraphicsPreferences(storage, WEBGL_PHONE)).toEqual({ quality: "high", shadows: true });
 });
 
 it("keeps a player's stored choice under its name", () => {
   expect(
-    readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"high","shadows":true}' }), SYNC_COMPILES),
+    readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"high","shadows":true}' }), WEBGL_PHONE),
   ).toEqual({
     quality: "high",
     shadows: true,
@@ -42,7 +46,7 @@ it("keeps a player's stored choice under its name", () => {
   expect(
     readGraphicsPreferences(
       storageWith({ "eternum-graphics": '{"quality":"balanced","shadows":false}' }),
-      ASYNC_COMPILES,
+      WEBGPU_PHONE,
     ),
   ).toEqual({
     quality: "balanced",
@@ -52,11 +56,11 @@ it("keeps a player's stored choice under its name", () => {
 
 it("falls back to the device's default on an unknown or unreadable stored value", () => {
   expect(
-    readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"ultra"}' }), ASYNC_COMPILES).quality,
+    readGraphicsPreferences(storageWith({ "eternum-graphics": '{"quality":"ultra"}' }), WEBGPU_PHONE).quality,
   ).toBe("high");
-  expect(readGraphicsPreferences(storageWith({ "eternum-graphics": "{" }), SYNC_COMPILES)).toEqual({
+  expect(readGraphicsPreferences(storageWith({ "eternum-graphics": "{" }), WEBGL_PHONE)).toEqual({
     quality: "balanced",
     shadows: true,
   });
-  expect(readGraphicsPreferences(null, ASYNC_COMPILES)).toEqual({ quality: "high", shadows: true });
+  expect(readGraphicsPreferences(null, WEBGPU_PHONE)).toEqual({ quality: "high", shadows: true });
 });

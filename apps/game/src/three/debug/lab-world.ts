@@ -20,6 +20,7 @@ import type { Lens } from "../map-finish";
 import { createPipelineCompiler, type PipelineCompilingRenderer } from "../pipeline-compiler";
 import type { RendererSurfaceLike } from "../renderer-backend";
 import { initializeRendererBackendRuntime } from "../renderer-backend-runtime";
+import { settleGraphics } from "../render-profile";
 import { configureRendererColorOutput } from "../renderer-color-output";
 import { ProceduralTerrain } from "../terrain/procedural-terrain";
 import type { TerrainPageRequest } from "../terrain/terrain-types";
@@ -158,7 +159,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
     envBuildMode: env.VITE_PUBLIC_RENDERER_BUILD_MODE,
     isMobileDevice: isCoarsePointer(),
     pixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
-    postProcessingOn: () => true,
+    settleGraphics,
     search: window.location.search,
   });
   const renderer = runtime.renderer as LoopRenderer;

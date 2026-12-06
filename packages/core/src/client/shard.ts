@@ -48,6 +48,13 @@ export class GameOnOlderNumbersError extends ShardReleaseMismatchError {
   }
 }
 
+export class GameOnNewerReleaseError extends ShardReleaseMismatchError {
+  constructor(shardUrl: string, releaseId: string) {
+    super(shardUrl, releaseId, "is newer than this client");
+    this.name = "GameOnNewerReleaseError";
+  }
+}
+
 const ENTRYPOINT_CONTRACT = "games";
 
 let opened: Shard | null = null;

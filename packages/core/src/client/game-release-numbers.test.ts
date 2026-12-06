@@ -3,7 +3,7 @@ import { nativeIdentifiers } from "../../../../contracts/l3/world-native/schema/
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import { releaseLine } from "../test-support/releases";
 import { assertReleaseReadable } from "./game-release";
-import { GameOnOlderNumbersError, ShardReleaseMismatchError } from "./shard";
+import { GameOnNewerReleaseError, GameOnOlderNumbersError } from "./shard";
 
 vi.mock("../../../../deploy/release/native-release", async (original) => {
   const { NATIVE_RELEASES: lines } = await original<typeof import("../../../../deploy/release/native-release")>();
@@ -46,8 +46,8 @@ it("refuses a game still pinned to a release whose numbers a tune has since chan
 });
 
 it("refuses a game pinned past the release this client was built for, so a cached client reloads", () => {
-  expect(readable(RELEASE + 1)).toThrow(`release ${RELEASE + 1} has no decoder`);
-  expect(readable(RELEASE + 1)).toThrow(ShardReleaseMismatchError);
+  expect(readable(RELEASE + 1)).toThrow(`release ${RELEASE + 1} is newer than this client`);
+  expect(readable(RELEASE + 1)).toThrow(GameOnNewerReleaseError);
 });
 
 it("walks a game's family line by its previous releases, past another family's release between them", () => {

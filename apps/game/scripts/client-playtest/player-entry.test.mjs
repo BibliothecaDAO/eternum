@@ -14,6 +14,7 @@ import {
   SIGN_IN_STATE,
   signInIfSignedOut,
 } from "./player-entry.mjs";
+import { readOf } from "./browser-session.mjs";
 import { STEP_SETS } from "./steps.mjs";
 
 /**
@@ -27,6 +28,8 @@ const page = (html) => {
   dom.window.__playtest = { step: (name) => JSON.stringify({ step: name, t: 7 }) };
   return dom;
 };
+
+const readsLikeTheBrowser = (dom) => (expression) => readOf(JSON.stringify(dom.window.eval(expression)));
 
 const FRONTIER_GAME = { chainId: "0x1ab9", gameId: 1 };
 const frontierCard = STEP_SETS.actions.game.card;
@@ -121,10 +124,7 @@ describe("the optional wallet invitation", () => {
       dom.window.document.querySelector(selector).closest("section").remove();
     });
     const browser = {
-      read: (expression) => {
-        const value = dom.window.eval(expression);
-        return typeof value === "string" ? JSON.parse(value) : value;
-      },
+      read: readsLikeTheBrowser(dom),
       run,
     };
     const entry = await findHomeCardEntry(browser, { sleep: vi.fn() }, 1_000, {
@@ -144,7 +144,7 @@ describe("the optional wallet invitation", () => {
       expect(action).toBe("click");
       dom.window.document.querySelector(selector).closest("section").remove();
     });
-    const browser = { read: (expression) => dom.window.eval(expression), run };
+    const browser = { read: readsLikeTheBrowser(dom), run };
     expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(true);
     expect(run).toHaveBeenCalledOnce();
     expect(dom.window.document.querySelector('[role="dialog"]')).toBeNull();
@@ -154,7 +154,7 @@ describe("the optional wallet invitation", () => {
     const dom = page(
       '<section role="dialog" aria-label="Your name"><button aria-label="Close">Close</button></section>',
     );
-    const browser = { read: (expression) => dom.window.eval(expression), run: vi.fn() };
+    const browser = { read: readsLikeTheBrowser(dom), run: vi.fn() };
     expect(await continueWithoutWallet(browser, { sleep: vi.fn() })).toBe(false);
     expect(browser.run).not.toHaveBeenCalled();
     expect(dom.window.document.querySelector('[role="dialog"]')).not.toBeNull();
@@ -170,7 +170,7 @@ describe("a turned day's summary over the map", () => {
       expect([action, dom.window.document.querySelector(selector).textContent]).toEqual(["click", "Go on"]);
       dom.window.document.querySelector("[data-day-end]").remove();
     });
-    const browser = { read: (expression) => dom.window.eval(expression), run, press: vi.fn(), click: vi.fn() };
+    const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn(), click: vi.fn() };
     expect(await answerStandingPrompts(browser, { sleep: vi.fn() })).toEqual({
       wallet: false,
       standing: false,
@@ -186,7 +186,7 @@ describe("a turned day's summary over the map", () => {
         '<div data-day-end="summary"><button data-kind="primary">Go on</button></div>';
     });
     const run = vi.fn(() => dom.window.document.querySelector("[data-day-end]").remove());
-    const browser = { read: (expression) => dom.window.eval(expression), run, press: vi.fn(), click: vi.fn() };
+    const browser = { read: readsLikeTheBrowser(dom), run, press: vi.fn(), click: vi.fn() };
     expect(await continuePastTheDaySummary(browser, { sleep: historyAnswers }, ENTRY_DAY_SUMMARY_WAIT_MS)).toBe(true);
     expect(historyAnswers).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledWith(["click", '[data-day-end] button[data-kind="primary"]']);
@@ -195,7 +195,7 @@ describe("a turned day's summary over the map", () => {
   it("is not waited for before a step, where the page shows none", async () => {
     const dom = page("<main></main>");
     const sleep = vi.fn();
-    const browser = { read: (expression) => dom.window.eval(expression), run: vi.fn(), press: vi.fn(), click: vi.fn() };
+    const browser = { read: readsLikeTheBrowser(dom), run: vi.fn(), press: vi.fn(), click: vi.fn() };
     expect(await continuePastTheDaySummary(browser, { sleep })).toBe(false);
     expect(sleep).not.toHaveBeenCalled();
     expect(browser.run).not.toHaveBeenCalled();
@@ -211,7 +211,7 @@ describe("a standing popup over a clear map", () => {
       expect(key).toBe("Escape");
       dom.window.document.querySelector(STANDING_POPUP)?.remove();
     });
-    return { dom, browser: { read: (expression) => dom.window.eval(expression), run: vi.fn(), press } };
+    return { dom, browser: { read: readsLikeTheBrowser(dom), run: vi.fn(), press } };
   };
 
   it.each(STANDING_PROMPTS)("%s is declined with Escape and reported by its name", async (prompt) => {

@@ -22,7 +22,7 @@ interface InitializeRendererBackendRuntimeInput {
   isMobileDevice: boolean;
   onDeviceLost?: (event: RendererDeviceLostEvent) => void;
   pixelRatio: number;
-  postProcessingOn: (device: GraphicsDevice) => boolean;
+  settleGraphics: (device: GraphicsDevice) => void;
   search: string;
 }
 
@@ -46,7 +46,7 @@ export async function initializeRendererBackendRuntime(input: InitializeRenderer
     isMobileDevice: input.isMobileDevice,
     onDeviceLost: input.onDeviceLost,
     pixelRatio: input.pixelRatio,
-    postProcessingOn: input.postProcessingOn,
+    settleGraphics: input.settleGraphics,
     requestedMode,
   });
   const diagnostics = await backend.initialize();
