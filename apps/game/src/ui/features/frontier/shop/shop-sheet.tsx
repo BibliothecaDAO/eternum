@@ -44,12 +44,7 @@ import {
   HudTabs,
 } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import {
-  FRAGMENTS_PAGE_WORDS,
-  QUEST_BONUS_HOLDERS,
-  SEAL_CODE_WORDS,
-  SHOP_WORDS,
-} from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
@@ -398,9 +393,7 @@ const SuppliesShelf = ({
           name={SHOP_WORDS.items[kind].name}
           details={
             <>
-              <span className="shop-offers__tile-detail">
-                {SHOP_WORDS.items[kind].detail}
-              </span>
+              <span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>
               {bag[kind] > 0 && (
                 <span className="shop-offers__tile-held" data-held-count={bag[kind]}>
                   {SHOP_WORDS.heldCount(bag[kind])}
