@@ -1,5 +1,6 @@
 import { disposeWorker } from "../../../packages/value-ledger/test-support/workerd";
 import { Miniflare } from "miniflare";
+import { afterAll } from "vitest";
 
 /**
  * A D1 database in workerd for Worker tests, reached by one request per statement or batch. Miniflare's binding proxy
@@ -7,21 +8,82 @@ import { Miniflare } from "miniflare";
  * first read of each statement's methods, about five per statement: the referral tests' 226 statements took 2.4 s
  * locally and over 5 s on CI.
  */
-export function createTestD1() {
-  const worker = new Miniflare({ modules: true, script: RUNNER, d1Databases: ["DB"] });
-  const send = async (request: D1Request) => {
-    const response = await worker.dispatchFetch("http://d1.test/", { method: "POST", body: JSON.stringify(request) });
-    const reply = (await response.json()) as { value: unknown } | { error: string };
-    if ("error" in reply) throw new Error(reply.error);
-    return reply.value;
-  };
-  const db = {
-    prepare: (sql: string) => preparedStatement(send, { sql, params: [] }),
-    batch: (statements: D1PreparedStatement[]) => send({ op: "batch", queries: statements.map(queryOf) }),
-    exec: (sql: string) => send({ op: "exec", sql }),
+export function createTestD1(): D1Database {
+  const { send, database } = handOutDatabase();
+  const ask = (request: D1Request) => send(database, request);
+  return {
+    prepare: (sql: string) => preparedStatement(ask, { sql, params: [] }),
+    batch: (statements: D1PreparedStatement[]) => ask({ op: "batch", queries: statements.map(queryOf) }),
+    exec: (sql: string) => ask({ op: "exec", sql }),
   } as unknown as D1Database;
-  return { db, close: () => disposeWorker(worker) };
 }
+
+const DATABASES_PER_WORKER = 16;
+const runners: Runner[] = [];
+let current: Runner | undefined;
+
+afterAll(async () => {
+  current = undefined;
+  for (const { close } of runners.splice(0)) await close();
+});
+
+const handOutDatabase = () => {
+  if (!current || current.handedOut === DATABASES_PER_WORKER) runners.push((current = startRunner()));
+  return { send: current.send, database: `DB${current.handedOut++}` };
+};
+
+type Waiting = Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>;
+
+interface Runner {
+  handedOut: number;
+  send: (database: string, request: D1Request) => Promise<unknown>;
+  close: () => Promise<void>;
+}
+
+const startRunner = (): Runner => {
+  const worker = new Miniflare({ modules: true, script: RUNNER, d1Databases: databaseBindings() });
+  const socket = worker.ready.then(openSocket);
+  const waiting: Waiting = new Map();
+  let nextId = 0;
+  void socket.then((open) => {
+    open.addEventListener("message", (event) => settleReply(waiting, String(event.data)));
+    open.addEventListener("close", () => {
+      for (const { reject } of waiting.values()) reject(new Error("the test D1 worker closed"));
+      waiting.clear();
+    });
+  });
+  const send = async (database: string, request: D1Request) => {
+    const open = await socket;
+    const id = nextId++;
+    return new Promise((resolve, reject) => {
+      waiting.set(id, { resolve, reject });
+      open.send(JSON.stringify({ id, database, ...request }));
+    });
+  };
+  const close = async () => {
+    (await socket.catch(() => null))?.close();
+    await disposeWorker(worker);
+  };
+  return { handedOut: 0, send, close };
+};
+
+const databaseBindings = () =>
+  Object.fromEntries(Array.from({ length: DATABASES_PER_WORKER }, (_, index) => [`DB${index}`, `test-${index}`]));
+
+const openSocket = (url: URL) =>
+  new Promise<WebSocket>((resolve, reject) => {
+    const socket = new WebSocket(url.href.replace(/^http/, "ws"));
+    socket.addEventListener("open", () => resolve(socket), { once: true });
+    socket.addEventListener("error", () => reject(new Error("the test D1 worker refused its socket")), { once: true });
+  });
+
+const settleReply = (waiting: Waiting, data: string) => {
+  const reply = JSON.parse(data) as { id: number } & ({ value: unknown } | { error: string });
+  const asked = waiting.get(reply.id);
+  waiting.delete(reply.id);
+  if ("error" in reply) asked?.reject(new Error(reply.error));
+  else asked?.resolve(reply.value);
+};
 
 export async function seedSettledFragments(db: D1Database, owner: string, fragments: number, moment: number) {
   const intentId = `pi_seed_${owner}_${fragments}_${moment}`;
@@ -91,20 +153,30 @@ const bindable = (value: unknown): Param => {
 
 /** The Worker holding the binding: runs each request's statements and answers their result or D1's error. */
 const RUNNER = `
+async function answer({ database, op, queries = [], sql, column }, env) {
+  try {
+    const db = env[database];
+    const bound = queries.map((query) => db.prepare(query.sql).bind(...query.params));
+    const value =
+      op === "batch" ? await db.batch(bound)
+      : op === "exec" ? await db.exec(sql)
+      : op === "first" ? await (column === undefined ? bound[0].first() : bound[0].first(column))
+      : await bound[0][op]();
+    return { value };
+  } catch (error) {
+    return { error: error.message };
+  }
+}
+
 export default {
   async fetch(request, env) {
-    const { op, queries = [], sql, column } = await request.json();
-    try {
-      const bound = queries.map((query) => env.DB.prepare(query.sql).bind(...query.params));
-      const value =
-        op === "batch" ? await env.DB.batch(bound)
-        : op === "exec" ? await env.DB.exec(sql)
-        : op === "first" ? await (column === undefined ? bound[0].first() : bound[0].first(column))
-        : await bound[0][op]();
-      return Response.json({ value });
-    } catch (error) {
-      return Response.json({ error: error.message });
-    }
+    const [client, server] = Object.values(new WebSocketPair());
+    server.accept();
+    server.addEventListener("message", async (event) => {
+      const { id, ...asked } = JSON.parse(event.data);
+      server.send(JSON.stringify({ id, ...(await answer(asked, env)) }));
+    });
+    return new Response(null, { status: 101, webSocket: client });
   },
 };
 `;

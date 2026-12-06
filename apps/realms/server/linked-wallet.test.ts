@@ -1,18 +1,11 @@
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { linkedWalletsOfAccounts } from "./linked-wallet";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const migrated = async () => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   return db;
 };

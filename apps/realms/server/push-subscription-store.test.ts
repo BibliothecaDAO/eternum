@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 
 import { holdingInserts, storeOver } from "./push-store-test-support";
 import { createTestD1 } from "./test-d1";
@@ -28,15 +28,8 @@ const SECOND = registrationOf(
   "3d4c5b6a-7f8e-4d9c-8b0a-1f2e3d4c5b6a",
 );
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const migrated = async () => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   for (const realmsId of [OWNER, NEXT_OWNER])
     await db
