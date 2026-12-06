@@ -162,7 +162,7 @@ export const nativeFragmentConstants = {
   "REFILL_PACK_QTY": 10,
   "REROLL_PACK_QTY": 10,
   "FILL_RELICS_PACK_QTY": 10,
-  "STAMINA_REFILL_PERCENTS": [
+  "STAMINA_REFILL_PERCENT": [
     100,
     50,
     25

@@ -26,10 +26,10 @@ pub const EXPEDITION_PACK_FILL_RELICS: u8 = 1;
 pub const REFILL_PACK_QTY: u8 = 10;
 pub const REROLL_PACK_QTY: u8 = 10;
 pub const FILL_RELICS_PACK_QTY: u8 = 10;
-pub const STAMINA_REFILL_PERCENTS: [u8; 3] = [100, 50, 25];
+pub const STAMINA_REFILL_PERCENT: [u8; 3] = [100, 50, 25];
 
 pub fn stamina_refill_percent(used: u8) -> u8 {
-    let percents = STAMINA_REFILL_PERCENTS.span();
+    let percents = STAMINA_REFILL_PERCENT.span();
     if used.into() < percents.len() {
         *percents.at(used.into())
     } else {

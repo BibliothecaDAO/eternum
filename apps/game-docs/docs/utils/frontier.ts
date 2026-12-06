@@ -123,7 +123,7 @@ const listOr = (items: readonly string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
 const personalLayers = LAYER_NAMES.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
-const refillShares = fragments.STAMINA_REFILL_PERCENTS.map((percent) => `${n(percent)}%`).join(", then ");
+const refillShares = fragments.STAMINA_REFILL_PERCENT.map((percent) => `${n(percent)}%`).join(", then ");
 const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
   LAYER_NAMES.map((name, index) => (index === LAYER_NAMES.length - 1 ? `the ${name}` : name)),
