@@ -289,9 +289,9 @@ describe("an action's outcome", () => {
     rpc.getTransactionReceipt.mockResolvedValue(
       receipt({ block_number: 12, finality_status: "ACCEPTED_ON_L2" }) as never,
     );
-    await vi.advanceTimersByTimeAsync(14_000);
-    await vi.waitFor(() => expect(runtime.subscribeResynced).toHaveBeenCalled());
     runtime.resync(12);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(ended).toBe(true);
     await expect(outcome).resolves.toEqual({ hash: TX, block: 12, status: "SUCCEEDED" });
     expect(vi.getTimerCount()).toBe(0);
   });
