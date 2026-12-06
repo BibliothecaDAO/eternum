@@ -34,7 +34,7 @@ const finished = (overrides: Record<string, Record<string, unknown>[]> = {}) => 
     RaceMember: [
       { entity_id: "5", glory: String(100n * GLORY), contribution: "0" },
       { entity_id: "9", glory: String(300n * GLORY), contribution: "0" },
-      { entity_id: "11", glory: String(99n * GLORY), contribution: "0" },
+      { entity_id: "11", glory: String(GLORY - 1n), contribution: "0" },
     ],
     Structure: [
       { entity_id: "5", owner: "0x0456" },

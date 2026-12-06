@@ -46,18 +46,22 @@ describe("raceRewards", () => {
     );
   });
 
-  it("gives nothing below 100 Glory and counts only eligible Glory in the shares", () => {
+  it("shares from 1 Glory, gives nothing below it and counts only sharing Glory in the shares", () => {
     const result = raceRewards(
       facts({
         heights: heights(100, 0, 0, 0),
         members: [
-          { home: 1n, aspect: 1, glory: 100n * GLORY },
-          { home: 2n, aspect: 1, glory: 100n * GLORY - 1n },
-          { home: 3n, aspect: 1, glory: 0n },
+          { home: 1n, aspect: 1, glory: GLORY },
+          { home: 2n, aspect: 1, glory: 3n * GLORY },
+          { home: 3n, aspect: 1, glory: GLORY - 1n },
+          { home: 4n, aspect: 1, glory: 0n },
         ],
       }),
     );
-    expect(result.rewards).toEqual([{ home: 1n, aspect: 1, amount: 1000n * LORDS }]);
+    expect(result.rewards).toEqual([
+      { home: 1n, aspect: 1, amount: 250n * LORDS },
+      { home: 2n, aspect: 1, amount: 750n * LORDS },
+    ]);
   });
 
   it("floors each share to the wei and leaves the remainder unassigned", () => {
