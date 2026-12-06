@@ -17,6 +17,7 @@ const fps = Number(arg("--fps", "30"));
 const out = resolve(arg("--out", `.context/studio-${Date.now()}`));
 const frameArg = arg("--frame", "all");
 const takeArg = arg("--take", "all");
+const realmArg = arg("--realm", null);
 const RECORD_TIMEOUT_MS = 5 * 60 * 1000;
 const POLL_MS = 2000;
 const LEAST_AVAILABLE_KB = 8 * 1024 * 1024;
@@ -135,7 +136,10 @@ async function recordTake(browser, profile, receiver, urlBase, take, frame, { wi
   checkMemory(profile);
   const name = `${take}-${frame}`;
   browser.run(["set", "viewport", String(width), String(height)]);
-  browser.run(["open", `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame })}`]);
+  browser.run([
+    "open",
+    `${urlBase}/lab/studio?${new URLSearchParams({ clean: "1", capture: "1", hold: "1", frame, ...(realmArg && { realm: realmArg }) })}`,
+  ]);
   browser.run([
     "wait",
     "--fn",
