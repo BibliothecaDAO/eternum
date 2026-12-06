@@ -1,25 +1,19 @@
-import { seasonThanksCreditId } from "@realms-world/identity";
+import { seasonThanksCredits, type SeasonThanksCreditOf } from "@realms-world/identity";
 import { hash } from "starknet";
 
-import { wire, wireKey, type LabFact } from "./facts";
+import { LAB_GAME, wire, wireKey, type LabFact } from "./facts";
 
-const THANKS_FRAGMENTS = 100n;
-const THANKS_PACK = "Expedition";
-
-const creditRow = (
-  model: "FragmentCredit" | "PackCredit",
-  row: { game_id: number; id: bigint; account: bigint } & Record<string, unknown>,
-): LabFact => ({
-  model,
-  key: wireKey(model, `${row.game_id}:${row.id}`),
-  value: wire(row),
-});
-
-export const seasonThanksCredits = (player: string, realmsId: string): LabFact[] => {
-  const id = (credit: "fragments" | "pack") => BigInt(hash.starknetKeccak(seasonThanksCreditId(credit, realmsId)));
-  const account = BigInt(player);
-  return [
-    creditRow("FragmentCredit", { game_id: 1, id: id("fragments"), account, amount: THANKS_FRAGMENTS }),
-    creditRow("PackCredit", { game_id: 1, id: id("pack"), account, pack_id: THANKS_PACK }),
-  ];
+const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
+  const id = BigInt(hash.starknetKeccak(body.id));
+  const model = kind === "fragments" ? "FragmentCredit" : "PackCredit";
+  const row =
+    "amount" in body
+      ? { game_id: body.gameId, id, account, amount: BigInt(body.amount) }
+      : { game_id: body.gameId, id, account, pack_id: body.packId };
+  return { model, key: wireKey(model, `${body.gameId}:${id}`), value: wire(row) };
 };
+
+export const seasonThanksRows = (player: string, realmsId: string): LabFact[] =>
+  seasonThanksCredits({ chainId: LAB_GAME.chainId, gameId: LAB_GAME.gameId, realmsId }).map((credit) =>
+    chainRowOf(credit, BigInt(player)),
+  );

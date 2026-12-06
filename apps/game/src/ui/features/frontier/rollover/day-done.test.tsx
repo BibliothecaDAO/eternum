@@ -17,7 +17,8 @@ import { WHATS_NEW_PATH } from "@/shell/news/news-route";
 import { markNewestNoteRead } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
 import { patchNotes } from "@/shell/generated/patch-notes";
-import { seasonThanksCredits } from "@/testing/frontier/season-thanks-scenario";
+import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
+import { SEASON_THANKS } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { WhatsNewPopupCard } from "../whats-new-popup";
 import {
@@ -540,9 +541,9 @@ describe("the newest patch note, shown once on this device", () => {
     expect(card()).toBeNull();
   });
 
-  it("opens on the season's thanks for an account it credited, even once the note was read, and only once", async () => {
+  it("opens on the season's thanks for an account the thanks route credited, even once the note was read, and only once", async () => {
     facts.credits = new NativeFactStore();
-    facts.credits.applyFacts(seasonThanksCredits(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
+    facts.credits.applyFacts(seasonThanksRows(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
     day2Seen();
     markNewestNoteRead();
     await enter();
@@ -551,7 +552,7 @@ describe("the newest patch note, shown once on this device", () => {
       thanked?.querySelector("[data-season-thanks] > b")?.textContent,
       thanked?.querySelectorAll("li").length,
     ]).toEqual([
-      NEWS_WORDS.thanks(100, SHOP_WORDS.packs.Expedition),
+      NEWS_WORDS.thanks(SEASON_THANKS.fragments, SHOP_WORDS.packs[SEASON_THANKS.packId]),
       Math.min(3, newest.modes.all.length + newest.modes.frontier.length),
     ]);
     await act(async () => [...thanked!.querySelectorAll("button")].find((b) => b.textContent === NOT_NOW)!.click());
@@ -575,7 +576,7 @@ describe("the newest patch note, shown once on this device", () => {
 
   it("shows no thanks to an account it did not credit, whoever else it credited", async () => {
     facts.credits = new NativeFactStore();
-    facts.credits.applyFacts(seasonThanksCredits("0x7b", SIGNED_IN.session.user.realmsId) as never);
+    facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
     day2Seen();
     await enter();
     expect([card() !== null, card()?.querySelector("[data-season-thanks]") ?? null]).toEqual([true, null]);

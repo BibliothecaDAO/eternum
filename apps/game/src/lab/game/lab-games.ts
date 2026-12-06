@@ -44,7 +44,7 @@ import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario } from "@/testing/frontier/facts";
-import { seasonThanksCredits } from "@/testing/frontier/season-thanks-scenario";
+import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { mergeScenario } from "./merge-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
@@ -66,7 +66,7 @@ import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scen
 const SEASON_PLAYERS = 512;
 
 const thankedPlayer = (scenario: LabScenario): LabScenario => {
-  scenario.store.applyFacts(seasonThanksCredits(scenario.player, LAB_SESSION.user.realmsId) as never);
+  scenario.store.applyFacts(seasonThanksRows(scenario.player, LAB_SESSION.user.realmsId) as never);
   return { ...scenario, noteUnread: true, players: SEASON_PLAYERS };
 };
 

@@ -6,7 +6,7 @@ import { useDirectory } from "@/shell/herald";
 import { seasonTitle } from "@/shell/season";
 import { configManager } from "@bibliothecadao/eternum";
 import type { NativeFactStore, ShopPackId } from "@bibliothecadao/eternum/game-client";
-import { seasonThanksCreditId, type SeasonThanksCredit } from "@realms-world/identity";
+import { SEASON_THANKS, seasonThanksCreditId, type SeasonThanksCredit } from "@realms-world/identity";
 import { hash } from "starknet";
 
 const CREDIT_MODELS = ["FragmentCredit", "PackCredit"] as const;
@@ -21,16 +21,15 @@ export type SeasonThanks = {
 const creditKey = (credit: SeasonThanksCredit, realmsId: string): bigint =>
   BigInt(hash.starknetKeccak(seasonThanksCreditId(credit, realmsId)));
 
-const readSeasonThanksCredits = (
-  store: Pick<NativeFactStore, "get">,
-  gameId: number,
-  account: bigint,
-  realmsId: string,
-): { fragments: number; packId: ShopPackId } | null => {
+const isThanked = (store: Pick<NativeFactStore, "get">, gameId: number, account: bigint, realmsId: string): boolean => {
   const fragments = store.get("FragmentCredit", { game_id: gameId, id: creditKey("fragments", realmsId) });
   const pack = store.get("PackCredit", { game_id: gameId, id: creditKey("pack", realmsId) });
-  if (!fragments || !pack || BigInt(fragments.account) !== account || BigInt(pack.account) !== account) return null;
-  return { fragments: Number(fragments.amount), packId: pack.pack_id };
+  return (
+    fragments !== undefined &&
+    pack !== undefined &&
+    BigInt(fragments.account) === account &&
+    BigInt(pack.account) === account
+  );
 };
 
 const useThisSeason = () => {
@@ -47,13 +46,13 @@ export const useSeasonThanks = (player: string | null): SeasonThanks | null => {
   const season = useThisSeason();
   useNativeRevision(CREDIT_MODELS);
   if (identity.status !== "signed-in" || player === null) return null;
-  const credits = readSeasonThanksCredits(
-    setup.store,
-    configManager.getActiveGameId(),
-    BigInt(player),
-    identity.session.user.realmsId,
-  );
-  return credits && { ...credits, season: season ? { name: seasonTitle(season), players: season.player_count } : null };
+  if (!isThanked(setup.store, configManager.getActiveGameId(), BigInt(player), identity.session.user.realmsId))
+    return null;
+  return {
+    fragments: SEASON_THANKS.fragments,
+    packId: SEASON_THANKS.packId,
+    season: season ? { name: seasonTitle(season), players: season.player_count } : null,
+  };
 };
 
 export const hasSeenSeasonThanks = (): boolean => {
