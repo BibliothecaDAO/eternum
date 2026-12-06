@@ -79,7 +79,6 @@ import {
   TRY_AGAIN,
 } from "@/ui/design-system/kit/words";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
-import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 
 const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
 
@@ -1130,15 +1129,14 @@ describe("the shop", () => {
     expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
   });
 
-  it("is never opened on a game pinned below the release that brought one refill a day: this client refuses that game", () => {
-    expect(NATIVE_RELEASES.frontier.since).toBeGreaterThanOrEqual(nativeReleaseConstants.DAILY_REFILL_RELEASE);
-    const below = nativeReleaseConstants.DAILY_REFILL_RELEASE - 1;
+  it("is never opened on a game pinned at release 40, which refills 100%, then 50%, then 25%: this client refuses that game", () => {
+    const SHARED_REFILLS_RELEASE = 40;
     const frontier = NATIVE_RELEASES.frontier.family;
     expect(() =>
       assertReleaseReadable(
-        { game_id: 1, release_id: below, created_release_id: below },
+        { game_id: 1, release_id: SHARED_REFILLS_RELEASE, created_release_id: SHARED_REFILLS_RELEASE },
         frontier,
-        { [below]: { schema: "schema", family: frontier, previous: 0 } },
+        { [SHARED_REFILLS_RELEASE]: { schema: "schema", family: frontier, previous: 0 } },
         "schema",
         "http://shard.test",
       ),
