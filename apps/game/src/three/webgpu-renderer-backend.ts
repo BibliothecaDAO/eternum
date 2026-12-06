@@ -592,6 +592,7 @@ export function createWebGPURendererBackend(
         maxTextureSize = readMaxTextureSize(lane.renderer);
         sizeRenderer(window.innerWidth, window.innerHeight);
         const device = {
+          drawsWithWebGpu: lane.activeMode === "webgpu",
           compilesShadersSynchronously: compilesShadersSynchronously(lane.renderer),
           isPhone: options.isMobileDevice,
         };
