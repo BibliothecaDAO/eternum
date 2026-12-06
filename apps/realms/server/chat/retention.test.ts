@@ -12,8 +12,8 @@ import {
   newStorage,
   OPERATOR_TOKEN,
   ORIGIN,
-  pause,
   startWorker,
+  testClock,
   vapidKeys,
   waitUntil,
 } from "../workerd-harness";
@@ -34,12 +34,16 @@ const GLOBAL = "world:global";
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** How long after its storage is changed the second message turns thirty days: time to restart and read before it. */
 const EXPIRES_IN_MS = 20_000;
-/** How long an alarm may take to run once due, on a loaded machine. */
-const ALARM_MS = 30_000;
 
 /** The Worker over `storage`, kept from an earlier start when it has one. */
-const startOver = async (storage: string) =>
-  startWorker({ bundle, storage, vapid: await vapidKeys(), outbound: () => new Response(null, { status: 599 }) });
+const startOver = async (storage: string, clockOffset = 0) =>
+  startWorker({
+    bundle,
+    storage,
+    clockOffset,
+    vapid: await vapidKeys(),
+    outbound: () => new Response(null, { status: 599 }),
+  });
 
 /** A Durable Object's own SQLite storage, as workerd keeps it under the test's storage directory. */
 const objectStorage = (storage: string, className: string, id: string) => {
@@ -110,7 +114,8 @@ it("deletes a room's messages at thirty days without another message: on its nex
   const now = Date.now();
   ageMessages(file, [now - 31 * DAY_MS, now - CHAT_RETENTION_MS + EXPIRES_IN_MS, now - 7 * DAY_MS]);
 
-  worker = await startOver(storage);
+  const clock = testClock([{ binding: "CHAT_ROOM", name: GLOBAL }]);
+  worker = await clock.start((clockOffset) => startOver(storage, clockOffset));
   try {
     const history = (await (
       await worker.mf.dispatchFetch(`${ORIGIN}/api/chat/world?zoneId=${encodeURIComponent(GLOBAL)}`, {
@@ -121,8 +126,7 @@ it("deletes a room's messages at thirty days without another message: on its nex
     expect(storedContents(file)).toEqual(["thirty days soon", "this week"]);
 
     // Nobody reads or writes the room again: its alarm deletes the next message when it turns thirty days.
-    await pause(now + EXPIRES_IN_MS - Date.now());
-    await waitUntil(() => storedContents(file).length === 1, ALARM_MS);
+    await clock.advance(now + EXPIRES_IN_MS - clock.now());
     expect(storedContents(file)).toEqual(["this week"]);
   } finally {
     await worker.dispose();
@@ -165,7 +169,8 @@ it("deletes an inbox's old messages inside a thread that goes on, recounts its u
     now - CHAT_RETENTION_MS + EXPIRES_IN_MS,
   ]);
 
-  worker = await startOver(storage);
+  const clock = testClock([reader, writer].map(({ realmsId }) => ({ binding: "CHAT_INBOX" as const, name: realmsId })));
+  worker = await clock.start((clockOffset) => startOver(storage, clockOffset));
   try {
     const namespace = await worker.mf.getDurableObjectNamespace("CHAT_INBOX");
     const readerInbox = namespace.get(namespace.idFromName(reader.realmsId)) as unknown as Pick<
@@ -190,8 +195,7 @@ it("deletes an inbox's old messages inside a thread that goes on, recounts its u
     expect((await writerInbox.threadMessages(thread, undefined, 10))?.messages).toHaveLength(2);
 
     // Nobody opens either inbox again: their alarms delete what turns thirty days, and the writer's thread with it.
-    await pause(now + EXPIRES_IN_MS - Date.now());
-    await waitUntil(() => storedContents(readerFile).length === 1 && storedContents(writerFile).length === 0, ALARM_MS);
+    await clock.advance(now + EXPIRES_IN_MS - clock.now());
     expect(storedContents(readerFile)).toEqual(["this week"]);
     expect(storedContents(writerFile)).toEqual([]);
     expect(withStorage(writerFile, (db) => db.prepare("SELECT COUNT(*) AS n FROM threads").get())).toEqual({ n: 0 });
@@ -270,7 +274,11 @@ it("gives chat written before retention existed its thirty days at the deploy's 
     expect(alarmOf(file)).toBeNull();
   }
 
-  worker = await startOver(storage);
+  const clock = testClock([
+    { binding: "CHAT_ROOM", name: GLOBAL },
+    ...[writer, reader].map(({ realmsId }) => ({ binding: "CHAT_INBOX" as const, name: realmsId })),
+  ]);
+  worker = await clock.start((clockOffset) => startOver(storage, clockOffset));
   try {
     expect((await keepRetention(worker, "ChatRoom", [roomId], "not-the-operator")).status).toBe(401);
     expect((await keepRetention(worker, "ChatRoom", ["not-an-object"])).status).toBe(400);
@@ -280,14 +288,13 @@ it("gives chat written before retention existed its thirty days at the deploy's 
     expect(await (await keepRetention(worker, "ChatRoom", [roomId])).json()).toEqual({ kept: 1 });
     expect(await (await keepRetention(worker, "ChatInbox", inboxIds)).json()).toEqual({ kept: 2 });
     expect(files.map(storedContents)).toEqual(files.map(() => ["thirty days soon", "this week"]));
-    expect(files.map(alarmOf)).toEqual(files.map(() => now + EXPIRES_IN_MS));
+    expect(await clock.alarms()).toEqual(files.map(() => now + EXPIRES_IN_MS));
     // A second deploy changes nothing.
     expect((await keepRetention(worker, "ChatInbox", inboxIds)).status).toBe(200);
     expect(files.map(storedContents)).toEqual(files.map(() => ["thirty days soon", "this week"]));
 
     // Their alarms then delete each message as it turns thirty days.
-    await pause(now + EXPIRES_IN_MS - Date.now());
-    await waitUntil(() => files.every((file) => storedContents(file).length === 1), ALARM_MS);
+    await clock.advance(now + EXPIRES_IN_MS - clock.now());
     expect(files.map(storedContents)).toEqual(files.map(() => ["this week"]));
   } finally {
     await worker.dispose();

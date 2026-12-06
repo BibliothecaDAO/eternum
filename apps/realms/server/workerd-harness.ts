@@ -77,21 +77,22 @@ export const startWorker = async (options: {
   apns?: ApnsCredentials;
   outbound: (request: Request) => Response | Promise<Response>;
   launchDirectory?: (request: Request) => Response | Promise<Response>;
+  clockOffset?: number;
 }) => {
   const mf = new Miniflare({
     name: WORKER_NAME,
     modulesRoot: options.bundle,
-    modules: [{ type: "ESModule", path: join(options.bundle, "worker.js") }],
+    modules: [
+      { type: "ESModule", path: join(options.bundle, "test-clock.js"), contents: TEST_CLOCK },
+      { type: "ESModule", path: join(options.bundle, "worker.js") },
+    ],
     compatibilityDate: "2026-07-30",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "identity" },
     d1Persist: join(options.storage, "d1"),
-    durableObjects: {
-      SHARD_NOTIFIER: { className: "ShardNotifier", useSQLite: true },
-      RATING_READER: { className: "RatingReader", useSQLite: true },
-      CHAT_ROOM: { className: "ChatRoom", useSQLite: true },
-      CHAT_INBOX: { className: "ChatInbox", useSQLite: true },
-    },
+    durableObjects: Object.fromEntries(
+      Object.entries(DURABLE_OBJECTS).map(([binding, className]) => [binding, { className, useSQLite: true }]),
+    ),
     durableObjectsPersist: join(options.storage, "do"),
     r2Buckets: { SHARE_CARDS: "share-cards" },
     r2Persist: join(options.storage, "r2"),
@@ -102,6 +103,7 @@ export const startWorker = async (options: {
     },
     bindings: {
       ENVIRONMENT: options.environment ?? "staging",
+      TEST_CLOCK_OFFSET: String(options.clockOffset ?? 0),
       BASE_URL: ORIGIN,
       VERSION: { id: "workerd-test", tag: "", timestamp: "" },
       BETTER_AUTH_SECRET: "workerd-test-secret-workerd-test-secret",
@@ -164,8 +166,208 @@ export const startWorker = async (options: {
       workers.delete(mf);
     },
     runCron: async () => (await mf.getWorker()).scheduled({ cron: "* * * * *" }),
+    moveClock: async (from: number, to: number, objects: ClockedObject[], release: boolean) => {
+      const response = await mf.dispatchFetch(`${ORIGIN}${TEST_CLOCK_PATH}`, {
+        method: "POST",
+        body: JSON.stringify({ from, to, objects, release }),
+      });
+      const answer = await response.text();
+      if (!response.ok) throw new Error(`the test clock did not move: ${answer}`);
+      return JSON.parse(answer) as ObjectClock[];
+    },
   };
 };
+
+const DURABLE_OBJECTS = {
+  SHARD_NOTIFIER: "ShardNotifier",
+  RATING_READER: "RatingReader",
+  CHAT_ROOM: "ChatRoom",
+  CHAT_INBOX: "ChatInbox",
+};
+
+type TestWorker = Awaited<ReturnType<typeof startWorker>>;
+
+interface ClockedObject {
+  binding: keyof typeof DURABLE_OBJECTS;
+  name: string;
+}
+
+interface ObjectClock {
+  due: number | null;
+  alarmsRun: number;
+  running: boolean;
+  now: number;
+}
+
+const ALARM_RUN_MS = 10_000;
+const SETTLE_MS = 25;
+const LAST_CHANCE_MS = 2_000;
+const CLOCK_SLACK_MS = 50;
+
+export const testClock = (objects: ClockedObject[]) => {
+  let offset = 0;
+  let worker: TestWorker | undefined;
+  const now = () => Date.now() + offset;
+  const moveObjects = async (to: number, release = false) => {
+    const asked = Date.now() + to;
+    const clocks = worker ? await worker.moveClock(offset, to, objects, release) : [];
+    offset = to;
+    if (clocks.some((clock) => clock.now < asked - CLOCK_SLACK_MS || clock.now > now() + CLOCK_SLACK_MS))
+      throw new Error("a Durable Object reads another clock than the test");
+    return clocks;
+  };
+  const move = async (to: number, release = false) => everyObject(await moveObjects(to, release), now());
+  const alarms = async () => (await moveObjects(offset)).map(({ due }) => due);
+  const settled = async () => {
+    const deadline = Date.now() + ALARM_RUN_MS;
+    for (;;) {
+      await pause(SETTLE_MS);
+      const clock = await move(offset);
+      if (!clock.running) return clock;
+      if (Date.now() > deadline) throw new Error("a Durable Object's alarm did not finish");
+    }
+  };
+  const jumpTo = (time: number, release = false) => move(offset + Math.max(0, time - now()), release);
+  const runDueAlarm = async ({ due, alarmsRun }: ObjectClock) => {
+    await jumpTo(due!, true);
+    const deadline = Date.now() + ALARM_RUN_MS;
+    while ((await settled()).alarmsRun === alarmsRun)
+      if (Date.now() > deadline) throw new Error("a Durable Object's due alarm did not run");
+  };
+  const advance = async (ms: number) => {
+    const until = now() + ms;
+    for (let clock = await settled(); clock.due !== null && clock.due <= until; clock = await settled())
+      await runDueAlarm(clock);
+    await jumpTo(until);
+  };
+  const waitFor = async (condition: () => boolean, budgetMs: number) => {
+    const deadline = now() + budgetMs;
+    let lastChance = Infinity;
+    while (!condition()) {
+      const clock = await settled();
+      if (condition()) return;
+      if (now() < deadline && clock.due !== null && clock.due <= deadline) await runDueAlarm(clock);
+      else if (now() < deadline) await jumpTo(deadline);
+      else if (lastChance === Infinity) lastChance = Date.now() + LAST_CHANCE_MS;
+      else if (Date.now() > lastChance)
+        throw new Error(`${condition} was still false after ${budgetMs} ms on the test clock`);
+    }
+  };
+  const start = async (startAt: (clockOffset: number) => Promise<TestWorker>) => {
+    const started = await startAt(offset);
+    worker = started;
+    await settled();
+    const dispose = async () => {
+      worker = undefined;
+      await started.dispose();
+    };
+    return { ...started, dispose };
+  };
+  return { now, advance, waitFor, start, alarms };
+};
+
+const everyObject = (clocks: ObjectClock[], now: number): ObjectClock => {
+  const dues = clocks.flatMap(({ due }) => (due === null ? [] : [due]));
+  return {
+    due: dues.length ? Math.min(...dues) : null,
+    alarmsRun: clocks.reduce((sum, { alarmsRun }) => sum + alarmsRun, 0),
+    running: clocks.some(({ running }) => running),
+    now,
+  };
+};
+
+const TEST_CLOCK_PATH = "/test-clock";
+
+const TEST_CLOCK = `
+import * as bundled from "./worker.js";
+export * from "./worker.js";
+
+const realNow = Date.now.bind(Date);
+const HOLD_MS = 3_600_000;
+let offset;
+const startClock = (env) => {
+  offset ??= Number(env.TEST_CLOCK_OFFSET);
+};
+Date.now = () => realNow() + (offset ?? 0);
+
+const isHeld = (real) => real > realNow() + HOLD_MS / 2;
+const testTimeOf = (real, at) => (isHeld(real) ? real - HOLD_MS : real) + at;
+const realAlarmFor = (time) => (time <= Date.now() ? realNow() : time - offset + HOLD_MS);
+
+const withShiftedAlarm = (state) => {
+  const storage = new Proxy(state.storage, {
+    get(target, key) {
+      if (key === "setAlarm") return (time, options) => target.setAlarm(realAlarmFor(Number(time)), options);
+      if (key === "getAlarm")
+        return async (options) => {
+          const real = await target.getAlarm(options);
+          return real === null ? null : testTimeOf(real, offset);
+        };
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return new Proxy(state, {
+    get(target, key) {
+      if (key === "storage") return storage;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+};
+
+const onTheTestClock = (DurableObject) =>
+  class extends DurableObject {
+    constructor(state, env) {
+      startClock(env);
+      super(state, env);
+      Object.defineProperty(this, "ctx", { value: withShiftedAlarm(state) });
+      this.realStorage = state.storage;
+      this.alarmsRun = 0;
+      this.alarmRunning = false;
+    }
+
+    async alarm(info) {
+      this.alarmRunning = true;
+      try {
+        return await super.alarm(info);
+      } finally {
+        this.alarmRunning = false;
+        this.alarmsRun += 1;
+      }
+    }
+
+    async moveTestClock(from, to, release) {
+      const real = await this.realStorage.getAlarm();
+      const due = real === null ? null : testTimeOf(real, from);
+      if (due !== null) {
+        const next = release && due <= realNow() + to ? realNow() : isHeld(real) ? due - to + HOLD_MS : real;
+        if (next !== real) await this.realStorage.setAlarm(next);
+      }
+      return { due, alarmsRun: this.alarmsRun, running: this.alarmRunning, now: Date.now() };
+    }
+  };
+
+${Object.values(DURABLE_OBJECTS)
+  .map((className) => `export const ${className} = onTheTestClock(bundled.${className});`)
+  .join("\n")}
+
+export default {
+  ...bundled.default,
+  scheduled(controller, env, context) {
+    startClock(env);
+    return bundled.default.scheduled(controller, env, context);
+  },
+  async fetch(request, env, context) {
+    startClock(env);
+    if (new URL(request.url).pathname !== "${TEST_CLOCK_PATH}") return bundled.default.fetch(request, env, context);
+    const { from, to, objects, release } = await request.json();
+    offset = to;
+    const object = ({ binding, name }) => env[binding].get(env[binding].idFromName(name));
+    return Response.json(await Promise.all(objects.map((clocked) => object(clocked).moveTestClock(from, to, release))));
+  },
+};
+`;
 
 /** Every migration in order, as `wrangler d1 migrations apply` would run them. */
 export const migrationStatements = (): string[] => {

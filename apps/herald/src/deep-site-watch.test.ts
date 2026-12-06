@@ -18,12 +18,16 @@ import { releaseLine } from "../../../packages/core/src/test-support/releases";
 
 async function heldMine(now: number) {
   const { decoder, fold, native } = setup();
-  const facts = siteSnapshot(snapshot(null, null, null, [PLAYER_ACCOUNT], null), {
-    troops: siteGuardTroops(1),
-    aspect: 2,
-    lore: true,
-    lastTick: Math.floor(now / ARMIES_TICK_SECONDS),
-  });
+  const facts = siteSnapshot(
+    snapshot(null, null, null, [PLAYER_ACCOUNT], null),
+    {
+      troops: siteGuardTroops(1),
+      aspect: 2,
+      lore: true,
+      lastTick: Math.floor(now / ARMIES_TICK_SECONDS),
+    },
+    now,
+  );
   const checkpoint = fold.checkpoint();
   for (const model of checkpoint.models) {
     const rows = facts.models.find((row) => row.model === model.model)?.rows ?? [];
