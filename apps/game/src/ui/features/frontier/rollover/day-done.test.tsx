@@ -560,8 +560,33 @@ describe("the newest patch note, shown once on this device", () => {
     expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
   });
 
+  it("still thanks a second player on this device after the first closed their thanks", async () => {
+    const first = SIGNED_IN.session.user.realmsId;
+    const second = "0xb0b";
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts([
+      ...seasonThanksRows(RECORDED_DAY.player, first),
+      ...seasonThanksRows(RECORDED_DAY.player, second),
+    ] as never);
+    day2Seen();
+    await enter();
+    await act(async () => button(NOT_NOW).click());
+    SIGNED_IN.session.user.realmsId = second;
+    try {
+      await reload();
+      expect(card()?.querySelector("[data-season-thanks]")).not.toBeNull();
+    } finally {
+      SIGNED_IN.session.user.realmsId = first;
+    }
+  });
+
   it("heads the thanks with the season's players as Herald counts them", async () => {
-    const thanks = { fragments: 100, packId: "Expedition" as const, season: { name: "Spring cup", players: 512 } };
+    const thanks = {
+      realmsId: "0xa11ce",
+      fragments: 100,
+      packId: "Expedition" as const,
+      season: { name: "Spring cup", players: 512 },
+    };
     await act(async () =>
       root.render(
         <MemoryRouter>

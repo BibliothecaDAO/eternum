@@ -21,9 +21,9 @@ const changes = leadingFrontierChanges(newestNote);
 export const useWhatsNewPopup = (player: string | null, due: boolean): WhatsNewAsk | null => {
   const thanks = useSeasonThanks(player);
   const [read, setRead] = useState(hasReadNewestNote);
-  const [thanked, setThanked] = useState(hasSeenSeasonThanks);
+  const [thankedNow, setThankedNow] = useState<string | null>(null);
   const noteDue = !read && changes.length > 0;
-  const thanksDue = thanks !== null && !thanked;
+  const thanksDue = thanks !== null && thanks.realmsId !== thankedNow && !hasSeenSeasonThanks(thanks.realmsId);
   if (!due || player === null || !(noteDue || thanksDue)) return null;
   return {
     thanks: thanksDue ? thanks : null,
@@ -31,8 +31,8 @@ export const useWhatsNewPopup = (player: string | null, due: boolean): WhatsNewA
       markNewestNoteRead();
       setRead(true);
       if (thanks === null) return;
-      markSeasonThanksSeen();
-      setThanked(true);
+      markSeasonThanksSeen(thanks.realmsId);
+      setThankedNow(thanks.realmsId);
     },
   };
 };
