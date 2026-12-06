@@ -11,6 +11,7 @@ const rpc = vi.hoisted(() => ({
   block: vi.fn(),
   call: vi.fn(),
   receipt: vi.fn(),
+  nonce: vi.fn(),
   execute: vi.fn(),
   signer: null as unknown,
 }));
@@ -20,6 +21,7 @@ vi.mock("./rpc", () => ({
     getBlock: rpc.block,
     callContract: rpc.call,
     getTransactionReceipt: rpc.receipt,
+    getNonceForAddress: rpc.nonce,
     getClassHashAt: async () => "0xabc",
     getClassByHash: async () => ({ abi }),
   }),
@@ -59,6 +61,7 @@ beforeEach(() => {
         : ["2"],
   );
   rpc.execute.mockResolvedValue({ transaction_hash: "0xabc" });
+  rpc.nonce.mockResolvedValue("0x7");
   rpc.receipt.mockResolvedValue({
     block_number: 11,
     block_hash: "0xb",
@@ -298,7 +301,7 @@ it("refuses an administrative argument the Games ABI does not name", async () =>
   expect(rpc.execute).not.toHaveBeenCalled();
 });
 
-it("sends one transaction at a time per signer, while reads and other signers go on", async () => {
+it("sends a signer's transactions one after another with consecutive nonces, without waiting for the one before to close", async () => {
   let confirm!: () => void;
   const confirmed = new Promise<void>((resolve) => {
     confirm = resolve;
@@ -316,20 +319,79 @@ it("sends one transaction at a time per signer, while reads and other signers go
       accountAddress,
       privateKey: "0x1",
     });
-  const granted = () => rpc.execute.mock.calls.map(([call]) => call.calldata[1]);
-  const first = operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x1", account: "0x1" } });
+  const sent = () => rpc.execute.mock.calls.map(([call, details]) => [call.calldata[1], details.nonce]);
+  const first = operator("0x40").admin("credit_seal", { game_id: 7, credit: { id: "0x1", account: "0x1" } });
   await vi.waitFor(() => expect(rpc.receipt).toHaveBeenCalledTimes(1));
-  const second = operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x2", account: "0x2" } });
-  await operator("0x30").admin("credit_seal", { game_id: 7, credit: { id: "0x3", account: "0x3" } });
-  expect(await operator("0x20").view("game_release", [7])).toBe(2n);
-  expect(granted()).toEqual(["1", "3"]);
+  const second = operator("0x40").admin("credit_seal", { game_id: 7, credit: { id: "0x2", account: "0x2" } });
+  await second;
+  await operator("0x50").admin("credit_seal", { game_id: 7, credit: { id: "0x3", account: "0x3" } });
+  expect(await operator("0x40").view("game_release", [7])).toBe(2n);
+  expect(sent()).toEqual([
+    ["1", 7n],
+    ["2", 8n],
+    ["3", 7n],
+  ]);
   confirm();
-  await Promise.all([first, second]);
-  expect(granted()).toEqual(["1", "3", "2"]);
+  await first;
   rpc.execute.mockRejectedValueOnce(new Error("shard_unavailable"));
   await expect(
-    operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x4", account: "0x4" } }),
+    operator("0x40").admin("credit_seal", { game_id: 7, credit: { id: "0x4", account: "0x4" } }),
   ).rejects.toThrow("shard_unavailable");
-  await operator("0x20").admin("credit_seal", { game_id: 7, credit: { id: "0x5", account: "0x5" } });
-  expect(granted()).toEqual(["1", "3", "2", "4", "5"]);
+  rpc.nonce.mockResolvedValue("0x8");
+  await operator("0x40").admin("credit_seal", { game_id: 7, credit: { id: "0x5", account: "0x5" } });
+  expect(sent().slice(3)).toEqual([
+    ["4", 9n],
+    ["5", 8n],
+  ]);
+});
+
+it("reads the nonce again once a sent transaction never closes, so the next send fills its place", async () => {
+  vi.useFakeTimers();
+  try {
+    const operator = new ShardOperator({
+      chainId: "0x1",
+      rpcUrl: "https://shard.test",
+      gamesAddress: "0x10",
+      accountAddress: "0x60",
+      privateKey: "0x1",
+    });
+    rpc.receipt.mockRejectedValue(new Error("transaction_not_found"));
+    const lost = expect(
+      operator.admin("credit_seal", { game_id: 7, credit: { id: "0x1", account: "0x1" } }),
+    ).rejects.toThrow("shard_receipt_unavailable");
+    await vi.advanceTimersByTimeAsync(30_000);
+    await lost;
+    rpc.receipt.mockResolvedValue({
+      block_number: 11,
+      finality_status: "ACCEPTED_ON_L2",
+      isReverted: () => false,
+      events: [],
+    });
+    await operator.admin("credit_seal", { game_id: 7, credit: { id: "0x2", account: "0x2" } });
+    expect(rpc.execute.mock.calls.map(([, details]) => details.nonce)).toEqual([7n, 7n]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("keeps the nonce order past a credit the chain refuses, since its reverted transaction took its nonce", async () => {
+  const operator = new ShardOperator({
+    chainId: "0x1",
+    rpcUrl: "https://shard.test",
+    gamesAddress: "0x10",
+    accountAddress: "0x70",
+    privateKey: "0x1",
+  });
+  rpc.receipt.mockResolvedValueOnce({
+    block_number: 11,
+    finality_status: "ACCEPTED_ON_L2",
+    isReverted: () => true,
+    revert_reason: "game ended",
+    events: [],
+  });
+  await expect(operator.admin("credit_seal", { game_id: 7, credit: { id: "0x1", account: "0x1" } })).rejects.toThrow(
+    "shard_invoke_reverted",
+  );
+  await operator.admin("credit_seal", { game_id: 7, credit: { id: "0x2", account: "0x2" } });
+  expect(rpc.execute.mock.calls.map(([, details]) => details.nonce)).toEqual([7n, 8n]);
 });

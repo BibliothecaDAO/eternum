@@ -17,13 +17,14 @@ export interface ShardTarget {
   privateKey: string;
 }
 
-const transactionsInFlight = new Map<string, Promise<void>>();
+type Signer = Pick<ShardTarget, "chainId" | "accountAddress">;
 
-export function oneTransactionAtATime<T>(
-  signer: Pick<ShardTarget, "chainId" | "accountAddress">,
-  send: () => Promise<T>,
-): Promise<T> {
-  const key = `${BigInt(signer.chainId)}:${BigInt(signer.accountAddress)}`;
+const transactionsInFlight = new Map<string, Promise<void>>();
+const nextNonces = new Map<string, bigint>();
+const signerKey = (signer: Signer) => `${BigInt(signer.chainId)}:${BigInt(signer.accountAddress)}`;
+
+export function oneTransactionAtATime<T>(signer: Signer, send: () => Promise<T>): Promise<T> {
+  const key = signerKey(signer);
   const sent = (transactionsInFlight.get(key) ?? Promise.resolve()).then(send);
   const settled = sent.then(
     () => undefined,
@@ -117,19 +118,37 @@ export class ShardOperator {
   private async codec(head: BlockIdentifier) {
     return new CallData(await readShardAbi(this.provider, this.target.gamesAddress, head));
   }
-  private invoke(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
-    return oneTransactionAtATime(this.target, async () => {
-      const submitted = await this.submit(entrypoint, calldata, bound);
-      const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash);
-      const refusal = gameplayRejection(receipt.events, this.target.gamesAddress, submitted.transaction_hash);
-      if (refusal) throw new Error(`gameplay_refused:${refusal.reason}`);
-      return { transactionHash: submitted.transaction_hash, events: receipt.events };
+  private async invoke(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
+    const submitted = await oneTransactionAtATime(this.target, () =>
+      this.submitInNonceOrder(entrypoint, calldata, bound),
+    );
+    const receipt = await closedBlockReceipt(this.provider, submitted.transaction_hash).catch((error: unknown) => {
+      if (error instanceof Error && error.message === RECEIPT_UNAVAILABLE) nextNonces.delete(signerKey(this.target));
+      throw error;
     });
+    const refusal = gameplayRejection(receipt.events, this.target.gamesAddress, submitted.transaction_hash);
+    if (refusal) throw new Error(`gameplay_refused:${refusal.reason}`);
+    return { transactionHash: submitted.transaction_hash, events: receipt.events };
   }
-  private submit(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
+  private async submitInNonceOrder(entrypoint: GameEntrypointName, calldata: string[], bound: bigint) {
+    const key = signerKey(this.target);
+    const nonce =
+      nextNonces.get(key) ??
+      BigInt(await this.provider.getNonceForAddress(this.target.accountAddress, "pre_confirmed"));
+    try {
+      const submitted = await this.submit(entrypoint, calldata, bound, nonce);
+      nextNonces.set(key, nonce + 1n);
+      return submitted;
+    } catch (error) {
+      nextNonces.delete(key);
+      throw error;
+    }
+  }
+  private submit(entrypoint: GameEntrypointName, calldata: string[], bound: bigint, nonce: bigint) {
     return this.account.execute(
       { contractAddress: this.target.gamesAddress, entrypoint, calldata },
       {
+        nonce,
         tip: 0,
         resourceBounds: resolveGameTransactionResourceBounds(bound),
         paymasterData: [],
@@ -154,6 +173,7 @@ export interface PlayPins {
 type AdminPlay = "MarkGameSettled";
 
 const CLOSED = ["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"] as const;
+const RECEIPT_UNAVAILABLE = "shard_receipt_unavailable";
 const closedBlockReceipt = (provider: RpcProvider, transactionHash: string) =>
   pollReceipt(provider, transactionHash, CLOSED, 250, 30_000);
 
@@ -181,5 +201,5 @@ const pollReceipt = async (
     }
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
-  throw new Error("shard_receipt_unavailable");
+  throw new Error(RECEIPT_UNAVAILABLE);
 };
