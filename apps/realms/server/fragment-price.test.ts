@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { IdentityAuth } from "./auth";
 import { handleFragmentPrice } from "./fragment-price";
@@ -18,15 +18,8 @@ const seated: ShopAccess = async () => true;
 const signedIn = (realmsId: string | null) =>
   ({ api: { getSession: async () => (realmsId ? { user: { realmsId } } : null) } }) as unknown as IdentityAuth;
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const migrated = async () => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   await db
     .prepare(

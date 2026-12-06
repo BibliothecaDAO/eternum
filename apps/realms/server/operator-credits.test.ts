@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { SHOP_PACK_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
 
 import { handleAccountHistory } from "./account-history";
@@ -12,19 +12,12 @@ import { migrationStatements } from "./workerd-harness";
 
 const QUOTED_CENTS = SHOP_PACK_PRICE_CENTS.Expedition + 50;
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const PLAYER = "0xa1";
 const GAME = { chainId: "0x1", gameId: 7 };
 const NOW = 1_800_000_000;
 
 const setup = async (held: { seal: boolean; welcome: boolean }) => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   await db
     .prepare(

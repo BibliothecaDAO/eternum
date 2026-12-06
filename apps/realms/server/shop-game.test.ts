@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 
 import { realmsAccountAddress } from "@realms-world/identity/account";
 import { seasonGameName, testnetGameName } from "@bibliothecadao/types";
@@ -37,19 +37,14 @@ const gameOf = (id: number, status = "Live", mode = "frontier") => ({
 const NOW = START + UNIT * 4;
 const accountOf = (realmsId: string) => realmsAccountAddress(realmsId, ACCOUNT_CLASS_HASH, GUARDIAN_KEY);
 
-const databases: { close(): Promise<void> }[] = [];
 beforeEach(() => {
   vi.mocked(readEnrolledAccounts).mockReset();
 });
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
 
 const envOn = async (games: unknown[], enrolled: string[] | Error) => {
-  const database = createTestD1();
-  databases.push(database);
-  await database.db.batch(migrationStatements().map((sql) => database.db.prepare(sql)));
-  await database.db
+  const db = createTestD1();
+  await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
+  await db
     .prepare(`INSERT INTO "shards" ("slot", "url", "chainId") VALUES (1, 'https://shard.test', '${CHAIN}')`)
     .run();
   vi.mocked(readEnrolledAccounts).mockImplementation(async () => {
@@ -57,7 +52,7 @@ const envOn = async (games: unknown[], enrolled: string[] | Error) => {
     return enrolled;
   });
   const fetchShard = (async () => Response.json({ chain: CHAIN, games })) as typeof fetch;
-  const env = { DB: database.db, GUARDIAN: { publicKey: async () => GUARDIAN_KEY } } as unknown as IdentityEnv;
+  const env = { DB: db, GUARDIAN: { publicKey: async () => GUARDIAN_KEY } } as unknown as IdentityEnv;
   return { env, fetchShard };
 };
 

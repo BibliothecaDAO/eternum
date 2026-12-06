@@ -57,7 +57,7 @@ import {
 const GUARDIAN_KEY = "0x2dccce1da22003777062ee0870e9881b460a8b7eca276870f57c601f182136c";
 const CHAIN_ID = "0x5245414c4d535f53484152445f41";
 
-let database: ReturnType<typeof createTestD1>;
+let database: D1Database;
 const workAfterResponses: Promise<unknown>[] = [];
 const afterResponse = (work: Promise<unknown>) => void workAfterResponses.push(work);
 const finishWorkAfterResponses = () => Promise.all(workAfterResponses.splice(0));
@@ -249,7 +249,7 @@ beforeAll(async () => {
     .filter((file) => file.endsWith(".sql"))
     .sort()
     .flatMap(migrationStatementsOf);
-  await database.db.batch(statements.map((statement) => database.db.prepare(statement)));
+  await database.batch(statements.map((statement) => database.prepare(statement)));
   env = {
     ENVIRONMENT: "staging",
     BASE_URL: ORIGIN,
@@ -272,7 +272,7 @@ beforeAll(async () => {
     SHARD_NOTIFIER: notifiers as unknown as IdentityEnv["SHARD_NOTIFIER"],
     CHAT_ROOM: {} as IdentityEnv["CHAT_ROOM"],
     CHAT_INBOX: {} as IdentityEnv["CHAT_INBOX"],
-    DB: database.db,
+    DB: database,
     GUARDIAN: createGuardian(GUARDIAN_KEY),
     LAUNCH: {
       fetch: vi.fn(async (input: RequestInfo | URL) =>
@@ -297,8 +297,6 @@ beforeAll(async () => {
     readEscape: (address) => readEscape(address),
   });
 }, 60_000);
-
-afterAll(() => database?.close());
 
 /** A shard manifest under our guardian and account class, the only kind our directory lists. */
 const shardManifest = (chainId: string) => ({
@@ -568,7 +566,7 @@ const signInWithProvider = async (
 /** How many accounts of one provider a user holds. */
 const providerAccounts = async (userId: string, provider: string) =>
   (
-    await database.db
+    await database
       .prepare(`SELECT count(*) AS n FROM "account" WHERE "userId" = ? AND "providerId" = ?`)
       .bind(userId, provider)
       .first<{ n: number }>()
@@ -578,8 +576,7 @@ const providerAccounts = async (userId: string, provider: string) =>
 const handoffCodeOf = (page: string) => /class="code">(\d{6})</.exec(page)?.[1] ?? "";
 const otherCode = (code: string) => String((Number(code) + 1) % 1_000_000).padStart(6, "0");
 
-const userCount = async () =>
-  ((await database.db.prepare('SELECT count(*) AS n FROM "user"').first()) as { n: number }).n;
+const userCount = async () => ((await database.prepare('SELECT count(*) AS n FROM "user"').first()) as { n: number }).n;
 
 const deviceChangeFor = (realmsId: string, overrides: Partial<{ account: string; counter: number }> = {}) => ({
   chainId: CHAIN_ID,
@@ -731,7 +728,7 @@ describe("identity Worker", () => {
     expect((await signIn("wrong@realms.test", wrongCode)).status).toBe(400);
 
     await ask("late@realms.test");
-    await database.db
+    await database
       .prepare('UPDATE "verification" SET "expiresAt" = ? WHERE "identifier" LIKE ?')
       .bind(new Date(Date.now() - 1_000).toISOString(), "%late@realms.test")
       .run();
@@ -816,7 +813,7 @@ describe("identity Worker", () => {
       const owner = createBrowser();
       expect((await signInWithCode(owner, "owner@realms.test")).status).toBe(200);
       const account = (await owner.session())!.user;
-      const discordRows = await database.db
+      const discordRows = await database
         .prepare(`SELECT count(*) AS n FROM "account" WHERE "userId" = ? AND "providerId" = 'discord'`)
         .bind(account.id)
         .first<{ n: number }>();
@@ -925,7 +922,7 @@ describe("identity Worker", () => {
       expect(claims.filter((claim) => claim.status === 200).length).toBeLessThanOrEqual(1);
       // Taken, or out of tries: either way no live hold is left to take, and a late try does not make one.
       await app.request("/api/auth/social-handoff", { body: { code: otherCode(code) } });
-      const live = await database.db
+      const live = await database
         .prepare("SELECT count(*) AS n FROM social_handoffs WHERE code_hash = ?1 AND attempts < 3")
         .bind(createHash("sha256").update(code).digest("hex"))
         .first<{ n: number }>();
@@ -943,7 +940,7 @@ describe("identity Worker", () => {
       const profile = { id: "80351110224670006", username: "clock", email: "clock@discord.test", verified: true };
       const code = handoffCodeOf(await (await returnInAnotherBrowser(app, createBrowser(), profile)).text());
       const hold = () =>
-        database.db
+        database
           .prepare("SELECT attempts, expires_at FROM social_handoffs WHERE code_hash = ?1")
           .bind(createHash("sha256").update(code).digest("hex"))
           .first<{ attempts: number; expires_at: number }>();
@@ -1126,7 +1123,7 @@ describe("identity Worker", () => {
     await signInWithCode(browser, "unverified@realms.test");
     const user = (await browser.session())!.user;
     // An account from before Discord and email codes were the only ways in.
-    await database.db.prepare('UPDATE "user" SET "emailVerified" = 0 WHERE "id" = ?').bind(user.id).run();
+    await database.prepare('UPDATE "user" SET "emailVerified" = 0 WHERE "id" = ?').bind(user.id).run();
     const refused = await browser.request("/api/devices", { body: deviceChangeFor(user.realmsId) });
     expect(refused.status).toBe(403);
     expect(await refused.json()).toEqual({ error: "account_not_secured" });
@@ -2053,7 +2050,7 @@ describe("identity Worker", () => {
     const linkedId = (await linked.session())!.user.id;
     // Accounts made before email suggestions ended were suggested their email's local part.
     const suggest = (email: string, name: string) =>
-      database.db.prepare(`UPDATE "user" SET "suggestedName" = ?1 WHERE "email" = ?2`).bind(name, email).run();
+      database.prepare(`UPDATE "user" SET "suggestedName" = ?1 WHERE "email" = ?2`).bind(name, email).run();
     await suggest("old.unnamed@realms.test", "oldunnamed");
     await suggest("old.named@realms.test", "oldnamed");
     await suggest("john.private@realms.test", "johnprivate");
@@ -2082,26 +2079,26 @@ describe("identity Worker", () => {
 
     // Staging's history: the schema 0001–0029 leave, then 0030 as first merged (cfd96fd4a4b), which spared any account
     // with a Discord login, all recorded as applied.
-    await markMigrationsApplied(database.db, (file) => file <= "0030_no_email_name_suggestion.sql");
-    await database.db.exec(ORIGINAL_0030);
-    expect(await suggestionOf(database.db, "john.private@realms.test")).toEqual({
+    await markMigrationsApplied(database, (file) => file <= "0030_no_email_name_suggestion.sql");
+    await database.exec(ORIGINAL_0030);
+    expect(await suggestionOf(database, "john.private@realms.test")).toEqual({
       unnamed: 1,
       suggested: "johnprivate",
     });
     // The next deploy runs only what is pending: 0031.
-    expect(await applyPendingMigrations(database.db, THROUGH_0031)).toEqual([THROUGH_0031]);
+    expect(await applyPendingMigrations(database, THROUGH_0031)).toEqual([THROUGH_0031]);
     const cleared = async () => {
-      expect(await suggestionOf(database.db, "john.private@realms.test")).toEqual({ unnamed: 1, suggested: null });
-      expect(await suggestionOf(database.db, "old.unnamed@realms.test")).toEqual({ unnamed: 1, suggested: null });
+      expect(await suggestionOf(database, "john.private@realms.test")).toEqual({ unnamed: 1, suggested: null });
+      expect(await suggestionOf(database, "old.unnamed@realms.test")).toEqual({ unnamed: 1, suggested: null });
       // A Discord account not yet named cannot be told from a linked one: it picks its name too.
-      expect(await suggestionOf(database.db, "rook@discord.test")).toEqual({ unnamed: 1, suggested: null });
-      expect(await suggestionOf(database.db, "old.named@realms.test")).toEqual({ unnamed: 0, suggested: "oldnamed" });
+      expect(await suggestionOf(database, "rook@discord.test")).toEqual({ unnamed: 1, suggested: null });
+      expect(await suggestionOf(database, "old.named@realms.test")).toEqual({ unnamed: 0, suggested: "oldnamed" });
     };
     await cleared();
     // A repeat deploy has nothing pending, and 0031 run again, as after a crash halfway, changes nothing.
-    expect(await applyPendingMigrations(database.db, THROUGH_0031)).toEqual([]);
-    await database.db.batch(
-      migrationStatementsOf("0031_clear_unnamed_name_suggestions.sql").map((sql) => database.db.prepare(sql)),
+    expect(await applyPendingMigrations(database, THROUGH_0031)).toEqual([]);
+    await database.batch(
+      migrationStatementsOf("0031_clear_unnamed_name_suggestions.sql").map((sql) => database.prepare(sql)),
     );
     await cleared();
     expect((await named.session())?.user.name).toBe("oldnamed");
@@ -2120,79 +2117,71 @@ describe("identity Worker", () => {
 
   it("keeps every shared link, visit and join through 0052, and then lets an Aspect invite, and only one, name no game", async () => {
     const fresh = createTestD1();
-    try {
-      await applyPendingMigrations(fresh.db, "0051_seal_codes.sql");
-      const user = (id: string, realmsId: string) =>
-        fresh.db
-          .prepare(
-            `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId") VALUES (?1, ?1, ?1 || '@realms.test', 1, 1, 1, ?2)`,
-          )
-          .bind(id, realmsId);
-      await fresh.db.batch([
-        user("sharer", "0x1"),
-        user("friend", "0x2"),
-        fresh.db.prepare(
-          `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at", "posted_at") VALUES ('DAYL1NK2', '0x1', 'frontier-day', '0x5', 7, 3, 10, 11)`,
-        ),
-        fresh.db.prepare(
-          `INSERT INTO "share_visits" ("code", "browser", "at", "via") VALUES ('DAYL1NK2', 'browser-1', '2026-11-01T00:00:00.000Z', 'x')`,
-        ),
-        fresh.db.prepare(`INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES ('0x2', 'DAYL1NK2', 12)`),
-      ]);
+    await applyPendingMigrations(fresh, "0051_seal_codes.sql");
+    const user = (id: string, realmsId: string) =>
+      fresh
+        .prepare(
+          `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "realmsId") VALUES (?1, ?1, ?1 || '@realms.test', 1, 1, 1, ?2)`,
+        )
+        .bind(id, realmsId);
+    await fresh.batch([
+      user("sharer", "0x1"),
+      user("friend", "0x2"),
+      fresh.prepare(
+        `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at", "posted_at") VALUES ('DAYL1NK2', '0x1', 'frontier-day', '0x5', 7, 3, 10, 11)`,
+      ),
+      fresh.prepare(
+        `INSERT INTO "share_visits" ("code", "browser", "at", "via") VALUES ('DAYL1NK2', 'browser-1', '2026-11-01T00:00:00.000Z', 'x')`,
+      ),
+      fresh.prepare(`INSERT INTO "share_joins" ("friend", "code", "joined_at") VALUES ('0x2', 'DAYL1NK2', 12)`),
+    ]);
 
-      expect(await applyPendingMigrations(fresh.db, "0052_season_invites.sql")).toEqual(["0052_season_invites.sql"]);
-      expect((await fresh.db.prepare(`SELECT * FROM "share_links"`).all()).results).toEqual([
-        {
-          code: "DAYL1NK2",
-          sharer: "0x1",
-          kind: "frontier-day",
-          chain_id: "0x5",
-          game_id: 7,
-          moment: 3,
-          created_at: 10,
-          posted_at: 11,
-        },
-      ]);
-      expect((await fresh.db.prepare(`SELECT * FROM "share_visits"`).all()).results).toEqual([
-        { code: "DAYL1NK2", browser: "browser-1", at: "2026-11-01T00:00:00.000Z", via: "x" },
-      ]);
-      expect((await fresh.db.prepare(`SELECT * FROM "share_joins"`).all()).results).toEqual([
-        { friend: "0x2", code: "DAYL1NK2", joined_at: 12, activated_at: null },
-      ]);
+    expect(await applyPendingMigrations(fresh, "0052_season_invites.sql")).toEqual(["0052_season_invites.sql"]);
+    expect((await fresh.prepare(`SELECT * FROM "share_links"`).all()).results).toEqual([
+      {
+        code: "DAYL1NK2",
+        sharer: "0x1",
+        kind: "frontier-day",
+        chain_id: "0x5",
+        game_id: 7,
+        moment: 3,
+        created_at: 10,
+        posted_at: 11,
+      },
+    ]);
+    expect((await fresh.prepare(`SELECT * FROM "share_visits"`).all()).results).toEqual([
+      { code: "DAYL1NK2", browser: "browser-1", at: "2026-11-01T00:00:00.000Z", via: "x" },
+    ]);
+    expect((await fresh.prepare(`SELECT * FROM "share_joins"`).all()).results).toEqual([
+      { friend: "0x2", code: "DAYL1NK2", joined_at: 12, activated_at: null },
+    ]);
 
-      const link = (code: string, kind: string, chainId: string | null, gameId: number | null) =>
-        fresh.db
-          .prepare(
-            `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at") VALUES (?, '0x1', ?, ?, ?, 1, 20)`,
-          )
-          .bind(code, kind, chainId, gameId)
-          .run();
-      await link("SEASON22", "aspect", null, null);
-      await expect(link("SEASON33", "aspect", null, null)).rejects.toThrow(/UNIQUE/);
-      await expect(link("SEASON44", "frontier-day", null, null)).rejects.toThrow(/CHECK/);
-      await expect(link("SEASON55", "aspect", "0x5", null)).rejects.toThrow(/CHECK/);
-    } finally {
-      await fresh.close();
-    }
+    const link = (code: string, kind: string, chainId: string | null, gameId: number | null) =>
+      fresh
+        .prepare(
+          `INSERT INTO "share_links" ("code", "sharer", "kind", "chain_id", "game_id", "moment", "created_at") VALUES (?, '0x1', ?, ?, ?, 1, 20)`,
+        )
+        .bind(code, kind, chainId, gameId)
+        .run();
+    await link("SEASON22", "aspect", null, null);
+    await expect(link("SEASON33", "aspect", null, null)).rejects.toThrow(/UNIQUE/);
+    await expect(link("SEASON44", "frontier-day", null, null)).rejects.toThrow(/CHECK/);
+    await expect(link("SEASON55", "aspect", "0x5", null)).rejects.toThrow(/CHECK/);
   });
 
   it("folds the directory to its one serving row at 0053, and to none when two chains serve", async () => {
     const directoryAfter0053 = async (rows: [url: string, chainId: string, status: string][]) => {
       const fresh = createTestD1();
-      try {
-        await applyPendingMigrations(fresh.db, "0052_season_invites.sql");
-        await fresh.db.batch(
-          rows.map(([url, chainId, status]) =>
-            fresh.db
-              .prepare(`INSERT INTO "shards" ("url", "chainId", "status", "addedAt") VALUES (?1, ?2, ?3, 1)`)
-              .bind(url, chainId, status),
-          ),
-        );
-        expect(await applyPendingMigrations(fresh.db, "0053_one_shard.sql")).toEqual(["0053_one_shard.sql"]);
-        return (await fresh.db.prepare(`SELECT "slot", "chainId", "url" FROM "shards"`).all()).results;
-      } finally {
-        await fresh.close();
-      }
+      await applyPendingMigrations(fresh, "0052_season_invites.sql");
+      await fresh.batch(
+        rows.map(([url, chainId, status]) =>
+          fresh
+            .prepare(`INSERT INTO "shards" ("url", "chainId", "status", "addedAt") VALUES (?1, ?2, ?3, 1)`)
+            .bind(url, chainId, status),
+        ),
+      );
+      expect(await applyPendingMigrations(fresh, "0053_one_shard.sql")).toEqual(["0053_one_shard.sql"]);
+      return (await fresh.prepare(`SELECT "slot", "chainId", "url" FROM "shards"`).all()).results;
     };
     expect(
       await directoryAfter0053([
@@ -2210,59 +2199,52 @@ describe("identity Worker", () => {
 
   it("leaves 0031 nothing to change where the corrected 0030 ran, on a database brought up fresh, and again on a repeat", async () => {
     const fresh = createTestD1();
-    try {
-      // Brought up from nothing by pending-only applies, as production stands (0027) before 0030 and 0031 run.
-      const upTo0029 = await applyPendingMigrations(fresh.db, "0029_referral_browsers.sql");
-      expect(upTo0029.at(-1)).toBe("0029_referral_browsers.sql");
-      const accounts: [id: string, name: string, email: string, suggested: string, discord: boolean][] = [
-        ["email", "email", "jane.private@realms.test", "janeprivate", false],
-        ["linked", "linked", "john.private@realms.test", "johnprivate", true],
-        ["discord", "discord", "rook@discord.test", "rook", true],
-        ["named", "ChosenName", "named@realms.test", "named", false],
-      ];
-      await fresh.db.batch(
-        accounts.flatMap(([id, name, email, suggested, discord]) => [
-          fresh.db
-            .prepare(
-              `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "suggestedName") VALUES (?1, ?2, ?3, 1, 1, 1, ?4)`,
-            )
-            .bind(id, name, email, suggested),
-          ...(discord
-            ? [
-                fresh.db
-                  .prepare(
-                    `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "createdAt", "updatedAt") VALUES (?1, ?1, 'discord', ?2, 1, 1)`,
-                  )
-                  .bind(`discord-${id}`, id),
-              ]
-            : []),
-        ]),
-      );
-      const cleared = async () => {
-        expect(await suggestionOf(fresh.db, "jane.private@realms.test")).toEqual({ unnamed: 1, suggested: null });
-        expect(await suggestionOf(fresh.db, "john.private@realms.test")).toEqual({ unnamed: 1, suggested: null });
-        expect(await suggestionOf(fresh.db, "rook@discord.test")).toEqual({ unnamed: 1, suggested: null });
-        expect(await suggestionOf(fresh.db, "named@realms.test")).toEqual({ unnamed: 0, suggested: "named" });
-      };
-      // The corrected 0030 already clears every unnamed account, the Discord-linked one included.
-      expect(await applyPendingMigrations(fresh.db, "0030_no_email_name_suggestion.sql")).toEqual([
-        "0030_no_email_name_suggestion.sql",
-      ]);
-      await cleared();
-      const before = (await fresh.db.prepare(`SELECT "id", "name", "suggestedName" FROM "user" ORDER BY "id"`).all())
-        .results;
-      // 0031 then finds nothing to change, nor does a repeat deploy or 0031 run again.
-      expect(await applyPendingMigrations(fresh.db, THROUGH_0031)).toEqual([THROUGH_0031]);
-      expect(await applyPendingMigrations(fresh.db, THROUGH_0031)).toEqual([]);
-      await fresh.db.batch(
-        migrationStatementsOf("0031_clear_unnamed_name_suggestions.sql").map((sql) => fresh.db.prepare(sql)),
-      );
-      expect(
-        (await fresh.db.prepare(`SELECT "id", "name", "suggestedName" FROM "user" ORDER BY "id"`).all()).results,
-      ).toEqual(before);
-    } finally {
-      fresh.close();
-    }
+    const upTo0029 = await applyPendingMigrations(fresh, "0029_referral_browsers.sql");
+    expect(upTo0029.at(-1)).toBe("0029_referral_browsers.sql");
+    const accounts: [id: string, name: string, email: string, suggested: string, discord: boolean][] = [
+      ["email", "email", "jane.private@realms.test", "janeprivate", false],
+      ["linked", "linked", "john.private@realms.test", "johnprivate", true],
+      ["discord", "discord", "rook@discord.test", "rook", true],
+      ["named", "ChosenName", "named@realms.test", "named", false],
+    ];
+    await fresh.batch(
+      accounts.flatMap(([id, name, email, suggested, discord]) => [
+        fresh
+          .prepare(
+            `INSERT INTO "user" ("id", "name", "email", "emailVerified", "createdAt", "updatedAt", "suggestedName") VALUES (?1, ?2, ?3, 1, 1, 1, ?4)`,
+          )
+          .bind(id, name, email, suggested),
+        ...(discord
+          ? [
+              fresh
+                .prepare(
+                  `INSERT INTO "account" ("id", "accountId", "providerId", "userId", "createdAt", "updatedAt") VALUES (?1, ?1, 'discord', ?2, 1, 1)`,
+                )
+                .bind(`discord-${id}`, id),
+            ]
+          : []),
+      ]),
+    );
+    const cleared = async () => {
+      expect(await suggestionOf(fresh, "jane.private@realms.test")).toEqual({ unnamed: 1, suggested: null });
+      expect(await suggestionOf(fresh, "john.private@realms.test")).toEqual({ unnamed: 1, suggested: null });
+      expect(await suggestionOf(fresh, "rook@discord.test")).toEqual({ unnamed: 1, suggested: null });
+      expect(await suggestionOf(fresh, "named@realms.test")).toEqual({ unnamed: 0, suggested: "named" });
+    };
+    expect(await applyPendingMigrations(fresh, "0030_no_email_name_suggestion.sql")).toEqual([
+      "0030_no_email_name_suggestion.sql",
+    ]);
+    await cleared();
+    const before = (await fresh.prepare(`SELECT "id", "name", "suggestedName" FROM "user" ORDER BY "id"`).all())
+      .results;
+    expect(await applyPendingMigrations(fresh, THROUGH_0031)).toEqual([THROUGH_0031]);
+    expect(await applyPendingMigrations(fresh, THROUGH_0031)).toEqual([]);
+    await fresh.batch(
+      migrationStatementsOf("0031_clear_unnamed_name_suggestions.sql").map((sql) => fresh.prepare(sql)),
+    );
+    expect(
+      (await fresh.prepare(`SELECT "id", "name", "suggestedName" FROM "user" ORDER BY "id"`).all()).results,
+    ).toEqual(before);
   });
 
   it("offers no way in but Discord and an emailed code", async () => {

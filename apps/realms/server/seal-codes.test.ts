@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { IdentityAuth } from "./auth";
 import type { InviteClaim } from "./shares";
@@ -22,11 +22,6 @@ import type { EnteredGames, NamedGame, OpenFrontierGame } from "./shop-game";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const PLAYER = "0xa1";
 const GAME: NamedGame = { chainId: "0x1", gameId: 7 };
 const SEASON_TWO: NamedGame = { chainId: "0x1", gameId: 9 };
@@ -39,9 +34,7 @@ const keyedHash = async (code: string) => (await sealCodeHashes(code, HASH_KEY))
 const refusedSeal = (error: string, status = 409) => Response.json({ error }, { status });
 
 const sealCodes = async (entered: NamedGame[] | EnteredGames, allowsAttempt = async (_owner: string) => true) => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   for (const realmsId of [PLAYER, "0xb2", "0xc3"])
     await db

@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { splitLordsPayment } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
@@ -42,15 +42,8 @@ interface Offer {
   expiresAt: number;
 }
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const migrated = async () => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   for (const realmsId of [OWNER, OTHER])
     await db

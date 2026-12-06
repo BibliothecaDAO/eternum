@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { evmPaymentRail, solanaPaymentRail, splitLordsPayment } from "@realms-world/chain";
 
 import { nativeFragmentConstants, SEAL_PRICE_CENTS, type ShopPackId } from "@bibliothecadao/eternum/game-client";
@@ -47,11 +47,6 @@ const CREDS = {
   webhookSecret: "whsec_test_secret",
   publishableKey: "pk_test_publishable",
 };
-
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
 
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
@@ -114,9 +109,7 @@ const externalStatus = async (world: ExternalPaymentWorld, txHash: string) => {
 };
 
 const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false }) => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   await db
     .prepare(
