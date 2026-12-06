@@ -1,5 +1,5 @@
 {
-  "release": 40,
+  "release": 41,
   "definition": {
     "rules": {
       "battle_config": {
@@ -2163,8 +2163,8 @@
             }
           ],
           "loss_per_tick": "200000000000",
-          "core_per_tick": "300000000000",
-          "mine_per_tick": "300000000000",
+          "core_per_tick": "960000000000",
+          "mine_per_tick": "960000000000",
           "building_pay": {
             "center": 2,
             "ring": 1
