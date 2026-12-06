@@ -166,10 +166,10 @@ export const startWorker = async (options: {
       workers.delete(mf);
     },
     runCron: async () => (await mf.getWorker()).scheduled({ cron: "* * * * *" }),
-    moveClock: async (from: number, to: number, objects: ClockedObject[]) => {
+    moveClock: async (from: number, to: number, objects: ClockedObject[], release: boolean) => {
       const response = await mf.dispatchFetch(`${ORIGIN}${TEST_CLOCK_PATH}`, {
         method: "POST",
-        body: JSON.stringify({ from, to, objects }),
+        body: JSON.stringify({ from, to, objects, release }),
       });
       const answer = await response.text();
       if (!response.ok) throw new Error(`the test clock did not move: ${answer}`);
@@ -208,14 +208,16 @@ export const testClock = (objects: ClockedObject[]) => {
   let offset = 0;
   let worker: TestWorker | undefined;
   const now = () => Date.now() + offset;
-  const move = async (to: number): Promise<ObjectClock> => {
+  const moveObjects = async (to: number, release = false) => {
     const asked = Date.now() + to;
-    const clocks = worker ? await worker.moveClock(offset, to, objects) : [];
+    const clocks = worker ? await worker.moveClock(offset, to, objects, release) : [];
     offset = to;
     if (clocks.some((clock) => clock.now < asked - CLOCK_SLACK_MS || clock.now > now() + CLOCK_SLACK_MS))
       throw new Error("a Durable Object reads another clock than the test");
-    return everyObject(clocks, now());
+    return clocks;
   };
+  const move = async (to: number, release = false) => everyObject(await moveObjects(to, release), now());
+  const alarms = async () => (await moveObjects(offset)).map(({ due }) => due);
   const settled = async () => {
     const deadline = Date.now() + ALARM_RUN_MS;
     for (;;) {
@@ -225,9 +227,9 @@ export const testClock = (objects: ClockedObject[]) => {
       if (Date.now() > deadline) throw new Error("a Durable Object's alarm did not finish");
     }
   };
-  const jumpTo = (time: number) => move(offset + Math.max(0, time - now()));
+  const jumpTo = (time: number, release = false) => move(offset + Math.max(0, time - now()), release);
   const runDueAlarm = async ({ due, alarmsRun }: ObjectClock) => {
-    await jumpTo(due!);
+    await jumpTo(due!, true);
     const deadline = Date.now() + ALARM_RUN_MS;
     while ((await settled()).alarmsRun === alarmsRun)
       if (Date.now() > deadline) throw new Error("a Durable Object's due alarm did not run");
@@ -261,7 +263,7 @@ export const testClock = (objects: ClockedObject[]) => {
     };
     return { ...started, dispose };
   };
-  return { now, advance, waitFor, start };
+  return { now, advance, waitFor, start, alarms };
 };
 
 const everyObject = (clocks: ObjectClock[], now: number): ObjectClock => {
@@ -281,20 +283,25 @@ import * as bundled from "./worker.js";
 export * from "./worker.js";
 
 const realNow = Date.now.bind(Date);
+const HOLD_MS = 3_600_000;
 let offset;
 const startClock = (env) => {
   offset ??= Number(env.TEST_CLOCK_OFFSET);
 };
 Date.now = () => realNow() + (offset ?? 0);
 
+const isHeld = (real) => real > realNow() + HOLD_MS / 2;
+const testTimeOf = (real, at) => (isHeld(real) ? real - HOLD_MS : real) + at;
+const realAlarmFor = (time) => (time <= Date.now() ? realNow() : time - offset + HOLD_MS);
+
 const withShiftedAlarm = (state) => {
   const storage = new Proxy(state.storage, {
     get(target, key) {
-      if (key === "setAlarm") return (time, options) => target.setAlarm(Math.max(realNow(), Number(time) - offset), options);
+      if (key === "setAlarm") return (time, options) => target.setAlarm(realAlarmFor(Number(time)), options);
       if (key === "getAlarm")
         return async (options) => {
           const real = await target.getAlarm(options);
-          return real === null ? null : real + offset;
+          return real === null ? null : testTimeOf(real, offset);
         };
       const value = Reflect.get(target, key, target);
       return typeof value === "function" ? value.bind(target) : value;
@@ -330,10 +337,14 @@ const onTheTestClock = (DurableObject) =>
       }
     }
 
-    async moveTestClock(from, to) {
+    async moveTestClock(from, to, release) {
       const real = await this.realStorage.getAlarm();
-      if (real !== null && from !== to) await this.realStorage.setAlarm(Math.max(realNow(), real + from - to));
-      return { due: real === null ? null : real + from, alarmsRun: this.alarmsRun, running: this.alarmRunning, now: Date.now() };
+      const due = real === null ? null : testTimeOf(real, from);
+      if (due !== null) {
+        const next = release && due <= realNow() + to ? realNow() : isHeld(real) ? due - to + HOLD_MS : real;
+        if (next !== real) await this.realStorage.setAlarm(next);
+      }
+      return { due, alarmsRun: this.alarmsRun, running: this.alarmRunning, now: Date.now() };
     }
   };
 
@@ -350,10 +361,10 @@ export default {
   async fetch(request, env, context) {
     startClock(env);
     if (new URL(request.url).pathname !== "${TEST_CLOCK_PATH}") return bundled.default.fetch(request, env, context);
-    const { from, to, objects } = await request.json();
+    const { from, to, objects, release } = await request.json();
     offset = to;
     const object = ({ binding, name }) => env[binding].get(env[binding].idFromName(name));
-    return Response.json(await Promise.all(objects.map((clocked) => object(clocked).moveTestClock(from, to))));
+    return Response.json(await Promise.all(objects.map((clocked) => object(clocked).moveTestClock(from, to, release))));
   },
 };
 `;

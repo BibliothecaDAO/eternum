@@ -1085,23 +1085,27 @@ describe.concurrent("shard notifications", () => {
     return players;
   };
 
-  it("Day open reaches 101 devices in seconds while one endpoint stalls", async () => {
-    const { clock, herald, push, worker } = await createHarness("important");
-    try {
-      const players = await addDayOpenPlayers(worker, 100);
-      herald.state.members.push(...players.map((player) => player.account));
-      push.stalledEndpoint = players[0]!.endpoint;
-      const opensAt = openSoon(herald, 15);
-      await worker.runCron();
-      await clock.waitFor(() => push.endpoints.length === 101, 20_000);
-      expect(push.times.every((time) => time >= opensAt && time < opensAt + 5000)).toBe(true);
-      await clock.advance(polls(3));
-      expect(new Set(push.endpoints).size).toBe(101);
-      expect(push.endpoints).toHaveLength(101);
-    } finally {
-      await worker.dispose();
-    }
-  }, 60_000);
+  it.sequential(
+    "Day open reaches 101 devices in seconds while one endpoint stalls",
+    async () => {
+      const { clock, herald, push, worker } = await createHarness("important");
+      try {
+        const players = await addDayOpenPlayers(worker, 100);
+        herald.state.members.push(...players.map((player) => player.account));
+        push.stalledEndpoint = players[0]!.endpoint;
+        const opensAt = openSoon(herald, 15);
+        await worker.runCron();
+        await clock.waitFor(() => push.endpoints.length === 101, 20_000);
+        expect(push.times.every((time) => time >= opensAt && time < opensAt + 5000)).toBe(true);
+        await clock.advance(polls(3));
+        expect(new Set(push.endpoints).size).toBe(101);
+        expect(push.endpoints).toHaveLength(101);
+      } finally {
+        await worker.dispose();
+      }
+    },
+    60_000,
+  );
 
   it.each([false, true])(
     "Day open fixes eligibility at preparation (empty cohort: %s), then includes a late enrolment next day",

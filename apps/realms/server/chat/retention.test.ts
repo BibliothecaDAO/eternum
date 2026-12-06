@@ -288,7 +288,7 @@ it("gives chat written before retention existed its thirty days at the deploy's 
     expect(await (await keepRetention(worker, "ChatRoom", [roomId])).json()).toEqual({ kept: 1 });
     expect(await (await keepRetention(worker, "ChatInbox", inboxIds)).json()).toEqual({ kept: 2 });
     expect(files.map(storedContents)).toEqual(files.map(() => ["thirty days soon", "this week"]));
-    expect(files.map(alarmOf)).toEqual(files.map(() => now + EXPIRES_IN_MS));
+    expect(await clock.alarms()).toEqual(files.map(() => now + EXPIRES_IN_MS));
     // A second deploy changes nothing.
     expect((await keepRetention(worker, "ChatInbox", inboxIds)).status).toBe(200);
     expect(files.map(storedContents)).toEqual(files.map(() => ["thirty days soon", "this week"]));
