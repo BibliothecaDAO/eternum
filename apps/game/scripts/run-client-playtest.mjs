@@ -463,10 +463,7 @@ async function playRun(context) {
     // A player is signed in first, through Connect on the home page, then opens the run's page.
     if (player) record.signIn = await signInAsPlayer({ ...context, browser, url: record.url });
     if (context.ally) {
-      const allyHold = await holdPlayerProfile(owner, context.ally);
-      const allyProfile = context.otherDevice ? copyProfile(owner, allyHold.profile) : allyHold.profile;
-      ally = openBrowser(context, { label: `${label}-ally`, profile: allyProfile });
-      ally.releases.unshift(allyHold.release);
+      ally = await openAllyBrowser(context, `${label}-ally`, profile);
       await preparePage(context, ally, context.allyStorageState);
       record.allySignIn = await signInAsPlayer({
         ...context,
@@ -552,6 +549,14 @@ function openBrowser(context, { label, profile }) {
       for (const next of [...releases].reverse()) await next();
     },
   };
+}
+
+async function openAllyBrowser(context, label, playerProfile) {
+  if (context.otherDevice) return openBrowser(context, { label, profile: copyProfile(context.owner, playerProfile) });
+  const hold = await holdPlayerProfile(context.owner, context.ally);
+  const page = openBrowser(context, { label, profile: hold.profile });
+  page.releases.unshift(hold.release);
+  return page;
 }
 
 const emulateDeviceScale = (devTools, deviceScaleFactor) =>

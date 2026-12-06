@@ -48,6 +48,7 @@ const takeOrFindHolder = (lock) => {
     if (takeLock(lock)) return null;
     const holder = holderOf(lock);
     if (!holder) continue;
+    if (holder === process.pid) throw new Error(`this process already holds ${lock}: one run opens a profile once`);
     if (isAlive(holder)) return holder;
     rmSync(lock, { force: true });
   }

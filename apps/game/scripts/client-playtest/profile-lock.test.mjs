@@ -72,13 +72,23 @@ it("waits while another job holds the player's profile, naming it once, and take
 }, 10_000);
 
 it("stops waiting for a profile in use when the run is cancelled", async () => {
-  const holder = createRunOwner();
-  const release = await holdProfile(profile, holder);
-  const waiting = createRunOwner();
+  const job = await otherJobHolding(profile, 5_000);
+  const owner = createRunOwner();
 
-  const hold = holdProfile(profile, waiting);
-  waiting.cancel("stop");
+  const hold = holdProfile(profile, owner);
+  await vi.waitFor(() => expect(said).toHaveLength(1));
+  owner.cancel("stop");
 
   await expect(hold).rejects.toBeInstanceOf(Cancelled);
+  job.kill();
+}, 10_000);
+
+it("refuses at once a profile this run already holds, rather than waiting on itself", async () => {
+  const owner = createRunOwner();
+  const release = await holdProfile(profile, owner);
+
+  await expect(holdProfile(profile, owner)).rejects.toThrow(
+    `this process already holds ${profile}.lock: one run opens a profile once`,
+  );
   await release();
 });
