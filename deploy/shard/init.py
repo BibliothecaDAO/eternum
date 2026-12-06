@@ -177,6 +177,12 @@ def register_next_release(config, env):
         shard.register_world_release(config, DATA, env, logs=f"release-{shard_release + 1}")
 
 
+def check_release_line():
+    if (DATA / "initialized.json").exists():
+        shard.run(["bun", "config/deployer/clean/cli/deploy-world.ts", "--preflight",
+                   "--manifest", str(DATA / "native-world.json")], DATA, "release-preflight")
+
+
 def harness_invocation(args, environ, data=DATA, started=None):
     """The harness command against this shard: its private settings from harness.env, its reports under
     data/harness/<start time> unless the caller names a directory."""
@@ -225,5 +231,7 @@ if __name__ == "__main__":
         prepare(config)
     elif action == "deploy":
         deploy(config)
+    elif action == "preflight":
+        check_release_line()
     else:
-        raise ValueError("Expected prepare or deploy")
+        raise ValueError("Expected prepare, preflight or deploy")
