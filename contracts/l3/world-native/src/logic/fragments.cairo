@@ -4,7 +4,7 @@ use crate::fragments::{
     BuyItem, FragmentCredit, GiftSealBought, PackCredit, SealCredit, ShopItemKind, ShopPackId, UseItem, item_kind_id,
     item_price, pack_id_index,
 };
-use crate::stamina::{StaminaSourceTrait, StaminaTrait};
+use crate::stamina::StaminaSourceTrait;
 
 pub fn balance(game_id: u32, account: ContractAddress) -> u128 {
     crate::state::read().entry.fragments.read((game_id, account))
@@ -170,11 +170,10 @@ fn apply_stamina_refill(
     let record = crate::troops::ExplorerRecordTrait::into_record(
         crate::logic::troops::explorer(key).expect('missing explorer'),
     );
-    let percent = crate::logic::army_slot_storage::take_refill(key, record);
+    crate::logic::army_slot_storage::take_refill(key, record);
     consume_item(game_id, actor, ShopItemKind::StaminaRefill);
-    stamina.amount = core::cmp::min(maximum, stamina.amount + maximum * percent.into() / 100);
+    stamina.amount = maximum;
     stamina.remainder = 0;
-    stamina.clamp(maximum);
     crate::logic::army_slot_storage::persist(
         key, record, crate::troops::Troops { stamina: crate::troops::StaminaSource::Inline(stamina), ..army.troops },
     );
