@@ -11,6 +11,7 @@ export const PLAY_REFUSALS = {
   validation: "The shard does not accept this action from this account.",
   unavailable: "The shard could not reach its node. Try again.",
   unreached: "The game lost its connection to the shard, so this action was not sent. Try again.",
+  dropped: "The shard dropped this action, so it did not happen. Try again.",
 } as const;
 
 export type PlayRefusalReason = keyof typeof PLAY_REFUSALS;

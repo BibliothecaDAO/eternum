@@ -1,6 +1,7 @@
 import { gameplayRejection } from "@bibliothecadao/provider";
 import type { GetTransactionReceiptResponse, RpcProvider } from "starknet";
 
+import { untilPlayDropped } from "./submit";
 import { pause, transactionAnswer, TransactionNoAnswerError } from "./transaction-answer";
 
 import type { GameSyncRuntime } from "../sync/game-sync-runtime";
@@ -44,7 +45,10 @@ export async function waitForActionOutcome(
     if (!receipt) throw new TransactionNoAnswerError(transactionHash);
     return outcomeFromReceipt(runtime, rpc, games, transactionHash, Promise.resolve(receipt), fallbackUntil);
   };
-  const answer = (since?: number) => transactionAnswer(transactionHash, outcome, readNode, until, since);
+  const dropped = untilPlayDropped(transactionHash, until);
+  void dropped.catch(() => {});
+  const answer = (since?: number) =>
+    Promise.race([transactionAnswer(transactionHash, outcome, readNode, until, since), dropped]);
   try {
     return await untilAnswered(
       Promise.race([
