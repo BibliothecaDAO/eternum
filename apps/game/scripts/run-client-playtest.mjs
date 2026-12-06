@@ -765,7 +765,10 @@ async function holdPlayerProfile(owner, email) {
 
 function temporaryProfile(owner) {
   const profile = mkdtempSync(join(tmpdir(), "playtest-profile-"));
-  return { profile, release: owner.adopt(`profile ${profile}`, () => rmSync(profile, { recursive: true, force: true })) };
+  return {
+    profile,
+    release: owner.adopt(`profile ${profile}`, () => rmSync(profile, { recursive: true, force: true })),
+  };
 }
 
 /** A profile whose session was lost signs in again, through Connect, and the run's page opens once more. */

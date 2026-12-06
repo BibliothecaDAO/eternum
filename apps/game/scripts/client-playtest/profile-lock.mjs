@@ -58,7 +58,8 @@ export async function holdProfile(profile, owner) {
   let toldHolder = null;
   const tryHold = () => {
     const holder = takeOrFindHolder(lock);
-    if (holder && holder !== toldHolder) console.error(`profile ${profile} is in use by process ${holder}: waiting for it`);
+    if (holder && holder !== toldHolder)
+      console.error(`profile ${profile} is in use by process ${holder}: waiting for it`);
     toldHolder = holder;
     return holder;
   };
@@ -67,7 +68,9 @@ export async function holdProfile(profile, owner) {
     pause: owner.sleep,
   });
   if (holder) {
-    throw new Error(`profile ${profile} is still in use by process ${holder} after ${PROFILE_WAIT_MS / 60_000} minutes`);
+    throw new Error(
+      `profile ${profile} is still in use by process ${holder} after ${PROFILE_WAIT_MS / 60_000} minutes`,
+    );
   }
   return owner.adopt(`profile lock ${lock}`, () => dropLock(lock));
 }
