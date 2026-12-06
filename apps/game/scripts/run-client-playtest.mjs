@@ -403,9 +403,11 @@ async function playRun(context) {
   record.loadSamples = [loadavg()[0]];
   const sampler = setInterval(() => record.loadSamples.push(loadavg()[0]), LOAD_SAMPLE_MS);
   // A spectator starts with a cold cache, as a first visit does; a player keeps the profile that signed them in.
-  const { profile, allyProfile, release: releaseProfile } = player
-    ? await holdPlayerProfiles(owner, player, context.ally)
-    : temporaryProfile(owner);
+  const {
+    profile,
+    allyProfile,
+    release: releaseProfile,
+  } = player ? await holdPlayerProfiles(owner, player, context.ally) : temporaryProfile(owner);
   const page = openBrowser(context, { label, profile });
   const { browser } = page;
   let ally = null;
@@ -759,7 +761,11 @@ async function holdPlayerProfiles(owner, player, ally) {
   const profileOf = (email) => join(REPO_ROOT, ".context/playtest-profiles", email);
   const profiles = [player, ally].filter(Boolean).map(profileOf);
   for (const profile of profiles) mkdirSync(profile, { recursive: true });
-  return { profile: profileOf(player), allyProfile: ally && profileOf(ally), release: await holdProfiles(profiles, owner) };
+  return {
+    profile: profileOf(player),
+    allyProfile: ally && profileOf(ally),
+    release: await holdProfiles(profiles, owner),
+  };
 }
 
 function temporaryProfile(owner) {
