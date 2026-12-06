@@ -14,6 +14,7 @@ import { dispatchLocalStoryNotification } from "@/pwa/local-story-notifications"
 import { publishSyncMetrics } from "@/observability/sync-metrics";
 import { markGameEntryMilestone, recordGameEntryDuration } from "@/ui/layouts/game-entry-timeline";
 import { DEV_MODE_ENABLED } from "@/utils/dev-mode";
+import { reloadForNewerRelease } from "@/game-entry/stale-client";
 
 interface GameSyncObserverInput {
   /** Initial-sync progress as a percentage for the entry screen. */
@@ -101,7 +102,9 @@ export const createGameSyncObserver = (input: GameSyncObserverInput): GameClient
       useConnectionStore.getState().setGlobalStatus(reachable ? "connected" : "reconnecting"),
     onLiveUpdate: recordGamewideLiveUpdate,
     onLiveApplyFailed: () => useConnectionStore.getState().setGlobalStatus("failed"),
-    onReleaseUnreadable: () => useConnectionStore.getState().setGlobalStatus("outdated"),
+    onReleaseUnreadable: (error) => {
+      if (!reloadForNewerRelease(error)) useConnectionStore.getState().setGlobalStatus("outdated");
+    },
     onHead: createHeraldHeadRecorder(),
     onStoryEvent: (event, scope, confirmation) => {
       acceptGameSyncStoryEvent(event, scope, confirmation);

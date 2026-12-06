@@ -2,7 +2,13 @@ import type { NativeRows } from "../../../../contracts/l3/world-native/schema/cl
 import { NATIVE_RELEASES } from "../../../../deploy/release/native-release";
 import type { NativeReleases } from "../sync/herald-http-types";
 import type { NativeFactStore } from "./native-fact-store";
-import { GameOnOlderNumbersError, refreshShardRelease, ShardReleaseMismatchError, type Shard } from "./shard";
+import {
+  GameOnNewerReleaseError,
+  GameOnOlderNumbersError,
+  refreshShardRelease,
+  ShardReleaseMismatchError,
+  type Shard,
+} from "./shard";
 
 /** Validate each game pin once, shared by every concurrent sender: an action waits until its pin is readable. */
 export function followGameRelease(
@@ -121,7 +127,7 @@ function firstUnreadRelease(
     throw new ShardReleaseMismatchError(shardUrl, `${pin.created_release_id}..${pin.release_id}`);
   const line = releaseLineOf(family, shardUrl);
   if (pin.release_id < line.since) throw new GameOnOlderNumbersError(shardUrl, String(pin.release_id));
-  if (pin.release_id > line.release) throw new ShardReleaseMismatchError(shardUrl, String(pin.release_id));
+  if (pin.release_id > line.release) throw new GameOnNewerReleaseError(shardUrl, String(pin.release_id));
   for (let release = pin.release_id; ; ) {
     const known = catalogue[String(release)];
     if (known === undefined) return release;

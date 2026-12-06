@@ -2,6 +2,8 @@
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { snapshotClientActionLatency } from "@/observability/client-action-latency";
+import { pageNavigation } from "@/utils/page-navigation";
+import { GameOnNewerReleaseError, ShardReleaseMismatchError } from "@bibliothecadao/eternum/game-client";
 import { describe, expect, it, vi } from "vitest";
 
 import { createGameSyncObserver as createObserver } from "./game-sync-observer";
@@ -21,6 +23,24 @@ const withStoreSnapshot = (run: () => void) => {
 };
 
 describe("createGameSyncObserver", () => {
+  it("reloads a client a newer release left behind, and asks for a reload when the release is unreadable otherwise", () => {
+    const reload = vi.spyOn(pageNavigation, "reload").mockImplementation(() => {});
+    useConnectionStore.getState().setGlobalStatus("connected");
+    try {
+      createGameSyncObserver().onReleaseUnreadable?.(new GameOnNewerReleaseError("https://shard.test", "41"));
+      expect(reload.mock.calls).toEqual([["new-version"]]);
+      expect(useConnectionStore.getState().globalStatus).toBe("connected");
+
+      createGameSyncObserver().onReleaseUnreadable?.(new ShardReleaseMismatchError("https://shard.test", "41"));
+      expect(reload).toHaveBeenCalledOnce();
+      expect(useConnectionStore.getState().globalStatus).toBe("outdated");
+    } finally {
+      reload.mockRestore();
+      window.sessionStorage.clear();
+      useConnectionStore.getState().setGlobalStatus("connected");
+    }
+  });
+
   it("keeps each game client's sends apart, though every client numbers its sends from 1", () => {
     for (let entry = 0; entry < 3; entry += 1) {
       const observer = createGameSyncObserver();
