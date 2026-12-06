@@ -400,14 +400,13 @@ async function playRun(context) {
     answeredPrompts: [],
     expectedSteps: steps.map((step) => step.name),
   };
-  record.loadSamples = [loadavg()[0]];
-  const sampler = setInterval(() => record.loadSamples.push(loadavg()[0]), LOAD_SAMPLE_MS);
-  // A spectator starts with a cold cache, as a first visit does; a player keeps the profile that signed them in.
   const {
     profile,
     allyProfile,
     release: releaseProfile,
   } = player ? await holdPlayerProfiles(owner, player, context.ally) : temporaryProfile(owner);
+  record.loadSamples = [loadavg()[0]];
+  const sampler = setInterval(() => record.loadSamples.push(loadavg()[0]), LOAD_SAMPLE_MS);
   const page = openBrowser(context, { label, profile });
   const { browser } = page;
   let ally = null;

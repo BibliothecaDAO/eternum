@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,7 +68,7 @@ it("waits while another job holds the player's profile, naming it once, and take
   const release = await hold;
   expect(readFileSync(`${profile}.lock`, "utf8")).toBe(String(process.pid));
   await release();
-  expect(existsSync(`${profile}.lock`)).toBe(false);
+  expect(readdirSync(dir)).toEqual([]);
 }, 10_000);
 
 it("stops waiting for a profile in use when the run is cancelled", async () => {

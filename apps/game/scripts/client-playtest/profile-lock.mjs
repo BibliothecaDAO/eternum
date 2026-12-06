@@ -1,4 +1,4 @@
-import { linkSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { linkSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 
 import { readUntil } from "./wait.mjs";
 
@@ -43,6 +43,21 @@ const dropLock = (lock) => {
   if (holderOf(lock) === process.pid) rmSync(lock, { force: true });
 };
 
+const clearDeadHolder = (lock, dead) => {
+  const aside = `${lock}.dead.${process.pid}`;
+  try {
+    renameSync(lock, aside);
+  } catch (error) {
+    if (error.code === "ENOENT") return;
+    throw error;
+  }
+  try {
+    if (holderOf(aside) !== dead) linkSync(aside, lock);
+  } finally {
+    rmSync(aside, { force: true });
+  }
+};
+
 const takeOrFindHolder = (lock) => {
   for (;;) {
     if (takeLock(lock)) return null;
@@ -50,7 +65,7 @@ const takeOrFindHolder = (lock) => {
     if (!holder) continue;
     if (holder === process.pid) throw new Error(`this process already holds ${lock}: one run opens a profile once`);
     if (isAlive(holder)) return holder;
-    rmSync(lock, { force: true });
+    clearDeadHolder(lock, holder);
   }
 };
 
