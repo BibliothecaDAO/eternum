@@ -143,6 +143,7 @@ export interface RealtimeClientOptions {
  * repeats: the server allows thirty opens a minute for an account, and a refused room must not spend them.
  */
 const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
+const CONNECT_WITHIN_MS = 10_000;
 const INBOX = "inbox";
 
 /** A Blitz lobby's room (`slot:<shard>:<name>`): any signed-in player reads it; the room decides who writes. */
@@ -326,7 +327,7 @@ export class RealtimeClient {
     url.pathname = path;
     url.search = "";
     const socketFactory = this.#options.createSocket ?? ((target: string) => new WebSocket(target));
-    return socketFactory(url.toString());
+    return givenUpUnlessOpenWithin(socketFactory(url.toString()), CONNECT_WITHIN_MS);
   }
 }
 
@@ -340,6 +341,16 @@ const closeQuietly = (socket: WebSocket) => {
     return;
   }
   socket.close();
+};
+
+const givenUpUnlessOpenWithin = (socket: WebSocket, ms: number): WebSocket => {
+  const deadline = setTimeout(() => {
+    if (socket.readyState === WebSocket.CONNECTING) socket.close();
+  }, ms);
+  const settle = () => clearTimeout(deadline);
+  socket.addEventListener("open", settle, { once: true });
+  socket.addEventListener("close", settle, { once: true });
+  return socket;
 };
 
 const sendWhenOpen = (socket: WebSocket, message: RealtimeClientMessage) => {
