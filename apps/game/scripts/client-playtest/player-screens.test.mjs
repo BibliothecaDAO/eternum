@@ -136,7 +136,10 @@ describe("the invite popup's step on a page", () => {
     dom.window.document.body.append(popup);
   };
   const page = (reached, popup, { counted = true } = {}) => {
-    const dom = new JSDOM("<!doctype html><body></body>", { url: "https://play.test/play", runScripts: "outside-only" });
+    const dom = new JSDOM("<!doctype html><body></body>", {
+      url: "https://play.test/play",
+      runScripts: "outside-only",
+    });
     keep(dom, reached);
     if (counted) countThisOpen(dom);
     if (popup) drawPopup(dom);
