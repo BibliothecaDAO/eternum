@@ -1,4 +1,6 @@
 {
   "gamesClassHash": "0x79cea8bc5acfd6646c6aa03ae8554b19d651cb570c9387a2e499846fd6316a",
-  "schema": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05"
+  "schema": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05",
+  "balanceSince": 38,
+  "balance": "096a54586460c24b0c090ad6eb28cb6229812db77813dfda34e16e8c8a6c10f0"
 }
