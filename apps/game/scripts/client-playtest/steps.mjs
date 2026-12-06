@@ -82,6 +82,9 @@ const SCENE_WAIT_MS = 15_000;
 const SCENE_HOLD_MS = 3_000;
 const PLACE_PRESSES = 2;
 const PLAYABLE_WAIT_MS = 30_000;
+const DEPLOY = wordAt("DEPLOY");
+const PLACE_WORDS = { Map: [wordAt("WORLD"), layerName(0)], Realm: [wordAt("REALM")] };
+const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
 const POLL_MS = 500;
 const TAP_PASSES = 2;
 const ORDER_SEND_WAIT_MS = 10_000;
@@ -788,13 +791,13 @@ const DEPLOY_ACTION_STEPS = [
 
 async function deployFromTheDock({ browser }, amount, troopName, atMost = Infinity) {
   const before = Object.keys(browser.read(ARMY_TILES));
-  browser.click("Deploy");
+  await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
-    (name) => name === "Deploy",
+    (name) => name === DEPLOY,
     SHEET_WAIT_MS,
   );
-  if (sheet !== "Deploy") return { sheet };
+  if (sheet !== DEPLOY) return { sheet };
   if (troopName) browser.click(troopName);
   if (amount !== undefined) setDeployCount(browser, amount);
   if (Number(String(browser.read(DEPLOY_TROOPS)).replace(/,/g, "")) > atMost) setDeployCount(browser, atMost);
@@ -977,14 +980,14 @@ const ASPECT_SETTLE_STEPS = [
 ];
 
 async function offeredDeploy(browser) {
-  browser.click("Deploy");
+  await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
-    (name) => name === "Deploy",
+    (name) => name === DEPLOY,
     SHEET_WAIT_MS,
   );
   const button =
-    sheet === "Deploy" && (await readUntil(() => browser.read(sheetButton("^Deploy$")), Boolean, SHEET_WAIT_MS));
+    sheet === DEPLOY && (await readUntil(() => browser.read(sheetButton(`^${DEPLOY}$`)), Boolean, SHEET_WAIT_MS));
   const notice = browser.read(
     `JSON.stringify(document.querySelector("[data-kit-sheet] .ui-notice")?.textContent ?? null)`,
   );
@@ -993,7 +996,7 @@ async function offeredDeploy(browser) {
 
 function offersItsKnightsOut(deploy) {
   return (
-    deploy?.sheet === "Deploy" && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("NO_TROOPS_AT_HOME"))
+    deploy?.sheet === DEPLOY && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("NO_TROOPS_AT_HOME"))
   );
 }
 
@@ -1879,7 +1882,7 @@ const ARMY_SHEET_NAME = `JSON.stringify(document.querySelector(${JSON.stringify(
 const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('nav[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
 const exactly = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const dockArmyName = (number) =>
-  `JSON.stringify([...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== "Deploy")[${number - 1}]?.getAttribute("aria-label") ?? null)`;
+  `JSON.stringify([...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== ${JSON.stringify(DEPLOY)})[${number - 1}]?.getAttribute("aria-label") ?? null)`;
 const SHEET_WAIT_MS = 3_000;
 const SHEET_BUTTONS = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet] button")].map((button) => button.textContent.trim()))`;
 
@@ -1958,7 +1961,7 @@ function goTo(place, scene) {
   return async ({ browser }) => {
     const startedOn = browser.observe().timeOrigin;
     for (let presses = 1; presses <= PLACE_PRESSES; presses += 1) {
-      pressPlace(browser, place);
+      await pressPlace(browser, place);
       if (await arrives(browser, place, scene)) {
         return { presses, reloaded: browser.observe().timeOrigin !== startedOn };
       }
@@ -2020,38 +2023,34 @@ function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
 const isIn = (seen, place, scene) =>
   seen.scene === scene &&
   seen.rendered === scene &&
-  [place, ...(PLACE_TABS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
+  [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
     Boolean(name && seen.place?.startsWith(name)),
   );
 
-/**
- * A place as the top bar's Realm / World names it: a desktop's HUD, every mode's, moves between the map and the realm
- * there; a phone's Frontier HUD has its place bar's switch, which names where it goes: Realm on the map, World on the
- * realm (the page reads where the player is from it).
- */
-const PLACE_TABS = { Map: ["World", layerName(0)], Realm: ["Realm"] };
-
-/**
- * Presses the place bar's switch where there is one (a phone, as it names the place), else the top bar's tab (a
- * desktop). For a realm with an Ethereal layer, the switch or the World tab opens the list of views instead, on the map
- * and in the realm alike: the place is then chosen from that list.
- */
-function pressPlace(browser, place) {
-  openThePlaceMenu(browser);
-  const presses = [
-    () => browser.click(place),
-    ...PLACE_TABS[place].flatMap((name) => [() => browser.clickTab(name), () => browser.click(name)]),
-  ];
-  for (const press of presses) {
-    try {
-      press();
-      return;
-    } catch {
-      // Not this button: the next way there.
-    }
-  }
-  browser.clickTab(PLACE_TABS[place].at(-1));
+async function pressPlace(browser, place) {
+  const controls = PLACE_WORDS[place].flatMap((name) => ["tab", "button"].map((role) => ({ role, name })));
+  const drawn = await readUntil(
+    () => {
+      if (place === "Map") openThePlaceMenu(browser);
+      return controls.find(({ role, name }) => browser.read(controlDrawn(role, name)));
+    },
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  if (!drawn) throw new Error(`No ${PLACE_WORDS[place].join(" or ")} drawn to press`);
+  pressControl(browser, drawn);
 }
+
+async function pressOnceDrawn(browser, role, name, waitMs = PLAYABLE_WAIT_MS) {
+  const drawn = await readUntil(() => browser.read(controlDrawn(role, name)), Boolean, waitMs);
+  if (drawn) pressControl(browser, { role, name });
+  return drawn;
+}
+
+const pressControl = (browser, { role, name }) => (role === "tab" ? browser.clickTab(name) : browser.click(name));
+
+const controlDrawn = (role, name) =>
+  `JSON.stringify([...document.querySelectorAll(${JSON.stringify(CONTROL_ROLES[role])})].some((control) => !control.disabled && (control.getAttribute("aria-label") ?? control.textContent.trim()) === ${JSON.stringify(name)}))`;
 
 const openThePlaceMenu = (browser) =>
   browser.read(
@@ -2343,7 +2342,7 @@ async function visitRow(browser, index) {
   if (!row) return { row: null };
   const realm = await arrives(browser, "Realm", "hex");
   const realmHex = browser.read(ROUTE_HEX_EXPRESSION);
-  pressPlace(browser, "Map");
+  await pressPlace(browser, "Map");
   const map = await arrives(browser, "Map", "map");
   const mapHex = browser.read(ROUTE_HEX_EXPRESSION);
   const seen = browser.observe();
@@ -7457,7 +7456,7 @@ export const STEP_SETS = {
         name: "realm-screen",
         watchMs: 2_000,
         play: async ({ browser, extraScreenshot }) => {
-          pressPlace(browser, "Realm");
+          await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
           const idleUnobstructed = onADesktop()
             ? true
@@ -7477,7 +7476,7 @@ export const STEP_SETS = {
             stocks: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label="Deploy"]')),
+            hasDeploy: Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
           if (!onADesktop()) {
@@ -7564,16 +7563,10 @@ export const STEP_SETS = {
             (name) => name === null,
             SHEET_WAIT_MS,
           );
-          const hasDeploy = await readUntil(
-            () =>
-              browser.read(`Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label="Deploy"]'))`),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
-          if (hasDeploy) browser.click("Deploy");
+          await pressOnceDrawn(browser, "button", DEPLOY, SHEET_WAIT_MS);
           const sheet = await readUntil(
             () => browser.read(SHEET_NAME),
-            (name) => name === "Deploy",
+            (name) => name === DEPLOY,
             PLAYABLE_WAIT_MS,
           );
           const readDeployHud = () =>
@@ -7581,7 +7574,7 @@ export const STEP_SETS = {
             troopCards: [...document.querySelectorAll('[data-kit-sheet] [aria-label="Troop type"] button')].map((b) => b.getAttribute("aria-label")),
             hasSize: Boolean(document.querySelector('[data-kit-sheet] .size-row input[type="range"]')),
             deployEnabled: Boolean(document.querySelector('[data-kit-sheet] .ui-window__foot button[data-kind="primary"]:not([disabled])')),
-            inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label="Deploy"]')),
+            inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);
           const deployHud = await readUntil(
             readDeployHud,
@@ -7595,7 +7588,7 @@ export const STEP_SETS = {
           };
         },
         verify: ({ played }) =>
-          played.sheet === "Deploy" &&
+          played.sheet === DEPLOY &&
           played.deployHud.troopCards.length >= 3 &&
           played.deployHud.hasSize &&
           played.deployHud.deployEnabled &&

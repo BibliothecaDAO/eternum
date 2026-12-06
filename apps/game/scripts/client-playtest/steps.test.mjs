@@ -6,7 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { WORLDMAP_CAMERA_ZOOM } from "../../src/three/scenes/worldmap-camera-view-profile";
 import { ARMY_PLATE_HEIGHT } from "../../src/three/constants/army-constants";
 import { ARMY_LABEL_POINT } from "./plates.mjs";
-import { wordTemplateAt } from "../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
+import { layerName } from "@bibliothecadao/types";
 import { MAP_LEAST_SHARE } from "./hud-layout.mjs";
 import { setViewport } from "./browser-session.mjs";
 import { HUD_MAP_LEAST_SHARE } from "../../src/tokens";
@@ -1396,6 +1397,54 @@ describe("the Season 1 rehearsal", () => {
       step("found-the-host-realm").verify({ played: { already: "the host founded in this game earlier" } }).status,
     ).toBe("completed");
   });
+});
+
+describe("a place pressed in the testnet game (s1-testnet)", () => {
+  const surface = layerName(0);
+  const realm = wordAt("REALM");
+  const page = () => {
+    const { document } = new JSDOM("<main></main>").window;
+    const drawTheListOfViews = () =>
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div role="tablist"><button role="tab" aria-label="${surface}">${surface}</button></div>`,
+      );
+    const drawTheHud = () => {
+      document.body.insertAdjacentHTML(
+        "beforeend",
+        `<div data-place-switch><button aria-label="${realm}">${realm}</button><button data-place-pill aria-expanded="false" aria-label="${wordAt("MAP_VIEW")}, ${surface}">${surface}</button></div>`,
+      );
+      document.querySelector("[data-place-pill]").addEventListener("click", () => setTimeout(drawTheListOfViews, 700));
+    };
+    setTimeout(drawTheHud, 500);
+    let place = realm;
+    const pressed = [];
+    const press = (selector) => (name) => {
+      const control = [...document.querySelectorAll(selector)].find((each) => each.getAttribute("aria-label") === name);
+      if (!control) throw new Error(`No element found: ${name}`);
+      pressed.push(name);
+      if (name === surface) place = surface;
+    };
+    const scene = () => (place === surface ? "map" : "hex");
+    const browser = {
+      read: (expression) => {
+        const value = runInNewContext(expression, { document });
+        return typeof value === "string" ? JSON.parse(value) : value;
+      },
+      click: press("button:not([role])"),
+      clickTab: press('[role="tab"]'),
+      observe: () => ({ playable: true, scene: scene(), rendered: scene(), place, timeOrigin: 1 }),
+    };
+    return { browser, pressed };
+  };
+
+  it("presses the Surface row of the list of views once the HUD and then the opened pill have drawn it, and arrives on the map", async () => {
+    const { browser, pressed } = page();
+    const step = STEP_SETS["s1-testnet"].steps.find(({ name }) => name === "host-on-map");
+    const played = await step.play({ browser });
+    expect(pressed).toEqual([surface]);
+    expect(played).toEqual({ presses: 1, reloaded: false });
+  }, 15_000);
 });
 
 describe("the realm world's deploy sheet (lab-realm-world)", () => {
