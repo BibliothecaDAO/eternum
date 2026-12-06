@@ -209,7 +209,7 @@ const gameOpens = () =>
   JSON.parse(`[${sourceOf("../../../../packages/identity/src/client.ts").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
 const inviteAsk = () => sourceOf("../../src/shell/referrals/invite-ask.ts");
 export const openedAtKey = () => inviteAsk().match(/OPENED_AT_KEY = "([^"]+)"/)[1];
-const openGapMs = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]) * 60_000;
+export const openGapMinutes = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]);
 const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
 const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
 const POPUP_WAIT_MS = 20_000;
@@ -234,8 +234,11 @@ export const invitePopupStep = {
 async function openTheGameOnce({ browser, extraScreenshot }) {
   if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
   const arrived = readAccountOpening(browser);
-  if (arrived && arrived.countedAt < arrived.pageAt && arrived.pageAt - arrived.countedAt < openGapMs())
-    return { opens: arrived.opens, blocked: "this visit came under ten minutes after the last counted open" };
+  if (arrived && arrived.countedAt < arrived.pageAt && arrived.pageAt - arrived.countedAt < openGapMinutes() * 60_000)
+    return {
+      opens: arrived.opens,
+      blocked: `this visit came under ${openGapMinutes()} minutes after the last counted open`,
+    };
   const counted = await until(() => {
     const now = readAccountOpening(browser);
     return now && now.countedAt >= now.pageAt && now.unsent === 0 && now;

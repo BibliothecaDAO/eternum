@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   aspectPreselectedStep,
+  openGapMinutes,
   openedAtKey,
   cosmeticsLoadStep,
   invitePopupStep,
@@ -155,14 +156,12 @@ describe("the invite popup's step on a page", () => {
     expect(verdict(invitePopupStep, played)).toBe("completed");
   });
 
-  it("blocks a visit that came under ten minutes after the last counted open, which counts none", async () => {
+  it("blocks a visit that came under the gap after the last counted open, naming the gap the client keeps", async () => {
     const browser = page(GAME_OPENS.slice(0, 1), false, { counted: false });
-    countOpenAt(browser.dom, -5);
+    countOpenAt(browser.dom, 1 - openGapMinutes());
     const played = await play(browser);
-    expect(played).toEqual({
-      opens: GAME_OPENS.slice(0, 1),
-      blocked: "this visit came under ten minutes after the last counted open",
-    });
+    expect(played.opens).toEqual(GAME_OPENS.slice(0, 1));
+    expect(played.blocked).toContain(` ${openGapMinutes()} minutes `);
     expect(verdict(invitePopupStep, played)).toBe("blocked");
   });
 
