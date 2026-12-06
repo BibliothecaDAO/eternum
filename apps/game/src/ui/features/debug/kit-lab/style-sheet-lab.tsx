@@ -835,15 +835,14 @@ const orderStep = (actionType: ActionType, staminaCost?: number) => ({
 const ORDER_LINES = [
   { path: [orderStep(ActionType.Move), orderStep(ActionType.Explore)], food: { wheat: 100, fish: 0 } },
   { path: [orderStep(ActionType.Move), orderStep(ActionType.Move, 10), orderStep(ActionType.Move, 10)] },
-  { path: undefined, refusal: { reason: "stamina", need: 30 } as const, staminaWait: 24, staminaHeld: 12 },
+  { path: undefined, refusal: { reason: "stamina", need: 30 } as const, short: { held: 12, wait: 24 } },
 ].flatMap((order) => {
   const tip = orderTip({
     exploreStamina: 30,
     food: { wheat: 0, fish: 0 },
     explored: true,
     refusal: undefined,
-    staminaWait: undefined,
-    staminaHeld: undefined,
+    short: undefined,
     byRealm: false,
     ...order,
   });

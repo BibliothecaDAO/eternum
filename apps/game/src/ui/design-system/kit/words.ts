@@ -797,6 +797,7 @@ export const needsHave = (need: string, noun: string, have: string) => `Needs ${
 export const needsOverLimit = (need: string, noun: string, limit: string) =>
   `Needs ${need} ${noun}, storage holds ${limit}`;
 export const inTime = (duration: string) => `in ${duration}`;
+export const NO_PRODUCTION = "no production";
 /**
  * Every cost the HUD shows, the cost first and then what is held, as a newcomer reads it: "10 Labor (you have 1,574)".
  * Where a painting already names the resource (a cost chip) the noun is left out: "10 (you have 1,574)". The pair is
@@ -1541,7 +1542,6 @@ export const STORE_MAKERS = {
 };
 
 export const ORDER_REFUSAL_WORDS = {
-  food: `Not enough ${WHEAT}`,
   "off-limits": ATTACK_REFUSAL_WORDS["target-must-be-unowned"],
   "no-attack": ATTACK_REFUSAL_WORDS["no-attack"],
   allied: ATTACK_REFUSAL_WORDS.allied,

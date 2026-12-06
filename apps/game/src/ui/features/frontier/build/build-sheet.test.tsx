@@ -15,7 +15,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
-import { BUILT, FREE, priceRaised, startsNewArmies, UNLOCKED } from "@/ui/design-system/kit/words";
+import { BUILT, FREE, NO_PRODUCTION, priceRaised, startsNewArmies, UNLOCKED } from "@/ui/design-system/kit/words";
 import { buildingOpensAtLevel, configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import {
@@ -540,9 +540,9 @@ describe("the build sheet", () => {
     vi.spyOn(configManager, "paysRevealSupplies").mockReturnValue(true);
     const short = open(store, realm);
     act(() => short.card("Farm").click());
-    expect(short.host.querySelector('.ui-window__foot button[data-tone="bad"]')!.textContent).toMatch(
-      /^Needs [\d,]+ Labor, have 0$/,
-    );
+    const shortLine = short.host.querySelector('.ui-window__foot button[data-tone="bad"]')!.textContent;
+    expect(shortLine).toMatch(/^Needs [\d,]+ Labor, have 0 · /);
+    expect(shortLine?.endsWith(NO_PRODUCTION)).toBe(true);
     expect(short.button("Build")).toBeUndefined();
     expect(short.host.textContent).not.toContain("Explore");
     short.close();

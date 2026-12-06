@@ -1,6 +1,6 @@
 import { asRanked, formatCharge, type RankedWords } from "@bibliothecadao/types";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
-import { type Reason, reasonLine } from "@/ui/design-system/kit/reasons";
+import { type Reason, reasonLine, type Wait } from "@/ui/design-system/kit/reasons";
 import {
   ATTACK,
   ORDER_REFUSAL_WORDS,
@@ -35,10 +35,7 @@ type TileOrder = {
   explored: boolean;
   /** Why the planner gave the selected army no order here (ActionPaths.getRefusals). */
   refusal: OrderRefusal | undefined;
-  /** Seconds until the army holds a refused stamina need; undefined when that is unknown. */
-  staminaWait: number | undefined;
-  /** The stamina the army holds now, for a refused stamina need; undefined when that is unknown. */
-  staminaHeld: number | undefined;
+  short: Short | undefined;
   site?: { kind: MapSiteKind; gain: number | undefined; stamina: { current: number; max: number } | undefined };
   /** The selection is the player's realm, not an army: its Help raises troops into the army beside it. */
   byRealm: boolean;
@@ -120,25 +117,25 @@ export const refusedOrderVerb = ({
  * Why no order leads here, as the planner recorded it; a fogged tile it said nothing of is only unexplored, and a
  * revealed one it said nothing of has nothing to say.
  */
-const refusalLine = ({ refusal, staminaWait, staminaHeld, explored, site }: TileOrder): string | null => {
+const refusalLine = ({ refusal, short, explored, site }: TileOrder): string | null => {
   if (refusal?.reason === "too-far" && site) return SITE_USE_WORDS.moveBeside;
-  if (refusal) return reasonLine(orderRefusalReason(refusal, { held: staminaHeld, wait: staminaWait }));
+  if (refusal) return reasonLine(orderRefusalReason(refusal, short));
   return explored ? null : UNEXPLORED;
 };
 
-export const orderRefusalReason = (
-  refusal: OrderRefusal,
-  short?: { held: number | undefined; wait: number | undefined },
-): Reason =>
-  refusal.reason === "stamina"
-    ? {
-        kind: "short",
-        of: "stamina",
-        held: short?.held,
-        need: refusal.need,
-        wait: short?.wait,
-      }
-    : { kind: "failed", line: ORDER_REFUSAL_WORDS[refusal.reason] };
+export type Short = { held: number | undefined; wait: Wait | undefined };
+
+export const orderRefusalReason = (refusal: OrderRefusal, short?: Short): Reason => {
+  if (refusal.reason === "stamina" || refusal.reason === "food")
+    return {
+      kind: "short",
+      of: refusal.reason === "stamina" ? "stamina" : "wheat",
+      held: short?.held,
+      need: refusal.need,
+      wait: short?.wait,
+    };
+  return { kind: "failed", line: ORDER_REFUSAL_WORDS[refusal.reason] };
+};
 
 /** The wheat and fish an order burns from its army's realm. */
 type OrderFood = { wheat: number; fish: number };

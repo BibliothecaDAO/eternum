@@ -1,8 +1,8 @@
 import { useTooltipStore } from "@/hooks/store/use-tooltip-store";
 import { useNamedTips } from "@/ui/design-system/kit/named-tips";
 import { orderTip } from "@/ui/features/frontier/hud/order-tip";
-import { staminaShortfall } from "@/ui/design-system/kit/reasons";
-import { ATTACK_REFUSAL_WORDS, ORDER_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
+import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons";
+import { ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
 import { type ActionPath, ActionType, type OrderRefusal } from "@bibliothecadao/eternum";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -31,8 +31,7 @@ const pointer = new PointerOrderTip(
       food: { wheat: 0, fish: 0 },
       explored: true,
       refusal: tile.refusal,
-      staminaWait: undefined,
-      staminaHeld: 9,
+      short: { held: 9, wait: undefined },
       byRealm: false,
     });
     return tip && tile.at && { ...tip, at: tile.at };
@@ -70,9 +69,9 @@ describe("the line under a still pointer", () => {
     pointer.point({ col: 1, row: 0 });
     expect(shownLine()).toBe(staminaShortfall(9, 21));
 
-    tile.refusal = { reason: "food" };
+    tile.refusal = { reason: "food", need: 40 };
     pointer.refresh();
-    expect(shownLine()).toBe(ORDER_REFUSAL_WORDS.food);
+    expect(shownLine()).toBe(shortfallLine({ kind: "short", of: "wheat", held: 9, need: 40 }));
   });
 
   it("names the order once the rules give one, and goes when they take it away with nothing to say", () => {

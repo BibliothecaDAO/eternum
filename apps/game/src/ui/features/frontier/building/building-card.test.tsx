@@ -11,7 +11,13 @@ import { troopTraits } from "../deploy/troop-figures";
 import { MID_REALM, PRESET_TROOP_FIGURES } from "../research/progression-fixture";
 import { readResearchTree, type RealmResearchFacts } from "../research/research-tree";
 import { type CardMakes, BuildingCardView } from "./building-card";
-import { COMBAT_MARK_WORDS, RESEARCH_TREE, TROOP_TRAIT_WORDS, UNIT_DETAILS_WORDS } from "@/ui/design-system/kit/words";
+import {
+  COMBAT_MARK_WORDS,
+  NO_PRODUCTION,
+  RESEARCH_TREE,
+  TROOP_TRAIT_WORDS,
+  UNIT_DETAILS_WORDS,
+} from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -54,6 +60,7 @@ const draw = (
             : {
                 sending: false,
                 fix: () => ({ icon: "realm", word: "Upgrade the Castle", onFix }),
+                perHour: () => undefined,
                 onResearch,
                 demolish: <button type="button">Delete</button>,
               }
@@ -125,31 +132,38 @@ it("keeps Research, dimmed, when the labor storage cannot hold the tier's price,
   expect(onFix).toHaveBeenCalled();
 });
 
-it("says the Essence the Workshops need against what is held, beside Research dimmed, and nothing else", () => {
+it("says the Essence the Workshops need against what is held and when the realm makes it, beside Research dimmed", () => {
   // The game offers no fix for a price held short of: the line is the whole answer (owner, 27 October).
-  act(() =>
-    root.render(
-      <BuildingCardView
-        name="Workshop"
-        icon="workshop"
-        standing={3}
-        makes={undefined}
-        node={nodeOf({ ...MID_REALM, essence: 500 }, research.ROW_WORKSHOP)}
-        orders={{
-          sending: false,
-          fix: () => undefined,
-          onResearch: vi.fn(),
-          demolish: <button type="button">Delete</button>,
-        }}
-        onClose={() => undefined}
-      />,
-    ),
-  );
-  const verb = button(/^Upgrade$/)!;
-  expect(verb.disabled).toBe(true);
-  const foot = verb.closest(".ui-window__foot")!;
-  expect(foot.textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500$/);
-  expect(foot.querySelectorAll("button")).toHaveLength(1);
+  const drawWorkshop = (perHour: number | undefined) =>
+    act(() =>
+      root.render(
+        <BuildingCardView
+          name="Workshop"
+          icon="workshop"
+          standing={3}
+          makes={undefined}
+          node={nodeOf({ ...MID_REALM, essence: 500 }, research.ROW_WORKSHOP)}
+          orders={{
+            sending: false,
+            fix: () => undefined,
+            perHour: () => perHour,
+            onResearch: vi.fn(),
+            demolish: <button type="button">Delete</button>,
+          }}
+          onClose={() => undefined}
+        />,
+      ),
+    );
+  const foot = () => button(/^Upgrade$/)!.closest(".ui-window__foot")!;
+
+  drawWorkshop(250);
+  expect(button(/^Upgrade$/)!.disabled).toBe(true);
+  expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · in \d+[dhms]/);
+  expect(foot().querySelectorAll("button")).toHaveLength(1);
+
+  drawWorkshop(0);
+  expect(foot().textContent).toMatch(/^Needs [\d,.K]+ Essence, have 500 · /);
+  expect(foot().textContent?.endsWith(NO_PRODUCTION)).toBe(true);
 });
 
 it("shows a training building's one figure, what every new army starts with, now and next", () => {

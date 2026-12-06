@@ -1267,6 +1267,7 @@ const LabBuildingCard = ({ building }: { building: keyof typeof LAB_BUILDINGS })
       orders={{
         sending: false,
         fix: () => undefined,
+        perHour: () => undefined,
         onResearch: noop,
         demolish: <HudIconButton kind="danger" icon="trash" label="Delete" title="Delete" size="sm" onClick={noop} />,
       }}

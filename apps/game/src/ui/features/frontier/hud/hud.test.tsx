@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useConnectionStore } from "@/hooks/store/use-connection-store";
+import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
 import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
@@ -11,7 +12,6 @@ import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
 import { canResearchNow, readResearchTree } from "../research/research-tree";
-import { secondsUntilHeld } from "./army-order";
 import { ArmyCard, OpenSlotCard } from "./army-row";
 import { ArmyToken, OpenSlot } from "./army-token";
 import { useChatKey } from "./chat-key";
@@ -735,11 +735,12 @@ describe("the order bar", () => {
     expect(barButtons()).toEqual(["Cancel"]);
   });
 
-  it("waits for wheat at the farms' rate, and never for wheat already held or never coming", () => {
-    expect(secondsUntilHeld(40, 100, 900)).toBe(240);
-    expect(secondsUntilHeld(100, 100, 900)).toBeUndefined();
-    expect(secondsUntilHeld(40, 100, 0)).toBeUndefined();
-    expect(secondsUntilHeld(undefined, 100, 900)).toBeUndefined();
+  it("waits for wheat at the farms' rate, none for wheat already held or unknown, and says when none is coming", () => {
+    expect(realmWait(40, 100, 900)).toBe(240);
+    expect(realmWait(100, 100, 900)).toBeUndefined();
+    expect(realmWait(undefined, 100, 900)).toBeUndefined();
+    expect(realmWait(40, 100, 0)).toBe("never");
+    expect(realmWait(40, 100, undefined)).toBe("never");
   });
 });
 

@@ -1,8 +1,9 @@
 import { ActionType, configManager, type OrderRefusal } from "@bibliothecadao/eternum";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { staminaShortfall } from "@/ui/design-system/kit/reasons";
+import { shortfallLine, staminaShortfall } from "@/ui/design-system/kit/reasons";
 import {
+  NO_PRODUCTION,
   ORDER_REFUSAL_WORDS,
   SHRINE,
   SITE_USE_WORDS,
@@ -12,7 +13,7 @@ import {
   WELL,
   WHEAT,
 } from "@/ui/design-system/kit/words";
-import { orderFood, orderTip } from "./order-tip";
+import { orderFood, orderTip, type Short } from "./order-tip";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 const step = (actionType: ActionType, staminaCost?: number) => ({ hex: { col: 0, row: 0 }, actionType, staminaCost });
@@ -22,8 +23,7 @@ const tip = (
   more: Partial<{
     explored: boolean;
     refusal: OrderRefusal;
-    staminaWait: number;
-    staminaHeld: number;
+    short: Short;
     food: { wheat: number; fish: number };
     byRealm: boolean;
     site: Parameters<typeof orderTip>[0]["site"];
@@ -35,8 +35,7 @@ const tip = (
     food: { wheat: 0, fish: 0 },
     explored: true,
     refusal: undefined,
-    staminaWait: undefined,
-    staminaHeld: undefined,
+    short: undefined,
     site: undefined,
     byRealm: false,
     ...more,
@@ -76,21 +75,33 @@ describe("what a right-click on a tile does, said before the click", () => {
   });
 
   it("says why the planner gave no order, in its own reason", () => {
-    const short = { refusal: { reason: "stamina", need: 21 } as const, staminaHeld: 9 };
-    expect(line(undefined, { ...short, staminaWait: 130 })).toBe(staminaShortfall(9, 21, 130));
-    expect(line(undefined, { refusal: { reason: "stamina", need: 21 } })).toBe(staminaShortfall(undefined, 21));
-    const reasons = ["food", "off-limits", "no-attack", "allied", "no-transfer", "occupied", "too-far"] as const;
+    const stamina = { reason: "stamina", need: 21 } as const;
+    expect(line(undefined, { refusal: stamina, short: { held: 9, wait: 130 } })).toBe(staminaShortfall(9, 21, 130));
+    expect(line(undefined, { refusal: stamina })).toBe(staminaShortfall(undefined, 21));
+    const reasons = ["off-limits", "no-attack", "allied", "no-transfer", "occupied", "too-far"] as const;
     const lines = reasons.map((reason) => line(undefined, { refusal: { reason } }));
     expect(lines).toEqual(reasons.map((reason) => ORDER_REFUSAL_WORDS[reason]));
-    expect(lines[0]).toContain(WHEAT);
     expect(new Set(lines).size).toBe(reasons.length);
+  });
+
+  it("says the wheat an order needs against what the realm holds, and when its farms bring it or that none come", () => {
+    const food = { reason: "food", need: 300 } as const;
+    const wheatShort = (wait?: number | "never") =>
+      shortfallLine({ kind: "short", of: "wheat", held: 40, need: 300, wait });
+    expect(line(undefined, { refusal: food, short: { held: 40, wait: 4 * 3_600 } })).toBe(wheatShort(4 * 3_600));
+    expect(line(undefined, { refusal: food, short: { held: 40, wait: "never" } })).toBe(wheatShort("never"));
+    expect(wheatShort("never")).toContain(NO_PRODUCTION);
+    expect(wheatShort()).toContain(WHEAT);
+    expect(line(undefined, { refusal: food })).toBe(
+      shortfallLine({ kind: "short", of: "wheat", held: undefined, need: 300 }),
+    );
   });
 
   it("claims no distance the planner did not: fog it said nothing of is unexplored, a revealed tile is silent", () => {
     expect(line(undefined, { explored: false })).toBe("Unexplored");
     expect(tip(undefined)).toBeNull();
     expect(tip([step(ActionType.Move)])).toBeNull();
-    expect(cost(undefined, { refusal: { reason: "food" } })).toBeNull();
+    expect(cost(undefined, { refusal: { reason: "food", need: 300 } })).toBeNull();
   });
 });
 

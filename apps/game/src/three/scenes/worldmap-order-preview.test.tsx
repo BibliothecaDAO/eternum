@@ -559,19 +559,22 @@ describe("an army selected on a desktop keeps its actions one click away (owner,
     expect(blitz.cleared).toEqual([1]);
   });
 
-  it("a right-click on a tile whose wheat the realm lacks says so in one line when the cost is not known", () => {
+  it("a right-click on a tile whose wheat the realm lacks shows the wheat it needs against what it holds", () => {
     screen(true);
     const { scene, sent, cleared } = lowStaminaMap(false);
     const fog = { col: 4, row: 6 };
     (scene as unknown as { orderRefusals: Map<string, unknown> }).orderRefusals.set(ActionPaths.posKey(fog, true), {
       reason: "food",
+      need: 300,
     });
 
     scene.onHexagonRightClick(rightClick(), fog);
 
     const drawn = drawnSurface()!;
     const reason = drawn.host.querySelector<HTMLElement>("[role=alert]")!;
-    expect([reason.dataset.refusedOrder, reason.textContent]).toEqual(["food", ORDER_REFUSAL_WORDS.food]);
+    const shown = formatHeldAgainst(undefined, 300);
+    expect([reason.dataset.refusedOrder, reason.textContent]).toEqual(["food", `${shown.held} / ${shown.need}`]);
+    expect(reason.querySelector("img, svg")).not.toBeNull();
     expect(verbOf(drawn.host, "Explore").disabled).toBe(true);
     expect([sent, cleared]).toEqual([[], []]);
   });

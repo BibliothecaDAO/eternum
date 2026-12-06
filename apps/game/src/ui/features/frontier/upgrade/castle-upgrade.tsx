@@ -14,7 +14,8 @@ import { knownAmount } from "@/ui/utils/utils";
 import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
 import { BUILDINGS_CENTER, ResourcesIds, formatRate, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-import { realmPerHour, secondsUntilHeld } from "../hud/army-order";
+import { realmShortfall } from "@/ui/design-system/kit/reasons";
+import { realmPerHour } from "../hud/army-order";
 import { CastleResearch, type CastleSide, type CastleUpgradeOrder, CastleView } from "./castle-view";
 import { useResearchTree } from "../research/research-facts";
 import { castleLabor } from "../production/store-makers";
@@ -95,13 +96,12 @@ export const castleUpgradeRefusal = (
   const short = levelUp.requirements.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   if (short)
     return {
-      reason: {
-        kind: "short",
-        of: castlePriceKind(short.resource),
-        held: held(short.resource),
-        need: short.amount,
-        wait: secondsUntilHeld(held(short.resource), short.amount, realmPerHour(store, realmId, short.resource, tick)),
-      },
+      reason: realmShortfall(
+        castlePriceKind(short.resource),
+        held(short.resource),
+        short.amount,
+        realmPerHour(store, realmId, short.resource, tick),
+      ),
     };
   return levelUp.refusal ? { reason: { kind: "failed", line: `${levelUp.refusal}.` } } : undefined;
 };

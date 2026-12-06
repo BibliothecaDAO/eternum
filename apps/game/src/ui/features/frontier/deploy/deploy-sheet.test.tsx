@@ -6,6 +6,7 @@ import {
   COMBAT_MARK_WORDS,
   DEPLOY_WORDS,
   NO_OPEN_TILE,
+  NO_PRODUCTION,
   NO_TROOPS_AT_HOME,
   TROOP_TRAIT_WORDS,
   UNIT_DETAILS_WORDS,
@@ -560,7 +561,7 @@ describe("the Deploy sheet", () => {
     const onClose = vi.fn();
     const { host, root } = render(store, row, onClose);
     click(host.querySelector('button[aria-label="Army 2"]')!);
-    expect(wheatLine(host)).toEqual({ line: "Needs 2 Wheat, have 1", press: "Get Wheat" });
+    expect(wheatLine(host)).toEqual({ line: `Needs 2 Wheat, have 1 · ${NO_PRODUCTION}`, press: "Get Wheat" });
     expect(deployButton(host)?.disabled).toBe(true);
     act(() => host.querySelector<HTMLButtonElement>(".ui-notice__fix button")!.click());
     expect([place.goTo, onClose.mock.calls.length]).toEqual([[false], 1]);

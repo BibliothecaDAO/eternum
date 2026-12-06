@@ -13,12 +13,14 @@ import {
   HudWindowFoot,
   rankedTip,
 } from "@/ui/design-system/kit/hud-elements";
+import type { Wait } from "@/ui/design-system/kit/reasons";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import {
   BUILD,
   BUILD_GROUPS,
   BUILDING,
   BUILT,
+  NO_PRODUCTION,
   ONE_PER_REALM_MARK,
   plotsUsed,
   requiresRank,
@@ -44,7 +46,7 @@ export type BuildTile = {
         kind: "price";
         prices: readonly (Price & { short: boolean })[];
         raised?: string;
-        short?: { of: Price["of"]; wait: number | undefined };
+        short?: { of: Price["of"]; wait: Wait | undefined };
       }
     | { kind: "built" }
     | { kind: "level"; level: number; prices: readonly Price[] };
@@ -260,7 +262,7 @@ const TilePrice = ({ standing }: { standing: Exclude<BuildTile["standing"], { ki
       {short?.wait !== undefined && (
         <span className="flex items-center gap-0.5 text-hud-muted">
           <SemanticIcon name="hourglass" size={12} />
-          {formatShortDuration(short.wait)}
+          {short.wait === "never" ? NO_PRODUCTION : formatShortDuration(short.wait)}
         </span>
       )}
     </span>
