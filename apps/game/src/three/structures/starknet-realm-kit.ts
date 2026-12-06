@@ -45,8 +45,6 @@ const PALETTE = {
   violet: "#9a5cff",
 } as const;
 
-type Ground = "pad" | "walled" | "berm";
-
 interface Casemate {
   readonly x: number;
   readonly z: number;
@@ -59,6 +57,8 @@ interface Casemate {
   readonly litSlit?: boolean;
 }
 
+type Bunker = Omit<Casemate, "x" | "z" | "yaw">;
+
 interface Terrace {
   readonly radius: number;
   readonly height: number;
@@ -66,134 +66,122 @@ interface Terrace {
   readonly lit?: boolean;
 }
 
+interface BlastWall {
+  readonly height: number;
+  readonly thickness: number;
+  readonly buttresses: boolean;
+  readonly banked: boolean;
+  readonly armourBand: boolean;
+  readonly corner: Bunker;
+  readonly gate: { readonly pylon: Bunker };
+}
+
 interface ProofDome {
-  readonly ground: { readonly kind: Ground; readonly radius: number; readonly height: number };
-  readonly dugIn: boolean;
+  readonly plinth: { readonly radius: number; readonly height: number };
+  readonly banks: boolean;
   readonly terraces: readonly Terrace[];
   readonly drum: number;
   readonly dome: { readonly radius: number; readonly height: number };
-  readonly casemates: readonly Casemate[];
-  readonly satellites: readonly (readonly [number, number])[];
   readonly portal: { readonly width: number };
   readonly antennas: number;
+  readonly wall: BlastWall;
 }
 
 const OCTAGON_TURN = Math.PI / 8;
 const DOME_PANELS = 16;
 const DOME_BANDS = [0, 0.42, 0.76] as const;
 const PANEL_GAP = 0.014;
-const PORTAL_REACH = 0.07;
-
-const atCorner = (index: number, inset: number, casemate: Omit<Casemate, "x" | "z" | "yaw">): Casemate => {
-  const [x, z] = POINTY_HEX_PERIMETER[index]!;
-  return { ...casemate, x: x * inset, z: z * inset, yaw: Math.atan2(x, z) };
-};
+const PORTAL_REACH = 0.05;
+const WALL_CORNERS = [1, 2, 3, 4, 5] as const;
+const SLAB_LENGTH = 0.14;
 
 const PROOF_DOMES = {
   [RealmLevels.Settlement]: {
-    ground: { kind: "pad", radius: 0.8, height: 0.1 },
-    dugIn: true,
+    plinth: { radius: 0.6, height: 0.06 },
+    banks: true,
     terraces: [
-      { radius: 0.6, height: 0.3, stencil: true },
-      { radius: 0.52, height: 0.22, stencil: false },
+      { radius: 0.5, height: 0.3, stencil: true },
+      { radius: 0.43, height: 0.24, stencil: false },
     ],
     drum: 0.05,
-    dome: { radius: 0.44, height: 0.34 },
-    casemates: [-1, 1].map((side) => ({
-      x: side * 0.6,
-      z: 0.14,
-      width: 0.3,
-      depth: 0.56,
-      height: 0.34,
-      yaw: 0,
-      armoured: false,
-      cupola: false,
-      litSlit: true,
-    })),
-    satellites: [],
-    portal: { width: 0.5 },
+    dome: { radius: 0.37, height: 0.38 },
+    portal: { width: 0.42 },
     antennas: 1,
+    wall: {
+      height: 0.14,
+      thickness: 0.07,
+      buttresses: false,
+      banked: true,
+      armourBand: false,
+      corner: { width: 0.18, depth: 0.16, height: 0.22, armoured: false, cupola: false, litSlit: true },
+      gate: { pylon: { width: 0.13, depth: 0.18, height: 0.3, armoured: false, cupola: false } },
+    },
   },
   [RealmLevels.City]: {
-    ground: { kind: "walled", radius: 1, height: 0.06 },
-    dugIn: false,
+    plinth: { radius: 0.6, height: 0.06 },
+    banks: false,
     terraces: [
-      { radius: 0.66, height: 0.24, stencil: true },
-      { radius: 0.6, height: 0.2, stencil: true },
-      { radius: 0.54, height: 0.18, stencil: false },
+      { radius: 0.53, height: 0.26, stencil: true },
+      { radius: 0.47, height: 0.22, stencil: true },
+      { radius: 0.41, height: 0.18, stencil: false },
     ],
     drum: 0.05,
-    dome: { radius: 0.48, height: 0.36 },
-    casemates: [2, 4].map((index) =>
-      atCorner(index, 1.06, { width: 0.3, depth: 0.28, height: 0.36, armoured: false, cupola: false }),
-    ),
-    satellites: [],
-    portal: { width: 0.54 },
+    dome: { radius: 0.37, height: 0.38 },
+    portal: { width: 0.44 },
     antennas: 2,
+    wall: {
+      height: 0.22,
+      thickness: 0.08,
+      buttresses: true,
+      banked: false,
+      armourBand: false,
+      corner: { width: 0.21, depth: 0.19, height: 0.3, armoured: false, cupola: false, litSlit: true },
+      gate: { pylon: { width: 0.13, depth: 0.2, height: 0.38, armoured: false, cupola: false } },
+    },
   },
   [RealmLevels.Kingdom]: {
-    ground: { kind: "berm", radius: 0.86, height: 0.3 },
-    dugIn: false,
+    plinth: { radius: 0.6, height: 0.07 },
+    banks: true,
     terraces: [
-      { radius: 0.76, height: 0.3, stencil: true },
-      { radius: 0.67, height: 0.26, stencil: true },
-      { radius: 0.58, height: 0.2, stencil: false },
+      { radius: 0.55, height: 0.3, stencil: true },
+      { radius: 0.48, height: 0.26, stencil: true },
+      { radius: 0.42, height: 0.2, stencil: false },
     ],
     drum: 0.06,
-    dome: { radius: 0.5, height: 0.38 },
-    casemates: [1, 2, 3, 4, 5].map((index) =>
-      atCorner(index, 1.12, { width: 0.24, depth: 0.2, height: 0.26, armoured: false, cupola: true }),
-    ),
-    satellites: [
-      [-0.5, -0.5],
-      [0.5, -0.5],
-      [-0.6, 0.35],
-      [0.6, 0.35],
-    ],
-    portal: { width: 0.58 },
+    dome: { radius: 0.38, height: 0.42 },
+    portal: { width: 0.46 },
     antennas: 2,
+    wall: {
+      height: 0.28,
+      thickness: 0.09,
+      buttresses: true,
+      banked: true,
+      armourBand: false,
+      corner: { width: 0.23, depth: 0.21, height: 0.36, armoured: false, cupola: true },
+      gate: { pylon: { width: 0.13, depth: 0.22, height: 0.46, armoured: false, cupola: true } },
+    },
   },
   [RealmLevels.Empire]: {
-    ground: { kind: "berm", radius: 0.88, height: 0.3 },
-    dugIn: true,
+    plinth: { radius: 0.6, height: 0.07 },
+    banks: true,
     terraces: [
-      { radius: 0.8, height: 0.32, stencil: true },
-      { radius: 0.7, height: 0.28, stencil: true, lit: true },
-      { radius: 0.6, height: 0.22, stencil: false },
+      { radius: 0.56, height: 0.32, stencil: true },
+      { radius: 0.49, height: 0.28, stencil: true, lit: true },
+      { radius: 0.43, height: 0.24, stencil: false },
     ],
     drum: 0.07,
-    dome: { radius: 0.52, height: 0.4 },
-    casemates: [
-      ...[-1, 1].map((side) => ({
-        x: side * 0.66,
-        z: 0.56,
-        width: 0.34,
-        depth: 0.32,
-        height: 0.44,
-        yaw: side * 0.3,
-        armoured: true,
-        cupola: false,
-      })),
-      ...[-1, 1].map((side) => ({
-        x: side * 0.72,
-        z: -0.46,
-        width: 0.28,
-        depth: 0.26,
-        height: 0.4,
-        yaw: side * 2.2,
-        armoured: true,
-        cupola: true,
-      })),
-    ],
-    satellites: [
-      [-0.74, 0.05],
-      [0.74, 0.05],
-      [-0.39, -0.63],
-      [0.39, -0.63],
-      [0, -0.74],
-    ],
-    portal: { width: 0.62 },
+    dome: { radius: 0.39, height: 0.46 },
+    portal: { width: 0.48 },
     antennas: 3,
+    wall: {
+      height: 0.32,
+      thickness: 0.1,
+      buttresses: true,
+      banked: true,
+      armourBand: true,
+      corner: { width: 0.25, depth: 0.23, height: 0.42, armoured: true, cupola: true },
+      gate: { pylon: { width: 0.14, depth: 0.24, height: 0.52, armoured: true, cupola: true } },
+    },
   },
 } as const satisfies Record<RealmLevels, ProofDome>;
 
@@ -219,6 +207,7 @@ export function resolveStarknetRealmKit(path: string): GLTF | null {
 function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
   const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
   buildProofDome(parts, PROOF_DOMES[level]);
+  buildBlastWall(parts, PROOF_DOMES[level].wall, PROOF_DOMES[level].portal.width + 0.06);
   return {
     parts,
     perimeter: BASE_REALM_PERIMETER,
@@ -228,22 +217,25 @@ function starknetRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
 
 function buildProofDome(parts: RealmKitParts, design: ProofDome): void {
   const doorway = doorwayOf(design);
-  const floor = addGround(parts, design.ground, design.terraces[0]!.radius, doorway);
-  for (const casemate of design.casemates) addCasemate(parts, casemate, floor, design.dugIn);
-  if (design.dugIn) addBaseBank(parts, design.terraces[0]!, floor, doorway);
-  if (design.dugIn && design.ground.kind === "berm") addDoorRamps(parts, doorway, design.terraces[0]!.height);
+  const floor = addPlinth(parts, design.plinth);
+  const base = design.terraces[0]!;
+  if (design.banks) {
+    addBaseBank(parts, base, design.plinth.radius, floor, doorway);
+    addDoorRamps(parts, doorway, floor, base.height);
+  }
   const terraceTop = addTerraces(parts, design.terraces, floor);
   const eave = addDrum(parts, design.dome.radius, design.drum, terraceTop);
   const domeTop = addDome(parts, design.dome, eave);
   addCrownVent(parts, design.dome.radius * 0.3, domeTop);
-  const topTerrace = design.terraces.at(-1)!.radius;
-  addRoofVents(parts, topTerrace, terraceTop);
-  addAntennas(parts, design.antennas, topTerrace, terraceTop);
-  const firstTerraceTop = floor + design.terraces[0]!.height;
-  for (const [x, z] of design.satellites) addSatelliteDome(parts, x, z, firstTerraceTop);
+  const rim = {
+    radius: (base.radius * Math.cos(Math.PI / 8) + design.terraces[1]!.radius) / 2,
+    y: floor + base.height,
+  };
+  addRoofVents(parts, rim.radius, rim.y);
+  addAntennas(parts, design.antennas, rim.radius, rim.y);
   const door = doorway.width * 0.36;
   addPortal(parts, { ...doorway, floor, top: Math.min(eave - 0.02, floor + 2 * door + 0.1) });
-  if (design.ground.kind === "pad") addPadSteps(parts, design.ground, doorway, floor);
+  addPlinthStep(parts, design.plinth, doorway, floor);
 }
 
 interface Doorway {
@@ -257,18 +249,12 @@ function doorwayOf(design: ProofDome): Doorway {
   return {
     width,
     front: design.terraces[0]!.radius * Math.cos(Math.PI / 8) + PORTAL_REACH,
-    opening: width / 2 + 0.2,
+    opening: width / 2 + 0.06,
   };
 }
 
-function addGround(parts: KitParts, ground: ProofDome["ground"], inner: number, doorway: Doorway): number {
-  if (ground.kind === "pad") return addPad(parts, ground.radius, ground.height);
-  if (ground.kind === "walled") return addWalledLawn(parts, ground.height);
-  addBerm(parts, ground.radius, inner, ground.height, doorway);
-  return 0;
-}
-
-function addPad(parts: KitParts, radius: number, height: number): number {
+function addPlinth(parts: KitParts, plinth: ProofDome["plinth"]): number {
+  const { radius, height } = plinth;
   parts.masonry.push(
     piece(octagon(radius, radius * 1.02, height * 0.8), PALETTE.earth, 0, height * 0.4, 0),
     piece(octagon(radius * 0.995, radius, height * 0.2), PALETTE.grass, 0, height * 0.9, 0),
@@ -276,81 +262,19 @@ function addPad(parts: KitParts, radius: number, height: number): number {
   return height;
 }
 
-function addPadSteps(parts: KitParts, ground: ProofDome["ground"], doorway: Doorway, floor: number): void {
-  const edge = ground.radius * Math.cos(Math.PI / 8);
+function addPlinthStep(parts: KitParts, plinth: ProofDome["plinth"], doorway: Doorway, floor: number): void {
+  const edge = plinth.radius * Math.cos(Math.PI / 8);
   const width = doorway.width * 0.7;
   parts.masonry.push(
     piece(
-      cutStoneBlock(width, 0.02, edge - doorway.front + 0.02),
+      cutStoneBlock(width, 0.016, edge - doorway.front + 0.02),
       PALETTE.concreteShade,
       0,
-      floor - 0.006,
+      floor - 0.004,
       (edge + doorway.front) / 2,
     ),
+    piece(cutStoneBlock(width, floor / 2, 0.04).translate(0, floor / 4, 0), PALETTE.concrete, 0, 0, edge + 0.018),
   );
-  const steps = 3;
-  for (let step = 1; step <= steps; step++) {
-    const top = floor * (1 - step / (steps + 1));
-    parts.masonry.push(
-      piece(
-        cutStoneBlock(width, top, 0.05).translate(0, top / 2, 0),
-        PALETTE.concrete,
-        0,
-        0,
-        edge + 0.025 + (step - 1) * 0.045,
-      ),
-    );
-  }
-}
-
-function addWalledLawn(parts: KitParts, lawnHeight: number): number {
-  const height = lawnHeight + 0.16;
-  const lawn = new Shape(POINTY_HEX_PERIMETER.map(([x, z]) => new Vector2(x * 0.97, -z * 0.97)));
-  parts.masonry.push({
-    geometry: new ExtrudeGeometry(lawn, { depth: lawnHeight, bevelEnabled: false }).rotateX(-Math.PI / 2),
-    color: PALETTE.grass,
-  });
-  for (let index = 0; index < POINTY_HEX_PERIMETER.length - 1; index++) {
-    const [fx, fz] = POINTY_HEX_PERIMETER[index]!;
-    const [tx, tz] = POINTY_HEX_PERIMETER[index + 1]!;
-    const length = Math.hypot(tx - fx, tz - fz);
-    const yaw = Math.atan2(tx - fx, tz - fz);
-    const along = (share: number) => [fx + (tx - fx) * share, fz + (tz - fz) * share] as const;
-    const [mx, mz] = along(0.5);
-    parts.masonry.push(
-      piece(cutStoneBlock(0.08, height, length + 0.05).translate(0, height / 2, 0), PALETTE.concrete, mx, 0, mz, yaw),
-      piece(
-        cutStoneBlock(0.1, 0.03, length + 0.06).translate(0, height + 0.006, 0),
-        PALETTE.concreteLight,
-        mx,
-        0,
-        mz,
-        yaw,
-      ),
-    );
-    for (const share of [0.33, 0.66]) {
-      const [x, z] = along(share);
-      parts.masonry.push(
-        piece(
-          cutStoneBlock(0.11, height + 0.015, 0.07).translate(0, (height + 0.015) / 2, 0),
-          PALETTE.concreteShade,
-          x,
-          0,
-          z,
-          yaw,
-        ),
-      );
-    }
-  }
-  return lawnHeight;
-}
-
-function addBerm(parts: KitParts, radius: number, inner: number, height: number, doorway: Doorway): void {
-  const profile = Array.from({ length: 7 }, (_, step) => {
-    const t = step / 6;
-    return new Vector2(radius - (radius - inner) * t, height * Math.sin((t * Math.PI) / 2));
-  });
-  addOpenRing(parts, profile, doorway.opening / radius, 0);
 }
 
 function addOpenRing(parts: KitParts, profile: Vector2[], gap: number, floor: number): void {
@@ -371,27 +295,138 @@ function addOpenRing(parts: KitParts, profile: Vector2[], gap: number, floor: nu
   }
 }
 
-function addBaseBank(parts: KitParts, terrace: Terrace, floor: number, doorway: Doorway): void {
+function addBaseBank(parts: KitParts, terrace: Terrace, outer: number, floor: number, doorway: Doorway): void {
   const height = terrace.height * 0.62;
-  const outer = Math.min(terrace.radius * 1.34, 0.84);
   const inner = terrace.radius * 0.96;
   const at = (share: number, rise: number) => new Vector2(outer + (inner - outer) * share, height * rise);
   const profile = [at(0, 0), at(0.45, 0.62), at(0.8, 0.94), at(1, 1)];
   addOpenRing(parts, profile, doorway.opening / outer, floor);
 }
 
-function addDoorRamps(parts: KitParts, doorway: Doorway, height: number): void {
+function addDoorRamps(parts: KitParts, doorway: Doorway, floor: number, height: number): void {
   for (const side of [-1, 1]) {
     parts.masonry.push(
       piece(
-        new SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.09, height * 0.8, 0.2),
+        new SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.05, height * 0.5, 0.08),
         PALETTE.grass,
-        side * (doorway.width / 2 + 0.12),
-        0,
-        doorway.front - 0.2,
+        side * (doorway.width / 2 + 0.05),
+        floor,
+        doorway.front - 0.09,
       ),
     );
   }
+}
+
+function buildBlastWall(parts: RealmKitParts, wall: BlastWall, opening: number): void {
+  const ring = gatedRing(opening / 2 + wall.gate.pylon.width / 2);
+  for (let index = 0; index < ring.length - 1; index++) addWallRun(parts, wall, ring[index]!, ring[index + 1]!);
+  for (const index of WALL_CORNERS) {
+    const [x, z] = POINTY_HEX_PERIMETER[index]!;
+    addCasemate(parts, { ...wall.corner, x, z, yaw: Math.atan2(x, z) }, 0, true);
+  }
+  addGateway(parts, wall.gate, opening);
+}
+
+function gatedRing(reach: number): (readonly [number, number])[] {
+  const ring = [...POINTY_HEX_PERIMETER];
+  const toPylon = (end: readonly [number, number], next: readonly [number, number]) => {
+    const t = (Math.abs(end[0]) - reach) / (Math.abs(end[0]) - Math.abs(next[0]));
+    return [end[0] + (next[0] - end[0]) * t, end[1] + (next[1] - end[1]) * t] as const;
+  };
+  ring[0] = toPylon(ring[0]!, ring[1]!);
+  ring[ring.length - 1] = toPylon(ring.at(-1)!, ring.at(-2)!);
+  return ring;
+}
+
+function addWallRun(
+  parts: KitParts,
+  wall: BlastWall,
+  from: readonly [number, number],
+  to: readonly [number, number],
+): void {
+  const [fx, fz] = from;
+  const [tx, tz] = to;
+  const length = Math.hypot(tx - fx, tz - fz);
+  const yaw = Math.atan2(tx - fx, tz - fz);
+  const along = (share: number) => [fx + (tx - fx) * share, fz + (tz - fz) * share] as const;
+  const [mx, mz] = along(0.5);
+  const { height, thickness } = wall;
+  const run = (geometry: BufferGeometry, color: string, x = mx, z = mz) => piece(geometry, color, x, 0, z, yaw);
+  parts.masonry.push(
+    run(chamferedBlock(thickness, height, length + 0.04, thickness * 0.3, thickness * 0.14), PALETTE.concrete),
+    run(new BoxGeometry(thickness * 0.7, 0.024, length + 0.05).translate(0, height + 0.008, 0), PALETTE.concreteLight),
+  );
+  const slabs = Math.max(2, Math.round(length / SLAB_LENGTH));
+  for (let slab = 1; slab < slabs; slab++) {
+    parts.masonry.push(
+      run(
+        new BoxGeometry(thickness + 0.006, height * 0.86, 0.006).translate(
+          0,
+          height * 0.45,
+          (slab / slabs - 0.5) * length,
+        ),
+        PALETTE.concreteDark,
+      ),
+    );
+  }
+  if (wall.armourBand) {
+    parts.masonry.push(
+      run(new BoxGeometry(thickness * 0.94, 0.04, length + 0.03).translate(0, height * 0.6, 0), PALETTE.armour),
+    );
+  }
+  if (wall.buttresses) {
+    for (const share of [0.3, 0.7]) {
+      const [x, z] = along(share);
+      parts.masonry.push(
+        run(
+          cutStoneBlock(thickness * 1.9, height * 0.82, 0.07).translate(0, (height * 0.82) / 2, 0),
+          PALETTE.concreteShade,
+          x,
+          z,
+        ),
+      );
+    }
+  }
+  if (wall.banked) {
+    const reach = thickness / 2 + height * 0.5;
+    const bank = new Shape([
+      new Vector2(-reach, 0),
+      new Vector2(reach, 0),
+      new Vector2(thickness * 0.5, height * 0.62),
+      new Vector2(-thickness * 0.5, height * 0.62),
+    ]);
+    parts.masonry.push(
+      run(
+        new ExtrudeGeometry(bank, { depth: length * 0.92, bevelEnabled: false }).translate(0, 0, -length * 0.46),
+        PALETTE.grass,
+      ),
+    );
+  }
+}
+
+function addGateway(parts: RealmKitParts, gate: BlastWall["gate"], opening: number): void {
+  const { pylon } = gate;
+  const z = BASE_REALM_PERIMETER.gateZ + 0.04;
+  const reach = opening / 2 + pylon.width / 2;
+  for (const side of [-1, 1]) {
+    addCasemate(parts, { ...pylon, x: side * reach, z, yaw: 0 }, 0, false);
+    parts.masonry.push(
+      piece(
+        new BoxGeometry(0.05, pylon.height * 0.66, 0.02).translate(0, pylon.height * 0.33, 0),
+        PALETTE.armourDark,
+        side * (opening / 2 - 0.022),
+        0,
+        z - pylon.depth / 2 + 0.03,
+      ),
+    );
+  }
+  parts.masonry.push(piece(new BoxGeometry(opening, 0.012, 0.03), PALETTE.steel, 0, 0.006, z));
+  parts.glow.push(
+    ...[-1, 1].map((side) =>
+      piece(new BoxGeometry(0.03, 0.03, 0.03), PALETTE.coral, side * reach, pylon.height + 0.04, z + pylon.depth * 0.3),
+    ),
+  );
+  addBanners(parts, 2 * reach - 0.11, pylon.height * 0.92, z + pylon.depth / 2 + 0.012);
 }
 
 function addCasemate(parts: KitParts, casemate: Casemate, floor: number, dugIn: boolean): void {
@@ -450,7 +485,7 @@ function chamferedBlock(width: number, height: number, depth: number, chamfer: n
     bevelEnabled: true,
     bevelSize: 0.012,
     bevelThickness: 0.012,
-    bevelSegments: 2,
+    bevelSegments: 1,
   }).translate(0, 0.012, -depth / 2 + 0.012);
 }
 
@@ -488,7 +523,7 @@ function addEarthBank(parts: KitParts, casemate: Casemate, floor: number): void 
   const { x, z, width, depth, height, yaw } = casemate;
   parts.masonry.push(
     piece(
-      new SphereGeometry(1, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2)
+      new SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2)
         .scale(width * 0.7 + 0.06, height * 0.9, depth * 0.66 + 0.06)
         .translate(0, floor, -depth * 0.34),
       PALETTE.grass,
@@ -506,11 +541,6 @@ function addCupola(parts: KitParts, x: number, z: number, y: number, radius: num
     piece(new SphereGeometry(radius, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.armour, x, y + 0.01, z),
     piece(new BoxGeometry(radius * 1.1, radius * 0.16, 0.01), PALETTE.slit, x, y + radius * 0.45, z + radius * 0.86),
   );
-}
-
-function addSatelliteDome(parts: KitParts, x: number, z: number, y: number): void {
-  parts.masonry.push(piece(new CylinderGeometry(0.075, 0.085, 0.05, 12), PALETTE.concrete, x, y + 0.025, z));
-  addCupola(parts, x, z, y + 0.05, 0.064);
 }
 
 function addTerraces(parts: KitParts, terraces: ProofDome["terraces"], floor: number): number {
@@ -568,7 +598,7 @@ function addStencilBand(parts: KitParts, radius: number, y: number): void {
     parts.masonry.push(
       piece(new BoxGeometry(face * 0.84, 0.03, 0.008).translate(0, y, apothem + 0.003), PALETTE.slit, 0, 0, 0, yaw),
     );
-    const glyphs = 5;
+    const glyphs = 4;
     for (let glyph = 0; glyph < glyphs; glyph++) {
       const along = (glyph - (glyphs - 1) / 2) * ((face * 0.72) / glyphs);
       const wide = (side + glyph) % 3 === 0 ? 0.018 : 0.011;
@@ -687,34 +717,30 @@ function addDome(parts: KitParts, dome: ProofDome["dome"], y: number): number {
 function addCrownVent(parts: KitParts, radius: number, y: number): void {
   parts.masonry.push(piece(new CylinderGeometry(radius, radius * 1.08, 0.03, 24), PALETTE.armourDark, 0, y + 0.008, 0));
   parts.glow.push(
-    piece(new TorusGeometry(radius * 0.84, 0.022, 6, 32).rotateX(Math.PI / 2), PALETTE.coral, 0, y + 0.02, 0),
+    piece(new TorusGeometry(radius * 0.84, 0.022, 4, 24).rotateX(Math.PI / 2), PALETTE.coral, 0, y + 0.02, 0),
     piece(new CylinderGeometry(radius * 0.6, radius * 0.6, 0.008, 20), PALETTE.violet, 0, y + 0.025, 0),
   );
 }
 
 function addRoofVents(parts: KitParts, radius: number, y: number): void {
-  for (const side of [-1, 1]) {
-    const x = side * radius * 0.7;
-    const z = -radius * 0.52;
+  for (const angle of [-2.4, 2.4]) {
+    const x = Math.sin(angle) * radius;
+    const z = Math.cos(angle) * radius;
     parts.masonry.push(
-      piece(new CylinderGeometry(0.032, 0.038, 0.11, 10), PALETTE.steel, x, y + 0.055, z),
-      piece(new CylinderGeometry(0.056, 0.04, 0.028, 10), PALETTE.armourDark, x, y + 0.12, z),
+      piece(new CylinderGeometry(0.03, 0.036, 0.1, 10), PALETTE.steel, x, y + 0.05, z),
+      piece(new CylinderGeometry(0.052, 0.038, 0.026, 10), PALETTE.armourDark, x, y + 0.11, z),
     );
   }
 }
 
 function addAntennas(parts: KitParts, count: number, radius: number, y: number): void {
-  const spots = [
-    [-0.82, -0.3],
-    [0.84, -0.22],
-    [0.2, -0.9],
-  ] as const;
-  for (const [sx, sz] of spots.slice(0, count)) {
-    const x = sx * radius;
-    const z = sz * radius;
+  const angles = [-1.75, 1.85, 3.0];
+  for (const angle of angles.slice(0, count)) {
+    const x = Math.sin(angle) * radius;
+    const z = Math.cos(angle) * radius;
     parts.masonry.push(
-      piece(new CylinderGeometry(0.01, 0.015, 0.22, 5), PALETTE.armourDark, x, y + 0.11, z),
-      piece(new BoxGeometry(0.07, 0.01, 0.01), PALETTE.armourDark, x, y + 0.18, z),
+      piece(new CylinderGeometry(0.01, 0.015, 0.3, 5), PALETTE.armourDark, x, y + 0.15, z),
+      piece(new BoxGeometry(0.07, 0.01, 0.01), PALETTE.armourDark, x, y + 0.25, z),
     );
   }
 }
@@ -747,7 +773,6 @@ function addPortal(parts: RealmKitParts, portal: Doorway & { readonly floor: num
   );
   const door = Math.min((height - 0.06) / 2, width * 0.36);
   addBlastDoor(parts, { y: floor + door + 0.03, z: front + 0.004, radius: door });
-  addBanners(parts, width, floor + height * 0.86, front);
 }
 
 function addBlastDoor(parts: KitParts, door: { y: number; z: number; radius: number }): void {
@@ -758,7 +783,7 @@ function addBlastDoor(parts: KitParts, door: { y: number; z: number; radius: num
       geometry: faceOn(new CylinderGeometry(radius, radius, 0.024, 32).rotateX(Math.PI / 2), 0.004),
       color: PALETTE.armour,
     },
-    { geometry: faceOn(new TorusGeometry(radius, 0.012, 6, 32), 0.012), color: PALETTE.steel },
+    { geometry: faceOn(new TorusGeometry(radius, 0.012, 4, 24), 0.012), color: PALETTE.steel },
   );
   for (let bolt = 0; bolt < 8; bolt++) {
     const angle = (bolt / 8) * Math.PI * 2;
@@ -775,7 +800,7 @@ function addBlastDoor(parts: KitParts, door: { y: number; z: number; radius: num
     });
   }
   parts.glow.push({
-    geometry: faceOn(new TorusGeometry(radius + 0.018, 0.007, 5, 36), 0.006),
+    geometry: faceOn(new TorusGeometry(radius + 0.018, 0.007, 4, 28), 0.006),
     color: PALETTE.coral,
   });
   const { field, mark } = starknetMarkGeometry(radius * 0.64);

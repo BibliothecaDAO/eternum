@@ -61,7 +61,7 @@ describe("Starknet Proof Dome realm kits", () => {
     }
   });
 
-  it("flies two order banners beside the blast door, one each side", () => {
+  it("flies two order banners on the gate casemate, one each side of its blast gate", () => {
     for (const path of STARKNET_REALM_KIT_PATHS) {
       const anchors = requireFlagAnchors(resolveProceduralModel(path)!.scene.userData.flagAnchors, path);
       expect(anchors.map((anchor) => Math.sign(anchor.top[0]))).toEqual([-1, 1]);
