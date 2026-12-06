@@ -36,9 +36,8 @@ const PALETTE = {
   seam: "#1b2236",
   slit: "#15171c",
   stencil: "#ece9e2",
-  grass: "#6a9d36",
-  grassDark: "#5a8a2c",
-  earth: "#7b5434",
+  scree: "#5c5f64",
+  screeShade: "#45474b",
   steel: "#6a707c",
   amber: "#ffb057",
   coral: "#ff6a4d",
@@ -256,8 +255,8 @@ function doorwayOf(design: ProofDome): Doorway {
 function addPlinth(parts: KitParts, plinth: ProofDome["plinth"]): number {
   const { radius, height } = plinth;
   parts.masonry.push(
-    piece(octagon(radius, radius * 1.02, height * 0.8), PALETTE.earth, 0, height * 0.4, 0),
-    piece(octagon(radius * 0.995, radius, height * 0.2), PALETTE.grass, 0, height * 0.9, 0),
+    piece(octagon(radius, radius * 1.02, height * 0.8), PALETTE.screeShade, 0, height * 0.4, 0),
+    piece(octagon(radius * 0.995, radius, height * 0.2), PALETTE.scree, 0, height * 0.9, 0),
   );
   return height;
 }
@@ -279,14 +278,14 @@ function addPlinthStep(parts: KitParts, plinth: ProofDome["plinth"], doorway: Do
 
 function addOpenRing(parts: KitParts, profile: Vector2[], gap: number, floor: number): void {
   const ring = new LatheGeometry(profile, 24, gap, Math.PI * 2 - 2 * gap);
-  parts.masonry.push(piece(ring, PALETTE.grass, 0, floor, 0));
+  parts.masonry.push(piece(ring, PALETTE.scree, 0, floor, 0));
   const inner = profile.at(-1)!.x;
   const section = new Shape([...profile, new Vector2(inner, 0)]);
   for (const phi of [gap, -gap]) {
     parts.masonry.push(
       piece(
         new ExtrudeGeometry(section, { depth: 0.004, bevelEnabled: false }).rotateY(phi - Math.PI / 2),
-        PALETTE.earth,
+        PALETTE.screeShade,
         0,
         floor,
         0,
@@ -308,7 +307,7 @@ function addDoorRamps(parts: KitParts, doorway: Doorway, floor: number, height: 
     parts.masonry.push(
       piece(
         new SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.05, height * 0.5, 0.08),
-        PALETTE.grass,
+        PALETTE.scree,
         side * (doorway.width / 2 + 0.05),
         floor,
         doorway.front - 0.09,
@@ -398,7 +397,7 @@ function addWallRun(
     parts.masonry.push(
       run(
         new ExtrudeGeometry(bank, { depth: length * 0.92, bevelEnabled: false }).translate(0, 0, -length * 0.46),
-        PALETTE.grass,
+        PALETTE.scree,
       ),
     );
   }
@@ -448,7 +447,7 @@ function addCasemate(parts: KitParts, casemate: Casemate, floor: number, dugIn: 
   addLouvre(parts, at, { width: width * 0.5, height: casemate.height * 0.3, y: floor + casemate.height * 0.42 });
   addPanelSeams(parts, at, width - 2 * lean, height, armoured ? PALETTE.seam : PALETTE.concreteDark);
   if (litSlit) addLitSlits(parts, casemate, floor);
-  if (dugIn) addEarthBank(parts, casemate, floor);
+  if (dugIn) addScreeBank(parts, casemate, floor);
   if (cupola) addCupola(parts, x, z, height + 0.012, Math.min(width, depth) * 0.28);
 }
 
@@ -519,14 +518,14 @@ function addPanelSeams(parts: KitParts, at: FacePlace, width: number, height: nu
   parts.masonry.push(seam(new BoxGeometry(width * 0.82, 0.006, 0.006).translate(0, height * 0.16, 0)));
 }
 
-function addEarthBank(parts: KitParts, casemate: Casemate, floor: number): void {
+function addScreeBank(parts: KitParts, casemate: Casemate, floor: number): void {
   const { x, z, width, depth, height, yaw } = casemate;
   parts.masonry.push(
     piece(
       new SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2)
         .scale(width * 0.7 + 0.06, height * 0.9, depth * 0.66 + 0.06)
         .translate(0, floor, -depth * 0.34),
-      PALETTE.grass,
+      PALETTE.scree,
       x,
       0,
       z,
