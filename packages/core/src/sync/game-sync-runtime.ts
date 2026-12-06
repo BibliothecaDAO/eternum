@@ -34,6 +34,8 @@ const DEFAULT_EVENT_IDENTITY_LIMIT = 512;
 const DEFAULT_TRANSACTION_STATUS_LIMIT = 512;
 // The first snapshot is bulk work spread over frames in pieces of this size; nothing renders it until it ends.
 const SNAPSHOT_PIECE_FACTS = 1_000;
+const RECOVERY_FIRST_MS = 1_000;
+const RECOVERY_MAX_MS = 30_000;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null;
 
@@ -107,6 +109,8 @@ export class GameSyncRuntime {
   private readonly resyncListeners = new Set<(throughBlock: number) => void>();
   /** The confirmed block the last applied snapshot describes: the store holds every fact through it. */
   private snapshotThroughBlock: number | null = null;
+  private recoveryTimer?: ReturnType<typeof setTimeout>;
+  private failedRecoveries = 0;
   private transactionWaiters = new Map<
     string,
     Array<{ reject: (error: Error) => void; resolve: (transaction: GameSyncTransaction) => void }>
@@ -238,6 +242,7 @@ export class GameSyncRuntime {
 
   public dispose(): void {
     this.generation += 1;
+    this.cancelRecovery();
     this.abandonFirstSnapshot();
     this.cancelWriterImmediately();
     // A subscribe that never resolved has no writer to cancel; only the transport can stop its reconnects.
@@ -281,11 +286,12 @@ export class GameSyncRuntime {
       if (this.snapshotExpectedOperations > 0) this.reportSnapshotApplyProgress();
 
       this.status = "running";
+      this.failedRecoveries = 0;
       this.firstSnapshot = null;
       this.metrics.lastRecoveryDurationMs = this.now() - recoveryStartedAt;
       this.publishMetrics();
     } catch (error) {
-      this.stopFailedRun(generation);
+      this.stopFailedRun(generation, error);
       throw error;
     }
   }
@@ -328,7 +334,9 @@ export class GameSyncRuntime {
         }
         this.snapshotExpectedOperations += facts.length;
         for (let start = 0; start < facts.length; start += SNAPSHOT_PIECE_FACTS)
-          void this.ingestQueue?.enqueueFacts(facts.slice(start, start + SNAPSHOT_PIECE_FACTS));
+          void this.ingestQueue
+            ?.enqueueFacts(facts.slice(start, start + SNAPSHOT_PIECE_FACTS))
+            .catch((error) => this.stopAfterLiveBatchFailure(generation, error));
       },
       onSnapshotEnd: (throughBlock) => {
         if (!current() || !snapshot) return false;
@@ -544,6 +552,7 @@ export class GameSyncRuntime {
 
   private beginRun(status: GameSyncRuntimeStatus): number {
     this.generation += 1;
+    this.cancelRecovery();
     this.abandonFirstSnapshot();
     this.cancelWriterImmediately();
     this.ingestQueue?.dispose();
@@ -569,20 +578,34 @@ export class GameSyncRuntime {
     if (!this.isCurrentGeneration(generation)) throw new SupersededGameSyncStartError();
   }
 
-  private stopFailedRun(generation: number): void {
+  private stopFailedRun(generation: number, error: unknown): void {
     if (!this.isCurrentGeneration(generation)) return;
     this.cancelWriterImmediately();
     this.ingestQueue?.dispose();
     this.ingestQueue = null;
     this.rejectTransactionWaiters("Game sync recovery failed");
     this.status = "stopped";
+    if (this.snapshotThroughBlock !== null) this.recoverLater(error);
   }
 
   private stopAfterLiveBatchFailure(generation: number, error: unknown): void {
-    if (!this.isCurrentGeneration(generation) || this.status !== "running") return;
-    const failure = error instanceof Error ? error : new Error(String(error));
-    this.session?.onError?.(failure);
-    this.stopFailedRun(generation);
+    if (this.status !== "running") return;
+    this.stopFailedRun(generation, error);
+  }
+
+  private recoverLater(error: unknown): void {
+    this.session?.onError?.(error instanceof Error ? error : new Error(String(error)));
+    const delay = Math.min(RECOVERY_FIRST_MS * 2 ** this.failedRecoveries, RECOVERY_MAX_MS);
+    this.failedRecoveries += 1;
+    this.recoveryTimer = setTimeout(() => {
+      this.recoveryTimer = undefined;
+      void this.runRecovery().catch(() => {});
+    }, delay);
+  }
+
+  private cancelRecovery(): void {
+    clearTimeout(this.recoveryTimer);
+    this.recoveryTimer = undefined;
   }
 
   private isCurrentGeneration(generation: number): boolean {

@@ -157,7 +157,7 @@ const createHarness = (overrides: Partial<CreateGameClientInput> = {}) => {
     return tracked;
   };
 
-  return { input, sockets, settle, fetchManifest, manifest };
+  return { input, sockets, settle, fetchManifest, manifest, scheduler };
 };
 
 afterEach(() => {
@@ -429,6 +429,70 @@ describe("createGameClient", () => {
     expect((failed[0]!.error as Error).message).toBe(PLAY_REFUSALS.unreached);
     expect(execute).not.toHaveBeenCalled();
     warning.mockRestore();
+    client.dispose();
+  });
+
+  it("starts again by itself a stream stopped by a snapshot it could not apply, so the press after a held one sends", async () => {
+    const seen: string[] = [];
+    const harness = createHarness({
+      actor: "0x5e6",
+      observer: {
+        onConnection: (reachable) => seen.push(reachable ? "connected" : "reconnecting"),
+        onLiveApplyFailed: () => seen.push("failed"),
+      },
+    });
+    const client = await bootClient(harness);
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { account, execute } = numberedAccount("0x5e6");
+    const provider = client.setup.network.provider;
+    const failed: { error?: unknown }[] = [];
+    provider.on("transactionFailed", (payload) => failed.push(payload));
+    const press = () => void provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+    const sendSnapshot = (socket: FakeSocket, epoch: string, registryRows = registrySnapshot.rows) => {
+      for (const message of [rulesSnapshot, releaseSnapshot, { ...registrySnapshot, rows: registryRows }])
+        socket.receive({ ...message, epoch, seq: 0 });
+      socket.receive({ ...snapshotEnd, epoch });
+    };
+    const elapse = async (ms: number) => {
+      for (let step = 0; step < ms / 100; step += 1) {
+        await vi.advanceTimersByTimeAsync(100);
+        harness.scheduler.flushNext();
+      }
+    };
+
+    const retried = client.recover().catch(() => undefined);
+    await elapse(500);
+    const refused = harness.sockets.at(-1)!;
+    refused.receive({ ...hello, epoch: "epoch-b", confirmed_block: 20 });
+    sendSnapshot(refused, "epoch-b", [
+      ...registrySnapshot.rows,
+      { key: "not-a-felt", value: registrySnapshot.rows[0]!.value },
+    ]);
+    await elapse(500);
+    await retried;
+    expect(seen.at(-1)).toBe("failed");
+
+    await elapse(1_000);
+    const cut = harness.sockets.at(-1)!;
+    expect(cut).not.toBe(refused);
+    cut.receive({ ...hello, epoch: "epoch-c", confirmed_block: 25 });
+    cut.receive({ ...rulesSnapshot, epoch: "epoch-c" });
+    press();
+    await elapse(15_100);
+    expect(failed).toHaveLength(1);
+    expect((failed[0]!.error as Error).message).toBe(PLAY_REFUSALS.unreached);
+
+    const resumed = harness.sockets.at(-1)!;
+    expect(resumed).not.toBe(cut);
+    resumed.receive({ ...hello, epoch: "epoch-d", confirmed_block: 30 });
+    sendSnapshot(resumed, "epoch-d");
+    await elapse(500);
+    press();
+    await elapse(1_000);
+    expect(execute).toHaveBeenCalledOnce();
+    expect(seen.at(-1)).toBe("connected");
     client.dispose();
   });
 
