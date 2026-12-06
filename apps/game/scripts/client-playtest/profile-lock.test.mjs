@@ -1,8 +1,7 @@
-// @vitest-environment node
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,8 +9,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { holdProfile } from "./profile-lock.mjs";
 import { Cancelled, createRunOwner } from "./run-owner.mjs";
 
-const PROFILE_LOCK = fileURLToPath(new URL("./profile-lock.mjs", import.meta.url));
-const RUN_OWNER = fileURLToPath(new URL("./run-owner.mjs", import.meta.url));
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PROFILE_LOCK = join(HERE, "profile-lock.mjs");
+const RUN_OWNER = join(HERE, "run-owner.mjs");
 
 let dir;
 let profile;
