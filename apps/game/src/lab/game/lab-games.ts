@@ -1,6 +1,6 @@
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
-import { RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { oathPickScenario } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
 import {
@@ -100,6 +100,7 @@ const thankedPlayer = (scenario: LabScenario): LabScenario => {
 /** The games the lab plays, by name: each a fixture and the chain's answers to the commands it proves. */
 export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   spire: spireScenario,
+  "spire-on-water": () => spireScenario(() => BiomeType.Ocean),
   "discovered-spire": discoveredSpireScenario,
   "spire-at-edge": spireAtEdgeScenario,
   "spire-two-rings": spireTwoRingsScenario,
