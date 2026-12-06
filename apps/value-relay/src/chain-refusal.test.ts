@@ -269,6 +269,7 @@ it("maps real ShardOperator reverted receipts on grantDirectSeal and creditFrien
   vi.spyOn(RpcProvider.prototype, "getClassHashAt").mockResolvedValue("0xabc");
   vi.spyOn(RpcProvider.prototype, "getClassByHash").mockResolvedValue({ abi: gamesAbi } as never);
   vi.spyOn(RpcProvider.prototype, "callContract").mockResolvedValue(["1000000"]);
+  vi.spyOn(RpcProvider.prototype, "getNonceForAddress").mockResolvedValue("0x0");
   vi.spyOn(Account.prototype, "execute").mockResolvedValue({ transaction_hash: "0xdead" } as never);
   const receipt = vi.spyOn(RpcProvider.prototype, "getTransactionReceipt");
 

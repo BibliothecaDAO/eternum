@@ -723,7 +723,7 @@ const dayOpenAlerts = async (env: IdentityEnv, shard: Required<WatchedShard>, op
         Effect.provide(PushSubscriptionStore.layer(env.DB)),
       ),
     );
-    for (const [account, owner] of realmsIds) {
+    for (const owner of realmsIds.values()) {
       const owned = devices.filter((device) => device.owner === owner);
       if (owned.length === 0 || (levels.get(owner) ?? "off") === "off") continue;
       const push: DayOpenPush = {

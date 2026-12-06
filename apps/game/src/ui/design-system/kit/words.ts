@@ -636,12 +636,12 @@ export const SITES = "Sites";
 export const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
-const refillShare = (percent: number) => formatPercent(percent / 100);
+const timesADay = (count: number) => (count === 1 ? "once" : `${formatExact(count)} times`);
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
     short: "Refill",
-    detail: `Full bar · above the ${DEEP}`,
+    detail: `Full bar, ${timesADay(nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT)} per army each game day · above the ${DEEP}`,
   },
   OathReroll: {
     name: "Oath Reroll",
@@ -1695,9 +1695,6 @@ export const LEAVE = "Leave";
 /** Buying stamina points for LORDS. */
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
-export const STAMINA_REFILL_WORDS = {
-  sharesDetail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENT.map(refillShare).join(", then ")} each game day · above the ${DEEP}`,
-} as const;
 
 const benefitDuration = (days: number | null): string =>
   days === null ? "for the season" : formatCount(days, "day", "days");
@@ -2430,6 +2427,10 @@ export const NEWS_WORDS = {
   kinds: { highlight: "Highlights", new: "New", balance: "Balance", fix: "Fixes" },
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
+  readAll: "Read the full note",
+  seasonPlayers: (players: number, season: string) => `${formatCount(players, "player")} in ${season}`,
+  thanks: (fragments: number, pack: string) =>
+    `Thank you: ${formatCount(fragments, FRAGMENT, FRAGMENTS)} and ${formatCount(1, pack)} are yours`,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 

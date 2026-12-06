@@ -49,7 +49,7 @@ import {
 } from "@/ui/design-system/kit/words";
 import { nativeOathConstants as oaths, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { nativeCommandBits } from "../../../../../../../contracts/l3/world-native/schema/commands.gen";
-import { TileOccupier } from "@bibliothecadao/types";
+import { aspectName, TileOccupier } from "@bibliothecadao/types";
 import { useSelectionCard } from "../frontier-selection-sheet";
 import { campBeside, otherArmyAt } from "../sites/site-fixture";
 
@@ -145,6 +145,9 @@ describe("unified ArmyPanel inspection for enemy and allied armies across layers
     expect(chip?.dataset.side).toBe("ally");
     expect(chip?.style.getPropertyValue("--ui-chip-side")).toBe(SIDE_COLOURS.ally);
     expect(sheet.querySelector('[data-army-owner] .ui-aspect-name[data-aspect="1"]')).not.toBeNull();
+    const team = sheet.querySelector('[data-army-owner] [data-realm-aspect="1"]');
+    expect(team?.textContent).toBe(aspectName(1));
+    expect(team?.querySelector('[data-aspect-mark="1"]')).not.toBeNull();
     expect(sheet.querySelector("[data-stamina-line]")?.textContent).toContain("/");
     expect(sheet.querySelector("[data-troop-trait-strip]")).toBeNull();
     expect(sheet.querySelector(".army-detail__portrait [data-combat-mark]")).not.toBeNull();

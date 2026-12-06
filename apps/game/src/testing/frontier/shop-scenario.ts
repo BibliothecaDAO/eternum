@@ -1,7 +1,6 @@
 import {
   nativeFragmentConstants,
   SHOP_ITEM_PRICE,
-  staminaRefillPercent,
   type NativeFactStore,
   type NativeRows,
   type ShopItemKind,
@@ -127,13 +126,10 @@ const refillTaken = (
   const slotKey = { game_id: 1, structure_id: army.owner, epoch: day, slot: army.troops.stamina.Slot };
   const counted = `${slotKey.structure_id}:${slotKey.epoch}:${slotKey.slot}`;
   const used = refillsUsed.get(counted) ?? 0;
-  const percent = staminaRefillPercent(used);
-  if (percent === 0) throw new Error("no refill left today");
+  if (used >= nativeFragmentConstants.STAMINA_REFILL_DAILY_LIMIT) throw new Error("no refill left today");
   refillsUsed.set(counted, used + 1);
   const amount = chain.require("ArmySlot", slotKey).stamina.amount;
-  const filled = amount + (max * BigInt(percent)) / 100n;
-  const restored = filled < max ? filled : max;
-  return armySpent(chain, explorerId, amount - restored, now);
+  return armySpent(chain, explorerId, amount - max, now);
 };
 
 const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {

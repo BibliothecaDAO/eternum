@@ -162,11 +162,7 @@ export const nativeFragmentConstants = {
   "REFILL_PACK_QTY": 10,
   "REROLL_PACK_QTY": 10,
   "FILL_RELICS_PACK_QTY": 10,
-  "STAMINA_REFILL_PERCENT": [
-    100,
-    50,
-    25
-  ]
+  "STAMINA_REFILL_DAILY_LIMIT": 1
 } as const;
 export const nativeFamilyConstants = {
   "FRONTIER": 1,
@@ -188,4 +184,4 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
-export const nativeBalanceIdentity = "d808ad97454e73de34c2aab4341ec6ca18dbb7c825b4032c84cee057d0c393c4";
+export const nativeBalanceIdentity = "6650c40f20ba113dbacd4097187190eb0f30663265cdedc924e33b43714c5de6";

@@ -48,7 +48,7 @@ export const tokenReading = (plate: MapPlate): TokenReading => {
       combat: combatOfStack(plate.troops),
       stamina: plate.stamina ?? null,
       mark: plate.watched?.mark ?? null,
-      crest: null,
+      crest: plate.crest ?? null,
     };
   const guards = plate.guards ?? [];
   const firstMet = attackOrder(guards)[0];

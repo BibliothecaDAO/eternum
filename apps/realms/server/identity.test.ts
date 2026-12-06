@@ -1,9 +1,6 @@
 import { convertCalls, encodeChainName, environmentL2, lordsPurchaseCalls, MAINNET_TOKENS } from "@realms-world/chain";
-import { readdirSync, readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import {
   buildSiwsMessage,
   GAME_OPENS,
@@ -16,7 +13,7 @@ import {
 import { botRealmsId, deviceChangeHash, realmsAccountAddress } from "@realms-world/identity/account";
 import { createGuardian } from "@realms-world/guardian";
 import { byteArray, CallData, constants, ec, hash, outsideExecution, typedData, type TypedData } from "starknet";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { Effect } from "effect";
 import { deliverWalletNotices, type SendWalletNotice } from "./wallet-changes";

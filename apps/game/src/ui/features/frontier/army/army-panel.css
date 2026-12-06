@@ -12,6 +12,14 @@
   font-weight: var(--hud-weight-strong);
   color: rgb(var(--hud-ink));
 }
+.army-detail__aspect {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  font-weight: var(--hud-weight-body);
+  color: var(--hud-muted);
+}
 .army-detail__head {
   display: flex;
   align-items: center;

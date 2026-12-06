@@ -87,6 +87,13 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     expect(crest).not.toContain(`/${iconDefinition(orderMeaning(3)).art}.webp`);
   });
 
+  it("wears an army's Aspect as the crest on its disk, beside its count", () => {
+    const crest = renderToStaticMarkup(<Token plate={{ ...army, crest: 2 }} />);
+    expect(crest).toContain(`/${iconDefinition(aspectMeaning(2)).art}.webp`);
+    expect(crest).toContain("1,400");
+    expect(renderToStaticMarkup(<Token plate={army} />)).not.toContain(`/${iconDefinition(aspectMeaning(2)).art}.webp`);
+  });
+
   it("tells an undefended structure from a Frontier realm, which has no guard to tell", () => {
     expect(tokenReading({ ...realm, guards: [] })).toMatchObject({ strength: null, undefended: true });
     expect(tokenReading({ ...realm, guards: null })).toMatchObject({ strength: null, undefended: false });

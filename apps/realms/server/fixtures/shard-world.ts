@@ -282,6 +282,7 @@ export interface DeepSiteFixture {
 export function siteSnapshot(
   base: HeraldGameSnapshot,
   site: DeepSiteFixture | null,
+  readAt: number,
   owner?: string | null,
 ): HeraldGameSnapshot {
   if (!site) return base;
@@ -294,7 +295,7 @@ export function siteSnapshot(
     key: `0x${key.toString(16)}`,
     value: { game_id: GAME_ID, ...value },
   });
-  const bar = { amount: 120, settledAt: Math.floor(Date.now() / 1000), day: TODAY };
+  const bar = { amount: 120, settledAt: readAt, day: TODAY };
   const armies = [armyRow(ARMY, HOME, bar), armyRow(NEIGHBOUR_ARMY, NEIGHBOUR_HOME, bar)];
   armies[0]!.value.troops.count = String(1500 * RESOURCE_PRECISION);
   armies[1]!.value.troops.count = String(site.troops * RESOURCE_PRECISION);
