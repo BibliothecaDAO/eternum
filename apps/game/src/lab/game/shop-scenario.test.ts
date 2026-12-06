@@ -55,13 +55,13 @@ const slotOf = (chain: NativeFactStore, explorer_id: bigint) => {
   return { game_id: 1, structure_id: army.owner, epoch: day, slot: army.troops.stamina.Slot };
 };
 
-it("answers an army's refills with all, then half, then a quarter of its bar, as the contract does, and refuses the fourth", () => {
+it("answers an army's refill with a full bar once a game day, as the contract does, and refuses the second keeping the item", () => {
   const game = LAB_SCENARIOS.shop!();
   const chain = chainOf(game);
   const explorer_id = BigInt(SPIRE_ARMY);
   const slot = slotOf(chain, explorer_id);
   const max = BigInt(chain.require("SliceRules", { game_id: 1 }).troop_stamina_config.stamina_knight_max);
-  const refills = { game_id: 1, account: BigInt(game.player), item_kind: "StaminaRefill", count: 4 };
+  const refills = { game_id: 1, account: BigInt(game.player), item_kind: "StaminaRefill", count: 2 };
   chain.applyFacts([{ model: "AccountItem", key: "0x17e0", value: wire(refills) }].map(keyedAsHeldOnChain) as never);
   const refill = sentAsTheClientSends({
     kind: "UseItem",
@@ -72,13 +72,11 @@ it("answers an army's refills with all, then half, then a quarter of its bar, as
     chain.applyFacts([armySpent(chain, explorer_id, amount, game.startsAt)].map(keyedAsHeldOnChain) as never);
   };
 
-  const restored = [100n, 50n, 25n].map((percent) => {
-    drain();
-    chain.applyFacts(game.answer(refill, chain, game.startsAt).map(keyedAsHeldOnChain) as never);
-    return [chain.require("ArmySlot", slot).stamina.amount, (max * percent) / 100n];
-  });
+  drain();
+  chain.applyFacts(game.answer(refill, chain, game.startsAt).map(keyedAsHeldOnChain) as never);
 
-  expect(restored.map(([amount]) => amount)).toEqual(restored.map(([, share]) => share));
+  expect(chain.require("ArmySlot", slot).stamina.amount).toBe(max);
+  drain();
   expect(() => game.answer(refill, chain, game.startsAt)).toThrow("no refill left today");
   expect(chain.require("AccountItem", { ...refills, item_kind: "StaminaRefill" as const }).count).toBe(1);
 });
