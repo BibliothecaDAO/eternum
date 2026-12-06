@@ -127,7 +127,6 @@ export const siws = (options: SiwsPluginOptions) => {
         { method: "POST", body: SiwsProof.extend({ otp: EmailCode }), use: [sessionMiddleware] },
         async (ctx) => {
           const owner = await verifyProof(ctx, ctx.body);
-          // Who holds the wallet is the database's answer, never the session's copy of the account.
           const holder = await findUserByWallet(ctx, owner);
           if (holder && holder.id !== ctx.context.session.user.id)
             throw new APIError("CONFLICT", { message: "WALLET_LINKED_ELSEWHERE" });

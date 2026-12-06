@@ -41,6 +41,7 @@ import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./p
 import {
   aspectPreselectedStep,
   cosmeticsLoadStep,
+  invitePopupStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
@@ -81,6 +82,9 @@ const SCENE_WAIT_MS = 15_000;
 const SCENE_HOLD_MS = 3_000;
 const PLACE_PRESSES = 2;
 const PLAYABLE_WAIT_MS = 30_000;
+const DEPLOY = wordAt("DEPLOY");
+const PLACE_WORDS = { Map: [wordAt("WORLD"), layerName(0)], Realm: [wordAt("REALM")] };
+const CONTROL_ROLES = { button: 'button, [role="button"]', tab: '[role="tab"]' };
 const POLL_MS = 500;
 const TAP_PASSES = 2;
 const ORDER_SEND_WAIT_MS = 10_000;
@@ -787,13 +791,13 @@ const DEPLOY_ACTION_STEPS = [
 
 async function deployFromTheDock({ browser }, amount, troopName, atMost = Infinity) {
   const before = Object.keys(browser.read(ARMY_TILES));
-  browser.click("Deploy");
+  await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
-    (name) => name === "Deploy",
+    (name) => name === DEPLOY,
     SHEET_WAIT_MS,
   );
-  if (sheet !== "Deploy") return { sheet };
+  if (sheet !== DEPLOY) return { sheet };
   if (troopName) browser.click(troopName);
   if (amount !== undefined) setDeployCount(browser, amount);
   if (Number(String(browser.read(DEPLOY_TROOPS)).replace(/,/g, "")) > atMost) setDeployCount(browser, atMost);
@@ -976,14 +980,14 @@ const ASPECT_SETTLE_STEPS = [
 ];
 
 async function offeredDeploy(browser) {
-  browser.click("Deploy");
+  await pressOnceDrawn(browser, "button", DEPLOY);
   const sheet = await readUntil(
     () => browser.read(SHEET_NAME),
-    (name) => name === "Deploy",
+    (name) => name === DEPLOY,
     SHEET_WAIT_MS,
   );
   const button =
-    sheet === "Deploy" && (await readUntil(() => browser.read(sheetButton("^Deploy$")), Boolean, SHEET_WAIT_MS));
+    sheet === DEPLOY && (await readUntil(() => browser.read(sheetButton(`^${DEPLOY}$`)), Boolean, SHEET_WAIT_MS));
   const notice = browser.read(
     `JSON.stringify(document.querySelector("[data-kit-sheet] .ui-notice")?.textContent ?? null)`,
   );
@@ -992,7 +996,7 @@ async function offeredDeploy(browser) {
 
 function offersItsKnightsOut(deploy) {
   return (
-    deploy?.sheet === "Deploy" && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("NO_TROOPS_AT_HOME"))
+    deploy?.sheet === DEPLOY && deploy.offered && !String(deploy.notice ?? "").startsWith(wordAt("NO_TROOPS_AT_HOME"))
   );
 }
 
@@ -1052,11 +1056,12 @@ const SHOP_ACTION_STEPS = [
 
 const REFILL_HELD = `^${wordTemplateAt("SHOP_WORDS.itemShort", [wordAt("SHOP_ITEM_WORDS.StaminaRefill.short"), wordTemplateAt("heldCount", ["[0-9,]+"])])}`;
 
-async function refillTheArmy({ browser }) {
+async function refillTheArmy({ browser, extraScreenshot }) {
   const panel = await openTheArmyPanel(browser);
   if (!panel.region) return { panel };
   const refill = await readUntil(() => browser.read(buttonLabelled(REFILL_HELD)), Boolean, SHEET_WAIT_MS);
   if (!refill) return { panel, refill };
+  extraScreenshot("refill-offered");
   reportTheFirstFrame(browser, "refilled", staminaRefilled);
   browser.tap(refill.offset);
   return { bought: refill.name, watching: true, region: panel.region };
@@ -1064,7 +1069,7 @@ async function refillTheArmy({ browser }) {
 
 const staminaRefilled = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "UseItem").at(-1);
-  const bought = answer?.answered.find(({ model }) => model === "ExplorerTroops")?.value.troops.stamina.Inline?.amount;
+  const bought = answer?.answered.find(({ model }) => model === "ArmySlot")?.value.stamina.amount;
   const meter = document.querySelector('[data-kit-sheet] [data-stamina-line] [role="meter"]');
   if (bought === undefined || !meter?.hasAttribute("aria-valuenow")) return false;
   return Number(meter.getAttribute("aria-valuenow")) >= Math.min(Number(bought), Number(meter.getAttribute("aria-valuemax")));
@@ -1877,7 +1882,7 @@ const ARMY_SHEET_NAME = `JSON.stringify(document.querySelector(${JSON.stringify(
 const PICKED_ARMY_NAME = `JSON.stringify(document.querySelector("[data-picked-army]")?.dataset.pickedArmy ?? document.querySelector('nav[aria-label="Armies"] button[aria-pressed="true"]')?.getAttribute("aria-label") ?? null)`;
 const exactly = (name) => name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const dockArmyName = (number) =>
-  `JSON.stringify([...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== "Deploy")[${number - 1}]?.getAttribute("aria-label") ?? null)`;
+  `JSON.stringify([...document.querySelectorAll('nav[aria-label="Armies"] button[aria-pressed]')].filter((button) => button.getAttribute("aria-label") !== ${JSON.stringify(DEPLOY)})[${number - 1}]?.getAttribute("aria-label") ?? null)`;
 const SHEET_WAIT_MS = 3_000;
 const SHEET_BUTTONS = `JSON.stringify([...document.querySelectorAll("[data-kit-sheet] button")].map((button) => button.textContent.trim()))`;
 
@@ -1956,7 +1961,7 @@ function goTo(place, scene) {
   return async ({ browser }) => {
     const startedOn = browser.observe().timeOrigin;
     for (let presses = 1; presses <= PLACE_PRESSES; presses += 1) {
-      pressPlace(browser, place);
+      await pressPlace(browser, place);
       if (await arrives(browser, place, scene)) {
         return { presses, reloaded: browser.observe().timeOrigin !== startedOn };
       }
@@ -2018,38 +2023,34 @@ function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
 const isIn = (seen, place, scene) =>
   seen.scene === scene &&
   seen.rendered === scene &&
-  [place, ...(PLACE_TABS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
+  [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
     Boolean(name && seen.place?.startsWith(name)),
   );
 
-/**
- * A place as the top bar's Realm / World names it: a desktop's HUD, every mode's, moves between the map and the realm
- * there; a phone's Frontier HUD has its place bar's switch, which names where it goes: Realm on the map, World on the
- * realm (the page reads where the player is from it).
- */
-const PLACE_TABS = { Map: ["World", layerName(0)], Realm: ["Realm"] };
-
-/**
- * Presses the place bar's switch where there is one (a phone, as it names the place), else the top bar's tab (a
- * desktop). For a realm with an Ethereal layer, the switch or the World tab opens the list of views instead, on the map
- * and in the realm alike: the place is then chosen from that list.
- */
-function pressPlace(browser, place) {
-  openThePlaceMenu(browser);
-  const presses = [
-    () => browser.click(place),
-    ...PLACE_TABS[place].flatMap((name) => [() => browser.clickTab(name), () => browser.click(name)]),
-  ];
-  for (const press of presses) {
-    try {
-      press();
-      return;
-    } catch {
-      // Not this button: the next way there.
-    }
-  }
-  browser.clickTab(PLACE_TABS[place].at(-1));
+async function pressPlace(browser, place) {
+  const controls = PLACE_WORDS[place].flatMap((name) => ["tab", "button"].map((role) => ({ role, name })));
+  const drawn = await readUntil(
+    () => {
+      if (place === "Map") openThePlaceMenu(browser);
+      return controls.find(({ role, name }) => browser.read(controlDrawn(role, name)));
+    },
+    Boolean,
+    PLAYABLE_WAIT_MS,
+  );
+  if (!drawn) throw new Error(`No ${PLACE_WORDS[place].join(" or ")} drawn to press`);
+  pressControl(browser, drawn);
 }
+
+async function pressOnceDrawn(browser, role, name, waitMs = PLAYABLE_WAIT_MS) {
+  const drawn = await readUntil(() => browser.read(controlDrawn(role, name)), Boolean, waitMs);
+  if (!drawn) throw new Error(`No ${name} drawn to press`);
+  pressControl(browser, { role, name });
+}
+
+const pressControl = (browser, { role, name }) => (role === "tab" ? browser.clickTab(name) : browser.click(name));
+
+const controlDrawn = (role, name) =>
+  `JSON.stringify([...document.querySelectorAll(${JSON.stringify(CONTROL_ROLES[role])})].some((control) => !control.disabled && (control.getAttribute("aria-label") ?? control.textContent.trim()) === ${JSON.stringify(name)}))`;
 
 const openThePlaceMenu = (browser) =>
   browser.read(
@@ -2341,7 +2342,7 @@ async function visitRow(browser, index) {
   if (!row) return { row: null };
   const realm = await arrives(browser, "Realm", "hex");
   const realmHex = browser.read(ROUTE_HEX_EXPRESSION);
-  pressPlace(browser, "Map");
+  await pressPlace(browser, "Map");
   const map = await arrives(browser, "Map", "map");
   const mapHex = browser.read(ROUTE_HEX_EXPRESSION);
   const seen = browser.observe();
@@ -3205,6 +3206,53 @@ const SHARE_CARD_STEPS = [
           `text spills or is drawn over other text on ${played.faulty.map(({ card }) => card).join(", ")}`,
           played,
         );
+      return completed(played);
+    },
+  },
+];
+
+const LAB_SEASON_BOARD = "/lab/app/season-running/season?field=20";
+const RIVAL_ROW = "button[data-board-row]:not([data-own])";
+const PLAYER_KEY_PATH = /^\/p\/(?!0x)[0-9a-z]{1,49}$/;
+const RIVAL_ROW_CENTRE = `JSON.stringify((() => {
+  const row = document.querySelector(${JSON.stringify(RIVAL_ROW)});
+  if (!row || row.querySelector("[aria-busy]")) return null;
+  row.scrollIntoView({ block: "center" });
+  const box = row.getBoundingClientRect();
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2), text: row.textContent };
+})())`;
+const PLAYER_PAGE_SHOWN = `JSON.stringify((() => {
+  const name = document.querySelector("[data-player-name]")?.textContent.trim();
+  const open = location.pathname.startsWith("/p/") && !document.querySelector('[data-state-card="not-found"]');
+  return open && name ? { path: location.pathname, name } : null;
+})())`;
+
+async function openARivalsPage({ browser, extraScreenshot }) {
+  const game = browser.read("JSON.stringify(location.href)");
+  browser.run(["open", `${new URL(game).origin}${LAB_SEASON_BOARD}`]);
+  const row = await readUntil(() => browser.read(RIVAL_ROW_CENTRE), Boolean, PLAYABLE_WAIT_MS);
+  if (row) browser.run(["batch", `mouse move ${row.x} ${row.y}`, "mouse down", "mouse up"]);
+  const page = row ? await readUntil(() => browser.read(PLAYER_PAGE_SHOWN), Boolean, PLAYABLE_WAIT_MS) : null;
+  const path = browser.read("JSON.stringify(location.pathname)");
+  const shot = extraScreenshot("player-page");
+  browser.run(["open", game]);
+  await waitFor(browser, (seen) => seen.playable, PLAYABLE_WAIT_MS);
+  return { row: row?.text ?? null, page, path, shot };
+}
+
+const PLAYER_PAGE_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  {
+    name: "player-page",
+    play: openARivalsPage,
+    watchMs: 0,
+    verify: ({ played }) => {
+      if (!played.row) return failed("the Season board drew no rival's row", played);
+      if (!played.page) return failed("a rival's row opened no player's page", played);
+      if (!played.row.includes(played.page.name))
+        return failed(`the player's page names ${played.page.name}, not the player on the row`, played);
+      if (!PLAYER_KEY_PATH.test(played.path))
+        return failed(`the player's page address ${played.path} is not a base-36 key short of an address`, played);
       return completed(played);
     },
   },
@@ -7210,6 +7258,7 @@ export const STEP_SETS = {
   "s1-cosmetics-load": { game: { home: true }, steps: [cosmeticsLoadStep] },
   "s1-supply-buy": { game: FRONTIER, steps: [supplyBuyStep] },
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
+  "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
   "s1-pay-gift": {
     game: { ...FRONTIER, entersFromHome: true },
@@ -7407,7 +7456,7 @@ export const STEP_SETS = {
         name: "realm-screen",
         watchMs: 2_000,
         play: async ({ browser, extraScreenshot }) => {
-          pressPlace(browser, "Realm");
+          await pressPlace(browser, "Realm");
           await waitFor(browser, (seen) => isIn(seen, "Realm", "hex"), SCENE_WAIT_MS);
           const idleUnobstructed = onADesktop()
             ? true
@@ -7427,7 +7476,7 @@ export const STEP_SETS = {
             stocks: [...document.querySelectorAll('.frontier-realm-card [aria-label="Stores"] [data-store]')].map((tile) => tile.dataset.store),
             hasCastleHead: Boolean(document.querySelector('section[aria-label="Realm"] [data-realm-castle]')),
             hasDepthSwitch: Boolean(document.querySelector('[data-surface-deep-switch]')),
-            hasDeploy: Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label="Deploy"]')),
+            hasDeploy: Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);
           const hasRealmPanel = browser.read(`Boolean(document.querySelector('section[aria-label="Realm"]'))`);
           if (!onADesktop()) {
@@ -7514,16 +7563,10 @@ export const STEP_SETS = {
             (name) => name === null,
             SHEET_WAIT_MS,
           );
-          const hasDeploy = await readUntil(
-            () =>
-              browser.read(`Boolean(document.querySelector('nav[aria-label="Armies"] button[aria-label="Deploy"]'))`),
-            Boolean,
-            SHEET_WAIT_MS,
-          );
-          if (hasDeploy) browser.click("Deploy");
+          await pressOnceDrawn(browser, "button", DEPLOY, SHEET_WAIT_MS);
           const sheet = await readUntil(
             () => browser.read(SHEET_NAME),
-            (name) => name === "Deploy",
+            (name) => name === DEPLOY,
             PLAYABLE_WAIT_MS,
           );
           const readDeployHud = () =>
@@ -7531,7 +7574,7 @@ export const STEP_SETS = {
             troopCards: [...document.querySelectorAll('[data-kit-sheet] [aria-label="Troop type"] button')].map((b) => b.getAttribute("aria-label")),
             hasSize: Boolean(document.querySelector('[data-kit-sheet] .size-row input[type="range"]')),
             deployEnabled: Boolean(document.querySelector('[data-kit-sheet] .ui-window__foot button[data-kind="primary"]:not([disabled])')),
-            inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label="Deploy"]')),
+            inRightRail: Boolean(document.querySelector('[data-rail-panel] [data-kit-sheet][aria-label=${JSON.stringify(DEPLOY)}]')),
           }))()`);
           const deployHud = await readUntil(
             readDeployHud,
@@ -7545,7 +7588,7 @@ export const STEP_SETS = {
           };
         },
         verify: ({ played }) =>
-          played.sheet === "Deploy" &&
+          played.sheet === DEPLOY &&
           played.deployHud.troopCards.length >= 3 &&
           played.deployHud.hasSize &&
           played.deployHud.deployEnabled &&
@@ -7677,6 +7720,7 @@ export const STEP_SETS = {
   },
   "lab-hud-sheets": { game: labSpireGame("panels"), steps: HUD_SHEET_STEPS },
   "lab-share-cards": { game: labSpireGame("panels"), steps: SHARE_CARD_STEPS },
+  "lab-player-page": { game: labSpireGame("panels"), steps: PLAYER_PAGE_STEPS },
   "lab-race-expired": { game: labSpireGame("race-expired"), steps: raceBoardSteps("expired") },
   "lab-race-finished": { game: labSpireGame("race-finished"), steps: raceBoardSteps("won") },
 

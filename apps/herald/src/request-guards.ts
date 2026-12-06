@@ -16,7 +16,7 @@ export interface HeraldSocketData {
 
 interface HeraldSocket {
   data: HeraldSocketData;
-  send(data: string): unknown;
+  send(data: string, compress?: boolean): unknown;
   close(code?: number, reason?: string): void;
 }
 
@@ -49,6 +49,7 @@ export function acceptGameStream(
 /** The stream socket's entries, each guarded: open attaches, a message resumes or selects an actor, close detaches. */
 export function createStreamSocketHandlers(live: StreamWorld) {
   return {
+    perMessageDeflate: true,
     open: (socket: HeraldSocket) =>
       guardStream(socket, "open", () => {
         socket.data.session = live.attach(socket.data.gameId, socket, socket.data.actor, socket.data.visit);

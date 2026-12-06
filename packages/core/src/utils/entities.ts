@@ -3,7 +3,6 @@ import { entityMapPosition } from "./tile";
 import { structureMapPosition } from "./expeditions";
 import {
   armyName,
-  realmName,
   CapacityConfig,
   ContractAddress,
   ID,
@@ -17,7 +16,7 @@ import { shortString } from "starknet";
 import knownAddressesJSONData from "../data/known-addresses.json";
 import { configManager } from "../managers/config-manager";
 import { getHyperstructureName } from "./hyperstructure";
-import { getRealmNameById } from "./realm";
+import { homeName } from "./realm";
 import { isViewerOwner } from "./viewer";
 
 const knownAddressesJSON: Record<string, string> = knownAddressesJSONData;
@@ -84,15 +83,15 @@ export const getArmyName = (armyEntityId: ID, store: NativeFactStore) => {
   return named && named.name !== 0n ? shortString.decodeShortString(named.name.toString()) : armyName(armyEntityId);
 };
 
-const getRealmName = (structure: NativeRows["Structure"], store: NativeFactStore) => {
+export const getRealmName = (structure: NativeRows["Structure"], store: NativeFactStore) => {
   const { game_id } = structure;
-  const release = store.require("GameRelease", { game_id });
-  const held = store.get("SettledRealm", { game_id, realm_id: structure.metadata.realm_id });
-  const baseName =
-    release.created_release_id < 3 || held?.home === structure.entity_id
-      ? getRealmNameById(structure.metadata.realm_id)
-      : realmName(safeInteger(structure.entity_id));
-  return structure.metadata.has_wonder ? `WONDER - ${baseName}` : baseName;
+  return homeName({
+    realmId: structure.metadata.realm_id,
+    homeId: structure.entity_id,
+    hasWonder: structure.metadata.has_wonder,
+    createdReleaseId: store.require("GameRelease", { game_id }).created_release_id,
+    settledHome: store.get("SettledRealm", { game_id, realm_id: structure.metadata.realm_id })?.home ?? null,
+  });
 };
 
 /**

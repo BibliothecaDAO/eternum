@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import { blocked, completed, failed } from "./evidence.mjs";
 import { readUntil, watchFor } from "./wait.mjs";
@@ -199,6 +203,79 @@ const ASPECT_STEP = `JSON.stringify((() => {
     orders: document.querySelectorAll("button[data-order]").length,
   };
 })())`;
+
+const sourceOf = (path) => readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), path), "utf8");
+const gameOpens = () =>
+  JSON.parse(`[${sourceOf("../../../../packages/identity/src/client.ts").match(/GAME_OPENS = \[([^\]]*)\]/)[1]}]`);
+const inviteAsk = () => sourceOf("../../src/shell/referrals/invite-ask.ts");
+export const openedAtKey = () => inviteAsk().match(/OPENED_AT_KEY = "([^"]+)"/)[1];
+export const openGapMinutes = () => Number(inviteAsk().match(/OPEN_GAP_MS = (\d+) \* 60_000/)[1]);
+const INVITE_PROMPT = '[role="dialog"][data-standing-popup="invite-popup"]';
+const ALERTS_PROMPT = '[role="dialog"][data-standing-popup="alerts-popup"]';
+const POPUP_WAIT_MS = 20_000;
+
+export const invitePopupStep = {
+  name: "invite-popup",
+  opensPage: true,
+  watchMs: 0,
+  play: openTheGameOnce,
+  verify: ({ played }) => {
+    if (played.failed) return failed(played.failed, played);
+    if (played.blocked) return blocked(played.blocked, played);
+    if (played.opens.length === 0) return failed("this open of the game was not counted", played);
+    const last = played.opens.length === gameOpens().length;
+    if (!last && played.shown) return failed("the invite popup opened before the last counted open", played);
+    if (last && !played.shown) return failed("the last counted open showed no invite popup", played);
+    if (played.shown && played.after !== "/referrals") return failed("Invite friends did not open Referrals", played);
+    return completed(played);
+  },
+};
+
+async function openTheGameOnce({ browser, extraScreenshot }) {
+  if (browser.read(`Boolean(document.querySelector(${JSON.stringify(ALERTS_PROMPT)}))`)) browser.press("Escape");
+  const arrived = readAccountOpening(browser);
+  if (arrived && arrived.countedAt < arrived.pageAt && arrived.pageAt - arrived.countedAt < openGapMinutes() * 60_000)
+    return {
+      opens: arrived.opens,
+      blocked: `this visit came under ${openGapMinutes()} minutes after the last counted open`,
+    };
+  const counted = await until(() => {
+    const now = readAccountOpening(browser);
+    return now && now.countedAt >= now.pageAt && now.unsent === 0 && now;
+  });
+  if (!counted) return { failed: "this open was never counted and sent" };
+  const shown = await until(
+    () => browser.read(`Boolean(document.querySelector(${JSON.stringify(INVITE_PROMPT)}))`),
+    counted.opens.length === gameOpens().length ? POPUP_WAIT_MS : POLL_MS * 4,
+  );
+  extraScreenshot(shown ? "popup" : "map");
+  const opening = { opens: readAccountOpening(browser).opens };
+  if (!shown) return { ...opening, shown: false };
+  if (!pressButton(browser, wordAt("REFERRALS_WORDS.invite")))
+    return { ...opening, shown, failed: "no Invite friends" };
+  const after = await until(() =>
+    browser.read('JSON.stringify(location.pathname === "/referrals" && location.pathname)'),
+  );
+  extraScreenshot("referrals");
+  return { ...opening, shown, after };
+}
+
+const readAccountOpening = (browser) =>
+  browser.read(`JSON.stringify((() => {
+      const opens = ${JSON.stringify(gameOpens())};
+      const kept = Object.keys(localStorage)
+        .filter((key) => key.startsWith("eternum:opening:") && !key.startsWith("eternum:opening:guest:"))
+        .map((key) => JSON.parse(localStorage.getItem(key)));
+      const reached = new Set(kept.flatMap((sets) => sets.reached ?? []));
+      return {
+        opens: opens.filter((open) => reached.has(open)),
+        countedAt: Math.max(0, ...Object.keys(localStorage)
+          .filter((key) => key.startsWith(${JSON.stringify(openedAtKey())}))
+          .map((key) => Number(localStorage.getItem(key)))),
+        pageAt: performance.timeOrigin,
+        unsent: kept.reduce((count, sets) => count + (sets.unsent?.reached?.length ?? 0), 0),
+      };
+    })())`);
 
 export const supplyBuyStep = {
   name: "supply-bought-and-held",

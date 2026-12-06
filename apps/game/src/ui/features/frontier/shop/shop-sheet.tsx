@@ -9,6 +9,7 @@ import { configManager, readQuestBonus, readSeasonPass } from "@bibliothecadao/e
 import {
   questBonusFrom,
   questBonusPercent,
+  gameReleaseReached,
   questBonusPercents,
   SHOP_ITEM_KINDS,
   SHOP_ITEM_PRICE,
@@ -18,6 +19,7 @@ import {
   type QuestBonusSource,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
+import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
@@ -44,7 +46,13 @@ import {
   HudTabs,
 } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
-import { FRAGMENTS_PAGE_WORDS, QUEST_BONUS_HOLDERS, SEAL_CODE_WORDS, SHOP_WORDS } from "@/ui/design-system/kit/words";
+import {
+  FRAGMENTS_PAGE_WORDS,
+  QUEST_BONUS_HOLDERS,
+  SEAL_CODE_WORDS,
+  SHOP_WORDS,
+  STAMINA_REFILL_WORDS,
+} from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
 import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
@@ -94,6 +102,7 @@ const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
 ][];
 
 const SHOP_MODELS = [
+  "GameRelease",
   "Seal",
   "QuestRules",
   "SliceRules",
@@ -124,6 +133,7 @@ export interface ShopViewProps {
   questBonus: number | null;
   bonusNote: string | null;
   bag: Record<ShopItemKind, number>;
+  refillShares: boolean;
   welcomeClaimed: boolean;
   buyingItem: ShopItemKind | null;
   boughtItem: ShopItemKind | null;
@@ -191,6 +201,7 @@ export const ShopView = ({
   questBonus,
   bonusNote,
   bag,
+  refillShares,
   welcomeClaimed,
   buyingItem,
   boughtItem,
@@ -271,6 +282,7 @@ export const ShopView = ({
             {(onBuyItem || SHOP_ITEM_KINDS.some((kind) => bag[kind] > 0)) && (
               <SuppliesShelf
                 bag={bag}
+                refillShares={refillShares}
                 buyingItem={buyingItem}
                 boughtItem={boughtItem}
                 onAsk={onBuyItem && ((item) => setAsking({ kind: "item", item }))}
@@ -364,11 +376,13 @@ const HUD_CONFIRM_SURFACE: ShopConfirmSurface = {
 
 const SuppliesShelf = ({
   bag,
+  refillShares,
   buyingItem,
   boughtItem,
   onAsk,
 }: {
   bag: Record<ShopItemKind, number>;
+  refillShares: boolean;
   buyingItem: ShopItemKind | null;
   boughtItem: ShopItemKind | null;
   onAsk: ((kind: ShopItemKind) => void) | null;
@@ -392,7 +406,11 @@ const SuppliesShelf = ({
           name={SHOP_WORDS.items[kind].name}
           details={
             <>
-              <span className="shop-offers__tile-detail">{SHOP_WORDS.items[kind].detail}</span>
+              <span className="shop-offers__tile-detail">
+                {kind === "StaminaRefill" && refillShares
+                  ? STAMINA_REFILL_WORDS.sharesDetail
+                  : SHOP_WORDS.items[kind].detail}
+              </span>
               {bag[kind] > 0 && (
                 <span className="shop-offers__tile-held" data-held-count={bag[kind]}>
                   {SHOP_WORDS.heldCount(bag[kind])}
@@ -525,6 +543,8 @@ function useShopReading(
   }, [giftPurchaseCount, identityOwner, queryClient]);
   const seal = readSeasonPass(setup.store, gameId, owner);
   const bag = readAccountItems(setup.store, gameId, owner);
+  const refillShares =
+    gameReleaseReached(setup.store, gameId, nativeReleaseConstants.DECAYING_REFILLS_RELEASE) === true;
   const welcomeClaimed = readPackClaimed(setup.store, gameId, owner, "Welcome");
 
   const buySeal = () =>
@@ -572,6 +592,7 @@ function useShopReading(
     questBonus: percents?.full ?? null,
     bonusNote: bonusNoteOf(percents, bonusSource),
     bag,
+    refillShares,
     welcomeClaimed,
     buyingItem,
     boughtItem,

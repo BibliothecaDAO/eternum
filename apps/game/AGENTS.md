@@ -176,7 +176,10 @@ on SwiftShader), and releases everything it started. Run it from a stopped clien
   whichever view it opens, opens the Shop and buys one Oath Reroll with Fragments: the shop must say it was bought and
   its card's held count, in words, rise by one. `--steps s1-aspect-step` opens the home page's game for an account with
   no realm in it and reads the Aspect step without founding: exactly one Aspect must be preselected, and it reports how
-  long after the cards were drawn.
+  long after the cards were drawn. `--steps s1-invite-popup` enters the game once and reads the account's counted game
+  opens: before the last no invite popup may open, on the last it must, and its Invite friends must open Referrals. Run
+  it three times, at least ten minutes apart, on an account that has not seen it: a run sooner after the last counted
+  open counts none and is blocked.
 - **This checkout at a deployed origin.** `--client-at-origin` with `--base-url <origin>` builds this checkout and has
   its files answer for that origin in the run's page only (DevTools interception from a worker thread, service workers
   bypassed): a navigation gets its `index.html`, every file the build holds is served, and `/api`, other origins and
@@ -619,6 +622,14 @@ The stamina effects paths are `/lab/game?scenario=stamina-mist` and `stamina-win
 its panel, read its bar and Full in timer. `pnpm --dir apps/game playtest:landing lab-stamina-mist lab-stamina-wind`
 drives both recorded-effect fixtures at desktop and phone sizes. Native lifecycle tests prove Explore settlement and
 quorum timing.
+
+A player's page is `/p/<their Realms id in base 36>` (`src/shell/profile/player-route.ts`), opened from a Season board's
+row; no page address carries an account or 0x-hex. `--steps lab-player-page` opens the lab's running Season
+(`/lab/app/season-running/season?field=20`), taps a rival's row with the mouse and fails unless that player's page opens
+showing their name, at a base-36 key: no 0x, and too short to hold an address.
+
+A step of the entry that stops moving for a minute (its boot phase, or the map's share of models loaded) says so under
+the doorway with Try again, which loads the page again (`src/ui/features/game-entry/doorway/entry-stall.ts`).
 
 Supply posts: `/lab/game?scenario=supply-post`, select the cleared camp beside the realm's first army, with nothing or
 that army selected (the player's own post takes the click from a selected army): the map lights the armies beside it as

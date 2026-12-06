@@ -9,7 +9,7 @@
     "measure:paged-blocks": "bun scripts/measure-paged-blocks.ts",
     "measure:load": "bun scripts/measure-load.ts",
     "start": "bun run src/server.ts",
-    "test": "vitest run && bun test src/deployment.bun.test.ts",
+    "test": "vitest run && bun test .bun.test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {

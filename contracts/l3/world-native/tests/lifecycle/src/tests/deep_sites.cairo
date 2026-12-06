@@ -572,24 +572,31 @@ fn a_player_holds_at_most_one_slot_per_deep_site_and_may_reinforce_or_regarrison
 }
 
 #[test]
-fn only_the_owner_garrisons_an_ethereal_mine_even_beside_his_allies() {
+fn an_ally_garrisons_a_mine_and_a_core_its_aspect_holds_even_unguarded_but_holds_one_slot_a_site() {
     let (d, game_id) = setup(90);
-    let target = site(d, game_id, crate::rules::DEEP_MINE);
-    let owner = player(d, 9000);
-    let first = deployed(owner, game_id, 1, 1000);
-    let ally = player(d, 9001);
-    let second = deployed(ally, game_id, 1, 1000);
-    claim(owner, first, target, 0);
-    beside(d, second, target, 1);
-    refused(
-        ally,
-        game_id,
-        garrison(ally, second, slot(target, 3), troops(100)),
-        FIXTURE_START,
-        "only the owner garrisons this site",
-    );
-    applied(owner, game_id, garrison(owner, first, slot(target, 3), troops(100)), FIXTURE_START);
-    assert_eq!(holder(d, slot(target, 3)), army(d, first).owner);
+    let mut seed = 9000;
+    for kind in array![crate::rules::DEEP_MINE, crate::rules::DEEP_CORE] {
+        let target = site(d, game_id, kind);
+        let owner = player(d, seed);
+        let first = deployed(owner, game_id, 1, 1000);
+        let ally = player(d, seed + 1);
+        let second = deployed(ally, game_id, 1, 1000);
+        claim(owner, first, target, 0);
+        beside(d, second, target, 1);
+        assert_eq!(garrisoned(d, slot(target, 0)), 0);
+        applied(ally, game_id, garrison(ally, second, slot(target, 3), troops(100)), FIXTURE_START);
+        refused(
+            ally,
+            game_id,
+            garrison(ally, second, slot(target, 2), troops(100)),
+            FIXTURE_START,
+            "you already garrison a slot here",
+        );
+        applied(owner, game_id, garrison(owner, first, slot(target, 2), troops(100)), FIXTURE_START);
+        assert_eq!(holder(d, slot(target, 3)), army(d, second).owner);
+        assert_eq!(holder(d, slot(target, 2)), army(d, first).owner);
+        seed += 10;
+    }
 }
 
 #[test]

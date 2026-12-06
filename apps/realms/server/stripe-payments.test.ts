@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
@@ -27,11 +27,6 @@ const CREDS = {
   publishableKey: "pk_test_publishable",
 };
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
@@ -46,9 +41,7 @@ async function signWebhook(payload: string, secret: string, timestamp: number): 
 }
 
 const setup = async (enabled = true) => {
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   await db
     .prepare(

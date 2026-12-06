@@ -41,3 +41,8 @@ it("gives each line of the table but the general one to a refusal the contract r
   for (const reason of contractRefusals()) reached.add(await noticeFor("REJECTED", reason));
   expect([...reached].sort()).toEqual([...LINES].sort());
 });
+
+it("tells a player whose army used all its refills today why the fourth was refused, and that the item is kept", async () => {
+  expect(contractRefusals()).toContain("no refill left today");
+  expect(await noticeFor("REJECTED", "no refill left today")).toBe(REVERT_WORDS.refillsSpent);
+});

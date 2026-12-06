@@ -1,7 +1,9 @@
 import {
   nativeFragmentConstants,
   SHOP_ITEM_PRICE,
+  staminaRefillPercent,
   type NativeFactStore,
+  type NativeRows,
   type ShopItemKind,
 } from "@bibliothecadao/eternum/game-client";
 import { FRAGMENT_SPEND_COMMANDS } from "@bibliothecadao/types";
@@ -32,26 +34,17 @@ export const shopScenario = (): LabScenario => {
   const spire = spireScenario();
   const { store } = spire;
   const army = store.require("ExplorerTroops", { game_id: 1, explorer_id: BigInt(SPIRE_ARMY) });
+  const refillsUsed = new Map<string, number>();
   holdFragments(store, spire.player, FRAGMENTS_HELD);
   store.applyFacts([
     accountItemHeld(spire.player, "StaminaRefill", INITIAL_REFILLS),
     ...seedArmyRelics(spire.startsAt),
-    {
-      model: "ExplorerTroops",
-      key: store.wireKeyOf("ExplorerTroops", army)!,
-      value: wire({
-        ...army,
-        troops: {
-          ...army.troops,
-          stamina: { Inline: { amount: STAMINA_LEFT, settled_at: spire.startsAt, remainder: 0 } },
-        },
-      }),
-    },
+    ...musteredInFirstSlot(store, army, spire.startsAt),
   ] as never);
   return {
     ...spire,
     answer: (command, chain, now) => {
-      if (command.kind === "UseItem") return itemUsed(command, chain, spire.player, now);
+      if (command.kind === "UseItem") return itemUsed(command, chain, spire.player, refillsUsed, now);
       if (command.kind === "BuyItem") return itemBought(command, chain, spire.player);
       if (command.kind === "BuySeal") return sealBought(chain, spire.player, now);
       if (command.kind === "BuyGiftSeal")
@@ -59,6 +52,27 @@ export const shopScenario = (): LabScenario => {
       return spire.answer(command, chain, now);
     },
   };
+};
+
+const musteredInFirstSlot = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], now: number): LabFact[] => {
+  const { day } = store.require("ArmyDay", { game_id: 1, explorer_id: army.explorer_id });
+  const slot = { game_id: 1, structure_id: army.owner, epoch: day, slot: 0 };
+  return [
+    {
+      model: "ExplorerTroops",
+      key: store.wireKeyOf("ExplorerTroops", army)!,
+      value: wire({ ...army, troops: { ...army.troops, stamina: { Slot: slot.slot } } }),
+    },
+    {
+      model: "ArmySlot",
+      key: store.wireKeyOf("ArmySlot", slot) ?? "0x5a01",
+      value: wire({
+        ...slot,
+        explorer_id: army.explorer_id,
+        stamina: { amount: STAMINA_LEFT, settled_at: now, remainder: 0 },
+      }),
+    },
+  ];
 };
 
 export const bagScenario = (): LabScenario => {
@@ -80,17 +94,46 @@ const itemKindSent = (command: LabCommand): ShopItemKind =>
     }
   ).value.item_kind.kind;
 
-const itemUsed = (command: LabCommand, chain: NativeFactStore, player: string, now: number): LabFact[] => {
+const itemUsed = (
+  command: LabCommand,
+  chain: NativeFactStore,
+  player: string,
+  refillsUsed: Map<string, number>,
+  now: number,
+): LabFact[] => {
   const kind = itemKindSent(command);
   const current = chain.get("AccountItem", { game_id: 1, account: BigInt(player), item_kind: kind })?.count ?? 0;
   if (current < 1) throw new Error("item not held");
   const consumed = accountItemHeld(player, kind, current - 1);
   if (kind === "StaminaRefill") {
+    const explorerId = BigInt(command.fields.explorer_id);
     const rules = chain.require("SliceRules", { game_id: 1 });
     const max = BigInt(rules.troop_stamina_config.stamina_knight_max);
-    return [consumed, armySpent(chain, BigInt(command.fields.explorer_id), -max, now)];
+    return [consumed, refillTaken(chain, explorerId, max, refillsUsed, now)];
   }
   return [consumed];
+};
+
+const refillTaken = (
+  chain: NativeFactStore,
+  explorerId: bigint,
+  max: bigint,
+  refillsUsed: Map<string, number>,
+  now: number,
+): LabFact => {
+  const army = chain.require("ExplorerTroops", { game_id: 1, explorer_id: explorerId });
+  if (!("Slot" in army.troops.stamina)) throw new Error("army has no slot");
+  const { day } = chain.require("ArmyDay", { game_id: 1, explorer_id: explorerId });
+  const slotKey = { game_id: 1, structure_id: army.owner, epoch: day, slot: army.troops.stamina.Slot };
+  const counted = `${slotKey.structure_id}:${slotKey.epoch}:${slotKey.slot}`;
+  const used = refillsUsed.get(counted) ?? 0;
+  const percent = staminaRefillPercent(used);
+  if (percent === 0) throw new Error("no refill left today");
+  refillsUsed.set(counted, used + 1);
+  const amount = chain.require("ArmySlot", slotKey).stamina.amount;
+  const filled = amount + (max * BigInt(percent)) / 100n;
+  const restored = filled < max ? filled : max;
+  return armySpent(chain, explorerId, amount - restored, now);
 };
 
 const itemBought = (command: LabCommand, chain: NativeFactStore, player: string): LabFact[] => {

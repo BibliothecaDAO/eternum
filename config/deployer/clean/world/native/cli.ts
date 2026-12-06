@@ -6,11 +6,23 @@ import { assertProviderChain } from "@realms-world/chain";
 import type { CliArgs } from "../../cli/args";
 import { createMadaraAccount, createOperatorAccount } from "../../shared/madara-account";
 import { writeWorldOutputs } from "./write";
-import { loadNativeWorld } from "./artifacts";
+import { assertReleaseLine, loadNativeWorld } from "./artifacts";
 import { buildNativeManifest } from "./manifest";
 import { deployNativeWorld } from "./deploy";
 import { inspectNativeWorld } from "./plan";
-import type { NativeWorldManifest } from "./types";
+import type { NativeReleaseFacts, NativeWorldManifest } from "./types";
+
+export function checkReleaseLine(args: CliArgs): void {
+  const manifest = readShardManifest<NativeWorldManifest>(
+    args.manifest ?? requiredEnvironment("NATIVE_WORLD_MANIFEST"),
+  );
+  const release = readReleaseFacts(args);
+  assertReleaseLine(release, manifest.native ? manifest : undefined);
+  console.log(JSON.stringify({ event: "native_release_line_checked", releaseId: release.releaseId }));
+}
+
+const readReleaseFacts = (args: CliArgs): NativeReleaseFacts =>
+  JSON.parse(readFileSync(args["release-facts"] ?? "/release/release-facts.json", "utf8")) as NativeReleaseFacts;
 
 export async function runNativeDeployment(args: CliArgs, root: string): Promise<void> {
   const manifestPath = args.manifest ?? requiredEnvironment("NATIVE_WORLD_MANIFEST");
@@ -34,7 +46,7 @@ export async function runNativeDeployment(args: CliArgs, root: string): Promise<
     vrfPublicKey: manifest.shard.vrfPublicKey,
     l2GasBound: manifest.shard.l2GasBound,
     previous,
-    release: JSON.parse(readFileSync(args["release-facts"] ?? "/release/release-facts.json", "utf8")),
+    release: readReleaseFacts(args),
     authentication: {
       account_class: manifest.shard.accountClassHash,
       guardian_public_key: manifest.shard.guardianPublicKey,

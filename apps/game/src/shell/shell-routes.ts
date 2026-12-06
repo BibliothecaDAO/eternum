@@ -15,7 +15,7 @@ export const SHELL_ROUTE_PATHS = {
   cosmetics: COSMETICS_PATH,
   referrals: REFERRALS_PATH,
   shop: FRAGMENTS_PATH,
-  player: "/p/:address",
+  player: "/p/:player",
   news: WHATS_NEW_PATH,
   chat: "/chat",
   terms: "/terms",

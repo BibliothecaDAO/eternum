@@ -1,10 +1,15 @@
 import { aspectName, aspects, catalogOrder } from "@bibliothecadao/types";
-import { describe, expect, it } from "vitest";
+import { GAME_OPENS } from "@realms-world/identity";
+import { JSDOM } from "jsdom";
+import { describe, expect, it, vi } from "vitest";
 
 import { wordAt, wordTemplateAt } from "../words-table.mjs";
 import {
   aspectPreselectedStep,
+  openGapMinutes,
+  openedAtKey,
   cosmeticsLoadStep,
+  invitePopupStep,
   realmCardStep,
   supplyBuyStep,
   walletScreensStep,
@@ -58,6 +63,23 @@ describe("a supply bought in the shop", () => {
   });
 });
 
+describe("the invite popup across a player's game opens", () => {
+  const opens = (count) => GAME_OPENS.slice(0, count);
+
+  it("passes no popup before the last open, the popup on it and Referrals after Invite friends", () => {
+    expect(verdict(invitePopupStep, { opens: opens(1), shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(2), shown: false })).toBe("completed");
+    expect(verdict(invitePopupStep, { opens: opens(3), shown: true, after: "/referrals" })).toBe("completed");
+  });
+
+  it("fails an uncounted open, an early popup, a missing one and an Invite that goes nowhere", () => {
+    expect(verdict(invitePopupStep, { opens: [], shown: false })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(2), shown: true, after: "/referrals" })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(3), shown: false })).toBe("failed");
+    expect(verdict(invitePopupStep, { opens: opens(3), shown: true, after: null })).toBe("failed");
+  });
+});
+
 describe("the realm card", () => {
   const order = catalogOrder(1).fullOrderName;
 
@@ -87,5 +109,75 @@ describe("the Aspect step of a player with no realm", () => {
 
   it("fails an account whose realm fixes its Aspect", () => {
     expect(verdict(aspectPreselectedStep, { shown, open: false, pressed: [aspectName(4)] })).toBe("failed");
+  });
+});
+
+describe("the invite popup's step on a page", () => {
+  const OPENING_KEY = "eternum:opening:0x7:0x1:4";
+  const keep = (dom, reached, unsent = []) =>
+    dom.window.localStorage.setItem(
+      OPENING_KEY,
+      JSON.stringify({ reached, seen: [], unsent: { reached: unsent, seen: [] } }),
+    );
+  const countOpenAt = (dom, minutesFromPage) =>
+    dom.window.localStorage.setItem(
+      `${openedAtKey()}0x7`,
+      String(dom.window.performance.timeOrigin + minutesFromPage * 60_000),
+    );
+  const countThisOpen = (dom) => countOpenAt(dom, 0);
+  const drawPopup = (dom) => {
+    const popup = dom.window.document.createElement("div");
+    popup.setAttribute("role", "dialog");
+    popup.dataset.standingPopup = "invite-popup";
+    const invite = dom.window.document.createElement("button");
+    invite.textContent = wordAt("REFERRALS_WORDS.invite");
+    invite.addEventListener("click", () => dom.window.history.pushState(null, "", "/referrals"));
+    popup.append(invite);
+    dom.window.document.body.append(popup);
+  };
+  const page = (reached, popup, { counted = true } = {}) => {
+    const dom = new JSDOM("<!doctype html><body></body>", {
+      url: "https://play.test/play",
+      runScripts: "outside-only",
+    });
+    keep(dom, reached);
+    if (counted) countThisOpen(dom);
+    if (popup) drawPopup(dom);
+    return { dom, read: (expression) => JSON.parse(String(dom.window.eval(expression)) || "null"), press: vi.fn() };
+  };
+  const play = (browser) => invitePopupStep.play({ browser, extraScreenshot: vi.fn() });
+
+  it("reads the counted opens the page keeps and follows Invite friends to Referrals", async () => {
+    const played = await play(page([...GAME_OPENS], true));
+    expect(played).toEqual({ opens: [...GAME_OPENS], shown: true, after: "/referrals" });
+    expect(verdict(invitePopupStep, played)).toBe("completed");
+  });
+
+  it("reads an earlier open with no popup as counted and passed", async () => {
+    const played = await play(page(GAME_OPENS.slice(0, 1), false));
+    expect(played).toEqual({ opens: GAME_OPENS.slice(0, 1), shown: false });
+    expect(verdict(invitePopupStep, played)).toBe("completed");
+  });
+
+  it("blocks a visit that came under the gap after the last counted open, naming the gap the client keeps", async () => {
+    const browser = page(GAME_OPENS.slice(0, 1), false, { counted: false });
+    countOpenAt(browser.dom, 1 - openGapMinutes());
+    const played = await play(browser);
+    expect(played.opens).toEqual(GAME_OPENS.slice(0, 1));
+    expect(played.blocked).toContain(` ${openGapMinutes()} minutes `);
+    expect(verdict(invitePopupStep, played)).toBe("blocked");
+  });
+
+  it("waits for this visit's own open to be counted and sent, not the opens an earlier visit left", async () => {
+    const browser = page(GAME_OPENS.slice(0, 2), false, { counted: false });
+    setTimeout(() => {
+      countThisOpen(browser.dom);
+      keep(browser.dom, [...GAME_OPENS], GAME_OPENS.slice(2));
+    }, 600);
+    setTimeout(() => keep(browser.dom, [...GAME_OPENS]), 1_200);
+    setTimeout(() => drawPopup(browser.dom), 3_000);
+    const played = await play(browser);
+    expect(played).toEqual({ opens: [...GAME_OPENS], shown: true, after: "/referrals" });
+    expect(verdict(invitePopupStep, played)).toBe("completed");
   });
 });

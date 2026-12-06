@@ -47,7 +47,6 @@ interface DefaultWalletOptions {
   sendNotice: SendWalletNotice;
 }
 
-/** A sign-in this recent vouches for a first payout wallet in place of a new emailed code. */
 const FRESH_SIGN_IN_MS = 10 * 60 * 1000;
 
 const base64Url = z.string().regex(/^[A-Za-z0-9_-]+$/);

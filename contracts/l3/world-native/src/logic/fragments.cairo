@@ -167,14 +167,16 @@ fn apply_stamina_refill(
     );
     let mut stamina = army.troops.stamina.inline();
     assert!(stamina.amount < maximum, "stamina is already full");
+    let record = crate::troops::ExplorerRecordTrait::into_record(
+        crate::logic::troops::explorer(key).expect('missing explorer'),
+    );
+    let percent = crate::logic::army_slot_storage::take_refill(key, record);
     consume_item(game_id, actor, ShopItemKind::StaminaRefill);
-    stamina.amount = maximum;
+    stamina.amount = core::cmp::min(maximum, stamina.amount + maximum * percent.into() / 100);
     stamina.remainder = 0;
     stamina.clamp(maximum);
     crate::logic::army_slot_storage::persist(
-        key,
-        crate::troops::ExplorerRecordTrait::into_record(crate::logic::troops::explorer(key).expect('missing explorer')),
-        crate::troops::Troops { stamina: crate::troops::StaminaSource::Inline(stamina), ..army.troops },
+        key, record, crate::troops::Troops { stamina: crate::troops::StaminaSource::Inline(stamina), ..army.troops },
     );
 }
 

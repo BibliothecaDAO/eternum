@@ -197,8 +197,10 @@ export const realmHomeOf = (realmId: number) => {
 
 export const seasonPlayerHome = (season: Pick<DirectoryGame, "player_state"> | null | undefined) => {
   const realmId = seasonRealmId(season);
-  if (realmId === null) return { realmId: null, realm: null, order: null, aspect: null };
-  return { realmId, ...realmHomeOf(realmId) };
+  if (realmId === null) return { realmId: null, name: null, order: null, aspect: null };
+  const { realm, order, aspect } = realmHomeOf(realmId);
+  const settled = season ? seasonRealm(season) : null;
+  return { realmId, name: settled ? settled.name : realm.name, order, aspect };
 };
 
 export const seasonPlayerAspect = (season: Pick<DirectoryGame, "player_state"> | null | undefined): AspectId | null =>

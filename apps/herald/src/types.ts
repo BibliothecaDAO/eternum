@@ -116,6 +116,7 @@ export interface FoldCheckpointModel {
 
 export interface FoldCheckpoint {
   native_schema_identity?: string;
+  finalized_models?: string[];
   version: 2;
   world_address: Felt;
   models: FoldCheckpointModel[];

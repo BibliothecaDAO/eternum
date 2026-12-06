@@ -52,7 +52,7 @@ const SURFACES = [
   { name: "you", kind: "page", before: app("home", "season"), path: app("home", "profile") },
   { name: "whats-new", kind: "page", before: app("home", "profile"), path: app("home", "scroll") },
   { name: "terms", kind: "page", before: app("home", "scroll"), path: app("home", "terms") },
-  { name: "player", kind: "page", before: app("season-running", "season"), path: app("season-running", "p/0xb001") },
+  { name: "player", kind: "page", before: app("season-running", "season"), path: app("season-running", "p/yrl") },
   {
     name: "settings-portrait",
     kind: "sheet",

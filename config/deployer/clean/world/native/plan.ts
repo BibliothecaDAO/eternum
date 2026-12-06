@@ -1,4 +1,4 @@
-import { assertBalanceSince, assertHotfixSchema } from "./artifacts";
+import { assertReleaseLine } from "./artifacts";
 import { CallData, type RpcProvider } from "starknet";
 import type { NativeReleases } from "@bibliothecadao/eternum/game-sync";
 import { deployedClass, isClassDeclared } from "../../shared/declare";
@@ -7,8 +7,7 @@ import type { NativePlan, NativeWorld } from "./types";
 import { NATIVE_RELEASES } from "../../../../../deploy/release/native-release";
 
 export async function inspectNativeWorld(local: NativeWorld, provider: RpcProvider): Promise<NativePlan> {
-  assertHotfixSchema(local.release, local.previous);
-  assertBalanceSince(local.release, local.previous);
+  assertReleaseLine(local.release, local.previous);
   const blockNumber = await provider.getBlockNumber();
   const blockers: string[] = [];
   const classes = await Promise.all(

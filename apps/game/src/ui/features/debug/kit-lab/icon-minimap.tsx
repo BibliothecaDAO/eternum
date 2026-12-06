@@ -49,7 +49,7 @@ export function IconMinimap() {
     index,
     army: index >= density,
     kind: kinds[index >= density ? 6 : index % 6],
-    owner: owners[(index + Math.floor(index / 6)) % 3],
+    side: owners[(index + Math.floor(index / 6)) % 3],
     value:
       index >= density ? "•".repeat(1 + (index % 3)) : index % 6 === 0 ? String(Math.floor(index / 6) % 4) : undefined,
     sector: Math.floor((index % 20) / 5) + Math.floor(Math.floor(index / 20) / 4) * 4,
@@ -123,7 +123,7 @@ export function IconMinimap() {
                     {owners.map((owner) => (
                       <span key={owner} data-owner={owner}>
                         {symbols[owner]}
-                        {group.filter((item) => item.owner === owner).length}{" "}
+                        {group.filter((item) => item.side === owner).length}{" "}
                       </span>
                     ))}
                   </small>
@@ -138,13 +138,13 @@ export function IconMinimap() {
                   key={item.index}
                   data-index={item.index}
                   data-army={item.army}
-                  data-owner={item.owner}
+                  data-owner={item.side}
                   data-kind={item.kind.id}
                   style={{ left: x - 14, top: y - 16 }}
                   role="img"
-                  aria-label={`${item.owner} ${item.kind.name}${item.value === undefined ? "" : `, ${item.army ? "strength band" : "level"} ${item.value}`}`}
+                  aria-label={`${item.side} ${item.kind.name}${item.value === undefined ? "" : `, ${item.army ? "strength band" : "level"} ${item.value}`}`}
                 >
-                  <Badge kind={item.kind} owner={item.owner} size={size} value={item.value} />
+                  <Badge kind={item.kind} owner={item.side} size={size} value={item.value} />
                 </span>
               );
             })}

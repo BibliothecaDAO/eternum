@@ -191,7 +191,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
     );
   };
   const guardOrder = (): DeepOrder | DeepBlock => {
-    if (!mayGuard(site, viewer)) return "ownerOnly";
+    if (!mayGuard(setup.store, game_id, site, viewer)) return "ownerOnly";
     if (block === "otherDay" || block === "noTroops") return block;
     if (!selected || !adjacent) return (selected && move) || "noAdjacent";
     const plan = transferPlan(setup.store, game_id, site, selected, viewer);
@@ -322,8 +322,8 @@ type Viewer = { address: bigint | null; aspects: Set<number> };
 
 const defended = (site: Site) => site.beastTroops > 0n || site.garrisons.length > 0;
 
-function mayGuard(site: Site, viewer: Viewer): boolean {
-  return deepAlliesGarrison(site.kind) || isViewerOwner(site.holder, viewer.address);
+function mayGuard(store: NativeFactStore, game_id: number, site: Site, viewer: Viewer): boolean {
+  return deepAlliesGarrison(store, game_id, site.kind) || isViewerOwner(site.holder, viewer.address);
 }
 
 function slotCap(store: NativeFactStore, game_id: number, home: bigint, tier: TroopTier): number {
@@ -436,7 +436,7 @@ function guardView(
     const aspect = homeAspect(store, game_id, garrison.home);
     return {
       slot: garrison.slot,
-      owner: nameOf(homeOwner),
+      ownerName: nameOf(homeOwner),
       aspectId: catalogAspectId(aspect),
       side: sideFor(homeOwner, aspect, viewer),
       troops: { category: garrison.troops.category, tier: garrison.troops.tier },
@@ -469,12 +469,12 @@ function guardView(
     (side === "own" || side === "ally" ? viewerHomeInAspect(store, game_id, viewer.address, site.aspect) : undefined);
   return {
     kind: "taken",
-    owner: nameOf(owner),
+    ownerName: nameOf(owner),
     aspectId: catalogAspectId(site.aspect),
     side,
     slots,
-    mayAdd: mayGuard(site, viewer),
-    alliesMayGuard: deepAlliesGarrison(site.kind),
+    mayAdd: mayGuard(store, game_id, site, viewer),
+    alliesMayGuard: deepAlliesGarrison(store, game_id, site.kind),
     gloryWon: gloryHome === undefined ? undefined : confirmedGlory(store, game_id, gloryHome, mine !== undefined),
   };
 }

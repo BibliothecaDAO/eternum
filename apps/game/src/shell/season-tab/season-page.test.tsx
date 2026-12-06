@@ -45,7 +45,11 @@ vi.hoisted(() =>
     const accounts = url.searchParams.get("accounts")?.split(",") ?? [];
     if (!accounts.some((account) => names[account])) return new Promise<Response>(() => {});
     return Promise.resolve(
-      Response.json({ profiles: Object.fromEntries(accounts.map((account) => [account, { name: names[account] }])) }),
+      Response.json({
+        profiles: Object.fromEntries(
+          accounts.map((account) => [account, { name: names[account], realmsId: `0x5eed${account.slice(2)}` }]),
+        ),
+      }),
     );
   }),
 );
@@ -142,7 +146,7 @@ const mount = async (width: number) => {
           <Routes>
             <Route path="/season" element={<SeasonPage />} />
             <Route path="/results/:id" element={<Opened />} />
-            <Route path="/p/:address" element={<Opened />} />
+            <Route path="/p/:player" element={<Opened />} />
           </Routes>
         </MemoryRouter>
       </QueryClientProvider>,
@@ -234,7 +238,7 @@ it("shows the season's three prizes over Frontier's board, each place's holder, 
     expect(tiles(container)[2]![1]).toMatch(/Open$/);
     expect(tiles(container)[0]![1]).not.toMatch(/Open$/);
     // A phone's board is the desktop's: one board, each row its rank, name, sites and LORDS.
-    const boardRows = [...container.querySelectorAll('[data-age="frontier"] .app-board button.app-board__row')];
+    const boardRows = [...container.querySelectorAll('[data-age="frontier"] [data-board-row]')];
     expect(boardRows).toHaveLength(3);
     expect(boardRows.map((row) => row.querySelectorAll(".app-board__figure").length)).toEqual([2, 2, 2]);
   } finally {
@@ -329,9 +333,7 @@ const pastRows = (container: HTMLElement) =>
     row.querySelector(".app-row__trail")?.textContent?.replace(/^\d/, ""),
   ]);
 const siteCounts = (panel: Element) =>
-  [...panel.querySelectorAll("button.app-board__row")].map(
-    (row) => row.querySelector(".app-board__figure")?.textContent,
-  );
+  [...panel.querySelectorAll("[data-board-row]")].map((row) => row.querySelector(".app-board__figure")?.textContent);
 
 it.each([390, 1440])(
   "with nothing listed or settled, shows prod's archived Season 0 as it ended, from its saved board, and the Playtest under Past seasons, at %ipx",
@@ -590,6 +592,7 @@ it("combines all four Aspect rosters into the default Global Glory leaderboard w
                 aspect: null,
                 has_wonder: false,
                 realm_skin: 0,
+                name: "Tulleli",
               },
             ],
           },
@@ -735,7 +738,7 @@ it.each([
   [390, false],
   [1440, false],
 ])(
-  "shows any clicked Aspect tab's member Glory roster at %ipx (signedIn=%s) and opens /p/<owner> on click",
+  "shows any clicked Aspect tab's member Glory roster at %ipx (signedIn=%s) and opens the player's page by their Realms id, never their account, on click",
   async (width, signedIn) => {
     shards.open.mockImplementation(async () => ({ url: "http://herald.test", chainId: "0x52" }) as never);
     roster.byAspect = {
@@ -776,6 +779,7 @@ it.each([
                       aspect: null,
                       has_wonder: false,
                       realm_skin: 0,
+                      name: "Tulleli",
                     },
                   ],
                 }
@@ -803,7 +807,7 @@ it.each([
       expect(section.textContent).toContain("190");
       const firstRow = section.querySelector<HTMLButtonElement>("button.app-board__row")!;
       await act(async () => firstRow.click());
-      expect(container.querySelector("[data-opened]")?.textContent).toBe("/p/0x6481");
+      expect(container.querySelector("[data-opened]")?.textContent).toBe("/p/qc7af5");
     } finally {
       shards.open.mockImplementation(async () => {
         throw new Error("unexpected shard read");
@@ -849,6 +853,7 @@ it("shows honest empty lines for empty global and Aspect boards", async () => {
                 aspect: null,
                 has_wonder: false,
                 realm_skin: 0,
+                name: "Tulleli",
               },
             ],
           },
@@ -917,6 +922,7 @@ it("shows ServiceFailure with Try again on the Global Glory leaderboard when Her
                 aspect: null,
                 has_wonder: false,
                 realm_skin: 0,
+                name: "Tulleli",
               },
             ],
           },

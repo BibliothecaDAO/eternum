@@ -10,6 +10,7 @@ import type {
 } from "@bibliothecadao/eternum/game-sync";
 import {
   DAILY_QUEST_MODELS,
+  homeName,
   nativeGameModeOfFamily,
   readDailyQuest,
   realmSkinEnabled,
@@ -50,10 +51,12 @@ import type { FoldRow } from "../types";
 /** The game-scoped facts a finalized game's directory entry and standings read; its review snapshot keeps the rest. */
 export const FINALIZED_GAME_MODELS: ReadonlySet<string> = new Set([
   "GameRegistry",
+  "GameRelease",
   "SliceRules",
   "SettlementRules",
   "SettlementProgress",
   "Structure",
+  "SettledRealm",
   "RealmSkin",
   "Seal",
   "GiftSealPurchase",
@@ -142,6 +145,7 @@ interface DirectoryRows {
   packClaims: FoldRow[];
   homeAspects: FoldRow[];
   realmSkins: FoldRow[];
+  settledRealms: FoldRow[];
 }
 
 const FIRST_SEASON = 1;
@@ -215,6 +219,7 @@ function directoryRows(input: DirectoryInput): DirectoryRows {
     packClaims: rows("PackClaimed"),
     homeAspects: rows("HomeAspect"),
     realmSkins: rows("RealmSkin"),
+    settledRealms: rows("SettledRealm"),
   };
 }
 
@@ -374,6 +379,8 @@ export function directoryFact(model: string, row: Row | undefined): unknown {
       return [row.aspect, row.day, row.active];
     case "RealmSkin":
       return row.family;
+    case "SettledRealm":
+      return row.home;
     case "Structure":
       return [
         row.owner,
@@ -593,6 +600,7 @@ function playerStructure(
   const position = structurePosition(row, game, settlement, facts, timestamp);
   return {
     entity_id: number(row.entity_id),
+    name: isRealmCategory(number(base.category)) ? homeNameOf(row, game, facts) : null,
     category: number(base.category),
     level: number(base.level),
     realm_id: number(record(row.metadata).realm_id),
@@ -603,6 +611,19 @@ function playerStructure(
     has_wonder: Boolean(record(row.metadata).has_wonder),
     realm_skin: equippedRealmSkin(gameRows(facts.realmSkins, game.game_id), row.entity_id),
   };
+}
+
+function homeNameOf(row: Row, game: Row, facts: DirectoryRows): string {
+  const metadata = record(row.metadata);
+  const realmId = number(metadata.realm_id);
+  const settled = gameRows(facts.settledRealms, game.game_id).find((each) => number(each.realm_id) === realmId);
+  return homeName({
+    realmId,
+    homeId: integer(row.entity_id),
+    hasWonder: Boolean(metadata.has_wonder),
+    createdReleaseId: number(required(facts.releases, game.game_id, "GameRelease").created_release_id),
+    settledHome: settled ? integer(settled.home) : null,
+  });
 }
 
 function homeAspectOf(facts: DirectoryRows, gameId: unknown, home: unknown): AspectId | null {

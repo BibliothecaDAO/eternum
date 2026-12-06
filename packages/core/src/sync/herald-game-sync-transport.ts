@@ -1,3 +1,4 @@
+import { openWebSocket } from "@bibliothecadao/types";
 import type { GameSyncModelDefinition } from "./model-manifest";
 import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
@@ -85,6 +86,7 @@ export interface HeraldGameSyncTransportOptions {
   onConnection?: (reachable: boolean) => void;
   socketFactory?: (url: string) => HeraldSocket;
   url: string;
+  wakes?: (wake: () => void) => () => void;
 }
 
 // A lost stream is retried at once, then less and less often while Herald stays away (each box deploy recreates it):
@@ -97,6 +99,21 @@ const HELLO_TIMEOUT_MS = 10_000;
 // stream silent this long is gone though its socket never closed, as a phone's is once its tab has slept.
 const SILENT_STREAM_MS = 10_000;
 const SILENCE_CHECK_MS = 1_000;
+
+const pageWakes = (wake: () => void): (() => void) => {
+  if (typeof document === "undefined") return () => {};
+  const wakeWhenShown = () => {
+    if (document.visibilityState === "visible") wake();
+  };
+  document.addEventListener("visibilitychange", wakeWhenShown);
+  document.addEventListener("resume", wake);
+  globalThis.addEventListener("online", wake);
+  return () => {
+    document.removeEventListener("visibilitychange", wakeWhenShown);
+    document.removeEventListener("resume", wake);
+    globalThis.removeEventListener("online", wake);
+  };
+};
 // Every client of a game reads its final state in the same second: retries back off and spread out.
 const FINAL_STATE_RETRY_FIRST_MS = 1_000;
 const FINAL_STATE_RETRY_MAX_MS = 30_000;
@@ -183,6 +200,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private failedReconnects = 0;
   private helloTimer?: ReturnType<typeof setTimeout>;
   private silenceTimer?: ReturnType<typeof setInterval>;
+  private stopWaking?: () => void;
   /** Wall time of the socket's last message: it runs on while a phone sleeps, where the page's own clock may not. */
   private lastHeardAt = 0;
   private pendingSelection?: ScopeSelection;
@@ -210,7 +228,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private actorSnapshotGeneration = 0;
 
   constructor(private readonly options: HeraldGameSyncTransportOptions) {
-    this.socketFactory = options.socketFactory ?? ((url) => new WebSocket(url) as unknown as HeraldSocket);
+    this.socketFactory = options.socketFactory ?? ((url) => openWebSocket(url) as unknown as HeraldSocket);
   }
 
   /**
@@ -305,6 +323,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.cancelFinalStart("replaced");
     this.stop();
     this.resetSession(handlers);
+    this.stopWaking = (this.options.wakes ?? pageWakes)(() => this.wake());
     this.connect();
     await this.ready.promise;
     return { cancel: () => this.stop() };
@@ -468,9 +487,18 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   /** A live stream that has gone silent is dropped and resumed, as a closed one is. */
   private reconnectIfSilent(socket: HeraldSocket): void {
-    if (this.socket !== socket || !this.isLive() || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
+    if (this.socket !== socket || !this.resumed || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
     console.warn(`[Herald] Nothing heard for ${SILENT_STREAM_MS}ms; reconnecting`);
     this.reconnectSocket(socket);
+  }
+
+  private wake(): void {
+    if (this.stopped) return;
+    this.failedReconnects = 0;
+    if (this.socket) return this.reconnectIfSilent(this.socket);
+    clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = undefined;
+    this.connect();
   }
 
   public untilCurrent(): Promise<void> {
@@ -580,9 +608,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private acceptSnapshotModel(message: Extract<HeraldMessage, { type: "snapshot" }>, bytesReceived: number): void {
     if (!this.snapshotStreaming) {
-      this.scopeTimestamp = undefined;
-      this.completeActor = undefined;
-      this.publishSnapshotState();
+      if (!this.firstSnapshotEnded) this.shutSnapshotGate();
       this.actorSnapshotGeneration++;
       this.snapshotStreaming = true;
       this.snapshotBytesReceived = this.snapshotModelsReceived = this.snapshotRowsReceived = 0;
@@ -604,12 +630,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   }
 
   private acceptSnapshotEnd(message: Extract<HeraldMessage, { type: "snapshot_end" }>): void {
-    this.completeActor = undefined;
-    this.publishSnapshotState();
-    if (!this.snapshotStreaming) {
-      this.scopeTimestamp = undefined;
-      this.handlers?.onSnapshotStart();
-    }
+    this.shutSnapshotGate();
+    if (!this.snapshotStreaming) this.handlers?.onSnapshotStart();
     this.snapshotStreaming = false;
     this.firstSnapshotEnded = true;
     this.finishActorSnapshot(this.snapshotSelection, this.handlers?.onSnapshotEnd(this.attachedThroughBlock));
@@ -618,6 +640,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.forceFreshSnapshot = false;
     this.acceptingSnapshotOverlay = true;
     this.confirmedThroughBlock = Math.max(this.confirmedThroughBlock, this.attachedThroughBlock);
+  }
+
+  private shutSnapshotGate(): void {
+    this.scopeTimestamp = undefined;
+    this.completeActor = undefined;
+    this.publishSnapshotState();
   }
 
   private acceptSequencedMessage(
@@ -742,12 +770,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private stop(): void {
     this.stopped = true;
-    this.scopeTimestamp = undefined;
-    this.completeActor = undefined;
-    this.publishSnapshotState();
+    this.shutSnapshotGate();
     this.actorSnapshotGeneration++;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = undefined;
+    this.stopWaking?.();
+    this.stopWaking = undefined;
     this.closeSocket();
   }
 }

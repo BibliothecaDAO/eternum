@@ -146,7 +146,9 @@ export type PreparedWalletCall = typeof preparedWalletCallSchema.Type;
 export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
-export const ACCOUNT_OPENING_MOMENTS = ["alerts-popup"] as const;
+export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
+export const STANDING_PROMPTS = ["alerts-popup", "invite-popup"] as const;
+export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 
 /** The moments an account's interface has opened to and the lines it has been told, as sets of the game's own names. */
@@ -495,6 +497,7 @@ const resolveApiUrl = (apiUrl: string): string =>
     : resolveEndpoint(apiUrl, { name: "identity API URL", browserFacing: true });
 
 const READ_TIMEOUT_MS = 10_000;
+const WRITE_TIMEOUT_MS = 30_000;
 
 export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTouch }: IdentityClientOptions) => {
   const api = resolveApiUrl(apiUrl);
@@ -502,7 +505,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     try {
       return await fetch(`${api}${path}`, {
         ...init,
-        signal: init?.signal ?? (init?.method === "GET" ? AbortSignal.timeout(READ_TIMEOUT_MS) : undefined),
+        signal: init?.signal ?? AbortSignal.timeout(init?.method === "GET" ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS),
         credentials: "include",
         headers: { "content-type": "application/json", ...init?.headers },
       });
@@ -574,10 +577,6 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     return requireSession();
   };
 
-  /**
-   * Links the wallet to the signed-in Realms account, replacing the wallet it had; the server refuses a wallet another
-   * account holds.
-   */
   const linkWallet = async (options: SignInOptions & { code: string }): Promise<string> => {
     const linked = await readJson(
       await request("/auth/siws/link", {

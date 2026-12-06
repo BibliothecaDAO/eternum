@@ -15,7 +15,6 @@ import {
 } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeCommandBits } from "../../../../contracts/l3/world-native/schema/commands.gen";
 import {
-  deepAlliesGarrison,
   deepGateRadius,
   deepMapRadius,
   deepMapTileCount,
@@ -124,6 +123,7 @@ const listOr = (items: readonly string[]) =>
   items.length > 1 ? `${items.slice(0, -1).join(", ")}, or ${items.at(-1)}` : (items[0] ?? "");
 const personalLayers = LAYER_NAMES.slice(0, 3);
 const personalLayersAnd = listAnd(personalLayers);
+const refillShares = fragments.STAMINA_REFILL_PERCENT.map((percent) => `${n(percent)}%`).join(", then ");
 const personalLayersOr = listOr(personalLayers);
 const allLayersAnd = listAnd(
   LAYER_NAMES.map((name, index) => (index === LAYER_NAMES.length - 1 ? `the ${name}` : name)),
@@ -898,14 +898,6 @@ export const FRONTIER = {
       .join("\n"),
     ringSpacing: n(deepPreset.ringSpacing),
     guardSlots: n(rule.DEEP_GUARD_SLOTS),
-    alliedSites: deepSites
-      .filter(({ id }) => deepAlliesGarrison(id))
-      .map(({ name }) => name)
-      .join(" and "),
-    ownerSites: deepSites
-      .filter(({ id }) => !deepAlliesGarrison(id))
-      .map(({ name }) => name)
-      .join(" and "),
     lossPerTick: n(deepPreset.lossPerTick),
     corePerTick: n(deepPreset.corePerTick),
     minePerTick: n(deepPreset.minePerTick),
@@ -1042,7 +1034,7 @@ export const FRONTIER = {
     statusNote: anySpendEnabled ? "Spending Fragments is on." : "Spending Fragments is turned off.",
     sealRule: `Lasts the whole season. Gives +${n(questPreset.bonusPercent - 100)}% daily quest labor and Essence, +${n(fragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments per daily quest (${SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS)}), and the Season 1 Realm skin. Buy with Fragments or directly with crypto without converting first; you can also gift an Ancient Seal (${n(fragments.SEAL_FRAGMENTS)} Fragments) or apply a code.`,
     sealPaysNext: SHOP_WORDS.sealPaysNext(SEAL_EARN_BACK_DAYS),
-    staminaRule: `Refills an army straight to its maximum stamina on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
+    staminaRule: `Restores ${refillShares} of an army's maximum stamina each game day, and no more until the day turns, on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     fillRelicsRule: `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(fragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`,
     giftSealName: SHOP_WORDS.giftPass,
     giftSealRule: `Creates a shareable Ancient Seal code you can copy or send to another player.`,

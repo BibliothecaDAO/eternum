@@ -108,7 +108,9 @@ export const readPlayerProfile = (address: string | bigint): IdentityProfile => 
 const readOwnProfile = (address: string | bigint): IdentityProfile | null => {
   const own = useAccountStore.getState().account?.address;
   const user = useIdentitySessionStore.getState().session?.user;
-  return own && user && BigInt(own) === BigInt(address) ? profileOfIdentityUser(user) : null;
+  return own && user && BigInt(own) === BigInt(address)
+    ? { ...profileOfIdentityUser(user), realmsId: user.realmsId }
+    : null;
 };
 
 /** What a name not known shows: waiting on identity, or identity's ask failed. */

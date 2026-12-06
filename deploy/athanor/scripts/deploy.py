@@ -46,6 +46,7 @@ def main(environment, directory, report_stage=ignore_stage):
         report_stage("prepare")
         (directory / ".env").write_text(render_environment(inputs, (directory / "images.env").read_text()))
         check_operator_approval()
+        refuse_unregistrable_release(directory, report_stage)
         start(directory, inputs, report_stage)
         publish_releases(directory, inputs, report_stage)
         report_stage("verify facts")
@@ -203,6 +204,16 @@ def check_operator_approval():
 
 
 
+def refuse_unregistrable_release(directory, report_stage=ignore_stage):
+    report_stage("check release")
+    try:
+        subprocess.run([*compose(directory), "run", "--rm", "--no-deps", "init", "preflight"],
+                       check=True, stdout=sys.stdout, stderr=sys.stderr)
+    except subprocess.CalledProcessError:
+        raise DeploymentRefused(f"The deployer refuses this release on the running shard; read "
+                                f"{directory / 'data'}/release-preflight.log. No service was stopped") from None
+
+
 def start(directory, config, report_stage=ignore_stage):
     # Materialize the protected file before Compose creates the RPC container's file bind.
     report_stage("prepare")
@@ -294,7 +305,7 @@ def fixed_differences(release, manifest):
 
 
 STAGES = (
-    "build images", "restart unfinished shard", "prepare", "start Herald", "wait for Herald identity",
+    "build images", "restart unfinished shard", "prepare", "check release", "start Herald", "wait for Herald identity",
     "start services", "initialise", "publish releases", "verify facts",
 )
 

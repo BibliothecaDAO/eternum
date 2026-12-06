@@ -11,8 +11,3 @@ export { getEntityIdFromKeys };
  */
 export const knownAmount = (raw: bigint | number | undefined): number | undefined =>
   raw === undefined ? undefined : divideByPrecision(Number(raw), false);
-
-export function displayAddress(string: string) {
-  if (string === undefined) return "unknown";
-  return string.substring(0, 6) + "..." + string.substring(string.length - 4);
-}

@@ -332,7 +332,12 @@ import {
 } from "@realms-world/identity";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
-import type { QuestBonusSource, ShopItemKind, ShopPackId } from "@bibliothecadao/eternum/game-client";
+import {
+  nativeFragmentConstants,
+  type QuestBonusSource,
+  type ShopItemKind,
+  type ShopPackId,
+} from "@bibliothecadao/eternum/game-client";
 import {
   ARMY_RELIC_KIND_NAMES,
   aspectName,
@@ -514,6 +519,7 @@ export const OFFLINE_BANNER = {
 export const TRY_AGAIN = "Try again";
 export const LATER = "Later";
 export const CLOSE = "Close";
+export const NOT_NOW = "Not now";
 export const OK = "OK";
 /** The safe choice on a confirm: the primary. */
 export const KEEP = "Keep";
@@ -630,6 +636,7 @@ export const SITES = "Sites";
 export const SITES_CLEARED = "Sites cleared";
 const DEEP = layerName(3);
 const heldCount = (count: number) => `${formatExact(count)} owned`;
+const refillShare = (percent: number) => formatPercent(percent / 100);
 const SHOP_ITEM_WORDS = {
   StaminaRefill: {
     name: "Stamina Refill",
@@ -1243,7 +1250,7 @@ export const OPENING_WORDS = {
   alertOffer: `Alert me when a ${DEEP} site can be taken`,
   alertOn: "Turn on",
   alertRetry: "Try again",
-  alertDecline: "Not now",
+  alertDecline: NOT_NOW,
   /** Why the alert is not on yet, by what stood in the way. */
   alertProblem: {
     preferences: "Could not save alert setting.",
@@ -1688,6 +1695,9 @@ export const LEAVE = "Leave";
 /** Buying stamina points for LORDS. */
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
+export const STAMINA_REFILL_WORDS = {
+  sharesDetail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENT.map(refillShare).join(", then ")} each game day · above the ${DEEP}`,
+} as const;
 
 const benefitDuration = (days: number | null): string =>
   days === null ? "for the season" : formatCount(days, "day", "days");
@@ -1851,8 +1861,8 @@ export const ALERTS_POPUP = {
   brings: (kinds: readonly NotificationKind[]) => `A push for ${kindsList(kinds)}.`,
   install: "On an iPhone, alerts need Realms on your Home Screen first.",
   turnOn: "Turn on alerts",
-  notNow: "Not now",
 } as const;
+export const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS} with friends`;
 export const REALM_NUMBER = "Realm number";
 export const YOUR_REALMS = "Your Realms";
 /** A held Realm as a pick or a row names it: its number, then its name where it has one ("711 · Ket ek Ëtläl"). */
@@ -2083,6 +2093,7 @@ export const DOORWAY_WORDS = {
   map: "Loading the map",
   play: "Entering the world",
   secondsLeft: (seconds: number) => `About ${seconds} s left`,
+  tooLong: (doing: string) => `${doing} is taking too long.`,
   /** The bar, named for assistive technology. */
   entering: "Entering the game",
   enteringRealm: (name: string) => `Entering ${name}`,

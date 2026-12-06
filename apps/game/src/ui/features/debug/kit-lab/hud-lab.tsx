@@ -42,6 +42,7 @@ import { troopFigures } from "@/ui/features/frontier/deploy/troop-figures";
 import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
 import { AlertsPopupCard } from "@/ui/features/frontier/alerts-popup";
+import { InvitePopupCard } from "@/ui/features/frontier/invite-popup";
 import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
 import type { SharedDay } from "@/shell/share/day-card";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
@@ -542,6 +543,7 @@ const STATES = {
   // The alerts popup over the map on entering (owner's pick A of reports/push-popup-1.md), and on an iPhone's browser.
   "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
   "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
+  "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
   "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
   "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
   "selected-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES, selected: 1, army: { ethereal: 2 } },
@@ -819,6 +821,7 @@ type LabState = {
   dayShare?: SharedDay;
   /** The alerts popup as this device or an iPhone's browser sees it. */
   alertsPopup?: AlertsPopupAsk["kind"];
+  invitePopup?: boolean;
   lastHour?: boolean;
   order?: LabOrder;
   site?: LabSite;
@@ -1000,6 +1003,7 @@ export const HudLab = () => {
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
+        {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
           <ShopView
@@ -1008,6 +1012,7 @@ export const HudLab = () => {
             questBonus={50}
             bonusNote={null}
             bag={{ StaminaRefill: 2, OathReroll: 1, FillRelics: 0 }}
+            refillShares
             welcomeClaimed={lab.shop.held}
             buyingItem={null}
             boughtItem={null}

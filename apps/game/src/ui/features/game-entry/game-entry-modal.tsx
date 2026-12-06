@@ -34,11 +34,12 @@ import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/worl
 import { isGameOver } from "@/runtime/world/directory";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
 import { resultsHref } from "@/shell/season-tab/results-link";
-import { questBonusOf } from "@/shell/season";
+import { questBonusOf, seasonPlayerHome } from "@/shell/season";
 import { seasonRealm } from "@/shell/season-pick";
-import { doorwayRealmFromId, toPaddedFeltAddress } from "./doorway/doorway-realm";
+import { doorwayHeldRealm, doorwayHome, toPaddedFeltAddress } from "./doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "./doorway/doorway-screen";
 import { doorwayView } from "./doorway/doorway-view";
+import { useEntryStalled } from "./doorway/entry-stall";
 
 import type { GameRef } from "@bibliothecadao/eternum/game-client";
 import { Account } from "starknet";
@@ -578,6 +579,8 @@ export const GameEntryModal = ({
     }
   }, [isOpen, phase, handleEnterGame, entryIntent, settleStage]);
 
+  const entryStalled = useEntryStalled(`${phase}:${sessionStatus}:${settleStage}`);
+
   if (!isOpen) return null;
 
   // The Realm step asks: the homes to choose from, and Create your realm. It asks again after a failed creation, the
@@ -629,6 +632,7 @@ export const GameEntryModal = ({
   const selectedOrder =
     order ??
     (tapsAspect && keptOrder !== null && (aspect === null || aspect === aspectOfOrder(keptOrder)) ? keptOrder : null);
+  const stalled = entryStalled && !choosingHome;
   const view = doorwayView({
     source: "entry",
     phase,
@@ -637,13 +641,14 @@ export const GameEntryModal = ({
     accountError,
     foundingFailed: settleStage === "error" && !isFrontierMode,
     ended: seasonEnded,
+    stalled,
   });
 
   const doorwayRealm =
     foundedRealm !== undefined
-      ? doorwayRealmFromId(foundedRealm)
+      ? doorwayHome(seasonPlayerHome(worldMeta))
       : homeRealm !== null
-        ? doorwayRealmFromId(homeRealm)
+        ? doorwayHeldRealm(homeRealm)
         : null;
   const doorwayNamesHome =
     foundedRealm !== undefined || registeredRealmId !== null || choosingHome || settleStage !== "idle";
@@ -670,7 +675,7 @@ export const GameEntryModal = ({
       realm={showsEntryModeSwitch || !doorwayNamesHome ? null : doorwayRealm}
       game={worldMeta ?? undefined}
       onRetry={
-        accountError
+        accountError || stalled
           ? () => pageNavigation.reload()
           : settleStage === "error"
             ? () => void handleSettle(tapsAspect ? selectedOrder : order)

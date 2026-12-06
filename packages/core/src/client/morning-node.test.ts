@@ -4,7 +4,7 @@
 //   - a send at a nonce the mempool has already taken is refused by the node (code 52)
 //   - Herald reports the transaction applied HERALD_MS after admission (or never, when HERALD_MS is null)
 // Two clicks of one player: the first at 0 s, the second at 1 s. The timeline printed is what the player gets.
-import { EternumProvider } from "@bibliothecadao/provider";
+import { EternumProvider, PLAY_REFUSALS } from "@bibliothecadao/provider";
 import type { Abi, AccountInterface } from "starknet";
 import { afterEach, expect, it, vi } from "vitest";
 import bindings from "../../../../contracts/l3/world-native/schema/bindings.json";
@@ -207,9 +207,10 @@ it.each([
     expect(sends).toBe(2);
     expect(timeline.join("\n")).not.toMatch(/not sent \(dropped|not sent \(replaced/);
     if (firstSend === "never-arrives") {
-      expect(timeline.some((line) => line.startsWith("12.00s  transactionFailed") && line.includes("No answer"))).toBe(
+      expect(timeline.some((line) => line.includes("transactionFailed") && line.includes(PLAY_REFUSALS.dropped))).toBe(
         true,
       );
+      expect(timeline.some((line) => line.includes("No answer"))).toBe(false);
       expect(timeline.some((line) => line.startsWith("12.00s  send #2"))).toBe(true);
       expect(timeline.some((line) => line.startsWith("12.30s  transactionComplete"))).toBe(true);
     } else if (herald === 300 && !name.includes("same address again")) {

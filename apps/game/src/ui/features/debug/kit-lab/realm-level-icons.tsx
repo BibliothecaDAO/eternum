@@ -79,18 +79,18 @@ export function RealmLevelIcons() {
               <figure>
                 <figcaption>Hex minimap · {option ? "by level" : "shipped"}</figcaption>
                 <div className="my-4 flex flex-wrap gap-1">
-                  {(["own", "ally", "enemy", "neutral"] as const).map((owner) => (
+                  {(["own", "ally", "enemy", "neutral"] as const).map((side) => (
                     <svg
-                      key={owner}
+                      key={side}
                       viewBox="-15 -15 30 30"
                       width={30}
                       height={30}
                       role="img"
-                      aria-label={`${owner}, level ${level}`}
+                      aria-label={`${side}, level ${level}`}
                     >
                       <HexMarker
                         name={option ? realmMarkerMeaning(level) : "map-realm"}
-                        owner={owner}
+                        owner={side}
                         value={String(level)}
                       />
                     </svg>
@@ -122,16 +122,16 @@ export function RealmHexFillComparison() {
                 <figcaption>{version === "before" ? "Before · inset" : "After · filled"}</figcaption>
                 {[19.6, 30].map((pixels) => (
                   <div key={pixels} className="my-3 flex gap-1" data-hex-fill-size={pixels}>
-                    {(["own", "ally", "enemy", "neutral"] as const).map((owner) => (
+                    {(["own", "ally", "enemy", "neutral"] as const).map((side) => (
                       <svg
-                        key={owner}
+                        key={side}
                         viewBox="-15 -15 30 30"
                         width={pixels}
                         height={pixels}
                         role="img"
-                        aria-label={`${owner}, level ${level}, ${version}`}
+                        aria-label={`${side}, level ${level}, ${version}`}
                       >
-                        <HexMarker name={realmMarkerMeaning(level)} owner={owner} value={String(level)} />
+                        <HexMarker name={realmMarkerMeaning(level)} owner={side} value={String(level)} />
                       </svg>
                     ))}
                   </div>

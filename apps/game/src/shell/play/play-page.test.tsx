@@ -4,7 +4,8 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { aspectName, aspects, ordersOfAspect, questCatalog, questObjective } from "@bibliothecadao/types";
+import { aspectName, aspects, ordersOfAspect, questCatalog, questObjective, realmName } from "@bibliothecadao/types";
+import { getRealmNameById } from "@bibliothecadao/eternum";
 import { nativeQuestConstants } from "@bibliothecadao/eternum/game-client";
 import { DAY_BANNER_WORDS, WORDS } from "@/ui/design-system/kit/words";
 
@@ -117,6 +118,7 @@ const DAY = 24 * HOUR;
 
 const REALM = {
   entity_id: 1,
+  name: realmName(1),
   category: 1,
   realm_id: 3098,
   level: 1,
@@ -228,6 +230,15 @@ const press = (container: HTMLElement, word: string) =>
   act(async () =>
     [...container.querySelectorAll("button")].find((button) => button.textContent?.includes(word))!.click(),
   );
+
+it("names the player's home on the season's card as the game names it, not by the catalogue Realm its number points at", async () => {
+  reads.directory = answered({ games: [ownSeason] });
+  reads.history = answered({ games: [], next: null, failures: [] });
+  const page = await mount();
+  const heading = [...page.container.querySelectorAll("[data-play-item] h3")].map((title) => title.textContent);
+  expect(heading).toContain(realmName(1));
+  expect(page.text()).not.toContain(getRealmNameById(3098));
+});
 
 it("keeps the games that answered usable while the player's results fail, in full or in part", async () => {
   reads.directory = answered({ games: [ownSeason] });

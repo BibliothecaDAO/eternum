@@ -11,7 +11,7 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--app-gold);
+  color: rgb(var(--app-gold));
 }
 
 .reward-popup__title {
@@ -30,7 +30,7 @@
   gap: 0.9rem;
   padding: 0.85rem 1.1rem;
   border-radius: var(--app-radius-card);
-  border: 1px solid color-mix(in srgb, var(--app-gold) 36%, transparent);
+  border: 1px solid color-mix(in srgb, rgb(var(--app-gold)) 36%, transparent);
   background: color-mix(in srgb, var(--app-dark) 80%, transparent);
 }
 
@@ -40,8 +40,12 @@
   border-radius: 999px;
   display: grid;
   place-items: center;
-  border: 1.5px solid color-mix(in srgb, var(--app-gold) 60%, transparent);
-  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--app-gold) 26%, transparent), var(--app-dark));
+  border: 1.5px solid color-mix(in srgb, rgb(var(--app-gold)) 60%, transparent);
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in srgb, rgb(var(--app-gold)) 26%, transparent),
+    var(--app-dark)
+  );
   flex-shrink: 0;
 }
 
@@ -63,7 +67,7 @@
 .reward-popup__unit {
   font-size: 1rem;
   font-weight: 700;
-  color: var(--app-gold);
+  color: rgb(var(--app-gold));
   margin-left: 0.35rem;
 }
 
@@ -94,8 +98,8 @@
   text-align: left;
   padding: 0.7rem 0.85rem;
   border-radius: var(--app-radius-control);
-  border: 1px solid color-mix(in srgb, var(--app-gold) 42%, transparent);
-  background: color-mix(in srgb, var(--app-gold) 10%, transparent);
+  border: 1px solid color-mix(in srgb, rgb(var(--app-gold)) 42%, transparent);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 10%, transparent);
 }
 
 .reward-popup__countdown[data-urgent="true"] {
@@ -110,7 +114,7 @@
   gap: 0.5rem;
   font-size: var(--app-text-label);
   font-weight: 700;
-  color: var(--app-gold);
+  color: rgb(var(--app-gold));
 }
 
 .reward-popup__countdown[data-urgent="true"] .reward-popup__countdown-row {
@@ -133,7 +137,7 @@
 .reward-popup__bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--app-gold);
+  background: rgb(var(--app-gold));
 }
 
 .reward-popup__countdown[data-urgent="true"] .reward-popup__bar-fill {
@@ -158,8 +162,8 @@
   gap: 0.45rem;
   padding: 0.32rem 0.7rem;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--app-gold) 58%, transparent);
-  background: color-mix(in srgb, var(--app-gold) 15%, var(--app-dark));
+  border: 1px solid color-mix(in srgb, rgb(var(--app-gold)) 58%, transparent);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 15%, var(--app-dark));
   color: var(--app-ink);
   font-size: var(--app-text-label);
   font-weight: 700;
@@ -189,8 +193,8 @@
   gap: 0.6rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--app-radius-control);
-  border: 1px solid color-mix(in srgb, var(--app-gold) 52%, transparent);
-  background: color-mix(in srgb, var(--app-gold) 15%, var(--app-dark));
+  border: 1px solid color-mix(in srgb, rgb(var(--app-gold)) 52%, transparent);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 15%, var(--app-dark));
   color: var(--app-ink);
   font-size: var(--app-text-label);
   font-weight: 700;
@@ -214,7 +218,7 @@
   flex-shrink: 0;
   padding: 0.22rem 0.6rem;
   border-radius: 0.45rem;
-  background: var(--app-gold);
+  background: rgb(var(--app-gold));
   color: var(--app-dark);
   font-size: var(--app-text-label);
   font-weight: 800;
@@ -229,7 +233,7 @@
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 999px;
-  background: var(--app-gold);
+  background: rgb(var(--app-gold));
   box-shadow: 0 0 0 2px var(--app-dark);
 }
 
@@ -239,8 +243,8 @@
   gap: 0.55rem;
   padding: 0.85rem 0.95rem;
   border-radius: var(--app-radius-card);
-  border: 1px solid color-mix(in srgb, var(--app-gold) 48%, transparent);
-  background: color-mix(in srgb, var(--app-gold) 11%, var(--app-well));
+  border: 1px solid color-mix(in srgb, rgb(var(--app-gold)) 48%, transparent);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 11%, var(--app-well));
 }
 
 .reward-banner[data-tone="urgent"] {
@@ -294,9 +298,9 @@
   font-size: var(--app-text-label);
   font-weight: 700;
   white-space: nowrap;
-  color: var(--app-gold);
-  border: 1px solid color-mix(in srgb, var(--app-gold) 42%, transparent);
-  background: color-mix(in srgb, var(--app-gold) 14%, transparent);
+  color: rgb(var(--app-gold));
+  border: 1px solid color-mix(in srgb, rgb(var(--app-gold)) 42%, transparent);
+  background: color-mix(in srgb, rgb(var(--app-gold)) 14%, transparent);
 }
 
 .reward-banner[data-tone="urgent"] .reward-banner__timer {

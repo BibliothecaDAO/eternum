@@ -60,6 +60,7 @@ import {
   signInIfSignedOut,
 } from "./client-playtest/player-entry.mjs";
 import { restorePasskeys } from "./client-playtest/passkeys.mjs";
+import { holdProfiles } from "./client-playtest/profile-lock.mjs";
 import { Cancelled, createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
 import { readUntil, watchFor } from "./client-playtest/wait.mjs";
@@ -399,13 +400,13 @@ async function playRun(context) {
     answeredPrompts: [],
     expectedSteps: steps.map((step) => step.name),
   };
+  const {
+    profile,
+    allyProfile,
+    release: releaseProfile,
+  } = player ? await holdPlayerProfiles(owner, player, context.ally) : temporaryProfile(owner);
   record.loadSamples = [loadavg()[0]];
   const sampler = setInterval(() => record.loadSamples.push(loadavg()[0]), LOAD_SAMPLE_MS);
-  // A spectator starts with a cold cache, as a first visit does; a player keeps the profile that signed them in.
-  const profile = player ? playerProfile(player) : mkdtempSync(join(tmpdir(), "playtest-profile-"));
-  const releaseProfile = player
-    ? () => {}
-    : owner.adopt(`profile ${profile}`, () => rmSync(profile, { recursive: true, force: true }));
   const page = openBrowser(context, { label, profile });
   const { browser } = page;
   let ally = null;
@@ -430,7 +431,7 @@ async function playRun(context) {
         const base = join(runDir, `${label}-${String(first + index + 1).padStart(2, "0")}-${step.name}`);
         const stepPage = step.as === "ally" ? ally : page;
         const answered = answersPrompts && (await answerStandingPrompts(stepPage.browser, owner));
-        if (answered && (answered.wallet || answered.alerts || answered.day))
+        if (answered && (answered.wallet || answered.standing || answered.day))
           record.answeredPrompts.push({ step: step.name, ...answered });
         const result = await playStep({
           ...stepPage,
@@ -463,10 +464,8 @@ async function playRun(context) {
     // A player is signed in first, through Connect on the home page, then opens the run's page.
     if (player) record.signIn = await signInAsPlayer({ ...context, browser, url: record.url });
     if (context.ally) {
-      const allyProfile = context.otherDevice
-        ? copyProfile(owner, playerProfile(context.ally))
-        : playerProfile(context.ally);
-      ally = openBrowser(context, { label: `${label}-ally`, profile: allyProfile });
+      const allyBrowserProfile = context.otherDevice ? copyProfile(owner, allyProfile) : allyProfile;
+      ally = openBrowser(context, { label: `${label}-ally`, profile: allyBrowserProfile });
       await preparePage(context, ally, context.allyStorageState);
       record.allySignIn = await signInAsPlayer({
         ...context,
@@ -757,10 +756,23 @@ function copyProfile(owner, profile) {
 }
 
 /** One profile per player, kept between runs: what signed them in stays signed in. */
-function playerProfile(email) {
-  const profile = join(REPO_ROOT, ".context/playtest-profiles", email);
-  mkdirSync(profile, { recursive: true });
-  return profile;
+async function holdPlayerProfiles(owner, player, ally) {
+  const profileOf = (email) => join(REPO_ROOT, ".context/playtest-profiles", email);
+  const profiles = [player, ally].filter(Boolean).map(profileOf);
+  for (const profile of profiles) mkdirSync(profile, { recursive: true });
+  return {
+    profile: profileOf(player),
+    allyProfile: ally && profileOf(ally),
+    release: await holdProfiles(profiles, owner),
+  };
+}
+
+function temporaryProfile(owner) {
+  const profile = mkdtempSync(join(tmpdir(), "playtest-profile-"));
+  return {
+    profile,
+    release: owner.adopt(`profile ${profile}`, () => rmSync(profile, { recursive: true, force: true })),
+  };
 }
 
 /** A profile whose session was lost signs in again, through Connect, and the run's page opens once more. */

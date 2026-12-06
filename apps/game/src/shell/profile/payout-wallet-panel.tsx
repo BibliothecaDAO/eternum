@@ -163,7 +163,6 @@ const Linking = ({
   }
 };
 
-/** No wallet yet: make the default wallet with a passkey, or link one the player has, where a wallet can open. */
 const Choose = ({ onStep, onChanged }: { onStep: (step: Step) => void; onChanged: () => void }) => (
   <>
     <PrizesGoHere />

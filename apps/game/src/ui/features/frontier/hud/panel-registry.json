@@ -382,7 +382,7 @@
     "viewports": ["desktop", "phone"],
     "selector": "[data-surface='shell']",
     "waitFor": "main[data-band='body']",
-    "local": { "kind": "route", "path": "/lab/app/season-running/p/0xb000" },
+    "local": { "kind": "route", "path": "/lab/app/season-running/p/yrk" },
     "dev": { "action": "lab-only" }
   },
   "shell-sign-in": {

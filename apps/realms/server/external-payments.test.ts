@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { EVM_NATIVE_TOKEN, evmPaymentRail, SOLANA_NATIVE_TOKEN, solanaPaymentRail } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
@@ -30,11 +30,6 @@ const EVM_HASH = `0x${"cd".repeat(32)}`;
 const SOL_SIG = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
 const SOL_BLOCKHASH = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
 
-const databases: { close(): Promise<void> }[] = [];
-afterEach(async () => {
-  for (const database of databases.splice(0)) await database.close();
-});
-
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
@@ -44,9 +39,7 @@ const harness = async (
   const environment = options.environment ?? "production";
   const evmRail = { ...evmPaymentRail(environment), rpcUrl: "https://eth.example" };
   const solRail = { ...solanaPaymentRail(environment), rpcUrl: "https://sol.example" };
-  const database = createTestD1();
-  databases.push(database);
-  const { db } = database;
+  const db = createTestD1();
   await db.batch(migrationStatements().map((sql) => db.prepare(sql)));
   for (const realmsId of [OWNER, OTHER]) {
     await db

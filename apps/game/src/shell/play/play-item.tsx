@@ -164,7 +164,7 @@ export const LeadCard = ({ item, now, signedIn, className }: ItemProps & { class
 const FrontierHeroCard = ({ item, now, signedIn, className }: ItemProps & { className?: string }) => {
   const age = ageOf("frontier");
   const firstVisit = !signedIn && item.verb === "play";
-  const { realm, order, aspect } = seasonPlayerHome(item.game);
+  const { name, order, aspect } = seasonPlayerHome(item.game);
   const day = directoryDay(item.game, now);
   const dayText = seasonDayLabel(day.day, seasonDaysOf(item.game));
   const heroStyle = aspect !== null ? (aspectVariables(aspect) as CSSProperties) : undefined;
@@ -194,12 +194,12 @@ const FrontierHeroCard = ({ item, now, signedIn, className }: ItemProps & { clas
           </h2>
         </div>
         <div className="play-hero__plate">
-          {realm && (
+          {name && (
             <div className="play-hero__realm-row">
               <div className="play-hero__realm-id">
                 {aspect !== null && <AspectMark aspect={aspect} size={44} decorative />}
                 <div className="flex min-w-0 flex-col">
-                  <h3 className="play-hero__realm-name">{realm.name}</h3>
+                  <h3 className="play-hero__realm-name">{name}</h3>
                   <div className="flex flex-wrap items-center gap-2">
                     {aspect !== null && <span className="play-hero__aspect-tag">{aspectName(aspect)}</span>}
                     {order && (
@@ -234,8 +234,8 @@ const rehearsalStatusLine = (item: PlayItem, now: number): string => {
   const { game } = item;
   const parts: string[] = [];
   if (item.mine) {
-    const { realm } = seasonPlayerHome(game);
-    if (realm) parts.push(realm.name);
+    const { name } = seasonPlayerHome(game);
+    if (name) parts.push(name);
   }
   if (game.status === "Live") {
     const day = directoryDay(game, now);

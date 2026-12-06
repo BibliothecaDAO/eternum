@@ -2,6 +2,7 @@ import { TransactionNotSentError } from "@bibliothecadao/provider";
 import { byteArray, hash, shortString } from "starknet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TransactionNoAnswerError } from "./transaction-answer";
 import { waitForActionOutcome, waitForConfirmedActionReceipt } from "./transaction-outcome";
 
 beforeEach(() => vi.useFakeTimers());
@@ -269,23 +270,50 @@ describe("an action's outcome", () => {
     await expect(outcome).resolves.toMatchObject({ status: "SUCCEEDED" });
   });
 
-  it.each(["receipt never answers", "snapshot never arrives"])(
-    "releases when %s without restarting the send deadline",
-    async (missing) => {
-      const startedAt = Date.now();
-      await vi.advanceTimersByTimeAsync(12_000);
-      const runtime = runtimeWith(new Promise(() => {}));
-      const rpc =
-        missing === "receipt never answers"
-          ? { getTransactionReceipt: vi.fn(() => new Promise<never>(() => {})) }
-          : rpcAnswering(receipt());
-      const outcome = waitForActionOutcome(runtime, rpc, GAMES, TX, running, undefined, startedAt);
-      const ended = expect(outcome).rejects.toThrow("No answer");
-      await vi.advanceTimersByTimeAsync(2_000);
-      await ended;
-      expect(vi.getTimerCount()).toBe(0);
-    },
-  );
+  it("keeps an action no one answered pending, never failed, until the node names its outcome", async () => {
+    const runtime = runtimeWith(new Promise(() => {}));
+    const rpc = {
+      getTransactionReceipt: vi.fn(async (): Promise<never> => {
+        throw new Error("Transaction hash not found");
+      }),
+    };
+    let ended = false;
+    const outcome = waitForActionOutcome(runtime, rpc, GAMES, TX, running);
+    void outcome.then(
+      () => (ended = true),
+      () => (ended = true),
+    );
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(ended).toBe(false);
+    expect(rpc.getTransactionReceipt.mock.calls.length).toBeLessThanOrEqual(5);
+    rpc.getTransactionReceipt.mockResolvedValue(
+      receipt({ block_number: 12, finality_status: "ACCEPTED_ON_L2" }) as never,
+    );
+    runtime.resync(12);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(ended).toBe(true);
+    await expect(outcome).resolves.toEqual({ hash: TX, block: 12, status: "SUCCEEDED" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("keeps waiting past an inclusion wait that got no answer, until Herald applies the action", async () => {
+    let applied!: (status: { block: number; hash: string; status: string }) => void;
+    const runtime = runtimeWith(new Promise((resolve) => (applied = resolve)));
+    const rpc = { getTransactionReceipt: vi.fn(async (): Promise<never> => Promise.reject(new Error("not found"))) };
+    const inBlock = new Promise<void>((_, reject) =>
+      setTimeout(() => reject(new TransactionNoAnswerError(TX)), 14_000),
+    );
+    let ended = false;
+    const outcome = waitForActionOutcome(runtime, rpc, GAMES, TX, running, inBlock);
+    void outcome.then(
+      () => (ended = true),
+      () => (ended = true),
+    );
+    await vi.advanceTimersByTimeAsync(40_000);
+    expect(ended).toBe(false);
+    applied({ block: 12, hash: TX, status: "ACCEPTED_ON_L2" });
+    await expect(outcome).resolves.toEqual({ hash: TX, block: 12, status: "SUCCEEDED" });
+  });
 
   it("stays pending while the receipt is not found, and stops when the client does", async () => {
     vi.useFakeTimers();

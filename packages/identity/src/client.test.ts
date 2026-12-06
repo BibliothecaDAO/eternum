@@ -24,13 +24,13 @@ describe("identity client", () => {
       "another device",
     );
   });
-  it("gives every read a deadline, so a read that never answers fails and can be tried again", async () => {
+  it("gives every request a deadline, so one that never answers fails and can be tried again", async () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(async () => Response.json({ wallet: null }));
     const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
     await client.readDefaultWallet();
     expect(fetch.mock.calls[0]?.[1]?.signal).toBeInstanceOf(AbortSignal);
     await client.saveNotificationPreferences({ owner: "0x1", level: "all", revision: 1 }).catch(() => undefined);
-    expect(fetch.mock.calls[1]?.[1]?.signal).toBeUndefined();
+    expect(fetch.mock.calls[1]?.[1]?.signal).toBeInstanceOf(AbortSignal);
   });
   it("signs the server nonce and returns the resulting session", async () => {
     const session = {
@@ -158,6 +158,31 @@ it("bounds a stalled push request with an abort signal", async () => {
       cause: new Error("Timed out"),
     });
     expect(timeout).toHaveBeenCalledWith(10_000);
+    controller.abort(new Error("Timed out"));
+    await rejected;
+  } finally {
+    timeout.mockRestore();
+  }
+});
+
+it("bounds a stalled guardian approval, the account join's write, with an abort signal", async () => {
+  const controller = new AbortController();
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
+  try {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason), { once: true });
+        }),
+    );
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    const change = { chainId: "0x1", account: "0x2", action: "ADD" as const, deviceKey: "0x3", counter: 1 };
+    const approval = client.approveDeviceChange(change);
+    const rejected = expect(approval).rejects.toMatchObject({
+      _tag: "IdentityUnavailable",
+      cause: new Error("Timed out"),
+    });
+    expect(timeout).toHaveBeenCalledWith(30_000);
     controller.abort(new Error("Timed out"));
     await rejected;
   } finally {
