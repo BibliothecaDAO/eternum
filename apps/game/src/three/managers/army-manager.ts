@@ -1267,6 +1267,7 @@ export class ArmyManager {
           ...army,
           watched: watchedSide(army.owner.address),
           frontier: configManager.isFrontier(),
+          aspect: this.resolveHomeRealmHeraldry(army).realmAspect,
         },
         this.resolveHomeRealmName(army),
         configManager.getExploreStaminaCost(

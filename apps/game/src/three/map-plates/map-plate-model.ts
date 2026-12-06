@@ -1,4 +1,5 @@
-import type { AspectId, RankedWords } from "@bibliothecadao/types";
+import { aspectName, type AspectId, type RankedWords } from "@bibliothecadao/types";
+import { ownerAndAspect } from "@/ui/design-system/kit/words";
 import { realmMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { realmPaintingKind } from "@/ui/design-system/home-icons";
 
@@ -65,6 +66,7 @@ export interface ArmyPlate {
   inBattle?: boolean;
   /** Whose it is to a watching viewer; absent while the viewer plays. */
   watched?: PlateWatched;
+  crest?: AspectId;
 }
 
 /**
@@ -276,14 +278,14 @@ export const buildArmyPlate = (
     | "currentStamina"
     | "maxStamina"
     | "battleTimerLeft"
-  > & { isAlly?: boolean; watched?: SeatSide | null; frontier: boolean },
+  > & { isAlly?: boolean; watched?: SeatSide | null; frontier: boolean; aspect: AspectId | null },
   homeName: string,
   /** The stamina one explore costs: a segment of its bar. */
   perExplore: number,
 ): ArmyPlate => ({
   kind: "army",
   relation: sideOf(army),
-  owner: ownerOf(army.owner),
+  owner: ownerOfTeam(ownerOf(army.owner), army.aspect),
   homeName,
   troops: { type: plateTroopType(army.category), tier: tierOf(army.tier, army.frontier), count: army.troopCount },
   stamina:
@@ -296,7 +298,11 @@ export const buildArmyPlate = (
         },
   ...(inBattle(army.battleTimerLeft) ? { inBattle: true } : {}),
   ...plateWatched(army.watched, ownerOf(army.owner)),
+  ...(army.aspect !== null ? { crest: army.aspect } : {}),
 });
+
+const ownerOfTeam = (owner: string, aspect: AspectId | null): string =>
+  owner && aspect !== null ? ownerAndAspect(owner, aspectName(aspect)) : owner;
 
 /**
  * Its troops fought and are still on their battle cooldown (the time its manager keeps left on it): it is under attack,

@@ -6,6 +6,7 @@ import { PlayerSeatMark } from "@/hooks/use-watched-side";
 import type { Side } from "@/tokens";
 import { Icon } from "@/ui/design-system/icon";
 import { HudAspectName, HudPortrait, HudStamina } from "@/ui/design-system/kit/hud-elements";
+import { RealmAspectLine } from "@/ui/design-system/kit/order-emblem";
 import { FULL_IN, STAMINA, staminaReading, TROOPS } from "@/ui/design-system/kit/words";
 import { type AspectId, formatDuration, FRONTIER_TROOP_NAMES } from "@bibliothecadao/types";
 
@@ -24,6 +25,9 @@ const ArmyOwner = ({ account, aspect }: { account: bigint | string; aspect: Aspe
       <HudAspectName aspect={aspect}>
         <LordName account={account} />
       </HudAspectName>
+      {aspect !== null && (
+        <RealmAspectLine orderId={undefined} homeAspect={aspect} size={18} className="army-detail__aspect" />
+      )}
     </div>
   );
 };

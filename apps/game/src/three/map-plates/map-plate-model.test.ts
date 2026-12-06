@@ -1,11 +1,11 @@
 import { plateRows } from "./map-plate-rows";
-import { ordersOfAspect, StructureType, siteName } from "@bibliothecadao/types";
+import { aspectName, ordersOfAspect, StructureType, siteName } from "@bibliothecadao/types";
 import { frontierBeast } from "@/three/structures/frontier-beast";
 import { describe, expect, it } from "vitest";
 
 import { HUD_SHEET, SEAT_COLOURS, seatSide } from "@/tokens";
 import { homeIcon } from "@/ui/design-system/home-icons";
-import { SITE_OATH } from "@/ui/design-system/kit/words";
+import { ownerAndAspect, SITE_OATH } from "@/ui/design-system/kit/words";
 import { relicRankedName } from "@/ui/features/frontier/relics/relic-catalog";
 
 import { attackOrder, buildArmyPlate, buildStructurePlate, guardsToTell } from "./map-plate-model";
@@ -116,6 +116,7 @@ describe("a map plate's facts", () => {
         currentStamina: 60,
         maxStamina: 120,
         frontier: false,
+        aspect: null,
       },
       "Ununtutu",
       20,
@@ -130,6 +131,27 @@ describe("a map plate's facts", () => {
     });
   });
 
+  it("wears the Aspect its home plays for as its crest, and names it beside its owner", () => {
+    const plate = buildArmyPlate(
+      {
+        entityId: 7,
+        isMine: false,
+        owner: { address: 2n, ownerName: "Astavn", guildName: "" },
+        category: "Knight",
+        tier: "T1",
+        troopCount: 5228,
+        currentStamina: 60,
+        maxStamina: 120,
+        frontier: true,
+        aspect: 3,
+      },
+      "Niziz",
+      20,
+    );
+    expect(plate.crest).toBe(3);
+    expect(plate.owner).toBe(ownerAndAspect("Astavn", aspectName(3)));
+  });
+
   it("tells a Frontier army and guard by count alone: Frontier has no tiers", () => {
     const army = buildArmyPlate(
       {
@@ -142,6 +164,7 @@ describe("a map plate's facts", () => {
         currentStamina: 60,
         maxStamina: 120,
         frontier: true,
+        aspect: null,
       },
       "Ununtutu",
       20,
@@ -164,6 +187,7 @@ describe("a map plate's facts", () => {
       troopCount: 500,
       currentStamina: 60,
       maxStamina: 120,
+      aspect: null,
     } as const;
     expect(buildArmyPlate({ ...army, battleTimerLeft: 42 }, "Niziz", 20).inBattle).toBe(true);
     expect(buildArmyPlate({ ...army, battleTimerLeft: undefined }, "Niziz", 20).inBattle).toBeUndefined();
