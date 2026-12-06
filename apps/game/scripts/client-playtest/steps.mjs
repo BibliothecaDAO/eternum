@@ -4934,6 +4934,26 @@ const WHATS_NEW_SHOWN = `JSON.stringify((() => {
   };
 })())`;
 const WHATS_NEW_WAIT_MS = 5_000;
+const WHATS_NEW_SCROLL_PX = 60;
+const WHATS_NEW_SCROLLED = `JSON.stringify((() => {
+  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
+  const medal = card?.querySelector("[data-popup-medal]");
+  const title = card?.querySelector("[data-popup-title]");
+  const scroller = card && [...card.querySelectorAll("*")].find(
+    (element) => element.scrollHeight > element.clientHeight + 1 && getComputedStyle(element).overflowY === "auto",
+  );
+  if (!medal || !title) return null;
+  const tops = () => ({ medal: medal.getBoundingClientRect().top, title: title.getBoundingClientRect().top });
+  const before = tops();
+  if (scroller) scroller.scrollTop = ${WHATS_NEW_SCROLL_PX};
+  const after = tops();
+  const figures = [...card.querySelectorAll("[data-change-move]")].map((move) => {
+    const text = move.parentElement.textContent;
+    const at = text.lastIndexOf(move.textContent);
+    return { text: text.slice(Math.max(0, at - 16), at + move.textContent.length), spaced: /\\s/.test(text[at - 1] ?? "") };
+  });
+  return { scrolled: scroller?.scrollTop ?? 0, before, after, figures };
+})())`;
 
 const whatsNewShown = (browser, shown, waitMs) =>
   readUntil(
@@ -4953,6 +4973,22 @@ const WHATS_NEW_STEPS = [
         : played.card?.thanks && played.card.changes > 0
           ? completed(played)
           : failed("no season's thanks and newest note with its changes opened over the map on entry", played),
+  },
+  {
+    name: "note-scrolls-whole",
+    play: async ({ browser }) => ({ note: await browser.read(WHATS_NEW_SCROLLED) }),
+    watchMs: 300,
+    verify: ({ played }) => {
+      const { note } = played;
+      if (!note) return failed("the note's medal or title is missing", played);
+      const medalMoved = note.after.medal - note.before.medal;
+      const titleMoved = note.after.title - note.before.title;
+      if (Math.abs(medalMoved - titleMoved) > 1)
+        return failed("the medal stayed while the note scrolled under it", played);
+      if (note.figures.some((figure) => !figure.spaced))
+        return failed("a change's figure touches its sentence", played);
+      return completed(played);
+    },
   },
   {
     name: "note-not-now",
