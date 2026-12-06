@@ -13,6 +13,7 @@ import {
   pipelinesByMaterial,
   round,
   spread,
+  summarizeGpuMemory,
 } from "./evidence.mjs";
 import { wordAt } from "../words-table.mjs";
 import { LAYER_NAMES } from "@bibliothecadao/types";
@@ -195,8 +196,7 @@ async function framesSince(device, from, errorsBefore) {
     triangles: perFrame(probe.vertices.map((vertices) => vertices / 3)),
     frameScriptMs: perFrame(probe.callbackMs),
     gpuFrameMs: perFrame(probe.gpuDoneMs),
-    webgpuMemoryMb:
-      probe.gpuMemory.textures === 0 ? null : round((probe.gpuMemory.textureBytes + probe.gpuMemory.bufferBytes) / MB),
+    gpuMemory: summarizeGpuMemory(probe.gpuMemory),
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
     longFrameMs: longFrameCost(longFrames),
