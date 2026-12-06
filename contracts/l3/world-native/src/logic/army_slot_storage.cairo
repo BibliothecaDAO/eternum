@@ -120,15 +120,6 @@ pub fn take_refill(key: ExplorerKey, previous: ExplorerRecord) -> u8 {
     let percent = crate::fragments::stamina_refill_percent(used);
     assert!(percent != 0, "no refill left today");
     crate::state::write().troops.slot_refills.write(stored, used + 1);
-    let mut keys = array![];
-    slot_key.serialize(ref keys);
-    crate::logic::troops::TroopState::emit(
-        crate::logic::troops::TroopState::Event::RowSet(
-            RowSet {
-                version: 1, model: 'ArmySlotRefills', keys: keys.span(), values: array![(used + 1).into()].span(),
-            },
-        ),
-    );
     percent
 }
 

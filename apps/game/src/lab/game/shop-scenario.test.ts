@@ -79,6 +79,6 @@ it("answers an army's refills with all, then half, then a quarter of its bar, as
   });
 
   expect(restored.map(([amount]) => amount)).toEqual(restored.map(([, share]) => share));
-  expect(chain.get("ArmySlotRefills", slot)?.used).toBe(3);
   expect(() => game.answer(refill, chain, game.startsAt)).toThrow("no refill left today");
+  expect(chain.require("AccountItem", { ...refills, item_kind: "StaminaRefill" as const }).count).toBe(1);
 });

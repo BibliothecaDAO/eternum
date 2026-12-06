@@ -107,12 +107,7 @@
       "WELCOME_PACK_REROLLS": 1,
       "EXPEDITION_PACK_REFILLS": 3,
       "EXPEDITION_PACK_REROLLS": 3,
-      "EXPEDITION_PACK_FILL_RELICS": 1,
-      "STAMINA_REFILL_PERCENTS": [
-        100,
-        50,
-        25
-      ]
+      "EXPEDITION_PACK_FILL_RELICS": 1
     },
     "family": {
       "FRONTIER": 1,
@@ -4940,52 +4935,6 @@
         },
         "value": "unused",
         "meaning": "This army slot has not been used on this season day."
-      }
-    },
-    {
-      "name": "ArmySlotRefills",
-      "identity": "0x41726d79536c6f74526566696c6c73",
-      "scope": "game",
-      "keys": [
-        {
-          "name": "game_id",
-          "type": "core::integer::u32",
-          "feltLength": 1
-        },
-        {
-          "name": "structure_id",
-          "type": "core::integer::u64",
-          "feltLength": 1
-        },
-        {
-          "name": "epoch",
-          "type": "core::integer::u64",
-          "feltLength": 1
-        },
-        {
-          "name": "slot",
-          "type": "core::integer::u8",
-          "feltLength": 1
-        }
-      ],
-      "members": [
-        {
-          "name": "used",
-          "type": "core::integer::u8",
-          "id": "0x75736564",
-          "feltLength": 1
-        }
-      ],
-      "keyLength": 4,
-      "valueLength": 1,
-      "absence": {
-        "parent": "Structure",
-        "parentKeys": {
-          "game_id": "game_id",
-          "entity_id": "structure_id"
-        },
-        "value": "zero",
-        "meaning": "No stamina refill was used in this army slot on this season day."
       }
     },
     {
@@ -11024,5 +10973,5 @@
       ]
     }
   },
-  "identity": "407a0aff8edc9333d2d3364124a9a500944b7c9d1cf37da82ca12585c54282df"
+  "identity": "8f87fd2a0127baae61283af6913480e3f57e5e8a972cc6ab096ab091b7570d05"
 }

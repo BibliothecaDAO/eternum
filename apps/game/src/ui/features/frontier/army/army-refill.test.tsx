@@ -10,13 +10,10 @@ vi.mock("@/sync/action-outcome", async (original) => ({
   },
 }));
 
-import { configManager, readExpeditionRules, type FragmentSpendCommand } from "@bibliothecadao/eternum";
-import { nativeFragmentConstants, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 import { GameProvider } from "@/hooks/context/game-context";
-import { SHOP_WORDS, STAMINA_REFILL_WORDS } from "@/ui/design-system/kit/words";
-import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
-import { dayClock } from "../hud/day-clock";
+import { SHOP_WORDS } from "@/ui/design-system/kit/words";
 import type { DockArmy } from "../hud/dock-armies";
 import { sellingFragments } from "../../../../testing/frontier/fragments-fixture";
 import { ShopOpener } from "../shop/shop-sheet";
@@ -36,25 +33,11 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
-  useChainTimeStore.setState({ nowMs: null });
   vi.restoreAllMocks();
 });
 
 const army = (over: Partial<DockArmy> = {}): DockArmy =>
   ({ explorerId: 201, stamina: { current: 20, max: 150, perExplore: 20 }, ethereal: undefined, ...over }) as DockArmy;
-
-const DECAYING = nativeReleaseConstants.DECAYING_REFILLS_RELEASE;
-
-const homeOf = (store: NativeFactStore) => store.require("ExplorerTroops", { game_id: 1, explorer_id: 201n }).owner;
-const SHARES = nativeFragmentConstants.STAMINA_REFILL_PERCENTS;
-
-const slotRefills = (used: number, epoch = 0) => ({
-  model: "ArmySlotRefills",
-  key: `0x5f${epoch}`,
-  value: { game_id: 1, structure_id: homeOf(transferArmies()), epoch, slot: 0, used },
-});
-
-const refillLabel = () => host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill]")?.textContent;
 
 const render = (
   heldRefills: number,
@@ -63,12 +46,10 @@ const render = (
   selling: boolean | readonly FragmentSpendCommand[] = true,
   shopHere = true,
   signedIn = true,
-  refills: readonly ReturnType<typeof slotRefills>[] = [],
 ) => {
   const store = transferArmies();
   store.applyFacts([
     ...sellingFragments(store, selling),
-    ...refills,
     {
       model: "AccountItem",
       key: "0x17e0",
@@ -149,38 +130,4 @@ it("hides stamina refills when UseItem is disabled or before Seal release", () =
   expect(host.querySelectorAll("button")).toHaveLength(0);
   render(3, army(), nativeReleaseConstants.SEAL_RELEASE - 1);
   expect(host.querySelectorAll("button")).toHaveLength(0);
-});
-
-it("names what the army's next refill restores, all, then half, then a quarter of its bar, before it is used or bought", async () => {
-  const { useItem } = render(3, army(), DECAYING, true, true, true, []);
-  const button = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=use]");
-  expect(button?.textContent).toBe(STAMINA_REFILL_WORDS.restores(SHARES[0]!, 3));
-  await act(async () => button!.click());
-  expect(useItem).toHaveBeenCalledOnce();
-  render(3, army(), DECAYING, true, true, true, [slotRefills(1)]);
-  expect(refillLabel()).toBe(STAMINA_REFILL_WORDS.restores(SHARES[1]!, 3));
-  render(0, army(), DECAYING, true, true, true, [slotRefills(2)]);
-  const shop = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]");
-  expect(shop?.textContent).toBe(STAMINA_REFILL_WORDS.restores(SHARES[2]!, 0));
-});
-
-it("is disabled with the time the game day turns once the army has used its refills today, and sends nothing", async () => {
-  const store = transferArmies();
-  const rules = readExpeditionRules(store, 1)!;
-  const now = rules.startMainAt + 1_000;
-  useChainTimeStore.setState({ nowMs: now * 1000 });
-  const { useItem, openShop } = render(3, army(), DECAYING, true, true, true, [slotRefills(SHARES.length)]);
-  const spent = host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=spent]");
-  expect(spent?.textContent).toBe(STAMINA_REFILL_WORDS.backIn(dayClock(rules, now).secondsLeft));
-  expect(spent?.disabled).toBe(true);
-  await act(async () => spent!.click());
-  expect(useItem).not.toHaveBeenCalled();
-  expect(openShop).not.toHaveBeenCalled();
-});
-
-it("counts only the army's own day, and names no share before the release that brings it", () => {
-  render(3, army(), DECAYING, true, true, true, [slotRefills(SHARES.length, 1)]);
-  expect(refillLabel()).toBe(STAMINA_REFILL_WORDS.restores(SHARES[0]!, 3));
-  render(3, army(), DECAYING - 1, true, true, true, [slotRefills(SHARES.length)]);
-  expect(refillLabel()).toBe(SHOP_WORDS.itemShort("StaminaRefill", 3));
 });

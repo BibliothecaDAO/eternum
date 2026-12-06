@@ -1696,9 +1696,7 @@ export const LEAVE = "Leave";
 export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 export const STAMINA_REFILL_WORDS = {
-  sharesDetail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENTS.map(refillShare).join(", ")} a day · above the ${DEEP}`,
-  restores: (percent: number, held: number) => `+${refillShare(percent)} · ${heldCount(held)}`,
-  backIn: (secondsLeft: number | undefined) => `${SHOP_ITEM_WORDS.StaminaRefill.short} in ${dayLength(secondsLeft)}`,
+  sharesDetail: `Fills ${nativeFragmentConstants.STAMINA_REFILL_PERCENT.map(refillShare).join(", then ")} each game day · above the ${DEEP}`,
 } as const;
 
 const benefitDuration = (days: number | null): string =>
