@@ -1,3 +1,4 @@
+import { openWebSocket } from "@bibliothecadao/types";
 import type { GameSyncModelDefinition } from "./model-manifest";
 import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
@@ -227,7 +228,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private actorSnapshotGeneration = 0;
 
   constructor(private readonly options: HeraldGameSyncTransportOptions) {
-    this.socketFactory = options.socketFactory ?? ((url) => new WebSocket(url) as unknown as HeraldSocket);
+    this.socketFactory = options.socketFactory ?? ((url) => openWebSocket(url) as unknown as HeraldSocket);
   }
 
   /**
@@ -607,9 +608,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private acceptSnapshotModel(message: Extract<HeraldMessage, { type: "snapshot" }>, bytesReceived: number): void {
     if (!this.snapshotStreaming) {
-      this.scopeTimestamp = undefined;
-      this.completeActor = undefined;
-      this.publishSnapshotState();
+      if (!this.firstSnapshotEnded) this.shutSnapshotGate();
       this.actorSnapshotGeneration++;
       this.snapshotStreaming = true;
       this.snapshotBytesReceived = this.snapshotModelsReceived = this.snapshotRowsReceived = 0;
@@ -631,12 +630,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   }
 
   private acceptSnapshotEnd(message: Extract<HeraldMessage, { type: "snapshot_end" }>): void {
-    this.completeActor = undefined;
-    this.publishSnapshotState();
-    if (!this.snapshotStreaming) {
-      this.scopeTimestamp = undefined;
-      this.handlers?.onSnapshotStart();
-    }
+    this.shutSnapshotGate();
+    if (!this.snapshotStreaming) this.handlers?.onSnapshotStart();
     this.snapshotStreaming = false;
     this.firstSnapshotEnded = true;
     this.finishActorSnapshot(this.snapshotSelection, this.handlers?.onSnapshotEnd(this.attachedThroughBlock));
@@ -645,6 +640,12 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.forceFreshSnapshot = false;
     this.acceptingSnapshotOverlay = true;
     this.confirmedThroughBlock = Math.max(this.confirmedThroughBlock, this.attachedThroughBlock);
+  }
+
+  private shutSnapshotGate(): void {
+    this.scopeTimestamp = undefined;
+    this.completeActor = undefined;
+    this.publishSnapshotState();
   }
 
   private acceptSequencedMessage(
@@ -769,9 +770,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   private stop(): void {
     this.stopped = true;
-    this.scopeTimestamp = undefined;
-    this.completeActor = undefined;
-    this.publishSnapshotState();
+    this.shutSnapshotGate();
     this.actorSnapshotGeneration++;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = undefined;

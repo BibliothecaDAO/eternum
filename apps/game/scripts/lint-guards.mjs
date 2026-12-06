@@ -23,6 +23,7 @@ import { addressGuardConfigs } from "./address-guards.mjs";
 import { noBackGuardConfigs } from "./no-back-guards.mjs";
 import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./plain-words-guards.mjs";
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
+import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
 import { UNNAMED_THROW_RULE, VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
 import { benchBoundaryGuardConfigs } from "./bench-boundary-guards.mjs";
@@ -357,6 +358,7 @@ const eslint = new ESLint({
     // No Back link or row arrow on any screen (no-back-guards.mjs).
     ...noBackGuardConfigs,
     ...threeDebugGuardConfigs,
+    ...webSocketGuardConfigs,
     ...unknownStateGuardConfigs,
     ...modelUrlGuardConfigs,
     ...catalogGuardConfigs,

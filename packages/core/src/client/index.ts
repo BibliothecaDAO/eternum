@@ -8,7 +8,7 @@ export * from "./submit";
 export * from "./shard";
 export * from "./story-participants";
 export { type ActionOutcome, waitForConfirmedActionReceipt } from "./transaction-outcome";
-export { TransactionNoAnswerError } from "./transaction-answer";
+export { ACTION_ANSWER_WINDOW_MS, TransactionNoAnswerError } from "./transaction-answer";
 
 export type {
   NativeRows,

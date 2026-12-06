@@ -5,6 +5,7 @@ import type {
   DirectMessageThread,
   DirectMessageTyping,
 } from "./direct-messages";
+import { openWebSocket } from "../web-socket";
 import { GLOBAL_CHAT_CHANNEL_ID, type WorldChatMessage, type WorldChatPublishPayload } from "./world-chat";
 
 export type JoinZoneMessage = { type: "join:zone"; zoneId: string };
@@ -124,12 +125,6 @@ export interface RealtimeClientOptions {
    * them as the player moves.
    */
   rooms: readonly string[];
-  /**
-   * Optional factory for constructing WebSocket instances.
-   * This enables dependency injection during tests or on platforms
-   * that do not expose `WebSocket` as a global.
-   */
-  createSocket?: (url: string) => WebSocket;
   onOpen?(socket: WebSocket): void;
   onMessage?(message: RealtimeServerMessage, raw?: MessageEvent): void;
   onClose?(event: CloseEvent): void;
@@ -325,8 +320,7 @@ export class RealtimeClient {
     url.protocol = url.protocol === "http:" ? "ws:" : "wss:";
     url.pathname = path;
     url.search = "";
-    const socketFactory = this.#options.createSocket ?? ((target: string) => new WebSocket(target));
-    return socketFactory(url.toString());
+    return openWebSocket(url.toString());
   }
 }
 

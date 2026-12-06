@@ -13,7 +13,11 @@ class FakeSocket {
   readonly sent: string[] = [];
   readonly #listeners = new Map<string, Array<{ listener: (event: unknown) => void; once: boolean }>>();
 
-  constructor(readonly url: string) {}
+  static opened: FakeSocket[] = [];
+
+  constructor(readonly url: string) {
+    FakeSocket.opened.push(this);
+  }
 
   addEventListener(type: string, listener: (event: unknown) => void, options?: { once?: boolean }) {
     this.#listeners.set(type, [...(this.#listeners.get(type) ?? []), { listener, once: options?.once === true }]);
@@ -56,17 +60,13 @@ class FakeSocket {
 
 const connect = (rooms: readonly string[] = ["world:global", "game:7"]) => {
   const sockets: FakeSocket[] = [];
+  FakeSocket.opened = sockets;
   const closes: unknown[] = [];
   const messages: Array<{ type: string; zoneId?: unknown }> = [];
   let reconnecting = 0;
   const client = new RealtimeClient({
     baseUrl: "https://chat.realms.party?playerId=0xvictim",
     rooms,
-    createSocket: (url) => {
-      const socket = new FakeSocket(url);
-      sockets.push(socket);
-      return socket as unknown as WebSocket;
-    },
     onClose: (event) => closes.push(event),
     onMessage: (message) => messages.push(message),
     onReconnecting: () => (reconnecting += 1),
@@ -99,6 +99,25 @@ describe("RealtimeClient", () => {
     expect(paths()).toEqual(["/api/chat/inbox"]);
     vi.advanceTimersByTime(1_000);
     expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/inbox"]);
+  });
+
+  it("gives up a socket not open in 10 s, so a handshake lost on a dead link holds no other socket to its host", () => {
+    const { sockets, paths, reconnecting } = connect();
+    vi.advanceTimersByTime(9_999);
+    expect(sockets[0].closedByClient).toBe(false);
+    vi.advanceTimersByTime(1);
+    expect(sockets[0].closedByClient).toBe(true);
+    expect(reconnecting()).toBe(1);
+    vi.advanceTimersByTime(1_000);
+    expect(paths()).toEqual(["/api/chat/inbox", "/api/chat/inbox"]);
+  });
+
+  it("never gives up a socket that opened, however long it then stays quiet", () => {
+    const { sockets, paths } = connect();
+    sockets[0].open();
+    vi.advanceTimersByTime(60_000);
+    expect(sockets[0].closedByClient).toBe(false);
+    expect(paths()).toEqual(["/api/chat/inbox"]);
   });
 
   it("waits longer after each failure in a row, and starts over once a socket has opened", () => {

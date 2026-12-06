@@ -1,6 +1,7 @@
 import { gameplayRejection } from "@bibliothecadao/provider";
 import type { GetTransactionReceiptResponse, RpcProvider } from "starknet";
 
+import { untilPlayDropped } from "./submit";
 import { pause, transactionAnswer, TransactionNoAnswerError } from "./transaction-answer";
 
 import type { GameSyncRuntime } from "../sync/game-sync-runtime";
@@ -39,27 +40,41 @@ export async function waitForActionOutcome(
     .then((status) => (reported = status))
     .catch(silent);
   const outcome = herald.then((status) => outcomeFromHerald(status, transactionHash));
+  const readNode = async (fallbackUntil: AbortSignal) => {
+    const receipt = await rpc.getTransactionReceipt(transactionHash).catch(() => undefined);
+    if (!receipt) throw new TransactionNoAnswerError(transactionHash);
+    return outcomeFromReceipt(runtime, rpc, games, transactionHash, Promise.resolve(receipt), fallbackUntil);
+  };
+  const dropped = untilPlayDropped(transactionHash, until);
+  void dropped.catch(() => {});
+  const answer = (since?: number) =>
+    Promise.race([transactionAnswer(transactionHash, outcome, readNode, until, since), dropped]);
   try {
-    return await Promise.race([
-      transactionAnswer(
-        transactionHash,
-        outcome,
-        async (fallbackUntil) => {
-          const receipt = await rpc.getTransactionReceipt(transactionHash).catch(() => undefined);
-          if (!receipt) throw new TransactionNoAnswerError(transactionHash);
-          return outcomeFromReceipt(runtime, rpc, games, transactionHash, Promise.resolve(receipt), fallbackUntil);
-        },
-        until,
-        startedAt,
-      ),
-      inBlock?.then(silent, (error) => {
-        // A cached Herald status wins even if both answers were already available when the wait began.
-        if (reported) return outcome;
-        throw error;
-      }) ?? silent(),
-    ]);
+    return await untilAnswered(
+      Promise.race([
+        answer(startedAt),
+        inBlock?.then(silent, (error) => {
+          if (reported) return outcome;
+          throw error;
+        }) ?? silent(),
+      ]),
+      () => answer(),
+    );
   } finally {
     settled.abort();
+  }
+}
+
+async function untilAnswered(
+  first: Promise<ActionOutcome>,
+  again: () => Promise<ActionOutcome>,
+): Promise<ActionOutcome> {
+  for (let attempt = first; ; attempt = again()) {
+    try {
+      return await attempt;
+    } catch (error) {
+      if (!(error instanceof TransactionNoAnswerError)) throw error;
+    }
   }
 }
 

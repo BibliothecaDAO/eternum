@@ -7,7 +7,6 @@ import {
 
 export interface RenderVisualProfile {
   animationCullDistance: number;
-  animationFps: number;
   pixelRatio: number;
   postProcessing: boolean;
   shadowMapSize: number;
@@ -15,18 +14,18 @@ export interface RenderVisualProfile {
 }
 
 interface RenderProfile {
-  maxFps: number | null;
+  maxFps: number;
   visuals: RenderVisualProfile;
 }
 
-type QualityProfile = { maxFps: number | null; visuals: Omit<RenderVisualProfile, "shadows"> };
+type QualityProfile = { maxFps: number; visuals: Omit<RenderVisualProfile, "shadows"> };
 
-const ANIMATION = { animationCullDistance: 120, animationFps: 24 };
+const ANIMATION = { animationCullDistance: 120 };
 
 const QUALITY_PROFILES: Readonly<Record<GraphicsQuality, QualityProfile>> = {
   low: { maxFps: 30, visuals: { ...ANIMATION, pixelRatio: 1, postProcessing: false, shadowMapSize: 512 } },
-  balanced: { maxFps: null, visuals: { ...ANIMATION, pixelRatio: 1, postProcessing: true, shadowMapSize: 512 } },
-  high: { maxFps: null, visuals: { ...ANIMATION, pixelRatio: 1.25, postProcessing: true, shadowMapSize: 1024 } },
+  balanced: { maxFps: 60, visuals: { ...ANIMATION, pixelRatio: 1, postProcessing: true, shadowMapSize: 512 } },
+  high: { maxFps: 60, visuals: { ...ANIMATION, pixelRatio: 1.25, postProcessing: true, shadowMapSize: 1024 } },
 };
 
 export function createRenderProfile(quality: GraphicsQuality, shadows: boolean): RenderProfile {

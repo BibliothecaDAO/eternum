@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ACTION_ANSWER_WINDOW_MS } from "@bibliothecadao/eternum/game-client";
 import { REVERT_WORDS } from "@bibliothecadao/types";
 
 const waitForAction = vi.fn();
@@ -33,6 +34,29 @@ describe("an action in flight", () => {
     expect(await first).toBe("0x1");
     expect(explore).toHaveBeenCalledTimes(1);
     expect(inFlight("army", 7)).toBeUndefined();
+  });
+
+  it("frees the army once its order went unanswered past the answer window, its outcome still followed", async () => {
+    vi.useFakeTimers();
+    let apply: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValueOnce(new Promise((resolve) => (apply = resolve)));
+    const first = sendOnce("army", 7, { order: "explore" }, send());
+    await vi.advanceTimersByTimeAsync(ACTION_ANSWER_WINDOW_MS - 1);
+    expect(inFlight("army", 7)).toEqual({ order: "explore" });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(inFlight("army", 7)).toBeUndefined();
+
+    let applyRetry: (outcome: unknown) => void = () => {};
+    waitForAction.mockReturnValueOnce(new Promise((resolve) => (applyRetry = resolve)));
+    const retry = sendOnce("army", 7, { order: "move" }, send());
+    expect(inFlight("army", 7)).toEqual({ order: "move" });
+    apply(APPLIED);
+    expect(await first).toBe("0x1");
+    expect(inFlight("army", 7)).toEqual({ order: "move" });
+    applyRetry(APPLIED);
+    expect(await retry).toBe("0x1");
+    expect(inFlight("army", 7)).toBeUndefined();
+    vi.useRealTimers();
   });
 
   it("frees the army when the game refuses the order or it cannot be sent, and passes the reason on", async () => {

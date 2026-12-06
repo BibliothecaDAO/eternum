@@ -16,7 +16,7 @@ export interface HeraldSocketData {
 
 interface HeraldSocket {
   data: HeraldSocketData;
-  send(data: string): unknown;
+  send(data: string, compress?: boolean): unknown;
   close(code?: number, reason?: string): void;
 }
 

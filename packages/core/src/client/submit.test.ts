@@ -11,7 +11,7 @@ import {
 } from "starknet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PLAYS_IN_FLIGHT } from "@bibliothecadao/provider";
+import { PLAY_REFUSALS, PLAYS_IN_FLIGHT, TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { nativePlay } from "./native-submission";
 import {
@@ -21,6 +21,7 @@ import {
   type SendStage,
   type SentGameplayTransaction,
 } from "./submit";
+import { waitForActionOutcome } from "./transaction-outcome";
 
 const CALL = { contractAddress: "0x1", entrypoint: "play", calldata: [] };
 const OTHER_CALL = { contractAddress: "0x1", entrypoint: "play", calldata: ["0x2"] };
@@ -901,6 +902,59 @@ describe("a send's stages, as the game client reports them", () => {
       "1:nonce:read",
       "1:settled:TransactionNotSentError",
     ]);
+  });
+});
+
+describe("a play the node dropped", () => {
+  const silentHerald = { waitForTransaction: () => silence(), subscribeResynced: () => () => {} };
+  const noReceipts = {
+    getTransactionReceipt: async (): Promise<never> => {
+      throw Object.assign(new Error("Transaction hash not found"), { baseError: { code: 29 } });
+    },
+  };
+  const outcomeOf = (transactionHash: string) => {
+    const client = new AbortController();
+    endWithTest.push(() => client.abort(new Error("test ended")));
+    const outcome = waitForActionOutcome(silentHerald, noReceipts, "0x77", transactionHash, client.signal);
+    const seen: { ended: boolean; error?: unknown } = { ended: false };
+    void outcome.then(
+      () => (seen.ended = true),
+      (error: unknown) => Object.assign(seen, { ended: true, error }),
+    );
+    return seen;
+  };
+
+  it("ends as not applied, try again, once another play spent its nonce and the node does not know it", async () => {
+    vi.useFakeTimers();
+    const shard = fakeShard("0xd70", (invoke) => shard.hold(invoke));
+    const sent = await send(shard);
+    const seen = outcomeOf(sent.transaction_hash);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(seen.ended).toBe(false);
+    shard.forget(sent.transaction_hash);
+    shard.include("0xfeed");
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(seen.error).toBeInstanceOf(TransactionNotSentError);
+    expect(seen.error).toMatchObject({ transactionHash: sent.transaction_hash, message: PLAY_REFUSALS.dropped });
+  });
+
+  it("stays pending while the node still holds it, however long", async () => {
+    vi.useFakeTimers();
+    const shard = fakeShard("0xd71", (invoke) => shard.hold(invoke));
+    const sent = await send(shard);
+    const seen = outcomeOf(sent.transaction_hash);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(seen.ended).toBe(false);
+  });
+
+  it("stays pending when its own inclusion spent the nonce", async () => {
+    vi.useFakeTimers();
+    const shard = fakeShard("0xd72", (invoke) => shard.hold(invoke));
+    const sent = await send(shard);
+    const seen = outcomeOf(sent.transaction_hash);
+    shard.include(sent.transaction_hash);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(seen.error).toBeUndefined();
   });
 });
 

@@ -180,9 +180,8 @@ describe("HeraldGameSyncTransport", () => {
       };
     const { socket } = await attached(harness);
     snapshot("epoch-a", 1, "0x1", 1).forEach((message) => socket.receive(message));
-    // Herald ends the stream mid-way through a fresh snapshot, then closes it for good: the gate is shut.
     socket.receive({ epoch: "epoch-a", model: "ExplorerTroops", rows: [], seq: 2, type: "snapshot" });
-    expect(gates.at(-1)).toMatchObject({ complete: false });
+    expect(gates.at(-1)).toMatchObject({ complete: true });
     harness.deliveries.length = 0;
     (socket.onclose as unknown as (event: { code: number }) => void)({ code: HERALD_GAME_FINALIZED_CLOSE });
     await vi.waitFor(() => expect(gates.at(-1)).toMatchObject({ complete: true, actor: null }));
@@ -1017,6 +1016,30 @@ describe("HeraldGameSyncTransport", () => {
     expect(current).toBe(true);
     writer.cancel();
     warning.mockRestore();
+  });
+
+  it("keeps the gate open while a resumed snapshot streams under the world it will replace, and shuts it only for the swap", async () => {
+    const harness = streamHarness();
+    const gates: GameSyncSnapshotState[] = [];
+    harness.handlers.onSnapshotState = (state) => void gates.push(state);
+    const { socket } = await attached(harness);
+    snapshot("epoch-a", 1, "0x1", 1).forEach((message) => socket.receive(message));
+    socket.receive({ type: "head", epoch: "epoch-a", seq: 2, block: 13, preconfirmed: false, timestamp: 350 });
+    const open = { gameId: 1, complete: true, actor: null, timestamp: 350 };
+    expect(gates.at(-1)).toEqual(open);
+    const before = gates.length;
+
+    socket.receive({ epoch: "epoch-b", model: "ExplorerTroops", rows: [], seq: 1, type: "snapshot" });
+    socket.receive({ epoch: "epoch-b", model: "Structure", rows: [], seq: 2, type: "snapshot" });
+
+    expect(gates.slice(before)).toEqual([]);
+    socket.receive({ epoch: "epoch-b", seq: 3, type: "snapshot_end" });
+    expect(gates.slice(before)).toEqual([
+      { gameId: 1, complete: false, actor: undefined, timestamp: undefined },
+      { gameId: 1, complete: true, actor: null, timestamp: undefined },
+    ]);
+    socket.receive({ type: "head", epoch: "epoch-b", seq: 4, block: 14, preconfirmed: false, timestamp: 360 });
+    expect(gates.at(-1)).toEqual({ ...open, timestamp: 360 });
   });
 
   it("drops a stream gone silent while its resumed snapshot streams, and lets the held send leave on the next", async () => {

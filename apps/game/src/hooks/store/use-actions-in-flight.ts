@@ -1,4 +1,5 @@
 import { type SentCommand, untilApplied, untilSettled } from "@/sync/action-outcome";
+import { ACTION_ANSWER_WINDOW_MS } from "@bibliothecadao/eternum/game-client";
 import type { ShopItemKind } from "@bibliothecadao/eternum/game-client";
 import type { BuildingType } from "@bibliothecadao/types";
 import { useMemo } from "react";
@@ -83,19 +84,33 @@ export const onOutcome = (subject: Subject, heard: (key: string, applied: boolea
         heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false);
   });
 
-/**
- * Sends an action, the one way any surface does: one at a time for its subject, held in flight until the action's
- * own outcome. Resolves with the action's transaction once the game has applied it, and with null, sending nothing,
- * when the subject already has an action in flight: a second press on the same control, or another surface's action
- * for the same subject, never becomes a second transaction. Rejects with the reason when the action was refused,
- * could not be sent, or got no answer; either way the subject is free again.
- */
-export const sendOnce = <S extends Subject>(
+export const sendOnce = async <S extends Subject>(
   subject: S,
   key: Key,
   what: InFlight[S],
   send: () => Promise<SentCommand>,
-): Promise<string | null> => holdOnce(subject, key, what, () => untilApplied(send()));
+): Promise<string | null> => {
+  const hold = take(idOf(subject, key), what);
+  if (!hold) return null;
+  let applied = false;
+  let unanswered: ReturnType<typeof freeOnceUnanswered> | undefined;
+  try {
+    const sent = send();
+    unanswered = freeOnceUnanswered(sent, hold);
+    const transactionHash = await untilApplied(sent);
+    applied = true;
+    return transactionHash;
+  } finally {
+    clearTimeout(await unanswered);
+    free(hold, applied);
+  }
+};
+
+const freeOnceUnanswered = (sent: Promise<SentCommand>, hold: Hold) =>
+  sent.then(
+    () => setTimeout(() => free(hold, false), ACTION_ANSWER_WINDOW_MS),
+    () => undefined,
+  );
 
 export const payOnce = <S extends Subject>(
   subject: S,
@@ -110,26 +125,34 @@ export const holdOnce = async <S extends Subject, T>(
   what: InFlight[S],
   act: () => Promise<T>,
 ): Promise<T | null> => {
-  const id = idOf(subject, key);
-  if (!take(id, what)) return null;
+  const hold = take(idOf(subject, key), what);
+  if (!hold) return null;
   let applied = false;
   try {
     const result = await act();
     applied = true;
     return result;
   } finally {
-    free(id, applied);
+    free(hold, applied);
   }
 };
 
-const take = (id: string, what: unknown): boolean => {
+type Hold = { id: string };
+const holders = new Map<string, Hold>();
+
+const take = (id: string, what: unknown): Hold | null => {
   const { flights } = useActionsInFlight.getState();
-  if (flights.has(id)) return false;
+  if (flights.has(id)) return null;
+  const hold = { id };
+  holders.set(id, hold);
   useActionsInFlight.setState({ flights: new Map(flights).set(id, what) });
-  return true;
+  return hold;
 };
 
-const free = (id: string, applied: boolean): void => {
+const free = (hold: Hold, applied: boolean): void => {
+  if (holders.get(hold.id) !== hold) return;
+  holders.delete(hold.id);
   const flights = new Map(useActionsInFlight.getState().flights);
-  if (flights.delete(id)) useActionsInFlight.setState({ flights, lastOutcome: { id, applied } });
+  flights.delete(hold.id);
+  useActionsInFlight.setState({ flights, lastOutcome: { id: hold.id, applied } });
 };

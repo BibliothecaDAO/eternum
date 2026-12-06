@@ -89,6 +89,9 @@ const accountSubmissions = new Map<string, AccountSubmission>();
 const submissionKey = (chainId: string, address: string) => `${BigInt(chainId)}:${BigInt(address)}`;
 const STATUS_POLL_MS = 250;
 const ACCOUNT_NONCE = BlockTag.PRE_CONFIRMED;
+const DROP_CHECK_MS = 12_000;
+const SENT_PLAYS_KEPT = 256;
+const NODE_HASH_NOT_FOUND = 29;
 const IN_BLOCK = new Set<string>([
   TransactionFinalityStatus.PRE_CONFIRMED,
   TransactionFinalityStatus.ACCEPTED_ON_L2,
@@ -271,6 +274,7 @@ async function sendAndReconcile(
     settle();
     throw error;
   });
+  rememberSentPlay(account, transactionHash, nonce);
   let sent = expected;
   if (BigInt(transactionHash) !== BigInt(expectedHash)) {
     cancelled.abort();
@@ -295,6 +299,41 @@ async function sendAndReconcile(
   void inBlock.catch(() => {});
   return { transaction_hash: sent.transaction_hash, inBlock };
 }
+
+const sentPlays = new Map<bigint, { account: GameplaySubmitAccount; nonce: bigint }>();
+
+function rememberSentPlay(account: GameplaySubmitAccount, transactionHash: string, nonce: bigint): void {
+  sentPlays.set(BigInt(transactionHash), { account, nonce });
+  if (sentPlays.size > SENT_PLAYS_KEPT) sentPlays.delete(sentPlays.keys().next().value!);
+}
+
+export async function untilPlayDropped(transactionHash: string, until: AbortSignal): Promise<never> {
+  const play = sentPlays.get(BigInt(transactionHash));
+  if (!play) return new Promise<never>(() => {});
+  for (let spentWithoutItBefore = false; ; ) {
+    await pause(DROP_CHECK_MS, until);
+    const spentWithoutIt = await isNonceSpentWithoutIt(play, transactionHash);
+    if (spentWithoutIt && spentWithoutItBefore) {
+      sentPlays.delete(BigInt(transactionHash));
+      throw new TransactionNotSentError(transactionHash, { reason: "dropped" });
+    }
+    spentWithoutItBefore = spentWithoutIt;
+  }
+}
+
+async function isNonceSpentWithoutIt(
+  play: { account: GameplaySubmitAccount; nonce: bigint },
+  transactionHash: string,
+): Promise<boolean> {
+  const nonce = await play.account.getNonce(ACCOUNT_NONCE).then(BigInt, () => undefined);
+  if (nonce === undefined || nonce <= play.nonce) return false;
+  return play.account.getTransactionStatus(transactionHash).then(() => false, isHashUnknownToNode);
+}
+
+const isHashUnknownToNode = (error: unknown): boolean => {
+  const answer = error as { code?: unknown; baseError?: { code?: unknown } } | null;
+  return (answer?.baseError ?? answer)?.code === NODE_HASH_NOT_FOUND;
+};
 
 /** Counts a play in flight until `settle` says it was included, refused or given up on. */
 function enterFlight(submission: AccountSubmission): { play: PlayInFlight; settle: () => void } {

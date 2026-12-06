@@ -11,7 +11,7 @@ const REPLAY_BYTES = 256 * 1024 * 1024;
 const REPLAY_MAX_AGE_MS = 10 * 60 * 1_000;
 
 export interface StreamSocket {
-  send(data: string): unknown;
+  send(data: string, compress?: boolean): unknown;
   close?(code?: number, reason?: string): void;
 }
 
@@ -531,6 +531,6 @@ export class GameStreamHub {
   private transmit(session: GameStreamSession, serialized: string): void {
     session.traffic.frames += 1;
     session.traffic.bytes += Buffer.byteLength(serialized);
-    session.socket.send(serialized);
+    session.socket.send(serialized, true);
   }
 }
