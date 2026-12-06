@@ -18,12 +18,16 @@ const player = { gameId: GAME_ID, actor: PLAYER_ACCOUNT, owner: PLAYER_ACCOUNT }
 function equalArmies(lastTarget: number | undefined, guardTroops = siteGuardTroops(1, 800)) {
   const timestamp = Math.floor(Date.now() / 1000);
   const bar = { amount: 120, settledAt: timestamp, day: TODAY };
-  const facts = siteSnapshot(snapshot(bar, bar, null, [], null), {
-    troops: guardTroops,
-    aspect: 2,
-    lore: true,
-    lastTick: Math.floor(timestamp / ARMIES_TICK_SECONDS),
-  });
+  const facts = siteSnapshot(
+    snapshot(bar, bar, null, [], null),
+    {
+      troops: guardTroops,
+      aspect: 2,
+      lore: true,
+      lastTick: Math.floor(timestamp / ARMIES_TICK_SECONDS),
+    },
+    timestamp,
+  );
   const armies = facts.models.find(({ model }) => model === "ExplorerTroops")!.rows;
   const opponent = Number(armies[1]!.value.explorer_id);
   const combat = facts.models.find(({ model }) => model === "ArmyCombat")!;

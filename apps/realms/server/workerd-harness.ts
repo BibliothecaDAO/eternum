@@ -77,11 +77,15 @@ export const startWorker = async (options: {
   apns?: ApnsCredentials;
   outbound: (request: Request) => Response | Promise<Response>;
   launchDirectory?: (request: Request) => Response | Promise<Response>;
+  clockOffset?: number;
 }) => {
   const mf = new Miniflare({
     name: WORKER_NAME,
     modulesRoot: options.bundle,
-    modules: [{ type: "ESModule", path: join(options.bundle, "worker.js") }],
+    modules: [
+      { type: "ESModule", path: join(options.bundle, "test-clock.js"), contents: TEST_CLOCK },
+      { type: "ESModule", path: join(options.bundle, "worker.js") },
+    ],
     compatibilityDate: "2026-07-30",
     compatibilityFlags: ["nodejs_compat"],
     d1Databases: { DB: "identity" },
@@ -102,6 +106,7 @@ export const startWorker = async (options: {
     },
     bindings: {
       ENVIRONMENT: options.environment ?? "staging",
+      TEST_CLOCK_OFFSET: String(options.clockOffset ?? 0),
       BASE_URL: ORIGIN,
       VERSION: { id: "workerd-test", tag: "", timestamp: "" },
       BETTER_AUTH_SECRET: "workerd-test-secret-workerd-test-secret",
@@ -164,8 +169,103 @@ export const startWorker = async (options: {
       workers.delete(mf);
     },
     runCron: async () => (await mf.getWorker()).scheduled({ cron: "* * * * *" }),
+    moveClock: async (from: number, to: number, notifiers: string[]) => {
+      const response = await mf.dispatchFetch(`${ORIGIN}${TEST_CLOCK_PATH}`, {
+        method: "POST",
+        body: JSON.stringify({ from, to, notifiers }),
+      });
+      const answer = await response.text();
+      if (!response.ok) throw new Error(`the test clock did not move: ${answer}`);
+      return JSON.parse(answer) as NotifierClock[];
+    },
   };
 };
+
+export interface NotifierClock {
+  due: number | null;
+  alarmsRun: number;
+  running: boolean;
+  now: number;
+}
+
+const TEST_CLOCK_PATH = "/test-clock";
+
+const TEST_CLOCK = `
+import * as bundled from "./worker.js";
+export * from "./worker.js";
+
+const realNow = Date.now.bind(Date);
+let offset;
+const startClock = (env) => {
+  offset ??= Number(env.TEST_CLOCK_OFFSET);
+};
+Date.now = () => realNow() + (offset ?? 0);
+
+const withShiftedAlarm = (state) => {
+  const storage = new Proxy(state.storage, {
+    get(target, key) {
+      if (key === "setAlarm") return (time, options) => target.setAlarm(Math.max(realNow(), Number(time) - offset), options);
+      if (key === "getAlarm")
+        return async (options) => {
+          const real = await target.getAlarm(options);
+          return real === null ? null : real + offset;
+        };
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return new Proxy(state, {
+    get(target, key) {
+      if (key === "storage") return storage;
+      const value = Reflect.get(target, key, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+};
+
+export class ShardNotifier extends bundled.ShardNotifier {
+  constructor(state, env) {
+    startClock(env);
+    super(state, env);
+    Object.defineProperty(this, "ctx", { value: withShiftedAlarm(state) });
+    this.realStorage = state.storage;
+    this.alarmsRun = 0;
+    this.alarmRunning = false;
+  }
+
+  async alarm(info) {
+    this.alarmRunning = true;
+    try {
+      return await super.alarm(info);
+    } finally {
+      this.alarmRunning = false;
+      this.alarmsRun += 1;
+    }
+  }
+
+  async moveTestClock(from, to) {
+    const real = await this.realStorage.getAlarm();
+    if (real !== null && from !== to) await this.realStorage.setAlarm(Math.max(realNow(), real + from - to));
+    return { due: real === null ? null : real + from, alarmsRun: this.alarmsRun, running: this.alarmRunning, now: Date.now() };
+  }
+}
+
+export default {
+  ...bundled.default,
+  scheduled(controller, env, context) {
+    startClock(env);
+    return bundled.default.scheduled(controller, env, context);
+  },
+  async fetch(request, env, context) {
+    startClock(env);
+    if (new URL(request.url).pathname !== "${TEST_CLOCK_PATH}") return bundled.default.fetch(request, env, context);
+    const { from, to, notifiers } = await request.json();
+    offset = to;
+    const notifier = (name) => env.SHARD_NOTIFIER.get(env.SHARD_NOTIFIER.idFromName(name));
+    return Response.json(await Promise.all(notifiers.map((name) => notifier(name).moveTestClock(from, to))));
+  },
+};
+`;
 
 /** Every migration in order, as `wrangler d1 migrations apply` would run them. */
 export const migrationStatements = (): string[] => {
