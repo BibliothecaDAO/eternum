@@ -190,7 +190,7 @@ it("reports the draw calls, triangles and GPU time of each still frame, from the
     drawCalls: { p50: 120, p95: 120 },
     triangles: { p50: 300, p95: 300 },
     gpuFrameMs: { p50: 9, p95: 9 },
-    webgpuMemoryMb: null,
+    gpuMemory: null,
   });
 });
 
@@ -203,4 +203,16 @@ it("counts the frames that drew apart from the frames the page was called for, s
   const { fps, drawnFps } = record.iterations[0].mapStill;
   expect(drawnFps).toBeGreaterThan(0);
   expect(drawnFps / fps).toBeCloseTo(1 / 2, 1);
+});
+
+it("reports the WebGPU memory a still holds as the playtest does, buffers kept once its textures are gone", async () => {
+  const page = signedInPage({
+    frames: [0, 16, 33],
+    gpuMemory: { textures: 0, textureBytes: 0, buffers: 3, bufferBytes: 2 * 1024 * 1024 },
+  });
+  fakeDevice(page);
+
+  const [record] = await benchOnce(0);
+
+  expect(record.iterations[0].mapStill.gpuMemory).toEqual({ textures: 0, textureMb: 0, buffers: 3, bufferMb: 2 });
 });
