@@ -165,7 +165,7 @@ export const frontierPhrases = (
   const buildGroupsList = listAnd(Object.values(buildGroups));
   const desktopAppPlacesAnd = listAnd(desktopAppPlaces.map((place) => desktopAppPlaceWords[place]));
   const refillShares = nativeFragments.STAMINA_REFILL_PERCENT.map((percent) => `${n(percent)}%`).join(", then ");
-  const staminaRule = `A Stamina Refill restores ${refillShares} of an army's maximum stamina each game day; a fourth waits until the game day turns. Works on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only), not inside the ${LAYER_NAMES[3]}.`;
+  const staminaRule = `Restores ${refillShares} of an army's maximum stamina each game day, and no more until the day turns, on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_STAMINA_REFILL)} Fragments per Stamina Refill item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
   const fillRelicsRule = `Fills every empty non-active relic slot with a Tier I relic on the ${personalLayersAnd} (${n(nativeFragments.ITEM_PRICE_FILL_RELICS)} Fragments per Fill Relics item; Fragments only). Does not work inside the ${LAYER_NAMES[3]}.`;
   const oathSlotPrices = preset.research
     .filter((step) => step.row === nativeResearch.ROW_KNIGHT_OATHS)

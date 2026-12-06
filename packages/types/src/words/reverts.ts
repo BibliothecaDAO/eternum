@@ -6,7 +6,7 @@ export const REVERT_WORDS = {
   insufficientResources: "You do not have enough resources for this.",
   tileOccupied: "That tile is taken. Pick another.",
   deepSettling: `The ${LAYER_NAMES[3]} is settling. Try again in a moment.`,
-  refillsSpent: "This army used all its refills today. Your Stamina Refill is kept for the next game day.",
+  refillsSpent: "This army used all its refills today. The refill is kept for the next game day.",
 } as const;
 
 export const CONTRACT_REASON_WORDS: Readonly<Record<string, string>> = {
