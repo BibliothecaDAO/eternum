@@ -27,7 +27,6 @@ import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import recordedPages from "./fixtures/staging-story-pages.json";
 import { realmsIdOf } from "./realms-id";
 import {
-  type NotifierClock,
   apnsKey,
   buildWorkerBundle,
   deviceKeys,
@@ -36,6 +35,7 @@ import {
   ORIGIN,
   pause,
   startWorker,
+  testClock,
   vapidKeys,
 } from "./workerd-harness";
 import { releaseLine } from "../../../packages/core/src/test-support/releases";
@@ -61,73 +61,6 @@ let bundle: string;
 beforeAll(() => {
   bundle = buildWorkerBundle();
 }, 180_000);
-
-type TestWorker = Awaited<ReturnType<typeof startWorker>>;
-const ALARM_RUN_MS = 10_000;
-const STREAM_SETTLE_MS = 25;
-const LAST_CHANCE_MS = 2_000;
-const CLOCK_SLACK_MS = 50;
-
-const createClock = () => {
-  let offset = 0;
-  let worker: TestWorker | undefined;
-  const now = () => Date.now() + offset;
-  const move = async (to: number): Promise<NotifierClock> => {
-    const asked = Date.now() + to;
-    const [notifier] = worker ? await worker.moveClock(offset, to, [SHARD]) : [];
-    offset = to;
-    if (!notifier) return { due: null, alarmsRun: 0, running: false, now: now() };
-    if (notifier.now < asked - CLOCK_SLACK_MS || notifier.now > now() + CLOCK_SLACK_MS)
-      throw new Error("the notifier reads another clock than the test");
-    return notifier;
-  };
-  const settled = async () => {
-    const deadline = Date.now() + ALARM_RUN_MS;
-    for (;;) {
-      await pause(STREAM_SETTLE_MS);
-      const notifier = await move(offset);
-      if (!notifier.running) return notifier;
-      if (Date.now() > deadline) throw new Error("the notifier's alarm did not finish");
-    }
-  };
-  const jumpTo = (time: number) => move(offset + Math.max(0, time - now()));
-  const runDueAlarm = async ({ due, alarmsRun }: NotifierClock) => {
-    await jumpTo(due!);
-    const deadline = Date.now() + ALARM_RUN_MS;
-    while ((await settled()).alarmsRun === alarmsRun)
-      if (Date.now() > deadline) throw new Error("the notifier's due alarm did not run");
-  };
-  const advance = async (ms: number) => {
-    const until = now() + ms;
-    for (let notifier = await settled(); notifier.due !== null && notifier.due <= until; notifier = await settled())
-      await runDueAlarm(notifier);
-    await jumpTo(until);
-  };
-  const waitFor = async (condition: () => boolean, budgetMs: number) => {
-    const deadline = now() + budgetMs;
-    let lastChance = Infinity;
-    while (!condition()) {
-      const notifier = await settled();
-      if (condition()) return;
-      if (now() < deadline && notifier.due !== null && notifier.due <= deadline) await runDueAlarm(notifier);
-      else if (now() < deadline) await jumpTo(deadline);
-      else if (lastChance === Infinity) lastChance = Date.now() + LAST_CHANCE_MS;
-      else if (Date.now() > lastChance)
-        throw new Error(`${condition} was still false after ${budgetMs} ms on the notifier's clock`);
-    }
-  };
-  const start = async (startAt: (clockOffset: number) => Promise<TestWorker>) => {
-    const started = await startAt(offset);
-    worker = started;
-    await settled();
-    const dispose = async () => {
-      worker = undefined;
-      await started.dispose();
-    };
-    return { ...started, dispose };
-  };
-  return { now, advance, waitFor, start };
-};
 
 const armiesTick = (now: number) => Math.floor(now / 1000 / ARMIES_TICK_SECONDS);
 
@@ -422,7 +355,7 @@ const createHerald = (now: () => number) => {
  */
 const createHarness = async (level: "off" | "important" | "all") => {
   const storage = newStorage();
-  const clock = createClock();
+  const clock = testClock([{ binding: "SHARD_NOTIFIER", name: SHARD }]);
   const herald = createHerald(clock.now);
   const device = await deviceKeys();
   const apns = {
