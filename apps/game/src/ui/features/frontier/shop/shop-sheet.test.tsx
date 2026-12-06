@@ -36,6 +36,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { configManager, type FragmentSpendCommand } from "@bibliothecadao/eternum";
 import {
+  assertReleaseReadable,
+  GameOnOlderNumbersError,
   nativeFragmentConstants,
   SEAL_PRICE_CENTS,
   SHOP_ITEM_KINDS,
@@ -1125,6 +1127,20 @@ describe("the shop", () => {
       store.applyFacts([{ model: "GameRelease", key: store.wireKeyOf("GameRelease", pin)!, value: current }] as never),
     );
     expect(refill()).toContain(SHOP_WORDS.items.StaminaRefill.detail);
+  });
+
+  it("is never opened on a game pinned below the release that brought one refill a day: this client refuses that game", () => {
+    const below = NATIVE_RELEASES.frontier.since - 1;
+    const frontier = NATIVE_RELEASES.frontier.family;
+    expect(() =>
+      assertReleaseReadable(
+        { game_id: 1, release_id: below, created_release_id: below },
+        frontier,
+        { [below]: { schema: "schema", family: frontier, previous: 0 } },
+        "schema",
+        "http://shard.test",
+      ),
+    ).toThrow(GameOnOlderNumbersError);
   });
 });
 
