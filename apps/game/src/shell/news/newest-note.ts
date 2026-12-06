@@ -2,7 +2,7 @@ import { patchNotes } from "../generated/patch-notes";
 import { PATCH_KINDS, type PatchChange, type PatchMode, type PatchNote } from "./patch-note";
 
 const READ_KEY = "realms.read-patch-note";
-const SHOWN_CHANGES = 4;
+const SHOWN_CHANGES = 3;
 const FRONTIER_SECTIONS: readonly PatchMode[] = ["all", "frontier"];
 
 export const newestNote: PatchNote = patchNotes[0]!;

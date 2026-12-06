@@ -4927,12 +4927,20 @@ function shrineUsed({ played }) {
 const WHATS_NEW_POPUP = '[role="dialog"][data-standing-popup="whats-new"]';
 const WHATS_NEW_SHOWN = `JSON.stringify((() => {
   const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
-  return card && { title: card.getAttribute("aria-label"), changes: card.querySelectorAll("li").length };
+  return card && {
+    title: card.getAttribute("aria-label"),
+    thanks: Boolean(card.querySelector("[data-season-thanks]")),
+    changes: card.querySelectorAll("li").length,
+  };
 })())`;
 const WHATS_NEW_WAIT_MS = 5_000;
 
 const whatsNewShown = (browser, shown, waitMs) =>
-  readUntil(() => browser.read(WHATS_NEW_SHOWN), (card) => Boolean(card) === shown, waitMs);
+  readUntil(
+    () => browser.read(WHATS_NEW_SHOWN),
+    (card) => Boolean(card) === shown,
+    waitMs,
+  );
 
 const WHATS_NEW_STEPS = [
   {
@@ -4942,9 +4950,9 @@ const WHATS_NEW_STEPS = [
     verify: ({ played, seen }) =>
       !isIn(seen, "Map", "map")
         ? inScene("map")({ seen })
-        : played.card?.changes > 0
+        : played.card?.thanks && played.card.changes > 0
           ? completed(played)
-          : failed("no newest note with its changes opened over the map on entry", played),
+          : failed("no season's thanks and newest note with its changes opened over the map on entry", played),
   },
   {
     name: "note-not-now",

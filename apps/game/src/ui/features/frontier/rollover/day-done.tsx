@@ -100,7 +100,7 @@ export const DayDone = ({
   // The map is the player's own and clear once no day's end is owed: then the alerts popup may open, while a next day
   // is coming for its push.
   const clear = !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
-  const news = useWhatsNewPopup(clear && player !== null);
+  const news = useWhatsNewPopup(player, clear);
   return (
     <>
       <DayEndScreen summary={summary} />

@@ -17,11 +17,15 @@ import { WHATS_NEW_PATH } from "@/shell/news/news-route";
 import { markNewestNoteRead } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
 import { patchNotes } from "@/shell/generated/patch-notes";
+import { seasonThanksCredits } from "@/testing/frontier/season-thanks-scenario";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { WhatsNewPopupCard } from "../whats-new-popup";
 import {
   DAY_SHARE_WORDS,
   DAY_TOTALS_UNKNOWN,
   NEWS_WORDS,
   NOT_NOW,
+  SHOP_WORDS,
   SITES_CLEARED,
   WORDS,
 } from "@/ui/design-system/kit/words";
@@ -45,8 +49,10 @@ const facts = vi.hoisted(() => ({
     if (model === "SliceRules") return { day_unit_seconds: 4 * 3_600 };
     if (model === "SettlementRules") return { spacing: 100 };
     if (model === "Structure" && key?.entity_id === 7n) return REALM_7;
+    if (model === "FragmentCredit" || model === "PackCredit") return facts.credits?.get(model as never, key as never);
     return undefined;
   },
+  credits: null as null | NativeFactStore,
   // A game whose complete snapshot holds no race rules ranks players by the sites they cleared.
   absenceKnown: () => ({ known: {} }),
   requireOrAbsent: (model: string) =>
@@ -200,6 +206,7 @@ beforeEach(() => {
   herald.now = BEFORE_PLAYING_ON.now;
   herald.game = { end_at: "1793439960" };
   alerts.owner = null;
+  facts.credits = null;
   for (const call of Object.values(shares)) call.mockClear();
   answers = accountAnswers();
   host = document.createElement("div");
@@ -509,7 +516,7 @@ describe("the newest patch note, shown once on this device", () => {
     const shown = card()!;
     expect(shown.textContent).toContain(NEWS_WORDS.newest(newest.title, formatContentDay(newest.date)));
     const changes = [...newest.modes.all, ...newest.modes.frontier];
-    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind)).slice(0, 4);
+    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind)).slice(0, 3);
     expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
       byWeight.map((change) => change.title),
     );
@@ -531,6 +538,47 @@ describe("the newest patch note, shown once on this device", () => {
     expect(path).toBe(WHATS_NEW_PATH);
     await reload();
     expect(card()).toBeNull();
+  });
+
+  it("opens on the season's thanks for an account it credited, even once the note was read, and only once", async () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(seasonThanksCredits(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
+    day2Seen();
+    markNewestNoteRead();
+    await enter();
+    const thanked = document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']");
+    expect([
+      thanked?.querySelector("[data-season-thanks] > b")?.textContent,
+      thanked?.querySelectorAll("li").length,
+    ]).toEqual([
+      NEWS_WORDS.thanks(100, SHOP_WORDS.packs.Expedition),
+      Math.min(3, newest.modes.all.length + newest.modes.frontier.length),
+    ]);
+    await act(async () => [...thanked!.querySelectorAll("button")].find((b) => b.textContent === NOT_NOW)!.click());
+    await reload();
+    expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
+  });
+
+  it("heads the thanks with the season's players as Herald counts them", async () => {
+    const thanks = { fragments: 100, packId: "Expedition" as const, season: { name: "Spring cup", players: 512 } };
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <WhatsNewPopupCard ask={{ thanks, close: () => {} }} />
+        </MemoryRouter>,
+      ),
+    );
+    expect(document.body.querySelector("[data-standing-popup='whats-new']")?.getAttribute("aria-label")).toBe(
+      NEWS_WORDS.seasonPlayers(512, "Spring cup"),
+    );
+  });
+
+  it("shows no thanks to an account it did not credit, whoever else it credited", async () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(seasonThanksCredits("0x7b", SIGNED_IN.session.user.realmsId) as never);
+    day2Seen();
+    await enter();
+    expect([card() !== null, card()?.querySelector("[data-season-thanks]") ?? null]).toEqual([true, null]);
   });
 
   it("waits while the day's summary is up", async () => {
