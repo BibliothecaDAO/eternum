@@ -17,6 +17,7 @@ vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
 }));
 
 import { TransactionNoAnswerError } from "@bibliothecadao/eternum/game-client";
+import { TransactionNotSentError } from "@bibliothecadao/provider";
 import { REVERT_WORDS } from "@bibliothecadao/types";
 
 import { ActionNotAppliedError, untilApplied, untilSettled } from "./action-outcome";
@@ -112,6 +113,13 @@ describe("an action no answer came for", () => {
 });
 
 describe("a payment's own outcome", () => {
+  it("ends as not applied, asking for no receipt, when the node dropped it", async () => {
+    const dropped = new TransactionNotSentError("0xabc", { reason: "dropped" });
+    waitForAction.mockRejectedValue(dropped);
+    await expect(untilSettled(sent)).rejects.toBe(dropped);
+    expect(askReceipt).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["no answer came in time", new TransactionNoAnswerError("0xabc")],
     ["the game's client was closed first", new Error("Game client disposed")],
