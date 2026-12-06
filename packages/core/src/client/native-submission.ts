@@ -118,7 +118,7 @@ export function nativePlay(
       (variant: { name: string; wireId?: number }) => variant.wireId === Number(command[0]),
     );
     if (selected?.name !== call.entrypoint) throw new Error("Native command discriminant mismatch");
-    await input.release.ready();
+    await readyWithinSendHold(input.release.ready());
     stage("release-ready");
     const release = store.require("GameRelease", { game_id: gameId });
     const { transaction_hash, inBlock } = await executeGameplayAccountTransaction({
@@ -141,3 +141,14 @@ export function nativePlay(
 }
 
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : "Error");
+
+const SEND_HOLD_MS = 15_000;
+
+const readyWithinSendHold = (ready: Promise<void>): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const expired = setTimeout(
+      () => reject(new TransactionNotSentError(undefined, { reason: "unreached" })),
+      SEND_HOLD_MS,
+    );
+    ready.then(resolve, reject).finally(() => clearTimeout(expired));
+  });

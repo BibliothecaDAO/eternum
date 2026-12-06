@@ -736,9 +736,14 @@ describe("HeraldGameSyncTransport", () => {
     expect(warning).toHaveBeenCalledWith(expect.stringContaining("No hello within 10000ms"));
     staleMessage({ data: JSON.stringify(hello("stale", 0)) });
     expect(harness.sockets[1]!.sent).toEqual([]);
-    harness.sockets[1]!.receive(hello("current", 0));
+    const current = harness.sockets[1]!;
+    current.receive(hello("current", 0));
     const writer = await subscribed;
-    await vi.advanceTimersByTimeAsync(20_000);
+    snapshot("current", 0, "0x1", 1).forEach((message) => current.receive(message));
+    for (let seq = 1; seq <= 40; seq += 1) {
+      current.receive({ block: 12 + seq, epoch: "current", preconfirmed: false, seq, timestamp: seq, type: "head" });
+      await vi.advanceTimersByTimeAsync(500);
+    }
     expect(harness.sockets).toHaveLength(2);
     writer.cancel();
     warning.mockRestore();
@@ -1010,6 +1015,74 @@ describe("HeraldGameSyncTransport", () => {
     woken.receive({ block: 20, epoch: "epoch-a", preconfirmed: false, seq: 8, timestamp: 202, type: "head" });
     await Promise.resolve();
     expect(current).toBe(true);
+    writer.cancel();
+    warning.mockRestore();
+  });
+
+  it("drops a stream gone silent while its resumed snapshot streams, and lets the held send leave on the next", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const harness = streamHarness();
+    const { socket: slept, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => slept.receive(message));
+    slept.close();
+    await vi.advanceTimersByTimeAsync(200);
+    const woken = harness.sockets[1]!;
+    woken.receive(hello("epoch-b", 0));
+    woken.receive(snapshot("epoch-b", 0, "0x1", 2)[0]);
+    let sent = false;
+    void harness.transport.untilCurrent().then(() => (sent = true));
+
+    await vi.advanceTimersByTimeAsync(11_000);
+    expect(woken.closed).toBe(true);
+    expect(harness.sockets).toHaveLength(3);
+    const reconnected = harness.sockets[2]!;
+    reconnected.receive(hello("epoch-b", 0));
+    snapshot("epoch-b", 0, "0x1", 3).forEach((message) => reconnected.receive(message));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toBe(true);
+    writer.cancel();
+    warning.mockRestore();
+  });
+
+  it("drops a silent stream the moment the page wakes, though its hidden timers never ran", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let wake = () => {};
+    const harness = streamHarness({ wakes: (wakeNow) => ((wake = wakeNow), () => (wake = () => {})) });
+    const { socket: hidden, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => hidden.receive(message));
+
+    vi.setSystemTime(Date.now() + 60_000);
+    wake();
+    expect(hidden.closed).toBe(true);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(harness.sockets).toHaveLength(2);
+    writer.cancel();
+    wake();
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(harness.sockets).toHaveLength(2);
+    warning.mockRestore();
+  });
+
+  it("reconnects the moment the page wakes, though Herald's absence had stretched the retries", async () => {
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let wake = () => {};
+    const harness = streamHarness({ wakes: (wakeNow) => ((wake = wakeNow), () => (wake = () => {})) });
+    const { socket, writer } = await attached(harness, "epoch-a", 5);
+    snapshot("epoch-a", 5, "0x1", 1).forEach((message) => socket.receive(message));
+    socket.close();
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      await vi.advanceTimersByTimeAsync(5_000);
+      harness.sockets.at(-1)!.onerror!();
+    }
+    const attempts = harness.sockets.length;
+
+    wake();
+    expect(harness.sockets).toHaveLength(attempts + 1);
+    harness.sockets.at(-1)!.receive(hello("epoch-a", 5));
+    expect(harness.sockets.at(-1)!.sent).toEqual([{ epoch: "epoch-a", seq: 5, type: "resume" }]);
     writer.cancel();
     warning.mockRestore();
   });

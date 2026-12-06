@@ -407,6 +407,31 @@ describe("createGameClient", () => {
     client.dispose();
   });
 
+  it("fails a command the stream holds past the send hold as not sent, in the words to try again, and sends nothing", async () => {
+    const harness = createHarness({ actor: "0x5e5" });
+    const client = await bootClient(harness);
+    vi.useFakeTimers();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { account, execute } = numberedAccount("0x5e5");
+    const provider = client.setup.network.provider;
+    const failed: { stage?: string; failureKind?: string; error?: unknown }[] = [];
+    provider.on("transactionFailed", (payload) => failed.push(payload));
+    harness.sockets[0]!.close();
+    await vi.advanceTimersByTimeAsync(300);
+    harness.sockets[1]!.receive({ ...hello, confirmed_block: 20 });
+    void provider.submitCommand(account, explore, TransactionType.EXPLORE).catch(() => undefined);
+
+    await vi.advanceTimersByTimeAsync(14_900);
+    expect(failed).toEqual([]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(failed).toHaveLength(1);
+    expect(failed[0]).toMatchObject({ stage: "submit", failureKind: "not_sent" });
+    expect((failed[0]!.error as Error).message).toBe(PLAY_REFUSALS.unreached);
+    expect(execute).not.toHaveBeenCalled();
+    warning.mockRestore();
+    client.dispose();
+  });
+
   it("sends a player's next command at once and writes Herald facts at 300 ms despite a 19 s node visibility gap", async () => {
     const harness = createHarness({ actor: "0x303019" });
     const client = await bootClient(harness);
