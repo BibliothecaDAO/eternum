@@ -4924,6 +4924,53 @@ function shrineUsed({ played }) {
     : failed("Using the Shrine must open Swear an Oath and leave the tile", played);
 }
 
+const WHATS_NEW_POPUP = '[role="dialog"][data-standing-popup="whats-new"]';
+const WHATS_NEW_SHOWN = `JSON.stringify((() => {
+  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
+  return card && { title: card.getAttribute("aria-label"), changes: card.querySelectorAll("li").length };
+})())`;
+const WHATS_NEW_WAIT_MS = 5_000;
+
+const whatsNewShown = (browser, shown, waitMs) =>
+  readUntil(() => browser.read(WHATS_NEW_SHOWN), (card) => Boolean(card) === shown, waitMs);
+
+const WHATS_NEW_STEPS = [
+  {
+    name: "note-on-entry",
+    play: async ({ browser }) => ({ card: await whatsNewShown(browser, true, PLAYABLE_WAIT_MS) }),
+    watchMs: 500,
+    verify: ({ played, seen }) =>
+      !isIn(seen, "Map", "map")
+        ? inScene("map")({ seen })
+        : played.card?.changes > 0
+          ? completed(played)
+          : failed("no newest note with its changes opened over the map on entry", played),
+  },
+  {
+    name: "note-not-now",
+    play: async ({ browser }) => {
+      browser.run(["click", `${WHATS_NEW_POPUP} footer button:first-child`]);
+      return { card: await whatsNewShown(browser, false, WHATS_NEW_WAIT_MS) };
+    },
+    watchMs: 500,
+    verify: ({ played }) => (played.card ? failed("Not now left the note open", played) : completed(played)),
+  },
+  {
+    name: "note-after-reload",
+    play: async (context) => {
+      const back = await reloadOn("Map", "map", "whats-new")(context);
+      return { ...back, card: await whatsNewShown(context.browser, true, WHATS_NEW_WAIT_MS) };
+    },
+    watchMs: 0,
+    verify: ({ played, seen }) =>
+      !played.reloaded
+        ? failed("the page did not load again", played)
+        : played.card
+          ? failed("the note opened again after Not now and a reload", played)
+          : inScene("map")({ seen }),
+  },
+];
+
 const LAB_SUPPLY_POST_STEPS = supplyPostSteps();
 
 function supplyPostSteps() {
@@ -7314,6 +7361,7 @@ export const STEP_SETS = {
   },
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
+  "lab-whats-new": { game: labSpireGame("whats-new"), steps: WHATS_NEW_STEPS },
   "lab-map-sites": { game: labSpireGame("map-sites"), steps: LAB_MAP_SITES_STEPS },
   "lab-reinforce": { game: labSpireGame("reinforce"), steps: LAB_REINFORCE_STEPS },
   "lab-actions": { game: labSpireGame("actions"), steps: ACTION_STEPS },

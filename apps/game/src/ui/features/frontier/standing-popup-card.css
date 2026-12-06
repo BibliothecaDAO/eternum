@@ -1,6 +1,7 @@
 /* A standing popup (standing-popup-card.tsx), in the HUD modal layer: one card, the painting over the words, its medal between. */
 .standing-popup {
   width: 25rem;
+  max-height: 100%;
   overflow: hidden;
 }
 .standing-popup__art {
@@ -35,6 +36,8 @@
   box-shadow: var(--hud-shadow-panel);
 }
 .standing-popup__body {
+  min-height: 0;
+  overflow-y: auto;
   align-items: center;
   padding-top: 2.75rem;
   text-align: center;
@@ -42,4 +45,21 @@
 }
 .standing-popup__note {
   color: rgb(var(--hud-ink));
+}
+.standing-popup__changes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.standing-popup__changes > li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+}
+.standing-popup__changes > li > :first-child {
+  flex: none;
 }

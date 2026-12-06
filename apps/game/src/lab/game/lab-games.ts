@@ -90,6 +90,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "layer-sites-dusk": () => layerSitesScenario(0.98),
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
+  "whats-new": () => ({ ...withBarracks(spireScenario()), noteUnread: true }),
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,

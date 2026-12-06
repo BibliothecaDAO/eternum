@@ -9,6 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertsPopup } from "../alerts-popup";
 import { InvitePopup } from "../invite-popup";
+import { useWhatsNewPopup, WhatsNewPopupCard } from "../whats-new-popup";
 import { endedHomeArmies } from "../frontier-home";
 import { dayClock, dayToRecap, endedDay, nextDayOf } from "../hud/day-clock";
 import { useGloryHeld } from "../log/day-gains";
@@ -99,12 +100,14 @@ export const DayDone = ({
   // The map is the player's own and clear once no day's end is owed: then the alerts popup may open, while a next day
   // is coming for its push.
   const clear = !visiting && phase === "day" && !unseen && nextDayOf(rules, now) !== null;
+  const news = useWhatsNewPopup(clear && player !== null);
   return (
     <>
       <DayEndScreen summary={summary} />
       {summary && sheet}
-      <AlertsPopup clear={clear} />
-      <InvitePopup clear={clear} />
+      {news && <WhatsNewPopupCard ask={news} />}
+      <AlertsPopup clear={clear && !news} />
+      <InvitePopup clear={clear && !news} />
     </>
   );
 };

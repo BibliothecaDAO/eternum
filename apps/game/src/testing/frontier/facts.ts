@@ -42,6 +42,7 @@ export interface LabScenario {
   board?: HeraldFrontierLeaderboardEntry[];
   startDevice?: () => void;
   wallet?: string;
+  noteUnread?: boolean;
   held?: HeldRealm[];
   entersFromHome?: boolean;
   joined?: JoinedShare;

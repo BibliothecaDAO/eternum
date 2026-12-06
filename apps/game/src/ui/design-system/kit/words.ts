@@ -2427,6 +2427,7 @@ export const NEWS_WORDS = {
   kinds: { highlight: "Highlights", new: "New", balance: "Balance", fix: "Fixes" },
   /** The link from the patch notes to the game's full rules, on the docs site. */
   fullRules: "Full rules",
+  readAll: "Read the full note",
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 

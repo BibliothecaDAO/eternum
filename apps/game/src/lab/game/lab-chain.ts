@@ -59,6 +59,7 @@ import {
 } from "@/testing/frontier/facts";
 
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
+import { markNewestNoteRead } from "@/shell/news/newest-note";
 import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 import {
@@ -183,6 +184,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerLedgerReads(now);
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
   signInLabPlayer(scenario.wallet, scenario.joined ?? null);
+  if (!scenario.noteUnread) markNewestNoteRead();
   seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
 };
