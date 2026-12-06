@@ -1,14 +1,15 @@
 import { RealmLevels } from "@bibliothecadao/types";
 import { Box3, Mesh, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
+import { baseRealmKitPath } from "./base-realm-kit";
 import { requireFlagAnchors } from "./flag-anchors";
 import { resolveProceduralModel } from "./procedural-model-resolver";
 import { REALM_KIT_LEVELS } from "./realm-kit-primitives";
 import { starknetMarkGeometry } from "./starknet-mark";
 import { STARKNET_REALM_KIT_PATHS, parseStarknetRealmKitPath } from "./starknet-realm-kit";
 
-const KNIGHT_HEIGHT = 1;
 const REALM_TILE_WIDTH = 1.5;
+const LADDER_TOLERANCE = 0.15;
 
 const TRIANGLE_BUDGET = {
   [RealmLevels.Settlement]: 8000,
@@ -27,21 +28,19 @@ function trianglesOf(scene: Object3D): number {
 }
 
 describe("Starknet Proof Dome realm kits", () => {
-  it("builds each rank grounded, filling the realm's tile and taller than a knight, within its triangle budget, each rank taller than the last", () => {
-    const heights = REALM_KIT_LEVELS.map((level) => {
+  it("builds each rank grounded, filling the realm's tile, within its triangle budget, as tall as today's Realm of that rank", () => {
+    for (const level of REALM_KIT_LEVELS) {
       const path = STARKNET_REALM_KIT_PATHS[level]!;
       expect(parseStarknetRealmKitPath(path)).toBe(level);
       const scene = resolveProceduralModel(path)!.scene;
       const bounds = new Box3().setFromObject(scene);
+      const today = new Box3().setFromObject(resolveProceduralModel(baseRealmKitPath(level))!.scene).max.y;
       expect(bounds.min.y).toBeGreaterThanOrEqual(-0.002);
       expect(bounds.min.y).toBeLessThanOrEqual(0.02);
-      expect(bounds.max.y).toBeGreaterThan(KNIGHT_HEIGHT);
+      expect(Math.abs(bounds.max.y / today - 1)).toBeLessThan(LADDER_TOLERANCE);
       expect(bounds.max.x - bounds.min.x).toBeGreaterThanOrEqual(REALM_TILE_WIDTH);
       expect(trianglesOf(scene)).toBeLessThanOrEqual(TRIANGLE_BUDGET[level]);
-      return bounds.max.y;
-    });
-    for (let rank = 1; rank < heights.length; rank += 1)
-      expect(heights[rank]! - heights[rank - 1]!).toBeGreaterThan(0.03);
+    }
   });
 
   it("draws the Starknet mark inside its round field at any size, standing proud of it", () => {

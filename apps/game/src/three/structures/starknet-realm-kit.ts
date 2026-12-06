@@ -42,6 +42,9 @@ const PALETTE = {
   amber: "#ffb057",
   coral: "#ff6a4d",
   violet: "#9a5cff",
+  slate: "#4b5059",
+  slateLight: "#646a74",
+  slateDark: "#353940",
 } as const;
 
 interface Casemate {
@@ -52,7 +55,7 @@ interface Casemate {
   readonly height: number;
   readonly yaw: number;
   readonly armoured: boolean;
-  readonly cupola: boolean;
+  readonly cupola: number;
   readonly litSlit?: boolean;
 }
 
@@ -75,14 +78,33 @@ interface BlastWall {
   readonly gate: { readonly pylon: Bunker };
 }
 
+type DomeFinish = "slate" | "armour";
+
+interface Dome {
+  readonly radius: number;
+  readonly height: number;
+  readonly finish: DomeFinish;
+}
+
+interface Lantern {
+  readonly drum: number;
+  readonly dome: Dome;
+}
+
+interface ArmourRibs {
+  readonly yaws: readonly number[];
+  readonly rise: number;
+}
+
 interface ProofDome {
   readonly plinth: { readonly radius: number; readonly height: number };
   readonly banks: boolean;
   readonly terraces: readonly Terrace[];
+  readonly ribs: ArmourRibs | null;
   readonly drum: number;
-  readonly dome: { readonly radius: number; readonly height: number };
+  readonly dome: Dome;
+  readonly lantern: Lantern | null;
   readonly portal: { readonly width: number };
-  readonly antennas: number;
   readonly wall: BlastWall;
 }
 
@@ -93,93 +115,108 @@ const PANEL_GAP = 0.014;
 const PORTAL_REACH = 0.05;
 const WALL_CORNERS = [1, 2, 3, 4, 5] as const;
 const SLAB_LENGTH = 0.14;
+const RIB_THICKNESS = 0.15;
+const RIB_FOOT = 0.24;
+const ROOF_VENT_ANGLES = [-2.8, 2.8] as const;
+
+const DOME_FINISHES = {
+  slate: { shell: PALETTE.seam, panel: PALETTE.slateLight, inset: PALETTE.slate, cap: PALETTE.slateDark },
+  armour: { shell: PALETTE.seam, panel: PALETTE.armourLight, inset: PALETTE.armour, cap: PALETTE.armourDark },
+} as const satisfies Record<DomeFinish, { shell: string; panel: string; inset: string; cap: string }>;
 
 const PROOF_DOMES = {
   [RealmLevels.Settlement]: {
     plinth: { radius: 0.6, height: 0.06 },
     banks: true,
-    terraces: [
-      { radius: 0.5, height: 0.3, stencil: true },
-      { radius: 0.43, height: 0.24, stencil: false },
-    ],
+    terraces: [{ radius: 0.53, height: 0.36, stencil: true }],
+    ribs: null,
     drum: 0.05,
-    dome: { radius: 0.37, height: 0.38 },
+    dome: { radius: 0.44, height: 0.24, finish: "slate" },
+    lantern: null,
     portal: { width: 0.42 },
-    antennas: 1,
     wall: {
       height: 0.14,
       thickness: 0.07,
       buttresses: false,
       banked: true,
       armourBand: false,
-      corner: { width: 0.18, depth: 0.16, height: 0.22, armoured: false, cupola: false, litSlit: true },
-      gate: { pylon: { width: 0.13, depth: 0.18, height: 0.3, armoured: false, cupola: false } },
+      corner: { width: 0.18, depth: 0.16, height: 0.22, armoured: false, cupola: 0, litSlit: true },
+      gate: { pylon: { width: 0.13, depth: 0.18, height: 0.3, armoured: false, cupola: 0 } },
     },
   },
   [RealmLevels.City]: {
     plinth: { radius: 0.6, height: 0.06 },
     banks: false,
     terraces: [
-      { radius: 0.53, height: 0.26, stencil: true },
-      { radius: 0.47, height: 0.22, stencil: true },
-      { radius: 0.41, height: 0.18, stencil: false },
+      { radius: 0.53, height: 0.3, stencil: true },
+      { radius: 0.47, height: 0.26, stencil: true },
+      { radius: 0.41, height: 0.22, stencil: false },
     ],
+    ribs: null,
     drum: 0.05,
-    dome: { radius: 0.37, height: 0.38 },
+    dome: { radius: 0.38, height: 0.4, finish: "armour" },
+    lantern: null,
     portal: { width: 0.44 },
-    antennas: 2,
     wall: {
       height: 0.22,
       thickness: 0.08,
       buttresses: true,
       banked: false,
       armourBand: false,
-      corner: { width: 0.21, depth: 0.19, height: 0.3, armoured: false, cupola: false, litSlit: true },
-      gate: { pylon: { width: 0.13, depth: 0.2, height: 0.38, armoured: false, cupola: false } },
+      corner: { width: 0.21, depth: 0.19, height: 0.3, armoured: false, cupola: 0, litSlit: true },
+      gate: { pylon: { width: 0.13, depth: 0.2, height: 0.38, armoured: false, cupola: 0 } },
     },
   },
   [RealmLevels.Kingdom]: {
     plinth: { radius: 0.6, height: 0.07 },
     banks: true,
     terraces: [
-      { radius: 0.55, height: 0.3, stencil: true },
-      { radius: 0.48, height: 0.26, stencil: true },
-      { radius: 0.42, height: 0.2, stencil: false },
+      { radius: 0.58, height: 0.36, stencil: true },
+      { radius: 0.55, height: 0.34, stencil: false },
+      { radius: 0.52, height: 0.32, stencil: true },
+      { radius: 0.49, height: 0.3, stencil: false },
     ],
-    drum: 0.06,
-    dome: { radius: 0.38, height: 0.42 },
+    ribs: { yaws: [-Math.PI / 2, -Math.PI / 4, Math.PI / 4, Math.PI / 2], rise: 0.7 },
+    drum: 0.1,
+    dome: { radius: 0.47, height: 0.55, finish: "armour" },
+    lantern: null,
     portal: { width: 0.46 },
-    antennas: 2,
     wall: {
       height: 0.28,
       thickness: 0.09,
       buttresses: true,
       banked: true,
       armourBand: false,
-      corner: { width: 0.23, depth: 0.21, height: 0.36, armoured: false, cupola: true },
-      gate: { pylon: { width: 0.13, depth: 0.22, height: 0.46, armoured: false, cupola: true } },
+      corner: { width: 0.23, depth: 0.21, height: 0.36, armoured: false, cupola: 0.16 },
+      gate: { pylon: { width: 0.13, depth: 0.22, height: 0.46, armoured: false, cupola: 0.036 } },
     },
   },
   [RealmLevels.Empire]: {
     plinth: { radius: 0.6, height: 0.07 },
     banks: true,
     terraces: [
-      { radius: 0.56, height: 0.32, stencil: true },
-      { radius: 0.49, height: 0.28, stencil: true, lit: true },
-      { radius: 0.43, height: 0.24, stencil: false },
+      { radius: 0.58, height: 0.4, stencil: true },
+      { radius: 0.555, height: 0.38, stencil: false },
+      { radius: 0.53, height: 0.36, stencil: true, lit: true },
+      { radius: 0.505, height: 0.34, stencil: false },
+      { radius: 0.48, height: 0.3, stencil: false },
     ],
-    drum: 0.07,
-    dome: { radius: 0.39, height: 0.46 },
+    ribs: {
+      yaws: [-(3 * Math.PI) / 4, -Math.PI / 2, -Math.PI / 4, Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4],
+      rise: 0.96,
+    },
+    drum: 0.1,
+    dome: { radius: 0.5, height: 0.45, finish: "armour" },
+    lantern: { drum: 0.08, dome: { radius: 0.28, height: 0.26, finish: "armour" } },
     portal: { width: 0.48 },
-    antennas: 3,
     wall: {
       height: 0.32,
       thickness: 0.1,
       buttresses: true,
       banked: true,
       armourBand: true,
-      corner: { width: 0.25, depth: 0.23, height: 0.42, armoured: true, cupola: true },
-      gate: { pylon: { width: 0.14, depth: 0.24, height: 0.52, armoured: true, cupola: true } },
+      corner: { width: 0.25, depth: 0.23, height: 0.42, armoured: true, cupola: 0.19 },
+      gate: { pylon: { width: 0.14, depth: 0.24, height: 0.52, armoured: true, cupola: 0.039 } },
     },
   },
 } as const satisfies Record<RealmLevels, ProofDome>;
@@ -223,15 +260,14 @@ function buildProofDome(parts: RealmKitParts, design: ProofDome): void {
     addDoorRamps(parts, doorway, floor, base.height);
   }
   const terraceTop = addTerraces(parts, design.terraces, floor);
+  if (design.ribs) addArmourRibs(parts, design.ribs, design.terraces, floor, terraceTop);
   const eave = addDrum(parts, design.dome.radius, design.drum, terraceTop);
-  const domeTop = addDome(parts, design.dome, eave);
-  addCrownVent(parts, design.dome.radius * 0.3, domeTop);
-  const rim = {
-    radius: (base.radius * Math.cos(Math.PI / 8) + design.terraces[1]!.radius) / 2,
-    y: floor + base.height,
-  };
-  addRoofVents(parts, rim.radius, rim.y);
-  addAntennas(parts, design.antennas, rim.radius, rim.y);
+  const domeTop = design.lantern
+    ? addLantern(parts, design.lantern, design.dome, eave)
+    : addDome(parts, design.dome, eave);
+  addCrownVent(parts, (design.lantern?.dome.radius ?? design.dome.radius) * 0.3, domeTop);
+  const step = design.terraces[1];
+  if (step) addRoofVents(parts, (base.radius * Math.cos(Math.PI / 8) + step.radius) / 2, floor + base.height);
   const door = doorway.width * 0.36;
   addPortal(parts, { ...doorway, floor, top: Math.min(eave - 0.02, floor + 2 * door + 0.1) });
   addPlinthStep(parts, design.plinth, doorway, floor);
@@ -448,7 +484,7 @@ function addCasemate(parts: KitParts, casemate: Casemate, floor: number, dugIn: 
   addPanelSeams(parts, at, width - 2 * lean, height, armoured ? PALETTE.seam : PALETTE.concreteDark);
   if (litSlit) addLitSlits(parts, casemate, floor);
   if (dugIn) addScreeBank(parts, casemate, floor);
-  if (cupola) addCupola(parts, x, z, height + 0.012, Math.min(width, depth) * 0.28);
+  if (cupola > 0) addCupola(parts, x, z, height + 0.012, cupola);
 }
 
 function addLitSlits(parts: KitParts, casemate: Casemate, floor: number): void {
@@ -535,11 +571,63 @@ function addScreeBank(parts: KitParts, casemate: Casemate, floor: number): void 
 }
 
 function addCupola(parts: KitParts, x: number, z: number, y: number, radius: number): void {
+  const collar = Math.max(0.03, radius * 0.5);
   parts.masonry.push(
-    piece(new CylinderGeometry(radius * 1.12, radius * 1.18, 0.03, 14), PALETTE.concreteShade, x, y - 0.005, z),
-    piece(new SphereGeometry(radius, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.armour, x, y + 0.01, z),
-    piece(new BoxGeometry(radius * 1.1, radius * 0.16, 0.01), PALETTE.slit, x, y + radius * 0.45, z + radius * 0.86),
+    piece(
+      new CylinderGeometry(radius * 1.12, radius * 1.18, collar, 14),
+      PALETTE.concreteShade,
+      x,
+      y + collar / 2 - 0.02,
+      z,
+    ),
+    piece(new SphereGeometry(radius, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), PALETTE.armour, x, y + collar - 0.01, z),
+    piece(
+      new BoxGeometry(radius * 1.1, Math.max(0.006, collar * 0.22), 0.01),
+      PALETTE.slit,
+      x,
+      y + collar * 0.45 - 0.02,
+      z + radius * 1.13,
+    ),
   );
+}
+
+function addArmourRibs(
+  parts: KitParts,
+  ribs: ArmourRibs,
+  terraces: ProofDome["terraces"],
+  floor: number,
+  terraceTop: number,
+): void {
+  const top = floor + (terraceTop - floor) * ribs.rise;
+  const apothemAt = (y: number) => {
+    let bottom = floor;
+    for (const terrace of terraces) {
+      if (y <= bottom + terrace.height) return terrace.radius * Math.cos(Math.PI / 8);
+      bottom += terrace.height;
+    }
+    return terraces.at(-1)!.radius * Math.cos(Math.PI / 8);
+  };
+  const wall = apothemAt(top - 0.01);
+  const foot = terraces[0]!.radius * Math.cos(Math.PI / 8) + RIB_FOOT;
+  const inner = wall - 0.08;
+  const section = new Shape([
+    new Vector2(inner, floor),
+    new Vector2(foot, floor),
+    new Vector2(wall + 0.035, top - 0.05),
+    new Vector2(wall + 0.01, top),
+    new Vector2(inner, top),
+  ]);
+  const rib = () =>
+    new ExtrudeGeometry(section, {
+      depth: RIB_THICKNESS - 0.016,
+      bevelEnabled: true,
+      bevelSize: 0.008,
+      bevelThickness: 0.008,
+      bevelSegments: 1,
+    })
+      .translate(0, 0, -(RIB_THICKNESS - 0.016) / 2)
+      .rotateY(-Math.PI / 2);
+  for (const yaw of ribs.yaws) parts.masonry.push(piece(rib(), PALETTE.armour, 0, 0, 0, yaw));
 }
 
 function addTerraces(parts: KitParts, terraces: ProofDome["terraces"], floor: number): number {
@@ -670,10 +758,20 @@ function addDrum(parts: KitParts, domeRadius: number, height: number, y: number)
   return y + height;
 }
 
-function addDome(parts: KitParts, dome: ProofDome["dome"], y: number): number {
+function domeSphere({ radius, height }: Dome): number {
+  return (radius * radius + height * height) / (2 * height);
+}
+
+function domeRiseAt(dome: Dome, reach: number): number {
+  const sphere = domeSphere(dome);
+  return Math.sqrt(sphere * sphere - reach * reach) - (sphere - dome.height);
+}
+
+function addDome(parts: KitParts, dome: Dome, y: number): number {
   const { radius, height } = dome;
-  const sphere = (radius * radius + height * height) / (2 * height);
-  const reach = Math.asin(radius / sphere);
+  const finish = DOME_FINISHES[dome.finish];
+  const sphere = domeSphere(dome);
+  const reach = Math.acos((sphere - height) / sphere);
   const capPoint = (t: number, lift: number) => {
     const angle = reach * (1 - t);
     return new Vector2(
@@ -684,8 +782,8 @@ function addDome(parts: KitParts, dome: ProofDome["dome"], y: number): number {
   const span = (from: number, to: number, lift: number) =>
     Array.from({ length: 4 }, (_, step) => capPoint(from + ((to - from) * step) / 3, lift));
   parts.masonry.push(
-    piece(new LatheGeometry(span(0, 1, 0), 32), PALETTE.seam, 0, y, 0),
-    piece(new CylinderGeometry(radius + 0.025, radius + 0.03, 0.024, 32), PALETTE.armourDark, 0, y + 0.008, 0),
+    piece(new LatheGeometry(span(0, 1, 0), 32), finish.shell, 0, y, 0),
+    piece(new CylinderGeometry(radius + 0.025, radius + 0.03, 0.024, 32), finish.cap, 0, y + 0.008, 0),
   );
   const step = (Math.PI * 2) / DOME_PANELS;
   for (let band = 0; band < DOME_BANDS.length - 1; band++) {
@@ -696,10 +794,10 @@ function addDome(parts: KitParts, dome: ProofDome["dome"], y: number): number {
       const start = panel * step + (band % 2) * (step / 2) + PANEL_GAP;
       const length = step - 2 * PANEL_GAP;
       parts.masonry.push(
-        piece(new LatheGeometry(span(from, to, 0.005), 2, start, length), PALETTE.armourLight, 0, y, 0),
+        piece(new LatheGeometry(span(from, to, 0.005), 2, start, length), finish.panel, 0, y, 0),
         piece(
           new LatheGeometry(span(from + inset, to - inset, 0.009), 2, start + length * 0.08, length * 0.84),
-          PALETTE.armour,
+          finish.inset,
           0,
           y,
           0,
@@ -707,10 +805,20 @@ function addDome(parts: KitParts, dome: ProofDome["dome"], y: number): number {
       );
     }
   }
-  parts.masonry.push(
-    piece(new LatheGeometry(span(DOME_BANDS.at(-1)! + 0.012, 1, 0.006), 16), PALETTE.armourDark, 0, y, 0),
-  );
+  parts.masonry.push(piece(new LatheGeometry(span(DOME_BANDS.at(-1)! + 0.012, 1, 0.006), 16), finish.cap, 0, y, 0));
   return y + height;
+}
+
+function addLantern(parts: KitParts, lantern: Lantern, dome: Dome, eave: number): number {
+  addDome(parts, dome, eave);
+  const radius = lantern.dome.radius * 0.92;
+  const seat = eave + domeRiseAt(dome, radius) - 0.02;
+  parts.glow.push(
+    piece(new TorusGeometry(radius + 0.012, 0.016, 4, 32).rotateX(Math.PI / 2), PALETTE.coral, 0, seat + 0.03, 0),
+    piece(new TorusGeometry(radius + 0.006, 0.008, 4, 32).rotateX(Math.PI / 2), PALETTE.violet, 0, seat + 0.06, 0),
+  );
+  const top = addDrum(parts, lantern.dome.radius, lantern.drum, seat);
+  return addDome(parts, lantern.dome, top);
 }
 
 function addCrownVent(parts: KitParts, radius: number, y: number): void {
@@ -722,24 +830,12 @@ function addCrownVent(parts: KitParts, radius: number, y: number): void {
 }
 
 function addRoofVents(parts: KitParts, radius: number, y: number): void {
-  for (const angle of [-2.4, 2.4]) {
+  for (const angle of ROOF_VENT_ANGLES) {
     const x = Math.sin(angle) * radius;
     const z = Math.cos(angle) * radius;
     parts.masonry.push(
       piece(new CylinderGeometry(0.03, 0.036, 0.1, 10), PALETTE.steel, x, y + 0.05, z),
       piece(new CylinderGeometry(0.052, 0.038, 0.026, 10), PALETTE.armourDark, x, y + 0.11, z),
-    );
-  }
-}
-
-function addAntennas(parts: KitParts, count: number, radius: number, y: number): void {
-  const angles = [-1.75, 1.85, 3.0];
-  for (const angle of angles.slice(0, count)) {
-    const x = Math.sin(angle) * radius;
-    const z = Math.cos(angle) * radius;
-    parts.masonry.push(
-      piece(new CylinderGeometry(0.01, 0.015, 0.3, 5), PALETTE.armourDark, x, y + 0.15, z),
-      piece(new BoxGeometry(0.07, 0.01, 0.01), PALETTE.armourDark, x, y + 0.25, z),
     );
   }
 }
