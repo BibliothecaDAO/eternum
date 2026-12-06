@@ -1268,7 +1268,7 @@ describe.concurrent("shard notifications", () => {
   }, 150_000);
 
   it("a phone that turns alerts on gets Alerts are on, and its game's lease keeps the phone's time zone", async () => {
-    const { clock, push, worker } = await createHarness("important");
+    const { push, worker } = await createHarness("important");
     try {
       const { cookie, realmsId: owner } = await worker.signInWithEmailCode("alerts-on@x.test");
       const post = (action: string, body: unknown) =>
@@ -1307,7 +1307,7 @@ describe.concurrent("shard notifications", () => {
   }, 45_000);
 
   it("the iOS app registers its APNs token for the signed-in account and gets Alerts are on through APNs", async () => {
-    const { clock, push, worker } = await createHarness("important");
+    const { push, worker } = await createHarness("important");
     try {
       const { cookie, realmsId: owner } = await worker.signInWithEmailCode("ios-app@x.test");
       const post = (action: string, body: unknown, session = cookie) =>

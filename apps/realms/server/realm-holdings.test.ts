@@ -10,7 +10,6 @@ const env = {
 };
 const HOLDER = "0x456";
 const OTHER = "0x999";
-const INDEX = `https://market.test/api/marketplace/v1/chains/SN_MAIN`;
 
 /** The marketplace indexer as it answers: `{data}` per route, a 404 for a token it never saw, or down. */
 let indexer: {
