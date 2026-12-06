@@ -1128,6 +1128,8 @@ describe("the shop", () => {
   });
 });
 
+let renderRun = 0;
+
 const renderShop = (
   facts: object[],
   selling: boolean | readonly FragmentSpendCommand[] = true,
