@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { hash, CallData } from "starknet";
-import { schemaIdentity, type NativeSchema } from "../../../../../apps/herald/src/native/schema";
+import { schemaIdentity, type NativeRelease, type NativeSchema } from "../../../../../apps/herald/src/native/schema";
 import { readClassArtifact } from "../../shared/declare";
 import { nativeBalanceIdentity } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeIdentifiers } from "../../../../../contracts/l3/world-native/schema/client.gen";
@@ -139,7 +139,10 @@ export function assertHotfixSchema(release: NativeReleaseFacts, previous?: Nativ
     );
 }
 
-export function assertBalanceSince(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
+export function assertBalanceSince(
+  release: Pick<NativeReleaseFacts, "releaseId">,
+  previous?: { native: Pick<NativeRelease, "releaseBalances"> },
+): void {
   const changed = Object.entries(previous?.native.releaseBalances ?? {}).find(
     ([id, numbers]) =>
       Number(id) >= NATIVE_RELEASES.frontier.since &&
