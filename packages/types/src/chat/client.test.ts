@@ -13,7 +13,11 @@ class FakeSocket {
   readonly sent: string[] = [];
   readonly #listeners = new Map<string, Array<{ listener: (event: unknown) => void; once: boolean }>>();
 
-  constructor(readonly url: string) {}
+  static opened: FakeSocket[] = [];
+
+  constructor(readonly url: string) {
+    FakeSocket.opened.push(this);
+  }
 
   addEventListener(type: string, listener: (event: unknown) => void, options?: { once?: boolean }) {
     this.#listeners.set(type, [...(this.#listeners.get(type) ?? []), { listener, once: options?.once === true }]);
@@ -56,17 +60,13 @@ class FakeSocket {
 
 const connect = (rooms: readonly string[] = ["world:global", "game:7"]) => {
   const sockets: FakeSocket[] = [];
+  FakeSocket.opened = sockets;
   const closes: unknown[] = [];
   const messages: Array<{ type: string; zoneId?: unknown }> = [];
   let reconnecting = 0;
   const client = new RealtimeClient({
     baseUrl: "https://chat.realms.party?playerId=0xvictim",
     rooms,
-    createSocket: (url) => {
-      const socket = new FakeSocket(url);
-      sockets.push(socket);
-      return socket as unknown as WebSocket;
-    },
     onClose: (event) => closes.push(event),
     onMessage: (message) => messages.push(message),
     onReconnecting: () => (reconnecting += 1),

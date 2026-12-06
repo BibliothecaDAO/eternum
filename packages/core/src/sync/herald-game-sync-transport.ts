@@ -1,3 +1,4 @@
+import { openWebSocket } from "@bibliothecadao/types";
 import type { GameSyncModelDefinition } from "./model-manifest";
 import { HERALD_GAME_FINALIZED_CLOSE, HeraldHttpError, type HeraldGameSnapshot } from "./herald-http-types";
 import type {
@@ -227,7 +228,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private actorSnapshotGeneration = 0;
 
   constructor(private readonly options: HeraldGameSyncTransportOptions) {
-    this.socketFactory = options.socketFactory ?? ((url) => new WebSocket(url) as unknown as HeraldSocket);
+    this.socketFactory = options.socketFactory ?? ((url) => openWebSocket(url) as unknown as HeraldSocket);
   }
 
   /**

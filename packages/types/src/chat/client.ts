@@ -5,6 +5,7 @@ import type {
   DirectMessageThread,
   DirectMessageTyping,
 } from "./direct-messages";
+import { openWebSocket } from "../web-socket";
 import { GLOBAL_CHAT_CHANNEL_ID, type WorldChatMessage, type WorldChatPublishPayload } from "./world-chat";
 
 export type JoinZoneMessage = { type: "join:zone"; zoneId: string };
@@ -124,12 +125,6 @@ export interface RealtimeClientOptions {
    * them as the player moves.
    */
   rooms: readonly string[];
-  /**
-   * Optional factory for constructing WebSocket instances.
-   * This enables dependency injection during tests or on platforms
-   * that do not expose `WebSocket` as a global.
-   */
-  createSocket?: (url: string) => WebSocket;
   onOpen?(socket: WebSocket): void;
   onMessage?(message: RealtimeServerMessage, raw?: MessageEvent): void;
   onClose?(event: CloseEvent): void;
@@ -143,7 +138,6 @@ export interface RealtimeClientOptions {
  * repeats: the server allows thirty opens a minute for an account, and a refused room must not spend them.
  */
 const RECONNECT_DELAYS_MS = [1_000, 2_000, 5_000, 10_000, 30_000];
-const CONNECT_WITHIN_MS = 10_000;
 const INBOX = "inbox";
 
 /** A Blitz lobby's room (`slot:<shard>:<name>`): any signed-in player reads it; the room decides who writes. */
@@ -326,8 +320,7 @@ export class RealtimeClient {
     url.protocol = url.protocol === "http:" ? "ws:" : "wss:";
     url.pathname = path;
     url.search = "";
-    const socketFactory = this.#options.createSocket ?? ((target: string) => new WebSocket(target));
-    return givenUpUnlessOpenWithin(socketFactory(url.toString()), CONNECT_WITHIN_MS);
+    return openWebSocket(url.toString());
   }
 }
 
@@ -341,16 +334,6 @@ const closeQuietly = (socket: WebSocket) => {
     return;
   }
   socket.close();
-};
-
-const givenUpUnlessOpenWithin = (socket: WebSocket, ms: number): WebSocket => {
-  const deadline = setTimeout(() => {
-    if (socket.readyState === WebSocket.CONNECTING) socket.close();
-  }, ms);
-  const settle = () => clearTimeout(deadline);
-  socket.addEventListener("open", settle, { once: true });
-  socket.addEventListener("close", settle, { once: true });
-  return socket;
 };
 
 const sendWhenOpen = (socket: WebSocket, message: RealtimeClientMessage) => {
