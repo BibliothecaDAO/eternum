@@ -177,6 +177,10 @@ async function framesSince(device, from, errorsBefore) {
   const frameMs = distribution(intervals) ?? {};
   const longFrames = probe.loafs.filter((loaf) => loaf.start >= from);
   const gpuWork = (kind) => round(probe.gpu.reduce((total, frame) => total + (frame?.[kind] ?? 0), 0));
+  const perFrame = (values) => {
+    const { p50, p95 } = distribution(values) ?? {};
+    return { p50, p95 };
+  };
   return {
     visible: await device.evaluate("document.visibilityState"),
     shadersCompiled: gpuWork("shaders"),
@@ -186,6 +190,13 @@ async function framesSince(device, from, errorsBefore) {
     uploadedMb: round(gpuWork("uploadBytes") / MB),
     frameMs: { p50: round(frameMs.p50), p95: round(frameMs.p95), p99: round(frameMs.p99) },
     fps: round(intervals.length / ((to - from) / 1000)),
+    drawnFps: round(probe.draws.slice(1).filter((draws) => draws > 0).length / ((to - from) / 1000)),
+    drawCalls: perFrame(probe.draws),
+    triangles: perFrame(probe.vertices.map((vertices) => vertices / 3)),
+    frameScriptMs: perFrame(probe.callbackMs),
+    gpuFrameMs: perFrame(probe.gpuDoneMs),
+    webgpuMemoryMb:
+      probe.gpuMemory.textures === 0 ? null : round((probe.gpuMemory.textureBytes + probe.gpuMemory.bufferBytes) / MB),
     longFrames: longFrames.length,
     worstLongFrameMs: round(Math.max(0, ...longFrames.map((loaf) => loaf.durationMs))),
     longFrameMs: longFrameCost(longFrames),
