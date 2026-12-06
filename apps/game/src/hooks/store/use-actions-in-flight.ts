@@ -83,13 +83,6 @@ export const onOutcome = (subject: Subject, heard: (key: string, applied: boolea
         heard(id.slice(prefix.length), lastOutcome?.id === id ? lastOutcome.applied : false);
   });
 
-/**
- * Sends an action, the one way any surface does: one at a time for its subject, held in flight until the action's
- * own outcome. Resolves with the action's transaction once the game has applied it, and with null, sending nothing,
- * when the subject already has an action in flight: a second press on the same control, or another surface's action
- * for the same subject, never becomes a second transaction. Rejects with the reason when the action was refused,
- * could not be sent, or got no answer; either way the subject is free again.
- */
 export const sendOnce = <S extends Subject>(
   subject: S,
   key: Key,
