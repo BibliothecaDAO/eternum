@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { patchNotes } from "../generated/patch-notes";
+import { hasReadNewestNote } from "./newest-note";
 import { PATCH_KINDS } from "./patch-note";
 
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
@@ -135,6 +136,13 @@ describe.each([390, 1440])("What's new at %i px", (width) => {
     } finally {
       removeRules();
     }
+  });
+
+  it("counts the newest note read on this device once opened, so the game shows it no more", async () => {
+    localStorage.clear();
+    expect(hasReadNewestNote()).toBe(false);
+    await open(width);
+    expect(hasReadNewestNote()).toBe(true);
   });
 
   it("leads from the patch notes to the full rules on the docs site, in a new tab", async () => {

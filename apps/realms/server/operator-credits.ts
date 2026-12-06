@@ -40,24 +40,33 @@ const CREDIT_ID = /^[!-~]{1,200}$/;
 const LABEL = /^[^\u0000-\u001f]{1,80}$/;
 const BODY_BYTES = 1024;
 
-interface CreditBody {
+interface CreditTarget {
   chainId: string;
   gameId: number;
   realmsId: string;
+}
+
+interface CreditBody extends CreditTarget {
   id: string;
   label: string;
 }
 
-export const readCreditBody = (raw: unknown): CreditBody | null => {
+export const readCreditTarget = (raw: unknown): CreditTarget | null => {
   if (!raw || typeof raw !== "object") return null;
-  const body = raw as Record<string, unknown>;
-  const { chainId, gameId, realmsId, id, label } = body;
+  const { chainId, gameId, realmsId } = raw as Record<string, unknown>;
   if (typeof chainId !== "string" || !HEX_ID.test(chainId)) return null;
   if (typeof gameId !== "number" || !Number.isSafeInteger(gameId) || gameId < 1) return null;
   if (typeof realmsId !== "string" || !HEX_ID.test(realmsId)) return null;
+  return { chainId, gameId, realmsId };
+};
+
+export const readCreditBody = (raw: unknown): CreditBody | null => {
+  const target = readCreditTarget(raw);
+  if (!target) return null;
+  const { id, label } = raw as Record<string, unknown>;
   if (typeof id !== "string" || !CREDIT_ID.test(id)) return null;
   if (typeof label !== "string" || !LABEL.test(label)) return null;
-  return { chainId, gameId, realmsId, id, label };
+  return { ...target, id, label };
 };
 
 export const readJsonBody = (request: Request): Promise<unknown> =>
@@ -98,6 +107,18 @@ export const recordOperatorCredit = (
       now,
     )
     .run();
+
+export const isOperatorCreditDone = async (
+  db: D1Database,
+  credit: { id: string; kind: OperatorCreditKind; chainId: string; gameId: number },
+): Promise<boolean> =>
+  (await db
+    .prepare(
+      `SELECT 1 FROM "operator_credits"
+       WHERE "id" = ?1 AND "kind" = ?2 AND "chain_id" = ?3 AND "game_id" = ?4 AND "status" = 'done'`,
+    )
+    .bind(credit.id, credit.kind, credit.chainId.toLowerCase(), credit.gameId)
+    .first()) !== null;
 
 const markCreditDone = (db: D1Database, award: AwardCode, kind: OperatorCreditKind) =>
   db

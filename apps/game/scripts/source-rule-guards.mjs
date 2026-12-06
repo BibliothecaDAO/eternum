@@ -139,7 +139,12 @@ const plugins = { "source-rule": { rules: RULES } };
 export const sourceRuleGuardConfigs = [
   {
     files: ["apps/game/src/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}", "apps/game/src/shell/season.ts", "apps/game/src/shell/lab/app-lab-fixtures.ts"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "apps/game/src/shell/season.ts",
+      "apps/game/src/shell/lab/app-lab-fixtures.ts",
+      "apps/game/src/lab/game/lab-chain.ts",
+    ],
     plugins,
     rules: { "source-rule/one-season-reader": "error" },
   },

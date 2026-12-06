@@ -44,6 +44,8 @@ import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
 import { LAB_LINKED_WALLET, type LabScenario } from "@/testing/frontier/facts";
+import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
+import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { mergeScenario } from "./merge-scenario";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
 import { realmHeightScenario } from "./realm-height-scenario";
@@ -60,6 +62,13 @@ import { upkeepScenario } from "../../testing/frontier/upkeep-scenario";
 import { visitScenario } from "./visit-scenario";
 import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
+
+const SEASON_PLAYERS = 512;
+
+const thankedPlayer = (scenario: LabScenario): LabScenario => {
+  scenario.store.applyFacts(seasonThanksRows(scenario.player, LAB_SESSION.user.realmsId) as never);
+  return { ...scenario, noteUnread: true, players: SEASON_PLAYERS };
+};
 
 /** The games the lab plays, by name: each a fixture and the chain's answers to the commands it proves. */
 export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
@@ -90,6 +99,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "layer-sites-dusk": () => layerSitesScenario(0.98),
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
+  "whats-new": () => thankedPlayer(withBarracks(spireScenario())),
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,

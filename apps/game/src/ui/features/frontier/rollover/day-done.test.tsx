@@ -1,5 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,11 +8,28 @@ import { DAY_END_TIMING, RESTING, useDayEndStore } from "@/hooks/store/use-day-e
 import { accountAnswers, leaveThePage } from "@/shell/standing-prompts-fixture";
 import { readsSettled, stateSettles } from "@/testing/settles";
 import { dayOf, Position } from "@bibliothecadao/eternum";
+import { formatContentDay } from "@bibliothecadao/types";
 
 import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
-import { DAY_SHARE_WORDS, DAY_TOTALS_UNKNOWN, SITES_CLEARED } from "@/ui/design-system/kit/words";
+import { WHATS_NEW_PATH } from "@/shell/news/news-route";
+import { markNewestNoteRead } from "@/shell/news/newest-note";
+import { PATCH_KINDS } from "@/shell/news/patch-note";
+import { patchNotes } from "@/shell/generated/patch-notes";
+import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
+import { SEASON_THANKS } from "@realms-world/identity";
+import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { WhatsNewPopupCard } from "../whats-new-popup";
+import {
+  DAY_SHARE_WORDS,
+  DAY_TOTALS_UNKNOWN,
+  NEWS_WORDS,
+  NOT_NOW,
+  SHOP_WORDS,
+  SITES_CLEARED,
+  WORDS,
+} from "@/ui/design-system/kit/words";
 
 /** Herald's history, answered as prod's answers it: a player's read keeps the events naming them, newest first. */
 const herald = vi.hoisted(() => ({
@@ -32,8 +50,10 @@ const facts = vi.hoisted(() => ({
     if (model === "SliceRules") return { day_unit_seconds: 4 * 3_600 };
     if (model === "SettlementRules") return { spacing: 100 };
     if (model === "Structure" && key?.entity_id === 7n) return REALM_7;
+    if (model === "FragmentCredit" || model === "PackCredit") return facts.credits?.get(model as never, key as never);
     return undefined;
   },
+  credits: null as null | NativeFactStore,
   // A game whose complete snapshot holds no race rules ranks players by the sites they cleared.
   absenceKnown: () => ({ known: {} }),
   requireOrAbsent: (model: string) =>
@@ -187,6 +207,7 @@ beforeEach(() => {
   herald.now = BEFORE_PLAYING_ON.now;
   herald.game = { end_at: "1793439960" };
   alerts.owner = null;
+  facts.credits = null;
   for (const call of Object.values(shares)) call.mockClear();
   answers = accountAnswers();
   host = document.createElement("div");
@@ -208,10 +229,18 @@ const SUMMARY_SHOWN = "section[aria-label$=' complete']";
 
 let client: QueryClient;
 /** Draws the HUD's day end at the clock as it stands. */
-const draw = () =>
+let path = "";
+const Where = () => {
+  path = useLocation().pathname;
+  return null;
+};
+const draw = (visiting = false) =>
   root.render(
     <QueryClientProvider client={client}>
-      <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={REALM_7} visiting={false} />
+      <MemoryRouter initialEntries={["/play"]}>
+        <Where />
+        <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={REALM_7} visiting={visiting} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 const totalsShown = () =>
@@ -401,7 +430,10 @@ describe("the alerts popup, which waits for the day's end", () => {
     )!;
   const popup = () => document.body.querySelector("[role='dialog'][aria-label='Know when to come back']");
   /** Day 2's end already gone through on this device: the map opens clear. */
-  const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
+  const day2Seen = () => {
+    window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
+    markNewestNoteRead();
+  };
   const settle = async () => {
     await stateSettles(() =>
       expect(useOpeningStore.getState()).toMatchObject({ owner: alerts.owner, status: "ready" }),
@@ -447,13 +479,7 @@ describe("the alerts popup, which waits for the day's end", () => {
     alerts.owner = "0x7";
     day2Seen();
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    await act(async () =>
-      root.render(
-        <QueryClientProvider client={client}>
-          <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={REALM_7} visiting />
-        </QueryClientProvider>,
-      ),
-    );
+    await act(async () => draw(true));
     await settle();
     expect(popup()).toBeNull();
   });
@@ -466,6 +492,130 @@ describe("the alerts popup, which waits for the day's end", () => {
     await act(async () => draw());
     await settle();
     expect(popup()).toBeNull();
+  });
+});
+
+describe("the newest patch note, shown once on this device", () => {
+  const newest = patchNotes[0]!;
+  const card = () => document.body.querySelector(`[role='dialog'][aria-label="${WORDS.whatsNew}"]`);
+  const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
+  const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
+  const enter = async (visiting = false) => {
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => draw(visiting));
+    await readsSettled(client);
+  };
+  const reload = async () => {
+    act(() => root.unmount());
+    root = createRoot(host);
+    await enter();
+  };
+
+  it("opens over the player's own map with the note's day and its leading changes, highlights first", async () => {
+    day2Seen();
+    await enter();
+    const shown = card()!;
+    expect(shown.textContent).toContain(NEWS_WORDS.newest(newest.title, formatContentDay(newest.date)));
+    const changes = [...newest.modes.all, ...newest.modes.frontier];
+    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind)).slice(0, 3);
+    expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
+      byWeight.map((change) => change.title),
+    );
+  });
+
+  it("closes with Not now in one tap and stays closed when the game is entered again", async () => {
+    day2Seen();
+    await enter();
+    await act(async () => button(NOT_NOW).click());
+    expect(card()).toBeNull();
+    await reload();
+    expect(card()).toBeNull();
+  });
+
+  it("opens the full note from its button, and counts it read", async () => {
+    day2Seen();
+    await enter();
+    await act(async () => button(NEWS_WORDS.readAll).click());
+    expect(path).toBe(WHATS_NEW_PATH);
+    await reload();
+    expect(card()).toBeNull();
+  });
+
+  it("opens on the season's thanks for an account the thanks route credited, even once the note was read, and only once", async () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(seasonThanksRows(RECORDED_DAY.player, SIGNED_IN.session.user.realmsId) as never);
+    day2Seen();
+    markNewestNoteRead();
+    await enter();
+    const thanked = document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']");
+    expect([
+      thanked?.querySelector("[data-season-thanks] > b")?.textContent,
+      thanked?.querySelectorAll("li").length,
+    ]).toEqual([
+      NEWS_WORDS.thanks(SEASON_THANKS.fragments, SHOP_WORDS.packs[SEASON_THANKS.packId]),
+      Math.min(3, newest.modes.all.length + newest.modes.frontier.length),
+    ]);
+    await act(async () => [...thanked!.querySelectorAll("button")].find((b) => b.textContent === NOT_NOW)!.click());
+    await reload();
+    expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
+  });
+
+  it("still thanks a second player on this device after the first closed their thanks", async () => {
+    const first = SIGNED_IN.session.user.realmsId;
+    const second = "0xb0b";
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts([
+      ...seasonThanksRows(RECORDED_DAY.player, first),
+      ...seasonThanksRows(RECORDED_DAY.player, second),
+    ] as never);
+    day2Seen();
+    await enter();
+    await act(async () => button(NOT_NOW).click());
+    SIGNED_IN.session.user.realmsId = second;
+    try {
+      await reload();
+      expect(card()?.querySelector("[data-season-thanks]")).not.toBeNull();
+    } finally {
+      SIGNED_IN.session.user.realmsId = first;
+    }
+  });
+
+  it("heads the thanks with the season's players as Herald counts them", async () => {
+    const thanks = {
+      realmsId: "0xa11ce",
+      fragments: 100,
+      packId: "Expedition" as const,
+      season: { name: "Spring cup", players: 512 },
+    };
+    await act(async () =>
+      root.render(
+        <MemoryRouter>
+          <WhatsNewPopupCard ask={{ thanks, close: () => {} }} />
+        </MemoryRouter>,
+      ),
+    );
+    expect(document.body.querySelector("[data-standing-popup='whats-new']")?.getAttribute("aria-label")).toBe(
+      NEWS_WORDS.seasonPlayers(512, "Spring cup"),
+    );
+  });
+
+  it("shows no thanks to an account it did not credit, whoever else it credited", async () => {
+    facts.credits = new NativeFactStore();
+    facts.credits.applyFacts(seasonThanksRows("0x7b", SIGNED_IN.session.user.realmsId) as never);
+    day2Seen();
+    await enter();
+    expect([card() !== null, card()?.querySelector("[data-season-thanks]") ?? null]).toEqual([true, null]);
+  });
+
+  it("waits while the day's summary is up", async () => {
+    await openTheGame();
+    expect(card()).toBeNull();
+  });
+
+  it("opens nothing on another player's realm", async () => {
+    day2Seen();
+    await enter(true);
+    expect(card()).toBeNull();
   });
 });
 
@@ -532,7 +682,9 @@ describe("a device arriving in a new day", () => {
     await act(async () =>
       root.render(
         <QueryClientProvider client={client}>
-          <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={realm} visiting={visiting} />
+          <MemoryRouter>
+            <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={realm} visiting={visiting} />
+          </MemoryRouter>
         </QueryClientProvider>,
       ),
     );
