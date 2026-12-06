@@ -25,7 +25,7 @@ const toggleLayerMenu = (document, pressed) => {
   pill.insertAdjacentHTML("afterend", `<div data-surface-deep-switch>${rows.join("")}</div>`);
 };
 
-const signedInPage = () => {
+const signedInPage = (frameRecord = {}) => {
   const dom = new JSDOM(
     `<button data-press="create">${wordAt("COUNTDOWN_WORDS.create")}</button>
      <div class="aspect-picker__order" data-press="order"></div>
@@ -49,6 +49,11 @@ const signedInPage = () => {
     frames: [],
     loafs: [],
     gpu: [],
+    draws: [],
+    vertices: [],
+    callbackMs: [],
+    gpuDoneMs: [],
+    gpuMemory: { textures: 0, textureBytes: 0, buffers: 0, bufferBytes: 0 },
     pipelineLabels: [],
     programCodeShapes: [],
     programLinks: [],
@@ -57,7 +62,7 @@ const signedInPage = () => {
     messages: [],
   };
   window.__playtest = {
-    read: () => JSON.stringify(emptyProbe),
+    read: () => JSON.stringify({ ...emptyProbe, ...frameRecord }),
     forget: () => undefined,
     pan: (keys) => panned.push(...keys),
     slowLinks: () => "[]",
@@ -168,4 +173,46 @@ it("keeps in the run what each still and link record came to, each lab page's st
     warmEntryLinks: { links: 0 },
     labPages: [{ still: "lab-1" }],
   });
+});
+
+it("reports the draw calls, triangles and GPU time of each still frame, from the probe's own frame record", async () => {
+  const page = signedInPage({
+    frames: [0, 16, 33],
+    draws: [120, 120, 120],
+    vertices: [900, 900, 900],
+    gpuDoneMs: [9, 9, 9],
+  });
+  fakeDevice(page);
+
+  const [record] = await benchOnce(0);
+
+  expect(record.iterations[0].mapStill).toMatchObject({
+    drawCalls: { p50: 120, p95: 120 },
+    triangles: { p50: 300, p95: 300 },
+    gpuFrameMs: { p50: 9, p95: 9 },
+    gpuMemory: null,
+  });
+});
+
+it("counts the frames that drew apart from the frames the page was called for, so a frame cap shows as drawn frames", async () => {
+  const page = signedInPage({ frames: [0, 8, 16, 24, 32, 40, 48], draws: [0, 61, 0, 61, 0, 61, 0] });
+  fakeDevice(page);
+
+  const [record] = await benchOnce(0);
+
+  const { fps, drawnFps } = record.iterations[0].mapStill;
+  expect(drawnFps).toBeGreaterThan(0);
+  expect(drawnFps / fps).toBeCloseTo(1 / 2, 1);
+});
+
+it("reports the WebGPU memory a still holds as the playtest does, buffers kept once its textures are gone", async () => {
+  const page = signedInPage({
+    frames: [0, 16, 33],
+    gpuMemory: { textures: 0, textureBytes: 0, buffers: 3, bufferBytes: 2 * 1024 * 1024 },
+  });
+  fakeDevice(page);
+
+  const [record] = await benchOnce(0);
+
+  expect(record.iterations[0].mapStill.gpuMemory).toEqual({ textures: 0, textureMb: 0, buffers: 3, bufferMb: 2 });
 });

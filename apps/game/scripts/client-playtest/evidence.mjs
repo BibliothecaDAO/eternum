@@ -293,7 +293,7 @@ function framesOverlapping(frames, from, to) {
 }
 
 /** The WebGPU memory held when the step's probe was read, in MB; null on WebGL, whose memory is not kept. */
-function summarizeGpuMemory(memory) {
+export function summarizeGpuMemory(memory) {
   if (!memory || memory.textures + memory.buffers === 0) return null;
   return {
     textures: memory.textures,
