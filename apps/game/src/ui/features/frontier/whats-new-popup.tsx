@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 
 import { WHATS_NEW_PATH } from "@/shell/news/news-route";
 import { hasReadNewestNote, leadingFrontierChanges, markNewestNoteRead, newestNote } from "@/shell/news/newest-note";
-import { PatchMove } from "@/shell/news/patch-notes";
 import { shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton } from "@/ui/design-system/kit/hud-elements";
@@ -97,9 +96,17 @@ const NoteChanges = () => (
         <Icon name={change.icon} size={36} />
         <span>
           <b className="standing-popup__note">{change.title}</b> {change.line}
-          {change.from !== undefined && change.to !== undefined && <PatchMove from={change.from} to={change.to} />}
+          {change.from !== undefined && change.to !== undefined && <ChangeMove from={change.from} to={change.to} />}
         </span>
       </li>
     ))}
   </ul>
+);
+
+const ChangeMove = ({ from, to }: { from: string; to: string }) => (
+  <span className="standing-popup__move">
+    <s className="text-hud-muted">{from}</s>
+    <Icon name="arrow-right" size={16} />
+    <b className="standing-popup__note">{to}</b>
+  </span>
 );

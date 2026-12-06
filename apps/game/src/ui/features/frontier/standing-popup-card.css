@@ -63,6 +63,12 @@
 .standing-popup__changes > li > :first-child {
   flex: none;
 }
+.standing-popup__move {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
 .standing-popup__gift {
   display: flex;
   flex-direction: column;

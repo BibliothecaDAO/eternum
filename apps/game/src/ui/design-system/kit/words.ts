@@ -2430,7 +2430,7 @@ export const NEWS_WORDS = {
   readAll: "Read the full note",
   seasonPlayers: (players: number, season: string) => `${formatCount(players, "player")} in ${season}`,
   thanks: (fragments: number, pack: string) =>
-    `Thank you: ${formatCount(fragments, FRAGMENT, FRAGMENTS)} + ${formatCount(1, pack)} are yours`,
+    `Thank you: ${formatCount(fragments, FRAGMENT, FRAGMENTS)} and ${formatCount(1, pack)} are yours`,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 

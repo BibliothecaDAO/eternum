@@ -42,7 +42,7 @@ export const PatchChanges = ({ changes }: { changes: readonly PatchChange[] }) =
                 detail={change.line}
                 trail={
                   change.from !== undefined && change.to !== undefined ? (
-                    <PatchMove from={change.from} to={change.to} />
+                    <Move from={change.from} to={change.to} />
                   ) : undefined
                 }
               />
@@ -58,7 +58,7 @@ const startsGroup = (changes: readonly PatchChange[], index: number): boolean =>
   changes[index]!.group !== undefined && changes[index]!.group !== changes[index - 1]?.group;
 
 /** A number that moved: the old one struck, then the new. */
-export const PatchMove = ({ from, to }: { from: string; to: string }) => (
+const Move = ({ from, to }: { from: string; to: string }) => (
   <span className="flex items-center gap-1 whitespace-nowrap">
     <s className="text-app-muted">{from}</s>
     <Icon name="arrow-right" size={16} />
