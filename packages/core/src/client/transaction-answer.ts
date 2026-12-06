@@ -2,6 +2,7 @@
 const HERALD_WAIT_MS = 12_000;
 /** A failed connection must not hold a player's queue; this is a response budget, never proof of non-inclusion. */
 const NODE_ANSWER_MS = 2_000;
+export const ACTION_ANSWER_WINDOW_MS = HERALD_WAIT_MS + NODE_ANSWER_MS;
 
 export class TransactionNoAnswerError extends Error {
   constructor(readonly transactionHash: string) {
@@ -22,7 +23,7 @@ export async function transactionAnswer<T>(
   const until = stopped ? AbortSignal.any([stopped, finished.signal]) : finished.signal;
   const expired = setTimeout(
     () => finished.abort(new TransactionNoAnswerError(hash)),
-    Math.max(0, startedAt + HERALD_WAIT_MS + NODE_ANSWER_MS - Date.now()),
+    Math.max(0, startedAt + ACTION_ANSWER_WINDOW_MS - Date.now()),
   );
   const aborted = new Promise<never>((_, reject) => {
     if (until.aborted) reject(until.reason);

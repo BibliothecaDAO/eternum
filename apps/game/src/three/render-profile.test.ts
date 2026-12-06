@@ -46,7 +46,7 @@ it("asks no more of the device at a lower level", () => {
   expect(low.shadowMapSize).toBeLessThanOrEqual(balanced.shadowMapSize);
 });
 
-const framesDrawnInOneSecond = (displayHz: number, targetFPS: number | null): number => {
+const framesDrawnInOneSecond = (displayHz: number, targetFPS: number): number => {
   let drawn = 0;
   let timing = { lastTime: 0, lastFrameTime: 0 };
   for (let refresh = 0; refresh <= displayHz; refresh += 1) {

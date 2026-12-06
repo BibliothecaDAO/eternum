@@ -38,7 +38,10 @@ export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> 
 const RECEIPT_RETRY_MS = 3_000;
 
 export const settledOutcome = async (client: GameClient, transactionHash: string): Promise<ActionOutcome> => {
-  const answered = await client.waitForAction(transactionHash).catch(() => null);
+  const answered = await client.waitForAction(transactionHash).catch((error: unknown) => {
+    if (isDefinitelyNotApplied(error)) throw error;
+    return null;
+  });
   if (answered) return answered;
   for (;;) {
     const receipt = await waitForConfirmedActionReceipt(
