@@ -64,6 +64,13 @@ const LAUNCH_OPTIONS = new Set([
  * page, its viewport or the flags the browser started with, so a command that names one of its own is refused.
  * `chromeArgs` adds flags to the GPU ones; `initScript` runs before each page's own scripts.
  */
+const evaluatedOf = (printed) => {
+  const parsed = JSON.parse(printed || "null");
+  return typeof parsed === "string" ? parsed : JSON.stringify(parsed);
+};
+
+export const readOf = (printed) => JSON.parse(evaluatedOf(printed) || "null");
+
 export function createBrowserSession(session, { chromeArgs = [], executablePath, headed, initScript, profile }) {
   const sessionArgs = [
     "--session",
@@ -109,11 +116,8 @@ export function createBrowserSession(session, { chromeArgs = [], executablePath,
   };
 
   // agent-browser prints an evaluated string as JSON; this returns the page's value as the string it was.
-  const evaluate = (expression) => {
-    const parsed = JSON.parse(run(["eval", expression]) || "null");
-    return typeof parsed === "string" ? parsed : JSON.stringify(parsed);
-  };
-  const read = (expression) => JSON.parse(evaluate(expression) || "null");
+  const evaluate = (expression) => evaluatedOf(run(["eval", expression]));
+  const read = (expression) => readOf(run(["eval", expression]));
 
   return {
     run,
