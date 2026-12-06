@@ -79,6 +79,7 @@ import {
   TRY_AGAIN,
 } from "@/ui/design-system/kit/words";
 import { NATIVE_RELEASES } from "../../../../../../../deploy/release/native-release";
+import { nativeReleaseConstants } from "../../../../../../../contracts/l3/world-native/schema/client.gen";
 
 const WELCOME_DAYS = SHOP_PACK_CONTENTS.Welcome.boostDays;
 
@@ -1130,7 +1131,8 @@ describe("the shop", () => {
   });
 
   it("is never opened on a game pinned below the release that brought one refill a day: this client refuses that game", () => {
-    const below = NATIVE_RELEASES.frontier.since - 1;
+    expect(NATIVE_RELEASES.frontier.since).toBeGreaterThanOrEqual(nativeReleaseConstants.DAILY_REFILL_RELEASE);
+    const below = nativeReleaseConstants.DAILY_REFILL_RELEASE - 1;
     const frontier = NATIVE_RELEASES.frontier.family;
     expect(() =>
       assertReleaseReadable(
