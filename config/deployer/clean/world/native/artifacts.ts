@@ -30,8 +30,7 @@ export function loadNativeWorld(input: {
   if (input.previous && input.previous.world.seed !== input.seed)
     throw new Error(`The shard's Games was deployed with seed ${input.previous.world.seed}; ${input.seed} is refused`);
   const previous = input.previous;
-  assertHotfixSchema(input.release, previous);
-  assertBalanceSince(input.release, previous);
+  assertReleaseLine(input.release, previous);
   const schema = JSON.parse(readFileSync(input.schemaPath, "utf8")) as NativeSchema;
   if (schemaIdentity(schema) !== schema.identity) throw new Error("Native schema identity mismatch");
   const readClass = (name: string) =>
@@ -132,7 +131,12 @@ function validateReleaseArtifacts(
     throw new Error("Release facts do not match the compiled artifacts");
 }
 
-export function assertHotfixSchema(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
+export function assertReleaseLine(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
+  assertHotfixSchema(release, previous);
+  assertBalanceSince(release, previous);
+}
+
+function assertHotfixSchema(release: NativeReleaseFacts, previous?: NativeWorldManifest): void {
   if (previous && release.schema !== previous.native.activeSchema)
     throw new Error(
       "NATIVE_HOTFIX_SCHEMA_CHANGE: a hotfix must keep the shard fact schema; create a new shard or season",

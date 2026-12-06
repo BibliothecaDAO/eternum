@@ -135,12 +135,62 @@ class ActivationTest(unittest.TestCase):
                     patch.object(deploy, "restart_unfinished"),
                     patch.object(deploy, "render_environment", return_value=""),
                     patch.object(deploy, "check_operator_approval"),
+                    patch.object(deploy, "refuse_unregistrable_release"),
                     patch.object(deploy, "start"),
                     patch.object(deploy, "publish_releases"),
                 ):
                     self.assertEqual(deploy.main("test", root), int(mismatch))
                 self.assertEqual((data / "obsolete-result.json").read_text(), '{"passed":false}')
 
+
+
+class ReleasePreflightTest(unittest.TestCase):
+    def deploy_with_preflight(self, preflight_code):
+        commands = []
+
+        def compose(command, **_options):
+            commands.append(command)
+            if command[-1] == "preflight" and preflight_code:
+                raise subprocess.CalledProcessError(preflight_code, command)
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            data = root / "data"
+            data.mkdir()
+            (data / "native-world.json").write_text(json.dumps(deployed()))
+            (data / "initialized.json").write_text("{}")
+            with (
+                patch.object(deploy, "deployment_target", return_value={"environment": "dev"}),
+                patch.object(deploy, "load_inputs", return_value={}),
+                patch.object(deploy, "deployment_revision"),
+                patch.object(deploy.shard, "isolated_stack_lock", return_value=nullcontext()),
+                patch.object(deploy.shard, "build_images", return_value={**release(), "images": {"init": "sha256:1"}}),
+                patch.object(deploy, "restart_unfinished"),
+                patch.object(deploy, "render_environment", return_value=""),
+                patch.object(deploy, "check_operator_approval"),
+                patch.object(deploy.subprocess, "run", side_effect=compose),
+                patch.object(deploy.subprocess, "check_output", return_value="0"),
+                patch.object(deploy, "wait_for_identity"),
+                patch.object(deploy, "publish_releases"),
+            ):
+                try:
+                    return deploy.main("test", root), commands, None
+                except deploy.DeploymentRefused as refusal:
+                    return None, commands, refusal
+
+    def test_a_release_the_deployer_refuses_leaves_every_service_running(self):
+        code, commands, refusal = self.deploy_with_preflight(1)
+        self.assertIsNone(code)
+        self.assertIn("No service was stopped", str(refusal))
+        self.assertEqual([command[-5:] for command in commands], [["run", "--rm", "--no-deps", "init", "preflight"]])
+
+    def test_an_accepted_release_is_checked_before_the_services_start(self):
+        code, commands, refusal = self.deploy_with_preflight(0)
+        self.assertIsNone(refusal)
+        self.assertEqual(code, 0)
+        self.assertEqual(commands[0][-5:], ["run", "--rm", "--no-deps", "init", "preflight"])
+        self.assertEqual(commands[1][-4:], ["run", "--rm", "--no-deps", "prepare"])
+        self.assertIn(["up", "-d"], [command[-2:] for command in commands])
 
 
 class RestartUnfinishedTest(unittest.TestCase):

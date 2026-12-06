@@ -8,7 +8,7 @@ import { RpcProvider } from "starknet";
 import { readShardManifest } from "@realms-world/chain/shard-manifest";
 import { assertProviderChain } from "@realms-world/chain";
 import { parseArgs, type CliArgs } from "./args";
-import { runNativeDeployment } from "../world/native/cli";
+import { checkReleaseLine, runNativeDeployment } from "../world/native/cli";
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -19,6 +19,7 @@ async function main() {
     "world-address-file",
     "rpc-url",
     "inspect",
+    "preflight",
     "command",
     "game-id",
     "identity",
@@ -29,10 +30,12 @@ async function main() {
   ]);
   for (const flag of Object.keys(args))
     if (!supported.has(flag)) throw new Error(`Unknown deployment option: --${flag}`);
-  if (args.inspect !== undefined && args.inspect !== "true") throw new Error("--inspect does not take a value");
+  for (const flag of ["inspect", "preflight"] as const)
+    if (args[flag] !== undefined && args[flag] !== "true") throw new Error(`--${flag} does not take a value`);
   const root = resolve(import.meta.dir, "../../../..");
   if (!args.manifest && process.env.NATIVE_WORLD_MANIFEST) args.manifest = process.env.NATIVE_WORLD_MANIFEST;
   if (args.command) return runAdministrativeCommand(args);
+  if (args.preflight) return checkReleaseLine(args);
   await runNativeDeployment(args, root);
 }
 
