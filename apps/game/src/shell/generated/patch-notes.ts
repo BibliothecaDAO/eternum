@@ -4,6 +4,45 @@ import type { PatchNote } from "../news/patch-note";
 
 export const patchNotes = [
   {
+    "date": "2026-12-06",
+    "title": "Shared Deep sites",
+    "summary": "Allies guard every Deep site, Essence cores and Ethereal mines pay 3.2 times as much, and a Stamina Refill fills each army slot once a game day.",
+    "modes": {
+      "all": [
+        {
+          "kind": "fix",
+          "icon": "refresh",
+          "title": "Steadier on slow connections",
+          "line": "Game updates are about 7 times smaller to download, and an order nobody has answered yet stays pending instead of failing."
+        }
+      ],
+      "frontier": [
+        {
+          "kind": "highlight",
+          "icon": "people",
+          "title": "Allies guard every site",
+          "line": "Any player of a site's Aspect can garrison its Essence core or Ethereal mine, not only the holder: one slot each, 4 slots a site, and the site's pay is shared by the troops each guard holds."
+        },
+        {
+          "kind": "highlight",
+          "icon": "essence",
+          "title": "Cores and mines pay more",
+          "line": "An Essence core pays 960 Essence and an Ethereal mine 960 Labor every 2 minutes, shared by their guards.",
+          "from": "300",
+          "to": "960"
+        },
+        {
+          "kind": "highlight",
+          "icon": "item-stamina-refill",
+          "title": "One refill a day per army slot",
+          "line": "A Stamina Refill fills an army's whole bar once a game day for each army slot. A second one in the same slot that day is refused, and you keep the item."
+        }
+      ],
+      "blitz": [],
+      "eternum": []
+    }
+  },
+  {
     "date": "2026-12-02",
     "title": "Season 1",
     "summary": "Frontier's first season opens on release 38. The Deep grows with its players, rival armies fight anywhere in it, the shop opens, and the figures the playtest tested are tuned.",
