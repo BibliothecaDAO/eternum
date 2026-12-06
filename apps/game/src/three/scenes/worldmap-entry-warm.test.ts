@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import type { GraphicsDevice } from "@/three/graphics-preferences";
 
 const preparation = vi.hoisted(() => ({ settle: vi.fn() }));
 vi.mock("@/three/model-preparation", async (original) => ({
@@ -19,14 +20,11 @@ afterEach(() => {
 
 const NEVER_ENDS = () => new Promise<void>(() => {});
 
-const DESKTOP_ON_WEBGL = { compilesShadersSynchronously: true, isPhone: false };
-const PHONE_ON_WEBGL = { compilesShadersSynchronously: true, isPhone: true };
-const PHONE_ON_WEBGPU = { compilesShadersSynchronously: false, isPhone: true };
+const DESKTOP_ON_WEBGL = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: false };
+const PHONE_ON_WEBGL = { drawsWithWebGpu: false, compilesShadersSynchronously: true, isPhone: true };
+const PHONE_ON_WEBGPU = { drawsWithWebGpu: true, compilesShadersSynchronously: false, isPhone: true };
 
-const enteringTheMap = (
-  device: { compilesShadersSynchronously: boolean; isPhone: boolean },
-  exploreSites?: () => Promise<void>,
-) => {
+const enteringTheMap = (device: GraphicsDevice, exploreSites?: () => Promise<void>) => {
   const order: string[] = [];
   const compilesBlockFrames = device.compilesShadersSynchronously;
   settleGraphics(device);

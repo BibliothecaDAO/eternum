@@ -7,6 +7,7 @@ export interface GraphicsPreferences {
 }
 
 export interface GraphicsDevice {
+  drawsWithWebGpu: boolean;
   compilesShadersSynchronously: boolean;
   isPhone: boolean;
 }
@@ -16,8 +17,7 @@ const STORAGE_KEY = "eternum-graphics";
 export const compilesSlowlyOnAPhone = (device: GraphicsDevice): boolean =>
   device.compilesShadersSynchronously && device.isPhone;
 
-const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality =>
-  compilesSlowlyOnAPhone(device) ? "balanced" : "high";
+const defaultQualityOn = (device: GraphicsDevice): GraphicsQuality => (device.drawsWithWebGpu ? "high" : "balanced");
 
 const isGraphicsQuality = (value: unknown): value is GraphicsQuality =>
   GRAPHICS_QUALITIES.some((quality) => quality === value);

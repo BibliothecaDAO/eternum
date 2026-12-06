@@ -24,11 +24,11 @@ import {
   type Camera,
   type Object3D,
 } from "three";
-import type { WebGPURenderer } from "three/webgpu";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createWorldFxBackend } from "./fx/world-fx-backends";
 import { MapFinish } from "./map-finish";
 import { createPipelineCompiler } from "./pipeline-compiler";
+import type { RendererSurfaceLike } from "./renderer-backend";
 import { createWebGPURendererBackend } from "./webgpu-renderer-backend";
 
 describe("createPipelineCompiler", () => {
@@ -228,7 +228,7 @@ describe("createPipelineCompiler", () => {
     expect(populatedPoints.visible).toBe(false);
   });
 
-  it("compiles against MapFinish MRT renderTarget and shadow pass for shadow casters then restores state", async () => {
+  it("compiles against the screen the map draws to and the shadow pass for shadow casters, then restores state", async () => {
     vi.stubGlobal(
       "Image",
       class {
@@ -260,13 +260,9 @@ describe("createPipelineCompiler", () => {
       overrideShadow: boolean;
       targetSceneIsLive: boolean;
       nonCasterVisible: boolean;
-      targetTextureTypes: number[];
     }> = [];
     const renderer = {
-      samples: 4,
-      reversedDepthBuffer: false,
       shadowMap: { enabled: true },
-      getOutputBufferType: () => HalfFloatType,
       getRenderTarget: () => activeTarget,
       setRenderTarget: (target: RenderTarget | null) => {
         activeTarget = target;
@@ -288,12 +284,11 @@ describe("createPipelineCompiler", () => {
           overrideShadow,
           targetSceneIsLive: targetScene === scene,
           nonCasterVisible: nonCaster.visible,
-          targetTextureTypes: activeTarget ? activeTarget.textures.map((texture) => texture.type) : [],
         });
       }),
     };
 
-    const finish = new MapFinish(renderer as unknown as WebGPURenderer);
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
     const compile = createPipelineCompiler({
       getRenderer: () => renderer,
       getCamera: () => camera,
@@ -304,10 +299,8 @@ describe("createPipelineCompiler", () => {
 
     expect(calls).toHaveLength(2);
     expect(calls[0].camera).toBe(camera);
-    expect(calls[0].target).not.toBeNull();
-    expect(calls[0].target?.samples).toBe(4);
-    expect(calls[0].targetTextureTypes).toEqual([HalfFloatType, HalfFloatType]);
-    expect(calls[0].mrt).not.toBeNull();
+    expect(calls[0].target).toBeNull();
+    expect(calls[0].mrt).toBeNull();
     expect(calls[0].overrideShadow).toBe(false);
     expect(calls[0].targetSceneIsLive).toBe(true);
     expect(calls[0].nonCasterVisible).toBe(true);
@@ -467,7 +460,7 @@ describe("createPipelineCompiler", () => {
     };
 
     const observedFrames: Array<{ target: unknown; mrt: unknown; overrideMaterial: unknown }> = [];
-    const finish = new MapFinish(renderer as unknown as WebGPURenderer);
+    const finish = new MapFinish(renderer as unknown as RendererSurfaceLike);
     const wrappedFinish = {
       compileObjectAsync: (object: Object3D, viewer: Camera, targetScene: Scene) =>
         finish.compileObjectAsync(object, viewer, targetScene),
@@ -485,7 +478,7 @@ describe("createPipelineCompiler", () => {
       {
         isMobileDevice: false,
         pixelRatio: 1,
-        postProcessingOn: () => true,
+        settleGraphics: () => {},
         requestedMode: "webgpu-auto",
       },
       {
@@ -508,8 +501,8 @@ describe("createPipelineCompiler", () => {
     await vi.waitFor(() => expect(releaseCompile).toHaveLength(1));
     const mainCompileTarget = activeTarget;
     const mainCompileMRT = activeMRT;
-    expect(mainCompileTarget).not.toBeNull();
-    expect(mainCompileMRT).not.toBeNull();
+    expect(mainCompileTarget).toBeNull();
+    expect(mainCompileMRT).toBeNull();
     backend.renderFrame({ mainScene: scene, mainCamera: camera, overlayPasses });
     expect(observedFrames[0]).toEqual({ target: null, mrt: null, overrideMaterial: null });
     expect(observedOverlays[0]).toEqual({ target: null, mrt: null, overrideMaterial: null });

@@ -21,22 +21,9 @@ export interface RendererAdapterInfo {
 
 export interface RendererBackendCapabilities {
   supportsEnvironmentIbl: boolean;
-  supportsToneMappingControl: boolean;
-  supportsColorGrade: boolean;
-  supportsBloom: boolean;
-  supportsVignette: boolean;
-  supportsChromaticAberration: boolean;
-  supportsWideLines: boolean;
 }
 
-export type RendererCapabilityFeature =
-  | "environmentIbl"
-  | "toneMappingControl"
-  | "colorGrade"
-  | "bloom"
-  | "vignette"
-  | "chromaticAberration"
-  | "wideLines";
+export type RendererCapabilityFeature = "environmentIbl";
 
 export interface RendererFeatureDegradation {
   detail?: string;
@@ -82,20 +69,6 @@ export interface RendererFramePipeline {
   mainScene: Scene;
   overlayPasses?: RendererOverlayPass[];
   sceneName?: string;
-}
-
-export function createRendererBackendCapabilities(
-  input: Partial<RendererBackendCapabilities> = {},
-): RendererBackendCapabilities {
-  return {
-    supportsBloom: input.supportsBloom ?? false,
-    supportsChromaticAberration: input.supportsChromaticAberration ?? false,
-    supportsColorGrade: input.supportsColorGrade ?? false,
-    supportsEnvironmentIbl: input.supportsEnvironmentIbl ?? false,
-    supportsToneMappingControl: input.supportsToneMappingControl ?? false,
-    supportsVignette: input.supportsVignette ?? false,
-    supportsWideLines: input.supportsWideLines ?? false,
-  };
 }
 
 export class GraphicsBlockedError extends Error {

@@ -7,5 +7,5 @@ import type { RendererBackend } from "./renderer-backend";
 it("keeps three's WebGPU renderer and the backend's capabilities typed", () => {
   expectTypeOf<WebGPURenderer>().not.toBeAny();
   expectTypeOf<RendererBackend["capabilities"]>().not.toBeAny();
-  expectTypeOf<RendererBackend["capabilities"]["supportsToneMappingControl"]>().toEqualTypeOf<boolean>();
+  expectTypeOf<RendererBackend["capabilities"]["supportsEnvironmentIbl"]>().toEqualTypeOf<boolean>();
 });
