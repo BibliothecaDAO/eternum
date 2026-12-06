@@ -2043,8 +2043,8 @@ async function pressPlace(browser, place) {
 
 async function pressOnceDrawn(browser, role, name, waitMs = PLAYABLE_WAIT_MS) {
   const drawn = await readUntil(() => browser.read(controlDrawn(role, name)), Boolean, waitMs);
-  if (drawn) pressControl(browser, { role, name });
-  return drawn;
+  if (!drawn) throw new Error(`No ${name} drawn to press`);
+  pressControl(browser, { role, name });
 }
 
 const pressControl = (browser, { role, name }) => (role === "tab" ? browser.clickTab(name) : browser.click(name));

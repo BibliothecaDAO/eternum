@@ -1449,10 +1449,10 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
 
 describe("the realm world's deploy sheet (lab-realm-world)", () => {
   const step = STEP_SETS["lab-realm-world"].steps.find(({ name }) => name === "deploy-sheet");
-  const page = () => {
-    const { document } = new JSDOM(
-      `<nav aria-label="Armies"><button aria-label="Deploy" data-kind="primary">Deploy</button></nav>`,
-    ).window;
+  const page = (
+    dock = `<nav aria-label="Armies"><button aria-label="Deploy" data-kind="primary">Deploy</button></nav>`,
+  ) => {
+    const { document } = new JSDOM(dock).window;
     const clicked = [];
     const browser = {
       press: () => {},
@@ -1488,6 +1488,14 @@ describe("the realm world's deploy sheet (lab-realm-world)", () => {
       inRightRail: true,
     });
     expect(step.verify({ played }).status).toBe("completed");
+  });
+
+  it("names the Deploy it waited for when the dock never draws it", async () => {
+    const { browser, clicked } = page("<main></main>");
+    await expect(step.play({ browser, extraScreenshot: () => "deploy.png" })).rejects.toThrow(
+      `No ${wordAt("DEPLOY")} drawn to press`,
+    );
+    expect(clicked).toEqual([]);
   });
 });
 
