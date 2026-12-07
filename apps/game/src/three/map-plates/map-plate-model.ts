@@ -103,6 +103,7 @@ export interface StructurePlate {
   /** Its kind's painting, drawn only as the pin of a plate with no room. */
   icon: IconMeaning;
   crest?: AspectId;
+  distance?: number;
   /** Whose it is to a watching viewer; absent while the viewer plays. */
   watched?: PlateWatched;
 }

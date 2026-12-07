@@ -339,6 +339,76 @@ describe("the Deep's sites on the map", () => {
     manager.destroy();
   });
 
+  it("tells on each Deep site the hexes from the viewer's own Aspect gate, and none to a watcher or a viewer with no realm", () => {
+    mode.id = "frontier";
+    clock.tick = 0;
+    viewer.address = 0x111n;
+    const tiles = [
+      [526, 3575],
+      [527, 3575],
+      [526, 3578],
+      [530, 3575],
+    ].map(([col, row], index) => ({
+      hexCoords: { col: col!, row: row!, alt: false },
+      occupierType: TileOccupier.DeepSite,
+      occupierId: 10 + index,
+    }));
+    const projection = { getTiles: () => tiles, subscribeTiles: () => () => {} };
+    const plates = { setLabel: vi.fn(), retainOnly: vi.fn(), dispose: vi.fn(), setHover: vi.fn(), clearHover: vi.fn() };
+    const homes = new Map([
+      [0x111n, { realm: 9n, aspect: 2 }],
+      [0x333n, { realm: 29n, aspect: 3 }],
+    ]);
+    const store = {
+      testDeepSites: true,
+      absenceKnown: () => ({ known: true }),
+      get: (model: string, key: { home?: bigint }) =>
+        model === "DeepDay"
+          ? gateDay
+          : model === "SliceRules"
+            ? { day_unit_seconds: clock.day, tick_config: { armies_tick_in_seconds: 60n } }
+            : model === "HomeAspect"
+              ? [...homes.values()].find(({ realm }) => realm === key.home)
+              : undefined,
+      require: (model: string) =>
+        model === "SettlementRules" ? { spacing: 1024 } : model === "DeepRules" ? geometry : undefined,
+      inGame: () => [],
+      structuresOwnedBy: (_game: number, owner: bigint) => {
+        const home = homes.get(owner);
+        return home ? [{ entity_id: home.realm }] : [];
+      },
+      subscribe: () => () => {},
+    };
+    const manager = new MapSiteManager(
+      new Scene(),
+      projection as never,
+      store as never,
+      plates as never,
+      noGates() as never,
+    );
+    const distances = () =>
+      tiles.map(
+        ({ occupierId }) =>
+          plates.setLabel.mock.calls.findLast(([{ entityId }]) => entityId === occupierId)![0].plate.distance,
+      );
+    expect(distances()).toEqual([0, 1, 3, 4]);
+    viewer.address = 0x333n;
+    manager.resetLayer();
+    expect(distances()).toEqual([18, 18, 15, 18]);
+    viewer.address = 0x999n;
+    manager.resetLayer();
+    expect(distances()).toEqual([undefined, undefined, undefined, undefined]);
+    viewer.address = 0x111n;
+    overrideSpectateIntent(true);
+    try {
+      manager.resetLayer();
+      expect(distances()).toEqual([undefined, undefined, undefined, undefined]);
+    } finally {
+      overrideSpectateIntent(false);
+    }
+    manager.destroy();
+  });
+
   it("colours and labels each claimed Deep site by its owner's side, its garrison in slot order or undefended once drained, its beast while unclaimed, and re-places guard standards as garrisons drain", async () => {
     mode.id = "frontier";
     models.length = 0;

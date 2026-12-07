@@ -2,7 +2,7 @@ import { formatExact, formatPercent, type AspectId } from "@bibliothecadao/types
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import { HudStamina, HudTierChip, type StaminaBar } from "@/ui/design-system/kit/hud-elements";
-import { UNDEFENDED } from "@/ui/design-system/kit/words";
+import { DEEP_WORDS, UNDEFENDED } from "@/ui/design-system/kit/words";
 import { combatMarkOf, type CombatMarkLook } from "@/ui/features/frontier/sites/combat-mark";
 
 import { chipWidth, labelWidth } from "./map-plate-layout";
@@ -36,6 +36,7 @@ interface TokenReading {
   /** To a watching viewer, its player's initial on the disk, in their seat's colour. */
   mark: PlateWatched["mark"];
   crest: AspectId | null;
+  distance: number | null;
 }
 
 export const tokenReading = (plate: MapPlate): TokenReading => {
@@ -49,6 +50,7 @@ export const tokenReading = (plate: MapPlate): TokenReading => {
       stamina: plate.stamina ?? null,
       mark: plate.watched?.mark ?? null,
       crest: plate.crest ?? null,
+      distance: null,
     };
   const guards = plate.guards ?? [];
   const firstMet = attackOrder(guards)[0];
@@ -69,6 +71,7 @@ export const tokenReading = (plate: MapPlate): TokenReading => {
     stamina: null,
     mark: plate.watched?.mark ?? null,
     crest: plate.crest ?? null,
+    distance: plate.distance ?? null,
   };
 };
 
@@ -118,6 +121,11 @@ const TokenView = ({ reading }: { reading: TokenReading }) => (
         </span>
       )}
       {reading.combat && <MapCombatBadge mark={reading.combat} />}
+      {reading.distance !== null && (
+        <span className="mp-token__distance" aria-hidden>
+          {formatExact(reading.distance)}
+        </span>
+      )}
       {reading.crest !== null && (
         <span className="mp-token__crest" aria-hidden>
           <Icon name={aspectMeaning(reading.crest)} size={CREST_SIZE} />
@@ -152,6 +160,7 @@ const tokenWords = (reading: TokenReading): string =>
           .filter(Boolean)
           .join(" "),
     reading.stamina !== null && `Stamina ${formatPercent(reading.stamina.current / reading.stamina.max)}`,
+    reading.distance !== null && DEEP_WORDS.fromGate(reading.distance),
   ]
     .filter(Boolean)
     .join(", ");
