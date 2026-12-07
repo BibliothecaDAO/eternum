@@ -4,6 +4,7 @@ import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { LoadingManager, type Texture } from "three";
 import { beginModelPreparation } from "../model-preparation";
+import type { RendererSurfaceLike } from "../renderer-backend";
 import { currentModelUrls, modelUrl, readDeployedModelUrls } from "./model-url";
 
 async function loadProceduralGltf(path: string): Promise<GLTF | null> {
@@ -107,8 +108,8 @@ class DeployedGltfLoader extends GLTFLoader {
 
 export const gltfLoader = new DeployedGltfLoader();
 
-export function configureGltfTextureSupport(renderer: KtxRenderer): void {
-  ktx2Loader.detectSupport(renderer);
+export function configureGltfTextureSupport(renderer: RendererSurfaceLike): void {
+  ktx2Loader.detectSupport(renderer as unknown as KtxRenderer);
 }
 
 export function loadKtx2Texture(path: string): Promise<Texture> {
