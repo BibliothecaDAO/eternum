@@ -1,17 +1,22 @@
-import { matchesGlob } from "node:path";
+import { basename, matchesGlob } from "node:path";
 
 import tseslint from "typescript-eslint";
+
+import { isWeakOnlyTest, localCheckersOf } from "./test-checks.mjs";
 
 export const VACUOUS_CHECK_RULE = "vacuous/no-check-over-nothing";
 export const UNNAMED_THROW_RULE = "vacuous/no-unnamed-throw";
 export const TWIN_TEST_RULE = "vacuous/no-twin-tests";
 export const MARKUP_SNAPSHOT_RULE = "vacuous/no-markup-snapshot";
+export const WEAK_ONLY_RULE = "vacuous/no-weak-only-test";
 
 const TESTS = ["apps/game/src/**/*.test.{ts,tsx}", "apps/game/build/**/*.test.ts", "apps/game/scripts/**/*.test.mjs"];
 
-export const EVERY_TEST = "**/*.{test,spec}.{ts,tsx,mts,mjs,js}";
+const TEST_NAME = "*.{test,spec}.{ts,tsx,mts,mjs,js}";
 
-export const isTestFile = (file) => matchesGlob(file, EVERY_TEST);
+export const EVERY_TEST = `**/${TEST_NAME}`;
+
+export const isTestFile = (file) => matchesGlob(basename(file), TEST_NAME);
 
 const EVERY_PACKAGE_TESTS = [
   "apps/*/src/**/*.test.{ts,tsx,mjs,js}",
@@ -236,12 +241,31 @@ const noMarkupSnapshot = {
   }),
 };
 
+const WEAK_ONLY_MESSAGE =
+  "This test passes whatever the code returns, nothing included: each check is truthy, defined, falsy, undefined or a bare call. Check the exact value.";
+
+const noWeakOnlyTest = {
+  create: (context) => {
+    const keys = context.sourceCode.visitorKeys;
+    let checkers = new Set();
+    return {
+      Program(node) {
+        checkers = localCheckersOf(node, keys);
+      },
+      CallExpression(node) {
+        if (isWeakOnlyTest(node, checkers, keys)) context.report({ node, message: WEAK_ONLY_MESSAGE });
+      },
+    };
+  },
+};
+
 const vacuous = {
   rules: {
     "no-check-over-nothing": noCheckOverNothing,
     "no-unnamed-throw": noUnnamedThrow,
     "no-twin-tests": noTwinTests,
     "no-markup-snapshot": noMarkupSnapshot,
+    "no-weak-only-test": noWeakOnlyTest,
   },
 };
 
@@ -261,6 +285,6 @@ export const vacuousCheckGuardConfigs = [
     files: [EVERY_TEST],
     languageOptions: { parser: tseslint.parser },
     plugins: { vacuous },
-    rules: { [TWIN_TEST_RULE]: "error", [MARKUP_SNAPSHOT_RULE]: "error" },
+    rules: { [TWIN_TEST_RULE]: "error", [MARKUP_SNAPSHOT_RULE]: "error", [WEAK_ONLY_RULE]: "error" },
   },
 ];

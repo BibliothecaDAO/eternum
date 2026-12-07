@@ -30,6 +30,7 @@ import {
   UNNAMED_THROW_RULE,
   VACUOUS_CHECK_RULE,
   vacuousCheckGuardConfigs,
+  WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
 import { benchBoundaryGuardConfigs } from "./bench-boundary-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
@@ -409,6 +410,7 @@ const BASELINES = [
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
   { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
+  { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
 ];

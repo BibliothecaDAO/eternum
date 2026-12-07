@@ -10,6 +10,7 @@ import {
   UNNAMED_THROW_RULE,
   VACUOUS_CHECK_RULE,
   vacuousCheckGuardConfigs,
+  WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -142,6 +143,34 @@ describe("a test checks what the player meets, not a snapshot of markup", () => 
     ["nothing drawn", "expect(host.innerHTML).toBe('');"],
     ["a phrase left out", "expect(host.innerHTML).not.toContain('Receives from');"],
     ["the text read", "expect(host.textContent).toBe('Ready');"],
+  ])("lets %s through", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([]);
+  });
+});
+
+describe("a test fails when the code returns nothing", () => {
+  it.each([
+    ["a truthy check", `it("reads", () => { expect(read()).toBeTruthy(); });`],
+    ["a defined check", `it("reads", () => { expect(read()).toBeDefined(); });`],
+    ["a check that it is not null", `it("reads", () => { expect(read()).not.toBeNull(); });`],
+    ["an undefined check alone", `it("reads none", () => { expect(read()).toBeUndefined(); });`],
+    ["a bare call check", `it("sends", () => { send(); expect(post).toHaveBeenCalled(); });`],
+  ])("refuses a test whose only check is %s", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([WEAK_ONLY_RULE]);
+  });
+
+  it.each([
+    ["an exact value", `it("reads", () => { expect(read()).toBe(3); });`],
+    [
+      "an undefined check beside an exact one",
+      `it("reads", () => { expect(read(1)).toBe(3); expect(read(0)).toBeUndefined(); });`,
+    ],
+    ["a null check, which undefined fails", `it("reads none", () => { expect(read()).toBeNull(); });`],
+    [
+      "a check by a helper of the file",
+      `const sees = (x) => expect(read()).toBe(x);\nit("reads", () => { sees(3); });`,
+    ],
+    ["a skipped test", `it.skip("reads", () => { expect(read()).toBeTruthy(); });`],
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source)).toEqual([]);
   });

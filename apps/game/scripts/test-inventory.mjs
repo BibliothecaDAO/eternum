@@ -4,6 +4,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
+import {
+  CALL_MATCHERS,
+  checksOf,
+  insideSkippedDescribe,
+  isWeakOnlyTest,
+  localCheckersOf,
+  testCaseOf,
+} from "./test-checks.mjs";
 import { isMarkupSnapshot, isTestFile, isTwinTest } from "./vacuous-check-guards.mjs";
 
 const USAGE =
@@ -14,32 +22,6 @@ const USAGE =
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const SOURCE_FILE = /\.(ts|tsx|mts|mjs|js)$/;
 const SKIP_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
-const TEST_CALLEES = new Set(["it", "test"]);
-const SKIPPING = new Set(["skip", "todo", "skipIf", "runIf"]);
-const CALL_MATCHERS = new Set([
-  "toHaveBeenCalled",
-  "toHaveBeenCalledWith",
-  "toHaveBeenCalledTimes",
-  "toHaveBeenLastCalledWith",
-  "toHaveBeenNthCalledWith",
-  "toBeCalled",
-  "toBeCalledWith",
-]);
-const PASSES_ON_NOTHING = new Set(["toBeFalsy", "toBeUndefined"]);
-const BOOLEAN_METHODS = new Set([
-  "includes",
-  "has",
-  "some",
-  "every",
-  "test",
-  "startsWith",
-  "endsWith",
-  "contains",
-  "hasAttribute",
-  "matches",
-  "isArray",
-]);
-const PASSES_ON_ANYTHING = new Set(["toBeTruthy", "toBeDefined", "toBeInstanceOf", "toBeTypeOf"]);
 const SLEEP_CALLEES = /^(sleep|delay|wait|pause|waitMs|settle)$/;
 const PARKED = /blitz|eternum-mode|EternumMode|GameMode\.Blitz|isBlitz/;
 const CLASSES = [
@@ -117,110 +99,6 @@ const shapeOf = (node) => {
   return `(${parts.join(" ")})`;
 };
 
-const calleeName = (callee) => {
-  if (callee.type === "Identifier") return { base: callee.name, modifiers: [] };
-  if (callee.type === "MemberExpression" && callee.property.type === "Identifier") {
-    const inner = calleeName(callee.object);
-    return inner && { base: inner.base, modifiers: [...inner.modifiers, callee.property.name] };
-  }
-  if (callee.type === "CallExpression") {
-    const inner = calleeName(callee.callee);
-    return inner && { base: inner.base, modifiers: inner.modifiers, table: callee.arguments[0] };
-  }
-  return undefined;
-};
-
-const testCaseOf = (node) => {
-  if (node.type !== "CallExpression") return undefined;
-  const name = calleeName(node.callee);
-  if (!name || !TEST_CALLEES.has(name.base)) return undefined;
-  if (
-    name.modifiers.some(
-      (modifier) =>
-        !["only", "skip", "todo", "concurrent", "fails", "each", "skipIf", "runIf", "sequential"].includes(modifier),
-    )
-  )
-    return undefined;
-  const body = [...node.arguments].reverse().find((arg) => arg.type.endsWith("FunctionExpression"));
-  if (!body && !name.modifiers.includes("todo")) return undefined;
-  const title = node.arguments[0];
-  const rows =
-    name.modifiers.includes("each") && name.table?.type === "ArrayExpression"
-      ? Math.max(1, name.table.elements.length)
-      : 1;
-  const timeout = node.arguments.find((arg, at) => at > 0 && arg.type === "Literal" && typeof arg.value === "number");
-  return {
-    node,
-    body,
-    rows,
-    each: name.modifiers.includes("each"),
-    skipped: name.modifiers.some((modifier) => SKIPPING.has(modifier)),
-    title:
-      title?.type === "Literal"
-        ? String(title.value)
-        : title?.type === "TemplateLiteral"
-          ? title.quasis.map((q) => q.value.raw).join("…")
-          : "(computed title)",
-    timeout: timeout?.value,
-  };
-};
-
-const insideSkippedDescribe = (node) => {
-  for (let at = node.parent; at; at = at.parent) {
-    if (at.type !== "CallExpression") continue;
-    const name = calleeName(at.callee);
-    if (name?.base === "describe" && name.modifiers.some((modifier) => SKIPPING.has(modifier))) return true;
-  }
-  return false;
-};
-
-const expectationOf = (call) => {
-  if (call.callee.type !== "MemberExpression" || call.callee.property.type !== "Identifier") return undefined;
-  let object = call.callee.object;
-  let negated = false;
-  while (object.type === "MemberExpression") {
-    if (object.property.name === "not") negated = true;
-    object = object.object;
-  }
-  if (object.type !== "CallExpression" || object.callee.type !== "Identifier" || object.callee.name !== "expect")
-    return undefined;
-  return { matcher: call.callee.property.name, negated, args: call.arguments, subject: object.arguments[0] };
-};
-
-const isBooleanExpression = (node) =>
-  node?.type === "BinaryExpression" ||
-  node?.type === "LogicalExpression" ||
-  (node?.type === "UnaryExpression" && node.operator === "!") ||
-  (node?.type === "CallExpression" &&
-    node.callee.type === "MemberExpression" &&
-    BOOLEAN_METHODS.has(node.callee.property.name));
-
-const isWeak = ({ matcher, negated, args, subject }) =>
-  (PASSES_ON_NOTHING.has(matcher) && !negated && !isBooleanExpression(subject)) ||
-  (PASSES_ON_ANYTHING.has(matcher) && !negated && !(matcher === "toBeTruthy" && isBooleanExpression(subject))) ||
-  (negated &&
-    (matcher === "toBeNull" || matcher === "toBeUndefined" || matcher === "toBeTruthy" || matcher === "toThrow")) ||
-  (CALL_MATCHERS.has(matcher) && args.length === 0) ||
-  ((matcher === "toBeGreaterThan" || matcher === "toBeGreaterThanOrEqual") &&
-    args[0]?.type === "Literal" &&
-    args[0].value === 0);
-
-const isAssertHelper = (call) => {
-  const callee = call.callee;
-  if (callee.type === "Identifier")
-    return /^(assert|expect|check|verify|must|should)([A-Z_]|$)/.test(callee.name) && callee.name !== "expect";
-  if (callee.type === "MemberExpression" && callee.object.type === "Identifier")
-    return ["assert", "t"].includes(callee.object.name) && callee.property.type === "Identifier";
-  return false;
-};
-
-const isWeakAssert = (call) =>
-  ((call.callee.type === "Identifier" && call.callee.name === "assert") ||
-    (call.callee.type === "MemberExpression" &&
-      call.callee.object.name === "assert" &&
-      call.callee.property.name === "ok")) &&
-  !isBooleanExpression(call.arguments[0]);
-
 const isSleep = (call) => {
   const callee = call.callee;
   if (callee.type === "Identifier" && SLEEP_CALLEES.test(callee.name))
@@ -243,10 +121,8 @@ const isPerfMeasure = (call) =>
   call.callee.object.name === "performance" &&
   call.callee.property.name === "now";
 
-const judgeTest = (testCase, checkers) => {
-  const checks = [];
-  let helpers = 0;
-  let weakAsserts = 0;
+const judgeTest = (testCase, checkers, keys) => {
+  const { checks, helpers, strongHelpers } = checksOf(testCase.body, checkers, keys);
   let snapshot = false;
   let sleeps = 0;
   let perf = false;
@@ -254,23 +130,15 @@ const judgeTest = (testCase, checkers) => {
     testCase.body,
     (node) => {
       if (node.type !== "CallExpression") return;
-      const expectation = expectationOf(node);
-      if (expectation) {
-        checks.push(expectation);
-      } else if (isAssertHelper(node) || (node.callee.type === "Identifier" && checkers.has(node.callee.name))) {
-        helpers += 1;
-        if (isWeakAssert(node)) weakAsserts += 1;
-      }
       if (isMarkupSnapshot(node)) snapshot = true;
       if (isSleep(node)) sleeps += 1;
       if (isPerfMeasure(node)) perf = true;
     },
     testCase.node,
   );
-  const strongHelpers = helpers - weakAsserts;
   return {
     noAssertion: checks.length === 0 && helpers === 0 && !testCase.skipped,
-    weakOnly: (checks.length > 0 || weakAsserts > 0) && strongHelpers === 0 && checks.every(isWeak),
+    weakOnly: isWeakOnlyTest(testCase.node, checkers, keys),
     fakesOnly:
       checks.length > 0 &&
       strongHelpers === 0 &&
@@ -396,33 +264,6 @@ const examplesOf = (members) =>
 
 const example = (file, line, text) => `${file}:${line}  ${text.slice(0, 110)}`;
 
-const holdsCheck = (node) => {
-  let found = false;
-  walk(
-    node,
-    (inner) => {
-      if (inner.type === "CallExpression" && (expectationOf(inner) || isAssertHelper(inner))) found = true;
-    },
-    node.parent,
-  );
-  return found;
-};
-
-const localCheckers = (ast) => {
-  const names = new Set();
-  walk(ast, (node) => {
-    if (node.type === "FunctionDeclaration" && node.id && holdsCheck(node.body)) names.add(node.id.name);
-    if (
-      node.type === "VariableDeclarator" &&
-      node.id.type === "Identifier" &&
-      node.init?.type?.endsWith("FunctionExpression") &&
-      holdsCheck(node.init.body)
-    )
-      names.add(node.id.name);
-  });
-  return names;
-};
-
 const usesAny = (body, names) => {
   if (names.size === 0) return false;
   let found = false;
@@ -451,7 +292,7 @@ const inventoryFile = (file, files, used, classes, copies) => {
     if (testCase) tests.push({ ...testCase, skipped: testCase.skipped || insideSkippedDescribe(node) });
   });
   const count = tests.reduce((sum, testCase) => sum + testCase.rows, 0);
-  const checkers = localCheckers(ast);
+  const checkers = localCheckersOf(ast, visitorKeys);
   const fakeClock = /useFakeTimers|onChainClock|advanceTimersBy|testClock|clock\.(advance|tick|waitFor)/.test(code);
   const add = (key, testCase, weight = testCase.rows) => {
     const entry = classes[key];
@@ -465,7 +306,7 @@ const inventoryFile = (file, files, used, classes, copies) => {
       add("skipped", testCase);
       continue;
     }
-    const verdict = judgeTest(testCase, checkers);
+    const verdict = judgeTest(testCase, checkers, visitorKeys);
     if (fakeClock) verdict.realTime = verdict.realTime && verdict.measures;
     if (testCase.skipped) add("skipped", testCase);
     for (const key of ["noAssertion", "weakOnly", "fakesOnly", "snapshot", "realTime", "raisedTimeout"])
