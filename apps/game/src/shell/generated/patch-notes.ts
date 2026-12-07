@@ -4,6 +4,34 @@ import type { PatchNote } from "../news/patch-note";
 
 export const patchNotes = [
   {
+    "date": "2026-12-08",
+    "title": "Catch-up",
+    "summary": "Every castle makes Labor at the Empire rate, and every daily quest pays an Empire's reward.",
+    "modes": {
+      "all": [],
+      "frontier": [
+        {
+          "kind": "highlight",
+          "icon": "labor",
+          "title": "Every castle at the Empire rate",
+          "line": "Your castle makes 960 Labor an hour at every level, marked Catch-up on your realm card.",
+          "from": "120",
+          "to": "960"
+        },
+        {
+          "kind": "highlight",
+          "icon": "reward",
+          "title": "Empire pay on every quest",
+          "line": "A daily quest pays 8,000 Labor and 8,000 Essence at every level, 10,000 with a Realm NFT and 12,000 with a Seal, Welcome Pack or Wonder. The target stays your own level's.",
+          "from": "1,000",
+          "to": "8,000"
+        }
+      ],
+      "blitz": [],
+      "eternum": []
+    }
+  },
+  {
     "date": "2026-12-06",
     "title": "Shared Deep sites",
     "summary": "Allies guard every Deep site, Essence cores and Ethereal mines pay 3.2 times as much, and a Stamina Refill fills each army slot once a game day.",
