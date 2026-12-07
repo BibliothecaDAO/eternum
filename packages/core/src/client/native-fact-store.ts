@@ -95,7 +95,6 @@ export class NativeFactStore implements GameSyncStore {
   private readonly ownerKeys = new Map<string, Set<string>>();
   private readonly armyHomeKeys = new Map<string, Set<string>>();
   private readonly spatialKeys = new Map<string, Set<string>>();
-  private readonly spireKeys = new Map<string, Set<string>>();
   private readonly eventListeners = new Set<(event: GameSyncEvent) => void>();
   private readonly listeners = new Set<(changes: readonly NativeFactChange[]) => void>();
 
@@ -265,22 +264,39 @@ export class NativeFactStore implements GameSyncStore {
       yield this.models.get("ExplorerTroops")!.get(key)!.row as NativeRows["ExplorerTroops"];
   }
 
-  *revealedInRegion(
+  revealedInRegion(
     gameId: number,
     spacing: number,
     region: { col: number; row: number },
   ): IterableIterator<NativeRows["TileOpt"]> {
-    const index = this.groupIndex(`region:${gameId}:${spacing}`, "TileOpt", gameId, (row) => {
-      const tile = row as NativeRows["TileOpt"];
-      return [`${Math.floor(tile.col / spacing)}:${Math.floor(tile.row / spacing)}`];
-    });
-    for (const key of index.get(`${region.col}:${region.row}`) ?? [])
-      yield this.models.get("TileOpt")!.get(key)!.row as NativeRows["TileOpt"];
+    return this.rowsInGroup("TileOpt", gameId, `region:${spacing}`, `${region.col}:${region.row}`, (tile) => [
+      `${Math.floor(tile.col / spacing)}:${Math.floor(tile.row / spacing)}`,
+    ]);
   }
 
-  *spiresAt(gameId: number, col: number, row: number): IterableIterator<NativeRows["ExpeditionSpire"]> {
-    for (const key of this.spireKeys.get(`${gameId}:${col}:${row}`) ?? [])
-      yield this.models.get("ExpeditionSpire")!.get(key)!.row as NativeRows["ExpeditionSpire"];
+  spiresAt(gameId: number, col: number, row: number): IterableIterator<NativeRows["ExpeditionSpire"]> {
+    return this.rowsInGroup("ExpeditionSpire", gameId, "tile", `${col}:${row}`, (spire) =>
+      spire.location ? [`${spire.location.x}:${spire.location.y}`] : [],
+    );
+  }
+
+  sitesAt(gameId: number, col: number, row: number, alt: boolean): IterableIterator<NativeRows["ExpeditionSite"]> {
+    return this.rowsInGroup("ExpeditionSite", gameId, "tile", `${col}:${row}:${alt}`, (site) => [
+      `${site.col}:${site.row}:${site.alt}`,
+    ]);
+  }
+
+  private *rowsInGroup<M extends NativeModelName>(
+    model: M,
+    gameId: number,
+    grouping: string,
+    group: string,
+    groupsOf: (row: NativeRows[M]) => readonly string[],
+  ): IterableIterator<NativeRows[M]> {
+    const index = this.groupIndex(`${grouping}:${model}:${gameId}`, model, gameId, (row) =>
+      groupsOf(row as NativeRows[M]),
+    );
+    for (const key of index.get(group) ?? []) yield this.models.get(model)!.get(key)!.row as NativeRows[M];
   }
 
   entityOccupancy(gameId: number, entityId: number | bigint): NativeRows["TileOccupancy"] | undefined {
@@ -431,16 +447,6 @@ export class NativeFactStore implements GameSyncStore {
         key,
         before && hasSingleTilePosition(before) ? `${before.game_id}:${before.entity_id}` : undefined,
         after && hasSingleTilePosition(after) ? `${after.game_id}:${after.entity_id}` : undefined,
-      );
-    }
-    if (model === "ExpeditionSpire") {
-      const before = (previous as NativeRows["ExpeditionSpire"] | undefined)?.location;
-      const after = (current as NativeRows["ExpeditionSpire"] | undefined)?.location;
-      updateMembership(
-        this.spireKeys,
-        key,
-        before ? `${gameIdOf(previous!)}:${before.x}:${before.y}` : undefined,
-        after ? `${gameIdOf(current!)}:${after.x}:${after.y}` : undefined,
       );
     }
   }

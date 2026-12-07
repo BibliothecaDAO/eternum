@@ -63,6 +63,7 @@ const facts = vi.hoisted(() => ({
         ? { known: { charge: 0 } }
         : { known: {} },
   inGame: () => [],
+  sitesAt: () => [],
   structuresOwnedBy: () => [{ entity_id: 7 }],
 }));
 

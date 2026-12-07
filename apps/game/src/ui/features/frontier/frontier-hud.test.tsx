@@ -11,6 +11,7 @@ import { loadOpening, skipTutorial, useOpeningStore } from "./opening/opening-st
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deepViewFor,
+  requireShard,
   type GameClientSetup,
   type NativeFactStore,
   type NativeRows,
@@ -102,7 +103,8 @@ const { ASPECT_PAGE_WORDS, EVENTS_WORDS, SEASON_BOARD_WORDS } = await import("@/
 const { setActiveGame } = await import("@/runtime/world");
 const SEASON_PAGE = `section[aria-label="${SEASON_BOARD_WORDS.title}"]`;
 const { FrontierHud } = await import("./frontier-hud");
-const { aspects, BuildingType, BUILDINGS_CENTER } = await import("@bibliothecadao/types");
+const { aspects, BuildingType, BUILDINGS_CENTER, StructureType } = await import("@bibliothecadao/types");
+const { acceptGameSyncStoryEvent, resetGameSyncStoryEvents } = await import("@/hooks/store/use-story-events-store");
 const { buildingName } = await import("./build/building-names");
 
 /** The frame's width, as the layout reads it: a desktop from 1024 px, told to the layout when it changes. */
@@ -1965,6 +1967,7 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
 
 describe("an explore on a crowded map", () => {
   const RIVALS = 120;
+  const HELD_STORIES = 40;
   const WALKERS = ["rows", "entries", "inGame", "structuresOwnedBy", "armiesAtHome"] as const;
   const MARKS_EVERY_REALM_AND_ARMY = "bottom-right-panel/minimap-markers.ts";
 
@@ -2023,6 +2026,19 @@ describe("an explore on a crowded map", () => {
           { model: "ExplorerTroops", row: { ...army, explorer_id: id * 10 + at, owner: id } },
           ...tileOf(army.explorer_id, id * 10 + at),
         ]),
+        ...revealed.map((tile, at) => ({
+          model: "ExpeditionSite",
+          row: {
+            game_id: 1,
+            entity_id: id * 100 + at,
+            category: StructureType.Camp,
+            initial_guard_count: 1n,
+            alt: false,
+            col: tile.col + shift,
+            row: tile.row,
+            clear: null,
+          },
+        })),
       ];
       return facts.map(({ model, row }, at) => ({
         model,
@@ -2032,9 +2048,47 @@ describe("an explore on a crowded map", () => {
     }).flat();
   };
 
-  const exploreOnce = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => {
+  const tellExploreStory = (owner: bigint, at: { col: number; row: number }, order: number) => {
+    const hex = (value: number | bigint) => `0x${value.toString(16)}`;
+    const shard = requireShard();
+    acceptGameSyncStoryEvent(
+      {
+        model: "StoryEvent",
+        key: hex(0xd00000 + order),
+        value: {
+          game_id: "0x1",
+          order: hex(order),
+          index: "0x0",
+          owner: hex(owner),
+          entity_id: "0x0",
+          tx_hash: hex(0x5000 + order),
+          story: {
+            ExplorationReward: {
+              coord: { x: hex(at.col), y: hex(at.row), alt: false },
+              amount: "0x1",
+              receiver: "0x7",
+              explorer_id: "0x1",
+              resource_type: "0x26",
+            },
+          },
+          timestamp: hex(100 + order),
+          event_position: {
+            block_number: 35 + order,
+            transaction_hash: hex(0x5000 + order),
+            transaction_index: 0,
+            event_index: 0,
+          },
+        },
+      } as never,
+      { chainId: shard.chainId, worldAddress: shard.worldAddress, gameId: 1 },
+      { block: 35 + order, preconfirmed: false },
+    );
+  };
+
+  const exploreOnce = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], player: bigint) => {
     const tile = store.entityOccupancy(1, army.explorer_id)!;
     const next = { ...tile, col: tile.col + 1 };
+    tellExploreStory(player, next, HELD_STORIES);
     store.applyFacts([
       { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", tile)!, value: null },
       { model: "TileOccupancy", key: "0xe0e1", value: wireFact(next) },
@@ -2078,6 +2132,12 @@ describe("an explore on a crowded map", () => {
     );
     const army = [...shown.armiesAtHome(1, 7)][0]!;
     const stands = shown.entityOccupancy(1, army.explorer_id)!;
+    const player = BigInt(shown.require("Structure", { game_id: 1, entity_id: 7 }).owner);
+    const revealed = [...shown.rows("TileOpt")];
+    await act(async () => {
+      for (let order = 0; order < HELD_STORIES; order += 1)
+        tellExploreStory(player, revealed[order % revealed.length]!, order);
+    });
     await act(async () =>
       useUIStore
         .getState()
@@ -2086,10 +2146,11 @@ describe("an explore on a crowded map", () => {
     const walked = countReads(shown);
     const depth = Error.stackTraceLimit;
     Error.stackTraceLimit = 60;
-    await act(async () => exploreOnce(shown, army));
+    await act(async () => exploreOnce(shown, army, player));
     Error.stackTraceLimit = depth;
     act(() => root.unmount());
     root = createRoot(host);
+    resetGameSyncStoryEvents();
     return walked;
   };
 

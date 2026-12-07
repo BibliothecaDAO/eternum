@@ -69,6 +69,36 @@ describe("native fact store", () => {
     expect(inRegion(5, 5)).toEqual([]);
   });
 
+  it("reads a tile's sites alone, on its layer, as sites are placed, moved and removed", () => {
+    const store = new NativeFactStore();
+    const site = (entity: number, col: number, row: number, alt = false, game = 1) => ({
+      game_id: game,
+      entity_id: entity,
+      category: 1,
+      initial_guard_count: "1",
+      alt,
+      col,
+      row,
+      clear: null,
+    });
+    const at = (col: number, row: number, alt = false) =>
+      [...store.sitesAt(1, col, row, alt)].map((found) => Number(found.entity_id));
+    store.applyFacts([
+      set("0xb1", "ExpeditionSite", site(41, 3, 4)),
+      set("0xb2", "ExpeditionSite", site(42, 3, 4, true)),
+    ]);
+    expect(at(3, 4)).toEqual([41]);
+    expect(at(3, 4, true)).toEqual([42]);
+    store.applyFacts([
+      set("0xb1", "ExpeditionSite", site(41, 5, 4)),
+      set("0xb3", "ExpeditionSite", site(43, 3, 4, false, 2)),
+      remove("0xb2", "ExpeditionSite"),
+    ]);
+    expect(at(3, 4)).toEqual([]);
+    expect(at(5, 4)).toEqual([41]);
+    expect(at(3, 4, true)).toEqual([]);
+  });
+
   it("normalizes tuple wire keys through writes, retention and deletion", () => {
     const store = new NativeFactStore();
     store.applyFacts([
