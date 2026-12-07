@@ -151,10 +151,7 @@ export const frontierPhrases = (
       ),
     );
   const catchUpLevel = `castle level ${nativeRules.CATCH_UP_LIMIT + 1} (${rankName(nativeRules.CATCH_UP_LIMIT)})`;
-  const questLevelScale = Array.from(
-    { length: config.realmMaxLevel },
-    (_, level) => `${n(contract.questLevelStep ** level)}x at castle level ${level + 1} (${rankName(level)})`,
-  ).join(", ");
+  const catchUpPay = `${n(preset.dailyQuest.labor * contract.questLevelStep ** nativeRules.CATCH_UP_LIMIT)} labor and ${n(preset.dailyQuest.essence * contract.questLevelStep ** nativeRules.CATCH_UP_LIMIT)} Essence`;
   const commandOn = (name) => (preset.commandMask & BigInt(commandBits[name])) !== 0n;
   const anySpendEnabled = FRAGMENT_SPEND_COMMANDS.some((name) => commandOn(name));
   const logisticsBonus = logisticsStamina(nativeRules.ATTRIBUTE_CAP);
@@ -309,8 +306,7 @@ export const frontierPhrases = (
       page: "frontier/realm",
       phrases: [
         `A new realm starts with ${start(26)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} waiting at home (no army is deployed yet), ${start(35)} wheat, and ${start(23)} labor.`,
-        `receive ${n(preset.dailyQuest.labor)} labor and ${n(preset.dailyQuest.essence)} Essence at castle level 1 (${rankName(0)}), multiplying by ${n(contract.questLevelStep)} at each higher castle level.`,
-        `Below ${catchUpLevel}, both get +${n(nativeQuest.CATCH_UP_PERCENT)}%, added to any boost.`,
+        `receive ${catchUpPay} at every castle level up to ${catchUpLevel}.`,
         `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the Ancient Seal, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...armies.map(
           (count, index) =>
@@ -323,7 +319,7 @@ export const frontierPhrases = (
       page: "frontier/buildings",
       phrases: [
         `Buildings are sorted by group: ${buildGroupsList}.`,
-        `Your castle makes ${castleLaborRate(0)} labor per hour up to ${catchUpLevel} and ${castleLaborRate(3)}/h at castle level 4 (${rankName(3)}).`,
+        `Your castle makes ${castleLaborRate(0)} labor per hour at every level up to ${catchUpLevel}.`,
         ...FRONTIER_BUILDING_TYPES.map((id) => buildingName(id, true)),
         [1, 2, 3, 4, 5, 6]
           .map(
@@ -459,9 +455,7 @@ export const frontierPhrases = (
         `Each of the ${dailyQuests.length} daily quests comes once every ${dailyQuests.length} days`,
         ...dailyQuests.map((quest) => `${quest.name} ${questObjective(quest)}`),
         `up to ${n(config.realmMaxLevel)}x at castle level ${n(config.realmMaxLevel)} (${rankName(config.realmMaxLevel - 1)})`,
-        `multiply by ${n(contract.questLevelStep)} at each castle level (${questLevelScale}).`,
-        `Below ${catchUpLevel}, quest labor and Essence get +${n(nativeQuest.CATCH_UP_PERCENT)}%, added to any boost below.`,
-        `${n(preset.dailyQuest.labor)} labor and ${n(preset.dailyQuest.essence)} Essence`,
+        `Every castle level up to ${catchUpLevel} collects ${catchUpPay}; the target stays your own level's.`,
         `boosts daily quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%. A home settled on a Wonder Realm NFT, an Ancient Seal, or an active Welcome Pack`,
         `boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}%. They do not stack: the highest applies.`,
         `+${n(nativeFragments.SEAL_DAILY_QUEST_FRAGMENTS)} Fragments`,

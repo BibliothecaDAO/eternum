@@ -838,21 +838,14 @@ export const FRONTIER = {
   },
   quest: {
     count: n(dailyQuests.length),
-    labor: n(questPreset.labor),
-    essence: n(questPreset.essence),
     bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
     realmBonusExtra: `+${n(questRules.REALM_BONUS_PERCENT - 100)}%`,
-    catchUpExtra: `+${n(questRules.CATCH_UP_PERCENT)}%`,
+    catchUpPay: `${n(Math.floor((questPreset.labor * questRewardPercent(0, 0)) / 100))} labor and ${n(Math.floor((questPreset.essence * questRewardPercent(0, 0)) / 100))} Essence`,
     sealDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS),
     welcomeDailyFragments: n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     combinedDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     welcomeTotalDrip: n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     sealSeasonDrip: n(racePreset.seasonDays * fragments.SEAL_DAILY_QUEST_FRAGMENTS),
-    levelStep: n(CONTRACT.questLevelStep),
-    levelScale: Array.from(
-      { length: config.realmMaxLevel },
-      (_, level) => `${n(CONTRACT.questLevelStep ** level)}x at ${castleLevelInline(level)}`,
-    ).join(", "),
     levels: Array.from({ length: config.realmMaxLevel }, (_, level) => {
       const paidAt = (bonusPercent: number) => {
         const percent = questRewardPercent(level, bonusPercent);
