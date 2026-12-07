@@ -475,9 +475,8 @@ describe.concurrent("shard notifications", () => {
         herald.state.site.lastTick = armiesTick(clock.now());
         herald.researchChanged();
         await clock.advance(earliest - 100 - clock.now());
-        expect(push.received).toEqual([]);
         await clock.waitFor(() => push.received.length === 1, ticks(2) + polls(3));
-        expect(clock.now()).toBeGreaterThanOrEqual(earliest);
+        expect(push.times[0]).toBeGreaterThanOrEqual(earliest);
         expect(await push.words()).toEqual(["Ethereal mine can be taken / Your army can take it today."]);
         await clock.advance(polls(3));
         expect(push.received).toEqual([201]);
@@ -655,8 +654,8 @@ describe.concurrent("shard notifications", () => {
     herald.story("ExplorationReward", {});
     // The first army is full while the second still recovers: nothing yet, the player's armies are not all rested.
     await clock.advance(firstWake + polls(2) + 1 - clock.now());
-    expect(push.received).toEqual([]);
     await clock.waitFor(() => push.received.length >= 1, 60_000);
+    expect(push.times[0]).toBeGreaterThan(firstWake + polls(2));
     expect(await push.words()).toEqual(["Your armies are rested / Frontier: their stamina is full."]);
     await clock.advance(polls(10));
     expect(push.received).toEqual([201]);
@@ -740,10 +739,9 @@ describe.concurrent("shard notifications", () => {
       const slowedSeconds = herald.state.mistEndedAt - spentAt;
       const fullAt = spentAt + Math.ceil(REST_TICKS * ARMIES_TICK_SECONDS + slowedSeconds / 2);
       await clock.advance((fullAt - 3) * 1000 - clock.now());
-      expect(push.received).toEqual([]);
       await clock.waitFor(() => push.received.length > 0, 15_000);
-      expect(clock.now() / 1000).toBeGreaterThanOrEqual(fullAt);
-      expect(clock.now() / 1000).toBeLessThan(spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS);
+      expect(push.times[0]).toBeGreaterThanOrEqual(fullAt * 1000);
+      expect(push.times[0]).toBeLessThan((spentAt + 2 * REST_TICKS * ARMIES_TICK_SECONDS) * 1000);
       expect(await push.words()).toEqual(["Your army is rested / Frontier: its stamina is full."]);
       expect(
         herald.state.requestedModels.some((models) => models.includes("BaneProgress") && models.includes("TriumphDay")),
