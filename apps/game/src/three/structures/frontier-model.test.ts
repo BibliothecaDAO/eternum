@@ -5,6 +5,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DEEP_BEASTS } from "@bibliothecadao/types";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
 import { FrontierModel, frontierModelKind } from "./frontier-model";
+import { trianglesOf } from "../test-utils/triangles";
 
 function source() {
   const geometry = new BoxGeometry(0.5, 0.5, 0.5);
@@ -27,7 +28,7 @@ describe("Frontier effects on real instance placements", () => {
     const actual = new Matrix4();
     mist.getMatrixAt(9, actual);
     expect(actual.elements).toEqual(placement.elements);
-    expect(mist.geometry.index!.count / 3).toBe(36);
+    expect(trianglesOf(mist.geometry)).toBe(36);
     model.setCount(0);
     expect(mist.count).toBe(0);
     const dispose = vi.fn();
@@ -66,7 +67,7 @@ describe("Frontier effects on real instance placements", () => {
       const embers = model.group.getObjectByName("Beast phoenix embers") as InstancedMesh;
       expect(embers).toBeInstanceOf(InstancedMesh);
       expect(embers.instanceMatrix).toBe(mesh.instanceMatrix);
-      expect(embers.geometry.index!.count / 3).toBe(20);
+      expect(trianglesOf(embers.geometry)).toBe(20);
       model.setLayerAt(3, 2);
       expect(mesh.geometry.getAttribute("beastLayer").getX(3)).toBe(2);
       expect(embers.geometry.getAttribute("beastLayer")).toBe(mesh.geometry.getAttribute("beastLayer"));

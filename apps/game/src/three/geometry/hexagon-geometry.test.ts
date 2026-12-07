@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createCasedHexagonBandGeometry, createFilledHexagonOverlayGeometry } from "./hexagon-geometry";
+import { trianglesOf } from "../test-utils/triangles";
 
 const CORE = [0.9, 0.9, 0.9] as const;
 const CASING = [0.1, 0.1, 0.1] as const;
@@ -55,7 +56,7 @@ describe("the filled hexagon plot overlay", () => {
         (vertex) => radiusOf(vertex) > 0.9 * Math.cos(Math.PI / 6) - 1e-6 && radiusOf(vertex) < 1 + 1e-6,
       ),
     ).toBe(true);
-    expect(index.count / 3).toBe(6 + 12);
+    expect(trianglesOf(geometry)).toBe(6 + 12);
     for (let triangle = 0; triangle < index.count; triangle += 3) {
       const [a, b, c] = [0, 1, 2].map(
         (corner) =>

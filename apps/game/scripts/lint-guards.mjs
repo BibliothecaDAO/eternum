@@ -25,7 +25,12 @@ import { findBannedInDocs, PLAIN_WORDS_RULE, plainWordsGuardConfigs } from "./pl
 import { threeDebugGuardConfigs } from "./three-debug-guards.mjs";
 import { webSocketGuardConfigs } from "./web-socket-guards.mjs";
 import { unknownStateGuardConfigs } from "./unknown-state-guards.mjs";
-import { UNNAMED_THROW_RULE, VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
+import {
+  EVERY_TEST,
+  UNNAMED_THROW_RULE,
+  VACUOUS_CHECK_RULE,
+  vacuousCheckGuardConfigs,
+} from "./vacuous-check-guards.mjs";
 import { benchBoundaryGuardConfigs } from "./bench-boundary-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
@@ -271,6 +276,14 @@ const THREE_AFTER_RESET = [
   },
 ];
 
+const TRIANGLES_THROUGH_ONE_HELPER = [
+  {
+    selector:
+      "BinaryExpression[operator='/'][right.value=3]:matches([left.property.name='count'], [left.name='count'])",
+    message: "A test counts triangles with trianglesOf (src/three/test-utils/triangles.ts), never by hand.",
+  },
+];
+
 const ONE_ACT_ENVIRONMENT = [
   {
     selector: ":matches(Identifier[name='IS_REACT_ACT_ENVIRONMENT'], Literal[value='IS_REACT_ACT_ENVIRONMENT'])",
@@ -342,6 +355,7 @@ const eslint = new ESLint({
           ...NO_RAW_NODE_BUILDER,
           ...ONE_ACT_ENVIRONMENT,
           ...THREE_AFTER_RESET,
+          ...TRIANGLES_THROUGH_ONE_HELPER,
         ],
       },
     },
@@ -379,7 +393,7 @@ const eslint = new ESLint({
   ],
 });
 
-const results = await eslint.lintFiles([...new Set([...SOURCES, ...SCRIPTS, ...TEST_DOUBLE_FILES])]);
+const results = await eslint.lintFiles([...new Set([...SOURCES, ...SCRIPTS, ...TEST_DOUBLE_FILES, EVERY_TEST])]);
 const errors = results.flatMap((result) =>
   result.messages
     .filter((message) => message.fatal || message.severity === 2)

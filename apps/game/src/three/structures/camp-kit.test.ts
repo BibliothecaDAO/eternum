@@ -28,7 +28,7 @@ const HEX_APOTHEM = Math.sqrt(3) / 2;
 function measureLowHorizontalArea(geometry: BufferGeometry, maxY: number): number {
   const pos = geometry.getAttribute("position");
   const index = geometry.index;
-  const triCount = index ? index.count / 3 : pos.count / 3;
+  const triCount = trianglesOf(geometry);
   const a = new Vector3();
   const b = new Vector3();
   const c = new Vector3();
