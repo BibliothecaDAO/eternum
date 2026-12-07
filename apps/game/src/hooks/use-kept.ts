@@ -36,3 +36,13 @@ export const useKept = <T>(value: T, same: (kept: T, next: T) => boolean): T => 
   if (!same(kept.current, value)) kept.current = value;
   return kept.current;
 };
+
+export const useKeptSelector = <S, T>(select: (state: S) => T, same: (kept: T, next: T) => boolean) => {
+  const kept = useRef<{ value: T } | null>(null);
+  return (state: S): T => {
+    const next = select(state);
+    if (kept.current && same(kept.current.value, next)) return kept.current.value;
+    kept.current = { value: next };
+    return next;
+  };
+};

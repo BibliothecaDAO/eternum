@@ -2110,6 +2110,7 @@ describe("an explore on a crowded map", () => {
 
   const hudPartsDrawn = (drawn: ReadonlyMap<string, number>) => ({
     root: drawn.has("FrontierHud"),
+    body: drawn.has("FrontierHudBodyView"),
   });
 
   const anExplore = async (count: number, explorer: "own" | "rival") => {
@@ -2177,11 +2178,11 @@ describe("an explore on a crowded map", () => {
     expect(grown).toEqual([]);
   });
 
-  it("draws the HUD's root again for the player's own explore, never for a rival's", async () => {
+  it("draws the HUD again for the player's own explore, never for a rival's", async () => {
     window.history.replaceState(null, "", "/g/0x1ab9/1/map");
     const own = (await anExplore(RIVALS, "own")).drawn;
     const rival = (await anExplore(RIVALS, "rival")).drawn;
-    expect(hudPartsDrawn(own)).toEqual({ root: true });
-    expect(hudPartsDrawn(rival)).toEqual({ root: false });
+    expect(hudPartsDrawn(own)).toEqual({ root: true, body: true });
+    expect(hudPartsDrawn(rival)).toEqual({ root: false, body: false });
   });
 });

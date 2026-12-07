@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useRef } from "react";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useSelectArmyOnMap } from "@/hooks/helpers/use-navigate";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { playerAspectOf, usePlayerAspects } from "@/hooks/use-player-aspect";
 
@@ -82,29 +82,50 @@ export const usePlaceReader = (): ((place: SharedPlace) => PlaceReading) => {
   const {
     setup: { store },
   } = useGame();
-  useNativeRevision(PLACE_MODELS);
   const viewer = useAccountAddress();
   const selectArmy = useSelectArmyOnMap();
-  const here = getActiveGame();
+  const asked = useRef<SharedPlace[]>([]);
+  const read = (place: SharedPlace) => readPlace(store, place, viewer, selectArmy);
+  useNativeSelection(PLACE_MODELS, () => asked.current.map((place) => senseOf(read(place))));
+  asked.current = [];
   return (place) => {
-    const asSent = { name: place.name, icon: place.icon };
-    if (!here || !sameGame(place.game, here)) return { ...asSent, open: null, gone: false, elsewhere: true };
-    const now = placeOnMap(store, place.game, place, place.at);
-    if (now) {
-      const liveTile = liveTileOf(store, place);
-      if (!liveTile) return { name: now.name, icon: now.icon, open: null, gone: true, elsewhere: false };
-      const owner = now.owner ?? place.owner;
-      const open =
-        owner !== undefined && needsRealmVisit(store, place.game.gameId, BigInt(owner.player), viewer)
-          ? visitOpener(place, owner, liveTile)
-          : openerOf(place, liveTile, selectArmy);
-      return { name: now.name, icon: now.icon, open, gone: open === null, elsewhere: false };
-    }
-    if (placeLoaded(store, place.game, place)) return { ...asSent, open: null, gone: true, elsewhere: false };
-    if (!place.tile || !place.owner) return { ...asSent, open: null, gone: false, elsewhere: false };
-    const open = visitOpener(place, place.owner, place.tile);
-    return { ...asSent, open, gone: open === null, elsewhere: false };
+    asked.current.push(place);
+    return read(place);
   };
+};
+
+const senseOf = ({ open, ...seen }: ReadPlace) => ({ ...seen, opens: open !== null });
+
+type OpensOn = { tile: NonNullable<SharedPlace["tile"]>; visiting: NonNullable<SharedPlace["owner"]> | null };
+
+type ReadPlace = PlaceReading & { opensOn: OpensOn | null };
+
+const readPlace = (
+  store: ReturnType<typeof useGame>["setup"]["store"],
+  place: SharedPlace,
+  viewer: ReturnType<typeof useAccountAddress>,
+  selectArmy: ReturnType<typeof useSelectArmyOnMap>,
+): ReadPlace => {
+  const here = getActiveGame();
+  const asSent = { name: place.name, icon: place.icon };
+  const shut = { open: null, opensOn: null };
+  if (!here || !sameGame(place.game, here)) return { ...asSent, ...shut, gone: false, elsewhere: true };
+  const now = placeOnMap(store, place.game, place, place.at);
+  if (now) {
+    const liveTile = liveTileOf(store, place);
+    if (!liveTile) return { name: now.name, icon: now.icon, ...shut, gone: true, elsewhere: false };
+    const owner = now.owner ?? place.owner;
+    const visiting =
+      owner !== undefined && needsRealmVisit(store, place.game.gameId, BigInt(owner.player), viewer) ? owner : null;
+    const open = visiting ? visitOpener(place, visiting, liveTile) : openerOf(place, liveTile, selectArmy);
+    const opensOn = { tile: liveTile, visiting };
+    return { name: now.name, icon: now.icon, open, opensOn, gone: open === null, elsewhere: false };
+  }
+  if (placeLoaded(store, place.game, place)) return { ...asSent, ...shut, gone: true, elsewhere: false };
+  if (!place.tile || !place.owner) return { ...asSent, ...shut, gone: false, elsewhere: false };
+  const open = visitOpener(place, place.owner, place.tile);
+  const opensOn = { tile: place.tile, visiting: place.owner };
+  return { ...asSent, open, opensOn, gone: open === null, elsewhere: false };
 };
 
 const liveTileOf = (

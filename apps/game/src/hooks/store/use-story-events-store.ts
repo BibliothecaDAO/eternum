@@ -15,7 +15,7 @@ import {
 import { useGame } from "@/hooks/context/game-context";
 import { type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
-import { sameEach, useKept } from "@/hooks/use-kept";
+import { sameEach, useKept, useKeptSelector } from "@/hooks/use-kept";
 import { useLatest } from "@/hooks/use-latest";
 import { create } from "zustand";
 import { useAccountAddress } from "./use-account-store";
@@ -427,7 +427,6 @@ export const useStoryReads = (reads: StoryRead[]) => {
   const {
     setup: { store },
   } = useGame();
-  const streamed = useStoryEventsStore((state) => state.streamed);
   // A story's words name its players by the one rule, so they are written again whenever a name may have changed.
   const names = usePlayerNames();
   const viewer = useAccountAddress();
@@ -501,16 +500,15 @@ export const useStoryReads = (reads: StoryRead[]) => {
 
   const membersKey = queries.map((query) => query.data?.members?.join() ?? "-").join("|");
   const readMembers = useMemo(() => membersKey.split("|").map(memberSet), [membersKey]);
-  const delivered = useKept(
-    useMemo(() => {
+  const delivered = useStoryEventsStore(
+    useKeptSelector((state: StoryEventsState) => {
       const playerAspects = stableReads.some((read) => read.aspect !== undefined)
         ? readPlayerAspects(store, scope.gameId)
         : NO_PLAYER_ASPECTS;
       return stableReads.map((read, index) =>
-        streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
+        state.streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
       );
-    }, [streamed, scopeKey, stableReads, readMembers, store, scope.gameId]),
-    sameDeliveries,
+    }, sameDeliveries),
   );
   // Each read's key follows the same filter, so a new delivery is the one thing that changes what it keeps.
   useEffect(() => {
