@@ -1542,3 +1542,39 @@ it("cuts an Equip into its phases from the page's marks, and times it from the p
     failed: true,
   });
 });
+
+describe("a place pressed under a standing popup", () => {
+  const openRealm = STEP_SETS["frame-census"].steps.find((step) => step.name === "open-realm");
+
+  it("declines the popup, then presses the place, as the popup hides the place from the page's buttons", async () => {
+    const dom = new JSDOM(
+      `<main><button>${wordAt("REALM")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
+      { runScripts: "outside-only" },
+    );
+    const popup = () => dom.window.document.querySelector("[data-standing-popup]");
+    let seen = { ...onTheMap, playable: true, timeOrigin: 1 };
+    const presses = [];
+    const browser = {
+      read: (expression) => JSON.parse(dom.window.eval(expression)),
+      observe: () => seen,
+      press: (key) => {
+        presses.push(key);
+        popup()?.remove();
+      },
+      click: (name) => {
+        if (popup()) throw new Error(`none match name "${name}"`);
+        presses.push(name);
+        seen = { ...seen, scene: "hex", rendered: "hex", place: wordAt("REALM") };
+      },
+    };
+    vi.useFakeTimers();
+    try {
+      const playing = openRealm.play({ browser });
+      await vi.runAllTimersAsync();
+      expect(await playing).toEqual({ presses: 1, reloaded: false });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(presses).toEqual(["Escape", wordAt("REALM")]);
+  });
+});

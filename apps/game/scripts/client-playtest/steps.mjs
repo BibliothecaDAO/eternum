@@ -55,7 +55,13 @@ import {
   nativeRuleConstants as rules,
 } from "../../../../contracts/l3/world-native/schema/balance.gen.ts";
 import { openOrderSendGate, touchAt, VIEWPORT } from "./browser-session.mjs";
-import { answerStandingPrompts, DAY_SUMMARY_GO_ON, ENTRY_BUTTON, findHomeCardEntry } from "./player-entry.mjs";
+import {
+  answerStandingPrompts,
+  DAY_SUMMARY_GO_ON,
+  declineStandingPopup,
+  ENTRY_BUTTON,
+  findHomeCardEntry,
+} from "./player-entry.mjs";
 import { allApplied, gameShardOf, receiptsOf, SENT_ACTIONS, sentSince } from "./chain-receipts.mjs";
 import { judgeClickToResult, measureClickToResult } from "./click-latency.mjs";
 import { proveResultOnScreen, startResultCapture } from "./result-capture.mjs";
@@ -2039,6 +2045,7 @@ async function pressPlace(browser, place) {
     PLAYABLE_WAIT_MS,
   );
   if (!drawn) throw new Error(`No ${PLACE_WORDS[place].join(" or ")} drawn to press`);
+  await declineStandingPopup(browser);
   pressControl(browser, drawn);
 }
 
