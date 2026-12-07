@@ -210,8 +210,9 @@ export const testClock = (objects: ClockedObject[]) => {
   const now = () => Date.now() + offset;
   const moveObjects = async (to: number, release = false) => {
     const asked = Date.now() + to;
-    const clocks = worker ? await worker.moveClock(offset, to, objects, release) : [];
+    const from = offset;
     offset = to;
+    const clocks = worker ? await worker.moveClock(from, to, objects, release) : [];
     if (clocks.some((clock) => clock.now < asked - CLOCK_SLACK_MS || clock.now > now() + CLOCK_SLACK_MS))
       throw new Error("a Durable Object reads another clock than the test");
     return clocks;
