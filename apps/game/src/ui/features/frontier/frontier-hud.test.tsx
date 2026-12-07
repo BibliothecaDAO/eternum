@@ -1,3 +1,4 @@
+import { drawsWhile } from "@/testing/draws";
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 // @vitest-environment jsdom
 import { SeasonOver } from "@/shell/season-tab/season-over";
@@ -41,7 +42,10 @@ vi.mock("@bibliothecadao/types", async (original) => ({
     setSeenRoom = vi.fn();
   },
 }));
-const identity = vi.hoisted(() => ({ status: "signed-in" as "signed-in" | "signed-out" }));
+const identity = vi.hoisted(() => ({
+  status: "signed-in" as "signed-in" | "signed-out",
+  session: { user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" } },
+}));
 const signIn = vi.hoisted(() => ({ request: (() => {}) as () => void }));
 vi.mock("@realms-world/identity", async (original) => ({
   ...(await original<typeof import("@realms-world/identity")>()),
@@ -52,10 +56,7 @@ vi.mock("@realms-world/identity", async (original) => ({
 }));
 vi.mock("@/hooks/context/identity-session", async (original) => ({
   ...(await original<typeof import("@/hooks/context/identity-session")>()),
-  useIdentitySession: () => ({
-    status: identity.status,
-    session: { user: { id: "u1", realmsId: "", name: "uxplay", email: "uxplay@example.com", address: "0x7" } },
-  }),
+  useIdentitySession: () => ({ status: identity.status, session: identity.session }),
 }));
 vi.mock("@/shell/sign-in/connect", () => ({ useRequestSignIn: () => () => signIn.request() }));
 // The realm the player visits, as the season board's Visit starts it; none until a test visits.
@@ -2085,10 +2086,12 @@ describe("an explore on a crowded map", () => {
     );
   };
 
-  const exploreOnce = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], player: bigint) => {
+  const exploreOnce = (store: NativeFactStore, army: NativeRows["ExplorerTroops"], teller: bigint) => {
     const tile = store.entityOccupancy(1, army.explorer_id)!;
-    const next = { ...tile, col: tile.col + 1 };
-    tellExploreStory(player, next, HELD_STORIES);
+    let col = tile.col + 1;
+    while (store.get("TileOpt", { game_id: 1, alt: false, col, row: tile.row })) col += 1;
+    const next = { ...tile, col };
+    tellExploreStory(teller, next, HELD_STORIES);
     store.applyFacts([
       { model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", tile)!, value: null },
       { model: "TileOccupancy", key: "0xe0e1", value: wireFact(next) },
@@ -2105,7 +2108,11 @@ describe("an explore on a crowded map", () => {
     ] as never);
   };
 
-  const rowsReadByAnExplore = async (count: number) => {
+  const hudPartsDrawn = (drawn: ReadonlyMap<string, number>) => ({
+    root: drawn.has("FrontierHud"),
+  });
+
+  const anExplore = async (count: number, explorer: "own" | "rival") => {
     let shown!: NativeFactStore;
     await act(async () =>
       root.render(
@@ -2133,6 +2140,8 @@ describe("an explore on a crowded map", () => {
     const army = [...shown.armiesAtHome(1, 7)][0]!;
     const stands = shown.entityOccupancy(1, army.explorer_id)!;
     const player = BigInt(shown.require("Structure", { game_id: 1, entity_id: 7 }).owner);
+    const rival = [...shown.armiesAtHome(1, 50_000)][0];
+    const explored = explorer === "rival" ? { army: rival!, teller: 0x9000n } : { army, teller: player };
     const revealed = [...shown.rows("TileOpt")];
     await act(async () => {
       for (let order = 0; order < HELD_STORIES; order += 1)
@@ -2146,18 +2155,18 @@ describe("an explore on a crowded map", () => {
     const walked = countReads(shown);
     const depth = Error.stackTraceLimit;
     Error.stackTraceLimit = 60;
-    await act(async () => exploreOnce(shown, army, player));
+    const drawn = await drawsWhile(() => act(async () => exploreOnce(shown, explored.army, explored.teller)));
     Error.stackTraceLimit = depth;
     act(() => root.unmount());
     root = createRoot(host);
     resetGameSyncStoryEvents();
-    return walked;
+    return { walked, drawn };
   };
 
   it("reads no more rows for one explore in a crowded game than in an empty one", async () => {
     window.history.replaceState(null, "", "/g/0x1ab9/1/map");
-    const alone = await rowsReadByAnExplore(0);
-    const crowded = await rowsReadByAnExplore(RIVALS);
+    const { walked: alone } = await anExplore(0, "own");
+    const { walked: crowded } = await anExplore(RIVALS, "own");
     const grown = [...crowded].filter(
       ([at, rows]) => rows > (alone.get(at) ?? 0) && !at.includes(MARKS_EVERY_REALM_AND_ARMY),
     );
@@ -2166,5 +2175,13 @@ describe("an explore on a crowded map", () => {
     );
     expect(minimapGrew).toBe(true);
     expect(grown).toEqual([]);
+  });
+
+  it("draws the HUD's root again for the player's own explore, never for a rival's", async () => {
+    window.history.replaceState(null, "", "/g/0x1ab9/1/map");
+    const own = (await anExplore(RIVALS, "own")).drawn;
+    const rival = (await anExplore(RIVALS, "rival")).drawn;
+    expect(hudPartsDrawn(own)).toEqual({ root: true });
+    expect(hudPartsDrawn(rival)).toEqual({ root: false });
   });
 });

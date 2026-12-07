@@ -21,7 +21,7 @@ import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/e
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { rankName } from "@bibliothecadao/types";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { type ComponentType, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
 import { FrontierSeason, useSeasonRank } from "./board/season-board";
@@ -112,14 +112,17 @@ export const FrontierHud = (props: FrontierHudProps) => {
   const [openedSurface, setOpenedSurface] = useState<HudSurface | null>(null);
   const { opened, line, dismiss, skipAll, offerDue } = useOpening(props.rules, visit ? null : realm, openedSurface);
   const offer = useSiteAlertOffer(offerDue);
+  const opening = useMemo(() => ({ line, offer, dismiss, skipAll }), [line, offer, dismiss, skipAll]);
   return (
     <OpeningProvider opened={opened}>
-      <FrontierHudBody {...props} opening={{ line, offer, dismiss, skipAll }} onSurfaceChange={setOpenedSurface} />
+      <FrontierHudBody {...props} opening={opening} onSurfaceChange={setOpenedSurface} />
     </OpeningProvider>
   );
 };
 
-const FrontierHudBody = ({
+const FrontierHudBody = memo(FrontierHudBodyView);
+
+function FrontierHudBodyView({
   rules,
   seasonOver: SeasonOver,
   opening,
@@ -129,7 +132,7 @@ const FrontierHudBody = ({
     offer: ReturnType<typeof useSiteAlertOffer>;
   };
   onSurfaceChange: (surface: HudSurface | null) => void;
-}) => {
+}) {
   // Parts shared with the Blitz and Eternum HUD read upright, untracked and in sentence case here (index.css).
   useDocumentClass("frontier-hud");
   useEffect(() => {
@@ -483,7 +486,7 @@ const FrontierHudBody = ({
       <ShopOpener.Provider value={own ? openShop : null}>{layout}</ShopOpener.Provider>
     </BaneDayProvider>
   );
-};
+}
 
 export type FrontierOverlaySheetKind = "deploy" | "oath-pick" | "season-over" | "day-done";
 
