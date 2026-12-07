@@ -10,6 +10,7 @@ pub struct StructureStateStorage<TStructureRecord, TExpeditionSite> {
 pub struct StructuresDomainStorage {
     pub entity_names: Map<(u32, u64), felt252>,
     pub realm_skins: Map<(u32, u64), u8>,
+    pub catch_up_castles: Map<(u32, u64), bool>,
 }
 
 #[starknet::storage_node]

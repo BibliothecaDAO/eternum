@@ -78,15 +78,15 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
             );
             assert_eq!(
                 crate::logic::resources::balance(home, crate::resources::LABOR),
-                labor_before + 1000 * crate::rules::RESOURCE_PRECISION,
+                labor_before + 2000 * crate::rules::RESOURCE_PRECISION,
             );
             assert_eq!(
                 crate::logic::resources::balance(home, crate::resources::ESSENCE),
-                essence_before + 1000 * crate::rules::RESOURCE_PRECISION,
+                essence_before + 2000 * crate::rules::RESOURCE_PRECISION,
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 1000 * crate::rules::RESOURCE_PRECISION, 1000 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 2000 * crate::rules::RESOURCE_PRECISION, 2000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -176,9 +176,9 @@ fn collect_at(d: Deployment, home: ResourceKey, castle: u8) -> (u128, u128) {
     (labor / crate::rules::RESOURCE_PRECISION, essence / crate::rules::RESOURCE_PRECISION)
 }
 
-const PLAIN: [u128; 4] = [1000, 2000, 4000, 8000];
-const REALM: [u128; 4] = [1250, 2500, 5000, 10000];
-const HIGHEST: [u128; 4] = [1500, 3000, 6000, 12000];
+const PLAIN: [u128; 4] = [2000, 4000, 4000, 8000];
+const REALM: [u128; 4] = [2250, 4500, 5000, 10000];
+const HIGHEST: [u128; 4] = [2500, 5000, 6000, 12000];
 
 #[derive(Copy, Drop, PartialEq)]
 enum Held {
@@ -495,7 +495,7 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 2000 * crate::rules::RESOURCE_PRECISION, 2000 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 4000 * crate::rules::RESOURCE_PRECISION, 4000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -515,7 +515,7 @@ fn a_full_labor_store_still_collects_essence_and_records_the_actual_grant_once()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 0, 1000 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 0, 2000 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -609,7 +609,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                Some((d.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
+                Some((d.actor, 2500 * crate::rules::RESOURCE_PRECISION, 2500 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -631,7 +631,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id2, home2.entity_id, 0)),
-                Some((d2.actor, 1500 * crate::rules::RESOURCE_PRECISION, 1500 * crate::rules::RESOURCE_PRECISION)),
+                Some((d2.actor, 2500 * crate::rules::RESOURCE_PRECISION, 2500 * crate::rules::RESOURCE_PRECISION)),
             );
         },
     );
@@ -653,8 +653,8 @@ fn held_quest_fragments(held: Held, reward: u128) -> u128 {
 
 #[test]
 fn a_held_wonder_pays_no_quest_fragments_and_seal_and_welcome_drip_stack_once_per_day() {
-    assert_eq!(held_quest_fragments(Held::Wonder, 1500), 0);
-    assert_eq!(held_quest_fragments(Held::Realm, 1250), 0);
+    assert_eq!(held_quest_fragments(Held::Wonder, 2500), 0);
+    assert_eq!(held_quest_fragments(Held::Realm, 2250), 0);
 
     let (d_seal, game_seal) = quest_game();
     let home_seal = found(d_seal, game_seal);

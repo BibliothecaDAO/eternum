@@ -114,11 +114,11 @@ fn exploration_settles_mist_tide_until_the_exact_lights_quorum_second() {
 }
 
 fn labor_reward() -> u128 {
-    crate::balance::quests::LABOR_AMOUNT * RESOURCE_PRECISION
+    2 * crate::balance::quests::LABOR_AMOUNT * RESOURCE_PRECISION
 }
 
 fn essence_reward() -> u128 {
-    crate::balance::quests::ESSENCE_AMOUNT * RESOURCE_PRECISION
+    2 * crate::balance::quests::ESSENCE_AMOUNT * RESOURCE_PRECISION
 }
 
 fn rename(home: ResourceKey) -> Command {

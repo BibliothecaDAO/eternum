@@ -852,6 +852,7 @@ pub mod StructuresLogic {
                     timestamp,
                     game_context,
                 );
+            crate::logic::resources::mark_catch_up(key);
         }
 
         fn grant_non_troop_resources(

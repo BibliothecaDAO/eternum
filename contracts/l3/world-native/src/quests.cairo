@@ -12,6 +12,7 @@ pub const STAND: u8 = 7;
 pub const LIGHTS: u8 = 8;
 pub const CULL: u8 = 9;
 pub const REALM_BONUS_PERCENT: u8 = 125;
+pub const CATCH_UP_PERCENT: u8 = 100;
 
 #[derive(Copy, Drop, Serde, Debug, PartialEq)]
 pub struct ClaimDailyQuest {
@@ -87,9 +88,17 @@ fn shuffled_bag(seed: felt252, week: u64) -> Array<u8> {
 
 pub fn reward(labor: u128, essence: u128, percent: u16, level: u8) -> (u128, u128) {
     assert!(level >= 1 && level <= 4, "invalid quest reward level");
-    let mut multiplier: u128 = percent.into();
+    let mut multiplier: u128 = paid_percent(percent, level).into();
     for _ in 1..level {
         multiplier *= 2;
     }
     (labor * multiplier / 100, essence * multiplier / 100)
+}
+
+pub fn paid_percent(percent: u16, level: u8) -> u16 {
+    if level - 1 < crate::rules::CATCH_UP_LIMIT {
+        percent + CATCH_UP_PERCENT.into()
+    } else {
+        percent
+    }
 }

@@ -11,6 +11,7 @@ export const nativeRuleConstants = {
   "FRONTIER_SCOUT_DAMAGE_PERCENT": 70,
   "FRONTIER_KNIGHT_GUARD_DAMAGE_PERCENT": 90,
   "LOGISTICS_STEP_STAMINA": 30,
+  "CATCH_UP_LIMIT": 2,
   "ENTRY_ENTITLEMENT": 0,
   "ENTRY_OPEN": 1,
   "ENTRY_ROSTER": 2,
@@ -46,7 +47,8 @@ export const nativeQuestConstants = {
   "STAND": 7,
   "LIGHTS": 8,
   "CULL": 9,
-  "REALM_BONUS_PERCENT": 125
+  "REALM_BONUS_PERCENT": 125,
+  "CATCH_UP_PERCENT": 100
 } as const;
 export const nativeBaneConstants = {
   "BLOOD_MOON": 1,
@@ -184,4 +186,4 @@ export const nativeRealmSkinConstants = {
   "DEVCON_REALM_SKIN": 4,
   "GOLDEN_DEVCON_REALM_SKIN": 5
 } as const;
-export const nativeBalanceIdentity = "6650c40f20ba113dbacd4097187190eb0f30663265cdedc924e33b43714c5de6";
+export const nativeBalanceIdentity = "7d2c20473398c4e1c601c600ce1b2ce5ea5e7e587ec81367e9d7569e1c2e86ab";

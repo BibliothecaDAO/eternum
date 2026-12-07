@@ -1,4 +1,4 @@
-use starknet::storage::StorageMapReadAccess;
+use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 #[cfg(not(feature: "blitz"))]
 use starknet::storage::{StoragePathEntry, StoragePointerReadAccess};
 #[cfg(not(feature: "blitz"))]
@@ -83,7 +83,33 @@ pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
     Some(castle_base * (10000 + stores * board.storage_step_bps.into()) / 10000)
 }
 
+#[cfg(feature: "blitz")]
 pub fn castle_labor_rate(level: u8) -> u64 {
+    level_labor_rate(level)
+}
+
+#[cfg(not(feature: "blitz"))]
+pub fn castle_labor_rate(level: u8) -> u64 {
+    level_labor_rate(core::cmp::max(level, crate::rules::CATCH_UP_LIMIT))
+}
+
+pub fn running_castle_labor_rate(key: ResourceKey, level: u8) -> u64 {
+    if catches_up(key) {
+        castle_labor_rate(level)
+    } else {
+        level_labor_rate(level)
+    }
+}
+
+pub fn catches_up(key: ResourceKey) -> bool {
+    crate::state::read().structure_rules.catch_up_castles.read((key.game_id, key.entity_id))
+}
+
+pub fn mark_catch_up(key: ResourceKey) {
+    crate::state::write().structure_rules.catch_up_castles.write((key.game_id, key.entity_id), true);
+}
+
+pub fn level_labor_rate(level: u8) -> u64 {
     let mut rate = rule(crate::resources::LABOR).realm_rate;
     for _ in 0..level {
         rate *= 2;
