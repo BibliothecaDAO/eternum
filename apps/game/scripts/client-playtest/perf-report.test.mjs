@@ -223,9 +223,9 @@ it("tabulates each step's frame budget over the runs: the frame, its script and 
   expect(pan).toMatchObject({ name: "pan", completed: 2, runs: 2 });
   expect(formatStepBudget([explore, pan])).toEqual([
     "  per step, ms and counts per frame, median [min-max] over runs:",
-    "  step     done  frame p50  frame p95     frame max  script p50  script p95  GPU p50  GPU p95  draws p50  draws max  ktris p50  ktris max  long n  long worst  programs  upload MB  GC falls",
-    "  explore  1/2   16.7       20 [20-30]    40         3           6           5        8        120        140        100        120        2       70          4         3          1",
-    "  pan      2/2   16.7       17            40         3           6           5        8        120        140        100        120        2       70          4         3          1",
+    "  step     done  frame p50  frame p95   frame max  script p50  script p95  GPU p50  GPU p95  draws p50  draws max  ktris p50  ktris max  long n  long worst  programs  upload MB  GC falls",
+    "  explore  1/2   16.7       20 [20-30]  40         3           6           5        8        120        140        100        120        2       70          4         3          1",
+    "  pan      2/2   16.7       17          40         3           6           5        8        120        140        100        120        2       70          4         3          1",
   ]);
 });
 

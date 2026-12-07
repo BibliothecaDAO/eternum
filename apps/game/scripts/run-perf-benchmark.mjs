@@ -195,6 +195,7 @@ async function runPass({ owner, pass, baseUrl, benchDir, options }) {
     "--out",
     out,
     ...(options.forwarded.includes("--viewport") ? [] : DESKTOP),
+    ...(options.cdpUrl ? ["--cdp", options.cdpUrl] : []),
   ]);
   const [runName] = existsSync(out) ? readdirSync(out) : [];
   const runDir = runName ? join(out, runName) : null;

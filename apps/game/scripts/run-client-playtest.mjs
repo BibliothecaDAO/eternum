@@ -154,6 +154,10 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
+  const cdpUrl = option("--cdp", null);
+  if (cdpUrl && (gpu !== "default" || argv.includes("--headed") || argv.includes("--uncapped-frames")))
+    throw new Error("--cdp drives a browser already running: its GPU, window and frame limit are set where it started");
+  if (cdpUrl && ally) throw new Error("--cdp drives one browser: run it without --ally");
   const network = option("--network", null);
   const link = network === null ? null : /^(\d+(?:\.\d+)?),(\d+)$/.exec(network);
   if (network !== null && !link) throw new Error(`--network takes <down Mbit/s>,<round trip ms>, not "${network}"`);
@@ -171,6 +175,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   return {
     baseUrl: option("--base-url", null),
+    cdpUrl,
     channel,
     clientAtOrigin,
     chainId: option("--chain-id", ""),
@@ -537,6 +542,7 @@ async function playRun(context) {
 
 function openBrowser(context, { label, profile }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
+    cdpUrl: context.cdpUrl,
     chromeArgs: context.uncappedFrames ? [...MEMORY_ARGS, ...UNCAPPED_FRAME_ARGS] : MEMORY_ARGS,
     executablePath: context.integratedGpu?.launcher,
     headed: context.headed,
@@ -561,7 +567,8 @@ const emulateDeviceScale = (devTools, deviceScaleFactor) =>
 async function preparePage(context, page, storageState) {
   const { browser, label, releases } = page;
   const { owner } = context;
-  browser.run(["open", "about:blank"]);
+  browser.openOwnTab();
+  browser.run(["open", `about:blank#${label}-${process.pid}`]);
   if (storageState) browser.run(["state", "load", storageState]);
   browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   page.devTools = await openPageDevTools(browser);
