@@ -5,20 +5,16 @@ import { refusalOf, resolveGameRouteView } from "./game-route.utils";
 import { GraphicsBlockedError } from "./three/renderer-backend";
 
 describe("resolveGameRouteView", () => {
-  it("returns ready when setup and account are available", () => {
-    expect(resolveGameRouteView({ phase: "ready", hasSetupResult: true, hasAccount: true })).toBe("ready");
-    expect(resolveGameRouteView({ phase: "handoff_scene", hasSetupResult: true, hasAccount: true })).toBe("ready");
-  });
-
-  it("returns redirect while the play route is still being normalized", () => {
-    expect(resolveGameRouteView({ phase: "normalize_route", hasSetupResult: false, hasAccount: false })).toBe(
-      "redirect",
-    );
-  });
-
-  it("keeps canonical play routes loading while reconnect is still converging", () => {
-    expect(resolveGameRouteView({ phase: "await_account", hasSetupResult: true, hasAccount: false })).toBe("loading");
-    expect(resolveGameRouteView({ phase: "select_world", hasSetupResult: false, hasAccount: true })).toBe("loading");
+  it("is ready once set up with an account, redirects while the route normalizes, and loads while reconnect converges", () => {
+    for (const [phase, hasSetupResult, hasAccount, view] of [
+      ["ready", true, true, "ready"],
+      ["handoff_scene", true, true, "ready"],
+      ["normalize_route", false, false, "redirect"],
+      ["await_account", true, false, "loading"],
+      ["select_world", false, true, "loading"],
+    ] as const) {
+      expect(resolveGameRouteView({ phase, hasSetupResult, hasAccount }), phase).toBe(view);
+    }
   });
 
   it("returns reconnect for canonical play routes that have exhausted reconnect grace", () => {

@@ -2,6 +2,8 @@ import tseslint from "typescript-eslint";
 
 export const VACUOUS_CHECK_RULE = "vacuous/no-check-over-nothing";
 export const UNNAMED_THROW_RULE = "vacuous/no-unnamed-throw";
+export const TWIN_TEST_RULE = "vacuous/no-twin-tests";
+export const MARKUP_SNAPSHOT_RULE = "vacuous/no-markup-snapshot";
 
 const TESTS = ["apps/game/src/**/*.test.{ts,tsx}", "apps/game/build/**/*.test.ts", "apps/game/scripts/**/*.test.mjs"];
 
@@ -147,7 +149,89 @@ const noUnnamedThrow = {
   }),
 };
 
-const vacuous = { rules: { "no-check-over-nothing": noCheckOverNothing, "no-unnamed-throw": noUnnamedThrow } };
+const TWIN_MESSAGE =
+  "This test repeats an earlier test beside it with other values: fold their cases into one test over a table of them.";
+
+const SHAPE_FIELDS = ["name", "operator", "computed", "kind", "prefix", "async"];
+
+const shapeOf = (node, keys) => {
+  if (Array.isArray(node)) return `[${node.map((child) => shapeOf(child, keys)).join(",")}]`;
+  if (!node || typeof node.type !== "string") return String(node);
+  if (node.type === "Literal") return "L";
+  if (node.type === "TemplateElement") return "T";
+  const fields = SHAPE_FIELDS.filter((field) => node[field] !== undefined).map((field) => `${field}=${node[field]}`);
+  const children = (keys[node.type] ?? []).map((key) => shapeOf(node[key], keys));
+  return `(${node.type} ${fields.join(" ")} ${children.join(" ")})`;
+};
+
+const testBodyOf = (node) => {
+  if (node.callee.type !== "Identifier" || !["it", "test"].includes(node.callee.name)) return undefined;
+  const body = node.arguments.at(-1);
+  if (!body?.type?.endsWith("FunctionExpression") || body.body.type !== "BlockStatement") return undefined;
+  return body.body.body.length >= 2 ? body.body : undefined;
+};
+
+const noTwinTests = {
+  create: (context) => {
+    const keys = context.sourceCode.visitorKeys;
+    const shapesIn = new Map();
+    return {
+      CallExpression(node) {
+        const body = testBodyOf(node);
+        if (!body) return;
+        const block = node.parent.parent;
+        const seen = shapesIn.get(block) ?? new Set();
+        const shape = shapeOf(body, keys);
+        if (seen.has(shape)) context.report({ node, message: TWIN_MESSAGE });
+        shapesIn.set(block, seen.add(shape));
+      },
+    };
+  },
+};
+
+const MARKUP_MESSAGE =
+  "A snapshot of markup fails on every harmless change and passes a wrong one: check what the player reads or can do (text, role, state).";
+
+const SNAPSHOT_MATCHERS = new Set(["toMatchSnapshot", "toMatchInlineSnapshot", "toMatchFileSnapshot"]);
+const MARKUP_PROPERTIES = new Set(["innerHTML", "outerHTML"]);
+
+const EQUALITY_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
+
+const comparesMarkup = (node) => {
+  const subject = node.arguments[0];
+  const member = node.parent;
+  const call = member?.parent;
+  return (
+    subject?.type === "MemberExpression" &&
+    MARKUP_PROPERTIES.has(subject.property.name) &&
+    member.type === "MemberExpression" &&
+    EQUALITY_MATCHERS.has(member.property.name) &&
+    call?.type === "CallExpression" &&
+    constantOf(call.arguments[0]) !== ""
+  );
+};
+
+const noMarkupSnapshot = {
+  create: (context) => ({
+    CallExpression(node) {
+      const snapshot =
+        node.callee.type === "MemberExpression" &&
+        node.callee.property.type === "Identifier" &&
+        SNAPSHOT_MATCHERS.has(node.callee.property.name);
+      const markup = node.callee.type === "Identifier" && node.callee.name === "expect" && comparesMarkup(node);
+      if (snapshot || markup) context.report({ node, message: MARKUP_MESSAGE });
+    },
+  }),
+};
+
+const vacuous = {
+  rules: {
+    "no-check-over-nothing": noCheckOverNothing,
+    "no-unnamed-throw": noUnnamedThrow,
+    "no-twin-tests": noTwinTests,
+    "no-markup-snapshot": noMarkupSnapshot,
+  },
+};
 
 export const vacuousCheckGuardConfigs = [
   {
@@ -159,6 +243,6 @@ export const vacuousCheckGuardConfigs = [
     files: EVERY_PACKAGE_TESTS,
     languageOptions: { parser: tseslint.parser },
     plugins: { vacuous },
-    rules: { [UNNAMED_THROW_RULE]: "error" },
+    rules: { [UNNAMED_THROW_RULE]: "error", [TWIN_TEST_RULE]: "error", [MARKUP_SNAPSHOT_RULE]: "error" },
   },
 ];

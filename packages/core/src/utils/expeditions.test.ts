@@ -274,17 +274,17 @@ describe("isEtherealTile", () => {
 describe("isArmyCrossing", () => {
   const at = (col: number, row: number, alt = false) => ({ col, row, alt });
 
-  it("crosses through the spire into the Ethereal layer a region down, as enter_depth places the army", () => {
+  it("crosses through the spire into the Ethereal layer a region down, as enter_depth places the army, and walks inside a region", () => {
     const store = storeWith(expeditionRules);
     // Day 1's surface region of home 3 is rows 40..49, columns 20..29; Ethereal I lies a spacing below, rows 50..59.
-    expect(isArmyCrossing(store, 7, at(25, 46), at(25, 56))).toBe(true);
-    expect(isArmyCrossing(store, 7, at(25, 46), at(25, 76))).toBe(true);
-  });
-
-  it("walks any step inside one region, up to its edge", () => {
-    const store = storeWith(expeditionRules);
-    expect(isArmyCrossing(store, 7, at(25, 46), at(26, 47))).toBe(false);
-    expect(isArmyCrossing(store, 7, at(20, 40), at(29, 49))).toBe(false);
+    for (const [from, to, crossing] of [
+      [at(25, 46), at(25, 56), true],
+      [at(25, 46), at(25, 76), true],
+      [at(25, 46), at(26, 47), false],
+      [at(20, 40), at(29, 49), false],
+    ] as const) {
+      expect(isArmyCrossing(store, 7, from, to), JSON.stringify(to)).toBe(crossing);
+    }
   });
 
   it("crosses between map layers in any game, and walks everywhere else without expeditions", () => {

@@ -107,16 +107,17 @@ it("recognizes only a leading legacy code before diagnostic text", () => {
   });
 });
 
-it("keeps a long lower-case error code readable while a long key beside it is redacted", () => {
-  const error = new Error("confirmed_herald_read_unavailable_for_this_game key 0123456789abcdefABCDEF0123456789abcdef");
-  expect(serviceFailure(error, [], "fallback", []).message).toBe(
-    "confirmed_herald_read_unavailable_for_this_game key [redacted]",
-  );
-});
-
-it("redacts a long key whose first segment is lower-case", () => {
-  const error = new Error(
-    "fetch failed key abcdefghijklmn+OPQRSTUVWXYZ0123456789ab and abcdefghijklmnop-QRSTUVWXYZ0123456789",
-  );
-  expect(serviceFailure(error, [], "fallback", []).message).toBe("fetch failed key [redacted] and [redacted]");
+it("keeps a long lower-case error code readable and redacts a long key, even one whose first segment is lower-case", () => {
+  for (const [raw, stored] of [
+    [
+      "confirmed_herald_read_unavailable_for_this_game key 0123456789abcdefABCDEF0123456789abcdef",
+      "confirmed_herald_read_unavailable_for_this_game key [redacted]",
+    ],
+    [
+      "fetch failed key abcdefghijklmn+OPQRSTUVWXYZ0123456789ab and abcdefghijklmnop-QRSTUVWXYZ0123456789",
+      "fetch failed key [redacted] and [redacted]",
+    ],
+  ]) {
+    expect(serviceFailure(new Error(raw), [], "fallback", []).message).toBe(stored);
+  }
 });

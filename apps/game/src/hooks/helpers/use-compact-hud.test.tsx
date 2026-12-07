@@ -53,25 +53,17 @@ it("is null where matchMedia is unavailable", async () => {
   await unmount();
 });
 
-it("is null from Tailwind's lg breakpoint up", async () => {
-  installMatchMedia({ compact: false, landscape: true });
-  const { read, unmount } = await render();
-  expect(read()).toBe("null");
-  await unmount();
-});
-
-it("is portrait on a compact viewport held upright", async () => {
-  installMatchMedia({ compact: true, landscape: false });
-  const { read, unmount } = await render();
-  expect(read()).toBe("portrait");
-  await unmount();
-});
-
-it("is landscape on a compact viewport held sideways", async () => {
-  installMatchMedia({ compact: true, landscape: true });
-  const { read, unmount } = await render();
-  expect(read()).toBe("landscape");
-  await unmount();
+it("is null from Tailwind's lg breakpoint up, and portrait or landscape below it as the device is held", async () => {
+  for (const [compact, landscape, layout] of [
+    [false, true, "null"],
+    [true, false, "portrait"],
+    [true, true, "landscape"],
+  ] as const) {
+    installMatchMedia({ compact, landscape });
+    const { read, unmount } = await render();
+    expect(read(), `compact ${compact}, landscape ${landscape}`).toBe(layout);
+    await unmount();
+  }
 });
 
 it("follows a rotation live and unsubscribes from both queries on unmount", async () => {

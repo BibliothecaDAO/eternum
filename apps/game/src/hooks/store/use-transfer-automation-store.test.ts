@@ -195,26 +195,20 @@ describe("useTransferAutomationStore", () => {
       expect(entry.resourceConfigs).toEqual([{ resourceId: ResourcesIds.Wood, amount: 42 }]);
     });
 
-    it("clamps a fractional intervalMinutes when updating", () => {
-      const id = useTransferAutomationStore.getState().add({
-        sourceEntityId: "1",
-        destinationEntityId: "2",
-        resourceIds: [ResourcesIds.Wood],
-        intervalMinutes: 5,
-      });
-      useTransferAutomationStore.getState().update(id, { intervalMinutes: 7.6 });
-      expect(useTransferAutomationStore.getState().entries[id].intervalMinutes).toBe(8);
-    });
-
-    it("clamps intervalMinutes below 1 when updating", () => {
-      const id = useTransferAutomationStore.getState().add({
-        sourceEntityId: "1",
-        destinationEntityId: "2",
-        resourceIds: [ResourcesIds.Wood],
-        intervalMinutes: 5,
-      });
-      useTransferAutomationStore.getState().update(id, { intervalMinutes: 0 });
-      expect(useTransferAutomationStore.getState().entries[id].intervalMinutes).toBe(1);
+    it("rounds an updated intervalMinutes to whole minutes, never under 1", () => {
+      for (const [intervalMinutes, kept] of [
+        [7.6, 8],
+        [0, 1],
+      ]) {
+        const id = useTransferAutomationStore.getState().add({
+          sourceEntityId: "1",
+          destinationEntityId: "2",
+          resourceIds: [ResourcesIds.Wood],
+          intervalMinutes: 5,
+        });
+        useTransferAutomationStore.getState().update(id, { intervalMinutes });
+        expect(useTransferAutomationStore.getState().entries[id].intervalMinutes, `${intervalMinutes}`).toBe(kept);
+      }
     });
 
     it("leaves existing resourceConfigs untouched when patch omits it", () => {

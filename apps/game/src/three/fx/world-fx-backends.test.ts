@@ -69,26 +69,15 @@ beforeEach(() => {
 });
 
 describe("createWorldFxBackend", () => {
-  it("prefers the billboard backend in legacy webgl so icon fx match the webgpu lane", () => {
-    const backend = createWorldFxBackend({
-      capabilities: resolveRendererFxCapabilities({
-        activeMode: "webgl2-fallback",
-      }),
-      scene: new THREE.Scene(),
-    });
+  it("draws icon fx as billboards on WebGPU and on legacy WebGL alike", () => {
+    for (const activeMode of ["webgl2-fallback", "webgpu"] as const) {
+      const backend = createWorldFxBackend({
+        capabilities: resolveRendererFxCapabilities({ activeMode }),
+        scene: new THREE.Scene(),
+      });
 
-    expect(backend.kind).toBe("webgpu-billboard");
-  });
-
-  it("selects the webgpu billboard backend when sprite scene fx are unavailable", () => {
-    const backend = createWorldFxBackend({
-      capabilities: resolveRendererFxCapabilities({
-        activeMode: "webgpu",
-      }),
-      scene: new THREE.Scene(),
-    });
-
-    expect(backend.kind).toBe("webgpu-billboard");
+      expect(backend.kind, activeMode).toBe("webgpu-billboard");
+    }
   });
 
   it("suppresses DOM labels on icon FX when DOM label support is disabled", () => {

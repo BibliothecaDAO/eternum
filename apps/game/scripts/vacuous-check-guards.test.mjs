@@ -4,7 +4,13 @@ import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
-import { UNNAMED_THROW_RULE, VACUOUS_CHECK_RULE, vacuousCheckGuardConfigs } from "./vacuous-check-guards.mjs";
+import {
+  MARKUP_SNAPSHOT_RULE,
+  TWIN_TEST_RULE,
+  UNNAMED_THROW_RULE,
+  VACUOUS_CHECK_RULE,
+  vacuousCheckGuardConfigs,
+} from "./vacuous-check-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const TEST_FILE = "apps/game/src/zz-guard-fixture.test.ts";
@@ -88,6 +94,52 @@ describe("a check that the code throws names what it throws", () => {
     ["a pattern", "await expect(read()).rejects.toThrow(/head moved/);"],
     ["a class", "expect(() => parse('')).toThrowError(RangeError);"],
     ["no throw at all", "expect(() => parse('1')).not.toThrow();"],
+  ])("lets %s through", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([]);
+  });
+});
+
+describe("a case is a row of one test, not a second test", () => {
+  const sum = (a, b, total) =>
+    `it("adds ${a}", () => { const total = add(${a}, ${b}); expect(total).toBe(${total}); });`;
+
+  it("refuses a test that repeats an earlier one with other values, once for each repeat", async () => {
+    expect(await rulesHit([sum(1, 1, 2), sum(2, 2, 4), sum(3, 3, 6)].join("\n"))).toEqual([
+      TWIN_TEST_RULE,
+      TWIN_TEST_RULE,
+    ]);
+  });
+
+  it.each([
+    [
+      "tests that call another function",
+      `${sum(1, 1, 2)}\nit("subtracts", () => { const total = sub(2, 1); expect(total).toBe(1); });`,
+    ],
+    ["tests of one statement", `it("a", () => expect(add(1, 1)).toBe(2));\nit("b", () => expect(add(2, 2)).toBe(4));`],
+    ["a table test", `it.each([[1, 2]])("adds %s", (a, b) => { const total = add(a, a); expect(total).toBe(b); });`],
+    [
+      "the same test in two describes",
+      `describe("whole", () => { ${sum(1, 1, 2)} });\ndescribe("halves", () => { ${sum(2, 2, 4)} });`,
+    ],
+  ])("lets %s through", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([]);
+  });
+});
+
+describe("a test checks what the player meets, not a snapshot of markup", () => {
+  it.each([
+    ["a snapshot", "expect(view).toMatchSnapshot();"],
+    ["an inline snapshot", "expect(view).toMatchInlineSnapshot();"],
+    ["markup compared whole", "expect(host.innerHTML).toBe('<p>Ready</p>');"],
+    ["markup compared to a value", "expect(host.outerHTML).toEqual(markup);"],
+  ])("refuses %s", async (_, source) => {
+    expect(await rulesHit(source)).toEqual([MARKUP_SNAPSHOT_RULE]);
+  });
+
+  it.each([
+    ["nothing drawn", "expect(host.innerHTML).toBe('');"],
+    ["a phrase left out", "expect(host.innerHTML).not.toContain('Receives from');"],
+    ["the text read", "expect(host.textContent).toBe('Ready');"],
   ])("lets %s through", async (_, source) => {
     expect(await rulesHit(source)).toEqual([]);
   });

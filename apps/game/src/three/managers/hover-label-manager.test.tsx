@@ -9,129 +9,35 @@ import { HoverLabelManager } from "./hover-label-manager";
 import type { HoverLabelShowResult } from "./hover-label-show-result";
 
 describe("HoverLabelManager", () => {
-  it("returns a reconcile summary when no hover entity is resolved", () => {
-    const manager = new HoverLabelManager(
-      {
-        army: {
-          show: vi.fn(),
-          hide: vi.fn(),
-        },
-      },
-      () => ({}),
-      vi.fn(),
-    );
-
-    const result = manager.reconcileHexHover({ col: 10, row: 12 });
-
-    expect(result).toEqual({
-      activeLabelCount: 0,
-      labelsNeedRender: false,
-      missingTypes: [],
-      resolvedAnyEntity: false,
-      shownAnyLabel: false,
+  it("sums up each hover reconcile: no entity, a target still missing, a label shown, reattached or unchanged", () => {
+    const summary = (
+      activeLabelCount: number,
+      labelsNeedRender: boolean,
+      missingTypes: string[],
+      resolvedAnyEntity: boolean,
+      shownAnyLabel: boolean,
+    ) => ({
+      activeLabelCount,
+      labelsNeedRender,
+      missingTypes,
+      resolvedAnyEntity,
+      shownAnyLabel,
     });
-  });
+    for (const [label, entities, statuses, expected] of [
+      ["no entity", {}, [], summary(0, false, [], false, false)],
+      ["missing", { army: { id: 42, owner: 1n } }, ["missing"], summary(0, false, ["army"], true, false)],
+      ["shown", { army: { id: 42, owner: 1n } }, ["shown"], summary(1, true, [], true, true)],
+      ["reattached", { army: { id: 42, owner: 1n } }, ["shown", "reattached"], summary(1, true, [], true, true)],
+      ["unchanged", { army: { id: 42, owner: 1n } }, ["shown", "unchanged"], summary(1, false, [], true, true)],
+    ] as const) {
+      const show = vi.fn();
+      statuses.forEach((status) => show.mockReturnValueOnce({ status }));
+      const manager = new HoverLabelManager({ army: { show, hide: vi.fn() } }, () => entities, vi.fn());
 
-  it("returns a reconcile summary when a manager target is still missing", () => {
-    const manager = new HoverLabelManager(
-      {
-        army: {
-          show: vi.fn((): HoverLabelShowResult => ({ status: "missing" })),
-          hide: vi.fn(),
-        },
-      },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      vi.fn(),
-    );
+      statuses.slice(1).forEach(() => manager.reconcileHexHover({ col: 10, row: 12 }));
 
-    const result = manager.reconcileHexHover({ col: 10, row: 12 });
-
-    expect(result).toEqual({
-      activeLabelCount: 0,
-      labelsNeedRender: false,
-      missingTypes: ["army"],
-      resolvedAnyEntity: true,
-      shownAnyLabel: false,
-    });
-  });
-
-  it("returns a reconcile summary when a label is shown", () => {
-    const manager = new HoverLabelManager(
-      {
-        army: {
-          show: vi.fn((): HoverLabelShowResult => ({ status: "shown" })),
-          hide: vi.fn(),
-        },
-      },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      vi.fn(),
-    );
-
-    const result = manager.reconcileHexHover({ col: 10, row: 12 });
-
-    expect(result).toEqual({
-      activeLabelCount: 1,
-      labelsNeedRender: true,
-      missingTypes: [],
-      resolvedAnyEntity: true,
-      shownAnyLabel: true,
-    });
-  });
-
-  it("returns a reconcile summary when an active label is reattached", () => {
-    const manager = new HoverLabelManager(
-      {
-        army: {
-          show: vi.fn().mockReturnValueOnce({ status: "shown" }).mockReturnValueOnce({ status: "reattached" }),
-          hide: vi.fn(),
-        },
-      },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      vi.fn(),
-    );
-
-    manager.reconcileHexHover({ col: 10, row: 12 });
-    const result = manager.reconcileHexHover({ col: 10, row: 12 });
-
-    expect(result).toEqual({
-      activeLabelCount: 1,
-      labelsNeedRender: true,
-      missingTypes: [],
-      resolvedAnyEntity: true,
-      shownAnyLabel: true,
-    });
-  });
-
-  it("returns a reconcile summary when an active label is unchanged", () => {
-    const manager = new HoverLabelManager(
-      {
-        army: {
-          show: vi.fn().mockReturnValueOnce({ status: "shown" }).mockReturnValueOnce({ status: "unchanged" }),
-          hide: vi.fn(),
-        },
-      },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      vi.fn(),
-    );
-
-    manager.reconcileHexHover({ col: 10, row: 12 });
-    const result = manager.reconcileHexHover({ col: 10, row: 12 });
-
-    expect(result).toEqual({
-      activeLabelCount: 1,
-      labelsNeedRender: false,
-      missingTypes: [],
-      resolvedAnyEntity: true,
-      shownAnyLabel: true,
-    });
+      expect(manager.reconcileHexHover({ col: 10, row: 12 }), label).toEqual(expected);
+    }
   });
 
   it("refreshes the same hovered hex when entity data arrives after loading", () => {
@@ -231,26 +137,25 @@ describe("HoverLabelManager", () => {
     expect(markLabelsDirty).toHaveBeenCalledTimes(2);
   });
 
-  it("retries the same hovered hex when an active label needs reattachment", () => {
-    const markLabelsDirty = vi.fn();
-    const army = {
-      show: vi.fn().mockReturnValueOnce({ status: "shown" }).mockReturnValueOnce({ status: "reattached" }),
-      hide: vi.fn(),
-    };
-    const manager = new HoverLabelManager(
-      { army },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      markLabelsDirty,
-    );
+  it("hovers the same hex again: a reattached label marks labels dirty again, one first missing only once it shows", () => {
+    for (const [first, second, dirtied] of [
+      ["shown", "reattached", 2],
+      ["missing", "shown", 1],
+    ] as const) {
+      const markLabelsDirty = vi.fn();
+      const army = {
+        show: vi.fn().mockReturnValueOnce({ status: first }).mockReturnValueOnce({ status: second }),
+        hide: vi.fn(),
+      };
+      const manager = new HoverLabelManager({ army }, () => ({ army: { id: 42, owner: 1n } }), markLabelsDirty);
 
-    manager.onHexHover({ col: 10, row: 12 });
-    manager.onHexHover({ col: 10, row: 12 });
+      manager.onHexHover({ col: 10, row: 12 });
+      manager.onHexHover({ col: 10, row: 12 });
 
-    expect(army.show).toHaveBeenCalledTimes(2);
-    expect(manager.hasActiveLabels()).toBe(true);
-    expect(markLabelsDirty).toHaveBeenCalledTimes(2);
+      expect(army.show, second).toHaveBeenCalledTimes(2);
+      expect(manager.hasActiveLabels(), second).toBe(true);
+      expect(markLabelsDirty, second).toHaveBeenCalledTimes(dirtied);
+    }
   });
 
   it("reports active labels only when at least one label target is active", () => {
@@ -268,28 +173,6 @@ describe("HoverLabelManager", () => {
     manager.onHexHover({ col: 1, row: 1 });
 
     expect(manager.hasActiveLabels()).toBe(false);
-  });
-
-  it("does not mark a hover target active until the controller can show it", () => {
-    const markLabelsDirty = vi.fn();
-    const army = {
-      show: vi.fn().mockReturnValueOnce({ status: "missing" }).mockReturnValueOnce({ status: "shown" }),
-      hide: vi.fn(),
-    };
-    const manager = new HoverLabelManager(
-      { army },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      markLabelsDirty,
-    );
-
-    manager.onHexHover({ col: 10, row: 12 });
-    manager.onHexHover({ col: 10, row: 12 });
-
-    expect(army.show).toHaveBeenCalledTimes(2);
-    expect(manager.hasActiveLabels()).toBe(true);
-    expect(markLabelsDirty).toHaveBeenCalledTimes(1);
   });
 
   it("does not mark labels dirty when a target is still missing during reconcile", () => {
@@ -341,46 +224,24 @@ describe("HoverLabelManager", () => {
     });
   });
 
-  it("marks labels dirty when a current hover target is reattached", () => {
-    const markLabelsDirty = vi.fn();
-    const army = {
-      show: vi.fn().mockReturnValueOnce({ status: "shown" }).mockReturnValueOnce({ status: "reattached" }),
-      hide: vi.fn(),
-    };
-    const manager = new HoverLabelManager(
-      { army },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      markLabelsDirty,
-    );
+  it("marks labels dirty again when a current hover target is reattached, not when it is unchanged", () => {
+    for (const [status, dirtied] of [
+      ["reattached", 2],
+      ["unchanged", 1],
+    ] as const) {
+      const markLabelsDirty = vi.fn();
+      const army = {
+        show: vi.fn().mockReturnValueOnce({ status: "shown" }).mockReturnValueOnce({ status }),
+        hide: vi.fn(),
+      };
+      const manager = new HoverLabelManager({ army }, () => ({ army: { id: 42, owner: 1n } }), markLabelsDirty);
 
-    manager.onHexHover({ col: 10, row: 12 });
-    manager.refreshCurrentHover();
+      manager.onHexHover({ col: 10, row: 12 });
+      manager.refreshCurrentHover();
 
-    expect(manager.hasActiveLabels()).toBe(true);
-    expect(markLabelsDirty).toHaveBeenCalledTimes(2);
-  });
-
-  it("does not mark labels dirty when a current hover target is unchanged", () => {
-    const markLabelsDirty = vi.fn();
-    const army = {
-      show: vi.fn().mockReturnValueOnce({ status: "shown" }).mockReturnValueOnce({ status: "unchanged" }),
-      hide: vi.fn(),
-    };
-    const manager = new HoverLabelManager(
-      { army },
-      () => ({
-        army: { id: 42, owner: 1n },
-      }),
-      markLabelsDirty,
-    );
-
-    manager.onHexHover({ col: 10, row: 12 });
-    manager.refreshCurrentHover();
-
-    expect(manager.hasActiveLabels()).toBe(true);
-    expect(markLabelsDirty).toHaveBeenCalledTimes(1);
+      expect(manager.hasActiveLabels(), status).toBe(true);
+      expect(markLabelsDirty, status).toHaveBeenCalledTimes(dirtied);
+    }
   });
 
   describe("a tile an army stands on, where a structure resolves too", () => {

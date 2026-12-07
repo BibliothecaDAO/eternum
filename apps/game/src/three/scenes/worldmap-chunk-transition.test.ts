@@ -248,35 +248,25 @@ it("shouldRunManagerUpdate holds to each of its rules", () => {
 });
 
 describe("resolveEntityActionPathLookup", () => {
-  it("returns the clicked action path when transition ownership matches", () => {
-    const matchingPath = [{ id: "target-a" }];
-    const result = resolveEntityActionPathLookup({
-      hasSelectedEntity: true,
-      clickedHexKey: "10,12",
-      actionPaths: new Map<string, Array<{ id: string }>>([["10,12", matchingPath]]),
-      actionPathsTransitionToken: 14,
-      latestTransitionToken: 14,
-    });
+  it("returns the clicked hex's path only while its paths belong to the latest transition, clearing a stale selection", () => {
+    const path = [{ id: "target" }];
+    const lookup = (
+      hasSelectedEntity: boolean,
+      actionPathsTransitionToken: number | null,
+      latestTransitionToken: number,
+    ) =>
+      resolveEntityActionPathLookup({
+        hasSelectedEntity,
+        clickedHexKey: "10,12",
+        actionPaths: new Map([["10,12", path]]),
+        actionPathsTransitionToken,
+        latestTransitionToken,
+      });
 
-    expect(result).toEqual({
-      shouldClearStaleSelection: false,
-      actionPath: matchingPath,
-    });
-  });
-
-  it("suppresses stale action-path usage when transition token changed", () => {
-    const result = resolveEntityActionPathLookup({
-      hasSelectedEntity: true,
-      clickedHexKey: "10,12",
-      actionPaths: new Map<string, Array<{ id: string }>>([["10,12", [{ id: "stale" }]]]),
-      actionPathsTransitionToken: 14,
-      latestTransitionToken: 15,
-    });
-
-    expect(result).toEqual({
-      shouldClearStaleSelection: true,
-      actionPath: null,
-    });
+    expect(lookup(true, 14, 14)).toEqual({ shouldClearStaleSelection: false, actionPath: path });
+    expect(lookup(true, 14, 15)).toEqual({ shouldClearStaleSelection: true, actionPath: null });
+    expect(lookup(true, null, 22)).toEqual({ shouldClearStaleSelection: false, actionPath: null });
+    expect(lookup(false, 8, 8)).toEqual({ shouldClearStaleSelection: false, actionPath: null });
   });
 
   it("rejects stale lookup during rapid switch churn and accepts refreshed ownership", () => {
@@ -327,52 +317,6 @@ describe("resolveEntityActionPathLookup", () => {
 
     expect(result).toEqual({
       shouldClearStaleSelection: true,
-      actionPath: null,
-    });
-  });
-
-  it("does not clear selection when token is temporarily unavailable", () => {
-    const result = resolveEntityActionPathLookup({
-      hasSelectedEntity: true,
-      clickedHexKey: "10,12",
-      actionPaths: new Map<string, Array<{ id: string }>>([["10,12", [{ id: "pending" }]]]),
-      actionPathsTransitionToken: null,
-      latestTransitionToken: 22,
-    });
-
-    expect(result).toEqual({
-      shouldClearStaleSelection: false,
-      actionPath: null,
-    });
-  });
-
-  it("treats falsy selection IDs as valid when caller indicates selected", () => {
-    const path = [{ id: "zero-id-target" }];
-    const result = resolveEntityActionPathLookup({
-      hasSelectedEntity: true,
-      clickedHexKey: "1,1",
-      actionPaths: new Map<string, Array<{ id: string }>>([["1,1", path]]),
-      actionPathsTransitionToken: 8,
-      latestTransitionToken: 8,
-    });
-
-    expect(result).toEqual({
-      shouldClearStaleSelection: false,
-      actionPath: path,
-    });
-  });
-
-  it("returns no-op when no entity is selected", () => {
-    const result = resolveEntityActionPathLookup({
-      hasSelectedEntity: false,
-      clickedHexKey: "1,1",
-      actionPaths: new Map<string, Array<{ id: string }>>([["1,1", [{ id: "ignored" }]]]),
-      actionPathsTransitionToken: 8,
-      latestTransitionToken: 8,
-    });
-
-    expect(result).toEqual({
-      shouldClearStaleSelection: false,
       actionPath: null,
     });
   });
