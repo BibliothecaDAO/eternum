@@ -20,6 +20,7 @@
     "lint:fix": "eslint . --ext .ts,.tsx --fix",
     "lint:guards": "node ./scripts/lint-guards.mjs",
     "test:emptied-subjects": "node ./scripts/emptied-subjects.mjs",
+    "tests:inventory": "node ./scripts/test-inventory.mjs",
     "music:encode": "node ./scripts/encode-music.mjs",
     "playtest": "node ./scripts/run-client-playtest.mjs",
     "playtest:landing": "node ./scripts/run-landing-playtest.mjs",
