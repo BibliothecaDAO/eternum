@@ -72,11 +72,9 @@ async function proveSubject(browser, name, screen) {
   const record = { name, screen, subject: stood.subject, clips: [] };
   for (const clip of stood.clips) {
     press(browser, `${clip.name} · ${clip.seconds.toFixed(1)} s`);
-    const at = (STILL_AT[clip.name] ?? STILL_AT.default) * clip.seconds;
-    await watchFor(Math.round(at * 1000));
-    const playing = status(browser);
     const file = `${screen}-${stood.subject}-${clip.name}.png`;
-    browser.screenshot(join(out, file));
+    await stillAtItsMoment(browser, clip, file);
+    const playing = status(browser);
     check(playing.clip === clip.name, `${name} plays ${clip.name} when it is picked`);
     check(playing.drawCalls > 0 && playing.triangles > 0, `${name} ${clip.name} is drawn (${playing.drawCalls} draws)`);
     record.clips.push({ ...clip, file, plays: playing.plays });
@@ -102,11 +100,15 @@ async function proveSubject(browser, name, screen) {
 async function stillOnPhone(browser, name) {
   press(browser, name);
   waitFor(browser, standingAs(name));
-  await watchFor(STILL_AT.default * 1000);
-  const { subject } = status(browser);
+  const { subject, clip, clips } = status(browser);
   const file = `phone-${subject}.png`;
-  browser.screenshot(join(out, file));
+  await stillAtItsMoment(browser, clips.find((played) => played.name === clip) ?? clips[0], file);
   transcript.phoneStills.push({ name, subject, file });
+}
+
+async function stillAtItsMoment(browser, clip, file) {
+  await watchFor(Math.round((STILL_AT[clip.name] ?? STILL_AT.default) * clip.seconds * 1000));
+  browser.screenshot(join(out, file));
 }
 
 function proveFight(browser, label) {
