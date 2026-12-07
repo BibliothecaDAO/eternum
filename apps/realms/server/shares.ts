@@ -193,7 +193,7 @@ async function settleShares(world: ShareWorld, now: number) {
     const glory = await world.glory(game);
     if (glory === null) for (const join of joins) unsettled.add(join.friend);
     else
-      for (const join of await friendsWithGlory(world, joins, glory)) {
+      for (const join of friendsWithGlory(joins, glory)) {
         await store.recordFriendPayout(join, game, now);
         activated.add(join.friend);
       }
@@ -254,12 +254,8 @@ const hasEarnedGlory = async (world: ShareWorld, friend: string): Promise<boolea
 export const gloryOf = (glory: Map<string, number>, accounts: readonly string[]) =>
   Math.max(0, ...accounts.map((account) => glory.get(accountKey(account)) ?? 0));
 
-const friendsWithGlory = async (world: ShareWorld, joins: readonly PendingJoin[], glory: Map<string, number>) => {
-  const earned: PendingJoin[] = [];
-  for (const join of joins)
-    if ((glory.get(accountKey(await world.accountOf(join.friend))) ?? 0) >= FRIEND_GLORY) earned.push(join);
-  return earned;
-};
+const friendsWithGlory = (joins: readonly PendingJoin[], glory: Map<string, number>) =>
+  joins.filter((join) => gloryOf(glory, join.accounts) >= FRIEND_GLORY);
 
 async function deliverSharePayouts(world: ShareWorld, games: readonly ShareGame[], now: number) {
   const store = createShareStore(world.db);
