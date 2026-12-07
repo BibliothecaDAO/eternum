@@ -28,6 +28,16 @@ describe("the benchmark command", () => {
     expect(options.forwarded).toEqual(["--viewport", "390x844"]);
   });
 
+  it("weighs each part of the frame on each renderer over three runs, so one change is timed before and after", () => {
+    const options = readBenchmarkOptions(["--plan", "frame-census"], "/repo");
+
+    expect(planPasses(options).map(({ name, steps, playtestArgs }) => [name, steps, playtestArgs])).toEqual([
+      ["census-webgpu-auto", "frame-census", ["--renderer-modes", "webgpu-auto"]],
+      ["census-webgpu-force-webgl", "frame-census", ["--renderer-modes", "webgpu-force-webgl"]],
+    ]);
+    expect(options.iterations).toBe("3");
+  });
+
   it("hands the playtest every option it does not read itself", () => {
     const options = readBenchmarkOptions(
       ["--plan", "dev", "--player", "tester@example.com", "--client-at-origin", "--out", "bench"],

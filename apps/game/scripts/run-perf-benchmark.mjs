@@ -43,6 +43,12 @@ const PLANS = {
       scenario(`day-turn-${mode}`, "lab-day-turn", ["--renderer-modes", mode]),
     ]),
   },
+  "frame-census": {
+    iterations: 3,
+    scenarios: ["webgpu-auto", "webgpu-force-webgl"].map((mode) =>
+      scenario(`census-${mode}`, "frame-census", ["--renderer-modes", mode]),
+    ),
+  },
   dev: {
     iterations: 3,
     scenarios: [
