@@ -7,7 +7,8 @@ import { DEEP_PAYOUT_MODELS, type ExpeditionRules, getBalance, ResourceManager }
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-import { realmPerHour, secondsUntilHeld } from "./hud/army-order";
+import { realmWait } from "@/ui/design-system/kit/reasons";
+import { realmPerHour } from "./hud/army-order";
 import { FRONTIER_STORES, STORE_KINDS, type StoreKind } from "./stores";
 
 const AMBER_FILL_SHARE = 0.8;
@@ -64,7 +65,8 @@ const secondsUntilNextUnit = (
   gameId: number,
 ): number | undefined => {
   const held = knownAmount(getBalance(realmId, resourceId, tick, store, gameId).balance);
-  return held === undefined ? undefined : secondsUntilHeld(held, Math.floor(held) + 1, perHour);
+  const wait = realmWait(held, Math.floor(held ?? 0) + 1, perHour);
+  return typeof wait === "number" ? wait : undefined;
 };
 
 const secondsUntilFull = (

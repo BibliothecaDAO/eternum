@@ -4,6 +4,7 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { HudButton, HudPrice, HudRanked, HudSheet, HudTier, HudWindowFoot } from "@/ui/design-system/kit/hud-elements";
 import { type Price } from "@/ui/design-system/kit/price-faces";
+import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
 import {
   BUILDING_FIGURES,
@@ -34,6 +35,7 @@ import { firstMissing, type Need, needLine, researchVerb, type TreeNode } from "
 import type { TappedBuilding } from "../research/selected-building";
 import { TroopTraitCard, troopForBuilding } from "../troops/troop-traits-card";
 import { CompareRows } from "./compare-rows";
+import { realmPerHour } from "../hud/army-order";
 import { playSound } from "@/audio/sound-cues";
 
 /** What a building's card shows it makes: all of its type together; its research shows as the card's gems. */
@@ -68,6 +70,7 @@ export const BuildingCard = ({
   const orders: BuildingOrders = {
     sending: node !== undefined && actions.sending(node),
     fix: (need) => (node && tree ? actions.fixFor(need, node, tree.nodes) : undefined),
+    perHour: (kind) => realmPerHour(setup.store, safeInteger(realm.entity_id), FRONTIER_STORES[kind].resource, tick),
     onResearch: () => node && actions.research(node),
     demolish: (
       <DestroyBuildingButton
@@ -123,6 +126,7 @@ const cardMakes = (makes: ReturnType<typeof buildingsMake>): CardMakes | undefin
 type BuildingOrders = {
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
+  perHour: (kind: PriceNeed["kind"]) => number | undefined;
   onResearch: () => unknown;
   demolish: ReactNode;
 };
@@ -208,6 +212,7 @@ export const BuildingCardView = ({
             verb={researchVerb(next.row)}
             sending={orders.sending}
             fix={orders.fix}
+            perHour={orders.perHour}
             onResearch={() => orders.onResearch()}
           />
         )}
@@ -225,16 +230,18 @@ const ResearchFoot = ({
   verb,
   sending,
   fix,
+  perHour,
   onResearch,
 }: {
   node: TreeNode;
   verb: RankedWords | string;
   sending: boolean;
   fix: (need: Need) => Fix | undefined;
+  perHour: BuildingOrders["perHour"];
   onResearch: () => void;
 }) => {
   const missing = firstMissing(node);
-  if (missing) return <RefusedVerb word={verb} refusal={refusalOf(missing, fix(missing))} />;
+  if (missing) return <RefusedVerb word={verb} refusal={refusalOf(missing, fix(missing), perHour)} />;
   const prices: Price[] = node.needs.filter(isPrice).map((need) => ({ of: need.kind, amount: need.need }));
   return (
     <HudWindowFoot note={<HudPrice prices={prices} />}>
@@ -245,14 +252,14 @@ const ResearchFoot = ({
   );
 };
 
-/** A need that is the next tier's price: the Essence or the labor it costs. */
-const isPrice = (need: Need): need is Extract<Need, { kind: "essence" | "labor" }> =>
-  need.kind === "essence" || need.kind === "labor";
+type PriceNeed = Extract<Need, { kind: "essence" | "labor" }>;
 
-/** The first unmet need as the foot says it: a price held short of, with its wait unknown; else the need's own line. */
-const refusalOf = (need: Need, fix: Fix | undefined): Refusal => ({
+/** A need that is the next tier's price: the Essence or the labor it costs. */
+const isPrice = (need: Need): need is PriceNeed => need.kind === "essence" || need.kind === "labor";
+
+const refusalOf = (need: Need, fix: Fix | undefined, perHour: BuildingOrders["perHour"]): Refusal => ({
   reason: isPrice(need)
-    ? { kind: "short", of: need.kind, held: Math.floor(need.have), need: need.need }
+    ? realmShortfall(need.kind, Math.floor(need.have), need.need, perHour(need.kind))
     : { kind: "failed", line: needLine(need) },
   fix,
 });

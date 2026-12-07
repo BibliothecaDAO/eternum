@@ -304,8 +304,10 @@ import {
   orderTip,
   orderRefusalReason,
   refusedOrderVerb,
+  type Short,
 } from "@/ui/features/frontier/hud/order-tip";
-import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
+import { realmWheat } from "@/ui/features/frontier/hud/army-order";
+import { realmWait, staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
 import { type PlacedOrderTip, PointerOrderTip } from "./worldmap-order-tip";
 import { getGameModeId } from "@/config/game-modes";
 import {
@@ -2274,7 +2276,6 @@ export default class WorldmapScene extends WarpTravel {
     const path = getLiveWorldmapEntityActions().actionPaths.get(key);
     const army = this.selectedArmyRow();
     const armyTroops = army?.troops;
-    const short = refusal?.reason === "stamina" ? this.selectedArmyShortOf(refusal.need) : undefined;
     const site = this.usableSiteAt(hexCoords);
     return orderTip({
       path,
@@ -2284,8 +2285,7 @@ export default class WorldmapScene extends WarpTravel {
       food: armyTroops ? orderFood(path, armyTroops) : { wheat: 0, fish: 0 },
       explored: this.exploredTiles.get(hexCoords.col)?.has(hexCoords.row) === true,
       refusal,
-      staminaWait: short?.wait,
-      staminaHeld: short?.held,
+      short: this.refusedNeedHeld(refusal),
       site: site ? siteUseFacts(this.game.store, site, army, getBlockTimestamp().currentDefaultTick) : undefined,
       byRealm: getLiveWorldmapEntityActions().selectedEntityId != null && this.selectedArmyId() === null,
     });
@@ -2306,6 +2306,19 @@ export default class WorldmapScene extends WarpTravel {
    * The stamina the selected army holds now, and the seconds until it holds this much, by the stamina rules the chain
    * settles it with; undefined when the selection is no army.
    */
+  private refusedNeedHeld(refusal: OrderRefusal | undefined): Short | undefined {
+    if (refusal?.reason === "stamina") return this.selectedArmyShortOf(refusal.need);
+    if (refusal?.reason === "food") return this.selectedArmyRealmWheat(refusal.need);
+    return undefined;
+  }
+
+  private selectedArmyRealmWheat(need: number): Short | undefined {
+    const row = this.selectedArmyRow();
+    if (!row) return undefined;
+    const wheat = realmWheat(this.game.store, safeInteger(row.owner), getBlockTimestamp().currentDefaultTick);
+    return { held: wheat.held, wait: realmWait(wheat.held, need, wheat.perHour) };
+  }
+
   private selectedArmyShortOf(need: number): { held: number; wait: number | undefined } | undefined {
     const row = this.selectedArmyRow();
     const troops = row && resolveExplorerTroops(this.game.store, row);
@@ -2840,8 +2853,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private refusedOrderAt(refusal: OrderRefusal): RefusedOrder {
-    const short = refusal.reason === "stamina" ? this.selectedArmyShortOf(refusal.need) : undefined;
-    return { why: refusal.reason, reason: orderRefusalReason(refusal, short) };
+    return { why: refusal.reason, reason: orderRefusalReason(refusal, this.refusedNeedHeld(refusal)) };
   }
 
   /** The preview's verb sends the order the player read, and only while it still is the army's order at that tile. */

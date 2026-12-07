@@ -618,7 +618,7 @@ describe("ArmyActionManager food checks", () => {
         .get(ActionPaths.posKey(fog));
 
     vi.mocked(manager.getFood).mockReturnValue({ wheat: 99, fish: 0 });
-    expect(refusal()).toEqual({ reason: "food" });
+    expect(refusal()).toEqual({ reason: "food", need: 100 });
 
     vi.mocked(manager.getFood).mockReturnValue({ wheat: 999, fish: 0 });
     vi.mocked(StaminaManager.prototype.getStamina).mockReturnValue({ amount: 0n, settled_at: 0, remainder: 0 } as any);
@@ -657,7 +657,7 @@ describe("ArmyActionManager food checks", () => {
 
     // 59 wheat at 30 a step pays for one step; the 50 stamina would pay for fifty.
     expect(ActionPaths.getActionType(paths.get(ActionPaths.posKey(near))!)).toBe(ActionType.Move);
-    expect(paths.getRefusals().get(ActionPaths.posKey(far))).toEqual({ reason: "food" });
+    expect(paths.getRefusals().get(ActionPaths.posKey(far))).toEqual({ reason: "food", need: 60 });
   });
 });
 

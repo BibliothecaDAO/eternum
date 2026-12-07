@@ -35,15 +35,19 @@ export const StandingPopupCard = ({
       aria-label={title}
       data-standing-popup={prompt}
     >
-      <div className="standing-popup__art">
-        <img {...paintingSources(painting)} sizes="26rem" alt="" style={{ objectPosition: focus }} />
-        <span className="standing-popup__medal">
-          <Icon name={medal} size={52} />
-        </span>
-      </div>
-      <div className="ui-confirm__body standing-popup__body">
-        <span className="ui-confirm__question">{title}</span>
-        {lines}
+      <div className="standing-popup__scroll">
+        <div className="standing-popup__art">
+          <img {...paintingSources(painting)} sizes="26rem" alt="" style={{ objectPosition: focus }} />
+          <span className="standing-popup__medal" data-popup-medal>
+            <Icon name={medal} size={52} />
+          </span>
+        </div>
+        <div className="ui-confirm__body standing-popup__body">
+          <span className="ui-confirm__question" data-popup-title>
+            {title}
+          </span>
+          {lines}
+        </div>
       </div>
       <footer className="ui-window__foot ui-actions">
         <HudButton kind="secondary" onClick={notNow}>

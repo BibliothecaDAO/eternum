@@ -17,7 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGoToFrontierPlace } from "../frontier-home";
 import { useRealmStores } from "../realm-stores";
 import { madeStoreOf } from "../stores";
-import { secondsUntilHeld } from "../hud/army-order";
+import { realmWait } from "@/ui/design-system/kit/reasons";
 import { armyArt } from "../hud/dock-armies";
 import {
   bestOpenSlot,
@@ -147,7 +147,7 @@ export const DeploySheet = ({
               ...wheatStop,
               held: plan.raise.wheat,
               perTroop: plan.raise.wheatToGo(1, march),
-              wait: secondsUntilHeld(plan.raise.wheat, plan.raise.wheatToGo(1, march), wheatPerHour),
+              wait: realmWait(plan.raise.wheat, plan.raise.wheatToGo(1, march), wheatPerHour),
             }
           : undefined
       }

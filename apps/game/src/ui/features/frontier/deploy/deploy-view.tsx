@@ -12,7 +12,7 @@ import {
   HudWindowFoot,
   type StaminaBar,
 } from "@/ui/design-system/kit/hud-elements";
-import { shortfallLine } from "@/ui/design-system/kit/reasons";
+import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import {
   ARMY,
   BUILD,
@@ -78,7 +78,7 @@ export const DeployView = ({
   canDeploy: boolean;
   sending: boolean;
   onDeploy: () => void;
-  wheatLimit: { troops: number; of: number; held: number; perTroop: number; wait: number | undefined } | undefined;
+  wheatLimit: { troops: number; of: number; held: number; perTroop: number; wait: Wait | undefined } | undefined;
   onGoToRealm: () => void;
   onClose: () => void;
 }) => {
@@ -219,7 +219,7 @@ const WheatShort = ({
   limit,
   onGoToRealm,
 }: {
-  limit: { troops: number; of: number; held: number; perTroop: number; wait: number | undefined };
+  limit: { troops: number; of: number; held: number; perTroop: number; wait: Wait | undefined };
   onGoToRealm: () => void;
 }) => (
   <HudNotice

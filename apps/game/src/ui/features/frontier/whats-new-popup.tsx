@@ -95,7 +95,7 @@ const NoteChanges = () => (
       <li key={change.title}>
         <Icon name={change.icon} size={36} />
         <span>
-          <b className="standing-popup__note">{change.title}</b> {change.line}
+          <b className="standing-popup__note">{change.title}</b> {change.line}{" "}
           {change.from !== undefined && change.to !== undefined && <ChangeMove from={change.from} to={change.to} />}
         </span>
       </li>
@@ -104,7 +104,7 @@ const NoteChanges = () => (
 );
 
 const ChangeMove = ({ from, to }: { from: string; to: string }) => (
-  <span className="standing-popup__move">
+  <span className="standing-popup__move" data-change-move>
     <s className="text-hud-muted">{from}</s>
     <Icon name="arrow-right" size={16} />
     <b className="standing-popup__note">{to}</b>

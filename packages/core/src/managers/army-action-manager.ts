@@ -41,6 +41,11 @@ export interface ArmyReach {
   canExplore: boolean;
 }
 
+interface WheatCosts {
+  explore: number;
+  step: number;
+}
+
 export class ArmyActionManager {
   private readonly entityId: ID;
   private readonly staminaManager: StaminaManager;
@@ -200,9 +205,21 @@ export class ArmyActionManager {
   }
 
   /** Why the army cannot explore now: the explore's stamina, or else its owner's food for it (canExplore). */
-  private exploreRefusal(armyStamina: number): OrderRefusal {
+  private exploreRefusal(armyStamina: number, wheat: WheatCosts): OrderRefusal {
     const need = this.exploreStaminaCost();
-    return armyStamina < need ? { reason: "stamina", need } : { reason: "food" };
+    return armyStamina < need ? { reason: "stamina", need } : { reason: "food", need: wheat.explore };
+  }
+
+  private wheatCosts(currentDefaultTick: number): WheatCosts {
+    const troops = currentArmy(
+      this.store,
+      this.store.require("ExplorerTroops", { game_id: configManager.getActiveGameId(), explorer_id: this.entityId }),
+      currentDefaultTick,
+    ).troops;
+    return {
+      explore: computeExploreFoodCosts(troops).wheatPayAmount,
+      step: computeTravelFoodCosts(troops).wheatPayAmount,
+    };
   }
 
   private armyTargetRefusal(target: HexEntityInfo | undefined): OrderRefusal | undefined {
@@ -309,6 +326,7 @@ export class ArmyActionManager {
     const { stamina: armyStamina, travelSteps: maxHex, canExplore } = this.reach(currentDefaultTick);
     // Fewer steps than the stamina pays for: the owner's food is what runs out.
     const foodBoundsSteps = maxHex < this.staminaSteps(armyStamina);
+    const wheat = this.wheatCosts(currentDefaultTick);
 
     const troopType = this._getTroopType();
     const alive =
@@ -378,7 +396,7 @@ export class ArmyActionManager {
       }
       // Each tile skipped here says why (ActionPaths.refuse), so the map can name the reason where no order leads.
       if (!isExplored && !canExplore) {
-        actionPaths.refuse(key, this.exploreRefusal(armyStamina));
+        actionPaths.refuse(key, this.exploreRefusal(armyStamina, wheat));
         continue;
       }
       if (this.isMapSiteHex({ col, row })) {
@@ -430,7 +448,7 @@ export class ArmyActionManager {
         if (maxHex === 0) {
           actionPaths.refuse(
             key,
-            staminaCost > armyStamina ? { reason: "stamina", need: staminaCost } : { reason: "food" },
+            staminaCost > armyStamina ? { reason: "stamina", need: staminaCost } : { reason: "food", need: wheat.step },
           );
           continue;
         }
@@ -497,7 +515,9 @@ export class ArmyActionManager {
             if (!passing)
               actionPaths.refuse(
                 neighborKey,
-                foodBoundsSteps ? { reason: "food" } : { reason: "stamina", need: nextStaminaUsed },
+                foodBoundsSteps
+                  ? { reason: "food", need: wheat.step * nextDistance }
+                  : { reason: "stamina", need: nextStaminaUsed },
               );
             continue;
           }

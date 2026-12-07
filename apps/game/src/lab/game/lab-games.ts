@@ -1,6 +1,6 @@
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
-import { TroopType } from "@bibliothecadao/types";
+import { RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import { oathPickScenario } from "./oath-pick-scenario";
 import { oathSlotsScenario } from "./oath-slots-scenario";
 import {
@@ -43,7 +43,7 @@ import { exploreScenario } from "../../testing/frontier/explore-scenario";
 import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
-import { LAB_LINKED_WALLET, type LabScenario } from "@/testing/frontier/facts";
+import { LAB_LINKED_WALLET, type LabScenario, wire } from "@/testing/frontier/facts";
 import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
 import { LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { mergeScenario } from "./merge-scenario";
@@ -64,6 +64,33 @@ import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
 
 const SEASON_PLAYERS = 512;
+
+const WHEAT_LEFT = 10n * RESOURCE_PRECISION_BIGINT;
+const WHEAT_PER_SECOND = RESOURCE_PRECISION_BIGINT / 500n;
+
+const wheatShort = (scenario: LabScenario): LabScenario => {
+  const key = { game_id: 1, entity_id: 7, resource_type: ResourcesIds.Wheat };
+  scenario.store.applyFacts([
+    {
+      model: "ResourceBalance",
+      key: scenario.store.wireKeyOf("ResourceBalance", key)!,
+      value: wire({ ...key, balance: WHEAT_LEFT }),
+    },
+    {
+      model: "ResourceProduction",
+      key: scenario.store.wireKeyOf("ResourceProduction", key) ?? "0xe7f1",
+      value: wire({
+        ...key,
+        building_count: 1,
+        production_rate: WHEAT_PER_SECOND,
+        output_amount_left: 0n,
+        last_settled_at: scenario.startsAt,
+        remainder: 0,
+      }),
+    },
+  ] as never);
+  return scenario;
+};
 
 const thankedPlayer = (scenario: LabScenario): LabScenario => {
   scenario.store.applyFacts(seasonThanksRows(scenario.player, LAB_SESSION.user.realmsId) as never);
@@ -100,6 +127,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   /** The spire's game opened on the home page, entered by its card's Resume: a way back home there is the app's own. */
   "from-home": () => ({ ...withBarracks(spireScenario()), entersFromHome: true }),
   "whats-new": () => thankedPlayer(withBarracks(spireScenario())),
+  "wheat-short": () => wheatShort(withBarracks(spireScenario())),
   "wonder-skin": wonderSkinScenario,
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,

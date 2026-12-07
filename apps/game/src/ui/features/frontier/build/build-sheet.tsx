@@ -45,7 +45,8 @@ import {
 } from "@bibliothecadao/types";
 import { useEffect, useMemo, useState } from "react";
 
-import { realmPerHour, secondsUntilHeld } from "../hud/army-order";
+import { realmShortfall, realmWait } from "@/ui/design-system/kit/reasons";
+import { realmPerHour } from "../hud/army-order";
 
 import { FRONTIER_STORES, madeStore, STORE_KINDS } from "../stores";
 import { BaneFigure } from "../day/bane-mark";
@@ -188,16 +189,9 @@ export const BuildSheet = ({
       return { reason: { kind: "failed", line: requiresRank(rankName(option.standing.level)) } };
     const shortCost = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
     if (shortCost) {
-      const have = held(shortCost.resource);
       const perHour = realmPerHour(setup.store, realmId, shortCost.resource, tick);
       return {
-        reason: {
-          kind: "short",
-          of: priceKind(shortCost.resource),
-          held: have,
-          need: shortCost.amount,
-          wait: secondsUntilHeld(have, shortCost.amount, perHour),
-        },
+        reason: realmShortfall(priceKind(shortCost.resource), held(shortCost.resource), shortCost.amount, perHour),
       };
     }
     const verdict = resolveConstructionBuildability({
@@ -266,7 +260,7 @@ const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing
     ? {
         of: priceKind(missing.resource),
-        wait: secondsUntilHeld(held(missing.resource), missing.amount, perHour(missing.resource)),
+        wait: realmWait(held(missing.resource), missing.amount, perHour(missing.resource)),
       }
     : undefined;
   return {

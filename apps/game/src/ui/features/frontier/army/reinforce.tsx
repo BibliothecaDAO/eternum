@@ -15,7 +15,7 @@ import {
   HudSheet,
   HudWindowFoot,
 } from "@/ui/design-system/kit/hud-elements";
-import { shortfallLine } from "@/ui/design-system/kit/reasons";
+import { realmShortfall, shortfallLine } from "@/ui/design-system/kit/reasons";
 import {
   DEPLOY_WORDS,
   NO_TROOPS_AT_HOME,
@@ -34,11 +34,12 @@ import {
   readExpeditionRules,
   siteDisplayName,
 } from "@bibliothecadao/eternum";
-import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
+import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatExact, formatShort, frontierTroopName } from "@bibliothecadao/types";
 import { useState } from "react";
 
 import { type March, marchOn, wheatStopsAt } from "../deploy/deploy-plan";
+import { realmWheat } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { TARGET_MARKS } from "../sites/site-marks";
 import { SizeRow } from "../size-row";
@@ -114,6 +115,7 @@ export const ReinforceSheet = ({
   const [count, setCount] = useState<number | "max">("max");
   const shown = count === "max" ? range.max : Math.min(count, range.wheatMax);
   const wheatStop = wheatStopsAt(range, shown);
+  const wheatPerHour = realmWheat(setup.store, safeInteger(realm.entity_id), defaultTick).perHour;
   const sending = useInFlight("army", army.explorerId) !== undefined;
 
   /**
@@ -160,7 +162,7 @@ export const ReinforceSheet = ({
           </div>
         </>
       )}
-      {plan && march && <ReinforceLimit plan={plan} march={march} wheatStop={wheatStop} />}
+      {plan && march && <ReinforceLimit plan={plan} march={march} wheatStop={wheatStop} wheatPerHour={wheatPerHour} />}
       {plan && <ReinforceSource icon={army.art} stock={plan.stock} post={post !== undefined} />}
       {plan && range.wheatMax > 0 && (
         <HudWindowFoot note={<HudPrice prices={[{ of: "wheat", amount: plan.raise.wheatFor(shown) }]} />}>
@@ -214,22 +216,18 @@ const ReinforceLimit = ({
   plan,
   march,
   wheatStop,
+  wheatPerHour,
 }: {
   plan: ReinforcePlan;
   march: March;
   wheatStop: ReturnType<typeof wheatStopsAt>;
+  wheatPerHour: number | undefined;
 }) => {
   if (plan.current >= plan.cap) return <HudNotice tone="warn" line={TRANSFER_TROOPS.cap(plan.cap)} />;
   if (plan.stock === 0) return <HudNotice tone="bad" line={NO_TROOPS_AT_HOME} />;
   if (!wheatStop) return null;
   if (wheatStop.troops > 0)
     return <HudLine icon="wheat" line={wheatForOnly(formatExact(wheatStop.troops), formatExact(wheatStop.of))} />;
-  const line = shortfallLine({
-    kind: "short",
-    of: "wheat",
-    held: plan.raise.wheat,
-    need: plan.raise.wheatToGo(1, march),
-    wait: undefined,
-  });
+  const line = shortfallLine(realmShortfall("wheat", plan.raise.wheat, plan.raise.wheatToGo(1, march), wheatPerHour));
   return <HudNotice tone="bad" icon="wheat" line={line} />;
 };

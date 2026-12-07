@@ -10,7 +10,7 @@ export const aspects = [
 export const leastJoinedAspect = (membersOf: (aspect: AspectId) => number): AspectId =>
   aspects.reduce<AspectId>((least, { id }) => (membersOf(id) < membersOf(least) ? id : least), aspects[0].id);
 
-export const ASPECT_REWARD = { lordsPerHeight: 10, finishBonus: 100_000, gloryToShare: 100 } as const;
+export const ASPECT_REWARD = { lordsPerHeight: 10, finishBonus: 100_000, gloryToShare: 1 } as const;
 
 const LORDS = 10n ** 18n;
 

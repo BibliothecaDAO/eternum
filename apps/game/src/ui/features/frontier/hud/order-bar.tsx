@@ -10,6 +10,7 @@ import {
   LEFT,
   MOVE,
   NEXT_ORDER,
+  NO_PRODUCTION,
   AFTER_THIS_ONE,
   STAMINA,
   WHEAT,
@@ -104,7 +105,7 @@ const CostLine = ({
       </HudChip>
       {cost.wait !== undefined && (
         <HudChip icons={["hourglass"]} label={LEFT}>
-          {formatDuration(cost.wait)}
+          {cost.wait === "never" ? NO_PRODUCTION : formatDuration(cost.wait)}
         </HudChip>
       )}
     </>

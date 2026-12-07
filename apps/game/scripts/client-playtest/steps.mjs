@@ -11,6 +11,7 @@ import {
   TroopType,
   ResourcesIds,
   RESOURCE_PRECISION,
+  resourceName,
 } from "@bibliothecadao/types";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json" with { type: "json" };
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -4934,6 +4935,26 @@ const WHATS_NEW_SHOWN = `JSON.stringify((() => {
   };
 })())`;
 const WHATS_NEW_WAIT_MS = 5_000;
+const WHATS_NEW_SCROLL_PX = 60;
+const WHATS_NEW_SCROLLED = `JSON.stringify((() => {
+  const card = document.querySelector(${JSON.stringify(WHATS_NEW_POPUP)});
+  const medal = card?.querySelector("[data-popup-medal]");
+  const title = card?.querySelector("[data-popup-title]");
+  const scroller = card && [...card.querySelectorAll("*")].find(
+    (element) => element.scrollHeight > element.clientHeight + 1 && getComputedStyle(element).overflowY === "auto",
+  );
+  if (!medal || !title) return null;
+  const tops = () => ({ medal: medal.getBoundingClientRect().top, title: title.getBoundingClientRect().top });
+  const before = tops();
+  if (scroller) scroller.scrollTop = ${WHATS_NEW_SCROLL_PX};
+  const after = tops();
+  const figures = [...card.querySelectorAll("[data-change-move]")].map((move) => {
+    const text = move.parentElement.textContent;
+    const at = text.lastIndexOf(move.textContent);
+    return { text: text.slice(Math.max(0, at - 16), at + move.textContent.length), spaced: /\\s/.test(text[at - 1] ?? "") };
+  });
+  return { scrolled: scroller?.scrollTop ?? 0, before, after, figures };
+})())`;
 
 const whatsNewShown = (browser, shown, waitMs) =>
   readUntil(
@@ -4953,6 +4974,22 @@ const WHATS_NEW_STEPS = [
         : played.card?.thanks && played.card.changes > 0
           ? completed(played)
           : failed("no season's thanks and newest note with its changes opened over the map on entry", played),
+  },
+  {
+    name: "note-scrolls-whole",
+    play: async ({ browser }) => ({ note: await browser.read(WHATS_NEW_SCROLLED) }),
+    watchMs: 300,
+    verify: ({ played }) => {
+      const { note } = played;
+      if (!note) return failed("the note's medal or title is missing", played);
+      const medalMoved = note.after.medal - note.before.medal;
+      const titleMoved = note.after.title - note.before.title;
+      if (Math.abs(medalMoved - titleMoved) > 1)
+        return failed("the medal stayed while the note scrolled under it", played);
+      if (note.figures.some((figure) => !figure.spaced))
+        return failed("a change's figure touches its sentence", played);
+      return completed(played);
+    },
   },
   {
     name: "note-not-now",
@@ -4977,6 +5014,68 @@ const WHATS_NEW_STEPS = [
           ? failed("the note opened again after Not now and a reload", played)
           : inScene("map")({ seen }),
   },
+];
+
+const REFUSED_ORDER = `JSON.stringify((() => {
+  const line = document.querySelector("[role=alert][data-refused-order]");
+  return line && {
+    why: line.dataset.refusedOrder,
+    held: line.dataset.held ?? null,
+    need: line.dataset.need ?? null,
+    wait: line.dataset.wait ?? null,
+    text: line.textContent,
+  };
+})())`;
+const REFUSAL_WAIT_MS = 2_000;
+const PHONE_TIP = `JSON.stringify(document.querySelector('[role="tooltip"][aria-hidden="false"] .ui-tip__line')?.textContent.trim() ?? null)`;
+const WHEAT_SHORT_TIP = new RegExp(
+  `^${wordTemplateAt("needsHave", ["(?<need>[0-9.,]+)", resourceName(ResourcesIds.Wheat, false), "(?<held>[0-9.,]+)"])} · (?<wait>${wordAt("NO_PRODUCTION")}|${wordTemplateAt("inTime", [".+"])})$`,
+);
+
+const phoneWheatRefusal = (line) => {
+  const read = line && WHEAT_SHORT_TIP.exec(line)?.groups;
+  return read && { why: "food", held: read.held, need: read.need, wait: read.wait, text: line };
+};
+
+const shownWheatRefusal = (browser) =>
+  onADesktop() ? browser.read(REFUSED_ORDER) : phoneWheatRefusal(browser.read(PHONE_TIP));
+
+async function pressBesideTheArmyForItsWheat({ browser }) {
+  const armyAt = armyOnScreen(browser, PICKED_ARMY);
+  if (!armyAt) return { refusal: null, aimed: "the army is not drawn on the view" };
+  const pressed = [];
+  for (const [dx, dy] of NEIGHBOUR_RING) {
+    const at = [armyAt[0] + dx, armyAt[1] + dy];
+    if (!onADesktop() && !onTheOpenMap(at)) continue;
+    if (onADesktop()) browser.rightClick(at);
+    else browser.tap(at);
+    pressed.push(at);
+    const refusal = await readUntil(
+      () => shownWheatRefusal(browser),
+      (shown) => shown?.why === "food",
+      REFUSAL_WAIT_MS,
+    );
+    if (refusal?.why === "food") return { armyAt, pressed, refusal };
+    if (!browser.observe().selection?.army) await pickTheSpireArmy({ browser });
+  }
+  return { armyAt, pressed, refusal: null };
+}
+
+function wheatRefusalSaysHowMuchAndWhen({ played }) {
+  const { refusal } = played;
+  if (!refusal) return failed("no tile beside the army was refused for its wheat", played);
+  const held = Number(refusal.held);
+  const need = Number(refusal.need);
+  if (refusal.need === null || !(need > held))
+    return failed("the wheat refusal says no amount against what is held", played);
+  if (refusal.wait === null) return failed("the wheat refusal says nothing of when the realm will have it", played);
+  return completed(played);
+}
+
+const LAB_WHEAT_SHORT_STEPS = [
+  { name: "enter-on-map", watchMs: 3000, verify: inScene("map") },
+  { name: "pick-army", play: pickTheSpireArmy, watchMs: 0, verify: spireArmyPicked },
+  { name: "wheat-refusal", play: pressBesideTheArmyForItsWheat, watchMs: 300, verify: wheatRefusalSaysHowMuchAndWhen },
 ];
 
 const LAB_SUPPLY_POST_STEPS = supplyPostSteps();
@@ -7370,6 +7469,7 @@ export const STEP_SETS = {
   "lab-merge-keeps-tapped": { game: labSpireGame("merge-keeps-tapped"), steps: labMergeSteps(null) },
   "lab-supply-post": { game: labSpireGame("supply-post"), steps: LAB_SUPPLY_POST_STEPS },
   "lab-whats-new": { game: labSpireGame("whats-new"), steps: WHATS_NEW_STEPS },
+  "lab-wheat-short": { game: labSpireGame("wheat-short"), steps: LAB_WHEAT_SHORT_STEPS },
   "lab-map-sites": { game: labSpireGame("map-sites"), steps: LAB_MAP_SITES_STEPS },
   "lab-reinforce": { game: labSpireGame("reinforce"), steps: LAB_REINFORCE_STEPS },
   "lab-actions": { game: labSpireGame("actions"), steps: ACTION_STEPS },

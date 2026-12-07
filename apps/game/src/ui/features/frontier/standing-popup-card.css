@@ -4,8 +4,15 @@
   max-height: 100%;
   overflow: hidden;
 }
+.standing-popup__scroll {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  overflow-y: auto;
+}
 .standing-popup__art {
   position: relative;
+  flex: none;
   height: 10rem;
 }
 .standing-popup__art > img {
@@ -36,8 +43,6 @@
   box-shadow: var(--hud-shadow-panel);
 }
 .standing-popup__body {
-  min-height: 0;
-  overflow-y: auto;
   align-items: center;
   padding-top: 2.75rem;
   text-align: center;

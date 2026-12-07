@@ -5,7 +5,7 @@ import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { pinsOrder } from "@/three/scenes/worldmap-order-request";
 import { computeEffectiveStaminaCost } from "@/lib/army-stamina/path-cost";
-import { staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
+import { realmWait, staminaWaitSeconds, type Wait } from "@/ui/design-system/kit/reasons";
 import { orderFood } from "./order-tip";
 import {
   ActionPaths,
@@ -23,7 +23,7 @@ import { safeInteger } from "@bibliothecadao/eternum/game-client";
 const ORDER_MODELS = [...STAMINA_MODELS, ...RESOURCE_PRODUCTION_MODELS] as const;
 
 /** A cost the army or its realm pays, held against what it has, with the exact wait when it is short. */
-export type Cost = { cost: number; held: number | undefined; wait: number | undefined };
+export type Cost = { cost: number; held: number | undefined; wait: Wait | undefined };
 
 /** The order the player has pinned for the selected army: where it goes, and what it pays and earns. */
 export type ArmyOrder = {
@@ -67,9 +67,7 @@ export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrd
   const staminaHeld = Number(StaminaManager.getStamina(troops, tick).amount);
   // Frontier's preset charges no fish; the wheat is the order's whole food.
   const wheatCost = orderFood(path, troops).wheat;
-  const wheatBalance = getBalance(safeInteger(army.owner), ResourcesIds.Wheat, tick, setup.store).balance;
-  const wheatHeld = wheatBalance === undefined ? undefined : divideByPrecision(wheatBalance, false);
-  const wheatPerHour = new ResourceManager(setup.store, safeInteger(army.owner)).wheatPerHour(tick);
+  const wheat = realmWheat(setup.store, safeInteger(army.owner), tick);
 
   return {
     kind: explore ? "explore" : "move",
@@ -79,7 +77,7 @@ export const useOrderAt = (target: { col: number; row: number } | null): ArmyOrd
       held: staminaHeld,
       wait: staminaHeld < staminaCost ? staminaWaitFor(troops, staminaCost, tick) : undefined,
     },
-    wheat: { cost: wheatCost, held: wheatHeld, wait: secondsUntilHeld(wheatHeld, wheatCost, wheatPerHour) },
+    wheat: { cost: wheatCost, held: wheat.held, wait: realmWait(wheat.held, wheatCost, wheat.perHour) },
   };
 };
 
@@ -105,14 +103,16 @@ export const useArmyStamina = (explorerId: number | null, need: number): Cost | 
 const staminaWaitFor = (troops: Troops, need: number, timestamp: number): number | undefined =>
   staminaWaitSeconds(StaminaManager.getStaminaWait(troops, need, timestamp));
 
-/** How long until the realm's farms bring the held wheat up to `need`; undefined when it already holds it or never will. */
-export const secondsUntilHeld = (
-  held: number | undefined,
-  need: number,
-  perHour: number | undefined,
-): number | undefined => {
-  if (held === undefined || held >= need || !perHour || perHour <= 0) return undefined;
-  return ((need - held) / perHour) * 3_600;
+export const realmWheat = (
+  store: Parameters<typeof getBalance>[3],
+  realmId: number,
+  tick: number,
+): { held: number | undefined; perHour: number | undefined } => {
+  const balance = getBalance(realmId, ResourcesIds.Wheat, tick, store).balance;
+  return {
+    held: balance === undefined ? undefined : divideByPrecision(balance, false),
+    perHour: new ResourceManager(store, realmId).wheatPerHour(tick),
+  };
 };
 
 /** What the realm makes of a resource an hour at the rates running now; undefined where it holds none of it. */
