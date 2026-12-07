@@ -14,6 +14,7 @@ import {
   createWellKit,
   resolveProceduralWellShrineKit,
 } from "./well-shrine-kit";
+import { trianglesOf } from "../test-utils/triangles";
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
 const MAX_SITE_TRIANGLES = 6_000;
@@ -31,13 +32,6 @@ type NodeLook = Material & {
 
 function meshesOf(scene: Object3D): Mesh[] {
   return scene.children.filter((child): child is Mesh => child instanceof Mesh);
-}
-
-function triangleCount(meshes: Mesh[]): number {
-  return meshes.reduce((sum, mesh) => {
-    const index = mesh.geometry.getIndex();
-    return sum + (index ? index.count : mesh.geometry.getAttribute("position").count) / 3;
-  }, 0);
 }
 
 function expectGroundedInsideHex(scene: Object3D, maxHeight: number) {
@@ -75,7 +69,7 @@ describe("procedural Well & Shrine map site kits", () => {
     expectGroundedInsideHex(kit.scene, 0.85);
     const meshes = meshesOf(kit.scene);
     expect(meshes.map((mesh) => mesh.name)).toEqual(["well:stone", "well:trim", "well:water"]);
-    expect(triangleCount(meshes)).toBeLessThanOrEqual(MAX_SITE_TRIANGLES);
+    expect(trianglesOf(...meshes.map((mesh) => mesh.geometry))).toBeLessThanOrEqual(MAX_SITE_TRIANGLES);
 
     const water = meshes[2]!.material as NodeLook;
     expect(water.isNodeMaterial).toBe(true);
@@ -108,7 +102,7 @@ describe("procedural Well & Shrine map site kits", () => {
     expectGroundedInsideHex(kit.scene, 1.35);
     const meshes = meshesOf(kit.scene);
     expect(meshes.map((mesh) => mesh.name)).toEqual(["shrine:stone", "shrine:trim", "shrine:glow", "shrine:beam"]);
-    expect(triangleCount(meshes)).toBeLessThanOrEqual(MAX_SITE_TRIANGLES);
+    expect(trianglesOf(...meshes.map((mesh) => mesh.geometry))).toBeLessThanOrEqual(MAX_SITE_TRIANGLES);
     expect((meshes[2]!.material as NodeLook).emissiveNode).toBeTruthy();
     const beam = meshes[3]!.material as NodeLook;
     expect(beam.transparent).toBe(true);

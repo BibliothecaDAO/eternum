@@ -3,6 +3,7 @@ import { aspects, catalogOrder, orders } from "@bibliothecadao/types";
 import type { InstancedMesh, Matrix4 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { trianglesOf } from "../test-utils/triangles";
 
 vi.mock("../utils/contact-shadow", async () => {
   const { PlaneGeometry, MeshStandardMaterial } = await import("three");
@@ -55,11 +56,6 @@ function stubCanvas() {
   return { context, ops };
 }
 
-function triangleCount(mesh: InstancedMesh): number {
-  const { index } = mesh.geometry;
-  return index ? index.count / 3 : mesh.geometry.getAttribute("position").count / 3;
-}
-
 describe("order stone signum", () => {
   it("stays under the 600-triangle budget and paints Order cloth, Aspect finial and full-colour Facet cells", async () => {
     const { three, OrderStandard } = await freshPage();
@@ -69,7 +65,7 @@ describe("order stone signum", () => {
       .mockResolvedValue({ width: 512, height: 512 } as HTMLImageElement);
     const signum = OrderStandard.standalone(4);
     signum.setCount(2);
-    const totalTriangles = triangleCount(signum.body) + triangleCount(signum.cloth) + triangleCount(signum.emblem);
+    const totalTriangles = trianglesOf(signum.body.geometry, signum.cloth.geometry, signum.emblem.geometry);
     expect(totalTriangles).toBeLessThanOrEqual(600);
     expect(signum.body.castShadow).toBe(false);
     expect(signum.cloth.instanceMatrix).toBe(signum.body.instanceMatrix);

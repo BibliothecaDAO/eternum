@@ -11,6 +11,7 @@ import { isProceduralModelPath, resolveProceduralModel } from "./procedural-mode
 import { resolveRealmBannerRow } from "./settlement-appearance";
 import { SettlementModel } from "./settlement-model";
 import { StructureType } from "@bibliothecadao/types";
+import { trianglesOf } from "../test-utils/triangles";
 
 vi.mock("../utils/contact-shadow", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../utils/contact-shadow")>()),
@@ -23,10 +24,6 @@ afterEach(() => {
 });
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
-
-function countTriangles(geometry: BufferGeometry): number {
-  return geometry.index ? geometry.index.count / 3 : geometry.getAttribute("position").count / 3;
-}
 
 function measureLowHorizontalArea(geometry: BufferGeometry, maxY: number): number {
   const pos = geometry.getAttribute("position");
@@ -106,7 +103,7 @@ describe("procedural camp pair kits", () => {
         if (node instanceof Mesh) {
           expect(node.name).not.toMatch(/floor|slab|plinth|pad|baseplate/i);
           meshes.push(node);
-          totalTris += countTriangles(node.geometry);
+          totalTris += trianglesOf(node.geometry);
         }
       });
 

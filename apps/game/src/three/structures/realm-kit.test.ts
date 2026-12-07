@@ -34,6 +34,7 @@ import {
 } from "./realm-kit";
 import { resolveStructureRotationY } from "./structure-orientation";
 import { REALM_KIT_HEIGHT_BAND } from "../test-utils/realm-kit-heights";
+import { trianglesOf } from "../test-utils/triangles";
 
 const MAX_TRIANGLES_BY_LEVEL = {
   0: 8000,
@@ -62,12 +63,6 @@ const MAX_WONDER_HEIGHT_TO_WIDTH_BY_LEVEL = {
   2: 1.48,
   3: 2.05,
 } as const satisfies Record<RealmLevels, number>;
-
-function countTriangles(mesh: Mesh): number {
-  const index = mesh.geometry.getIndex();
-  const count = index ? index.count : mesh.geometry.getAttribute("position").count;
-  return count / 3;
-}
 
 describe("Season 1 procedural Aspect Realm kit", () => {
   it("builds a grounded, floorless, hex-fit, bounded-budget kit with 1:2 wall banners and clear height staircase for every drawn rank and catalog Aspect", () => {
@@ -117,7 +112,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
               expect(triangle.getArea(), `${path} ${node.name} face ${face / 3}`).toBeGreaterThan(1e-12);
               expect(triangle.getNormal(normal).length(), `${path} ${node.name}`).toBeCloseTo(1, 5);
             }
-            totalTriangles += countTriangles(node);
+            totalTriangles += trianglesOf(node.geometry);
             geometry.computeBoundingBox();
             bounds.union(geometry.boundingBox!);
           }
@@ -256,7 +251,7 @@ describe("Season 1 procedural Aspect Realm kit", () => {
               expect(triangle.getArea(), `${path} ${node.name} face ${face / 3}`).toBeGreaterThan(1e-12);
               expect(triangle.getNormal(normal).length(), `${path} ${node.name}`).toBeCloseTo(1, 5);
             }
-            totalTriangles += countTriangles(node);
+            totalTriangles += trianglesOf(node.geometry);
             geometry.computeBoundingBox();
             bounds.union(geometry.boundingBox!);
           }
