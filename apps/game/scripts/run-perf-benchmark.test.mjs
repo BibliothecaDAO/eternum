@@ -65,6 +65,12 @@ describe("the benchmark command", () => {
     expect(options).toMatchObject({ games: ["frontier-1", "lab-deep"], cdpUrl: "http://phone", forwarded: [] });
   });
 
+  it("times the browser remote-browser.sh started, whose address it hands over in PLAYTEST_CDP", () => {
+    const env = { PLAYTEST_CDP: "http://127.0.0.1:9401" };
+    expect(readBenchmarkOptions(["--plan", "frame-census"], undefined, env).cdpUrl).toBe("http://127.0.0.1:9401");
+    expect(readBenchmarkOptions(["--plan", "frame-census"], undefined, {}).cdpUrl).toBeNull();
+  });
+
   it("leaves the device's game for each time it is given before coming back", () => {
     const options = readBenchmarkOptions(["--plan", "device", "--away-minutes", "1,5"]);
 

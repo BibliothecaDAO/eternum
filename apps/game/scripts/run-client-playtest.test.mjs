@@ -59,6 +59,9 @@ describe("readPlaytestOptions", () => {
   it("drives a browser already running at --cdp, refusing what only a browser it launches can set", () => {
     expect(readPlaytestOptions([]).cdpUrl).toBeNull();
     expect(readPlaytestOptions(["--cdp", "http://127.0.0.1:9400"]).cdpUrl).toBe("http://127.0.0.1:9400");
+    expect(readPlaytestOptions([], undefined, { PLAYTEST_CDP: "http://127.0.0.1:9401" }).cdpUrl).toBe(
+      "http://127.0.0.1:9401",
+    );
     for (const launchOnly of [["--gpu", "low-power"], ["--headed"]]) {
       expect(() => readPlaytestOptions(["--cdp", "http://127.0.0.1:9400", ...launchOnly])).toThrow(
         /--cdp drives a browser already running/,

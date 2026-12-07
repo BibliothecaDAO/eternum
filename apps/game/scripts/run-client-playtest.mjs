@@ -94,7 +94,7 @@ function prepareIntegratedGpu(runDir) {
 }
 
 /** The command's options, refused when they cannot describe a run. Paths are taken from where the command was run. */
-export function readPlaytestOptions(argv, callerDir = process.cwd()) {
+export function readPlaytestOptions(argv, callerDir = process.cwd(), env = process.env) {
   const option = (name, fallback) => {
     const index = argv.indexOf(name);
     return index === -1 ? fallback : argv[index + 1];
@@ -153,7 +153,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
-  const cdpUrl = option("--cdp", null);
+  const cdpUrl = option("--cdp", env.PLAYTEST_CDP ?? null);
   if (cdpUrl && (gpu !== "default" || argv.includes("--headed")))
     throw new Error("--cdp drives a browser already running: its GPU and window are set where it started");
   if (cdpUrl && ally) throw new Error("--cdp drives one browser: run it without --ally");

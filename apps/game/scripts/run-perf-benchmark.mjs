@@ -69,7 +69,7 @@ const PLANS = {
   "lab-reload-watch": { iterations: 1, scenarios: [scenario("lab-game-watch", "lab-reload-watch")] },
 };
 
-export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
+export function readBenchmarkOptions(argv, callerDir = process.cwd(), env = process.env) {
   const option = (name, fallback) => {
     const index = argv.indexOf(name);
     return index === -1 ? fallback : argv[index + 1];
@@ -82,7 +82,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     iterations: option("--iterations", String(PLANS[plan].iterations)),
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/perf-bench"))),
     port: Number(option("--port", String(DEFAULT_PORT))),
-    cdpUrl: option("--cdp", null),
+    cdpUrl: option("--cdp", env.PLAYTEST_CDP ?? null),
     heapMinutes: Number(option("--heap-minutes", "10")),
     games: option("--games", null)?.split(",") ?? null,
     awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
