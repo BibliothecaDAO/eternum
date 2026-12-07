@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { isValidElement } from "react";
 import { createRoutesFromChildren, matchRoutes, type RouteObject } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -13,6 +13,7 @@ import {
 import { parseShellRoutes } from "../scripts/shell-routes.mjs";
 import { appRoutes, RETIRED_REDIRECTS, RetiredRedirect } from "./app";
 import iosApp from "../../ios/capacitor.config";
+import { nonEmpty } from "@/testing/non-empty";
 
 /**
  * Cloudflare Pages answers a full page load, such as an OAuth return, with the app shell only where `_redirects`
@@ -118,6 +119,20 @@ describe("hosting files", () => {
   it("serve the shell for nothing that is not a page, so missing assets stay 404s", () => {
     const urls = [...shellRewrites.flatMap(sampleUrls), "/assets/missing.js", "/models/missing.glb", "/missing"];
     expect(urls.filter((url) => servesShell(url) && !isPage(url))).toEqual([]);
+  });
+
+  it("serve every model's data as a type Cloudflare compresses, and the pictures beside them as themselves", () => {
+    const models = readdirSync(new URL("../public/models", import.meta.url), { recursive: true, encoding: "utf8" }).map(
+      (file) => `/models/${file}`,
+    );
+    const contentType = (path: string) => headersFor(path).filter((line) => line.startsWith("Content-Type:"));
+    const isData = (path: string) => /\.(glb|bin)$/.test(path);
+    expect(
+      nonEmpty(models.filter(isData)).filter(
+        (path) => contentType(path).join() !== "Content-Type: application/x-protobuf",
+      ),
+    ).toEqual([]);
+    expect(contentType("/models/characters/icy-dragon/textures/defaultMat_0_baseColor.png")).toEqual([]);
   });
 
   it("serve the Android app's statement list as JSON at its own path, built from the app's manifest", () => {
