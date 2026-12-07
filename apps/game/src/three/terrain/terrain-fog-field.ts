@@ -18,6 +18,8 @@ import type TextureNode from "three/src/nodes/accessors/TextureNode.js";
 import type UniformNode from "three/src/nodes/core/UniformNode.js";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
+  Fn,
+  If,
   color,
   float,
   fwidth,
@@ -419,8 +421,23 @@ function createFogMaterial(maskTexture: DataTexture, deepFloor: DeepFloorUniform
   const slabDistance = terrainHexEdgeDistance(fogGround.xz.div(BASALT_BLOCK_RADIUS)).mul(BASALT_BLOCK_RADIUS);
   const slab = smoothstep(0.025, 0.12, slabDistance).mul(0.003).mul(mistNoise.mul(0.6).add(0.4));
   const basaltFog = color("#111318").add(slab).add(mistLight.mul(0.065));
-  const beyondTheDeep = beyond.greaterThan(0).select(deepBeyondEdge(positionWorld.xz, deepFloor), float(0));
-  material.colorNode = mix(mistColour(mask.max(beyondTheDeep)), shadeFogHexBoundary(basaltFog, fogGround.xz), ethereal);
+  const beyondTheDeep = Fn(() => {
+    const edge = float(0).toVar();
+    If(beyond.greaterThan(0), () => {
+      edge.assign(deepBeyondEdge(positionWorld.xz, deepFloor));
+    });
+    return edge;
+  })();
+  material.colorNode = Fn(() => {
+    const covered = mask.max(beyondTheDeep).toVar();
+    const shade = vec3(0).toVar();
+    If(ethereal.greaterThan(0.5), () => {
+      shade.assign(shadeFogHexBoundary(basaltFog, fogGround.xz));
+    }).Else(() => {
+      shade.assign(mistColour(covered));
+    });
+    return shade;
+  })();
   material.opacityNode = mix(surfaceOpacity.max(beyondTheDeep), float(1), streaming);
   return {
     bounds,
