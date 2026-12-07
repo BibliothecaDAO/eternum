@@ -1,5 +1,6 @@
 import * as Data from "effect/Data";
 import * as Schema from "effect/Schema";
+import * as SchemaGetter from "effect/SchemaGetter";
 import * as Result from "effect/Result";
 import {
   ALLOWED_EVM_PAYMENT_CHAINS,
@@ -415,19 +416,30 @@ const externalPayTokenSchema = Schema.Struct({
 });
 export type OfferedPayToken = typeof externalPayTokenSchema.Type;
 
+const isKnownPayToken = Schema.is(externalPayTokenSchema);
+
+const offeredPayTokensSchema = Schema.Array(
+  Schema.Struct({ key: Schema.String, symbol: Schema.String, decimals: Schema.Number }),
+).pipe(
+  Schema.decodeTo(Schema.Array(externalPayTokenSchema), {
+    decode: SchemaGetter.transform((tokens) => tokens.filter(isKnownPayToken)),
+    encode: SchemaGetter.transform((tokens) => tokens),
+  }),
+);
+
 const shopPaymentMethodsSchema = Schema.Struct({
   starknet: Schema.Boolean,
   evm: Schema.NullOr(
     Schema.Struct({
       chainId: Schema.Literals(ALLOWED_EVM_PAYMENT_CHAINS),
-      tokens: Schema.Array(externalPayTokenSchema),
+      tokens: offeredPayTokensSchema,
       privyAppId: Schema.String,
     }),
   ),
   solana: Schema.NullOr(
     Schema.Struct({
       cluster: Schema.Literals(ALLOWED_SOLANA_PAYMENT_CLUSTERS),
-      tokens: Schema.Array(externalPayTokenSchema),
+      tokens: offeredPayTokensSchema,
       privyAppId: Schema.String,
     }),
   ),
@@ -438,6 +450,12 @@ const shopPaymentMethodsSchema = Schema.Struct({
   ),
 });
 export type ShopPaymentMethods = typeof shopPaymentMethodsSchema.Type;
+
+const withoutTokenlessRails = (methods: ShopPaymentMethods): ShopPaymentMethods => ({
+  ...methods,
+  evm: methods.evm?.tokens.length ? methods.evm : null,
+  solana: methods.solana?.tokens.length ? methods.solana : null,
+});
 
 const externalPaymentQuoteSchema = Schema.Struct({
   fragments: Schema.Number,
@@ -873,9 +891,11 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     );
 
   const shopPaymentMethods = async (): Promise<ShopPaymentMethods> =>
-    readJson(
-      await request("/shop/payment-methods", { method: "GET", cache: "no-store" }),
-      decode(shopPaymentMethodsSchema),
+    withoutTokenlessRails(
+      await readJson(
+        await request("/shop/payment-methods", { method: "GET", cache: "no-store" }),
+        decode(shopPaymentMethodsSchema),
+      ),
     );
 
   const quoteExternalPayment = async (
