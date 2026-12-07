@@ -240,9 +240,9 @@ pub mod ConstructionLogic {
             let (game_id, realms): (u32, Span<u64>) = Serde::deserialize(ref fields).expect('INVALID_CASTLES');
             assert!(fields.is_empty(), "invalid castles");
             assert!(
-                crate::logic::release::class_of(game_id, crate::slots::CONSTRUCTION) == crate::logic::release::family_class(
-                    family, crate::slots::CONSTRUCTION,
-                ),
+                crate::logic::release::class_of(
+                    game_id, crate::slots::CONSTRUCTION,
+                ) == crate::logic::release::family_class(family, crate::slots::CONSTRUCTION),
                 "game runs another release",
             );
             let context = crate::commands::load_context(game_id, 0, starknet::get_block_timestamp());

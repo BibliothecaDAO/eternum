@@ -177,8 +177,7 @@ const production = (store: NativeFactStore, resource: MadeResource, buildings: n
   const learned = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 }).learned | LEARNED;
   const boosted = (base * BigInt(10_000 + madePicks(resource, learned) * board.output_step_bps)) / 10_000n;
   const rate =
-    boosted * BigInt(buildings) +
-    (castle ? realmRate(ResourcesIds.Labor) * BigInt(castleLaborScale(CITY)) : 0n);
+    boosted * BigInt(buildings) + (castle ? realmRate(ResourcesIds.Labor) * BigInt(castleLaborScale(CITY)) : 0n);
   return {
     model: "ResourceProduction",
     key: productionKey(store, resource),

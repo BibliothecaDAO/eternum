@@ -456,7 +456,9 @@ fn a_materialized_home_ring_moves_and_explores_without_a_roll() {
 }
 
 fn castle_rate(d: super::Deployment, home: ResourceKey) -> u128 {
-    let labor = ResourceSlot { game_id: home.game_id, entity_id: home.entity_id, resource_type: crate::resources::LABOR };
+    let labor = ResourceSlot {
+        game_id: home.game_id, entity_id: home.entity_id, resource_type: crate::resources::LABOR,
+    };
     IResourceOperationsDispatcher { contract_address: d.games }.resource_production(labor).production_rate.into()
 }
 
