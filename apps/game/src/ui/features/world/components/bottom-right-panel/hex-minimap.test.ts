@@ -1,7 +1,7 @@
 import { TileOccupier } from "@bibliothecadao/types";
 import type { StructureSpatialRenderable, WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { describe, expect, it } from "vitest";
-import { followMinimapTiles, readMinimapTiles, type MinimapTile } from "./hex-minimap";
+import { followMinimapTiles, type MinimapTile } from "./hex-minimap";
 
 type Projection = Pick<WorldSpatialProjection, "getTiles" | "getStructures">;
 
@@ -15,6 +15,22 @@ const exploredTile = (col: number, row: number) => ({
   occupierIsStructure: false,
   rewardExtracted: false,
 });
+
+const followed = (projection: Projection) => {
+  let tiles: MinimapTile[] = [];
+  followMinimapTiles(
+    {
+      ...projection,
+      getTileAtHex: () => undefined,
+      getStructuresAtHex: () => [],
+      subscribeTiles: () => () => {},
+      subscribeStructures: () => () => {},
+    },
+    false,
+    (next) => (tiles = next),
+  );
+  return tiles;
+};
 
 describe("minimap tiles", () => {
   it("marks a Frontier realm on the site it is raised on, where no tile carries it", () => {
@@ -32,7 +48,7 @@ describe("minimap tiles", () => {
       ],
     };
 
-    expect(readMinimapTiles(projection, false)).toEqual([
+    expect(followed(projection)).toEqual([
       expect.objectContaining({ col: 2851, row: 8450, biome: 3, occupier_is_structure: false }),
       expect.objectContaining({
         col: 2850,
@@ -60,7 +76,7 @@ it("keeps an army visible on a cleared site's tile", () => {
       },
     ],
   };
-  expect(readMinimapTiles(projection, false)).toEqual([
+  expect(followed(projection)).toEqual([
     {
       col: 40,
       row: 12,

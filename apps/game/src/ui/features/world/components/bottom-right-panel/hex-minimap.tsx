@@ -68,7 +68,7 @@ const normalizeMinimapTile = (tile: MinimapTile): MinimapTile => ({
  * Tiles give the minimap its biomes; what stands on a hex comes from the projection's structure index, which also
  * places a Frontier realm on the site it is raised on, where no tile carries it.
  */
-export const readMinimapTiles = (
+const readMinimapTiles = (
   projection: Pick<WorldSpatialProjection, "getTiles" | "getStructures">,
   alt: boolean,
 ): MinimapTile[] => {
