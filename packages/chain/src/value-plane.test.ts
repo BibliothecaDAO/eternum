@@ -121,6 +121,12 @@ describe("multi-rail payment addresses", () => {
           address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
         },
         { key: "eth", symbol: "ETH", decimals: 18, address: EVM_NATIVE_TOKEN },
+        {
+          key: "lords",
+          symbol: "LORDS",
+          decimals: 18,
+          address: "0x686f2404e77Ab0d9070a46cdfb0B7feCDD2318b0",
+        },
       ],
     });
     expect(solanaPaymentRail("production")).toEqual({
