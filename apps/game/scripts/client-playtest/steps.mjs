@@ -7422,8 +7422,8 @@ const FRAME_CENSUS = `window.__frameCensus ??= (() => {
         });
       return JSON.stringify([
         ...partsOf(sceneNow(), []),
-        { id: "output", label: "tone map and sRGB output pass" },
-        { id: "pixel", label: "pixel ratio x0.8" },
+        { id: "output", label: "tone map and sRGB output pass", ownDraws: 1 },
+        { id: "pixel", label: "pixel ratio x0.8", ownDraws: 0 },
       ]);
     },
     set: (id, on) => {
@@ -7437,6 +7437,7 @@ const FRAME_CENSUS = `window.__frameCensus ??= (() => {
     bench: async (frames, rounds) => {
       const scene = sceneNow();
       const render = () => game.renderer.render(scene, game.camera);
+      await game.renderer.compileAsync(scene, game.camera);
       render();
       await gpuFinished();
       const cpu = [];
@@ -7476,8 +7477,14 @@ async function weighEachPart({ browser, devTools }) {
     const on = await benchTheScene(devTools);
     weighed.push({ ...part, on, off, savedMs: Math.round((on.frameMs - off.frameMs) * 100) / 100 });
   }
-  return { whole, parts: weighed.toSorted((left, right) => right.savedMs - left.savedMs) };
+  return {
+    whole,
+    parts: weighed.filter(drawsWhatItOwns).toSorted((left, right) => right.savedMs - left.savedMs),
+    unweighed: weighed.filter((part) => !drawsWhatItOwns(part)),
+  };
 }
+
+const drawsWhatItOwns = (part) => part.ownDraws === undefined || part.on.draws - part.off.draws === part.ownDraws;
 
 const weighedEachPart = (onScene) => (context) => {
   if (context.played.missing)
