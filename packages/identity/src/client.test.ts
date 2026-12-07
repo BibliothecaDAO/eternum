@@ -444,6 +444,27 @@ describe("decoded identity boundary", () => {
     expect(await client.stripePayment("pi_123")).toEqual({ state: "delivered", fragments: 500 });
   });
 
+  it("offers the pay tokens it knows, drops one a newer server lists, and offers no rail left without a token", async () => {
+    const usdc = { key: "usdc" as const, symbol: "USDC", decimals: 6 };
+    const eth = { key: "eth" as const, symbol: "ETH", decimals: 18 };
+    const unknown = { key: "doge", symbol: "DOGE", decimals: 8 };
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValueOnce(
+      Response.json({
+        starknet: true,
+        evm: { chainId: 1, tokens: [usdc, unknown, eth], privyAppId: "privy-app" },
+        solana: { cluster: "mainnet-beta", tokens: [unknown], privyAppId: "privy-app" },
+        stripe: null,
+      }),
+    );
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    expect(await client.shopPaymentMethods()).toEqual({
+      starknet: true,
+      evm: { chainId: 1, tokens: [usdc, eth], privyAppId: "privy-app" },
+      solana: null,
+      stripe: null,
+    });
+  });
+
   it("decodes staging testnet payment methods and rejects unsupported EVM chains or Solana clusters", async () => {
     const stagingMethods = {
       starknet: true,

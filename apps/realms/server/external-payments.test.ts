@@ -25,6 +25,9 @@ const deliveredFragments = (fragments: number) => ({
   stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
 });
 const EVM_RAIL = { ...evmPaymentRail("production"), rpcUrl: "https://eth.example" };
+const evmTokenOf = (rail: typeof EVM_RAIL, key: string) => rail.tokens.find((token) => token.key === key)!.address;
+const EVM_USDC = evmTokenOf(EVM_RAIL, "usdc");
+const WEI_PER_LORDS = 10n ** 18n;
 const SOL_RAIL = { ...solanaPaymentRail("production"), rpcUrl: "https://sol.example" };
 const EVM_HASH = `0x${"cd".repeat(32)}`;
 const SOL_SIG = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
@@ -50,7 +53,11 @@ const harness = async (
       .bind(realmsId)
       .run();
   }
-  const prices = { ethUsd: 2_000n * 10n ** 8n, solUsd: { price: 100n * 10n ** 8n, exponent: -8 } };
+  const prices = {
+    ethUsd: 2_000n * 10n ** 8n,
+    solUsd: { price: 100n * 10n ** 8n, exponent: -8 },
+    lordsPerDollar: 50n,
+  };
   const evmAnswers = new Map<string, EvmTransferVerification>();
   const solAnswers = new Map<string, SolanaTransferVerification>();
   const credits: FragmentCredit[] = [];
@@ -71,6 +78,7 @@ const harness = async (
     readQuoteNamer: async (_rail, txHash) => (quote) => namedBy.get(txHash) === quote.id,
     readEthUsd: async () => prices.ethUsd,
     readSolUsd: async () => prices.solUsd,
+    readLordsQuote: async (cents) => (BigInt(cents) * prices.lordsPerDollar * WEI_PER_LORDS) / 100n,
     drawEthTag: () => 123_456_789n,
     creditFragments: async (credit) => {
       if (!relayUp) return new Response(null, { status: 503 });
@@ -161,7 +169,7 @@ it("refuses Base (8453), Arbitrum (42161), and cross-environment chains on exter
   const sepoliaOffer = sepoliaBody.quote as { id: string; chainId: number; token: string; treasury: string };
   expect(sepoliaOffer).toMatchObject({
     chainId: 11155111,
-    token: evmPaymentRail("staging").usdc,
+    token: evmTokenOf({ ...evmPaymentRail("staging"), rpcUrl: "" }, "usdc"),
     treasury: evmPaymentRail("staging").treasury,
   });
   staging.evmAnswers.set(EVM_HASH, {
@@ -205,7 +213,7 @@ it("quotes, settles, and idempotently credits EVM mainnet USDC with receipt evm:
   expect(offer).toMatchObject({
     rail: "evm",
     chainId: 1,
-    token: EVM_RAIL.usdc,
+    token: EVM_USDC,
     treasury: EVM_RAIL.treasury,
     units: "10000000",
     memo: evmQuoteCalldataSuffix(offer.id),
@@ -366,12 +374,9 @@ it("preserves Safe/AA unquoted USDC transfers for operator refund without wiping
 
   expect(await pay(offer.id, EVM_HASH)).toEqual([
     409,
-    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+    { error: "refund_due", refund: { token: EVM_USDC, wei: "5000000" } },
   ]);
-  expect(await status(EVM_HASH)).toEqual([
-    409,
-    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
-  ]);
+  expect(await status(EVM_HASH)).toEqual([409, { error: "refund_due", refund: { token: EVM_USDC, wei: "5000000" } }]);
   expect(credits).toEqual([]);
   const listed = (await (await handleShopRefunds(world.db)).json()) as {
     refunds: unknown[];
@@ -402,7 +407,7 @@ it("keeps for review an unquoted transfer a multisig landed after its quote expi
   });
   expect(await pay(offer.id, EVM_HASH)).toEqual([
     409,
-    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+    { error: "refund_due", refund: { token: EVM_USDC, wei: "5000000" } },
   ]);
   expect(credits).toEqual([]);
   const listed = (await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[]; reviews: unknown[] };
@@ -496,10 +501,7 @@ it("keeps a succeeded transaction it cannot match to its quote for review, and n
     { receipt: `sol:${SOL_SIG}`, refund: SOL_SIG },
   ]);
   evmAnswers.set(EVM_HASH, { status: "confirmed", payer: "payer", paidUnits: 5_000_000n, timestamp: NOW + 10 });
-  expect(await pay(evm.id, EVM_HASH)).toEqual([
-    409,
-    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: null } },
-  ]);
+  expect(await pay(evm.id, EVM_HASH)).toEqual([409, { error: "refund_due", refund: { token: EVM_USDC, wei: null } }]);
   expect(credits).toEqual([]);
 });
 
@@ -702,7 +704,7 @@ it("lets the real quote owner reclaim their tx hash if another account front-ran
 
   expect(await pay(attackerQuote.id, EVM_HASH, OTHER)).toEqual([
     409,
-    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+    { error: "refund_due", refund: { token: EVM_USDC, wei: "5000000" } },
   ]);
   expect(credits).toEqual([]);
 
@@ -910,7 +912,7 @@ it("refunds a payment landed more than an hour past its quote's expiry, whatever
   });
   expect(await pay(offer.id, EVM_HASH)).toEqual([
     409,
-    { error: "refund_due", refund: { token: EVM_RAIL.usdc, wei: "5000000" } },
+    { error: "refund_due", refund: { token: EVM_USDC, wei: "5000000" } },
   ]);
   expect(credits).toEqual([]);
 });
