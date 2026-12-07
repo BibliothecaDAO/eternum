@@ -1,14 +1,12 @@
 // @vitest-environment node
-import { createRequire } from "node:module";
-import { NodeIO, type Node } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import type { Node, NodeIO } from "@gltf-transform/core";
 import { Box3, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh } from "three";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { expect, it } from "vitest";
 import { BUILDINGS_CENTER, BuildingType, getProducedResource } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
 import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import { createModelIO } from "../../../scripts/lib/model-io.mjs";
 import { BUILDINGS_GROUPS } from "../constants/scene-constants";
 import { FRONTIER_PAINTED_BUILDINGS } from "../structures/frontier-painted-buildings";
 import { resolveProceduralModel } from "../structures/procedural-model-resolver";
@@ -16,11 +14,7 @@ import { prepareBuildingModel } from "./hexception-models";
 import { resolveBuildingModelSelection } from "./hexception-building-model";
 
 it("grounds every buildable kind and tier in each mode, including keeps", async () => {
-  const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-    "draco3d.decoder": await createDecoderModule(),
-    "meshopt.decoder": MeshoptDecoder,
-  });
+  const io = await createModelIO();
   const paths = new Set(FRONTIER_PAINTED_BUILDINGS.map(({ path }) => path));
   const kinds = Object.values(BuildingType).filter(
     (kind): kind is BuildingType => typeof kind === "number" && kind !== BuildingType.None,

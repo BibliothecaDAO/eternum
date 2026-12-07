@@ -13,11 +13,11 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import draco3d from "draco3dgltf";
-import { MeshoptDecoder, MeshoptEncoder } from "meshoptimizer";
+import { MeshoptEncoder } from "meshoptimizer";
 import sharp from "sharp";
+
+import { createModelIO } from "../lib/model-io.mjs";
 
 const MODELS_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../../public/models");
 const TRIANGLES = 4;
@@ -165,14 +165,11 @@ async function writeHeavierModel(io, model, { out, textures, triangles }) {
 
 async function main(argv) {
   const options = readHeavierModelOptions(argv);
-  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-    "draco3d.decoder": await draco3d.createDecoderModule(),
+  await MeshoptEncoder.ready;
+  const io = (await createModelIO()).registerDependencies({
     "draco3d.encoder": await draco3d.createEncoderModule(),
-    "meshopt.decoder": MeshoptDecoder,
     "meshopt.encoder": MeshoptEncoder,
   });
-  await MeshoptDecoder.ready;
-  await MeshoptEncoder.ready;
   const reports = [];
   for (const model of options.models) reports.push(await writeHeavierModel(io, model, options));
   console.log(JSON.stringify({ out: options.out, triangles: options.triangles, textures: options.textures, reports }));

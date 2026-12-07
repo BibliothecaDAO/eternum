@@ -519,6 +519,23 @@ const findCpuSlowdowns = () =>
         ),
     );
 
+const MODEL_IO = "apps/game/scripts/lib/model-io.mjs";
+
+const findModelReadersOfTheirOwn = () =>
+  globSync(["apps/game/src/**/*.{ts,tsx}", "apps/game/scripts/**/*.{mjs,js,ts}"], { cwd: REPO })
+    .filter((file) => file !== MODEL_IO && file !== LINT_GUARDS)
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /["'](draco3d|meshopt)\.decoder["']/.test(text)
+            ? [
+                `${file}:${index + 1} a model is read through createModelIO (${MODEL_IO}), which decodes every compression a shipped model uses; a reader of its own breaks when a model changes compression.`,
+              ]
+            : [],
+        ),
+    );
+
 const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
@@ -555,6 +572,7 @@ const hits = [
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
   ...findCpuSlowdowns(),
+  ...findModelReadersOfTheirOwn(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
   ...findAppTextUnderTheFloor(REPO),

@@ -2,10 +2,8 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import draco from "draco3dgltf";
 import { assertIconFill } from "../../../../scripts/icons/normalize.mjs";
+import { createModelIO } from "../lib/model-io.mjs";
 import { expect, it } from "vitest";
 
 it("delivers Craft Yard as a textured, grounded production Workshop", async () => {
@@ -17,9 +15,7 @@ it("delivers Craft Yard as a textured, grounded production Workshop", async () =
   expect(checked.bounds.min[1]).toBeLessThanOrEqual(0);
   expect(checked.bounds.max[1]).toBeGreaterThan(0.75);
   expect(checked.primitives).toBe(1);
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "draco3d.decoder": await draco.createDecoderModule() });
+  const io = await createModelIO();
   const document = await io.read(path);
   const primitive = document.getRoot().listMeshes()[0].listPrimitives()[0];
   const material = primitive.getMaterial();

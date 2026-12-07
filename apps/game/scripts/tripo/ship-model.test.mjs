@@ -7,7 +7,6 @@ import { fileURLToPath } from "node:url";
 import { FRONTIER_BUILDING_TYPES } from "@bibliothecadao/types";
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRTextureBasisu } from "@gltf-transform/extensions";
-import draco3d from "draco3dgltf";
 import sharp from "sharp";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -17,6 +16,7 @@ import {
   FRONTIER_PAINTED_BUILDINGS,
   frontierPaintedBuildingPath,
 } from "../../src/three/structures/frontier-painted-buildings";
+import { createModelIO } from "../lib/model-io.mjs";
 import { MODEL_BUDGETS, assertDeliveredAsset, readHexFit, shipTripoModel } from "./ship-model.mjs";
 
 const CLI = fileURLToPath(new URL("./ship-model.mjs", import.meta.url));
@@ -48,14 +48,8 @@ function makeFitJson(scale, offset, yaw = 0) {
   });
 }
 
-async function createReader() {
-  return new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "draco3d.decoder": await draco3d.createDecoderModule() });
-}
-
 async function extractKtx2Sample() {
-  const io = await createReader();
+  const io = await createModelIO();
   const doc = await io.read(SAMPLE_KTX2_MODEL);
   const texture = doc
     .getRoot()
@@ -279,7 +273,7 @@ describe("ship-model pipeline", () => {
     expect(second.fitSha256).toBe(first.fitSha256);
     expect(secondBytes.equals(firstBytes)).toBe(true);
 
-    const io = await createReader();
+    const io = await createModelIO();
     const delivered = await io.read(out);
     const root = delivered.getRoot();
     const extensions = root.listExtensionsUsed().map((extension) => extension.extensionName);
@@ -306,7 +300,7 @@ describe("ship-model pipeline", () => {
   });
 
   it("keeps every shipped Tripo troop model within troop budget, grounded, ownership-clothed and inside the unit hex", async () => {
-    const io = await createReader();
+    const io = await createModelIO();
     const candidateFiles = [...new Set(Object.values(MODEL_TYPE_TO_FILE))];
     const shippedTroops = [];
 
@@ -331,7 +325,7 @@ describe("ship-model pipeline", () => {
   });
 
   it("keeps one committed source.glb and fit.json pair under asset-sources/tripo for every shipped Tripo delivery", async () => {
-    const io = await createReader();
+    const io = await createModelIO();
     const paintedPaths = new Set(FRONTIER_PAINTED_BUILDINGS.map((entry) => entry.path));
     const buildingPaths = [
       ...new Set(

@@ -1,12 +1,11 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
+import type { NodeIO } from "@gltf-transform/core";
 import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { ARMY_MODEL_TOP as PROBED_ARMY_TOP } from "../../../scripts/client-playtest/plates.mjs";
+import { createModelIO } from "../../../scripts/lib/model-io.mjs";
 import { T1_CLIP_TROOP_MODELS } from "../characters/clip-troops/clip-troop-models";
 import { SHIP_WORLD_SCALE } from "../characters/ships/ship-design";
 import { isProceduralShipPath, resolveProceduralShipKit } from "../characters/ships/ship-kit";
@@ -87,10 +86,7 @@ const clipTroopDrawnTop = async (io: NodeIO, path: string): Promise<number> => {
 };
 
 const drawnTops = async () => {
-  const { createDecoderModule } = createRequire(import.meta.url)("draco3dgltf");
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "draco3d.decoder": await createDecoderModule() });
+  const io = await createModelIO();
   const tops: { model: string; top: number }[] = [];
   for (const [modelType, file] of Object.entries(MODEL_TYPE_TO_FILE) as [ModelType, string][]) {
     if (isClipTroopModelType(modelType)) {

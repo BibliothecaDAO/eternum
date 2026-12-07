@@ -1,19 +1,18 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { NodeIO } from "@gltf-transform/core";
-import { KHRTextureBasisu } from "@gltf-transform/extensions";
 import { BiomeType } from "@bibliothecadao/types";
 import { Object3D, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { createCreatureAnimator } from "../../src/three/terrain/creatures/biome-creature-animator.js";
 import { creatureForBiome } from "../../src/three/terrain/creatures/biome-creature-catalog";
+import { createModelIO } from "../lib/model-io.mjs";
 import { countSurfacePieces } from "./creature-surface.mjs";
 
 const ASSET_DIRECTORY = new URL("../../public/models/biome-creatures/", import.meta.url);
 const manifest = JSON.parse(await readFile(new URL("manifest.json", ASSET_DIRECTORY), "utf8"));
-const io = new NodeIO().registerExtensions([KHRTextureBasisu]);
+const io = await createModelIO();
 const ANIMATED_JOINTS = new Set([
   "body",
   "hip",
@@ -136,11 +135,11 @@ describe("the map's animals as shipped", () => {
       const [skin] = document.getRoot().listSkins();
       const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
       const joints = primitive.getAttribute("JOINTS_0").getArray();
-      const weights = primitive.getAttribute("WEIGHTS_0").getArray();
+      const weights = primitive.getAttribute("WEIGHTS_0");
       expect(Math.max(...joints)).toBeLessThan(skin.listJoints().length);
-      for (let vertex = 0; vertex < weights.length / 4; vertex++) {
-        const total = weights[vertex * 4] + weights[vertex * 4 + 1] + weights[vertex * 4 + 2] + weights[vertex * 4 + 3];
-        expect(total).toBeCloseTo(1, 4);
+      for (let vertex = 0; vertex < weights.getCount(); vertex++) {
+        const total = weights.getElement(vertex, [0, 0, 0, 0]).reduce((sum, weight) => sum + weight, 0);
+        expect(total).toBeCloseTo(1, 2);
       }
       for (const texture of document.getRoot().listTextures()) expect(texture.getMimeType()).toBe("image/ktx2");
     },

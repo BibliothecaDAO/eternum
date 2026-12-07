@@ -64,14 +64,14 @@ for (const species of SPECIES.filter((candidate) => !option("--only") || candida
   const creature = await buildCreature(species);
   const modelPath = join(modelsDirectory, `${species.id}.glb`);
   await writeCreatureModel(modelPath, creature);
-  if (creature.coatImage) compressCoat(modelPath);
+  compressModel(modelPath);
   if (studyDirectory) await writeStudySheet(join(studyDirectory, `${species.id}.png`), creature);
   built.push({ creature, modelPath });
   console.log(`${species.id}: ${creature.mesh.indices.length / 3} triangles, ${creature.joints.length} joints`);
 }
 if (modelsDirectory === resolve(shippedDirectory)) recordInManifest(built);
 
-function compressCoat(modelPath) {
+function compressModel(modelPath) {
   const result = spawnSync(process.execPath, [compressor, "--only", modelPath], {
     stdio: ["ignore", "ignore", "inherit"],
   });

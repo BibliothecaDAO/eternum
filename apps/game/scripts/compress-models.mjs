@@ -15,7 +15,12 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { oversizedTextures, textureSizeLimit } from "./model-texture-sizes.mjs";
+import {
+  geometryCompressionOf,
+  hasGeometryCompression,
+  oversizedTextures,
+  textureSizeLimit,
+} from "./shipped-model-rules.mjs";
 
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modelsRoot = resolve(appRoot, "public/models");
@@ -132,25 +137,41 @@ function transformModel(modelPath, outputPath, relativePath) {
   const workspace = mkdtempSync(join(tmpdir(), "eternum-model-"));
   try {
     const sourcePath = repairDanglingTextureReferences(modelPath, join(workspace, "repaired.glb"));
-    const modelProfile = inspectModelProfile(sourcePath);
-    if (modelProfile.isFullyCompressed || modelProfile.textureSlots.size === 0) {
-      copyFileSync(sourcePath, outputPath);
-      return;
-    }
-
-    const normalizedPath = normalizeTextureInput(sourcePath, workspace, modelProfile);
-    const resizedPath = resizeTextureInput(
-      normalizedPath,
-      workspace,
-      textureSizeLimit(relativePath, readGlb(modelPath).json),
-    );
-    const technicalPath = compressTechnicalTextures(resizedPath, workspace, modelProfile);
-    const textureOutputPath = join(workspace, "compressed-textures.glb");
-    compressColorTextures(technicalPath, textureOutputPath, modelProfile);
-    restoreGeometryCompression(textureOutputPath, outputPath, modelProfile);
+    const texturedPath = compressTextures(sourcePath, workspace, relativePath);
+    compressUncompressedGeometry(texturedPath, outputPath);
   } finally {
     rmSync(workspace, { recursive: true, force: true });
   }
+}
+
+function compressTextures(sourcePath, workspace, relativePath) {
+  const modelProfile = inspectModelProfile(sourcePath);
+  if (modelProfile.isFullyCompressed || modelProfile.textureSlots.size === 0) return sourcePath;
+
+  const normalizedPath = normalizeTextureInput(sourcePath, workspace, modelProfile);
+  const resizedPath = resizeTextureInput(
+    normalizedPath,
+    workspace,
+    textureSizeLimit(relativePath, readGlb(sourcePath).json),
+  );
+  const technicalPath = compressTechnicalTextures(resizedPath, workspace, modelProfile);
+  const colorPath = join(workspace, "compressed-textures.glb");
+  compressColorTextures(technicalPath, colorPath, modelProfile);
+  const texturedPath = join(workspace, "textured.glb");
+  restoreGeometryCompression(colorPath, texturedPath, modelProfile);
+  return texturedPath;
+}
+
+function compressUncompressedGeometry(inputPath, outputPath) {
+  const gltf = readGlb(inputPath).json;
+  if (hasGeometryCompression(gltf)) {
+    copyFileSync(inputPath, outputPath);
+    return;
+  }
+
+  if (geometryCompressionOf(gltf) === "meshopt")
+    runGltfTransform(["meshopt", inputPath, outputPath, "--level", "medium"]);
+  else runGltfTransform(["draco", inputPath, outputPath]);
 }
 
 function normalizeTextureInput(sourcePath, workspace, modelProfile) {

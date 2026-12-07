@@ -1,9 +1,6 @@
 import { readdirSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import draco from "draco3dgltf";
 import { it, expect } from "vitest";
 import { BEASTS, DEEP_BEASTS, DEEPLESS_FOURTH_LAYER_BEASTS, beastModel } from "@bibliothecadao/types";
 import {
@@ -14,6 +11,7 @@ import {
 import { RIGGED_BEAST_SPECS } from "../../src/three/structures/rigged-beasts";
 import { readSkinnedIdleGeometry } from "../frontier/verify-beast-placement.mjs";
 import { assertDeliveredAsset } from "../tripo/ship-model.mjs";
+import { createModelIO } from "../lib/model-io.mjs";
 import { BEAST_BUDGET } from "./beast-budget.mjs";
 
 const largestBeastScale = (species) => {
@@ -39,12 +37,6 @@ const riggedDeliveries = RIGGED_FRONTIER_BEAST_SPECIES.map((species) => ({
   maxScale: largestBeastScale(species),
 }));
 
-async function createBeastReader() {
-  return new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ "draco3d.decoder": await draco.createDecoderModule() });
-}
-
 it("keeps only catalogued production beast deliveries with no retired static duplicates or .blend sculpts", () => {
   const staticModels = readdirSync(new URL("../../public/models/frontier/", import.meta.url));
   const riggedModels = readdirSync(new URL("../../public/models/frontier/rigged/", import.meta.url));
@@ -61,7 +53,7 @@ it("keeps only catalogued production beast deliveries with no retired static dup
 for (const { species, directory, maxScale } of staticDeliveries) {
   it(`${directory}/${species}: delivered static beast fits the hex and retains paint, provenance and budgets`, async () => {
     const modelPath = fileURLToPath(new URL(`../../${directory}/beast-${species}.glb`, import.meta.url));
-    const io = await createBeastReader();
+    const io = await createModelIO();
     const { root, triangles } = await assertDeliveredAsset(io, modelPath, "beast", BEAST_BUDGET);
     expect(root.listAnimations()).toHaveLength(0);
     expect(triangles).toBeGreaterThan(BEAST_BUDGET.minTriangles);
@@ -87,7 +79,7 @@ for (const { species, directory, maxScale } of staticDeliveries) {
 for (const { species, spec, maxScale } of riggedDeliveries) {
   it(`${spec.path} (${species}): rigged beast carries skeleton, clips, VFX bones, textures and fits the hex`, async () => {
     const modelPath = fileURLToPath(new URL(`../../public${spec.path}`, import.meta.url));
-    const io = await createBeastReader();
+    const io = await createModelIO();
     const root = (await io.read(modelPath)).getRoot();
     expect(root.listSkins().length).toBeGreaterThan(0);
     const animationNames = root.listAnimations().map((animation) => animation.getName());
