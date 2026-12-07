@@ -37,12 +37,18 @@ export const useKept = <T>(value: T, same: (kept: T, next: T) => boolean): T => 
   return kept.current;
 };
 
-export const useKeptSelector = <S, T>(select: (state: S) => T, same: (kept: T, next: T) => boolean) => {
-  const kept = useRef<{ value: T } | null>(null);
+export const useKeptSelector = <S, I, T>(
+  pick: (state: S) => I,
+  derive: (input: I) => T,
+  same: (kept: T, next: T) => boolean,
+) => {
+  const kept = useRef<{ input: I; derive: (input: I) => T; value: T } | null>(null);
   return (state: S): T => {
-    const next = select(state);
-    if (kept.current && same(kept.current.value, next)) return kept.current.value;
-    kept.current = { value: next };
-    return next;
+    const input = pick(state);
+    const last = kept.current;
+    if (last && Object.is(last.input, input) && last.derive === derive) return last.value;
+    const next = derive(input);
+    kept.current = { input, derive, value: last && same(last.value, next) ? last.value : next };
+    return kept.current.value;
   };
 };

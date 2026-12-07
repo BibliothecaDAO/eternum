@@ -52,13 +52,14 @@ export function openOnMap(position: Position, select: "tile" | MapSelectionInten
  * one map all game, and its links stand. Checked again on the press, in case the day closed under an open row.
  */
 export function linkFrom(seconds: number, open: () => void): (() => void) | null {
-  const onTodaysMap = () => {
-    const store = getActiveGameStore();
-    const rules = store && readExpeditionRules(store, configManager.getActiveGameId());
-    return !rules || seasonDay(rules, seconds) === seasonDay(rules, getBlockTimestamp().currentBlockTimestamp);
-  };
-  if (!onTodaysMap()) return null;
+  if (!isOnTodaysMap(seconds)) return null;
   return () => {
-    if (onTodaysMap()) open();
+    if (isOnTodaysMap(seconds)) open();
   };
 }
+
+export const isOnTodaysMap = (seconds: number): boolean => {
+  const store = getActiveGameStore();
+  const rules = store && readExpeditionRules(store, configManager.getActiveGameId());
+  return !rules || seasonDay(rules, seconds) === seasonDay(rules, getBlockTimestamp().currentBlockTimestamp);
+};

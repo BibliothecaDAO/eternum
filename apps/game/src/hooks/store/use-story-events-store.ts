@@ -14,7 +14,7 @@ import {
 } from "@bibliothecadao/eternum/game-sync";
 import { useGame } from "@/hooks/context/game-context";
 import { type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { sameEach, useKept, useKeptSelector } from "@/hooks/use-kept";
 import { useLatest } from "@/hooks/use-latest";
 import { create } from "zustand";
@@ -190,10 +190,15 @@ export const acceptGameSyncStoryEvent = (
 
 export const resetGameSyncStoryEvents = (): void => useStoryEventsStore.getState().reset();
 
-export const useStreamedStoryEvents = (story: string): StreamStoryEvent[] =>
-  useStoryEventsStore(
-    useKeptSelector((state: StoryEventsState) => state.streamed.filter((event) => event.story === story), sameStories),
+export const useStreamedStoryEvents = (story: string): StreamStoryEvent[] => {
+  const ofStory = useCallback(
+    (streamed: StreamStoryEvent[]) => streamed.filter((event) => event.story === story),
+    [story],
   );
+  return useStoryEventsStore(useKeptSelector(streamedOf, ofStory, sameStories));
+};
+
+const streamedOf = (state: StoryEventsState) => state.streamed;
 
 /**
  * A story the current enum has no line for, such as a variant retired since an older pinned schema wrote it into
@@ -500,16 +505,18 @@ export const useStoryReads = (reads: StoryRead[]) => {
 
   const membersKey = queries.map((query) => query.data?.members?.join() ?? "-").join("|");
   const readMembers = useMemo(() => membersKey.split("|").map(memberSet), [membersKey]);
-  const delivered = useStoryEventsStore(
-    useKeptSelector((state: StoryEventsState) => {
+  const deliver = useCallback(
+    (streamed: StreamStoryEvent[]) => {
       const playerAspects = stableReads.some((read) => read.aspect !== undefined)
         ? readPlayerAspects(store, scope.gameId)
         : NO_PLAYER_ASPECTS;
       return stableReads.map((read, index) =>
-        state.streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
+        streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
       );
-    }, sameDeliveries),
+    },
+    [scopeKey, stableReads, readMembers, store, scope.gameId],
   );
+  const delivered = useStoryEventsStore(useKeptSelector(streamedOf, deliver, sameDeliveries));
   // Each read's key follows the same filter, so a new delivery is the one thing that changes what it keeps.
   useEffect(() => {
     stableReads.forEach((read, index) => {

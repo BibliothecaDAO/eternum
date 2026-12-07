@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef } from "react";
+import { createContext, useCallback, useContext } from "react";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useSelectArmyOnMap } from "@/hooks/helpers/use-navigate";
@@ -6,11 +6,12 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { playerAspectOf, usePlayerAspects } from "@/hooks/use-player-aspect";
 
-import { linkFrom, openOnMap } from "@/play/navigation/open-place";
+import { isOnTodaysMap, linkFrom, openOnMap } from "@/play/navigation/open-place";
 import { getActiveGame } from "@/runtime/world/store";
 import { needsRealmVisit, startRealmVisit } from "@/sync/active-game-client";
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { isExpeditionRealm, Position, structureMapPosition } from "@bibliothecadao/eternum";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { AspectId } from "@bibliothecadao/types";
 import { useChatPeople } from "../../hooks/use-chat-people";
 import { placeLoaded, placeOnMap, sameGame, type SharedPlace } from "../../model/place";
@@ -35,7 +36,6 @@ export interface PlaceReading {
  */
 export interface ChatMap {
   selected: SharedPlace | null;
-  read: (place: SharedPlace) => PlaceReading;
   /** A player's realm in this game, by their Realms id, as a place to open; none for a player with no realm here. */
   realmOf: (playerId: string) => SharedPlace | null;
   aspectOf: (playerId: string) => AspectId | null;
@@ -78,60 +78,54 @@ const PLACE_MODELS = ["Structure", "ExplorerTroops", "TileOccupancy"] as const;
  * the visit's rows arrive it opens where the place stood when shared, read-only, selected there, and the visit's Leave
  * returns home. A site out of view no visit brings (its region holds it): it opens nothing.
  */
-export const usePlaceReader = (): ((place: SharedPlace) => PlaceReading) => {
+export const usePlaceReader = (place: SharedPlace): PlaceReading => {
+  const viewer = useAccountAddress();
+  const selectArmy = useSelectArmyOnMap();
+  const select = useCallback((store: NativeFactStore) => sensePlace(store, place, viewer), [place, viewer]);
+  const { opensOn, ...seen } = useNativeSelection(PLACE_MODELS, select);
+  return { ...seen, open: opensOn && openerOn(place, opensOn, selectArmy) };
+};
+
+export const usePlaceNameReader = (): ((place: SharedPlace) => string) => {
   const {
     setup: { store },
   } = useGame();
   const viewer = useAccountAddress();
-  const selectArmy = useSelectArmyOnMap();
-  const asked = useRef<SharedPlace[]>([]);
-  const read = (place: SharedPlace) => readPlace(store, place, viewer, selectArmy);
-  useNativeSelection(PLACE_MODELS, () => asked.current.map((place) => senseOf(read(place))));
-  asked.current = [];
-  return (place) => {
-    asked.current.push(place);
-    return read(place);
-  };
+  return (place) => sensePlace(store, place, viewer).name;
 };
-
-const senseOf = ({ open, ...seen }: ReadPlace) => ({ ...seen, opens: open !== null });
 
 type OpensOn = { tile: NonNullable<SharedPlace["tile"]>; visiting: NonNullable<SharedPlace["owner"]> | null };
 
-type ReadPlace = PlaceReading & { opensOn: OpensOn | null };
+type PlaceSense = Omit<PlaceReading, "open"> & { opensOn: OpensOn | null };
 
-const readPlace = (
-  store: ReturnType<typeof useGame>["setup"]["store"],
+const sensePlace = (
+  store: NativeFactStore,
   place: SharedPlace,
   viewer: ReturnType<typeof useAccountAddress>,
-  selectArmy: ReturnType<typeof useSelectArmyOnMap>,
-): ReadPlace => {
+): PlaceSense => {
   const here = getActiveGame();
   const asSent = { name: place.name, icon: place.icon };
-  const shut = { open: null, opensOn: null };
-  if (!here || !sameGame(place.game, here)) return { ...asSent, ...shut, gone: false, elsewhere: true };
+  if (!here || !sameGame(place.game, here)) return { ...asSent, opensOn: null, gone: false, elsewhere: true };
+  const today = isOnTodaysMap(place.at);
   const now = placeOnMap(store, place.game, place, place.at);
   if (now) {
     const liveTile = liveTileOf(store, place);
-    if (!liveTile) return { name: now.name, icon: now.icon, ...shut, gone: true, elsewhere: false };
     const owner = now.owner ?? place.owner;
     const visiting =
       owner !== undefined && needsRealmVisit(store, place.game.gameId, BigInt(owner.player), viewer) ? owner : null;
-    const open = visiting ? visitOpener(place, visiting, liveTile) : openerOf(place, liveTile, selectArmy);
-    const opensOn = { tile: liveTile, visiting };
-    return { name: now.name, icon: now.icon, open, opensOn, gone: open === null, elsewhere: false };
+    const opensOn = liveTile && today ? { tile: liveTile, visiting } : null;
+    return { name: now.name, icon: now.icon, opensOn, gone: opensOn === null, elsewhere: false };
   }
-  if (placeLoaded(store, place.game, place)) return { ...asSent, ...shut, gone: true, elsewhere: false };
-  if (!place.tile || !place.owner) return { ...asSent, ...shut, gone: false, elsewhere: false };
-  const open = visitOpener(place, place.owner, place.tile);
-  const opensOn = { tile: place.tile, visiting: place.owner };
-  return { ...asSent, open, opensOn, gone: open === null, elsewhere: false };
+  if (placeLoaded(store, place.game, place)) return { ...asSent, opensOn: null, gone: true, elsewhere: false };
+  if (!place.tile || !place.owner) return { ...asSent, opensOn: null, gone: false, elsewhere: false };
+  const opensOn = today ? { tile: place.tile, visiting: place.owner } : null;
+  return { ...asSent, opensOn, gone: opensOn === null, elsewhere: false };
 };
 
-const liveTileOf = (
-  store: ReturnType<typeof useGame>["setup"]["store"],
-  place: SharedPlace,
-): NonNullable<SharedPlace["tile"]> | null => {
+const openerOn = (place: SharedPlace, { tile, visiting }: OpensOn, selectArmy: (entityId: number) => void) =>
+  visiting ? visitOpener(place, visiting, tile) : openerOf(place, tile, selectArmy);
+
+const liveTileOf = (store: NativeFactStore, place: SharedPlace): NonNullable<SharedPlace["tile"]> | null => {
   const gameId = place.game.gameId;
   if (place.kind === "army") {
     const stands = store.entityOccupancy(gameId, place.entityId);

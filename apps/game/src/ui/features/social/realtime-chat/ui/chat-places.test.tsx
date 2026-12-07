@@ -489,8 +489,9 @@ describe("places in chat, in a Frontier game", () => {
 
 describe("another player's army shared in chat, in a Frontier game", () => {
   const read = { open: null as (() => void) | null, draws: 0 };
+  const shared = { place: null as unknown };
   const FellowArmyChip = () => {
-    const place = {
+    shared.place ??= {
       kind: "army",
       entityId: FELLOW_ARMY,
       game: LAB,
@@ -498,7 +499,7 @@ describe("another player's army shared in chat, in a Frontier game", () => {
       icon: "knight-t1",
       at: getBlockTimestamp().currentBlockTimestamp,
     };
-    read.open = usePlaceReader()(place as never).open;
+    read.open = usePlaceReader(shared.place as never).open;
     read.draws += 1;
     return null;
   };
