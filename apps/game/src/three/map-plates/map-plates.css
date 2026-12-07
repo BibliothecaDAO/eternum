@@ -180,6 +180,23 @@
   right: -8px;
   display: flex;
 }
+.mp-token__distance {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  display: flex;
+  min-width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  border: 1px solid var(--mp-side);
+  border-radius: var(--hud-radius-round);
+  background: linear-gradient(180deg, var(--hud-surface-from), var(--hud-surface-to));
+  font-size: var(--hud-text-label);
+  line-height: 1;
+  white-space: nowrap;
+}
 .mp-combat {
   position: absolute;
   right: -7px;

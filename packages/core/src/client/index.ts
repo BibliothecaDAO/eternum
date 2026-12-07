@@ -36,7 +36,7 @@ export { hasSingleTilePosition } from "./native-occupancy";
 export { entityMapPosition } from "../utils/tile";
 export { safeInteger } from "../utils/safe-integer";
 
-export { armyCombatRefusal, isAspectAlly, viewerAspects } from "../utils/army-opponents";
+export { accountAspect, armyCombatRefusal, isAspectAlly, viewerAspects } from "../utils/army-opponents";
 export { spendsFragments } from "../utils/mode-rules";
 export { armyDrain, deepArmyLife, deepTroopsLife, type DeepArmyLife } from "../utils/deep-army-life";
 export {
