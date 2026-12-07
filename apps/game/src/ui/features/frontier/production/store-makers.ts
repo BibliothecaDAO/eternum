@@ -4,7 +4,7 @@ import { buildingMakePicks, getBuildingQuantity, readProductionPercent, realmLea
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   BuildingType,
-  CONTRACT,
+  castleLaborScale,
   formatCount,
   formatRate,
   RESOURCE_PRECISION,
@@ -91,6 +91,6 @@ export const castleLabor = (
 ): number | undefined => {
   const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
   const rate = store.require("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Labor }).realm_rate;
-  const grown = Number(rate) * CONTRACT.castleLaborStep ** realm.base.level;
+  const grown = Number(rate) * castleLaborScale(realm.base.level);
   return percent === undefined ? undefined : (grown / RESOURCE_PRECISION) * (percent / 100);
 };

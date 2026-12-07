@@ -5,7 +5,7 @@ import { nativeResearchConstants as research, type NativeFactStore } from "@bibl
 import {
   BUILDINGS_CENTER,
   BuildingType,
-  CONTRACT,
+  castleLaborScale,
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -178,7 +178,7 @@ const production = (store: NativeFactStore, resource: MadeResource, buildings: n
   const boosted = (base * BigInt(10_000 + madePicks(resource, learned) * board.output_step_bps)) / 10_000n;
   const rate =
     boosted * BigInt(buildings) +
-    (castle ? realmRate(ResourcesIds.Labor) * BigInt(CONTRACT.castleLaborStep) ** BigInt(CITY) : 0n);
+    (castle ? realmRate(ResourcesIds.Labor) * BigInt(castleLaborScale(CITY)) : 0n);
   return {
     model: "ResourceProduction",
     key: productionKey(store, resource),

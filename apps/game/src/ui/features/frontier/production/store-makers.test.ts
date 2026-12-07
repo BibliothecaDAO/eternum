@@ -84,23 +84,23 @@ it("gives the realm card, the building panel and Build one rate per store, cut a
 
 it("says on a store's card what makes its rate, the buildings and the castle, so the parts add up to it", () => {
   const { store, row, now } = realm();
-  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops · +15/min", "Castle · +3.4/min"]);
+  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops · +15/min", "Castle · +6.7/min"]);
   expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual(["3 Farms · +19/min"]);
   expect(storeMakerLines(store, row, ResourcesIds.Knight, now)).toEqual(["2 Barracks · +3.4/min"]);
   const stored = new ResourceManager(store, 7).current(ResourcesIds.Labor)!.production!.production_rate;
-  expect((Number(stored) / 1e9) * 60).toBeCloseTo(3 * 3.36 * 1.5 + 1.68 * 2, 6);
+  expect((Number(stored) / 1e9) * 60).toBeCloseTo(3 * 3.36 * 1.5 + 1.68 * 4, 6);
   const knights = new ResourceManager(store, 7).current(ResourcesIds.Knight)!.production!.production_rate;
   expect(knights).toBe(56_000_000n);
   expect(buildingsMake(store, row, BuildingType.ResourceKnightT1, now)!.perSecond).toBeCloseTo(0.056, 9);
 });
 
-it("gives the realm card's labor as its Workshops and its City castle, doubled once per level as the chain makes it", () => {
+it("gives the realm card's labor as its Workshops and its City castle, at the Kingdom rate as the chain makes it", () => {
   const { store, row, now } = realm();
   const card = readRealmStore(store, row, readExpeditionRules(store, 1)!, "labor", { now }).perHour! / 3_600;
   const workshops = buildingsMake(store, row, BuildingType.ResourceLabor, now)!.perSecond;
-  expect(castleLabor(store, row, now)! * 60).toBeCloseTo(1.68 * 2, 6);
+  expect(castleLabor(store, row, now)! * 60).toBeCloseTo(1.68 * 4, 6);
   expect(workshops + castleLabor(store, row, now)!).toBeCloseTo(card, 9);
-  expect(formatRate(card)).toBe("+18/min");
+  expect(formatRate(card)).toBe("+22/min");
 });
 
 it("says only what is known of a store's makers until the realm's research arrives, then their combined production", () => {
@@ -108,7 +108,7 @@ it("says only what is known of a store's makers until the realm's research arriv
   const knowledge = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 });
   // The knowledge row is not in yet (the day-end fixture keeps it under 0xd).
   store.applyFacts([{ model: "RealmKnowledge", key: "0xd", value: null }] as never);
-  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops", "Castle · +3.4/min"]);
+  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops", "Castle · +6.7/min"]);
   expect(storeMakerLines(store, row, ResourcesIds.Wheat, now)).toEqual(["3 Farms"]);
   // Once it arrives, the combined production includes the learned research.
   store.applyFacts([
@@ -118,7 +118,7 @@ it("says only what is known of a store's makers until the realm's research arriv
       value: { game_id: 1, structure_id: "7", learned: String(knowledge.learned) },
     },
   ] as never);
-  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops · +15/min", "Castle · +3.4/min"]);
+  expect(storeMakerLines(store, row, ResourcesIds.Labor, now)).toEqual(["3 Workshops · +15/min", "Castle · +6.7/min"]);
 });
 
 it("says what all of a type's buildings make together for its card, and nothing until the realm's research arrives", () => {

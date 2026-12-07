@@ -121,7 +121,7 @@ describe("daily quest facts", () => {
           bane: null,
           state: "running",
           receipts: { ordinary: undefined, bonus: undefined },
-          reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
+          reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
         },
       },
     });
@@ -140,7 +140,7 @@ describe("daily quest facts", () => {
       quest: { name: "Cartographers" },
       bane: null,
       receipts: { ordinary: undefined, bonus: undefined },
-      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
     });
     store.applyFacts([
       {
@@ -151,15 +151,15 @@ describe("daily quest facts", () => {
           home: 7,
           day: 0,
           account: "0x111",
-          amount: 1_000_000_000_000,
-          essence: 1_500_000_000_000,
+          amount: 2_000_000_000_000,
+          essence: 3_000_000_000_000,
         },
       },
     ]);
     expect(read()?.reading.known).toMatchObject({
       state: "collected",
-      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
-      receipts: { ordinary: { amount: 1_000_000_000_000n, essence: 1_500_000_000_000n } },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
+      receipts: { ordinary: { amount: 2_000_000_000_000n, essence: 3_000_000_000_000n } },
     });
   });
 
@@ -190,7 +190,7 @@ describe("daily quest facts", () => {
   const LEVELS = [1, 2, 3, 4] as const;
 
   it.each(COMBINED.flatMap((one) => LEVELS.map((level) => ({ ...one, level }))))(
-    "pays $held on home $home the highest bonus, $percent% on labor and Essence, once, at level $level",
+    "pays $held on home $home the highest bonus, $percent% on labor and Essence, once, at level $level, with +100% below Kingdom",
     ({ held, home, source, percent, level }) => {
       const { store, read, progress } = fixture();
       const row = store.require("Structure", { game_id: 1, entity_id: 7 });
@@ -201,7 +201,7 @@ describe("daily quest facts", () => {
       progress(15 * level, level);
       store.applyFacts(held.map((name) => ROWS[name]));
       const paid = (base: number) =>
-        BigInt((base * 2 ** (level - 1) * (100 + percent)) / 100) * RESOURCE_PRECISION_BIGINT;
+        BigInt((base * 2 ** (level - 1) * (100 + percent + (level < 3 ? 100 : 0))) / 100) * RESOURCE_PRECISION_BIGINT;
       expect(read()?.reading.known).toMatchObject({
         reward: { labor: paid(1000), essence: paid(1500) },
         boost: source === null ? null : { source, percent },
@@ -217,7 +217,7 @@ describe("daily quest facts", () => {
     ]);
     expect(read()?.reading.known).toMatchObject({
       target: 30n,
-      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 4000n * RESOURCE_PRECISION_BIGINT, essence: 6000n * RESOURCE_PRECISION_BIGINT },
       boost: null,
     });
   });
@@ -339,7 +339,7 @@ describe("recorded bane quest rewards", () => {
       target: 2500n,
       state: "running",
       bane: { type: "world", required: 2, completed: 0 },
-      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
     });
     finish();
     win();
@@ -348,7 +348,7 @@ describe("recorded bane quest rewards", () => {
       target: 2500n,
       state: "done",
       bane: { type: "world", required: 2, completed: 2 },
-      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 4000n * RESOURCE_PRECISION_BIGINT, essence: 6000n * RESOURCE_PRECISION_BIGINT },
     });
   });
 
@@ -360,7 +360,7 @@ describe("recorded bane quest rewards", () => {
     win();
     expect(read()?.reading.known).toMatchObject({
       state: "again",
-      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
     });
     receipt("BaneGrant", 250, 500);
     expect(read()?.reading.known).toMatchObject({
@@ -381,7 +381,7 @@ describe("recorded bane quest rewards", () => {
     win();
     expect(read()?.reading.known).toMatchObject({
       target: 6000n,
-      reward: { labor: 6000n * RESOURCE_PRECISION_BIGINT, essence: 9000n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 10000n * RESOURCE_PRECISION_BIGINT, essence: 15000n * RESOURCE_PRECISION_BIGINT },
     });
   });
 
@@ -416,7 +416,7 @@ describe("recorded bane quest rewards", () => {
       bane: { type: "team", source: 2 },
       target: 3n,
       state: "done",
-      reward: { labor: 1000n * RESOURCE_PRECISION_BIGINT, essence: 1500n * RESOURCE_PRECISION_BIGINT },
+      reward: { labor: 2000n * RESOURCE_PRECISION_BIGINT, essence: 3000n * RESOURCE_PRECISION_BIGINT },
     });
     receipt("LaborGrant");
     expect(read()?.reading.known?.state).toBe("collected");
