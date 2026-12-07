@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EVM_NATIVE_TOKEN, evmPaymentRail } from "@realms-world/chain";
 
 import {
-  decodeEvmUsdcTransfers,
+  decodeEvmTokenTransfers,
   EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
   hasMatchingEvmQuoteSuffix,
@@ -18,6 +18,9 @@ import {
 
 const PROD_RAIL = evmPaymentRail("production");
 const STAGING_RAIL = evmPaymentRail("staging");
+const tokenOf = (rail: typeof PROD_RAIL, key: string) => rail.tokens.find((token) => token.key === key)!.address;
+const usdcOf = (rail: typeof PROD_RAIL) => tokenOf(rail, "usdc");
+const PROD_USDC = usdcOf(PROD_RAIL);
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const PAYER = "0x1111111111111111111111111111111111111111";
 const TX_HASH = `0x${"ab".repeat(32)}`;
@@ -41,7 +44,7 @@ describe("EVM USDC verification", () => {
   it("decodes Circle USDC Transfer logs to the configured treasury only", () => {
     const logs = [
       {
-        address: PROD_RAIL.usdc,
+        address: PROD_USDC,
         topics: [TRANSFER_TOPIC, topicAddress(PAYER), topicAddress(PROD_RAIL.treasury)],
         data: hexAmount(10_000_000n),
       },
@@ -51,12 +54,15 @@ describe("EVM USDC verification", () => {
         data: hexAmount(99_000_000n),
       },
       {
-        address: PROD_RAIL.usdc,
+        address: PROD_USDC,
         topics: [TRANSFER_TOPIC, topicAddress(PAYER), topicAddress("0x2222222222222222222222222222222222222222")],
         data: hexAmount(50_000_000n),
       },
     ];
-    expect(decodeEvmUsdcTransfers(logs, PROD_RAIL)).toEqual({ payer: PAYER, paidUnits: 10_000_000n });
+    expect(decodeEvmTokenTransfers(logs, { token: PROD_USDC, treasury: PROD_RAIL.treasury })).toEqual({
+      payer: PAYER,
+      paidUnits: 10_000_000n,
+    });
   });
 
   it("strictly refuses unsupported chains and cross-environment mainnet/testnet mismatches", async () => {
@@ -67,7 +73,7 @@ describe("EVM USDC verification", () => {
           rpcUrl: "https://eth.example",
           chainId,
           expectedChainId: PROD_RAIL.chainId,
-          token: PROD_RAIL.usdc,
+          token: PROD_USDC,
           treasury: PROD_RAIL.treasury,
           quoteId: QUOTE_ID,
           quotedUnits: 5_000_000n,
@@ -82,7 +88,7 @@ describe("EVM USDC verification", () => {
           rpcUrl: "https://sepolia.example",
           chainId,
           expectedChainId: STAGING_RAIL.chainId,
-          token: STAGING_RAIL.usdc,
+          token: usdcOf(STAGING_RAIL),
           treasury: STAGING_RAIL.treasury,
           quoteId: QUOTE_ID,
           quotedUnits: 5_000_000n,
@@ -101,7 +107,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -116,7 +122,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://sepolia.example",
         chainId: STAGING_RAIL.chainId,
         expectedChainId: STAGING_RAIL.chainId,
-        token: STAGING_RAIL.usdc,
+        token: usdcOf(STAGING_RAIL),
         treasury: STAGING_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -134,7 +140,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -149,7 +155,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -194,7 +200,7 @@ describe("EVM USDC verification", () => {
               blockNumber: "0x64",
               logs: [
                 {
-                  address: rail.usdc,
+                  address: usdcOf(rail),
                   topics: [TRANSFER_TOPIC, topicAddress(PAYER), topicAddress(rail.treasury)],
                   data: hexAmount(5_000_000n),
                 },
@@ -219,7 +225,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -237,7 +243,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -251,7 +257,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -265,7 +271,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -284,7 +290,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -313,7 +319,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -333,7 +339,7 @@ describe("EVM USDC verification", () => {
           rpcUrl: "https://eth.example",
           chainId: rail.chainId,
           expectedChainId: rail.chainId,
-          token: rail.usdc,
+          token: usdcOf(rail),
           treasury: rail.treasury,
           quoteId: QUOTE_ID,
           quotedUnits: 5_000_000n,
@@ -348,7 +354,7 @@ describe("EVM USDC verification", () => {
         rpcUrl: "https://eth.example",
         chainId: PROD_RAIL.chainId,
         expectedChainId: PROD_RAIL.chainId,
-        token: PROD_RAIL.usdc,
+        token: PROD_USDC,
         treasury: PROD_RAIL.treasury,
         quoteId: QUOTE_ID,
         quotedUnits: 5_000_000n,
@@ -453,15 +459,12 @@ describe("EVM USDC verification", () => {
     expect(await claimable(paid)).toBe(true);
     expect(await claimable({ ...paid, value: "0x1" })).toBe(false);
     expect(await claimable({ ...paid, value: "0x1", blockNumber: "0x64" })).toBe(true);
-    const usdc = { to: PROD_RAIL.usdc, value: "0x0", blockNumber: null };
+    const usdc = { to: PROD_USDC, value: "0x0", blockNumber: null };
     expect(
-      await claimable({ ...usdc, input: transferCalldata(PROD_RAIL.treasury, 5_000_000n, QUOTE_ID) }, PROD_RAIL.usdc),
+      await claimable({ ...usdc, input: transferCalldata(PROD_RAIL.treasury, 5_000_000n, QUOTE_ID) }, PROD_USDC),
     ).toBe(true);
     expect(
-      await claimable(
-        { ...usdc, input: transferCalldata(PROD_RAIL.treasury, 5_000_000n, OTHER_QUOTE_ID) },
-        PROD_RAIL.usdc,
-      ),
+      await claimable({ ...usdc, input: transferCalldata(PROD_RAIL.treasury, 5_000_000n, OTHER_QUOTE_ID) }, PROD_USDC),
     ).toBe(false);
   });
 });
@@ -480,10 +483,10 @@ describe("unreported payments to the EVM treasury", () => {
   it("reads the treasury's USDC transfers and the Safe's received ETH in finalized blocks only, in ranges a 10-block provider answers, from where its last read ended", async () => {
     const HEAD = 0x1000;
     const landed = [
-      { block: HEAD - 290, address: PROD_RAIL.usdc, transactionHash: "0xa" },
+      { block: HEAD - 290, address: PROD_USDC, transactionHash: "0xa" },
       { block: HEAD - 250, address: PROD_RAIL.treasury, transactionHash: "0xb" },
-      { block: HEAD - 250, address: PROD_RAIL.usdc, transactionHash: "0xb" },
-      { block: HEAD - 200, address: PROD_RAIL.usdc, transactionHash: "0xc" },
+      { block: HEAD - 250, address: PROD_USDC, transactionHash: "0xb" },
+      { block: HEAD - 200, address: PROD_USDC, transactionHash: "0xc" },
     ];
     const asked: { from: number; to: number }[] = [];
     const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -492,17 +495,19 @@ describe("unreported payments to the EVM treasury", () => {
         expect(params).toEqual(["finalized", false]);
         return Response.json({ jsonrpc: "2.0", id: 1, result: { number: `0x${HEAD.toString(16)}` } });
       }
-      const filter = params[0] as { fromBlock: string; toBlock: string; address: string };
+      const filter = params[0] as { fromBlock: string; toBlock: string; address: string | string[] };
       const [from, to] = [Number(filter.fromBlock), Number(filter.toBlock)];
       if (to - from + 1 > 10) return new Response("block range too large", { status: 400 });
       asked.push({ from, to });
-      const logs = landed.filter((log) => log.address === filter.address && log.block >= from && log.block <= to);
+      const logs = landed.filter(
+        (log) => [filter.address].flat().includes(log.address) && log.block >= from && log.block <= to,
+      );
       return Response.json({ jsonrpc: "2.0", id: 1, result: logs });
     }) as typeof fetch;
     const read = (after: number | null) =>
       readEvmTreasuryPayments({
         rpcUrl: "https://eth.test",
-        usdc: PROD_RAIL.usdc,
+        tokens: PROD_RAIL.tokens,
         treasury: PROD_RAIL.treasury,
         seconds: 3_600,
         after,
@@ -520,14 +525,14 @@ describe("unreported payments to the EVM treasury", () => {
   it("names a USDC quote by its calldata memo and an ETH quote by its amount's tag, from one read of the transaction", async () => {
     const usdcTx = answering({
       eth_getTransactionByHash: () => ({
-        to: PROD_RAIL.usdc,
+        to: PROD_USDC,
         value: "0x0",
         input: transferCalldata(PROD_RAIL.treasury, 10_000_000n, QUOTE_ID),
       }),
     });
     const names = await readEvmQuoteNamer({ rpcUrl: "https://eth.test", txHash: TX_HASH, fetchImpl: usdcTx.fetchImpl });
-    expect(names({ token: PROD_RAIL.usdc, quoteId: QUOTE_ID, quotedUnits: 10_000_000n })).toBe(true);
-    expect(names({ token: PROD_RAIL.usdc, quoteId: OTHER_QUOTE_ID, quotedUnits: 10_000_000n })).toBe(false);
+    expect(names({ token: PROD_USDC, quoteId: QUOTE_ID, quotedUnits: 10_000_000n })).toBe(true);
+    expect(names({ token: PROD_USDC, quoteId: OTHER_QUOTE_ID, quotedUnits: 10_000_000n })).toBe(false);
     expect(usdcTx.asked).toHaveLength(1);
     const quoted = taggedEthQuote(5n * 10n ** 15n, 123_456_789n);
     const ethTx = answering({
