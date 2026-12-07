@@ -1157,12 +1157,13 @@ entry growth thresholds (`frontierSeasonOnePreset.deep.growth`), and ring spacin
 (`frontierSeasonOnePreset.deep.ringSpacing`) come from the Season 1 Deep preset: each growth tier adds an outer band of
 sites the day after enough distinct Realms enter. Inner rings hold all site kinds and the outer ring has corner sites
 without an Archive. The floor and minimap grow when the day is prepared. The camera stays at the selected hex. Each
-day's four gates wear their assigned Aspect's crest. An army enters on the first free tile in its gate's arrival order.
-On desktop, choose **Deep** from the top-centre place switch. On a phone, tap **Surface** in the bottom bar's second
-tab, then **Deep**. Spires and the Season page also open the view at today's gate. Spectators and players entering the
-view before the day is prepared see the Heart. An unopened day hides the gates. During a rollover, prior sites show
-settling and already rolled sites show today's beasts. The visible map is retained while the reader syncs after
-reconnect. An army at the edge has no move or Explore beyond the hexagon.
+day's four gates wear their assigned Aspect's crest. A player's map marks each site's token, top left, with the hexes
+from their Aspect's gate of the day; a spectator's has no such mark. An army enters on the first free tile in its gate's
+arrival order. On desktop, choose **Deep** from the top-centre place switch. On a phone, tap **Surface** in the bottom
+bar's second tab, then **Deep**. Spires and the Season page also open the view at today's gate. Spectators and players
+entering the view before the day is prepared see the Heart. An unopened day hides the gates. During a rollover, prior
+sites show settling and already rolled sites show today's beasts. The visible map is retained while the reader syncs
+after reconnect. An army at the edge has no move or Explore beyond the hexagon.
 
 Select a site to see its **Heart** or **Ring** tag, per-tick pay, defender, and guard slots in attack order. Per-tick
 Archive and Altar payouts (`frontierSeasonOnePreset.deep.buildingPay`) and the Altar bar threshold

@@ -941,6 +941,7 @@ export const ATTACK_REFUSAL_WORDS = {
 export const DEEP_WORDS = {
   title: DEEP,
   gate: "Gate",
+  fromGate: (hexes: number) => `${formatExact(hexes)} hexes from your gate`,
   todayGate: (aspect: string) => `Gates move each day. Today’s ${aspect} gate is marked on the ${DEEP}’s map.`,
   settling: `The ${DEEP} is settling for today. Orders open when it is ready`,
   spireSettling: `The ${DEEP} is settling for today. Each try to enter helps it open.`,

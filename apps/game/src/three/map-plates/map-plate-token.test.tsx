@@ -4,7 +4,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { aspectMeaning, iconDefinition, orderMeaning } from "@/ui/design-system/icon-meaning";
-import { COMBAT_MARK_WORDS } from "@/ui/design-system/kit/words";
+import { COMBAT_MARK_WORDS, DEEP_WORDS } from "@/ui/design-system/kit/words";
 import { Plate } from "./map-plates";
 
 import { Token, tokenReading } from "./map-plate-token";
@@ -64,6 +64,7 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
       stamina: null,
       mark: null,
       crest: null,
+      distance: null,
     });
   });
 
@@ -85,6 +86,16 @@ describe("a thing's token, its plate closed (the owner's 2026-10-19 pick: tokens
     const crest = renderToStaticMarkup(<Token plate={{ ...rift, crest: 3 }} />);
     expect(crest).toContain(`/${iconDefinition(aspectMeaning(3)).art}.webp`);
     expect(crest).not.toContain(`/${iconDefinition(orderMeaning(3)).art}.webp`);
+  });
+
+  it("wears a Deep site's hexes from the viewer's gate on the disk's other corner, and says them in words", () => {
+    const site = renderToStaticMarkup(<Token plate={{ ...rift, crest: 3, distance: 1204 }} />);
+    expect(site).toContain('<span class="mp-token__distance" aria-hidden="true">1,204</span>');
+    expect(site).toContain(`aria-label="${COMBAT_MARK_WORDS.blade}, T2 300, ${DEEP_WORDS.fromGate(1204)}"`);
+    expect(renderToStaticMarkup(<Token plate={{ ...rift, distance: 0 }} />)).toContain(
+      '<span class="mp-token__distance" aria-hidden="true">0</span>',
+    );
+    expect(renderToStaticMarkup(<Token plate={rift} />)).not.toContain("mp-token__distance");
   });
 
   it("wears an army's Aspect as the crest on its disk, beside its count", () => {

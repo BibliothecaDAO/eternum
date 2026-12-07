@@ -7,10 +7,12 @@ import {
   configManager,
   dayOf,
   isViewerOwner,
+  journeyDistance,
   readDefaultTick,
   readExpeditionRules,
 } from "@bibliothecadao/eternum";
 import {
+  accountAspect,
   deepGateTiles,
   nativeRuleConstants,
   readDeepMap,
@@ -21,6 +23,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { onSidesChanged, sideOf, watchedSide } from "@/utils/entity-ownership";
+import { isWatching } from "@/utils/can-issue-orders";
 import {
   DEEP_BEASTS,
   aspectName,
@@ -34,7 +37,13 @@ import {
   type BeastModel,
 } from "@bibliothecadao/types";
 import type { MapPlateInput, MapPlateScope } from "../map-plates/map-plate-layer";
-import { plateTroopType, plateWatched, type MapPlate, type PlateWatched } from "../map-plates/map-plate-model";
+import {
+  plateTroopType,
+  plateWatched,
+  type MapPlate,
+  type PlateWatched,
+  type StructurePlate,
+} from "../map-plates/map-plate-model";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { watchPlayerNames } from "@/hooks/use-player-profile";
@@ -308,11 +317,12 @@ export class MapSiteManager {
           .filter((tile) => tile.occupierType === TileOccupier.DeepSite)
           .slice(0, SITE_CAPACITY)
       : [];
+    const gate = this.viewerGate();
     const placed: number[] = [];
     for (const tile of sites) {
       const view = this.drawnSites.get(tile.occupierId);
       if (!view) continue;
-      const plate = this.deepPlate(tile, view);
+      const plate = this.deepPlate(tile, view, gate);
       if (!plate) continue;
       this.plates.setLabel(plate);
       placed.push(safeInteger(plate.entityId));
@@ -337,7 +347,14 @@ export class MapSiteManager {
     return activeMapLayer() ? [] : this.drawnGates;
   }
 
-  private deepPlate(tile: TileSpatialRenderable, view: DeepSiteView): MapPlateInput {
+  private viewerGate(): SiteHex | null {
+    const gates = this.gateTiles();
+    if (gates.length === 0 || isWatching()) return null;
+    const aspect = accountAspect(this.store, configManager.getActiveGameId(), accountAddress() ?? null);
+    return gates.find((gate) => gate.aspect === aspect) ?? null;
+  }
+
+  private deepPlate(tile: TileSpatialRenderable, view: DeepSiteView, gate: SiteHex | null): MapPlateInput {
     const kind = deepSites.find((candidate) => candidate.id === view.kind);
     if (!kind) throw new Error("Unknown Deep site kind");
     const position = getWorldPositionForHex({
@@ -345,10 +362,11 @@ export class MapSiteManager {
       row: tile.hexCoords.row - FELT_CENTER(),
     });
     placePositionOnTerrain(position, this.terrain, this.plateHeight(tile.occupierId, kind.key) + PLATE_CLEARANCE);
-    return { entityId: tile.occupierId, position, plate: this.sitePlate(kind, view) };
+    const plate = this.sitePlate(kind, view);
+    return { entityId: tile.occupierId, position, plate: gate ? { ...plate, distance: hexesFrom(gate, tile) } : plate };
   }
 
-  private sitePlate(kind: DeepKind, view: DeepSiteView): MapPlate {
+  private sitePlate(kind: DeepKind, view: DeepSiteView): StructurePlate {
     if (!view.settled) return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon, DEEP_WORDS.siteSettling);
     if (view.holder !== 0n) return this.claimedPlate(kind, view);
     if (view.beastTroops > 0n)
@@ -362,7 +380,7 @@ export class MapSiteManager {
     return plainPlate(kind, DEEP_SITE_FACES[kind.key].icon);
   }
 
-  private claimedPlate(kind: DeepKind, site: DeepSiteView): MapPlate {
+  private claimedPlate(kind: DeepKind, site: DeepSiteView): StructurePlate {
     const owner = site.holder;
     const name = getPlayerDisplayName(owner);
     return {
@@ -572,9 +590,12 @@ const isMapSite = (occupier: number | undefined): boolean =>
 
 type DeepKind = (typeof deepSites)[number];
 
+const hexesFrom = (gate: SiteHex, tile: TileSpatialRenderable): number =>
+  journeyDistance({ x: gate.col, y: gate.row }, { x: tile.hexCoords.col, y: tile.hexCoords.row });
+
 const troopsOf = (troops: { count: bigint }): number => Math.floor(Number(troops.count) / RESOURCE_PRECISION);
 
-const plainPlate = (kind: DeepKind, icon: IconMeaning, reward?: string): MapPlate => ({
+const plainPlate = (kind: DeepKind, icon: IconMeaning, reward?: string): StructurePlate => ({
   kind: "structure",
   relation: "neutral",
   name: kind.name,
@@ -592,7 +613,7 @@ const beastPlate = (
   view: DeepSiteView | undefined,
   side: { relation: Side; watched?: PlateWatched },
   reward: string | undefined,
-): MapPlate => {
+): StructurePlate => {
   const beast = DEEP_BEASTS[kind.key];
   const species = beastModel(beast);
   return {
