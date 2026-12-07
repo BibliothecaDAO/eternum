@@ -10,11 +10,7 @@ import {
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
-import {
-  EVM_MIN_CONFIRMATIONS,
-  evmQuoteCalldataSuffix,
-  type EvmTransferVerification,
-} from "./evm-payments";
+import { EVM_MIN_CONFIRMATIONS, evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-payments";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-payments";
 import { createTestD1, seedSettledFragments } from "./test-d1";
@@ -1053,4 +1049,3 @@ it("claims no quote for a treasury payment that names none of the open quotes", 
   expect((await status(EVM_HASH))[0]).toBe(404);
   expect(credits).toEqual([]);
 });
-
