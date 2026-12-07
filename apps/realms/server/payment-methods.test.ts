@@ -42,6 +42,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
       tokens: [
         { key: "usdc", symbol: "USDC", decimals: 6 },
         { key: "eth", symbol: "ETH", decimals: 18 },
+        { key: "lords", symbol: "LORDS", decimals: 18 },
       ],
       privyAppId: "privy-production-app",
     },
