@@ -128,12 +128,12 @@ export const STANDING_POPUP = '[role="dialog"][data-standing-popup]';
 export async function answerStandingPrompts(browser, owner) {
   return {
     wallet: await continueWithoutWallet(browser, owner),
-    standing: await declineStandingPopup(browser, owner),
+    standing: await declineStandingPopup(browser),
     day: await continuePastTheDaySummary(browser, owner),
   };
 }
 
-async function declineStandingPopup(browser, owner) {
+export async function declineStandingPopup(browser) {
   const shown = () =>
     browser.read(
       `JSON.stringify(document.querySelector(${JSON.stringify(STANDING_POPUP)})?.dataset.standingPopup ?? false)`,
@@ -141,7 +141,8 @@ async function declineStandingPopup(browser, owner) {
   const declined = shown();
   if (!declined) return false;
   browser.press("Escape");
-  await waitUntil(owner, () => !shown(), `the popup ${declined} did not close on Escape`);
+  if (await readUntil(shown, (open) => !open, PAGE_WAIT_MS))
+    throw new Error(`the popup ${declined} did not close on Escape`);
   return declined;
 }
 

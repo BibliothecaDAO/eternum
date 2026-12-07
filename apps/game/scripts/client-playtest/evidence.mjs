@@ -166,6 +166,7 @@ export function summarizeStep(probe, { name, startedOn }) {
       count: loafs.length,
       totalMs: round(sum(loafs.map((loaf) => loaf.durationMs))),
       blockingMs: round(sum(loafs.map((loaf) => loaf.blockingMs))),
+      worstMs: round(Math.max(0, ...loafs.map((loaf) => loaf.durationMs))),
       topScripts: rankScripts(loafs),
     },
     inputLatency: probe.events
@@ -186,6 +187,7 @@ export function summarizeStep(probe, { name, startedOn }) {
       endMb: toMb(end?.heapBytes),
       retainedDeltaMb: !reloaded && end ? toMb(end.heapBytes - startedOn.heapBytes) : null,
       peakMb: toMb(Math.max(...probe.heap.filter(([t]) => t >= from && t < to).map(([, bytes]) => bytes))),
+      falls: heapFalls(probe.heap.filter(([t]) => t >= from && t < to)),
     },
     labelNodes: distribution((probe.labelNodes ?? []).filter(([t]) => t >= from && t < to).map(([, count]) => count)),
     loads: summarizeLoads(
@@ -212,6 +214,16 @@ export function summarizeStep(probe, { name, startedOn }) {
       frameMsAfterMessage: distribution(frameMsAfterMessage),
     },
   };
+}
+
+const HEAP_FALL_BYTES = 1024 * 1024;
+
+function heapFalls(samples) {
+  const falls = samples
+    .slice(1)
+    .map(([, bytes], index) => samples[index][1] - bytes)
+    .filter((freed) => freed >= HEAP_FALL_BYTES);
+  return { count: falls.length, freedMb: toMb(sum(falls)) };
 }
 
 /**

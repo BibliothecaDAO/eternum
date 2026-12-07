@@ -266,20 +266,33 @@ with no service worker registered), `--renderer-modes webgpu-auto,webgpu-force-w
 renderer's pixel ratio cap applies, or below one, as a page zoomed out), `--gpu low-power` (the page on the machine's
 integrated GPU, a phone's class of GPU: the one device `vulkaninfo --summary` calls integrated, refused when there is
 none or more than one; the browser is launched seeing only that GPU through Mesa's Vulkan device selection, and a run
-that drew on another fails), `--network 20,40` (Chrome shapes the page's link to that many Mbit/s and that round trip in
-ms, so a load is timed as a player's connection serves it), `--chain-id` and `--game-id`, `--steps ownership-rings` (the
-map unselected, the player's realm selected with its owner's holdings ringed, held and panned, then cleared: the rings'
-frame cost; each phase checks the selection and ring count the page reports in `window.__eternumMapSelection`, and fails
-on a build that does not report them), `--steps blitz-orders` (a seated player in a Blitz game, entered by its card's
-**Enter**: the world map, Tab to select the readiest army, then orders by right-click on a tile whose hover tooltip
-offers Move or Explore, each held at the network while the selection is read: the army stays selected through an order's
-confirmation and is offered orders from its new tile, the tile panel's selected hex on that tile, a second order goes
-without selecting it again, a refused one leaves it selected where it stood, and one deselected with Escape while its
-order is in flight is not selected again; the army's id, hex and order count come from the same report),
-`--steps blitz-burst` (a seated Blitz player's orders as fast as keys allow: each army Tab lands on gets a tile whose
-tooltip offers Move or Explore, then every army is taken with Tab and ordered with a right-click back to back through
-DevTools input, nothing held; each order is timed from the click the client recorded to its send's answer, Herald's
-status and its army moving (a move) or its reveal rendered (an explore, which may leave the army in place), from
+that drew on another fails), `--cdp <DevTools address>` (a browser already running, its GPU and window set where it
+started, played in a tab of its own that the run closes, the browser left running;
+`scripts/remote-browser.sh <ssh host> <port> --gpu <vendor:device> -- <command>` starts one headless on another
+machine's GPU, tunnels its DevTools here and the client's port there, and hands the address to the command in
+`PLAYTEST_CDP`, which the playtest and `playtest:perf` take as their `--cdp`), `--steps frame-budget` (the lab's actions
+game, each player action its own frame window: the map still, panned, zoomed, the army picked, an explore, a move, each
+HUD sheet held open, the realm still, a level, a building, back on the map;
+`pnpm --dir apps/game playtest:perf --plan frame-budget` plays it with `--steps frame-census` and `lab-day-turn` on each
+renderer and prints each step's frame, script and GPU time, draws, triangles, long frames, programs and heap falls as
+median [min-max] over runs), `--steps frame-census` (the same game with the dev overlays: on the map and in the realm,
+each part of the scene and each part of those, the output pass and the pixel ratio turned off then on, the scene
+rendered back to back until the GPU finished both ways, its CPU and whole cost per frame ranked by what each saves;
+`playtest:perf --plan frame-census` weighs both renderers over three runs, a change's before and after),
+`--network 20,40` (Chrome shapes the page's link to that many Mbit/s and that round trip in ms, so a load is timed as a
+player's connection serves it), `--chain-id` and `--game-id`, `--steps ownership-rings` (the map unselected, the
+player's realm selected with its owner's holdings ringed, held and panned, then cleared: the rings' frame cost; each
+phase checks the selection and ring count the page reports in `window.__eternumMapSelection`, and fails on a build that
+does not report them), `--steps blitz-orders` (a seated player in a Blitz game, entered by its card's **Enter**: the
+world map, Tab to select the readiest army, then orders by right-click on a tile whose hover tooltip offers Move or
+Explore, each held at the network while the selection is read: the army stays selected through an order's confirmation
+and is offered orders from its new tile, the tile panel's selected hex on that tile, a second order goes without
+selecting it again, a refused one leaves it selected where it stood, and one deselected with Escape while its order is
+in flight is not selected again; the army's id, hex and order count come from the same report), `--steps blitz-burst` (a
+seated Blitz player's orders as fast as keys allow: each army Tab lands on gets a tile whose tooltip offers Move or
+Explore, then every army is taken with Tab and ordered with a right-click back to back through DevTools input, nothing
+held; each order is timed from the click the client recorded to its send's answer, Herald's status and its army moving
+(a move) or its reveal rendered (an explore, which may leave the army in place), from
 `__armyMovementLatencyTraceEntries`; needs two armies that can act), `--steps blitz-spectator` (the spectator's map
 steps in a Blitz game: the world map, idle, pan, zoom, a minute of watching; the matched frame-time run for Blitz),
 `--steps blitz-plates` (the map's labels in a Blitz game as a spectator sees them, opened with the dev overlays so the

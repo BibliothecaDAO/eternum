@@ -94,7 +94,7 @@ function prepareIntegratedGpu(runDir) {
 }
 
 /** The command's options, refused when they cannot describe a run. Paths are taken from where the command was run. */
-export function readPlaytestOptions(argv, callerDir = process.cwd()) {
+export function readPlaytestOptions(argv, callerDir = process.cwd(), env = process.env) {
   const option = (name, fallback) => {
     const index = argv.indexOf(name);
     return index === -1 ? fallback : argv[index + 1];
@@ -153,6 +153,10 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
+  const cdpUrl = option("--cdp", env.PLAYTEST_CDP ?? null);
+  if (cdpUrl && (gpu !== "default" || argv.includes("--headed")))
+    throw new Error("--cdp drives a browser already running: its GPU and window are set where it started");
+  if (cdpUrl && ally) throw new Error("--cdp drives one browser: run it without --ally");
   const network = option("--network", null);
   const link = network === null ? null : /^(\d+(?:\.\d+)?),(\d+)$/.exec(network);
   if (network !== null && !link) throw new Error(`--network takes <down Mbit/s>,<round trip ms>, not "${network}"`);
@@ -170,6 +174,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   return {
     baseUrl: option("--base-url", null),
+    cdpUrl,
     channel,
     clientAtOrigin,
     chainId: option("--chain-id", ""),
@@ -535,6 +540,7 @@ async function playRun(context) {
 
 function openBrowser(context, { label, profile }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
+    cdpUrl: context.cdpUrl,
     chromeArgs: MEMORY_ARGS,
     executablePath: context.integratedGpu?.launcher,
     headed: context.headed,
@@ -559,7 +565,8 @@ const emulateDeviceScale = (devTools, deviceScaleFactor) =>
 async function preparePage(context, page, storageState) {
   const { browser, label, releases } = page;
   const { owner } = context;
-  browser.run(["open", "about:blank"]);
+  browser.openOwnTab();
+  browser.run(["open", `about:blank#${label}-${process.pid}`]);
   if (storageState) browser.run(["state", "load", storageState]);
   browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   page.devTools = await openPageDevTools(browser);

@@ -56,6 +56,19 @@ describe("readPlaytestOptions", () => {
     expect(() => readPlaytestOptions(["--network", "fast"])).toThrow(/--network takes <down Mbit\/s>,<round trip ms>/);
   });
 
+  it("drives a browser already running at --cdp, refusing what only a browser it launches can set", () => {
+    expect(readPlaytestOptions([]).cdpUrl).toBeNull();
+    expect(readPlaytestOptions(["--cdp", "http://127.0.0.1:9400"]).cdpUrl).toBe("http://127.0.0.1:9400");
+    expect(readPlaytestOptions([], undefined, { PLAYTEST_CDP: "http://127.0.0.1:9401" }).cdpUrl).toBe(
+      "http://127.0.0.1:9401",
+    );
+    for (const launchOnly of [["--gpu", "low-power"], ["--headed"]]) {
+      expect(() => readPlaytestOptions(["--cdp", "http://127.0.0.1:9400", ...launchOnly])).toThrow(
+        /--cdp drives a browser already running/,
+      );
+    }
+  });
+
   it("draws at a device pixel ratio of 1 unless --device-scale names another, a zoomed-out page's below one included", () => {
     expect(readPlaytestOptions([]).deviceScale).toBe(1);
     expect(readPlaytestOptions(["--device-scale", "2"]).deviceScale).toBe(2);
@@ -241,6 +254,7 @@ describe("the page a run opens", () => {
       "lab-visit",
       // Its Leave is judged as the visit's is: the player's own realm board, read off the drawn world.
       "lab-far-place",
+      "frame-census",
     ].map((name) => STEP_SETS[name].steps),
   );
   const worldLists = Object.keys(STEP_SETS).filter((name) => worldSteps.has(STEP_SETS[name].steps));

@@ -22,7 +22,11 @@ import { TerrainFogField } from "./terrain/terrain-fog-field";
 import { createTerrainMaterials } from "./terrain/terrain-material";
 import { TerrainVillageMap } from "./terrain/terrain-village-map";
 import { nonEmpty } from "@/testing/non-empty";
-import { compileWebGLShaders, findRepeatedHeavyCalls } from "./test-utils/compile-webgl-shader";
+import {
+  compileWebGLShaders,
+  findRepeatedHeavyCalls,
+  findUnbranchedHeavyCalls,
+} from "./test-utils/compile-webgl-shader";
 
 const meshesOf = (root: Object3D): Mesh[] => {
   const meshes: Mesh[] = [];
@@ -39,7 +43,7 @@ function terrainMeshes(): Mesh[] {
   return [surface.land, surface.layer, surface.layerRift, surface.water].map(onPlane);
 }
 
-const SWEPT: Record<string, () => Mesh[]> = {
+const SWEPT = {
   "terrain/terrain-ground-node.ts": terrainMeshes,
   "terrain/terrain-rift-node.ts": terrainMeshes,
   "effects/endgame/field.ts": terrainMeshes,
@@ -63,9 +67,57 @@ const SWEPT: Record<string, () => Mesh[]> = {
     ...meshesOf(createEssenceRiftKit().scene),
     ...meshesOf(createEssenceRiftTileKit().scene),
   ],
+} satisfies Record<string, () => Mesh[]>;
+
+const UNBRANCHED_HEAVY_CALL_BUDGET: Record<keyof typeof SWEPT, number> = {
+  "terrain/terrain-ground-node.ts": 4,
+  "terrain/terrain-rift-node.ts": 4,
+  "effects/endgame/field.ts": 4,
+  "terrain/deep-floor-material.ts": 0,
+  "terrain/terrain-fog-field.ts": 0,
+  "structures/procgen-ground-light.ts": 2,
+  "structures/camp-materials.ts": 1,
+  "structures/procgen-finish.ts": 2,
+  "structures/procgen-glow-material.ts": 1,
+  "structures/procgen-masonry-material.ts": 2,
+  "structures/hyperstructure-power.ts": 1,
+  "structures/well-shrine-kit.ts": 2,
+  "structures/deep-gate-kit.ts": 2,
+  "structures/rift-kit.ts": 1,
 };
 
+const mostUnbranchedHeavyCalls = (build: () => Mesh[]) =>
+  Math.max(...build().map((mesh) => findUnbranchedHeavyCalls(compileWebGLShaders(mesh).fragmentShader).length));
+
 describe("heavy shader calls", () => {
+  it("finds the heavy calls a fragment makes outside every branch, and none it makes only inside one", () => {
+    const glsl = [
+      "float fn3 ( vec2 p, int octaves ) {",
+      "\tfloat sum = 0.0;",
+      "\tfor ( int i = 0; i < octaves; i ++ ) { sum += sin( p.x ); }",
+      "\treturn sum;",
+      "}",
+      "float fn4 ( float x ) {",
+      "\treturn x * 2.0;",
+      "}",
+      "void main() {",
+      "\tfloat a = fn3( p, 4 ) + fn4( 1.0 );",
+      "\tif ( u > 0.5 ) { a += fn3( p * 2.0, 4 ); } else { a += fn3( p * 3.0, 2 ); }",
+      "\tfloat b = afn3( a ) + fn3( p * 4.0, 1 );",
+      "}",
+    ].join("\n");
+
+    expect(findUnbranchedHeavyCalls(glsl)).toEqual(["fn3", "fn3"]);
+  });
+
+  it("keeps the heavy calls each swept shader makes on every pixel within its budget", () => {
+    const made = Object.fromEntries(
+      Object.entries(SWEPT).map(([module, build]) => [module, mostUnbranchedHeavyCalls(build)]),
+    );
+
+    expect(made).toEqual(UNBRANCHED_HEAVY_CALL_BUDGET);
+  });
+
   it("finds a looping helper called again with the same arguments, and no call made once or with other arguments", () => {
     const glsl = [
       "float fn3 ( vec2 p, int octaves ) {",

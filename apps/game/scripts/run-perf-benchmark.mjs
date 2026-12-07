@@ -35,6 +35,20 @@ const PLANS = {
   "device-layers": { iterations: 3, scenarios: [], labScenarios: ["ethereal-depths", "deep-grown"] },
   "device-chat": { iterations: 3, scenarios: [], labScenarios: ["busy-chat"] },
   "lab-map": { iterations: 3, scenarios: [scenario("lab-game", "lab-perf-session")] },
+  "frame-budget": {
+    iterations: 3,
+    scenarios: ["webgpu-auto", "webgpu-force-webgl"].flatMap((mode) => [
+      scenario(`actions-${mode}`, "frame-budget", ["--renderer-modes", mode]),
+      scenario(`census-${mode}`, "frame-census", ["--renderer-modes", mode, "--iterations", "1"]),
+      scenario(`day-turn-${mode}`, "lab-day-turn", ["--renderer-modes", mode]),
+    ]),
+  },
+  "frame-census": {
+    iterations: 3,
+    scenarios: ["webgpu-auto", "webgpu-force-webgl"].map((mode) =>
+      scenario(`census-${mode}`, "frame-census", ["--renderer-modes", mode]),
+    ),
+  },
   dev: {
     iterations: 3,
     scenarios: [
@@ -55,7 +69,7 @@ const PLANS = {
   "lab-reload-watch": { iterations: 1, scenarios: [scenario("lab-game-watch", "lab-reload-watch")] },
 };
 
-export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
+export function readBenchmarkOptions(argv, callerDir = process.cwd(), env = process.env) {
   const option = (name, fallback) => {
     const index = argv.indexOf(name);
     return index === -1 ? fallback : argv[index + 1];
@@ -68,7 +82,7 @@ export function readBenchmarkOptions(argv, callerDir = process.cwd()) {
     iterations: option("--iterations", String(PLANS[plan].iterations)),
     outRoot: resolve(callerDir, option("--out", join(REPO_ROOT, ".context/perf-bench"))),
     port: Number(option("--port", String(DEFAULT_PORT))),
-    cdpUrl: option("--cdp", null),
+    cdpUrl: option("--cdp", env.PLAYTEST_CDP ?? null),
     heapMinutes: Number(option("--heap-minutes", "10")),
     games: option("--games", null)?.split(",") ?? null,
     awayMinutes: (option("--away-minutes", null)?.split(",") ?? []).map(Number),
@@ -177,22 +191,25 @@ async function runPass({ owner, pass, baseUrl, benchDir, options }) {
     PLAYTEST,
     "--steps",
     pass.steps,
+    ...pass.playtestArgs,
+    ...options.forwarded,
+    ...(givesRendererModes(pass, options) ? [] : ["--renderer-modes", "webgpu-auto"]),
     "--iterations",
     options.iterations,
-    ...(options.forwarded.includes("--renderer-modes") ? [] : ["--renderer-modes", "webgpu-auto"]),
     "--base-url",
     baseUrl,
     "--out",
     out,
-    ...DESKTOP,
-    ...pass.playtestArgs,
-    ...options.forwarded,
+    ...(options.forwarded.includes("--viewport") ? [] : DESKTOP),
+    ...(options.cdpUrl ? ["--cdp", options.cdpUrl] : []),
   ]);
   const [runName] = existsSync(out) ? readdirSync(out) : [];
   const runDir = runName ? join(out, runName) : null;
   const iterations = runDir ? readPassTranscripts(runDir).map(measureIteration) : [];
   return { ...pass, runDir, exitCode, iterations, summary: summarizePass(iterations) };
 }
+
+const givesRendererModes = (pass, options) => [...pass.playtestArgs, ...options.forwarded].includes("--renderer-modes");
 
 function runPlaytest(owner, args) {
   const child = spawn(process.execPath, args, { cwd: SCRIPTS_DIR, stdio: "inherit" });

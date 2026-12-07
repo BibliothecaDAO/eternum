@@ -195,13 +195,14 @@ describe("summarizeStep", () => {
         count: 1,
         totalMs: 84,
         blockingMs: 34,
+        worstMs: 84,
         topScripts: [{ script: "FrameRequestCallback /assets/app.js#render", count: 1, totalMs: 70 }],
       },
       inputLatency: [
         { name: "click", target: "Map", durationMs: 40, inputDelayMs: 2, processingMs: 8, presentationMs: 30 },
       ],
       presses: [{ type: "keydown", key: "Enter", atMs: 12, trusted: true }],
-      heap: { startMb: 100, endMb: 104, retainedDeltaMb: 4, peakMb: 130 },
+      heap: { startMb: 100, endMb: 104, retainedDeltaMb: 4, peakMb: 130, falls: { count: 0, freedMb: 0 } },
       labelNodes: { n: 2, p50: 240, p95: 260, p99: 260, max: 260 },
       herald: {
         count: 1,
@@ -224,6 +225,26 @@ describe("summarizeStep", () => {
       scenesDrawn: [],
       marks: [],
     });
+  });
+
+  it("counts each fall of the heap by a megabyte or more as a collection, with what it freed", () => {
+    const summary = summarizeStep(
+      probeOf({
+        frames: [1000, 1016],
+        heap: [
+          [1000, 120 * MB],
+          [1050, 100 * MB],
+          [1060, 99.5 * MB],
+          [1070, 110 * MB],
+          [1080, 104 * MB],
+        ],
+        steps: [startedOn, { name: "pan:end", t: 1100, heapBytes: 104 * MB }],
+        now: 1110,
+      }),
+      { name: "pan", startedOn },
+    );
+
+    expect(summary.heap.falls).toEqual({ count: 2, freedMb: 26 });
   });
 
   it("counts the step's downloads by kind, the GPU work its frames asked for, the scene drawn and its marks", () => {
@@ -302,7 +323,13 @@ describe("summarizeStep", () => {
 
     expect(summary.reload).toEqual({ navigationAfterStepStartMs: 500, toPlayableMs: 5000 });
     expect(summary.durationMs).toBe(6000);
-    expect(summary.heap).toEqual({ startMb: null, endMb: 90, retainedDeltaMb: null, peakMb: null });
+    expect(summary.heap).toEqual({
+      startMb: null,
+      endMb: 90,
+      retainedDeltaMb: null,
+      peakMb: null,
+      falls: { count: 0, freedMb: 0 },
+    });
   });
 });
 

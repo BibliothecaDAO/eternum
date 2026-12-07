@@ -50,6 +50,7 @@ const GPU_ARGS = [
 /** agent-browser's options that launch the browser; createBrowserSession gives them, never one command. */
 const LAUNCH_OPTIONS = new Set([
   "--args",
+  "--cdp",
   "--executable-path",
   "--headed",
   "--ignore-https-errors",
@@ -71,20 +72,24 @@ const evaluatedOf = (printed) => {
 
 export const readOf = (printed) => JSON.parse(evaluatedOf(printed) || "null");
 
-export function createBrowserSession(session, { chromeArgs = [], executablePath, headed, initScript, profile }) {
-  const sessionArgs = [
-    "--session",
-    session,
-    "--profile",
-    profile,
-    // The dev server serves its own certificate.
-    "--ignore-https-errors",
-    "--args",
-    [...GPU_ARGS, ...chromeArgs].join(","),
-    ...(initScript ? ["--init-script", initScript] : []),
-    ...(executablePath ? ["--executable-path", executablePath] : []),
-    ...(headed ? ["--headed"] : []),
-  ];
+export function createBrowserSession(
+  session,
+  { cdpUrl = null, chromeArgs = [], executablePath, headed, initScript, profile },
+) {
+  const sessionArgs = cdpUrl
+    ? ["--session", session, "--cdp", cdpUrl, ...(initScript ? ["--init-script", initScript] : [])]
+    : [
+        "--session",
+        session,
+        "--profile",
+        profile,
+        "--ignore-https-errors",
+        "--args",
+        [...GPU_ARGS, ...chromeArgs].join(","),
+        ...(initScript ? ["--init-script", initScript] : []),
+        ...(executablePath ? ["--executable-path", executablePath] : []),
+        ...(headed ? ["--headed"] : []),
+      ];
   const invoke = (commandArgs) =>
     spawnSync("npx", ["-y", AGENT_BROWSER, ...sessionArgs, ...commandArgs], {
       cwd: process.env.RUNNER_TEMP || process.env.TMPDIR || tmpdir(),
@@ -152,7 +157,11 @@ export function createBrowserSession(session, { chromeArgs = [], executablePath,
     armies: () => read(ARMIES_EXPRESSION),
     hudLayout: () => read(HUD_LAYOUT_EXPRESSION),
     mapShare: () => read(MAP_SHARE_EXPRESSION),
-    close: () => run(["close"], { allowFailure: true }),
+    openOwnTab: () => (cdpUrl ? run(["tab", "new"]) : ""),
+    close: () => {
+      if (cdpUrl) run(["tab", "close"], { allowFailure: true });
+      return run(["close"], { allowFailure: true });
+    },
   };
 }
 

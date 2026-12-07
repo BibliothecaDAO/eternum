@@ -38,7 +38,98 @@ export function measureIteration(transcript) {
     reloads: transcript.reloads ?? [],
     crashes: transcript.crashes ?? [],
     pageLife: transcript.pageLife ?? [],
+    steps: (transcript.steps ?? []).map(measureStepFrames),
   };
+}
+
+function measureStepFrames(step) {
+  return {
+    name: step.name,
+    status: step.verdict?.status ?? null,
+    frameMs: step.frames?.ms ?? null,
+    scriptMs: step.frameCallbackMs ?? null,
+    gpuMs: step.gpuDoneMs ?? null,
+    draws: step.drawCalls ?? null,
+    kTriangles: step.vertices ? { p50: round(step.vertices.p50 / 3000), max: round(step.vertices.max / 3000) } : null,
+    longFrames: step.longFrames ? { count: step.longFrames.count, worstMs: step.longFrames.worstMs } : null,
+    programs: step.gpu?.pipelines ?? null,
+    uploadedMb: step.gpu?.uploadMb ?? null,
+    heapFalls: step.heap?.falls ?? null,
+    census: step.played?.parts ? { whole: step.played.whole, parts: step.played.parts } : null,
+  };
+}
+
+const STEP_BUDGET_COLUMNS = [
+  ["frame p50", "frameMs.p50"],
+  ["frame p95", "frameMs.p95"],
+  ["frame max", "frameMs.max"],
+  ["script p50", "scriptMs.p50"],
+  ["script p95", "scriptMs.p95"],
+  ["GPU p50", "gpuMs.p50"],
+  ["GPU p95", "gpuMs.p95"],
+  ["draws p50", "draws.p50"],
+  ["draws max", "draws.max"],
+  ["ktris p50", "kTriangles.p50"],
+  ["ktris max", "kTriangles.max"],
+  ["long n", "longFrames.count"],
+  ["long worst", "longFrames.worstMs"],
+  ["programs", "programs"],
+  ["upload MB", "uploadedMb"],
+  ["GC falls", "heapFalls.count"],
+];
+
+const valueAt = (record, path) => path.split(".").reduce((value, key) => value?.[key], record);
+
+export function summarizeStepBudget(iterations) {
+  const names = [...new Set(iterations.flatMap((iteration) => (iteration.steps ?? []).map((step) => step.name)))];
+  return names.map((name) => {
+    const runs = iterations.map((iteration) => iteration.steps?.find((step) => step.name === name)).filter(Boolean);
+    return {
+      name,
+      completed: runs.filter((run) => run.status === "completed").length,
+      runs: runs.length,
+      columns: Object.fromEntries(
+        STEP_BUDGET_COLUMNS.map(([label, path]) => [label, spread(runs.map((run) => valueAt(run, path)))]),
+      ),
+    };
+  });
+}
+
+export function formatCensus(iterations) {
+  return iterations.flatMap((iteration) =>
+    (iteration.steps ?? [])
+      .filter((step) => step.census)
+      .flatMap((step) => [
+        `  ${step.name}, run ${iteration.iteration}: the scene rendered until the GPU finished, ms per frame, ` +
+          `${step.census.whole.frameMs} (CPU ${step.census.whole.cpuMs}, ${step.census.whole.draws} draws); ` +
+          "each part on, then off, and what it saves:",
+        ...step.census.parts.map(
+          (part) =>
+            `    ${part.label}: ${part.on.frameMs} -> ${part.off.frameMs}, saves ${part.savedMs}, ` +
+            `CPU ${part.on.cpuMs} -> ${part.off.cpuMs}` +
+            `${Number.isFinite(part.triangles) ? ` (${part.triangles} triangles, ${part.meshes} meshes)` : ""}`,
+        ),
+      ]),
+  );
+}
+
+export function formatStepBudget(budget) {
+  if (budget.length === 0) return [];
+  const cell = (value) =>
+    value ? (value.min === value.max ? `${value.median}` : `${value.median} [${value.min}-${value.max}]`) : "-";
+  const rows = [
+    ["step", "done", ...STEP_BUDGET_COLUMNS.map(([label]) => label)],
+    ...budget.map((step) => [
+      step.name,
+      `${step.completed}/${step.runs}`,
+      ...STEP_BUDGET_COLUMNS.map(([label]) => cell(step.columns[label])),
+    ]),
+  ];
+  const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
+  return [
+    "  per step, ms and counts per frame, median [min-max] over runs:",
+    ...rows.map((row) => `  ${row.map((value, column) => value.padEnd(widths[column])).join("  ")}`.trimEnd()),
+  ];
 }
 
 export function summarizePass(iterations) {
@@ -326,5 +417,7 @@ export function formatPassTable(pass) {
     ...rows,
     `  frames bounded by (per run): ${bounds}`,
     `  reloads: ${reloads}, crashes: ${crashes}`,
+    ...formatStepBudget(summarizeStepBudget(pass.iterations)),
+    ...formatCensus(pass.iterations),
   ].join("\n");
 }
