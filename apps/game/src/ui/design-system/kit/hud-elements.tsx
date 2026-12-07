@@ -2559,12 +2559,14 @@ export const HudPortrait = ({
 export const HudMinimapFrame = ({
   loading = false,
   className,
+  corner,
   children,
 }: {
   /** The map's tiles are still coming: the sheet's shimmer lies over the well. */
   loading?: boolean;
   /** Where the frame sits and how big it is, never its look. */
   className?: string;
+  corner?: ReactNode;
   children: ReactNode;
 }) => (
   <section className={cn("ui ui-panel ui-minimap", className)} aria-label="Minimap">
@@ -2572,6 +2574,7 @@ export const HudMinimapFrame = ({
       {children}
       {loading && <span className="ui-minimap__loading ui-skeleton" aria-hidden="true" />}
     </div>
+    {corner && <div className="ui-minimap__corner">{corner}</div>}
   </section>
 );
 

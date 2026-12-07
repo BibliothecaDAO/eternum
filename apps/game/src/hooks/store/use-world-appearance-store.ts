@@ -8,9 +8,11 @@ interface WorldAppearanceState {
   reducedMotion: boolean;
   /** Vibration on big moments where the device supports it (Android); in the iOS app, a tap on a confirmed action. */
   haptics: boolean;
+  minimap: boolean;
   setFogStyle: (fogStyle: TerrainFogStyle) => void;
   setReducedMotion: (reducedMotion: boolean) => void;
   setHaptics: (haptics: boolean) => void;
+  setMinimap: (minimap: boolean) => void;
 }
 
 /** Presentation preferences only (persisted); explored cells continue to come from the world snapshot. */
@@ -23,11 +25,13 @@ export const useWorldAppearanceStore = create<WorldAppearanceState>()(
       haptics: true,
       setReducedMotion: (reducedMotion) => set({ reducedMotion }),
       setHaptics: (haptics) => set({ haptics }),
+      minimap: true,
+      setMinimap: (minimap) => set({ minimap }),
     }),
     {
       name: "eternum-world-appearance",
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ fogStyle, reducedMotion, haptics }) => ({ fogStyle, reducedMotion, haptics }),
+      partialize: ({ fogStyle, reducedMotion, haptics, minimap }) => ({ fogStyle, reducedMotion, haptics, minimap }),
     },
   ),
 );

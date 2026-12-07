@@ -72,8 +72,6 @@ interface UIStore {
   setLeftListSort: (sort: LeftListSort) => void;
   activeBottomPanelTab: BottomPanelTabId | null;
   setActiveBottomPanelTab: (tab: BottomPanelTabId | null) => void;
-  showMinimap: boolean;
-  setShowMinimap: (show: boolean) => void;
   selectedPlayer: ContractAddress | null;
   setSelectedPlayer: (player: ContractAddress | null) => void;
   hasAcceptedTS: boolean;
@@ -210,8 +208,6 @@ export const useUIStore = create(
     },
     activeBottomPanelTab: "tile",
     setActiveBottomPanelTab: (tab: BottomPanelTabId | null) => set({ activeBottomPanelTab: tab }),
-    showMinimap: false,
-    setShowMinimap: (show: boolean) => set({ showMinimap: show }),
     selectedPlayer: null,
     setSelectedPlayer: (player: ContractAddress | null) => set({ selectedPlayer: player }),
     hasAcceptedTS: readLocalBool("hasAcceptedTS", false),

@@ -1690,6 +1690,7 @@ export const DAY_TOTALS_UNKNOWN = "Day totals unavailable";
 
 /** Looking at another realm, and stopping. */
 export const VISIT = "Visit";
+export const MINIMAP_WORDS = { show: "Show minimap", hide: "Hide minimap" } as const;
 export const LEAVE = "Leave";
 
 /** Buying stamina points for LORDS. */
