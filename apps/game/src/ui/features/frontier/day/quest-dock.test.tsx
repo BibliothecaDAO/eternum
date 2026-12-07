@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { chainOf } from "@/testing/frontier/facts";
 import { questScenario } from "@/testing/frontier/quest-scenario";
-import { dayAtIndex, readDailyQuest, readExpeditionRules, realmAspect } from "@bibliothecadao/eternum";
+import { dayAtIndex, readDailyQuest, readExpeditionRules, realmAspect, ResourceManager } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import {
   aspectName,
@@ -185,7 +185,7 @@ describe("bane collection", () => {
     expect(host.querySelector('[aria-label="Collected"]')).not.toBeNull();
     act(game.win);
     expect(collectAgain()?.disabled).toBe(false);
-    expect(reward("Labor")).toBe("2,000 Labor");
+    expect(reward("Labor")).toBe("8,000 Labor");
     await act(async () => collectAgain()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(game.submit).toHaveBeenCalledWith(expect.objectContaining({ home: 7, day: BANE_DAY }));
@@ -205,8 +205,8 @@ describe("bane collection", () => {
     game.win();
     game.draw();
     expect(collect()?.disabled).toBe(false);
-    expect(reward("Labor")).toBe("4,000 Labor");
-    expect(reward("Essence")).toBe("4,000 Essence");
+    expect(reward("Labor")).toBe("16,000 Labor");
+    expect(reward("Essence")).toBe("16,000 Essence");
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[aria-label="Collected"]')).toBeNull();
@@ -539,20 +539,25 @@ describe("bane collection", () => {
     const laborEntry = [...game.store.entries("ResourceBalance")].find(
       ([, row]) => row.entity_id === 7n && row.resource_type === ResourcesIds.Labor,
     )!;
+    const [structureKey, structure] = [...game.store.entries("Structure")].find(([, row]) => row.entity_id === 7n)!;
+    game.store.applyFacts([
+      { model: "Structure", key: structureKey, value: { ...structure, base: { ...structure.base, level: 2 } } },
+    ] as never);
+    const full = new ResourceManager(game.store, 7).storeLimit(ResourcesIds.Labor)!;
     game.store.applyFacts([
       { model: "Seal", key: "0xe101", value: { game_id: 1, account: game.scenario.player, granted_at: 100 } },
       { model: "QuestBoost", key: "0xe102", value: { game_id: 1, account: game.scenario.player, expires_at: 999 } },
       {
         model: "ResourceBalance",
         key: laborEntry[0],
-        value: { ...laborEntry[1], balance: 5000n * RESOURCE_PRECISION_BIGINT },
+        value: { ...laborEntry[1], balance: full },
       },
     ] as never);
     game.draw();
 
     expect(reward("Fragments")).toBe(DAY_BANNER_WORDS.fragmentReward({ min: 40, max: 40 }));
     expect(host.querySelector("[data-quest-cap-warning]")?.textContent).toContain(
-      DAY_BANNER_WORDS.storageOverflow({ labor: 2500, essence: 0 }),
+      DAY_BANNER_WORDS.storageOverflow({ labor: 12_000, essence: 0 }),
     );
 
     await act(async () => collect()!.click());
@@ -567,7 +572,7 @@ describe("bane collection", () => {
         {
           model: "ResourceBalance",
           key: laborEntry[0],
-          value: { ...laborEntry[1], balance: 1000n * RESOURCE_PRECISION_BIGINT },
+          value: { ...laborEntry[1], balance: 0n },
         },
       ] as never),
     );
@@ -579,7 +584,7 @@ describe("bane collection", () => {
         {
           model: "ResourceBalance",
           key: laborEntry[0],
-          value: { ...laborEntry[1], balance: 5000n * RESOURCE_PRECISION_BIGINT },
+          value: { ...laborEntry[1], balance: full },
         },
       ] as never),
     );

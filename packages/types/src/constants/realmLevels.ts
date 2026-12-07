@@ -1,4 +1,4 @@
-import { nativeQuestConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import { nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
 import { CONTRACT } from "./contract-constants";
 
 /** @public */
@@ -16,11 +16,11 @@ export enum RealmLevelNames {
   Empire = "Empire",
 }
 
-const catchesUp = (level: number): boolean => level < nativeRuleConstants.CATCH_UP_LIMIT;
+export const CATCH_UP_LEVEL: number = nativeRuleConstants.CATCH_UP_LIMIT;
 
-export const castleLaborScale = (level: number): number =>
-  CONTRACT.castleLaborStep ** Math.max(level, nativeRuleConstants.CATCH_UP_LIMIT);
+export const catchesUp = (level: number): boolean => level < CATCH_UP_LEVEL;
+
+export const castleLaborScale = (level: number): number => CONTRACT.castleLaborStep ** Math.max(level, CATCH_UP_LEVEL);
 
 export const questRewardPercent = (level: number, bonusPercent: number): number =>
-  (100 + bonusPercent + (catchesUp(level) ? nativeQuestConstants.CATCH_UP_PERCENT : 0)) *
-  CONTRACT.questLevelStep ** level;
+  (100 + bonusPercent) * CONTRACT.questLevelStep ** Math.max(level, CATCH_UP_LEVEL);

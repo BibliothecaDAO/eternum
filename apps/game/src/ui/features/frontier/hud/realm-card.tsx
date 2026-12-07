@@ -17,7 +17,17 @@ import {
 } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
-import { aspectName, FRAGMENTS, formatShort, LORDS, rankName, type AspectId, UNKNOWN } from "@bibliothecadao/types";
+import {
+  aspectName,
+  CATCH_UP_LEVEL,
+  catchesUp,
+  FRAGMENTS,
+  formatShort,
+  LORDS,
+  rankName,
+  type AspectId,
+  UNKNOWN,
+} from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { lordsShortTextOf } from "@/shell/value/ledger";
@@ -30,6 +40,16 @@ import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
 
 import { AspectMedallion } from "./realm-header-chip";
 import { LandingDelta, STORE_TONES, storeLine, storeRateText, type StoreReading } from "./status-strip";
+
+const CatchUpMark = () => {
+  const line = REALM_CARD_WORDS.catchUpLine(rankName(CATCH_UP_LEVEL));
+  return (
+    <span className="frontier-realm-card__catch-up" data-catch-up="" title={line} aria-label={line}>
+      <Icon name="arrow-up" size={14} />
+      {REALM_CARD_WORDS.catchUp}
+    </span>
+  );
+};
 
 export interface RealmRankUp {
   name: string;
@@ -106,6 +126,7 @@ export const RealmCard = ({
           <span className="frontier-realm-card__sub">
             <RealmAspectLine orderId={orderId} homeAspect={aspect} size={16} className="frontier-realm-card__aspect" />
             <span>{rankName(level)}</span>
+            {catchesUp(level) && <CatchUpMark />}
           </span>
         </span>
       </button>
