@@ -1,7 +1,7 @@
 import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeRevision, useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
@@ -26,14 +26,15 @@ import {
   type NativeRows,
 } from "@bibliothecadao/eternum/game-client";
 import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@bibliothecadao/types";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
+import { sameValue, useKept } from "@/hooks/use-kept";
 
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 import { FIRST_BUILD } from "../build/first-build";
 import { baneFace } from "../day/bane-face";
 import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock } from "../hud/day-clock";
-import { useDockArmies } from "../hud/dock-armies";
+import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useAspectBoard } from "../aspect/aspect-page";
 import { useRacesAspects } from "../aspect/races-aspects";
@@ -75,7 +76,9 @@ const CONTEXT_MODELS = [
   "HomeAspect",
   "TileOpt",
 ] as const;
+const OPENING_CONTEXT_MODELS = [...DAILY_QUEST_MODELS, ...CONTEXT_MODELS];
 const RETRY_MS = 15_000;
+const skipAll = () => void skipTutorial();
 
 export function useOpening(
   rules: ExpeditionRules,
@@ -149,16 +152,24 @@ export function useOpening(
           ? { moment: transition.nextShowing, rules: lineRules, status: "showing" }
           : null;
 
+  const parts = useKept<Opened>(
+    !realm || races !== true || !progress.ownsParts ? "all" : openedParts(progress.reached, progress.seen, onState),
+    sameValue,
+  );
+  const line = useKept(activeLine, sameValue);
+  const lineMoment = line?.moment ?? null;
+  const lineStatus = line?.status ?? null;
+  const dismiss = useCallback(() => {
+    if (lineMoment === null) return;
+    if (lineStatus === "completed") clearConfirmedTutorial();
+    else void seeLine(lineMoment);
+  }, [lineMoment, lineStatus]);
+
   return {
-    opened:
-      !realm || races !== true || !progress.ownsParts ? "all" : openedParts(progress.reached, progress.seen, onState),
-    line: activeLine,
-    dismiss: () => {
-      if (!activeLine) return;
-      if (activeLine.status === "completed") clearConfirmedTutorial();
-      else void seeLine(activeLine.moment);
-    },
-    skipAll: () => void skipTutorial(),
+    opened: parts,
+    line,
+    dismiss,
+    skipAll,
     offerDue:
       Boolean(realm) && races === true && siteAlertOfferDue(opened, progress.seen, progress.known, SITE_ALERT_OFFER),
   };
@@ -201,61 +212,107 @@ function useOpeningRules(rules: ExpeditionRules, realm: NativeRows["Structure"] 
   };
 }
 
+type OpeningInputs = {
+  rules: ExpeditionRules;
+  realm: NativeRows["Structure"];
+  reached: ReadonlySet<string>;
+  openedSurface: HudSurface | null;
+  now: number;
+  raceBoard: ReturnType<typeof useAspectBoard>;
+  armies: DockArmy[];
+  stores: ReturnType<typeof useRealmStores>;
+  researchTree: ReturnType<typeof useResearchTree>;
+  playerAddress: string | null;
+  questOpen: boolean;
+};
+
 function useOpeningContext(
   rules: ExpeditionRules,
   realm: NativeRows["Structure"] | null,
   reached: ReadonlySet<string>,
   openedSurface: HudSurface | null,
 ): OpeningContext | null {
-  const { setup } = useGame();
   const now = useNowSeconds();
-  useNativeRevision(DAILY_QUEST_MODELS);
   const raceBoard = useAspectBoard();
-  useNativeRevision(CONTEXT_MODELS);
   const armies = useDockArmies(realm);
   const stores = useRealmStores(realm, rules);
   const researchTree = useResearchTree(realm);
   const playerAddress = useAccountStore((state) => state.account?.address ?? null);
   const questOpen = useQuestDockOpen();
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      realm
+        ? readOpeningContext(store, {
+            rules,
+            realm,
+            reached,
+            openedSurface,
+            now,
+            raceBoard,
+            armies,
+            stores,
+            researchTree,
+            playerAddress,
+            questOpen,
+          })
+        : null,
+    [rules, realm, reached, openedSurface, now, raceBoard, armies, stores, researchTree, playerAddress, questOpen],
+  );
+  return useNativeSelection(OPENING_CONTEXT_MODELS, select);
+}
 
-  if (!realm) return null;
-
+function readOpeningContext(
+  store: NativeFactStore,
+  {
+    rules,
+    realm,
+    reached,
+    openedSurface,
+    now,
+    raceBoard,
+    armies,
+    stores,
+    researchTree,
+    playerAddress,
+    questOpen,
+  }: OpeningInputs,
+): OpeningContext {
   const home = safeInteger(realm.entity_id);
-  const learned = setup.store.get("RealmKnowledge", { game_id: realm.game_id, structure_id: home })?.learned ?? 0n;
-  const { spacing } = setup.store.require("SettlementRules", { game_id: realm.game_id });
-  const travelCost = setup.store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config
+  const learned = store.get("RealmKnowledge", { game_id: realm.game_id, structure_id: home })?.learned ?? 0n;
+  const { spacing } = store.require("SettlementRules", { game_id: realm.game_id });
+  const travelCost = store.require("SliceRules", { game_id: realm.game_id }).troop_stamina_config
     .stamina_travel_stamina_cost;
   const outOfStamina = armies.some((army) => army.stamina !== undefined && army.stamina.current < travelCost);
   const hasOpenOathPick = armies.some((army) => {
-    const progress = setup.store.get("ArmyProgress", { game_id: realm.game_id, explorer_id: army.explorerId });
+    const progress = store.get("ArmyProgress", { game_id: realm.game_id, explorer_id: army.explorerId });
     return progress !== undefined && progress.oath_pick !== 0;
   });
   const hasSwornOath = armies.some((army) => {
-    const progress = setup.store.get("ArmyProgress", { game_id: realm.game_id, explorer_id: army.explorerId });
+    const progress = store.get("ArmyProgress", { game_id: realm.game_id, explorer_id: army.explorerId });
     return progress !== undefined && progress.oaths !== 0;
   });
   const armyRelics = armies.map((army) => ({
     army,
-    relics: readArmyRelics(setup.store, realm.game_id, army.explorerId, now),
+    relics: readArmyRelics(store, realm.game_id, army.explorerId, now),
   }));
   const hasRelic = armyRelics.some(({ relics }) => hasArmyRelics(relics));
-  const canUseItem = fragmentCommandSold(setup.store, realm.game_id, "UseItem");
-  const fillRelicsHeld = readAccountItems(setup.store, realm.game_id, BigInt(realm.owner)).FillRelics;
+  const canUseItem = fragmentCommandSold(store, realm.game_id, "UseItem");
+  const fillRelicsHeld = readAccountItems(store, realm.game_id, BigInt(realm.owner)).FillRelics;
   const canFillRelics = armyRelics.some(
     ({ army, relics }) =>
       relicFillPress(relics, { useItem: canUseItem, shop: false }, army.ethereal, fillRelicsHeld)?.action === "use",
   );
   const inVeil = armies.some((army) => army.ethereal === 1);
   const inEthereal = armies.some((army) => army.ethereal !== undefined);
-  const deep = setup.store.get("DeepRules", { game_id: realm.game_id });
+  const deep = store.get("DeepRules", { game_id: realm.game_id });
   const inDeep = Boolean(
     deep &&
     armies.some((army) => {
-      const tile = setup.store.entityOccupancy(realm.game_id, army.explorerId);
+      const tile = store.entityOccupancy(realm.game_id, army.explorerId);
       return tile !== undefined && isDeepTile(spacing, deep, tile);
     }),
   );
-  const questReading = readDailyQuest(setup.store, realm.game_id, home, now)?.reading.known;
+  const questReading = readDailyQuest(store, realm.game_id, home, now)?.reading.known;
   const bane = questReading?.bane;
   const hasBaneQuorum = bane !== undefined && bane !== null && bane.required > 0;
   const hasBrokenBane = hasBaneQuorum && bane.endedAt !== 0 && bane.endedAt <= now;
@@ -266,13 +323,13 @@ function useOpeningContext(
   const hyperstructureAdvanced = (race?.standings.find((row) => row.aspect === race.own?.aspect)?.stage ?? 1) > 1;
   const hasEssence = (stores?.essence.amount ?? 0) > 0;
   const canResearch = canResearchNow(researchTree?.nodes);
-  const hasExplored = reached.has("explore") || hasExploredBeyondHomeRing(setup.store, realm, rules, now);
+  const hasExplored = reached.has("explore") || hasExploredBeyondHomeRing(store, realm, rules, now);
   const clock = dayClock(rules, now);
   const dayEndingSoon = clock.tone === "ember" && clock.secondsLeft !== undefined;
 
   return {
     hasRealm: true,
-    hasBarracks: getBuildingQuantity(home, FIRST_BUILD, setup.store) > 0,
+    hasBarracks: getBuildingQuantity(home, FIRST_BUILD, store) > 0,
     troopsAtHome: stores?.troops.amount ?? 0,
     deployedArmies: armies.length,
     hasExplored,
@@ -296,7 +353,7 @@ function useOpeningContext(
     dayEndingSoon,
     hyperstructureAdvanced,
     hasAspectRace: race !== undefined,
-    fragmentsSold: fragmentsSold(setup.store, realm.game_id),
+    fragmentsSold: fragmentsSold(store, realm.game_id),
     outOfStamina,
     hasRelic,
     canFillRelics,

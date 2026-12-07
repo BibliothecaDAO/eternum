@@ -1,4 +1,5 @@
 import { useStoryEvents } from "@/hooks/store/use-story-events-store";
+import { useMemo } from "react";
 
 import type { DayTotals } from "./day-totals";
 import { ownStoriesOfDay, totalToday } from "./today-totals";
@@ -33,18 +34,21 @@ export type DayHistory = "waiting" | "failed" | "short" | "whole";
 export const usePlayerDay = (player: string | null, day: DayBounds | null) => {
   const owner = player === null ? undefined : `0x${BigInt(player).toString(16)}`;
   const stories = useStoryEvents(OWN_STORIES, undefined, owner);
-  const span = day && { startMs: day.start * 1_000, endMs: day.end * 1_000 };
   const history = dayHistory(stories, day);
-  return {
-    stories: player && span ? ownStoriesOfDay(stories.data, player, span) : [],
-    history,
-    totals: player && span && history === "whole" ? totalToday(stories.data, player, span) : UNKNOWN,
-    playedOn:
-      player && span
-        ? ownStoriesOfDay(stories.data, player, { startMs: span.endMs, endMs: Infinity }).length > 0
-        : false,
-    retry: () => void stories.refetch(),
-  };
+  const { data, refetch } = stories;
+  const start = day?.start;
+  const end = day?.end;
+  return useMemo(() => {
+    const span = start !== undefined && end !== undefined ? { startMs: start * 1_000, endMs: end * 1_000 } : null;
+    return {
+      stories: player && span ? ownStoriesOfDay(data, player, span) : [],
+      history,
+      totals: player && span && history === "whole" ? totalToday(data, player, span) : UNKNOWN,
+      playedOn:
+        player && span ? ownStoriesOfDay(data, player, { startMs: span.endMs, endMs: Infinity }).length > 0 : false,
+      retry: () => void refetch(),
+    };
+  }, [data, refetch, player, start, end, history]);
 };
 
 /**
@@ -53,12 +57,16 @@ export const usePlayerDay = (player: string | null, day: DayBounds | null) => {
  */
 export const useOwnActs = (player: string | null): number[] => {
   const owner = player === null ? undefined : `0x${BigInt(player).toString(16)}`;
-  const stories = useStoryEvents(OWN_STORIES, undefined, owner);
-  return player
-    ? ownStoriesOfDay(stories.data, player, { startMs: 0, endMs: Infinity }).map(({ timestampMs }) =>
-        Math.floor(timestampMs / 1_000),
-      )
-    : [];
+  const { data } = useStoryEvents(OWN_STORIES, undefined, owner);
+  return useMemo(
+    () =>
+      player
+        ? ownStoriesOfDay(data, player, { startMs: 0, endMs: Infinity }).map(({ timestampMs }) =>
+            Math.floor(timestampMs / 1_000),
+          )
+        : [],
+    [data, player],
+  );
 };
 
 const dayHistory = (

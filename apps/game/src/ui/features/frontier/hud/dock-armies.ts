@@ -1,8 +1,7 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -33,8 +32,14 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
-import { type AspectId, formatExact, frontierTroopName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { useMemo } from "react";
+import {
+  type AspectId,
+  type ContractAddress,
+  formatExact,
+  frontierTroopName,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
+import { useCallback, useMemo } from "react";
 
 import { TROOPS } from "@/ui/design-system/kit/words";
 
@@ -104,53 +109,64 @@ const readArmySummary = (
 
 /** The realm's armies out today, in the order the castle granted their slots; none without a realm. */
 export const useDockArmies = (realm: NativeRows["Structure"] | null): DockArmy[] => {
-  const { setup } = useGame();
-  const facts = useNativeFacts(ARMY_MODELS);
   const timestamp = useCurrentDefaultTick();
   const realmId = realm ? safeInteger(realm.entity_id) : null;
-  const armies = useMemo(
-    () => (realmId === null ? [] : liveHomeArmies(facts.store, realmId, configManager.getActiveGameId(), timestamp)),
-    [realmId, facts, timestamp],
+  const select = useCallback(
+    (store: NativeFactStore) => readDockArmies(store, realmId, timestamp),
+    [realmId, timestamp],
   );
+  return useNativeSelection(ARMY_MODELS, select);
+};
+
+const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
+  if (realmId === null) return [];
+  const armies = liveHomeArmies(store, realmId, configManager.getActiveGameId(), timestamp);
   const names = armyNames(armies);
   return armies.map((army, index) =>
-    readArmySummary(setup.store, army, timestamp, {
-      number: armyNumber(army) ?? index + 1,
-      label: names[index],
-    }),
+    readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, label: names[index] }),
   );
 };
 
 export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const viewer = useAccountAddress();
   const watching = useIsWatching();
   const selectedHex = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selectedHex ? [selectedHex] : []), [selectedHex]);
   const [tile] = useWorldSpatialTiles(hexes);
-  const facts = useNativeFacts(INSPECT_ARMY_MODELS);
   const timestamp = useCurrentDefaultTick();
-  if (!isMapView || !tile || tile.occupierIsStructure || !tile.occupierId) return null;
+  const shown = isMapView && tile && !tile.occupierIsStructure && tile.occupierId ? tile : null;
+  const select = useCallback(
+    (store: NativeFactStore) => (shown ? readOtherArmy(store, shown, { viewer, watching, timestamp }) : null),
+    [shown, viewer, watching, timestamp],
+  );
+  return useNativeSelection(INSPECT_ARMY_MODELS, select);
+};
+
+const readOtherArmy = (
+  store: NativeFactStore,
+  tile: TileSpatialRenderable,
+  { viewer, watching, timestamp }: { viewer: ContractAddress | null; watching: boolean; timestamp: number },
+): InspectedOtherArmy | null => {
   const gameId = configManager.getActiveGameId();
-  const row = facts.store.get("ExplorerTroops", { game_id: gameId, explorer_id: tile.occupierId });
+  const row = store.get("ExplorerTroops", { game_id: gameId, explorer_id: tile.occupierId! });
   if (!row || row.troops.count <= 0n) return null;
-  const home = facts.store.get("Structure", { game_id: gameId, entity_id: row.owner });
+  const home = store.get("Structure", { game_id: gameId, entity_id: row.owner });
   if (home && !watching && isViewerOwner(home.owner, viewer)) return null;
   const side: Side | null =
     watching || viewer === null
       ? null
       : sideOf({
           isMine: false,
-          isAlly: isAspectAlly(facts.store, gameId, viewer, row.owner),
+          isAlly: isAspectAlly(store, gameId, viewer, row.owner),
           owner: { address: home?.owner ?? 0n },
         });
   return {
-    army: readArmySummary(setup.store, row, timestamp),
+    army: readArmySummary(store, row, timestamp),
     row,
     side,
     ownerAccount: home?.owner ?? null,
-    ownerAspect: home ? realmAspect(facts.store, home) : null,
+    ownerAspect: home ? realmAspect(store, home) : null,
     tile,
   };
 };

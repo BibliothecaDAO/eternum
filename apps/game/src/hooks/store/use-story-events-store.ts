@@ -14,7 +14,8 @@ import {
 } from "@bibliothecadao/eternum/game-sync";
 import { useGame } from "@/hooks/context/game-context";
 import { type UseQueryResult, useQueries, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
+import { sameEach, useKept, useKeptSelector } from "@/hooks/use-kept";
 import { useLatest } from "@/hooks/use-latest";
 import { create } from "zustand";
 import { useAccountAddress } from "./use-account-store";
@@ -190,9 +191,14 @@ export const acceptGameSyncStoryEvent = (
 export const resetGameSyncStoryEvents = (): void => useStoryEventsStore.getState().reset();
 
 export const useStreamedStoryEvents = (story: string): StreamStoryEvent[] => {
-  const streamed = useStoryEventsStore((state) => state.streamed);
-  return useMemo(() => streamed.filter((event) => event.story === story), [streamed, story]);
+  const ofStory = useCallback(
+    (streamed: StreamStoryEvent[]) => streamed.filter((event) => event.story === story),
+    [story],
+  );
+  return useStoryEventsStore(useKeptSelector(streamedOf, ofStory, sameStories));
 };
+
+const streamedOf = (state: StoryEventsState) => state.streamed;
 
 /**
  * A story the current enum has no line for, such as a variant retired since an older pinned schema wrote it into
@@ -409,6 +415,10 @@ const owesCatchUp = (read: StoryRead, query: UseQueryResult<StoryReadPage>, now:
 const catchUpKeyOf = (reads: StoryRead[], queries: UseQueryResult<StoryReadPage>[], now: RecoverySignals): string =>
   queries.map((query, index) => (owesCatchUp(reads[index], query, now) ? query.dataUpdatedAt : "-")).join();
 
+const sameStories = sameEach<StreamStoryEvent>(Object.is);
+const sameDeliveries = sameEach(sameStories);
+const samePages = sameEach<StoryReadPage | undefined>(Object.is);
+
 /** Each read's query as it stands: React Query keeps the list the same object until one of them changes. */
 const sameResults = (results: UseQueryResult<StoryReadPage>[]) => results;
 
@@ -422,7 +432,6 @@ export const useStoryReads = (reads: StoryRead[]) => {
   const {
     setup: { store },
   } = useGame();
-  const streamed = useStoryEventsStore((state) => state.streamed);
   // A story's words name its players by the one rule, so they are written again whenever a name may have changed.
   const names = usePlayerNames();
   const viewer = useAccountAddress();
@@ -496,14 +505,18 @@ export const useStoryReads = (reads: StoryRead[]) => {
 
   const membersKey = queries.map((query) => query.data?.members?.join() ?? "-").join("|");
   const readMembers = useMemo(() => membersKey.split("|").map(memberSet), [membersKey]);
-  const delivered = useMemo(() => {
-    const playerAspects = stableReads.some((read) => read.aspect !== undefined)
-      ? readPlayerAspects(store, scope.gameId)
-      : NO_PLAYER_ASPECTS;
-    return stableReads.map((read, index) =>
-      streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
-    );
-  }, [streamed, scopeKey, stableReads, readMembers, store, scope.gameId]);
+  const deliver = useCallback(
+    (streamed: StreamStoryEvent[]) => {
+      const playerAspects = stableReads.some((read) => read.aspect !== undefined)
+        ? readPlayerAspects(store, scope.gameId)
+        : NO_PLAYER_ASPECTS;
+      return stableReads.map((read, index) =>
+        streamed.filter((event) => matchesRead(event, scopeKey, read, readMembers[index], playerAspects)),
+      );
+    },
+    [scopeKey, stableReads, readMembers, store, scope.gameId],
+  );
+  const delivered = useStoryEventsStore(useKeptSelector(streamedOf, deliver, sameDeliveries));
   // Each read's key follows the same filter, so a new delivery is the one thing that changes what it keeps.
   useEffect(() => {
     stableReads.forEach((read, index) => {
@@ -515,17 +528,21 @@ export const useStoryReads = (reads: StoryRead[]) => {
     });
   }, [delivered, stableReads, queryClient, queryKeys]);
 
+  const pages = useKept(
+    queries.map((query) => query.data),
+    samePages,
+  );
   const data = useMemo(
     () =>
       latestStories(
         stableReads.flatMap((read, index) =>
-          latestStories([...delivered[index], ...(queries[index].data?.stories ?? [])], read.limit),
+          latestStories([...delivered[index], ...(pages[index]?.stories ?? [])], read.limit),
         ),
         Number.POSITIVE_INFINITY,
       )
         .filter(isPresentableStory)
         .map((event) => processStoryEvent(event, store, viewerAddress, names.text)),
-    [store, stableReads, queries, delivered, viewerAddress, names],
+    [store, stableReads, pages, delivered, viewerAddress, names],
   );
 
   return { data, queries };

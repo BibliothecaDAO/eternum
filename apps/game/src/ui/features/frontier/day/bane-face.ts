@@ -1,6 +1,6 @@
-import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import { type BaneDay, DAILY_QUEST_MODELS, readDailyQuest, readExpeditionRules } from "@bibliothecadao/eternum";
@@ -124,14 +124,20 @@ export const baneBroken = (day: BaneDay, now: number): boolean => day.endedAt !=
 type BaneToday = BaneFace & { line: string };
 
 export const useBaneToday = (realm: NativeRows["Structure"] | null): BaneToday | null => {
-  const { setup } = useGame();
   const now = useNowSeconds();
-  useNativeRevision(DAILY_QUEST_MODELS);
-  const rules = realm && readExpeditionRules(setup.store, realm.game_id);
-  if (!realm || !rules) return null;
-  const day = readDailyQuest(setup.store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known?.bane;
+  const select = useCallback(
+    (store: NativeFactStore) => (realm ? readBaneToday(store, realm, now) : null),
+    [realm, now],
+  );
+  return useNativeSelection(DAILY_QUEST_MODELS, select);
+};
+
+const readBaneToday = (store: NativeFactStore, realm: NativeRows["Structure"], now: number): BaneToday | null => {
+  const rules = readExpeditionRules(store, realm.game_id);
+  if (!rules) return null;
+  const day = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known?.bane;
   if (!day || baneBroken(day, now)) return null;
-  const face = baneFace(day, setup.store, realm.game_id);
+  const face = baneFace(day, store, realm.game_id);
   const end = formatClockTime(dayClock(rules, now).endsAt);
   return { ...face, line: WORDS.baneFigureLine(face.name, WORDS.baneFigures[face.figure], face.percent, end) };
 };

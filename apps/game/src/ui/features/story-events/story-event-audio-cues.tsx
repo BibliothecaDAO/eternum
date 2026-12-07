@@ -7,11 +7,10 @@ import { useEffect, useRef } from "react";
 
 /** Combat feedback is sound only; the persistent battle row belongs to Events. */
 export function StoryEventAudioCues() {
-  const { data: events = [] } = useStoryEvents(350);
+  const { data: battles = [] } = useStoryEvents(350, "BattleEvent");
   const seen = useRef<Set<string> | null>(null);
   useEffect(() => {
     const previous = seen.current;
-    const battles = events.filter((event) => event.story === "BattleEvent");
     seen.current = new Set(battles.map(storyActionIdentity));
     if (!previous) return;
     const address = useAccountStore.getState().account?.address ?? null;
@@ -27,6 +26,6 @@ export function StoryEventAudioCues() {
       const won = feltEquals(payload.winner_id, ownerId) && !feltEquals(payload.winner_id, 0);
       void AudioManager.getInstance().playStinger(won ? "combat.victory" : "combat.defeat");
     }
-  }, [events]);
+  }, [battles]);
   return null;
 }

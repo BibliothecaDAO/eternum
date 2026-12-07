@@ -32,6 +32,7 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
 import { acceptGameSyncStoryEvent, resetGameSyncStoryEvents, useStoryEvents } from "./use-story-events-store";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
 import { InGame } from "@/testing/in-game";
+import { useOwnActs, usePlayerDay } from "@/ui/features/frontier/log/player-day";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
 const EMPTY_GAME = new NativeFactStore();
@@ -97,3 +98,115 @@ it.each([
     }
   },
 );
+
+const tell = (account: string, order: number) =>
+  act(async () =>
+    acceptGameSyncStoryEvent(
+      {
+        model: "StoryEvent",
+        key: `0xab${order}`,
+        value: {
+          game_id: "0x1",
+          order: `0x${order}`,
+          index: "0x0",
+          owner: account,
+          entity_id: "0x0",
+          tx_hash: `0xbee${order}`,
+          story: { LordsWithdrawn: { account, amount: "0x32" } },
+          timestamp: `0x${(100 + order).toString(16)}`,
+          event_position: {
+            block_number: 35 + order,
+            transaction_hash: `0xbee${order}`,
+            transaction_index: 0,
+            event_index: 0,
+          },
+        },
+      } as never,
+      { chainId: "0x1", worldAddress: "0xabc", gameId: 1 },
+      { block: 35 + order, preconfirmed: false },
+    ),
+  );
+
+it("leaves a player's read as it was when a story of another player arrives, and takes one of theirs", async () => {
+  notifyManager.setNotifyFunction((notify) => act(notify));
+  resetGameSyncStoryEvents();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const client = new QueryClient();
+  const reads: unknown[] = [];
+  const Log = () => {
+    const { data } = useStoryEvents(500, undefined, "0x5eed0b01");
+    reads.push(data);
+    return <p>{data.length}</p>;
+  };
+  try {
+    await tell("0x5eed0b01", 1);
+    await act(async () =>
+      root.render(
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={client}>
+            <Log />
+          </QueryClientProvider>
+        </InGame>,
+      ),
+    );
+    await readsSettled(client);
+    await stateSettles(() => expect(host.textContent).toBe("1"));
+    const before = reads.at(-1);
+    await tell("0x5eed0b02", 2);
+    await tell("0x5eed0b03", 3);
+    expect(reads.at(-1)).toBe(before);
+    await tell("0x5eed0b01", 4);
+    await stateSettles(() => expect(host.textContent).toBe("2"));
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    resetGameSyncStoryEvents();
+    notifyManager.setNotifyFunction((notify) => notify());
+  }
+});
+
+it("hands back a player's day and acts unchanged while their stories hold, through a draw and another player's story", async () => {
+  notifyManager.setNotifyFunction((notify) => act(notify));
+  resetGameSyncStoryEvents();
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const client = new QueryClient();
+  const days: unknown[] = [];
+  const acts: unknown[] = [];
+  const Day = () => {
+    days.push(usePlayerDay("0x5eed0b01", { start: 0, end: 200 }));
+    acts.push(useOwnActs("0x5eed0b01"));
+    return null;
+  };
+  const draw = () =>
+    act(async () =>
+      root.render(
+        <InGame store={EMPTY_GAME}>
+          <QueryClientProvider client={client}>
+            <Day />
+          </QueryClientProvider>
+        </InGame>,
+      ),
+    );
+  try {
+    await tell("0x5eed0b01", 1);
+    await draw();
+    await readsSettled(client);
+    const day = days.at(-1);
+    const acted = acts.at(-1);
+    const drawn = days.length;
+    await draw();
+    await tell("0x5eed0b02", 2);
+    expect(days.length).toBeGreaterThan(drawn);
+    expect(days.at(-1)).toBe(day);
+    expect(acts.at(-1)).toBe(acted);
+    await tell("0x5eed0b01", 3);
+    await stateSettles(() => expect(acts.at(-1)).toEqual([103, 101]));
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    resetGameSyncStoryEvents();
+    notifyManager.setNotifyFunction((notify) => notify());
+  }
+});

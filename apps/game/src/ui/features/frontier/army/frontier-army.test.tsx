@@ -74,11 +74,15 @@ vi.mock("@/hooks/context/game-context", () => ({
   }),
 }));
 vi.mock("@/sync/action-outcome", () => ({ untilApplied: async (sent: Promise<unknown>) => (await sent, "0x7") }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({
-  useNativeRevision: () => 0,
-  useOptionalNativeSelection: (_models: unknown, _read: unknown, fallback: unknown) => fallback,
-  useNativeFacts: () => ({ store: { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) } }),
-}));
+vi.mock("@/hooks/helpers/use-native-facts", () => {
+  const store = { get: (model: string) => (model === "ArmyProgress" ? game.progress : undefined) };
+  return {
+    useNativeRevision: () => 0,
+    useOptionalNativeSelection: (_models: unknown, _read: unknown, fallback: unknown) => fallback,
+    useNativeFacts: () => ({ store }),
+    useNativeSelection: (_models: unknown, select: (facts: typeof store) => unknown) => select(store),
+  };
+});
 vi.mock("@/hooks/helpers/use-navigate", () => ({ useSelectArmyOnMap: () => game.select }));
 vi.mock("@/hooks/store/use-account-store", () => ({
   useAccountStore: (pick: (state: unknown) => unknown) => pick({ account: { address: "0x111" } }),
@@ -88,7 +92,7 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
   useHudLayout: () => "desktop",
 }));
 vi.mock("@/utils/can-issue-orders", () => ({ canIssueOrders: () => true }));
-vi.mock("../deploy/use-deploy-plan", () => ({ useDeployPlan: () => ({ open: [] }) }));
+vi.mock("../deploy/use-deploy-plan", () => ({ useDeployPlan: () => ({ open: [] }), useOpenSlots: () => [] }));
 vi.mock("../sites/well-refill", () => ({ useWellRefill: (_id: number, ratio: number) => ({ shown: ratio }) }));
 vi.mock("../hud/dock-armies", () => ({
   useDockArmies: () => [{ ...army, ethereal: game.ethereal, ...(game.staminaKnown ? {} : { stamina: undefined }) }],

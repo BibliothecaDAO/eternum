@@ -160,9 +160,8 @@ const paid = (
 const siteAt = (coord: unknown, store: NativeFactStore) => {
   const place = coord as { x: unknown; y: unknown; alt: unknown } | undefined;
   if (!place) return undefined;
-  return [...store.inGame("ExpeditionSite", configManager.getActiveGameId())].find(
-    (site) => site.col === Number(place.x) && site.row === Number(place.y) && site.alt === Boolean(place.alt),
-  );
+  const [site] = store.sitesAt(configManager.getActiveGameId(), Number(place.x), Number(place.y), Boolean(place.alt));
+  return site;
 };
 
 /** A site by its one name; the line paints it by its guard (useSiteBeastMeaning). */

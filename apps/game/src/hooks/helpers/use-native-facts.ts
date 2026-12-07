@@ -1,5 +1,6 @@
 import type { NativeFactStore, NativeModelName, NativeRows, ReadKeys } from "@bibliothecadao/eternum/game-client";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
+import { sameValue } from "@/hooks/use-kept";
 import { useGame, useOptionalGame } from "@/hooks/context/game-context";
 
 const NOOP_SUBSCRIBE = () => () => {};
@@ -26,6 +27,33 @@ export const useNativeRevision = (models: readonly NativeModelName[]): number =>
   return useSyncExternalStore(subscribe, store.getRevision, store.getRevision);
 };
 
+type KeptSelection<T> = { value: T; revision: number; read: () => T };
+
+const useKeptSelection = <T>(store: NativeFactStore | null, models: readonly NativeModelName[], read: () => T): T => {
+  const kept = useRef<KeptSelection<T> | null>(null);
+  const subscribe = useCallback(
+    (changed: () => void) => subscribeNativeModels(store, models, changed),
+    [store, models],
+  );
+  const snapshot = () => {
+    const revision = store?.getRevision() ?? 0;
+    const last = kept.current;
+    if (last && last.revision === revision && last.read === read) return last.value;
+    const next = read();
+    kept.current = { value: last && sameValue(last.value, next) ? last.value : next, revision, read };
+    return kept.current.value;
+  };
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+};
+
+export const useNativeSelection = <T>(models: readonly NativeModelName[], select: (store: NativeFactStore) => T): T => {
+  const {
+    setup: { store },
+  } = useGame();
+  const read = useCallback(() => select(store), [select, store]);
+  return useKeptSelection(store, models, read);
+};
+
 export const useOptionalNativeSelection = <T>(
   models: readonly NativeModelName[],
   select: (store: NativeFactStore) => T,
@@ -34,12 +62,8 @@ export const useOptionalNativeSelection = <T>(
 ): T => {
   const game = useOptionalGame();
   const store = enabled ? (game?.store ?? null) : null;
-  const subscribe = useCallback(
-    (changed: () => void) => subscribeNativeModels(store, models, changed),
-    [store, models],
-  );
-  const read = () => (store ? select(store) : fallback);
-  return useSyncExternalStore(subscribe, read, read);
+  const read = useCallback(() => (store ? select(store) : fallback), [select, store, fallback]);
+  return useKeptSelection(store, models, read);
 };
 
 /**

@@ -1,8 +1,9 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeRevision, useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
@@ -92,26 +93,26 @@ const MODELS = [
 const lastDeepSites = new WeakMap<NativeFactStore, Site[]>();
 
 export function useSelectedDeepSite(): Site | null {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const now = useCurrentDefaultTick();
-  useNativeRevision(MODELS);
   const selected = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selected ? [selected] : []), [selected]);
   const [tile] = useWorldSpatialTiles(hexes);
-  if (!isMapView || !tile) {
-    lastDeepSites.delete(setup.store);
-    return null;
-  }
+  const shown = isMapView && tile ? tile : null;
+  const select = useCallback((store: NativeFactStore) => readSelectedDeepSite(store, shown, now), [shown, now]);
+  return useNativeSelection(MODELS, select);
+}
+
+function readSelectedDeepSite(store: NativeFactStore, tile: TileSpatialRenderable | null, now: number): Site | null {
   const game_id = configManager.getActiveGameId();
-  if (!setup.store.get("DeepSite", { game_id, entity_id: tile.occupierId })) {
-    lastDeepSites.delete(setup.store);
+  if (!tile || !store.get("DeepSite", { game_id, entity_id: tile.occupierId })) {
+    lastDeepSites.delete(store);
     return null;
   }
-  const map = readDeepMap(setup.store, now, game_id);
-  if ("sites" in map) lastDeepSites.set(setup.store, map.sites);
-  if (map.status === "none") lastDeepSites.delete(setup.store);
-  const sites = "sites" in map ? map.sites : map.status === "syncing" ? lastDeepSites.get(setup.store) : undefined;
+  const map = readDeepMap(store, now, game_id);
+  if ("sites" in map) lastDeepSites.set(store, map.sites);
+  if (map.status === "none") lastDeepSites.delete(store);
+  const sites = "sites" in map ? map.sites : map.status === "syncing" ? lastDeepSites.get(store) : undefined;
   return sites?.find((site) => site.gameId === game_id && site.id === BigInt(tile.occupierId)) ?? null;
 }
 

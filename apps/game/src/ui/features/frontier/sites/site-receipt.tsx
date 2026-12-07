@@ -28,9 +28,7 @@ export function readClearedSite(
   gameId: number,
   hex: { col: number; row: number; alt: boolean },
 ): ClearedSite | null {
-  const site = [...store.inGame("ExpeditionSite", gameId)].find(
-    (site) => site.clear !== null && site.col === hex.col && site.row === hex.row && site.alt === hex.alt,
-  );
+  const site = [...store.sitesAt(gameId, hex.col, hex.row, hex.alt)].find((site) => site.clear !== null);
   return site?.clear ? { site, beast: readFrontierBeast(store, gameId, Number(site.entity_id)) } : null;
 }
 
