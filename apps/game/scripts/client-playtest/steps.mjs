@@ -7356,6 +7356,170 @@ async function attackBesideAnArmy(context) {
   return { offered, declined };
 }
 
+const CENSUS_SETTLE_MS = 1_000;
+const CENSUS_TIMED_MS = 3_000;
+const CENSUS_LEAST_TRIANGLES = 500;
+const CENSUS_PARTS = 16;
+
+const FRAME_CENSUS = `window.__frameCensus ??= (() => {
+  const game = window.__gameRenderer;
+  const held = {};
+  const sceneNow = () => game.sceneManager.getSceneByName(game.sceneManager.getCurrentScene()).getScene();
+  const weigh = (root) => {
+    let triangles = 0;
+    let meshes = 0;
+    root.traverseVisible((node) => {
+      if (!node.isMesh || !node.geometry) return;
+      const geometry = node.geometry;
+      const vertices = geometry.index ? geometry.index.count : (geometry.attributes.position?.count ?? 0);
+      triangles += (vertices / 3) * (node.isInstancedMesh ? node.count : 1);
+      meshes += 1;
+    });
+    return { triangles: Math.round(triangles), meshes };
+  };
+  const nameOf = (node, index) => {
+    const named = node.name || node.children.find((child) => child.name)?.name || "";
+    return index + ":" + node.type + (named ? ":" + named : "");
+  };
+  const hold = (id, apply) => {
+    apply();
+    held[id] = setInterval(apply, 50);
+  };
+  const release = (id) => {
+    clearInterval(held[id]);
+    delete held[id];
+  };
+  const labels = () => document.getElementById("labelrenderer");
+  const switches = {
+    output: (on) => {
+      const renderer = game.renderer;
+      if (!on) held.output = [renderer.toneMapping, renderer.outputColorSpace];
+      [renderer.toneMapping, renderer.outputColorSpace] = on ? held.output : [0, "srgb-linear"];
+    },
+    pixel: (on) => {
+      held.pixelRatio ??= game.renderer.getPixelRatio();
+      game.renderer.setPixelRatio(on ? held.pixelRatio : held.pixelRatio * 0.8);
+    },
+    hud: (on) => (on ? release("hud") : hold("hud", () => (game.hudScene.getScene().visible = false))),
+    labels: (on) => {
+      if (labels()) labels().style.visibility = on ? "" : "hidden";
+    },
+  };
+  return {
+    parts: (leastTriangles, most) => {
+      const scene = sceneNow();
+      const children = scene.children
+        .map((node, index) => ({ id: "child:" + index, label: nameOf(node, index), visible: node.visible, ...weigh(node) }))
+        .filter((part) => part.visible && part.triangles >= leastTriangles)
+        .sort((left, right) => right.triangles - left.triangles)
+        .slice(0, most);
+      return JSON.stringify([
+        ...children,
+        { id: "output", label: "tone map and sRGB output pass" },
+        { id: "pixel", label: "pixel ratio x0.8" },
+        { id: "hud", label: "HUD scene", ...weigh(game.hudScene.getScene()) },
+        { id: "labels", label: "HTML labels layer" },
+      ]);
+    },
+    set: (id, on) => {
+      if (id.startsWith("child:")) {
+        const node = sceneNow().children[Number(id.slice(6))];
+        if (on) release(id), (node.visible = true);
+        else hold(id, () => (node.visible = false));
+      } else switches[id](on);
+      return true;
+    },
+  };
+})(), true`;
+
+async function timeFrames(browser) {
+  await watchFor(CENSUS_SETTLE_MS);
+  const from = browser.read("performance.now()");
+  await watchFor(CENSUS_TIMED_MS);
+  const probe = JSON.parse(browser.eval(`window.__playtest.read(${from})`));
+  const frames = probe.frames.filter((t) => t >= from);
+  const intervals = frames.slice(1).map((t, index) => t - frames[index]);
+  const median = (values) => {
+    const sorted = values.filter(Number.isFinite).toSorted((left, right) => left - right);
+    return sorted.length ? Math.round(sorted[sorted.length >> 1] * 100) / 100 : null;
+  };
+  const counted = probe.frames.length - frames.length;
+  return {
+    frameMs: median(intervals),
+    gpuMs: median(probe.gpuDoneMs.slice(counted)),
+    draws: median(probe.draws.slice(counted)),
+  };
+}
+
+async function weighEachPart({ browser }) {
+  if (!browser.read("Boolean(window.__gameRenderer)")) return { missing: "window.__gameRenderer" };
+  browser.read(FRAME_CENSUS);
+  const parts = browser.read(`window.__frameCensus.parts(${CENSUS_LEAST_TRIANGLES}, ${CENSUS_PARTS})`);
+  const weighed = [];
+  for (const part of parts) {
+    browser.read(`window.__frameCensus.set(${JSON.stringify(part.id)}, false)`);
+    const off = await timeFrames(browser);
+    browser.read(`window.__frameCensus.set(${JSON.stringify(part.id)}, true)`);
+    const on = await timeFrames(browser);
+    weighed.push({
+      ...part,
+      on,
+      off,
+      savedMs: on.frameMs !== null && off.frameMs !== null ? Math.round((on.frameMs - off.frameMs) * 100) / 100 : null,
+    });
+  }
+  return { parts: weighed.toSorted((left, right) => (right.savedMs ?? 0) - (left.savedMs ?? 0)) };
+}
+
+const weighedEachPart = (onScene) => (context) => {
+  if (context.played.missing)
+    return blocked(`the page reports no renderer (${context.played.missing})`, context.played);
+  if (!context.played.parts?.length) return failed("no part of the scene was weighed", context.played);
+  const scene = onScene(context);
+  return scene.status === "completed" ? completed(context.played) : scene;
+};
+
+const holdAPanelOpen = ([name, open]) => ({
+  name: `panel-${name}`,
+  play: async ({ browser }) => {
+    browser.press("Escape");
+    const before = await hudPartsAtRest(browser);
+    await open(browser);
+    const layout = await hudWithANewPart(browser, before).catch(() => null);
+    await watchFor(STILL_MS);
+    browser.press("Escape");
+    return { opened: Boolean(layout && opensAPartBeyond(before)(layout)) };
+  },
+  watchMs: 1_000,
+  verify: ({ played }) => (played.opened ? completed(played) : blocked(`the ${name} panel did not open`, played)),
+});
+
+const [ENTER_LAB_MAP, LAB_EXPLORE, LAB_MOVE, OPEN_LAB_REALM, LAB_LEVEL_UP, LAB_BUILD, LAB_BACK_TO_MAP] = ACTION_STEPS;
+
+const FRAME_BUDGET_STEPS = [
+  ENTER_LAB_MAP,
+  { name: "map-still", play: holdStill, watchMs: 0, verify: inScene("map") },
+  { ...panTheMapForTheSession, watchMs: 1_000, verify: inScene("map") },
+  { name: "zoom", play: zoomOutAndIn, watchMs: 1_000, verify: zoomedOutAndIn(inScene("map")) },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 3_000, verify: armySelected },
+  LAB_EXPLORE,
+  LAB_MOVE,
+  ...HUD_SHEETS.map(holdAPanelOpen),
+  OPEN_LAB_REALM,
+  { name: "realm-still", play: holdStill, watchMs: 0, verify: inScene("hex") },
+  LAB_LEVEL_UP,
+  LAB_BUILD,
+  LAB_BACK_TO_MAP,
+  { name: "map-after", play: holdStill, watchMs: 0, verify: inScene("map") },
+];
+
+const FRAME_CENSUS_STEPS = [
+  ENTER_LAB_MAP,
+  { name: "map-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("map")) },
+  OPEN_LAB_REALM,
+  { name: "realm-census", play: weighEachPart, watchMs: 0, verify: weighedEachPart(inScene("hex")) },
+];
+
 export const STEP_SETS = {
   "army-stock": {
     game: FRONTIER,
@@ -7479,6 +7643,8 @@ export const STEP_SETS = {
   "lab-map-sites": { game: labSpireGame("map-sites"), steps: LAB_MAP_SITES_STEPS },
   "lab-reinforce": { game: labSpireGame("reinforce"), steps: LAB_REINFORCE_STEPS },
   "lab-actions": { game: labSpireGame("actions"), steps: ACTION_STEPS },
+  "frame-budget": { game: labSpireGame("actions"), steps: FRAME_BUDGET_STEPS },
+  "frame-census": { game: labSpireGame("actions"), steps: FRAME_CENSUS_STEPS, devOverlays: true },
   "lab-actions-spire": { game: LAB_SPIRE, steps: SPIRE_ACTION_STEPS },
   "lab-double-click": { game: { ...LAB_SPIRE, lab: "camp" }, steps: LAB_DOUBLE_CLICK_STEPS },
   "lab-actions-merge": { game: labSpireGame("merge-loses-training"), steps: mergeActionSteps() },

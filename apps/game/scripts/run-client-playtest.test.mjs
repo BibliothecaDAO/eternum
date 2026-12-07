@@ -56,6 +56,11 @@ describe("readPlaytestOptions", () => {
     expect(() => readPlaytestOptions(["--network", "fast"])).toThrow(/--network takes <down Mbit\/s>,<round trip ms>/);
   });
 
+  it("holds frames to the display's rate unless --uncapped-frames lets each frame run as fast as it is made", () => {
+    expect(readPlaytestOptions([]).uncappedFrames).toBe(false);
+    expect(readPlaytestOptions(["--uncapped-frames"]).uncappedFrames).toBe(true);
+  });
+
   it("draws at a device pixel ratio of 1 unless --device-scale names another, a zoomed-out page's below one included", () => {
     expect(readPlaytestOptions([]).deviceScale).toBe(1);
     expect(readPlaytestOptions(["--device-scale", "2"]).deviceScale).toBe(2);

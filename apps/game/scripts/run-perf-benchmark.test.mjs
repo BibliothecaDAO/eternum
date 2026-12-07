@@ -14,6 +14,20 @@ describe("the benchmark command", () => {
     expect(options.outRoot).toMatch(/\/\.context\/perf-bench$/);
   });
 
+  it("budgets each renderer's frames apart: every action, the census of what each part costs, and the day's turn", () => {
+    const options = readBenchmarkOptions(["--plan", "frame-budget", "--viewport", "390x844"], "/repo");
+
+    expect(planPasses(options).map(({ name, steps, playtestArgs }) => [name, steps, playtestArgs])).toEqual([
+      ["actions-webgpu-auto", "frame-budget", ["--renderer-modes", "webgpu-auto"]],
+      ["census-webgpu-auto", "frame-census", ["--renderer-modes", "webgpu-auto", "--iterations", "1"]],
+      ["day-turn-webgpu-auto", "lab-day-turn", ["--renderer-modes", "webgpu-auto"]],
+      ["actions-webgpu-force-webgl", "frame-budget", ["--renderer-modes", "webgpu-force-webgl"]],
+      ["census-webgpu-force-webgl", "frame-census", ["--renderer-modes", "webgpu-force-webgl", "--iterations", "1"]],
+      ["day-turn-webgpu-force-webgl", "lab-day-turn", ["--renderer-modes", "webgpu-force-webgl"]],
+    ]);
+    expect(options.forwarded).toEqual(["--viewport", "390x844"]);
+  });
+
   it("hands the playtest every option it does not read itself", () => {
     const options = readBenchmarkOptions(
       ["--plan", "dev", "--player", "tester@example.com", "--client-at-origin", "--out", "bench"],

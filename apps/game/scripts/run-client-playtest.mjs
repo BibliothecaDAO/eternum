@@ -80,6 +80,7 @@ const DEFAULTS = { port: 4173, iterations: 3, rendererModes: RENDERER_MODES, tim
 const POLL_INTERVAL_MS = 500;
 const LOAD_SAMPLE_MS = 5_000;
 const MEMORY_ARGS = ["--enable-precise-memory-info"];
+const UNCAPPED_FRAME_ARGS = ["--disable-gpu-vsync", "--disable-frame-rate-limit"];
 /** The GPU the page draws on: the machine's default, or its integrated one (`--gpu low-power`, integrated-gpu.mjs). */
 const GPUS = ["default", "low-power"];
 
@@ -197,6 +198,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     profileSteps: option("--profile-steps", "").split(",").filter(Boolean),
     sessionMs: option("--session-minutes", null) === null ? null : positiveNumber("--session-minutes", 1) * 60_000,
     trace: argv.includes("--trace"),
+    uncappedFrames: argv.includes("--uncapped-frames"),
     viewport: { width: Number(viewport[1]), height: Number(viewport[2]) },
   };
 }
@@ -535,7 +537,7 @@ async function playRun(context) {
 
 function openBrowser(context, { label, profile }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
-    chromeArgs: MEMORY_ARGS,
+    chromeArgs: context.uncappedFrames ? [...MEMORY_ARGS, ...UNCAPPED_FRAME_ARGS] : MEMORY_ARGS,
     executablePath: context.integratedGpu?.launcher,
     headed: context.headed,
     initScript: PROBE_PATH,

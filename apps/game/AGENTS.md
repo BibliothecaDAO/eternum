@@ -266,9 +266,17 @@ with no service worker registered), `--renderer-modes webgpu-auto,webgpu-force-w
 renderer's pixel ratio cap applies, or below one, as a page zoomed out), `--gpu low-power` (the page on the machine's
 integrated GPU, a phone's class of GPU: the one device `vulkaninfo --summary` calls integrated, refused when there is
 none or more than one; the browser is launched seeing only that GPU through Mesa's Vulkan device selection, and a run
-that drew on another fails), `--network 20,40` (Chrome shapes the page's link to that many Mbit/s and that round trip in
-ms, so a load is timed as a player's connection serves it), `--chain-id` and `--game-id`, `--steps ownership-rings` (the
-map unselected, the player's realm selected with its owner's holdings ringed, held and panned, then cleared: the rings'
+that drew on another fails), `--uncapped-frames` (vsync and the frame rate limit off, so a frame's interval is what it
+costs, not the display's 16.7 ms), `--steps frame-budget` (the lab's actions game, each player action its own frame
+window: the map still, panned, zoomed, the army picked, an explore, a move, each HUD sheet held open, the realm still, a
+level, a building, back on the map; `pnpm --dir apps/game playtest:perf --plan frame-budget` plays it with
+`--steps frame-census` and `lab-day-turn` on each renderer and prints each step's frame, script and GPU time, draws,
+triangles, long frames, programs and heap falls as median [min-max] over runs), `--steps frame-census` (the same game
+with the dev overlays: on the map and in the realm, each part of the scene, the output pass, the pixel ratio, the HUD
+scene and the labels turned off then on, frames timed both ways, ranked by what each saves; run it with
+`--uncapped-frames`), `--network 20,40` (Chrome shapes the page's link to that many Mbit/s and that round trip in ms, so
+a load is timed as a player's connection serves it), `--chain-id` and `--game-id`, `--steps ownership-rings` (the map
+unselected, the player's realm selected with its owner's holdings ringed, held and panned, then cleared: the rings'
 frame cost; each phase checks the selection and ring count the page reports in `window.__eternumMapSelection`, and fails
 on a build that does not report them), `--steps blitz-orders` (a seated player in a Blitz game, entered by its card's
 **Enter**: the world map, Tab to select the readiest army, then orders by right-click on a tile whose hover tooltip
