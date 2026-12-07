@@ -156,6 +156,7 @@ const renderBoard = (over: Partial<SeasonLeaderboardProps> = {}, on: "phone" | "
             own={ownRow(SMALL)}
             estimates={ESTIMATES}
             names="ready"
+            onVisit={() => undefined}
             onClose={() => undefined}
             {...over}
           />
@@ -168,13 +169,16 @@ const renderBoard = (over: Partial<SeasonLeaderboardProps> = {}, on: "phone" | "
 
 const risen = (height: number) => `${Math.round((height / FINISH) * 100)}%`;
 
+const tableRows = (host: HTMLElement) =>
+  [...host.querySelectorAll<HTMLElement>("[data-glory]")].map((cell) => cell.parentElement!);
+
 it("draws one table row for each board row, the player's own lit, a Seal holder's name marked, and each row's Glory and estimated LORDS", () => {
   const { host, unmount } = renderBoard();
-  const drawn = [...host.querySelectorAll(".ui-table-row")];
+  const drawn = tableRows(host);
   const rows = boardRows(nativeRosters(SMALL), ownRow(SMALL));
   expect(drawn).toHaveLength(rows.length);
   expect(drawn.map((row) => row.hasAttribute("data-own"))).toEqual(rows.map((row) => row.own));
-  expect(drawn.map((row) => row.querySelector(".ui-aspect-name")?.getAttribute("data-aspect"))).toEqual(
+  expect(drawn.map((row) => row.querySelector("[data-aspect]")?.getAttribute("data-aspect"))).toEqual(
     rows.map((row) => String(row.aspect)),
   );
   expect(drawn.map((row) => row.querySelector("[data-seal-holder]") !== null)).toEqual(
@@ -184,6 +188,19 @@ it("draws one table row for each board row, the player's own lit, a Seal holder'
   expect(drawn.map((row) => row.querySelector("[data-lords]")?.textContent)).toEqual(
     rows.map((row) => formatShort(ESTIMATES.get(row.key) ?? 0)),
   );
+  unmount();
+});
+
+it("visits a rival's realm from their row, as the Feed opens a player's place, and leaves the player's own row no visit", () => {
+  const onVisit = vi.fn();
+  const { host, unmount } = renderBoard({ onVisit });
+  const rows = boardRows(nativeRosters(SMALL), ownRow(SMALL));
+  const drawn = tableRows(host);
+  expect(drawn.map((row) => row.tagName === "BUTTON")).toEqual(rows.map((row) => !row.own));
+  const rival = rows.findIndex((row) => !row.own);
+  act(() => drawn[rival]!.click());
+  expect(onVisit).toHaveBeenCalledTimes(1);
+  expect(onVisit).toHaveBeenCalledWith(rows[rival]);
   unmount();
 });
 
@@ -201,23 +218,23 @@ it("offers a retry when the names cannot be read", () => {
 it("draws the race on a phone as four towers lit to their height, each with its place, LORDS and Deep Altar charge, in the panel's one scroll", () => {
   const { host, unmount } = renderBoard();
   const board = host.querySelector('[data-season-board="towers"]')!;
-  const towers = [...board.querySelectorAll<HTMLElement>(".season-towers__lane")];
+  const towers = [...board.querySelectorAll<HTMLElement>("[data-aspect-id]")];
   expect(towers.map((tower) => Number(tower.dataset.aspectId))).toEqual(RACE.map((aspect) => aspect.aspectId));
   expect(towers.map((tower) => tower.hasAttribute("data-own"))).toEqual(RACE.map((aspect) => aspect.own));
   towers.forEach((tower, index) => {
     const aspect = RACE[index]!;
-    expect(tower.querySelector<HTMLElement>(".season-towers__tower")?.style.getPropertyValue("--rise")).toBe(
-      risen(aspect.height),
-    );
-    expect(tower.querySelector(".season-towers__height")?.textContent).toBe(formatShort(aspect.height));
+    const rise = tower.querySelector<HTMLElement>(`[aria-label="${ASPECT_PAGE_WORDS.height(aspect.height, FINISH)}"]`)!;
+    expect(rise.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
+    expect(rise.textContent).toContain(formatShort(aspect.height));
     expect(tower.querySelector('[aria-label="' + SEASON_BOARD_WORDS.pool(aspect.pool) + '"]')).not.toBeNull();
   });
-  const altars = [...board.querySelectorAll<HTMLElement>(".season-altars [data-altar-charge]")];
+  const altars = [...board.querySelectorAll<HTMLElement>("[data-altar-charge]")];
   expect(altars.map((altar) => altar.textContent)).toEqual(
     RACE.flatMap(({ altar }) => (altar ? [`${formatShort(altar.charge)}/${formatShort(altar.threshold)}`] : [])),
   );
-  const body = host.querySelector(".ui-frame__body")!;
-  expect(body.contains(board.querySelector(".season-towers"))).toBe(true);
+  const body = board.parentElement!;
+  expect(body.parentElement!.hasAttribute("data-kit-frame")).toBe(true);
+  expect(body.contains(board.querySelector(`[aria-label="${ASPECT_PAGE_WORDS.race}"]`))).toBe(true);
   expect(body.contains(board.querySelector('[role="table"]'))).toBe(true);
   expect(host.querySelector("[data-page-fills]")).not.toBeNull();
   unmount();
@@ -225,26 +242,27 @@ it("draws the race on a phone as four towers lit to their height, each with its 
 
 it("draws the race on a desktop as four lanes, each Aspect's altar charge on its own lane beside its height bar", () => {
   const { host, unmount } = renderBoard({}, "desktop");
-  const lanes = [...host.querySelectorAll<HTMLElement>('[data-season-board="lanes"] .season-lanes__lane')];
+  const lanes = [...host.querySelectorAll<HTMLElement>('[data-season-board="lanes"] [data-aspect-id]')];
   expect(lanes.map((lane) => Number(lane.dataset.aspectId))).toEqual(RACE.map((aspect) => aspect.aspectId));
   lanes.forEach((lane, index) => {
     const aspect = RACE[index]!;
-    const bar = lane.querySelector<HTMLElement>(".season-lanes__bar")!;
+    const bar = lane.querySelector<HTMLElement>(`[aria-label="${ASPECT_PAGE_WORDS.height(aspect.height, FINISH)}"]`)!;
     expect(bar.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
-    expect(bar.getAttribute("aria-label")).toBe(ASPECT_PAGE_WORDS.height(aspect.height, FINISH));
-    const altar = lane.querySelector(":scope > .season-altar");
+    const altar = lane.querySelector(":scope > [data-altar-charge]");
     expect(altar?.textContent ?? null).toBe(
       aspect.altar ? `${formatShort(aspect.altar.charge)}/${formatShort(aspect.altar.threshold)}` : null,
     );
   });
-  expect(host.querySelector(".season-altars")).toBeNull();
+  expect(host.querySelectorAll("[data-altar-charge]")).toHaveLength(
+    lanes.filter((lane) => lane.querySelector(":scope > [data-altar-charge]")).length,
+  );
   unmount();
 });
 
 it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fix there too", () => {
   const go = vi.fn();
   const open = renderBoard({ goToDeep: { go } });
-  const footButtons = () => [...open.host.querySelectorAll<HTMLButtonElement>("footer.ui-window__foot button")];
+  const footButtons = () => [...open.host.querySelectorAll<HTMLButtonElement>("footer button")];
   expect(footButtons().map((button) => button.textContent)).toEqual([ASPECT_PAGE_WORDS.goToDeep]);
   act(() => footButtons()[0]!.click());
   expect(go).toHaveBeenCalledTimes(1);
@@ -257,7 +275,7 @@ it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fi
       refused: { reason: { kind: "failed", line: lockLine }, fix: { word: "Research", icon: "research", onFix } },
     },
   });
-  const inFoot = [...locked.host.querySelectorAll<HTMLButtonElement>("footer.ui-window__foot button")];
+  const inFoot = [...locked.host.querySelectorAll<HTMLButtonElement>("footer button")];
   const everywhere = [...locked.host.querySelectorAll<HTMLButtonElement>("button")];
   expect(everywhere.filter((button) => button.textContent?.includes(lockLine))).toHaveLength(1);
   expect(inFoot.some((button) => button.textContent?.includes(lockLine))).toBe(true);

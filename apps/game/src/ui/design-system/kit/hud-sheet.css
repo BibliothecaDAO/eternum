@@ -1278,9 +1278,15 @@ span.ui-row__choose {
 
 /* ── Minimap frame: a panel with no header, its map in a well. ── */
 .ui-minimap {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: theme(spacing[1.5]);
+}
+.ui-minimap__corner {
+  position: absolute;
+  top: theme(spacing.3);
+  right: theme(spacing.3);
 }
 .ui-minimap__well {
   position: relative;

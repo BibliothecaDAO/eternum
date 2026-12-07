@@ -16,6 +16,7 @@ vi.mock("@/ui/features/world/components/bottom-right-panel/hex-minimap", () => (
   HexMinimap: () => <svg data-minimap />,
 }));
 
+import { MINIMAP_WORDS } from "@/ui/design-system/kit/words";
 import { HudMinimap } from "./minimap";
 
 const view = (scene: "map" | "hex") =>
@@ -36,4 +37,15 @@ it("draws the minimap on the world map, and no empty panel in the realm view", (
   expect(host.innerHTML).toBe("");
   view("map");
   expect(host.querySelector("[data-minimap]")).not.toBeNull();
+});
+
+it("hides the minimap from its corner, shows it again from the button left in its place, and remembers the choice", () => {
+  view("map");
+  act(() => root.render(<HudMinimap />));
+  act(() => host.querySelector<HTMLButtonElement>(`button[aria-label="${MINIMAP_WORDS.hide}"]`)!.click());
+  expect(host.querySelector("[data-minimap]")).toBeNull();
+  expect(JSON.parse(localStorage.getItem("eternum-world-appearance")!).state.minimap).toBe(false);
+  act(() => host.querySelector<HTMLButtonElement>(`button[aria-label="${MINIMAP_WORDS.show}"]`)!.click());
+  expect(host.querySelector("[data-minimap]")).not.toBeNull();
+  expect(JSON.parse(localStorage.getItem("eternum-world-appearance")!).state.minimap).toBe(true);
 });
