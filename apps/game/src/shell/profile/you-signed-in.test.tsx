@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { IdentityRequestError, type Session } from "@realms-world/identity";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -242,6 +242,9 @@ it("opens Referrals from You's tab: the player's link to copy or post, the rewar
   expect(page.textContent).toContain(REFERRALS_WORDS.startsIn("Prowess"));
   await vi.waitFor(() => expect(page.textContent).toContain(REFERRALS_WORDS.earned(100, 1)));
   await vi.waitFor(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
+  expect([...page.querySelectorAll("h2")].map((title) => title.textContent)).toContain(
+    REFERRALS_WORDS.friendsCount(FRIENDS.length),
+  );
   expect([...page.querySelectorAll("[data-friend-state]")].map((row) => row.textContent)).toEqual([
     `${REFERRALS_WORDS.unnamed}${REFERRALS_WORDS.states.reached}${REFERRALS_WORDS.glory(120)}`,
     `Rowan${REFERRALS_WORDS.states.paid}${REFERRALS_WORDS.glory(100)}`,
@@ -281,6 +284,23 @@ it("says when the friends cannot be read and asks again, never showing none", as
   expect(page.querySelector("[data-invited-friends-empty]")).toBeNull();
   await act(async () => (buttonsNamed(page, TRY_AGAIN)[0] as HTMLElement).click());
   await vi.waitFor(() => expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(3));
+});
+
+it("counts no friends in the head once a new read of them fails, as no rows are shown under it", async () => {
+  vi.spyOn(identityClient, "createInvite").mockResolvedValue({ code: "LOST1234", aspect: 1 });
+  vi.spyOn(identityClient, "invitedFriends")
+    .mockResolvedValueOnce({ friends: FRIENDS, leader: null })
+    .mockRejectedValue(new Error("down"));
+  const page = await open(REFERRALS_PATH, 1440);
+  const titles = () => [...page.querySelectorAll("h2")].map((title) => title.textContent);
+  await vi.waitFor(() => expect(titles()).toContain(REFERRALS_WORDS.friendsCount(FRIENDS.length)));
+  act(() => focusManager.setFocused(false));
+  act(() => focusManager.setFocused(true));
+  await vi.waitFor(() => expect(buttonsNamed(page, TRY_AGAIN)).toHaveLength(1));
+  expect(page.querySelectorAll("[data-friend-state]")).toHaveLength(0);
+  expect(titles()).toContain(REFERRALS_WORDS.friends);
+  expect(titles()).not.toContain(REFERRALS_WORDS.friendsCount(FRIENDS.length));
+  focusManager.setFocused(undefined);
 });
 
 it("offers a leader no gift once their season is closed, and still shows what is left", async () => {
