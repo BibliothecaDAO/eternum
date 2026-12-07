@@ -151,10 +151,16 @@ fn building_labor_cost(category: u8) -> u128 {
 }
 
 fn raise_to_city(d: Deployment, home: ResourceKey) {
+    let held = labor(d, home);
     for cost in crate::logic::upgrades::recipe(1).costs {
         world_test_support::tests::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
     }
     assert!(execute_in_game(d, home.game_id, Command::LevelUp(home.entity_id), FIXTURE_START));
+    world_test_support::tests::resource_commands::grant(d, home, crate::resources::LABOR, held - labor(d, home));
+}
+
+fn labor(d: Deployment, home: ResourceKey) -> u128 {
+    interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR))
 }
 
 fn claim(d: Deployment, home: ResourceKey, day: u64, timestamp: u64) -> bool {

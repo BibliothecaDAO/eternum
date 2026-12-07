@@ -1,10 +1,10 @@
 use snforge_std::interact_with_state;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
-use world_test_support::tests::frontier_economy::drain;
 use world_test_support::tests::entry::{
     EventSpyTrait, EventsFilterTrait, IHomeGrantsSafeDispatcherTrait, ISettlementEntrySafeDispatcherTrait,
 };
+use world_test_support::tests::frontier_economy::drain;
 use world_test_support::tests::play_fixture::FIXTURE_START;
 use world_test_support::tests::resource_commands::execute_in_game;
 use crate::commands::Command;
@@ -316,7 +316,7 @@ fn a_realm_attached_before_this_release_leaves_the_home_playing_and_pays_no_bonu
         let (home, realm_id) = found_free(d, game_id);
         write_traits(d, realm_id, held);
         attached_before_this_release(d, game_id, home, realm_id);
-        assert_eq!(collect_at(d, home, 2), (2000, 2000));
+        assert_eq!(collect_at(d, home, 2), (*PLAIN.span()[1], *PLAIN.span()[1]));
         register(
             d,
             game_id,
@@ -378,7 +378,7 @@ fn a_wonder_held_beside_a_home_on_another_realm_leaves_that_realms_bonus() {
     let home = settle(d, game_id, Some(held_realm()));
     write_traits(d, 2, Held::Wonder);
     assert!(!registers(d, game_id, 2));
-    assert_eq!(collect_at(d, home, 1), (1250, 1250));
+    assert_eq!(collect_at(d, home, 1), (*REALM.span()[0], *REALM.span()[0]));
 }
 
 #[test]

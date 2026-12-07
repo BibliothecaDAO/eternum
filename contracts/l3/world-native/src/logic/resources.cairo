@@ -83,14 +83,12 @@ pub fn store_limit(key: ResourceKey, resource_type: u8) -> Option<u128> {
     Some(castle_base * (10000 + stores * board.storage_step_bps.into()) / 10000)
 }
 
-#[cfg(feature: "blitz")]
 pub fn castle_labor_rate(level: u8) -> u64 {
-    level_labor_rate(level)
-}
-
-#[cfg(not(feature: "blitz"))]
-pub fn castle_labor_rate(level: u8) -> u64 {
-    level_labor_rate(core::cmp::max(level, crate::rules::CATCH_UP_LIMIT))
+    if crate::rules::DAYS_IN_PLAY {
+        level_labor_rate(core::cmp::max(level, crate::rules::CATCH_UP_LIMIT))
+    } else {
+        level_labor_rate(level)
+    }
 }
 
 pub fn running_castle_labor_rate(key: ResourceKey, level: u8) -> u64 {
