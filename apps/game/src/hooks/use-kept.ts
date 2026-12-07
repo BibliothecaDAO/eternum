@@ -1,5 +1,31 @@
 import { useRef } from "react";
 
+const isPlain = (value: object): boolean => {
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === Array.prototype || prototype === null;
+};
+
+const sameSet = (left: ReadonlySet<unknown>, right: ReadonlySet<unknown>): boolean =>
+  left.size === right.size && [...left].every((member) => right.has(member));
+
+const sameFields = (left: object, right: object): boolean => {
+  if (Array.isArray(left) !== Array.isArray(right)) return false;
+  const fields = Object.keys(left);
+  return (
+    fields.length === Object.keys(right).length &&
+    fields.every((field) =>
+      sameValue((left as Record<string, unknown>)[field], (right as Record<string, unknown>)[field]),
+    )
+  );
+};
+
+export const sameValue = (left: unknown, right: unknown): boolean => {
+  if (Object.is(left, right)) return true;
+  if (typeof left !== "object" || typeof right !== "object" || left === null || right === null) return false;
+  if (left instanceof Set && right instanceof Set) return sameSet(left, right);
+  return isPlain(left) && isPlain(right) && sameFields(left, right);
+};
+
 export const sameEach =
   <T>(same: (left: T, right: T) => boolean) =>
   (left: readonly T[], right: readonly T[]): boolean =>

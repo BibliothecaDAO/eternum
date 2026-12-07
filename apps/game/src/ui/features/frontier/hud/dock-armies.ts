@@ -2,7 +2,7 @@ import type { IconMeaning } from "@/ui/design-system/icon";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -34,7 +34,7 @@ import {
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { armyNumber, resolveExplorerTroops, STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
 import { type AspectId, formatExact, frontierTroopName, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { TROOPS } from "@/ui/design-system/kit/words";
 
@@ -104,20 +104,21 @@ const readArmySummary = (
 
 /** The realm's armies out today, in the order the castle granted their slots; none without a realm. */
 export const useDockArmies = (realm: NativeRows["Structure"] | null): DockArmy[] => {
-  const { setup } = useGame();
-  const facts = useNativeFacts(ARMY_MODELS);
   const timestamp = useCurrentDefaultTick();
   const realmId = realm ? safeInteger(realm.entity_id) : null;
-  const armies = useMemo(
-    () => (realmId === null ? [] : liveHomeArmies(facts.store, realmId, configManager.getActiveGameId(), timestamp)),
-    [realmId, facts, timestamp],
+  const select = useCallback(
+    (store: NativeFactStore) => readDockArmies(store, realmId, timestamp),
+    [realmId, timestamp],
   );
+  return useNativeSelection(ARMY_MODELS, select);
+};
+
+const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
+  if (realmId === null) return [];
+  const armies = liveHomeArmies(store, realmId, configManager.getActiveGameId(), timestamp);
   const names = armyNames(armies);
   return armies.map((army, index) =>
-    readArmySummary(setup.store, army, timestamp, {
-      number: armyNumber(army) ?? index + 1,
-      label: names[index],
-    }),
+    readArmySummary(store, army, timestamp, { number: armyNumber(army) ?? index + 1, label: names[index] }),
   );
 };
 
