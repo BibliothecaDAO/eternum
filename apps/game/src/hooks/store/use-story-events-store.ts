@@ -190,10 +190,10 @@ export const acceptGameSyncStoryEvent = (
 
 export const resetGameSyncStoryEvents = (): void => useStoryEventsStore.getState().reset();
 
-export const useStreamedStoryEvents = (story: string): StreamStoryEvent[] => {
-  const streamed = useStoryEventsStore((state) => state.streamed);
-  return useMemo(() => streamed.filter((event) => event.story === story), [streamed, story]);
-};
+export const useStreamedStoryEvents = (story: string): StreamStoryEvent[] =>
+  useStoryEventsStore(
+    useKeptSelector((state: StoryEventsState) => state.streamed.filter((event) => event.story === story), sameStories),
+  );
 
 /**
  * A story the current enum has no line for, such as a variant retired since an older pinned schema wrote it into

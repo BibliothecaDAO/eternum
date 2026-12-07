@@ -19,14 +19,22 @@ const nameOf = (fiber: Fiber): string => {
   return type?.displayName ?? type?.name ?? type?.type?.name ?? type?.render?.name ?? "";
 };
 
+const childrenOf = (fiber: Fiber): Fiber[] => {
+  const children: Fiber[] = [];
+  for (let child = fiber.child; child; child = child.sibling) children.push(child);
+  return children;
+};
+
+const rebuiltChildren = (fiber: Fiber): Fiber[] =>
+  fiber.alternate === null || fiber.child !== fiber.alternate.child ? childrenOf(fiber) : [];
+
 const countDraws = (root: Fiber) => {
   const pending: Fiber[] = [root];
   while (pending.length > 0) {
     const fiber = pending.pop()!;
     const drew = COMPONENT_TAGS.has(fiber.tag) && fiber.alternate !== null && (fiber.flags & PERFORMED_WORK) !== 0;
     if (drew) draws.set(nameOf(fiber), (draws.get(nameOf(fiber)) ?? 0) + 1);
-    if (fiber.sibling) pending.push(fiber.sibling);
-    if (fiber.child) pending.push(fiber.child);
+    pending.push(...rebuiltChildren(fiber));
   }
 };
 

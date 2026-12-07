@@ -1,10 +1,9 @@
-import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { type DaySummary, useDayEndStore } from "@/hooks/store/use-day-end-store";
 import { configManager, type readExpeditionRules } from "@bibliothecadao/eternum";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertsPopup } from "../alerts-popup";
@@ -31,10 +30,8 @@ export const DayDone = ({
   realm: NativeRows["Structure"];
   visiting: boolean;
 }) => {
-  const { setup } = useGame();
   const now = useNowSeconds();
   const player = useAccountStore((state) => state.account?.address ?? null);
-  useNativeRevision(ARMY_MODELS);
   const gameId = configManager.getActiveGameId();
   const [seen, markSeen] = useSeenDay(gameId, player);
   const ended = endedDay(rules, now);
@@ -49,15 +46,20 @@ export const DayDone = ({
   const unseen = !visiting && player !== null && ended !== null && realmsDay && (seen === null || seen < ended.day);
   // The recap is owed while this device has gone through no day's end since its day.
   const recapOwed = unseen && recap !== null && (seen === null || seen < recap.day);
+  const armiesTellTheDay = recapOwed && ended !== null && recap.day === ended.day;
+  const armiesEnded = useNativeSelection(
+    ARMY_MODELS,
+    useCallback(
+      (store: NativeFactStore) => (armiesTellTheDay ? endedHomeArmies(store, realm, now).length : 0),
+      [armiesTellTheDay, realm, now],
+    ),
+  );
 
   const summary = (() => {
     if (!recapOwed || !ended || played.history === "waiting" || played.playedOn) return null;
     const { totals } = played;
-    // The realm's armies are read as they stand, so they tell only the day that just ended.
-    const justEnded = recap.day === ended.day;
-    const gone = justEnded ? endedHomeArmies(setup.store, realm, now) : [];
     // Only a whole history says the day was not played; one that failed or stops short shows the card with dashes.
-    if (played.history === "whole" && gone.length === 0 && played.stories.length === 0) return null;
+    if (played.history === "whole" && armiesEnded === 0 && played.stories.length === 0) return null;
     return (
       <DayDoneCard
         endedDay={recap.day}

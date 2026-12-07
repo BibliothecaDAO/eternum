@@ -1,8 +1,8 @@
-import { useState } from "react";
-import { deepDayAt, deepGateTiles, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
+import { useCallback, useState } from "react";
+import { deepDayAt, deepGateTiles, type NativeFactStore, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeRevision, useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
@@ -84,13 +84,14 @@ export const useSelectedSpire = (): Spire | null => {
 };
 
 export const useArmySpireStatus = (explorerId: number) => {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const now = useCurrentBlockTimestamp();
-  useNativeRevision(SPIRE_MODELS);
-  if (!isMapView) return null;
-  const gameId = configManager.getActiveGameId();
-  const spire = armyAtItsSpire(setup.store, gameId, explorerId, now);
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      isMapView ? (armyAtItsSpire(store, configManager.getActiveGameId(), explorerId, now) ?? null) : null,
+    [isMapView, explorerId, now],
+  );
+  const spire = useNativeSelection(SPIRE_MODELS, select);
   return spire ? <SpireButton explorerId={explorerId} spire={spire} /> : null;
 };
 
