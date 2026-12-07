@@ -699,8 +699,9 @@ export const loadBalanceSources = async () => {
     const { seasonDayUnitSeconds } = await server.ssrLoadModule(
       join(here, "../../../config/source/common/season-clock.ts"),
     );
-    const { CONTRACT: contract, depthRewardPercent } = await server.ssrLoadModule(
-      join(here, "../docs/utils/contract-constants.ts"),
+    const { depthRewardPercent } = await server.ssrLoadModule(join(here, "../docs/utils/contract-constants.ts"));
+    const { CONTRACT: contract } = await server.ssrLoadModule(
+      join(here, "../../../packages/types/src/constants/contract-constants.ts"),
     );
     const { buildablePlotCount } = await server.ssrLoadModule(
       join(here, "../../../packages/core/src/utils/castle-reach.ts"),

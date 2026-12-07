@@ -2,7 +2,14 @@ import { STORE_MAKERS } from "@/ui/design-system/kit/words";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { buildingMakePicks, getBuildingQuantity, readProductionPercent, realmLearned } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { BuildingType, formatCount, formatRate, RESOURCE_PRECISION, ResourcesIds } from "@bibliothecadao/types";
+import {
+  BuildingType,
+  CONTRACT,
+  formatCount,
+  formatRate,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+} from "@bibliothecadao/types";
 
 import { buildingName } from "../build/building-names";
 import { FRONTIER_STORES, madeStore, type MadeResource, storeBuilding, storeMadeBy } from "../stores";
@@ -84,5 +91,6 @@ export const castleLabor = (
 ): number | undefined => {
   const percent = readProductionPercent(store, realm.game_id, realm.entity_id, now);
   const rate = store.require("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Labor }).realm_rate;
-  return percent === undefined ? undefined : (Number(rate) / RESOURCE_PRECISION) * (percent / 100);
+  const grown = Number(rate) * CONTRACT.castleLaborStep ** realm.base.level;
+  return percent === undefined ? undefined : (grown / RESOURCE_PRECISION) * (percent / 100);
 };

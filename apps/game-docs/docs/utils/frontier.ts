@@ -88,6 +88,7 @@ import {
   baneQuests,
   beastOf,
   buildingName,
+  CONTRACT,
   dailyQuests,
   deepSites,
   getProducedResource,
@@ -99,7 +100,7 @@ import {
   worldBanes,
 } from "@bibliothecadao/types";
 import { ETERNUM_CONFIG } from "./config";
-import { CONTRACT, depthRewardPercent } from "./contract-constants";
+import { depthRewardPercent } from "./contract-constants";
 
 const SEAL_EARN_BACK_DAYS = Math.ceil(fragments.SEAL_FRAGMENTS / fragments.SEAL_DAILY_QUEST_FRAGMENTS);
 
