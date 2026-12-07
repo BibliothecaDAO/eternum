@@ -3,13 +3,11 @@ import { splitLordsPayment } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import { json } from "./http";
-import { quoteLords, type LordsQuoteReader } from "./lords-price";
+import { quoteLordsWei, type LordsQuoteReader } from "./lords-price";
 import { fragmentsReservedOn, type LordsPayee } from "./fragment-payments";
 import { authorizeShop, namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import { QUOTE_SECONDS } from "./shop-quote";
 import { directTargetConflict, parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
-
-const WEI_PER_LORDS = 10n ** 18n;
 
 interface LordsQuote {
   id: string;
@@ -64,14 +62,13 @@ export async function handleFragmentPrice(
       return json({ error: "shop_unavailable" }, 503);
     }
   }
-  const lords = await quoteLords(parsed.cents, world.readLordsQuote);
+  const current = await quoteLordsWei(parsed.cents, world.readLordsQuote);
   const base = {
     fragments: parsed.responseFragments,
     cents: parsed.cents,
     ...(parsed.targetKind !== "fragments" ? { target: parsed.target } : {}),
   };
-  if (lords === null) return json({ ...base, quote: null });
-  const current = BigInt(lords) * WEI_PER_LORDS;
+  if (current === null) return json({ ...base, quote: null });
   return json({ ...base, quote: await recordQuote(world, seat.owner, game!, parsed, current) });
 }
 

@@ -6,6 +6,7 @@ import {
   transferOf,
   valuePlaneAddress,
   type PaymentReceipt,
+  type RAIL_PAY_TOKENS,
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
@@ -54,7 +55,13 @@ import { signedInRealmsId } from "./session";
 export const DAY_SECONDS = 86_400;
 export const PAYMENT_BODY_BYTES = 1024;
 
-export type StoreProduct = "lords" | "evm_usdc" | "evm_eth" | "solana_usdc" | "solana_sol" | "stripe";
+type RailPayTokens = typeof RAIL_PAY_TOKENS;
+
+export type ExternalProduct = {
+  [Rail in keyof RailPayTokens]: `${Rail}_${RailPayTokens[Rail][number]}`;
+}[keyof RailPayTokens];
+
+export type StoreProduct = "lords" | "stripe" | ExternalProduct;
 
 export interface LordsPayee {
   token: string;

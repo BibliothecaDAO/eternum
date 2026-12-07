@@ -62,16 +62,16 @@ export function hasMatchingEvmQuoteSuffix(input: string | undefined, quoteId: st
   return false;
 }
 
-export function decodeEvmUsdcTransfers(
+export function decodeEvmTokenTransfers(
   logs: readonly EvmLog[],
-  expected: { usdc: string; treasury: string },
+  expected: { token: string; treasury: string },
 ): { payer: string; paidUnits: bigint } | null {
-  const usdc = expected.usdc.toLowerCase();
+  const token = expected.token.toLowerCase();
   const treasury = expected.treasury.toLowerCase();
   let paidUnits = 0n;
   let payer: string | null = null;
   for (const log of logs) {
-    if (log.address.toLowerCase() !== usdc) continue;
+    if (log.address.toLowerCase() !== token) continue;
     if (log.topics.length < 3 || log.topics[0]!.toLowerCase() !== ERC20_TRANSFER_TOPIC) continue;
     const from = decodeTopicAddress(log.topics[1]!);
     const to = decodeTopicAddress(log.topics[2]!);
@@ -146,7 +146,7 @@ export async function readEvmTransfer(options: {
   if (confirmations < EVM_MIN_CONFIRMATIONS) return { status: "confirming", quoteMatched: quoted, confirmations };
   const transfer = isNativeEth(options.token)
     ? nativeEthTransfer(tx, options.treasury)
-    : decodeEvmUsdcTransfers(receipt.logs ?? [], { usdc: options.token, treasury: options.treasury });
+    : decodeEvmTokenTransfers(receipt.logs ?? [], { token: options.token, treasury: options.treasury });
   if (!transfer) return { status: namesTreasury(tx, receipt, options.treasury) ? "unmatched" : "unrelated" };
   const block = await call<{ timestamp?: string } | null>("eth_getBlockByNumber", [receipt.blockNumber, false]);
   const timestamp = parseHexNumber(block?.timestamp);
@@ -197,7 +197,7 @@ interface EvmTreasuryScan {
 
 export async function readEvmTreasuryPayments(options: {
   rpcUrl: string;
-  usdc: string;
+  tokens: readonly { address: string }[];
   treasury: string;
   seconds: number;
   after: number | null;
@@ -229,17 +229,18 @@ const finalizedBlockOf = async (options: { rpcUrl: string; fetchImpl?: typeof fe
 };
 
 const readTreasuryLogs = async (
-  options: { rpcUrl: string; usdc: string; treasury: string; fetchImpl?: typeof fetch },
+  options: { rpcUrl: string; tokens: readonly { address: string }[]; treasury: string; fetchImpl?: typeof fetch },
   from: number,
   to: number,
 ): Promise<EvmLog[]> => {
   const range = { fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` };
   const topicOf = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
-  const [usdc, eth] = await Promise.all([
+  const erc20 = options.tokens.flatMap(({ address }) => (isNativeEth(address) ? [] : [address]));
+  const [transfers, eth] = await Promise.all([
     evmRpcCall<EvmLog[]>(
       options.rpcUrl,
       "eth_getLogs",
-      [{ ...range, address: options.usdc, topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)] }],
+      [{ ...range, address: erc20, topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)] }],
       options.fetchImpl,
     ),
     evmRpcCall<EvmLog[]>(
@@ -249,7 +250,7 @@ const readTreasuryLogs = async (
       options.fetchImpl,
     ),
   ]);
-  return [...usdc, ...eth];
+  return [...transfers, ...eth];
 };
 
 const matchesQuote = (tx: EvmTransaction, quote: { token: string; quoteId: string; quotedUnits: bigint }) =>

@@ -8,6 +8,7 @@ import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 export const EXTERNAL_PAY_TOKEN_ICONS = {
   usdc: "brand-usdc",
   eth: "brand-eth",
+  lords: "lords",
   sol: "brand-sol",
 } as const satisfies Record<ExternalPayTokenKey, IconMeaning>;
 

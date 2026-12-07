@@ -65,7 +65,6 @@ export interface ExternalPayToken {
 
 export interface EvmPaymentRail {
   readonly chainId: AllowedEvmPaymentChainId;
-  readonly usdc: string;
   readonly treasury: string;
   readonly ethUsdFeed: string;
   readonly tokens: readonly ExternalPayToken[];
@@ -81,14 +80,12 @@ export interface SolanaPaymentRail {
 
 const payTokensOf = (
   rail: keyof typeof RAIL_PAY_TOKENS,
-  usdc: string,
-  native: string,
+  addresses: Partial<Record<ExternalPayTokenKey, string>>,
 ): ExternalPayToken[] =>
-  RAIL_PAY_TOKENS[rail].map((key) => ({
-    key,
-    ...EXTERNAL_PAY_TOKENS[key],
-    address: key === "usdc" ? usdc : native,
-  }));
+  RAIL_PAY_TOKENS[rail].flatMap((key: ExternalPayTokenKey) => {
+    const address = addresses[key];
+    return address ? [{ key, ...EXTERNAL_PAY_TOKENS[key], address }] : [];
+  });
 
 type AddressBook = Partial<Record<ValuePlaneContract, string>> & {
   l2Chain: string;
@@ -97,6 +94,7 @@ type AddressBook = Partial<Record<ValuePlaneContract, string>> & {
   evm?: {
     chainId?: number;
     usdc?: string;
+    lords?: string;
     treasury?: string;
     ethUsdFeed?: string;
   };
@@ -249,39 +247,24 @@ export const evmPaymentRail = (
     );
   }
   assertAllowedEvmPaymentChain(rail.chainId, expectedChainId);
-  if (
-    !rail.usdc ||
-    !EVM_ADDRESS_PATTERN.test(rail.usdc) ||
-    BigInt(rail.usdc) === 0n
-  ) {
-    throw new Error(
-      `contracts/common/addresses/${path} has an invalid evm.usdc address`,
-    );
-  }
-  if (
-    !rail.treasury ||
-    !EVM_ADDRESS_PATTERN.test(rail.treasury) ||
-    BigInt(rail.treasury) === 0n
-  ) {
-    throw new Error(
-      `contracts/common/addresses/${path} has an invalid evm.treasury address`,
-    );
-  }
-  if (
-    !rail.ethUsdFeed ||
-    !EVM_ADDRESS_PATTERN.test(rail.ethUsdFeed) ||
-    BigInt(rail.ethUsdFeed) === 0n
-  ) {
-    throw new Error(
-      `contracts/common/addresses/${path} has an invalid evm.ethUsdFeed address`,
-    );
-  }
+  const addressOf = (field: "usdc" | "treasury" | "ethUsdFeed" | "lords") => {
+    const value = rail[field];
+    if (!value || !EVM_ADDRESS_PATTERN.test(value) || BigInt(value) === 0n) {
+      throw new Error(
+        `contracts/common/addresses/${path} has an invalid evm.${field} address`,
+      );
+    }
+    return value;
+  };
   return {
     chainId: expectedChainId,
-    usdc: rail.usdc,
-    treasury: rail.treasury,
-    ethUsdFeed: rail.ethUsdFeed,
-    tokens: payTokensOf("evm", rail.usdc, EVM_NATIVE_TOKEN),
+    treasury: addressOf("treasury"),
+    ethUsdFeed: addressOf("ethUsdFeed"),
+    tokens: payTokensOf("evm", {
+      usdc: addressOf("usdc"),
+      eth: EVM_NATIVE_TOKEN,
+      ...(rail.lords === undefined ? {} : { lords: addressOf("lords") }),
+    }),
   };
 };
 
@@ -316,6 +299,9 @@ export const solanaPaymentRail = (
     usdc: rail.usdc,
     treasury: rail.treasury,
     solUsdFeed: rail.solUsdFeed,
-    tokens: payTokensOf("solana", rail.usdc, SOLANA_NATIVE_TOKEN),
+    tokens: payTokensOf("solana", {
+      usdc: rail.usdc,
+      sol: SOLANA_NATIVE_TOKEN,
+    }),
   };
 };

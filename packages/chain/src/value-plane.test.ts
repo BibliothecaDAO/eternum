@@ -111,7 +111,6 @@ describe("multi-rail payment addresses", () => {
     );
     expect(evmPaymentRail("production")).toEqual({
       chainId: 1,
-      usdc: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
       treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
       ethUsdFeed: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419",
       tokens: [
@@ -122,6 +121,12 @@ describe("multi-rail payment addresses", () => {
           address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
         },
         { key: "eth", symbol: "ETH", decimals: 18, address: EVM_NATIVE_TOKEN },
+        {
+          key: "lords",
+          symbol: "LORDS",
+          decimals: 18,
+          address: "0x686f2404e77Ab0d9070a46cdfb0B7feCDD2318b0",
+        },
       ],
     });
     expect(solanaPaymentRail("production")).toEqual({
@@ -150,7 +155,6 @@ describe("multi-rail payment addresses", () => {
     );
     expect(evmPaymentRail("staging")).toEqual({
       chainId: 11155111,
-      usdc: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",
       treasury: "0x7a57925fAbDD81fc3Ac7e858d45fe9C364ab7688",
       ethUsdFeed: "0x694AA1769357215DE4FAC081bf1f309aDC325306",
       tokens: [
