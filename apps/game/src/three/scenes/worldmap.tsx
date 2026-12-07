@@ -4071,11 +4071,21 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private deepZoneOf(hex: { col: number; row: number; alt: boolean }): DeepZone | undefined {
+    if (hex.alt) return undefined;
+    const revision = this.game.store.getRevision();
+    if (this.deepZones?.revision !== revision) this.deepZones = { revision, at: this.readDeepZones() };
+    return this.deepZones.at(hex);
+  }
+
+  private deepZones: { revision: number; at: (hex: { col: number; row: number }) => DeepZone | undefined } | null =
+    null;
+
+  private readDeepZones(): (hex: { col: number; row: number }) => DeepZone | undefined {
     const rules = this.expeditionGrid();
     const deep = this.game.store.get("DeepRules", { game_id: configManager.getActiveGameId() });
-    if (!rules || !deep || hex.alt) return undefined;
     const size = deepMapSize(this.game.store, configManager.getActiveGameId());
-    return size === undefined ? undefined : (deepZoneAt(rules.spacing, deep, size, hex) ?? undefined);
+    if (!rules || !deep || size === undefined) return () => undefined;
+    return (hex) => deepZoneAt(rules.spacing, deep, size, hex) ?? undefined;
   }
 
   /** The game's expedition grid, read once per game: the terrain asks it of every cell it draws. */

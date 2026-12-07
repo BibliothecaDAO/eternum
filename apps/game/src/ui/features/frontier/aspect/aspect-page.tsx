@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useGame } from "@/hooks/context/game-context";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useFactView } from "@/hooks/use-fact-view";
+import type { FactView } from "@/sync/fact-views";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
@@ -35,16 +37,17 @@ import {
   catalogAspectId,
   sharesAspectReward,
 } from "@bibliothecadao/types";
-import { useFrontierRealm } from "../frontier-home";
+import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
 import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
 
-export function useAspectBoard() {
-  const { setup } = useGame();
-  const home = useFrontierRealm();
-  useNativeRevision(RACE_MODELS);
-  return readRaceBoard(setup.store, configManager.getActiveGameId(), home?.entity_id ?? null);
-}
+const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
+  models: RACE_MODELS,
+  read: (store, viewer) =>
+    readRaceBoard(store, configManager.getActiveGameId(), readFrontierRealm(store, viewer)?.entity_id ?? null),
+};
+
+export const useAspectBoard = () => useFactView(raceBoardView);
 
 export function FrontierAspectPage({ onClose }: { onClose: () => void }) {
   const reading = useAspectBoard();

@@ -27,11 +27,16 @@ export const useExpeditionRules = () => {
 export const useFrontierRealm = (): NativeRows["Structure"] | null => {
   const address = useAccountStore((state) => state.account?.address ?? null);
   const facts = useNativeFacts(HOME_MODELS);
-  return useMemo(() => {
-    if (!address) return null;
-    const owned = facts.store.structuresOwnedBy(configManager.getActiveGameId(), BigInt(address));
-    return [...owned].find((structure) => isExpeditionRealm(facts.store, structure)) ?? null;
-  }, [address, facts]);
+  return useMemo(() => readFrontierRealm(facts.store, address), [address, facts]);
+};
+
+export const readFrontierRealm = (
+  store: NativeFactStore,
+  address: string | bigint | null,
+): NativeRows["Structure"] | null => {
+  if (!address) return null;
+  const owned = store.structuresOwnedBy(configManager.getActiveGameId(), BigInt(address));
+  return [...owned].find((structure) => isExpeditionRealm(store, structure)) ?? null;
 };
 
 /**
