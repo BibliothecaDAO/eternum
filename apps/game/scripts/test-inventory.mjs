@@ -246,6 +246,13 @@ const isPerfMeasure = (call) =>
   call.callee.object.name === "performance" &&
   call.callee.property.name === "now";
 
+const comparesMarkup = ({ subject, matcher, negated, args }) =>
+  subject?.type === "MemberExpression" &&
+  MARKUP_PROPERTIES.has(subject.property?.name) &&
+  !negated &&
+  ["toBe", "toEqual", "toMatch"].includes(matcher) &&
+  !(args[0]?.type === "Literal" && args[0].value === "");
+
 const judgeTest = (testCase, checkers) => {
   const checks = [];
   let helpers = 0;
@@ -261,11 +268,7 @@ const judgeTest = (testCase, checkers) => {
       if (expectation) {
         checks.push(expectation);
         if (SNAPSHOT_MATCHERS.has(expectation.matcher)) snapshot = true;
-        if (
-          expectation.subject?.type === "MemberExpression" &&
-          MARKUP_PROPERTIES.has(expectation.subject.property?.name)
-        )
-          snapshot = true;
+        if (comparesMarkup(expectation)) snapshot = true;
       } else if (isAssertHelper(node) || (node.callee.type === "Identifier" && checkers.has(node.callee.name))) {
         helpers += 1;
         if (isWeakAssert(node)) weakAsserts += 1;
@@ -285,6 +288,7 @@ const judgeTest = (testCase, checkers) => {
       checks.every((check) => CALL_MATCHERS.has(check.matcher) && check.args.length > 0),
     snapshot,
     realTime: sleeps > 0 || perf,
+    measures: perf,
     raisedTimeout: (testCase.timeout ?? 0) >= 10_000,
   };
 };
@@ -458,6 +462,7 @@ const inventoryFile = (file, files, used, classes, copies) => {
   });
   const count = tests.reduce((sum, testCase) => sum + testCase.rows, 0);
   const checkers = localCheckers(ast);
+  const fakeClock = /useFakeTimers|onChainClock|advanceTimersBy|testClock|clock\.(advance|tick|waitFor)/.test(code);
   const add = (key, testCase, weight = testCase.rows) => {
     const entry = classes[key];
     entry.count += weight;
@@ -471,6 +476,7 @@ const inventoryFile = (file, files, used, classes, copies) => {
       continue;
     }
     const verdict = judgeTest(testCase, checkers);
+    if (fakeClock) verdict.realTime = verdict.realTime && verdict.measures;
     if (testCase.skipped) add("skipped", testCase);
     for (const key of ["noAssertion", "weakOnly", "fakesOnly", "snapshot", "realTime", "raisedTimeout"])
       if (verdict[key]) add(key, testCase);
