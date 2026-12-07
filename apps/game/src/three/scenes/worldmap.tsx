@@ -7310,6 +7310,10 @@ export default class WorldmapScene extends WarpTravel {
     return today !== null && veilIsNear(today.end, now);
   }
 
+  public onFrameRendered(): void {
+    this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
+  }
+
   update(deltaTime: number) {
     const animationContext = this.getAnimationVisibilityContext();
     this.syncWorldmapZoomSnapshot(deltaTime);
@@ -7318,8 +7322,6 @@ export default class WorldmapScene extends WarpTravel {
     runWithFrameWorkOwner("armies:update", () =>
       this.armyManager.update(deltaTime, animationContext, this.animationsPaused),
     );
-    // After the armies, so a marching army's plate stands where it is drawn this frame.
-    this.mapPlates.update(this.camera, window.innerWidth, window.innerHeight);
     this.structureManager.updateAnimations(deltaTime, animationContext, this.animationsPaused);
     this.spireManager.update(this.animationsPaused ? 0 : deltaTime, this.camera);
     this.syncTerrainGridFocus();

@@ -23,7 +23,7 @@ import { subscribeTriumphTroopVfx } from "@/three/effects/triumph-troop-vfx";
 import { ASPECT_HEX } from "@/tokens";
 import { resolveTroopHeraldry } from "@/three/characters/clip-troops/troop-heraldry";
 import { resolveArmyOwnerState } from "@/three/managers/army-owner-resolution";
-import { ArmyModel } from "@/three/managers/army-model";
+import { ArmyModel, armyGroundBiome } from "@/three/managers/army-model";
 import { CameraView, HexagonScene } from "@/three/scenes/hexagon-scene";
 import { resolveWorldmapContentLadder, type WorldmapContentLadder } from "@/three/scenes/worldmap-content-ladder";
 import { playerColorManager, PlayerColorProfile } from "@/three/systems/player-colors";
@@ -57,7 +57,9 @@ import {
   getBlockTimestamp,
   getExplorerOwner,
   isArmyCrossing,
+  isEtherealTile,
   Position,
+  readExpeditionRules,
   realmAspect,
   ResourceManager,
   StaminaManager,
@@ -2507,7 +2509,10 @@ export class ArmyManager {
    * tile is revealed; before the game store is attached or the tile's row arrives, it stands on land.
    */
   private groundBiomeOrLand(col: number, row: number): BiomeType {
-    return (this.store ? storedBiomeAt(this.store, false, col, row) : undefined) ?? BiomeType.None;
+    if (!this.store) return BiomeType.None;
+    const stored = storedBiomeAt(this.store, false, col, row) ?? BiomeType.None;
+    const rules = readExpeditionRules(this.store, configManager.getActiveGameId());
+    return armyGroundBiome(stored, isEtherealTile(rules, { row, alt: false }));
   }
 
   private toNumericId(entityId: ID | bigint | string): number {

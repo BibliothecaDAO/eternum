@@ -228,10 +228,6 @@ function renderResolvedRendererFrame(input: {
   resolvedFrame: ResolvedRendererFrame;
   shouldRenderLabels: boolean;
 }): void {
-  if (input.shouldRenderLabels) {
-    input.labelRuntime.render(input.resolvedFrame.scene, input.camera);
-  }
-
   runWithFrameWorkOwner("render:backend", () =>
     input.backend.renderFrame({
       mainCamera: input.camera,
@@ -243,6 +239,7 @@ function renderResolvedRendererFrame(input: {
   setRendererDiagnosticSceneName(input.resolvedFrame.sceneName);
 
   if (input.shouldRenderLabels) {
+    input.labelRuntime.render(input.resolvedFrame.scene, input.camera);
     input.labelRuntime.render(input.hudScene.getScene(), input.hudScene.getCamera());
   }
 }

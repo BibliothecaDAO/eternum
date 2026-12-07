@@ -59,6 +59,9 @@ function isWaterBiome(biome: BiomeType): boolean {
   return biome === BiomeType.Ocean || biome === BiomeType.DeepOcean;
 }
 
+export const armyGroundBiome = (biome: BiomeType, belowTheSurface: boolean): BiomeType =>
+  belowTheSurface && isWaterBiome(biome) ? BiomeType.None : biome;
+
 /** Unknown troop types or tiers are loud in dev but still render the table's first model rather than nothing. */
 function resolveTroopModel(
   table: Record<TroopType, Record<TroopTier, ModelType>>,

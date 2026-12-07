@@ -3618,6 +3618,11 @@ const VIEW_SWITCH_WORD = `JSON.stringify(document.querySelector('[data-place-swi
 const LAB_LAYERS = LAYER_NAMES.slice(1);
 const REGION_ROWS = 100;
 
+const VEIL_WATER_STEPS = [
+  ...LAB_SPIRE_STEPS,
+  { name: "water-close", play: zoomCloser(1), watchMs: 1_500, verify: inScene("map") },
+];
+
 const LAYER_LOOK_STEPS = [
   { name: "surface-play", watchMs: 3_000, verify: inScene("map") },
   { name: "surface-close", play: zoomCloser(1), watchMs: 1_500, verify: inScene("map") },
@@ -7462,6 +7467,7 @@ export const STEP_SETS = {
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
   "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
+  "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {
     game: labSpireGame("merge-loses-training"),
     steps: labMergeSteps(() => wordTemplateAt("TRANSFER_TROOPS.mergeQuestion", ["1,498", "2,517 Knights"])),
