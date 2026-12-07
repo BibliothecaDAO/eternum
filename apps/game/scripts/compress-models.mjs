@@ -15,15 +15,13 @@ import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { oversizedTextures, textureSizeLimit } from "./model-texture-sizes.mjs";
+
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modelsRoot = resolve(appRoot, "public/models");
 const gltfTransform = resolve(appRoot, "node_modules/.bin/gltf-transform");
-const heroModels = new Set(["new-buildings-opt/castle1.glb"]);
 const technicalTextureSlots = "{normalTexture,occlusionTexture,metallicRoughnessTexture}";
 const colorTextureSlots = "{baseColorTexture,emissiveTexture}";
-const maxTextureSize = 480;
-const heroTextureSize = 768;
-const skinnedTextureSize = 1_024;
 const maxModelPayloadBytes = 80 * 1_024 * 1_024;
 
 main();
@@ -62,14 +60,9 @@ function main() {
       const relativePath = relative(modelsRoot, modelPath);
       const outputPath = join(outputRoot, `${index}.glb`);
       process.stdout.write(`[models ${index + 1}/${modelPaths.length}] ${relativePath}\n`);
-      const encodesTextures = !inspectModelProfile(modelPath).isFullyCompressed;
       transformModel(modelPath, outputPath, relativePath);
       stampTextureContentHashes(outputPath);
-      assertCompressedTextures(
-        outputPath,
-        relativePath,
-        encodesTextures ? resolveTextureSizeLimit(modelPath, relativePath) : null,
-      );
+      assertCompressedTextures(outputPath, relativePath);
       transformed.push({ outputPath, modelPath });
     }
 
@@ -146,7 +139,11 @@ function transformModel(modelPath, outputPath, relativePath) {
     }
 
     const normalizedPath = normalizeTextureInput(sourcePath, workspace, modelProfile);
-    const resizedPath = resizeTextureInput(normalizedPath, workspace, resolveTextureSizeLimit(modelPath, relativePath));
+    const resizedPath = resizeTextureInput(
+      normalizedPath,
+      workspace,
+      textureSizeLimit(relativePath, readGlb(modelPath).json),
+    );
     const technicalPath = compressTechnicalTextures(resizedPath, workspace, modelProfile);
     const textureOutputPath = join(workspace, "compressed-textures.glb");
     compressColorTextures(technicalPath, textureOutputPath, modelProfile);
@@ -230,11 +227,6 @@ function restoreGeometryCompression(inputPath, outputPath, modelProfile) {
   copyFileSync(inputPath, outputPath);
 }
 
-function resolveTextureSizeLimit(modelPath, relativePath) {
-  if (inspectModelProfile(modelPath).isSkinned) return skinnedTextureSize;
-  return heroModels.has(relativePath) ? heroTextureSize : maxTextureSize;
-}
-
 function repairDanglingTextureReferences(inputPath, repairedPath) {
   const glb = readGlb(inputPath);
   const textures = glb.json.textures ?? [];
@@ -289,7 +281,6 @@ function inspectModelProfile(modelPath) {
     hasDracoCompression: (json.extensionsUsed ?? []).includes("KHR_draco_mesh_compression"),
     hasWebpTextures: images.some((image) => image.mimeType === "image/webp"),
     isFullyCompressed: images.length > 0 && images.every((image) => image.mimeType === "image/ktx2"),
-    isSkinned: (json.skins ?? []).length > 0,
     textureSlots,
   };
 }
@@ -303,38 +294,13 @@ function assertModelPayloadTarget(outputPaths) {
   }
 }
 
-function assertCompressedTextures(modelPath, relativePath, textureSizeLimit) {
-  const glb = readGlb(modelPath);
+function assertCompressedTextures(modelPath, relativePath) {
   const profile = inspectModelProfile(modelPath);
   if (profile.textureSlots.size > 0 && !profile.isFullyCompressed) {
     throw new Error(`Model still contains non-KTX2 material textures after conversion: ${relativePath}`);
   }
-  if (textureSizeLimit) {
-    assertKtxTextureDimensions(glb, relativePath, textureSizeLimit);
-  }
-}
-
-function assertKtxTextureDimensions(glb, relativePath, textureSizeLimit) {
-  const binaryChunk = glb.chunks.find((chunk) => chunk.type === 0x004e4942)?.data;
-  if (!binaryChunk) {
-    return;
-  }
-
-  for (const [imageIndex, image] of (glb.json.images ?? []).entries()) {
-    if (image.mimeType !== "image/ktx2" || !Number.isInteger(image.bufferView)) {
-      continue;
-    }
-    const bufferView = glb.json.bufferViews?.[image.bufferView];
-    if (!bufferView) {
-      throw new Error(`KTX2 image ${imageIndex} has no buffer view in ${relativePath}`);
-    }
-    const imageOffset = bufferView.byteOffset ?? 0;
-    const width = binaryChunk.readUInt32LE(imageOffset + 20);
-    const height = binaryChunk.readUInt32LE(imageOffset + 24);
-    if (width > textureSizeLimit || height > textureSizeLimit) {
-      throw new Error(`KTX2 image ${imageIndex} exceeds ${textureSizeLimit}px in ${relativePath}: ${width}x${height}`);
-    }
-  }
+  const oversized = oversizedTextures(relativePath, readFileSync(modelPath));
+  if (oversized.length > 0) throw new Error(oversized.join("\n"));
 }
 
 function collectTextureSlots(value, slots) {
