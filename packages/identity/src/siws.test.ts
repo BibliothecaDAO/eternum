@@ -12,7 +12,7 @@ const options = {
 };
 
 describe("siws typed data", () => {
-  it("builds canonical revision-1 typed data (shortstring domain)", () => {
+  it("builds canonical revision-1 typed data (shortstring domain), which the server parser reads back whole", () => {
     const message = buildSiwsMessage(options);
     expect(message.types).toEqual(SIWS_TYPES);
     expect(message.domain).toEqual({ name: "realms.test", version: "0.0.1", chainId: "SN_MAIN", revision: "1" });
@@ -80,10 +80,6 @@ describe("siws typed data", () => {
     "version": "0.0.5"
   }
 }`);
-  });
-
-  it("round-trips through the server parser", () => {
-    const message = buildSiwsMessage(options);
     expect(parseSiwsTypedData(JSON.stringify(message))).toEqual(message);
   });
 

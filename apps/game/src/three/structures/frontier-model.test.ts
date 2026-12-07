@@ -6,6 +6,7 @@ import { DEEP_BEASTS } from "@bibliothecadao/types";
 import { FRONTIER_BEASTS, RIGGED_FRONTIER_BEAST_SPECIES, STATIC_FRONTIER_BEAST_SPECIES } from "./frontier-beast";
 import { FrontierModel, frontierModelKind } from "./frontier-model";
 import { trianglesOf } from "../test-utils/triangles";
+import { nonEmpty } from "@/testing/non-empty";
 
 function source() {
   const geometry = new BoxGeometry(0.5, 0.5, 0.5);
@@ -89,7 +90,10 @@ describe("Frontier effects on real instance placements", () => {
       expect(dispose).not.toHaveBeenCalled();
     },
   );
-  it.each(RIGGED_FRONTIER_BEAST_SPECIES)("does not classify rigged species %s as a static FrontierModel", (species) => {
-    expect(frontierModelKind(FRONTIER_BEASTS[species].path)).toBeUndefined();
+  it("classifies each static beast by its species and no rigged beast as a static FrontierModel", () => {
+    for (const species of nonEmpty(STATIC_FRONTIER_BEAST_SPECIES))
+      expect(frontierModelKind(FRONTIER_BEASTS[species].path), species).toBe(species);
+    for (const species of nonEmpty(RIGGED_FRONTIER_BEAST_SPECIES))
+      expect(frontierModelKind(FRONTIER_BEASTS[species].path), species).toBeUndefined();
   });
 });

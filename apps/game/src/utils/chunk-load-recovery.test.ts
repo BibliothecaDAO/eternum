@@ -43,7 +43,7 @@ describe("deployment chunk recovery", () => {
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
-  it("does not reload offline or when storage is unavailable", () => {
+  it("does not reload offline or when storage is unavailable, as it does online with storage", () => {
     const reload = reloads();
     const browser = createBrowser();
     browser.navigator.onLine = false;
@@ -55,5 +55,7 @@ describe("deployment chunk recovery", () => {
     });
     recoverChunkLoad(new Event("vite:preloadError"), browser as unknown as Window, false, "release");
     expect(reload).not.toHaveBeenCalled();
+    recoverChunkLoad(new Event("vite:preloadError"), createBrowser() as unknown as Window, false, "release");
+    expect(reload.mock.calls).toEqual([["new-version"]]);
   });
 });

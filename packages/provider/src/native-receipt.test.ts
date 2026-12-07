@@ -26,14 +26,11 @@ const progress = (transactionHash: string, remaining: number) => ({
 });
 
 describe("an action's receipt", () => {
-  it("names the game's refusal of this transaction, with its class and reason", () => {
+  it("names the game's refusal of this transaction, with its class and reason, and none of another transaction or contract", () => {
     expect(gameplayRejection([rejected("0xdef"), rejected(TX)], GAMES, TX)).toEqual({
       statusClass: "GAMEPLAY_REJECTED",
       reason: "explorer is dead",
     });
-  });
-
-  it("finds no refusal for an applied transaction, another transaction's, or another contract's", () => {
     expect(gameplayRejection([], GAMES, TX)).toBeUndefined();
     expect(gameplayRejection([rejected("0xdef"), rejected(TX, "0x88")], GAMES, TX)).toBeUndefined();
   });

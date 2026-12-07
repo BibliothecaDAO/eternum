@@ -13,7 +13,11 @@ describe("first touch", () => {
   it("writes only what it reads back: every referrer and tag the browser can hold survives the round trip", () => {
     const hosts = ["t.co", "news.example.com.", "[2001:db8::1]", "com.Example.App", "", "xn--bcher-kva.example", null];
     const tags = { utm_source: "line\nbreak", utm_medium: "", utm_campaign: "é".repeat(60), via: "x" };
-    for (const host of hosts) expect(decodeFirstTouch(encodeFirstTouch(touch(host, tags)))).not.toBeNull();
+    for (const host of hosts)
+      expect(decodeFirstTouch(encodeFirstTouch(touch(host, tags))), String(host)).toMatchObject({
+        channel: "web",
+        at: 1_700_000_000_000,
+      });
   });
 
   it("keeps a host as one name, lowercase and without its trailing dot, and drops one that is not a name", () => {
