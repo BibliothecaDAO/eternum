@@ -52,6 +52,23 @@ const structure = (owner: string, game = 1) => ({
 });
 
 describe("native fact store", () => {
+  it("reads a region's revealed tiles alone, as tiles are revealed, moved out and removed", () => {
+    const store = new NativeFactStore();
+    const tile = (col: number, row: number, game = 1) => ({ game_id: game, alt: false, col, row, data: "0" });
+    const inRegion = (col: number, row: number) =>
+      [...store.revealedInRegion(1, 10, { col, row })].map((found) => [found.col, found.row]);
+    store.applyFacts([set("0xa1", "TileOpt", tile(3, 4)), set("0xa2", "TileOpt", tile(13, 4))]);
+    expect(inRegion(0, 0)).toEqual([[3, 4]]);
+    store.applyFacts([
+      set("0xa3", "TileOpt", tile(9, 9)),
+      set("0xa4", "TileOpt", tile(5, 5, 2)),
+      remove("0xa1", "TileOpt"),
+    ]);
+    expect(inRegion(0, 0)).toEqual([[9, 9]]);
+    expect(inRegion(1, 0)).toEqual([[13, 4]]);
+    expect(inRegion(5, 5)).toEqual([]);
+  });
+
   it("normalizes tuple wire keys through writes, retention and deletion", () => {
     const store = new NativeFactStore();
     store.applyFacts([

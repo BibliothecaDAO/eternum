@@ -1998,6 +1998,7 @@ describe("an explore on a crowded map", () => {
     const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
     const armies = [...store.armiesAtHome(1, 7)];
     const spires = [...store.rows("ExpeditionSpire")].filter((spire) => spire.structure_id === 7n);
+    const revealed = [...store.rows("TileOpt")];
     return Array.from({ length: count }, (_, index) => {
       const id = 50_000 + index;
       const shift = 1_000 + index * 9;
@@ -2017,6 +2018,7 @@ describe("an explore on a crowded map", () => {
             location: spire.location && { ...spire.location, x: spire.location.x + shift },
           },
         })),
+        ...revealed.map((tile) => ({ model: "TileOpt", row: { ...tile, col: tile.col + shift } })),
         ...armies.flatMap((army, at) => [
           { model: "ExplorerTroops", row: { ...army, explorer_id: id * 10 + at, owner: id } },
           ...tileOf(army.explorer_id, id * 10 + at),
@@ -2024,7 +2026,7 @@ describe("an explore on a crowded map", () => {
       ];
       return facts.map(({ model, row }, at) => ({
         model,
-        key: `0xc${index.toString(16).padStart(4, "0")}${at.toString(16).padStart(2, "0")}`,
+        key: `0xc${index.toString(16).padStart(4, "0")}${at.toString(16).padStart(4, "0")}`,
         value: wireFact(row),
       }));
     }).flat();

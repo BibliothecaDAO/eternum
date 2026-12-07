@@ -60,9 +60,14 @@ type PendingChanges = Map<NativeModelName, Map<string, PendingFact>>;
 export class NativeFactStore implements GameSyncStore {
   private snapshot?: GameSyncSnapshotState;
   private scopeCache?: { revision: number; result: NativeFactResult<GameSyncScope> };
-  private readonly scopeKeys = new Map<
+  private readonly groupIndexes = new Map<
     string,
-    { model: NativeModelName; gameId: number; spacing: number | undefined; index: Map<string, Set<string>> }
+    {
+      model: NativeModelName;
+      gameId: number;
+      groupsOf: (row: Fact) => readonly string[];
+      index: Map<string, Set<string>>;
+    }
   >();
 
   /** Empty change lists notify readers that snapshot/clock gates changed, without inventing a fact. */
@@ -165,21 +170,26 @@ export class NativeFactStore implements GameSyncStore {
     spacing: number | undefined,
     keys: readonly string[],
   ): { value: Record<string, unknown> }[] {
-    const index = this.scopeIndex(model, gameId, spacing);
+    const index = this.groupIndex(`scope:${model}:${gameId}:${spacing}`, model, gameId, (row) =>
+      scopeInputKeys(model, row as Record<string, unknown>, spacing),
+    );
     const rows = this.models.get(model);
     const found = new Set(keys.flatMap((key) => [...(index.get(key) ?? [])]));
     return [...found].map((key) => ({ value: rows!.get(key)!.row as Record<string, unknown> }));
   }
 
-  private scopeIndex(model: NativeModelName, gameId: number, spacing: number | undefined): Map<string, Set<string>> {
-    const name = `${model}:${gameId}:${spacing}`;
-    let index = this.scopeKeys.get(name)?.index;
+  private groupIndex(
+    name: string,
+    model: NativeModelName,
+    gameId: number,
+    groupsOf: (row: Fact) => readonly string[],
+  ): Map<string, Set<string>> {
+    let index = this.groupIndexes.get(name)?.index;
     if (index) return index;
     index = new Map();
     for (const key of this.gameKeys.get(`${model}:${gameId}`) ?? [])
-      for (const group of scopeInputKeys(model, this.models.get(model)!.get(key)!.row, spacing))
-        updateIndex(index, group, key, true);
-    this.scopeKeys.set(name, { model, gameId, spacing, index });
+      for (const group of groupsOf(this.models.get(model)!.get(key)!.row)) updateIndex(index, group, key, true);
+    this.groupIndexes.set(name, { model, gameId, groupsOf, index });
     return index;
   }
 
@@ -253,6 +263,19 @@ export class NativeFactStore implements GameSyncStore {
   *armiesAtHome(gameId: number, home: number | bigint): IterableIterator<NativeRows["ExplorerTroops"]> {
     for (const key of this.armyHomeKeys.get(`${gameId}:${home}`) ?? [])
       yield this.models.get("ExplorerTroops")!.get(key)!.row as NativeRows["ExplorerTroops"];
+  }
+
+  *revealedInRegion(
+    gameId: number,
+    spacing: number,
+    region: { col: number; row: number },
+  ): IterableIterator<NativeRows["TileOpt"]> {
+    const index = this.groupIndex(`region:${gameId}:${spacing}`, "TileOpt", gameId, (row) => {
+      const tile = row as NativeRows["TileOpt"];
+      return [`${Math.floor(tile.col / spacing)}:${Math.floor(tile.row / spacing)}`];
+    });
+    for (const key of index.get(`${region.col}:${region.row}`) ?? [])
+      yield this.models.get("TileOpt")!.get(key)!.row as NativeRows["TileOpt"];
   }
 
   *spiresAt(gameId: number, col: number, row: number): IterableIterator<NativeRows["ExpeditionSpire"]> {
@@ -366,14 +389,12 @@ export class NativeFactStore implements GameSyncStore {
   }
 
   private index(model: NativeModelName, key: string, previous: Fact | undefined, current: Fact | undefined): void {
-    for (const scoped of this.scopeKeys.values()) {
-      if (scoped.model !== model) continue;
-      const before = previous && gameIdOf(previous) === scoped.gameId ? previous : undefined;
-      const after = current && gameIdOf(current) === scoped.gameId ? current : undefined;
-      for (const group of before ? scopeInputKeys(model, before, scoped.spacing) : [])
-        updateIndex(scoped.index, group, key, false);
-      for (const group of after ? scopeInputKeys(model, after, scoped.spacing) : [])
-        updateIndex(scoped.index, group, key, true);
+    for (const grouped of this.groupIndexes.values()) {
+      if (grouped.model !== model) continue;
+      const before = previous && gameIdOf(previous) === grouped.gameId ? previous : undefined;
+      const after = current && gameIdOf(current) === grouped.gameId ? current : undefined;
+      for (const group of before ? grouped.groupsOf(before) : []) updateIndex(grouped.index, group, key, false);
+      for (const group of after ? grouped.groupsOf(after) : []) updateIndex(grouped.index, group, key, true);
     }
     if (definitions[model].scope === "game")
       updateMembership(

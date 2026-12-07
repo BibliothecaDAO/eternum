@@ -266,7 +266,7 @@ function useOpeningContext(
   const hyperstructureAdvanced = (race?.standings.find((row) => row.aspect === race.own?.aspect)?.stage ?? 1) > 1;
   const hasEssence = (stores?.essence.amount ?? 0) > 0;
   const canResearch = canResearchNow(researchTree?.nodes);
-  const hasExplored = reached.has("explore") || countExploredBeyondHomeRing(setup.store, realm, rules, now) > 0;
+  const hasExplored = reached.has("explore") || hasExploredBeyondHomeRing(setup.store, realm, rules, now);
   const clock = dayClock(rules, now);
   const dayEndingSoon = clock.tone === "ember" && clock.secondsLeft !== undefined;
 
@@ -310,16 +310,16 @@ function useOpeningContext(
   };
 }
 
-function countExploredBeyondHomeRing(
+function hasExploredBeyondHomeRing(
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   rules: ExpeditionRules,
   now: number,
-): number {
+): boolean {
   const spacing = rules.spacing;
   const dailySite = expeditionRealmSite(rules, entityHomeNamespace(realm.entity_id), now);
   const homeTile = dailySite ?? store.entityOccupancy(realm.game_id, realm.entity_id);
-  if (!homeTile) return 0;
+  if (!homeTile) return false;
   const homeRegionCol = Math.floor(homeTile.col / spacing);
   const homeRegionRow = Math.floor(homeTile.row / spacing);
   const ring = new Set<string>([
@@ -327,11 +327,9 @@ function countExploredBeyondHomeRing(
     ...getNeighborHexes(homeTile.col, homeTile.row).map((hex) => `${hex.col},${hex.row}`),
   ]);
   const deep = store.get("DeepRules", { game_id: realm.game_id });
-  let count = 0;
-  for (const tile of store.inGame("TileOpt", realm.game_id)) {
+  for (const tile of store.revealedInRegion(realm.game_id, spacing, { col: homeRegionCol, row: homeRegionRow })) {
     if (tile.alt || (deep && isDeepTile(spacing, deep, tile))) continue;
-    if (Math.floor(tile.col / spacing) !== homeRegionCol || Math.floor(tile.row / spacing) !== homeRegionRow) continue;
-    if (!ring.has(`${tile.col},${tile.row}`)) count += 1;
+    if (!ring.has(`${tile.col},${tile.row}`)) return true;
   }
-  return count;
+  return false;
 }
