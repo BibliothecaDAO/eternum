@@ -41,7 +41,7 @@ import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
 import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
 
-export const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
+const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
   models: RACE_MODELS,
   read: (store, viewer) =>
     readRaceBoard(store, configManager.getActiveGameId(), readFrontierRealm(store, viewer)?.entity_id ?? null),
