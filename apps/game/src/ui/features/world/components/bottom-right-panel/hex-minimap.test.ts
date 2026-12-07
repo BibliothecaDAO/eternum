@@ -1,7 +1,7 @@
 import { TileOccupier } from "@bibliothecadao/types";
-import type { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
+import type { StructureSpatialRenderable, WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
 import { describe, expect, it } from "vitest";
-import { readMinimapTiles } from "./hex-minimap";
+import { followMinimapTiles, readMinimapTiles, type MinimapTile } from "./hex-minimap";
 
 type Projection = Pick<WorldSpatialProjection, "getTiles" | "getStructures">;
 
@@ -70,4 +70,59 @@ it("keeps an army visible on a cleared site's tile", () => {
       occupier_is_structure: false,
     },
   ]);
+});
+
+it("follows the projection by reading again only the hexes a change touches", () => {
+  const tiles = new Map([["40:12", exploredTile(40, 12)]]);
+  const structures = new Map<string, StructureSpatialRenderable>();
+  const listeners: Array<(changes: readonly never[]) => void> = [];
+  const tileReads: string[] = [];
+  const projection: Parameters<typeof followMinimapTiles>[0] = {
+    getTiles: () => [...tiles.values()],
+    getStructures: () => [...structures.values()],
+    getTileAtHex: (hex) => {
+      tileReads.push(`${hex.col}:${hex.row}`);
+      return tiles.get(`${hex.col}:${hex.row}`);
+    },
+    getStructuresAtHex: (hex) => {
+      const structure = structures.get(`${hex.col}:${hex.row}`);
+      return structure ? [structure] : [];
+    },
+    subscribeTiles: (listener) => {
+      listeners.push(listener as never);
+      return () => {};
+    },
+    subscribeStructures: (listener) => {
+      listeners.push(listener as never);
+      return () => {};
+    },
+  };
+  const published: MinimapTile[][] = [];
+  followMinimapTiles(projection, false, (next) => published.push(next));
+
+  const camp = {
+    kind: "structure" as const,
+    spatialId: "entity:710" as const,
+    entityId: 710,
+    reserved: false as const,
+    hexCoords: { alt: false, col: 41, row: 12 },
+    occupierType: TileOccupier.Camp,
+  };
+  tiles.set("41:12", exploredTile(41, 12));
+  structures.set("41:12", camp);
+  listeners[1]([{ kind: "structure", spatialId: camp.spatialId, current: camp }] as never);
+  tiles.delete("40:12");
+  listeners[0]([{ kind: "tile", spatialId: "tile:0:40:12", previous: exploredTile(40, 12) }] as never);
+
+  expect(tileReads).toEqual(["41:12", "40:12"]);
+  expect(published.map((tilesNow) => tilesNow.map(({ col, row, occupier_id }) => ({ col, row, occupier_id })))).toEqual(
+    [
+      [{ col: 40, row: 12, occupier_id: undefined }],
+      [
+        { col: 40, row: 12, occupier_id: undefined },
+        { col: 41, row: 12, occupier_id: "710" },
+      ],
+      [{ col: 41, row: 12, occupier_id: "710" }],
+    ],
+  );
 });

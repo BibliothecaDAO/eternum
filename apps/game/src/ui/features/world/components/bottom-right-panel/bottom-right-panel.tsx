@@ -56,9 +56,9 @@ import { requireActiveGameClient } from "@/sync/active-game-client";
 
 import { buildingOutput } from "@/ui/shared/lib/building-output";
 import { DestroyBuildingButton } from "./destroy-building-button";
-import { HexMinimap, readMinimapTiles, type MinimapTile } from "./hex-minimap";
+import { followMinimapTiles, HexMinimap, type MinimapTile } from "./hex-minimap";
 import { presentedMineKind } from "@bibliothecadao/eternum";
-import { safeInteger, type NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { safeInteger } from "@bibliothecadao/eternum/game-client";
 import { toast } from "@/ui/features/event-feed/notify";
 
 interface ResourceAmountEntry {
@@ -557,7 +557,6 @@ export const useMinimapReading = () => {
   const {
     setup: { store },
   } = useGame();
-  useNativeRevision(["Structure"]);
   const [tiles, setTiles] = useState<MinimapTile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { isMapView } = useQuery();
@@ -585,27 +584,14 @@ export const useMinimapReading = () => {
       return;
     }
 
-    const readTiles = () => {
-      setTiles(readMinimapTiles(projection, mapLayer));
+    return followMinimapTiles(projection, mapLayer, (next) => {
+      setTiles(next);
       setIsLoading(false);
-    };
-
-    readTiles();
-    const stopTiles = projection.subscribeTiles(readTiles);
-    const stopStructures = projection.subscribeStructures(readTiles);
-    return () => {
-      stopTiles();
-      stopStructures();
-    };
+    });
   }, [mapLayer]);
 
-  const drawn = useMemo(
-    () => tiles.map((tile) => ({ ...tile, mineKind: mineKindOnTile(store, tile.occupier_id) })),
-    [tiles, store],
-  );
-
   return {
-    tiles: drawn,
+    tiles,
     isLoading,
     cameraTargetHex: activeRealmHex ?? cameraTargetHex,
     selectedHex: activeRealmHex ?? selectedHex,
@@ -629,14 +615,4 @@ export const useSelectedTileDetails = (): ReactNode => {
   if (!isMapView && selectedBuildingHex) return <LocalTilePanel />;
   if (selectedHex) return <SelectedWorldmapEntity />;
   return null;
-};
-
-/** The mine kind a minimap tile's occupier is drawn as, when it is a mine. */
-const mineKindOnTile = (store: NativeFactStore, occupierId: number | string | bigint | null | undefined) => {
-  if (!occupierId) return undefined;
-  const structure = store.get("Structure", {
-    game_id: configManager.getActiveGameId(),
-    entity_id: safeInteger(occupierId),
-  });
-  return structure ? presentedMineKind(structure) : undefined;
 };

@@ -21,8 +21,6 @@ import {
   nativeResearchConstants as research,
   nativeRuleConstants,
   previewRuinGuardBounds,
-  RACE_MODELS,
-  readRaceBoard,
   safeInteger,
   type NativeFactStore,
   type NativeRows,
@@ -37,6 +35,7 @@ import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock } from "../hud/day-clock";
 import { useDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
+import { useAspectBoard } from "../aspect/aspect-page";
 import { useRacesAspects } from "../aspect/races-aspects";
 import { readPickEffectBase } from "../pick-effect-text";
 import { buildingRate } from "../production/store-makers";
@@ -211,7 +210,7 @@ function useOpeningContext(
   const { setup } = useGame();
   const now = useNowSeconds();
   useNativeRevision(DAILY_QUEST_MODELS);
-  useNativeRevision(RACE_MODELS);
+  const raceBoard = useAspectBoard();
   useNativeRevision(CONTEXT_MODELS);
   const armies = useDockArmies(realm);
   const stores = useRealmStores(realm, rules);
@@ -263,7 +262,7 @@ function useOpeningContext(
   const hasActiveBane = hasBaneQuorum && !hasBrokenBane;
   const dailyQuestClaimable = questReading?.state === "done" || questReading?.state === "again";
   const dailyQuestClaimed = questReading?.state === "collected";
-  const race = readRaceBoard(setup.store, realm.game_id, BigInt(home)).known?.race;
+  const race = raceBoard.known?.race;
   const hyperstructureAdvanced = (race?.standings.find((row) => row.aspect === race.own?.aspect)?.stage ?? 1) > 1;
   const hasEssence = (stores?.essence.amount ?? 0) > 0;
   const canResearch = canResearchNow(researchTree?.nodes);

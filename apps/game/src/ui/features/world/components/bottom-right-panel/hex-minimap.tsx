@@ -36,7 +36,15 @@ import {
   type ReactElement,
   type WheelEvent,
 } from "react";
-import type { WorldSpatialProjection } from "@bibliothecadao/eternum/game-sync";
+import {
+  projectionChangesForLayer,
+  type StructureSpatialProjectionChange,
+  type StructureSpatialRenderable,
+  type TileSpatialProjectionChange,
+  type TileSpatialRenderable,
+  type WorldSpatialHex,
+  type WorldSpatialProjection,
+} from "@bibliothecadao/eternum/game-sync";
 
 export interface MinimapTile {
   col: number;
@@ -45,11 +53,9 @@ export interface MinimapTile {
   occupier_id?: string;
   occupier_type?: number;
   occupier_is_structure?: boolean;
-  mineKind?: number;
 }
 
 const normalizeMinimapTile = (tile: MinimapTile): MinimapTile => ({
-  mineKind: tile.mineKind,
   col: Number(tile.col),
   row: Number(tile.row),
   biome: tile.biome !== undefined ? Number(tile.biome) : undefined,
@@ -66,29 +72,77 @@ export const readMinimapTiles = (
   projection: Pick<WorldSpatialProjection, "getTiles" | "getStructures">,
   alt: boolean,
 ): MinimapTile[] => {
-  const tilesByHex = new Map<string, MinimapTile>();
-  for (const tile of projection.getTiles(alt)) {
-    tilesByHex.set(`${tile.hexCoords.col}:${tile.hexCoords.row}`, {
-      col: tile.hexCoords.col,
-      row: tile.hexCoords.row,
-      biome: tile.biome,
-      occupier_id: tile.occupierId.toString(),
-      occupier_type: tile.occupierType,
-      occupier_is_structure: tile.occupierIsStructure,
-    });
-  }
-  for (const structure of projection.getStructures(alt)) {
-    if (structure.entityId === null || structure.clearedSite) continue;
-    const key = `${structure.hexCoords.col}:${structure.hexCoords.row}`;
-    tilesByHex.set(key, {
-      ...(tilesByHex.get(key) ?? { col: structure.hexCoords.col, row: structure.hexCoords.row }),
-      occupier_id: structure.entityId.toString(),
-      occupier_type: structure.occupierType,
-      occupier_is_structure: true,
-    });
-  }
-  return [...tilesByHex.values()].map(normalizeMinimapTile);
+  const tiles = new Map(projection.getTiles(alt).map((tile) => [hexKey(tile.hexCoords), tile]));
+  const structures = new Map(
+    projection
+      .getStructures(alt)
+      .filter(isMarkedStructure)
+      .map((structure) => [hexKey(structure.hexCoords), structure]),
+  );
+  return [...new Set([...tiles.keys(), ...structures.keys()])].map((key) => {
+    const tile = tiles.get(key);
+    const structure = structures.get(key);
+    return minimapTileOf((tile ?? structure)!.hexCoords, tile, structure);
+  });
 };
+
+export const followMinimapTiles = (
+  projection: Pick<
+    WorldSpatialProjection,
+    "getTiles" | "getStructures" | "getTileAtHex" | "getStructuresAtHex" | "subscribeTiles" | "subscribeStructures"
+  >,
+  alt: boolean,
+  publish: (tiles: MinimapTile[]) => void,
+): (() => void) => {
+  const tilesByHex = new Map(readMinimapTiles(projection, alt).map((tile) => [hexKey(tile), tile]));
+  const readHexes = (changes: readonly (TileSpatialProjectionChange | StructureSpatialProjectionChange)[]) => {
+    const hexes = projectionChangesForLayer(changes, alt).flatMap((change) =>
+      [change.previous?.hexCoords, change.current?.hexCoords].filter((hex) => hex !== undefined),
+    );
+    if (hexes.length === 0) return;
+    for (const hex of hexes) {
+      const tile = readMinimapTileAt(projection, hex);
+      if (tile) tilesByHex.set(hexKey(hex), tile);
+      else tilesByHex.delete(hexKey(hex));
+    }
+    publish([...tilesByHex.values()]);
+  };
+  publish([...tilesByHex.values()]);
+  const stopTiles = projection.subscribeTiles(readHexes);
+  const stopStructures = projection.subscribeStructures(readHexes);
+  return () => {
+    stopTiles();
+    stopStructures();
+  };
+};
+
+const readMinimapTileAt = (
+  projection: Pick<WorldSpatialProjection, "getTileAtHex" | "getStructuresAtHex">,
+  hex: WorldSpatialHex,
+): MinimapTile | undefined => {
+  const tile = projection.getTileAtHex(hex);
+  const structure = projection.getStructuresAtHex(hex).findLast(isMarkedStructure);
+  return tile || structure ? minimapTileOf(hex, tile, structure) : undefined;
+};
+
+const hexKey = (hex: { col: number; row: number }) => `${hex.col}:${hex.row}`;
+
+const isMarkedStructure = (structure: StructureSpatialRenderable) =>
+  structure.entityId !== null && !structure.clearedSite;
+
+const minimapTileOf = (
+  hex: { col: number; row: number },
+  tile: TileSpatialRenderable | undefined,
+  structure: StructureSpatialRenderable | undefined,
+): MinimapTile =>
+  normalizeMinimapTile({
+    col: hex.col,
+    row: hex.row,
+    biome: tile?.biome,
+    occupier_id: (structure ? structure.entityId : tile?.occupierId)?.toString(),
+    occupier_type: structure ? structure.occupierType : tile?.occupierType,
+    occupier_is_structure: structure ? true : tile?.occupierIsStructure,
+  });
 
 const normalizeEntityId = (value: unknown): string | null => {
   if (value === null || value === undefined) return null;
@@ -148,77 +202,46 @@ const getOccupierColor = (tile: MinimapTile) => {
   return isStructure ? "#22d3ee" : "#f97316";
 };
 
-type CenteredTileEntry = {
-  tile: MinimapTile;
-  centeredCol: number;
-  centeredRow: number;
-  pixel: { x: number; y: number };
-  points: string;
-  bounds: { minX: number; maxX: number; minY: number; maxY: number };
-};
+type DrawnTile = { tile: MinimapTile; pixel: { x: number; y: number }; points: string };
 
-type CenteredIndex = {
-  byCol: Map<number, CenteredTileEntry[]>;
-  bounds: { minX: number; maxX: number; minY: number; maxY: number };
-};
-
-const buildCenteredIndex = (tiles: MinimapTile[], origin: HexPosition): CenteredIndex => {
+const tilesInWindow = (tiles: readonly MinimapTile[], origin: HexPosition, window: TileWindow): DrawnTile[] => {
   const center = FELT_CENTER();
-  const byCol = new Map<number, CenteredTileEntry[]>();
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minY = Infinity;
-  let maxY = -Infinity;
-
+  const lattice = latticeHexBoundsForWorldRect({
+    minX: window.minX / HEX_SIZE,
+    minZ: window.minY / HEX_SIZE,
+    maxX: window.maxX / HEX_SIZE,
+    maxZ: window.maxY / HEX_SIZE,
+  });
+  const { col: minCol, row: minRow } = fromRenderHex(lattice.minCol - 1, lattice.minRow - 1);
+  const { col: maxCol, row: maxRow } = fromRenderHex(lattice.maxCol + 1, lattice.maxRow + 1);
+  const drawn: DrawnTile[] = [];
   for (const tile of tiles) {
-    const centeredCol = tile.col - center;
-    const centeredRow = tile.row - center;
-    const pixel = offsetToPixel(centeredCol, centeredRow, origin);
+    const col = tile.col - center;
+    const row = tile.row - center;
+    if (col < minCol || col > maxCol || row < minRow || row > maxRow) continue;
+    const pixel = offsetToPixel(col, row, origin);
     const corners = hexCorners(pixel);
-    const points = corners.map((corner) => `${corner.x},${corner.y}`).join(" ");
-    const tileMinX = Math.min(...corners.map((c) => c.x));
-    const tileMaxX = Math.max(...corners.map((c) => c.x));
-    const tileMinY = Math.min(...corners.map((c) => c.y));
-    const tileMaxY = Math.max(...corners.map((c) => c.y));
-
-    minX = Math.min(minX, tileMinX);
-    maxX = Math.max(maxX, tileMaxX);
-    minY = Math.min(minY, tileMinY);
-    maxY = Math.max(maxY, tileMaxY);
-
-    const entry: CenteredTileEntry = {
-      tile,
-      centeredCol,
-      centeredRow,
-      pixel,
-      points,
-      bounds: { minX: tileMinX, maxX: tileMaxX, minY: tileMinY, maxY: tileMaxY },
-    };
-
-    const list = byCol.get(centeredCol);
-    if (list) {
-      list.push(entry);
-    } else {
-      byCol.set(centeredCol, [entry]);
-    }
+    const xs = corners.map((corner) => corner.x);
+    const ys = corners.map((corner) => corner.y);
+    if (Math.max(...xs) < window.minX || Math.min(...xs) > window.maxX) continue;
+    if (Math.max(...ys) < window.minY || Math.min(...ys) > window.maxY) continue;
+    drawn.push({ tile, pixel, points: corners.map((corner) => `${corner.x},${corner.y}`).join(" ") });
   }
+  return drawn;
+};
 
-  byCol.forEach((entries, col) =>
-    byCol.set(
-      col,
-      entries.toSorted((a, b) => a.centeredRow - b.centeredRow),
-    ),
-  );
-
-  return {
-    byCol,
-    bounds: {
-      minX: Number.isFinite(minX) ? minX : 0,
-      maxX: Number.isFinite(maxX) ? maxX : 0,
-      minY: Number.isFinite(minY) ? minY : 0,
-      maxY: Number.isFinite(maxY) ? maxY : 0,
-    },
-  };
+const tilesMiddle = (tiles: readonly MinimapTile[], origin: HexPosition) => {
+  if (tiles.length === 0) return { x: 0, y: 0 };
+  const center = FELT_CENTER();
+  const box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const tile of tiles) {
+    const { x, y } = offsetToPixel(tile.col - center, tile.row - center, origin);
+    box.minX = Math.min(box.minX, x);
+    box.maxX = Math.max(box.maxX, x);
+    box.minY = Math.min(box.minY, y);
+    box.maxY = Math.max(box.maxY, y);
+  }
+  return { x: (box.minX + box.maxX) / 2, y: (box.minY + box.maxY) / 2 };
 };
 
 /** Sites the world places with no entity of their own: the tile's occupier alone names them, the map's single-use
@@ -320,7 +343,7 @@ const windowHolds = (window: TileWindow, box: { minX: number; minY: number; widt
   window.maxX - window.minX <= box.width * 4;
 
 interface HexMinimapProps {
-  tiles: MinimapTile[];
+  tiles: readonly MinimapTile[];
   selectedHex: HexPosition | null;
   cameraTargetHex: HexPosition | null;
   look?: MinimapLook;
@@ -333,7 +356,6 @@ export const HexMinimap = ({ tiles, selectedHex, cameraTargetHex, look = "classi
   const viewportRef = useRef({ width: 320, height: 320 });
   // The origin the camera's view is drawn around: the tiles are placed about the same one.
   const [origin, setOrigin] = useState(() => viewOrigin(readCameraView()));
-  const centeredIndex = useMemo(() => buildCenteredIndex(tiles, origin), [tiles, origin]);
 
   /** Before the camera first tells what it sees (another scene first, the lab): its hex, else the selection, else the map. */
   const fallback = useMemo((): Framing => {
@@ -342,13 +364,8 @@ export const HexMinimap = ({ tiles, selectedHex, cameraTargetHex, look = "classi
       const center = offsetToPixel(targetHex.col - FELT_CENTER(), targetHex.row - FELT_CENTER());
       return { ...center, scale: scaleAt(WORLDMAP_CAMERA_ZOOM.defaultDistance, look) };
     }
-    const { bounds } = centeredIndex;
-    return {
-      x: (bounds.minX + bounds.maxX) / 2,
-      y: (bounds.minY + bounds.maxY) / 2,
-      scale: scaleAt(WORLDMAP_CAMERA_ZOOM.defaultDistance, look),
-    };
-  }, [cameraTargetHex, selectedHex, centeredIndex, look]);
+    return { ...tilesMiddle(tiles, origin), scale: scaleAt(WORLDMAP_CAMERA_ZOOM.defaultDistance, look) };
+  }, [cameraTargetHex, selectedHex, tiles, origin, look]);
   const fallbackRef = useRef(fallback);
   fallbackRef.current = fallback;
 
@@ -427,40 +444,7 @@ export const HexMinimap = ({ tiles, selectedHex, cameraTargetHex, look = "classi
     [dispatchCameraMove],
   );
 
-  const visibleTiles = useMemo(() => {
-    if (!tiles.length) return [] as CenteredTileEntry[];
-    const { minX, minY, maxX, maxY } = tileWindow;
-
-    // The window is in minimap pixels relative to the world origin; tiles are indexed by normalized hex.
-    const window = latticeHexBoundsForWorldRect({
-      minX: minX / HEX_SIZE,
-      minZ: minY / HEX_SIZE,
-      maxX: maxX / HEX_SIZE,
-      maxZ: maxY / HEX_SIZE,
-    });
-    const { col: minCol, row: minRow } = fromRenderHex(window.minCol - 1, window.minRow - 1);
-    const { col: maxCol, row: maxRow } = fromRenderHex(window.maxCol + 1, window.maxRow + 1);
-
-    const result: CenteredTileEntry[] = [];
-    for (let col = minCol; col <= maxCol; col += 1) {
-      const entries = centeredIndex.byCol.get(col);
-      if (!entries) continue;
-      for (const entry of entries) {
-        if (entry.centeredRow < minRow || entry.centeredRow > maxRow) continue;
-        if (
-          entry.bounds.maxX < minX ||
-          entry.bounds.minX > maxX ||
-          entry.bounds.maxY < minY ||
-          entry.bounds.minY > maxY
-        ) {
-          continue;
-        }
-        result.push(entry);
-      }
-    }
-
-    return result;
-  }, [tiles.length, centeredIndex.byCol, tileWindow]);
+  const visibleTiles = useMemo(() => tilesInWindow(tiles, origin, tileWindow), [tiles, origin, tileWindow]);
 
   const mode = useGameModeConfig();
   const getTileMarker = useCallback(
