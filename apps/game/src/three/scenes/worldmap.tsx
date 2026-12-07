@@ -92,6 +92,7 @@ import {
   dayOf,
   expeditionDepth,
   type ExpeditionRules,
+  expeditionSpireAt,
   expeditionSpires,
   isArmyCrossing,
   isExpeditionRealm,
@@ -2353,7 +2354,7 @@ export default class WorldmapScene extends WarpTravel {
     if (!readExpeditionRules(this.game.store, gameId)) return undefined;
     const { x, y } = Position.fromNormalized({ x: hexCoords.col, y: hexCoords.row }).getContract();
     const now = getBlockTimestamp().currentBlockTimestamp;
-    return expeditionSpires(this.game.store, gameId, now).find((spire) => spire.col === x && spire.row === y);
+    return expeditionSpireAt(this.game.store, gameId, { col: x, row: y }, now);
   }
 
   /** Whether a spire between Eternum's two layers stands on a hex (normalized). */

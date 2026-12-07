@@ -19,7 +19,7 @@ import {
   configManager,
   entityMapPosition,
   expeditionDayEndsAt,
-  expeditionSpires,
+  expeditionSpireAt,
   type ExpeditionSpireView,
   hasSharedDeep,
   isAtExpeditionSpire,
@@ -56,6 +56,15 @@ const SPIRE_MODELS = [
   "ExpeditionSpire",
 ] as const;
 
+const SELECTED_SPIRE_MODELS = [
+  "GameRegistry",
+  "SliceRules",
+  "SettlementRules",
+  "Structure",
+  "RealmKnowledge",
+  "ExpeditionSpire",
+] as const;
+
 type Spire = ExpeditionSpireView;
 
 /**
@@ -69,13 +78,9 @@ export const useSelectedSpire = (): Spire | null => {
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedHex);
   const now = useCurrentBlockTimestamp();
-  useNativeRevision(SPIRE_MODELS);
+  useNativeRevision(SELECTED_SPIRE_MODELS);
   if (!isMapView || !selected) return null;
-  return (
-    expeditionSpires(setup.store, configManager.getActiveGameId(), now).find(
-      (spire) => spire.col === selected.col && spire.row === selected.row,
-    ) ?? null
-  );
+  return expeditionSpireAt(setup.store, configManager.getActiveGameId(), selected, now) ?? null;
 };
 
 export const useArmySpireStatus = (explorerId: number) => {

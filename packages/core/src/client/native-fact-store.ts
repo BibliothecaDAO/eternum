@@ -90,6 +90,7 @@ export class NativeFactStore implements GameSyncStore {
   private readonly ownerKeys = new Map<string, Set<string>>();
   private readonly armyHomeKeys = new Map<string, Set<string>>();
   private readonly spatialKeys = new Map<string, Set<string>>();
+  private readonly spireKeys = new Map<string, Set<string>>();
   private readonly eventListeners = new Set<(event: GameSyncEvent) => void>();
   private readonly listeners = new Set<(changes: readonly NativeFactChange[]) => void>();
 
@@ -254,6 +255,11 @@ export class NativeFactStore implements GameSyncStore {
       yield this.models.get("ExplorerTroops")!.get(key)!.row as NativeRows["ExplorerTroops"];
   }
 
+  *spiresAt(gameId: number, col: number, row: number): IterableIterator<NativeRows["ExpeditionSpire"]> {
+    for (const key of this.spireKeys.get(`${gameId}:${col}:${row}`) ?? [])
+      yield this.models.get("ExpeditionSpire")!.get(key)!.row as NativeRows["ExpeditionSpire"];
+  }
+
   entityOccupancy(gameId: number, entityId: number | bigint): NativeRows["TileOccupancy"] | undefined {
     const keys = this.spatialKeys.get(`${gameId}:${entityId}`);
     if (!keys?.size) return undefined;
@@ -404,6 +410,16 @@ export class NativeFactStore implements GameSyncStore {
         key,
         before && hasSingleTilePosition(before) ? `${before.game_id}:${before.entity_id}` : undefined,
         after && hasSingleTilePosition(after) ? `${after.game_id}:${after.entity_id}` : undefined,
+      );
+    }
+    if (model === "ExpeditionSpire") {
+      const before = (previous as NativeRows["ExpeditionSpire"] | undefined)?.location;
+      const after = (current as NativeRows["ExpeditionSpire"] | undefined)?.location;
+      updateMembership(
+        this.spireKeys,
+        key,
+        before ? `${gameIdOf(previous!)}:${before.x}:${before.y}` : undefined,
+        after ? `${gameIdOf(current!)}:${after.x}:${after.y}` : undefined,
       );
     }
   }

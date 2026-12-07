@@ -421,6 +421,20 @@ function realmSpires(
   });
 }
 
+export const expeditionSpireAt = (
+  store: Pick<NativeFactStore, "get" | "require" | "spiresAt">,
+  gameId: number,
+  at: { col: number; row: number },
+  nowSeconds: number,
+): ExpeditionSpireView | undefined => {
+  for (const spire of store.spiresAt(gameId, at.col, at.row)) {
+    const realm = store.get("Structure", { game_id: gameId, entity_id: spire.structure_id });
+    const view = realm && realmSpires(store, realm, nowSeconds).find((lit) => lit.targetDepth === spire.depth + 1);
+    if (view && view.col === at.col && view.row === at.row) return view;
+  }
+  return undefined;
+};
+
 export const armyRealmSpire = (
   store: Pick<NativeFactStore, "get" | "require" | "entityOccupancy">,
   gameId: number,
