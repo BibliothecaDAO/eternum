@@ -1634,6 +1634,8 @@ export const DAY_SHARE_WORDS = {
 
 const REFERRAL_PROGRAM = "Referral program";
 
+const YOUR_FRIENDS = "Your friends";
+
 export const REFERRALS_WORDS = {
   title: REFERRAL_PROGRAM,
   invite: "Invite friends",
@@ -1642,7 +1644,8 @@ export const REFERRALS_WORDS = {
   reward: `+${formatExact(FRIEND_FRAGMENTS)} ${FRAGMENTS} for each friend who reaches ${formatExact(FRIEND_GLORY)} ${ASPECT_PAGE_WORDS.glory}`,
   startsIn: (aspect: string) => `Friends who open your link start in ${aspect}.`,
   picksAspect: "Friends who open your link pick their own Aspect.",
-  friends: "Your friends",
+  friends: YOUR_FRIENDS,
+  friendsCount: (count: number) => `${YOUR_FRIENDS} (${formatExact(count)})`,
   earned: (fragments: number, friends: number) =>
     `${formatCount(fragments, FRAGMENT, FRAGMENTS)} from ${formatCount(friends, "friend")}`,
   noFriends: "Friends who join with your link show up here.",

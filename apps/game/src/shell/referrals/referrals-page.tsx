@@ -44,21 +44,22 @@ const Referrals = ({ owner }: { owner: string }) => {
   const read = useInvitedFriends();
   const tally = useShareTally();
   const leader = read.data?.leader ?? null;
+  const friends = read.isError ? undefined : read.data?.friends;
   return (
     <div className="referrals-host">
       <CardGrid as="div" className="referrals" data-referrals>
         <InviteCard />
         {leader && <LeaderCard owner={owner} bank={leader} />}
         <AppPanel
-          title={REFERRALS_WORDS.friends}
+          title={friends ? REFERRALS_WORDS.friendsCount(friends.length) : REFERRALS_WORDS.friends}
           icon="person"
           className="referrals__friends"
           cue={tally && tally.friendsPaid > 0 && REFERRALS_WORDS.earned(tally.fragmentsEarned, tally.friendsPaid)}
         >
           {read.isError ? (
             <ServiceFailure service="friends" error={read.error} retry={() => void read.refetch()} />
-          ) : read.data ? (
-            <FriendsList friends={read.data.friends} bank={leader} />
+          ) : friends ? (
+            <FriendsList friends={friends} bank={leader} />
           ) : (
             <AppSkeleton />
           )}
