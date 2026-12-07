@@ -1,6 +1,7 @@
 use snforge_std::interact_with_state;
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess};
 use world_test_support::tests::Deployment;
+use world_test_support::tests::frontier_economy::drain;
 use world_test_support::tests::entry::{
     EventSpyTrait, EventsFilterTrait, IHomeGrantsSafeDispatcherTrait, ISettlementEntrySafeDispatcherTrait,
 };
@@ -162,6 +163,7 @@ fn collect_at(d: Deployment, home: ResourceKey, castle: u8) -> (u128, u128) {
         upgrade(d, home, level);
     }
     observe(d, home, crate::quests::REVEALS, 15 * castle.into());
+    drain(d, home, crate::resources::LABOR, FIXTURE_START);
     assert!(
         execute_in_game(
             d,
@@ -333,7 +335,7 @@ fn a_realm_held_without_an_entry_pays_a_free_home_nothing() {
         let (d, game_id) = quest_game();
         let (home, realm_id) = found_free(d, game_id);
         write_traits(d, realm_id, held);
-        assert_eq!(collect_at(d, home, 1), (1000, 1000));
+        assert_eq!(collect_at(d, home, 1), (*PLAIN.span()[0], *PLAIN.span()[0]));
     }
 }
 
@@ -366,7 +368,7 @@ fn a_home_founded_free_takes_no_realm_afterwards() {
             assert_eq!(state.settlements.held_realm_homes.read((game_id, realm_id)), 0);
         },
     );
-    assert_eq!(collect_at(d, home, 1), (1000, 1000));
+    assert_eq!(collect_at(d, home, 1), (*PLAIN.span()[0], *PLAIN.span()[0]));
 }
 
 #[test]
@@ -596,6 +598,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         },
     );
     observe(d, home, crate::quests::REVEALS, 15);
+    drain(d, home, crate::resources::LABOR, FIXTURE_START);
     assert!(
         execute_in_game(
             d,
@@ -618,6 +621,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
     interact_with_state(d2.games, || crate::logic::entry::grant_seal(game_id2, d2.actor));
     credit_welcome_pack(d2, game_id2, FIXTURE_START);
     observe(d2, home2, crate::quests::REVEALS, 15);
+    drain(d2, home2, crate::resources::LABOR, FIXTURE_START);
     assert!(
         execute_in_game(
             d2,

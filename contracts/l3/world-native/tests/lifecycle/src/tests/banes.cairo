@@ -1,6 +1,7 @@
 use snforge_std::{interact_with_state, spy_events};
 use starknet::storage::{StorageMapReadAccess, StorageMapWriteAccess, StoragePointerReadAccess};
 use world_test_support::tests::Deployment;
+use world_test_support::tests::frontier_economy::drain;
 use world_test_support::tests::play_fixture::{FIXTURE_START, TestAction, play};
 use world_test_support::tests::resource_commands::execute_in_game;
 use crate::commands::Command;
@@ -149,12 +150,11 @@ fn building_labor_cost(category: u8) -> u128 {
     amount
 }
 
-fn drain_labor(d: Deployment, home: ResourceKey, timestamp: u64) {
-    world_test_support::tests::frontier_economy::settle(d, home, crate::resources::LABOR, timestamp);
-    let held = interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR));
-    if held > 0 {
-        world_test_support::tests::frontier_economy::spend(d, home, crate::resources::LABOR, held, timestamp);
+fn raise_to_city(d: Deployment, home: ResourceKey) {
+    for cost in crate::logic::upgrades::recipe(1).costs {
+        world_test_support::tests::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
     }
+    assert!(execute_in_game(d, home.game_id, Command::LevelUp(home.entity_id), FIXTURE_START));
 }
 
 fn claim(d: Deployment, home: ResourceKey, day: u64, timestamp: u64) -> bool {
@@ -320,7 +320,7 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
         crate::banes::required(5, crate::balance::banes::QUORUM_PERCENT),
     );
     complete(first, home, 1, tomorrow + 60);
-    drain_labor(d, home, tomorrow + 60);
+    drain(d, home, crate::resources::LABOR, tomorrow + 60);
     assert!(claim(first, home, 1, tomorrow + 60));
     interact_with_state(
         d.games,
@@ -356,7 +356,7 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
     let third_home = *homes.at(2);
     assert!(!claim(third, third_home, 1, tomorrow + 180));
     complete(third, third_home, 1, tomorrow + 181);
-    drain_labor(d, third_home, tomorrow + 182);
+    drain(d, third_home, crate::resources::LABOR, tomorrow + 182);
     let third_before = settled_supplies(d, third_home, tomorrow + 182);
     assert!(claim(third, third_home, 1, tomorrow + 182));
     for (target, (labor_before, essence_before), rewards) in array![
@@ -386,6 +386,7 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
 fn real_production_splits_at_the_bane_start_and_quorum_end_and_army_stores_still_work() {
     let (d, game_id) = super::aspects::setup_aspects(5);
     let home = found(d, game_id, FIXTURE_START);
+    raise_to_city(d, home);
     let start_labor = interact_with_state(d.games, || crate::logic::resources::balance(home, crate::resources::LABOR));
     let workshop_cost = building_labor_cost(crate::research::WORKSHOP);
     let barracks_cost = building_labor_cost(crate::research::BARRACKS);
@@ -548,6 +549,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
     complete(member, home, 1, tomorrow + 60);
     assert!(blocked(d, game_id, 2, tomorrow + 59));
     assert!(!blocked(d, game_id, 2, tomorrow + 60));
+    drain(d, home, crate::resources::LABOR, tomorrow + 60);
     assert!(claim(member, home, 1, tomorrow + 60));
     interact_with_state(
         d.games,

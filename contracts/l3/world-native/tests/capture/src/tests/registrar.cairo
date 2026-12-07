@@ -74,7 +74,12 @@ fn expedition_rollover_expires_armies_and_preserves_the_home_economy() {
         );
     stop_cheat_caller_address(d.games);
     let elapsed: u128 = (tomorrow + 20 - producer.last_settled_at.into()).into();
-    assert_eq!(resources.resource_balance(labor), stored + elapsed * producer.production_rate.into());
+    let limit = snforge_std::interact_with_state(
+        d.games, || crate::logic::resources::store_limit(home, 23).unwrap(),
+    );
+    assert_eq!(
+        resources.resource_balance(labor), core::cmp::min(stored + elapsed * producer.production_rate.into(), limit),
+    );
     assert_eq!(resources.resource_production(labor).production_rate, producer.production_rate);
     for cost in crate::logic::upgrades::recipe(1).costs {
         super::resource_commands::grant(d, home, *cost.resource_type, *cost.amount);
