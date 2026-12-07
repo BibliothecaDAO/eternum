@@ -10,7 +10,13 @@ import {
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
-import { EVM_MIN_CONFIRMATIONS, evmQuoteCalldataSuffix, type EvmTransferVerification } from "./evm-payments";
+import {
+  EVM_MIN_CONFIRMATIONS,
+  evmQuoteCalldataSuffix,
+  isEvmTransactionClaimable,
+  readEvmTransfer,
+  type EvmTransferVerification,
+} from "./evm-payments";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-payments";
 import { createTestD1, seedSettledFragments } from "./test-d1";
@@ -27,6 +33,7 @@ const deliveredFragments = (fragments: number) => ({
 const EVM_RAIL = { ...evmPaymentRail("production"), rpcUrl: "https://eth.example" };
 const evmTokenOf = (rail: typeof EVM_RAIL, key: string) => rail.tokens.find((token) => token.key === key)!.address;
 const EVM_USDC = evmTokenOf(EVM_RAIL, "usdc");
+const EVM_LORDS = evmTokenOf(EVM_RAIL, "lords");
 const WEI_PER_LORDS = 10n ** 18n;
 const SOL_RAIL = { ...solanaPaymentRail("production"), rpcUrl: "https://sol.example" };
 const EVM_HASH = `0x${"cd".repeat(32)}`;
@@ -1047,5 +1054,126 @@ it("claims no quote for a treasury payment that names none of the open quotes", 
   });
   await settleExternalPayments(world);
   expect((await status(EVM_HASH))[0]).toBe(404);
+  expect(credits).toEqual([]);
+});
+
+const LORDS_PAYER = "0x5d14efc841e17ec79e69f75a464820877b4c73bf";
+
+const mainnetTransferRpc = (paid: { token: string; units: bigint; memoOf: string; timestamp: number }) => {
+  const word = (value: string | bigint) =>
+    (typeof value === "bigint" ? value.toString(16) : value.slice(2).toLowerCase()).padStart(64, "0");
+  const answers: Record<string, unknown> = {
+    eth_chainId: "0x1",
+    eth_blockNumber: "0x19595d0",
+    eth_getTransactionReceipt: {
+      status: "0x1",
+      blockNumber: "0x19595ce",
+      logs: [
+        {
+          address: paid.token.toLowerCase(),
+          topics: [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            `0x${word(LORDS_PAYER)}`,
+            `0x${word(EVM_RAIL.treasury)}`,
+          ],
+          data: `0x${word(paid.units)}`,
+          blockNumber: "0x19595ce",
+          transactionHash: EVM_HASH,
+          logIndex: "0x36",
+          removed: false,
+        },
+      ],
+    },
+    eth_getTransactionByHash: {
+      from: LORDS_PAYER,
+      to: paid.token.toLowerCase(),
+      value: "0x0",
+      blockNumber: "0x19595ce",
+      input: `0xa9059cbb${word(EVM_RAIL.treasury)}${word(paid.units)}${evmQuoteCalldataSuffix(paid.memoOf)}`,
+    },
+    eth_getBlockByNumber: { number: "0x19595ce", timestamp: `0x${paid.timestamp.toString(16)}` },
+  };
+  return (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const { method } = JSON.parse(String(init?.body)) as { method: string };
+    return Response.json({ jsonrpc: "2.0", id: 1, result: answers[method] });
+  }) as typeof fetch;
+};
+
+const readingMainnet = (world: ExternalPaymentWorld, fetchImpl: typeof fetch) => {
+  world.verifyEvm = (options) => readEvmTransfer({ ...options, fetchImpl });
+  world.isEvmClaimable = (options) => isEvmTransactionClaimable({ ...options, fetchImpl });
+};
+
+const productOfReceipt = (world: ExternalPaymentWorld, receipt: string) =>
+  world.db.prepare(`SELECT "product" FROM "store_receipts" WHERE "receipt" = ?`).bind(receipt).first("product");
+
+it("quotes Ethereum LORDS at the shop's one LORDS price and credits the transfer its mainnet receipt shows, once", async () => {
+  const { world, quote, pay, status, credits } = await harness();
+  const [qStatus, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "lords" });
+  expect(qStatus).toBe(200);
+  const offer = qBody.quote as { id: string; units: string };
+  expect(offer).toMatchObject({
+    rail: "evm",
+    chainId: 1,
+    token: EVM_LORDS,
+    symbol: "LORDS",
+    decimals: 18,
+    treasury: EVM_RAIL.treasury,
+    units: (250n * WEI_PER_LORDS).toString(),
+    memo: evmQuoteCalldataSuffix(offer.id),
+  });
+  readingMainnet(
+    world,
+    mainnetTransferRpc({ token: EVM_LORDS, units: BigInt(offer.units), memoOf: offer.id, timestamp: NOW + 10 }),
+  );
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(await status(EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+  expect(await productOfReceipt(world, `evm:1:${EVM_HASH}`)).toBe("evm_lords");
+});
+
+it("credits an Ethereum LORDS payment landed after its quote while LORDS moved no more than 5%", async () => {
+  const { world, prices, quote, pay, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "lords" });
+  const offer = qBody.quote as { id: string; units: string; expiresAt: number };
+  prices.lordsPerDollar = 52n;
+  world.now = () => offer.expiresAt + 600;
+  readingMainnet(
+    world,
+    mainnetTransferRpc({
+      token: EVM_LORDS,
+      units: BigInt(offer.units),
+      memoOf: offer.id,
+      timestamp: offer.expiresAt + 300,
+    }),
+  );
+  expect(await pay(offer.id, EVM_HASH)).toEqual([200, deliveredFragments(500)]);
+  expect(credits).toEqual([{ chainId: "0x1", gameId: 7, realmsId: OWNER, id: `evm:1:${EVM_HASH}`, amount: 500 }]);
+});
+
+it("credits nothing for a LORDS quote paid in another token, and keeps the payment for review", async () => {
+  const { world, quote, pay, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "lords" });
+  const offer = qBody.quote as { id: string; units: string };
+  readingMainnet(
+    world,
+    mainnetTransferRpc({ token: EVM_USDC, units: BigInt(offer.units), memoOf: offer.id, timestamp: NOW + 10 }),
+  );
+  expect(await pay(offer.id, EVM_HASH)).toEqual([409, { error: "payment_refused" }]);
+  const { reviews } = (await (await handleShopRefunds(world.db)).json()) as { reviews: Record<string, unknown>[] };
+  expect(reviews.map(({ rail, transactionHash }) => [rail, transactionHash])).toEqual([["evm", EVM_HASH]]);
+  expect(credits).toEqual([]);
+});
+
+it("credits nothing for a LORDS payment short of its quote, and owes it back", async () => {
+  const { world, quote, pay, credits } = await harness();
+  const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm", token: "lords" });
+  const offer = qBody.quote as { id: string; units: string };
+  const short = BigInt(offer.units) - WEI_PER_LORDS;
+  readingMainnet(world, mainnetTransferRpc({ token: EVM_LORDS, units: short, memoOf: offer.id, timestamp: NOW + 10 }));
+  expect(await pay(offer.id, EVM_HASH)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: EVM_LORDS, wei: short.toString() } },
+  ]);
   expect(credits).toEqual([]);
 });

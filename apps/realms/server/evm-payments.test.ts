@@ -21,6 +21,7 @@ const STAGING_RAIL = evmPaymentRail("staging");
 const tokenOf = (rail: typeof PROD_RAIL, key: string) => rail.tokens.find((token) => token.key === key)!.address;
 const usdcOf = (rail: typeof PROD_RAIL) => tokenOf(rail, "usdc");
 const PROD_USDC = usdcOf(PROD_RAIL);
+const PROD_LORDS = tokenOf(PROD_RAIL, "lords");
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const PAYER = "0x1111111111111111111111111111111111111111";
 const TX_HASH = `0x${"ab".repeat(32)}`;
@@ -59,6 +60,23 @@ describe("EVM USDC verification", () => {
         data: hexAmount(50_000_000n),
       },
     ];
+    expect(decodeEvmTokenTransfers(logs, { token: PROD_USDC, treasury: PROD_RAIL.treasury })).toEqual({
+      payer: PAYER,
+      paidUnits: 10_000_000n,
+    });
+  });
+
+  it("counts only the quoted token's transfers when a receipt moves LORDS and USDC to the treasury", () => {
+    const toTreasury = (address: string, units: bigint) => ({
+      address,
+      topics: [TRANSFER_TOPIC, topicAddress(PAYER), topicAddress(PROD_RAIL.treasury)],
+      data: hexAmount(units),
+    });
+    const logs = [toTreasury(PROD_LORDS, 250n * 10n ** 18n), toTreasury(PROD_USDC, 10_000_000n)];
+    expect(decodeEvmTokenTransfers(logs, { token: PROD_LORDS, treasury: PROD_RAIL.treasury })).toEqual({
+      payer: PAYER,
+      paidUnits: 250n * 10n ** 18n,
+    });
     expect(decodeEvmTokenTransfers(logs, { token: PROD_USDC, treasury: PROD_RAIL.treasury })).toEqual({
       payer: PAYER,
       paidUnits: 10_000_000n,
@@ -480,13 +498,14 @@ const answering = (answers: Record<string, (params: unknown[]) => unknown>) => {
 };
 
 describe("unreported payments to the EVM treasury", () => {
-  it("reads the treasury's USDC transfers and the Safe's received ETH in finalized blocks only, in ranges a 10-block provider answers, from where its last read ended", async () => {
+  it("reads the treasury's USDC and LORDS transfers and the Safe's received ETH in finalized blocks only, in ranges a 10-block provider answers, from where its last read ended", async () => {
     const HEAD = 0x1000;
     const landed = [
       { block: HEAD - 290, address: PROD_USDC, transactionHash: "0xa" },
       { block: HEAD - 250, address: PROD_RAIL.treasury, transactionHash: "0xb" },
       { block: HEAD - 250, address: PROD_USDC, transactionHash: "0xb" },
       { block: HEAD - 200, address: PROD_USDC, transactionHash: "0xc" },
+      { block: HEAD - 195, address: PROD_LORDS, transactionHash: "0xd" },
     ];
     const asked: { from: number; to: number }[] = [];
     const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -516,7 +535,7 @@ describe("unreported payments to the EVM treasury", () => {
 
     expect(await read(null)).toEqual({ payments: ["0xa", "0xb"], through: HEAD - 241 });
     expect(asked[0]).toEqual({ from: HEAD - 300, to: HEAD - 291 });
-    expect(await read(HEAD - 241)).toEqual({ payments: ["0xc"], through: HEAD - 181 });
+    expect(await read(HEAD - 241)).toEqual({ payments: ["0xc", "0xd"], through: HEAD - 181 });
     expect(await read(HEAD - 5)).toEqual({ payments: [], through: HEAD });
     expect(await read(HEAD)).toEqual({ payments: [], through: HEAD });
     expect(await read(HEAD - 10_000)).toEqual({ payments: ["0xa", "0xb"], through: HEAD - 241 });
