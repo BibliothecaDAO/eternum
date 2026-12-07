@@ -7494,7 +7494,7 @@ const holdAPanelOpen = ([name, open]) => ({
     const before = await hudPartsAtRest(browser);
     await open(browser);
     const layout = await hudWithANewPart(browser, before).catch(() => null);
-    await watchFor(STILL_MS);
+    await holdStill();
     browser.press("Escape");
     return { opened: Boolean(layout && opensAPartBeyond(before)(layout)) };
   },
