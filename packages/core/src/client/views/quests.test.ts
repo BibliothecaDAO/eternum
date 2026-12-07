@@ -200,8 +200,7 @@ describe("daily quest facts", () => {
         ]);
       progress(15 * level, level);
       store.applyFacts(held.map((name) => ROWS[name]));
-      const paid = (base: number) =>
-        BigInt((base * 2 ** 3 * (100 + percent)) / 100) * RESOURCE_PRECISION_BIGINT;
+      const paid = (base: number) => BigInt((base * 2 ** 3 * (100 + percent)) / 100) * RESOURCE_PRECISION_BIGINT;
       expect(read()?.reading.known).toMatchObject({
         reward: { labor: paid(1000), essence: paid(1500) },
         boost: source === null ? null : { source, percent },

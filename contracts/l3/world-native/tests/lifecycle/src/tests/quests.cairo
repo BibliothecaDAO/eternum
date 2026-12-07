@@ -88,7 +88,8 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
                 essence_before + essence * crate::rules::RESOURCE_PRECISION,
             );
             assert_eq!(
-                crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)), granted(d.actor, PLAIN, 1),
+                crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
+                granted(d.actor, PLAIN, 1),
             );
         },
     );
@@ -188,7 +189,9 @@ fn paid(reward: u128, castle: u8) -> (u128, u128) {
     (core::cmp::min(reward, store), reward)
 }
 
-fn granted(actor: starknet::ContractAddress, reward: u128, castle: u8) -> Option<(starknet::ContractAddress, u128, u128)> {
+fn granted(
+    actor: starknet::ContractAddress, reward: u128, castle: u8,
+) -> Option<(starknet::ContractAddress, u128, u128)> {
     let (labor, essence) = paid(reward, castle);
     Some((actor, labor * crate::rules::RESOURCE_PRECISION, essence * crate::rules::RESOURCE_PRECISION))
 }
