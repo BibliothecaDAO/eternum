@@ -2,6 +2,7 @@ export { ResourcesIds } from "./resource-ids";
 
 export * from "./aspects";
 export * from "./buildings";
+export * from "./contract-constants";
 export * from "./deep-sites";
 export * from "./hex";
 export * from "./market";

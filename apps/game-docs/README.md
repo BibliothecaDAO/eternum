@@ -33,7 +33,8 @@ holds it.
 - **Pages** (`docs/pages`): Start, Your account (sign-in, payout wallet, LORDS), Frontier, and Developers.
 - **Numbers** come from each mode's active preset, including its generated configuration overrides:
   `docs/utils/frontier.ts` reads them, `docs/utils/config.ts` fails the build on a key a mode's config lacks, and
-  `docs/utils/contract-constants.json` holds the few rules the contracts keep as literals, each beside the Cairo line it
+  `packages/types/src/constants/contract-constants.ts` (exported as `CONTRACT` by `@bibliothecadao/types`, read by these
+  pages and the game client alike) holds the few rules the contracts keep as literals, each beside the Cairo line it
   copies (`scripts/contract-constants.test.mjs` fails when that line changes).
 - **Media** (`docs/components/Media.tsx`): every video and screenshot is captured from the game by one command, from the
   list in `media.json`, into `apps/game/public/docs-media`:

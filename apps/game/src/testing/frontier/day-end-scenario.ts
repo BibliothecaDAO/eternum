@@ -5,6 +5,7 @@ import { nativeResearchConstants as research, type NativeFactStore } from "@bibl
 import {
   BUILDINGS_CENTER,
   BuildingType,
+  CONTRACT,
   getNeighborHexes,
   RESOURCE_PRECISION,
   ResourcesIds,
@@ -98,7 +99,7 @@ const realmProducing = (store: NativeFactStore): LabFact[] => {
     {
       model: "Structure",
       key: store.wireKeyOf("Structure", realm)!,
-      value: { ...wire(realm), base: { ...wire(realm.base), level: 1 } },
+      value: { ...wire(realm), base: { ...wire(realm.base), level: CITY } },
     },
     {
       model: "RealmKnowledge",
@@ -125,6 +126,8 @@ const realmProducing = (store: NativeFactStore): LabFact[] => {
     production(store, ResourcesIds.Knight, BARRACKS, false),
   ];
 };
+
+const CITY = 1;
 
 const scaled = (perSecond: number) => String(BigInt(Math.round(perSecond * RESOURCE_PRECISION)));
 
@@ -173,7 +176,9 @@ const production = (store: NativeFactStore, resource: MadeResource, buildings: n
   const base = resource === ResourcesIds.Labor ? board.workshop_rate : realmRate(resource);
   const learned = store.require("RealmKnowledge", { game_id: 1, structure_id: 7 }).learned | LEARNED;
   const boosted = (base * BigInt(10_000 + madePicks(resource, learned) * board.output_step_bps)) / 10_000n;
-  const rate = boosted * BigInt(buildings) + (castle ? realmRate(ResourcesIds.Labor) : 0n);
+  const rate =
+    boosted * BigInt(buildings) +
+    (castle ? realmRate(ResourcesIds.Labor) * BigInt(CONTRACT.castleLaborStep) ** BigInt(CITY) : 0n);
   return {
     model: "ResourceProduction",
     key: productionKey(store, resource),
