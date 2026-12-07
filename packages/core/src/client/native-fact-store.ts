@@ -60,6 +60,10 @@ type PendingChanges = Map<NativeModelName, Map<string, PendingFact>>;
 export class NativeFactStore implements GameSyncStore {
   private snapshot?: GameSyncSnapshotState;
   private scopeCache?: { revision: number; result: NativeFactResult<GameSyncScope> };
+  private readonly scopeKeys = new Map<
+    string,
+    { model: NativeModelName; gameId: number; spacing: number | undefined; index: Map<string, Set<string>> }
+  >();
 
   /** Empty change lists notify readers that snapshot/clock gates changed, without inventing a fact. */
   setSnapshot(state: GameSyncSnapshotState): void {
@@ -145,18 +149,37 @@ export class NativeFactStore implements GameSyncStore {
           snapshot.actor ?? undefined,
           snapshot.timestamp ?? 0,
           rules,
-          (model, spacing, keys) => {
-            const selected = new Set(keys);
-            return [...this.inGame(model, snapshot.gameId)]
-              .filter((row) => scopeInputKeys(model, row, spacing).some((key) => selected.has(key)))
-              .map((row) => ({ value: row }));
-          },
+          (model, spacing, keys) => this.scopeRows(model, snapshot.gameId, spacing, keys),
           snapshot.visit,
         ),
       };
     } catch (error) {
       return { unknown: `INCOMPLETE_SCOPE: ${error instanceof Error ? error.message : String(error)}` };
     }
+  }
+
+  private scopeRows(
+    model: NativeModelName,
+    gameId: number,
+    spacing: number | undefined,
+    keys: readonly string[],
+  ): { value: Record<string, unknown> }[] {
+    const index = this.scopeIndex(model, gameId, spacing);
+    const rows = this.models.get(model);
+    const found = new Set(keys.flatMap((key) => [...(index.get(key) ?? [])]));
+    return [...found].map((key) => ({ value: rows!.get(key)!.row as Record<string, unknown> }));
+  }
+
+  private scopeIndex(model: NativeModelName, gameId: number, spacing: number | undefined): Map<string, Set<string>> {
+    const name = `${model}:${gameId}:${spacing}`;
+    let index = this.scopeKeys.get(name)?.index;
+    if (index) return index;
+    index = new Map();
+    for (const key of this.gameKeys.get(`${model}:${gameId}`) ?? [])
+      for (const group of scopeInputKeys(model, this.models.get(model)!.get(key)!.row, spacing))
+        updateIndex(index, group, key, true);
+    this.scopeKeys.set(name, { model, gameId, spacing, index });
+    return index;
   }
 
   /** A missing row is absent only when its fields belong to the completed snapshot scope. */
@@ -337,6 +360,15 @@ export class NativeFactStore implements GameSyncStore {
   }
 
   private index(model: NativeModelName, key: string, previous: Fact | undefined, current: Fact | undefined): void {
+    for (const scoped of this.scopeKeys.values()) {
+      if (scoped.model !== model) continue;
+      const before = previous && gameIdOf(previous) === scoped.gameId ? previous : undefined;
+      const after = current && gameIdOf(current) === scoped.gameId ? current : undefined;
+      for (const group of before ? scopeInputKeys(model, before, scoped.spacing) : [])
+        updateIndex(scoped.index, group, key, false);
+      for (const group of after ? scopeInputKeys(model, after, scoped.spacing) : [])
+        updateIndex(scoped.index, group, key, true);
+    }
     if (definitions[model].scope === "game")
       updateMembership(
         this.gameKeys,
