@@ -193,13 +193,13 @@ pub fn complete(d: Deployment, home: ResourceKey, day: u64, timestamp: u64) {
         d.games,
         || {
             let progress = crate::logic::quests::read(home, day);
+            let level = crate::logic::structures::record(home).base.level + 1;
             if progress.completed_level == 0 {
                 let kind = crate::logic::banes::quest_kind(home, day);
-                let level = crate::logic::structures::record(home).base.level + 1;
                 let remaining = crate::logic::banes::target(kind, level) - progress.progress;
                 crate::logic::quest_progress::record(home, kind, remaining, timestamp);
             }
-            assert_eq!(crate::logic::quests::read(home, day).completed_level, 1);
+            assert_eq!(crate::logic::quests::read(home, day).completed_level, level);
         },
     );
 }
