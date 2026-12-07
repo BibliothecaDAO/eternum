@@ -229,21 +229,34 @@ it("tabulates each step's frame budget over the runs: the frame, its script and 
   ]);
 });
 
-it("lists each census run's parts with the frame on and off and what each saves", () => {
+it("lists each census run's whole scene and its parts with the frame on and off, its CPU share and what each saves", () => {
   const census = {
     name: "map-census",
     verdict: { status: "completed" },
     played: {
+      whole: { frameMs: 5.6, cpuMs: 1.2, draws: 40 },
       parts: [
-        { label: "4:Mesh:fog", triangles: 2, meshes: 1, on: { frameMs: 5.6 }, off: { frameMs: 1.8 }, savedMs: 3.8 },
-        { label: "pixel ratio x0.8", on: { frameMs: 5.6 }, off: { frameMs: 3.7 }, savedMs: 1.9 },
+        {
+          label: "4:Mesh:fog",
+          triangles: 2,
+          meshes: 1,
+          on: { frameMs: 5.6, cpuMs: 1.2 },
+          off: { frameMs: 1.8, cpuMs: 1.1 },
+          savedMs: 3.8,
+        },
+        {
+          label: "pixel ratio x0.8",
+          on: { frameMs: 5.6, cpuMs: 1.2 },
+          off: { frameMs: 3.7, cpuMs: 1.2 },
+          savedMs: 1.9,
+        },
       ],
     },
   };
 
   expect(formatCensus([measureIteration({ iteration: 1, steps: [census] })])).toEqual([
-    "  map-census, run 1: frame ms with each part on, then off, and what it saves:",
-    "    4:Mesh:fog: 5.6 -> 1.8, saves 3.8 (2 triangles, 1 meshes)",
-    "    pixel ratio x0.8: 5.6 -> 3.7, saves 1.9",
+    "  map-census, run 1: the scene rendered until the GPU finished, ms per frame, 5.6 (CPU 1.2, 40 draws); each part on, then off, and what it saves:",
+    "    4:Mesh:fog: 5.6 -> 1.8, saves 3.8, CPU 1.2 -> 1.1 (2 triangles, 1 meshes)",
+    "    pixel ratio x0.8: 5.6 -> 3.7, saves 1.9, CPU 1.2 -> 1.2",
   ]);
 });

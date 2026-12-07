@@ -80,7 +80,6 @@ const DEFAULTS = { port: 4173, iterations: 3, rendererModes: RENDERER_MODES, tim
 const POLL_INTERVAL_MS = 500;
 const LOAD_SAMPLE_MS = 5_000;
 const MEMORY_ARGS = ["--enable-precise-memory-info"];
-const UNCAPPED_FRAME_ARGS = ["--disable-gpu-vsync", "--disable-frame-rate-limit"];
 /** The GPU the page draws on: the machine's default, or its integrated one (`--gpu low-power`, integrated-gpu.mjs). */
 const GPUS = ["default", "low-power"];
 
@@ -155,8 +154,8 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
   const cdpUrl = option("--cdp", null);
-  if (cdpUrl && (gpu !== "default" || argv.includes("--headed") || argv.includes("--uncapped-frames")))
-    throw new Error("--cdp drives a browser already running: its GPU, window and frame limit are set where it started");
+  if (cdpUrl && (gpu !== "default" || argv.includes("--headed")))
+    throw new Error("--cdp drives a browser already running: its GPU and window are set where it started");
   if (cdpUrl && ally) throw new Error("--cdp drives one browser: run it without --ally");
   const network = option("--network", null);
   const link = network === null ? null : /^(\d+(?:\.\d+)?),(\d+)$/.exec(network);
@@ -203,7 +202,6 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
     profileSteps: option("--profile-steps", "").split(",").filter(Boolean),
     sessionMs: option("--session-minutes", null) === null ? null : positiveNumber("--session-minutes", 1) * 60_000,
     trace: argv.includes("--trace"),
-    uncappedFrames: argv.includes("--uncapped-frames"),
     viewport: { width: Number(viewport[1]), height: Number(viewport[2]) },
   };
 }
@@ -543,7 +541,7 @@ async function playRun(context) {
 function openBrowser(context, { label, profile }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
     cdpUrl: context.cdpUrl,
-    chromeArgs: context.uncappedFrames ? [...MEMORY_ARGS, ...UNCAPPED_FRAME_ARGS] : MEMORY_ARGS,
+    chromeArgs: MEMORY_ARGS,
     executablePath: context.integratedGpu?.launcher,
     headed: context.headed,
     initScript: PROBE_PATH,

@@ -7356,10 +7356,8 @@ async function attackBesideAnArmy(context) {
   return { offered, declined };
 }
 
-const CENSUS_SETTLE_MS = 1_000;
-const CENSUS_TIMED_MS = 3_000;
-const CENSUS_LEAST_TRIANGLES = 500;
-const CENSUS_PARTS = 16;
+const CENSUS_BENCH_FRAMES = 20;
+const CENSUS_BENCH_ROUNDS = 5;
 
 const FRAME_CENSUS = `window.__frameCensus ??= (() => {
   const game = window.__gameRenderer;
@@ -7389,7 +7387,6 @@ const FRAME_CENSUS = `window.__frameCensus ??= (() => {
     clearInterval(held[id]);
     delete held[id];
   };
-  const labels = () => document.getElementById("labelrenderer");
   const switches = {
     output: (on) => {
       const renderer = game.renderer;
@@ -7400,75 +7397,79 @@ const FRAME_CENSUS = `window.__frameCensus ??= (() => {
       held.pixelRatio ??= game.renderer.getPixelRatio();
       game.renderer.setPixelRatio(on ? held.pixelRatio : held.pixelRatio * 0.8);
     },
-    hud: (on) => (on ? release("hud") : hold("hud", () => (game.hudScene.getScene().visible = false))),
-    labels: (on) => {
-      if (labels()) labels().style.visibility = on ? "" : "hidden";
-    },
   };
+  const gpuFinished = async () => {
+    const backend = game.renderer.backend;
+    if (backend.device) return backend.device.queue.onSubmittedWorkDone();
+    backend.gl.readPixels(0, 0, 1, 1, backend.gl.RGBA, backend.gl.UNSIGNED_BYTE, new Uint8Array(4));
+  };
+  const median = (values) => Math.round(values.toSorted((left, right) => left - right)[values.length >> 1] * 100) / 100;
   return {
-    parts: (leastTriangles, most) => {
-      const scene = sceneNow();
-      const children = scene.children
-        .map((node, index) => ({ id: "child:" + index, label: nameOf(node, index), visible: node.visible, ...weigh(node) }))
-        .filter((part) => part.visible && part.triangles >= leastTriangles)
-        .sort((left, right) => right.triangles - left.triangles)
-        .slice(0, most);
+    parts: () => {
+      const partsOf = (parent, path) =>
+        parent.children.flatMap((node, index) => {
+          if (!node.visible) return [];
+          const id = [...path, index];
+          const part = { id: "child:" + id.join("/"), label: id.slice(0, -1).map((at) => at + "/").join("") + nameOf(node, index), ...weigh(node) };
+          return path.length === 0 ? [part, ...partsOf(node, id)] : [part];
+        });
       return JSON.stringify([
-        ...children,
+        ...partsOf(sceneNow(), []),
         { id: "output", label: "tone map and sRGB output pass" },
         { id: "pixel", label: "pixel ratio x0.8" },
-        { id: "hud", label: "HUD scene", ...weigh(game.hudScene.getScene()) },
-        { id: "labels", label: "HTML labels layer" },
       ]);
     },
     set: (id, on) => {
       if (id.startsWith("child:")) {
-        const node = sceneNow().children[Number(id.slice(6))];
+        const node = id.slice(6).split("/").reduce((parent, at) => parent.children[Number(at)], sceneNow());
         if (on) release(id), (node.visible = true);
         else hold(id, () => (node.visible = false));
       } else switches[id](on);
       return true;
     },
+    bench: async (frames, rounds) => {
+      const scene = sceneNow();
+      const render = () => game.renderer.render(scene, game.camera);
+      render();
+      await gpuFinished();
+      const cpu = [];
+      const whole = [];
+      for (let round = 0; round < rounds; round += 1) {
+        const start = performance.now();
+        for (let frame = 0; frame < frames; frame += 1) render();
+        cpu.push((performance.now() - start) / frames);
+        await gpuFinished();
+        whole.push((performance.now() - start) / frames);
+      }
+      return { cpuMs: median(cpu), frameMs: median(whole), draws: game.renderer.info.render.drawCalls ?? game.renderer.info.render.calls };
+    },
   };
 })(), true`;
 
-async function timeFrames(browser) {
-  await watchFor(CENSUS_SETTLE_MS);
-  const from = browser.read("performance.now()");
-  await watchFor(CENSUS_TIMED_MS);
-  const probe = JSON.parse(browser.eval(`window.__playtest.read(${from})`));
-  const frames = probe.frames.filter((t) => t >= from);
-  const intervals = frames.slice(1).map((t, index) => t - frames[index]);
-  const median = (values) => {
-    const sorted = values.filter(Number.isFinite).toSorted((left, right) => left - right);
-    return sorted.length ? Math.round(sorted[sorted.length >> 1] * 100) / 100 : null;
-  };
-  const counted = probe.frames.length - frames.length;
-  return {
-    frameMs: median(intervals),
-    gpuMs: median(probe.gpuDoneMs.slice(counted)),
-    draws: median(probe.draws.slice(counted)),
-  };
+async function benchTheScene(devTools) {
+  const { result, exceptionDetails } = await devTools.send("Runtime.evaluate", {
+    expression: `window.__frameCensus.bench(${CENSUS_BENCH_FRAMES}, ${CENSUS_BENCH_ROUNDS})`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (exceptionDetails) throw new Error(`the scene's bench threw: ${exceptionDetails.exception?.description}`);
+  return result.value;
 }
 
-async function weighEachPart({ browser }) {
+async function weighEachPart({ browser, devTools }) {
   if (!browser.read("Boolean(window.__gameRenderer)")) return { missing: "window.__gameRenderer" };
   browser.read(FRAME_CENSUS);
-  const parts = browser.read(`window.__frameCensus.parts(${CENSUS_LEAST_TRIANGLES}, ${CENSUS_PARTS})`);
+  const parts = browser.read("window.__frameCensus.parts()");
+  const whole = await benchTheScene(devTools);
   const weighed = [];
   for (const part of parts) {
     browser.read(`window.__frameCensus.set(${JSON.stringify(part.id)}, false)`);
-    const off = await timeFrames(browser);
+    const off = await benchTheScene(devTools);
     browser.read(`window.__frameCensus.set(${JSON.stringify(part.id)}, true)`);
-    const on = await timeFrames(browser);
-    weighed.push({
-      ...part,
-      on,
-      off,
-      savedMs: on.frameMs !== null && off.frameMs !== null ? Math.round((on.frameMs - off.frameMs) * 100) / 100 : null,
-    });
+    const on = await benchTheScene(devTools);
+    weighed.push({ ...part, on, off, savedMs: Math.round((on.frameMs - off.frameMs) * 100) / 100 });
   }
-  return { parts: weighed.toSorted((left, right) => (right.savedMs ?? 0) - (left.savedMs ?? 0)) };
+  return { whole, parts: weighed.toSorted((left, right) => right.savedMs - left.savedMs) };
 }
 
 const weighedEachPart = (onScene) => (context) => {

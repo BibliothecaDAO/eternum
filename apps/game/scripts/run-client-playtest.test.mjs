@@ -56,15 +56,10 @@ describe("readPlaytestOptions", () => {
     expect(() => readPlaytestOptions(["--network", "fast"])).toThrow(/--network takes <down Mbit\/s>,<round trip ms>/);
   });
 
-  it("holds frames to the display's rate unless --uncapped-frames lets each frame run as fast as it is made", () => {
-    expect(readPlaytestOptions([]).uncappedFrames).toBe(false);
-    expect(readPlaytestOptions(["--uncapped-frames"]).uncappedFrames).toBe(true);
-  });
-
   it("drives a browser already running at --cdp, refusing what only a browser it launches can set", () => {
     expect(readPlaytestOptions([]).cdpUrl).toBeNull();
     expect(readPlaytestOptions(["--cdp", "http://127.0.0.1:9400"]).cdpUrl).toBe("http://127.0.0.1:9400");
-    for (const launchOnly of [["--gpu", "low-power"], ["--headed"], ["--uncapped-frames"]]) {
+    for (const launchOnly of [["--gpu", "low-power"], ["--headed"]]) {
       expect(() => readPlaytestOptions(["--cdp", "http://127.0.0.1:9400", ...launchOnly])).toThrow(
         /--cdp drives a browser already running/,
       );

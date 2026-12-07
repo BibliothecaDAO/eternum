@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 usage="usage: remote-browser.sh <ssh host> <client port> [--gpu <vendor:device>] [--window <width>,<height>] -- <command...>
-Starts a headless Brave on the host on its GPU with vsync and the frame limit off, forwards its DevTools to this machine
+Starts a headless Brave on the host on its GPU, forwards its DevTools to this machine
 and this machine's client port to the host, runs the command with PLAYTEST_CDP set to the DevTools address, then stops
 that browser and the tunnel whatever the command did."
 [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }
@@ -28,8 +28,8 @@ stop() {
 trap stop EXIT INT TERM
 remote "${gpu:+MESA_VK_DEVICE_SELECT='$gpu!'} nohup /opt/brave.com/brave/brave --headless=new --user-data-dir='$dir' \
   --remote-debugging-port=$port --remote-debugging-address=127.0.0.1 --window-size=$window --ignore-gpu-blocklist \
-  --enable-gpu --use-angle=vulkan --enable-features=Vulkan --enable-unsafe-webgpu --disable-gpu-vsync \
-  --disable-frame-rate-limit --ignore-certificate-errors --enable-precise-memory-info --no-first-run \
+  --enable-gpu --use-angle=vulkan --enable-features=Vulkan --enable-unsafe-webgpu \
+  --ignore-certificate-errors --enable-precise-memory-info --no-first-run \
   --no-default-browser-check about:blank > '$dir.log' 2>&1 & echo \$! > '$dir.pid'"
 ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -N -L "$port:127.0.0.1:$port" -R "$client_port:127.0.0.1:$client_port" "$host" &
 tunnel=$!

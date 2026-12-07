@@ -55,7 +55,7 @@ function measureStepFrames(step) {
     programs: step.gpu?.pipelines ?? null,
     uploadedMb: step.gpu?.uploadMb ?? null,
     heapFalls: step.heap?.falls ?? null,
-    census: step.played?.parts ?? null,
+    census: step.played?.parts ? { whole: step.played.whole, parts: step.played.parts } : null,
   };
 }
 
@@ -100,10 +100,13 @@ export function formatCensus(iterations) {
     (iteration.steps ?? [])
       .filter((step) => step.census)
       .flatMap((step) => [
-        `  ${step.name}, run ${iteration.iteration}: frame ms with each part on, then off, and what it saves:`,
-        ...step.census.map(
+        `  ${step.name}, run ${iteration.iteration}: the scene rendered until the GPU finished, ms per frame, ` +
+          `${step.census.whole.frameMs} (CPU ${step.census.whole.cpuMs}, ${step.census.whole.draws} draws); ` +
+          "each part on, then off, and what it saves:",
+        ...step.census.parts.map(
           (part) =>
-            `    ${part.label}: ${part.on?.frameMs ?? "-"} -> ${part.off?.frameMs ?? "-"}, saves ${part.savedMs ?? "-"}` +
+            `    ${part.label}: ${part.on.frameMs} -> ${part.off.frameMs}, saves ${part.savedMs}, ` +
+            `CPU ${part.on.cpuMs} -> ${part.off.cpuMs}` +
             `${Number.isFinite(part.triangles) ? ` (${part.triangles} triangles, ${part.meshes} meshes)` : ""}`,
         ),
       ]),
