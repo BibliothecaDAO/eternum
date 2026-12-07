@@ -7,7 +7,6 @@ import {
   type EvmPaymentRail,
   type ExternalPayToken,
   type ExternalPayTokenKey,
-  SOLANA_NATIVE_TOKEN,
   type SolanaPaymentRail,
 } from "@realms-world/chain";
 
@@ -43,10 +42,11 @@ import {
   PAYMENT_BODY_BYTES,
   paymentStatusResponse,
   settlePurchaseOutcome,
+  type ExternalProduct,
   type PaymentOutcome,
-  type StoreProduct,
 } from "./fragment-payments";
 import { json, readBody } from "./http";
+import { ekuboQuote, quoteLordsWei, type LordsQuoteReader } from "./lords-price";
 import { keepRefusedPayment } from "./refused-payments";
 import {
   isInPaymentWindow,
@@ -86,7 +86,6 @@ const USDC_UNITS_PER_CENT = 10_000n;
 type ExternalRail = "evm" | "solana";
 
 const quoteSecondsOf = (rail: ExternalRail) => (rail === "solana" ? SOLANA_BLOCKHASH_SECONDS : QUOTE_SECONDS);
-type ExternalProduct = Exclude<StoreProduct, "lords" | "stripe">;
 
 export interface ExternalPaymentWorld {
   db: D1Database;
@@ -123,6 +122,7 @@ export interface ExternalPaymentWorld {
   }) => Promise<boolean>;
   readEthUsd?: () => Promise<bigint>;
   readSolUsd?: () => Promise<SolUsdPrice>;
+  readLordsQuote: LordsQuoteReader;
   drawEthTag?: () => bigint;
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
@@ -192,6 +192,7 @@ export const externalPaymentWorldOf = (
     solana: solanaRpcUrl ? { ...solanaPaymentRail(env.ENVIRONMENT), rpcUrl: solanaRpcUrl } : null,
     readRecentTreasuryPayments: (rail, after) => readTreasuryPaymentsOf(env, rail, after, now()),
     readQuoteNamer: (rail, txHash) => readQuoteNamerOf(env, rail, txHash),
+    readLordsQuote: ekuboQuote,
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
@@ -203,20 +204,31 @@ export const externalPaymentWorldOf = (
 const payTokenOf = (config: EvmPaymentRail | SolanaPaymentRail, key: unknown): ExternalPayToken | null =>
   config.tokens.find((token) => token.key === key) ?? null;
 
-const productOf = (quote: Pick<ExternalQuoteRow, "rail" | "token">): ExternalProduct => {
-  if (quote.rail === "evm") return isNativeEth(quote.token) ? "evm_eth" : "evm_usdc";
-  return quote.token === SOLANA_NATIVE_TOKEN ? "solana_sol" : "solana_usdc";
+const payTokenKeyOf = (world: ExternalPaymentWorld, quote: Pick<ExternalQuoteRow, "rail" | "token">) => {
+  const config = world[quote.rail];
+  if (!config) throw new Error(`${quote.rail}_rail_disabled`);
+  const token = config.tokens.find(({ address }) => address.toLowerCase() === quote.token.toLowerCase());
+  if (!token) throw new Error(`${quote.rail}_quote_token_not_offered: ${quote.token}`);
+  return token.key;
 };
 
-const payTokenKeyOf = (quote: Pick<ExternalQuoteRow, "rail" | "token">): ExternalPayTokenKey => {
-  const product = productOf(quote);
-  return product === "evm_eth" ? "eth" : product === "solana_sol" ? "sol" : "usdc";
-};
+const productOf = (world: ExternalPaymentWorld, quote: Pick<ExternalQuoteRow, "rail" | "token">) =>
+  `${quote.rail}_${payTokenKeyOf(world, quote)}` as ExternalProduct;
 
 const unitsReaderOf = (world: ExternalPaymentWorld, key: ExternalPayTokenKey): TokenUnitsReader => {
-  if (key === "usdc") return async (cents) => BigInt(cents) * USDC_UNITS_PER_CENT;
-  if (key === "eth") return async (cents) => ethWeiFor(cents, await ethUsdOf(world));
-  return async (cents) => lamportsFor(cents, await solUsdOf(world));
+  const readers: Record<ExternalPayTokenKey, TokenUnitsReader> = {
+    usdc: async (cents) => BigInt(cents) * USDC_UNITS_PER_CENT,
+    eth: async (cents) => ethWeiFor(cents, await ethUsdOf(world)),
+    lords: async (cents) => lordsWeiOf(world, cents),
+    sol: async (cents) => lamportsFor(cents, await solUsdOf(world)),
+  };
+  return readers[key];
+};
+
+const lordsWeiOf = async (world: ExternalPaymentWorld, cents: number) => {
+  const wei = await quoteLordsWei(cents, world.readLordsQuote);
+  if (wei === null) throw new Error("lords_price_unavailable");
+  return wei;
 };
 
 const ethUsdOf = (world: ExternalPaymentWorld) => {
@@ -547,11 +559,27 @@ async function confirmExternalPayment(world: ExternalPaymentWorld, quote: Extern
   if (verification.status === "unmatched") return refuseAndKeep(world, quote, { txHash, receipt });
   if (verification.status === "unquoted") {
     if (!isInPaymentWindow(verification.timestamp, quote)) return refuseAndKeep(world, quote, { txHash, receipt });
-    await recordExternalPurchase(world.db, quote, verification, "unfulfilled_unquoted", quote.receipt, world.now());
+    await recordExternalPurchase(
+      world.db,
+      productOf(world, quote),
+      quote,
+      verification,
+      "unfulfilled_unquoted",
+      quote.receipt,
+      world.now(),
+    );
     return { ...quote, payer: verification.payer, paidUnits: verification.paidUnits.toString() };
   }
   const outcome = await externalPurchaseOutcome(world, quote, verification.paidUnits, verification.timestamp);
-  await recordExternalPurchase(world.db, quote, verification, outcome, quote.receipt, world.now());
+  await recordExternalPurchase(
+    world.db,
+    productOf(world, quote),
+    quote,
+    verification,
+    outcome,
+    quote.receipt,
+    world.now(),
+  );
   if (outcome === "fragments") await deliverFragmentCredits(world, quote.receipt);
   if (outcome === "pack" || outcome === "seal") await deliverDirectShopFulfillments(world, quote.receipt);
   return { ...quote, payer: verification.payer, paidUnits: verification.paidUnits.toString() };
@@ -604,7 +632,7 @@ async function externalPurchaseOutcome(
       expiresAt: quote.expiresAt,
       cents: quote.cents,
       quotedUnits: BigInt(quote.units),
-      readUnits: unitsReaderOf(world, payTokenKeyOf(quote)),
+      readUnits: unitsReaderOf(world, payTokenKeyOf(world, quote)),
     })),
     paidEnough: paidUnits >= BigInt(quote.units),
     targetKind: quote.targetKind,
@@ -619,6 +647,7 @@ async function externalPurchaseOutcome(
 
 const recordExternalPurchase = (
   db: D1Database,
+  product: ExternalProduct,
   quote: ExternalQuoteRow,
   paid: { payer: string; paidUnits: bigint },
   outcome: PaymentOutcome,
@@ -632,7 +661,7 @@ const recordExternalPurchase = (
     ...(outcome === "fragments" && quote.owner
       ? atomicFragmentReceiptStatements(db, {
           receipt,
-          product: productOf(quote),
+          product,
           owner: quote.owner,
           fragments: quote.fragments,
           chainId: quote.chainId,
@@ -646,7 +675,7 @@ const recordExternalPurchase = (
               `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, ?, ?, ?, ?)
                ON CONFLICT ("receipt") DO NOTHING`,
             )
-            .bind(receipt, productOf(quote), now, quote.owner, outcome),
+            .bind(receipt, product, now, quote.owner, outcome),
           ...((outcome === "pack" || outcome === "seal") && quote.owner
             ? [
                 queueDirectFulfillmentStatement(db, {

@@ -196,6 +196,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     isEvmClaimable: async () => true,
     readRecentTreasuryPayments: async () => ({ payments: [], through: null }),
     readQuoteNamer: async () => () => false,
+    readLordsQuote: async (cents) => (BigInt(cents) * 50n * WEI_PER_LORDS) / 100n,
     creditFragments,
     creditPack,
     grantDirectSeal,
