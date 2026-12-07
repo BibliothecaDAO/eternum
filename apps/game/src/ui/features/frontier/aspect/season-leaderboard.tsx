@@ -58,6 +58,7 @@ export interface SeasonLeaderboardProps {
   estimates: ReadonlyMap<string, number>;
   names: GloryNames;
   goToDeep?: { go: () => void } | { refused: Refusal };
+  onVisit: (row: GloryRow) => void;
   onClose: () => void;
 }
 
@@ -72,7 +73,13 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
           </span>
         )}
         {phone ? <RaceTowers {...props} /> : <RaceLanes {...props} />}
-        <GloryTable rosters={props.rosters} own={props.own} estimates={props.estimates} names={props.names} />
+        <GloryTable
+          rosters={props.rosters}
+          own={props.own}
+          estimates={props.estimates}
+          names={props.names}
+          onVisit={props.onVisit}
+        />
       </div>
       {props.goToDeep && (
         <HudWindowFoot>
@@ -206,7 +213,8 @@ const GloryTable = ({
   own,
   estimates,
   names,
-}: Pick<SeasonLeaderboardProps, "rosters" | "own" | "estimates" | "names">) => {
+  onVisit,
+}: Pick<SeasonLeaderboardProps, "rosters" | "own" | "estimates" | "names" | "onVisit">) => {
   const unnamed = unnamedMembers(rosters);
   return (
     <section className="season-board__rows" role="table" aria-label={SEASON_WORDS.gloryLeaderboard}>
@@ -223,7 +231,12 @@ const GloryTable = ({
         </span>
       </HudTableHead>
       {boardRows(rosters, own).map((row) => (
-        <GloryTableRow key={row.key} row={row} lords={estimates.get(row.key) ?? 0} />
+        <GloryTableRow
+          key={row.key}
+          row={row}
+          lords={estimates.get(row.key) ?? 0}
+          onVisit={row.own ? undefined : () => onVisit(row)}
+        />
       ))}
       {unnamed > 0 && names === "loading" && <HudSkeleton rows={Math.min(unnamed, 3)} />}
       {unnamed > 0 && typeof names === "object" && (
@@ -243,8 +256,8 @@ const GloryTable = ({
   );
 };
 
-const GloryTableRow = ({ row, lords }: { row: GloryRow; lords: number }) => (
-  <HudTableRow cols={TABLE_COLS} colsWide={TABLE_COLS} label={`${row.rank}`} own={row.own}>
+const GloryTableRow = ({ row, lords, onVisit }: { row: GloryRow; lords: number; onVisit?: () => void }) => (
+  <HudTableRow cols={TABLE_COLS} colsWide={TABLE_COLS} label={`${row.rank}`} own={row.own} onClick={onVisit}>
     <span className="flex justify-center">
       <HudPlaceMedal place={row.rank} size={24} below={row.rank} />
     </span>

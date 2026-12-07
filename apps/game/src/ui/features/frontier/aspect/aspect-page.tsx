@@ -7,9 +7,11 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
 import { useAllAspectRosters } from "@/shell/herald";
+import { startRealmVisit } from "@/sync/active-game-client";
 import {
   globalPlaces,
   type GloryIdentity,
+  type GloryRow,
   nativeAspectRoster,
   nativeMember,
   type OwnGloryRow,
@@ -99,9 +101,15 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
       {...seasonBoard(board, identityOf)}
       names={namesOf(served)}
       goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
+      onVisit={(row) => visitPlayer(row, onClose)}
       onClose={onClose}
     />
   );
+}
+
+function visitPlayer(row: GloryRow, onClose: () => void): void {
+  startRealmVisit({ player: row.owner, structureId: Number(row.key), opensOn: "map" });
+  onClose();
 }
 
 function namesOf(served: ReturnType<typeof useAllAspectRosters>): SeasonLeaderboardProps["names"] {
@@ -141,7 +149,7 @@ function goToDeepOf(
 export function seasonBoard(
   board: RaceBoard,
   identityOf: (home: bigint) => GloryIdentity | null,
-): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names"> {
+): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names" | "onVisit"> {
   const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
   const pools = new Map(
     board.standings.map((row) => [
