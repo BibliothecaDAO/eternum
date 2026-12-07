@@ -19,15 +19,11 @@ const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const modelsRoot = resolve(appRoot, "public/models");
 const gltfTransform = resolve(appRoot, "node_modules/.bin/gltf-transform");
 const heroModels = new Set(["new-buildings-opt/castle1.glb"]);
-const precompressedTextureSizeLimits = new Map([
-  ["troops/knight-t1.glb", 1_024],
-  ["troops/archer-t1.glb", 1_024],
-  ["troops/paladin-t1.glb", 1_024],
-]);
 const technicalTextureSlots = "{normalTexture,occlusionTexture,metallicRoughnessTexture}";
 const colorTextureSlots = "{baseColorTexture,emissiveTexture}";
 const maxTextureSize = 480;
 const heroTextureSize = 768;
+const skinnedTextureSize = 1_024;
 const maxModelPayloadBytes = 80 * 1_024 * 1_024;
 
 main();
@@ -66,9 +62,14 @@ function main() {
       const relativePath = relative(modelsRoot, modelPath);
       const outputPath = join(outputRoot, `${index}.glb`);
       process.stdout.write(`[models ${index + 1}/${modelPaths.length}] ${relativePath}\n`);
+      const encodesTextures = !inspectModelProfile(modelPath).isFullyCompressed;
       transformModel(modelPath, outputPath, relativePath);
       stampTextureContentHashes(outputPath);
-      assertCompressedTextures(outputPath, relativePath, resolveTextureSizeLimit(relativePath));
+      assertCompressedTextures(
+        outputPath,
+        relativePath,
+        encodesTextures ? resolveTextureSizeLimit(modelPath, relativePath) : null,
+      );
       transformed.push({ outputPath, modelPath });
     }
 
@@ -145,7 +146,7 @@ function transformModel(modelPath, outputPath, relativePath) {
     }
 
     const normalizedPath = normalizeTextureInput(sourcePath, workspace, modelProfile);
-    const resizedPath = resizeTextureInput(normalizedPath, workspace, resolveTextureSizeLimit(relativePath));
+    const resizedPath = resizeTextureInput(normalizedPath, workspace, resolveTextureSizeLimit(modelPath, relativePath));
     const technicalPath = compressTechnicalTextures(resizedPath, workspace, modelProfile);
     const textureOutputPath = join(workspace, "compressed-textures.glb");
     compressColorTextures(technicalPath, textureOutputPath, modelProfile);
@@ -229,11 +230,9 @@ function restoreGeometryCompression(inputPath, outputPath, modelProfile) {
   copyFileSync(inputPath, outputPath);
 }
 
-function resolveTextureSizeLimit(relativePath) {
-  return (
-    precompressedTextureSizeLimits.get(relativePath) ??
-    (heroModels.has(relativePath) ? heroTextureSize : maxTextureSize)
-  );
+function resolveTextureSizeLimit(modelPath, relativePath) {
+  if (inspectModelProfile(modelPath).isSkinned) return skinnedTextureSize;
+  return heroModels.has(relativePath) ? heroTextureSize : maxTextureSize;
 }
 
 function repairDanglingTextureReferences(inputPath, repairedPath) {
@@ -290,6 +289,7 @@ function inspectModelProfile(modelPath) {
     hasDracoCompression: (json.extensionsUsed ?? []).includes("KHR_draco_mesh_compression"),
     hasWebpTextures: images.some((image) => image.mimeType === "image/webp"),
     isFullyCompressed: images.length > 0 && images.every((image) => image.mimeType === "image/ktx2"),
+    isSkinned: (json.skins ?? []).length > 0,
     textureSlots,
   };
 }

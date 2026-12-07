@@ -28,7 +28,7 @@ const FIGHT_EXPECTED = {
 const FIGHT_READY = `document.querySelector('[data-debug-route="motion"]')?.dataset.ready === 'true' && (window.__motionLab?.status()?.fight?.plays ?? 0) >= 1`;
 
 mkdirSync(out, { recursive: false });
-const transcript = { subjects: [], fights: [], checks: [], adapter: null };
+const transcript = { subjects: [], phoneStills: [], fights: [], checks: [], adapter: null };
 const save = (ok, error) =>
   writeFileSync(join(out, "transcript.json"), JSON.stringify({ ok, error, ...transcript }, null, 2) + "\n");
 const check = (condition, claim) => {
@@ -99,6 +99,16 @@ async function proveSubject(browser, name, screen) {
   transcript.subjects.push(record);
 }
 
+async function stillOnPhone(browser, name) {
+  press(browser, name);
+  waitFor(browser, standingAs(name));
+  await watchFor(STILL_AT.default * 1000);
+  const { subject } = status(browser);
+  const file = `phone-${subject}.png`;
+  browser.screenshot(join(out, file));
+  transcript.phoneStills.push({ name, subject, file });
+}
+
 function proveFight(browser, label) {
   waitFor(browser, FIGHT_READY);
   const { fight } = status(browser);
@@ -148,6 +158,7 @@ try {
       proveFights(browser, urlBase);
       openPage(browser, urlBase, "phone");
       browser.screenshot(join(out, "phone-page.png"));
+      for (const name of subjectButtons(browser, "Beasts")) await stillOnPhone(browser, name);
       const errors = browser.run(["errors"]);
       const consoleErrors = browser
         .run(["console"])
