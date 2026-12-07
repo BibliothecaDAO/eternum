@@ -15,6 +15,7 @@ export interface SharedLink {
 export interface PendingJoin {
   friend: string;
   sharer: string;
+  accounts: string[];
 }
 
 export interface ShareGame {
@@ -285,13 +286,14 @@ export function createShareStore(db: D1Database) {
     (
       await db
         .prepare(
-          `SELECT j."friend", l."sharer"
+          `SELECT j."friend", l."sharer",
+                  (SELECT GROUP_CONCAT(a."address") FROM "realms_accounts" a WHERE a."realmsId" = j."friend") AS "accounts"
            FROM "share_joins" j JOIN "share_links" l ON l."code" = j."code"
            WHERE j."activated_at" IS NULL
              AND NOT EXISTS (SELECT 1 FROM "account_deletions" d WHERE d."realms_id" = l."sharer")`,
         )
-        .all<PendingJoin>()
-    ).results;
+        .all<{ friend: string; sharer: string; accounts: string | null }>()
+    ).results.map((row) => ({ ...row, accounts: row.accounts?.split(",") ?? [] }));
 
   const recordFriendPayout = async ({ friend, sharer }: PendingJoin, game: ShareGame, now: number) => {
     if (!(await isOwnMailbox(sharer, friend))) return;
