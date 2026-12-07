@@ -3784,13 +3784,12 @@ describe("shared links", () => {
     const sharer = await player("payout-sharer");
     publishAspects(sharer.account, 2);
     const code = await inviteCode(sharer);
-    const friends = [];
-    for (let index = 0; index < 11; index++) friends.push(await joinBy(code, `payout-friend-${index}`));
+    const friends = await bringFriends(code, "payout-friend", 11);
     relay.mockClear();
-    for (const friend of friends.slice(0, 9)) friend.earn(FRIEND_GLORY);
+    friends.earn(9);
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({ activated: 9, friendsPaid: 9, fragmentsEarned: 9 * FRIEND_FRAGMENTS });
-    for (const friend of friends.slice(9)) friend.earn(150);
+    friends.earn(11);
     await minuteCron();
     await minuteCron();
     expect(await sharer.tally()).toMatchObject({
@@ -4222,7 +4221,7 @@ describe("shared links", () => {
   };
   const bringFriends = async (code: string, tag: string, count: number) => {
     const friends = Array.from({ length: count }, (_, index) => ({
-      realmsId: `0x${(0x7_000_000 + [...tag].reduce((sum, char) => sum * 31 + char.charCodeAt(0), 0) * 1_000 + index).toString(16)}`,
+      realmsId: `0x${createHash("sha256").update(`${tag}-${index}`).digest("hex").slice(0, 62)}`,
       name: `${tag}-${index}`,
     }));
     await env.DB.batch(
