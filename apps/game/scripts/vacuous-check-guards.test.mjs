@@ -31,6 +31,10 @@ describe("a check over a list fails when the list is empty", () => {
       "a loop over a spread of a computed list",
       "for (const glsl of [...shaders()]) expect(glsl).not.toContain('float');",
     ],
+    [
+      "a spread of a computed list typed as const",
+      "for (const glsl of [...shaders()] as const) expect(glsl).toBe('');",
+    ],
     ["an index loop over a computed list", "for (let i = 0; i < shaders.length; i++) expect(shaders[i]).toBeTruthy();"],
     ["a map over a computed list", "shaders.map((glsl) => expect(glsl).not.toContain('float'));"],
     ["a backward index loop", "for (let i = shaders.length - 1; i >= 0; i--) expect(shaders[i]).toBeTruthy();"],
@@ -47,6 +51,14 @@ describe("a check over a list fails when the list is empty", () => {
   it.each([
     ["a loop over nonEmpty", "for (const tile of nonEmpty(tiles())) expect(tile.lit).toBe(true);"],
     ["a loop over a literal list", "for (const size of [1, 2]) expect(scale(size)).toBeGreaterThan(0);"],
+    [
+      "a loop over a literal table typed as const",
+      "for (const [a, b] of [[1, 2]] as const) expect(add(a, b)).toBe(3);",
+    ],
+    [
+      "a loop over a literal table that satisfies a type",
+      "for (const [a, b] of [[1, 2]] satisfies [number, number][]) expect(add(a, b)).toBe(3);",
+    ],
     ["an index loop to a number", "for (let i = 0; i < 3; i++) expect(scale(i)).toBeGreaterThan(0);"],
     ["an every over nonEmpty", "expect(nonEmpty(rows).every((row) => row.ok)).toBe(true);"],
     ["a loop that checks nothing", "for (const tile of tiles()) total += tile.cost;"],

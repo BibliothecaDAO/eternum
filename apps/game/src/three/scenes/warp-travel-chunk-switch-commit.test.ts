@@ -99,104 +99,6 @@ describe("finalizeWarpTravelChunkSwitch", () => {
     expect(scheduleManagerCatchUp.calls).toEqual([]);
   });
 
-  it("does not commit prepared terrain on rollback", async () => {
-    const commitPreparedTerrain = vi.fn();
-    const preparedTerrain = { chunkKey: "24,24" };
-
-    const result = await finalizeWarpTravelChunkSwitch({
-      projectionSyncSucceeded: false,
-      isCurrentTransition: true,
-      targetChunk: "24,24",
-      previousChunk: "",
-      currentChunk: "0,0",
-      previousPinnedChunks: [],
-      oldChunkCoordinates: null,
-      startRow: 24,
-      startCol: 24,
-      force: false,
-      transitionToken: 31,
-      preparedTerrain,
-      commitPreparedTerrain,
-      updatePinnedChunks: vi.fn(),
-      unregisterChunk: vi.fn(),
-      restorePreviousChunkVisuals: async () => undefined,
-      clearSceneChunkBounds: vi.fn(),
-      forceVisibilityUpdate: vi.fn(),
-      updateCurrentChunkBounds: vi.fn(),
-      scheduleManagerCatchUp: vi.fn(),
-      unregisterPreviousChunkOnNextFrame: vi.fn(),
-    });
-
-    expect(result).toEqual({ status: "rolled_back" });
-    expect(commitPreparedTerrain).not.toHaveBeenCalled();
-  });
-
-  it("does not commit prepared terrain on a stale drop", async () => {
-    const commitPreparedTerrain = vi.fn();
-    const preparedTerrain = { chunkKey: "24,24" };
-
-    const result = await finalizeWarpTravelChunkSwitch({
-      projectionSyncSucceeded: true,
-      isCurrentTransition: false,
-      targetChunk: "24,24",
-      previousChunk: "0,0",
-      currentChunk: "0,0",
-      previousPinnedChunks: [],
-      oldChunkCoordinates: null,
-      startRow: 24,
-      startCol: 24,
-      force: false,
-      transitionToken: 33,
-      preparedTerrain,
-      commitPreparedTerrain,
-      updatePinnedChunks: vi.fn(),
-      unregisterChunk: vi.fn(),
-      restorePreviousChunkVisuals: async () => undefined,
-      clearSceneChunkBounds: vi.fn(),
-      forceVisibilityUpdate: vi.fn(),
-      updateCurrentChunkBounds: vi.fn(),
-      scheduleManagerCatchUp: vi.fn(),
-      unregisterPreviousChunkOnNextFrame: vi.fn(),
-    });
-
-    expect(result).toEqual({ status: "stale_dropped" });
-    expect(commitPreparedTerrain).not.toHaveBeenCalled();
-  });
-
-  it("applies prepared terrain on a committed switch", async () => {
-    const commitPreparedTerrain = vi.fn(() => 36);
-    const scheduleManagerCatchUp = vi.fn();
-    const preparedTerrain = { chunkKey: "24,24" };
-
-    const result = await finalizeWarpTravelChunkSwitch({
-      projectionSyncSucceeded: true,
-      isCurrentTransition: true,
-      targetChunk: "24,24",
-      previousChunk: "0,0",
-      currentChunk: "0,0",
-      previousPinnedChunks: [],
-      oldChunkCoordinates: null,
-      startRow: 24,
-      startCol: 24,
-      force: false,
-      transitionToken: 35,
-      preparedTerrain,
-      commitPreparedTerrain,
-      updatePinnedChunks: vi.fn(),
-      unregisterChunk: vi.fn(),
-      restorePreviousChunkVisuals: async () => undefined,
-      clearSceneChunkBounds: vi.fn(),
-      forceVisibilityUpdate: vi.fn(),
-      updateCurrentChunkBounds: vi.fn(),
-      scheduleManagerCatchUp,
-      unregisterPreviousChunkOnNextFrame: vi.fn(),
-    });
-
-    expect(result).toEqual({ status: "committed" });
-    expect(commitPreparedTerrain).toHaveBeenCalledWith(preparedTerrain);
-    expect(scheduleManagerCatchUp).toHaveBeenCalledWith("24,24", { force: false, transitionToken: 35 });
-  });
-
   it("skips every post-commit effect when the queued terrain commit loses ownership", async () => {
     const commitPreparedTerrain = createControlledAsyncCall<[unknown], boolean>();
     const updateCurrentChunkBounds = vi.fn();
@@ -324,6 +226,7 @@ describe("finalizeWarpTravelChunkSwitch", () => {
     await expect(resultPromise).resolves.toEqual({
       status: "committed",
     });
+    expect(commitPreparedTerrain).toHaveBeenCalledWith({ chunkKey: "24,24" });
     expect(updateCurrentChunkBounds).toHaveBeenCalledWith(24, 24);
     expect(forceVisibilityUpdate).toHaveBeenCalledTimes(1);
     expect(scheduleManagerCatchUp).toHaveBeenCalledWith("24,24", { force: true, transitionToken: 17 });
@@ -333,96 +236,5 @@ describe("finalizeWarpTravelChunkSwitch", () => {
     managerCatchUp.resolveNext();
     await Promise.resolve();
     expect(unregisterPreviousChunkOnNextFrame).toHaveBeenCalledWith("0,0");
-  });
-
-  it("keeps manager scheduling after visibility work so the visible commit can await critical convergence later", async () => {
-    const phaseOrder: string[] = [];
-
-    await finalizeWarpTravelChunkSwitch({
-      projectionSyncSucceeded: true,
-      isCurrentTransition: true,
-      targetChunk: "24,24",
-      previousChunk: "0,0",
-      currentChunk: "0,0",
-      previousPinnedChunks: [],
-      oldChunkCoordinates: null,
-      startRow: 24,
-      startCol: 24,
-      force: true,
-      transitionToken: 23,
-      preparedTerrain: { chunkKey: "24,24" },
-      commitPreparedTerrain: vi.fn(() => {
-        phaseOrder.push("authority");
-        phaseOrder.push("terrain");
-        return true;
-      }),
-      updatePinnedChunks: vi.fn(),
-      unregisterChunk: vi.fn(),
-      restorePreviousChunkVisuals: async () => undefined,
-      clearSceneChunkBounds: vi.fn(),
-      forceVisibilityUpdate: vi.fn(() => {
-        phaseOrder.push("visibility");
-      }),
-      updateCurrentChunkBounds: vi.fn(() => {
-        phaseOrder.push("bounds");
-      }),
-      scheduleManagerCatchUp: vi.fn(() => {
-        phaseOrder.push("critical-manager-catch-up");
-        phaseOrder.push("deferred-non-critical-scheduled");
-      }),
-      unregisterPreviousChunkOnNextFrame: vi.fn(),
-    });
-
-    expect(phaseOrder).toEqual([
-      "authority",
-      "terrain",
-      "bounds",
-      "visibility",
-      "critical-manager-catch-up",
-      "deferred-non-critical-scheduled",
-    ]);
-  });
-
-  it("advances chunk authority before manager fanout on committed switches", async () => {
-    let currentChunk = "0,0";
-    const commitPreparedTerrain = vi.fn(() => {
-      const chunkKey = "24,24";
-      currentChunk = chunkKey;
-      return true;
-    });
-    const scheduleManagerCatchUp = vi.fn(async (chunkKey: string) => {
-      expect(currentChunk).toBe(chunkKey);
-    });
-
-    await finalizeWarpTravelChunkSwitch({
-      projectionSyncSucceeded: true,
-      isCurrentTransition: true,
-      targetChunk: "24,24",
-      previousChunk: "0,0",
-      currentChunk,
-      previousPinnedChunks: [],
-      oldChunkCoordinates: null,
-      startRow: 24,
-      startCol: 24,
-      force: false,
-      transitionToken: 19,
-      preparedTerrain: { chunkKey: "24,24" },
-      commitPreparedTerrain,
-      updatePinnedChunks: vi.fn(),
-      unregisterChunk: vi.fn(),
-      restorePreviousChunkVisuals: async () => undefined,
-      clearSceneChunkBounds: vi.fn(),
-      forceVisibilityUpdate: vi.fn(),
-      updateCurrentChunkBounds: vi.fn(),
-
-      scheduleManagerCatchUp,
-      unregisterPreviousChunkOnNextFrame: vi.fn(),
-    });
-
-    expect(scheduleManagerCatchUp).toHaveBeenCalledWith("24,24", {
-      force: false,
-      transitionToken: 19,
-    });
-    expect(commitPreparedTerrain).toHaveBeenCalledTimes(1);
   });
 });

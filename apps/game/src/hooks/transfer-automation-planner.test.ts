@@ -18,6 +18,7 @@ import {
   toRawUnits,
 } from "./transfer-automation-planner";
 import type { TransferAutomationEntry } from "./store/use-transfer-automation-store";
+import { nonEmpty } from "@/testing/non-empty";
 
 const makeEntry = (
   resourceIds: ResourcesIds[],
@@ -129,21 +130,21 @@ describe("toRawUnits", () => {
   });
 });
 
-describe("buildSendResourcesArgs", () => {
-  it("emits [resourceId, rawAmount] pairs in order", () => {
-    const args = buildSendResourcesArgs([
-      { resourceId: ResourcesIds.Wood, humanAmount: 1 },
-      { resourceId: ResourcesIds.Coal, humanAmount: 2 },
-    ]);
-    expect(args).toEqual([
-      ResourcesIds.Wood,
-      RESOURCE_PRECISION_BIGINT,
-      ResourcesIds.Coal,
-      BigInt(2 * RESOURCE_PRECISION),
-    ]);
-  });
-
-  it("returns an empty array for an empty plan", () => {
-    expect(buildSendResourcesArgs([])).toEqual([]);
-  });
+it("buildSendResourcesArgs holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof buildSendResourcesArgs>, unknown][] = [
+    [
+      "emits [resourceId, rawAmount] pairs in order",
+      [
+        [
+          { resourceId: ResourcesIds.Wood, humanAmount: 1 },
+          { resourceId: ResourcesIds.Coal, humanAmount: 2 },
+        ],
+      ],
+      [ResourcesIds.Wood, RESOURCE_PRECISION_BIGINT, ResourcesIds.Coal, BigInt(2 * RESOURCE_PRECISION)],
+    ],
+    ["returns an empty array for an empty plan", [[]], []],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(buildSendResourcesArgs(...input), rule).toEqual(expected);
+  }
 });

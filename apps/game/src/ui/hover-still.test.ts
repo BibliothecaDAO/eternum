@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 
 /** Tailwind classes that grow or shift an element while the pointer is over it. */
 const HOVER_MOVES = /\b(?:group-)?hover:(?:-?translate-[xy]-|scale-)\S*/g;
@@ -23,12 +24,16 @@ const matchesIn = (pattern: RegExp) =>
     .flatMap((path) => [...readFileSync(path, "utf8").matchAll(pattern)].map((match) => `${path}: ${match[0]}`))
     .toSorted();
 
-describe("hover", () => {
-  it("never grows or shifts an element, so nothing in the HUD moves under the pointer", () => {
-    expect(matchesIn(HOVER_MOVES)).toEqual([]);
-  });
-
-  it("never shows a tooltip in place: a name goes on the app's one tooltip (data-tip), above every panel", () => {
-    expect(matchesIn(HOVER_SHOWS)).toEqual([]);
-  });
+it("hover holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof matchesIn>, unknown][] = [
+    ["never grows or shifts an element, so nothing in the HUD moves under the pointer", [HOVER_MOVES], []],
+    [
+      "never shows a tooltip in place: a name goes on the app's one tooltip (data-tip), above every panel",
+      [HOVER_SHOWS],
+      [],
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(matchesIn(...input), rule).toEqual(expected);
+  }
 });

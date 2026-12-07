@@ -1,132 +1,145 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import {
   resolveRendererEnvironmentPolicy,
   resolveLabelRenderDecision,
   resolveLabelRenderIntervalMs,
 } from "./game-renderer-policy";
+import { nonEmpty } from "@/testing/non-empty";
 
-describe("resolveLabelRenderIntervalMs", () => {
-  it("floors the close-view cadence at one frame on desktop", () => {
-    expect(resolveLabelRenderIntervalMs("close", false)).toBe(16);
-  });
-
-  it("scales the close-view floor on mobile", () => {
-    expect(resolveLabelRenderIntervalMs("close", true)).toBe(24);
-  });
-
-  it("scales medium cadence on mobile", () => {
-    expect(resolveLabelRenderIntervalMs("medium", true)).toBe(50);
-  });
-
-  it("returns far-view cadence for desktop", () => {
-    expect(resolveLabelRenderIntervalMs("far", false)).toBe(100);
-  });
+it("resolveLabelRenderIntervalMs holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveLabelRenderIntervalMs>, unknown][] = [
+    ["floors the close-view cadence at one frame on desktop", ["close", false], 16],
+    ["scales the close-view floor on mobile", ["close", true], 24],
+    ["scales medium cadence on mobile", ["medium", true], 50],
+    ["returns far-view cadence for desktop", ["far", false], 100],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveLabelRenderIntervalMs(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolveLabelRenderDecision", () => {
-  it("renders immediately when labels are dirty", () => {
-    expect(
-      resolveLabelRenderDecision({
-        now: 200,
-        lastLabelRenderTime: 120,
-        labelsDirty: true,
-        lastLabelsActive: false,
-        labelsActive: false,
-        intervalMs: 33,
-      }),
-    ).toEqual({
-      shouldRender: true,
-      nextLabelsDirty: false,
-      nextLastLabelsActive: false,
-      nextLastLabelRenderTime: 200,
-    });
-  });
-
-  it("marks labels dirty when active state changes and renders", () => {
-    expect(
-      resolveLabelRenderDecision({
-        now: 350,
-        lastLabelRenderTime: 340,
-        labelsDirty: false,
-        lastLabelsActive: false,
-        labelsActive: true,
-        intervalMs: 100,
-      }),
-    ).toEqual({
-      shouldRender: true,
-      nextLabelsDirty: false,
-      nextLastLabelsActive: true,
-      nextLastLabelRenderTime: 350,
-    });
-  });
-
-  it("renders on cadence when labels are active", () => {
-    expect(
-      resolveLabelRenderDecision({
-        now: 1000,
-        lastLabelRenderTime: 890,
-        labelsDirty: false,
-        lastLabelsActive: true,
-        labelsActive: true,
-        intervalMs: 100,
-      }),
-    ).toEqual({
-      shouldRender: true,
-      nextLabelsDirty: false,
-      nextLastLabelsActive: true,
-      nextLastLabelRenderTime: 1000,
-    });
-  });
-
-  it("skips render when labels are stable and cadence not reached", () => {
-    expect(
-      resolveLabelRenderDecision({
-        now: 930,
-        lastLabelRenderTime: 890,
-        labelsDirty: false,
-        lastLabelsActive: true,
-        labelsActive: true,
-        intervalMs: 100,
-      }),
-    ).toEqual({
-      shouldRender: false,
-      nextLabelsDirty: false,
-      nextLastLabelsActive: true,
-      nextLastLabelRenderTime: 890,
-    });
-  });
-});
-
-describe("resolveRendererEnvironmentPolicy", () => {
-  it("applies environment IBL with the requested intensity when the backend supports it", () => {
-    expect(
-      resolveRendererEnvironmentPolicy({
-        capabilities: { supportsEnvironmentIbl: true },
-        intensity: 0.55,
-      }),
-    ).toEqual({
-      degradations: [],
-      intensity: 0.55,
-      shouldApplyEnvironment: true,
-    });
-  });
-
-  it("reports an explicit fallback lighting degradation when environment IBL is unavailable", () => {
-    expect(
-      resolveRendererEnvironmentPolicy({
-        capabilities: { supportsEnvironmentIbl: false },
-        intensity: 0.45,
-      }),
-    ).toEqual({
-      degradations: [
+it("resolveLabelRenderDecision holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveLabelRenderDecision>, unknown][] = [
+    [
+      "renders immediately when labels are dirty",
+      [
         {
-          detail: "Using scene key/fill fallback lighting policy at target environment intensity 0.45",
-          feature: "environmentIbl",
-          reason: "unsupported-backend",
+          now: 200,
+          lastLabelRenderTime: 120,
+          labelsDirty: true,
+          lastLabelsActive: false,
+          labelsActive: false,
+          intervalMs: 33,
         },
       ],
-      intensity: 0.45,
-      shouldApplyEnvironment: false,
-    });
-  });
+      {
+        shouldRender: true,
+        nextLabelsDirty: false,
+        nextLastLabelsActive: false,
+        nextLastLabelRenderTime: 200,
+      },
+    ],
+    [
+      "marks labels dirty when active state changes and renders",
+      [
+        {
+          now: 350,
+          lastLabelRenderTime: 340,
+          labelsDirty: false,
+          lastLabelsActive: false,
+          labelsActive: true,
+          intervalMs: 100,
+        },
+      ],
+      {
+        shouldRender: true,
+        nextLabelsDirty: false,
+        nextLastLabelsActive: true,
+        nextLastLabelRenderTime: 350,
+      },
+    ],
+    [
+      "renders on cadence when labels are active",
+      [
+        {
+          now: 1000,
+          lastLabelRenderTime: 890,
+          labelsDirty: false,
+          lastLabelsActive: true,
+          labelsActive: true,
+          intervalMs: 100,
+        },
+      ],
+      {
+        shouldRender: true,
+        nextLabelsDirty: false,
+        nextLastLabelsActive: true,
+        nextLastLabelRenderTime: 1000,
+      },
+    ],
+    [
+      "skips render when labels are stable and cadence not reached",
+      [
+        {
+          now: 930,
+          lastLabelRenderTime: 890,
+          labelsDirty: false,
+          lastLabelsActive: true,
+          labelsActive: true,
+          intervalMs: 100,
+        },
+      ],
+      {
+        shouldRender: false,
+        nextLabelsDirty: false,
+        nextLastLabelsActive: true,
+        nextLastLabelRenderTime: 890,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveLabelRenderDecision(...input), rule).toEqual(expected);
+  }
+});
+
+it("resolveRendererEnvironmentPolicy holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveRendererEnvironmentPolicy>, unknown][] = [
+    [
+      "applies environment IBL with the requested intensity when the backend supports it",
+      [
+        {
+          capabilities: { supportsEnvironmentIbl: true },
+          intensity: 0.55,
+        },
+      ],
+      {
+        degradations: [],
+        intensity: 0.55,
+        shouldApplyEnvironment: true,
+      },
+    ],
+    [
+      "reports an explicit fallback lighting degradation when environment IBL is unavailable",
+      [
+        {
+          capabilities: { supportsEnvironmentIbl: false },
+          intensity: 0.45,
+        },
+      ],
+      {
+        degradations: [
+          {
+            detail: "Using scene key/fill fallback lighting policy at target environment intensity 0.45",
+            feature: "environmentIbl",
+            reason: "unsupported-backend",
+          },
+        ],
+        intensity: 0.45,
+        shouldApplyEnvironment: false,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveRendererEnvironmentPolicy(...input), rule).toEqual(expected);
+  }
 });

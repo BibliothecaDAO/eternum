@@ -294,18 +294,15 @@ describe("isArmyCrossing", () => {
   });
 });
 
-describe("expeditionDayEndsAt", () => {
-  it("ends the day where the next drawn day starts", () => {
-    expect(expeditionDayEndsAt(rules, dayStart(2) + 5)).toBe(dayStart(3));
-  });
-
-  it("starts a new day exactly on the boundary", () => {
-    expect(expeditionDayEndsAt(rules, dayStart(3))).toBe(dayStart(4));
-  });
-
-  it("counts down to the season's start before it", () => {
-    expect(expeditionDayEndsAt(rules, rules.startMainAt - 5)).toBe(rules.startMainAt);
-  });
+it("expeditionDayEndsAt holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof expeditionDayEndsAt>, unknown][] = [
+    ["ends the day where the next drawn day starts", [rules, dayStart(2) + 5], dayStart(3)],
+    ["starts a new day exactly on the boundary", [rules, dayStart(3)], dayStart(4)],
+    ["counts down to the season's start before it", [rules, rules.startMainAt - 5], rules.startMainAt],
+  ];
+  for (const [rule, input, expected] of cases) {
+    expect(expeditionDayEndsAt(...input), rule).toEqual(expected);
+  }
 });
 
 it("counts season days from the exact start, whatever the time of day", () => {

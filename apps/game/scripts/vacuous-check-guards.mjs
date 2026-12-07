@@ -38,7 +38,10 @@ const MATCHERS = {
   toBeDefined: (value) => value !== undefined,
 };
 
+const TYPE_WRAPPERS = new Set(["TSAsExpression", "TSSatisfiesExpression"]);
+
 const isCheckedList = (node) =>
+  (TYPE_WRAPPERS.has(node.type) && isCheckedList(node.expression)) ||
   (node.type === "ArrayExpression" && node.elements.some((element) => element && element.type !== "SpreadElement")) ||
   (node.type === "CallExpression" && node.callee.name === "nonEmpty");
 

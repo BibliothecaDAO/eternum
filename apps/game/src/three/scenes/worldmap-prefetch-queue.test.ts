@@ -123,60 +123,16 @@ describe("shouldProcessPrefetchQueueItem", () => {
   });
 });
 
-describe("resolvePrefetchQueueProcessingPlan", () => {
-  it("clears queued prefetch state and skips processing when worldmap is switched off", () => {
-    const plan = resolvePrefetchQueueProcessingPlan({
-      isSwitchedOff: true,
-      queueLength: 3,
-      activePrefetches: 0,
-      maxConcurrentPrefetches: 2,
-    });
-
-    expect(plan).toEqual({
-      shouldClearQueuedPrefetchState: true,
-      shouldProcessNextQueueItem: false,
-    });
-  });
-
-  it("processes next queue item when switched on, queue has items, and concurrency is available", () => {
-    const plan = resolvePrefetchQueueProcessingPlan({
-      isSwitchedOff: false,
-      queueLength: 2,
-      activePrefetches: 1,
-      maxConcurrentPrefetches: 3,
-    });
-
-    expect(plan).toEqual({
-      shouldClearQueuedPrefetchState: false,
-      shouldProcessNextQueueItem: true,
-    });
-  });
-
-  it("does not process next item when queue is empty", () => {
-    const plan = resolvePrefetchQueueProcessingPlan({
-      isSwitchedOff: false,
-      queueLength: 0,
-      activePrefetches: 0,
-      maxConcurrentPrefetches: 2,
-    });
-
-    expect(plan).toEqual({
-      shouldClearQueuedPrefetchState: false,
-      shouldProcessNextQueueItem: false,
-    });
-  });
-
-  it("does not process next item when concurrency budget is exhausted", () => {
-    const plan = resolvePrefetchQueueProcessingPlan({
-      isSwitchedOff: false,
-      queueLength: 1,
-      activePrefetches: 2,
-      maxConcurrentPrefetches: 2,
-    });
-
-    expect(plan).toEqual({
-      shouldClearQueuedPrefetchState: false,
-      shouldProcessNextQueueItem: false,
-    });
-  });
+it("takes the next queued prefetch only while switched on with work queued and a free slot, and clears the queue when switched off", () => {
+  for (const [isSwitchedOff, queueLength, activePrefetches, maxConcurrentPrefetches, plan] of [
+    [true, 3, 0, 2, { shouldClearQueuedPrefetchState: true, shouldProcessNextQueueItem: false }],
+    [false, 2, 1, 3, { shouldClearQueuedPrefetchState: false, shouldProcessNextQueueItem: true }],
+    [false, 0, 0, 2, { shouldClearQueuedPrefetchState: false, shouldProcessNextQueueItem: false }],
+    [false, 1, 2, 2, { shouldClearQueuedPrefetchState: false, shouldProcessNextQueueItem: false }],
+  ] as const) {
+    expect(
+      resolvePrefetchQueueProcessingPlan({ isSwitchedOff, queueLength, activePrefetches, maxConcurrentPrefetches }),
+      `${isSwitchedOff} ${queueLength} ${activePrefetches}/${maxConcurrentPrefetches}`,
+    ).toEqual(plan);
+  }
 });

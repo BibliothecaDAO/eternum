@@ -4,6 +4,7 @@ import {
   shouldRejectCachedTerrainFingerprintMismatch,
   shouldRejectCachedTerrainSnapshot,
 } from "./worldmap-cache-safety";
+import { nonEmpty } from "@/testing/non-empty";
 
 describe("shouldRejectCachedTerrainSnapshot", () => {
   it("rejects completely empty cached terrain snapshots", () => {
@@ -54,57 +55,74 @@ describe("shouldRejectCachedTerrainSnapshot", () => {
   });
 });
 
-describe("shouldRejectCachedExploredTerrainSnapshot", () => {
-  it("does not reject when expected explored sample is too small", () => {
-    expect(
-      shouldRejectCachedExploredTerrainSnapshot({
-        cachedExploredTerrainInstances: 5,
-        expectedExploredTerrainInstances: 20,
-        minRetentionFraction: 0.5,
-        minExpectedExploredInstances: 64,
-      }),
-    ).toBe(false);
-  });
-
-  it("rejects when cached explored terrain falls well below expected retention", () => {
-    expect(
-      shouldRejectCachedExploredTerrainSnapshot({
-        cachedExploredTerrainInstances: 40,
-        expectedExploredTerrainInstances: 300,
-        minRetentionFraction: 0.5,
-        minExpectedExploredInstances: 64,
-      }),
-    ).toBe(true);
-  });
-
-  it("accepts when cached explored terrain retains expected coverage", () => {
-    expect(
-      shouldRejectCachedExploredTerrainSnapshot({
-        cachedExploredTerrainInstances: 190,
-        expectedExploredTerrainInstances: 300,
-        minRetentionFraction: 0.5,
-        minExpectedExploredInstances: 64,
-      }),
-    ).toBe(false);
-  });
+it("shouldRejectCachedExploredTerrainSnapshot holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldRejectCachedExploredTerrainSnapshot>, unknown][] = [
+    [
+      "does not reject when expected explored sample is too small",
+      [
+        {
+          cachedExploredTerrainInstances: 5,
+          expectedExploredTerrainInstances: 20,
+          minRetentionFraction: 0.5,
+          minExpectedExploredInstances: 64,
+        },
+      ],
+      false,
+    ],
+    [
+      "rejects when cached explored terrain falls well below expected retention",
+      [
+        {
+          cachedExploredTerrainInstances: 40,
+          expectedExploredTerrainInstances: 300,
+          minRetentionFraction: 0.5,
+          minExpectedExploredInstances: 64,
+        },
+      ],
+      true,
+    ],
+    [
+      "accepts when cached explored terrain retains expected coverage",
+      [
+        {
+          cachedExploredTerrainInstances: 190,
+          expectedExploredTerrainInstances: 300,
+          minRetentionFraction: 0.5,
+          minExpectedExploredInstances: 64,
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldRejectCachedExploredTerrainSnapshot(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldRejectCachedTerrainFingerprintMismatch", () => {
-  it("rejects cached terrain replay when terrain fingerprint differs despite matching explored count", () => {
-    expect(
-      shouldRejectCachedTerrainFingerprintMismatch({
-        cachedTerrainFingerprint: "10:10:Ocean|10:11:Ocean",
-        currentTerrainFingerprint: "10:10:Ocean|10:11:TemperateRainForest",
-      }),
-    ).toBe(true);
-  });
-
-  it("accepts cached terrain replay when terrain fingerprint matches", () => {
-    expect(
-      shouldRejectCachedTerrainFingerprintMismatch({
-        cachedTerrainFingerprint: "10:10:Ocean|10:11:Ocean",
-        currentTerrainFingerprint: "10:10:Ocean|10:11:Ocean",
-      }),
-    ).toBe(false);
-  });
+it("shouldRejectCachedTerrainFingerprintMismatch holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldRejectCachedTerrainFingerprintMismatch>, unknown][] = [
+    [
+      "rejects cached terrain replay when terrain fingerprint differs despite matching explored count",
+      [
+        {
+          cachedTerrainFingerprint: "10:10:Ocean|10:11:Ocean",
+          currentTerrainFingerprint: "10:10:Ocean|10:11:TemperateRainForest",
+        },
+      ],
+      true,
+    ],
+    [
+      "accepts cached terrain replay when terrain fingerprint matches",
+      [
+        {
+          cachedTerrainFingerprint: "10:10:Ocean|10:11:Ocean",
+          currentTerrainFingerprint: "10:10:Ocean|10:11:Ocean",
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldRejectCachedTerrainFingerprintMismatch(...input), rule).toEqual(expected);
+  }
 });

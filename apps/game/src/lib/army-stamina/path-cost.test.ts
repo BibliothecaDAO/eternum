@@ -4,6 +4,7 @@ import { ActionType } from "@bibliothecadao/eternum";
 import { describe, expect, it } from "vitest";
 
 import { computeEffectiveStaminaCost, getPathStaminaCost } from "./path-cost";
+import { nonEmpty } from "@/testing/non-empty";
 
 const step = (cost: number, actionType: ActionType = ActionType.Move): ActionPath => ({
   hex: { col: 0, row: 0 },
@@ -11,18 +12,15 @@ const step = (cost: number, actionType: ActionType = ActionType.Move): ActionPat
   staminaCost: cost,
 });
 
-describe("getPathStaminaCost", () => {
-  it("sums staminaCost across steps", () => {
-    expect(getPathStaminaCost([step(1), step(2), step(3)])).toBe(6);
-  });
-
-  it("treats missing staminaCost as zero", () => {
-    expect(getPathStaminaCost([{ staminaCost: undefined }, { staminaCost: 5 }])).toBe(5);
-  });
-
-  it("returns 0 for an empty path", () => {
-    expect(getPathStaminaCost([])).toBe(0);
-  });
+it("getPathStaminaCost holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof getPathStaminaCost>, unknown][] = [
+    ["sums staminaCost across steps", [[step(1), step(2), step(3)]], 6],
+    ["treats missing staminaCost as zero", [[{ staminaCost: undefined }, { staminaCost: 5 }]], 5],
+    ["returns 0 for an empty path", [[]], 0],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(getPathStaminaCost(...input), rule).toEqual(expected);
+  }
 });
 
 describe("computeEffectiveStaminaCost", () => {

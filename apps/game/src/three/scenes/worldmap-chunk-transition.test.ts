@@ -24,187 +24,227 @@ import {
   shouldForceChunkRefreshForZoomDistanceChange,
   resolveEntityActionPathLookup,
 } from "./worldmap-chunk-transition";
+import { nonEmpty } from "@/testing/non-empty";
 
-describe("resolveChunkSwitchActions", () => {
-  it("rolls back when fetch failed and transition is still current", () => {
-    expect(
-      resolveChunkSwitchActions({
-        projectionSyncSucceeded: false,
-        isCurrentTransition: true,
-        targetChunk: "24,24",
-        previousChunk: "0,0",
-      }),
-    ).toEqual({
-      shouldRollback: true,
-      shouldCommitManagers: false,
-      shouldUnregisterPreviousChunk: false,
-      shouldRestorePreviousState: true,
-    });
-  });
-
-  it("commits and unregisters previous chunk on successful switch", () => {
-    expect(
-      resolveChunkSwitchActions({
-        projectionSyncSucceeded: true,
-        isCurrentTransition: true,
-        targetChunk: "24,24",
-        previousChunk: "0,0",
-      }),
-    ).toEqual({
-      shouldRollback: false,
-      shouldCommitManagers: true,
-      shouldUnregisterPreviousChunk: true,
-      shouldRestorePreviousState: false,
-    });
-  });
-
-  it("ignores stale transitions when transition token is no longer current", () => {
-    expect(
-      resolveChunkSwitchActions({
-        projectionSyncSucceeded: true,
-        isCurrentTransition: false,
-        targetChunk: "24,24",
-        previousChunk: "0,0",
-      }),
-    ).toEqual({
-      shouldRollback: false,
-      shouldCommitManagers: false,
-      shouldUnregisterPreviousChunk: false,
-      shouldRestorePreviousState: false,
-    });
-  });
-
-  it("does not unregister when previous chunk equals target", () => {
-    expect(
-      resolveChunkSwitchActions({
-        projectionSyncSucceeded: true,
-        isCurrentTransition: true,
-        targetChunk: "24,24",
-        previousChunk: "24,24",
-      }),
-    ).toEqual({
-      shouldRollback: false,
-      shouldCommitManagers: true,
-      shouldUnregisterPreviousChunk: false,
-      shouldRestorePreviousState: false,
-    });
-  });
+it("resolveChunkSwitchActions holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveChunkSwitchActions>, unknown][] = [
+    [
+      "rolls back when fetch failed and transition is still current",
+      [
+        {
+          projectionSyncSucceeded: false,
+          isCurrentTransition: true,
+          targetChunk: "24,24",
+          previousChunk: "0,0",
+        },
+      ],
+      {
+        shouldRollback: true,
+        shouldCommitManagers: false,
+        shouldUnregisterPreviousChunk: false,
+        shouldRestorePreviousState: true,
+      },
+    ],
+    [
+      "commits and unregisters previous chunk on successful switch",
+      [
+        {
+          projectionSyncSucceeded: true,
+          isCurrentTransition: true,
+          targetChunk: "24,24",
+          previousChunk: "0,0",
+        },
+      ],
+      {
+        shouldRollback: false,
+        shouldCommitManagers: true,
+        shouldUnregisterPreviousChunk: true,
+        shouldRestorePreviousState: false,
+      },
+    ],
+    [
+      "ignores stale transitions when transition token is no longer current",
+      [
+        {
+          projectionSyncSucceeded: true,
+          isCurrentTransition: false,
+          targetChunk: "24,24",
+          previousChunk: "0,0",
+        },
+      ],
+      {
+        shouldRollback: false,
+        shouldCommitManagers: false,
+        shouldUnregisterPreviousChunk: false,
+        shouldRestorePreviousState: false,
+      },
+    ],
+    [
+      "does not unregister when previous chunk equals target",
+      [
+        {
+          projectionSyncSucceeded: true,
+          isCurrentTransition: true,
+          targetChunk: "24,24",
+          previousChunk: "24,24",
+        },
+      ],
+      {
+        shouldRollback: false,
+        shouldCommitManagers: true,
+        shouldUnregisterPreviousChunk: false,
+        shouldRestorePreviousState: false,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveChunkSwitchActions(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolvePendingChunkRefreshUiReason", () => {
-  it("promotes queued refreshes to shortcut mode while tab selection is in flight", () => {
-    expect(
-      resolvePendingChunkRefreshUiReason({
-        currentReason: "default",
-        isShortcutArmySelectionInFlight: true,
-      }),
-    ).toBe("shortcut");
-  });
-
-  it("keeps shortcut mode sticky until the queued refresh is consumed", () => {
-    expect(
-      resolvePendingChunkRefreshUiReason({
-        currentReason: "shortcut",
-        isShortcutArmySelectionInFlight: false,
-      }),
-    ).toBe("shortcut");
-  });
-
-  it("stays in default mode when no shortcut selection is active", () => {
-    expect(
-      resolvePendingChunkRefreshUiReason({
-        currentReason: "default",
-        isShortcutArmySelectionInFlight: false,
-      }),
-    ).toBe("default");
-  });
+it("resolvePendingChunkRefreshUiReason holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolvePendingChunkRefreshUiReason>, unknown][] = [
+    [
+      "promotes queued refreshes to shortcut mode while tab selection is in flight",
+      [
+        {
+          currentReason: "default",
+          isShortcutArmySelectionInFlight: true,
+        },
+      ],
+      "shortcut",
+    ],
+    [
+      "keeps shortcut mode sticky until the queued refresh is consumed",
+      [
+        {
+          currentReason: "shortcut",
+          isShortcutArmySelectionInFlight: false,
+        },
+      ],
+      "shortcut",
+    ],
+    [
+      "stays in default mode when no shortcut selection is active",
+      [
+        {
+          currentReason: "default",
+          isShortcutArmySelectionInFlight: false,
+        },
+      ],
+      "default",
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolvePendingChunkRefreshUiReason(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldHoldShortcutArmySelectionProtection", () => {
-  it("holds protection while a chunk refresh timer is pending", () => {
-    expect(
-      shouldHoldShortcutArmySelectionProtection({
-        hasPendingChunkRefreshTimer: true,
-        isChunkRefreshRunning: false,
-        hasGlobalChunkSwitchPromise: false,
-      }),
-    ).toBe(true);
-  });
-
-  it("holds protection while a chunk refresh is running", () => {
-    expect(
-      shouldHoldShortcutArmySelectionProtection({
-        hasPendingChunkRefreshTimer: false,
-        isChunkRefreshRunning: true,
-        hasGlobalChunkSwitchPromise: false,
-      }),
-    ).toBe(true);
-  });
-
-  it("holds protection while a global chunk switch is still in flight", () => {
-    expect(
-      shouldHoldShortcutArmySelectionProtection({
-        hasPendingChunkRefreshTimer: false,
-        isChunkRefreshRunning: false,
-        hasGlobalChunkSwitchPromise: true,
-      }),
-    ).toBe(true);
-  });
-
-  it("releases protection when chunk work has fully drained", () => {
-    expect(
-      shouldHoldShortcutArmySelectionProtection({
-        hasPendingChunkRefreshTimer: false,
-        isChunkRefreshRunning: false,
-        hasGlobalChunkSwitchPromise: false,
-      }),
-    ).toBe(false);
-  });
+it("shouldHoldShortcutArmySelectionProtection holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldHoldShortcutArmySelectionProtection>, unknown][] = [
+    [
+      "holds protection while a chunk refresh timer is pending",
+      [
+        {
+          hasPendingChunkRefreshTimer: true,
+          isChunkRefreshRunning: false,
+          hasGlobalChunkSwitchPromise: false,
+        },
+      ],
+      true,
+    ],
+    [
+      "holds protection while a chunk refresh is running",
+      [
+        {
+          hasPendingChunkRefreshTimer: false,
+          isChunkRefreshRunning: true,
+          hasGlobalChunkSwitchPromise: false,
+        },
+      ],
+      true,
+    ],
+    [
+      "holds protection while a global chunk switch is still in flight",
+      [
+        {
+          hasPendingChunkRefreshTimer: false,
+          isChunkRefreshRunning: false,
+          hasGlobalChunkSwitchPromise: true,
+        },
+      ],
+      true,
+    ],
+    [
+      "releases protection when chunk work has fully drained",
+      [
+        {
+          hasPendingChunkRefreshTimer: false,
+          isChunkRefreshRunning: false,
+          hasGlobalChunkSwitchPromise: false,
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldHoldShortcutArmySelectionProtection(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldRunManagerUpdate", () => {
-  it("allows updates when no transition token is provided", () => {
-    expect(
-      shouldRunManagerUpdate({
-        currentChunk: "24,24",
-        targetChunk: "24,24",
-        expectedTransitionToken: 5,
-      }),
-    ).toBe(true);
-  });
-
-  it("blocks updates for stale transition token", () => {
-    expect(
-      shouldRunManagerUpdate({
-        transitionToken: 4,
-        expectedTransitionToken: 5,
-        currentChunk: "24,24",
-        targetChunk: "24,24",
-      }),
-    ).toBe(false);
-  });
-
-  it("blocks updates when chunk changed even with current token", () => {
-    expect(
-      shouldRunManagerUpdate({
-        transitionToken: 5,
-        expectedTransitionToken: 5,
-        currentChunk: "48,48",
-        targetChunk: "24,24",
-      }),
-    ).toBe(false);
-  });
-
-  it("allows updates when token and chunk both match", () => {
-    expect(
-      shouldRunManagerUpdate({
-        transitionToken: 5,
-        expectedTransitionToken: 5,
-        currentChunk: "24,24",
-        targetChunk: "24,24",
-      }),
-    ).toBe(true);
-  });
+it("shouldRunManagerUpdate holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldRunManagerUpdate>, unknown][] = [
+    [
+      "allows updates when no transition token is provided",
+      [
+        {
+          currentChunk: "24,24",
+          targetChunk: "24,24",
+          expectedTransitionToken: 5,
+        },
+      ],
+      true,
+    ],
+    [
+      "blocks updates for stale transition token",
+      [
+        {
+          transitionToken: 4,
+          expectedTransitionToken: 5,
+          currentChunk: "24,24",
+          targetChunk: "24,24",
+        },
+      ],
+      false,
+    ],
+    [
+      "blocks updates when chunk changed even with current token",
+      [
+        {
+          transitionToken: 5,
+          expectedTransitionToken: 5,
+          currentChunk: "48,48",
+          targetChunk: "24,24",
+        },
+      ],
+      false,
+    ],
+    [
+      "allows updates when token and chunk both match",
+      [
+        {
+          transitionToken: 5,
+          expectedTransitionToken: 5,
+          currentChunk: "24,24",
+          targetChunk: "24,24",
+        },
+      ],
+      true,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldRunManagerUpdate(...input), rule).toEqual(expected);
+  }
 });
 
 describe("resolveEntityActionPathLookup", () => {
@@ -338,302 +378,347 @@ describe("resolveEntityActionPathLookup", () => {
   });
 });
 
-describe("resolveEntityActionPathsTransitionTokenSync", () => {
-  it("does not re-stamp stale ownership token during external sync with active paths", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenSync({
-        selectedEntityId: 11,
-        actionPathCount: 4,
-        previousTransitionToken: 14,
-      }),
-    ).toBe(14);
-  });
-
-  it("does not mint ownership when active paths exist without a prior token", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenSync({
-        selectedEntityId: 11,
-        actionPathCount: 4,
-        previousTransitionToken: null,
-      }),
-    ).toBeNull();
-  });
-
-  it("clears ownership token when active paths disappear", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenSync({
-        selectedEntityId: 11,
-        actionPathCount: 0,
-        previousTransitionToken: 14,
-      }),
-    ).toBeNull();
-  });
+it("resolveEntityActionPathsTransitionTokenSync holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveEntityActionPathsTransitionTokenSync>, unknown][] = [
+    [
+      "does not re-stamp stale ownership token during external sync with active paths",
+      [
+        {
+          selectedEntityId: 11,
+          actionPathCount: 4,
+          previousTransitionToken: 14,
+        },
+      ],
+      14,
+    ],
+    [
+      "does not mint ownership when active paths exist without a prior token",
+      [
+        {
+          selectedEntityId: 11,
+          actionPathCount: 4,
+          previousTransitionToken: null,
+        },
+      ],
+      null,
+    ],
+    [
+      "clears ownership token when active paths disappear",
+      [
+        {
+          selectedEntityId: 11,
+          actionPathCount: 0,
+          previousTransitionToken: 14,
+        },
+      ],
+      null,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveEntityActionPathsTransitionTokenSync(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldClearEntitySelectionForMissingActionPathOwnership", () => {
-  it("clears when selected entity has active paths but no ownership token", () => {
-    expect(
-      shouldClearEntitySelectionForMissingActionPathOwnership({
-        selectedEntityId: 33,
-        actionPathCount: 2,
-        actionPathsTransitionToken: null,
-      }),
-    ).toBe(true);
-  });
-
-  it("does not clear when there are no active paths", () => {
-    expect(
-      shouldClearEntitySelectionForMissingActionPathOwnership({
-        selectedEntityId: 33,
-        actionPathCount: 0,
-        actionPathsTransitionToken: null,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not clear when no entity is selected", () => {
-    expect(
-      shouldClearEntitySelectionForMissingActionPathOwnership({
-        selectedEntityId: null,
-        actionPathCount: 2,
-        actionPathsTransitionToken: null,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not clear when ownership token is present", () => {
-    expect(
-      shouldClearEntitySelectionForMissingActionPathOwnership({
-        selectedEntityId: 33,
-        actionPathCount: 2,
-        actionPathsTransitionToken: 12,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not clear while local action-path ownership stamping is pending", () => {
-    expect(
-      shouldClearEntitySelectionForMissingActionPathOwnership({
-        selectedEntityId: 33,
-        actionPathCount: 2,
-        actionPathsTransitionToken: null,
-        allowPendingLocalOwnership: true,
-      }),
-    ).toBe(false);
-  });
+it("shouldClearEntitySelectionForMissingActionPathOwnership holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldClearEntitySelectionForMissingActionPathOwnership>, unknown][] = [
+    [
+      "clears when selected entity has active paths but no ownership token",
+      [
+        {
+          selectedEntityId: 33,
+          actionPathCount: 2,
+          actionPathsTransitionToken: null,
+        },
+      ],
+      true,
+    ],
+    [
+      "does not clear when there are no active paths",
+      [
+        {
+          selectedEntityId: 33,
+          actionPathCount: 0,
+          actionPathsTransitionToken: null,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not clear when no entity is selected",
+      [
+        {
+          selectedEntityId: null,
+          actionPathCount: 2,
+          actionPathsTransitionToken: null,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not clear when ownership token is present",
+      [
+        {
+          selectedEntityId: 33,
+          actionPathCount: 2,
+          actionPathsTransitionToken: 12,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not clear while local action-path ownership stamping is pending",
+      [
+        {
+          selectedEntityId: 33,
+          actionPathCount: 2,
+          actionPathsTransitionToken: null,
+          allowPendingLocalOwnership: true,
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldClearEntitySelectionForMissingActionPathOwnership(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolveEntityActionPathsTransitionTokenForForcedRefresh", () => {
-  it("re-stamps ownership to latest token on same-chunk forced refresh", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenForForcedRefresh({
-        selectedEntityId: 7,
-        actionPathCount: 3,
-        currentChunk: "16,16",
-        targetChunk: "16,16",
-        nextTransitionToken: 52,
-        previousTransitionToken: 51,
-      }),
-    ).toBe(52);
-  });
-
-  it("re-stamps ownership on same-chunk forced refresh even when prior ownership is missing", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenForForcedRefresh({
-        selectedEntityId: 7,
-        actionPathCount: 3,
-        currentChunk: "16,16",
-        targetChunk: "16,16",
-        nextTransitionToken: 52,
-        previousTransitionToken: null,
-      }),
-    ).toBe(52);
-  });
-
-  it("does not change ownership for non-local forced refreshes", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenForForcedRefresh({
-        selectedEntityId: 7,
-        actionPathCount: 3,
-        currentChunk: "16,16",
-        targetChunk: "32,16",
-        nextTransitionToken: 52,
-        previousTransitionToken: 51,
-      }),
-    ).toBe(51);
-  });
-
-  it("clears ownership when forced refresh runs without active selection paths", () => {
-    expect(
-      resolveEntityActionPathsTransitionTokenForForcedRefresh({
-        selectedEntityId: 7,
-        actionPathCount: 0,
-        currentChunk: "16,16",
-        targetChunk: "16,16",
-        nextTransitionToken: 52,
-        previousTransitionToken: 51,
-      }),
-    ).toBeNull();
-  });
+it("resolveEntityActionPathsTransitionTokenForForcedRefresh holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveEntityActionPathsTransitionTokenForForcedRefresh>, unknown][] = [
+    [
+      "re-stamps ownership to latest token on same-chunk forced refresh",
+      [
+        {
+          selectedEntityId: 7,
+          actionPathCount: 3,
+          currentChunk: "16,16",
+          targetChunk: "16,16",
+          nextTransitionToken: 52,
+          previousTransitionToken: 51,
+        },
+      ],
+      52,
+    ],
+    [
+      "re-stamps ownership on same-chunk forced refresh even when prior ownership is missing",
+      [
+        {
+          selectedEntityId: 7,
+          actionPathCount: 3,
+          currentChunk: "16,16",
+          targetChunk: "16,16",
+          nextTransitionToken: 52,
+          previousTransitionToken: null,
+        },
+      ],
+      52,
+    ],
+    [
+      "does not change ownership for non-local forced refreshes",
+      [
+        {
+          selectedEntityId: 7,
+          actionPathCount: 3,
+          currentChunk: "16,16",
+          targetChunk: "32,16",
+          nextTransitionToken: 52,
+          previousTransitionToken: 51,
+        },
+      ],
+      51,
+    ],
+    [
+      "clears ownership when forced refresh runs without active selection paths",
+      [
+        {
+          selectedEntityId: 7,
+          actionPathCount: 0,
+          currentChunk: "16,16",
+          targetChunk: "16,16",
+          nextTransitionToken: 52,
+          previousTransitionToken: 51,
+        },
+      ],
+      null,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveEntityActionPathsTransitionTokenForForcedRefresh(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldClearEntitySelectionForEntityActionTransition", () => {
-  it("clears only on defined -> null transition", () => {
-    expect(shouldClearEntitySelectionForEntityActionTransition(42, null)).toBe(true);
-  });
-
-  it("does not clear for repeated null -> null callbacks", () => {
-    expect(shouldClearEntitySelectionForEntityActionTransition(null, null)).toBe(false);
-  });
-
-  it("treats falsy IDs as valid selected values for transition checks", () => {
-    expect(shouldClearEntitySelectionForEntityActionTransition(0, null)).toBe(true);
-  });
+it("shouldClearEntitySelectionForEntityActionTransition holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldClearEntitySelectionForEntityActionTransition>, unknown][] = [
+    ["clears only on defined -> null transition", [42, null], true],
+    ["does not clear for repeated null -> null callbacks", [null, null], false],
+    ["treats falsy IDs as valid selected values for transition checks", [0, null], true],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldClearEntitySelectionForEntityActionTransition(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldAcceptExactTransitionToken", () => {
-  it("accepts updates without a transition token", () => {
-    expect(shouldAcceptExactTransitionToken(undefined, 3)).toBe(true);
-  });
-
-  it("accepts token equal to latest token", () => {
-    expect(shouldAcceptExactTransitionToken(3, 3)).toBe(true);
-  });
-
-  it("rejects token greater than latest token", () => {
-    expect(shouldAcceptExactTransitionToken(4, 3)).toBe(false);
-  });
-
-  it("rejects stale token lower than latest token", () => {
-    expect(shouldAcceptExactTransitionToken(2, 3)).toBe(false);
-  });
+it("shouldAcceptExactTransitionToken holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldAcceptExactTransitionToken>, unknown][] = [
+    ["accepts updates without a transition token", [undefined, 3], true],
+    ["accepts token equal to latest token", [3, 3], true],
+    ["rejects token greater than latest token", [4, 3], false],
+    ["rejects stale token lower than latest token", [2, 3], false],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldAcceptExactTransitionToken(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldApplyRefreshToken", () => {
-  it("accepts refresh when scheduled token matches latest token", () => {
-    expect(shouldApplyRefreshToken(7, 7)).toBe(true);
-  });
-
-  it("rejects refresh when scheduled token is stale", () => {
-    expect(shouldApplyRefreshToken(6, 7)).toBe(false);
-  });
+it("shouldApplyRefreshToken holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldApplyRefreshToken>, unknown][] = [
+    ["accepts refresh when scheduled token matches latest token", [7, 7], true],
+    ["rejects refresh when scheduled token is stale", [6, 7], false],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldApplyRefreshToken(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldRescheduleRefreshToken", () => {
-  it("reschedules when scheduled token is older than latest token", () => {
-    expect(shouldRescheduleRefreshToken(6, 7)).toBe(true);
-  });
-
-  it("does not reschedule when scheduled token equals latest token", () => {
-    expect(shouldRescheduleRefreshToken(7, 7)).toBe(false);
-  });
-
-  it("does not reschedule when scheduled token is newer than latest token", () => {
-    expect(shouldRescheduleRefreshToken(8, 7)).toBe(false);
-  });
+it("shouldRescheduleRefreshToken holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldRescheduleRefreshToken>, unknown][] = [
+    ["reschedules when scheduled token is older than latest token", [6, 7], true],
+    ["does not reschedule when scheduled token equals latest token", [7, 7], false],
+    ["does not reschedule when scheduled token is newer than latest token", [8, 7], false],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldRescheduleRefreshToken(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolveRefreshExecutionToken", () => {
-  it("uses latest token when scheduled token is stale", () => {
-    expect(resolveRefreshExecutionToken(6, 9)).toBe(9);
-  });
-
-  it("keeps scheduled token when it is current", () => {
-    expect(resolveRefreshExecutionToken(9, 9)).toBe(9);
-  });
+it("resolveRefreshExecutionToken holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveRefreshExecutionToken>, unknown][] = [
+    ["uses latest token when scheduled token is stale", [6, 9], 9],
+    ["keeps scheduled token when it is current", [9, 9], 9],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveRefreshExecutionToken(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolveRefreshExecutionPlan", () => {
-  it("applies scheduled work when token is current", () => {
-    expect(resolveRefreshExecutionPlan(9, 9)).toEqual({
-      shouldApplyScheduled: true,
-      shouldRecordSuperseded: false,
-      executionToken: 9,
-    });
-  });
-
-  it("executes latest token and marks superseded when scheduled token is stale", () => {
-    expect(resolveRefreshExecutionPlan(7, 9)).toEqual({
-      shouldApplyScheduled: false,
-      shouldRecordSuperseded: true,
-      executionToken: 9,
-    });
-  });
-
-  it("preserves newer scheduled token while still marking superseded", () => {
-    expect(resolveRefreshExecutionPlan(10, 9)).toEqual({
-      shouldApplyScheduled: false,
-      shouldRecordSuperseded: true,
-      executionToken: 10,
-    });
-  });
+it("resolveRefreshExecutionPlan holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveRefreshExecutionPlan>, unknown][] = [
+    [
+      "applies scheduled work when token is current",
+      [9, 9],
+      {
+        shouldApplyScheduled: true,
+        shouldRecordSuperseded: false,
+        executionToken: 9,
+      },
+    ],
+    [
+      "executes latest token and marks superseded when scheduled token is stale",
+      [7, 9],
+      {
+        shouldApplyScheduled: false,
+        shouldRecordSuperseded: true,
+        executionToken: 9,
+      },
+    ],
+    [
+      "preserves newer scheduled token while still marking superseded",
+      [10, 9],
+      {
+        shouldApplyScheduled: false,
+        shouldRecordSuperseded: true,
+        executionToken: 10,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveRefreshExecutionPlan(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolveRefreshRunningActions", () => {
-  it("requests reschedule when currently scheduled token is stale", () => {
-    expect(resolveRefreshRunningActions(7, 9)).toEqual({
-      shouldMarkRerunRequested: true,
-      shouldRescheduleTimer: true,
-    });
-  });
-
-  it("skips timer reschedule when scheduled token is current", () => {
-    expect(resolveRefreshRunningActions(9, 9)).toEqual({
-      shouldMarkRerunRequested: true,
-      shouldRescheduleTimer: false,
-    });
-  });
-
-  it("skips timer reschedule when scheduled token is newer than latest", () => {
-    expect(resolveRefreshRunningActions(10, 9)).toEqual({
-      shouldMarkRerunRequested: true,
-      shouldRescheduleTimer: false,
-    });
-  });
+it("resolveRefreshRunningActions holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveRefreshRunningActions>, unknown][] = [
+    [
+      "requests reschedule when currently scheduled token is stale",
+      [7, 9],
+      {
+        shouldMarkRerunRequested: true,
+        shouldRescheduleTimer: true,
+      },
+    ],
+    [
+      "skips timer reschedule when scheduled token is current",
+      [9, 9],
+      {
+        shouldMarkRerunRequested: true,
+        shouldRescheduleTimer: false,
+      },
+    ],
+    [
+      "skips timer reschedule when scheduled token is newer than latest",
+      [10, 9],
+      {
+        shouldMarkRerunRequested: true,
+        shouldRescheduleTimer: false,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveRefreshRunningActions(...input), rule).toEqual(expected);
+  }
 });
 
-describe("resolveRefreshCompletionActions", () => {
-  it("schedules rerun when a newer request exists", () => {
-    expect(
-      resolveRefreshCompletionActions({
-        appliedToken: 7,
-        latestToken: 9,
-        rerunRequested: false,
-      }),
-    ).toEqual({
-      hasNewerRequest: true,
-      shouldScheduleRerun: true,
-      shouldClearRerunRequested: true,
-    });
-  });
-
-  it("schedules rerun when explicit rerun was requested", () => {
-    expect(
-      resolveRefreshCompletionActions({
-        appliedToken: 9,
-        latestToken: 9,
-        rerunRequested: true,
-      }),
-    ).toEqual({
-      hasNewerRequest: false,
-      shouldScheduleRerun: true,
-      shouldClearRerunRequested: true,
-    });
-  });
-
-  it("does not schedule rerun when no newer request or rerun flag exists", () => {
-    expect(
-      resolveRefreshCompletionActions({
-        appliedToken: 9,
-        latestToken: 9,
-        rerunRequested: false,
-      }),
-    ).toEqual({
-      hasNewerRequest: false,
-      shouldScheduleRerun: false,
-      shouldClearRerunRequested: false,
-    });
-  });
+it("resolveRefreshCompletionActions holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveRefreshCompletionActions>, unknown][] = [
+    [
+      "schedules rerun when a newer request exists",
+      [
+        {
+          appliedToken: 7,
+          latestToken: 9,
+          rerunRequested: false,
+        },
+      ],
+      {
+        hasNewerRequest: true,
+        shouldScheduleRerun: true,
+        shouldClearRerunRequested: true,
+      },
+    ],
+    [
+      "schedules rerun when explicit rerun was requested",
+      [
+        {
+          appliedToken: 9,
+          latestToken: 9,
+          rerunRequested: true,
+        },
+      ],
+      {
+        hasNewerRequest: false,
+        shouldScheduleRerun: true,
+        shouldClearRerunRequested: true,
+      },
+    ],
+    [
+      "does not schedule rerun when no newer request or rerun flag exists",
+      [
+        {
+          appliedToken: 9,
+          latestToken: 9,
+          rerunRequested: false,
+        },
+      ],
+      {
+        hasNewerRequest: false,
+        shouldScheduleRerun: false,
+        shouldClearRerunRequested: false,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveRefreshCompletionActions(...input), rule).toEqual(expected);
+  }
 });
 
 describe("shouldRequestTileRefreshForStructureBoundsChange", () => {
@@ -763,88 +848,108 @@ describe("shouldRequestTileRefreshForStructureBoundsChange", () => {
   });
 });
 
-describe("shouldForceShortcutNavigationRefresh", () => {
-  it("forces refresh for instant shortcut camera jump", () => {
-    expect(
-      shouldForceShortcutNavigationRefresh({
-        isShortcutNavigation: true,
-        transitionDurationSeconds: 0,
-        chunkChanged: true,
-      }),
-    ).toBe(true);
-  });
-
-  it("does not force refresh for animated shortcut camera moves", () => {
-    expect(
-      shouldForceShortcutNavigationRefresh({
-        isShortcutNavigation: true,
-        transitionDurationSeconds: 0.25,
-        chunkChanged: true,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not force refresh when shortcut target stays in the same chunk", () => {
-    expect(
-      shouldForceShortcutNavigationRefresh({
-        isShortcutNavigation: true,
-        transitionDurationSeconds: 0,
-        chunkChanged: false,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not force refresh for non-shortcut navigation", () => {
-    expect(
-      shouldForceShortcutNavigationRefresh({
-        isShortcutNavigation: false,
-        transitionDurationSeconds: 0,
-        chunkChanged: true,
-      }),
-    ).toBe(false);
-  });
+it("shouldForceShortcutNavigationRefresh holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldForceShortcutNavigationRefresh>, unknown][] = [
+    [
+      "forces refresh for instant shortcut camera jump",
+      [
+        {
+          isShortcutNavigation: true,
+          transitionDurationSeconds: 0,
+          chunkChanged: true,
+        },
+      ],
+      true,
+    ],
+    [
+      "does not force refresh for animated shortcut camera moves",
+      [
+        {
+          isShortcutNavigation: true,
+          transitionDurationSeconds: 0.25,
+          chunkChanged: true,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not force refresh when shortcut target stays in the same chunk",
+      [
+        {
+          isShortcutNavigation: true,
+          transitionDurationSeconds: 0,
+          chunkChanged: false,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not force refresh for non-shortcut navigation",
+      [
+        {
+          isShortcutNavigation: false,
+          transitionDurationSeconds: 0,
+          chunkChanged: true,
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldForceShortcutNavigationRefresh(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldRunShortcutForceFallback", () => {
-  it("runs fallback when chunk changed and initial shortcut switch did not switch", () => {
-    expect(
-      shouldRunShortcutForceFallback({
-        isShortcutNavigation: true,
-        chunkChanged: true,
-        initialSwitchSucceeded: false,
-      }),
-    ).toBe(true);
-  });
-
-  it("does not run fallback when initial shortcut switch already succeeded", () => {
-    expect(
-      shouldRunShortcutForceFallback({
-        isShortcutNavigation: true,
-        chunkChanged: true,
-        initialSwitchSucceeded: true,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not run fallback when chunk did not change", () => {
-    expect(
-      shouldRunShortcutForceFallback({
-        isShortcutNavigation: true,
-        chunkChanged: false,
-        initialSwitchSucceeded: false,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not run fallback for non-shortcut navigation", () => {
-    expect(
-      shouldRunShortcutForceFallback({
-        isShortcutNavigation: false,
-        chunkChanged: true,
-        initialSwitchSucceeded: false,
-      }),
-    ).toBe(false);
-  });
+it("shouldRunShortcutForceFallback holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldRunShortcutForceFallback>, unknown][] = [
+    [
+      "runs fallback when chunk changed and initial shortcut switch did not switch",
+      [
+        {
+          isShortcutNavigation: true,
+          chunkChanged: true,
+          initialSwitchSucceeded: false,
+        },
+      ],
+      true,
+    ],
+    [
+      "does not run fallback when initial shortcut switch already succeeded",
+      [
+        {
+          isShortcutNavigation: true,
+          chunkChanged: true,
+          initialSwitchSucceeded: true,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not run fallback when chunk did not change",
+      [
+        {
+          isShortcutNavigation: true,
+          chunkChanged: false,
+          initialSwitchSucceeded: false,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not run fallback for non-shortcut navigation",
+      [
+        {
+          isShortcutNavigation: false,
+          chunkChanged: true,
+          initialSwitchSucceeded: false,
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldRunShortcutForceFallback(...input), rule).toEqual(expected);
+  }
 });
 
 describe("waitForChunkTransitionToSettle", () => {
@@ -947,78 +1052,96 @@ describe("waitForChunkTransitionToSettle", () => {
   });
 });
 
-describe("resolveHydratedChunkRefreshFlushPlan", () => {
-  it("defers and preserves queued chunk keys while transition is in progress", () => {
-    expect(
-      resolveHydratedChunkRefreshFlushPlan({
-        queuedChunkKeys: ["24,0", "48,0"],
-        currentChunk: "24,0",
-        isChunkTransitioning: true,
-      }),
-    ).toEqual({
-      shouldDefer: true,
-      shouldForceRefreshCurrentChunk: false,
-      remainingQueuedChunkKeys: ["24,0", "48,0"],
-    });
-  });
-
-  it("forces refresh when current chunk is queued and scene is stable", () => {
-    expect(
-      resolveHydratedChunkRefreshFlushPlan({
-        queuedChunkKeys: ["24,0", "48,0"],
-        currentChunk: "24,0",
-        isChunkTransitioning: false,
-      }),
-    ).toEqual({
-      shouldDefer: false,
-      shouldForceRefreshCurrentChunk: true,
-      remainingQueuedChunkKeys: ["48,0"],
-    });
-  });
-
-  it("skips refresh when current chunk is not queued and scene is stable", () => {
-    expect(
-      resolveHydratedChunkRefreshFlushPlan({
-        queuedChunkKeys: ["48,0"],
-        currentChunk: "24,0",
-        isChunkTransitioning: false,
-      }),
-    ).toEqual({
-      shouldDefer: false,
-      shouldForceRefreshCurrentChunk: false,
-      remainingQueuedChunkKeys: ["48,0"],
-    });
-  });
+it("resolveHydratedChunkRefreshFlushPlan holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveHydratedChunkRefreshFlushPlan>, unknown][] = [
+    [
+      "defers and preserves queued chunk keys while transition is in progress",
+      [
+        {
+          queuedChunkKeys: ["24,0", "48,0"],
+          currentChunk: "24,0",
+          isChunkTransitioning: true,
+        },
+      ],
+      {
+        shouldDefer: true,
+        shouldForceRefreshCurrentChunk: false,
+        remainingQueuedChunkKeys: ["24,0", "48,0"],
+      },
+    ],
+    [
+      "forces refresh when current chunk is queued and scene is stable",
+      [
+        {
+          queuedChunkKeys: ["24,0", "48,0"],
+          currentChunk: "24,0",
+          isChunkTransitioning: false,
+        },
+      ],
+      {
+        shouldDefer: false,
+        shouldForceRefreshCurrentChunk: true,
+        remainingQueuedChunkKeys: ["48,0"],
+      },
+    ],
+    [
+      "skips refresh when current chunk is not queued and scene is stable",
+      [
+        {
+          queuedChunkKeys: ["48,0"],
+          currentChunk: "24,0",
+          isChunkTransitioning: false,
+        },
+      ],
+      {
+        shouldDefer: false,
+        shouldForceRefreshCurrentChunk: false,
+        remainingQueuedChunkKeys: ["48,0"],
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveHydratedChunkRefreshFlushPlan(...input), rule).toEqual(expected);
+  }
 });
 
-describe("shouldForceChunkRefreshForZoomDistanceChange", () => {
-  it("forces refresh when zoom distance delta reaches the threshold", () => {
-    expect(
-      shouldForceChunkRefreshForZoomDistanceChange({
-        previousDistance: 20,
-        nextDistance: 20.75,
-        threshold: 0.75,
-      }),
-    ).toBe(true);
-  });
-
-  it("does not force refresh for small zoom drift below threshold", () => {
-    expect(
-      shouldForceChunkRefreshForZoomDistanceChange({
-        previousDistance: 20,
-        nextDistance: 20.4,
-        threshold: 0.75,
-      }),
-    ).toBe(false);
-  });
-
-  it("does not force refresh when previous distance is unavailable", () => {
-    expect(
-      shouldForceChunkRefreshForZoomDistanceChange({
-        previousDistance: null,
-        nextDistance: 40,
-        threshold: 0.75,
-      }),
-    ).toBe(false);
-  });
+it("shouldForceChunkRefreshForZoomDistanceChange holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof shouldForceChunkRefreshForZoomDistanceChange>, unknown][] = [
+    [
+      "forces refresh when zoom distance delta reaches the threshold",
+      [
+        {
+          previousDistance: 20,
+          nextDistance: 20.75,
+          threshold: 0.75,
+        },
+      ],
+      true,
+    ],
+    [
+      "does not force refresh for small zoom drift below threshold",
+      [
+        {
+          previousDistance: 20,
+          nextDistance: 20.4,
+          threshold: 0.75,
+        },
+      ],
+      false,
+    ],
+    [
+      "does not force refresh when previous distance is unavailable",
+      [
+        {
+          previousDistance: null,
+          nextDistance: 40,
+          threshold: 0.75,
+        },
+      ],
+      false,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(shouldForceChunkRefreshForZoomDistanceChange(...input), rule).toEqual(expected);
+  }
 });
