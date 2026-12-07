@@ -4,19 +4,18 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import tseslint from "typescript-eslint";
 
+import { isMarkupSnapshot, isTestFile, isTwinTest } from "./vacuous-check-guards.mjs";
+
 const USAGE =
   "usage: node scripts/test-inventory.mjs [--log <test run log>]... [--json <out.json>] [--list <class>]\n" +
   "Counts every test of the repository per package and per file, sorts them into the classes of weak test with three examples each, " +
   "and, given the logs of vitest runs, ranks the slowest files and each package's wall time.";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const TEST_FILE = /\.(test|spec)\.(ts|tsx|mts|mjs|js)$/;
 const SOURCE_FILE = /\.(ts|tsx|mts|mjs|js)$/;
 const SKIP_KEYS = new Set(["parent", "loc", "range", "tokens", "comments"]);
 const TEST_CALLEES = new Set(["it", "test"]);
 const SKIPPING = new Set(["skip", "todo", "skipIf", "runIf"]);
-const SNAPSHOT_MATCHERS = new Set(["toMatchSnapshot", "toMatchInlineSnapshot", "toMatchFileSnapshot"]);
-const MARKUP_PROPERTIES = new Set(["innerHTML", "outerHTML"]);
 const CALL_MATCHERS = new Set([
   "toHaveBeenCalled",
   "toHaveBeenCalledWith",
@@ -50,7 +49,7 @@ const CLASSES = [
     "asserts nothing meaningful: every check is truthy, defined, falsy, null, undefined or a bare call check",
   ],
   ["fakesOnly", "asserts only on fakes: every check is a toHaveBeenCalled* on a mock"],
-  ["snapshot", "snapshot of markup: toMatchSnapshot or innerHTML/outerHTML compared"],
+  ["snapshot", "snapshot of markup: toMatchSnapshot or innerHTML/outerHTML compared whole"],
   ["testOnlyImport", "tests an export no production file imports: an internal helper, or dead code kept by its test"],
   ["nearDuplicate", "near-duplicate cases: same body as a sibling test but for literals, a table would merge them"],
   ["realTime", "timing-sensitive: a real sleep or a performance.now() measurement"],
@@ -88,7 +87,7 @@ const parse = (file, code) =>
     range: true,
     ecmaVersion: "latest",
     sourceType: "module",
-  }).ast;
+  });
 
 const walk = (node, visit, parent = undefined) => {
   if (!node || typeof node.type !== "string") return;
@@ -102,11 +101,9 @@ const walk = (node, visit, parent = undefined) => {
   }
 };
 
-const shapeOf = (node, keepLiterals) => {
-  if (Array.isArray(node)) return `[${node.map((item) => shapeOf(item, keepLiterals)).join(",")}]`;
+const shapeOf = (node) => {
+  if (Array.isArray(node)) return `[${node.map(shapeOf).join(",")}]`;
   if (!node || typeof node.type !== "string") return String(node);
-  if (!keepLiterals && node.type === "Literal") return "L";
-  if (!keepLiterals && node.type === "TemplateElement") return "T";
   const parts = [node.type];
   if (node.type === "Identifier") parts.push(node.name);
   if (node.type === "Literal") parts.push(JSON.stringify(node.raw));
@@ -114,7 +111,7 @@ const shapeOf = (node, keepLiterals) => {
   for (const key of Object.keys(node)) {
     if (SKIP_KEYS.has(key) || key === "type" || key === "name" || key === "raw" || key === "value") continue;
     const child = node[key];
-    if (child && typeof child === "object") parts.push(`${key}:${shapeOf(child, keepLiterals)}`);
+    if (child && typeof child === "object") parts.push(`${key}:${shapeOf(child)}`);
     else if (child !== undefined && child !== null && key !== "start" && key !== "end") parts.push(`${key}=${child}`);
   }
   return `(${parts.join(" ")})`;
@@ -246,13 +243,6 @@ const isPerfMeasure = (call) =>
   call.callee.object.name === "performance" &&
   call.callee.property.name === "now";
 
-const comparesMarkup = ({ subject, matcher, negated, args }) =>
-  subject?.type === "MemberExpression" &&
-  MARKUP_PROPERTIES.has(subject.property?.name) &&
-  !negated &&
-  ["toBe", "toEqual", "toMatch"].includes(matcher) &&
-  !(args[0]?.type === "Literal" && args[0].value === "");
-
 const judgeTest = (testCase, checkers) => {
   const checks = [];
   let helpers = 0;
@@ -267,12 +257,11 @@ const judgeTest = (testCase, checkers) => {
       const expectation = expectationOf(node);
       if (expectation) {
         checks.push(expectation);
-        if (SNAPSHOT_MATCHERS.has(expectation.matcher)) snapshot = true;
-        if (comparesMarkup(expectation)) snapshot = true;
       } else if (isAssertHelper(node) || (node.callee.type === "Identifier" && checkers.has(node.callee.name))) {
         helpers += 1;
         if (isWeakAssert(node)) weakAsserts += 1;
       }
+      if (isMarkupSnapshot(node)) snapshot = true;
       if (isSleep(node)) sleeps += 1;
       if (isPerfMeasure(node)) perf = true;
     },
@@ -359,7 +348,7 @@ const productionImports = (sources, files) => {
 };
 
 const isTestSupport = (target) =>
-  TEST_FILE.test(target) ||
+  isTestFile(target) ||
   /(^|\/)(test-utils|test-support|testing|__tests__|__mocks__|fixtures?|mocks?|lab)\//.test(target) ||
   /[.-](fixtures?|helpers?|mocks?|testing|test-utils?)\.[^/]+$/.test(target);
 
@@ -395,7 +384,7 @@ const topLevelHelpers = (ast, tests) => {
           : undefined;
     if (!fn || fn.body?.type !== "BlockStatement" || fn.body.body.length < 3) return;
     for (let at = node.parent; at; at = at.parent) if (inTest.has(at)) return;
-    helpers.push({ name: node.id?.name ?? "(anonymous)", line: node.loc.start.line, shape: shapeOf(fn, true) });
+    helpers.push({ name: node.id?.name ?? "(anonymous)", line: node.loc.start.line, shape: shapeOf(fn) });
   });
   return helpers;
 };
@@ -450,8 +439,9 @@ const usesAny = (body, names) => {
 const inventoryFile = (file, files, used, classes, copies) => {
   const code = readFileSync(resolve(REPO, file), "utf8");
   let ast;
+  let visitorKeys;
   try {
-    ast = parse(file, code);
+    ({ ast, visitorKeys } = parse(file, code));
   } catch (error) {
     return { file, tests: 0, parseError: error.message };
   }
@@ -469,7 +459,7 @@ const inventoryFile = (file, files, used, classes, copies) => {
     entry.files.add(file);
     entry.members.push(example(file, testCase.node.loc.start.line, testCase.title));
   };
-  const shapes = new Map();
+  const shapesIn = new Map();
   for (const testCase of tests) {
     if (!testCase.body) {
       add("skipped", testCase);
@@ -480,13 +470,8 @@ const inventoryFile = (file, files, used, classes, copies) => {
     if (testCase.skipped) add("skipped", testCase);
     for (const key of ["noAssertion", "weakOnly", "fakesOnly", "snapshot", "realTime", "raisedTimeout"])
       if (verdict[key]) add(key, testCase);
-    if (!testCase.each && testCase.body.body?.type === "BlockStatement" && testCase.body.body.body.length >= 2) {
-      const shape = shapeOf(testCase.body.body, false);
-      shapes.set(shape, [...(shapes.get(shape) ?? []), testCase]);
-    }
+    if (isTwinTest(testCase.node, visitorKeys, shapesIn)) add("nearDuplicate", testCase);
   }
-  for (const group of shapes.values())
-    if (group.length > 1) group.slice(1).forEach((testCase) => add("nearDuplicate", testCase));
   const testOnly = testOnlyNames(file, code, files, used);
   const internal = new Set(testOnly.map((name) => name.split(":").at(-1)));
   classes.testOnlyImport.names += testOnly.length;
@@ -650,8 +635,8 @@ const run = () => {
   const { logs, json, list } = options(process.argv.slice(2));
   const tracked = trackedFiles();
   const files = new Set(tracked);
-  const testFiles = tracked.filter((file) => TEST_FILE.test(file));
-  const sources = tracked.filter((file) => SOURCE_FILE.test(file) && !TEST_FILE.test(file) && !file.endsWith(".d.ts"));
+  const testFiles = tracked.filter((file) => isTestFile(file));
+  const sources = tracked.filter((file) => SOURCE_FILE.test(file) && !isTestFile(file) && !file.endsWith(".d.ts"));
   const used = productionImports(sources, files);
   const classes = Object.fromEntries(
     CLASSES.map(([key]) => [key, { count: 0, files: new Set(), members: [], names: 0 }]),

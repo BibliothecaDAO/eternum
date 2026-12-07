@@ -43,19 +43,15 @@ test("sources that read the canonical account pass", () => {
   assert.deepEqual(check(baseline), { status: 0, violations: [] });
 });
 
-test("a new file linking a retired account fails, naming it", () => {
-  const { status, violations } = check({
-    ...baseline,
-    "apps/game/src/ui/follow.tsx": '<a href="https://x.com/realmsgg">X</a>',
-  });
-  assert.equal(status, 1);
-  assert.deepEqual(violations, [{ path: "apps/game/src/ui/follow.tsx", line: 1, written: "x.com/realmsgg" }]);
-});
-
-test("a new file tagging a retired account in words fails", () => {
-  const { status, violations } = check({ ...baseline, "apps/web/src/site/follow.tsx": "<p>Follow @realmsgg</p>" });
-  assert.equal(status, 1);
-  assert.deepEqual(violations, [{ path: "apps/web/src/site/follow.tsx", line: 1, written: "@realmsgg" }]);
+test("a new file linking a retired account or tagging it in words fails, naming it", () => {
+  for (const [path, source, written] of [
+    ["apps/game/src/ui/follow.tsx", '<a href="https://x.com/realmsgg">X</a>', "x.com/realmsgg"],
+    ["apps/web/src/site/follow.tsx", "<p>Follow @realmsgg</p>", "@realmsgg"],
+  ]) {
+    const { status, violations } = check({ ...baseline, [path]: source });
+    assert.equal(status, 1, path);
+    assert.deepEqual(violations, [{ path, line: 1, written }]);
+  }
 });
 
 test("a wrong tag beside the correct footer in a share message fails", () => {

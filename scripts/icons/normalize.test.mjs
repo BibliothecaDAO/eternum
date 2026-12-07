@@ -27,22 +27,15 @@ test("faint pixels cannot make a small subject pass the fill check", async () =>
   assert.ok(fill >= 0.85);
 });
 
-test("isolated specks in the live stone source cannot shrink its delivered subject", async () => {
-  const source = await readFile(new URL("../../apps/game/asset-sources/rss-icons/history/stone.png", import.meta.url));
-  const master = await normalizeMaster(source);
-  for (const size of [64, 128, 256]) {
-    const { fill } = await assertIconFill(await deliverIcon(master, size, "live stone"));
-    assert.ok(fill >= 0.85 && fill <= 0.92);
-  }
-});
-
-test("the completed tower's diagonal subject remains readable at each delivery size", async () => {
-  const source = await readFile(
-    new URL("../../apps/game/asset-sources/facets/masters/hyperstructure.png", import.meta.url),
-  );
-  const master = await normalizeMaster(source);
-  for (const size of [64, 128, 256]) {
-    const { fill } = await assertIconFill(await deliverIcon(master, size, "built tower"));
-    assert.ok(fill >= 0.85 && fill <= 0.92);
+test("the live stone, specks and all, and the completed tower's diagonal subject fill each delivery size", async () => {
+  for (const [label, path] of [
+    ["live stone", "../../apps/game/asset-sources/rss-icons/history/stone.png"],
+    ["built tower", "../../apps/game/asset-sources/facets/masters/hyperstructure.png"],
+  ]) {
+    const master = await normalizeMaster(await readFile(new URL(path, import.meta.url)));
+    for (const size of [64, 128, 256]) {
+      const { fill } = await assertIconFill(await deliverIcon(master, size, label));
+      assert.ok(fill >= 0.85 && fill <= 0.92, `${label} ${size}`);
+    }
   }
 });

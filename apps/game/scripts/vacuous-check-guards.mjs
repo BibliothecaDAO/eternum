@@ -1,3 +1,5 @@
+import { matchesGlob } from "node:path";
+
 import tseslint from "typescript-eslint";
 
 export const VACUOUS_CHECK_RULE = "vacuous/no-check-over-nothing";
@@ -6,6 +8,10 @@ export const TWIN_TEST_RULE = "vacuous/no-twin-tests";
 export const MARKUP_SNAPSHOT_RULE = "vacuous/no-markup-snapshot";
 
 const TESTS = ["apps/game/src/**/*.test.{ts,tsx}", "apps/game/build/**/*.test.ts", "apps/game/scripts/**/*.test.mjs"];
+
+export const EVERY_TEST = "**/*.{test,spec}.{ts,tsx,mts,mjs,js}";
+
+export const isTestFile = (file) => matchesGlob(file, EVERY_TEST);
 
 const EVERY_PACKAGE_TESTS = [
   "apps/*/src/**/*.test.{ts,tsx,mjs,js}",
@@ -171,19 +177,24 @@ const testBodyOf = (node) => {
   return body.body.body.length >= 2 ? body.body : undefined;
 };
 
+export const isTwinTest = (node, keys, shapesIn) => {
+  const body = testBodyOf(node);
+  if (!body) return false;
+  const block = node.parent.parent;
+  const seen = shapesIn.get(block) ?? new Set();
+  const shape = shapeOf(body, keys);
+  const twin = seen.has(shape);
+  shapesIn.set(block, seen.add(shape));
+  return twin;
+};
+
 const noTwinTests = {
   create: (context) => {
     const keys = context.sourceCode.visitorKeys;
     const shapesIn = new Map();
     return {
       CallExpression(node) {
-        const body = testBodyOf(node);
-        if (!body) return;
-        const block = node.parent.parent;
-        const seen = shapesIn.get(block) ?? new Set();
-        const shape = shapeOf(body, keys);
-        if (seen.has(shape)) context.report({ node, message: TWIN_MESSAGE });
-        shapesIn.set(block, seen.add(shape));
+        if (isTwinTest(node, keys, shapesIn)) context.report({ node, message: TWIN_MESSAGE });
       },
     };
   },
@@ -211,15 +222,16 @@ const comparesMarkup = (node) => {
   );
 };
 
+export const isMarkupSnapshot = (node) =>
+  (node.callee.type === "MemberExpression" &&
+    node.callee.property.type === "Identifier" &&
+    SNAPSHOT_MATCHERS.has(node.callee.property.name)) ||
+  (node.callee.type === "Identifier" && node.callee.name === "expect" && comparesMarkup(node));
+
 const noMarkupSnapshot = {
   create: (context) => ({
     CallExpression(node) {
-      const snapshot =
-        node.callee.type === "MemberExpression" &&
-        node.callee.property.type === "Identifier" &&
-        SNAPSHOT_MATCHERS.has(node.callee.property.name);
-      const markup = node.callee.type === "Identifier" && node.callee.name === "expect" && comparesMarkup(node);
-      if (snapshot || markup) context.report({ node, message: MARKUP_MESSAGE });
+      if (isMarkupSnapshot(node)) context.report({ node, message: MARKUP_MESSAGE });
     },
   }),
 };
@@ -243,6 +255,12 @@ export const vacuousCheckGuardConfigs = [
     files: EVERY_PACKAGE_TESTS,
     languageOptions: { parser: tseslint.parser },
     plugins: { vacuous },
-    rules: { [UNNAMED_THROW_RULE]: "error", [TWIN_TEST_RULE]: "error", [MARKUP_SNAPSHOT_RULE]: "error" },
+    rules: { [UNNAMED_THROW_RULE]: "error" },
+  },
+  {
+    files: [EVERY_TEST],
+    languageOptions: { parser: tseslint.parser },
+    plugins: { vacuous },
+    rules: { [TWIN_TEST_RULE]: "error", [MARKUP_SNAPSHOT_RULE]: "error" },
   },
 ];

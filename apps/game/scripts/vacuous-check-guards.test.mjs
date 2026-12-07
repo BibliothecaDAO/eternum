@@ -23,8 +23,8 @@ const guard = new ESLint({
   ],
 });
 
-const rulesHit = async (source) => {
-  const [result] = await guard.lintText(source, { filePath: resolve(REPO, TEST_FILE) });
+const rulesHit = async (source, file = TEST_FILE) => {
+  const [result] = await guard.lintText(source, { filePath: resolve(REPO, file) });
   return result.messages.map((message) => message.ruleId ?? message.message);
 };
 
@@ -103,11 +103,13 @@ describe("a case is a row of one test, not a second test", () => {
   const sum = (a, b, total) =>
     `it("adds ${a}", () => { const total = add(${a}, ${b}); expect(total).toBe(${total}); });`;
 
-  it("refuses a test that repeats an earlier one with other values, once for each repeat", async () => {
-    expect(await rulesHit([sum(1, 1, 2), sum(2, 2, 4), sum(3, 3, 6)].join("\n"))).toEqual([
-      TWIN_TEST_RULE,
-      TWIN_TEST_RULE,
-    ]);
+  it("refuses a test that repeats an earlier one with other values, once for each repeat, in any test of the repository", async () => {
+    for (const file of [TEST_FILE, "deploy/first/zz-guard-fixture.test.ts", "scripts/zz-guard-fixture.test.mjs"]) {
+      expect(await rulesHit([sum(1, 1, 2), sum(2, 2, 4), sum(3, 3, 6)].join("\n"), file), file).toEqual([
+        TWIN_TEST_RULE,
+        TWIN_TEST_RULE,
+      ]);
+    }
   });
 
   it.each([
