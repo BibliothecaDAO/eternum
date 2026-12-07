@@ -514,52 +514,52 @@ fn catch_up(d: super::Deployment, home: ResourceKey, at: u64) {
 }
 
 #[test]
-fn a_castle_makes_kingdom_labor_below_kingdom_from_that_second_and_doubles_at_empire() {
+fn a_castle_makes_empire_labor_at_every_level_from_that_second() {
     let d = setup();
     let (game_id, home, _) = expedition_home(d);
-    let kingdom = 4 * settlement_rate();
-    assert_eq!(castle_rate(d, home), kingdom);
+    let empire = 8 * settlement_rate();
+    assert_eq!(castle_rate(d, home), empire);
     let at = super::play_fixture::FIXTURE_START + 50;
     crate::tests::frontier_economy::settle(d, home, crate::resources::LABOR, at);
     level_up(d, home, 1, at);
     let labor = ResourceSlot { game_id, entity_id: home.entity_id, resource_type: crate::resources::LABOR };
     let before = IResourceOperationsDispatcher { contract_address: d.games }.resource_balance(labor);
-    assert_eq!(castle_rate(d, home), kingdom);
+    assert_eq!(castle_rate(d, home), empire);
     crate::tests::frontier_economy::settle(d, home, crate::resources::LABOR, at + 3600);
     assert_eq!(
-        IResourceOperationsDispatcher { contract_address: d.games }.resource_balance(labor), before + 3600 * kingdom,
+        IResourceOperationsDispatcher { contract_address: d.games }.resource_balance(labor), before + 3600 * empire,
     );
     level_up(d, home, 2, at + 3600);
-    assert_eq!(castle_rate(d, home), kingdom);
+    assert_eq!(castle_rate(d, home), empire);
     level_up(d, home, 3, at + 3600);
-    assert_eq!(castle_rate(d, home), 2 * kingdom);
+    assert_eq!(castle_rate(d, home), empire);
 }
 
 #[test]
-fn a_castle_from_before_the_catch_up_is_rerated_once_and_keeps_the_kingdom_rate_at_city() {
+fn a_castle_from_before_the_catch_up_is_rerated_once_and_keeps_the_empire_rate_at_city() {
     let d = setup();
     let (_, home, _) = expedition_home(d);
     let at = super::play_fixture::FIXTURE_START + 50;
     rate_as_before_catch_up(d, home, at);
     assert_eq!(castle_rate(d, home), settlement_rate());
     catch_up(d, home, at);
-    assert_eq!(castle_rate(d, home), 4 * settlement_rate());
+    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
     catch_up(d, home, at + 1);
-    assert_eq!(castle_rate(d, home), 4 * settlement_rate());
+    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
     level_up(d, home, 1, at + 1);
-    assert_eq!(castle_rate(d, home), 4 * settlement_rate());
+    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
 }
 
 #[test]
-fn a_castle_from_before_the_catch_up_that_levels_first_lands_on_the_kingdom_rate() {
+fn a_castle_from_before_the_catch_up_that_levels_first_lands_on_the_empire_rate() {
     let d = setup();
     let (_, home, _) = expedition_home(d);
     let at = super::play_fixture::FIXTURE_START + 50;
     rate_as_before_catch_up(d, home, at);
     level_up(d, home, 1, at);
-    assert_eq!(castle_rate(d, home), 4 * settlement_rate());
+    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
     catch_up(d, home, at + 1);
-    assert_eq!(castle_rate(d, home), 4 * settlement_rate());
+    assert_eq!(castle_rate(d, home), 8 * settlement_rate());
 }
 
 #[test]

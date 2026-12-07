@@ -115,11 +115,22 @@ fn exploration_settles_mist_tide_until_the_exact_lights_quorum_second() {
 }
 
 fn labor_reward() -> u128 {
-    2 * crate::balance::quests::LABOR_AMOUNT * RESOURCE_PRECISION
+    let (labor, _) = quest_pay();
+    labor * RESOURCE_PRECISION
 }
 
 fn essence_reward() -> u128 {
-    2 * crate::balance::quests::ESSENCE_AMOUNT * RESOURCE_PRECISION
+    let (_, essence) = quest_pay();
+    essence * RESOURCE_PRECISION
+}
+
+fn quest_pay() -> (u128, u128) {
+    crate::quests::reward(crate::balance::quests::LABOR_AMOUNT, crate::balance::quests::ESSENCE_AMOUNT, 100, 1)
+}
+
+fn labor_room(home: ResourceKey, held: u128) -> u128 {
+    let store = crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap();
+    store - core::cmp::min(held, store)
 }
 
 fn rename(home: ResourceKey) -> Command {
@@ -371,14 +382,17 @@ fn quorum_ends_the_effect_once_and_collection_pays_the_second_reward_once() {
         interact_with_state(
             d.games,
             || {
+                let mut labor = labor_before;
+                let mut bonus = 0;
+                for _ in 0..rewards {
+                    bonus = core::cmp::min(labor_reward(), labor_room(target, labor));
+                    labor += bonus;
+                }
                 assert_eq!(
                     crate::state::read().banes.bonus_grants.read((game_id, target.entity_id, 1)),
-                    Some((labor_reward(), essence_reward())),
+                    Some((bonus, essence_reward())),
                 );
-                assert_eq!(
-                    crate::logic::resources::balance(target, crate::resources::LABOR),
-                    labor_before + rewards * labor_reward(),
-                );
+                assert_eq!(crate::logic::resources::balance(target, crate::resources::LABOR), labor);
                 assert_eq!(
                     crate::logic::resources::balance(target, crate::resources::ESSENCE),
                     essence_before + rewards * essence_reward(),
@@ -565,7 +579,7 @@ fn altar_reserves_distinct_rivals_and_a_completed_team_quest_restores_height_wit
             assert!(crate::state::read().banes.bonus_grants.read((game_id, home.entity_id, 1)).is_none());
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 1)),
-                Some((member.actor, labor_reward(), essence_reward())),
+                Some((member.actor, core::cmp::min(labor_reward(), labor_room(home, 0)), essence_reward())),
             );
         },
     );

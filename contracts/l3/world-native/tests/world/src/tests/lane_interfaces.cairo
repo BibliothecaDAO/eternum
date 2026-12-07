@@ -15,12 +15,11 @@ fn aspect_orders_pack_without_losing_the_first_or_last_order() {
 }
 
 #[test]
-fn quest_rewards_scale_by_level_add_the_catch_up_below_kingdom_and_both_receive_the_bonus() {
-    assert_eq!(reward(1000, 200, 100, 1), (2000, 400));
-    assert_eq!(reward(1000, 200, 125, 2), (4500, 900));
-    assert_eq!(reward(1000, 200, 150, 2), (5000, 1000));
-    assert_eq!(reward(1000, 200, 125, 3), (5000, 1000));
-    assert_eq!(reward(1000, 200, 125, 4), (10000, 2000));
+fn quest_rewards_pay_the_empire_reward_at_every_level_and_both_receive_the_bonus() {
+    assert_eq!(reward(1000, 200, 100, 1), (8000, 1600));
+    assert_eq!(reward(1000, 200, 125, 2), (10000, 2000));
+    assert_eq!(reward(1000, 200, 150, 3), (12000, 2400));
+    assert_eq!(reward(1000, 200, 100, 4), (8000, 1600));
 }
 
 #[test]
