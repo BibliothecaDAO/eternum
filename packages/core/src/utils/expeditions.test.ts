@@ -16,6 +16,7 @@ import {
   isArmyCrossing,
   isAtExpeditionSpire,
   isEtherealTile,
+  insideExpeditionRegion,
   liveHomeArmies,
   structureEntryPosition,
   structureMapPosition,
@@ -522,4 +523,17 @@ it("resolves the camera layer from expedition bands and shared Deep rules", () =
   expect(cameraLayer(rules, withoutDeep, 7, { col: 5, row: 35, alt: false })).toBe(2);
   expect(cameraLayer(rules, withDeep, 7, { col: 5, row: 35, alt: false })).toBe(3);
   expect(cameraLayer(rules, withDeep, 7, { col: 5, row: 15, alt: true })).toBe(0);
+});
+
+it("keeps a step in its region's inner square, a quarter of the spacing in from each side, as the contract's inside_region", () => {
+  const grid = { spacing: 40 };
+  const origin = { col: 2_147_483_695, row: 2_147_483_695 };
+  const regionStart = 2_147_483_680;
+  const at = (col: number, row: number, alt = false) => insideExpeditionRegion(grid, origin, { col, row, alt });
+  expect([9, 10, 29, 30].map((local) => at(regionStart + local, origin.row))).toEqual([false, true, true, false]);
+  expect([9, 10, 29, 30].map((local) => at(origin.col, regionStart + local))).toEqual([false, true, true, false]);
+  expect(at(regionStart + 40 + 15, origin.row)).toBe(false);
+  expect(at(origin.col, regionStart - 40 + 15)).toBe(false);
+  expect(at(origin.col, origin.row, true)).toBe(false);
+  expect(at(origin.col + 1, origin.row)).toBe(true);
 });

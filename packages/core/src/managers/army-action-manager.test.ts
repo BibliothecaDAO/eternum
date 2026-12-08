@@ -211,6 +211,29 @@ describe("ArmyActionManager.findActionPaths origin precedence", () => {
     }
   });
 
+  it("offers no explore past its region's inner square in an expedition game, where the contract refuses the step", () => {
+    const expedition = {
+      SliceRules: { day_unit_seconds: 14_400, command_mask: 0n },
+      GameRegistry: { start_main_at: 0, end_at: 1_000_000, scheduled_end_at: 1_000_000, seed: 1n },
+      SettlementRules: { spacing: 40 },
+      ArmyProgress: { oaths: 0 },
+    };
+    const { manager, components, structureHexes, armyHexes } = createTestSetup({}, {}, expedition);
+    const edge = { col: 90, row: 100 };
+    components.Positions.set(TEST_ENTITY_ID.toString(), { alt: false, x: edge.col, y: edge.row });
+
+    const paths = manager.findActionPaths(structureHexes, armyHexes, new Map(), 0, 0x123n as any);
+
+    const [outside, inside] = getNeighborHexes(edge.col, edge.row).reduce<[string[], string[]]>(
+      ([out, kept], hex) =>
+        hex.col < edge.col ? [[...out, ActionPaths.posKey(hex)], kept] : [out, [...kept, ActionPaths.posKey(hex)]],
+      [[], []],
+    );
+    expect(outside.length).toBeGreaterThan(0);
+    for (const key of outside) expect(paths.get(key)).toBeUndefined();
+    for (const key of inside) expect(ActionPaths.getActionType(paths.get(key) ?? [])).toBe(ActionType.Explore);
+  });
+
   it("offers no move onto a cleared camp's supply post, as the contract keeps its hex held", () => {
     const { manager, components, structureHexes, armyHexes, exploredHexes, oldFeltStart } = createTestSetup();
     const [postHex, openHex] = getNeighborHexes(oldFeltStart.col, oldFeltStart.row);

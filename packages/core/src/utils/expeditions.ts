@@ -387,6 +387,20 @@ export const regionSpire = (rules: ExpeditionRules, at: { col: number; row: numb
   return { col: spire.col, row: spire.row + expeditionDepth(rules, { y: at.row }) * rules.spacing };
 };
 
+export const insideExpeditionRegion = (
+  rules: Pick<ExpeditionRules, "spacing">,
+  origin: { col: number; row: number },
+  destination: { col: number; row: number; alt: boolean },
+): boolean => {
+  const { spacing } = rules;
+  const margin = Math.floor(spacing / 4);
+  const insideSquare = (value: number) => value % spacing >= margin && value % spacing < spacing - margin;
+  const sameRegion =
+    Math.floor(origin.col / spacing) === Math.floor(destination.col / spacing) &&
+    Math.floor(origin.row / spacing) === Math.floor(destination.row / spacing);
+  return !destination.alt && sameRegion && insideSquare(destination.col) && insideSquare(destination.row);
+};
+
 /** Whether an army stands where enter_depth takes it: on its realm's spire or beside it. */
 export const isAtExpeditionSpire = (spire: { col: number; row: number }, coord: { x: number; y: number }): boolean =>
   (spire.col === coord.x && spire.row === coord.y) ||
