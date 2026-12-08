@@ -38,11 +38,16 @@ export const splitLordsPayment = (
   return { treasuryWei: lordsWei - veLordsWei, veLordsWei };
 };
 
-export const lordsPaidBy = (
+export const tokenPaidBy = (
   receipt: PaymentReceipt,
-  payment: { token: string; treasury: string; payers: readonly string[] },
+  payment: {
+    token: string;
+    treasury: string;
+    payers: readonly string[] | "anyone";
+  },
 ): bigint => {
-  const payers = payment.payers.map(BigInt);
+  const payers =
+    payment.payers === "anyone" ? null : payment.payers.map(BigInt);
   return (receipt.events ?? [])
     .filter((event) => BigInt(event.from_address) === BigInt(payment.token))
     .map(transferOf)
@@ -50,7 +55,7 @@ export const lordsPaidBy = (
       (transfer): transfer is Transfer =>
         transfer !== null &&
         transfer.to === BigInt(payment.treasury) &&
-        payers.includes(transfer.from),
+        (payers === null || payers.includes(transfer.from)),
     )
     .reduce((paid, transfer) => paid + transfer.wei, 0n);
 };
@@ -64,7 +69,7 @@ export const lordsSplitPaidBy = (
     payers: readonly string[];
   },
 ): { treasuryWei: bigint; veLordsWei: bigint; totalWei: bigint } => {
-  const treasuryWei = lordsPaidBy(receipt, {
+  const treasuryWei = tokenPaidBy(receipt, {
     token: payment.token,
     treasury: payment.treasury,
     payers: payment.payers,
@@ -72,7 +77,7 @@ export const lordsSplitPaidBy = (
   const veLordsWei =
     BigInt(payment.veLords) === BigInt(payment.treasury)
       ? 0n
-      : lordsPaidBy(receipt, {
+      : tokenPaidBy(receipt, {
           token: payment.token,
           treasury: payment.veLords,
           payers: payment.payers,

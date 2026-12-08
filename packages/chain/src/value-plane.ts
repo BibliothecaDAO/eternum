@@ -15,7 +15,8 @@ export type ValuePlaneContract =
   | "lootChests"
   | "cosmetics"
   | "treasury"
-  | "veLordsBurner";
+  | "veLordsBurner"
+  | "shopReceiver";
 
 export type ValueEnvironment = "staging" | "production";
 
@@ -139,6 +140,9 @@ export const valuePlaneAddress = (
 
 export const veLordsBurnerOf = (environment: ValueEnvironment): string | null =>
   deployedOrNull("veLordsBurner", environment);
+
+export const shopReceiverOf = (environment: ValueEnvironment): string | null =>
+  deployedOrNull("shopReceiver", environment);
 
 export const isVeLordsBurner = (address: string): boolean =>
   Object.values(addressBooks).some(

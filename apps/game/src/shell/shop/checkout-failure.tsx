@@ -3,6 +3,9 @@ import { useEffect } from "react";
 import { AppButton, AppNotice } from "@/ui/design-system/kit/app-elements";
 import { FRAGMENTS_PAGE_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
+import { tokenBalanceTextOf, tokenNeededTextOf } from "../value/ledger";
+import type { EvmFundsShortError } from "./evm-wallet";
+
 export type CheckoutStep = keyof typeof FRAGMENTS_PAGE_WORDS.checkoutFailed;
 
 export const CheckoutFailure = ({ step, error, retry }: { step: CheckoutStep; error: unknown; retry?: () => void }) => {
@@ -22,4 +25,12 @@ export const CheckoutFailure = ({ step, error, retry }: { step: CheckoutStep; er
       }
     />
   );
+};
+
+export const evmShortfallLine = ({ short, symbol, decimals, needed, held }: EvmFundsShortError["shortfall"]) => {
+  const neededText = tokenNeededTextOf(needed, decimals);
+  const heldText = tokenBalanceTextOf(held, decimals);
+  return short === "payment"
+    ? FRAGMENTS_PAGE_WORDS.evmPaymentShort(symbol, neededText, heldText)
+    : FRAGMENTS_PAGE_WORDS.evmFeeShort(neededText, heldText);
 };

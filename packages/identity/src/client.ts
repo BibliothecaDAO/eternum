@@ -6,8 +6,10 @@ import {
   ALLOWED_EVM_PAYMENT_CHAINS,
   ALLOWED_SOLANA_PAYMENT_CLUSTERS,
   EXTERNAL_PAY_TOKEN_KEYS,
+  LAYERSWAP_WALLET_FAMILIES,
   resolveEndpoint,
   type ExternalPayTokenKey,
+  type LayerswapWalletFamily,
 } from "@realms-world/chain";
 import {
   parseNotificationPreferences,
@@ -448,6 +450,12 @@ const shopPaymentMethodsSchema = Schema.Struct({
       publishableKey: Schema.String,
     }),
   ),
+  layerswap: Schema.NullOr(
+    Schema.Struct({
+      families: Schema.Array(Schema.Literals(LAYERSWAP_WALLET_FAMILIES)),
+      privyAppId: Schema.String,
+    }),
+  ),
 });
 export type ShopPaymentMethods = typeof shopPaymentMethodsSchema.Type;
 
@@ -476,6 +484,37 @@ const externalPaymentQuoteSchema = Schema.Struct({
   }),
 });
 export type ExternalPaymentQuote = typeof externalPaymentQuoteSchema.Type;
+
+const layerswapNetworkSchema = Schema.Struct({ name: Schema.String, chain_id: Schema.String });
+
+const layerswapDepositSchema = Schema.Union([
+  Schema.Struct({ type: Schema.Literal("sign"), network: layerswapNetworkSchema, typed_data: Schema.Unknown }),
+  Schema.Struct({
+    type: Schema.Literal("transfer"),
+    network: layerswapNetworkSchema,
+    to_address: Schema.String,
+    amount_in_base_units: Schema.String,
+    call_data: Schema.NullOr(Schema.String),
+    token: Schema.Struct({ contract: Schema.NullOr(Schema.String) }),
+  }),
+]);
+export type LayerswapDeposit = typeof layerswapDepositSchema.Type;
+
+const layerswapQuoteSchema = Schema.Struct({
+  fragments: Schema.Number,
+  cents: Schema.Number,
+  target: Schema.optional(directShopTargetSchema),
+  quote: Schema.Struct({
+    id: Schema.String,
+    rail: Schema.Literal("layerswap"),
+    swapId: Schema.String,
+    source: Schema.Struct({ network: Schema.String, token: Schema.String }),
+    receiveUnits: Schema.String,
+    depositActions: Schema.Array(layerswapDepositSchema),
+    expiresAt: Schema.Number,
+  }),
+});
+export type LayerswapQuote = typeof layerswapQuoteSchema.Type;
 
 const stripePaymentIntentSchema = Schema.Struct({
   intentId: Schema.String,
@@ -922,6 +961,33 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
       decode(externalPaymentQuoteSchema),
     );
 
+  const quoteLayerswapPayment = async (
+    input: { chainId: string; gameId: number; family: LayerswapWalletFamily; sourceAddress: string } & (
+      | { fragments: number; target?: undefined }
+      | { target: DirectItemTarget; fragments?: undefined }
+    ),
+  ): Promise<LayerswapQuote> =>
+    readJson(
+      await request("/shop/external/quote", {
+        method: "POST",
+        body: JSON.stringify({
+          chain: input.chainId,
+          game: input.gameId,
+          ...(input.target ? { target: input.target } : { fragments: input.fragments }),
+          rail: "layerswap",
+          family: input.family,
+          sourceAddress: input.sourceAddress,
+        }),
+      }),
+      decode(layerswapQuoteSchema),
+    );
+
+  const authorizeLayerswapDeposit = async (quoteId: string, signature: string): Promise<FragmentPayment> =>
+    readJson(
+      await request("/shop/layerswap/authorize", { method: "POST", body: JSON.stringify({ quoteId, signature }) }),
+      decode(fragmentPaymentSchema),
+    );
+
   const payExternalPayment = async (quoteId: string, txHash: string): Promise<FragmentPayment> =>
     readJson(
       await request("/shop/external/pay", { method: "POST", body: JSON.stringify({ quoteId, txHash }) }),
@@ -1041,6 +1107,8 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     fragmentQuoteStatus,
     shopPaymentMethods,
     quoteExternalPayment,
+    quoteLayerswapPayment,
+    authorizeLayerswapDeposit,
     payExternalPayment,
     externalQuoteStatus,
     createStripeIntent,

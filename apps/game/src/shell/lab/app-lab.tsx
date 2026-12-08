@@ -464,6 +464,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
     shopPaymentMethods: async () => ({
       starknet: true,
       stripe: { publishableKey: "pk_test_lab" },
+      layerswap: null,
       evm: {
         chainId: 11155111,
         tokens: [

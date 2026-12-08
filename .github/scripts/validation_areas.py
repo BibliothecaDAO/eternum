@@ -59,6 +59,7 @@ AREAS = {
         "apps/game/**",
         # The Android app's package and signing keys, from which the client's build writes its Digital Asset Links.
         "apps/android/twa-manifest.json",
+        "apps/realms/server/fixtures/layerswap-swaps.json",
         # The other surfaces the brand check (apps/game/src/brand/brand.test.ts) reads, and what the docs config reads.
         "README.md",
         # The client artifact emits its documentation export from the current pages and renderer.

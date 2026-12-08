@@ -1,6 +1,6 @@
 import { json } from "./http";
 
-export type RefusedPaymentRail = "lords" | "evm" | "solana";
+export type RefusedPaymentRail = "lords" | "evm" | "solana" | "layerswap";
 
 export const CLOSED_PAYMENT_OUTCOME = "unfulfilled_closed";
 

@@ -37,6 +37,7 @@ import {
   handleExternalQuoteStatus,
   handleExternalQuote,
 } from "./external-payments";
+import { handleLayerswapAuthorize, handleLayerswapWebhook } from "./layerswap-payments";
 import { handlePaymentMethods } from "./payment-methods";
 import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
 import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
@@ -232,6 +233,9 @@ export const routeIdentityRequest = async (
   if (pathname.startsWith("/api/shop/stripe/intent/"))
     return handleStripePayment(request, auth, stripePaymentWorldOf(env));
   if (pathname === "/api/shop/stripe/webhook") return handleStripeWebhook(request, stripePaymentWorldOf(env));
+  if (pathname === "/api/shop/layerswap/webhook") return handleLayerswapWebhook(request, externalPaymentWorldOf(env));
+  if (pathname === "/api/shop/layerswap/authorize")
+    return handleLayerswapAuthorize(request, auth, externalPaymentWorldOf(env));
   if (pathname === "/api/shop/fragments")
     return handleFragmentPrice(request, auth, {
       db: env.DB,
@@ -355,8 +359,10 @@ const routeShares = async (
  * Cookie authority is accepted only from the app itself; every operator route authenticates a bearer token, which a
  * browser never attaches on its own, so the whole `/api/operator/` prefix is exempt from the origin rule.
  */
+const SIGNED_WEBHOOKS = new Set(["/api/shop/stripe/webhook", "/api/shop/layerswap/webhook"]);
+
 const requiresSameOrigin = (request: Request, pathname: string): boolean => {
-  if (isOperatorRoute(pathname) || pathname === "/api/shop/stripe/webhook") return false;
+  if (isOperatorRoute(pathname) || SIGNED_WEBHOOKS.has(pathname)) return false;
   return (
     !["GET", "HEAD", "OPTIONS"].includes(request.method) ||
     request.headers.get("upgrade")?.toLowerCase() === "websocket"

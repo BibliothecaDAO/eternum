@@ -5,9 +5,9 @@ import lordsTransfer from "./fixtures/lords-transfer-receipt.json";
 import {
   isRevertedPayment,
   isSettledPayment,
-  lordsPaidBy,
   lordsSplitPaidBy,
   splitLordsPayment,
+  tokenPaidBy,
 } from "./lords-payment";
 
 const TOKEN =
@@ -41,7 +41,7 @@ const receipt = (events: ReturnType<typeof keyedTransfer>[]) => ({
   events,
 });
 const paid = (events: ReturnType<typeof keyedTransfer>[]) =>
-  lordsPaidBy(receipt(events), {
+  tokenPaidBy(receipt(events), {
     token: TOKEN,
     treasury: TREASURY,
     payers: [PAYER],
@@ -108,14 +108,14 @@ describe("a LORDS payment read from mainnet receipts", () => {
   it("counts a wallet's plain transfer, settled on L1", () => {
     expect(isSettledPayment(lordsTransfer)).toBe(true);
     expect(
-      lordsPaidBy(lordsTransfer, {
+      tokenPaidBy(lordsTransfer, {
         token: TOKEN,
         treasury: RECEIVER,
         payers: [SENDER],
       }),
     ).toBe(0x80d968f9c3eb0f330n);
     expect(
-      lordsPaidBy(lordsTransfer, {
+      tokenPaidBy(lordsTransfer, {
         token: TOKEN,
         treasury: RECEIVER,
         payers: [RECEIVER],
@@ -127,19 +127,36 @@ describe("a LORDS payment read from mainnet receipts", () => {
     expect(isSettledPayment(avnuSwap)).toBe(true);
     for (const payer of [BUYER, RELAYER])
       expect(
-        lordsPaidBy(avnuSwap, {
+        tokenPaidBy(avnuSwap, {
           token: TOKEN,
           treasury: BUYER,
           payers: [payer],
         }),
       ).toBe(0n);
     expect(
-      lordsPaidBy(avnuSwap, {
+      tokenPaidBy(avnuSwap, {
         token: TOKEN,
         treasury: BUYER,
         payers: [ROUTER],
       }),
     ).toBe(BOUGHT);
+  });
+
+  it("counts a transfer to the receiver from anyone when any sender pays, and none to another receiver", () => {
+    expect(
+      tokenPaidBy(lordsTransfer, {
+        token: TOKEN,
+        treasury: RECEIVER,
+        payers: "anyone",
+      }),
+    ).toBe(0x80d968f9c3eb0f330n);
+    expect(
+      tokenPaidBy(lordsTransfer, {
+        token: TOKEN,
+        treasury: SENDER,
+        payers: "anyone",
+      }),
+    ).toBe(0n);
   });
 
   it("counts the transfer a buyer adds after that swap, built here onto the real receipt", () => {
@@ -148,7 +165,7 @@ describe("a LORDS payment read from mainnet receipts", () => {
       events: [...avnuSwap.events, dataTransfer(BUYER, TREASURY, BOUGHT)],
     };
     expect(
-      lordsPaidBy(swappedThenSent, {
+      tokenPaidBy(swappedThenSent, {
         token: TOKEN,
         treasury: TREASURY,
         payers: [BUYER],

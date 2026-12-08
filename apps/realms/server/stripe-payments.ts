@@ -33,7 +33,6 @@ import {
 } from "./shop-game";
 import {
   deliverDirectShopFulfillments,
-  directTargetConflict,
   isOnceOnlyDirectTarget,
   parseDirectTargetBody,
   queueDirectFulfillmentStatement,
@@ -43,6 +42,8 @@ import {
   type ResolvedDirectPurchase,
 } from "./shop-targets";
 import { signedInRealmsId } from "./session";
+import { purchaseRefusal } from "./shop-admission";
+import { constantTimeEqual, hmacSha256 } from "./webhook-signatures";
 
 const STRIPE_INTENTS_URL = "https://api.stripe.com/v1/payment_intents";
 const WEBHOOK_BODY_BYTES = 262_144;
@@ -124,28 +125,14 @@ export async function handleStripeIntent(
   if ("error" in parsed || !isCardPayable(parsed))
     return json({ error: "error" in parsed ? parsed.error : "invalid_target" }, 400);
   if (parsed.targetKind !== "fragments") {
-    try {
-      const conflict = await directTargetConflict(world.db, {
-        owner: seat.owner,
-        game: game!,
-        targetKind: parsed.targetKind,
-        packId: parsed.packId,
-        gift: false,
-        now: world.now(),
-        includeInFlight: true,
-        readEntitlements: world.readEntitlements,
-      });
-      if (conflict) return json({ error: conflict }, 409);
-    } catch (error) {
-      console.error("[shop] entitlements check failed", error);
-      return json({ error: "shop_unavailable" }, 503);
-    }
+    const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
+    if (refusal) return refusal;
   }
   const open = await reusableIntent(world.credentials.secretKey, world, { owner: seat.owner, game: game!, ...parsed });
   if (open) return intentResponse(open, parsed);
   if (parsed.targetKind === "fragments") {
-    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
-    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
+    const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
+    if (refusal) return refusal;
   }
   if (!(await world.allowsIntent(seat.owner))) return json({ error: "too_many_requests" }, 429);
   let created: { id: string; client_secret: string };
@@ -667,23 +654,10 @@ function parseSignatureHeader(header: string): { timestamp: number; signatures: 
   return timestamp !== null && signatures.length > 0 ? { timestamp, signatures } : null;
 }
 
-async function hmacSha256Hex(secret: string, message: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, [
-    "sign",
-  ]);
-  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(message));
-  return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let index = 0; index < a.length; index++) {
-    diff |= a.charCodeAt(index) ^ b.charCodeAt(index);
-  }
-  return diff === 0;
-}
+const hmacSha256Hex = async (secret: string, message: string) =>
+  [...(await hmacSha256(new TextEncoder().encode(secret), message))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 
 async function readIntentRequest(
   request: Request,

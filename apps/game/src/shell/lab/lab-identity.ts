@@ -52,6 +52,8 @@ const SIGNED_OUT = {
   fragmentQuoteStatus: unauthorized,
   shopPaymentMethods: unauthorized,
   quoteExternalPayment: unauthorized,
+  quoteLayerswapPayment: unauthorized,
+  authorizeLayerswapDeposit: unauthorized,
   payExternalPayment: unauthorized,
   externalQuoteStatus: unauthorized,
   createStripeIntent: unauthorized,
