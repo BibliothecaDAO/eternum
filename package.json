@@ -58,6 +58,7 @@
     "test:deployment": "bun test deploy/first/*.test.ts",
     "setup": "bun --no-env-file deploy/first/owner-command.ts setup",
     "retire": "bun --no-env-file deploy/first/retire.ts",
+    "layerswap-routes": "bun --no-env-file deploy/first/layerswap-routes.ts",
     "shop-receiver": "bun --no-env-file deploy/first/shop-receiver.ts",
     "deploy": "bun --no-env-file deploy/first/deploy.ts",
     "deploy:cloudflare": "bun --no-env-file deploy/first/cloudflare.ts",

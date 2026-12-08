@@ -1,5 +1,6 @@
 import {
   LAYERSWAP_DESTINATION,
+  LAYERSWAP_SOURCES,
   layerswapSourcesOf,
   type LayerswapSource,
   type LayerswapWalletFamily,
@@ -279,6 +280,43 @@ export async function readLayerswapSwap(
   };
 }
 
+export interface RouteCheck {
+  network: string;
+  token: string;
+  refusal: string | null;
+}
+
+const ROUTE_CHECK_CENTS = 100;
+
+export async function checkLayerswapRoutes(
+  rail: Pick<LayerswapRail, "apiKey">,
+  fetchImpl: typeof fetch = fetch,
+): Promise<RouteCheck[]> {
+  const networks = await layerswapCall<readonly Network[]>(rail, "/networks", fetchImpl, { method: "GET" });
+  return Promise.all(LAYERSWAP_SOURCES.map((source) => routeCheckOf(rail, networks, source, fetchImpl)));
+}
+
+async function routeCheckOf(
+  rail: Pick<LayerswapRail, "apiKey">,
+  networks: readonly Network[],
+  source: LayerswapSource,
+  fetchImpl: typeof fetch,
+): Promise<RouteCheck> {
+  const checked = { network: source.network, token: source.token };
+  const token = networks
+    .find((listed) => listed.name === source.network)
+    ?.tokens.find((listed) => listed.symbol === source.token);
+  if (!token) return { ...checked, refusal: "token_not_listed" };
+  const query = new URLSearchParams({ ...routeOf(source), amount: String(sourceAmountOf(token, ROUTE_CHECK_CENTS)) });
+  try {
+    await layerswapCall(rail, `/quote?${query}`, fetchImpl, { method: "GET" });
+    return { ...checked, refusal: null };
+  } catch (error) {
+    if (error instanceof LayerswapRefusal) return { ...checked, refusal: error.code };
+    throw error;
+  }
+}
+
 const routeOf = (source: LayerswapSource) => ({
   source_network: source.network,
   source_token: source.token,
@@ -292,7 +330,7 @@ const usdcUnitsOf = (amount: number): bigint => {
 };
 
 async function layerswapCall<T>(
-  rail: LayerswapRail,
+  rail: Pick<LayerswapRail, "apiKey">,
   path: string,
   fetchImpl: typeof fetch,
   init: { method: "GET" | "POST"; body?: string },
@@ -303,7 +341,7 @@ async function layerswapCall<T>(
 }
 
 async function layerswapAnswer<T>(
-  rail: LayerswapRail,
+  rail: Pick<LayerswapRail, "apiKey">,
   path: string,
   fetchImpl: typeof fetch,
   init: { method: "GET" | "POST"; body?: string },

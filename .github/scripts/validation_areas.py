@@ -199,6 +199,7 @@ AREAS = {
         "apps/realms/server/news-email-link.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
+        "apps/realms/server/layerswap.ts",
         "deploy/release/**",
         "deploy/shard/**",
         "scripts/generate-realm-metadata.py"
@@ -230,6 +231,7 @@ AREAS = {
         "apps/realms/server/news-email-link.ts",
         # The Cloudflare deploy names every chat object to the identity Worker by these classes (deploy/first/publish.ts).
         "apps/realms/server/chat/chat-objects.ts",
+        "apps/realms/server/layerswap.ts",
         # The release files this area reads: the release id (deploy/first) and the shard settings (deploy/athanor).
         "deploy/release/native-release.ts",
         "deploy/release/*.json",
