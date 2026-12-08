@@ -28,7 +28,7 @@ const FIGHT_EXPECTED = {
 const FIGHT_READY = `document.querySelector('[data-debug-route="motion"]')?.dataset.ready === 'true' && (window.__motionLab?.status()?.fight?.plays ?? 0) >= 1`;
 
 mkdirSync(out, { recursive: false });
-const transcript = { subjects: [], fights: [], checks: [], adapter: null };
+const transcript = { subjects: [], phoneStills: [], fights: [], checks: [], adapter: null };
 const save = (ok, error) =>
   writeFileSync(join(out, "transcript.json"), JSON.stringify({ ok, error, ...transcript }, null, 2) + "\n");
 const check = (condition, claim) => {
@@ -72,11 +72,9 @@ async function proveSubject(browser, name, screen) {
   const record = { name, screen, subject: stood.subject, clips: [] };
   for (const clip of stood.clips) {
     press(browser, `${clip.name} · ${clip.seconds.toFixed(1)} s`);
-    const at = (STILL_AT[clip.name] ?? STILL_AT.default) * clip.seconds;
-    await watchFor(Math.round(at * 1000));
-    const playing = status(browser);
     const file = `${screen}-${stood.subject}-${clip.name}.png`;
-    browser.screenshot(join(out, file));
+    await stillAtItsMoment(browser, clip, file);
+    const playing = status(browser);
     check(playing.clip === clip.name, `${name} plays ${clip.name} when it is picked`);
     check(playing.drawCalls > 0 && playing.triangles > 0, `${name} ${clip.name} is drawn (${playing.drawCalls} draws)`);
     record.clips.push({ ...clip, file, plays: playing.plays });
@@ -97,6 +95,20 @@ async function proveSubject(browser, name, screen) {
     check(status(browser).plays >= 2, `${name} replays ${oneShot.name} after it ends`);
   }
   transcript.subjects.push(record);
+}
+
+async function stillOnPhone(browser, name) {
+  press(browser, name);
+  waitFor(browser, standingAs(name));
+  const { subject, clip, clips } = status(browser);
+  const file = `phone-${subject}.png`;
+  await stillAtItsMoment(browser, clips.find((played) => played.name === clip) ?? clips[0], file);
+  transcript.phoneStills.push({ name, subject, file });
+}
+
+async function stillAtItsMoment(browser, clip, file) {
+  await watchFor(Math.round((STILL_AT[clip.name] ?? STILL_AT.default) * clip.seconds * 1000));
+  browser.screenshot(join(out, file));
 }
 
 function proveFight(browser, label) {
@@ -148,6 +160,7 @@ try {
       proveFights(browser, urlBase);
       openPage(browser, urlBase, "phone");
       browser.screenshot(join(out, "phone-page.png"));
+      for (const name of subjectButtons(browser, "Beasts")) await stillOnPhone(browser, name);
       const errors = browser.run(["errors"]);
       const consoleErrors = browser
         .run(["console"])

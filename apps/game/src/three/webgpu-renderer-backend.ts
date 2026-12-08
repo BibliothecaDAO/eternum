@@ -28,7 +28,6 @@ import { ownRendererWork, type OwnedRenderer } from "./renderer-work-owners";
 
 interface WebGPURendererSurface extends RendererSurfaceLike {
   init(): Promise<void>;
-  outputBufferType?: number;
   /** Three's own report of a lost GPU, from either backend: WebGPU's lost device, WebGL's lost context. */
   onDeviceLost?: (info: RendererDeviceLostInfo) => void;
 }
@@ -65,7 +64,6 @@ interface WebGPURendererDevice {
 interface WebGPURendererBackendDependencies {
   createRenderer(input: {
     forceWebGL: boolean;
-    isMobileDevice: boolean;
     pixelRatio: number;
     signal: AbortSignal;
   }): Promise<CreatedWebGPURenderer>;
@@ -82,7 +80,6 @@ interface WebGpuRendererModules {
 
 async function createDefaultWebGPURenderer(input: {
   forceWebGL: boolean;
-  isMobileDevice: boolean;
   pixelRatio: number;
   signal: AbortSignal;
 }): Promise<CreatedWebGPURenderer> {
@@ -90,8 +87,7 @@ async function createDefaultWebGPURenderer(input: {
   const { threeWebGPUModule } = await loadWebGpuRendererModules(input.signal);
   recordRendererStartupTiming("webgpu-module-import", performance.now() - moduleImportStartedAt);
 
-  const { HalfFloatType, PCFShadowMap, UnsignedByteType, WebGPURenderer } =
-    threeWebGPUModule as typeof import("three/webgpu");
+  const { PCFShadowMap, WebGPURenderer } = threeWebGPUModule as typeof import("three/webgpu");
 
   throwIfAborted(input.signal);
   const forceWebGL = input.forceWebGL;
@@ -107,9 +103,6 @@ async function createDefaultWebGPURenderer(input: {
   configureRendererColorOutput(renderer);
   renderer.info.autoReset = false;
 
-  if ("outputBufferType" in renderer) {
-    renderer.outputBufferType = input.isMobileDevice ? UnsignedByteType : HalfFloatType;
-  }
   recordRendererStartupTiming("webgpu-renderer-create", performance.now() - rendererCreateStartedAt);
 
   if (import.meta.env.DEV || VERBOSE_LOGS_ENABLED) {
@@ -437,7 +430,6 @@ export function createWebGPURendererBackend(
     const startupPromise = (async (): Promise<InitializedRendererLane> => {
       createdRenderer = await resolvedDependencies.createRenderer({
         forceWebGL,
-        isMobileDevice: options.isMobileDevice,
         pixelRatio: options.pixelRatio,
         signal: abortController.signal,
       });

@@ -55,7 +55,9 @@ function measureStepFrames(step) {
     programs: step.gpu?.pipelines ?? null,
     uploadedMb: step.gpu?.uploadMb ?? null,
     heapFalls: step.heap?.falls ?? null,
-    census: step.played?.parts ? { whole: step.played.whole, parts: step.played.parts } : null,
+    census: step.played?.parts
+      ? { whole: step.played.whole, parts: step.played.parts, unweighed: step.played.unweighed ?? [] }
+      : null,
   };
 }
 
@@ -108,6 +110,11 @@ export function formatCensus(iterations) {
             `    ${part.label}: ${part.on.frameMs} -> ${part.off.frameMs}, saves ${part.savedMs}, ` +
             `CPU ${part.on.cpuMs} -> ${part.off.cpuMs}` +
             `${Number.isFinite(part.triangles) ? ` (${part.triangles} triangles, ${part.meshes} meshes)` : ""}`,
+        ),
+        ...step.census.unweighed.map(
+          (part) =>
+            `    not weighed, ${part.label}: drew ${part.on.draws} then ${part.off.draws} draws, ${part.ownDraws} of them its own, ` +
+            "so the rest of the scene changed with it",
         ),
       ]),
   );

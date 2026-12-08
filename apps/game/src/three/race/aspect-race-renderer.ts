@@ -202,7 +202,7 @@ async function createRenderer(
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     await renderer.init();
-    configureGltfTextureSupport(renderer as Parameters<typeof configureGltfTextureSupport>[0]);
+    configureGltfTextureSupport(renderer);
     return renderer;
   };
   try {

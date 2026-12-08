@@ -1578,3 +1578,42 @@ describe("a place pressed under a standing popup", () => {
     expect(presses).toEqual(["Escape", wordAt("REALM")]);
   });
 });
+
+describe("the frame census", () => {
+  const census = STEP_SETS["frame-census"].steps.find(({ name }) => name === "map-census");
+  const PARTS = [
+    { id: "child:16", label: "16:Group:terrain" },
+    { id: "output", label: "tone map and sRGB output pass", ownDraws: 1 },
+    { id: "pixel", label: "pixel ratio x0.8", ownDraws: 0 },
+  ];
+  const playWithOutputOffDrawing = async (draws) => {
+    const frames = [
+      { frameMs: 120, draws: 100 },
+      { frameMs: 10, draws: 40 },
+      { frameMs: 120, draws: 100 },
+      { frameMs: 16, draws },
+      { frameMs: 120, draws: 100 },
+      { frameMs: 84, draws: 100 },
+      { frameMs: 120, draws: 100 },
+    ];
+    const browser = { read: (expression) => (expression.includes(".parts()") ? PARTS : true) };
+    const devTools = { send: async () => ({ result: { value: { cpuMs: 5, ...frames.shift() } } }) };
+    return census.play({ browser, devTools });
+  };
+
+  it("ranks a switch that drew only its own draws less, and leaves out one whose frame lost other parts", async () => {
+    const own = await playWithOutputOffDrawing(99);
+    expect(own.parts.map((part) => [part.label, part.savedMs])).toEqual([
+      ["16:Group:terrain", 110],
+      ["tone map and sRGB output pass", 104],
+      ["pixel ratio x0.8", 36],
+    ]);
+    expect(own.unweighed).toEqual([]);
+
+    const lost = await playWithOutputOffDrawing(2);
+    expect(lost.parts.map((part) => part.label)).toEqual(["16:Group:terrain", "pixel ratio x0.8"]);
+    expect(lost.unweighed).toMatchObject([
+      { label: "tone map and sRGB output pass", on: { draws: 100 }, off: { draws: 2 } },
+    ]);
+  });
+});

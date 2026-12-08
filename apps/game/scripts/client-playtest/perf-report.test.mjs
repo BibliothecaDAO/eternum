@@ -251,6 +251,15 @@ it("lists each census run's whole scene and its parts with the frame on and off,
           savedMs: 1.9,
         },
       ],
+      unweighed: [
+        {
+          label: "tone map and sRGB output pass",
+          ownDraws: 1,
+          on: { frameMs: 5.6, cpuMs: 1.2, draws: 40 },
+          off: { frameMs: 1.1, cpuMs: 1.1, draws: 30 },
+          savedMs: 4.5,
+        },
+      ],
     },
   };
 
@@ -258,5 +267,6 @@ it("lists each census run's whole scene and its parts with the frame on and off,
     "  map-census, run 1: the scene rendered until the GPU finished, ms per frame, 5.6 (CPU 1.2, 40 draws); each part on, then off, and what it saves:",
     "    4:Mesh:fog: 5.6 -> 1.8, saves 3.8, CPU 1.2 -> 1.1 (2 triangles, 1 meshes)",
     "    pixel ratio x0.8: 5.6 -> 3.7, saves 1.9, CPU 1.2 -> 1.2",
+    "    not weighed, tone map and sRGB output pass: drew 40 then 30 draws, 1 of them its own, so the rest of the scene changed with it",
   ]);
 });
