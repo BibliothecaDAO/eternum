@@ -1,9 +1,11 @@
 import { completed, failed } from "./evidence.mjs";
 import { readUntil } from "./wait.mjs";
 import { balanceChange } from "./lab-answers.mjs";
-import { wordAt } from "../words-table.mjs";
+import { wordAt, wordTemplateAt } from "../words-table.mjs";
 
-const PRODUCTION = '[role="dialog"][aria-label="Production"]';
+const PRODUCTION = `[role="dialog"][aria-label="${wordAt("PRODUCTION")}"]`;
+const MANUAL_PRODUCTION = wordAt("PRODUCTION_WORDS.manual");
+const KNIGHT_AMOUNT = `${PRODUCTION} input[aria-label^="${wordTemplateAt("PRODUCTION_WORDS.amountOf", ["Knight"])}"]`;
 const TRANSFER = `[role="dialog"][aria-label="${wordAt("TRANSFER")}"]`;
 
 /** The existing production and delivery windows, driven through their controls and checked against their recorded commands and replies. */
@@ -16,17 +18,15 @@ export const ECONOMY_STEPS = [
       await until(owner, () => browser.read(`Boolean(document.querySelector('${PRODUCTION}'))`));
       if (
         browser.read(
-          `Boolean([...document.querySelectorAll('${PRODUCTION} [role="tab"]')].find(tab => tab.textContent.includes('Manual Production')))`,
+          `Boolean([...document.querySelectorAll('${PRODUCTION} [role="tab"]')].find(tab => tab.textContent.includes('${MANUAL_PRODUCTION}')))`,
         )
       )
-        browser.run(["find", "role", "tab", "click", "--name", "Manual Production"]);
+        browser.run(["find", "role", "tab", "click", "--name", MANUAL_PRODUCTION]);
       await clickButton(browser, owner, `${PRODUCTION} button.ui-row__choose`, "Knight");
-      await until(owner, () =>
-        browser.read(`Boolean(document.querySelector('${PRODUCTION} input[aria-label^="Amount of Knight"]'))`),
-      );
-      browser.run(["fill", `${PRODUCTION} input[aria-label^="Amount of Knight"]`, "30"]);
+      await until(owner, () => browser.read(`Boolean(document.querySelector('${KNIGHT_AMOUNT}'))`));
+      browser.run(["fill", KNIGHT_AMOUNT, "30"]);
       const preview = textOf(browser, PRODUCTION);
-      await clickButton(browser, owner, `${PRODUCTION} button`, "Start production");
+      await clickButton(browser, owner, `${PRODUCTION} button`, wordAt("PRODUCTION_WORDS.start"));
       const sent = await until(owner, () => command(browser, "BurnResourceForResourceProduction"));
       return { preview, sent, shown: textOf(browser, PRODUCTION) };
     },

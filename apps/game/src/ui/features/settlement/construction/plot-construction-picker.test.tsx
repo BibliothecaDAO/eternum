@@ -22,6 +22,7 @@ import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { PlotConstructionPicker } from "./plot-construction-picker";
+import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 afterEach(() => disposeGameSyncSession());
 
@@ -102,7 +103,7 @@ describe("Blitz's Build on this plot panel", () => {
 
   it("lists the economy a row a building, with what one more gives and its cost", () => {
     const panel = openPicker(true);
-    panel.tab("Economic");
+    panel.tab(CONSTRUCTION_WORDS.economic);
     const rows = [...panel.host.querySelectorAll('[role="group"] .ui-row')];
     expect(rows.length).toBeGreaterThan(0);
     expect(rows[0].textContent).toMatch(/^Farm/);
@@ -185,7 +186,7 @@ describe("the panel hanging from a plot", () => {
     const opened = openOnPlot();
     // No room below the plot for the resources' 490 px, so it hangs above it: 600 - 8 - 490.
     expect(opened.panel().style.top).toBe("102px");
-    opened.tab("Economic");
+    opened.tab(CONSTRUCTION_WORDS.economic);
     expect(opened.panel().style.top).toBe("102px");
     opened.tab("Resources");
     expect(opened.panel().style.top).toBe("102px");

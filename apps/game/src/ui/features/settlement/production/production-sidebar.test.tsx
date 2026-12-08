@@ -27,6 +27,7 @@ import { GameProvider } from "@/hooks/context/game-context";
 import { frontierDay } from "@/ui/features/frontier/deploy/deploy-fixture";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { ProductionSidebar } from "./production-sidebar";
+import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 it("reads each ring's full production: the time left, never running out, and none known", () => {
   const { store, row } = frontierDay();
@@ -67,9 +68,9 @@ it("reads each ring's full production: the time left, never running out, and non
   );
   const rings = [...host.querySelectorAll("button.ui-ring")];
   expect(rings.map((ring) => ring.getAttribute("aria-label"))).toEqual([
-    "Wheat · production never runs out",
-    "Coal · not producing",
-    "Wood · 7h 14m of production left",
+    PRODUCTION_WORDS.neverRunsOut("Wheat"),
+    PRODUCTION_WORDS.notProducing("Coal"),
+    PRODUCTION_WORDS.timeLeft("Wood", "7h 14m"),
   ]);
   expect(rings.map((ring) => ring.querySelector('[data-at="timer"]')?.textContent ?? null)).toEqual([null, null, "7h"]);
   expect(rings.map((ring) => ring.getAttribute("data-tip"))).toEqual(["Wheat", "Coal", "Wood"]);

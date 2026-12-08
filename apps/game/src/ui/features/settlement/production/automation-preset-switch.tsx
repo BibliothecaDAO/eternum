@@ -1,4 +1,4 @@
-import { automationRefusal, presetLine } from "@/ui/design-system/kit/words";
+import { automationRefusal, PRODUCTION_WORDS, presetLine } from "@/ui/design-system/kit/words";
 import { HudSelect } from "@/ui/design-system/kit/hud-elements";
 import { useAutomationStore, type RealmEntityType } from "@/hooks/store/use-automation-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -27,7 +27,7 @@ export function AutomationPresetSwitch({ entityId, entityType }: { entityId: num
       onKeyDown={(event) => event.stopPropagation()}
     >
       <HudSelect
-        label="Production automation"
+        label={PRODUCTION_WORDS.automation}
         value={preset}
         options={REALM_PRESETS.map((entry) => ({ value: entry.id, label: entry.label }))}
         disabled={refusal !== null}

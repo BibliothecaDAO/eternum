@@ -10,6 +10,7 @@ import {
 
 import { buildingMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning } from "@/ui/design-system/icon-meaning";
+import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 export const MILITARY_BUILDING_GROUP_ORDER = ["Stable", "Barracks", "Archery"] as const;
 
@@ -118,7 +119,9 @@ export const RealmBuildingSummary = ({
     <section className="flex flex-col gap-2 border-b border-hud-divider py-2">
       <div className="flex items-center justify-between gap-3">
         <p className="text-hud-label text-hud-muted">{headline}</p>
-        <p className="text-hud-label text-hud-cue">{totalBuildings > 0 ? `${totalBuildings} total` : "Empty realm"}</p>
+        <p className="text-hud-label text-hud-cue">
+          {totalBuildings > 0 ? CONSTRUCTION_WORDS.total(totalBuildings) : CONSTRUCTION_WORDS.emptyRealm}
+        </p>
       </div>
 
       {items.length > 0 ? (
@@ -144,7 +147,7 @@ export const RealmBuildingSummary = ({
                 {buildAction && (
                   <HudIconButton
                     icon="plus"
-                    label={`Build ${item.label}`}
+                    label={CONSTRUCTION_WORDS.buildName(item.label)}
                     title={buildAction.title}
                     kind="quiet"
                     size="sm"
@@ -158,7 +161,7 @@ export const RealmBuildingSummary = ({
           })}
         </div>
       ) : (
-        <p className="text-hud-label italic text-hud-muted">No buildings yet.</p>
+        <p className="text-hud-label italic text-hud-muted">{CONSTRUCTION_WORDS.noBuildingsYet}</p>
       )}
     </section>
   );

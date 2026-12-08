@@ -5,6 +5,7 @@ import { ResourceChip } from "@/ui/features/economy/resources";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
 import { Building, RealmInfo, ResourcesIds, formatCount, resourceName } from "@bibliothecadao/types";
 import { useMemo } from "react";
+import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 export const BuildingsList = ({
   realm,
@@ -46,17 +47,17 @@ export const BuildingsList = ({
 
   if (selectedResource !== null) {
     if (!selectedProduction) {
-      return <p className="text-hud-muted">Loading production data…</p>;
+      return <p className="text-hud-muted">{PRODUCTION_WORDS.loading}</p>;
     }
 
     return (
       <HudRow
         lead={<ResourceIcon resource={selectedProduction.resource} size="md" />}
         title={resourceName(selectedProduction.resource, false)}
-        detail={`${formatCount(selectedProduction.buildings.length, "building")} producing`}
+        detail={PRODUCTION_WORDS.producing(selectedProduction.buildings.length)}
         controls={
           <HudButton kind="secondary" size="sm" onClick={() => onSelectProduction(null)}>
-            Change resource
+            {PRODUCTION_WORDS.changeResource}
           </HudButton>
         }
       />
@@ -66,7 +67,7 @@ export const BuildingsList = ({
   return (
     <div className="flex flex-col gap-1.5">
       {productions.length === 0 ? (
-        <p className="text-hud-muted">No production buildings yet</p>
+        <p className="text-hud-muted">{PRODUCTION_WORDS.noneYet}</p>
       ) : (
         productions.map((production) => (
           <HudRow

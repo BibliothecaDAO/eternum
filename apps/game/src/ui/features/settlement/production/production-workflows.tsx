@@ -10,6 +10,7 @@ import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { BuildingsList } from "./buildings-list";
 import { ProductionControls } from "./production-controls";
 import { RealmAutomationPanel } from "./realm-automation-panel";
+import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 interface ProductionWorkflowsProps {
   realm: RealmInfoType;
@@ -52,8 +53,8 @@ export const ProductionWorkflows = ({
 
   const workflows = [
     {
-      label: "Manual Production",
-      description: "Direct control over buildings and output",
+      label: PRODUCTION_WORDS.manual,
+      description: PRODUCTION_WORDS.manualDescription,
       icon: "build" as const,
       content: (
         <div className="space-y-3">
@@ -63,7 +64,7 @@ export const ProductionWorkflows = ({
               label="Resource"
               value={selectedResource === null ? "" : String(selectedResource)}
               options={[
-                { value: "", label: "Select a resource" },
+                { value: "", label: PRODUCTION_WORDS.selectResource },
                 ...producedResources.map((resource) => ({
                   value: String(resource),
                   label: resourceName(resource, false),
@@ -90,7 +91,7 @@ export const ProductionWorkflows = ({
       ? [
           {
             label: "Automation",
-            description: "Create repeatable production rules",
+            description: PRODUCTION_WORDS.automationDescription,
             icon: "automation" as const,
             content: (
               <RealmAutomationPanel
