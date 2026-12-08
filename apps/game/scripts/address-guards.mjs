@@ -58,13 +58,15 @@ const isStringOfAccount = (call) =>
     STRING_METHODS.has(call.callee.property.name) &&
     isAccountText(call.callee.object));
 
-const WORDS_TABLE = /WORDS$/;
+const WORDS_TABLE = /^(?:words|wordTable|\w*WORDS)$/;
+const rootOf = (node) => (node.type === "MemberExpression" ? rootOf(node.object) : node);
+const isTableRead = (node) => rootOf(node).type === "Identifier" && WORDS_TABLE.test(rootOf(node).name);
 
 const isNamed = (pattern, node) =>
   (node?.type === "Identifier" && pattern.test(node.name)) ||
   (node?.type === "MemberExpression" &&
     !node.computed &&
-    !(node.object.type === "Identifier" && WORDS_TABLE.test(node.object.name)) &&
+    !isTableRead(node.object) &&
     pattern.test(node.property.name ?? "")) ||
   (node?.type === "ChainExpression" && isNamed(pattern, node.expression));
 

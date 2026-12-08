@@ -48,9 +48,14 @@ const templateTextOf = (template, constants) => {
     : template.quasis.map((quasi, index) => quasi.value.cooked + (parts[index] ?? "")).join("");
 };
 
+const named = (node, constants) => (node?.type === "Identifier" ? constants.get(node.name) : node);
+
 const expressionAt = (path, source) => {
+  const constants = constantsOf(source);
   const [name, ...keys] = path.split(".");
-  return keys.reduce(propertyOf, constantsOf(source).get(name));
+  const table = constants.get("en");
+  const entry = table ? named(propertyOf(table, name), constants) : constants.get(name);
+  return keys.reduce((node, key) => named(propertyOf(node, key), constants), entry);
 };
 
 export const wordAt = (path, source = readFileSync(KIT_WORDS, "utf8")) => {

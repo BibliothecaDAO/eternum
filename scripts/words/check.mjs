@@ -183,10 +183,10 @@ const chargeByOtherWriter = (node) =>
 // ({price}); a field read off a record ({resource.amount}) is checked.
 const BARE_AMOUNT_NAME =
   /^(?:amount|cost|price|fee|paid|reward|gain|yield)s?$|(?:Amount|Cost|Price|Fee|Paid|Reward|Gain|Yield)s?$/;
+const TABLE_ROOT = /^(?:words|wordTable|[A-Z][A-Z0-9_]+)$/;
+const tableRootOf = (node) => (ts.isPropertyAccessExpression(node) ? tableRootOf(node.expression) : node);
 const isWordsTableEntry = (node) =>
-  ts.isPropertyAccessExpression(node) &&
-  ts.isIdentifier(node.expression) &&
-  /^[A-Z][A-Z0-9_]+$/.test(node.expression.text);
+  ts.isPropertyAccessExpression(node) && ts.isIdentifier(tableRootOf(node)) && TABLE_ROOT.test(tableRootOf(node).text);
 
 /** What may be written where an expression stands: itself, or each alternative of a wrapper that passes values on. */
 const writtenAlternatives = (node) => {
