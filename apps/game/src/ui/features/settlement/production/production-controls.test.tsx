@@ -20,6 +20,7 @@ import {
 } from "@bibliothecadao/types";
 import { ProductionControls } from "./production-controls";
 import { ProductionWorkflows } from "./production-workflows";
+import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
@@ -127,7 +128,7 @@ it("quotes one whole cycle for an output of one, never zero inputs, and starts i
   try {
     view.type("Amount of Archer T1", "1");
     expect(view.host.textContent).toContain("10 Archer T1");
-    expect(view.start().textContent).toBe("Start production");
+    expect(view.start().textContent).toBe(PRODUCTION_WORDS.start);
     expect(view.input("Wheat")).toBe("40K / 2");
     expect(view.input("Copper")).toBe("20 / <1");
     await view.press(view.start());
@@ -157,7 +158,7 @@ it("runs Max on exactly the copper three cycles burn, as the chain counts it uni
   try {
     await view.press(view.button("Max"));
     expect(view.host.textContent).toContain("30 Archer T1");
-    expect(view.start().textContent).toBe("Start production");
+    expect(view.start().textContent).toBe(PRODUCTION_WORDS.start);
     expect(view.start().disabled).toBe(false);
     await view.press(view.start());
     expect(view.burnResources).toHaveBeenCalledWith(expect.objectContaining({ production_cycles: [3] }));
@@ -183,14 +184,16 @@ it("refuses a run its copper falls a unit short of", async () => {
 it("sizes the run from an input's budget, in whole cycles, and shows the burn they take", async () => {
   const view = mount({ copper: 100 });
   try {
-    view.type("Wheat to spend", "101");
+    view.type(PRODUCTION_WORDS.toSpend("Wheat"), "101");
     expect(view.host.textContent).toContain("500 Archer T1");
     expect(view.input("Wheat")).toBe("40K / 100");
     expect(view.input("Copper")).toBe("100 / 40");
-    expect(view.host.querySelector<HTMLInputElement>('input[aria-label="Wheat to spend"]')!.value).toBe("101");
+    expect(
+      view.host.querySelector<HTMLInputElement>(`input[aria-label="${PRODUCTION_WORDS.toSpend("Wheat")}"]`)!.value,
+    ).toBe("101");
     await view.press(view.start());
     expect(view.burnResources).toHaveBeenCalledWith(expect.objectContaining({ production_cycles: [50] }));
-    view.type("Wheat to spend", "1");
+    view.type(PRODUCTION_WORDS.toSpend("Wheat"), "1");
     expect(view.start().textContent).toBe("Spend at least 2 Wheat");
     expect(view.start().disabled).toBe(true);
   } finally {
@@ -201,7 +204,7 @@ it("sizes the run from an input's budget, in whole cycles, and shows the burn th
 it("names the least budget of an input a cycle burns under one unit of as it is typed, never <1", () => {
   const view = mount({ copper: 100 });
   try {
-    view.type("Copper to spend", "0.5");
+    view.type(PRODUCTION_WORDS.toSpend("Copper"), "0.5");
     expect(view.start().textContent).toBe("Spend at least 0.8 Copper");
     expect(view.start().disabled).toBe(true);
     expect(view.burnResources).not.toHaveBeenCalled();
@@ -258,14 +261,14 @@ it("starts a fresh form when the phone's Resource picks another output, never si
         },
       ] as never),
     );
-    view.type("Copper to spend", "8");
+    view.type(PRODUCTION_WORDS.toSpend("Copper"), "8");
     expect(view.start().disabled).toBe(false);
     await view.press(view.host.querySelector('button[aria-label="Resource"]')!);
     const donkey = [...document.querySelectorAll("button.ui-menu__item")].find((item) => item.textContent === "Donkey");
     await view.press(donkey!);
     expect(view.host.textContent).not.toContain("Spend at least");
     expect(view.host.textContent).toContain("3 Donkey");
-    expect(view.start().textContent).toBe("Start production");
+    expect(view.start().textContent).toBe(PRODUCTION_WORDS.start);
     expect(view.start().disabled).toBe(false);
   } finally {
     view.unmount();

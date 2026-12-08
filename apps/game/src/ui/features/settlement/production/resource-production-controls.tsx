@@ -29,6 +29,7 @@ import {
   type RunSizing,
 } from "./production-run";
 import { RunInputsPanel, type RunInput } from "./run-inputs-panel";
+import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 export const ResourceProductionControls = ({
   selectedResource,
@@ -94,7 +95,7 @@ export const ResourceProductionControls = ({
 
   const amountField = (
     <AmountInput
-      label={`Amount of ${resourceName(selectedResource, false)}`}
+      label={PRODUCTION_WORDS.amountOf(resourceName(selectedResource, false))}
       value={sizing.by === "output" ? sizing.amount : run ? fromUnits(run.outputUnits) : 0}
       max={Number.POSITIVE_INFINITY}
       onChange={(amount) => setSizing({ by: "output", amount })}
@@ -103,17 +104,25 @@ export const ResourceProductionControls = ({
 
   if (compact)
     return (
-      <section aria-label={`${resourceName(selectedResource, false)} production`} className="flex flex-col gap-2">
+      <section
+        aria-label={PRODUCTION_WORDS.resourceProduction(resourceName(selectedResource, false))}
+        className="flex flex-col gap-2"
+      >
         <span className="flex flex-col gap-1">
-          <span className="text-hud-label text-hud-muted">Amount of {resourceName(selectedResource, false)}</span>
+          <span className="text-hud-label text-hud-muted">
+            {PRODUCTION_WORDS.amountOf(resourceName(selectedResource, false))}
+          </span>
           {amountField}
         </span>
         <p className="text-hud-label">
           {run === undefined
             ? UNKNOWN
-            : `${runOutputLine(run, selectedResource)} from ${run.inputs
-                .map((input) => `${formatCharge(fromUnits(input.units))} ${resourceName(input.resource, false)}`)
-                .join(" · ")}`}
+            : PRODUCTION_WORDS.madeFrom(
+                runOutputLine(run, selectedResource),
+                run.inputs.map(
+                  (input) => `${formatCharge(fromUnits(input.units))} ${resourceName(input.resource, false)}`,
+                ),
+              )}
         </p>
         {failure ? (
           <ActionFailureNotice failure={failure} />
@@ -126,7 +135,7 @@ export const ResourceProductionControls = ({
           disabled={!ordersAllowed || isDisabled || refusal !== null}
           onClick={produce}
         >
-          Start Production
+          {PRODUCTION_WORDS.startButton}
         </HudButton>
       </section>
     );
@@ -140,7 +149,7 @@ export const ResourceProductionControls = ({
     : "0s";
   const inputsPanel = (
     <RunInputsPanel
-      title="Resources required"
+      title={PRODUCTION_WORDS.resourcesRequired}
       inputs={runInputs(planProductionRun(recipe, sizing, balances), sizing, balances)}
       onBudget={(resource, amount) => setSizing({ by: "input", resource, amount })}
       onMax={() => setSizing({ by: "max" })}
@@ -149,7 +158,11 @@ export const ResourceProductionControls = ({
   );
 
   return (
-    <HudPanel kind="section" title={`Start production · ${resourceName(selectedResource, false)}`} collapsible={false}>
+    <HudPanel
+      kind="section"
+      title={PRODUCTION_WORDS.startResource(resourceName(selectedResource, false))}
+      collapsible={false}
+    >
       <div className="flex flex-col gap-3">
         <div className="grid grid-cols-1 gap-4">
           <div className="flex flex-col gap-2">
@@ -167,7 +180,7 @@ export const ResourceProductionControls = ({
             {run ? runOutputLine(run, selectedResource) : UNKNOWN}
             <ResourceIcon resource={selectedResource} size="xs" withTooltip={false} />
           </span>
-          <span className="text-hud-label text-hud-cue">Time required {timeRequired}</span>
+          <span className="text-hud-label text-hud-cue">{PRODUCTION_WORDS.timeRequired(timeRequired)}</span>
         </div>
         <HudButton
           kind={isDisabled || refusal ? "secondary" : "primary"}
@@ -175,7 +188,7 @@ export const ResourceProductionControls = ({
           disabled={!ordersAllowed || isDisabled || refusal !== null}
           onClick={produce}
         >
-          {refusal ?? verdict ?? "Start production"}
+          {refusal ?? verdict ?? PRODUCTION_WORDS.start}
         </HudButton>
       </div>
     </HudPanel>

@@ -5,6 +5,7 @@ import { getConstructionBuildingGroups, resolveBuildingRequirements } from "./co
 import type { GameModeConfig } from "@/config/game-modes";
 
 import { configManager } from "@bibliothecadao/eternum";
+import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -50,7 +51,7 @@ describe("construction groups", () => {
 
   it("keeps food first, one army ordered by troop then tier, and the game mode's exclusions", () => {
     const groups = getConstructionBuildingGroups(mode, []);
-    expect(groups.map((group) => group.label)).toEqual(["Economic", "Military"]);
+    expect(groups.map((group) => group.label)).toEqual([CONSTRUCTION_WORDS.economic, "Military"]);
     expect(groups[0].buildings.slice(0, 2)).toEqual([BuildingType.ResourceWheat, BuildingType.ResourceFish]);
     expect(groups[1].buildings).toEqual([
       BuildingType.ResourcePaladinT1,

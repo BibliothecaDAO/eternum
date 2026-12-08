@@ -2,13 +2,14 @@ import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useBuildings } from "@/hooks/helpers/use-buildings";
 import { useResourceManager } from "@/hooks/helpers/use-resources";
-import { getProducedResource, ID, RealmInfo, ResourcesIds, formatCount } from "@bibliothecadao/types";
+import { getProducedResource, ID, RealmInfo, ResourcesIds } from "@bibliothecadao/types";
 import { HudButton, HudRow, HudTabs } from "@/ui/design-system/kit/hud-elements";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { isVillageLikeStructureCategory } from "@/ui/lib/structure-capabilities";
 import { REALM_PRESETS, RealmPresetId } from "@bibliothecadao/eternum/automation";
 import { useAutomationStore } from "@/hooks/store/use-automation-store";
 import { ProductionStatusBadge } from "@/ui/shared";
+import { PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 interface ProductionSidebarProps {
   realms: RealmInfo[];
@@ -116,8 +117,12 @@ const SidebarRealm = ({
         title={mode.structure.getName(realm.structure).name}
         detail={
           hasProduction
-            ? `${formatCount(buildingsData.length, "building")} · ${activeProductionBuildings}/${totalProductionBuildings} producing`
-            : `${formatCount(buildingsData.length, "building")} · no production`
+            ? PRODUCTION_WORDS.structureProducing(
+                buildingsData.length,
+                activeProductionBuildings,
+                totalProductionBuildings,
+              )
+            : PRODUCTION_WORDS.structureIdle(buildingsData.length)
         }
         selected={isSelected}
         onClick={onSelect}
@@ -142,7 +147,7 @@ const SidebarRealm = ({
               />
             ))
         ) : (
-          <span className="text-hud-muted">No production buildings</span>
+          <span className="text-hud-muted">{PRODUCTION_WORDS.noBuildings}</span>
         )}
       </div>
     </div>
@@ -262,7 +267,9 @@ export const ProductionSidebar = memo(
 
         {activeStructures.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <div className="text-hud-label text-hud-muted">Apply preset to all {activeLabel.toLowerCase()}</div>
+            <div className="text-hud-label text-hud-muted">
+              {PRODUCTION_WORDS.applyPresetToAll(activeLabel.toLowerCase())}
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {REALM_PRESETS.filter((preset) => preset.id !== "custom").map((preset) => (
                 <HudButton
@@ -281,8 +288,8 @@ export const ProductionSidebar = memo(
         {activeStructures.length === 0 ? (
           <p className="text-hud-muted">
             {activeTab === "realm"
-              ? `You do not control any ${mode.labels.realms.toLowerCase()} yet.`
-              : `You do not control any ${mode.labels.villages.toLowerCase()} yet.`}
+              ? PRODUCTION_WORDS.noneControlled(mode.labels.realms.toLowerCase())
+              : PRODUCTION_WORDS.noneControlled(mode.labels.villages.toLowerCase())}
           </p>
         ) : (
           activeStructures.map((realm) => (

@@ -16,7 +16,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => {
 });
 
 import { RealmAutomationPanel } from "./realm-automation-panel";
-import { NOTHING_TO_AUTOMATE } from "@/ui/design-system/kit/words";
+import { NOTHING_TO_AUTOMATE, PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 
 const automationOf = (producedResources: ResourcesIds[]) => {
   const host = document.createElement("div");
@@ -35,7 +35,7 @@ it("tells a realm whose farm and huts produce on their own that there is nothing
 
 it("offers a resource building's output to automate", () => {
   const text = automationOf([ResourcesIds.Wheat, ResourcesIds.Wood]);
-  expect(text).toContain("Production automation");
+  expect(text).toContain(PRODUCTION_WORDS.automation);
   expect(text).toContain("Wood");
   expect(text).not.toContain("Nothing to automate");
 });

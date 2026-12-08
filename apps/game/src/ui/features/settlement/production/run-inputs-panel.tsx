@@ -1,6 +1,6 @@
 import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { AmountInput, HudButton } from "@/ui/design-system/kit/hud-elements";
-import { heldAgainstNeed } from "@/ui/design-system/kit/words";
+import { heldAgainstNeed, PRODUCTION_WORDS } from "@/ui/design-system/kit/words";
 import { ResourceIcon } from "@/ui/design-system/molecules/resource-icon";
 import { resourceName, UNKNOWN } from "@bibliothecadao/types";
 
@@ -40,7 +40,7 @@ export const RunInputsPanel = ({
     ))}
     {inputs !== undefined && (
       <HudButton kind="secondary" size="sm" onClick={onMax}>
-        Max
+        {PRODUCTION_WORDS.max}
       </HudButton>
     )}
   </div>
@@ -50,7 +50,7 @@ export const RunInputsPanel = ({
 const RunInputRow = ({ input, onBudget }: { input: RunInput; onBudget: (amount: number) => void }) => (
   <div
     role="group"
-    aria-label={`${resourceName(input.resource, false)} for this run`}
+    aria-label={PRODUCTION_WORDS.forThisRun(resourceName(input.resource, false))}
     className="flex items-center gap-2 py-0.5"
   >
     <ResourceIcon resource={input.resource} size="sm" withTooltip={false} />
@@ -58,7 +58,7 @@ const RunInputRow = ({ input, onBudget }: { input: RunInput; onBudget: (amount: 
       {heldAgainstNeed(input.held, input.burn)}
     </span>
     <AmountInput
-      label={`${resourceName(input.resource, false)} to spend`}
+      label={PRODUCTION_WORDS.toSpend(resourceName(input.resource, false))}
       value={input.budget ?? input.burn}
       max={Number.POSITIVE_INFINITY}
       decimals
