@@ -2,6 +2,7 @@ import type { FragmentPrice } from "@realms-world/identity";
 import {
   ekuboLordsCost,
   ekuboLordsPurchase,
+  isVeLordsBurner,
   MAINNET_TOKENS,
   withSlippage,
   type MainnetToken,
@@ -71,8 +72,14 @@ const transferCallsFor = (quote: FragmentQuote): Call[] => {
   const split = quoteSplitOf(quote);
   return [
     ...(split.treasuryWei > 0n ? [transferCall(quote.token, quote.treasury, split.treasuryWei)] : []),
-    ...(split.veLordsWei > 0n ? [transferCall(quote.token, split.veLords, split.veLordsWei)] : []),
+    ...(split.veLordsWei > 0n ? veLordsCallsFor(quote.token, split) : []),
   ];
+};
+
+const veLordsCallsFor = (token: string, split: QuoteSplit): Call[] => {
+  const transfer = transferCall(token, split.veLords, split.veLordsWei);
+  if (!isVeLordsBurner(split.veLords)) return [transfer];
+  return [transfer, { contractAddress: split.veLords, entrypoint: "burn_lords", calldata: [] }];
 };
 
 export const paymentIn = async (token: PayToken, quote: FragmentQuote, passkey: boolean): Promise<TokenPayment> => {

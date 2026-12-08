@@ -15,7 +15,7 @@ export type ValuePlaneContract =
   | "lootChests"
   | "cosmetics"
   | "treasury"
-  | "veLords";
+  | "veLordsBurner";
 
 export type ValueEnvironment = "staging" | "production";
 
@@ -136,6 +136,16 @@ export const valuePlaneAddress = (
     throw new ValuePlaneAddressMissingError(contract, environment);
   return value;
 };
+
+export const veLordsBurnerOf = (environment: ValueEnvironment): string | null =>
+  deployedOrNull("veLordsBurner", environment);
+
+export const isVeLordsBurner = (address: string): boolean =>
+  Object.values(addressBooks).some(
+    ({ addresses }) =>
+      addresses.veLordsBurner !== undefined &&
+      BigInt(addresses.veLordsBurner) === BigInt(address),
+  );
 
 export const raceRewardsBeside = (ledger: string): string => {
   const book = Object.values(addressBooks).find(

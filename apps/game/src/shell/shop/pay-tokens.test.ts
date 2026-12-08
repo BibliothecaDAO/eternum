@@ -12,7 +12,14 @@ vi.mock("@realms-world/chain", async (original) => ({
 }));
 vi.mock("@/ui/modules/identity/wallet-send", () => ({ defaultWalletFeeOf: fee }));
 
-import { MAINNET_TOKENS, splitLordsPayment, type MainnetToken } from "@realms-world/chain";
+import {
+  ChainId,
+  MAINNET_TOKENS,
+  splitLordsPayment,
+  StakingAddresses,
+  StakingContracts,
+  type MainnetToken,
+} from "@realms-world/chain";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
 
 import {
@@ -25,7 +32,8 @@ import {
 } from "./pay-tokens";
 
 const WEI = 10n ** 18n;
-const VELORDS = "0x91b";
+const VELORDS = StakingAddresses[StakingContracts.VELORDS_BURNER][ChainId.SN_MAIN]!;
+const REWARD_POOL = "0x91b";
 const SPLIT = splitLordsPayment(2_750n * WEI);
 const quote = (token: string = MAINNET_TOKENS.lords.address) => ({
   id: "quote-1",
@@ -51,6 +59,7 @@ const payVeLords = {
   entrypoint: "transfer",
   calldata: [VELORDS, String(SPLIT.veLordsWei), "0"],
 };
+const burnLords = { contractAddress: VELORDS, entrypoint: "burn_lords", calldata: [] };
 
 afterEach(() => vi.clearAllMocks());
 
@@ -64,11 +73,11 @@ it("offers every token on production's LORDS, and only the quote's own token els
   expect(payTokensFor(quote("0x10e5"))).toEqual([{ ...MAINNET_TOKENS.lords, key: "lords", address: "0x10e5" }]);
 });
 
-it("pays in LORDS as the atomic 95/5 treasury and veLords transfers, asking Ekubo nothing", async () => {
+it("pays in LORDS as the treasury transfer, the burner transfer and burn_lords in one transaction, asking Ekubo nothing", async () => {
   const [lords] = payTokensFor(quote());
   await expect(paymentIn(lords!, quote(), true)).resolves.toMatchObject({
     cost: 2_750n * WEI,
-    calls: [payTreasury, payVeLords],
+    calls: [payTreasury, payVeLords, burnLords],
     lordsBought: 0n,
   });
   expect(purchase).not.toHaveBeenCalled();
@@ -80,7 +89,7 @@ it("pays in another token with Ekubo's swap for exactly the quoted LORDS, then t
   await expect(paymentIn(eth, quote(), false)).resolves.toMatchObject({
     cost: 4n * 10n ** 15n,
     most: 5n * 10n ** 15n,
-    calls: [...swap, payTreasury, payVeLords],
+    calls: [...swap, payTreasury, payVeLords, burnLords],
     lordsBought: 2_750n * WEI,
   });
   expect(purchase).toHaveBeenCalledOnce();
@@ -99,15 +108,15 @@ it("buys a passkey wallet's network fee in the same swap, with room for a fee pr
   const payment = await paymentIn(eth, quote(), true);
   expect(purchase.mock.calls.map(([asked]) => asked.lordsWei)).toEqual([2_750n * WEI, 2_756n * WEI]);
   expect(payment.lordsBought).toBe(2_756n * WEI);
-  expect(payment.calls.slice(-2)).toEqual([payTreasury, payVeLords]);
+  expect(payment.calls.slice(-3)).toEqual([payTreasury, payVeLords, burnLords]);
 });
 
-it("emits atomic 95% treasury + 5% veLords transfer calls when the quote carries a veLords split", async () => {
+it("pays a quote issued before the burner, naming the reward pool, as its two transfers with no burn_lords", async () => {
   const splitQuote: FragmentQuote = {
     ...quote(),
     lordsWei: String(2_000n * WEI),
     treasuryWei: String(1_900n * WEI),
-    veLords: "0x5e10",
+    veLords: REWARD_POOL,
     veLordsWei: String(100n * WEI),
   };
   const [lords] = payTokensFor(splitQuote);
@@ -120,7 +129,7 @@ it("emits atomic 95% treasury + 5% veLords transfer calls when the quote carries
     {
       contractAddress: MAINNET_TOKENS.lords.address,
       entrypoint: "transfer",
-      calldata: ["0x5e10", String(100n * WEI), "0"],
+      calldata: [REWARD_POOL, String(100n * WEI), "0"],
     },
   ];
   await expect(paymentIn(lords!, splitQuote, true)).resolves.toMatchObject({
@@ -136,6 +145,19 @@ it("emits atomic 95% treasury + 5% veLords transfer calls when the quote carries
   expect(fee).toHaveBeenCalledWith([...swap, ...expectedCalls]);
   expect(swapped.calls).toEqual([...swap, ...expectedCalls]);
   expect(swapped.lordsBought).toBe(2_004n * WEI);
+});
+
+it("pays a quote with no burner share, as an environment without a burner prices it, as the treasury transfer alone", async () => {
+  const wholeQuote: FragmentQuote = {
+    ...quote(),
+    treasuryWei: String(2_750n * WEI),
+    veLords: "0x7a",
+    veLordsWei: "0",
+  };
+  const [lords] = payTokensFor(wholeQuote);
+  await expect(paymentIn(lords!, wholeQuote, true)).resolves.toMatchObject({
+    calls: [{ ...payTreasury, calldata: ["0x7a", String(2_750n * WEI), "0"] }],
+  });
 });
 
 it("refuses a quote split whose treasuryWei and veLordsWei do not sum to lordsWei", () => {
