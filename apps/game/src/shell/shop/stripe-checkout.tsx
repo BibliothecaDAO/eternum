@@ -3,9 +3,9 @@ import type { StripePaymentIntent } from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
+import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
@@ -28,27 +28,29 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
   const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [decline, setDecline] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<unknown>(null);
+  const [loadFailure, setLoadFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const { chainId, gameId } = game;
   const targetKey = target ? (target.kind === "pack" ? `pack:${target.packId}` : "seal") : `fragments:${fragments}`;
   const summary = purchaseSummary(fragments, target);
-  const refusal = shopRefusalOf(loadError);
+  const refusal = shopRefusalOf(loadFailure?.error);
 
   useEffect(() => {
     let active = true;
     let element: { unmount: () => void } | null = null;
     setReady(false);
-    setLoadError(null);
+    setLoadFailure(null);
     setDecline(null);
     const boot = async () => {
+      let step: CheckoutStep = "price";
       try {
         const created = await identityClient.createStripeIntent(
           target ? { chainId, gameId, target } : { chainId, gameId, fragments },
         );
         if (!active) return;
         setIntent(created);
+        step = "form";
         const stripe = await loadStripeJs(publishableKey);
         if (!active || !mountRef.current) return;
         const elements = stripe.elements({ clientSecret: created.clientSecret, appearance: { theme: "night" } });
@@ -59,7 +61,7 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
         element = paymentElement;
         setReady(true);
       } catch (caught) {
-        if (active) setLoadError(caught);
+        if (active) setLoadFailure({ step, error: caught });
       }
     };
     void boot();
@@ -107,12 +109,16 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
     <AppPanel icon={summary.icon} title={FRAGMENTS_PAGE_WORDS.stripeHeading}>
       <form className="flex flex-col gap-3" data-stripe-checkout onSubmit={(event) => void submit(event)}>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
-        {!ready && loadError === null && <AppNotice line={FRAGMENTS_PAGE_WORDS.stripeLoading} />}
+        {!ready && loadFailure === null && <AppNotice line={FRAGMENTS_PAGE_WORDS.stripeLoading} />}
         <div ref={mountRef} className="shop-stripe-element" data-stripe-element />
         {decline && <AppNotice tone="bad" line={decline} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
-        {loadError !== null && !refusal && (
-          <ServiceFailure service="season" error={loadError} retry={() => setAttempt((count) => count + 1)} />
+        {loadFailure && !refusal && (
+          <CheckoutFailure
+            step={loadFailure.step}
+            error={loadFailure.error}
+            retry={() => setAttempt((count) => count + 1)}
+          />
         )}
         <div className="flex flex-wrap gap-2">
           <AppButton
