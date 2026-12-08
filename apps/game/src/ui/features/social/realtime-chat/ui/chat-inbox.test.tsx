@@ -343,7 +343,7 @@ describe("the read reaches the server", () => {
     expect(receipts(inbox)).toEqual(["d2"]);
     // The receipt was handed to the socket, which dropped before the server recounted.
     await act(async () => inbox.drop());
-    await stateSettles(() => expect(inboxes().at(-1)).not.toBe(inbox), 5_000);
+    await stateSettles(() => expect(inboxes().at(-1)).not.toBe(inbox));
     const reopened = inboxes().at(-1)!;
     await act(async () => {
       reopened.open();

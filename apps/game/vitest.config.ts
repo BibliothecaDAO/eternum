@@ -8,7 +8,11 @@ import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
 import { SceneReachBudget } from "./scripts/vitest-scene-budget.mjs";
 
 /** Every client test file's setup, whatever pool runs it. */
-export const CLIENT_TEST_SETUP = ["./src/setupTests.ts", "./src/test-isolation/react-roots.setup.ts"];
+export const CLIENT_TEST_SETUP = [
+  "../../tooling/vitest/wait-budget.ts",
+  "./src/setupTests.ts",
+  "./src/test-isolation/react-roots.setup.ts",
+];
 
 const NODE_TEST_FILES = [
   "src/three/**/*.test.ts",

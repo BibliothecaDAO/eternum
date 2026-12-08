@@ -80,7 +80,7 @@ const mount = async () => {
       </QueryClientProvider>,
     ),
   );
-  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull(), { timeout: 3_000 });
+  await vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull());
   mounted.push(async () => {
     await act(async () => root.unmount());
     container.remove();
