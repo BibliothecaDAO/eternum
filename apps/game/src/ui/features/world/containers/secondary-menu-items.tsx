@@ -12,7 +12,7 @@ export const SecondaryMenuItems = () => {
     <div className="pointer-events-auto flex h-9 max-lg:h-11 items-center gap-1">
       <Popover
         id={SETTINGS_POPOVER_ID}
-        ariaLabel="Settings"
+        ariaLabel={SETTINGS}
         align="end"
         className="w-hud-settings overflow-y-auto"
         trigger={

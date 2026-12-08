@@ -17,7 +17,14 @@ import type { TroopStack } from "@/ui/features/military/components/unified-army-
 
 import { memo, useCallback, useEffect, useState } from "react";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
-import { ARMY_CREATION_WORDS, DEPLOY, STRUCTURE_PANEL_WORDS, TILE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import {
+  ARMY_CREATION_WORDS,
+  DEPLOY,
+  MILITARY,
+  RESOURCE_TABLE_WORDS,
+  STRUCTURE_PANEL_WORDS,
+  TILE_PANEL_WORDS,
+} from "@/ui/design-system/kit/words";
 
 interface MilitaryModalProps {
   structureEntityId: ID;
@@ -106,14 +113,14 @@ export const MilitaryModal = memo(({ structureEntityId }: MilitaryModalProps) =>
   const showsArmies = !compact || mobileTab === "armies";
 
   return (
-    <HudWindow title="Military" icon="military" size="workspace" onClose={close}>
+    <HudWindow title={MILITARY} icon="military" size="workspace" onClose={close}>
       <StructureWorkspace
         sidebar={
           <StructureSidebar
             selectedEntityId={focusedRealmId}
             onSelectStructure={handleSelectStructure}
             attention={attention}
-            title={STRUCTURE_PANEL_WORDS.yourStructures}
+            title={RESOURCE_TABLE_WORDS.yourStructures}
             statsVariant="military"
             enableCategoryFilter
           />

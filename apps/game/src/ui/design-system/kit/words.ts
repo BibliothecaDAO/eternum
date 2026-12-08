@@ -611,6 +611,7 @@ export const TODAY_WORDS = {
   yesterdaysRecap: "Yesterday's recap",
 } as const;
 export const PRODUCTION = "Production";
+export const MILITARY = "Military";
 export const TRANSFER = "Transfer";
 export const NO_HOLDING_MATCHES = "No holding matches.";
 export const FIND_HOLDING = "Find a holding…";
@@ -3403,8 +3404,9 @@ export const STRUCTURE_PANEL_WORDS = {
   noMatching: "No matching structures.",
   suggestedActions: "Suggested actions",
   noSuggestions: "No suggested actions right now.",
-  yourStructures: "Your structures",
   militaryView: "Military view",
+  editStructure: "Edit structure",
+  eventLog: "Event log",
 } as const;
 
 export const TOP_BAR_WORDS = {

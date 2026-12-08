@@ -1,5 +1,5 @@
 import { HudEmpty, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { EVENTS_WORDS, STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
 import { PopoverPanel } from "@/ui/design-system/molecules/popover";
 import { EventsFilterSwitch } from "./events-filter-switch";
 import { useEventsFeed } from "./quick-feed";
@@ -15,7 +15,7 @@ export const EventLogPanel = ({
 }) => (
   <PopoverPanel
     id="event-log"
-    ariaLabel="Event log"
+    ariaLabel={STRUCTURE_PANEL_WORDS.eventLog}
     anchor="right-edge"
     onDismiss={onDismiss}
     isInsideAnchor={isInsideAnchor}

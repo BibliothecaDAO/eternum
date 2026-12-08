@@ -8,6 +8,7 @@ import { getTroopResourceId } from "@bibliothecadao/eternum";
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { DeployTroops, DeployVerb } from "./deploy-form";
 import type { useArmyCreation } from "./use-army-creation";
+import { MILITARY } from "@/ui/design-system/kit/words";
 
 type Form = ReturnType<typeof useArmyCreation>;
 
@@ -64,7 +65,7 @@ const stack = (host: HTMLElement, name: string) =>
 describe("the deploy form on the sheet", () => {
   it("names no price, never Free, while the raise's cost is unknown or nothing is chosen", () => {
     const host = render(
-      <HudWindow title="Military" onClose={() => undefined}>
+      <HudWindow title={MILITARY} onClose={() => undefined}>
         <DeployVerb form={form({ startLine: null, raisePrices: undefined })} />
       </HudWindow>,
     );

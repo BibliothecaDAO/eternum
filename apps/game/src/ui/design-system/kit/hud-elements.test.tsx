@@ -25,7 +25,7 @@ import {
 } from "./hud-elements";
 import { costLine } from "./price-faces";
 import { CANCEL, FREE } from "./words";
-import { TRANSFER_WINDOW_WORDS } from "@/ui/design-system/kit/words";
+import { MILITARY, STRUCTURE_PANEL_WORDS, TRANSFER_WINDOW_WORDS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -618,12 +618,12 @@ describe("a window", () => {
     const close = vi.fn();
     act(() =>
       root.render(
-        <HudWindow title="Edit structure" size="task" onClose={close}>
+        <HudWindow title={STRUCTURE_PANEL_WORDS.editStructure} size="task" onClose={close}>
           body
         </HudWindow>,
       ),
     );
-    expect(host.querySelector("[data-popover-drag-handle]")?.textContent).toBe("Edit structure");
+    expect(host.querySelector("[data-popover-drag-handle]")?.textContent).toBe(STRUCTURE_PANEL_WORDS.editStructure);
     act(() => host.querySelector<HTMLButtonElement>('[aria-label="Close"]')!.click());
     expect(close).toHaveBeenCalledTimes(1);
   });
@@ -649,7 +649,7 @@ describe("a window", () => {
     };
     act(() =>
       root.render(
-        <HudWindow title="Military" onClose={() => undefined}>
+        <HudWindow title={MILITARY} onClose={() => undefined}>
           <Form />
         </HudWindow>,
       ),

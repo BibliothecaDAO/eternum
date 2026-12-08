@@ -22,7 +22,7 @@ import { BLITZ_PLOT, BLITZ_REALM_ID, installBlitzBuildRealm } from "../../../../
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { installLabGame } from "../../../../testing/frontier/fixture-game";
 import { PlotConstructionPicker } from "./plot-construction-picker";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { CONSTRUCTION_WORDS, MILITARY } from "@/ui/design-system/kit/words";
 
 afterEach(() => disposeGameSyncSession());
 
@@ -82,7 +82,7 @@ const openPicker = (stocked: boolean) => {
 describe("Blitz's Build on this plot panel", () => {
   it("lays the army a troop type a column, Paladin, Knight, Archer, and a tier a row", () => {
     const panel = openPicker(true);
-    panel.tab("Military");
+    panel.tab(MILITARY);
     const heads = [...panel.host.querySelectorAll('[role="columnheader"]')].map((each) => each.textContent);
     expect(heads).toEqual(["Paladin", "Knight", "Archer"]);
     expect(panel.order()).toEqual([

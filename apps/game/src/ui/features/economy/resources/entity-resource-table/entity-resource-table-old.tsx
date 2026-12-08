@@ -11,7 +11,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import React, { useCallback, useState } from "react";
 import { ALWAYS_SHOW_RESOURCES } from "./utils";
-import { RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
+import { MILITARY, RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
 
 interface EntityResourceTableOldProps {
   entityId: ID | undefined;
@@ -72,7 +72,7 @@ export const EntityResourceTableOld = React.memo(
               }}
             />
             <FilterToggle
-              label="Military"
+              label={MILITARY}
               checked={showMilitaryOnly}
               onToggle={() => {
                 const nextValue = !showMilitaryOnly;

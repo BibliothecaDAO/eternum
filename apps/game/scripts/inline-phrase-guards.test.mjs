@@ -33,6 +33,7 @@ describe("the inline phrase guard", () => {
       "    <span>Ships wait</span>",
       '    <span>{open ? "Gate open" : HARBOUR_WORDS.shut}</span>',
       '    <input placeholder="Find a ship" aria-label={`${count} ships`} name="ship-search" />',
+      '    <section ariaLabel="Harbour log" id="harbour-log" />',
       "    <span>{HARBOUR_WORDS.title}</span>",
       "    <span>{count} · ×</span>",
       "  </div>",
@@ -44,6 +45,7 @@ describe("the inline phrase guard", () => {
       [INLINE_PHRASE_RULE, '<span>{open ? "Gate open" : HARBOUR_WORDS.shut}</span>'],
       [INLINE_PHRASE_RULE, '<input placeholder="Find a ship" aria-label={`${count} ships`} name="ship-search" />'],
       [INLINE_PHRASE_RULE, '<input placeholder="Find a ship" aria-label={`${count} ships`} name="ship-search" />'],
+      [INLINE_PHRASE_RULE, '<section ariaLabel="Harbour log" id="harbour-log" />'],
     ]);
   });
 
@@ -52,10 +54,12 @@ describe("the inline phrase guard", () => {
       'const GATE = "Gate open";',
       'const ROLE = "harbour";',
       'const items = [{ label: "Ships wait", kind: "dock" }];',
+      'const tabs = [{ ariaLabel: "Dock list", key: "dock" }];',
       "export const Probe = () => (",
       "  <ul role={ROLE}>",
       "    {items.map((item) => <li key={item.kind}>{item.label}</li>)}",
       "    <li>{GATE}</li>",
+      "    <li>{tabs.map((tab) => tab.ariaLabel)}</li>",
       "  </ul>",
       ");",
     ].join("\n");
@@ -63,6 +67,7 @@ describe("the inline phrase guard", () => {
     expect(await flagged(SCREEN, source)).toEqual([
       [INLINE_PHRASE_RULE, 'const GATE = "Gate open";'],
       [INLINE_PHRASE_RULE, 'const items = [{ label: "Ships wait", kind: "dock" }];'],
+      [INLINE_PHRASE_RULE, 'const tabs = [{ ariaLabel: "Dock list", key: "dock" }];'],
     ]);
   });
 

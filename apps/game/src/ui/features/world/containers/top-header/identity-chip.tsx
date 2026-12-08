@@ -96,7 +96,7 @@ export const IdentityChip = ({ compact = false, season }: { compact?: boolean; s
   return (
     <Popover
       id={popoverId}
-      ariaLabel="Account"
+      ariaLabel={TOP_BAR_WORDS.account}
       trigger={
         <IdentityChipTrigger
           state={state}
