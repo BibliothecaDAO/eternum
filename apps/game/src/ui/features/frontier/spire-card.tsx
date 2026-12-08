@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { deepDayAt, deepGateTiles, type NativeFactStore, TRIUMPH_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision, useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useNativeRevision, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
@@ -74,24 +74,26 @@ type Spire = ExpeditionSpireView;
  * spire's tile. The shared Spire reader resolves both the selected card and the map marker.
  */
 export const useSelectedSpire = (): Spire | null => {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const selected = useUIStore((state) => state.selectedHex);
-  const now = useCurrentBlockTimestamp();
-  useNativeRevision(SELECTED_SPIRE_MODELS);
-  if (!isMapView || !selected) return null;
-  return expeditionSpireAt(setup.store, configManager.getActiveGameId(), selected, now) ?? null;
+  const select = useCallback(
+    (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
+      isMapView && selected
+        ? (expeditionSpireAt(store, configManager.getActiveGameId(), selected, blockTimestamp) ?? null)
+        : null,
+    [isMapView, selected],
+  );
+  return useTickSelection(SELECTED_SPIRE_MODELS, select);
 };
 
 export const useArmySpireStatus = (explorerId: number) => {
   const { isMapView } = useQuery();
-  const now = useCurrentBlockTimestamp();
   const select = useCallback(
-    (store: NativeFactStore) =>
-      isMapView ? (armyAtItsSpire(store, configManager.getActiveGameId(), explorerId, now) ?? null) : null,
-    [isMapView, explorerId, now],
+    (store: NativeFactStore, { blockTimestamp }: ChainTick) =>
+      isMapView ? (armyAtItsSpire(store, configManager.getActiveGameId(), explorerId, blockTimestamp) ?? null) : null,
+    [isMapView, explorerId],
   );
-  const spire = useNativeSelection(SPIRE_MODELS, select);
+  const spire = useTickSelection(SPIRE_MODELS, select);
   return spire ? <SpireButton explorerId={explorerId} spire={spire} /> : null;
 };
 

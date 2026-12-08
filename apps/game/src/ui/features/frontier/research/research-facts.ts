@@ -1,5 +1,4 @@
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { knownAmount } from "@/ui/utils/utils";
 import {
   DEEP_PAYOUT_MODELS,
@@ -18,12 +17,18 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import { BuildingType, RESOURCE_PRECISION, ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { buildingOutput } from "@/ui/shared/lib/building-output";
-import { useMemo } from "react";
+import { useCallback } from "react";
 
 import { standingBuildings } from "../production/store-makers";
-import { type LearnedRow, readResearchTree, type RealmResearchFacts, type TreeNode } from "./research-tree";
+import {
+  canResearchNow,
+  type LearnedRow,
+  readResearchTree,
+  type RealmResearchFacts,
+  type TreeNode,
+} from "./research-tree";
 
-const RESEARCH_MODELS = [
+export const RESEARCH_MODELS = [
   ...DEEP_PAYOUT_MODELS,
   "RealmKnowledge",
   "ResearchPrice",
@@ -42,18 +47,36 @@ const whole = (amount: bigint): number => Number(amount / RESOURCE_PRECISION_BIG
 class PricePending extends Error {}
 
 export const useResearchTree = (realm: NativeRows["Structure"] | null): { nodes: TreeNode[] } | undefined => {
-  const tick = useCurrentDefaultTick();
-  const facts = useNativeFacts(RESEARCH_MODELS);
-  return useMemo(() => {
-    const research = realm ? readResearchFacts(facts.store, realm, tick) : undefined;
-    if (!research) return undefined;
-    try {
-      return { nodes: readResearchTree(research) };
-    } catch (error) {
-      if (error instanceof PricePending) return undefined;
-      throw error;
-    }
-  }, [realm, facts, tick]);
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      realm ? readRealmResearchTree(store, realm, defaultTick) : undefined,
+    [realm],
+  );
+  return useTickSelection(RESEARCH_MODELS, select);
+};
+
+export const useResearchReady = (realm: NativeRows["Structure"] | null): boolean => {
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      realm ? canResearchNow(readRealmResearchTree(store, realm, defaultTick)?.nodes) : false,
+    [realm],
+  );
+  return useTickSelection(RESEARCH_MODELS, select);
+};
+
+export const readRealmResearchTree = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  tick: number,
+): { nodes: TreeNode[] } | undefined => {
+  const research = readResearchFacts(store, realm, tick);
+  if (!research) return undefined;
+  try {
+    return { nodes: readResearchTree(research) };
+  } catch (error) {
+    if (error instanceof PricePending) return undefined;
+    throw error;
+  }
 };
 
 /**

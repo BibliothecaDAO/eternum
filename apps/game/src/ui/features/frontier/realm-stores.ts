@@ -1,5 +1,4 @@
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { knownAmount } from "@/ui/utils/utils";
@@ -111,15 +110,15 @@ export const useRealmStores = (
   realm: NativeRows["Structure"] | null,
   rules: ExpeditionRules,
 ): Record<StoreKind, RealmStore> | null => {
-  const now = useCurrentDefaultTick();
   const select = useCallback(
-    (store: NativeFactStore) => (realm ? readRealmStores(store, realm, rules, now) : null),
-    [realm, rules, now],
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      realm ? readRealmStores(store, realm, rules, defaultTick) : null,
+    [realm, rules],
   );
-  return useNativeSelection(REALM_STORE_MODELS, select);
+  return useTickSelection(REALM_STORE_MODELS, select);
 };
 
-const readRealmStores = (
+export const readRealmStores = (
   store: NativeFactStore,
   realm: NativeRows["Structure"],
   rules: ExpeditionRules,

@@ -216,6 +216,30 @@ it("keeps one chat connection and its unread count from desktop to phone and bac
   expect(wire.close).not.toHaveBeenCalled();
 });
 
+const hudPartsDrawn = (drawn: ReadonlyMap<string, number>) => ({
+  root: drawn.has("FrontierHud"),
+  body: drawn.has("FrontierHudBodyView"),
+});
+
+it.each([1440, 390])(
+  "draws only what shows the time when the chain's clock moves a second, at %i px",
+  async (width) => {
+    const { useChainTimeStore } = await import("@/hooks/store/use-chain-time-store");
+    viewport.set(width);
+    window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
+    await renderHud();
+    const drawn = await drawsWhile(() =>
+      act(async () => {
+        setBlockTimestampSource(() => 351);
+        useChainTimeStore.getState().setHeartbeat({ timestamp: 351_000 });
+        useBlockTimestampStore.getState().tick();
+      }),
+    );
+    expect(drawn.size).toBeGreaterThan(0);
+    expect(hudPartsDrawn(drawn)).toEqual({ root: false, body: false });
+  },
+);
+
 it("gives a phone the Feed from Menu, the desktop's own Feed as a page under the map, which its × closes", async () => {
   viewport.set(390);
   window.history.replaceState(null, "", "/g/0x1ab9/1/map?col=1&row=1");
@@ -2110,11 +2134,6 @@ describe("an explore on a crowded map", () => {
 
   const MINIMAP_PARTS = ["HexMinimap", "HudIconButton", "HudMinimapFrame", "Icon2", "WorldMinimap"];
 
-  const hudPartsDrawn = (drawn: ReadonlyMap<string, number>) => ({
-    root: drawn.has("FrontierHud"),
-    body: drawn.has("FrontierHudBodyView"),
-  });
-
   const anExplore = async (count: number, explorer: "own" | "rival") => {
     let shown!: NativeFactStore;
     await act(async () =>
@@ -2184,7 +2203,7 @@ describe("an explore on a crowded map", () => {
     window.history.replaceState(null, "", "/g/0x1ab9/1/map");
     const own = (await anExplore(RIVALS, "own")).drawn;
     const rival = (await anExplore(RIVALS, "rival")).drawn;
-    expect(hudPartsDrawn(own)).toEqual({ root: true, body: true });
+    expect(hudPartsDrawn(own)).toEqual({ root: false, body: true });
     expect([...rival.keys()].toSorted()).toEqual(MINIMAP_PARTS);
   });
 });

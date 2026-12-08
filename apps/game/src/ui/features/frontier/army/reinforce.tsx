@@ -2,7 +2,7 @@ import "./reinforce.css";
 
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useNativeRevision, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import {
@@ -36,7 +36,7 @@ import {
 } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatExact, formatShort, frontierTroopName } from "@bibliothecadao/types";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { type March, marchOn, wheatStopsAt } from "../deploy/deploy-plan";
 import { realmWheat } from "../hud/army-order";
@@ -60,22 +60,36 @@ const REINFORCE_MODELS = [
 export const useSelectedReinforcement = (
   realm: NativeRows["Structure"] | null,
 ): { army: DockArmy; post?: SupplyPostName } | null => {
-  const { setup } = useGame();
   const armies = useDockArmies(realm);
-  const timestamp = useCurrentDefaultTick();
   const selection = useUIStore((state) => state.mapSelection);
   const ordersAllowed = useUIStore(canIssueOrders);
-  if (!realm || !ordersAllowed || selection?.kind !== "structure" || !selection.tile) return null;
-  const post = Number(selection.entityId) === Number(realm.entity_id) ? undefined : Number(selection.entityId);
-  if (post !== undefined && !ownSupplyPost(setup.store, realm, post, timestamp)) return null;
-  const tile = selection.tile;
+  const target = ordersAllowed && selection?.kind === "structure" && selection.tile ? selection : null;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      realm && target?.tile
+        ? readSelectedReinforcement(store, realm, armies, Number(target.entityId), target.tile, defaultTick)
+        : null,
+    [realm, armies, target],
+  );
+  return useTickSelection(REINFORCE_MODELS, select);
+};
+
+const readSelectedReinforcement = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  armies: DockArmy[],
+  selectedId: number,
+  tile: { col: number; row: number },
+  timestamp: number,
+): { army: DockArmy; post?: SupplyPostName } | null => {
+  const post = selectedId === Number(realm.entity_id) ? undefined : selectedId;
+  if (post !== undefined && !ownSupplyPost(store, realm, post, timestamp)) return null;
   const standsThere = (army: DockArmy) => {
-    const at = setup.store.entityOccupancy(realm.game_id, army.explorerId);
+    const at = store.entityOccupancy(realm.game_id, army.explorerId);
     return at !== undefined && !at.alt && at.col === tile.col && at.row === tile.row;
   };
   const army = armies.find(
-    (entry) =>
-      standsThere(entry) && reinforcementSource(setup.store, realm, entry.explorerId, timestamp, post) !== null,
+    (entry) => standsThere(entry) && reinforcementSource(store, realm, entry.explorerId, timestamp, post) !== null,
   );
   if (!army) return null;
   return post === undefined ? { army } : { army, post: { id: post, name: siteDisplayName(post) } };

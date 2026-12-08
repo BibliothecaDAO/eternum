@@ -2,7 +2,7 @@ import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { useCallback, useMemo } from "react";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision, useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useNativeRevision, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -94,13 +94,15 @@ const lastDeepSites = new WeakMap<NativeFactStore, Site[]>();
 
 export function useSelectedDeepSite(): Site | null {
   const { isMapView } = useQuery();
-  const now = useCurrentDefaultTick();
   const selected = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selected ? [selected] : []), [selected]);
   const [tile] = useWorldSpatialTiles(hexes);
   const shown = isMapView && tile ? tile : null;
-  const select = useCallback((store: NativeFactStore) => readSelectedDeepSite(store, shown, now), [shown, now]);
-  return useNativeSelection(MODELS, select);
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) => readSelectedDeepSite(store, shown, defaultTick),
+    [shown],
+  );
+  return useTickSelection(MODELS, select);
 }
 
 function readSelectedDeepSite(store: NativeFactStore, tile: TileSpatialRenderable | null, now: number): Site | null {

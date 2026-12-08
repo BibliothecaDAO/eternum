@@ -1,7 +1,5 @@
-import { useGame } from "@/hooks/context/game-context";
 import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
-import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision, useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
 import {
@@ -34,18 +32,18 @@ import { FIRST_BUILD } from "../build/first-build";
 import { baneFace } from "../day/bane-face";
 import { useQuestDockOpen } from "../day/quest-dock";
 import { dayClock } from "../hud/day-clock";
-import { type DockArmy, useDockArmies } from "../hud/dock-armies";
+import { ARMY_MODELS, type DockArmy, readDockArmies } from "../hud/dock-armies";
 import type { HudSurface } from "../hud/frontier-nav";
 import { useAspectBoard } from "../aspect/aspect-page";
 import { useRacesAspects } from "../aspect/races-aspects";
 import { readPickEffectBase } from "../pick-effect-text";
 import { buildingRate } from "../production/store-makers";
-import { useRealmStores } from "../realm-stores";
-import { useResearchTree } from "../research/research-facts";
+import { readRealmStores, REALM_STORE_MODELS } from "../realm-stores";
+import { readRealmResearchTree, RESEARCH_MODELS } from "../research/research-facts";
 import { canResearchNow } from "../research/research-tree";
 import { ARMY_RELIC_MODELS, hasArmyRelics, readArmyRelics, relicFillPress } from "../relics/army-relics";
 import { ACCOUNT_ITEM_MODELS, readAccountItems } from "../value/shop-items";
-import { type Opened, type OpeningContext } from "./opening";
+import { type Opened, type OpeningContext, type OpeningMoment } from "./opening";
 import {
   accountProgress,
   openedMoments,
@@ -54,6 +52,7 @@ import {
   openedParts,
   stepTutorialMachine,
   type TutorialDisplay,
+  type TutorialTransition,
 } from "./opening-state";
 import { SITE_ALERT_OFFER } from "./use-site-alert-offer";
 import {
@@ -76,7 +75,15 @@ const CONTEXT_MODELS = [
   "HomeAspect",
   "TileOpt",
 ] as const;
-const OPENING_CONTEXT_MODELS = [...DAILY_QUEST_MODELS, ...CONTEXT_MODELS];
+const OPENING_MODELS = [
+  ...DAILY_QUEST_MODELS,
+  ...CONTEXT_MODELS,
+  ...ARMY_MODELS,
+  ...REALM_STORE_MODELS,
+  ...RESEARCH_MODELS,
+  "ResourceRule",
+  "SliceRules",
+] as const;
 const RETRY_MS = 15_000;
 const skipAll = () => void skipTutorial();
 
@@ -112,25 +119,20 @@ export function useOpening(
   const races = useRacesAspects();
   const storeState = useOpeningStore((state) => state);
   const progress = accountProgress(owner, storeState);
-  const ctx = useOpeningContext(rules, realm, progress.reached, openedSurface);
-  const onState = reachedOnContext(ctx);
+  const canEvaluate = Boolean(realm) && progress.known && storeState.loaded;
+  const { onState, transition, activeLine } = useOpeningReading(rules, realm, openedSurface, {
+    reached: progress.reached,
+    seen: progress.seen,
+    showing: storeState.showing,
+    confirmed: storeState.confirmed,
+    canEvaluate,
+  });
   const key = onState.join();
   useEffect(() => {
     if (realm && races && key.length > 0) void reachMoments(key.split(","));
   }, [realm, races, key]);
 
   const opened = openedMoments(progress.reached, onState);
-  const lineRules = useOpeningRules(rules, realm);
-  const canEvaluate = Boolean(realm) && progress.known && storeState.loaded;
-  const transition = canEvaluate
-    ? stepTutorialMachine({
-        showing: storeState.showing,
-        confirmed: storeState.confirmed,
-        ctx,
-        rules: lineRules,
-        seen: progress.seen,
-      })
-    : { nextShowing: null, confirmedMoment: null, newlyCompleted: [] };
 
   const completedKey = transition.newlyCompleted.join();
   useEffect(() => {
@@ -142,15 +144,6 @@ export function useOpening(
       confirmed: transition.confirmedMoment,
     });
   }, [canEvaluate, completedKey, transition.nextShowing, transition.confirmedMoment]);
-
-  const activeLine: TutorialDisplay | null =
-    !canEvaluate || !lineRules
-      ? null
-      : transition.confirmedMoment !== null
-        ? { moment: transition.confirmedMoment, rules: lineRules, status: "completed" }
-        : transition.nextShowing !== null
-          ? { moment: transition.nextShowing, rules: lineRules, status: "showing" }
-          : null;
 
   const parts = useKept<Opened>(
     !realm || races !== true || !progress.ownsParts ? "all" : openedParts(progress.reached, progress.seen, onState),
@@ -175,30 +168,31 @@ export function useOpening(
   };
 }
 
-function useOpeningRules(rules: ExpeditionRules, realm: NativeRows["Structure"] | null): OpeningRules | null {
-  const { setup } = useGame();
-  const now = useNowSeconds();
-  useNativeRevision(["HomeAspect", "RealmKnowledge", "BoardRules", "ResourceRule"]);
-  const stores = useRealmStores(realm, rules);
-  if (!realm) return null;
-  const slice = setup.store.get("SliceRules", { game_id: realm.game_id });
-  const pickBase = readPickEffectBase(setup.store, realm.game_id);
+function readOpeningRules(
+  store: NativeFactStore,
+  rules: ExpeditionRules,
+  realm: NativeRows["Structure"],
+  stores: RealmStores,
+  now: number,
+): OpeningRules | null {
+  const slice = store.get("SliceRules", { game_id: realm.game_id });
+  const pickBase = readPickEffectBase(store, realm.game_id);
   const hasOutputRules =
-    setup.store.get("BoardRules", { game_id: realm.game_id }) !== undefined &&
-    setup.store.get("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Knight }) !== undefined;
+    store.get("BoardRules", { game_id: realm.game_id }) !== undefined &&
+    store.get("ResourceRule", { game_id: realm.game_id, resource_type: ResourcesIds.Knight }) !== undefined;
   if (!slice || !hasOutputRules || pickBase.staminaPerSecond === undefined || pickBase.revealStamina === undefined)
     return null;
-  const knightsPerSecond = buildingRate(setup.store, realm, ResourcesIds.Knight, now);
+  const knightsPerSecond = buildingRate(store, realm, ResourcesIds.Knight, now);
   if (knightsPerSecond === undefined) return null;
   const tickSeconds = Number(slice.tick_config.armies_tick_in_seconds);
-  const rawAspect = setup.store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
+  const rawAspect = store.get("HomeAspect", { game_id: realm.game_id, home: realm.entity_id })?.aspect;
   const ownAspect = rawAspect !== undefined ? catalogAspectId(rawAspect) : undefined;
   const clock = dayClock(rules, now);
-  const bane = readDailyQuest(setup.store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known?.bane;
+  const bane = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known?.bane;
   return {
     ownAspect,
     knightsPerSecond,
-    troopsAtHome: stores?.troops.amount ?? 0,
+    troopsAtHome: stores.troops.amount ?? 0,
     deepTickSeconds: tickSeconds,
     deepLossPerTick: pickBase.deepLossPerTick,
     spireDepthFactor: previewRuinGuardBounds(2, 1)[0] / previewRuinGuardBounds(1, 0)[0],
@@ -208,9 +202,11 @@ function useOpeningRules(rules: ExpeditionRules, realm: NativeRows["Structure"] 
     scoutExploreStamina: nativeRuleConstants.SCOUT_EXPLORE_STAMINA,
     exploreStamina: pickBase.revealStamina,
     dayLeftSeconds: clock.secondsLeft,
-    bane: bane ? { name: baneFace(bane, setup.store, realm.game_id).name } : undefined,
+    bane: bane ? { name: baneFace(bane, store, realm.game_id).name } : undefined,
   };
 }
+
+type RealmStores = ReturnType<typeof readRealmStores>;
 
 type OpeningInputs = {
   rules: ExpeditionRules;
@@ -220,46 +216,71 @@ type OpeningInputs = {
   now: number;
   raceBoard: ReturnType<typeof useAspectBoard>;
   armies: DockArmy[];
-  stores: ReturnType<typeof useRealmStores>;
-  researchTree: ReturnType<typeof useResearchTree>;
+  stores: RealmStores;
+  researchTree: ReturnType<typeof readRealmResearchTree>;
   playerAddress: string | null;
   questOpen: boolean;
 };
 
-function useOpeningContext(
+type OpeningProgress = Pick<Parameters<typeof stepTutorialMachine>[0], "showing" | "confirmed" | "seen"> & {
+  reached: ReadonlySet<string>;
+  canEvaluate: boolean;
+};
+
+type OpeningReading = { onState: OpeningMoment[]; transition: TutorialTransition; activeLine: TutorialDisplay | null };
+
+const NO_TRANSITION: TutorialTransition = { nextShowing: null, confirmedMoment: null, newlyCompleted: [] };
+
+function useOpeningReading(
   rules: ExpeditionRules,
   realm: NativeRows["Structure"] | null,
-  reached: ReadonlySet<string>,
   openedSurface: HudSurface | null,
-): OpeningContext | null {
-  const now = useNowSeconds();
+  progress: OpeningProgress,
+): OpeningReading {
   const raceBoard = useAspectBoard();
-  const armies = useDockArmies(realm);
-  const stores = useRealmStores(realm, rules);
-  const researchTree = useResearchTree(realm);
   const playerAddress = useAccountStore((state) => state.account?.address ?? null);
   const questOpen = useQuestDockOpen();
+  const { reached, seen, showing, confirmed, canEvaluate } = progress;
   const select = useCallback(
-    (store: NativeFactStore) =>
-      realm
-        ? readOpeningContext(store, {
-            rules,
-            realm,
-            reached,
-            openedSurface,
-            now,
-            raceBoard,
-            armies,
-            stores,
-            researchTree,
-            playerAddress,
-            questOpen,
-          })
-        : null,
-    [rules, realm, reached, openedSurface, now, raceBoard, armies, stores, researchTree, playerAddress, questOpen],
+    (store: NativeFactStore, { defaultTick, blockTimestamp: now }: ChainTick): OpeningReading => {
+      if (!realm) return readOpeningStep(null, null, { seen, showing, confirmed, canEvaluate });
+      const stores = readRealmStores(store, realm, rules, defaultTick);
+      const ctx = readOpeningContext(store, {
+        rules,
+        realm,
+        reached,
+        openedSurface,
+        now,
+        raceBoard,
+        armies: readDockArmies(store, safeInteger(realm.entity_id), defaultTick),
+        stores,
+        researchTree: readRealmResearchTree(store, realm, defaultTick),
+        playerAddress,
+        questOpen,
+      });
+      const lineRules = readOpeningRules(store, rules, realm, stores, now);
+      return readOpeningStep(ctx, lineRules, { seen, showing, confirmed, canEvaluate });
+    },
+    [rules, realm, reached, openedSurface, raceBoard, playerAddress, questOpen, seen, showing, confirmed, canEvaluate],
   );
-  return useNativeSelection(OPENING_CONTEXT_MODELS, select);
+  return useTickSelection(OPENING_MODELS, select);
 }
+
+function readOpeningStep(
+  ctx: OpeningContext | null,
+  rules: OpeningRules | null,
+  { seen, showing, confirmed, canEvaluate }: Omit<OpeningProgress, "reached">,
+): OpeningReading {
+  const onState = reachedOnContext(ctx);
+  const transition = canEvaluate ? stepTutorialMachine({ showing, confirmed, ctx, rules, seen }) : NO_TRANSITION;
+  return { onState, transition, activeLine: canEvaluate && rules ? activeLineOf(transition, rules) : null };
+}
+
+const activeLineOf = (transition: TutorialTransition, rules: OpeningRules): TutorialDisplay | null => {
+  if (transition.confirmedMoment !== null) return { moment: transition.confirmedMoment, rules, status: "completed" };
+  if (transition.nextShowing !== null) return { moment: transition.nextShowing, rules, status: "showing" };
+  return null;
+};
 
 function readOpeningContext(
   store: NativeFactStore,

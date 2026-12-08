@@ -6,11 +6,13 @@ import { MENU } from "@/ui/design-system/kit/words";
 import { useLandedValue } from "@/ui/motion/landing-hold";
 import { TickNumber } from "@/ui/motion/tick-number";
 import type { ExpeditionRules } from "@bibliothecadao/eternum";
+import type { NativeRows } from "@bibliothecadao/eternum/game-client";
 import { formatShort, UNKNOWN } from "@bibliothecadao/types";
 import type { ReactNode } from "react";
 
 import { FRONTIER_STORES, type StoreKind } from "../stores";
 import { FrontierDayClock } from "./day-pill";
+import { useStoreReadings } from "./frontier-strip";
 import { pickStores } from "./header-stores";
 import { LandingDelta, STORE_TONES, storeLine, type StoreReading } from "./status-strip";
 import { SealHolderMark } from "@/ui/shared/components/seal-holder-mark";
@@ -27,11 +29,19 @@ type Stocks = {
 
 export const FrontierTopBar = ({
   rules,
+  realm,
+  stocks,
   onOpenToday,
   ...view
-}: Omit<TopBarViewProps, "clock"> & { rules: ExpeditionRules; onOpenToday: () => void }) => (
+}: Omit<TopBarViewProps, "clock" | "stocks"> & {
+  rules: ExpeditionRules;
+  realm: NativeRows["Structure"] | null;
+  stocks: Omit<Stocks, "stores">;
+  onOpenToday: () => void;
+}) => (
   <TopBarView
     {...view}
+    stocks={{ ...stocks, stores: useStoreReadings(realm, rules) }}
     clock={<FrontierDayClock rules={rules} compact open={Boolean(view.todayCard)} onOpenToday={onOpenToday} />}
   />
 );

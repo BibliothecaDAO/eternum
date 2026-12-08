@@ -33,15 +33,16 @@ vi.mock("@/hooks/helpers/use-compact-hud", async (original) => ({
   useHudLayout: () => layout.current,
 }));
 // The production clock the sheet reads; a test moves it to watch a store fill.
-const clock = vi.hoisted(() => ({ tick: 3 }));
-vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
-  useCurrentDefaultTick: () => clock.tick,
+const clock = { tick: 3 };
+vi.mock("@/hooks/helpers/use-block-timestamp", async (original) => ({
+  ...(await original<typeof import("@/hooks/helpers/use-block-timestamp")>()),
   useNowSeconds: () => 350,
 }));
 
 import { wire } from "@/testing/frontier/facts";
 import { GameProvider } from "@/hooks/context/game-context";
 import { inFlight } from "@/hooks/store/use-actions-in-flight";
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
@@ -52,6 +53,7 @@ import {
   getTroopResourceId,
   readExpeditionRules,
   setBlockTimestampSource,
+  setChainProvenTimestampSource,
   spawnRing,
 } from "@bibliothecadao/eternum";
 import { nativeRuleConstants, type GameClientSetup } from "@bibliothecadao/eternum/game-client";
@@ -70,10 +72,18 @@ afterEach(() => {
   ring.taken = -1;
   disposeGameSyncSession();
   setBlockTimestampSource(null);
+  setChainProvenTimestampSource(null);
   vi.restoreAllMocks();
 });
 
+const setClock = (tick: number) => {
+  clock.tick = tick;
+  setChainProvenTimestampSource(() => clock.tick);
+  act(() => useBlockTimestampStore.getState().tick());
+};
+
 const render = (store: unknown, row: unknown, onClose = () => {}) => {
+  setClock(clock.tick);
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
@@ -532,13 +542,13 @@ describe("the Deploy sheet", () => {
     expect([count(host), slider(host).max, foot(host)]).toEqual(["8", "9", "16Deploy 8"]);
     expect(wheatLine(host)).toEqual({ line: "Wheat for only 8 of 420 troops" });
 
-    clock.tick = 13;
+    setClock(13);
     draw();
     expect([count(host), slider(host).max, foot(host)]).toEqual(["9", "10", "18Deploy 9"]);
     expect(wheatLine(host)?.line).toBe(wheatForOnly("9", "420"));
 
     typeCount(host, 5);
-    clock.tick = 23;
+    setClock(23);
     draw();
     expect([count(host), slider(host).max, wheatLine(host)]).toEqual(["5", "11", null]);
 
@@ -680,11 +690,11 @@ describe("the Deploy sheet", () => {
     const build = () => [...host.querySelectorAll("button")].some((button) => button.textContent === "Build");
     expect([notice(), build(), deployButton(host)]).toEqual(["No troops at home · in 10s", false, undefined]);
 
-    clock.tick = 8;
+    setClock(8);
     draw();
     expect([notice(), build(), deployButton(host)]).toEqual(["No troops at home · in 5s", false, undefined]);
 
-    clock.tick = 13;
+    setClock(13);
     draw();
     expect(notice()).toBeNull();
     expect(build()).toBe(false);

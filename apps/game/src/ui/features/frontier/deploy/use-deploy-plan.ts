@@ -1,6 +1,5 @@
 import { STAMINA_MODELS } from "@bibliothecadao/eternum/troop-stamina";
-import { useCurrentDefaultTick, useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import type { TroopType } from "@bibliothecadao/types";
 import { useCallback } from "react";
@@ -40,13 +39,11 @@ const useDeployReading = <T>(
   read: (plan: DeployPlan) => T,
   selected?: TroopType,
 ) => {
-  const defaultTick = useCurrentDefaultTick();
   const rules = useExpeditionRules();
-  const now = useNowSeconds();
   const select = useCallback(
-    (store: NativeFactStore) =>
+    (store: NativeFactStore, { defaultTick, blockTimestamp: now }: ChainTick) =>
       read(realm && rules ? readDeployPlan(store, realm, { now, defaultTick }, selected) : undefined),
-    [defaultTick, now, realm, rules, read, selected],
+    [realm, rules, read, selected],
   );
-  return useNativeSelection(DEPLOY_MODELS, select);
+  return useTickSelection(DEPLOY_MODELS, select);
 };

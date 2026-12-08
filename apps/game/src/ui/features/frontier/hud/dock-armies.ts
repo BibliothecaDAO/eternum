@@ -1,7 +1,6 @@
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useAccountAddress } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -43,7 +42,7 @@ import { useCallback, useMemo } from "react";
 
 import { TROOPS } from "@/ui/design-system/kit/words";
 
-const ARMY_MODELS = [
+export const ARMY_MODELS = [
   ...STAMINA_MODELS,
   "DeepArmy",
   "ArmyDay",
@@ -109,16 +108,29 @@ const readArmySummary = (
 
 /** The realm's armies out today, in the order the castle granted their slots; none without a realm. */
 export const useDockArmies = (realm: NativeRows["Structure"] | null): DockArmy[] => {
-  const timestamp = useCurrentDefaultTick();
   const realmId = realm ? safeInteger(realm.entity_id) : null;
   const select = useCallback(
-    (store: NativeFactStore) => readDockArmies(store, realmId, timestamp),
-    [realmId, timestamp],
+    (store: NativeFactStore, { defaultTick }: ChainTick) => readDockArmies(store, realmId, defaultTick),
+    [realmId],
   );
-  return useNativeSelection(ARMY_MODELS, select);
+  return useTickSelection(ARMY_MODELS, select);
 };
 
-const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
+export const useDockArmyIds = (realm: NativeRows["Structure"] | null): number[] => {
+  const realmId = realm ? safeInteger(realm.entity_id) : null;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      realmId === null
+        ? []
+        : liveHomeArmies(store, realmId, configManager.getActiveGameId(), defaultTick).map((army) =>
+            safeInteger(army.explorer_id),
+          ),
+    [realmId],
+  );
+  return useTickSelection(ARMY_MODELS, select);
+};
+
+export const readDockArmies = (store: NativeFactStore, realmId: number | null, timestamp: number): DockArmy[] => {
   if (realmId === null) return [];
   const armies = liveHomeArmies(store, realmId, configManager.getActiveGameId(), timestamp);
   const names = armyNames(armies);
@@ -134,13 +146,13 @@ export const useSelectedOtherArmy = (): InspectedOtherArmy | null => {
   const selectedHex = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selectedHex ? [selectedHex] : []), [selectedHex]);
   const [tile] = useWorldSpatialTiles(hexes);
-  const timestamp = useCurrentDefaultTick();
   const shown = isMapView && tile && !tile.occupierIsStructure && tile.occupierId ? tile : null;
   const select = useCallback(
-    (store: NativeFactStore) => (shown ? readOtherArmy(store, shown, { viewer, watching, timestamp }) : null),
-    [shown, viewer, watching, timestamp],
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      shown ? readOtherArmy(store, shown, { viewer, watching, timestamp: defaultTick }) : null,
+    [shown, viewer, watching],
   );
-  return useNativeSelection(INSPECT_ARMY_MODELS, select);
+  return useTickSelection(INSPECT_ARMY_MODELS, select);
 };
 
 const readOtherArmy = (

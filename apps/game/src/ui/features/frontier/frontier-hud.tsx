@@ -21,7 +21,17 @@ import { configManager, realmAspect, REALM_SKIN_MODELS } from "@bibliothecadao/e
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { rankName } from "@bibliothecadao/types";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
-import { type ComponentType, memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ComponentType,
+  memo,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import { RealmVisitFoot, SpectatedPlayerChip, useRealmVisitNavigation, useVisitedRealm } from "./board/realm-visit";
 import { FrontierSeason, useSeasonRank } from "./board/season-board";
@@ -48,8 +58,7 @@ import { FrontierDesktop, FrontierPlaces } from "./hud/frontier-desktop";
 import { FrontierFeed } from "./hud/frontier-feed";
 import { useHudGlory } from "./hud/hud-glory";
 import { RealmCard } from "./hud/realm-card";
-import { useResearchTree } from "./research/research-facts";
-import { canResearchNow } from "./research/research-tree";
+import { useResearchReady } from "./research/research-facts";
 import { ChatPage } from "./hud/chat-page";
 import { type DockArmy, useDockArmies } from "./hud/dock-armies";
 import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "./hud/frontier-nav";
@@ -174,7 +183,7 @@ function FrontierHudBodyView({
   }, [surface, onSurfaceChange]);
   const openShop = useCallback(() => setSurface("shop"), [setSurface]);
   useReturnToShop(openShop);
-  const research = useResearchTree(realm);
+  const researchReady = useResearchReady(realm);
   useEffect(() => {
     if (surface !== "research") setResearchPick(undefined);
   }, [surface]);
@@ -206,10 +215,8 @@ function FrontierHudBodyView({
   }, [isMapView, setSurface]);
   const chat = useGameChat(surface === "chat");
   const chatPane = useChatKey(() => setSurface("chat"), { enabled: !desktop });
-  const headerStores = useStoreReadings(shown, rules);
   const headerFacts = useNativeFacts(REALM_HEADER_MODELS);
   const own = realm && !visit ? realm : null;
-  const ownArmies = useDockArmies(own);
   const modeConfig = useGameModeConfig();
   const goToPlace = useGoToFrontierPlace(shown);
   const feedUnread = useUnreadImportantCount(surface === "feed");
@@ -255,10 +262,9 @@ function FrontierHudBodyView({
   const realmMark = shown
     ? { mark: homeIcon(realmSkinPainting(headerFacts.store, shown), shown.base.level) }
     : undefined;
-  const armyLines = own ? placeLines(ownArmies) : undefined;
-  const placeSwitch = <PlaceSwitch {...placeChoices} realm={realmMark} lines={armyLines} />;
+  const placeSwitch = <OwnPlaceSwitch {...placeChoices} own={own} realm={realmMark} />;
   const phonePlaceTabs = (
-    <PhonePlaceTabs {...placeChoices} realm={realmMark} lines={armyLines} surfaceOpen={surface !== null} />
+    <OwnPhonePlaceTabs {...placeChoices} own={own} realm={realmMark} surfaceOpen={surface !== null} />
   );
   const page =
     surface === "research" && realm ? (
@@ -282,7 +288,7 @@ function FrontierHudBodyView({
   const placesState = {
     surface,
     onSurface: setSurface,
-    researchReady: own ? canResearchNow(research?.nodes) : undefined,
+    researchReady: own ? researchReady : undefined,
     feedUnread,
     chatUnread: chat.unread,
   };
@@ -356,8 +362,8 @@ function FrontierHudBodyView({
   const topBar = (
     <FrontierTopBar
       rules={rules}
+      realm={shown}
       stocks={{
-        stores: headerStores,
         realmName: shownName,
         realmOwner: shown?.owner,
         realmOpen: realmVisible,
@@ -457,7 +463,7 @@ function FrontierHudBodyView({
         <FrontierPlaces
           surface={surface}
           onSurface={setSurface}
-          research={own ? canResearchNow(research?.nodes) : undefined}
+          research={own ? researchReady : undefined}
           glory={hudGlory}
           lead={spectatorLead}
         />
@@ -656,6 +662,25 @@ const FrontierRealmCard = ({
     />
   );
 };
+
+const useArmyLines = (own: NativeRows["Structure"] | null) => {
+  const armies = useDockArmies(own);
+  return own ? placeLines(armies) : undefined;
+};
+
+const OwnPlaceSwitch = ({
+  own,
+  ...props
+}: Omit<ComponentProps<typeof PlaceSwitch>, "lines"> & { own: NativeRows["Structure"] | null }) => (
+  <PlaceSwitch {...props} lines={useArmyLines(own)} />
+);
+
+const OwnPhonePlaceTabs = ({
+  own,
+  ...props
+}: Omit<ComponentProps<typeof PhonePlaceTabs>, "lines"> & { own: NativeRows["Structure"] | null }) => (
+  <PhonePlaceTabs {...props} lines={useArmyLines(own)} />
+);
 
 const useRankUp = (own: NativeRows["Structure"] | null): RealmRankUp | undefined => {
   const { setup } = useGame();
