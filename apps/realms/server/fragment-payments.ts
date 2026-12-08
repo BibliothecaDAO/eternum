@@ -5,6 +5,7 @@ import {
   lordsSplitPaidBy,
   transferOf,
   valuePlaneAddress,
+  veLordsBurnerOf,
   type PaymentReceipt,
   type RAIL_PAY_TOKENS,
 } from "@realms-world/chain";
@@ -90,11 +91,14 @@ export interface FragmentPaymentWorld {
   now: () => number;
 }
 
-export const lordsPayeeOf = (env: Pick<IdentityEnv, "ENVIRONMENT">): LordsPayee => ({
-  token: valuePlaneAddress("lords", env.ENVIRONMENT),
-  treasury: valuePlaneAddress("treasury", env.ENVIRONMENT),
-  veLords: valuePlaneAddress("veLords", env.ENVIRONMENT),
-});
+export const lordsPayeeOf = (env: Pick<IdentityEnv, "ENVIRONMENT">): LordsPayee => {
+  const treasury = valuePlaneAddress("treasury", env.ENVIRONMENT);
+  return {
+    token: valuePlaneAddress("lords", env.ENVIRONMENT),
+    treasury,
+    veLords: veLordsBurnerOf(env.ENVIRONMENT) ?? treasury,
+  };
+};
 
 export const fragmentPaymentWorldOf = (
   env: Pick<

@@ -8,7 +8,6 @@
   "ledger": "0x1442675ed56552f724c93f1f1785040ac90eaa75a70bdbe04dc6678ab0ec504",
   "ledgerDeploymentBlock": 17290991,
   "treasury": "0x047dc688Abc3E6e58ed9F0171dE5aeCd22C08E8A08c469B2bb2267C9E7af1813",
-  "veLords": "0x91b13b83e5c34112aa066a844d4cbe6af99b3d134293829ca1730ea4869a71",
   "evm": {
     "chainId": 11155111,
     "usdc": "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238",

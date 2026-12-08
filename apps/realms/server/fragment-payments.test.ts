@@ -1,11 +1,12 @@
 import { expect, it } from "vitest";
-import { splitLordsPayment } from "@realms-world/chain";
+import { splitLordsPayment, veLordsBurnerOf } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
 import type { RecentTransfer } from "./l2";
 import { handleFragmentPrice } from "./fragment-price";
 import {
+  lordsPayeeOf,
   handleFragmentPay,
   handleFragmentQuoteStatus,
   handleShopRefunded,
@@ -24,6 +25,7 @@ const WALLET = "0xb0b";
 const TOKEN = "0x55";
 const TREASURY = "0x7a";
 const VELORDS = "0x91b";
+const BURNER = "0xb0e";
 const TRANSFER = "0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9";
 const NOW = 1_000_000;
 const deliveredFragments = (fragments: number) => ({
@@ -59,7 +61,7 @@ const migrated = async () => {
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
-const paying = (wei: bigint, from = WALLET, status = "SUCCEEDED"): SettledReceipt["receipt"] => {
+const paying = (wei: bigint, from = WALLET, status = "SUCCEEDED", share = VELORDS): SettledReceipt["receipt"] => {
   const split = splitLordsPayment(wei);
   return {
     execution_status: status,
@@ -72,7 +74,7 @@ const paying = (wei: bigint, from = WALLET, status = "SUCCEEDED"): SettledReceip
       },
       {
         from_address: TOKEN,
-        keys: [TRANSFER, from, VELORDS],
+        keys: [TRANSFER, from, share],
         data: [`0x${split.veLordsWei.toString(16)}`, "0x0"],
       },
     ],
@@ -101,6 +103,7 @@ const shop = async () => {
   const credits: FragmentCredit[] = [];
   let relayUp = true;
   const market = { lordsPerDollar: 50 };
+  const payee = { token: TOKEN, treasury: TREASURY, veLords: VELORDS };
   const readLordsQuote = async (cents: number) =>
     (BigInt(cents) * BigInt(market.lordsPerDollar) * WEI_PER_LORDS) / 100n;
   const world: FragmentPaymentWorld = {
@@ -126,7 +129,7 @@ const shop = async () => {
         access: async () => true,
         readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
         readLordsQuote,
-        payee: { token: TOKEN, treasury: TREASURY, veLords: VELORDS },
+        payee,
         now: () => world.now(),
       },
     );
@@ -160,6 +163,7 @@ const shop = async () => {
     db,
     world,
     market,
+    payee,
     receipts,
     recent,
     credits,
@@ -192,6 +196,54 @@ it("quotes Fragments as a 95/5 treasury and veLords LORDS split, held for three 
       expiresAt: NOW + 180,
     },
   });
+});
+
+it("names the Lords Burner as production's share, and keeps the whole payment in the treasury where no burner is named", () => {
+  expect(lordsPayeeOf({ ENVIRONMENT: "production" }).veLords).toBe(veLordsBurnerOf("production"));
+  const staging = lordsPayeeOf({ ENVIRONMENT: "staging" });
+  expect(staging.veLords).toBe(staging.treasury);
+});
+
+it("credits a quote issued with the reward pool against the pool after new quotes name the burner, and new quotes against the burner", async () => {
+  const { quote, pay, payee, receipts, credits, settle } = await shop();
+  const [, { quote: before }] = await quote(1_000);
+  payee.veLords = BURNER;
+  const [, { quote: after }] = await quote(1_000);
+  const [, { quote: misdirected }] = await quote(1_000);
+  expect([before.veLords, after.veLords]).toEqual([VELORDS, BURNER]);
+  receipts.set("0xd1d", settle(paying(BigInt(before.lordsWei), WALLET, "SUCCEEDED", VELORDS)));
+  receipts.set("0x9e0", settle(paying(BigInt(after.lordsWei), WALLET, "SUCCEEDED", BURNER)));
+  receipts.set("0x9e1", settle(paying(BigInt(misdirected.lordsWei), WALLET, "SUCCEEDED", VELORDS)));
+  expect(await pay(before.id, "0xd1d")).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(after.id, "0x9e0")).toEqual([200, deliveredFragments(1_000)]);
+  expect(await pay(misdirected.id, "0x9e1")).toEqual([
+    409,
+    { error: "refund_due", refund: { token: TOKEN, wei: misdirected.treasuryWei } },
+  ]);
+  expect(credits).toHaveLength(2);
+});
+
+it("quotes and credits the whole payment to the treasury where no burner is named", async () => {
+  const { quote, pay, payee, receipts, credits, settle } = await shop();
+  payee.veLords = TREASURY;
+  const [, { quote: offer }] = await quote(1_000);
+  expect(offer).toMatchObject({ treasuryWei: offer.lordsWei, veLords: TREASURY, veLordsWei: "0" });
+  receipts.set(
+    "0x7ea",
+    settle({
+      execution_status: "SUCCEEDED",
+      finality_status: "ACCEPTED_ON_L2",
+      events: [
+        {
+          from_address: TOKEN,
+          keys: [TRANSFER, WALLET, TREASURY],
+          data: [`0x${BigInt(offer.lordsWei).toString(16)}`, "0x0"],
+        },
+      ],
+    }),
+  );
+  expect(await pay(offer.id, "0x7ea")).toEqual([200, deliveredFragments(1_000)]);
+  expect(credits).toHaveLength(1);
 });
 
 it("gives every checkout its own quote", async () => {

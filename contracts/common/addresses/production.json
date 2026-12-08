@@ -8,7 +8,7 @@
   "cosmetics": "0x57f9901492e943db7e19219aa505e48490b9919ec569dc6353ff012d75e1ebe",
   "ledgerDeploymentBlock": 17325401,
   "treasury": "0x038190434b4afa188bdfa0b671c079d7772f84b90318b89e6d2a97f30374e231",
-  "veLords": "0x91b13b83e5c34112aa066a844d4cbe6af99b3d134293829ca1730ea4869a71",
+  "veLordsBurner": "0x045c587318c9ebcf2fbe21febf288ee2e3597a21cd48676005a5770a50d433c5",
   "evm": {
     "chainId": 1,
     "usdc": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
