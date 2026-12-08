@@ -93,14 +93,6 @@ const evmQuote = (id: string, expiresAt = 9999999999) => ({
   },
 });
 
-const EVM_FUNDED_READS: Readonly<Record<string, unknown>> = {
-  eth_getBalance: `0x${(10n ** 18n).toString(16)}`,
-  eth_call: `0x${(10n ** 12n).toString(16).padStart(64, "0")}`,
-  eth_estimateGas: `0x${(21_000).toString(16)}`,
-  eth_getBlockByNumber: { baseFeePerGas: `0x${(49n * 10n ** 9n).toString(16)}` },
-  eth_maxPriorityFeePerGas: `0x${(2n * 10n ** 9n).toString(16)}`,
-};
-
 const privyEthereumWallet = (provider: Eip1193Provider) => ({
   type: "ethereum",
   address: EVM_PAYER,
@@ -278,7 +270,6 @@ describe("EVM USDC checkout", () => {
             chainId = (args.params?.[0] as { chainId: string }).chainId;
             return null;
           }
-          if (args.method in EVM_FUNDED_READS) return EVM_FUNDED_READS[args.method];
           if (args.method === "eth_sendTransaction") return EVM_TX_HASH;
           return null;
         }),
@@ -388,7 +379,6 @@ describe("EVM USDC checkout", () => {
         request: async ({ method }) => {
           if (method === "eth_requestAccounts") return [EVM_PAYER];
           if (method === "eth_chainId") return "0x1";
-          if (method in EVM_FUNDED_READS) return EVM_FUNDED_READS[method];
           if (method === "eth_sendTransaction") return EVM_TX_HASH;
           throw new Error(`unexpected ${method}`);
         },
@@ -675,7 +665,6 @@ describe("Stripe Payment Element checkout", () => {
       request: vi.fn(async ({ method }) => {
         if (method === "eth_requestAccounts") return [EVM_PAYER];
         if (method === "eth_chainId") return evmHexChainId(1);
-        if (method in EVM_FUNDED_READS) return EVM_FUNDED_READS[method];
         if (method === "eth_sendTransaction") return EVM_TX_HASH;
         return null;
       }),
@@ -729,7 +718,6 @@ describe("native coin checkouts", () => {
         requests.push(args);
         if (args.method === "eth_requestAccounts") return [EVM_PAYER];
         if (args.method === "eth_chainId") return "0x1";
-        if (args.method in EVM_FUNDED_READS) return EVM_FUNDED_READS[args.method];
         if (args.method === "eth_sendTransaction") return EVM_TX_HASH;
         return null;
       },
@@ -779,37 +767,35 @@ describe("native coin checkouts", () => {
     ]);
   });
 
-  const ETH_QUOTE_UNITS = 5_000_001_123_456_789n;
-
-  const payInEvm = async (token: "usdc" | "eth", reads: Readonly<Record<string, unknown>>) => {
-    const requests: { method: string; params?: unknown[] }[] = [];
+  it("refuses to pay native ETH from a contract wallet, whose ETH would reach the treasury by an inner call", async () => {
+    const requests: string[] = [];
     const provider: Eip1193Provider = {
-      request: async (args) => {
-        requests.push(args);
-        if (args.method === "eth_requestAccounts") return [EVM_PAYER];
-        if (args.method === "eth_chainId") return "0x1";
-        if (args.method in reads) return reads[args.method];
-        if (args.method === "eth_sendTransaction") return EVM_TX_HASH;
+      request: async ({ method }) => {
+        requests.push(method);
+        if (method === "eth_requestAccounts") return [EVM_PAYER];
+        if (method === "eth_chainId") return "0x1";
+        if (method === "eth_getCode") return "0x6080604052";
         return null;
       },
     };
     privy.connecting = privyEthereumWallet(provider);
-    vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(
-      token === "usdc"
-        ? evmQuote(EVM_QUOTE_ID)
-        : {
-            fragments: 1_000,
-            cents: 1_000,
-            quote: {
-              ...evmQuote(EVM_QUOTE_ID).quote,
-              token: EVM_NATIVE_TOKEN,
-              symbol: "ETH",
-              decimals: 18,
-              units: ETH_QUOTE_UNITS.toString(),
-              memo: null,
-            },
-          },
-    );
+    vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue({
+      fragments: 1_000,
+      cents: 1_000,
+      quote: {
+        id: EVM_QUOTE_ID,
+        rail: "evm",
+        chainId: 1,
+        token: EVM_NATIVE_TOKEN,
+        symbol: "ETH",
+        decimals: 18,
+        treasury: EVM_TREASURY,
+        units: "5000001123456789",
+        memo: null,
+        recentBlockhash: null,
+        expiresAt: 9999999999,
+      },
+    });
     const onPaid = vi.fn();
     const host = await render(
       <EvmCheckout
@@ -822,60 +808,15 @@ describe("native coin checkouts", () => {
         onCancel={() => {}}
       />,
     );
-    const choice = [...host.querySelectorAll("[data-pay-tokens] button")].find(
-      (button) => button.textContent === token.toUpperCase(),
-    ) as HTMLButtonElement;
-    await act(async () => choice.click());
-    await act(async () => (host.querySelector(`[data-external-pay="${token}"]`) as HTMLButtonElement).click());
-    return { host, onPaid, requests };
-  };
-
-  it.each([
-    { account: "an account upgraded to a smart account by EIP-7702", code: `0xef0100${"63".repeat(20)}` },
-    { account: "a contract wallet", code: "0x6080604052" },
-  ])("sends native ETH from $account without reading its code: the server's verification decides", async ({ code }) => {
-    const { onPaid, requests } = await payInEvm("eth", { ...EVM_FUNDED_READS, eth_getCode: code });
-    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
-    expect(requests.map(({ method }) => method)).not.toContain("eth_getCode");
-    expect(requests.find((call) => call.method === "eth_sendTransaction")?.params).toEqual([
-      { from: EVM_PAYER, to: EVM_TREASURY, value: `0x${ETH_QUOTE_UNITS.toString(16)}` },
-    ]);
+    const ethChoice = [...host.querySelectorAll("[data-pay-tokens] button")].find(
+      (button) => button.textContent === "ETH",
+    )!;
+    await act(async () => (ethChoice as HTMLButtonElement).click());
+    await act(async () => (host.querySelector('[data-external-pay="eth"]') as HTMLButtonElement).click());
+    await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmContractWalletEth));
+    expect(requests).not.toContain("eth_sendTransaction");
+    expect(onPaid).not.toHaveBeenCalled();
   });
-
-  it.each([
-    {
-      shortOf: "USDC for the payment",
-      token: "usdc" as const,
-      reads: { ...EVM_FUNDED_READS, eth_call: `0x${4_000_000n.toString(16).padStart(64, "0")}` },
-      line: FRAGMENTS_PAGE_WORDS.evmPaymentShort("USDC", "10", "4"),
-    },
-    {
-      shortOf: "ETH for the payment",
-      token: "eth" as const,
-      reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(5n * 10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmPaymentShort("ETH", "0.0051", "0.005"),
-    },
-    {
-      shortOf: "ETH for the network fee of a USDC payment",
-      token: "usdc" as const,
-      reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001"),
-    },
-    {
-      shortOf: "ETH for the network fee beside an ETH payment",
-      token: "eth" as const,
-      reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(ETH_QUOTE_UNITS + 10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001"),
-    },
-  ])(
-    "names what the wallet lacks and opens no wallet prompt when it is short of $shortOf",
-    async ({ token, reads, line }) => {
-      const { host, onPaid, requests } = await payInEvm(token, reads);
-      await vi.waitFor(() => expect(host.textContent).toContain(line));
-      expect(requests.map(({ method }) => method)).not.toContain("eth_sendTransaction");
-      expect(onPaid).not.toHaveBeenCalled();
-    },
-  );
 
   it("pays native SOL as a System Program transfer of the quote's lamports to the treasury, beside the quote's memo", () => {
     const tx = buildSolanaPaymentTransaction({

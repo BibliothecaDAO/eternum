@@ -267,7 +267,7 @@ const CodeStep = ({ change, email, onDone }: { change: Change; email: string; on
       {change.kind === "link" && <Track at={1} />}
       {change.kind === "link" && <WalletCard address={change.proof.address} chip={null} />}
       <EmailCodeBoxes entry={entry} />
-      {entry.busy && change.kind === "link" && <AppNotice line={WALLET_WORDS.checkWallet} />}
+      {entry.busy && change.kind === "link" && <AppNotice line={WALLET_WORDS.confirmInWallet} />}
       {change.kind === "unlink" && <AppNotice tone="warn" line={WALLET_WORDS.nothingPaysOut} />}
       {entry.error && <p className="text-app-body text-app-bad">{entry.error}</p>}
       <Step icon="refresh" word={WALLET_WORDS.newCode} onClick={entry.resend} />

@@ -106,7 +106,7 @@ const AppButtonFace = ({
     ) : (
       icon && <Icon name={icon} size={size === "lg" ? 26 : 20} />
     )}
-    <span className="app-button__label">{busy ?? children}</span>
+    <span>{busy ?? children}</span>
   </button>
 );
 

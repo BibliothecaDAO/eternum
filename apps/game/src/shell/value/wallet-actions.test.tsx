@@ -173,7 +173,7 @@ it("leaves Try again live while the linked wallet never answers, and prompts it 
   const ready = installWallet("argentX", { account: LINKED, answers: false });
   const { container, landed } = await openSend();
   await settled(() => expect(ready.connections()).toHaveLength(1));
-  expect(container.textContent).toContain(WALLET_WORDS.checkWallet);
+  expect(container.textContent).toContain(WALLET_WORDS.confirmInWallet);
   const tryAgain = [...container.querySelectorAll("button")].find((b) => b.textContent === "Try again")!;
   expect(tryAgain.disabled).toBe(false);
   await press(container, "Try again");

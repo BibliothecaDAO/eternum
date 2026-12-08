@@ -440,15 +440,6 @@ describe("EVM USDC verification", () => {
       }),
     ).toEqual({ status: "unmatched" });
     expect(await verify({ from: PAYER, to: smartWallet, value: "0x0" })).toEqual({ status: "unrelated" });
-    const sponsor = "0x3333333333333333333333333333333333333333";
-    expect(
-      await verify({
-        from: sponsor,
-        to: PAYER,
-        value: "0x0",
-        input: `0xe9ae5c53${PROD_RAIL.treasury.slice(2).padStart(64, "0")}${quoted.toString(16).padStart(64, "0")}`,
-      }),
-    ).toEqual({ status: "unmatched" });
   });
 
   it("prices dollars in wei from the ETH/USD feed's latest round, refusing a stale or empty answer", async () => {

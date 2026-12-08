@@ -6,10 +6,9 @@ import { isTestnetEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
 
-import { tokenBalanceTextOf, tokenNeededTextOf } from "../value/ledger";
-import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
+import { EvmChainRefusedError, EvmContractWalletEthError, sendEvmPayment } from "./evm-wallet";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
@@ -36,7 +35,7 @@ const EvmCheckout = (props: EvmCheckoutProps) => (
 const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
   const [stage, setStage] = useState<"idle" | "sending">("idle");
   const [chainRefused, setChainRefused] = useState(false);
-  const [shortfall, setShortfall] = useState<EvmFundsShortError["shortfall"] | null>(null);
+  const [contractWallet, setContractWallet] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
   const [token, setToken] = useState<OfferedPayToken>(tokens[0]!);
@@ -61,7 +60,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
     if (stage !== "idle") return;
     setError(null);
     setChainRefused(false);
-    setShortfall(null);
+    setContractWallet(false);
     setStage("sending");
     try {
       const { quote } = await quoting;
@@ -71,8 +70,6 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
       const hash = await sendEvmPayment(await payer.getEthereumProvider(), {
         chainId,
         token: quote.token,
-        symbol: quote.symbol,
-        decimals: quote.decimals,
         treasury: quote.treasury,
         units: quote.units,
         memo: quote.memo,
@@ -91,8 +88,8 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
     } catch (caught) {
       if (caught instanceof EvmChainRefusedError) {
         setChainRefused(true);
-      } else if (caught instanceof EvmFundsShortError) {
-        setShortfall(caught.shortfall);
+      } else if (caught instanceof EvmContractWalletEthError) {
+        setContractWallet(true);
       } else {
         setError(caught);
       }
@@ -127,7 +124,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
           onChoose={setToken}
         />
         {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(isTestnet)} />}
-        {shortfall && <AppNotice tone="warn" line={shortfallLine(shortfall)} />}
+        {contractWallet && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmContractWalletEth} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
         {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={press} />}
         <div className="flex flex-wrap gap-2">
@@ -137,7 +134,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
             icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
-            busy={stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
+            busy={stage === "sending" ? FRAGMENTS_PAGE_WORDS.evmSending : undefined}
             onClick={press}
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
@@ -149,14 +146,6 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
       </div>
     </AppPanel>
   );
-};
-
-const shortfallLine = ({ short, symbol, decimals, needed, held }: EvmFundsShortError["shortfall"]) => {
-  const neededText = tokenNeededTextOf(needed, decimals);
-  const heldText = tokenBalanceTextOf(held, decimals);
-  return short === "payment"
-    ? FRAGMENTS_PAGE_WORDS.evmPaymentShort(symbol, neededText, heldText)
-    : FRAGMENTS_PAGE_WORDS.evmFeeShort(neededText, heldText);
 };
 
 export default EvmCheckout;

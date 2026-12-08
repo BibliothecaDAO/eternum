@@ -26,11 +26,6 @@
     border-color var(--app-fast) var(--app-ease),
     transform var(--app-fast) var(--app-ease);
 }
-.app-button__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .app-button[data-size="lg"] {
   height: var(--app-control-lg);
   padding: 0 theme(spacing.8);
