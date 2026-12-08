@@ -72,7 +72,6 @@ const GameRouteShell = () => {
         <PlayRouteDoorway
           phase="select_world"
           audience={resolveSpectateIntent(location) ? "spectator" : "player"}
-          setup={null}
           accountError={null}
           ended={false}
           refused={undefined}
