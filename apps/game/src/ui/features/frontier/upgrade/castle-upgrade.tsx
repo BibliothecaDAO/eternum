@@ -8,7 +8,7 @@ import { canIssueOrders } from "@/utils/can-issue-orders";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import type { PriceKind } from "@/ui/design-system/kit/price-faces";
+import { storePriceKind } from "../stores";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { knownAmount } from "@/ui/utils/utils";
 import { buildablePlotCount, configManager, getBalance, ResourceManager } from "@bibliothecadao/eternum";
@@ -78,7 +78,7 @@ const upgradeOrder = (
 ): CastleUpgradeOrder => {
   return {
     next: castleSide(store, realm.game_id, levelUp.nextLevel, realmSkinPainting(store, realm)),
-    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: castlePriceKind(resource), amount })),
+    prices: levelUp.requirements.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount })),
     refusal: castleUpgradeRefusal(store, realm, levelUp, tick),
     sending: levelUp.loading,
     onUpgrade: levelUp.run,
@@ -97,7 +97,7 @@ export const castleUpgradeRefusal = (
   if (short)
     return {
       reason: realmShortfall(
-        castlePriceKind(short.resource),
+        storePriceKind(short.resource),
         held(short.resource),
         short.amount,
         realmPerHour(store, realmId, short.resource, tick),
@@ -118,13 +118,6 @@ const castleSide = (store: NativeFactStore, gameId: number, level: number, paint
     laborStore: wholeOrUnknown(ResourceManager.castleStoreLimit(store, gameId, level, ResourcesIds.Labor)),
     maxArmySize: configManager.getMaxArmySize(level, FRONTIER_TROOP_TIER),
   };
-};
-
-/** The castle is priced in labor (and Essence on presets that ask it); anything else is loud. */
-const castlePriceKind = (resource: number): PriceKind => {
-  if (resource === ResourcesIds.Labor) return "labor";
-  if (resource === ResourcesIds.Essence) return "essence";
-  throw new Error(`The castle is priced in resource ${resource}`);
 };
 
 const wholeOrUnknown = (amount: bigint | undefined): number | undefined =>
