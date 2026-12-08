@@ -14,7 +14,6 @@ import { allowsWebCheckout } from "@/runtime/distribution-channel";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
 import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, VALUE_WORDS } from "@/ui/design-system/kit/words";
 
@@ -46,6 +45,7 @@ import {
   usePaymentInFlight,
   type PaymentInFlight,
 } from "./payment-in-flight";
+import { CheckoutFailure } from "./checkout-failure";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import {
   DEFAULT_FRAGMENT_BUNDLE,
@@ -616,7 +616,7 @@ const DirectCheckout = ({
       {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
       {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
       {price.isError && !refusal && !isDailyCap(price.error) && (
-        <ServiceFailure service="season" error={price.error} retry={pay} />
+        <CheckoutFailure step="price" error={price.error} retry={pay} />
       )}
       <CheckoutFoot summary={summary} activeRail={activeRail} wallet={wallet} busy={busy} onPay={pay} />
       <AppButton kind="quiet" className="w-full" data-clear-direct-target="" onClick={onClear}>
@@ -679,7 +679,7 @@ const FragmentBundleCheckout = ({
       {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
       {isDailyCap(price.error) && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.dailyCap} />}
       {price.isError && !refusal && !isDailyCap(price.error) && (
-        <ServiceFailure service="season" error={price.error} retry={pay} />
+        <CheckoutFailure step="price" error={price.error} retry={pay} />
       )}
       <CheckoutFoot
         summary={purchaseSummary(fragments)}
@@ -853,7 +853,7 @@ const Delivery = ({
       </div>
     );
   if (payment.isError)
-    return <ServiceFailure service="season" error={payment.error} retry={() => void payment.refetch()} />;
+    return <CheckoutFailure step="check" error={payment.error} retry={() => void payment.refetch()} />;
   const progress = payment.data?.progress;
   if (!delivered && progress)
     return (

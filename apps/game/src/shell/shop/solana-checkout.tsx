@@ -5,9 +5,9 @@ import { isTestnetSolanaPaymentCluster, type AllowedSolanaPaymentCluster } from 
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
+import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
@@ -34,11 +34,11 @@ const SolanaCheckout = (props: SolanaCheckoutProps) => (
 
 const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCancel }: SolanaCheckoutProps) => {
   const [stage, setStage] = useState<"idle" | "sending">("idle");
-  const [error, setError] = useState<unknown>(null);
+  const [failure, setFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
 
   const [token, setToken] = useState<OfferedPayToken>(tokens[0]!);
   const summary = purchaseSummary(fragments, target);
-  const refusal = shopRefusalOf(error);
+  const refusal = shopRefusalOf(failure?.error);
 
   const askQuote = () =>
     identityClient.quoteExternalPayment(
@@ -49,13 +49,15 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
 
   const pay = async (payer: BaseConnectedSolanaWallet, quoting: ReturnType<typeof askQuote>) => {
     if (stage !== "idle") return;
-    setError(null);
+    setFailure(null);
     setStage("sending");
+    let step: CheckoutStep = "price";
     try {
       const { quote } = await quoting;
       if (!quote.memo || !quote.recentBlockhash) {
         throw new Error("Solana quote missing memo or recentBlockhash");
       }
+      step = "wallet";
       const signature = await sendSolanaPayment(payer.provider, cluster, {
         token: quote.token,
         treasury: quote.treasury,
@@ -75,7 +77,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
         at: Date.now(),
       });
     } catch (caught) {
-      setError(caught);
+      setFailure({ step, error: caught });
       setStage("idle");
     }
   };
@@ -106,7 +108,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
           onChoose={setToken}
         />
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
-        {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={press} />}
+        {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
             kind="primary"

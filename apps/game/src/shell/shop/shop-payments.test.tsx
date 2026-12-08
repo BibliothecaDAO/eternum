@@ -11,6 +11,7 @@ import { IdentityRequestError, SHOP_RELAY_REFUSALS, type ShopPaymentMethods } fr
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
+import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import EvmCheckout from "./evm-checkout";
@@ -781,35 +782,44 @@ describe("native coin checkouts", () => {
 
   const ETH_QUOTE_UNITS = 5_000_001_123_456_789n;
 
-  const payInEvm = async (token: "usdc" | "eth", reads: Readonly<Record<string, unknown>>) => {
+  const payInEvm = async (
+    token: "usdc" | "eth",
+    reads: Readonly<Record<string, unknown>>,
+    quoteError: unknown = null,
+  ) => {
     const requests: { method: string; params?: unknown[] }[] = [];
     const provider: Eip1193Provider = {
       request: async (args) => {
         requests.push(args);
         if (args.method === "eth_requestAccounts") return [EVM_PAYER];
         if (args.method === "eth_chainId") return "0x1";
-        if (args.method in reads) return reads[args.method];
+        const answer = reads[args.method];
+        if (typeof answer === "function") return answer();
+        if (args.method in reads) return answer;
         if (args.method === "eth_sendTransaction") return EVM_TX_HASH;
         return null;
       },
     };
     privy.connecting = privyEthereumWallet(provider);
-    vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(
-      token === "usdc"
-        ? evmQuote(EVM_QUOTE_ID)
-        : {
-            fragments: 1_000,
-            cents: 1_000,
-            quote: {
-              ...evmQuote(EVM_QUOTE_ID).quote,
-              token: EVM_NATIVE_TOKEN,
-              symbol: "ETH",
-              decimals: 18,
-              units: ETH_QUOTE_UNITS.toString(),
-              memo: null,
+    const quoting = vi.spyOn(identityClient, "quoteExternalPayment");
+    if (quoteError) quoting.mockRejectedValue(quoteError);
+    else
+      quoting.mockResolvedValue(
+        token === "usdc"
+          ? evmQuote(EVM_QUOTE_ID)
+          : {
+              fragments: 1_000,
+              cents: 1_000,
+              quote: {
+                ...evmQuote(EVM_QUOTE_ID).quote,
+                token: EVM_NATIVE_TOKEN,
+                symbol: "ETH",
+                decimals: 18,
+                units: ETH_QUOTE_UNITS.toString(),
+                memo: null,
+              },
             },
-          },
-    );
+      );
     const onPaid = vi.fn();
     const host = await render(
       <EvmCheckout
@@ -876,6 +886,63 @@ describe("native coin checkouts", () => {
       expect(onPaid).not.toHaveBeenCalled();
     },
   );
+
+  const failingRead = () => Promise.reject(Object.assign(new Error("Method not supported"), { code: -32601 }));
+
+  it.each([
+    { read: "the gas estimate", reads: { ...EVM_FUNDED_READS, eth_estimateGas: failingRead } },
+    { read: "the priority fee", reads: { ...EVM_FUNDED_READS, eth_maxPriorityFeePerGas: failingRead } },
+    { read: "the token balance", reads: { ...EVM_FUNDED_READS, eth_call: failingRead } },
+    { read: "the ETH balance as a number", reads: { ...EVM_FUNDED_READS, eth_getBalance: 10 ** 18 } },
+  ])("opens the wallet when the wallet's provider cannot answer $read", async ({ reads }) => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { onPaid, requests } = await payInEvm("usdc", reads);
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    expect(requests.map(({ method }) => method)).toContain("eth_sendTransaction");
+  });
+
+  it("opens the wallet when the wallet's provider never answers a balance read", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    try {
+      const { onPaid, requests } = await payInEvm("usdc", {
+        ...EVM_FUNDED_READS,
+        eth_getBalance: () => new Promise(() => {}),
+      });
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+      await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+      expect(requests.map(({ method }) => method)).toContain("eth_sendTransaction");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    {
+      failed: "the price",
+      quoteError: new IdentityRequestError(503, "price_unavailable"),
+      reads: EVM_FUNDED_READS,
+      line: FRAGMENTS_PAGE_WORDS.checkoutFailed.price,
+    },
+    {
+      failed: "the wallet",
+      quoteError: null,
+      reads: {
+        ...EVM_FUNDED_READS,
+        eth_sendTransaction: () => Promise.reject(Object.assign(new Error("User rejected"), { code: 4001 })),
+      },
+      line: FRAGMENTS_PAGE_WORDS.checkoutFailed.wallet,
+    },
+  ])("names $failed when it fails, never the season", async ({ quoteError, reads, line }) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { host, onPaid } = await payInEvm("usdc", reads, quoteError);
+    await vi.waitFor(() => expect(host.textContent).toContain(line));
+    expect(host.textContent).not.toContain(failureLine("season"));
+    expect(console.error).toHaveBeenCalledWith(
+      "checkout_failed",
+      expect.objectContaining({ error: expect.anything() }),
+    );
+    expect(onPaid).not.toHaveBeenCalled();
+  });
 
   it("pays native SOL as a System Program transfer of the quote's lamports to the treasury, beside the quote's memo", () => {
     const tx = buildSolanaPaymentTransaction({
