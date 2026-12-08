@@ -69,8 +69,7 @@ the box command. Authenticate `gh` with repository and Actions read permissions 
 address book). The Cloudflare token must be scoped to exactly one account. Required permissions: Account — Workers
 Scripts edit, D1 edit, Pages edit, Workers R2 Storage edit, Access: Apps and Policies edit, Access: Organizations,
 Identity Providers, and Groups edit; Zone for the environment's zone — Zone read, DNS edit, Workers Routes edit, Cache
-Rules edit (shown as 'Cache Settings' in the token screen), Response Compression edit (the client's models are served
-compressed by a zone Compression Rule that setup keeps). Turn on Cloudflare Zero Trust once for the account (its free
+Rules edit (shown as 'Cache Settings' in the token screen). Turn on Cloudflare Zero Trust once for the account (its free
 plan; any team name): the admin page sits behind Access. Enable R2 on the account once. Prerequisites read D1, Pages,
 R2, the zone, Workers scripts and the zone’s rulesets list before any STRK is spent; these reads cannot verify write
 permissions. Refusals name the resource family, HTTP status and numeric Cloudflare codes, never the response text. The

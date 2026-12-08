@@ -336,8 +336,7 @@ export function preparationSteps(context: Deployment): Step[] {
         context.platform
           ? {
               done: await context.platform.resourcesPresent(),
-              detail:
-                "identity/launch D1, status R2, the client's and docs' Pages sites with their hostnames, and the models' compression rule",
+              detail: "identity/launch D1, status R2, and the client's and docs' Pages sites with their hostnames",
             }
           : waiting("Cloudflare token unavailable"),
       apply: async () => context.platform!.prepareResources(),
