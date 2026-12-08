@@ -29,12 +29,12 @@ import {
   equipSegments,
 } from "./steps.mjs";
 
-const onTheMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
+const onTheMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
 const verifyOf = (name) => SPECTATOR_STEPS.find((step) => step.name === name).verify;
 
 // Playtest 29 October 2026 (B5): a realm and an army out of the player's view, opened from their messages and left.
 describe("the far place's steps", () => {
-  const onMap = { scene: "map", rendered: "map", place: "Map", dialogs: [], pressed: [] };
+  const onMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", dialogs: [], pressed: [] };
   const own = { actor: "0x111", visit: null, structures: [7], armies: [201] };
   const visit = { actor: "0x111", visit: "0x222", structures: [7, 8], armies: [201, 211] };
   const realmOpened = { structure: { id: 8 }, army: null, hex: { col: 750, row: 50 }, camera: { col: 750, row: 50 } };
@@ -137,7 +137,7 @@ describe("the zoom step", () => {
 
 describe("the Blitz spectator's zoom", () => {
   const verify = STEP_SETS["blitz-spectator"].steps.find((step) => step.name === "zoom").verify;
-  const blitzMap = { scene: "map", rendered: "map", place: null, dialogs: [], pressed: [] };
+  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
 
   it("completes on the drawn world map, which lights no place", () => {
     expect(verify({ seen: blitzMap, played: { before: 20, zoomedOut: 45, zoomedIn: 11 } }).status).toBe("completed");
@@ -210,7 +210,7 @@ describe("the Blitz realm load", () => {
     const blitz = STEP_SETS["blitz-realm-load"];
     const names = (steps) => steps.map((step) => step.name);
     const firstRealm = blitz.steps.find((step) => step.name === "first-realm").verify;
-    const onTheRealm = { scene: "hex", rendered: "hex", place: "Realm", dialogs: [], pressed: [] };
+    const onTheRealm = { scene: "hex", rendered: "hex", drawnMsAgo: 16, place: "Realm", dialogs: [], pressed: [] };
 
     expect(blitz.game.mode).toBe("blitz");
     expect(names(blitz.steps)).toEqual(names(STEP_SETS["lab-realm-load"].steps));
@@ -220,7 +220,7 @@ describe("the Blitz realm load", () => {
 });
 
 describe("the Blitz still map", () => {
-  const blitzMap = { scene: "map", rendered: "map", place: null, dialogs: [], pressed: [] };
+  const blitzMap = { scene: "map", rendered: "map", drawnMsAgo: 16, place: null, dialogs: [], pressed: [] };
   const stepNames = (set) => STEP_SETS[set].steps.map((step) => step.name);
 
   it("opens the world map and holds the closest view to the same distance check, with no place bar to light", () => {
@@ -552,6 +552,14 @@ describe("the system Back from the realm", () => {
     expect(verify({ seen: realmDrawnUnderTheMapRoute, played: inThePage })).toMatchObject({
       status: "failed",
       reason: expect.stringContaining("hex drawn"),
+    });
+  });
+
+  it("fails the map route with Map lit when the page has drawn nothing for seconds", () => {
+    const stoppedRenderer = { ...onTheMap, drawnMsAgo: 30_000 };
+    expect(verify({ seen: stoppedRenderer, played: inThePage })).toMatchObject({
+      status: "failed",
+      reason: expect.stringContaining("drawn 30000 ms ago"),
     });
   });
 
@@ -1094,7 +1102,7 @@ it("requires an opened army panel and no retired LORDS controls", () => {
 it("requires the selected Aspect in both the founding command and its membership result", () => {
   const verify = STEP_SETS["lab-aspect-settle"].steps[0].verify;
   const choice = { sent: 0, cards: ["Join Prowess", "Join Luminary", "Join Havoc", "Join Insight"] };
-  const seen = { scene: "map", rendered: "map", place: "Map", playable: true };
+  const seen = { scene: "map", rendered: "map", drawnMsAgo: 16, place: "Map", playable: true };
   const orders = [{ label: "Play as the Order shown first", order: "3" }];
   const release = JSON.parse(
     readFileSync(
@@ -1433,7 +1441,7 @@ describe("a place pressed in the testnet game (s1-testnet)", () => {
       },
       click: press("button:not([role])"),
       clickTab: press('[role="tab"]'),
-      observe: () => ({ playable: true, scene: scene(), rendered: scene(), place, timeOrigin: 1 }),
+      observe: () => ({ playable: true, scene: scene(), rendered: scene(), drawnMsAgo: 16, place, timeOrigin: 1 }),
     };
     return { browser, pressed };
   };

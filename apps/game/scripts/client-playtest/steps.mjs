@@ -2021,14 +2021,21 @@ function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
       ? completed({ scene })
       : failed(
           `expected the ${scene} scene drawn with ${place} lit, saw the route on ${seen.scene ?? "no scene"}, ` +
-            `${seen.rendered ?? "no scene"} drawn, ${seen.place ?? "nothing"} lit`,
+            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit`,
         );
 }
+
+const SCENE_DRAWN_WITHIN_MS = 1_000;
+
+const isDrawing = (seen) => seen.drawnMsAgo !== null && seen.drawnMsAgo <= SCENE_DRAWN_WITHIN_MS;
+
+const describeLastDraw = (drawnMsAgo) => (drawnMsAgo === null ? "never" : `${drawnMsAgo} ms ago`);
 
 /** The route, the scene drawn and the lit place agree: a route on the map over a realm still drawn is not the map. */
 const isIn = (seen, place, scene) =>
   seen.scene === scene &&
   seen.rendered === scene &&
+  isDrawing(seen) &&
   [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
     Boolean(name && seen.place?.startsWith(name)),
   );
@@ -6559,6 +6566,17 @@ const memorySessionSteps = (moves) =>
     return [{ ...session, verify: sessionPlayed(inScene("map")) }, heap];
   });
 
+const RELOADS_IN_A_ROW = 10;
+
+const reloadsInARow = () =>
+  Array.from({ length: RELOADS_IN_A_ROW }, (_, index) => ({
+    name: `reload-${index + 1}`,
+    play: reloadOn("Map", "map"),
+    watchMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  }));
+
 const LAB_PAGE_PERF_STEPS = [
   { name: "page-still", play: withLabPageReady(holdStill), watchMs: 0, verify: labPageDrawn },
   { name: "reload-page", play: reloadTheLabPage, watchMs: 0, opensPage: true, verify: labPageDrawn },
@@ -8226,6 +8244,11 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
+  "player-reloads": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...reloadsInARow()],
   },
   "player-memory-session": {
     game: { ...FRONTIER, entersFromHome: true },
