@@ -1345,5 +1345,9 @@
   "faceted/quest-cartographers": {
     "verdict": "beats shipped",
     "reason": "Cartographers' own painting, replacing the generic Explore relief on its quest."
+  },
+  "faceted/card": {
+    "verdict": "beats shipped",
+    "reason": "Ivory relief payment card for the checkout's card rail, which showed the Fragment painting; 89.8% fill, checked at 16 to 128 px beside calendar, backpack, shop and crown."
   }
 }

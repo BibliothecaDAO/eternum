@@ -1450,6 +1450,11 @@
     "label": "Google",
     "family": "Brands"
   },
+  "card": {
+    "art": "card",
+    "label": "Card",
+    "family": "Shell"
+  },
   "brand-apple": {
     "token": "brand-apple",
     "label": "Apple",

@@ -1020,10 +1020,11 @@ Pack claimed, two gift codes). Kit lab: `shop`, `shop-ready`, `shop-held`.
 Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's packs (100,
 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in dollars,
 quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered. A Pack or Seal
-checkout shows its art, name, price and **You get** grid; on delivery the purchase opens over the screen, each item
-landing as a card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and **Collect** (a
-gift's **Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store
-shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
+checkout shows its art, name, price and **You get** list above **Pay with**, one row per rail (the card rail's icon is
+`card`); while a payment is confirming or delivering, the drawer says it is safe to close. On delivery the purchase
+opens over the screen, each item landing as a card (a gift instead shows the code it wrote, with **Copy code** and
+**Share link**), and **Collect** (a gift's **Done**) closes the drawer back to the open shop. Web checkout obeys
+`allowsWebCheckout()` (hidden in store shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
 `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`, `fragments-pay`, desktop and phone).
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.

@@ -69,11 +69,13 @@ const PACKS = Object.values(STORE_PRODUCTS);
 const POLL_MS = 3_000;
 
 const RAIL_ICONS = {
-  stripe: "fragment",
+  stripe: "card",
   starknet: "strk",
   evm: "brand-eth",
   solana: "brand-sol",
 } as const satisfies Record<PaymentRailKey, IconMeaning>;
+
+const RAIL_NOTES: Partial<Record<PaymentRailKey, string>> = FRAGMENTS_PAGE_WORDS.railNotes;
 
 type Paying =
   | {
@@ -394,7 +396,7 @@ const CheckoutDrawer = ({ phone, onClose, children }: { phone: boolean; onClose:
       >
         <div className="shop-drawer__head">
           <span className="shop-drawer__title">
-            <Icon name="fragment" size={20} />
+            <Icon name="shop" size={24} />
             <span>{FRAGMENTS_PAGE_WORDS.directCheckoutHeading}</span>
           </span>
           <AppIconButton icon="close" label={CLOSE} onClick={onClose} />
@@ -731,8 +733,11 @@ const RailSelector = ({
           aria-pressed={active === rail}
           onClick={() => onSelect(rail)}
         >
-          <Icon name={RAIL_ICONS[rail]} size={18} />
-          <span>{FRAGMENTS_PAGE_WORDS.rails[rail]}</span>
+          <Icon name={RAIL_ICONS[rail]} size={32} />
+          <span className="shop-rail__words">
+            <span className="shop-rail__name">{FRAGMENTS_PAGE_WORDS.rails[rail]}</span>
+            {RAIL_NOTES[rail] && <span className="shop-rail__note">{RAIL_NOTES[rail]}</span>}
+          </span>
         </button>
       ))}
     </div>
@@ -875,13 +880,13 @@ const Delivery = ({
   const progress = payment.data?.progress;
   if (!delivered && progress)
     return (
-      <AppNotice
+      <Waiting
         line={FRAGMENTS_PAGE_WORDS.confirmingBlocks(Math.min(progress.confirmations, progress.needed), progress.needed)}
       />
     );
-  if (payment.data?.state === "awaiting") return <AppNotice line={VALUE_WORDS.onItsWay} />;
+  if (payment.data?.state === "awaiting") return <Waiting line={VALUE_WORDS.onItsWay} />;
   if (!delivered)
-    return <AppNotice line={inFlight.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
+    return <Waiting line={inFlight.target ? FRAGMENTS_PAGE_WORDS.deliveringItem : FRAGMENTS_PAGE_WORDS.delivering} />;
   const deliveredAs = inFlight.target ? inFlight.target.kind : String(inFlight.fragments);
   if (inFlight.target?.gift)
     return (
@@ -904,5 +909,12 @@ const Delivery = ({
     />
   );
 };
+
+const Waiting = ({ line }: { line: string }) => (
+  <div className="flex flex-col gap-2" data-checkout-waiting>
+    <AppNotice line={line} />
+    <p className="shop-wallet-note">{FRAGMENTS_PAGE_WORDS.safeToClose}</p>
+  </div>
+);
 
 const isDailyCap = (error: unknown) => error instanceof IdentityRequestError && error.code === "daily_cap";
