@@ -316,8 +316,6 @@ button.frontier-stock-chips[aria-expanded="true"] {
   .frontier-tab__label {
     font-size: var(--hud-text-badge);
   }
-}
-@media (max-width: 380px) {
   .frontier-phone-top__row {
     gap: theme(spacing[1.5]);
   }

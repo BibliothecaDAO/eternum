@@ -101,6 +101,9 @@ describe("numbers", () => {
     expect(formatShort(1_000, { signed: true })).toBe("+1K");
     expect(formatShort(1_000)).toBe("1K");
     expect(formatShort(13_940)).toBe("13.9K");
+    expect(formatShort(108_400)).toBe("108K");
+    expect(formatShort(142_800, { signed: true })).toBe("+143K");
+    expect(formatShort(1_234_567)).toBe("1.2M");
     expect(formatShort(999)).toBe("999");
     expect(formatShort(12, { signed: true })).toBe("+12");
     expect(formatShort(0.4, { signed: true })).toBe("under 1");
