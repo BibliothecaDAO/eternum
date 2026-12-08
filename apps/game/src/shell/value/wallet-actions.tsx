@@ -453,12 +453,12 @@ const OwnerSend = ({
         <>
           {wallet.error && <span className="text-app-label text-app-bad">{wallet.error}</span>}
           {wallet.pending !== null && !wallet.signing && (
-            <span className="text-app-label text-app-muted">{WALLET_WORDS.confirmInWallet}</span>
+            <span className="text-app-label text-app-muted">{WALLET_WORDS.checkWallet}</span>
           )}
           <AppButton
             kind="secondary"
             icon="refresh"
-            busy={confirming ? VALUE_WORDS.confirming : wallet.signing ? WALLET_WORDS.confirmInWallet : undefined}
+            busy={confirming ? VALUE_WORDS.confirming : wallet.signing ? WALLET_WORDS.checkWallet : undefined}
             onClick={() => holder && void wallet.open(holder)}
           >
             {WALLET_WORDS.tryAgain}

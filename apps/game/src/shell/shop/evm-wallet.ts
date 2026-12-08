@@ -1,6 +1,8 @@
 import { EVM_NATIVE_TOKEN, type AllowedEvmPaymentChainId } from "@realms-world/chain";
 
 const ERC20_TRANSFER_SELECTOR = "0xa9059cbb";
+const ERC20_BALANCE_OF_SELECTOR = "0x70a08231";
+const ETH_DECIMALS = 18;
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const EVM_QUOTE_MEMO_PATTERN = /^[0-9a-fA-F]{32}$/;
 const MAX_UINT256 = (1n << 256n) - 1n;
@@ -20,10 +22,22 @@ export class EvmChainRefusedError extends Error {
   }
 }
 
-export class EvmContractWalletEthError extends Error {
-  constructor() {
-    super("A contract wallet cannot pay in ETH: its ETH reaches the treasury by an inner call");
-    this.name = "EvmContractWalletEthError";
+interface EvmShortfall {
+  readonly short: "payment" | "fee";
+  readonly symbol: string;
+  readonly decimals: number;
+  readonly needed: bigint;
+  readonly held: bigint;
+}
+
+export class EvmFundsShortError extends Error {
+  readonly shortfall: EvmShortfall;
+  constructor(shortfall: EvmShortfall) {
+    super(
+      `Not enough ${shortfall.symbol} for the ${shortfall.short}: ${shortfall.needed} needed, ${shortfall.held} held`,
+    );
+    this.name = "EvmFundsShortError";
+    this.shortfall = shortfall;
   }
 }
 
@@ -70,6 +84,8 @@ export const ensureEvmChain = async (
 interface EvmPayment {
   readonly chainId: AllowedEvmPaymentChainId;
   readonly token: string;
+  readonly symbol: string;
+  readonly decimals: number;
   readonly treasury: string;
   readonly units: string;
   readonly memo: string | null;
@@ -89,9 +105,55 @@ const evmPaymentTransaction = (from: string, payment: EvmPayment) => {
 
 const isNativeEthPayment = (payment: EvmPayment) => payment.token.toLowerCase() === EVM_NATIVE_TOKEN.toLowerCase();
 
-const isContractAccount = async (provider: Eip1193Provider, account: string) => {
-  const code = await provider.request({ method: "eth_getCode", params: [account, "latest"] });
-  return typeof code === "string" && code !== "0x" && code !== "0x0";
+const quantityOf = (answer: unknown, what: string): bigint => {
+  if (typeof answer !== "string" || !/^0x[0-9a-fA-F]*$/.test(answer)) throw new Error(`${what} returned no quantity`);
+  return answer === "0x" ? 0n : BigInt(answer);
+};
+
+const readHexQuantity = async (provider: Eip1193Provider, method: string, params: unknown[]): Promise<bigint> =>
+  quantityOf(await provider.request({ method, params }), method);
+
+const maxFeePerGasOf = async (provider: Eip1193Provider): Promise<bigint> => {
+  const block = (await provider.request({ method: "eth_getBlockByNumber", params: ["latest", false] })) as {
+    baseFeePerGas?: unknown;
+  } | null;
+  const baseFee = quantityOf(block?.baseFeePerGas, "eth_getBlockByNumber baseFeePerGas");
+  const tip = await readHexQuantity(provider, "eth_maxPriorityFeePerGas", []);
+  return 2n * baseFee + tip;
+};
+
+const tokenBalanceOf = (provider: Eip1193Provider, token: string, account: string) =>
+  readHexQuantity(provider, "eth_call", [
+    { to: token, data: `${ERC20_BALANCE_OF_SELECTOR}${account.slice(2).toLowerCase().padStart(64, "0")}` },
+    "latest",
+  ]);
+
+type EvmPaymentTransaction = ReturnType<typeof evmPaymentTransaction>;
+
+const ensureFunded = async (provider: Eip1193Provider, payment: EvmPayment, transaction: EvmPaymentTransaction) => {
+  const units = BigInt(payment.units);
+  const native = isNativeEthPayment(payment);
+  const ethHeld = await readHexQuantity(provider, "eth_getBalance", [transaction.from, "latest"]);
+  const paymentHeld = native ? ethHeld : await tokenBalanceOf(provider, payment.token, transaction.from);
+  if (paymentHeld < units)
+    throw new EvmFundsShortError({
+      short: "payment",
+      symbol: payment.symbol,
+      decimals: payment.decimals,
+      needed: units,
+      held: paymentHeld,
+    });
+  const gas = await readHexQuantity(provider, "eth_estimateGas", [transaction]);
+  const fee = gas * (await maxFeePerGasOf(provider));
+  const ethLeftForFee = ethHeld - (native ? units : 0n);
+  if (ethLeftForFee < fee)
+    throw new EvmFundsShortError({
+      short: "fee",
+      symbol: "ETH",
+      decimals: ETH_DECIMALS,
+      needed: fee,
+      held: ethLeftForFee,
+    });
 };
 
 export const sendEvmPayment = async (provider: Eip1193Provider, payment: EvmPayment): Promise<string> => {
@@ -99,11 +161,9 @@ export const sendEvmPayment = async (provider: Eip1193Provider, payment: EvmPaym
   const from = Array.isArray(accounts) && typeof accounts[0] === "string" ? accounts[0] : null;
   if (!from || !EVM_ADDRESS_PATTERN.test(from)) throw new Error("No EVM account returned by wallet");
   await ensureEvmChain(provider, payment.chainId);
-  if (isNativeEthPayment(payment) && (await isContractAccount(provider, from))) throw new EvmContractWalletEthError();
-  const hash = await provider.request({
-    method: "eth_sendTransaction",
-    params: [evmPaymentTransaction(from, payment)],
-  });
+  const transaction = evmPaymentTransaction(from, payment);
+  await ensureFunded(provider, payment, transaction);
+  const hash = await provider.request({ method: "eth_sendTransaction", params: [transaction] });
   if (typeof hash !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(hash)) {
     throw new Error("Wallet did not return a valid Ethereum transaction hash");
   }

@@ -6,7 +6,7 @@ import { isTestnetSolanaPaymentCluster, type AllowedSolanaPaymentCluster } from 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
-import { FRAGMENTS_PAGE_WORDS } from "@/ui/design-system/kit/words";
+import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
@@ -114,7 +114,7 @@ const SolanaPayment = ({ game, cluster, tokens, fragments, target, onPaid, onCan
             icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
-            busy={stage === "sending" ? FRAGMENTS_PAGE_WORDS.solanaSending : undefined}
+            busy={stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
             onClick={press}
           >
             {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
