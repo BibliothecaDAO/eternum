@@ -36,6 +36,7 @@ import { spendsFragments } from "@bibliothecadao/eternum/game-client";
 import { phoneRecords } from "./prove-app-phone.mjs";
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { clickAsPlayer, pathOf, runProof } from "./prove-run.mjs";
+import { wordAt } from "./words-table.mjs";
 
 const VIEWPORT = ["1920", "1080"];
 const PHONE = ["390", "844"];
@@ -98,7 +99,7 @@ const ACCOUNT_PAGES = {
 const pageChecks = (b) => [
   {
     check: "drawn, not the error boundary",
-    ok: b.evaluate(`!document.body.innerText.includes("Something went wrong")`),
+    ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("ERROR_SCREEN_WORDS.failedTitle"))})`),
   },
   { check: "no horizontal overflow", ok: b.evaluate("document.documentElement.scrollWidth <= innerWidth") },
 ];

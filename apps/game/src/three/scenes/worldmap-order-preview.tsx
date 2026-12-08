@@ -2,7 +2,7 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { Icon } from "@/ui/design-system/icon";
 import { HudButton, HudCost, HudIconButton, HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { type Reason, shortfallFace } from "@/ui/design-system/kit/reasons";
-import { rankedText } from "@/ui/design-system/kit/words";
+import { closeNamed, rankedText } from "@/ui/design-system/kit/words";
 import type { OrderTip } from "@/ui/features/frontier/hud/order-tip";
 import type { OrderRefusal } from "@bibliothecadao/eternum";
 
@@ -41,7 +41,7 @@ export const OrderPreview = ({
         <span className="ml-auto">
           <HudIconButton
             icon="close"
-            label={`Close ${rankedText(tip.line)}`}
+            label={closeNamed(rankedText(tip.line))}
             kind="quiet"
             size="sm"
             onClick={closeSurface}

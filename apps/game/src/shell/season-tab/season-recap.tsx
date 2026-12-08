@@ -795,7 +795,7 @@ export const SeasonRaceRecap = ({
               <p className="text-app-label text-app-gold">{RECAP_WORDS.seasonDays(seasonDays)}</p>
             )}
             <p className="text-app-label text-app-muted">
-              {`${SEASON_WORDS.stageMilestones}: ${RACE_TRIUMPHS.map(({ name }) => name).join(" · ")} (${formatExact(stageHeight)}/stage)`}
+              {SEASON_WORDS.stageLine(RACE_TRIUMPHS.map(({ name }) => name).join(" · "), stageHeight)}
             </p>
           </article>
         </div>

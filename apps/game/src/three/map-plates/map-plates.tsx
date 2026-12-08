@@ -1,4 +1,4 @@
-import { staminaLabel, staminaReading } from "@/ui/design-system/kit/words";
+import { GUARD_WORDS, staminaLabel, staminaReading } from "@/ui/design-system/kit/words";
 import { formatExact } from "@bibliothecadao/types";
 import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
@@ -58,7 +58,7 @@ const Troops = ({ troops }: { troops: PlateTroops }) => (
       <span
         className="mp-plate__stamina mp-troops__stamina"
         role="img"
-        aria-label={`Guard ${staminaLabel(troops.stamina.current, troops.stamina.max)}`}
+        aria-label={GUARD_WORDS.guardStamina(staminaLabel(troops.stamina.current, troops.stamina.max))}
       >
         <HudStamina stamina={troops.stamina} />
       </span>

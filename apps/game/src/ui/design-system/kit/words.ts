@@ -381,6 +381,7 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 export type Rank = 0 | Tier;
 /** A tier by its numeral, Common I to Legendary V; untrained is 0. */
 export const tierNumeral = (tier: Rank): string => (tier === 0 ? "0" : rankNumeral(tier));
+export const UNTRAINED = "Untrained";
 
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
@@ -511,15 +512,20 @@ export const NO_END = "no end";
 export const OF = "of";
 
 export const OFFLINE = "Offline";
+export const RETRY = "Retry";
 export const OFFLINE_BANNER = {
   connectionLost: "Connection lost",
   newVersion: "A new version of the game is out",
   reconnecting: "Reconnecting…",
-  retry: "Retry",
+  retry: RETRY,
 } as const;
 export const TRY_AGAIN = "Try again";
 export const LATER = "Later";
 export const CLOSE = "Close";
+export const closeNamed = (name: string) => `Close ${name}`;
+export const MAX = "Max";
+export const BRAND = "Realms";
+export const PLAYER = "Player";
 export const NOT_NOW = "Not now";
 export const OK = "OK";
 /** The safe choice on a confirm: the primary. */
@@ -910,6 +916,25 @@ export const NONE_LOST = "None lost";
 
 /** Making something you own better: the castle a level, a building type a tier, an army an attribute tier. */
 export const UPGRADE = "Upgrade";
+export const REALM_LEVEL_WORDS = {
+  laborProduction: "Labor production",
+  settlementLevel: "Settlement level",
+  maxLevel: "Max level reached",
+  setupFailed: "Realm setup failed.",
+} as const;
+export const WORLD_LOADING_WORDS = {
+  market: "Gathering Merchants",
+  structures: "Constructing Settlements",
+  hyperstructures: "Awakening Ancient Powers",
+  marketHistory: "Counting Gold",
+  leaderboard: "Ranking Players",
+} as const;
+export const ERROR_SCREEN_WORDS = {
+  updateTitle: "Game update detected",
+  failedTitle: "Something went wrong",
+  reloadAssets: "Reload Latest Assets",
+  reloadGame: "Reload Game",
+} as const;
 
 /** The realm: its castle and levels, its buildings, and the row that counts a full realm's common buildings. */
 export const CASTLE = "Castle";
@@ -1326,7 +1351,7 @@ export const SEASON_BOARD_WORDS = {
   place: (rank: number) => formatOrdinal(rank),
   altar: `${DEEP} Altar charge`,
   altarCharge: (charge: number, threshold: number) => `${formatExact(charge)} of ${formatExact(threshold)}`,
-  player: "Player",
+  player: PLAYER,
 } as const;
 export const RESEARCHING = "Researching…";
 export const BUILDING = "Building…";
@@ -1393,6 +1418,11 @@ export const DEPLOY_WORDS = {
   slot: "Slot",
   howMany: (troop: string) => `${troop} to deploy`,
   deployCount: (count: number) => `${DEPLOY} ${formatExact(count)}`,
+  ofMost: (most: number, fit: boolean) => (fit ? `of ${formatExact(most)} that fit` : `of ${formatExact(most)}`),
+  stack: (troop: string, tier: number, held: string) => `${troop} T${tier}, ${held} held`,
+  noneHeld: "none",
+  createAttackArmy: "Create Attack Army",
+  createDefenseArmy: "Create Defense Army",
 } as const;
 export const COMBAT_MARK_WORDS = COMBAT_CLASS_WORDS satisfies Record<CombatMark, string>;
 const lessPercent = (cut: number) => formatPercent(cut / 100);
@@ -1486,7 +1516,16 @@ export const UNIT_DETAILS_WORDS = {
   },
   inspectLabel: (name: string) => `${name}: unit details`,
 } as const;
-export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: "Max" } as const;
+export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: MAX } as const;
+export const STEPPER_WORDS = {
+  fewer: (label: string) => `Fewer: ${label}`,
+  more: (label: string) => `More: ${label}`,
+} as const;
+export const TRANSFER_ROW_WORDS = {
+  held: (amount: string) => `${amount} held`,
+  share: (name: string) => `${name}: share to send`,
+  total: (name: string) => `${name}: total to send`,
+} as const;
 export const BUILD = "Build";
 export const BUILT = "Built";
 export const UNLOCKED = "Unlocked";
@@ -1914,6 +1953,7 @@ export const ALERTS_POPUP = {
   turnOn: "Turn on alerts",
 } as const;
 export const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
+export const NOTIFICATION_ATTENTION = "Background notifications need attention.";
 export const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS} with friends`;
 export const REALM_NUMBER = "Realm number";
 export const YOUR_REALMS = "Your Realms";
@@ -2001,7 +2041,7 @@ export const WORDS = {
 /** The desktop footer on the pages that scroll: its columns and their links. */
 export const FOOTER_WORDS = {
   community: "Community",
-  realms: "Realms",
+  realms: BRAND,
   legal: "Legal",
   terms: "Terms of Service",
   privacy: "Privacy Policy",
@@ -2044,6 +2084,7 @@ export const SIGN_IN_WORDS = {
   opening: (provider: SocialProvider) => `Opening ${SIGN_IN_PROVIDER_NAMES[provider]}…`,
   or: "or",
   email: "Email",
+  emailExample: "you@mail.com",
   sendCode: "Send code",
   sending: "Sending…",
   codeSent: "Code sent",
@@ -2184,7 +2225,7 @@ export const SEASON_WORDS = {
   globalTopPlayers: (members: number) => `Top players · ${formatExact(members)} members`,
   yourStanding: "Your standing",
   noRealmYet: "Create a Realm on Play to join an Aspect.",
-  stageMilestones: "Stage Triumphs",
+  stageLine: (triumphs: string, height: number) => `Stage Triumphs: ${triumphs} (${formatExact(height)}/stage)`,
   stageAtHeight: (height: number) => `${formatExact(height)} height`,
 } as const;
 
@@ -2235,6 +2276,14 @@ export const PROFILE_WORDS = {
   /** A device the account knows but that has no name yet. */
   device: (lastFour: string) => `Device ${lastFour}`,
   deviceRemoved: "This device was removed",
+  deviceRemovedLine: "This device was removed.",
+  signingOut: "Signing out…",
+  signInAgain: "Sign in again",
+  chooseUsername: "Choose a username",
+  changeUsername: "Change username",
+  username: "Username",
+  save: "Save",
+  renameFailed: "Could not change the username",
   blocked: "Blocked",
   blockedLine: "Alerts are blocked in this browser",
   install: "Install",
@@ -2318,7 +2367,7 @@ export const WALLET_WORDS = {
   notAnAddress: "Not a Starknet address",
   ownAddress: "This is your Realms wallet's own address. Send to another wallet.",
   notAnAmount: "Enter an amount up to what your wallet holds",
-  sendMax: "Max",
+  sendMax: MAX,
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
   networkFee: (about: string, most: string) => `Network fee about ${about} LORDS, at most ${most}`,
   feeSponsored: "No network fee: Realms pays it",
@@ -2491,6 +2540,8 @@ export const NEWS_WORDS = {
 
 /** The app's own states: install, update, offline, a page that does not exist. */
 export const APP_STATE_WORDS = {
+  tabs: "Tabs",
+  somethingOfYours: "Something of yours",
   install: "Install",
   updateReady: "Update ready",
   update: "Update",
@@ -2819,8 +2870,11 @@ export const ARMY_MANAGEMENT = {
 } as const;
 
 export const ORDER_BUSY = "Previous order still pending";
+export const ORDER_NOT_SENT = "The order was not sent.";
+export const ORDER_OUT_OF_REACH = "This order is out of reach now";
 
 export const GUARD_WORDS = {
+  guardStamina: (stamina: string) => `Guard ${stamina}`,
   remove: "Remove guard",
   removing: "Removing…",
   confirmRemove: (slot: number) => `Remove guard in slot ${slot}?`,
@@ -2861,6 +2915,15 @@ export const ARRIVAL_AUTOMATION_WORDS = {
   paused: (reason: string) => `Automatic arrivals paused: ${reason}`,
   failed: "Automatic arrival failed",
   unavailable: "Automatic arrivals are unavailable.",
+} as const;
+
+export const PROVISION_WORDS = {
+  rejected: "transaction rejected",
+  paused: (names: string, reason: string) => `Provisioning ${names}: ${reason} · automatic retries paused`,
+  failed: (names: string, attempt: number, reason: string, next: string) =>
+    `Provisioning ${names} failed (attempt ${attempt}): ${reason} · ${next}`,
+  givingUp: "giving up until reload",
+  retryIn: (heads: number) => `retry in ${formatCount(heads, "block")}`,
 } as const;
 
 export const PRODUCTION_AUTOMATION_WORDS = {
@@ -3131,7 +3194,7 @@ export const RESOURCE_TABLE_WORDS = {
   ready: (count: number) => `${count} ready`,
   pending: (count: number) => `${count} pending`,
   claiming: "Claiming",
-  max: "Max",
+  max: MAX,
   estimatedArrival: "Estimated Arrival",
   donkeysBurnt: "Donkeys Burnt for Transfer",
   noStructures: "No structures yet.",
@@ -3209,6 +3272,17 @@ export const CONSTRUCTION_WORDS = {
   chosen: "Chosen",
   built: (count: number, status?: string) => `${count} built${status ? ` · ${status}` : ""}`,
   buildName: (name: string) => `Build ${name}`,
+  construction: "Construction",
+  selectCategory: "Select Building Category",
+  resourceBuildings: "Resource Buildings",
+  economicBuildings: "Economic Buildings",
+  militaryBuildings: "Military Buildings",
+  selectTier: "Select Tier",
+  tierOne: "Tier I",
+  tierTwo: "Tier II",
+  tierThree: "Tier III",
+  tierUnits: (tier: string) => `${tier} Units`,
+  laborModeOnly: "Unavailable in labor cost mode",
   detailsAndManagement: "Details & management",
   placeOnMap: "Place on map",
   updating: "Updating…",
@@ -3291,7 +3365,7 @@ export const PRODUCTION_WORDS = {
   startResource: (resource: string) => `Start production · ${resource}`,
   resourcesRequired: "Resources required",
   timeRequired: (time: string) => `Time required ${time}`,
-  max: "Max",
+  max: MAX,
   forThisRun: (resource: string) => `${resource} for this run`,
   toSpend: (resource: string) => `${resource} to spend`,
   notProducing: (resource: string) => `${resource} · not producing`,
@@ -3418,6 +3492,12 @@ export const HUD_WORDS = {
   events: "Events",
   openOrder: (order: string) => `Open ${order}`,
   nextIdleArmy: "Select the next idle army",
+  cycleArmies: "Cycle through armies",
+  cycleStructures: "Cycle through structures",
+  toggleView: "Toggle between world and local view",
+  leaveLocalView: "Return to world view from local view",
+  backOut: "Back out one step",
+  minimap: "Minimap",
 } as const;
 
 export const STRUCTURE_PANEL_WORDS = {
@@ -3430,6 +3510,7 @@ export const STRUCTURE_PANEL_WORDS = {
   militaryView: "Military view",
   editStructure: "Edit structure",
   eventLog: "Event log",
+  selectStructure: "Select a structure",
 } as const;
 
 export const TOP_BAR_WORDS = {

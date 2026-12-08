@@ -17,6 +17,7 @@ import {
   RESEARCH_TREE,
   TROOP_TRAIT_WORDS,
   UNIT_DETAILS_WORDS,
+  UNTRAINED,
 } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
@@ -222,7 +223,7 @@ for (const row of [research.ROW_KNIGHT_OATHS, research.ROW_SCOUT_OATHS, research
     const { onResearch } = draw(row, { realm: { ...RICH, standing: { ...RICH.standing, [row]: 1 } } });
     expect(card().textContent).toContain("2 Oath slots");
     expect(card().textContent).toContain("3 Oath slots");
-    expect(card().textContent).not.toContain("Untrained");
+    expect(card().textContent).not.toContain(UNTRAINED);
     act(() => button(/^Upgrade Oath slots$/)!.click());
     expect(onResearch).toHaveBeenCalledWith();
   });

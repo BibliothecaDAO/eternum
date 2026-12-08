@@ -4,7 +4,7 @@ import { DEVICE_LIMIT_REACHED, isAccountStatePrompt } from "@/hooks/context/game
 import { signOutIdentitySession } from "@/hooks/context/identity-session";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { forgetDeviceKey } from "@bibliothecadao/eternum";
-import { DOORWAY_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { DOORWAY_WORDS, PROFILE_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import { DEVICES_PATH } from "./profile/settings-route";
 import { useRequestSignIn } from "./sign-in/connect";
@@ -55,9 +55,9 @@ export const AccountStatePrompt = ({ onRetry }: { onRetry?: () => void }) => {
 
   return (
     <div className="flex flex-col gap-1.5 rounded-thumb border border-kit-gold/40 p-3 text-sm text-kit-gold/80">
-      <span>This device was removed.</span>
+      <span>{PROFILE_WORDS.deviceRemovedLine}</span>
       <button type="button" disabled={pending} onClick={() => void signInAgain()} className={buttonClass}>
-        {pending ? "Signing out…" : "Sign in again"}
+        {pending ? PROFILE_WORDS.signingOut : PROFILE_WORDS.signInAgain}
       </button>
       {error ? <span className="text-sm text-danger">{error}</span> : null}
     </div>

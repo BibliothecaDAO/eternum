@@ -1,5 +1,5 @@
 import { useGame } from "@/hooks/context/game-context";
-import { BUILD_ORDER_WORDS } from "@/ui/design-system/kit/words";
+import { BUILD_ORDER_WORDS, REALM_LEVEL_WORDS } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { useActNowRefusal } from "@/utils/can-issue-orders";
 import type { ID } from "@bibliothecadao/types";
@@ -71,7 +71,7 @@ export const useRealmLevelUp = (structureEntityId: ID | null): RealmLevelUp | nu
   const signer = account.account;
   const provisionRealm = () =>
     sendRealmProvision(setup.systemCalls, signer, entityId, upgrade.canUpgrade).catch((error) =>
-      toast.failed(error, "Realm setup failed."),
+      toast.failed(error, REALM_LEVEL_WORDS.setupFailed),
     );
   const levelUp = () =>
     sendRealmLevelUp(setup.systemCalls, signer, entityId).catch((error) =>

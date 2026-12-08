@@ -1,7 +1,7 @@
 import "./settings.css";
 
 import { pageNavigation } from "@/utils/page-navigation";
-import { PROFILE_WORDS, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { PLAYER, PROFILE_WORDS, SETTINGS_WORDS, SIGN_IN_WORDS, TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
 import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { AudioCategory, useAudio } from "@/audio";
 import {
@@ -80,18 +80,18 @@ function ProfileHeader() {
   const guild = owner === null ? null : (getGuildFromPlayerAddress(owner, store)?.name ?? null);
   const spectating = isExplicitSpectateSession();
   const canRename = identity.status === "signed-in" && !spectating;
-  const facts = [guild, spectating && name && `as ${name}`].filter(Boolean);
+  const facts = [guild, spectating && name && TOP_BAR_WORDS.asName(name)].filter(Boolean);
   const shownName = canRename
-    ? (name ?? "Choose a username")
+    ? (name ?? PROFILE_WORDS.chooseUsername)
     : spectating
       ? "Spectating"
       : identity.status === "loading"
         ? (name ?? "")
-        : (name ?? "Not signed in");
+        : (name ?? TOP_BAR_WORDS.notSignedIn);
 
   return (
     <header className="ui-settings__profile">
-      {address && <HudPortrait src={playerPortraitUrl(address, profile.portrait)} label={name ?? "Player"} />}
+      {address && <HudPortrait src={playerPortraitUrl(address, profile.portrait)} label={name ?? PLAYER} />}
       <div className="min-w-0 flex-1">
         {editing ? (
           <UsernameForm name={name} onDone={() => setEditing(false)} />
@@ -103,7 +103,13 @@ function ProfileHeader() {
         )}
       </div>
       {canRename && !editing && (
-        <HudButton kind="secondary" size="sm" icon="edit" aria-label="Change username" onClick={() => setEditing(true)}>
+        <HudButton
+          kind="secondary"
+          size="sm"
+          icon="edit"
+          aria-label={PROFILE_WORDS.changeUsername}
+          onClick={() => setEditing(true)}
+        >
           {PROFILE_WORDS.name}
         </HudButton>
       )}
@@ -129,7 +135,7 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
       await useIdentitySessionStore.getState().refresh();
       onDone();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not change the username");
+      setError(cause instanceof Error ? cause.message : PROFILE_WORDS.renameFailed);
     } finally {
       setPending(false);
     }
@@ -145,7 +151,7 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
     >
       <div className="min-w-0 flex-1">
         <HudField
-          aria-label="Username"
+          aria-label={PROFILE_WORDS.username}
           autoFocus
           value={draft}
           maxLength={31}
@@ -157,8 +163,8 @@ function UsernameForm({ name, onDone }: { name: string | null; onDone: () => voi
           }}
         />
       </div>
-      <HudButton kind="secondary" type="submit" busy={pending ? "Saving…" : undefined}>
-        Save
+      <HudButton kind="secondary" type="submit" busy={pending ? SIGN_IN_WORDS.saving : undefined}>
+        {PROFILE_WORDS.save}
       </HudButton>
       {error && (
         <div className="basis-full">
