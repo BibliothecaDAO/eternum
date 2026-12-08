@@ -1,6 +1,4 @@
-import { canonicalRealm, getRealmNameById, getStructureName } from "@bibliothecadao/eternum";
-import { isRealmCategory } from "@bibliothecadao/eternum/expeditions";
-import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
+import { canonicalRealm, getRealmNameById } from "@bibliothecadao/eternum";
 import { orderAspect } from "@bibliothecadao/types";
 
 import type { DirectoryGame } from "@/shell/herald";
@@ -10,16 +8,6 @@ import { seasonRealm } from "@/shell/season-pick";
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 
 import type { DoorwayRealm } from "./doorway-screen";
-
-export const doorwayRealmOf = (structure: NativeRows["Structure"], store: NativeFactStore): DoorwayRealm | null => {
-  if (!isRealmCategory(structure.base.category)) return null;
-  const order = Number(structure.metadata.order);
-  return {
-    name: getStructureName(structure, store).name,
-    emblem: order === 0 ? null : orderEmblem(order),
-    aspect: order === 0 ? null : orderAspect(order),
-  };
-};
 
 export const toPaddedFeltAddress = (address: string | null | undefined): string | null => {
   if (!address) return null;

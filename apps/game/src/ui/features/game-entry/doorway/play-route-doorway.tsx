@@ -1,13 +1,10 @@
 import { pageNavigation } from "@/utils/page-navigation";
-import { configManager } from "@bibliothecadao/eternum";
-import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { useMemo, useSyncExternalStore } from "react";
 import { useLocation } from "react-router-dom";
 
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
 import { useAccountAddress, useAccountStore } from "@/hooks/store/use-account-store";
-import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useGameEntry } from "@/hooks/use-game-entry";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import { isGameNotStarted } from "@/runtime/world/directory";
@@ -17,7 +14,7 @@ import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-preparation";
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
-import { doorwayFoundedHome, doorwayRealmOf, toPaddedFeltAddress } from "./doorway-realm";
+import { doorwayFoundedHome, toPaddedFeltAddress } from "./doorway-realm";
 import { DoorwayScreen } from "./doorway-screen";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
 import { useEntryStalled } from "./entry-stall";
@@ -25,7 +22,6 @@ import { useEntryStalled } from "./entry-stall";
 export const PlayRouteDoorway = ({
   phase,
   audience,
-  setup,
   accountError,
   ended,
   refused,
@@ -34,7 +30,6 @@ export const PlayRouteDoorway = ({
 }: {
   phase: PlayRouteBootPhase;
   audience: DoorwayAudience;
-  setup: GameClientSetup | null;
   accountError: string | null;
   ended: boolean;
   refused: GameRefusal | undefined;
@@ -45,7 +40,7 @@ export const PlayRouteDoorway = ({
   const route = parsePlayRoute(location);
   const requestSignIn = useRequestSignIn();
   const entry = useRouteGame(route);
-  const realm = useOwnRealm(setup, audience, entry);
+  const realm = useOwnRealm(audience, entry);
   const failedScene = usePlayRouteReadinessStore((state) => state.sceneFailure?.scene ?? null);
   const modelShare = useSyncExternalStore(subscribeModelPreparation, modelPreparationShare);
   const stalled = useEntryStalled(`${phase}:${Math.floor(modelShare * 100)}`);
@@ -89,18 +84,8 @@ const useRouteGame = (route: ReturnType<typeof parsePlayRoute>) => {
   );
 };
 
-const useOwnRealm = (
-  setup: GameClientSetup | null,
-  audience: DoorwayAudience,
-  entry: Pick<DirectoryGame, "player_state"> | null,
-) => {
-  const structureEntityId = useUIStore((state) => state.structureEntityId);
+const useOwnRealm = (audience: DoorwayAudience, entry: Pick<DirectoryGame, "player_state"> | null) => {
   const viewer = useAccountAddress();
   if (audience === "spectator" || viewer === null) return null;
-  const selected =
-    setup && structureEntityId
-      ? setup.store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: structureEntityId })
-      : undefined;
-  if (setup && selected?.owner === viewer) return doorwayRealmOf(selected, setup.store);
   return doorwayFoundedHome(entry);
 };

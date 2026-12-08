@@ -113,7 +113,6 @@ const GameRoute = () => {
         <PlayRouteDoorway
           phase={phase}
           audience={state.resolvedRequest?.entryMode === "spectator" ? "spectator" : "player"}
-          setup={hasGameContext ? setupResult : null}
           accountError={reconnectError}
           ended={state.error instanceof GameFinalizedError}
           refused={refusalOf(state.error)}
