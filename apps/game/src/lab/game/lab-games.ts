@@ -1,3 +1,4 @@
+import { hudCrowdedScenario } from "./hud-crowded-scenario";
 import { nativeBaneConstants, nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { spireAtEdgeScenario, spireTwoRingsScenario } from "./spire-at-edge-scenario";
 import { BiomeType, RESOURCE_PRECISION_BIGINT, ResourcesIds, TroopType } from "@bibliothecadao/types";
@@ -156,6 +157,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "merge-keeps-tapped": mergeScenario("tapped"),
   reinforce: reinforceScenario,
   "empire-armies": empireArmiesScenario,
+  "hud-crowded": hudCrowdedScenario,
   "supply-post": supplyPostScenario,
   "map-sites": mapSitesScenario,
   "after-battle": afterBattleScenario,

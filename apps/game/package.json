@@ -35,6 +35,7 @@
     "prove:construction": "node ./scripts/prove-building-thumbnails.mjs",
     "prove:windows": "node ./scripts/prove-lab-windows.mjs",
     "prove:chat": "node ./scripts/prove-hud-chat.mjs",
+    "prove:hud": "node ./scripts/prove-hud-stills.mjs",
     "prove:app": "node ./scripts/prove-app-sheet.mjs",
     "render:building-thumbnails": "node ./scripts/render-building-thumbnails.mjs",
     "test": "node ./scripts/run-vitest.mjs",

@@ -329,8 +329,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   opens from a page that needs one (Fragments' **Link a wallet to pay**, the You card's realms panel) or from You →
   **Wallet**. **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms
   wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
-  minutes is asked for the emailed code first. **I have a wallet** links one as before
-  (`shell/profile/payout-wallet-panel.tsx`).
+  minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
+  (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
+  listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
 - **Realms wallet** (You → **Wallet**): its holdings and **Send** (token, address and amount, **Max** the whole balance;
   the wallet's own address is refused in words; **Review**, one line saying Realms pays the network fee, then **Confirm
   with your passkey**). A Send (one token transfer) and a Convert are sponsored, a few a day per account, as a recovery
@@ -1004,28 +1005,37 @@ non-active relic slot with Tier I relics from the relic slots strip; and a held 
 swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
-moment is reached (an army runs out of stamina). Its header holds only its title and close (the balance stays on the top
-bar), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Seal**). **Featured** shows the **Ancient Seal**
-hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its bonus
-to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
-Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
-exists it says the Ancient Seal is held), the **Game supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
-Relics**, each with how many the player owns in words, "6 owned", under its name, never beside its price; a Fragments
-buy says "Oath Reroll bought" over the grid once the game applied it; plus **Expedition Pack** on web), **Value Packs**
-(once-only **Welcome Pack** + ×10 bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only
-singles, and the Fragments row with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable
-cash-only packs; **Seal** shows the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**.
-Kit lab: `shop`, `shop-ready`, `shop-held`.
+moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the
+nav; on a desktop it is a sheet in the right rail (`[data-rail-panel]`), its cards stacked. Its header holds only its
+title and close (the balance stays on the top bar), above a `HudTabs` strip (`[data-shop-tabs]`: **Featured**,
+**Packs**, **Gifts**; a tab with nothing in it is left out). **Featured** shows what the player can still get for
+themselves: the **Welcome Pack** and the **Ancient Seal** cards (daily drip + quest bonus from `QuestRules`; a home
+settled on its Realm reads what the Seal raises its bonus to, one settled on a Wonder that it already gives it) and, on
+web, the best-value pack's card. **Packs** shows the **Game supplies** (**Stamina Refill**, **Oath Reroll**, **Fill
+Relics**, Fragments only, each with how many the player owns in words, "6 owned", under its name, never beside its
+price; a Fragments buy says "Oath Reroll bought" over the shelf once the game applied it) and, on web, the **Value
+packs** and the **Fragments** amounts. **Gifts** shows each offer the player already owns as its gift (the Seal for
+Fragments or dollars, the Welcome Pack for dollars), the gift codes bought (copy, share link, Ready or Used) and the
+**Have a code?** field. Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held, Welcome
+Pack claimed, two gift codes). Kit lab: `shop`, `shop-ready`, `shop-held`.
 
 **Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **Get
 Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's packs (100,
 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in dollars,
 quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered. A Pack or Seal
-checkout shows its art, name, price and **You get** grid; on delivery the purchase opens over the screen, each item
-landing as a card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and **Collect** (a
-gift's **Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store
-shells). Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
-`pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`, `fragments-pay`, desktop and phone).
+checkout shows its art, name, price and **You get** list above **Pay with**, three methods at most: **Card** (the card
+glyph beside the official Apple Pay and Google Pay marks, each kept clear of the next), **Starknet wallet**, and
+**Another wallet** (one mark and one caption name per Layerswap wallet family, EVM & Solana, `[data-rail="wallet"]`),
+which after **Pay** asks to **Choose wallet** (`[data-other-wallet-connect]`, one Privy picker for both chains) and then
+pays on the connected wallet's chain, through Layerswap where the server offers that family; the Starknet method lists
+the wallets it pays from, each with its address (what it holds shows per token after Pay), the Realms wallet first and
+the linked payout wallet only when the account has one; while a payment is confirming or delivering, the drawer says it
+is safe to close. On delivery the purchase opens over the screen, each item landing as a card (a gift instead shows the
+code it wrote, with **Copy code** and **Share link**), and **Collect** (a gift's **Done**) closes the drawer back to the
+open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store shells). Lab: `/lab/app/fragments/shop` and
+`/lab/game?scenario=shop`; stills: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`,
+`fragments-pay`, desktop and phone); the in-game store and checkout, step by step on a Galaxy S22+ and a desktop:
+`pnpm --dir apps/game prove:hud <base-url> <out-dir> shop,bag`.
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.
 

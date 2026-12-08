@@ -2,6 +2,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.resetModules();
@@ -33,8 +35,10 @@ const connectorsIn = async (userAgent: string) => {
 };
 
 // One page makes one Controller (its package keeps the first), so the web stands for both channels that open wallets.
-it("offers every wallet a player links on the web", async () => {
-  expect(await connectorsIn(navigator.userAgent)).toEqual(["controller", "argentX", "argentWebWallet", "braavos"]);
+it("offers every wallet a player links on the web, one connector for each wallet of the table", async () => {
+  expect([...((await connectorsIn(navigator.userAgent)) ?? [])].sort()).toEqual(
+    STARKNET_WALLETS.map(({ id }) => id).sort(),
+  );
 });
 
 it("offers no wallet inside the iOS app, so none is listed or prompted there", async () => {

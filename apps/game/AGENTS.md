@@ -708,3 +708,9 @@ same one in the forecast.
 
 A stronger beast band at a personal depth holds an Oath: its site card shows "Oath" (the Shrine's painting) beside its
 pay, read from the same band rule the contract uses to open a pick on its clear.
+
+The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
+server) opens `/lab/game?scenario=spire` (a new player's realm) and `scenario=hud-crowded` (six armies, every store past
+100,000, a World Bane and a Triumph), each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740) and a 1440×900
+desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and, on a phone, fails when a
+top-bar store runs into the day clock.

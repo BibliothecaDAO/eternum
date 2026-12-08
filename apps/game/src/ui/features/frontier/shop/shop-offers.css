@@ -50,6 +50,18 @@
   gap: theme(spacing.4);
 }
 
+.shop-offers[data-offer-surface="hud"] {
+  --offer-tile: 104px;
+}
+
+.shop-offers[data-offer-surface="hud"] [data-shop-packs] {
+  --offer-tile: 140px;
+}
+
+.shop-offers[data-offer-surface="hud"] .shop-offers__pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+}
+
 .shop-offers[data-offer-surface="app"] {
   container-type: inline-size;
 }
@@ -120,7 +132,7 @@
 
 .shop-offers[data-offer-surface="hud"] .shop-offers__card-copy {
   gap: theme(spacing.2);
-  padding: theme(spacing.8) theme(spacing.3) theme(spacing.3) 0;
+  padding: theme(spacing.10) theme(spacing.3) theme(spacing.3) 0;
 }
 
 .shop-offers__card-title {
@@ -327,6 +339,10 @@
   box-shadow: 0 0 22px color-mix(in srgb, var(--offer-gold) 25%, transparent);
 }
 
+.shop-offers[data-offer-surface="hud"] .shop-offers__tile-frame {
+  width: 72px;
+}
+
 .shop-offers__tile-art {
   width: 100%;
   aspect-ratio: 1;
@@ -495,13 +511,19 @@
 }
 
 .shop-offers__checkout {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
   gap: theme(spacing.3);
 }
 
+.shop-offers__checkout > :not(.shop-offers__checkout-art, .shop-offers__checkout-head) {
+  grid-column: 1 / -1;
+}
+
 .shop-offers__checkout-art {
-  width: min(220px, 60%);
+  width: 88px;
   aspect-ratio: 1;
-  align-self: center;
   object-fit: contain;
   mask-image: radial-gradient(closest-side, black 72%, transparent 100%);
 }
@@ -511,6 +533,31 @@
   align-items: baseline;
   justify-content: space-between;
   gap: theme(spacing.2);
+}
+
+.shop-offers__checkout .shop-offers__card-title {
+  font-size: var(--offer-text-heading);
+}
+
+.shop-offers__checkout .shop-offers__rewards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: theme(spacing.1);
+}
+
+.shop-offers__checkout .shop-offers__reward {
+  flex-direction: row;
+  gap: theme(spacing.2);
+  padding: theme(spacing.1) theme(spacing.2);
+  text-align: start;
+}
+
+.shop-offers__checkout .shop-offers__reward b {
+  font-size: var(--offer-text-body);
+}
+
+.shop-offers__checkout .shop-offers__reward [data-icon] {
+  width: 28px;
+  height: 28px;
 }
 
 .shop-offers__gift-note {

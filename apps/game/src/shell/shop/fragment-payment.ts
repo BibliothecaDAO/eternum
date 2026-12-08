@@ -12,6 +12,7 @@ import { useDirectory } from "../herald";
 import type { DirectPurchaseTarget } from "./fragments-route";
 
 export type PaymentRailKey = "stripe" | "starknet" | "evm" | "solana";
+export type PaymentMethodKey = "stripe" | "starknet" | "wallet";
 type ShopRefusal = keyof typeof FRAGMENTS_PAGE_WORDS.refused;
 
 export interface ShopGameRef {
@@ -93,17 +94,22 @@ const isShopRefusal = (code: string | undefined): code is ShopRefusal =>
 export const shopRefusalOf = (error: unknown): ShopRefusal | null =>
   error instanceof IdentityRequestError && isShopRefusal(error.code) ? error.code : null;
 
-export const availableRails = (methods: ShopPaymentMethods | undefined): PaymentRailKey[] => {
+export const availableMethods = (methods: ShopPaymentMethods | undefined): PaymentMethodKey[] => {
   if (!methods) return ["starknet"];
-  const rails: PaymentRailKey[] = [];
-  if (methods.stripe?.publishableKey) rails.push("stripe");
-  if (methods.starknet) rails.push("starknet");
-  if (isWalletRailOffered(methods, "evm")) rails.push("evm");
-  if (isWalletRailOffered(methods, "solana")) rails.push("solana");
-  return rails;
+  const offered: PaymentMethodKey[] = [];
+  if (methods.stripe?.publishableKey) offered.push("stripe");
+  if (methods.starknet) offered.push("starknet");
+  const chains = otherWalletChainsOf(methods);
+  if (chains.ethereum || chains.solana) offered.push("wallet");
+  return offered;
 };
 
-export const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
+export const otherWalletChainsOf = (methods: ShopPaymentMethods | undefined) => ({
+  ethereum: methods !== undefined && isWalletRailOffered(methods, "evm"),
+  solana: methods !== undefined && isWalletRailOffered(methods, "solana"),
+});
+
+const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
   if (methods.layerswap?.families.includes(family)) return true;
   if (family === "evm") return Boolean(methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId));
   return Boolean(methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster));

@@ -296,9 +296,15 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
     return { failed: `the Seal's card offers no ${choice}`, before };
   if (purchase.confirm && !(await until(() => click(browser, purchase.confirm), Date.now() + WAIT_MS)))
     return { failed: "the Seal's card opened no dollar payment", before };
-  await until(() => click(browser, `[data-shop-checkout-drawer] [data-rail="${rail}"]`), Date.now() + WAIT_MS);
+  await until(() => click(browser, '[data-shop-checkout-drawer] [data-rail="wallet"]'), Date.now() + WAIT_MS);
   if (!click(browser, "[data-shop-checkout-drawer] .shop-checkout button"))
     return { failed: "no Pay button in the checkout", before };
+  const stages = stageClock();
+  if (!(await until(() => click(browser, "[data-other-wallet-connect] button"), Date.now() + WAIT_MS)))
+    return { failed: "the checkout offers no way to choose a wallet", before };
+  if (!(await until(() => clickContaining(browser, PRIVY_WALLET_BUTTON, WALLET_NAMES[rail]), Date.now() + WAIT_MS)))
+    return { failed: `the wallet picker offers no ${WALLET_NAMES[rail]}`, before, offered: walletsOffered(browser) };
+  stages.mark("walletChosen");
   const checkout = rail === "evm" ? "[data-evm-checkout]" : "[data-solana-checkout]";
   await until(
     () => browser.read(`JSON.stringify(Boolean(document.querySelector(${JSON.stringify(checkout)})))`),
@@ -307,7 +313,6 @@ async function payWithProofWallet({ browser, extraScreenshot }, { rail, symbol, 
   if (!chooseToken(browser, symbol)) return { failed: `the checkout offers no ${symbol}`, before };
   extraScreenshot(`checkout-${symbol.toLowerCase()}`);
   const key = symbol.toLowerCase();
-  const stages = stageClock();
   if (!click(browser, `[data-external-pay="${key}"]`)) return { failed: `no button pays in ${symbol}`, before };
   const sent = await answerWalletRequests(browser, wallets, WALLET_NAMES[rail], Date.now() + WAIT_MS, stages);
   if (!sent)

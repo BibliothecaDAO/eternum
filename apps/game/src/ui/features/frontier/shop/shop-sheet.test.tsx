@@ -67,6 +67,7 @@ import {
 } from "../value/shop-items";
 import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
 import { ShopCodeField, ShopSheet, ShopView, type ShopViewProps } from "./shop-sheet";
+import { SHOP_TABS, type ShopTab } from "./shop-offers";
 import { ANCIENT_SEAL, formatCharge, formatDollars, STORE_PRODUCTS } from "@bibliothecadao/types";
 import {
   CANCEL,
@@ -132,6 +133,11 @@ const sealTakesFragments = () => {
   cancelConfirm();
   return { me, gift };
 };
+const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('[data-shop-tabs] [role="tab"]')];
+const panel = (key: ShopTab) => host.querySelector<HTMLElement>(`[data-shop-panel="${key}"]`);
+const shownPanel = () => host.querySelector<HTMLElement>("[data-shop-panel]:not([hidden])")?.dataset.shopPanel;
+const offersIn = (key: ShopTab) =>
+  [...(panel(key)?.querySelectorAll("[data-offer-buy]") ?? [])].map((button) => button.getAttribute("data-offer-buy"));
 const SEAL_ROW = { model: "Seal", key: "0x5ea1", value: { game_id: 1, account: PLAYER, granted_at: "1" } };
 
 const view = (over: Partial<ShopViewProps>) => {
@@ -143,6 +149,7 @@ const view = (over: Partial<ShopViewProps>) => {
   act(() =>
     root.render(
       <ShopView
+        place="page"
         fragments={340}
         pass={{ held: false, onBuy }}
         questBonus={50}
@@ -167,9 +174,23 @@ const view = (over: Partial<ShopViewProps>) => {
 };
 
 describe("the shop", () => {
-  it("shows one scroll: the Welcome Pack and the Ancient Seal with their perks, supplies, every pack and every Fragment amount", () => {
+  it("opens on Featured among its three tabs, and a tab pressed shows its own offers alone", () => {
+    view({ fragments: 1_500 });
+    expect(tabs().map((tab) => tab.textContent)).toEqual(SHOP_TABS.map((key) => SHOP_WORDS.tabs[key]));
+    expect(shownPanel()).toBe("featured");
+    for (const key of SHOP_TABS) {
+      act(() =>
+        tabs()
+          .find((tab) => tab.dataset.tab === key)!
+          .click(),
+      );
+      expect(shownPanel()).toBe(key);
+      expect(tabs().find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.tab).toBe(key);
+    }
+  });
+
+  it("shows the Welcome Pack and the Ancient Seal with their perks, supplies, every pack and every Fragment amount", () => {
     const { onGetFragments } = view({ bag: { StaminaRefill: 2, OathReroll: 1, FillRelics: 0 } });
-    expect(host.querySelector("[data-shop-tabs]")).toBeNull();
     for (const perk of purchaseItems({ kind: "pack", packId: "Welcome" }, 50))
       expect(card("Welcome")?.textContent).toContain(perk.line);
     for (const perk of purchaseItems({ kind: "seal" }, 50)) expect(card("seal")?.textContent).toContain(perk.line);
@@ -190,9 +211,9 @@ describe("the shop", () => {
     expect([...host.querySelectorAll("[data-shop-item]")].map((el) => el.getAttribute("data-shop-item"))).toEqual([
       ...SHOP_ITEM_KINDS,
     ]);
-    expect([...host.querySelectorAll("[data-shop-pack]")].map((el) => el.getAttribute("data-shop-pack"))).toEqual([
-      ...REPEATABLE_SHOP_PACKS,
-    ]);
+    expect(
+      [...panel("packs")!.querySelectorAll("[data-shop-pack]")].map((el) => el.getAttribute("data-shop-pack")),
+    ).toEqual([...REPEATABLE_SHOP_PACKS]);
     for (const packId of REPEATABLE_SHOP_PACKS) {
       expect(host.querySelector(`[data-shop-pack="${packId}"] img`)?.getAttribute("src")).toBe(shopPackArt(packId));
     }
@@ -206,14 +227,14 @@ describe("the shop", () => {
 
   it("makes each offer one card that is the button, with its price on it, and no other button inside", () => {
     view({ fragments: 1_500, bag: { StaminaRefill: 2, OathReroll: 0, FillRelics: 0 } });
-    const cards = [...host.querySelectorAll<HTMLButtonElement>("[data-offer-buy]")];
-    expect(cards.map((button) => button.getAttribute("data-offer-buy"))).toEqual([
-      "pack:Welcome",
-      "seal",
+    expect(offersIn("featured")).toEqual(["pack:Welcome", "seal", `pack:${BEST_VALUE_PACK}`]);
+    expect(offersIn("packs")).toEqual([
       ...SHOP_ITEM_KINDS.map((kind) => `item:${kind}`),
       ...REPEATABLE_SHOP_PACKS.map((packId) => `pack:${packId}`),
       ...Object.values(STORE_PRODUCTS).map((product) => `fragments:${product.fragments}`),
     ]);
+    expect(offersIn("gifts")).toEqual([]);
+    const cards = [...host.querySelectorAll<HTMLButtonElement>("[data-offer-buy]")];
     for (const button of cards) {
       expect(button.tagName).toBe("BUTTON");
       expect(button.querySelector("button")).toBeNull();
@@ -720,6 +741,18 @@ describe("the shop", () => {
     expect(owned.onDirectCheckout).toHaveBeenLastCalledWith({ kind: "pack", packId: "Welcome", gift: true });
     expect(host.querySelector('[data-gifted-code="GIFTABCD"]')?.textContent).toContain(SHOP_WORDS.giftCodeReady);
     expect(host.querySelector('[data-gifted-code="GIFTDONE"]')?.textContent).toContain(SHOP_WORDS.giftCodeUsed);
+    expect(offersIn("gifts")).toEqual(["gift:pack:Welcome"]);
+    expect(panel("gifts")?.querySelectorAll("[data-gifted-code]")).toHaveLength(2);
+    expect(offersIn("featured")).toEqual(["seal", `pack:${BEST_VALUE_PACK}`]);
+  });
+
+  it("moves every offer held to Gifts, and drops Featured once nothing is left to get for oneself", () => {
+    appChannel.current = "app-store";
+    view({ fragments: 1_500, pass: { held: true }, welcomeClaimed: true });
+    expect(tabs().map((tab) => tab.dataset.tab)).toEqual(["packs", "gifts"]);
+    expect(shownPanel()).toBe("packs");
+    expect(offersIn("gifts")).toEqual(["gift:seal"]);
+    expect(panel("gifts")?.querySelector('[data-shop-offer="Welcome"]')?.hasAttribute("data-owned")).toBe(true);
   });
 
   it("only marks a gift code Copied when clipboard write succeeds and shows a failure notice when it rejects", async () => {
@@ -1088,7 +1121,11 @@ describe("the shop", () => {
                   element={
                     <>
                       <BagProbe />
-                      <ShopSheet realm={store.require("Structure", { game_id: 1, entity_id: 7 })} onClose={() => {}} />
+                      <ShopSheet
+                        realm={store.require("Structure", { game_id: 1, entity_id: 7 })}
+                        place="page"
+                        onClose={() => {}}
+                      />
                     </>
                   }
                 />
@@ -1163,7 +1200,11 @@ const renderShop = (
               <Route
                 path="/g/:chain/:game/:scene"
                 element={
-                  <ShopSheet realm={store.require("Structure", { game_id: 1, entity_id: 7 })} onClose={() => {}} />
+                  <ShopSheet
+                    realm={store.require("Structure", { game_id: 1, entity_id: 7 })}
+                    place="page"
+                    onClose={() => {}}
+                  />
                 }
               />
               <Route path="/shop" element={<Opened />} />

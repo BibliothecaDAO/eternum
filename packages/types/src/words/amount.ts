@@ -63,9 +63,18 @@ const signedCompact = new Intl.NumberFormat("en-US", {
  * 1000"): compact from a thousand ("1K", "13.9K"), whole below it, signed when it is a gain ("+1K"). Under a unit it
  * reads as an amount and a gain do ("<1", "under 1").
  */
+const THREE_FIGURES = {
+  notation: "compact",
+  maximumFractionDigits: 1,
+  maximumSignificantDigits: 3,
+  roundingPriority: "lessPrecision",
+} as const;
+const shortCompact = new Intl.NumberFormat("en-US", THREE_FIGURES);
+const signedShortCompact = new Intl.NumberFormat("en-US", { ...THREE_FIGURES, signDisplay: "always" });
+
 export const formatShort = (value: number | undefined, { signed = false } = {}): string => {
   if (value === undefined) return UNKNOWN;
-  if (Math.abs(value) >= 1_000) return (signed ? signedCompact : compact).format(value);
+  if (Math.abs(value) >= 1_000) return (signed ? signedShortCompact : shortCompact).format(value);
   return signed ? formatGain(value) : formatAmount(value);
 };
 

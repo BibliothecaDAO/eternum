@@ -1,7 +1,7 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
-import type { HeldRealm, JoinedShare } from "@realms-world/identity";
+import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { LAB_GUARDIAN, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
@@ -184,7 +184,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerHeraldSocket(herald);
   answerLedgerReads(now);
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
-  signInLabPlayer(scenario.wallet, scenario.joined ?? null);
+  signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
   if (!scenario.noteUnread) markNewestNoteRead();
   seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
@@ -364,12 +364,14 @@ const answerDirectory = (
  * its default wallet's (the lab's player has none; a payout wallet it links is another wallet) and the link the account
  * came by.
  */
-const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare) => {
+const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted: readonly GiftedSealCode[]) => {
   const session = wallet ? { ...LAB_SESSION, user: { ...LAB_SESSION.user, address: wallet } } : LAB_SESSION;
   answerIdentityInTab({
     getSession: async () => session,
     readDefaultWallet: async () => null,
     joinedShare: async () => joined,
+    giftedSealCodes: async () => ({ gifts: gifted }),
+    shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     createShare: async ({ kind, gameId, moment }) => `lab-${kind}-${gameId}-${moment}`,
     createInvite: async () => ({ code: `lab-aspect-${LAB_GAME.gameId}`, aspect: 1 }),
     sharePosted: async () => undefined,

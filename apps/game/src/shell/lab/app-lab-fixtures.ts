@@ -9,7 +9,7 @@ import type { HeraldFrontierLeaderboard } from "@bibliothecadao/eternum/game-syn
 import { orderAspect, realmName, STORE_PRODUCTS, StructureType } from "@bibliothecadao/types";
 import { LORDS_ADDRESS, splitLordsPayment } from "@realms-world/chain";
 import { realmsAccountAddress } from "@realms-world/identity/account";
-import type { AccountHistory, Session, ShareTally } from "@realms-world/identity";
+import type { AccountHistory, Session, ShareTally, ShopPaymentMethods } from "@realms-world/identity";
 
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 import type { DoorwayRealm } from "@/ui/features/game-entry/doorway/doorway-screen";
@@ -838,3 +838,27 @@ export const LAB_DOORWAYS = {
     realm: null,
   },
 } satisfies Record<string, { view: DoorwayView; realm: DoorwayRealm | null }>;
+
+const LAB_PRIVY_APP_ID = "cmx3f0meg02150hl91l66m76o";
+
+export const LAB_PAYMENT_METHODS: ShopPaymentMethods = {
+  starknet: true,
+  stripe: { publishableKey: "pk_test_lab" },
+  layerswap: null,
+  evm: {
+    chainId: 11155111,
+    tokens: [
+      { key: "usdc", symbol: "USDC", decimals: 6 },
+      { key: "eth", symbol: "ETH", decimals: 18 },
+    ],
+    privyAppId: LAB_PRIVY_APP_ID,
+  },
+  solana: {
+    cluster: "devnet",
+    tokens: [
+      { key: "usdc", symbol: "USDC", decimals: 6 },
+      { key: "sol", symbol: "SOL", decimals: 9 },
+    ],
+    privyAppId: LAB_PRIVY_APP_ID,
+  },
+};

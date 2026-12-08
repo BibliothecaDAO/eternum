@@ -1055,6 +1055,7 @@ export const HudLab = () => {
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
           <ShopView
+            place="page"
             fragments={lab.shop.fragments}
             pass={lab.shop.held ? { held: true } : { held: false, onBuy: noop }}
             questBonus={50}

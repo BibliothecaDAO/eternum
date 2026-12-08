@@ -21,6 +21,7 @@ import { WalletUnread } from "@/shell/value/wallet-unread";
 import { failureSentence, WrongNetworkError } from "@/ui/modules/identity/identity-failures";
 import { assertWalletOnL2 } from "@/ui/modules/identity/l2-wallet";
 import { connectorHolding, rememberOpened } from "@/ui/modules/identity/wallet-holder";
+import { STARKNET_WALLETS } from "@/ui/modules/identity/starknet-wallets";
 import { walletProofForAccount } from "@/ui/modules/identity/wallet-proof";
 import {
   forgetUncertain,
@@ -39,17 +40,6 @@ import {
   type WalletSendOutcome,
   WrongWalletError,
 } from "@/ui/modules/identity/wallet-send";
-
-/**
- * The wallets a Realms account links, in the order the picker lists them, each as the player knows it. A wallet whose
- * extension this browser lacks is not listed: a phone browser lists Ready by email and Controller.
- */
-const WALLET_CHOICES = [
-  { id: "argentX", name: WALLET_WORDS.ready, note: WALLET_WORDS.extension },
-  { id: "argentWebWallet", name: WALLET_WORDS.ready, note: WALLET_WORDS.byEmail },
-  { id: "braavos", name: WALLET_WORDS.braavos, note: WALLET_WORDS.extension },
-  { id: "controller", name: WALLET_WORDS.controller, note: "" },
-] as const;
 
 /**
  * The only surface with wallet connectors, loaded as its own chunk when a signed-in player links a wallet or pays from
@@ -518,7 +508,7 @@ const walletFailureLine = (failure: "link" | "pay", cause: unknown) =>
 
 const WalletRows = ({ wallet }: { wallet: ReturnType<typeof useWalletAction> }) => {
   const { connectors } = useConnect();
-  const rows = WALLET_CHOICES.flatMap((choice) => {
+  const rows = STARKNET_WALLETS.flatMap((choice) => {
     const connector = connectors.find((candidate) => candidate.id === choice.id);
     return connector?.available() ? [{ choice, connector }] : [];
   });
@@ -532,7 +522,7 @@ const WalletRows = ({ wallet }: { wallet: ReturnType<typeof useWalletAction> }) 
           onClick={() => void wallet.open(connector)}
           className="flex h-[62px] items-center gap-3 rounded-xl border border-app-line-strong bg-app-well px-3.5 text-left transition-colors hover:border-app-gold disabled:opacity-60"
         >
-          <SemanticIcon name="backpack" size={34} />
+          <SemanticIcon name={choice.icon} size={34} />
           <span className="text-app-heading text-app-ink">{choice.name}</span>
           {choice.note && <span className="text-app-label text-app-muted">{choice.note}</span>}
           {wallet.pending === choice.id && (

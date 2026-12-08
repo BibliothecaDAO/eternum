@@ -1,0 +1,200 @@
+import { writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
+import { openPageDevTools } from "./client-playtest/browser-session.mjs";
+import { PAGE_AT_REST, settle, waitFor, WORLD_INTERACTIVE } from "./proof-wait.mjs";
+import { runProof } from "./prove-run.mjs";
+import { wordAt } from "./words-table.mjs";
+
+const SCENARIOS = ["spire", "hud-crowded"];
+const SIZES = [
+  { name: "s22", width: 384, height: 832, scale: 2.8125, phone: true },
+  { name: "s22-chrome", width: 384, height: 740, scale: 2.8125, phone: true },
+  { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
+];
+const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
+const SHOP = wordAt("SHOP_WORDS.title");
+const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
+const ENTRY_MS = 90_000;
+const NOTICE_MS = 15_000;
+const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
+const SKIP_PRESSES = 2;
+const SKIP_TUTORIAL = wordAt("OPENING_WORDS.skipTutorial");
+
+const pressSkipTutorial = `(() => {
+  const skip = [...document.querySelectorAll("[data-tutorial-dock] button")]
+    .find((button) => button.textContent.trim() === ${JSON.stringify(SKIP_TUTORIAL)});
+  skip?.click();
+  return Boolean(skip);
+})()`;
+
+const TOP_BAR = `(() => {
+  const box = (node) => node?.getBoundingClientRect();
+  const day = box(document.querySelector(".frontier-bar__day"));
+  return [...document.querySelectorAll(".frontier-stock-chip")].map((chip) => {
+    const value = chip.querySelector(".frontier-stock-chip__value");
+    return {
+      store: chip.dataset.store,
+      text: chip.textContent.trim(),
+      right: Math.round(box(chip).right),
+      dayLeft: day ? Math.round(day.left) : null,
+      clipped: value ? value.scrollWidth > value.clientWidth : false,
+    };
+  });
+})()`;
+
+const BROKEN_IMAGES = `[...document.images].filter((image) => image.currentSrc && image.complete && image.naturalWidth === 0).map((image) => image.currentSrc)`;
+
+const imagesCheck = (broken) => ({ check: "every image on the page loads", ok: broken.length === 0, broken });
+
+const topBarChecks = (chips) => [
+  { check: "the top bar draws its stores", ok: chips.length > 0, chips },
+  {
+    check: "every store stands whole before the day clock",
+    ok: chips.every((chip) => chip.dayLeft !== null && chip.right <= chip.dayLeft && !chip.clipped),
+    chips,
+  },
+];
+
+const press = (selector) => `(() => {
+  const target = document.querySelector(${JSON.stringify(selector)});
+  target?.click();
+  return Boolean(target);
+})()`;
+
+const pressNamed = (selector, name) => `(() => {
+  const target = [...document.querySelectorAll(${JSON.stringify(selector)})]
+    .find((node) => node.textContent.trim() === ${JSON.stringify(name)} || node.getAttribute("aria-label") === ${JSON.stringify(name)});
+  target?.click();
+  return Boolean(target);
+})()`;
+
+const tab = (key) => pressNamed('[role="tab"]', wordAt(`SHOP_WORDS.tabs.${key}`));
+
+const OPEN_SHOP = [
+  {
+    name: "store",
+    act: press('[data-store="fragments"] button'),
+    or: [press("[data-hud-menu]"), pressNamed(".menu-tile", SHOP)],
+  },
+];
+
+const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
+const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
+const collect = (word, standing) => ({
+  name: "collected",
+  act: pressNamed("[data-quest-layout] button", wordAt(`DAY_BANNER_WORDS.${word}`)),
+  standing,
+});
+
+const FLOWS = {
+  "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
+  quest: [{ ...QUEST_CARD, standing: "completed" }, collect("collect", "collected")],
+  "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
+  "bane-again": [{ ...QUEST_CARD, standing: "bane-broken" }, collect("collectAgain", "bane-collected")],
+  "bane-team": [{ ...QUEST_CARD, standing: "bane-held" }],
+  shop: [
+    ...OPEN_SHOP,
+    { name: "packs", act: tab("packs") },
+    { name: "featured", act: tab("featured") },
+    { name: "checkout", act: press('[data-offer-buy="pack:Welcome"]') },
+    { name: "starknet-wallet", act: press('[data-rail="starknet"]') },
+    { name: "another-wallet", act: press('[data-rail="wallet"]') },
+    { name: "connect-a-wallet", act: press(PAY) },
+    { name: "back", act: pressNamed("[data-other-wallet-connect] button", wordAt("FRAGMENTS_PAGE_WORDS.goBack")) },
+    { name: "card", act: press('[data-rail="stripe"]') },
+    { name: "card-form", act: press(PAY) },
+  ],
+  bag: [
+    ...OPEN_SHOP,
+    { name: "gifts", act: tab("gifts") },
+    { name: "gift-checkout", act: press('[data-offer-buy^="gift:"]') },
+  ],
+};
+
+const shoot = async (devTools, out, name) => {
+  const shot = join(out, `${name}.png`);
+  const { data } = await devTools.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(shot, Buffer.from(data, "base64"));
+  return shot;
+};
+
+const playFlow = async (b, devTools, out, record) => {
+  for (const [index, step] of FLOWS[record.scenario].entries()) {
+    let pressed = b.evaluate(step.act);
+    for (const fallback of pressed ? [] : (step.or ?? [])) {
+      pressed = b.evaluate(fallback);
+      await settle(b, PAGE_AT_REST, 10_000);
+    }
+    await settle(b, PAGE_AT_REST, 10_000);
+    const name = `${record.scenario}-${record.size}-${String(index + 1).padStart(2, "0")}-${step.name}`;
+    record.checks.push({
+      check: `the ${step.name} step is pressed`,
+      ok: pressed,
+      still: await shoot(devTools, out, name),
+    });
+    record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
+    if (step.standing) {
+      const standing = b.evaluate(STANDING);
+      record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
+    }
+  }
+};
+
+const holdSize = (devTools, size) =>
+  Promise.all([
+    devTools.send("Emulation.setDeviceMetricsOverride", {
+      width: size.width,
+      height: size.height,
+      deviceScaleFactor: size.scale,
+      mobile: size.phone,
+    }),
+    devTools.send("Emulation.setTouchEmulationEnabled", { enabled: size.phone, maxTouchPoints: 5 }),
+  ]);
+
+const enterScenario = async (b, baseUrl, scenario) => {
+  b.run("open", `${baseUrl}/lab/game?scenario=${scenario}`, "--ignore-https-errors");
+  const entered = await waitFor(b, WORLD_INTERACTIVE, ENTRY_MS);
+  for (let press = 0; entered && press < SKIP_PRESSES && b.evaluate(pressSkipTutorial); press += 1)
+    await settle(b, PAGE_AT_REST, 10_000);
+  return entered;
+};
+
+const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
+  await holdSize(devTools, size);
+  const record = { scenario, size: size.name, ready: false, presses: [], checks: [] };
+  record.ready = await enterScenario(b, baseUrl, scenario);
+  if (!record.ready) return record;
+  await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
+  await settle(b, PAGE_AT_REST, 15_000);
+  record.still = await shoot(devTools, out, `${scenario}-${size.name}`);
+  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
+  record.checks.push({ check: "the HUD's layout holds", ok: status === "completed", reason });
+  record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
+  if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
+  if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
+  return record;
+};
+
+const [baseUrl, outDir, only] = process.argv.slice(2);
+if (!baseUrl || !outDir) {
+  console.error("usage: prove:hud <base-url> <out-dir> [scenario,...]");
+  process.exit(2);
+}
+const scenarios = only ? only.split(",") : SCENARIOS;
+
+await runProof(
+  { parent: resolve(outDir), name: "hud-stills", baseUrl, where: ({ scenario, size }) => ({ scenario, size }) },
+  async (b, out, records) => {
+    b.run("open", `${baseUrl}/lab`, "--ignore-https-errors");
+    const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
+    try {
+      for (const scenario of scenarios)
+        for (const size of SCENARIOS.includes(scenario) ? SIZES : FLOW_SIZES)
+          records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
+    } finally {
+      devTools.close();
+    }
+  },
+);

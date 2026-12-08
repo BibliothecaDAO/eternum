@@ -1,5 +1,4 @@
 import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
-import { isCardPayable } from "@bibliothecadao/eternum/game-client";
 
 import type { IdentityAuth } from "./auth";
 import { stripeCredentialsOf, type IdentityEnv, type StripeCredentials } from "./env";
@@ -23,6 +22,7 @@ import {
   stripeIntentSpelling,
 } from "./fragment-payments";
 import { json, readBody } from "./http";
+import { giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import {
   authorizeShop,
   namedGame,
@@ -62,6 +62,7 @@ export interface StripePaymentWorld {
   creditFragments: (credit: FragmentCredit) => Promise<Response>;
   creditPack?: ((credit: PackCredit) => Promise<Response>) | undefined;
   grantDirectSeal?: ((grant: DirectSealGrant) => Promise<Response>) | undefined;
+  mintGiftCode?: ((gift: BoughtGift) => Promise<void>) | undefined;
   fetchImpl?: typeof fetch | undefined;
   now: () => number;
 }
@@ -77,6 +78,7 @@ interface StoredIntent {
   cents: number;
   status: string;
   refundId: string | null;
+  gift: number;
 }
 
 export const stripePaymentWorldOf = (
@@ -90,6 +92,7 @@ export const stripePaymentWorldOf = (
     | "STRIPE_PUBLISHABLE_KEY"
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
+    | "BETTER_AUTH_SECRET"
     | "PUBLIC_RATE_LIMIT"
   >,
   access?: ShopAccess,
@@ -104,6 +107,7 @@ export const stripePaymentWorldOf = (
     creditFragments: creditFragmentsOf(env),
     creditPack: creditPackOf(env),
     grantDirectSeal: grantDirectSealOf(env),
+    mintGiftCode: giftCodeMinterOf(env),
     now,
   };
 };
@@ -122,8 +126,7 @@ export async function handleStripeIntent(
   const seat = await authorizeShop(request, auth, world.access, game);
   if (seat instanceof Response) return seat;
   const parsed = parseDirectTargetBody(body.raw);
-  if ("error" in parsed || !isCardPayable(parsed))
-    return json({ error: "error" in parsed ? parsed.error : "invalid_target" }, 400);
+  if ("error" in parsed) return json({ error: parsed.error }, 400);
   if (parsed.targetKind !== "fragments") {
     const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
     if (refusal) return refusal;
@@ -183,7 +186,7 @@ export async function handleStripeIntent(
       return json({ error: "daily_cap", remaining }, 429);
     }
   } else {
-    if (isOnceOnlyDirectTarget(parsed.targetKind, parsed.packId)) {
+    if (!parsed.gift && isOnceOnlyDirectTarget(parsed.targetKind, parsed.packId)) {
       await cancelUnpaidDirectIntents(world, {
         owner: seat.owner,
         chainId: game!.chainId,
@@ -194,8 +197,8 @@ export async function handleStripeIntent(
     }
     await world.db
       .prepare(
-        `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id", "cents", "status", "created_at")
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'created', ?)`,
+        `INSERT INTO "stripe_payment_intents" ("intent_id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id", "gift", "cents", "status", "created_at")
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'created', ?)`,
       )
       .bind(
         created.id,
@@ -205,6 +208,7 @@ export async function handleStripeIntent(
         parsed.fragments,
         parsed.targetKind,
         parsed.packId,
+        parsed.gift ? 1 : 0,
         parsed.cents,
         now,
       )
@@ -232,7 +236,7 @@ async function reusableIntent(
       `SELECT "intent_id" AS "intentId" FROM "stripe_payment_intents"
        WHERE "owner" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3 AND "target_kind" = ?4
        AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "fragments" = ?6 AND "cents" = ?7
-       AND "status" = 'created' AND "created_at" >= ?8
+       AND "status" = 'created' AND "created_at" >= ?8 AND "gift" = ?9
        ORDER BY "created_at" DESC LIMIT 1`,
     )
     .bind(
@@ -244,6 +248,7 @@ async function reusableIntent(
       wanted.fragments,
       wanted.cents,
       world.now() - STRIPE_RESERVATION_SECONDS,
+      wanted.gift ? 1 : 0,
     )
     .first<{ intentId: string }>();
   if (!row) return null;
@@ -286,7 +291,7 @@ export async function handleStripePayment(
     ? await world.db
         .prepare(
           `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
-           "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "refund_id" AS "refundId"
+           "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "refund_id" AS "refundId", "gift"
            FROM "stripe_payment_intents" WHERE "intent_id" = ?`,
         )
         .bind(intentId)
@@ -401,7 +406,7 @@ async function settleSucceededIntent(
     .prepare(
       `SELECT "intent_id" AS "intentId", "owner", "chain_id" AS "chainId", "game_id" AS "gameId", "fragments",
        "target_kind" AS "targetKind", "pack_id" AS "packId", "cents", "status", "refund_id" AS "refundId",
-       "created_at" AS "createdAt"
+       "gift", "created_at" AS "createdAt"
        FROM "stripe_payment_intents" WHERE "intent_id" = ?`,
     )
     .bind(intentObj.id)
@@ -435,6 +440,7 @@ async function settleSucceededIntent(
     paidEnough,
     targetKind: stored.targetKind,
     packId: stored.packId,
+    gift: stored.gift === 1,
     chainId: stored.chainId,
     gameId: stored.gameId,
     receipt,
@@ -494,7 +500,7 @@ async function settleSucceededIntent(
             gameId: stored.gameId,
             targetKind: outcome,
             packId: stored.packId,
-            gift: false,
+            gift: stored.gift === 1,
             now,
           }),
         ]
@@ -518,7 +524,7 @@ async function cancelUnpaidDirectIntents(
     .prepare(
       `SELECT "intent_id" AS "intentId" FROM "stripe_payment_intents"
        WHERE "owner" = ?1 AND "chain_id" = ?2 AND "game_id" = ?3 AND "target_kind" = ?4
-       AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "status" = 'created'`,
+       AND (("pack_id" IS NULL AND ?5 IS NULL) OR "pack_id" = ?5) AND "status" = 'created' AND "gift" = 0`,
     )
     .bind(input.owner, input.chainId, input.gameId, input.targetKind, input.packId)
     .all<{ intentId: string }>();

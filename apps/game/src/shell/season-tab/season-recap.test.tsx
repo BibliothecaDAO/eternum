@@ -212,7 +212,7 @@ it("tells the season and its ending, then the player's four cards: their place, 
   expect(tiles(card(host, "haul")!)).toEqual([
     ["3", "Chests"],
     ["450", "LORDS"],
-    ["173.4K", "Essence"],
+    ["173K", "Essence"],
     ["42.5K", "Labor"],
   ]);
   // The deck's foot: Frontier's lockup, the season, where to play.

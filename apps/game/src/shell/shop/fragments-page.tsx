@@ -51,7 +51,6 @@ import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { nextOf } from "../return-path";
 import { SEASON_SPENDS_FRAGMENTS, questBonusOf } from "../season";
-import { usePayer } from "../value/use-payer";
 import { useShopGameEntry, type ShopGameRef } from "./fragment-payment";
 import { namedShopGameOf, shopGameOf, type DirectPurchaseTarget } from "./fragments-route";
 import { APP_CONFIRM_SURFACE } from "./app-confirm-surface";
@@ -59,7 +58,12 @@ import { APP_GIFT_SURFACE } from "./app-gift-surface";
 import { GiftedSealCodesList } from "./gifted-seal-codes-list";
 import { GameSupplies } from "./game-supplies";
 import { useSealFragments, type SealFragments } from "./seal-fragments";
-import { ShopCheckoutDrawer, useShopCheckout, type CheckoutWalletState } from "./shop-checkout-drawer";
+import {
+  ShopCheckoutDrawer,
+  useCheckoutWallet,
+  useShopCheckout,
+  type CheckoutWalletState,
+} from "./shop-checkout-drawer";
 
 const FRAGMENT_PRODUCTS = Object.entries(STORE_PRODUCTS) as [
   keyof typeof STORE_PRODUCTS,
@@ -110,10 +114,11 @@ const SignedInShopPage = ({ account, owner }: { account: string; owner: string }
       : null;
   const questBonusPercent = questBonusOf(useShopGameEntry(game))?.full ?? null;
   const webCheckout = allowsWebCheckout();
-  const { payer, passkey, failed, retry } = usePayer();
   const linkWalletTo = linkWalletHref(`${pathname}${search}`);
-  const wallet: CheckoutWalletState = { payer, failed, retry, linkWalletTo };
-  const aside = webCheckout ? <ShopHeaderAside payer={payer} onLinkWallet={() => navigate(linkWalletTo)} /> : undefined;
+  const { wallet, passkey } = useCheckoutWallet(linkWalletTo);
+  const aside = webCheckout ? (
+    <ShopHeaderAside payer={wallet.payer} onLinkWallet={() => navigate(linkWalletTo)} />
+  ) : undefined;
 
   return (
     <PageFrame title={WORDS.shop} aside={aside}>

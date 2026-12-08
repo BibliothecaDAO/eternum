@@ -30,8 +30,6 @@ export const directShopTargetCents = (
   target: { readonly kind: "seal" } | { readonly kind: "pack"; readonly packId: ShopPackId },
 ): number => (target.kind === "seal" ? SEAL_PRICE_CENTS : SHOP_PACK_PRICE_CENTS[target.packId]);
 
-export const isCardPayable = (target: { readonly gift?: boolean } | undefined): boolean => target?.gift !== true;
-
 interface ShopPackContents {
   readonly onceOnly: boolean;
   readonly fragments: number;
