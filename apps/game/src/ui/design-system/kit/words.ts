@@ -1527,7 +1527,6 @@ export const TRANSFER_ROW_WORDS = {
   total: (name: string) => `${name}: total to send`,
 } as const;
 export const BUILD = "Build";
-export const BUILT = "Built";
 export const UNLOCKED = "Unlocked";
 export const BUILD_GROUPS = {
   economy: "Economy",

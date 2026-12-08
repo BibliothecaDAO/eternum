@@ -1160,7 +1160,7 @@ const LabCard = ({ selected, refusal }: { selected?: boolean; refusal?: string }
 const CardSection = () => (
   <Element
     name="Card"
-    rule="A painting to pick (a building to build), drawn whole on the well: its name and what it says on the foot, its own actions top left and a badge top right, beside the button that chooses it. One that cannot be chosen says why on its foot."
+    rule="A painting to pick (a building to build), drawn whole on the well: its name and what it says on the foot, its own actions top left and a badge top right, beside the button that chooses it. One that cannot be chosen says why on its foot; one done (a unique built) is flat, its painting's check alone; pressing it shows what it does."
     sheet={
       <div className="flex flex-wrap gap-3">
         <LabCard />
@@ -1175,13 +1175,7 @@ const CardSection = () => (
             selected
             onClick={() => undefined}
           />
-          <HudCard
-            size="sm"
-            title="Barracks"
-            picture={<Icon name="barracks" size={26} />}
-            detail={<Icon name="check" size={18} />}
-            onClick={() => undefined}
-          />
+          <HudCard size="sm" title="Storeroom" picture={<Icon name="storehouse" size={26} />} done />
           <HudCard
             size="sm"
             title="Workshop"
