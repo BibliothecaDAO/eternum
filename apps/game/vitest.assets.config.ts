@@ -14,6 +14,6 @@ export default defineConfig({
     pool: "forks",
     reporters: ["default"],
     // A process per file needs none of the vm pool's file boundary.
-    setupFiles: [CLIENT_TEST_SETUP],
+    setupFiles: CLIENT_TEST_SETUP,
   },
 });
