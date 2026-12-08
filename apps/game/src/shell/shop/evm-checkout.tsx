@@ -5,9 +5,9 @@ import { isTestnetEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
-import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
+import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
 import { tokenBalanceTextOf, tokenNeededTextOf } from "../value/ledger";
 import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
@@ -37,11 +37,11 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
   const [stage, setStage] = useState<"idle" | "sending">("idle");
   const [chainRefused, setChainRefused] = useState(false);
   const [shortfall, setShortfall] = useState<EvmFundsShortError["shortfall"] | null>(null);
-  const [error, setError] = useState<unknown>(null);
+  const [failure, setFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
 
   const [token, setToken] = useState<OfferedPayToken>(tokens[0]!);
   const summary = purchaseSummary(fragments, target);
-  const refusal = shopRefusalOf(error);
+  const refusal = shopRefusalOf(failure?.error);
 
   const askQuote = () =>
     identityClient.quoteExternalPayment(
@@ -59,15 +59,17 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
 
   const pay = async (payer: BaseConnectedEthereumWallet, quoting: ReturnType<typeof askQuote>) => {
     if (stage !== "idle") return;
-    setError(null);
+    setFailure(null);
     setChainRefused(false);
     setShortfall(null);
     setStage("sending");
+    let step: CheckoutStep = "price";
     try {
       const { quote } = await quoting;
       if (quote.chainId !== chainId) {
         throw new Error(`EVM payment quote chainId ${quote.chainId} does not match configured chain ${chainId}`);
       }
+      step = "wallet";
       const hash = await sendEvmPayment(await payer.getEthereumProvider(), {
         chainId,
         token: quote.token,
@@ -94,7 +96,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
       } else if (caught instanceof EvmFundsShortError) {
         setShortfall(caught.shortfall);
       } else {
-        setError(caught);
+        setFailure({ step, error: caught });
       }
       setStage("idle");
     }
@@ -129,7 +131,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
         {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(isTestnet)} />}
         {shortfall && <AppNotice tone="warn" line={shortfallLine(shortfall)} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
-        {error !== null && !refusal && <ServiceFailure service="season" error={error} retry={press} />}
+        {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
         <div className="flex flex-wrap gap-2">
           <AppButton
             kind="primary"
