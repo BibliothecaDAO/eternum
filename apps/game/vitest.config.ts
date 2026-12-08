@@ -22,6 +22,7 @@ function workerCap(cap: string | undefined) {
 
 export default defineConfig({
   plugins: [react(), wasm()],
+  json: { stringify: true },
   test: {
     // The asset and CLI checks run through vitest.assets.config.ts (`pnpm verify:assets`) where the artefacts
     // they check are produced; the PR gate stays a behaviour suite.
