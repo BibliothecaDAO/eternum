@@ -11,11 +11,11 @@ import {
   type ConvertRoute,
   type LordsCall,
 } from "@realms-world/chain";
-import { Account, RpcProvider } from "starknet";
-
+import { walletChainServicesOf, type WalletChainEnv } from "./auth";
 import type { IdentityEnv } from "./env";
 import { lordsPayeeOf, type LordsPayee } from "./fragment-payments";
-import { identityL2Configuration } from "./l2";
+import { identityProvider } from "./l2";
+import { sponsoredKeyAccountSender } from "./paymaster";
 
 const CONVERSION_SLIPPAGE_BPS = 100n;
 const CONVERSION_EVERY_SECONDS = 86_400;
@@ -98,18 +98,18 @@ const writeConversion = (world: ShopConversionWorld, conversion: Conversion) =>
     .run();
 
 export const shopConversionWorldOf = (
-  env: Pick<IdentityEnv, "DB" | "ENVIRONMENT" | "L2_RPC_URL" | "SHOP_RECEIVER_KEY">,
+  env: WalletChainEnv & Pick<IdentityEnv, "DB" | "SHOP_RECEIVER_KEY">,
 ): ShopConversionWorld | null => {
   const receiver = shopReceiverOf(env.ENVIRONMENT);
+  if (!receiver || !env.SHOP_RECEIVER_KEY) return null;
   const payee = lordsPayeeOf(env);
-  if (!receiver || !env.SHOP_RECEIVER_KEY || !isMainnetLords(payee.token)) return null;
-  const provider = new RpcProvider({ nodeUrl: identityL2Configuration(env).rpcUrl, blockIdentifier: "latest" });
-  const account = new Account({ provider, address: receiver, signer: env.SHOP_RECEIVER_KEY });
+  if (!isMainnetLords(payee.token)) return null;
+  const send = sponsoredKeyAccountSender(walletChainServicesOf(env), env.SHOP_RECEIVER_KEY, receiver);
   return {
     db: env.DB,
     payee,
     readBalance: async (token) => {
-      const [low = "0x0", high = "0x0"] = await provider.callContract({
+      const [low = "0x0", high = "0x0"] = await identityProvider(env).callContract({
         contractAddress: token,
         entrypoint: "balance_of",
         calldata: [receiver],
@@ -117,12 +117,7 @@ export const shopConversionWorldOf = (
       return BigInt(low) + (BigInt(high) << 128n);
     },
     quoteLords: (usdc) => ekuboExactIn({ input: USDC, amountIn: usdc, output: payee.token }),
-    send: async (calls) => {
-      const { transaction_hash: hash } = await account.execute(calls);
-      const receipt = await provider.waitForTransaction(hash, { errorStates: [] });
-      if (!receipt.isSuccess()) throw new Error(`shop_conversion_transaction_failed: ${hash}`);
-      return hash;
-    },
+    send,
     now: () => Math.floor(Date.now() / 1000),
   };
 };

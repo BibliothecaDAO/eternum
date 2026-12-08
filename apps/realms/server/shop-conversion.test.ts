@@ -8,6 +8,10 @@ import {
   type PoolKey,
 } from "@realms-world/chain";
 
+import { KEY_ACCOUNT_CLASS_HASH, keyAccountDeployment } from "@realms-world/identity/account";
+import { ec, typedData } from "starknet";
+
+import { sponsoredKeyAccountSender, type BuiltExecution, type GasPayer, type WalletDeployment } from "./paymaster";
 import { convertShopPayments, type ShopConversionWorld } from "./shop-conversion";
 import { createTestD1 } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
@@ -149,4 +153,95 @@ it("sends nothing and keeps no run when Ekubo gives no quote or routes through a
     await convertShopPayments(through.world);
     expect(through.sent).toHaveLength(2);
   }
+});
+
+const RECEIVER_KEY = "0x2bd4e10e4f8bd6c1d6cf2c5f0e6f0e10a7d43a0a29f61b2f0a8ac6c9b1e6d7c";
+const OUTSIDE_EXECUTION = {
+  types: {
+    StarknetDomain: [
+      { name: "name", type: "shortstring" },
+      { name: "version", type: "shortstring" },
+      { name: "chainId", type: "shortstring" },
+      { name: "revision", type: "shortstring" },
+    ],
+    Conversion: [{ name: "step", type: "shortstring" }],
+  },
+  primaryType: "Conversion",
+  domain: { name: "Account.execute_from_outside", version: "2", chainId: "SN_MAIN", revision: "1" },
+  message: { step: "convert" },
+} as unknown as BuiltExecution;
+
+const sponsoredReceiver = () => {
+  const publicKey = ec.starkCurve.getStarkKey(RECEIVER_KEY);
+  const receiver = keyAccountDeployment(publicKey).address;
+  const state = { deployed: false, succeeds: true };
+  const built: { wallet: string; calls: unknown; deployment: WalletDeployment | null; payer: GasPayer }[] = [];
+  const executed: { signature: string[]; deployment: WalletDeployment | null; payer: GasPayer }[] = [];
+  const chain = {
+    isDeployed: async () => state.deployed,
+    succeeded: async () => state.succeeds,
+    paymaster: {
+      canSponsor: true,
+      build: async (wallet: string, calls: unknown, deployment: WalletDeployment | null, payer: GasPayer) => {
+        built.push({ wallet, calls, deployment, payer });
+        return { typedData: OUTSIDE_EXECUTION, fee: null };
+      },
+      execute: async (
+        _wallet: string,
+        _typedData: BuiltExecution,
+        signature: string[],
+        deployment: WalletDeployment | null,
+        payer: GasPayer,
+      ) => {
+        executed.push({ signature, deployment, payer });
+        state.deployed = true;
+        return `0x${executed.length}`;
+      },
+    },
+  };
+  return {
+    publicKey,
+    receiver,
+    state,
+    built,
+    executed,
+    chain,
+    send: sponsoredKeyAccountSender(chain, RECEIVER_KEY, receiver),
+  };
+};
+
+it("sends each conversion as the sponsored paymaster's outside execution signed by the receiving key, deploying the account with its first send, so the account never holds STRK", async () => {
+  const { publicKey, receiver, built, executed, send } = sponsoredReceiver();
+  const calls = [{ contractAddress: LORDS_ADDRESS, entrypoint: "transfer", calldata: [TREASURY, "1", "0"] }];
+  expect(await send(calls)).toBe("0x1");
+  expect(await send(calls)).toBe("0x2");
+  const deployment = {
+    address: receiver,
+    class_hash: KEY_ACCOUNT_CLASS_HASH,
+    salt: `0x${BigInt(publicKey).toString(16)}`,
+    calldata: [`0x${BigInt(publicKey).toString(16)}`],
+    version: 1,
+  };
+  expect(built).toEqual([
+    { wallet: receiver, calls, deployment, payer: "sponsor" },
+    { wallet: receiver, calls, deployment: null, payer: "sponsor" },
+  ]);
+  expect(executed.map(({ deployment, payer }) => ({ deployment, payer }))).toEqual([
+    { deployment, payer: "sponsor" },
+    { deployment: null, payer: "sponsor" },
+  ]);
+  const digest = typedData.getMessageHash(OUTSIDE_EXECUTION, receiver);
+  for (const { signature } of executed) {
+    const [r, s] = signature.map(BigInt);
+    expect(
+      ec.starkCurve.verify(new ec.starkCurve.Signature(r!, s!), digest, ec.starkCurve.getPublicKey(RECEIVER_KEY)),
+    ).toBe(true);
+  }
+});
+
+it("fails a sponsored send that did not succeed, and refuses a receiving key that is not the address book's receiver", async () => {
+  const { state, chain, send } = sponsoredReceiver();
+  state.succeeds = false;
+  await expect(send([])).rejects.toThrow("sponsored_send_failed: 0x1");
+  expect(() => sponsoredKeyAccountSender(chain, RECEIVER_KEY, "0x5e1")).toThrow("sponsored_account_key_mismatch");
 });
