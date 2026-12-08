@@ -55,6 +55,7 @@ vi.mock("@/ui/features/settlement/construction/realm-build-actions", () => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useSelectedTileDetails } from "./bottom-right-panel";
+import { BUILDING_PANEL_WORDS } from "@/ui/design-system/kit/words";
 
 const Details = () => <>{useSelectedTileDetails()}</>;
 
@@ -69,7 +70,9 @@ const producesOn = (category: StructureType) => {
     useUIStore.setState({ structureEntityId: 7, selectedBuildingHex: { structureId: 7, innerCol: 11, innerRow: 9 } });
     root.render(<Details />);
   });
-  const row = [...host.querySelectorAll("div")].find((div) => div.firstElementChild?.textContent === "Produces");
+  const row = [...host.querySelectorAll("div")].find(
+    (div) => div.firstElementChild?.textContent === BUILDING_PANEL_WORDS.produces,
+  );
   return row?.querySelector(".ui-chip")?.textContent;
 };
 

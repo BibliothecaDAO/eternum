@@ -1,5 +1,5 @@
 import { knownAmount } from "@/ui/utils/utils";
-import { heldAgainstNeed } from "@/ui/design-system/kit/words";
+import { BUILDING_PANEL_WORDS, CONSTRUCTION_WORDS, heldAgainstNeed } from "@/ui/design-system/kit/words";
 
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
@@ -247,7 +247,7 @@ const LocalTilePanel = () => {
 
   const panelTitle = selectedBuildingHex
     ? `${buildingName} · (${selectedBuildingHex.innerCol}, ${selectedBuildingHex.innerRow})`
-    : "No Tile Selected";
+    : BUILDING_PANEL_WORDS.noTileSelected;
 
   const handleToggleProduction = async () => {
     if (!selectedBuildingHex || !canManageBuilding || isActionLoading) return;
@@ -264,7 +264,7 @@ const LocalTilePanel = () => {
         await actions.pauseProduction(slot);
       }
     } catch (error) {
-      toast.failed(error, "Production could not be paused or resumed.");
+      toast.failed(error, BUILDING_PANEL_WORDS.toggleFailed);
     } finally {
       setIsActionLoading(false);
     }
@@ -280,7 +280,7 @@ const LocalTilePanel = () => {
         hex: { col: selectedBuildingHex.innerCol, row: selectedBuildingHex.innerRow },
       });
     } catch (error) {
-      toast.failed(error, "The building could not be destroyed.");
+      toast.failed(error, BUILDING_PANEL_WORDS.destroyFailed);
     } finally {
       setIsActionLoading(false);
     }
@@ -294,7 +294,7 @@ const LocalTilePanel = () => {
   if (!selectedBuildingHex) {
     return (
       <HudPanel collapsible={false} bodyClassName="text-center">
-        <p className="text-hud-body text-hud-ink">No building selected</p>
+        <p className="text-hud-body text-hud-ink">{BUILDING_PANEL_WORDS.noBuildingSelected}</p>
       </HudPanel>
     );
   }
@@ -314,15 +314,16 @@ const LocalTilePanel = () => {
   if (!hasBuilding) {
     return (
       <HudPanel title={panelTitle}>
-        <p className="text-hud-body text-hud-muted">Open building plot</p>
+        <p className="text-hud-body text-hud-muted">{BUILDING_PANEL_WORDS.openPlot}</p>
       </HudPanel>
     );
   }
 
   const populationChips: Array<{ key: string; label: string }> = [];
-  if (populationCost !== 0) populationChips.push({ key: "cost", label: `Cost ${formatGain(populationCost)}` });
+  if (populationCost !== 0)
+    populationChips.push({ key: "cost", label: BUILDING_PANEL_WORDS.populationCost(formatGain(populationCost)) });
   if (populationCapacity !== 0)
-    populationChips.push({ key: "cap", label: `Capacity +${formatExact(populationCapacity)}` });
+    populationChips.push({ key: "cap", label: BUILDING_PANEL_WORDS.capacity(formatExact(populationCapacity)) });
 
   // Compact row helper used inside the consolidated building bubble.
   const SectionRow = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -357,11 +358,11 @@ const LocalTilePanel = () => {
   })();
 
   const buildBlockedReason = !canManageBuilding
-    ? "Not your structure"
+    ? BUILDING_PANEL_WORDS.notYours
     : !hasAvailableTile
-      ? "No empty plots"
+      ? BUILDING_PANEL_WORDS.noEmptyPlots
       : !canBuildAnother
-        ? "Not enough resources to build another"
+        ? BUILDING_PANEL_WORDS.cannotAfford
         : "";
 
   // The building's actions sit in the bubble's header, so the building and what can be done with it read as one panel.
@@ -375,7 +376,7 @@ const LocalTilePanel = () => {
           return (
             <HudIconButton
               icon="pickaxe"
-              label={isPreviewing ? "Cancel build" : "Build another"}
+              label={isPreviewing ? BUILDING_PANEL_WORDS.cancelBuild : BUILDING_PANEL_WORDS.buildAnother}
               kind={isPreviewing || !canBuildAnother ? "secondary" : "primary"}
               size="sm"
               onClick={() => {
@@ -390,9 +391,9 @@ const LocalTilePanel = () => {
               disabled={!isPreviewing && (!canBuildAnother || isActionLoading)}
               title={
                 isPreviewing
-                  ? "Cancel build: click again to place a new building"
+                  ? BUILDING_PANEL_WORDS.cancelBuildTip
                   : canBuildAnother
-                    ? "Build another: pick an empty tile to place it"
+                    ? BUILDING_PANEL_WORDS.buildAnotherTip
                     : buildBlockedReason
               }
               aria-pressed={isPreviewing}
@@ -403,8 +404,8 @@ const LocalTilePanel = () => {
         configManager.isCommandEnabled(isPaused ? "ResumeBuildingProduction" : "PauseBuildingProduction") && (
           <HudIconButton
             icon={isPaused ? "play" : "pause"}
-            label={isPaused ? "Resume" : "Stop"}
-            title={isPaused ? "Resume" : "Stop"}
+            label={isPaused ? BUILDING_PANEL_WORDS.resume : BUILDING_PANEL_WORDS.stop}
+            title={isPaused ? BUILDING_PANEL_WORDS.resume : BUILDING_PANEL_WORDS.stop}
             size="sm"
             onClick={handleToggleProduction}
             disabled={isActionLoading}
@@ -426,7 +427,7 @@ const LocalTilePanel = () => {
         <div className="flex flex-col gap-1.5 divide-y divide-hud-divider [&>*:not(:first-child)]:pt-1.5">
           {isPaused && (
             <div className="flex items-center justify-between gap-2">
-              <HudNotice tone="bad" line="Production paused" />
+              <HudNotice tone="bad" line={BUILDING_PANEL_WORDS.paused} />
               {canManageBuilding && (
                 <HudButton
                   kind="secondary"
@@ -435,14 +436,14 @@ const LocalTilePanel = () => {
                   disabled={isActionLoading}
                   onClick={handleToggleProduction}
                 >
-                  Resume
+                  {BUILDING_PANEL_WORDS.resume}
                 </HudButton>
               )}
             </div>
           )}
 
           {producedResource && producedResourceName && (
-            <SectionRow label="Produces">
+            <SectionRow label={BUILDING_PANEL_WORDS.produces}>
               <span title={producedResourceName}>
                 <HudChip tone="good">
                   {formatRate(producedPerSecond)}
@@ -455,7 +456,7 @@ const LocalTilePanel = () => {
                     position: "right",
                     content: (
                       <div className="space-y-2">
-                        <p className="text-hud-label text-hud-muted">Consumed by</p>
+                        <p className="text-hud-label text-hud-muted">{BUILDING_PANEL_WORDS.consumedBy}</p>
                         {consumedBy.length > 0 ? (
                           <div className="grid grid-cols-3 gap-2">
                             {consumedBy.map((resourceId) => {
@@ -469,7 +470,7 @@ const LocalTilePanel = () => {
                             })}
                           </div>
                         ) : (
-                          <p className="text-hud-label text-hud-muted">Not consumed by other buildings.</p>
+                          <p className="text-hud-label text-hud-muted">{BUILDING_PANEL_WORDS.notConsumed}</p>
                         )}
                       </div>
                     ),
@@ -477,7 +478,7 @@ const LocalTilePanel = () => {
                 }
                 onMouseLeave={() => setTooltip(null)}
                 icon="info"
-                label="Show consumers"
+                label={BUILDING_PANEL_WORDS.showConsumers}
                 kind="quiet"
                 size="sm"
               />
@@ -485,12 +486,12 @@ const LocalTilePanel = () => {
           )}
 
           {ongoingCost === undefined && (
-            <SectionRow label="Burns a cycle">
+            <SectionRow label={BUILDING_PANEL_WORDS.burnsACycle}>
               <span className="text-hud-muted">{UNKNOWN}</span>
             </SectionRow>
           )}
           {ongoingCost !== undefined && ongoingCost.length > 0 && (
-            <SectionRow label="Burns a cycle">
+            <SectionRow label={BUILDING_PANEL_WORDS.burnsACycle}>
               {ongoingCost.map((entry, index) => {
                 const name = resourceName(Number(entry.resource), false);
                 return (
@@ -506,7 +507,7 @@ const LocalTilePanel = () => {
           )}
 
           {populationChips.length > 0 && (
-            <SectionRow label="Population">
+            <SectionRow label={BUILDING_PANEL_WORDS.population}>
               {populationChips.map((chip) => (
                 <span key={chip.key} title={chip.label}>
                   <HudChip>{chip.label}</HudChip>
@@ -517,9 +518,9 @@ const LocalTilePanel = () => {
 
           {canManageBuilding && (
             <>
-              {nextBuildCost === undefined && <SectionRow label="Build cost">{UNKNOWN}</SectionRow>}
+              {nextBuildCost === undefined && <SectionRow label={CONSTRUCTION_WORDS.buildCost}>{UNKNOWN}</SectionRow>}
               {buildCost.length > 0 && (
-                <SectionRow label="Build cost">
+                <SectionRow label={CONSTRUCTION_WORDS.buildCost}>
                   {buildCost.map((entry, index) => {
                     const name = resourceName(Number(entry.resource), false);
                     const balanceInfo = getBalance(structureEntityId, entry.resource, currentDefaultTick, setup.store);

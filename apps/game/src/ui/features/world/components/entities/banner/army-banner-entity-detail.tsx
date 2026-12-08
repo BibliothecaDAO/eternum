@@ -1,8 +1,10 @@
 import {
+  ENTITY_DETAIL_WORDS,
   formatFoodBlock,
   formatTravelBlockedSummary,
   getArmyFoodRequirementLabel,
   staminaReading,
+  YOU,
 } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
@@ -84,7 +86,7 @@ const ArmyBannerEntityDetailContent = memo(
     const hasWarnings = Boolean(structureResources && explorerResources);
     const inventoryLimit = compact ? 10 : undefined;
     const ownerDisplay = derivedData.addressName;
-    const stationedDisplay = derivedData.structureOwnerName ?? "Field deployment";
+    const stationedDisplay = derivedData.structureOwnerName ?? ENTITY_DETAIL_WORDS.fieldDeployment;
     const ownerInitial = (ownerDisplay || "?").charAt(0).toUpperCase();
     const currentStamina = derivedData.staminaDisplay?.committedCurrent ?? Number(derivedData.stamina.amount);
     const maxStamina = derivedData.maxStamina;
@@ -110,14 +112,16 @@ const ArmyBannerEntityDetailContent = memo(
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             {ownerAvatarUrl ? (
-              <HudPortrait src={ownerAvatarUrl} label={`${ownerDisplay} avatar`} />
+              <HudPortrait src={ownerAvatarUrl} label={ENTITY_DETAIL_WORDS.avatar(ownerDisplay)} />
             ) : (
-              <HudPortrait initial={ownerInitial} label={ownerDisplay ?? "Unknown"} />
+              <HudPortrait initial={ownerInitial} label={ownerDisplay ?? ENTITY_DETAIL_WORDS.unknown} />
             )}
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <p className="truncate text-hud-strong text-hud-ink">{ownerDisplay}</p>
-                <HudChip tone={derivedData.isMine ? "good" : "bad"}>{derivedData.isMine ? "You" : "Other"}</HudChip>
+                <HudChip tone={derivedData.isMine ? "good" : "bad"}>
+                  {derivedData.isMine ? YOU : ENTITY_DETAIL_WORDS.other}
+                </HudChip>
               </div>
               <span className="block truncate text-hud-label text-hud-muted">{stationedDisplay}</span>
             </div>
@@ -125,7 +129,7 @@ const ArmyBannerEntityDetailContent = memo(
           {derivedData.isMine ? (
             <HudIconButton
               icon={isLoadingDelete ? "refresh" : "trash"}
-              label={isLoadingDelete ? "Deleting" : "Delete Army"}
+              label={isLoadingDelete ? ENTITY_DETAIL_WORDS.deleting : ENTITY_DETAIL_WORDS.deleteArmy}
               kind="danger"
               size="sm"
               onClick={handleDeleteExplorer}
@@ -157,7 +161,7 @@ const ArmyBannerEntityDetailContent = memo(
           ) : null}
           {derivedData.staminaDisplay?.isRecharging && derivedData.staminaDisplay ? (
             <p className="text-hud-label text-hud-muted">
-              Rested in {formatRestTime(derivedData.staminaDisplay.secondsUntilFull)}
+              {ENTITY_DETAIL_WORDS.restedIn(formatRestTime(derivedData.staminaDisplay.secondsUntilFull))}
             </p>
           ) : null}
           {showResourceInventoryInline && (
