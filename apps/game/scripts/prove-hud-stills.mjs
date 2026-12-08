@@ -13,8 +13,7 @@ const SIZES = [
   { name: "s22-chrome", width: 384, height: 740, scale: 2.8125, phone: true },
   { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
 ];
-const STORE_SCENARIOS = new Set(["shop", "bag"]);
-const STORE_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
+const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
 const SHOP = wordAt("SHOP_WORDS.title");
 const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
 const ENTRY_MS = 90_000;
@@ -44,6 +43,10 @@ const TOP_BAR = `(() => {
     };
   });
 })()`;
+
+const BROKEN_IMAGES = `[...document.images].filter((image) => image.currentSrc && image.complete && image.naturalWidth === 0).map((image) => image.currentSrc)`;
+
+const imagesCheck = (broken) => ({ check: "every image on the page loads", ok: broken.length === 0, broken });
 
 const topBarChecks = (chips) => [
   { check: "the top bar draws its stores", ok: chips.length > 0, chips },
@@ -77,7 +80,20 @@ const OPEN_SHOP = [
   },
 ];
 
-const STORE_FLOWS = {
+const STANDING = `document.querySelector("[data-daily-quest-chip]")?.dataset.standing ?? null`;
+const QUEST_CARD = { name: "quest-card", act: press("[data-daily-quest-chip]") };
+const collect = (word, standing) => ({
+  name: "collected",
+  act: pressNamed("[data-quest-layout] button", wordAt(`DAY_BANNER_WORDS.${word}`)),
+  standing,
+});
+
+const FLOWS = {
+  "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
+  quest: [{ ...QUEST_CARD, standing: "completed" }, collect("collect", "collected")],
+  "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
+  "bane-again": [{ ...QUEST_CARD, standing: "bane-broken" }, collect("collectAgain", "bane-collected")],
+  "bane-team": [{ ...QUEST_CARD, standing: "bane-held" }],
   shop: [
     ...OPEN_SHOP,
     { name: "packs", act: tab("packs") },
@@ -104,8 +120,8 @@ const shoot = async (devTools, out, name) => {
   return shot;
 };
 
-const playStoreFlow = async (b, devTools, out, record) => {
-  for (const [index, step] of STORE_FLOWS[record.scenario].entries()) {
+const playFlow = async (b, devTools, out, record) => {
+  for (const [index, step] of FLOWS[record.scenario].entries()) {
     let pressed = b.evaluate(step.act);
     for (const fallback of pressed ? [] : (step.or ?? [])) {
       pressed = b.evaluate(fallback);
@@ -118,6 +134,11 @@ const playStoreFlow = async (b, devTools, out, record) => {
       ok: pressed,
       still: await shoot(devTools, out, name),
     });
+    record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
+    if (step.standing) {
+      const standing = b.evaluate(STANDING);
+      record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
+    }
   }
 };
 
@@ -150,8 +171,9 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.still = await shoot(devTools, out, `${scenario}-${size.name}`);
   const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
   record.checks.push({ check: "the HUD's layout holds", ok: status === "completed", reason });
+  record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
-  if (STORE_SCENARIOS.has(scenario)) await playStoreFlow(b, devTools, out, record);
+  if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
   return record;
 };
 
@@ -169,7 +191,7 @@ await runProof(
     const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
     try {
       for (const scenario of scenarios)
-        for (const size of STORE_SCENARIOS.has(scenario) ? STORE_SIZES : SIZES)
+        for (const size of SCENARIOS.includes(scenario) ? SIZES : FLOW_SIZES)
           records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
     } finally {
       devTools.close();
