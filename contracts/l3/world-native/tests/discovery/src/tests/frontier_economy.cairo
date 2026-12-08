@@ -3,8 +3,12 @@ pub use world_test_support::tests::frontier_economy::*;
 use super::play_fixture::FIXTURE_START;
 
 
-fn labor_store(level: u8) -> u128 {
-    Into::<u32, u128>::into(*crate::balance::structures::LABOR_STORES.span().at(level.into())) * RESOURCE_PRECISION
+fn empire_labor_store() -> u128 {
+    Into::<u32, u128>::into(*crate::balance::structures::LABOR_STORES.span().at(3)) * RESOURCE_PRECISION
+}
+
+fn empire_wheat_store() -> u128 {
+    Into::<u32, u128>::into(crate::balance::structures::BOARD.empire_resource_cap) * RESOURCE_PRECISION
 }
 
 #[test]
@@ -111,15 +115,15 @@ fn each_muster_pays_the_wheat_price_for_its_troops() {
 }
 
 #[test]
-fn wheat_labor_and_troops_each_fill_to_their_own_limit_and_essence_has_none() {
+fn a_settlement_fills_wheat_labor_and_troops_to_the_empire_stores_and_essence_has_none() {
     let (deployment, home) = frontier_realm();
-    let limit = castle_limit(0);
+    let limit = castle_limit(3);
     assert_eq!(resources(deployment).resource_weight(home).capacity, core::num::traits::Bounded::<u128>::MAX);
-    grant(deployment, home, WHEAT, 2 * limit);
-    assert_eq!(stored(deployment, home, WHEAT), limit);
+    grant(deployment, home, WHEAT, 2 * empire_wheat_store());
+    assert_eq!(stored(deployment, home, WHEAT), empire_wheat_store());
     // A full granary leaves every other store its whole room.
-    grant(deployment, home, crate::resources::LABOR, 2 * labor_store(0));
-    assert_eq!(stored(deployment, home, crate::resources::LABOR), labor_store(0));
+    grant(deployment, home, crate::resources::LABOR, 2 * empire_labor_store());
+    assert_eq!(stored(deployment, home, crate::resources::LABOR), empire_labor_store());
     grant(deployment, home, KNIGHT, 2 * limit);
     assert_eq!(stored(deployment, home, KNIGHT), limit);
     grant(deployment, home, crate::resources::ESSENCE, 2 * limit);
@@ -130,7 +134,7 @@ fn wheat_labor_and_troops_each_fill_to_their_own_limit_and_essence_has_none() {
 fn a_payout_pays_what_fits_and_never_blocks() {
     let (deployment, home) = frontier_realm();
     assert!(execute(deployment, build(home, FARM, WEST), FIXTURE_START + 40));
-    let limit = labor_store(0);
+    let limit = empire_labor_store();
     store_exactly(deployment, home, crate::resources::LABOR, limit - 10);
     assert!(execute(deployment, demolish(home, WEST), FIXTURE_START + 50));
     assert_eq!(stored(deployment, home, crate::resources::LABOR), limit);
@@ -154,7 +158,7 @@ fn production_past_a_limit_is_gone_and_later_spending_sees_what_was_kept() {
     let (deployment, home) = frontier_realm();
     assert!(execute(deployment, build(home, BARRACKS, EAST), FIXTURE_START + 40));
     let knights = rate(deployment, home, KNIGHT);
-    let limit = castle_limit(0);
+    let limit = castle_limit(3);
     store_exactly(deployment, home, KNIGHT, limit - 15 * knights);
     settle(deployment, home, KNIGHT, FIXTURE_START + 100);
     assert_eq!(stored(deployment, home, KNIGHT), limit);
@@ -176,20 +180,19 @@ fn production_past_a_limit_is_gone_and_later_spending_sees_what_was_kept() {
 }
 
 #[test]
-fn a_level_up_settles_production_under_the_old_limits_before_raising_them() {
+fn a_level_up_below_empire_keeps_the_empire_stores() {
     let (deployment, home) = frontier_realm();
     assert!(execute(deployment, build(home, BARRACKS, EAST), FIXTURE_START + 40));
     let knights = rate(deployment, home, KNIGHT);
-    store_exactly(deployment, home, KNIGHT, castle_limit(0) - 15 * knights);
+    store_exactly(deployment, home, KNIGHT, castle_limit(3) - 15 * knights);
     for cost in crate::logic::upgrades::recipe(1).costs {
         grant(deployment, home, *cost.resource_type, *cost.amount);
     }
     assert!(execute(deployment, Command::LevelUp(home.entity_id), FIXTURE_START + 100));
     settle(deployment, home, KNIGHT, FIXTURE_START + 100);
-    assert_eq!(stored(deployment, home, KNIGHT), castle_limit(0));
+    assert_eq!(stored(deployment, home, KNIGHT), castle_limit(3));
     settle(deployment, home, KNIGHT, FIXTURE_START + 130);
-    assert_eq!(stored(deployment, home, KNIGHT), castle_limit(0) + 30 * knights);
-    assert!(castle_limit(1) > castle_limit(0) + 30 * knights);
+    assert_eq!(stored(deployment, home, KNIGHT), castle_limit(3));
 }
 
 #[test]

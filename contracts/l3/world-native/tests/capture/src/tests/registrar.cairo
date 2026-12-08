@@ -252,7 +252,7 @@ fn beast_clear_payout(full: bool, band: bool, depth: u8) {
     let resources = IResourceOperationsDispatcher { contract_address: d.games };
     let home = ResourceKey { game_id, entity_id: army.owner };
     let wheat = ResourceSlot { game_id, entity_id: army.owner, resource_type: crate::resources::WHEAT };
-    let cap = Into::<u32, u128>::into(crate::balance::structures::BOARD.settlement_resource_cap) * RESOURCE_PRECISION;
+    let cap = Into::<u32, u128>::into(crate::balance::structures::BOARD.empire_resource_cap) * RESOURCE_PRECISION;
     if full {
         super::resource_commands::grant(d, home, crate::resources::WHEAT, cap);
     } else {

@@ -310,7 +310,7 @@ export const frontierPhrases = (
         `boosts quest labor and Essence by +${n(nativeQuest.REALM_BONUS_PERCENT - 100)}%; a home settled on a Wonder Realm NFT, the Ancient Seal, or an active Welcome Pack boosts both by +${n(preset.dailyQuest.bonusPercent - 100)}% (the highest applies).`,
         ...armies.map(
           (count, index) =>
-            `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(count)} ${n(caps[index])} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[index])} ${n(preset.board.laborStoreCaps[index])}`,
+            `Level ${index + 1} (${rankName(index)}) ${n(buildablePlotCount(index))} ${n(count)} ${n(caps[index])} ${castleLaborRate(index)} ${n(preset.board.resourceStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])} ${n(preset.board.laborStoreCaps[Math.max(index, nativeRules.CATCH_UP_LIMIT)])}`,
         ),
         `Price per troop kind: ${oathSlotPrices}.`,
       ],

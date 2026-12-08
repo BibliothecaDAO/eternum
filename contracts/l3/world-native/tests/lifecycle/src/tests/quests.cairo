@@ -78,7 +78,7 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
             assert_eq!(
                 crate::logic::quests::read(home, 0), crate::quests::QuestProgress { progress: 15, completed_level: 1 },
             );
-            let (labor, essence) = paid(PLAIN, 1);
+            let (labor, essence) = paid(PLAIN);
             assert_eq!(
                 crate::logic::resources::balance(home, crate::resources::LABOR),
                 labor_before + labor * crate::rules::RESOURCE_PRECISION,
@@ -89,7 +89,7 @@ fn progress_observations_freeze_completion_and_the_player_collects_only_once() {
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                granted(d.actor, PLAIN, 1),
+                granted(d.actor, PLAIN),
             );
         },
     );
@@ -184,15 +184,12 @@ const PLAIN: u128 = 8000;
 const REALM: u128 = 10000;
 const HIGHEST: u128 = 12000;
 
-fn paid(reward: u128, castle: u8) -> (u128, u128) {
-    let store: u128 = (*crate::balance::structures::LABOR_STORES.span().at((castle - 1).into())).into();
-    (core::cmp::min(reward, store), reward)
+fn paid(reward: u128) -> (u128, u128) {
+    (reward, reward)
 }
 
-fn granted(
-    actor: starknet::ContractAddress, reward: u128, castle: u8,
-) -> Option<(starknet::ContractAddress, u128, u128)> {
-    let (labor, essence) = paid(reward, castle);
+fn granted(actor: starknet::ContractAddress, reward: u128) -> Option<(starknet::ContractAddress, u128, u128)> {
+    let (labor, essence) = paid(reward);
     Some((actor, labor * crate::rules::RESOURCE_PRECISION, essence * crate::rules::RESOURCE_PRECISION))
 }
 
@@ -231,7 +228,7 @@ fn assert_rewards(reward: u128, held: Held, seal: bool, welcome: bool) {
         if welcome {
             credit_welcome_pack(d, game_id, FIXTURE_START);
         }
-        assert_eq!(collect_at(d, home, castle), paid(reward, castle));
+        assert_eq!(collect_at(d, home, castle), paid(reward));
     }
 }
 
@@ -328,7 +325,7 @@ fn a_realm_attached_before_this_release_leaves_the_home_playing_and_pays_no_bonu
         let (home, realm_id) = found_free(d, game_id);
         write_traits(d, realm_id, held);
         attached_before_this_release(d, game_id, home, realm_id);
-        assert_eq!(collect_at(d, home, 2), paid(PLAIN, 2));
+        assert_eq!(collect_at(d, home, 2), paid(PLAIN));
         register(
             d,
             game_id,
@@ -347,7 +344,7 @@ fn a_realm_held_without_an_entry_pays_a_free_home_nothing() {
         let (d, game_id) = quest_game();
         let (home, realm_id) = found_free(d, game_id);
         write_traits(d, realm_id, held);
-        assert_eq!(collect_at(d, home, 1), paid(PLAIN, 1));
+        assert_eq!(collect_at(d, home, 1), paid(PLAIN));
     }
 }
 
@@ -380,7 +377,7 @@ fn a_home_founded_free_takes_no_realm_afterwards() {
             assert_eq!(state.settlements.held_realm_homes.read((game_id, realm_id)), 0);
         },
     );
-    assert_eq!(collect_at(d, home, 1), paid(PLAIN, 1));
+    assert_eq!(collect_at(d, home, 1), paid(PLAIN));
 }
 
 #[test]
@@ -390,7 +387,7 @@ fn a_wonder_held_beside_a_home_on_another_realm_leaves_that_realms_bonus() {
     let home = settle(d, game_id, Some(held_realm()));
     write_traits(d, 2, Held::Wonder);
     assert!(!registers(d, game_id, 2));
-    assert_eq!(collect_at(d, home, 1), paid(REALM, 1));
+    assert_eq!(collect_at(d, home, 1), paid(REALM));
 }
 
 #[test]
@@ -509,7 +506,7 @@ fn a_level_up_resizes_unfinished_progress_but_not_a_completed_reward() {
             );
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                granted(d.actor, PLAIN, 3),
+                granted(d.actor, PLAIN),
             );
         },
     );
@@ -624,7 +621,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id, home.entity_id, 0)),
-                granted(d.actor, HIGHEST, 1),
+                granted(d.actor, HIGHEST),
             );
         },
     );
@@ -647,7 +644,7 @@ fn welcome_quest_boost_grants_fifty_percent_bonus_without_stacking_and_expires()
         || {
             assert_eq!(
                 crate::state::read().entry.home_labor_grants.read((game_id2, home2.entity_id, 0)),
-                granted(d2.actor, HIGHEST, 1),
+                granted(d2.actor, HIGHEST),
             );
         },
     );
@@ -657,7 +654,7 @@ fn held_quest_fragments(held: Held, reward: u128) -> u128 {
     let (d, game_id) = quest_game();
     write_traits(d, 1, held);
     let key = settle(d, game_id, Some(held_realm()));
-    assert_eq!(collect_at(d, key, 1), paid(reward, 1));
+    assert_eq!(collect_at(d, key, 1), paid(reward));
     let home = key.entity_id;
     assert!(
         execute_in_game(

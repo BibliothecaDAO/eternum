@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { readBaneDay, readBaneEffects } from "./banes";
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { FRAGMENT_SPEND_COMMANDS, ResourcesIds, worldBanes, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  catchUpLevel,
+  FRAGMENT_SPEND_COMMANDS,
+  RealmLevels,
+  ResourcesIds,
+  worldBanes,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
 import {
   nativeBaneConstants,
   nativeFragmentConstants,
@@ -35,7 +42,8 @@ const BONUS_SOURCES = {
 const WONDER_HELD = { model: "SettledRealm", key: "1:538", value: { game_id: 1, realm_id: 538, home: 7 } } as const;
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
-const SETTLEMENT_LABOR = BigInt(nativeStructureConstants.LABOR_STORES[0]) * RESOURCE_PRECISION_BIGINT;
+const SETTLEMENT_LABOR =
+  BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]) * RESOURCE_PRECISION_BIGINT;
 
 function chainBonusSources(): string[] {
   const source = readFileSync(

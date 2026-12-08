@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   BiomeType,
   BiomeTypeToId,
+  catchUpLevel,
   deepSites,
+  RealmLevels,
   ResourcesIds,
   StructureType,
   TileOccupier,
@@ -38,7 +40,8 @@ import { sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
 import { oathBit } from "./oaths";
 
-const SETTLEMENT_LABOR = BigInt(nativeStructureConstants.LABOR_STORES[0]) * RESOURCE_PRECISION_BIGINT;
+const SETTLEMENT_LABOR =
+  BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]) * RESOURCE_PRECISION_BIGINT;
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
 const fixture = () => {
   const rows: Record<string, Record<string, unknown>[]> = {

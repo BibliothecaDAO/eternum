@@ -13,12 +13,12 @@ import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
+import { nativeResearchConstants as research, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 
 import { EARLY_REALM, MID_REALM } from "./progression-fixture";
 import { ResearchPanel } from "./research-panel";
 import { CastleResearch } from "../upgrade/castle-view";
-import { readResearchTree, RESEARCH_ERAS, type TreeNode } from "./research-tree";
+import { readResearchTree, RESEARCH_ERAS, type RealmResearchFacts, type TreeNode } from "./research-tree";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -108,7 +108,12 @@ it("researches the Farm's next tier", () => {
 
 it("holds a locked node's verb, says why, and offers the step that opens it", () => {
   const onFix = vi.fn();
-  const limited = readResearchTree({ ...MID_REALM, learned: { ...MID_REALM.learned, 5: { tier: 4 } } });
+  const realm: RealmResearchFacts = {
+    ...MID_REALM,
+    laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
+    learned: { ...MID_REALM.learned, 5: { tier: 4 } },
+  };
+  const limited = readResearchTree(realm);
   act(() =>
     root.render(
       <ResearchPanel
@@ -123,7 +128,7 @@ it("holds a locked node's verb, says why, and offers the step that opens it", ()
       />,
     ),
   );
-  const storeCap = MID_REALM.laborStore(MID_REALM.castleLevel).toLocaleString("en-US");
+  const storeCap = realm.laborStore(realm.castleLevel).toLocaleString("en-US");
   const tierLabor = MID_REALM.price(research.ROW_SUPPLY_YARD, 5).labor.toLocaleString("en-US");
   expect(host.textContent).toContain(RESEARCH_TREE.store(storeCap, tierLabor, "Kingdom"));
   expect(host.querySelector("[data-node='row-5'] button[aria-label^='Upgrade ']")).toBeNull();

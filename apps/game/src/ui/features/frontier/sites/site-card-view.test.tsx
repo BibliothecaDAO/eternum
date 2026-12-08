@@ -10,7 +10,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import type { SiteKind } from "@bibliothecadao/eternum";
 import { TARGET_MARKS } from "./site-marks";
 import { plateRows } from "@/three/map-plates/map-plate-rows";
-import { BEASTS, frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
+import { BEASTS, formatShort, frontierSiteName, StructureType, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import {
   BEAST_MARK_TIPS,
   COMBAT_MARK_WORDS,
@@ -41,7 +41,7 @@ describe("a guarded site's card", () => {
     const { store, site, structure, attack } = campBeside("Beasts");
     placeSite(store);
     const plan = readSiteCard(store, site, structure, attack({ col: 41, row: 12, alt: false }));
-    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Wheat, amount: 6000, fits: 5000 });
+    expect(plan.payout).toEqual({ resourceId: ResourcesIds.Wheat, amount: 6000, fits: 6000 });
     const payout = plan.payout!;
     act(() =>
       root.render(
@@ -58,7 +58,7 @@ describe("a guarded site's card", () => {
       ),
     );
     expect(document.querySelector("[data-fight-outcome]")?.textContent).toBe(FIGHT_RESULT.victory);
-    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe("+5KStorage full: extra lost");
+    expect(document.querySelector("[data-fight-reward]")?.textContent).toBe(formatShort(6000, { signed: true }));
   });
 
   it("heads the attack with what it earns, and reads each side before and after as numbers alone", () => {

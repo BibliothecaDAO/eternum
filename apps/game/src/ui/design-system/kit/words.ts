@@ -596,7 +596,7 @@ export const REALM_CARD_WORDS = {
   lordsUnread: "could not load wallet",
   noAnswer: "Failed",
   catchUp: "Catch-up",
-  catchUpLine: (rank: string) => `${rank} Labor and quest pay`,
+  catchUpLine: (rank: string) => `Your realm gets ${rank} castle Labor, daily quest rewards, and storage.`,
 } as const;
 export const RESEARCH = "Research";
 export const CHAT = "Chat";

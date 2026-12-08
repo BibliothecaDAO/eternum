@@ -221,7 +221,7 @@ describe("the status strip", () => {
     expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
   });
 
-  it("marks a realm below the catch-up level Catch-up, naming the rank whose Labor and quest pay it gets", () => {
+  it("marks a realm below the catch-up level Catch-up, naming the rank whose castle Labor, quest rewards and storage it gets", () => {
     for (const level of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire]) {
       act(() =>
         root.render(<RealmCard name="Duskbite" kind="realm" level={level} fragments={0} lords={null} stores={[]} />),

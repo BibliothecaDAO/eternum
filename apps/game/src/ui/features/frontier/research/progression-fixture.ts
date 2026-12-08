@@ -7,7 +7,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 
 import { frontierBaseConfig } from "../../../../../../../config/source/frontier/base";
-import { ResourcesIds, TroopType } from "@bibliothecadao/types";
+import { catchUpLevel, ResourcesIds, TroopType } from "@bibliothecadao/types";
 import type { TroopFigures } from "@/ui/design-system/kit/words";
 import type { ArmyView } from "../army/army-detail";
 import type { RealmResearchFacts } from "./research-tree";
@@ -39,7 +39,7 @@ const realmOn = (
     troopsPerHour: preset.balance.resources.productionByComplexRecipeOutputs[ResourcesIds.Knight] * 3600,
     staminaBar: preset.balance.troop.stamina.staminaKnightMax,
   },
-  laborStore: (level) => nativeStructureConstants.LABOR_STORES[level]!,
+  laborStore: (level) => nativeStructureConstants.LABOR_STORES[catchUpLevel(level)]!,
 });
 
 /** The owner's realm on 20 October: a Settlement, nothing researched, short of everything. */

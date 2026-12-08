@@ -89,6 +89,7 @@ import {
   beastOf,
   buildingName,
   castleLaborScale,
+  catchUpLevel,
   CONTRACT,
   dailyQuests,
   deepSites,
@@ -668,10 +669,20 @@ export const FRONTIER = {
     castleLabor: [1, 2, 3].map((level) => n(config.realmUpgradeCosts[level][0].amount)),
     demolitionRefund: pct(frontierPreset.board.demolitionRefundBps),
     deployWheat: n(config.resources.productionBySimpleRecipe[KNIGHT][0].amount),
-    storage: frontierPreset.board.resourceStoreCaps.map(n),
-    laborStorage: frontierPreset.board.laborStoreCaps!.map(n),
-    storeroomLaborStorage: frontierPreset.board.laborStoreCaps!.map((cap) =>
-      n(Math.round((cap * (10_000 + frontierPreset.board.storageStepBps)) / 10_000)),
+    storage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(frontierPreset.board.resourceStoreCaps[catchUpLevel(level)]!),
+    ),
+    laborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(frontierPreset.board.laborStoreCaps![catchUpLevel(level)]!),
+    ),
+    storeroomLaborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(
+        Math.round(
+          (frontierPreset.board.laborStoreCaps![catchUpLevel(level)]! *
+            (10_000 + frontierPreset.board.storageStepBps)) /
+            10_000,
+        ),
+      ),
     ),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
       perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
