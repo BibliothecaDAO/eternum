@@ -1,5 +1,11 @@
 import { expect, it } from "vitest";
-import { EVM_NATIVE_TOKEN, evmPaymentRail, SOLANA_NATIVE_TOKEN, solanaPaymentRail } from "@realms-world/chain";
+import {
+  EVM_NATIVE_TOKEN,
+  evmPaymentRail,
+  MAINNET_TOKENS,
+  SOLANA_NATIVE_TOKEN,
+  solanaPaymentRail,
+} from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
@@ -19,6 +25,7 @@ import {
 } from "./evm-payments";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-payments";
+import recordedSwaps from "./fixtures/layerswap-swaps.json";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 
@@ -39,12 +46,20 @@ const SOL_RAIL = { ...solanaPaymentRail("production"), rpcUrl: "https://sol.exam
 const EVM_HASH = `0x${"cd".repeat(32)}`;
 const SOL_SIG = "5VERv8NMvzbJMEkV8xnrLkEaWRtSz9CosKDYjCJjBRnbJLgp8uirBgmQpjKhoR4tjF3ZpRzrFmBV6UjKdiSZkQUW";
 const SOL_BLOCKHASH = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
+const LAYERSWAP_KEY = "ls-key";
+const SHOP_RECEIVER = "0x5e1";
+const EVM_WALLET = "0x000000000000000000000000000000000000dEaD";
 
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
 
 const harness = async (
-  options: { evmEnabled?: boolean; solanaEnabled?: boolean; environment?: "staging" | "production" } = {},
+  options: {
+    evmEnabled?: boolean;
+    solanaEnabled?: boolean;
+    environment?: "staging" | "production";
+    layerswap?: typeof fetch;
+  } = {},
 ) => {
   const environment = options.environment ?? "production";
   const evmRail = { ...evmPaymentRail(environment), rpcUrl: "https://eth.example" };
@@ -77,6 +92,7 @@ const harness = async (
     readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
     evm: options.evmEnabled === false ? null : evmRail,
     solana: options.solanaEnabled === false ? null : solRail,
+    layerswap: options.layerswap ? { apiKey: LAYERSWAP_KEY, receiver: SHOP_RECEIVER, fetch: options.layerswap } : null,
     verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },
     verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
@@ -1176,4 +1192,143 @@ it("credits nothing for a LORDS payment short of its quote, and owes it back", a
     { error: "refund_due", refund: { token: EVM_LORDS, wei: short.toString() } },
   ]);
   expect(credits).toEqual([]);
+});
+
+const layerswapAnswering = (answers: { quote?: unknown; swap: unknown }) => {
+  const calls: { url: URL; init: RequestInit }[] = [];
+  const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = new URL(String(input));
+    calls.push({ url, init: init! });
+    const answer = url.pathname.endsWith("/quote") ? answers.quote : answers.swap;
+    const refused = (answer as { error: unknown }).error !== null;
+    return Response.json(answer, { status: refused ? 404 : 200 });
+  }) as typeof fetch;
+  return { fetchImpl, calls };
+};
+
+const swapBodyOf = (call: { init: RequestInit }) => JSON.parse(String(call.init.body)) as Record<string, unknown>;
+
+const swapRowOf = (world: ExternalPaymentWorld, id: string) =>
+  world.db
+    .prepare(
+      `SELECT "rail", "token", "treasury", "units", "swap_id" AS "swapId", "source_network" AS "sourceNetwork",
+       "source_token" AS "sourceToken", "cents", "fragments" FROM "external_payment_quotes" WHERE "id" = ?`,
+    )
+    .bind(id)
+    .first();
+
+it("opens a Layerswap swap of the exact price from Base USDC, gasless, to the receiving account and keeps it on the quote", async () => {
+  const layerswap = layerswapAnswering({ swap: recordedSwaps.baseUsdcGasless });
+  const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
+  const [status, body] = await quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 100,
+    rail: "layerswap",
+    sourceNetwork: "BASE_MAINNET",
+    sourceToken: "USDC",
+    sourceAddress: EVM_WALLET,
+  });
+
+  expect(status).toBe(200);
+  const recorded = recordedSwaps.baseUsdcGasless.data;
+  const answered = body.quote as Record<string, unknown>;
+  expect(answered).toEqual({
+    id: expect.any(String),
+    rail: "layerswap",
+    swapId: recorded.swap.id,
+    receiveUnits: "946851",
+    depositActions: recorded.deposit_actions,
+    expiresAt: NOW + 180,
+  });
+  expect(layerswap.calls).toHaveLength(1);
+  const [call] = layerswap.calls;
+  expect(call!.url.href).toBe("https://api.layerswap.io/api/v2/swaps");
+  expect(call!.init).toMatchObject({ method: "POST", redirect: "manual" });
+  expect((call!.init.headers as Record<string, string>)["X-LS-APIKEY"]).toBe(LAYERSWAP_KEY);
+  expect(swapBodyOf(call!)).toEqual({
+    source_network: "BASE_MAINNET",
+    source_token: "USDC",
+    destination_network: "STARKNET_MAINNET",
+    destination_token: "USDC",
+    destination_address: SHOP_RECEIVER,
+    amount: 1,
+    source_address: EVM_WALLET,
+    refund_address: EVM_WALLET,
+    use_gasless: true,
+  });
+  expect(await swapRowOf(world, answered.id as string)).toEqual({
+    rail: "layerswap",
+    token: MAINNET_TOKENS.usdc.address,
+    treasury: SHOP_RECEIVER,
+    units: "946851",
+    swapId: recorded.swap.id,
+    sourceNetwork: "BASE_MAINNET",
+    sourceToken: "USDC",
+    cents: 100,
+    fragments: 100,
+  });
+});
+
+it("prices a Layerswap swap from ETH at Layerswap's own rate, rounded up to the token's precision", async () => {
+  const layerswap = layerswapAnswering({ quote: recordedSwaps.arbitrumEthPrice, swap: recordedSwaps.arbitrumEth });
+  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+  const [status, body] = await quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 100,
+    rail: "layerswap",
+    sourceNetwork: "ARBITRUM_MAINNET",
+    sourceToken: "ETH",
+    sourceAddress: EVM_WALLET,
+  });
+
+  expect(status).toBe(200);
+  expect((body.quote as Record<string, unknown>).receiveUnits).toBe("930676");
+  const [priced, opened] = layerswap.calls;
+  expect(Object.fromEntries(priced!.url.searchParams)).toEqual({
+    source_network: "ARBITRUM_MAINNET",
+    source_token: "ETH",
+    destination_network: "STARKNET_MAINNET",
+    destination_token: "USDC",
+    amount: "1",
+  });
+  expect(swapBodyOf(opened!)).toMatchObject({ amount: 0.00069128, use_gasless: false });
+});
+
+it("names a route Layerswap refuses and keeps no quote", async () => {
+  const layerswap = layerswapAnswering({ swap: recordedSwaps.refusedRoute });
+  const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
+  expect(
+    await quote({
+      chain: "0x1",
+      game: 7,
+      fragments: 100,
+      rail: "layerswap",
+      sourceNetwork: "SOLANA_MAINNET",
+      sourceToken: "USDC",
+      sourceAddress: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+    }),
+  ).toEqual([422, { error: "route_refused", code: "ROUTE_NOT_FOUND_ERROR" }]);
+  expect(await world.db.prepare(`SELECT count(*) AS "n" FROM "external_payment_quotes"`).first("n")).toBe(0);
+});
+
+it("asks Layerswap nothing for a source we do not offer, a wallet address of the wrong family, or a rail with no key", async () => {
+  const layerswap = layerswapAnswering({ swap: recordedSwaps.baseUsdcGasless });
+  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+  const asked = { chain: "0x1", game: 7, fragments: 100, rail: "layerswap", sourceAddress: EVM_WALLET };
+  expect(await quote({ ...asked, sourceNetwork: "BASE_MAINNET", sourceToken: "LORDS" })).toEqual([
+    400,
+    { error: "unsupported_token" },
+  ]);
+  expect(await quote({ ...asked, sourceNetwork: "SOLANA_MAINNET", sourceToken: "SOL" })).toEqual([
+    400,
+    { error: "invalid_source_address" },
+  ]);
+  expect(layerswap.calls).toEqual([]);
+  const keyless = await harness();
+  expect(await keyless.quote({ ...asked, sourceNetwork: "BASE_MAINNET", sourceToken: "USDC" })).toEqual([
+    503,
+    { error: "rail_disabled" },
+  ]);
 });

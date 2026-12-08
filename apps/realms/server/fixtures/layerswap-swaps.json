@@ -1,0 +1,244 @@
+{
+  "baseUsdcGasless": {
+    "error": null,
+    "data": {
+      "swap": {
+        "id": "65fa831f-eb2c-4420-be0f-750a1dccd449",
+        "status": "user_transfer_pending",
+        "source_network": "BASE_MAINNET",
+        "source_token": "USDC"
+      },
+      "quote": {
+        "receive_amount": 0.946851,
+        "min_receive_amount": 0.946851,
+        "source_token": {
+          "symbol": "USDC",
+          "decimals": 6,
+          "precision": 6,
+          "price_in_usd": 0.999818198689725
+        }
+      },
+      "deposit_actions": [
+        {
+          "step": "sign",
+          "status": "action_required",
+          "signing_standard": "eip3009",
+          "expires_at": "2026-12-08T14:30:06+00:00",
+          "type": "sign",
+          "to_address": "0x6351c235e6f7e08f80974009d01829e5a8250d62",
+          "amount": 0,
+          "order": 0,
+          "amount_in_base_units": "0",
+          "network": {
+            "name": "BASE_MAINNET",
+            "chain_id": "8453",
+            "type": "evm",
+            "node_url": "https://mainnet.base.org"
+          },
+          "token": {
+            "symbol": "USDC",
+            "contract": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+            "decimals": 6
+          },
+          "encoded_args": [],
+          "valid_after": 0,
+          "valid_before": 1796740206,
+          "nonce": "0x931e4c223631d80af0ba9c1215475fb5d34fc8c823b42424a7f0dad883ae8276",
+          "typed_data": {
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "ReceiveWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "ReceiveWithAuthorization",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": "8453",
+              "verifyingContract": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913"
+            },
+            "message": {
+              "from": "0x000000000000000000000000000000000000dead",
+              "to": "0x6351c235e6f7e08f80974009d01829e5a8250d62",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1796740206",
+              "nonce": "0x931e4c223631d80af0ba9c1215475fb5d34fc8c823b42424a7f0dad883ae8276"
+            }
+          },
+          "call_data": null,
+          "fee_token": {
+            "symbol": null,
+            "contract": null,
+            "decimals": null
+          }
+        }
+      ]
+    }
+  },
+  "arbitrumEth": {
+    "error": null,
+    "data": {
+      "swap": {
+        "id": "5fb6c079-15e9-4113-928e-ef4b284c7be8",
+        "status": "user_transfer_pending",
+        "source_network": "ARBITRUM_MAINNET",
+        "source_token": "ETH"
+      },
+      "quote": {
+        "receive_amount": 0.954540,
+        "min_receive_amount": 0.930676,
+        "source_token": {
+          "symbol": "ETH",
+          "decimals": 18,
+          "precision": 8,
+          "price_in_usd": 1446.60840030384
+        }
+      },
+      "deposit_actions": [
+        {
+          "step": "deposit",
+          "status": "action_required",
+          "type": "transfer",
+          "to_address": "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
+          "amount": 0.0007,
+          "order": 0,
+          "amount_in_base_units": "700000000000000",
+          "network": {
+            "name": "ARBITRUM_MAINNET",
+            "chain_id": "42161",
+            "type": "evm",
+            "node_url": "https://arb-one.api.pocket.network"
+          },
+          "token": {
+            "symbol": "ETH",
+            "contract": null,
+            "decimals": 18
+          },
+          "fee_token": {
+            "symbol": "ETH",
+            "contract": null,
+            "decimals": 18
+          },
+          "call_data": "0xc8d430a1a75548f49ec3d99fa6ab58872a50760c10edb4270000000001c91d17",
+          "encoded_args": []
+        }
+      ]
+    }
+  },
+  "solanaSol": {
+    "error": null,
+    "data": {
+      "swap": {
+        "id": "ff8d0537-f421-4764-b0ec-d15f0317a92a",
+        "status": "user_transfer_pending",
+        "source_network": "SOLANA_MAINNET",
+        "source_token": "SOL"
+      },
+      "quote": {
+        "receive_amount": 1.041440,
+        "min_receive_amount": 1.015404,
+        "source_token": {
+          "symbol": "SOL",
+          "decimals": 9,
+          "precision": 9,
+          "price_in_usd": 59.8287020478999
+        }
+      },
+      "deposit_actions": [
+        {
+          "step": "deposit",
+          "status": "action_required",
+          "type": "transfer",
+          "to_address": "6H7GCfCx8JMUACbmSYZjConeJGzViPHhMvvYak5SDDBe",
+          "amount": 0.02,
+          "order": 0,
+          "amount_in_base_units": "20000000",
+          "network": {
+            "name": "SOLANA_MAINNET",
+            "chain_id": "",
+            "type": "solana",
+            "node_url": "https://odella-kzfk20-fast-mainnet.helius-rpc.com/"
+          },
+          "token": {
+            "symbol": "SOL",
+            "contract": null,
+            "decimals": 9
+          },
+          "fee_token": {
+            "symbol": "SOL",
+            "contract": null,
+            "decimals": 9
+          },
+          "call_data": "AAEAAgR+jAiHYL/eHd3PMsF/IJuCQu5SqvEx+s2I0OosbQsG8k5qzuJOTW8k9L2o/RvuGVpU1v5mqhbSNQbmYorA+dNJAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFSlNQ+F3IgtYUpVZyeIopbd8eq6vQpgZ4iEky9O72oMoQAbYqMmsvMJ0dFCU76HliVHm61uMSTmv7zvAg9t9dAgICAAEMAgAAAAAtMQEAAAAAAwEADzQyMDAwMDAyOTk1NzQ0OQ==",
+          "encoded_args": []
+        }
+      ]
+    }
+  },
+  "refusedRoute": {
+    "error": {
+      "code": "ROUTE_NOT_FOUND_ERROR",
+      "message": "Route not found",
+      "metadata": {
+        "StatusCode": "NotFound"
+      }
+    }
+  },
+  "arbitrumEthPrice": {
+    "error": null,
+    "data": {
+      "quote": {
+        "receive_amount": 0.948006,
+        "min_receive_amount": 0.948006,
+        "source_token": {
+          "symbol": "ETH",
+          "decimals": 18,
+          "precision": 8,
+          "price_in_usd": 1446.60840030384
+        }
+      }
+    }
+  }
+}

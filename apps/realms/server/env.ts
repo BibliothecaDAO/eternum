@@ -1,5 +1,6 @@
 import playerAccount from "../../../contracts/l3/player-account/class-hash.json";
 import { SOCIAL_PROVIDERS, type SocialProvider } from "@realms-world/identity";
+import { shopReceiverOf } from "@realms-world/chain";
 import { Schema } from "effect";
 import { identityL2Configuration } from "./l2";
 import type { Guardian } from "@realms-world/guardian";
@@ -50,6 +51,7 @@ const IdentityVars = Schema.Struct({
   STRIPE_SECRET_KEY: Schema.optional(Schema.String),
   STRIPE_WEBHOOK_SECRET: Schema.optional(Schema.String),
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
+  LAYERSWAP_API_KEY: Schema.optional(Schema.String),
   PRIVY_APP_ID: Schema.optional(Schema.NonEmptyString),
 });
 
@@ -156,6 +158,13 @@ export const stripeCredentialsOf = (
     throw new Error("identity_environment_invalid: non-production refuses live Stripe keys");
   }
   return { secretKey, webhookSecret, publishableKey };
+};
+
+export const layerswapRailOf = (
+  env: Pick<IdentityEnv, "ENVIRONMENT" | "LAYERSWAP_API_KEY">,
+): { apiKey: string; receiver: string } | null => {
+  const receiver = shopReceiverOf(env.ENVIRONMENT);
+  return env.LAYERSWAP_API_KEY && receiver ? { apiKey: env.LAYERSWAP_API_KEY, receiver } : null;
 };
 
 export const evmRpcUrlOf = (env: Pick<IdentityEnv, "EVM_RPC_URL">): string | null =>

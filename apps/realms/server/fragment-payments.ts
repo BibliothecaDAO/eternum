@@ -112,6 +112,7 @@ export const fragmentPaymentWorldOf = (
     | "BETTER_AUTH_SECRET"
     | "EVM_RPC_URL"
     | "SOLANA_RPC_URL"
+    | "LAYERSWAP_API_KEY"
   >,
 ): FragmentPaymentWorld => {
   const now = () => Math.floor(Date.now() / 1000);

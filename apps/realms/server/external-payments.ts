@@ -1,4 +1,3 @@
-import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import {
   assertAllowedEvmPaymentChain,
   evmPaymentRail,
@@ -11,7 +10,7 @@ import {
 } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
-import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
+import { evmRpcUrlOf, layerswapRailOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import {
   ethWeiFor,
   ETH_QUOTE_TAG,
@@ -38,7 +37,6 @@ import {
 import {
   atomicFragmentReceiptStatements,
   deliverFragmentCredits,
-  fragmentsReservedOn,
   PAYMENT_BODY_BYTES,
   paymentStatusResponse,
   settlePurchaseOutcome,
@@ -61,7 +59,6 @@ import { claimUnreported, openQuotesOf, type UnreportedRail } from "./unreported
 import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import {
   deliverDirectShopFulfillments,
-  directTargetConflict,
   parseDirectTargetBody,
   queueDirectFulfillmentStatement,
   targetOfRow,
@@ -80,14 +77,18 @@ import {
   type SolUsdPrice,
 } from "./solana-payments";
 import { signedInRealmsId } from "./session";
+import { purchaseRefusal } from "./shop-admission";
+import { handleLayerswapQuote, type LayerswapWorld } from "./layerswap-payments";
 
 const USDC_UNITS_PER_CENT = 10_000n;
 
 type ExternalRail = "evm" | "solana";
 
+const EXTERNAL_RAIL_ROWS = `"rail" IN ('evm', 'solana')`;
+
 const quoteSecondsOf = (rail: ExternalRail) => (rail === "solana" ? SOLANA_BLOCKHASH_SECONDS : QUOTE_SECONDS);
 
-export interface ExternalPaymentWorld {
+export interface ExternalPaymentWorld extends LayerswapWorld {
   db: D1Database;
   access?: ShopAccess | undefined;
   readEntitlements: ReadShopEntitlements;
@@ -178,6 +179,7 @@ export const externalPaymentWorldOf = (
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
+    | "LAYERSWAP_API_KEY"
   >,
   access?: ShopAccess,
 ): ExternalPaymentWorld => {
@@ -190,6 +192,7 @@ export const externalPaymentWorldOf = (
     readEntitlements: shopEntitlementsOf(env, now),
     evm: evmRpcUrl ? { ...evmPaymentRail(env.ENVIRONMENT), rpcUrl: evmRpcUrl } : null,
     solana: solanaRpcUrl ? { ...solanaPaymentRail(env.ENVIRONMENT), rpcUrl: solanaRpcUrl } : null,
+    layerswap: layerswapRailOf(env),
     readRecentTreasuryPayments: (rail, after) => readTreasuryPaymentsOf(env, rail, after, now()),
     readQuoteNamer: (rail, txHash) => readQuoteNamerOf(env, rail, txHash),
     readLordsQuote: ekuboQuote,
@@ -270,27 +273,10 @@ export async function handleExternalQuote(
   if (seat instanceof Response) return seat;
   const parsed = parseDirectTargetBody(body.raw);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  if (parsed.targetKind === "fragments") {
-    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
-    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
-  } else {
-    try {
-      const conflict = await directTargetConflict(world.db, {
-        owner: seat.owner,
-        game: game!,
-        targetKind: parsed.targetKind,
-        packId: parsed.packId,
-        gift: parsed.gift,
-        now: world.now(),
-        includeInFlight: true,
-        readEntitlements: world.readEntitlements,
-      });
-      if (conflict) return json({ error: conflict }, 409);
-    } catch (error) {
-      console.error("[shop] entitlements check failed", error);
-      return json({ error: "shop_unavailable" }, 503);
-    }
-  }
+  const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
+  if (refusal) return refusal;
+  if (body.rail === "layerswap")
+    return handleLayerswapQuote(world, { owner: seat.owner, game: game!, purchase: parsed }, body.raw);
   const config = body.rail === "evm" ? world.evm : world.solana;
   if (!config) return json({ error: "rail_disabled" }, 503);
   const token = payTokenOf(config, body.token);
@@ -715,11 +701,14 @@ const outcomeOf = (db: D1Database, quote: ExternalQuoteRow) =>
     : Promise.resolve(null);
 
 const quoteById = (db: D1Database, id: string) =>
-  db.prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE "id" = ?`).bind(id).first<ExternalQuoteRow>();
+  db
+    .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE ${EXTERNAL_RAIL_ROWS} AND "id" = ?`)
+    .bind(id)
+    .first<ExternalQuoteRow>();
 
 const quoteByHash = (db: D1Database, txHash: string) =>
   db
-    .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE "tx_hash" = ?`)
+    .prepare(`SELECT ${COLUMNS} FROM "external_payment_quotes" WHERE ${EXTERNAL_RAIL_ROWS} AND "tx_hash" = ?`)
     .bind(txHash)
     .first<ExternalQuoteRow>();
 
@@ -844,7 +833,7 @@ const unsettledExternalQuotes = async (db: D1Database) =>
   (
     await db
       .prepare(
-        `SELECT ${COLUMNS} FROM "external_payment_quotes" q WHERE q."receipt" IS NOT NULL AND q."refused" = 0
+        `SELECT ${COLUMNS} FROM "external_payment_quotes" q WHERE ${EXTERNAL_RAIL_ROWS} AND q."receipt" IS NOT NULL AND q."refused" = 0
          AND NOT EXISTS (SELECT 1 FROM "store_receipts" r WHERE r."receipt" = q."receipt")`,
       )
       .all<ExternalQuoteRow>()
@@ -926,13 +915,13 @@ async function readQuoteBody(request: Request): Promise<{
   chain: unknown;
   game: unknown;
   raw: Record<string, unknown>;
-  rail: ExternalRail;
+  rail: ExternalRail | "layerswap";
   token: unknown;
   networkChainId?: number | undefined;
 } | null> {
   try {
     const body = JSON.parse(await readBody(request, PAYMENT_BODY_BYTES)) as Record<string, unknown>;
-    if (body.rail !== "evm" && body.rail !== "solana") return null;
+    if (body.rail !== "evm" && body.rail !== "solana" && body.rail !== "layerswap") return null;
     const networkChainId =
       body.networkChainId === undefined || body.networkChainId === null ? undefined : Number(body.networkChainId);
     if (networkChainId !== undefined && !Number.isSafeInteger(networkChainId)) return null;

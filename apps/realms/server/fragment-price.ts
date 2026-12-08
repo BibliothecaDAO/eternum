@@ -1,13 +1,13 @@
-import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import { splitLordsPayment } from "@realms-world/chain";
 
 import type { IdentityAuth } from "./auth";
 import { json } from "./http";
 import { quoteLordsWei, type LordsQuoteReader } from "./lords-price";
-import { fragmentsReservedOn, type LordsPayee } from "./fragment-payments";
+import type { LordsPayee } from "./fragment-payments";
 import { authorizeShop, namedGame, type NamedGame, type ReadShopEntitlements, type ShopAccess } from "./shop-game";
 import { QUOTE_SECONDS } from "./shop-quote";
-import { directTargetConflict, parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
+import { purchaseRefusal } from "./shop-admission";
+import { parseDirectTargetQuery, type ResolvedDirectPurchase } from "./shop-targets";
 
 interface LordsQuote {
   id: string;
@@ -41,27 +41,8 @@ export async function handleFragmentPrice(
   if (seat instanceof Response) return seat;
   const parsed = parseDirectTargetQuery(url.searchParams);
   if ("error" in parsed) return json({ error: parsed.error }, 400);
-  if (parsed.targetKind === "fragments") {
-    const remaining = FRAGMENTS_A_DAY - (await fragmentsReservedOn(world.db, seat.owner, world.now()));
-    if (parsed.fragments > remaining) return json({ error: "daily_cap", remaining: Math.max(remaining, 0) }, 429);
-  } else {
-    try {
-      const conflict = await directTargetConflict(world.db, {
-        owner: seat.owner,
-        game: game!,
-        targetKind: parsed.targetKind,
-        packId: parsed.packId,
-        gift: parsed.gift,
-        now: world.now(),
-        includeInFlight: true,
-        readEntitlements: world.readEntitlements,
-      });
-      if (conflict) return json({ error: conflict }, 409);
-    } catch (error) {
-      console.error("[shop] entitlements check failed", error);
-      return json({ error: "shop_unavailable" }, 503);
-    }
-  }
+  const refusal = await purchaseRefusal(world, seat.owner, game!, parsed);
+  if (refusal) return refusal;
   const current = await quoteLordsWei(parsed.cents, world.readLordsQuote);
   const base = {
     fragments: parsed.responseFragments,
