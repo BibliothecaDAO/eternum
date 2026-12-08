@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { AnimationSampler, Node } from "@gltf-transform/core";
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ const SAMPLES = 240;
 
 const readModel = async (file: string) => {
   const io = await createModelIO();
-  return io.readBinary(readFileSync(new URL(`../../../../public/models/${file}`, import.meta.url)));
+  return io.read(fileURLToPath(new URL(`../../../../public/models/${file}`, import.meta.url)));
 };
 
 const sampleAt = (sampler: AnimationSampler, time: number): number[] => {

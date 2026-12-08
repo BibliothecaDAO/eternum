@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { NodeIO } from "@gltf-transform/core";
 import { Box3, BufferGeometry, Float32BufferAttribute, Matrix4, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
@@ -25,7 +25,7 @@ const LOOSEST = 0.2;
 
 /** A model's meshes as the army model draws them: its raw geometry, without the file's node transforms. */
 const rawMeshes = async (io: NodeIO, path: string) => {
-  const document = await io.readBinary(readFileSync(new URL(`../../../public/models/${path}`, import.meta.url)));
+  const document = await io.read(fileURLToPath(new URL(`../../../public/models/${path}`, import.meta.url)));
   return document
     .getRoot()
     .listMeshes()
@@ -66,7 +66,7 @@ const CLIP_TROOP_WORLD_SCALE_BY_FILE = new Map(
 const clipTroopDrawnTop = async (io: NodeIO, path: string): Promise<number> => {
   const worldScale = CLIP_TROOP_WORLD_SCALE_BY_FILE.get(path);
   if (worldScale === undefined) throw new Error(`Unknown clip troop model path: ${path}`);
-  const document = await io.readBinary(readFileSync(new URL(`../../../public/models/${path}`, import.meta.url)));
+  const document = await io.read(fileURLToPath(new URL(`../../../public/models/${path}`, import.meta.url)));
   const box = new Box3();
   const matrix = new Matrix4();
   const vertex = new Vector3();

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 
 import { BiomeType } from "@bibliothecadao/types";
 import { Object3D, Vector3 } from "three";
@@ -31,7 +32,7 @@ const ANIMATED_JOINTS = new Set([
 ]);
 
 async function readModel(file) {
-  return io.readBinary(new Uint8Array(await readFile(new URL(file, ASSET_DIRECTORY))));
+  return io.read(fileURLToPath(new URL(file, ASSET_DIRECTORY)));
 }
 
 function rigOf(document) {
@@ -131,7 +132,7 @@ describe("the map's animals as shipped", () => {
   it.each(manifest.creatures)(
     "skins $id whole, to joints it has, with textures the GPU reads directly",
     async ({ file }) => {
-      const document = await io.readBinary(new Uint8Array(await readFile(new URL(file, ASSET_DIRECTORY))));
+      const document = await readModel(file);
       const [skin] = document.getRoot().listSkins();
       const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
       const joints = primitive.getAttribute("JOINTS_0").getArray();
@@ -146,7 +147,7 @@ describe("the map's animals as shipped", () => {
   );
 
   it.each(manifest.creatures)("skins $id in one piece, with nothing floating free of the body", async ({ file }) => {
-    const document = await io.readBinary(new Uint8Array(await readFile(new URL(file, ASSET_DIRECTORY))));
+    const document = await readModel(file);
     const [primitive] = document.getRoot().listMeshes()[0].listPrimitives();
     const vertexCount = primitive.getAttribute("POSITION").getCount();
     expect(countSurfacePieces(primitive.getIndices().getArray(), vertexCount)).toBe(1);
