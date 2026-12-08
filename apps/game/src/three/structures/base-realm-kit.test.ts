@@ -18,6 +18,7 @@ import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { REALM_ASSETS, realmModelIndex } from "./realm-design";
 import { isProceduralRealmKitPath, resolveProceduralRealmKit } from "./realm-kit";
 import { resolveStructureRotationY } from "./structure-orientation";
+import { trianglesOf } from "../test-utils/triangles";
 
 const MAX_TRIANGLES_BY_LEVEL = {
   [RealmLevels.Settlement]: 6500,
@@ -32,12 +33,6 @@ const HEIGHT_BAND_BY_LEVEL = {
   [RealmLevels.Kingdom]: { min: 1.85, max: 2.15 },
   [RealmLevels.Empire]: { min: 2.7, max: 3.05 },
 } as const satisfies Record<RealmLevels, { readonly min: number; readonly max: number }>;
-
-function countTriangles(mesh: Mesh): number {
-  const index = mesh.geometry.getIndex();
-  const count = index ? index.count : mesh.geometry.getAttribute("position").count;
-  return count / 3;
-}
 
 describe("Procedural Base Realm kit", () => {
   it("builds floorless, grounded, hex-fit, bounded-budget base realms with shared TSL materials and 1:2 wall banners for every rank", () => {
@@ -96,7 +91,7 @@ describe("Procedural Base Realm kit", () => {
           expect(triangle.getArea(), `${path} ${node.name} face ${face / 3}`).toBeGreaterThan(1e-12);
           expect(triangle.getNormal(normal).length(), `${path} ${node.name}`).toBeCloseTo(1, 5);
         }
-        totalTriangles += countTriangles(node);
+        totalTriangles += trianglesOf(node.geometry);
         geometry.computeBoundingBox();
         bounds.union(geometry.boundingBox!);
       });

@@ -7,19 +7,6 @@ describe("settleWorldmapAsyncStage", () => {
     vi.useRealTimers();
   });
 
-  it("returns the resolved value before the timeout expires", async () => {
-    const result = await settleWorldmapAsyncStage({
-      label: "projection_sync",
-      promise: Promise.resolve("ok"),
-      timeoutMs: 25,
-    });
-
-    expect(result).toEqual({
-      status: "resolved",
-      value: "ok",
-    });
-  });
-
   it("reports a timed out stage when the promise never settles", async () => {
     vi.useFakeTimers();
 
@@ -43,16 +30,19 @@ describe("settleWorldmapAsyncStage", () => {
     });
   });
 
-  it("waits for the original promise when the timeout is disabled", async () => {
-    const result = await settleWorldmapAsyncStage({
-      label: "asset_prewarm",
-      promise: Promise.resolve("ready"),
-      timeoutMs: 0,
+  it("returns the value of a promise that settles in time, and with no timeout waits however long it takes", async () => {
+    vi.useFakeTimers();
+    const late = new Promise<string>((resolve) => setTimeout(() => resolve("ready"), 60_000));
+    const inTime = settleWorldmapAsyncStage({
+      label: "projection_sync",
+      promise: Promise.resolve("ok"),
+      timeoutMs: 25,
     });
+    const untimed = settleWorldmapAsyncStage({ label: "asset_prewarm", promise: late, timeoutMs: 0 });
 
-    expect(result).toEqual({
-      status: "resolved",
-      value: "ready",
-    });
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    await expect(inTime).resolves.toEqual({ status: "resolved", value: "ok" });
+    await expect(untimed).resolves.toEqual({ status: "resolved", value: "ready" });
   });
 });

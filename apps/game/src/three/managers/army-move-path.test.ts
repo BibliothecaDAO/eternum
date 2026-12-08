@@ -45,13 +45,14 @@ describe("orderedRouteFor", () => {
 describe("isRoutable", () => {
   const hex = (x: number, y: number) => ({ getNormalized: () => ({ x, y }) });
 
-  it("asks for a route within the army's reach", () => {
-    expect(isRoutable(hex(10, 10), hex(13, 10), 5)).toBe(true);
-    expect(isRoutable(hex(10, 10), hex(15, 10), 5)).toBe(true);
-  });
-
-  it("asks for none past it, as entering a depth a region down is", () => {
-    expect(isRoutable(hex(10, 10), hex(16, 10), 5)).toBe(false);
-    expect(isRoutable(hex(10, 10), hex(10, 210), 40)).toBe(false);
+  it("asks for a route within the army's reach, and none past it, as entering a depth a region down is", () => {
+    for (const [to, reach, routable] of [
+      [hex(13, 10), 5, true],
+      [hex(15, 10), 5, true],
+      [hex(16, 10), 5, false],
+      [hex(10, 210), 40, false],
+    ] as const) {
+      expect(isRoutable(hex(10, 10), to, reach), `${reach}`).toBe(routable);
+    }
   });
 });

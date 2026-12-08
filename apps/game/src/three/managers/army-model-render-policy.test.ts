@@ -1,40 +1,50 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { resolveRenderableBaseModel } from "./army-model-render-policy";
+import { nonEmpty } from "@/testing/non-empty";
 
-describe("resolveRenderableBaseModel", () => {
-  it("keeps previous renderable model while desired model is still loading", () => {
-    const resolved = resolveRenderableBaseModel({
-      hasActiveCosmetic: false,
-      desiredModel: "Boat",
-      previousRenderableModel: "Knight",
-      isDesiredModelLoaded: false,
-      isPreviousModelLoaded: true,
-    });
-
-    expect(resolved).toBe("Knight");
-  });
-
-  it("switches to desired model once it is loaded", () => {
-    const resolved = resolveRenderableBaseModel({
-      hasActiveCosmetic: false,
-      desiredModel: "Boat",
-      previousRenderableModel: "Knight",
-      isDesiredModelLoaded: true,
-      isPreviousModelLoaded: true,
-    });
-
-    expect(resolved).toBe("Boat");
-  });
-
-  it("clears base model when cosmetic is active", () => {
-    const resolved = resolveRenderableBaseModel({
-      hasActiveCosmetic: true,
-      desiredModel: "Boat",
-      previousRenderableModel: "Knight",
-      isDesiredModelLoaded: true,
-      isPreviousModelLoaded: true,
-    });
-
-    expect(resolved).toBeNull();
-  });
+it("resolveRenderableBaseModel holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof resolveRenderableBaseModel>, unknown][] = [
+    [
+      "keeps previous renderable model while desired model is still loading",
+      [
+        {
+          hasActiveCosmetic: false,
+          desiredModel: "Boat",
+          previousRenderableModel: "Knight",
+          isDesiredModelLoaded: false,
+          isPreviousModelLoaded: true,
+        },
+      ],
+      "Knight",
+    ],
+    [
+      "switches to desired model once it is loaded",
+      [
+        {
+          hasActiveCosmetic: false,
+          desiredModel: "Boat",
+          previousRenderableModel: "Knight",
+          isDesiredModelLoaded: true,
+          isPreviousModelLoaded: true,
+        },
+      ],
+      "Boat",
+    ],
+    [
+      "clears base model when cosmetic is active",
+      [
+        {
+          hasActiveCosmetic: true,
+          desiredModel: "Boat",
+          previousRenderableModel: "Knight",
+          isDesiredModelLoaded: true,
+          isPreviousModelLoaded: true,
+        },
+      ],
+      null,
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(resolveRenderableBaseModel(...input), rule).toEqual(expected);
+  }
 });

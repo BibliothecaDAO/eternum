@@ -47,33 +47,36 @@ const paintedStep = ({ title, field }) => `
   </div>`;
 
 describe("where a page's content starts", () => {
-  it("holds a painted step, its title under the bar, its window-wide painting never counted", () => {
-    const measured = measure(paintedStep({ title: 112, field: 172 }));
-    expect(measured.contentTop).toBe(40);
-    expect(contentTop(measured).ok).toBe(true);
-  });
-
-  it("rejects the same step moved 200 px down: the painting above the bar cannot stand for the content", () => {
-    const measured = measure(paintedStep({ title: 312, field: 372 }));
-    expect(measured.contentTop).toBe(240);
-    expect(contentTop(measured).ok).toBe(false);
-  });
-
-  it("does not count a picture held to the window as content, hidden from assistive technology or not", () => {
-    const measured = measure(`
+  it("starts at a painted step's title or a card's picture, never at a picture held to the window", () => {
+    for (const [rule, markup, top, ok] of [
+      [
+        "holds a painted step, its title under the bar, its window-wide painting never counted",
+        paintedStep({ title: 112, field: 172 }),
+        40,
+        true,
+      ],
+      [
+        "rejects the same step moved 200 px down: the painting above the bar cannot stand for the content",
+        paintedStep({ title: 312, field: 372 }),
+        240,
+        false,
+      ],
+      [
+        "does not count a picture held to the window as content, hidden from assistive technology or not",
+        `
       <div data-layout="desktop">
         <header data-band="bar" data-box="0 72 0 1440"></header>
         <main data-band="body" data-box="72 828 0 1440">
           <img alt="" style="position: fixed" data-box="0 900 0 1440" />
           <p data-box="312 32">Season 3</p>
         </main>
-      </div>`);
-    expect(measured.contentTop).toBe(240);
-    expect(contentTop(measured).ok).toBe(false);
-  });
-
-  it("counts a card's picture as content: a game card's painting starts the page", () => {
-    const measured = measure(`
+      </div>`,
+        240,
+        false,
+      ],
+      [
+        "counts a card's picture as content: a game card's painting starts the page",
+        `
       <div data-layout="desktop">
         <header data-band="bar" data-box="0 72 0 1440"></header>
         <main data-band="body" data-box="72 828 0 1440">
@@ -82,9 +85,15 @@ describe("where a page's content starts", () => {
             <h3 data-box="640 60 72 400">Frontier</h3>
           </article>
         </main>
-      </div>`);
-    expect(measured.contentTop).toBe(40);
-    expect(contentTop(measured).ok).toBe(true);
+      </div>`,
+        40,
+        true,
+      ],
+    ]) {
+      const measured = measure(markup);
+      expect(measured.contentTop, rule).toBe(top);
+      expect(contentTop(measured).ok, rule).toBe(ok);
+    }
   });
 
   it("counts a field as content: a name field that leads the page starts it", () => {

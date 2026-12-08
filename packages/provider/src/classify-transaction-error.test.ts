@@ -81,32 +81,36 @@ describe("extractErrorMessage", () => {
   });
 });
 
-describe("formatErrorForConsole", () => {
-  it("formats Error instances as one physical line", () => {
-    expect(formatErrorForConsole(new Error("first line\nsecond line"))).toBe("first line second line");
-  });
-
-  it("formats string errors as one physical line", () => {
-    expect(formatErrorForConsole("request failed\r\nretry exhausted")).toBe("request failed retry exhausted");
-  });
-
-  it("retains a decoded reason from a nested Starknet error", () => {
-    expect(
-      formatErrorForConsole({
-        message: "Transaction execution error",
-        data: {
-          execution_error:
-            "Execution failed. Failure reason: 0x6e6f7420656e6f756768207374616d696e61 ('not enough stamina').",
+it("formatErrorForConsole holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof formatErrorForConsole>, unknown][] = [
+    ["formats Error instances as one physical line", [new Error("first line\nsecond line")], "first line second line"],
+    [
+      "formats string errors as one physical line",
+      ["request failed\r\nretry exhausted"],
+      "request failed retry exhausted",
+    ],
+    [
+      "retains a decoded reason from a nested Starknet error",
+      [
+        {
+          message: "Transaction execution error",
+          data: {
+            execution_error:
+              "Execution failed. Failure reason: 0x6e6f7420656e6f756768207374616d696e61 ('not enough stamina').",
+          },
         },
-      }),
-    ).toBe("not enough stamina");
-  });
-
-  it("uses a useful fallback for unknown objects", () => {
-    expect(formatErrorForConsole({ unexpected: true }, "unrecognized provider error")).toBe(
+      ],
+      "not enough stamina",
+    ],
+    [
+      "uses a useful fallback for unknown objects",
+      [{ unexpected: true }, "unrecognized provider error"],
       "unrecognized provider error",
-    );
-  });
+    ],
+  ];
+  for (const [rule, input, expected] of cases) {
+    expect(formatErrorForConsole(...input), rule).toEqual(expected);
+  }
 });
 
 it("classifies nested causes and terminates on cyclic Errors and arrays", () => {

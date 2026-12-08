@@ -9,6 +9,7 @@ import { positionGeometry, positionLocal, time } from "three/tsl";
 import { mapAnimationTime, advanceGameEnd, resetGameEnd } from "../effects/endgame/state";
 import { RealmLivingAura } from "./realm-living-aura";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
+import { trianglesOf } from "../test-utils/triangles";
 
 afterEach(() => resetGameEnd());
 
@@ -18,12 +19,6 @@ const EXPECTED_PRIMARY = {
   3: brandPalette.aspects.havoc.heart,
   4: ASPECT_HEX[4],
 } as const satisfies Record<AspectId, string>;
-
-function countTriangles(mesh: Mesh): number {
-  const index = mesh.geometry.getIndex();
-  const count = index ? index.count : mesh.geometry.getAttribute("position").count;
-  return count / 3;
-}
 
 it("freezes both aura shader outputs at game end and resumes in the same game, a new game and the lab", () => {
   const source = new Group();
@@ -81,10 +76,10 @@ it("builds bespoke bounded-budget 3-layer VFX per Aspect using catalog palette c
     localAura.dispose();
     expect(aura.aspect).toBe(aspect);
     expect(aura.allMeshes.length).toBe(aspect === 3 ? 2 : 1);
-    const totalTris = aura.allMeshes.reduce((sum, mesh) => sum + countTriangles(mesh), 0);
+    const totalTris = trianglesOf(...aura.allMeshes.map((mesh) => mesh.geometry));
     expect(totalTris).toBeGreaterThan(150);
     expect(totalTris).toBeLessThanOrEqual(1400);
-    signatures.add(`${aspect}:${countTriangles(aura.mesh)}:${aura.allMeshes.length}`);
+    signatures.add(`${aspect}:${trianglesOf(aura.mesh.geometry)}:${aura.allMeshes.length}`);
     const colors = aura.mesh.geometry.getAttribute("auraColor");
     const target = new Color(EXPECTED_PRIMARY[aspect]);
     let matchedPrimary = false;

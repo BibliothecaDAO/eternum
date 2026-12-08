@@ -1,112 +1,52 @@
-import { describe, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { handleWorldmapRefreshCommitRuntime } from "./worldmap-refresh-commit-runtime";
 
-describe("handleWorldmapRefreshCommitRuntime", () => {
-  it("returns early when tile sync did not succeed", async () => {
-    const result = await handleWorldmapRefreshCommitRuntime({
-      chunkKey: "24,24",
-      commitPreparedTerrain: vi.fn(),
-      force: true,
-      onStaleDrop: vi.fn(),
-      preparedTerrain: { chunkKey: "24,24" },
-      refreshDecision: { shouldCommit: false, shouldDropAsStale: false },
-      runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
-      projectionSyncSucceeded: false,
-      transitionToken: 7,
-    });
-
-    expect(result).toBe("skipped");
+const refresh = (
+  refreshDecision: { shouldCommit: boolean; shouldDropAsStale: boolean },
+  projectionSyncSucceeded = true,
+) => {
+  const calls = {
+    commitPreparedTerrain: vi.fn(),
+    onStaleDrop: vi.fn(),
+    runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
+  };
+  const result = handleWorldmapRefreshCommitRuntime({
+    ...calls,
+    chunkKey: "48,48",
+    force: true,
+    preparedTerrain: { chunkKey: "48,48" },
+    refreshDecision,
+    projectionSyncSucceeded,
+    transitionToken: 11,
   });
+  return { calls, result };
+};
 
-  it("reports stale drops and skips manager catch-up", async () => {
-    const onStaleDrop = vi.fn();
-    const result = await handleWorldmapRefreshCommitRuntime({
-      chunkKey: "24,24",
-      commitPreparedTerrain: vi.fn(),
-      force: true,
-      onStaleDrop,
-      preparedTerrain: { chunkKey: "24,24" },
-      refreshDecision: { shouldCommit: false, shouldDropAsStale: true },
-      runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
-      projectionSyncSucceeded: true,
-      transitionToken: 9,
-    });
+it("skips a refresh whose tile sync failed or that is not committed, touching nothing", async () => {
+  for (const { calls, result } of [
+    refresh({ shouldCommit: true, shouldDropAsStale: false }, false),
+    refresh({ shouldCommit: false, shouldDropAsStale: false }),
+  ]) {
+    await expect(result).resolves.toBe("skipped");
+    expect(calls.commitPreparedTerrain).not.toHaveBeenCalled();
+    expect(calls.runImmediateCriticalManagerCatchUp).not.toHaveBeenCalled();
+  }
+});
 
-    expect(result).toBe("stale_dropped");
-    expect(onStaleDrop).toHaveBeenCalledTimes(1);
-  });
+it("reports a stale refresh once and runs no catch-up for it", async () => {
+  const { calls, result } = refresh({ shouldCommit: false, shouldDropAsStale: true });
 
-  it("drops stale prepared terrain", async () => {
-    const preparedTerrain = { chunkKey: "24,24" };
-    const result = await handleWorldmapRefreshCommitRuntime({
-      chunkKey: "24,24",
-      commitPreparedTerrain: vi.fn(),
-      force: true,
-      onStaleDrop: vi.fn(),
-      preparedTerrain,
-      refreshDecision: { shouldCommit: false, shouldDropAsStale: true },
-      runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
-      projectionSyncSucceeded: true,
-      transitionToken: 9,
-    });
+  await expect(result).resolves.toBe("stale_dropped");
+  expect(calls.onStaleDrop).toHaveBeenCalledTimes(1);
+  expect(calls.commitPreparedTerrain).not.toHaveBeenCalled();
+  expect(calls.runImmediateCriticalManagerCatchUp).not.toHaveBeenCalled();
+});
 
-    expect(result).toBe("stale_dropped");
-  });
+it("commits the prepared terrain, then catches the critical managers up on its chunk", async () => {
+  const { calls, result } = refresh({ shouldCommit: true, shouldDropAsStale: false });
 
-  it("drops prepared terrain when the refresh is not committed but terrain was prepared", async () => {
-    const commitPreparedTerrain = vi.fn();
-    const preparedTerrain = { chunkKey: "24,24" };
-    const result = await handleWorldmapRefreshCommitRuntime({
-      chunkKey: "24,24",
-      commitPreparedTerrain,
-      force: true,
-      onStaleDrop: vi.fn(),
-      preparedTerrain,
-      refreshDecision: { shouldCommit: false, shouldDropAsStale: false },
-      runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
-      projectionSyncSucceeded: true,
-      transitionToken: 10,
-    });
-
-    expect(result).toBe("skipped");
-    expect(commitPreparedTerrain).not.toHaveBeenCalled();
-  });
-
-  it("commits prepared terrain on a successful refresh", async () => {
-    const result = await handleWorldmapRefreshCommitRuntime({
-      chunkKey: "48,48",
-      commitPreparedTerrain: vi.fn(),
-      force: true,
-      onStaleDrop: vi.fn(),
-      preparedTerrain: { chunkKey: "48,48" },
-      refreshDecision: { shouldCommit: true, shouldDropAsStale: false },
-      runImmediateCriticalManagerCatchUp: vi.fn(async () => undefined),
-      projectionSyncSucceeded: true,
-      transitionToken: 11,
-    });
-
-    expect(result).toBe("committed");
-  });
-
-  it("commits terrain and runs immediate critical catch-up", async () => {
-    const commitPreparedTerrain = vi.fn();
-    const runImmediateCriticalManagerCatchUp = vi.fn(async () => undefined);
-
-    const result = await handleWorldmapRefreshCommitRuntime({
-      chunkKey: "48,48",
-      commitPreparedTerrain,
-      force: true,
-      onStaleDrop: vi.fn(),
-      preparedTerrain: { chunkKey: "48,48" },
-      refreshDecision: { shouldCommit: true, shouldDropAsStale: false },
-      runImmediateCriticalManagerCatchUp,
-      projectionSyncSucceeded: true,
-      transitionToken: 11,
-    });
-
-    expect(result).toBe("committed");
-    expect(commitPreparedTerrain).toHaveBeenCalledWith({ chunkKey: "48,48" });
-    expect(runImmediateCriticalManagerCatchUp).toHaveBeenCalledWith("48,48", { force: true, transitionToken: 11 });
-  });
+  await expect(result).resolves.toBe("committed");
+  expect(calls.commitPreparedTerrain).toHaveBeenCalledWith({ chunkKey: "48,48" });
+  expect(calls.runImmediateCriticalManagerCatchUp).toHaveBeenCalledWith("48,48", { force: true, transitionToken: 11 });
 });

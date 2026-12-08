@@ -4,20 +4,18 @@ import { describe, expect, it } from "vitest";
 import { isArmyMovementLatencyOverlayEnabled } from "./army-movement-latency-overlay";
 
 describe("isArmyMovementLatencyOverlayEnabled", () => {
-  it("returns false when the param is missing", () => {
-    expect(isArmyMovementLatencyOverlayEnabled("")).toBe(false);
-    expect(isArmyMovementLatencyOverlayEnabled("?foo=bar")).toBe(false);
-  });
-
-  it("returns true when the param is present with a truthy value", () => {
-    expect(isArmyMovementLatencyOverlayEnabled("?debugMovementLatency=1")).toBe(true);
-    expect(isArmyMovementLatencyOverlayEnabled("?debugMovementLatency=on")).toBe(true);
-    expect(isArmyMovementLatencyOverlayEnabled("?debugMovementLatency=")).toBe(true);
-  });
-
-  it("returns false when the param is explicitly disabled", () => {
-    expect(isArmyMovementLatencyOverlayEnabled("?debugMovementLatency=0")).toBe(false);
-    expect(isArmyMovementLatencyOverlayEnabled("?debugMovementLatency=false")).toBe(false);
-    expect(isArmyMovementLatencyOverlayEnabled("?debugMovementLatency=False")).toBe(false);
+  it("is on when the param is present, unless it reads 0 or false in any case", () => {
+    for (const [search, enabled] of [
+      ["", false],
+      ["?foo=bar", false],
+      ["?debugMovementLatency=1", true],
+      ["?debugMovementLatency=on", true],
+      ["?debugMovementLatency=", true],
+      ["?debugMovementLatency=0", false],
+      ["?debugMovementLatency=false", false],
+      ["?debugMovementLatency=False", false],
+    ] as const) {
+      expect(isArmyMovementLatencyOverlayEnabled(search), search).toBe(enabled);
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createTerrainCacheGeneration, isTerrainCacheStale } from "./terrain-cache-generation";
+import { nonEmpty } from "@/testing/non-empty";
 
 describe("createTerrainCacheGeneration", () => {
   it("starts every chunk at generation 0", () => {
@@ -56,20 +57,14 @@ describe("createTerrainCacheGeneration", () => {
   });
 });
 
-describe("isTerrainCacheStale", () => {
-  it("returns false when cached generation matches current", () => {
-    expect(isTerrainCacheStale(5, 5)).toBe(false);
-  });
-
-  it("returns true when cached generation is behind current", () => {
-    expect(isTerrainCacheStale(3, 7)).toBe(true);
-  });
-
-  it("returns true when cached generation is undefined", () => {
-    expect(isTerrainCacheStale(undefined, 1)).toBe(true);
-  });
-
-  it("returns false when both are 0 (initial state)", () => {
-    expect(isTerrainCacheStale(0, 0)).toBe(false);
-  });
+it("isTerrainCacheStale holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof isTerrainCacheStale>, unknown][] = [
+    ["returns false when cached generation matches current", [5, 5], false],
+    ["returns true when cached generation is behind current", [3, 7], true],
+    ["returns true when cached generation is undefined", [undefined, 1], true],
+    ["returns false when both are 0 (initial state)", [0, 0], false],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(isTerrainCacheStale(...input), rule).toEqual(expected);
+  }
 });

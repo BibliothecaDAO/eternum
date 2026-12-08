@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { createDeepAltarKit, createDeepArchiveKit, createDeepCoreKit, createDeepMineKit } from "./deep-site-kit";
 import { resolveWorldmapCameraPitchRadians } from "../scenes/worldmap-camera-view-profile";
 import { isGroundLight } from "./procgen-ground-light";
+import { trianglesOf } from "../test-utils/triangles";
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
 const MAX_SITE_TRIANGLES = 10_000;
@@ -57,7 +58,7 @@ describe("the Deep sites", () => {
         const position = mesh.geometry.getAttribute("position");
         const index = mesh.geometry.getIndex();
         const count = index?.count ?? position.count;
-        triangles += count / 3;
+        triangles += trianglesOf(mesh.geometry);
         expect(Array.from(position.array).every(Number.isFinite), mesh.name).toBe(true);
         for (let face = 0; face < count; face += 3) {
           const corner = (k: number) =>

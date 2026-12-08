@@ -3,6 +3,7 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { expect, it } from "vitest";
 import { withFlagCloth } from "./flag-cloth";
 import { REALM_BANNER_TILE } from "./settlement-appearance";
+import { trianglesOf } from "../test-utils/triangles";
 
 const realm = (flagAnchors?: unknown[]) => {
   const scene = new Group();
@@ -29,7 +30,7 @@ it("hangs one subdivided banner cloth from each anchor's top, as tall as the Ord
   const [banner] = cloth(gltf) as Mesh[];
   expect(cloth(gltf)).toHaveLength(1);
   expect(banner.userData.orderCloth).toBe("banner");
-  expect(banner.geometry.index!.count / 3).toBe(32);
+  expect(trianglesOf(banner.geometry)).toBe(32);
   const drop = Number(((0.2 * REALM_BANNER_TILE.height) / REALM_BANNER_TILE.width).toFixed(3));
   expect(corner(banner, 0)).toEqual([0.1, 0.5, 0.1]);
   expect(corner(banner, 2)).toEqual([0.3, 0.5, 0.1]);

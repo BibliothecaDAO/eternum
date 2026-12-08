@@ -371,18 +371,19 @@ describe("createAmmV2ApiApp", () => {
     });
   });
 
-  it("allows localhost browser origins", async () => {
+  it("allows localhost and first-party Realms browser origins without configuration, never a lookalike", async () => {
     const { db, close } = await createTestAmmV2Database();
     cleanup.push(close);
     const app = createAmmV2ApiApp({ db });
 
-    const response = await app.request("http://ammv2.local/api/v1/pairs", {
-      headers: {
-        Origin: "https://localhost:5176",
-      },
-    });
-
-    expect(response.headers.get("access-control-allow-origin")).toBe("https://localhost:5176");
+    for (const [origin, allowed] of [
+      ["https://localhost:5176", "https://localhost:5176"],
+      ["https://blitz.realms.world", "https://blitz.realms.world"],
+      ["https://blitz.realms.world.attacker.example", null],
+    ]) {
+      const response = await app.request("http://ammv2.local/api/v1/pairs", { headers: { Origin: origin } });
+      expect(response.headers.get("access-control-allow-origin"), origin).toBe(allowed);
+    }
   });
 
   it("allows configured browser origins", async () => {
@@ -400,33 +401,5 @@ describe("createAmmV2ApiApp", () => {
     });
 
     expect(response.headers.get("access-control-allow-origin")).toBe("https://eternum.realms.world");
-  });
-
-  it("allows first-party Realms browser origins without extra configuration", async () => {
-    const { db, close } = await createTestAmmV2Database();
-    cleanup.push(close);
-    const app = createAmmV2ApiApp({ db });
-
-    const response = await app.request("http://ammv2.local/api/v1/pairs", {
-      headers: {
-        Origin: "https://blitz.realms.world",
-      },
-    });
-
-    expect(response.headers.get("access-control-allow-origin")).toBe("https://blitz.realms.world");
-  });
-
-  it("rejects lookalike browser origins", async () => {
-    const { db, close } = await createTestAmmV2Database();
-    cleanup.push(close);
-    const app = createAmmV2ApiApp({ db });
-
-    const response = await app.request("http://ammv2.local/api/v1/pairs", {
-      headers: {
-        Origin: "https://blitz.realms.world.attacker.example",
-      },
-    });
-
-    expect(response.headers.get("access-control-allow-origin")).toBeNull();
   });
 });

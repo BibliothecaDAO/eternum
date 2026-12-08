@@ -14,6 +14,7 @@ import {
   realmWallKitPath,
   resolveRealmViewKit,
 } from "./realm-view-kit";
+import { trianglesOf } from "../test-utils/triangles";
 
 const centre = { col: BUILDINGS_CENTER[0], row: BUILDINGS_CENTER[1] };
 
@@ -29,16 +30,6 @@ function boundsOf(scene: Object3D): Box3 {
     if (node instanceof Mesh) bounds.expandByObject(node);
   });
   return bounds;
-}
-
-function trianglesOf(scene: Object3D): number {
-  let triangles = 0;
-  scene.traverse((node) => {
-    if (!(node instanceof Mesh)) return;
-    const index = node.geometry.getIndex();
-    triangles += (index ? index.count : node.geometry.getAttribute("position").count) / 3;
-  });
-  return triangles;
 }
 
 describe("the realm view's castle and walls, cut from each realm's world model", () => {

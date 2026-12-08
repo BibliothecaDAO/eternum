@@ -18,18 +18,15 @@ const storeWith = (facts: readonly object[]) => {
   return store;
 };
 
-describe("armyRelicsEnabled", () => {
-  it("is true for a day game", () => {
-    expect(armyRelicsEnabled(storeWith([sliceRules(3600)]), 1)).toBe(true);
-  });
-
-  it("is false for a game without days", () => {
-    expect(armyRelicsEnabled(storeWith([sliceRules(0)]), 1)).toBe(false);
-  });
-
-  it("cannot tell while the game's rules are not held", () => {
-    expect(armyRelicsEnabled(storeWith([]), 1)).toBeUndefined();
-  });
+it("armyRelicsEnabled holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof armyRelicsEnabled>, unknown][] = [
+    ["is true for a day game", [storeWith([sliceRules(3600)]), 1], true],
+    ["is false for a game without days", [storeWith([sliceRules(0)]), 1], false],
+    ["cannot tell while the game's rules are not held", [storeWith([]), 1], undefined],
+  ];
+  for (const [rule, input, expected] of cases) {
+    expect(armyRelicsEnabled(...input), rule).toEqual(expected);
+  }
 });
 
 describe("the stamina relic's regeneration boost", () => {

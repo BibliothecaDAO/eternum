@@ -11,27 +11,34 @@ import {
   parseChunkKey,
   readChunkKey,
 } from "./chunk-geometry";
+import { nonEmpty } from "@/testing/non-empty";
 
-describe("getRenderBounds", () => {
-  it("returns even-sized bounds with exact cell coverage", () => {
-    const bounds = getRenderBounds(0, 0, { width: 48, height: 48 }, 24);
-    expect(bounds).toEqual({
-      minCol: -12,
-      maxCol: 35,
-      minRow: -12,
-      maxRow: 35,
-    });
-  });
-
-  it("returns odd-sized bounds with exact cell coverage", () => {
-    const bounds = getRenderBounds(0, 0, { width: 49, height: 49 }, 24);
-    expect(bounds).toEqual({
-      minCol: -12,
-      maxCol: 36,
-      minRow: -12,
-      maxRow: 36,
-    });
-  });
+it("getRenderBounds holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof getRenderBounds>, unknown][] = [
+    [
+      "returns even-sized bounds with exact cell coverage",
+      [0, 0, { width: 48, height: 48 }, 24],
+      {
+        minCol: -12,
+        maxCol: 35,
+        minRow: -12,
+        maxRow: 35,
+      },
+    ],
+    [
+      "returns odd-sized bounds with exact cell coverage",
+      [0, 0, { width: 49, height: 49 }, 24],
+      {
+        minCol: -12,
+        maxCol: 36,
+        minRow: -12,
+        maxRow: 36,
+      },
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(getRenderBounds(...input), rule).toEqual(expected);
+  }
 });
 
 describe("isHexWithinRenderBounds", () => {

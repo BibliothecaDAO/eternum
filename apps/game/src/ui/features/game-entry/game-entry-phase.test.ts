@@ -42,42 +42,29 @@ describe("game entry phase resolution", () => {
     expect(error?.message).toContain("settings");
   });
 
-  it("keeps the modal in loading while bootstrap is incomplete", () => {
-    const phase = resolveGameEntryModalPhase({
-      bootstrapStatus: "loading",
-      hasPhaseError: false,
-      isSpectateMode: false,
-      worldMode: "eternum",
-      isCheckingWorldAvailability: false,
-      hasWorldMeta: true,
-      isSeasonMode: true,
-      checksComplete: true,
-      needsSettlement: false,
-      canPlay: false,
-      isSettlementUnlocked: false,
-      hasAccount: true,
-    });
-
-    expect(phase).toBe("loading");
-  });
-
-  it("waits for Eternum settlement to open without offering position selection", () => {
-    const phase = resolveGameEntryModalPhase({
-      bootstrapStatus: "ready",
-      hasPhaseError: false,
-      isSpectateMode: false,
-      worldMode: "eternum",
-      isCheckingWorldAvailability: false,
-      hasWorldMeta: true,
-      isSeasonMode: true,
-      checksComplete: true,
-      needsSettlement: false,
-      canPlay: false,
-      isSettlementUnlocked: false,
-      hasAccount: true,
-    });
-
-    expect(phase).toBe("settlement-waiting");
+  it("keeps the modal loading while bootstrap is incomplete, then waits for Eternum settlement without offering a position", () => {
+    for (const [bootstrapStatus, phase] of [
+      ["loading", "loading"],
+      ["ready", "settlement-waiting"],
+    ] as const) {
+      expect(
+        resolveGameEntryModalPhase({
+          bootstrapStatus,
+          hasPhaseError: false,
+          isSpectateMode: false,
+          worldMode: "eternum",
+          isCheckingWorldAvailability: false,
+          hasWorldMeta: true,
+          isSeasonMode: true,
+          checksComplete: true,
+          needsSettlement: false,
+          canPlay: false,
+          isSettlementUnlocked: false,
+          hasAccount: true,
+        }),
+        bootstrapStatus,
+      ).toBe(phase);
+    }
   });
 });
 
