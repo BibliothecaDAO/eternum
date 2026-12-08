@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
+import { RELIC_HEX } from "@/tokens";
 import { Icon } from "@/ui/design-system/icon";
 import { iconDefinition, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { HudRelic } from "@/ui/design-system/kit/hud-elements";
 import { relicShortName } from "@/ui/design-system/kit/words";
-import { RELIC_CHIP_KINDS } from "@/ui/design-system/domain-icon-meaning";
-import { getRelicInfo, type ResourcesIds } from "@bibliothecadao/types";
+import { RELIC_KINDS, relicMeaning } from "@/ui/design-system/domain-icon-meaning";
+import { getRelicInfo, type RelicInfo, type ResourcesIds } from "@bibliothecadao/types";
 import resources from "../../../../../asset-sources/facets/resources.json";
 import study from "../../../../../asset-sources/rss-icons/catalog.json";
 import history from "../../../../../asset-sources/rss-icons/history.json";
@@ -33,18 +34,25 @@ function Artwork({ meaning, version, size }: { meaning: string; version: Version
     </span>
   );
 }
+function armyRelicKindOf(type: RelicInfo["type"]) {
+  return RELIC_KINDS.find((kind) => {
+    const entry = history.entries[relicMeaning(kind) as keyof typeof history.entries];
+    return entry !== undefined && getRelicInfo(entry.id as ResourcesIds)?.type === type;
+  });
+}
 function RelicChipSample({ meaning, version }: { meaning: string; version: Version }) {
   const id = history.entries[meaning as keyof typeof history.entries].id as ResourcesIds;
   const relic = getRelicInfo(id);
   if (!relic) throw new Error(`Missing relic for comparison: ${meaning}`);
-  const kind = RELIC_CHIP_KINDS[relic.type];
+  const kind = armyRelicKindOf(relic.type);
+  if (!kind) return null;
   const gives = relicShortName(id);
   return (
     <div className="rss-chip">
       {version === "current" ? (
         <HudRelic icon={meaning as IconMeaning} kind={kind} gives={gives} trail="×2" />
       ) : (
-        <span className="ui-relic" data-kind={kind}>
+        <span className="ui-relic" style={{ "--relic": RELIC_HEX[kind] } as CSSProperties}>
           <Artwork meaning={meaning} version={version} size={28} />
           <span className="ui-relic__gives">{gives}</span>
           <span className="ui-relic__trail">×2</span>

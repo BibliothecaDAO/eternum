@@ -4,13 +4,11 @@ import {
   BuildingType,
   deepSites,
   getProducedResource,
-  RELICS,
   STORE_PRODUCTS,
   bundleForFragments,
   StructureType,
   TroopType,
   type AspectId,
-  type RelicInfo,
   type GameModeName,
 } from "@bibliothecadao/types";
 import {
@@ -33,7 +31,6 @@ import {
   type NativeStoryVariant,
 } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { iconDefinition, resourceMeaning, type IconMeaning } from "./icon-meaning";
-import { HUD_SHEET } from "../../tokens";
 import relicMeanings from "../../../asset-sources/facets/relic-meanings.json";
 
 const archivedStoryMeanings = {
@@ -194,31 +191,6 @@ export type RelicKind = NativeRows["ArmyRelicEffect"]["kind"];
 export const RELIC_KINDS = nativeFactModels.ArmyRelicEffect.fields.kind.enum as readonly RelicKind[];
 
 const RELIC_MEANINGS = relicMeanings satisfies Record<RelicKind, string>;
-
-export type RelicChipKind = "stamina" | "damage" | "damage-reduction" | "exploration" | "production";
-
-export const RELIC_CHIP_KINDS: Record<RelicInfo["type"], RelicChipKind> = {
-  Stamina: "stamina",
-  Damage: "damage",
-  "Damage Reduction": "damage-reduction",
-  Exploration: "exploration",
-  Production: "production",
-};
-
-const UNPAIRED_RELIC_TONES: Partial<Record<RelicKind, string>> = { Antidote: HUD_SHEET.poison };
-
-export const RELIC_TONES = Object.fromEntries(RELIC_KINDS.map((kind) => [kind, relicTone(kind)])) as Record<
-  RelicKind,
-  string
->;
-
-function relicTone(kind: RelicKind): string {
-  const painting = relicMeaning(kind);
-  const paired = RELICS.find((relic) => resourceMeaning(relic.id) === painting);
-  const tone = paired ? HUD_SHEET[`relic-${RELIC_CHIP_KINDS[paired.type]}`] : UNPAIRED_RELIC_TONES[kind];
-  if (!tone) throw new Error(`Relic ${kind} has no chip colour: its painting ${painting} matches no relic`);
-  return tone;
-}
 
 export function relicMeaning(kind: RelicKind): IconMeaning {
   const meaning = RELIC_MEANINGS[kind] as IconMeaning;

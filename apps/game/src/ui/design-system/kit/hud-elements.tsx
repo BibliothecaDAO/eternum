@@ -1,7 +1,7 @@
 import "./card-grid.css";
 
-import type { RelicChipKind } from "../domain-icon-meaning";
-import { aspectVariables, MEDAL_COLORS, SIDE_COLOURS, type Side } from "@/tokens";
+import type { RelicKind } from "../domain-icon-meaning";
+import { aspectVariables, MEDAL_COLORS, RELIC_HEX, SIDE_COLOURS, type Side } from "@/tokens";
 import {
   type AspectId,
   formatTypedNumber,
@@ -2380,8 +2380,6 @@ const staminaShare = (stamina: StaminaBar | undefined): number =>
 const staminaSegment = (stamina: StaminaBar | undefined): string | undefined =>
   stamina && stamina.max > STAMINA_SEGMENT ? `${(STAMINA_SEGMENT / stamina.max) * 100}%` : undefined;
 
-/** What a relic works on: its chip takes that kind's colour. */
-
 /**
  * A relic: its painting, what it gives (its name, its bonus) in its kind's colour, then how long it still works or how
  * many are held, in a tone when time runs short; named in full on hover. Sized to read on screen (the owner, 18 October
@@ -2401,7 +2399,7 @@ export const HudRelic = ({
   tip,
 }: {
   icon: IconMeaning;
-  kind: RelicChipKind;
+  kind: RelicKind;
   gives: ReactNode;
   trail?: ReactNode;
   trailTone?: Tone;
@@ -2424,11 +2422,12 @@ export const HudRelic = ({
       )}
     </>
   );
+  const relic = { "--relic": RELIC_HEX[kind] } as CSSProperties;
   return onPress ? (
     <button
       type="button"
       className="ui-relic"
-      data-kind={kind}
+      style={relic}
       data-state={state}
       title={title}
       aria-label={label}
@@ -2438,7 +2437,7 @@ export const HudRelic = ({
       {words}
     </button>
   ) : (
-    <span className="ui-relic" data-kind={kind} data-state={state} title={title} data-tip={tip}>
+    <span className="ui-relic" style={relic} data-state={state} title={title} data-tip={tip}>
       {words}
     </span>
   );

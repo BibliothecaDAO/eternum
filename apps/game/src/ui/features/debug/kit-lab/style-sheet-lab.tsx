@@ -87,6 +87,8 @@ import {
   siteName,
 } from "@bibliothecadao/types";
 import { resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { RELIC_KINDS, relicMeaning, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
+import { relicCompactStat, relicName } from "@/ui/features/frontier/relics/relic-catalog";
 import { lazy, Suspense, type ReactNode, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -986,67 +988,39 @@ const TabsSection = () => {
   );
 };
 
+const relicChip = (kind: RelicKind, rank: number) => ({
+  icon: relicMeaning(kind),
+  kind,
+  gives: `${relicName({ kind, rank })} · ${relicCompactStat({ kind, rank })}`,
+});
+
 const RelicSection = () => (
   <Element
     name="Relic"
     rule="A relic: its painting, what it gives in its kind's colour, then its time (in a tone when it runs short) or how many are held."
     sheet={
       <div className="flex flex-col items-start gap-2">
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.StaminaRelic1)}
-          kind="stamina"
-          gives="Stamina I · +20% regen"
-          trail="3h 12m"
-          trailTone="good"
-        />
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-          kind="damage"
-          gives="Damage I · +20%"
-          trail="4m"
-          trailTone="bad"
-        />
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-          kind="damage-reduction"
-          gives="Guard I · −20%"
-          trail="×2"
-        />
-        <HudRelic
-          icon={resourceMeaning(ResourcesIds.StaminaRelic1)}
-          kind="exploration"
-          gives="Scout I"
-          trail="45m"
-          trailTone="warn"
-        />
-        <HudRelic icon={resourceMeaning(ResourcesIds.StaminaRelic1)} kind="production" gives="Harvest I · +20%" />
+        {RELIC_KINDS.map((kind, index) => (
+          <HudRelic
+            key={kind}
+            {...relicChip(kind, index + 1)}
+            trail={["3h 12m", "4m", "×2", "45m", "×1"][index]}
+            trailTone={(["good", "bad", undefined, "warn", undefined] as const)[index]}
+          />
+        ))}
         <span data-lab-chrome className="mt-2 text-xs text-white/50">
           Held relics: working, ready to set to work (pressable, it breathes), only held:
         </span>
         <span className="flex gap-2">
+          <HudRelic {...relicChip(RELIC_KINDS[0], 1)} trail="×1" state="active" />
           <HudRelic
-            icon={resourceMeaning(ResourcesIds.StaminaRelic1)}
-            kind="stamina"
-            gives="Stamina I"
-            trail="×1"
-            state="active"
-          />
-          <HudRelic
-            icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-            kind="damage"
-            gives="Damage I"
+            {...relicChip(RELIC_KINDS[1], 2)}
             trail="×2"
             state="ready"
             onPress={() => undefined}
-            label="Activate Damage I"
+            label={relicName({ kind: RELIC_KINDS[1], rank: 2 })}
           />
-          <HudRelic
-            icon={resourceMeaning(ResourcesIds.DamageRelic1)}
-            kind="damage-reduction"
-            gives="Guard I"
-            trail="×1"
-            state="held"
-          />
+          <HudRelic {...relicChip(RELIC_KINDS[2], 1)} trail="×1" state="held" />
         </span>
       </div>
     }
