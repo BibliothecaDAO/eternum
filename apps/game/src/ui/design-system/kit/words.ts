@@ -636,9 +636,10 @@ export const REST_DID_NOT_FIT = "Storage full: extra lost";
 /** The most troops one army takes, as a castle level sets it (owner, 26 October: "max army size you mean"). */
 export const MAX_ARMY_SIZE = "Max army size";
 /** What a castle level gives, on its card: the one wording for each (owner, 26 October). */
+export const ARMY_SLOTS = "Army slots";
 export const CASTLE_GIVES = {
   plots: "Plots",
-  armySlots: "Army slots",
+  armySlots: ARMY_SLOTS,
   wheatStorage: `${WHEAT} ${STORAGE.toLowerCase()}`,
   laborStorage: `${LABOR} ${STORAGE.toLowerCase()}`,
   maxArmySize: MAX_ARMY_SIZE,
@@ -770,6 +771,9 @@ export const EVENTS_WORDS = {
   feedAllTip: "Everything players do in the world",
   feedAspectTip: (aspect: string) => `Everything ${aspect} players do`,
   failed: "Could not load events.",
+  unread: "Unread events",
+  locationGone: "This event’s location is no longer available",
+  vs: "vs",
 } as const;
 export const SETTINGS_WORDS = {
   app: "App",
@@ -877,6 +881,15 @@ export const SITE_USE_WORDS = {
     `${tiles} ${tiles === 1 ? "tile" : "tiles"} away${nearest ? " · nearest" : ""}`,
 };
 export const SPIRE = "Spire";
+export const SPIRE_LOOK_WORDS = {
+  look: "Look",
+  lookAt: (layer: string) => `Look at the ${layer}`,
+  lookBelow: (layer: string) => `Look below the ${layer}`,
+} as const;
+export const SITE_CLEARED_WORDS = {
+  reward: "Clear reward",
+  cleared: (site: string) => `Cleared · ${site}`,
+} as const;
 const loreOf = (site: string) => `${site} lore`;
 export const ATTACK = "Attack";
 export const ATTACKING = "Attacking…";
@@ -891,6 +904,7 @@ export const tooFarFrom = (site: string) => `Too far from the ${site}`;
  * A site's fight card, read as its result will read (the owner's pick, 20 October 2026: "A for the fight"): what this
  * attack does to each side, what it comes to, and under Details the whole fight's figures.
  */
+export const VERSUS = "VS";
 export const FIGHT_WORDS = {
   armyLost: "Your army is lost",
   /** Under the loss, in the panel's place, before it closes: what to do next. */
@@ -1360,6 +1374,7 @@ export const UPGRADING = "Upgrading…";
 
 /** A standing building's figures on its panel, each named on its tooltip (the screen shows icons and numbers). */
 export const BUILDING_FIGURES = {
+  deleteFailed: "Could not delete the building.",
   eachMakes: (noun: string) => `${noun} each makes`,
   castleMakes: (noun: string) => `${noun} the castle makes`,
   /** How many of a type stand on the realm: "1 building", "6 buildings" (owner, 27 October: not "6 standing"). */
@@ -1388,6 +1403,20 @@ export const HEADLINE_EYEBROWS = {
   "game-start": "Game started",
   "five-min-warning": "Timer Warning",
   "t3-building": "Military Milestone",
+} as const;
+export const HEADLINE_WORDS = {
+  aHyperstructure: "a hyperstructure",
+  aStructure: "a structure",
+  you: "you",
+  took: (structure: string) => ` took ${structure} from `,
+  hyperstructureSeized: "Hyperstructure seized",
+  realmCaptured: "Realm captured",
+  realmLost: "Realm lost",
+  realmFalls: "Realm falls",
+  aRealm: "A realm",
+  tierThreeTitle: "Tier 3 building raised",
+  tierThreeLine: (realm: string, building: string) => `${realm} has raised a Tier 3 ${building}`,
+  gameBegun: "The game has begun",
 } as const;
 export const DEEP_CAPTURE_WORDS = {
   eyebrow: (aspect: string) => `${DEEP} Capture · ${aspect}`,
@@ -1419,6 +1448,7 @@ export const DEPLOY_WORDS = {
   slot: "Slot",
   howMany: (troop: string) => `${troop} to deploy`,
   deployCount: (count: number) => `${DEPLOY} ${formatExact(count)}`,
+  deployFailed: "The army could not deploy.",
   ofMost: (most: number, fit: boolean) => (fit ? `of ${formatExact(most)} that fit` : `of ${formatExact(most)}`),
   stack: (troop: string, tier: number, held: string) => `${troop} T${tier}, ${held} held`,
   noneHeld: "none",
@@ -1967,6 +1997,8 @@ export const INVALID_REALM_NUMBER = "Enter a Realm number from 1–8,000.";
 /** The Realm step: its one job, the home the player founds, and what it offers to found it with. */
 const CREATE_YOUR_REALM = "Create your Realm";
 export const HOME_STEP_WORDS = {
+  gameName: (gameId: number) => `Game ${gameId}`,
+  settleAnother: "Settle another realm",
   title: CREATE_YOUR_REALM,
   found: CREATE_YOUR_REALM,
   founding: "Creating your Realm…",
@@ -2801,6 +2833,7 @@ const RESEARCH_STATES = {
 } as const;
 
 export const RESEARCH_TREE = {
+  sendFailed: "The research could not be sent.",
   /** Said while the realm's knowledge, balances, prices or board rules have not all arrived. */
   onItsWay: "Loading research…",
   branchColumn: "Branch",
@@ -2892,6 +2925,7 @@ export const ARMY_MANAGEMENT = {
 export const ORDER_BUSY = "Previous order still pending";
 export const ORDER_NOT_SENT = "The order was not sent.";
 export const ORDER_OUT_OF_REACH = "This order is out of reach now";
+export const ATTACK_NOT_SENT = "The attack could not be sent.";
 
 export const GUARD_WORDS = {
   guardStamina: (stamina: string) => `Guard ${stamina}`,
@@ -2946,6 +2980,11 @@ export const PROVISION_WORDS = {
   retryIn: (heads: number) => `retry in ${formatCount(heads, "block")}`,
 } as const;
 
+export const AUTOMATION_RUNNER_WORDS = {
+  configNotReady: "Game configuration is not ready for automation.",
+  waiting: "No answer yet: automation is waiting.",
+} as const;
+
 export const PRODUCTION_AUTOMATION_WORDS = {
   paused: (reason: string) => `Automation paused: ${reason}`,
   failed: (realm: string, reason: string) => `Automation failed for ${realm}: ${reason}`,
@@ -2965,6 +3004,7 @@ export const TRANSFER_AUTOMATION_WORDS = {
 
 const ARMY_RELIC_SLOTS = Object.keys(ARMY_RELIC_KIND_NAMES).length;
 export const RELIC_WORDS = {
+  useFailed: "Could not use the relic.",
   title: "Relics",
   cache: (fragments: number) => `Ancient cache: ${formatCount(fragments, FRAGMENT, FRAGMENTS)}`,
   kinds: ARMY_RELIC_KIND_NAMES,
@@ -3140,6 +3180,7 @@ export const TROOP_TRANSFER_WORDS = {
 } as const;
 
 export const ARMY_CREATION_WORDS = {
+  unexplored: "? unexplored",
   limitUnknown: "This structure's army limit is unknown.",
   fieldSlotsInUse: (max: number) => `Your ${formatCount(max, "field army slot is", "field army slots are")} in use`,
   defenseSlotsHold: (max: number) => `Your ${formatCount(max, "defense slot holds", "defense slots hold")} troops`,
@@ -3178,7 +3219,7 @@ export const BATTLE_LAB_WORDS = {
   defenderEthereal: "Defender in ethereal layer",
   attacker: "Attacker",
   defender: "Defender",
-  versus: "VS",
+  versus: VERSUS,
   stamina: STAMINA_TITLE,
   type: "Type",
   tier: "Tier",
@@ -3275,6 +3316,7 @@ export const TRANSFER_SCHEDULE_WORDS = {
   running: "Running…",
   noneScheduled: "No scheduled transfers.",
   runActive: "Run active transfers now",
+  pauseAll: "Pause all",
   resumeAll: "Resume all",
   everyMinutes: (minutes: number) => ` • every ${minutes}m`,
   pausedTag: " • paused",

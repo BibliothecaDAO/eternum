@@ -5,7 +5,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 import { troopMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconPixelsForSize, Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { iconUrl } from "@/ui/design-system/icon-meaning";
-import { FIGHT_WORDS, fightLost, NONE_LOST } from "@/ui/design-system/kit/words";
+import { FIGHT_WORDS, fightLost, NONE_LOST, VERSUS } from "@/ui/design-system/kit/words";
 
 export const FIGHT_PORTRAIT_SIZE = 50;
 let troopPortraitsPreloaded = false;
@@ -57,7 +57,7 @@ export const FightArena = ({ ours, theirs }: { ours?: FightArenaSide; theirs?: F
     <div className="fight-arena">
       {ours && <FightSide {...ours} side="ours" />}
       <span className="fight-vs" aria-hidden="true">
-        VS
+        {VERSUS}
       </span>
       {theirs && <FightSide {...theirs} side="theirs" />}
     </div>

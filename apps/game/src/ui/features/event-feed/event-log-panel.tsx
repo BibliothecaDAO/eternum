@@ -1,5 +1,5 @@
 import { HudEmpty, HudNotice, HudWindow } from "@/ui/design-system/kit/hud-elements";
-import { EVENTS_WORDS, STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
+import { EVENTS_WORDS, HUD_WORDS, STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
 import { PopoverPanel } from "@/ui/design-system/molecules/popover";
 import { EventsFilterSwitch } from "./events-filter-switch";
 import { useEventsFeed } from "./quick-feed";
@@ -20,7 +20,7 @@ export const EventLogPanel = ({
     onDismiss={onDismiss}
     isInsideAnchor={isInsideAnchor}
   >
-    <HudWindow title="Log" icon="chronicles" size="fit" onClose={onDismiss}>
+    <HudWindow title={HUD_WORDS.log} icon="chronicles" size="fit" onClose={onDismiss}>
       <div className="flex w-hud-column flex-col gap-2">
         <EventLog />
       </div>

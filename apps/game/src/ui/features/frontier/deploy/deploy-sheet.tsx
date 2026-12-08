@@ -33,6 +33,7 @@ import { troopFigures } from "./troop-figures";
 import { useTroopCount } from "./troop-count";
 import { useDeployPlan } from "./use-deploy-plan";
 import { playOnApplied } from "@/audio/sound-cues";
+import { DEPLOY_WORDS } from "@/ui/design-system/kit/words";
 
 /**
  * Deploy over the game's facts: the realm's plan, the count the player sets, the tile, and the Deploy command. The
@@ -103,7 +104,7 @@ export const DeploySheet = ({
         return sent;
       }).then(playOnApplied("unit.march"));
     } catch (error) {
-      toast.failed(error, "The army could not deploy.");
+      toast.failed(error, DEPLOY_WORDS.deployFailed);
     }
   };
 

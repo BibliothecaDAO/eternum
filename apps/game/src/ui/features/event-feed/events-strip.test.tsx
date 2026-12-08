@@ -80,7 +80,7 @@ import { EventLogPanel } from "./event-log-panel";
 import { QuickFeedRows, useEventsFeed } from "./quick-feed";
 import { EventsCard } from "../world/hud/events-card";
 import { HISTORY, LOG_BUTTON } from "../../../../scripts/prove-play-game.mjs";
-import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
+import { EVENTS_WORDS, HEADLINE_WORDS } from "@/ui/design-system/kit/words";
 import { InGame } from "@/testing/in-game";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 
@@ -331,8 +331,8 @@ it("shows the client's toasts above the stories, apart from their three: a notic
       {
         id: "start",
         type: "game-start",
-        title: "The game has begun",
-        description: ["The game has begun"],
+        title: HEADLINE_WORDS.gameBegun,
+        description: [HEADLINE_WORDS.gameBegun],
         icon: "game-start",
         timestamp: 100_000,
       },
@@ -347,7 +347,7 @@ it("shows the client's toasts above the stories, apart from their three: a notic
     ],
   });
   draw();
-  expect(toasts()).toEqual(["The game has begun", REFUSED]);
+  expect(toasts()).toEqual([HEADLINE_WORDS.gameBegun, REFUSED]);
   expect(rows()).toEqual(["r0", "r1", "r2"]);
 });
 

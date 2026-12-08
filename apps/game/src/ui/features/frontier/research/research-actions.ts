@@ -20,7 +20,7 @@ export const useResearchActions = (realm: NativeRows["Structure"], openNode: (ke
     try {
       await sendResearch(setup.systemCalls, account.account, realm, node.row, () => undefined);
     } catch (error) {
-      toast.failed(error, "The research could not be sent.");
+      toast.failed(error, RESEARCH_TREE.sendFailed);
     }
   };
 

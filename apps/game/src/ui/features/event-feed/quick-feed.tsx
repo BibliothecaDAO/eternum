@@ -86,7 +86,7 @@ export const useUnreadImportantCount = (open: boolean): number =>
 
 export const UnreadFeedBadge = ({ count }: { count: number }) =>
   count > 0 ? (
-    <span aria-label="Unread events">
+    <span aria-label={EVENTS_WORDS.unread}>
       <HudChip>{count}</HudChip>
     </span>
   ) : null;
