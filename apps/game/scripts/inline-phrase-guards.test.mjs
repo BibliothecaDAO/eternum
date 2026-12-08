@@ -83,7 +83,7 @@ describe("the inline phrase guard", () => {
     ]);
   });
 
-  it("counts a lowercase key typed as a string only when it is JSX text", async () => {
+  it("counts a single lowercase word shown to the player, typed or JSX text", async () => {
     const source = [
       "export const Probe = ({ kind }: { kind: string }) => (",
       '  <HudRow label={kind === "dock" ? "harbour" : "Open sea"}>',
@@ -93,6 +93,7 @@ describe("the inline phrase guard", () => {
     ].join("\n");
 
     expect(await flagged(SCREEN, source)).toEqual([
+      [INLINE_PHRASE_RULE, '<HudRow label={kind === "dock" ? "harbour" : "Open sea"}>'],
       [INLINE_PHRASE_RULE, '<HudRow label={kind === "dock" ? "harbour" : "Open sea"}>'],
       [INLINE_PHRASE_RULE, "<span>of</span>"],
     ]);

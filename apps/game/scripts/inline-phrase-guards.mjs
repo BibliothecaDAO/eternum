@@ -6,9 +6,8 @@ const WORDS_TABLE = "apps/game/src/ui/design-system/kit/words.ts";
 export const DOCUMENTS = ["apps/game/src/shell/legal.tsx"];
 const GENERATED = /\/generated\/|\.gen\.tsx?$/;
 const WORD = /\p{L}{2,}/u;
-const KEY = /^[a-z][A-Za-z0-9]*$/;
 
-const isPhrase = ({ text, typed }) => WORD.test(text) && !(typed && KEY.test(text.trim()));
+const isPhrase = ({ text }) => WORD.test(text);
 
 const isPlayerFile = (filename) => {
   const path = filename.replace(/\\/g, "/");
