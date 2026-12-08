@@ -56,3 +56,18 @@ describe("a config loads no scene", () => {
     expect(await rulesHit(source, "apps/game/src/config/game-modes/zz-guard-fixture.ts")).toEqual([]);
   });
 });
+
+describe("the notifications root carries no mail", () => {
+  it.each(['export * from "./player-emails";\n', 'import { EMAIL_ART } from "./email-art.gen";\n'])(
+    "refuses the root or a module it exports reaching %s",
+    async (source) => {
+      expect(await rulesHit(source, "packages/notifications/src/index.ts")).toEqual([IMPORT_BOUNDARY_RULE]);
+      expect(await rulesHit(source, "packages/notifications/src/delivery.ts")).toEqual([IMPORT_BOUNDARY_RULE]);
+    },
+  );
+
+  it("lets the mail templates read their art", async () => {
+    const source = 'import { EMAIL_ART } from "./email-art.gen";\n';
+    expect(await rulesHit(source, "packages/notifications/src/player-emails.ts")).toEqual([]);
+  });
+});
