@@ -3,6 +3,7 @@ import {
   FRAGMENT_SPEND_COMMANDS,
   type FragmentSpendCommand,
   questCatalog,
+  questRewardPercent,
   ResourcesIds,
   StructureType,
   RESOURCE_PRECISION_BIGINT,
@@ -422,11 +423,10 @@ function questReward(
   grants: number,
   fragments: QuestFragmentDrip,
 ): Reward {
-  const multiplier = 1n << BigInt(level - 1);
-  const percent = BigInt(100 + bonusPercent);
+  const percent = BigInt(questRewardPercent(level - 1, bonusPercent));
   return {
-    labor: ((rules.labor * multiplier * percent) / 100n) * BigInt(grants) * RESOURCE_PRECISION_BIGINT,
-    essence: ((rules.essence * multiplier * percent) / 100n) * BigInt(grants) * RESOURCE_PRECISION_BIGINT,
+    labor: ((rules.labor * percent) / 100n) * BigInt(grants) * RESOURCE_PRECISION_BIGINT,
+    essence: ((rules.essence * percent) / 100n) * BigInt(grants) * RESOURCE_PRECISION_BIGINT,
     fragments,
   };
 }

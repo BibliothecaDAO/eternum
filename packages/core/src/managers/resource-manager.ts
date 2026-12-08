@@ -8,6 +8,7 @@ import { SCOPE_INPUT_MODELS } from "../sync/model-manifest";
 import { productionOutput } from "../utils/production-output";
 import { isModeRuleEnabled } from "../utils/mode-rules";
 import {
+  catchUpLevel,
   ID,
   ResourcesIds,
   RESOURCE_PRECISION,
@@ -234,7 +235,7 @@ export class ResourceManager {
             board.kingdom_resource_cap,
             board.empire_resource_cap,
           ];
-    const cap = caps[level];
+    const cap = caps[catchUpLevel(level)];
     if (cap === undefined) throw new Error(`Unknown castle level ${level}`);
     return BigInt(cap) * RESOURCE_PRECISION_BIGINT;
   }
@@ -257,7 +258,7 @@ export class ResourceManager {
         limits.city_deployment_cap,
         limits.kingdom_deployment_cap,
         limits.empire_deployment_cap,
-      ][structure.base.level];
+      ][catchUpLevel(structure.base.level)];
       if (cap === undefined) throw new Error(`Unknown castle level ${structure.base.level}`);
       return BigInt(cap) * BigInt(board.troop_store_deploys) * RESOURCE_PRECISION_BIGINT;
     }

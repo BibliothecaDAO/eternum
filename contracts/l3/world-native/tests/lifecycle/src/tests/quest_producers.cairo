@@ -106,8 +106,18 @@ fn a_real_clear_completes_the_daily_hunt_and_two_claims_pay_once() {
         Command::BattleGuard(crate::commands::Battle { attacker_id: key.explorer_id, defender_id: site.entity_id }),
     );
     let hunts = interact_with_state(d.games, || crate::logic::banes::target(crate::quests::HUNT, 1));
-    let labor = crate::balance::quests::LABOR_AMOUNT * crate::rules::RESOURCE_PRECISION;
-    let essence = crate::balance::quests::ESSENCE_AMOUNT * crate::rules::RESOURCE_PRECISION;
+    let (labor, essence) = crate::quests::reward(
+        crate::balance::quests::LABOR_AMOUNT, crate::balance::quests::ESSENCE_AMOUNT, 100, 1,
+    );
+    let essence = essence * crate::rules::RESOURCE_PRECISION;
+    world_test_support::tests::frontier_economy::drain(d, home, crate::resources::LABOR, FIXTURE_START);
+    let labor = interact_with_state(
+        d.games,
+        || core::cmp::min(
+            labor * crate::rules::RESOURCE_PRECISION,
+            crate::logic::resources::store_limit(home, crate::resources::LABOR).unwrap(),
+        ),
+    );
     let (labor_before, essence_before) = interact_with_state(
         d.games,
         || {

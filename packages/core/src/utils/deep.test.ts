@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   BiomeType,
   BiomeTypeToId,
+  catchUpLevel,
   deepSites,
+  RealmLevels,
   ResourcesIds,
   StructureType,
   TileOccupier,
@@ -12,7 +14,11 @@ import { NativeFactStore } from "../client/native-fact-store";
 import { ResourceManager } from "../managers/resource-manager";
 import { gameRegistryRow } from "../test-support/game-registry";
 import release from "../../../../contracts/l3/world-native/schema/release-definition.json";
-import { nativeOathConstants, nativeRuleConstants } from "../../../../contracts/l3/world-native/schema/balance.gen";
+import {
+  nativeOathConstants,
+  nativeRuleConstants,
+  nativeStructureConstants,
+} from "../../../../contracts/l3/world-native/schema/balance.gen";
 import {
   nativeReleaseConstants,
   nativeTilePackingConstants,
@@ -34,6 +40,8 @@ import { sitePay, readDeepSite } from "../client/views/deep-sites";
 import { dayAtIndex } from "./days";
 import { oathBit } from "./oaths";
 
+const SETTLEMENT_LABOR =
+  BigInt(nativeStructureConstants.LABOR_STORES[catchUpLevel(RealmLevels.Settlement)]) * RESOURCE_PRECISION_BIGINT;
 const calendar = { startMainAt: 360, scheduledEndAt: 288360, endAt: 288360, dayUnitSeconds: 14400, seed: 1n };
 const fixture = () => {
   const rows: Record<string, Record<string, unknown>[]> = {
@@ -524,7 +532,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
         game_id: 7,
         entity_id: 1,
         resource_type: ResourcesIds.Labor,
-        balance: String(4800n * RESOURCE_PRECISION_BIGINT),
+        balance: String(SETTLEMENT_LABOR - 200n * RESOURCE_PRECISION_BIGINT),
       }),
       put("0x10", "DeepSite", {
         game_id: 7,
@@ -551,7 +559,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
     const beforeSettleEssence = manager.balanceWithProduction(480, ResourcesIds.Essence)!;
     const beforeSettleLabor = manager.balanceWithProduction(480, ResourcesIds.Labor)!;
     expect(beforeSettleEssence.balance).toBe(Number(1600n * RESOURCE_PRECISION_BIGINT));
-    expect(beforeSettleLabor.balance).toBe(Number(5000n * RESOURCE_PRECISION_BIGINT));
+    expect(beforeSettleLabor.balance).toBe(Number(SETTLEMENT_LABOR));
     expect(beforeSettleLabor.hasReachedMaxCapacity).toBe(true);
     expect(
       store.get("ResourceBalance", { game_id: 7, entity_id: 1, resource_type: ResourcesIds.Essence })?.balance,
@@ -570,7 +578,7 @@ describe("unsettled Deep Essence and Labor projection", () => {
         game_id: 7,
         entity_id: 1,
         resource_type: ResourcesIds.Labor,
-        balance: String(5000n * RESOURCE_PRECISION_BIGINT),
+        balance: String(SETTLEMENT_LABOR),
       }),
       put("0x12", "Guard", guardRow(50, 0, 1600n * RESOURCE_PRECISION_BIGINT)),
       put("0x15", "Guard", guardRow(51, 0, 1600n * RESOURCE_PRECISION_BIGINT)),

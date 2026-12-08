@@ -1,5 +1,6 @@
 import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
-import { aspectName } from "@bibliothecadao/types";
+import { aspectName, questRewardPercent } from "@bibliothecadao/types";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
 import { dayQuestFace } from "./day-quest-face";
 
@@ -9,7 +10,13 @@ const noop = () => {};
 const base = { layout: "desktop", speaker: 1, collecting: false, onCollect: noop, onClose: noop, bane: null } as const;
 const camps = dayQuestFace(quest.CAMPS);
 const cull = dayQuestFace(quest.CULL);
-const reward = { labor: 2_000, essence: 3_000 };
+const QUESTS = release.definition.economy.quests.Some;
+const paidAt = (bonusPercent: number) => ({
+  labor: (Number(QUESTS.labor) * questRewardPercent(0, bonusPercent)) / 100,
+  essence: (Number(QUESTS.essence) * questRewardPercent(0, bonusPercent)) / 100,
+});
+const reward = paidAt(0);
+const sealed = paidAt(QUESTS.bonus_percent - 100);
 const ashFall: BaneStanding = {
   kind: "world",
   kicker: WORDS.worldBaneKicker,
@@ -41,7 +48,13 @@ export const QUEST_DOCK_CASES = {
   "Quest done, Seal bonus": {
     ...base,
     quest: camps,
-    reading: { progress: 2, target: 2, reward, state: "done", boost: { source: "seal", percent: 50 } },
+    reading: {
+      progress: 2,
+      target: 2,
+      reward: sealed,
+      state: "done",
+      boost: { source: "seal", percent: QUESTS.bonus_percent - 100 },
+    },
   },
   "Quest done, storage full": {
     ...base,
@@ -49,8 +62,8 @@ export const QUEST_DOCK_CASES = {
     reading: {
       progress: 2,
       target: 2,
-      reward: { labor: 1_500, essence: 1_500, fragments: { min: 40, max: 40 } },
-      overflow: { labor: 1_500, essence: 0 },
+      reward: { ...sealed, fragments: { min: 40, max: 40 } },
+      overflow: { labor: sealed.labor, essence: 0 },
       state: "done",
     },
   },
@@ -75,7 +88,12 @@ export const QUEST_DOCK_CASES = {
     ...base,
     speaker: 3,
     quest: cull,
-    reading: { progress: 6_000, target: 6_000, reward: { labor: 4_000, essence: 6_000 }, state: "collected" },
+    reading: {
+      progress: 6_000,
+      target: 6_000,
+      reward: { labor: 2 * reward.labor, essence: 2 * reward.essence },
+      state: "collected",
+    },
     bane: ashFallLifted,
   },
   "World bane on a phone": {

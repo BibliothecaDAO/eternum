@@ -2,6 +2,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
+import { formatAmount } from "@bibliothecadao/types";
 import { CastleView } from "../upgrade/castle-view";
 import { MAX_ARMY_SIZE } from "@/ui/design-system/kit/words";
 
@@ -28,7 +30,7 @@ describe("the castle", () => {
     plots: [6, 18, 36, 60][level],
     slots: [3, 4, 5, 6][level],
     wheatStore: [6_000, 18_000, 40_000, 80_000][level],
-    laborStore: [5_000, 15_000, 50_000, 100_000][level],
+    laborStore: nativeStructureConstants.LABOR_STORES[level],
     maxArmySize: [3_000, 9_000, 25_000, 60_000][level],
   });
 
@@ -61,7 +63,7 @@ describe("the castle", () => {
       ["Plots", "18", "→", "36"],
       ["Army slots", "4", "→", "5"],
       ["Wheat storage", "18K", "→", "40K"],
-      ["Labor storage", "15K", "→", "50K"],
+      ["Labor storage", formatAmount(side(1).laborStore), "→", formatAmount(side(2).laborStore)],
       [MAX_ARMY_SIZE, "9,000", "→", "25K"],
     ]);
     expect(host.querySelector('.ui-window__foot .ui-price [role="img"]')?.getAttribute("aria-label")).toBe("15K Labor");

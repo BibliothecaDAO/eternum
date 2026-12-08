@@ -11,10 +11,8 @@ import { PipeTable } from "@/components/PipeTable";
 # Buildings
 
 Tap an open plot on your realm to open **Build**. Buildings are sorted by group: {FRONTIER.buildGroupsList}. Your castle
-makes {FRONTIER.realm.castleLaborRates[0]} labor per hour at {FRONTIER.realm.castleLevelInline[0]}, multiplying by
-{FRONTIER.realm.castleLaborStep} at each castle level up to {FRONTIER.realm.castleLaborRates[3]}/h at
-{FRONTIER.realm.castleLevelInline[3]}. Each of the {FRONTIER.buildingsCount} buildings opens at its castle level and
-costs labor (plus Essence for unique buildings):
+makes {FRONTIER.realm.castleLaborRates[0]} labor per hour at every level up to {FRONTIER.realm.catchUpLevel}. Each of
+the {FRONTIER.buildingsCount} buildings opens at its castle level and costs labor (plus Essence for unique buildings):
 
 <Shot
   name="frontier/build"

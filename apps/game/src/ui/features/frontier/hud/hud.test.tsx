@@ -7,7 +7,7 @@ import { useConnectionStore } from "@/hooks/store/use-connection-store";
 import { realmWait } from "@/ui/design-system/kit/reasons";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { dayOf } from "@bibliothecadao/eternum";
-import { FRONTIER_TROOP_NAMES, TroopType } from "@bibliothecadao/types";
+import { CATCH_UP_LEVEL, FRONTIER_TROOP_NAMES, rankName, RealmLevels, TroopType } from "@bibliothecadao/types";
 
 import { OpeningProvider } from "../opening/opening-context";
 import { EARLY_REALM, MID_REALM } from "../research/progression-fixture";
@@ -25,7 +25,13 @@ import { DayPill } from "./day-pill";
 import { RealmCard } from "./realm-card";
 import { TopBarView } from "./phone-top-bar";
 import { phoneMenuProps, PhoneTabBar } from "./frontier-nav";
-import { OFFLINE_BANNER, SETTINGS_WORDS, SHOP_WORDS, unreadFeedEvents } from "@/ui/design-system/kit/words";
+import {
+  OFFLINE_BANNER,
+  REALM_CARD_WORDS,
+  SETTINGS_WORDS,
+  SHOP_WORDS,
+  unreadFeedEvents,
+} from "@/ui/design-system/kit/words";
 import { pageNavigation } from "@/utils/page-navigation";
 import { NativeFactStore, SHOP_ITEM_KINDS } from "@bibliothecadao/eternum/game-client";
 import { readRealmBag } from "../value/shop-items";
@@ -213,6 +219,21 @@ describe("the status strip", () => {
     expect(onOpenRealm).toHaveBeenCalledTimes(1);
     expect(host.querySelector('.frontier-phone-float__lead > aside[aria-label="Lesson"]')).not.toBeNull();
     expect(host.querySelector(".frontier-phone-float__quest")?.textContent).toBe("Quest");
+  });
+
+  it("marks a realm below the catch-up level Catch-up, naming the rank whose castle Labor, quest rewards and storage it gets", () => {
+    for (const level of [RealmLevels.Settlement, RealmLevels.City, RealmLevels.Kingdom, RealmLevels.Empire]) {
+      act(() =>
+        root.render(<RealmCard name="Duskbite" kind="realm" level={level} fragments={0} lords={null} stores={[]} />),
+      );
+      const mark = host.querySelector("[data-catch-up]");
+      if (level < CATCH_UP_LEVEL) {
+        expect(mark?.textContent).toBe(REALM_CARD_WORDS.catchUp);
+        expect(mark?.getAttribute("aria-label")).toBe(REALM_CARD_WORDS.catchUpLine(rankName(CATCH_UP_LEVEL)));
+      } else {
+        expect(mark).toBeNull();
+      }
+    }
   });
 
   it("shows the realm card's stores in order with rates, exact accessible labels and the Fragments tile", () => {

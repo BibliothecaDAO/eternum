@@ -88,6 +88,8 @@ import {
   baneQuests,
   beastOf,
   buildingName,
+  castleLaborScale,
+  catchUpLevel,
   CONTRACT,
   dailyQuests,
   deepSites,
@@ -95,6 +97,7 @@ import {
   orders,
   ordersOfAspect,
   questObjective,
+  questRewardPercent,
   rankName,
   resourceName,
   worldBanes,
@@ -652,6 +655,7 @@ export const FRONTIER = {
     firstMinuteSummary: `${buildingName(research.WORKSHOP, true)} (${n(workshopBaseLabor)}) + ${buildingName(research.BARRACKS, true)} (${n(barracksBaseLabor)}) + ${buildingName(research.FARM, true)} (${n(farmBaseLabor)}) = ${n(workshopBaseLabor + barracksBaseLabor + farmBaseLabor)} labor`,
     castleLevels: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelLabel(level)),
     castleLevelInline: Array.from({ length: config.realmMaxLevel }, (_, level) => castleLevelInline(level)),
+    catchUpLevel: castleLevelInline(rule.CATCH_UP_LIMIT),
     ranks: Array.from({ length: config.realmMaxLevel }, (_, level) => rankName(level)).join(" / "),
     maxLevel: n(config.realmMaxLevel),
     plots: Array.from({ length: config.realmMaxLevel }, (_, level) => n(buildablePlotCount(level))),
@@ -665,14 +669,23 @@ export const FRONTIER = {
     castleLabor: [1, 2, 3].map((level) => n(config.realmUpgradeCosts[level][0].amount)),
     demolitionRefund: pct(frontierPreset.board.demolitionRefundBps),
     deployWheat: n(config.resources.productionBySimpleRecipe[KNIGHT][0].amount),
-    storage: frontierPreset.board.resourceStoreCaps.map(n),
-    laborStorage: frontierPreset.board.laborStoreCaps!.map(n),
-    storeroomLaborStorage: frontierPreset.board.laborStoreCaps!.map((cap) =>
-      n(Math.round((cap * (10_000 + frontierPreset.board.storageStepBps)) / 10_000)),
+    storage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(frontierPreset.board.resourceStoreCaps[catchUpLevel(level)]!),
     ),
-    castleLaborStep: n(CONTRACT.castleLaborStep),
+    laborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(frontierPreset.board.laborStoreCaps![catchUpLevel(level)]!),
+    ),
+    storeroomLaborStorage: Array.from({ length: config.realmMaxLevel }, (_, level) =>
+      n(
+        Math.round(
+          (frontierPreset.board.laborStoreCaps![catchUpLevel(level)]! *
+            (10_000 + frontierPreset.board.storageStepBps)) /
+            10_000,
+        ),
+      ),
+    ),
     castleLaborRates: Array.from({ length: config.realmMaxLevel }, (_, level) =>
-      perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * CONTRACT.castleLaborStep ** level),
+      perHour(config.resources.productionByComplexRecipeOutputs[LABOR] * castleLaborScale(level)),
     ),
     rationStep: String(frontierPreset.board.rationStep),
     copyMultipliers: [1, 2, 3, 4, 5, 6].map(copyMultiplierLabel).join(", "),
@@ -836,31 +849,24 @@ export const FRONTIER = {
   },
   quest: {
     count: n(dailyQuests.length),
-    labor: n(questPreset.labor),
-    essence: n(questPreset.essence),
     bonusExtra: `+${n(questPreset.bonusPercent - 100)}%`,
     realmBonusExtra: `+${n(questRules.REALM_BONUS_PERCENT - 100)}%`,
+    catchUpPay: `${n(Math.floor((questPreset.labor * questRewardPercent(0, 0)) / 100))} labor and ${n(Math.floor((questPreset.essence * questRewardPercent(0, 0)) / 100))} Essence`,
     sealDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS),
     welcomeDailyFragments: n(fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     combinedDailyFragments: n(fragments.SEAL_DAILY_QUEST_FRAGMENTS + fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     welcomeTotalDrip: n(welcomePackDaysValue * fragments.WELCOME_PACK_DAILY_QUEST_FRAGMENTS),
     sealSeasonDrip: n(racePreset.seasonDays * fragments.SEAL_DAILY_QUEST_FRAGMENTS),
-    levelStep: n(CONTRACT.questLevelStep),
-    levelScale: Array.from(
-      { length: config.realmMaxLevel },
-      (_, level) => `${n(CONTRACT.questLevelStep ** level)}x at ${castleLevelInline(level)}`,
-    ).join(", "),
     levels: Array.from({ length: config.realmMaxLevel }, (_, level) => {
-      const mult = CONTRACT.questLevelStep ** level;
-      const labor = questPreset.labor * mult;
-      const essence = questPreset.essence * mult;
-      const paidAt = (percent: number) =>
-        `${n(Math.floor((labor * percent) / 100))} labor + ${n(Math.floor((essence * percent) / 100))} Essence`;
+      const paidAt = (bonusPercent: number) => {
+        const percent = questRewardPercent(level, bonusPercent);
+        return `${n(Math.floor((questPreset.labor * percent) / 100))} labor + ${n(Math.floor((questPreset.essence * percent) / 100))} Essence`;
+      };
       return {
         level: castleLevelLabel(level),
-        base: paidAt(100),
-        realmBonus: paidAt(questRules.REALM_BONUS_PERCENT),
-        bonus: paidAt(questPreset.bonusPercent),
+        base: paidAt(0),
+        realmBonus: paidAt(questRules.REALM_BONUS_PERCENT - 100),
+        bonus: paidAt(questPreset.bonusPercent - 100),
       };
     }),
     list: dailyQuests.map((quest, index) => ({

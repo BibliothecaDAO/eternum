@@ -36,8 +36,8 @@ describe("the quest dock", () => {
       DAY_BANNER_WORDS.count(reading.progress, reading.target, quest.unit),
     ]);
     expect(text()).not.toContain(DAY_BANNER_WORDS.fraction(reading.progress, reading.target));
-    expect(reward("Labor")).toBe("2,000 Labor");
-    expect(reward("Essence")).toBe("3,000 Essence");
+    expect(reward("Labor")).toBe("8,000 Labor");
+    expect(reward("Essence")).toBe("8,000 Essence");
     expect(button("Collect")).toBeUndefined();
   });
 
@@ -175,7 +175,9 @@ describe("the quest dock", () => {
     const onCollect = vi.fn();
     draw({ ...QUEST_DOCK_CASES["Quest done, storage full"], onCollect });
     const warning = host.querySelector('[data-quest-cap-warning][role="alert"]');
-    expect(warning?.textContent).toContain(DAY_BANNER_WORDS.storageOverflow({ labor: 1_500, essence: 0 }));
+    expect(warning?.textContent).toContain(
+      DAY_BANNER_WORDS.storageOverflow(QUEST_DOCK_CASES["Quest done, storage full"].reading.overflow),
+    );
 
     act(() => button(DAY_BANNER_WORDS.collect)!.click());
     expect(onCollect).not.toHaveBeenCalled();

@@ -233,6 +233,32 @@ pub mod ConstructionLogic {
             ()
         }
     }
+    #[abi(embed_v0)]
+    impl CatchUpCastles of crate::logic::release::ISlotAuthority<ContractState> {
+        fn slot_authority(ref self: ContractState, family: u8, calldata: Span<felt252>) -> Span<felt252> {
+            let mut fields = calldata;
+            let (game_id, realms): (u32, Span<u64>) = Serde::deserialize(ref fields).expect('INVALID_CASTLES');
+            assert!(fields.is_empty(), "invalid castles");
+            assert!(
+                crate::logic::release::class_of(
+                    game_id, crate::slots::CONSTRUCTION,
+                ) == crate::logic::release::family_class(family, crate::slots::CONSTRUCTION),
+                "game runs another release",
+            );
+            let context = crate::commands::load_context(game_id, 0, starknet::get_block_timestamp());
+            for realm in realms {
+                let key = ResourceKey { game_id, entity_id: *realm };
+                let base = crate::logic::structures::record(key).base;
+                if base.category == crate::taxonomy::REALM_CATEGORY
+                    && !crate::logic::resources::catches_up(key)
+                    && self.has_castle(key) {
+                    self.raise_castle_labor(key, base.level, base.level, context);
+                }
+            }
+            array![].span()
+        }
+    }
+
     #[generate_trait]
     impl Internal of InternalTrait {
         fn erect_building(
@@ -463,7 +489,7 @@ pub mod ConstructionLogic {
                 .stop_production(
                     key,
                     crate::resources::LABOR,
-                    crate::logic::resources::castle_labor_rate(level),
+                    crate::logic::resources::running_castle_labor_rate(key, level),
                     context.timestamp,
                     resource_context,
                 );
@@ -476,6 +502,7 @@ pub mod ConstructionLogic {
                     context.timestamp,
                     resource_context,
                 );
+            crate::logic::resources::mark_catch_up(key);
         }
     }
 }

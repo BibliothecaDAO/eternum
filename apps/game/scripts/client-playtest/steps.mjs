@@ -1452,10 +1452,9 @@ const OATH_SLOTS_STEPS = [
     verify: ({ played }) =>
       played.footer &&
       played.prices.length === 2 &&
-      played.actions.length === 2 &&
-      /^Upgrade the Castle$/.test(played.actions[0]) &&
+      played.actions.length === 1 &&
       played.blocked.length === 1 &&
-      played.blocked[0] === played.actions[1] &&
+      played.blocked[0] === played.actions[0] &&
       played.overlaps.length === 0 &&
       played.clipped.length === 0 &&
       played.outside.length === 0 &&
