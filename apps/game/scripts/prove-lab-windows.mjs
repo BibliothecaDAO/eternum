@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { PAGE_AT_REST, waitFor } from "./proof-wait.mjs";
 import { runProof } from "./prove-run.mjs";
+import { wordAt } from "./words-table.mjs";
 
 const READY_MS = 60_000;
 const PRESS_WAIT_MS = 10_000;
@@ -71,7 +72,7 @@ const TABS_FIT = `[...document.querySelectorAll('[data-popover-panel] [role="tab
 const windowChecks = (b) => [
   {
     check: "drawn, not the error boundary",
-    ok: b.evaluate(`!document.body.innerText.includes("Something went wrong")`),
+    ok: b.evaluate(`!document.body.innerText.includes(${JSON.stringify(wordAt("ERROR_SCREEN_WORDS.failedTitle"))})`),
   },
   { check: "no horizontal overflow", ok: b.evaluate("document.documentElement.scrollWidth <= innerWidth") },
   { check: "every tab strip fits its panel", ok: b.evaluate(TABS_FIT) },

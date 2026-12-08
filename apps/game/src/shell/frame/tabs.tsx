@@ -1,4 +1,5 @@
 import {
+  APP_STATE_WORDS,
   CHAT_WORDS,
   DESKTOP_APP_PLACES,
   DESKTOP_APP_PLACE_WORDS,
@@ -160,7 +161,7 @@ export const TabBar = () => {
   const unread = useRealtimeChatSelector(chatUnread);
   return (
     <nav
-      aria-label="Tabs"
+      aria-label={APP_STATE_WORDS.tabs}
       className="flex h-[calc(64px+env(safe-area-inset-bottom))] border-t border-kit-line bg-kit-ground px-1 pb-[env(safe-area-inset-bottom)]"
     >
       {TABS.map((tab) => {

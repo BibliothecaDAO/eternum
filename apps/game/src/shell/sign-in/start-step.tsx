@@ -65,7 +65,7 @@ export const StartStep = ({
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
-          placeholder="you@mail.com"
+          placeholder={SIGN_IN_WORDS.emailExample}
         />
         <AppButton
           kind={providers.length > 0 ? "secondary" : "primary"}

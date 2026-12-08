@@ -7,6 +7,7 @@ import { notificationWorkerRequest, reportNotificationDeliveryError } from "./lo
 import { startPushForegroundLifecycle } from "./push-foreground-lifecycle";
 import { iosAppBridge } from "./ios-app-bridge";
 import { listenForIosAppPushTaps, reconcileIosAppPush } from "./ios-app-push";
+import { NOTIFICATION_ATTENTION, RETRY } from "@/ui/design-system/kit/words";
 
 /**
  * Keeps account preferences available outside Settings and revokes local device delivery on logout/account switch. In
@@ -65,7 +66,7 @@ export function LocalNotificationLifecycle() {
           role="alert"
           className="fixed bottom-4 left-4 z-[200] max-w-sm rounded border border-kit-gold/40 bg-kit-shade p-3 text-sm text-kit-gold"
         >
-          Background notifications need attention.
+          {NOTIFICATION_ATTENTION}
           <button
             type="button"
             className="ml-2 underline"
@@ -75,7 +76,7 @@ export function LocalNotificationLifecycle() {
                 .catch(reportNotificationDeliveryError);
             }}
           >
-            Retry
+            {RETRY}
           </button>
         </aside>
       )}

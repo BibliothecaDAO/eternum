@@ -104,7 +104,7 @@ import {
 import { isAccountStatePrompt } from "@/hooks/context/gameplay-account-sync";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { REALM_RANKS, WARDROBE_SKIN_FAMILIES } from "@/three/cosmetics/realm-skins";
-import { COSMETICS_WORDS, DOORWAY_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
+import { COSMETICS_WORDS, DOORWAY_WORDS, PROFILE_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
 import { setViewportWidth } from "../frame/test-viewport";
 import { DEVICES_PATH, PROFILE_PATH } from "../profile/settings-route";
@@ -433,7 +433,7 @@ describe("the Cosmetics wardrobe page", () => {
     const container = await open();
     await pick(container, "base");
     await press(container, COSMETICS_WORDS.equip);
-    expect(buttonNamed(container, "Sign in again")).toBeDefined();
+    expect(buttonNamed(container, PROFILE_WORDS.signInAgain)).toBeDefined();
     expect(buttonNamed(container, TRY_AGAIN)).toBeUndefined();
   });
 
