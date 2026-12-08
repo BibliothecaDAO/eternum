@@ -13,7 +13,7 @@ import {
   UNROLLED_WORLD_DAY,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
-import { type AspectId, aspectName, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
+import { type AspectId, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
 import type { Account } from "starknet";
 import { create } from "zustand";
 
@@ -22,6 +22,7 @@ import { teacherAspectOf } from "../opening/opening";
 import { baneBroken, type BaneFace, baneFace } from "./bane-face";
 import { dayQuestFace } from "./day-quest-face";
 import { type BaneStanding, QuestDockView } from "./quest-dock-view";
+import { questStanding } from "./quest-standing";
 import { playOnApplied } from "@/audio/sound-cues";
 
 const useQuestDockState = create<{ open: boolean }>(() => ({ open: false }));
@@ -32,8 +33,7 @@ export const closeQuestDock = () => useQuestDockState.setState({ open: false });
 
 type QuestReading = NonNullable<NonNullable<ReturnType<typeof readDailyQuest>>["reading"]["known"]>;
 
-export const questSpeaker = (reading: QuestReading | undefined, ownAspect?: AspectId | null): AspectId => {
-  if (reading?.bane?.aspect) return catalogAspectId(reading.bane.aspect);
+const questSpeaker = (reading: QuestReading | undefined, ownAspect?: AspectId | null): AspectId => {
   if (ownAspect != null) return ownAspect;
   const moment = reading?.bane ? "bane" : "quest";
   const speaker = teacherAspectOf(moment, undefined);
@@ -82,6 +82,7 @@ export const QuestDock = ({
       speaker={questSpeaker(reading, ownAspect)}
       quest={reading ? dayQuestFace(reading.quest.id) : null}
       reading={reading ? questReading(reading, overflow) : null}
+      standing={reading ? questStanding(reading, now) : "running"}
       undrawn={today.reading.unknown === UNROLLED_WORLD_DAY}
       bane={
         reading?.bane
@@ -114,19 +115,13 @@ const baneStanding = (
   rules: ExpeditionRules,
   now: number,
 ): BaneStanding => {
-  const aspect = catalogAspectId(bane.aspect);
   const broken = baneBroken(bane, now);
+  const left = dayLeftCompact(dayClock(rules, now).secondsLeft);
   return {
     ...face,
-    aspect,
+    sender: bane.type === "team" ? catalogAspectId(bane.source) : null,
     broken,
-    standing: broken
-      ? WORDS.baneLifted
-      : WORDS.baneAspectProgress(
-          aspectName(aspect),
-          bane.completed,
-          bane.required,
-          dayLeftCompact(dayClock(rules, now).secondsLeft),
-        ),
+    standing: broken ? WORDS.baneLifted : WORDS.baneProgress(bane.completed, bane.required, left),
+    spoken: broken ? WORDS.baneLifted : WORDS.baneProgressSpoken(bane.completed, bane.required, left),
   };
 };

@@ -8,7 +8,7 @@ const QUEST_ICONS = {
   [quest.CAMPS]: "beast-troll",
   [quest.RIFTS]: "rift",
   [quest.RELICS]: "ruin",
-  [quest.VETERANS]: "order-skill",
+  [quest.VETERANS]: "shrine",
   [quest.FINDS]: "eye",
   [quest.REVEALS]: "explore",
   [quest.STAND]: "defend",

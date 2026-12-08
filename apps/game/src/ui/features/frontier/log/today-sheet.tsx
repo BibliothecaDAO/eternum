@@ -19,6 +19,7 @@ import {
 import { dayElapsedShare, type DayClock } from "../hud/day-clock";
 import { STORE_TONES } from "../hud/status-strip";
 import { DayGains, type DayGainsReading } from "./day-gains";
+import { standingStyle } from "../day/quest-standing";
 import type { WeekDay } from "./quest-week";
 
 export const TodaySheet = ({
@@ -103,14 +104,15 @@ const TodayWeek = ({ week, questFragments }: { week: readonly WeekDay[]; questFr
       {questFragments && questFragments.max > 0 ? <QuestFragmentsChip fragments={questFragments} /> : null}
     </div>
     <span className="today-sheet__week">
-      {week.map(({ day, quest, when, collected }) => (
+      {week.map(({ day, quest, when, standing }) => (
         <span
           key={day}
           role="img"
           aria-label={OPENING_WORDS.weekDay(day, quest.name)}
           data-tip={OPENING_WORDS.weekDay(day, quest.name)}
           data-week-day={when}
-          data-collected={collected || undefined}
+          data-standing={standing}
+          style={standingStyle(standing)}
           className="today-sheet__quest"
         >
           <Icon name={quest.icon} size={24} />

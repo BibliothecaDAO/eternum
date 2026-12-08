@@ -1094,8 +1094,10 @@ export const DAY_BANNER_WORDS = {
     percent === undefined
       ? `${name} bane: ${figure} paused until broken or ${end}`
       : `${name}: ${figure} ${formatExact(percent)}% until broken or ${end}`,
-  baneAspectProgress: (aspect: string, completed: number, required: number, left: string) =>
-    `${aspect} ${formatExact(completed)}/${formatExact(required)} · ${left}`,
+  baneProgress: (completed: number, required: number, left: string) =>
+    `${formatExact(completed)}/${formatExact(required)} · ${left}`,
+  baneProgressSpoken: (completed: number, required: number, left: string) =>
+    `${formatExact(completed)} of ${formatExact(required)} · ${left} left`,
   baneLifted: "Bane lifted",
   baneLiftedKicker: "Lifted",
   yourPart: "Your part",
