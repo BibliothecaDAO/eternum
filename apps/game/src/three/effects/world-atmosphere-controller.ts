@@ -35,6 +35,7 @@ const LAYER_LIGHTS = {
   hollow: WORLD_ATMOSPHERE_PRESETS.hollowLayer,
   deep: WORLD_ATMOSPHERE_PRESETS.deepArena,
 } as const satisfies Record<LayerPlace, TimeOfDayColors>;
+const LAYER_DAY_SHARE = 0.35;
 
 export type AtmosphereEnvironment = "world" | "ethereal" | LayerPlace;
 
@@ -167,9 +168,11 @@ export class WorldAtmosphereController {
 
     // Get target colors for current time, then grade nighttime toward cooler tones
     const layerLight = this.layerLight();
-    const targetColors =
-      layerLight ??
-      this.applyNightTemperatureGrading(this.getInterpolatedTimeColors(progressFrame.progress), progressFrame.progress);
+    const dayColors = this.applyNightTemperatureGrading(
+      this.getInterpolatedTimeColors(progressFrame.progress),
+      progressFrame.progress,
+    );
+    const targetColors = layerLight ? this.lerpTimeColors(layerLight, dayColors, LAYER_DAY_SHARE) : dayColors;
 
     // Smoothly transition current colors toward target colors
     this.currentColors = progressFrame.snapVisualState
@@ -188,7 +191,7 @@ export class WorldAtmosphereController {
 
     // Update sun position (relative to camera target if provided)
     this.updateSunPosition(cameraTarget, progressFrame.snapVisualState);
-    this.updateMoonLighting(layerLight ? DAY_PHASE_PROGRESS.afternoon : progressFrame.progress);
+    this.updateMoonLighting(progressFrame.progress, layerLight ? LAYER_DAY_SHARE : 1);
   }
 
   private layerLight(): TimeOfDayColors | null {
@@ -226,7 +229,7 @@ export class WorldAtmosphereController {
       { progress: DAY_PHASE_PROGRESS.lateAfternoon, preset: "afternoon" },
       { progress: DAY_PHASE_PROGRESS.dusk, preset: "dusk" },
       { progress: DAY_PHASE_PROGRESS.evening, preset: "evening" },
-      { progress: 100, preset: "deepNight" },
+      { progress: DAY_PHASE_PROGRESS.night, preset: "deepNight" },
     ];
 
     // Find the two key points to interpolate between
@@ -415,9 +418,9 @@ export class WorldAtmosphereController {
   }
 
   /** The moon is the night's key light: it stands where the sun does, in its own cool colour. */
-  private updateMoonLighting(progress: number): void {
+  private updateMoonLighting(progress: number, share: number): void {
     const nightToneFactor = this.params.moonEnabled ? this.resolveNightToneFactor(progress) : 0;
-    this.moonLight.intensity = 0.95 * nightToneFactor;
+    this.moonLight.intensity = 0.95 * nightToneFactor * share;
     this.lastUpdateMoonIntensity = this.moonLight.intensity;
     this.moonLight.color.setHex(0xb3ccff);
     this.moonLight.position.copy(this.currentSunPosition);

@@ -1300,7 +1300,6 @@ span.ui-row__choose {
 
 /* ── Relic: a relic's painting, what it gives in its kind's colour, and its time or count. ── */
 .ui-relic {
-  --relic: var(--hud-relic-stamina);
   display: inline-flex;
   max-width: 100%;
   align-items: center;
@@ -1309,18 +1308,6 @@ span.ui-row__choose {
   border-radius: var(--hud-radius-control);
   background: color-mix(in srgb, var(--relic) 14%, transparent);
   padding: theme(spacing.1) theme(spacing.2);
-}
-.ui-relic[data-kind="damage"] {
-  --relic: var(--hud-relic-damage);
-}
-.ui-relic[data-kind="damage-reduction"] {
-  --relic: var(--hud-relic-damage-reduction);
-}
-.ui-relic[data-kind="exploration"] {
-  --relic: var(--hud-relic-exploration);
-}
-.ui-relic[data-kind="production"] {
-  --relic: var(--hud-relic-production);
 }
 .ui-relic > img {
   flex: none;

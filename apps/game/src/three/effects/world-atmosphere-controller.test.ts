@@ -3,6 +3,7 @@ import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vec
 import { describe, expect, it, vi } from "vitest";
 import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
+import { WORLD_ATMOSPHERE_PRESETS } from "./world-atmosphere-presets";
 
 function createFixture() {
   const scene = new Scene();
@@ -76,17 +77,43 @@ describe("WorldAtmosphereController", () => {
     },
   );
 
-  it("fades each underground place into its own mist", () => {
+  it("fades each underground place into its own mist, with 35% of the day's light through it", () => {
     const places = Object.values(LAYER_PLACES).filter((place) => place !== null);
     const fogs = places.map((place) => {
       const fixture = createFixture();
       fixture.manager.update(50, new Vector3(), { environment: place, snap: true });
       const fog = fixture.fog.color.getHex();
       fixture.manager.dispose();
-      expect(fog).toBe(mistColourOf(MIST_LOOKS[place].top).getHex());
+      const midday = new Color().setHex(WORLD_ATMOSPHERE_PRESETS.day.fogColor);
+      expect(fog).toBe(mistColourOf(MIST_LOOKS[place].top).lerp(midday, 0.35).getHex());
       return fog;
     });
     expect(new Set(fogs).size).toBe(places.length);
+  });
+
+  it("darkens an underground place as the day turns to night", () => {
+    const fogAt = (progress: number) => {
+      const fixture = createFixture();
+      fixture.manager.update(progress, new Vector3(), { environment: "deep", snap: true });
+      const fog = fixture.fog.color.getHex();
+      fixture.manager.dispose();
+      return fog;
+    };
+    const night = new Color().setHex(WORLD_ATMOSPHERE_PRESETS.deepNight.fogColor);
+    expect(fogAt(0)).toBe(mistColourOf(MIST_LOOKS.deep.top).lerp(night, 0.35).getHex());
+    expect(fogAt(0)).not.toBe(fogAt(50));
+  });
+
+  it("lets 35% of the night's moon into an underground place", () => {
+    const moonAt = (environment: "world" | "deep") => {
+      const fixture = createFixture();
+      fixture.manager.update(0, new Vector3(), { environment, snap: true });
+      const moon = findMoonLight(fixture.scene, fixture.directionalLight)?.intensity;
+      fixture.manager.dispose();
+      return moon;
+    };
+    expect(moonAt("world")).toBeCloseTo(0.95);
+    expect(moonAt("deep")).toBeCloseTo(0.95 * 0.35);
   });
 
   it("applies visibility floors to low lighting inputs", () => {

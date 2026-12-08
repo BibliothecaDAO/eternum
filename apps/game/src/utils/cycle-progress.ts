@@ -24,15 +24,19 @@ export const DAY_PHASE_PROGRESS = {
   lateAfternoon: 175 / 3,
   dusk: (100 / 6) * 4,
   evening: (100 / 6) * 5,
+  night: 100,
 } as const;
 
 export const SURFACE_MOOD_PROGRESS = DAY_PHASE_PROGRESS.lateAfternoon;
 
 const SURFACE_DAY_LIGHT: ReadonlyArray<readonly [number, number]> = [
-  [0, DAY_PHASE_PROGRESS.morning],
+  [0, DAY_PHASE_PROGRESS.dawn],
+  [0.25, DAY_PHASE_PROGRESS.morning],
   [0.5, DAY_PHASE_PROGRESS.afternoon],
-  [0.8, DAY_PHASE_PROGRESS.lateAfternoon],
-  [1, DAY_PHASE_PROGRESS.dusk],
+  [0.75, DAY_PHASE_PROGRESS.lateAfternoon],
+  [0.85, DAY_PHASE_PROGRESS.dusk],
+  [0.93, DAY_PHASE_PROGRESS.evening],
+  [1, DAY_PHASE_PROGRESS.night],
 ];
 
 export function dayLightProgress(daySpent: number): number {

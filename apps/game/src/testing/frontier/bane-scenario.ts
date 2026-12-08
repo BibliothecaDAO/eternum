@@ -21,7 +21,7 @@ type BaneCase = "world" | "again" | "late" | "team";
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
 
-const BANE_RULES = {
+export const BANE_RULES = {
   game_id: 1,
   chance_step: frontierSeasonOnePreset.banes.chanceStep,
   quorum_percent: 40,

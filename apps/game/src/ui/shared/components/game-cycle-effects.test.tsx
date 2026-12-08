@@ -74,10 +74,11 @@ describe("the moment the map is lit at", () => {
   });
 
   it.each([
-    [1, DAY_PHASE_PROGRESS.morning],
-    [0.75, 125 / 3],
-    [0.2, DAY_PHASE_PROGRESS.lateAfternoon],
-    [0, DAY_PHASE_PROGRESS.dusk],
+    [1, DAY_PHASE_PROGRESS.dawn],
+    [0.75, DAY_PHASE_PROGRESS.morning],
+    [0.25, DAY_PHASE_PROGRESS.lateAfternoon],
+    [0.15, DAY_PHASE_PROGRESS.dusk],
+    [0, DAY_PHASE_PROGRESS.night],
   ])("follows Frontier's day: with %s of it left, the light is at %s", (shareLeft, expected) => {
     frontierDay(shareLeft);
     render();
@@ -90,12 +91,10 @@ describe("the moment the map is lit at", () => {
     expect(progress()).toBe(SURFACE_MOOD_PROGRESS);
   });
 
-  it("is the golden afternoon while the camera is on an Ethereal layer, and the day's again back on the Surface", () => {
-    frontierDay(1);
+  it("follows the same day while the camera is on an Ethereal layer", () => {
+    frontierDay(0.75);
     act(() => useUIStore.setState({ cameraTargetHex: { col: 5, row: 140 } }));
     render();
-    expect(progress()).toBe(SURFACE_MOOD_PROGRESS);
-    act(() => useUIStore.setState({ cameraTargetHex: { col: 5, row: 20 } }));
     expect(progress()).toBeCloseTo(DAY_PHASE_PROGRESS.morning, 6);
   });
 
@@ -105,6 +104,6 @@ describe("the moment the map is lit at", () => {
     act(() => useUIStore.getState().setDebugCycleProgressOverride(10));
     expect(progress()).toBe(10);
     act(() => useUIStore.getState().setDebugCycleProgressOverride(null));
-    expect(progress()).toBeCloseTo(DAY_PHASE_PROGRESS.morning, 6);
+    expect(progress()).toBeCloseTo(DAY_PHASE_PROGRESS.dawn, 6);
   });
 });
