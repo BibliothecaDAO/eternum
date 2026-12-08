@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import type { NodeHealth } from "./node-health";
 import { prepareFrontierLeaderboard } from "./native/frontier-leaderboard";
 import type {
@@ -25,6 +26,7 @@ import {
   HISTORY_PAGE_LIMIT,
   ROSTER_PAGE_DEFAULT,
   ROSTER_PAGE_LIMIT,
+  SNAPSHOT_ROW_LIMIT,
   STATS_CACHE_SECONDS,
 } from "./http-limits";
 import { matchHeraldGetRoute } from "./http-routes";
@@ -32,6 +34,7 @@ import { matchHeraldGetRoute } from "./http-routes";
 interface SnapshotSource extends GameDirectorySource {
   /** A site's row by its entity, outside any player's scope: the Feed names a fight's beast far from the player. */
   expeditionSite: (gameId: string, entityId: string) => Record<string, unknown> | undefined;
+  gameRowCount: (model: string, gameId: string) => number;
   snapshot: (
     gameId: string,
     confirmedBlock: number,
@@ -237,6 +240,15 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     return response;
   };
 
+  const unscopedReadRefusal = (url: URL, gameId: string): Response | undefined => {
+    if (url.searchParams.get("actor")) return undefined;
+    const models = requestedModels(url);
+    if (models.length === 0) return jsonResponse({ error: "snapshot_models_required" }, 400);
+    const rows = models.reduce((sum, model) => sum + state.fold.gameRowCount(model, gameId), 0);
+    if (rows <= SNAPSHOT_ROW_LIMIT) return undefined;
+    return jsonResponse({ error: "snapshot_too_large", rows, limit: SNAPSHOT_ROW_LIMIT }, 413);
+  };
+
   const answer = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: PUBLIC_READ_HEADERS, status: 204 });
@@ -367,6 +379,8 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     }
 
     if (route.name === "snapshot") {
+      const refusal = unscopedReadRefusal(url, route.params[0]);
+      if (refusal) return refusal;
       try {
         const models = requestedModels(url);
         const snapshot = state.fold.snapshot(
@@ -389,11 +403,37 @@ export const createHeraldRequestHandler = (state: HeraldHttpState): ((request: R
     throw new Error(`Unhandled Herald route: ${unreachable}`);
   };
   return async (request) => {
+    const startedAt = performance.now();
     const response = await answer(request);
     if (timingAllowed) response.headers.set("Timing-Allow-Origin", "*");
+    logSlowAnswer(request, response.status, performance.now() - startedAt);
     return response;
   };
 };
+
+const SLOW_ANSWER_MS = 200;
+const CALLER_SALT = randomUUID();
+
+const callerOf = (request: Request): string | null => {
+  const address = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for");
+  return address && createHash("sha256").update(`${CALLER_SALT}:${address}`).digest("hex").slice(0, 12);
+};
+
+function logSlowAnswer(request: Request, status: number, elapsedMs: number): void {
+  if (elapsedMs < SLOW_ANSWER_MS) return;
+  const url = new URL(request.url);
+  console.info(
+    JSON.stringify({
+      event: "herald_http_slow",
+      path: url.pathname,
+      query: url.search,
+      status,
+      durationMs: Math.round(elapsedMs),
+      userAgent: request.headers.get("user-agent"),
+      caller: callerOf(request),
+    }),
+  );
+}
 
 function cachedGameTransactions(state: HeraldHttpState) {
   const answers = new Map<string, { readAt: number; transactions: Promise<HeraldGameTransactions> }>();

@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 import { buildNativeDirectory } from "./native/read-models";
 import { createHeraldRequestHandler } from "./http";
 import { HERALD_PUBLIC_GET_ROUTES, matchHeraldGetRoute } from "./http-routes";
+import { SNAPSHOT_ROW_LIMIT } from "./http-limits";
 import { shardManifest } from "./native/fixtures";
 import { gameRegistryRow } from "../../../packages/core/src/test-support/game-registry";
 import type { GameSnapshot } from "./types";
@@ -30,6 +31,7 @@ const httpState: Parameters<typeof createHeraldRequestHandler>[0] = {
   chainTimestamp: () => 100,
   decodedModelCount: 50,
   fold: {
+    gameRowCount: (model: string) => (model === "TileOpt" ? 216_000 : 10),
     structurePosition: () => undefined,
     expeditionSite: (game, entity) =>
       game === "7" && entity === "4242"
@@ -184,6 +186,21 @@ describe("herald HTTP", () => {
     const none = await handler(new Request("http://herald/games/7/sites/7"));
     expect(none.status).toBe(404);
     await expect(none.json()).resolves.toEqual({ error: "unknown_site" });
+  });
+
+  it("refuses an unbounded read: a snapshot names its player, or models within the row limit", async () => {
+    const whole = await handler(new Request("http://herald/games/7/snapshot"));
+    expect([whole.status, await whole.json()]).toEqual([400, { error: "snapshot_models_required" }]);
+    const owned = await handler(new Request("http://herald/games/7/snapshot?owner=0xa1"));
+    expect(owned.status).toBe(400);
+    expect((await handler(new Request("http://herald/games/7/snapshot?actor=0xa1"))).status).toBe(200);
+    const tiles = await handler(new Request("http://herald/games/7/snapshot?models=Structure,TileOpt"));
+    expect([tiles.status, await tiles.json()]).toEqual([
+      413,
+      { error: "snapshot_too_large", rows: 216_010, limit: SNAPSHOT_ROW_LIMIT },
+    ]);
+    expect((await handler(new Request("http://herald/games/7/snapshot?models=Structure"))).status).toBe(200);
+    expect((await handler(new Request("http://herald/games/7/snapshot?actor=0xa1&models=Structure"))).status).toBe(200);
   });
 
   it("rejects unknown models and routes", async () => {
@@ -773,4 +790,44 @@ it("serves confirmed GiftSealPurchase rows sorted by id and filtered by optional
   });
   const invalid = await served(new Request("http://herald/games/7/gift-seals?buyer=not-an-address"));
   expect([invalid.status, await invalid.json()]).toEqual([400, { error: "invalid_buyer" }]);
+});
+
+it("names a read that held Herald past 200 ms, with its query, and stays silent for a quick one", async () => {
+  let clock = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => clock);
+  const info = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    const slow = createHeraldRequestHandler({
+      ...httpState,
+      fold: {
+        ...httpState.fold,
+        snapshot: () => {
+          clock += 250;
+          return snapshot;
+        },
+      },
+    });
+    const request = () =>
+      new Request("http://herald/games/7/snapshot?models=Structure&owner=0xa1", {
+        headers: { "user-agent": "realms-server", "cf-connecting-ip": "203.0.113.7" },
+      });
+    expect((await slow(request())).status).toBe(200);
+    const [logged] = info.mock.calls.map(([line]) => JSON.parse(String(line)));
+    expect(logged).toEqual({
+      event: "herald_http_slow",
+      path: "/games/7/snapshot",
+      query: "?models=Structure&owner=0xa1",
+      status: 200,
+      durationMs: 250,
+      userAgent: "realms-server",
+      caller: expect.stringMatching(/^[0-9a-f]{12}$/),
+    });
+    expect(JSON.stringify(logged)).not.toContain("203.0.113.7");
+    expect(info).toHaveBeenCalledTimes(1);
+    info.mockClear();
+    expect((await handler(request())).status).toBe(200);
+    expect(info).not.toHaveBeenCalled();
+  } finally {
+    vi.restoreAllMocks();
+  }
 });

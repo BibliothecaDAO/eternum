@@ -32,8 +32,9 @@ A shard is addressed by its Herald's URL; Herald serves one chain, so routes car
   contracts
 - `GET /health`
 - `GET /games`
-- `GET /games/<game_id>/snapshot`
-- `GET /games/<game_id>/snapshot?models=SliceRules,Structure`
+- `GET /games/<game_id>/snapshot?models=SliceRules,Structure` (without `actor`: models named, 100,000 rows at most,
+  `SNAPSHOT_ROW_LIMIT` in `src/http-limits.ts`)
+- `GET /games/<game_id>/snapshot?actor=<account>`
 - `GET /games/<game_id>/leaderboard`
 - `GET /games/<game_id>/history?model=StoryEvent&limit=50&offset=0`
 - `GET /games/<game_id>/review/snapshot`
@@ -56,10 +57,11 @@ For games with expedition epochs, the subscription contains the player's realm, 
 those armies. With no army, the current surface region is available for muster. A new day removes the previous day's
 armies, sites, tiles and rewards, while home production remains. Incoming rift producers belong to the receiving home
 until Cairo settles their final output, including after the expedition ends; their old map sites and tiles are excluded.
-HTTP snapshots apply the same `actor` scope; one that names no actor holds the whole game, every row but an actor's own,
-which the server-side readers count from (the payout relay, co-signer and monitor, the day-open mail). Scope membership
-retains keys only; current facts remain in the confirmed fold and its provisional overlay. Scope is for relevance, not
-access control: the actor is not authenticated, and every fact is public on the shard's RPC.
+HTTP snapshots apply the same `actor` scope; one that names no actor holds the models it names in the whole game, every
+row but an actor's own, which the server-side readers count from (the payout relay, co-signer and monitor, the day-open
+mail), and is refused past `SNAPSHOT_ROW_LIMIT` rows so no read builds the whole game. Scope membership retains keys
+only; current facts remain in the confirmed fold and its provisional overlay. Scope is for relevance, not access
+control: the actor is not authenticated, and every fact is public on the shard's RPC.
 
 ## Fold and recovery
 
