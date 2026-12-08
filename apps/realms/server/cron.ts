@@ -15,6 +15,7 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { settleShareInvites, shareWorldOf } from "./shares";
+import { convertShopPayments, shopConversionWorldOf } from "./shop-conversion";
 import { raceEndedAt } from "./player-accounts";
 import type { NamedGame } from "./shop-game";
 import { deliverWalletNotices } from "./wallet-changes";
@@ -36,7 +37,13 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
   "settle leader friends": () => settleLeaderFriends(leaderWorldOf(env)),
   "deliver leader gifts": () => deliverLeaderGifts(leaderWorldOf(env)),
+  "convert shop payments": () => convertShopPaymentsOf(env),
 });
+
+const convertShopPaymentsOf = async (env: IdentityEnv) => {
+  const world = shopConversionWorldOf(env);
+  if (world) await convertShopPayments(world);
+};
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 

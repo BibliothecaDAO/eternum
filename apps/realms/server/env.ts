@@ -53,6 +53,7 @@ const IdentityVars = Schema.Struct({
   STRIPE_PUBLISHABLE_KEY: Schema.optional(Schema.String),
   LAYERSWAP_API_KEY: Schema.optional(Schema.String),
   LAYERSWAP_WEBHOOK_SECRET: Schema.optional(Schema.String),
+  SHOP_RECEIVER_KEY: Schema.optional(Schema.String),
   PRIVY_APP_ID: Schema.optional(Schema.NonEmptyString),
 });
 

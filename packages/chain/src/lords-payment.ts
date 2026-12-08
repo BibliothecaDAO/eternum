@@ -1,3 +1,5 @@
+import { isVeLordsBurner } from "./value-plane";
+
 export const TRANSFER_SELECTOR =
   "0x99cd8bde557814842a3121e8ddfd433a539b8c9f14bf31ebf108d12e6196e9";
 const SETTLED = ["ACCEPTED_ON_L2", "ACCEPTED_ON_L1"];
@@ -37,6 +39,54 @@ export const splitLordsPayment = (
   const veLordsWei = (lordsWei * VELORDS_SPLIT_BPS) / SPLIT_BPS_DENOMINATOR;
   return { treasuryWei: lordsWei - veLordsWei, veLordsWei };
 };
+
+export interface LordsSplit {
+  token: string;
+  treasury: string;
+  treasuryWei: bigint;
+  veLords: string;
+  veLordsWei: bigint;
+}
+
+export interface LordsCall {
+  contractAddress: string;
+  entrypoint: string;
+  calldata: string[];
+}
+
+export const lordsSplitCalls = (split: LordsSplit): LordsCall[] => [
+  ...(split.treasuryWei > 0n
+    ? [lordsTransfer(split.token, split.treasury, split.treasuryWei)]
+    : []),
+  ...(split.veLordsWei > 0n ? veLordsCalls(split) : []),
+];
+
+const veLordsCalls = (split: LordsSplit): LordsCall[] => [
+  lordsTransfer(split.token, split.veLords, split.veLordsWei),
+  ...(isVeLordsBurner(split.veLords)
+    ? [
+        {
+          contractAddress: split.veLords,
+          entrypoint: "burn_lords",
+          calldata: [],
+        },
+      ]
+    : []),
+];
+
+const lordsTransfer = (
+  token: string,
+  recipient: string,
+  amount: bigint,
+): LordsCall => ({
+  contractAddress: token,
+  entrypoint: "transfer",
+  calldata: [
+    recipient,
+    String(amount & ((1n << 128n) - 1n)),
+    String(amount >> 128n),
+  ],
+});
 
 export const tokenPaidBy = (
   receipt: PaymentReceipt,

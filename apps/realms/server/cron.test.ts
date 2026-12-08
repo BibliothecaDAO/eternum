@@ -29,7 +29,7 @@ vi.mock("./referral-leaders", () => ({
 }));
 import { identityCronSteps, runCronSteps } from "./cron";
 
-const cron = () => runCronSteps(identityCronSteps({} as IdentityEnv));
+const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production" } as IdentityEnv));
 const everyStep = [
   "settle",
   "notices",

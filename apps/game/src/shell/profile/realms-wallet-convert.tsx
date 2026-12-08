@@ -1,15 +1,12 @@
 import { formatTypedNumber } from "@bibliothecadao/types";
 import {
-  CONVERT_MAX_POOLS,
-  CONVERT_MAX_ROUTES,
   CONVERT_MAX_SELLS,
   CONVERT_TARGETS,
   convertCalls,
   ekuboExactIn,
-  isConvertPool,
+  convertRoutesFit,
   MAINNET_TOKENS,
   withSlippageDown,
-  type ConvertRoute,
   type EkuboCall,
   type MainnetToken,
 } from "@realms-world/chain";
@@ -36,8 +33,6 @@ export interface ConvertReview {
   target: ConvertTarget;
   amountOut: bigint;
 }
-
-const WALLET_TOKENS = new Set(Object.values(MAINNET_TOKENS).map(({ address }) => BigInt(address)));
 
 export const isConvertible = ({ key, address, balance }: ConvertHolding) =>
   balance > 0n && BigInt(address) === BigInt(MAINNET_TOKENS[key].address);
@@ -66,7 +61,7 @@ export const ConvertForm = ({
   });
   const routed = sells.flatMap((sell, index) => {
     const quote = quotes[index]?.data;
-    return quote && routesFit(quote.routes) ? [{ sell, quote }] : [];
+    return quote && convertRoutesFit(quote.routes) ? [{ sell, quote }] : [];
   });
   const pending = quotes.some(({ isPending }) => isPending);
   const amountOut = routed.reduce((sum, { quote }) => sum + quote.amountOut, 0n);
@@ -111,7 +106,7 @@ export const ConvertForm = ({
         <section className="flex flex-col gap-1">
           {sells.map((sell, index) => {
             const quote = quotes[index];
-            const fits = quote?.data !== undefined && routesFit(quote.data.routes);
+            const fits = quote?.data !== undefined && convertRoutesFit(quote.data.routes);
             return (
               <div key={sell.key} data-convert-sell={sell.key}>
                 <AppRow
@@ -145,10 +140,4 @@ export const convertLineOf = ({ target, amountOut }: ConvertReview) =>
   WALLET_WORDS.convertLine(
     formatTypedNumber(Number(tokenTextOf(amountOut, MAINNET_TOKENS[target].decimals))),
     MAINNET_TOKENS[target].symbol,
-  );
-
-const routesFit = (routes: readonly ConvertRoute[]) =>
-  routes.length <= CONVERT_MAX_ROUTES &&
-  routes.every(
-    ({ pools }) => pools.length <= CONVERT_MAX_POOLS && pools.every((pool) => isConvertPool(pool, WALLET_TOKENS)),
   );
