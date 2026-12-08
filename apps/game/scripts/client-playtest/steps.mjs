@@ -2079,14 +2079,21 @@ function inScene(scene, place = scene === "map" ? "Map" : "Realm") {
       ? completed({ scene })
       : failed(
           `expected the ${scene} scene drawn with ${place} lit, saw the route on ${seen.scene ?? "no scene"}, ` +
-            `${seen.rendered ?? "no scene"} drawn, ${seen.place ?? "nothing"} lit`,
+            `${seen.rendered ?? "no scene"} drawn ${describeLastDraw(seen.drawnMsAgo)}, ${seen.place ?? "nothing"} lit`,
         );
 }
+
+const SCENE_DRAWN_WITHIN_MS = 1_000;
+
+const isDrawing = (seen) => seen.drawnMsAgo !== null && seen.drawnMsAgo <= SCENE_DRAWN_WITHIN_MS;
+
+const describeLastDraw = (drawnMsAgo) => (drawnMsAgo === null ? "never" : `${drawnMsAgo} ms ago`);
 
 /** The route, the scene drawn and the lit place agree: a route on the map over a realm still drawn is not the map. */
 const isIn = (seen, place, scene) =>
   seen.scene === scene &&
   seen.rendered === scene &&
+  isDrawing(seen) &&
   [place, ...(PLACE_WORDS[place] ?? []), ...(place === "Map" ? LAYER_NAMES : [])].some((name) =>
     Boolean(name && seen.place?.startsWith(name)),
   );
@@ -6590,6 +6597,46 @@ const perfSessionSteps = (moves, labScenario = null) => [
   { name: "session", play: playSession(moves, GAME_SESSION_MS), watchMs: 0, verify: sessionPlayed(inScene("map")) },
 ];
 
+const MEMORY_CHECKPOINT_MINUTES = [0, 10, 30];
+
+async function saveHeapSnapshot({ base, devTools }) {
+  const chunks = [];
+  const stopListening = devTools.onEvent(({ method, params }) => {
+    if (method === "HeapProfiler.addHeapSnapshotChunk") chunks.push(params.chunk);
+  });
+  try {
+    await devTools.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+  } finally {
+    stopListening();
+  }
+  const snapshot = chunks.join("");
+  writeFileSync(`${base}.heapsnapshot`, snapshot);
+  return { heapSnapshot: `${base}.heapsnapshot`, bytes: snapshot.length };
+}
+
+const heapSnapshotSaved = ({ played }) =>
+  played.bytes > 0 ? completed({ heapSnapshot: played.heapSnapshot }) : failed("no heap snapshot was written");
+
+const memorySessionSteps = (moves) =>
+  MEMORY_CHECKPOINT_MINUTES.flatMap((minute, index) => {
+    const heap = { name: `heap-${minute}`, play: saveHeapSnapshot, watchMs: 0, verify: heapSnapshotSaved };
+    if (index === 0) return [heap];
+    const playedMs = (minute - MEMORY_CHECKPOINT_MINUTES[index - 1]) * 60_000;
+    const session = { name: `play-to-${minute}`, play: playSession(moves, playedMs), watchMs: 0 };
+    return [{ ...session, verify: sessionPlayed(inScene("map")) }, heap];
+  });
+
+const RELOADS_IN_A_ROW = 10;
+
+const reloadsInARow = () =>
+  Array.from({ length: RELOADS_IN_A_ROW }, (_, index) => ({
+    name: `reload-${index + 1}`,
+    play: reloadOn("Map", "map"),
+    watchMs: 0,
+    opensPage: true,
+    verify: inScene("map"),
+  }));
+
 const LAB_PAGE_PERF_STEPS = [
   { name: "page-still", play: withLabPageReady(holdStill), watchMs: 0, verify: labPageDrawn },
   { name: "reload-page", play: reloadTheLabPage, watchMs: 0, opensPage: true, verify: labPageDrawn },
@@ -8270,6 +8317,16 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
+  "player-reloads": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...reloadsInARow()],
+  },
+  "player-memory-session": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...memorySessionSteps(PLAYER_SESSION_MOVES)],
   },
   "cosmetics-equip": {
     game: { ...FRONTIER, entersFromHome: true },

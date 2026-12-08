@@ -222,6 +222,7 @@ const OBSERVE_EXPRESSION = `JSON.stringify({
   path: location.pathname,
   scene: /\\/(map|hex)$/.exec(location.pathname)?.[1] ?? null,
   rendered: window.__rendererDiagnostics?.sceneName ?? null,
+  drawnMsAgo: window.__playtest?.drawnMsAgo() ?? null,
   selection: window.__eternumMapSelection ?? null,
   place:
     document.querySelector('[data-place-switch]')?.dataset.place ??

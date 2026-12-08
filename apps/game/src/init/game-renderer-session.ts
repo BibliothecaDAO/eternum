@@ -1,20 +1,16 @@
-import type { GameClientSetup as SetupResult } from "@bibliothecadao/eternum/game-client";
-
-import GameRenderer from "../three/game-renderer";
+import type GameRenderer from "../three/game-renderer";
 
 type GameRendererLike = Pick<GameRenderer, "destroy" | "initScene" | "initStats">;
-type BeforeUnloadHandler = NonNullable<Window["onbeforeunload"]>;
+type PageHideListener = (event: Pick<PageTransitionEvent, "persisted">) => void;
 
 interface GameRendererSessionWindow {
-  addEventListener(type: "pagehide", listener: EventListenerOrEventListenerObject): void;
-  onbeforeunload: BeforeUnloadHandler | null;
-  removeEventListener(type: "pagehide", listener: EventListenerOrEventListenerObject): void;
+  addEventListener(type: "pagehide", listener: PageHideListener): void;
+  removeEventListener(type: "pagehide", listener: PageHideListener): void;
 }
 
 interface CreateGameRendererSessionInput {
-  createRenderer?: (setupResult: SetupResult) => GameRendererLike;
+  createRenderer: () => GameRendererLike;
   enableDevTools: boolean;
-  setupResult: SetupResult;
   windowObject?: GameRendererSessionWindow;
 }
 
@@ -25,7 +21,7 @@ export interface GameRendererSession {
 
 export function createGameRendererSession(input: CreateGameRendererSessionInput): GameRendererSession {
   // Construction starts the GPU handshake; scene initialization waits for synced game config.
-  const renderer = (input.createRenderer ?? createDefaultGameRenderer)(input.setupResult);
+  const renderer = input.createRenderer();
   let disposed = false;
   const managed = createBrowserManagedRendererSession({
     renderer,
@@ -53,16 +49,11 @@ export function createGameRendererSession(input: CreateGameRendererSessionInput)
   return { cleanup, initialize: () => (initialization ??= initialize()) };
 }
 
-function createDefaultGameRenderer(setupResult: SetupResult): GameRendererLike {
-  return new GameRenderer(setupResult);
-}
-
 function createBrowserManagedRendererSession(input: {
   renderer: GameRendererLike;
   windowObject: GameRendererSessionWindow;
   onDispose: () => void;
 }): Pick<GameRendererSession, "cleanup"> {
-  const previousBeforeUnload = input.windowObject.onbeforeunload;
   let isDestroyed = false;
 
   const cleanup = () => {
@@ -78,17 +69,14 @@ function createBrowserManagedRendererSession(input: {
     } catch (error) {
       console.error("Error during GameRenderer cleanup:", error);
     } finally {
-      input.windowObject.removeEventListener("pagehide", cleanup);
-      input.windowObject.onbeforeunload = previousBeforeUnload;
+      input.windowObject.removeEventListener("pagehide", cleanupOnLeaving);
     }
   };
-
-  input.windowObject.onbeforeunload = (event) => {
-    previousBeforeUnload?.call(input.windowObject as never, event);
-    cleanup();
+  const cleanupOnLeaving: PageHideListener = (event) => {
+    if (!event.persisted) cleanup();
   };
 
-  input.windowObject.addEventListener("pagehide", cleanup);
+  input.windowObject.addEventListener("pagehide", cleanupOnLeaving);
 
   return {
     cleanup,
