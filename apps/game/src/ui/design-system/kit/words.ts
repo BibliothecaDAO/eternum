@@ -1873,6 +1873,7 @@ export const ALERTS_POPUP = {
   install: "On an iPhone, alerts need Realms on your Home Screen first.",
   turnOn: "Turn on alerts",
 } as const;
+export const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
 export const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS} with friends`;
 export const REALM_NUMBER = "Realm number";
 export const YOUR_REALMS = "Your Realms";
@@ -2807,6 +2808,23 @@ export const ARRIVAL_AUTOMATION_WORDS = {
   paused: (reason: string) => `Automatic arrivals paused: ${reason}`,
   failed: "Automatic arrival failed",
   unavailable: "Automatic arrivals are unavailable.",
+} as const;
+
+export const PRODUCTION_AUTOMATION_WORDS = {
+  paused: (reason: string) => `Automation paused: ${reason}`,
+  failed: (realm: string, reason: string) => `Automation failed for ${realm}: ${reason}`,
+  transactionFailed: "Automation transaction failed",
+  unavailable: "Production automation is unavailable.",
+} as const;
+
+export const TRANSFER_AUTOMATION_WORDS = {
+  sourceLost: "Transfer skipped: source no longer yours.",
+  destinationLost: "Transfer skipped: destination no longer yours.",
+  onlyBetweenStructures: "Transfer skipped: only between your structures.",
+  troopsRealmToRealm: "Transfer skipped: troops move only Realm ↔ Realm.",
+  noDonkeys: "Scheduled transfer blocked: insufficient donkeys at source.",
+  failed: "Scheduled transfer failed.",
+  unavailable: "Transfer automation is unavailable.",
 } as const;
 
 const ARMY_RELIC_SLOTS = Object.keys(ARMY_RELIC_KIND_NAMES).length;

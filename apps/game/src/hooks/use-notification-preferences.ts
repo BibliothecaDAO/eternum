@@ -2,6 +2,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { isNotificationLevel, type NotificationLevel } from "@bibliothecadao/notifications";
 import { useEffect } from "react";
 import { create } from "zustand";
+import { NOTIFICATION_SAVE_FAILED } from "@/ui/design-system/kit/words";
 
 const ACCOUNT_CHANGE_KEY = "eternum:account-notification-change:v1";
 const ANONYMOUS_KEY = "eternum:anonymous-notification-level:v1";
@@ -137,5 +138,5 @@ function saveAnonymousPreference(level: NotificationLevel): SavedPreference {
   return { owner: null, level, revision: 0 };
 }
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "Could not save notification preferences.";
+  return error instanceof Error ? error.message : NOTIFICATION_SAVE_FAILED;
 }

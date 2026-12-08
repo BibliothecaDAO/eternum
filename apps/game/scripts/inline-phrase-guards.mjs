@@ -3,12 +3,21 @@ import { findShownText, NOT_PLAYER_FILES } from "../../../scripts/words/player-t
 export const INLINE_PHRASE_RULE = "phrases/no-inline";
 
 const WORDS_TABLE = "apps/game/src/ui/design-system/kit/words.ts";
+export const DOCUMENTS = ["apps/game/src/shell/legal.tsx"];
 const GENERATED = /\/generated\/|\.gen\.tsx?$/;
 const WORD = /\p{L}{2,}/u;
+const KEY = /^[a-z][A-Za-z0-9]*$/;
+
+const isPhrase = ({ text, typed }) => WORD.test(text) && !(typed && KEY.test(text.trim()));
 
 const isPlayerFile = (filename) => {
   const path = filename.replace(/\\/g, "/");
-  return !path.endsWith(WORDS_TABLE) && !GENERATED.test(path) && !NOT_PLAYER_FILES.test(path);
+  return (
+    !path.endsWith(WORDS_TABLE) &&
+    !DOCUMENTS.some((document) => path.endsWith(document)) &&
+    !GENERATED.test(path) &&
+    !NOT_PLAYER_FILES.test(path)
+  );
 };
 
 const noInlinePhrase = {
@@ -24,8 +33,8 @@ const noInlinePhrase = {
   create: (context) => ({
     Program() {
       if (!isPlayerFile(context.filename ?? "")) return;
-      for (const { text, line, column } of findShownText(context.sourceCode.text, context.filename)) {
-        if (WORD.test(text)) context.report({ loc: { line, column }, messageId: "inline" });
+      for (const shown of findShownText(context.sourceCode.text, context.filename)) {
+        if (isPhrase(shown)) context.report({ loc: { line: shown.line, column: shown.column }, messageId: "inline" });
       }
     },
   }),

@@ -219,5 +219,5 @@ export const findShownText = (source, fileName) => {
   collectShownNames(file);
   return texts
     .filter(({ node }) => isShownSite(node) || shownNames.has(initializedName(node)))
-    .map(({ node, text }) => ({ text, ...positionOf(file, node) }));
+    .map(({ node, text }) => ({ text, typed: !ts.isJsxText(node), ...positionOf(file, node) }));
 };

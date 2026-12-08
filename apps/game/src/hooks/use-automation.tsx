@@ -42,8 +42,9 @@ import { actionFailure, toast } from "@/ui/features/event-feed/notify";
 import { isVillageLikeStructureCategory } from "@/ui/lib/structure-capabilities";
 import { accountAddress } from "@/hooks/store/use-account-store";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { PRODUCTION_AUTOMATION_WORDS } from "@/ui/design-system/kit/words";
 
-const resolveResourceLabel = (resourceId: number): string => {
+const resourceForLog = (resourceId: number): string => {
   const label = ResourcesIds[resourceId as ResourcesIds];
   return typeof label === "string" ? label : `Resource ${resourceId}`;
 };
@@ -51,24 +52,24 @@ const resolveResourceLabel = (resourceId: number): string => {
 const labelResourceRecord = (record: Record<number, number>) =>
   Object.entries(record).map(([resourceId, amount]) => ({
     resourceId: Number(resourceId),
-    resource: resolveResourceLabel(Number(resourceId)),
+    resource: resourceForLog(Number(resourceId)),
     amount,
   }));
 
 const labelExecutionEntries = (entries: RealmAutomationExecutionSummary["resourceToResource"]) =>
   entries.map((entry) => ({
     ...entry,
-    resource: resolveResourceLabel(entry.resourceId),
+    resource: resourceForLog(entry.resourceId),
     inputs: entry.inputs.map((input) => ({
       ...input,
-      resource: resolveResourceLabel(input.resourceId),
+      resource: resourceForLog(input.resourceId),
     })),
   }));
 
 const labelPlanCallset = (plan: RealmProductionPlan) => ({
   resourceToResource: plan.callset.resourceToResource.map((call) => ({
     ...call,
-    resource: resolveResourceLabel(call.resourceId),
+    resource: resourceForLog(call.resourceId),
   })),
 });
 
@@ -80,7 +81,7 @@ const formatSnapshotLog = (
     .filter((entry) => entry.hasActiveProduction || customPercentages[entry.resourceId])
     .map((entry) => ({
       resourceId: entry.resourceId,
-      resource: resolveResourceLabel(entry.resourceId),
+      resource: resourceForLog(entry.resourceId),
       balanceHuman: entry.balanceHuman,
       productionPerSecond: entry.productionPerSecond,
       hasActiveProduction: entry.hasActiveProduction,
@@ -89,7 +90,7 @@ const formatSnapshotLog = (
 const formatCustomPercentagesLog = (percentages: Record<number, ResourceAutomationPercentages>) =>
   Object.entries(percentages ?? {}).map(([resourceId, value]) => ({
     resourceId: Number(resourceId),
-    resource: resolveResourceLabel(Number(resourceId)),
+    resource: resourceForLog(Number(resourceId)),
     percentages: value,
   }));
 
@@ -412,7 +413,7 @@ export const useAutomation = () => {
                 autoBalance: activeRealmConfig.autoBalance,
                 evaluatedResources: plan.evaluatedResourceIds.map((resourceId) => ({
                   resourceId,
-                  resource: resolveResourceLabel(resourceId),
+                  resource: resourceForLog(resourceId),
                 })),
                 configuredResources: formatCustomPercentagesLog(activeRealmConfig.customPercentages),
                 snapshot: formatSnapshotLog(snapshot, activeRealmConfig.customPercentages),
@@ -421,7 +422,7 @@ export const useAutomation = () => {
                 outputs: labelResourceRecord(plan.outputsByResource),
                 skipped: plan.skipped.map((entry) => ({
                   ...entry,
-                  resource: resolveResourceLabel(entry.resourceId),
+                  resource: resourceForLog(entry.resourceId),
                 })),
               };
 
@@ -479,7 +480,8 @@ export const useAutomation = () => {
                 );
               } catch (rawError) {
                 if (signal.aborted) break;
-                const errorMessage = rawError instanceof Error ? rawError.message : "Automation transaction failed";
+                const errorMessage =
+                  rawError instanceof Error ? rawError.message : PRODUCTION_AUTOMATION_WORDS.transactionFailed;
                 // A refusal (play not open yet) pauses the pass as a missing signer does: nothing failed.
                 const isSignerFault =
                   rawError instanceof AutomationSignerUnavailable ||
@@ -501,10 +503,12 @@ export const useAutomation = () => {
                   skipRemainingRealmsMessage = errorMessage;
                   if (!signerFaultSurfacedForTick) {
                     signerFaultSurfacedForTick = true;
-                    toast.warning(`Automation paused: ${errorMessage}`, { id: "production-automation-pending" });
+                    toast.warning(PRODUCTION_AUTOMATION_WORDS.paused(errorMessage), {
+                      id: "production-automation-pending",
+                    });
                   }
                 } else {
-                  toast.error(`Automation failed for ${realmLabel}: ${errorMessage}`);
+                  toast.error(PRODUCTION_AUTOMATION_WORDS.failed(realmLabel, errorMessage));
                 }
               }
             }
@@ -518,7 +522,7 @@ export const useAutomation = () => {
         );
       } catch (error) {
         if (!signal.aborted)
-          toast.warning(error instanceof Error ? error.message : "Production automation is unavailable.", {
+          toast.warning(error instanceof Error ? error.message : PRODUCTION_AUTOMATION_WORDS.unavailable, {
             id: "production-automation-pending",
           });
       } finally {
