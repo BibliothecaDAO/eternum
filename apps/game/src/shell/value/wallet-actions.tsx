@@ -522,7 +522,7 @@ const WalletRows = ({ wallet }: { wallet: ReturnType<typeof useWalletAction> }) 
           onClick={() => void wallet.open(connector)}
           className="flex h-[62px] items-center gap-3 rounded-xl border border-app-line-strong bg-app-well px-3.5 text-left transition-colors hover:border-app-gold disabled:opacity-60"
         >
-          <SemanticIcon name="backpack" size={34} />
+          <SemanticIcon name={choice.icon} size={34} />
           <span className="text-app-heading text-app-ink">{choice.name}</span>
           {choice.note && <span className="text-app-label text-app-muted">{choice.note}</span>}
           {wallet.pending === choice.id && (

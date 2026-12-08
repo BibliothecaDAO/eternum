@@ -1441,6 +1441,21 @@
       "label": "SOL",
       "family": "Brands"
     },
+    "brand-ready": {
+      "token": "brand-ready",
+      "label": "Ready",
+      "family": "Brands"
+    },
+    "brand-braavos": {
+      "token": "brand-braavos",
+      "label": "Braavos",
+      "family": "Brands"
+    },
+    "brand-bramble": {
+      "token": "brand-bramble",
+      "label": "Bramble",
+      "family": "Brands"
+    },
     "brand-survivor": {
       "token": "brand-survivor",
       "label": "SURVIVOR",
