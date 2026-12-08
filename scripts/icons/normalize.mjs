@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const SUBJECT_ALPHA = 128;
@@ -84,8 +85,11 @@ async function iconBounds(file, { refuseTile }) {
 export const assertIconFill = async (file, label = "icon") =>
   assertFill(await iconBounds(file, { refuseTile: true }), label);
 
-export const assertMarkFill = async (file, label = "mark") =>
-  assertFill(await iconBounds(file, { refuseTile: false }), label);
+export async function assertOfficialMark(file, label = "mark") {
+  if (/<metadata[\s>]/.test(await readFile(file, "utf8")))
+    throw new Error(`Embedded metadata in ${label}: ship the owner's drawing alone, its <metadata> block removed.`);
+  return assertFill(await iconBounds(file, { refuseTile: false }), label);
+}
 
 function assertFill(bounds, label) {
   if (bounds.fill < MIN_ICON_FILL)
