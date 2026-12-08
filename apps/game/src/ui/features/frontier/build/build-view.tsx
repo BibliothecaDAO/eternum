@@ -6,7 +6,6 @@ import {
   HudButton,
   HudCard,
   HudChip,
-  HudDoneFoot,
   HudPrice,
   HudRanked,
   HudSheet,
@@ -19,7 +18,6 @@ import {
   BUILD,
   BUILD_GROUPS,
   BUILDING,
-  BUILT,
   NO_PRODUCTION,
   ONE_PER_REALM_MARK,
   plotsUsed,
@@ -200,17 +198,19 @@ const TileButton = ({
       picture={<SemanticIcon name={tile.icon} size={40} />}
       corner={tile.standing.kind === "built" ? undefined : <TileBadge standing={tile.standing} group={tile.group} />}
       detail={
-        <span className="build-tile-detail">
-          {tile.standing.kind === "level" && (
-            <span data-build-needs className="build-tile-needs">
-              {requiresRank(rankName(tile.standing.level))}
-            </span>
-          )}
-          {gainShown && tile.gives.value !== undefined && tile.standing.kind !== "level" && (
-            <Gives gives={tile.gives} />
-          )}
-          {tile.standing.kind === "built" ? <HudDoneFoot state={BUILT} /> : <TilePrice standing={tile.standing} />}
-        </span>
+        tile.standing.kind === "built" ? undefined : (
+          <span className="build-tile-detail">
+            {tile.standing.kind === "level" && (
+              <span data-build-needs className="build-tile-needs">
+                {requiresRank(rankName(tile.standing.level))}
+              </span>
+            )}
+            {gainShown && tile.gives.value !== undefined && tile.standing.kind === "price" && (
+              <Gives gives={tile.gives} />
+            )}
+            <TilePrice standing={tile.standing} />
+          </span>
+        )
       }
       done={tile.standing.kind === "built"}
       selected={chosen}

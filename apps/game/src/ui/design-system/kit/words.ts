@@ -1488,7 +1488,6 @@ export const UNIT_DETAILS_WORDS = {
 } as const;
 export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: "Max" } as const;
 export const BUILD = "Build";
-export const BUILT = "Built";
 export const UNLOCKED = "Unlocked";
 export const BUILD_GROUPS = {
   economy: "Economy",

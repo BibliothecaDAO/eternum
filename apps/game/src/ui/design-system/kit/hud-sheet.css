@@ -2457,7 +2457,7 @@ button.ui-card__choose:disabled {
   align-items: center;
   justify-content: center;
 }
-.ui-pick[data-done] {
+.ui-pick[data-done]:not(.ui-card) {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, rgb(var(--hud-gold)) 13%, var(--hud-surface-from)),
@@ -2465,7 +2465,7 @@ button.ui-card__choose:disabled {
   );
   box-shadow: 0 0 12px color-mix(in srgb, rgb(var(--hud-gold)) 14%, transparent);
 }
-.ui-pick[data-done]:not([data-selected], [aria-pressed="true"]) {
+.ui-pick[data-done]:not(.ui-card, [data-selected], [aria-pressed="true"]) {
   border-color: color-mix(in srgb, rgb(var(--hud-gold)) 68%, transparent);
 }
 .ui-painting-mark {

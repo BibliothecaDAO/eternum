@@ -15,7 +15,7 @@ import { useUIStore } from "@/hooks/store/use-ui-store";
 import { toast } from "@/ui/features/event-feed/notify";
 import { disposeGameSyncSession, installActiveGameClient } from "@/sync/active-game-client";
 import { costLine, PRICE_FACES, type Price } from "@/ui/design-system/kit/price-faces";
-import { BUILT, FREE, NO_PRODUCTION, priceRaised, startsNewArmies, UNLOCKED } from "@/ui/design-system/kit/words";
+import { FREE, NO_PRODUCTION, ONE_A_REALM, priceRaised, startsNewArmies } from "@/ui/design-system/kit/words";
 import { buildingOpensAtLevel, configManager, type GameClient, setBlockTimestampSource } from "@bibliothecadao/eternum";
 import { type GameClientSetup, nativeResearchConstants } from "@bibliothecadao/eternum/game-client";
 import {
@@ -300,8 +300,6 @@ describe("the build sheet", () => {
       }),
     ] as never);
 
-  const countsWith = buildingCounts;
-
   const open = (store: ReturnType<typeof realmBoard>["store"], realm: ReturnType<typeof realmBoard>["realm"]) => {
     const host = document.createElement("div");
     document.body.append(host);
@@ -474,7 +472,7 @@ describe("the build sheet", () => {
       fact("0x72", "StructureBuildings", {
         game_id: 1,
         entity_id: 7,
-        ...countsWith(BuildingType.ResourceWheat, 2),
+        ...buildingCounts({ [BuildingType.ResourceWheat]: 2 }),
         population: { current: 2, max: 6 },
       }),
     ] as never);
@@ -519,7 +517,7 @@ describe("the build sheet", () => {
       fact("0x72", "StructureBuildings", {
         game_id: 1,
         entity_id: 7,
-        ...countsWith(BuildingType.SupplyYard, 1),
+        ...buildingCounts({ [BuildingType.SupplyYard]: 1 }),
         population: { current: 2, max: 6 },
       }),
     ] as never);
@@ -527,9 +525,14 @@ describe("the build sheet", () => {
     const builtCard = built.card("Supply yard").closest(".ui-card")!;
     expect(builtCard.hasAttribute("data-done")).toBe(true);
     expect(builtCard.querySelector(".ui-painting-mark")?.getAttribute("data-tone")).toBe("done");
-    expect(builtCard.querySelector("[data-done-foot]")?.textContent).toBe(`${UNLOCKED}${BUILT}`);
+    expect(builtCard.textContent).toBe(buildingName(BuildingType.SupplyYard, true));
     expect(builtCard.querySelector(".ui-card__corner")).toBeNull();
     expect(price(built, "Supply yard")).toBeNull();
+    act(() => built.card(buildingName(BuildingType.SupplyYard, true)).click());
+    const chosen = built.host.querySelector("[data-build-chosen]");
+    expect(chosen?.textContent).toContain(buildingName(BuildingType.SupplyYard, true));
+    expect(chosen?.querySelector("[data-build-does]")?.textContent).not.toBe("");
+    expect(built.host.textContent).toContain(ONE_A_REALM);
     built.close();
   });
 
