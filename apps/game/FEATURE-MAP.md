@@ -559,9 +559,9 @@ realm card (its stores as round tokens and a troop strip, the next rank as a gol
 a quiet label; no building list, a building's card is its one place), **Armies** under it (every open slot and army in
 hairline rows, then one line naming the next locked slot), and on the World view the minimap at its foot
 (`section[aria-label="Minimap"]`). The right rail (`[data-frontier-rail]`, 384 px) starts its panels at 72 px: **Feed**
-opens in `[data-right-page]`, **Research**, **Shop** and **Season** (when `RaceRules` stands) take the wide stage from
-the left column to the right edge (`[data-wide-page]`), and every action sheet (**Build**, **Castle**, building card,
-**Deploy**, **Army**, **Settings**, map site cards) docks in `[data-rail-panel]`. **Chat** stands in its dock at the
+opens in `[data-right-page]`, **Research** and **Season** (when `RaceRules` stands) take the wide stage from the left
+column to the right edge (`[data-wide-page]`), and every action sheet (**Build**, **Castle**, building card, **Deploy**,
+**Army**, **Shop**, **Settings**, map site cards) docks in `[data-rail-panel]`. **Chat** stands in its dock at the
 bottom right (`.frontier-chat-dock`, the rail's width): a strip with the last message and the unread count
 (`button[aria-label="Chat strip"]`) that opens a 340 px pane above it; Escape or a click on the map closes it. The
 **Feed** (`frontier/hud/frontier-feed.tsx`) is the world's history live, one line a story (its act's icon, its time, who
@@ -1003,9 +1003,9 @@ non-active relic slot with Tier I relics from the relic slots strip; and a held 
 swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
-moment is reached (an army runs out of stamina). It is a page: on a phone it fills the band between the top bar and the
-nav; on a desktop it takes the wide stage from the left column to the right edge (`[data-wide-page]`). Its header holds
-only its title and close (the balance stays on the top bar), above a `HudTabs` strip (`[data-shop-tabs]`: **Featured**,
+moment is reached (an army runs out of stamina). On a phone it is a page that fills the band between the top bar and the
+nav; on a desktop it is a sheet in the right rail (`[data-rail-panel]`), its cards stacked. Its header holds only its
+title and close (the balance stays on the top bar), above a `HudTabs` strip (`[data-shop-tabs]`: **Featured**,
 **Packs**, **Gifts**; a tab with nothing in it is left out). **Featured** shows what the player can still get for
 themselves: the **Welcome Pack** and the **Ancient Seal** cards (daily drip + quest bonus from `QuestRules`; a home
 settled on its Realm reads what the Seal raises its bonus to, one settled on a Wonder that it already gives it) and, on
@@ -1021,14 +1021,18 @@ Pack claimed, two gift codes). Kit lab: `shop`, `shop-ready`, `shop-held`.
 Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's packs (100,
 500, 1,000 Fragments; the 1,000 pack is the Ancient Seal's) and direct cash Pack/Seal checkouts priced in dollars,
 quoted across available payment rails (Starknet LORDS, Stripe, EVM, Solana) and followed until delivered. A Pack or Seal
-checkout shows its art, name, price and **You get** list above **Pay with**, one row per rail (the card rail's icon is
-`card`); the Starknet rail lists the wallets it pays from, each with its address (what it holds shows per token after
-Pay), the Realms wallet first and the linked payout wallet only when the account has one; while a payment is confirming
-or delivering, the drawer says it is safe to close. On delivery the purchase opens over the screen, each item landing as
-a card (a gift instead shows the code it wrote, with **Copy code** and **Share link**), and **Collect** (a gift's
-**Done**) closes the drawer back to the open shop. Web checkout obeys `allowsWebCheckout()` (hidden in store shells).
-Lab: `/lab/app/fragments/shop` and `/lab/game?scenario=shop`; stills:
-`pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`, `fragments-pay`, desktop and phone).
+checkout shows its art, name, price and **You get** list above **Pay with**, three methods at most: **Card · Apple Pay ·
+Google Pay** (the flat `brand-card` glyph), **Starknet wallet**, and **Another wallet** (the Ethereum and Solana marks,
+`[data-rail="wallet"]`), which after **Pay** asks to **Choose wallet** (`[data-other-wallet-connect]`, one Privy picker
+for both chains) and then pays on the connected wallet's own chain; the Starknet method lists the wallets it pays from,
+each with its address (what it holds shows per token after Pay), the Realms wallet first and the linked payout wallet
+only when the account has one; while a payment is confirming or delivering, the drawer says it is safe to close. On
+delivery the purchase opens over the screen, each item landing as a card (a gift instead shows the code it wrote, with
+**Copy code** and **Share link**), and **Collect** (a gift's **Done**) closes the drawer back to the open shop. Web
+checkout obeys `allowsWebCheckout()` (hidden in store shells). Lab: `/lab/app/fragments/shop` and
+`/lab/game?scenario=shop`; stills: `pnpm --dir apps/game prove:app <base-url> <out-dir> opening` (`fragments-packs`,
+`fragments-pay`, desktop and phone); the in-game store and checkout, step by step on a Galaxy S22+ and a desktop:
+`pnpm --dir apps/game prove:hud <base-url> <out-dir> shop,bag`.
 
 `pnpm --dir apps/game playtest --steps lab-no-lords --iterations 1 --out <evidence>` checks the army panel and HUD.
 

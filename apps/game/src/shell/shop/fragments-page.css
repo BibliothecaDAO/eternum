@@ -291,6 +291,16 @@
   background: color-mix(in srgb, rgb(var(--app-gold)) 14%, var(--app-surface-2));
 }
 
+.shop-rail__marks {
+  display: flex;
+  flex: none;
+}
+
+.shop-rail__marks > * + * {
+  margin-inline-start: -0.75rem;
+  margin-block-start: 0.75rem;
+}
+
 .shop-rail__words {
   display: flex;
   min-width: 0;

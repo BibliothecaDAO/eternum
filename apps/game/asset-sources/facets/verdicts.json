@@ -907,6 +907,11 @@
     "reason": "Nothing shipped for SOL before; the Fragments page's Solana checkout pays in SOL. Solana's coin mark from the Solana token list's native SOL entry, colours unchanged, its square field cut to the coin's circle and set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
     "officialSource": "https://raw.githubusercontent.com/solana-labs/token-list/main/assets/mainnet/So11111111111111111111111111111111111111112/logo.png"
   },
+  "official/brand-card": {
+    "verdict": "beats shipped",
+    "reason": "The checkout's card method showed a painted card the owner did not ask for; the common payment-card glyph (body, stripe, chip), flat as the Apple and Google marks it stands beside (the owner's ruling of 2026-12-08: a typical card icon).",
+    "officialSource": "the generic payment-card glyph, drawn flat in an SVG frame"
+  },
   "official/brand-ready": {
     "verdict": "beats shipped",
     "reason": "Nothing shipped for Ready before; the wallet picker showed the backpack for every wallet. Ready's mark as its extension ships it in get-starknet's wallet list, unmodified (the lead's ruling of 2026-12-08: each wallet's official mark, as its owner ships it).",
@@ -1360,9 +1365,5 @@
   "faceted/quest-cartographers": {
     "verdict": "beats shipped",
     "reason": "Cartographers' own painting, replacing the generic Explore relief on its quest."
-  },
-  "faceted/card": {
-    "verdict": "beats shipped",
-    "reason": "Ivory relief payment card for the checkout's card rail, which showed the Fragment painting; 89.8% fill, checked at 16 to 128 px beside calendar, backpack, shop and crown."
   }
 }

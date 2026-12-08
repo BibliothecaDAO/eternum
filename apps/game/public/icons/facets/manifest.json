@@ -1441,6 +1441,11 @@
       "label": "SOL",
       "family": "Brands"
     },
+    "brand-card": {
+      "token": "brand-card",
+      "label": "Card",
+      "family": "Brands"
+    },
     "brand-ready": {
       "token": "brand-ready",
       "label": "Ready",
@@ -1465,11 +1470,6 @@
       "token": "brand-google",
       "label": "Google",
       "family": "Brands"
-    },
-    "card": {
-      "art": "card",
-      "label": "Card",
-      "family": "Shell"
     },
     "brand-apple": {
       "token": "brand-apple",

@@ -1794,22 +1794,32 @@ export const SHOP_WORDS = {
   } satisfies Record<ShopRelayRefusal, string>,
 } as const;
 
+const PAY_RAIL_NAMES = {
+  stripe: "Card · Apple Pay · Google Pay",
+  starknet: "Starknet wallet",
+  evm: "Ethereum",
+  solana: "Solana",
+} as const;
+
 export const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${FRAGMENTS}`,
   noWalletNote: "No wallet linked yet. Clicking Pay links a wallet once. Browsing and codes need no wallet.",
   walletPending: "Checking your wallet…",
   webCheckoutOnly: `${FRAGMENTS} purchases are available on the web.`,
   paymentMethodLabel: "Pay with",
-  rails: {
-    stripe: "Card · Apple Pay · Google Pay",
-    starknet: "Starknet wallet",
-    evm: "Ethereum",
-    solana: "Solana",
+  rails: PAY_RAIL_NAMES,
+  methods: {
+    stripe: PAY_RAIL_NAMES.stripe,
+    starknet: PAY_RAIL_NAMES.starknet,
+    wallet: "Another wallet",
   },
-  railNotes: {
+  methodNotes: {
     stripe: "Visa, Mastercard",
     starknet: "Pay straight from Starknet",
+    wallet: "Ethereum or Solana",
   },
+  connectWalletHeading: "Connect a wallet",
+  chooseWallet: "Choose wallet",
   stripeHeading: "Pay with card, Apple Pay, or Google Pay",
   stripeLoading: "Loading card checkout…",
   stripeUnavailable: "Card checkout could not load right now.",

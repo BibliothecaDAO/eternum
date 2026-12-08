@@ -81,6 +81,7 @@ import {
   LAB_LEADER_CODES,
   labSealCode,
   LAB_FRAGMENT_QUOTE,
+  LAB_PAYMENT_METHODS,
   LAB_SEAL_CODE,
   LAB_SHARE_CODE,
   type LabScreen,
@@ -461,27 +462,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
       fragments: 1_000,
       giftEventId: labGiftedCodes(screen)[0]?.eventId,
     }),
-    shopPaymentMethods: async () => ({
-      starknet: true,
-      stripe: { publishableKey: "pk_test_lab" },
-      layerswap: null,
-      evm: {
-        chainId: 11155111,
-        tokens: [
-          { key: "usdc", symbol: "USDC", decimals: 6 },
-          { key: "eth", symbol: "ETH", decimals: 18 },
-        ],
-        privyAppId: "privy-lab-app",
-      },
-      solana: {
-        cluster: "devnet",
-        tokens: [
-          { key: "usdc", symbol: "USDC", decimals: 6 },
-          { key: "sol", symbol: "SOL", decimals: 9 },
-        ],
-        privyAppId: "privy-lab-app",
-      },
-    }),
+    shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     giftedSealCodes: async () => ({ gifts: labGiftedCodes(screen) }),
     accountHistory: async () => labAccountHistory(screen),
     readDefaultWallet: async () =>

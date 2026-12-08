@@ -1,7 +1,7 @@
 import { identityClient, useIdentitySessionStore } from "@/hooks/context/identity-session";
 import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { useAccountStore } from "@/hooks/store/use-account-store";
-import { LAB_GUARDIAN, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
+import { LAB_GUARDIAN, LAB_PAYMENT_METHODS, LAB_SESSION } from "@/shell/lab/app-lab-fixtures";
 import { answerIdentityInTab } from "@/shell/lab/lab-identity";
 import { answerLabChat } from "@/shell/lab/lab-chat";
 import { gameChatZoneId } from "@/ui/features/world/containers/hud-chat-window";
@@ -371,6 +371,7 @@ const signInLabPlayer = (wallet: string | undefined, joined: JoinedShare, gifted
     readDefaultWallet: async () => null,
     joinedShare: async () => joined,
     giftedSealCodes: async () => ({ gifts: gifted }),
+    shopPaymentMethods: async () => LAB_PAYMENT_METHODS,
     createShare: async ({ kind, gameId, moment }) => `lab-${kind}-${gameId}-${moment}`,
     createInvite: async () => ({ code: `lab-aspect-${LAB_GAME.gameId}`, aspect: 1 }),
     sharePosted: async () => undefined,

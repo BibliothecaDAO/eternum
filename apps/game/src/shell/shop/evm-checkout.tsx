@@ -11,13 +11,14 @@ import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout
 import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
-import { useCheckoutStage, type CheckoutStage, type PaymentInFlight } from "./payment-in-flight";
+import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
-import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
 
-export interface EvmCheckoutProps {
+interface EvmPaymentProps {
+  readonly wallet: BaseConnectedEthereumWallet;
+  readonly onChangeWallet: () => void;
+  readonly checkout: CheckoutStage;
   readonly game: ShopGameRef;
-  readonly privyAppId: string;
   readonly chainId: AllowedEvmPaymentChainId;
   readonly tokens: readonly OfferedPayToken[];
   readonly fragments: number;
@@ -26,16 +27,7 @@ export interface EvmCheckoutProps {
   readonly onCancel: () => void;
 }
 
-const EvmCheckout = (props: EvmCheckoutProps) => {
-  const checkout = useCheckoutStage();
-  return (
-    <PrivyWallets appId={props.privyAppId} chain="ethereum">
-      <EvmPayment {...props} checkout={checkout} />
-    </PrivyWallets>
-  );
-};
-
-type EvmPaymentProps = EvmCheckoutProps & { readonly checkout: CheckoutStage };
+export type DirectEvmRail = Pick<EvmPaymentProps, "chainId" | "tokens">;
 
 export const EvmPayment = (props: EvmPaymentProps) => {
   const payment = useEvmPayment(props);
@@ -47,14 +39,12 @@ export const EvmPayment = (props: EvmPaymentProps) => {
           value={FRAGMENTS_PAGE_WORDS.price(payment.summary.cents)}
           label={payment.summary.label}
         />
-        {payment.wallet && (
-          <PayingFrom
-            wallet={payment.wallet.meta.name}
-            address={payment.wallet.address}
-            disabled={payment.stage !== "idle"}
-            onChange={payment.changeWallet}
-          />
-        )}
+        <PayingFrom
+          wallet={props.wallet.meta.name}
+          address={props.wallet.address}
+          disabled={payment.stage !== "idle"}
+          onChange={props.onChangeWallet}
+        />
         <EvmTokenChoice payment={payment} kind="primary" />
         <AppButton kind="quiet" onClick={props.onCancel}>
           {cancelCheckoutLabel(props.target)}
@@ -106,6 +96,7 @@ const EvmTokenChoice = ({
 );
 
 const useEvmPayment = ({
+  wallet,
   game,
   chainId,
   tokens,
@@ -181,11 +172,7 @@ const useEvmPayment = ({
     }
   };
 
-  const { wallet, press, changeWallet } = usePrivyCheckout(
-    "ethereum",
-    askQuote,
-    (connected, quoting) => void pay(connected, quoting),
-  );
+  const press = () => void pay(wallet, askQuote());
   const isTestnet = isTestnetEvmPaymentChain(chainId);
   return {
     tokens,
@@ -197,11 +184,8 @@ const useEvmPayment = ({
     chainRefused,
     shortfall,
     failure,
-    wallet,
     press,
-    changeWallet,
     isTestnet,
   };
 };
 
-export default EvmCheckout;

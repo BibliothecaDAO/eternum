@@ -3953,16 +3953,6 @@
       }
     },
     {
-      "id": "card",
-      "label": "Card",
-      "family": "Shell",
-      "prompt": "prompts/card.txt",
-      "source": {
-        "kind": "ivory-relief",
-        "sha256": "59740f89c4db575a12ec25907bcdbc17a5d14f6eadf1dca23d2ad21585448ee5"
-      }
-    },
-    {
       "id": "shop",
       "label": "Shop",
       "family": "Shell",

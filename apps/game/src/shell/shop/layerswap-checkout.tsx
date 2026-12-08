@@ -9,7 +9,7 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
-import { EvmTokenPay, type EvmCheckoutProps } from "./evm-checkout";
+import { EvmTokenPay, type DirectEvmRail } from "./evm-checkout";
 import { EvmFundsShortError } from "./evm-wallet";
 import { PayingFrom } from "./external-pay-tokens";
 import {
@@ -21,14 +21,16 @@ import {
 } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
-import { useCheckoutStage, type CheckoutStage, type PaymentInFlight } from "./payment-in-flight";
-import { PrivyWallets, usePrivyWallet } from "./privy-wallet";
+import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
 
-interface LayerswapCheckoutProps {
+type LayerswapWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
+
+interface LayerswapPaymentProps {
+  readonly wallet: LayerswapWallet;
+  readonly onChangeWallet: () => void;
   readonly game: ShopGameRef;
-  readonly privyAppId: string;
-  readonly family: LayerswapWalletFamily;
-  readonly directEvm?: Pick<EvmCheckoutProps, "chainId" | "tokens">;
+  readonly checkout: CheckoutStage;
+  readonly directEvm?: DirectEvmRail;
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: PaymentInFlight) => void;
@@ -36,34 +38,26 @@ interface LayerswapCheckoutProps {
 }
 
 const FAMILY_FACES = {
-  evm: { chain: "ethereum", icon: "brand-eth", rail: "evm", heading: FRAGMENTS_PAGE_WORDS.evmHeading(false) },
-  solana: { chain: "solana", icon: "brand-sol", rail: "solana", heading: FRAGMENTS_PAGE_WORDS.solanaHeading(false) },
-} as const satisfies Record<
-  LayerswapWalletFamily,
-  { chain: "ethereum" | "solana"; icon: IconMeaning; rail: PaymentRailKey; heading: string }
->;
+  evm: { icon: "brand-eth", rail: "evm", heading: FRAGMENTS_PAGE_WORDS.evmHeading(false) },
+  solana: { icon: "brand-sol", rail: "solana", heading: FRAGMENTS_PAGE_WORDS.solanaHeading(false) },
+} as const satisfies Record<LayerswapWalletFamily, { icon: IconMeaning; rail: PaymentRailKey; heading: string }>;
 
-const LayerswapCheckout = (props: LayerswapCheckoutProps) => {
-  const checkout = useCheckoutStage();
-  return (
-    <PrivyWallets appId={props.privyAppId} chain={FAMILY_FACES[props.family].chain}>
-      <LayerswapPayment {...props} checkout={checkout} />
-    </PrivyWallets>
-  );
-};
+export const layerswapFamilyOf = (wallet: LayerswapWallet): LayerswapWalletFamily =>
+  wallet.type === "ethereum" ? "evm" : "solana";
 
-const LayerswapPayment = ({
+export const LayerswapPayment = ({
+  wallet,
+  onChangeWallet,
   game,
-  family,
   fragments,
   target,
   onPaid,
   onCancel,
-  privyAppId,
   directEvm,
   checkout,
-}: LayerswapCheckoutProps & { readonly checkout: CheckoutStage }) => {
+}: LayerswapPaymentProps) => {
   const { stage, setStage } = checkout;
+  const family = layerswapFamilyOf(wallet);
   const face = FAMILY_FACES[family];
   const [short, setShort] = useState(false);
   const [shortfall, setShortfall] = useState<EvmFundsShortError["shortfall"] | null>(null);
@@ -78,12 +72,12 @@ const LayerswapPayment = ({
         : { chainId: game.chainId, gameId: game.gameId, fragments, family, sourceAddress },
     );
 
-  const deposit = async (payer: BaseConnectedEthereumWallet | BaseConnectedSolanaWallet, quote: LayerswapQuote) =>
+  const deposit = async (payer: LayerswapWallet, quote: LayerswapQuote) =>
     payer.type === "ethereum"
       ? sendLayerswapEvmDeposit(await payer.getEthereumProvider(), quote.quote)
       : sendLayerswapSolanaDeposit(payer.provider, quote.quote);
 
-  const pay = async (payer: BaseConnectedEthereumWallet | BaseConnectedSolanaWallet) => {
+  const pay = async (payer: LayerswapWallet) => {
     if (stage !== "idle") return;
     setFailure(null);
     setShort(false);
@@ -103,21 +97,19 @@ const LayerswapPayment = ({
     }
   };
 
-  const { wallet, press, changeWallet } = usePrivyWallet(face.chain, (connected) => void pay(connected));
+  const press = () => void pay(wallet);
   const symbols = [...new Set(layerswapSourcesOf(family).map((source) => source.token))];
 
   return (
     <AppPanel icon={face.icon} title={face.heading}>
       <div className="flex flex-col gap-3" data-layerswap-checkout={family}>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
-        {wallet && (
-          <PayingFrom
-            wallet={wallet.meta.name}
-            address={wallet.address}
-            disabled={stage !== "idle"}
-            onChange={changeWallet}
-          />
-        )}
+        <PayingFrom
+          wallet={wallet.meta.name}
+          address={wallet.address}
+          disabled={stage !== "idle"}
+          onChange={onChangeWallet}
+        />
         {short && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.tooLittle(summary.cents, symbols)} />}
         {shortfall && <AppNotice tone="warn" line={evmShortfallLine(shortfall)} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
@@ -137,9 +129,10 @@ const LayerswapPayment = ({
             {cancelCheckoutLabel(target)}
           </AppButton>
         </div>
-        {directEvm && (
+        {directEvm && wallet.type === "ethereum" && (
           <EvmTokenPay
-            {...{ game, fragments, target, onPaid, onCancel, privyAppId, checkout }}
+            {...{ game, fragments, target, onPaid, onCancel, checkout, onChangeWallet }}
+            wallet={wallet}
             chainId={directEvm.chainId}
             tokens={directEvm.tokens}
           />
@@ -167,5 +160,3 @@ const paymentOf = (
   expiresAt: quote.expiresAt,
   at: Date.now(),
 });
-
-export default LayerswapCheckout;

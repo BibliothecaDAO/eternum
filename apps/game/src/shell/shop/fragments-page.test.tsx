@@ -681,8 +681,7 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
   await vi.waitFor(() => expect(page.querySelector("[data-payment-rails]")).not.toBeNull());
   expect([...page.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
     "starknet",
-    "evm",
-    "solana",
+    "wallet",
   ]);
 });
 
@@ -1210,8 +1209,7 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
   expect([...webPage.querySelectorAll("[data-rail]")].map((node) => node.getAttribute("data-rail"))).toEqual([
     "stripe",
     "starknet",
-    "evm",
-    "solana",
+    "wallet",
   ]);
   expect(webPage.querySelector("[data-store-shell]")).toBeNull();
 
@@ -1224,8 +1222,7 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
     expect(shellPage.querySelector("[data-fragment-packs]")).toBeNull();
     expect(shellPage.querySelector("[data-payment-rails]")).toBeNull();
     expect(shellPage.querySelector("[data-stripe-checkout]")).toBeNull();
-    expect(shellPage.querySelector("[data-evm-checkout]")).toBeNull();
-    expect(shellPage.querySelector("[data-solana-checkout]")).toBeNull();
+    expect(shellPage.querySelector("[data-other-wallet-connect]")).toBeNull();
     expect(shellPage.querySelector("[data-offer-buy]")).toBeNull();
   }
 });
@@ -1449,7 +1446,7 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   const drawer = page.querySelector("[data-shop-checkout-drawer]")!;
   expect(drawer).not.toBeNull();
   expect(drawer.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
-  await vi.waitFor(() => expect(drawer.querySelectorAll("[data-rail]")).toHaveLength(4));
+  await vi.waitFor(() => expect(drawer.querySelectorAll("[data-rail]")).toHaveLength(3));
   expect(drawer.textContent).toContain(FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
 
   await act(async () => {
@@ -1526,8 +1523,8 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   ];
   const page = await mount("/shop");
   await openSealCheckout(page);
-  await vi.waitFor(() => expect(page.querySelector('[data-rail="evm"]')).not.toBeNull());
-  await act(async () => page.querySelector<HTMLButtonElement>('[data-rail="evm"]')!.click());
+  await vi.waitFor(() => expect(page.querySelector('[data-rail="wallet"]')).not.toBeNull());
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-rail="wallet"]')!.click());
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   await act(async () =>
     page.querySelector<HTMLButtonElement>(`[data-shop-checkout-drawer] button[aria-label="${CLOSE}"]`)!.click(),
@@ -1845,7 +1842,7 @@ it.each([
 ])("names card payment at checkout only while the server offers it, opened from %s", async (_shop, openCheckout) => {
   setViewportWidth(1440);
   const cardWords = [
-    FRAGMENTS_PAGE_WORDS.rails.stripe,
+    FRAGMENTS_PAGE_WORDS.methods.stripe,
     ...Object.entries(FRAGMENTS_PAGE_WORDS).flatMap(([key, word]) =>
       key.startsWith("stripe") && typeof word === "string" ? [word] : [],
     ),
@@ -1859,14 +1856,14 @@ it.each([
       layerswap: null,
     };
     const container = await openCheckout();
-    await vi.waitFor(() => expect(container.querySelector('[data-rail="evm"]')).not.toBeNull());
+    await vi.waitFor(() => expect(container.querySelector('[data-rail="wallet"]')).not.toBeNull());
     expect(container.querySelector("[data-shop-checkout-drawer]")).not.toBeNull();
     const shown = document.body.textContent ?? "";
     await unmounts.pop()!();
     return cardWords.filter((word) => shown.includes(word));
   };
 
-  expect(await cardWordsShown({ publishableKey: "pk_test_1" })).toEqual([FRAGMENTS_PAGE_WORDS.rails.stripe]);
+  expect(await cardWordsShown({ publishableKey: "pk_test_1" })).toEqual([FRAGMENTS_PAGE_WORDS.methods.stripe]);
   expect(await cardWordsShown(null)).toEqual([]);
 });
 

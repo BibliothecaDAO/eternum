@@ -13,6 +13,10 @@ const SIZES = [
   { name: "s22-chrome", width: 384, height: 740, scale: 2.8125, phone: true },
   { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
 ];
+const STORE_SCENARIOS = new Set(["shop", "bag"]);
+const STORE_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
+const SHOP = wordAt("SHOP_WORDS.title");
+const PAY = "[data-shop-checkout-drawer] .shop-checkout button";
 const ENTRY_MS = 90_000;
 const NOTICE_MS = 15_000;
 const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
@@ -50,6 +54,73 @@ const topBarChecks = (chips) => [
   },
 ];
 
+const press = (selector) => `(() => {
+  const target = document.querySelector(${JSON.stringify(selector)});
+  target?.click();
+  return Boolean(target);
+})()`;
+
+const pressNamed = (selector, name) => `(() => {
+  const target = [...document.querySelectorAll(${JSON.stringify(selector)})]
+    .find((node) => node.textContent.trim() === ${JSON.stringify(name)} || node.getAttribute("aria-label") === ${JSON.stringify(name)});
+  target?.click();
+  return Boolean(target);
+})()`;
+
+const tab = (key) => pressNamed('[role="tab"]', wordAt(`SHOP_WORDS.tabs.${key}`));
+
+const OPEN_SHOP = [
+  {
+    name: "store",
+    act: press('[data-store="fragments"] button'),
+    or: [press("[data-hud-menu]"), pressNamed(".menu-tile", SHOP)],
+  },
+];
+
+const STORE_FLOWS = {
+  shop: [
+    ...OPEN_SHOP,
+    { name: "packs", act: tab("packs") },
+    { name: "featured", act: tab("featured") },
+    { name: "checkout", act: press('[data-offer-buy="pack:Welcome"]') },
+    { name: "starknet-wallet", act: press('[data-rail="starknet"]') },
+    { name: "another-wallet", act: press('[data-rail="wallet"]') },
+    { name: "connect-a-wallet", act: press(PAY) },
+    { name: "back", act: pressNamed("[data-other-wallet-connect] button", wordAt("FRAGMENTS_PAGE_WORDS.goBack")) },
+    { name: "card", act: press('[data-rail="stripe"]') },
+    { name: "card-form", act: press(PAY) },
+  ],
+  bag: [
+    ...OPEN_SHOP,
+    { name: "gifts", act: tab("gifts") },
+    { name: "gift-checkout", act: press('[data-offer-buy^="gift:"]') },
+  ],
+};
+
+const shoot = async (devTools, out, name) => {
+  const shot = join(out, `${name}.png`);
+  const { data } = await devTools.send("Page.captureScreenshot", { format: "png" });
+  writeFileSync(shot, Buffer.from(data, "base64"));
+  return shot;
+};
+
+const playStoreFlow = async (b, devTools, out, record) => {
+  for (const [index, step] of STORE_FLOWS[record.scenario].entries()) {
+    let pressed = b.evaluate(step.act);
+    for (const fallback of pressed ? [] : (step.or ?? [])) {
+      pressed = b.evaluate(fallback);
+      await settle(b, PAGE_AT_REST, 10_000);
+    }
+    await settle(b, PAGE_AT_REST, 10_000);
+    const name = `${record.scenario}-${record.size}-${String(index + 1).padStart(2, "0")}-${step.name}`;
+    record.checks.push({
+      check: `the ${step.name} step is pressed`,
+      ok: pressed,
+      still: await shoot(devTools, out, name),
+    });
+  }
+};
+
 const holdSize = (devTools, size) =>
   Promise.all([
     devTools.send("Emulation.setDeviceMetricsOverride", {
@@ -76,13 +147,11 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   if (!record.ready) return record;
   await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
   await settle(b, PAGE_AT_REST, 15_000);
-  const shot = join(out, `${scenario}-${size.name}.png`);
-  const { data } = await devTools.send("Page.captureScreenshot", { format: "png" });
-  writeFileSync(shot, Buffer.from(data, "base64"));
-  record.still = shot;
+  record.still = await shoot(devTools, out, `${scenario}-${size.name}`);
   const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
   record.checks.push({ check: "the HUD's layout holds", ok: status === "completed", reason });
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
+  if (STORE_SCENARIOS.has(scenario)) await playStoreFlow(b, devTools, out, record);
   return record;
 };
 
@@ -100,7 +169,8 @@ await runProof(
     const devTools = await openPageDevTools({ run: (args) => b.run(...args) });
     try {
       for (const scenario of scenarios)
-        for (const size of SIZES) records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
+        for (const size of STORE_SCENARIOS.has(scenario) ? STORE_SIZES : SIZES)
+          records.push(await proveStill(b, devTools, baseUrl, out, scenario, size));
     } finally {
       devTools.close();
     }
