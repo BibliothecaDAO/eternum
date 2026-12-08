@@ -28,6 +28,7 @@ import { HudIconButton, HudSwitch } from "@/ui/design-system/kit/hud-elements";
 import React, { useCallback, useMemo, useState } from "react";
 import { ALWAYS_SHOW_RESOURCES, productionTimeLeft, HIDE_TIME_REMAINING_FOR } from "./utils";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { RESOURCE_TABLE_WORDS, TRANSFER } from "@/ui/design-system/kit/words";
 
 interface StructureColumn {
   entityId: number;
@@ -231,7 +232,7 @@ export const EntityResourceTableNew = React.memo(({ entityId }: EntityResourceTa
 
   // Every hook stands above this: a player whose last holding goes (or whose first arrives) keeps the same hooks.
   if (structureColumns.length === 0) {
-    return <p className="p-3 text-hud-muted">You own no structure yet.</p>;
+    return <p className="p-3 text-hud-muted">{RESOURCE_TABLE_WORDS.noStructure}</p>;
   }
 
   const highlightedStructure = structureColumns.find((structure) => structure.isSelected)?.label;
@@ -288,25 +289,25 @@ export const EntityResourceTableNew = React.memo(({ entityId }: EntityResourceTa
         <div className="sticky top-0 z-20 border-b border-hud-divider bg-hud-surface pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-1">
-              <h4 className="text-hud-title text-hud-accent">Resource overview</h4>
+              <h4 className="text-hud-title text-hud-accent">{RESOURCE_TABLE_WORDS.overview}</h4>
               <p className="text-hud-label text-hud-muted">
                 {structureColumns.length} structures
                 {highlightedStructure ? ` • ${highlightedStructure}` : ""}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {filter("Pin Selected Realm", pinSelectedColumn, () => {
+              {filter(RESOURCE_TABLE_WORDS.pinSelected, pinSelectedColumn, () => {
                 const newValue = !pinSelectedColumn;
                 setPinSelectedColumn(newValue);
                 localStorage.setItem("pinSelectedColumn", String(newValue));
               })}
-              {filter("Hide empty", !showAllResources, () => setShowAllResources((prev) => !prev))}
-              {filter("Production only", showProductionOnly, () => {
+              {filter(RESOURCE_TABLE_WORDS.hideEmpty, !showAllResources, () => setShowAllResources((prev) => !prev))}
+              {filter(RESOURCE_TABLE_WORDS.productionOnly, showProductionOnly, () => {
                 const nextValue = !showProductionOnly;
                 setShowProductionOnly(nextValue);
                 localStorage.setItem("entityResourceTableShowProductionOnly", String(nextValue));
               })}
-              {filter("Military only", showMilitaryOnly, () => {
+              {filter(RESOURCE_TABLE_WORDS.militaryOnly, showMilitaryOnly, () => {
                 const nextValue = !showMilitaryOnly;
                 setShowMilitaryOnly(nextValue);
                 localStorage.setItem("entityResourceTableShowMilitaryOnly", String(nextValue));
@@ -320,7 +321,7 @@ export const EntityResourceTableNew = React.memo(({ entityId }: EntityResourceTa
             <thead className="sticky top-0 bg-hud-surface">
               <tr className="border-b border-hud-divider text-hud-muted">
                 <th className="sticky left-0 z-10 border-r border-hud-divider bg-hud-surface px-3 py-2">Resource</th>
-                <th className="border-r border-hud-divider px-3 py-2">Total</th>
+                <th className="border-r border-hud-divider px-3 py-2">{RESOURCE_TABLE_WORDS.total}</th>
                 {structureColumns.map((structure) => (
                   <th
                     key={structure.entityId}
@@ -560,7 +561,7 @@ const TransferCell = React.memo((props: TransferCellProps) => {
       onDoubleClick={handleCellDoubleClick}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      title={`Double-click to transfer • Drag to another structure`}
+      title={RESOURCE_TABLE_WORDS.cellTitle}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -569,18 +570,20 @@ const TransferCell = React.memo((props: TransferCellProps) => {
             <div className="flex items-center gap-1.5 text-hud-cue">
               <span>{formatRate(cell.productionPerSecond)}</span>
               {cell.outputRemaining > 0 && !cell.isStorageCapped && !HIDE_TIME_REMAINING_FOR.includes(resourceId) && (
-                <span title="Time until production runs out">({productionTimeLeft(cell.timeRemainingSeconds)})</span>
+                <span title={RESOURCE_TABLE_WORDS.timeLeftTitle}>
+                  ({productionTimeLeft(cell.timeRemainingSeconds)})
+                </span>
               )}
             </div>
           )}
-          {cell.isStorageCapped && <span className="text-hud-bad">Storage full</span>}
+          {cell.isStorageCapped && <span className="text-hud-bad">{RESOURCE_TABLE_WORDS.storageFull}</span>}
         </div>
 
         <div className="flex flex-shrink-0 items-center gap-0.5" onClick={(event) => event.stopPropagation()}>
           {hasProductionBuilding && (
             <HudIconButton
               icon="production"
-              label="Manage production"
+              label={RESOURCE_TABLE_WORDS.manageProduction}
               kind="quiet"
               size="sm"
               onClick={onManageProduction}
@@ -591,7 +594,7 @@ const TransferCell = React.memo((props: TransferCellProps) => {
             <span className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100">
               <HudIconButton
                 icon="swap"
-                label="Transfer"
+                label={TRANSFER}
                 kind="quiet"
                 size="sm"
                 onClick={() => openTransfer({ sourceId: structureId, destinationIds: [], resource: resourceId })}

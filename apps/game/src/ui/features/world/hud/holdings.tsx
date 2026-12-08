@@ -18,6 +18,7 @@ import { type ID, StructureType } from "@bibliothecadao/types";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { holdingIcon, kindsHeld, listHoldings, needsSearch, shownKind } from "./holdings-model";
 import { HudField, HudIconButton, HudPanel, HudRing, HudRow, HudTabs } from "@/ui/design-system/kit/hud-elements";
+import { FIND_HOLDING, NO_HOLDING_MATCHES } from "@/ui/design-system/kit/words";
 
 const hasLevels = (structure: StructureWithMetadata) => structure.realmLevelLabel !== null;
 
@@ -87,7 +88,7 @@ const HoldingSearch = ({ holdings }: { holdings: Holdings }) =>
     <HudField
       type="search"
       aria-label="Find a holding"
-      placeholder="Find a holding…"
+      placeholder={FIND_HOLDING}
       value={holdings.query}
       onChange={holdings.setQuery}
       onKeyDown={(event) => event.stopPropagation()}
@@ -96,7 +97,7 @@ const HoldingSearch = ({ holdings }: { holdings: Holdings }) =>
 
 /** Why the list is empty: nothing matches what was searched, or nothing is held. */
 const EmptyHoldings = ({ searched }: { searched: boolean }) => (
-  <p className="px-2 py-3 text-hud-body text-hud-muted">{searched ? "No holding matches." : "You hold nothing."}</p>
+  <p className="px-2 py-3 text-hud-body text-hud-muted">{searched ? NO_HOLDING_MATCHES : "You hold nothing."}</p>
 );
 
 /**

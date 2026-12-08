@@ -10,6 +10,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import { configManager, ResourceManager } from "@bibliothecadao/eternum";
 import { ID, ResourcesIds, formatWait, formatAmount, formatRate, resourceName } from "@bibliothecadao/types";
 import { useCallback, useMemo } from "react";
+import { RESOURCE_TABLE_WORDS, TRANSFER } from "@/ui/design-system/kit/words";
 
 export const ResourceChip = ({
   resourceId,
@@ -106,7 +107,9 @@ export const ResourceChip = ({
           (ratePerHour || (hasReachedMaxCap && amountProduced > 0n) || timeLeft) && (
             <span className="flex flex-wrap items-center gap-2">
               {ratePerHour && <span className="tabular-nums text-hud-good">{ratePerHour}</span>}
-              {hasReachedMaxCap && amountProduced > 0n && <span className="text-hud-warn">Max</span>}
+              {hasReachedMaxCap && amountProduced > 0n && (
+                <span className="text-hud-warn">{RESOURCE_TABLE_WORDS.max}</span>
+              )}
               {timeLeft && <span className="text-hud-cue">{timeLeft}</span>}
             </span>
           )
@@ -116,11 +119,11 @@ export const ResourceChip = ({
             {canShowProductionShortcut && (
               <HudIconButton
                 icon="production"
-                label="Manage production"
+                label={RESOURCE_TABLE_WORDS.manageProduction}
                 kind="quiet"
                 size="sm"
                 disabled={disableButtons}
-                onMouseEnter={tipOn("Manage Production")}
+                onMouseEnter={tipOn(RESOURCE_TABLE_WORDS.manageProductionTip)}
                 onMouseLeave={tipOff}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -131,8 +134,8 @@ export const ResourceChip = ({
             {showTransfer && (
               <HudIconButton
                 icon="swap"
-                label={`Transfer ${name}`}
-                title="Transfer"
+                label={RESOURCE_TABLE_WORDS.transferResource(name)}
+                title={TRANSFER}
                 kind="quiet"
                 size="sm"
                 disabled={disableButtons}

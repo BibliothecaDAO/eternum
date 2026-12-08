@@ -11,6 +11,7 @@ import { cn } from "@/ui/design-system/atoms/lib/utils";
 
 import React, { useCallback, useState } from "react";
 import { ALWAYS_SHOW_RESOURCES } from "./utils";
+import { RESOURCE_TABLE_WORDS } from "@/ui/design-system/kit/words";
 
 interface EntityResourceTableOldProps {
   entityId: ID | undefined;
@@ -49,7 +50,7 @@ export const EntityResourceTableOld = React.memo(
       });
     }, []);
 
-    if (!entityId || !resourceManager) return <div>No Entity Selected</div>;
+    if (!entityId || !resourceManager) return <div>{RESOURCE_TABLE_WORDS.noEntity}</div>;
 
     return (
       <div className="flex flex-col gap-3">
@@ -57,12 +58,12 @@ export const EntityResourceTableOld = React.memo(
           <span className="text-hud-label text-hud-muted">Resources</span>
           <div className="flex flex-wrap items-center gap-1.5">
             <FilterToggle
-              label="Hide empty"
+              label={RESOURCE_TABLE_WORDS.hideEmpty}
               checked={!showAllResources}
               onToggle={() => setShowAllResources((prev) => !prev)}
             />
             <FilterToggle
-              label="Producing"
+              label={RESOURCE_TABLE_WORDS.producing}
               checked={showProductionOnly}
               onToggle={() => {
                 const nextValue = !showProductionOnly;

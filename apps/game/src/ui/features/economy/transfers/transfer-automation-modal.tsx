@@ -6,6 +6,7 @@ import { ResourceManager, getTotalResourceWeightKg, calculateDonkeysNeeded } fro
 import { useGame } from "@/hooks/context/game-context";
 import { toast } from "@/ui/features/event-feed/notify";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { TRANSFER_SCHEDULE_WORDS } from "@/ui/design-system/kit/words";
 const formatResourceSummary = (entry: TransferAutomationEntry): string => {
   if (Array.isArray(entry.resourceConfigs) && entry.resourceConfigs.length > 0) {
     return entry.resourceConfigs
@@ -59,7 +60,7 @@ export const TransferAutomationAdvancedModal = () => {
           })
           .filter((x): x is { rid: ResourcesIds; amt: number } => Boolean(x));
         if (per.length === 0) {
-          toast.warning("Nothing to send now.");
+          toast.warning(TRANSFER_SCHEDULE_WORDS.nothingToSend);
           return;
         }
         const totalKg = getTotalResourceWeightKg(per.map((p) => ({ resourceId: p.rid, amount: p.amt })));
@@ -67,7 +68,7 @@ export const TransferAutomationAdvancedModal = () => {
         const donkeyBalRaw = rm.balance(ResourcesIds.Donkey);
         const donkeyHuman = Number(donkeyBalRaw) / RESOURCE_PRECISION;
         if (donkeyHuman < need) {
-          toast.error("Insufficient donkeys at source.");
+          toast.error(TRANSFER_SCHEDULE_WORDS.noDonkeys);
           return;
         }
 
@@ -87,7 +88,7 @@ export const TransferAutomationAdvancedModal = () => {
 
         update(entry.id, { lastRunAt: Date.now() });
       } catch (e) {
-        toast.failed(e, "Execution failed.");
+        toast.failed(e, TRANSFER_SCHEDULE_WORDS.failed);
       }
     },
     [store, systemCalls, account, update],
@@ -122,9 +123,9 @@ export const TransferAutomationAdvancedModal = () => {
       }
     });
     if (paused > 0) {
-      toast.success(`Paused ${paused} transfers.`);
+      toast.success(TRANSFER_SCHEDULE_WORDS.paused(paused));
     } else {
-      toast.info("No active transfers to pause.");
+      toast.info(TRANSFER_SCHEDULE_WORDS.noneToPause);
     }
   }, [filtered, toggleActive]);
 
@@ -137,9 +138,9 @@ export const TransferAutomationAdvancedModal = () => {
       }
     });
     if (resumed > 0) {
-      toast.success(`Resumed ${resumed} transfers.`);
+      toast.success(TRANSFER_SCHEDULE_WORDS.resumed(resumed));
     } else {
-      toast.info("No paused transfers to resume.");
+      toast.info(TRANSFER_SCHEDULE_WORDS.noneToResume);
     }
   }, [filtered, toggleActive]);
 
@@ -147,7 +148,7 @@ export const TransferAutomationAdvancedModal = () => {
     if (isRunningAll) return;
     const activeEntries = filtered.filter((entry) => entry.active);
     if (activeEntries.length === 0) {
-      toast.info("No active transfers to run.");
+      toast.info(TRANSFER_SCHEDULE_WORDS.noneToRun);
       return;
     }
     setIsRunningAll(true);
@@ -167,8 +168,8 @@ export const TransferAutomationAdvancedModal = () => {
       <div className="flex flex-col gap-2">
         <HudField
           icon="search"
-          aria-label="Filter by source or destination"
-          placeholder="Filter by source/destination"
+          aria-label={TRANSFER_SCHEDULE_WORDS.filter}
+          placeholder={TRANSFER_SCHEDULE_WORDS.filterPlaceholder}
           value={filter}
           onChange={setFilter}
         />
@@ -176,22 +177,22 @@ export const TransferAutomationAdvancedModal = () => {
           <HudButton
             kind="primary"
             size="sm"
-            busy={isRunningAll ? "Running…" : undefined}
+            busy={isRunningAll ? TRANSFER_SCHEDULE_WORDS.running : undefined}
             disabled={!hasActiveFiltered}
             onClick={runActiveNow}
           >
-            Run active transfers now
+            {TRANSFER_SCHEDULE_WORDS.runActive}
           </HudButton>
           <HudButton kind="secondary" size="sm" onClick={pauseAll}>
             Pause all
           </HudButton>
           <HudButton kind="secondary" size="sm" onClick={resumeAll}>
-            Resume all
+            {TRANSFER_SCHEDULE_WORDS.resumeAll}
           </HudButton>
         </div>
       </div>
       {filtered.length === 0 ? (
-        <HudEmpty icon="transfer" line="No scheduled transfers." />
+        <HudEmpty icon="transfer" line={TRANSFER_SCHEDULE_WORDS.noneScheduled} />
       ) : (
         <div className="flex flex-col gap-1">
           {filtered.map((e) => (
@@ -201,20 +202,22 @@ export const TransferAutomationAdvancedModal = () => {
               detail={
                 <>
                   {formatResourceSummary(e)}
-                  {e.active ? ` • every ${e.intervalMinutes}m` : " • paused"}
+                  {e.active
+                    ? TRANSFER_SCHEDULE_WORDS.everyMinutes(e.intervalMinutes)
+                    : TRANSFER_SCHEDULE_WORDS.pausedTag}
                   {typeof e.lastRunAt === "number" && ` • last run ${formatAgo(e.lastRunAt / 1000)}`}
                 </>
               }
               controls={
                 <>
                   <HudButton kind="secondary" size="sm" onClick={() => runNow(e)}>
-                    Run now
+                    {TRANSFER_SCHEDULE_WORDS.runNow}
                   </HudButton>
                   <HudButton kind="quiet" size="sm" onClick={() => toggleActive(e.id, !e.active)}>
-                    {e.active ? "Pause" : "Resume"}
+                    {e.active ? TRANSFER_SCHEDULE_WORDS.pause : TRANSFER_SCHEDULE_WORDS.resume}
                   </HudButton>
                   <HudButton kind="danger" size="sm" onClick={() => remove(e.id)}>
-                    Delete
+                    {TRANSFER_SCHEDULE_WORDS.delete}
                   </HudButton>
                 </>
               }

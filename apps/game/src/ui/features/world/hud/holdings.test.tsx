@@ -29,6 +29,7 @@ vi.mock("@bibliothecadao/eternum", async (importOriginal) => ({
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { HoldingsList, useHoldings } from "./holdings";
+import { NO_HOLDING_MATCHES } from "@/ui/design-system/kit/words";
 
 const FRAGMENT_MINE = 2;
 const holding = (entityId: number, category: StructureType, displayName: string) => ({
@@ -111,7 +112,7 @@ describe("the holdings search", () => {
     facts.structures = realms(12);
     render();
     type("Nowhere");
-    expect(host.querySelector('[role="tabpanel"]')!.textContent).toBe("No holding matches.");
+    expect(host.querySelector('[role="tabpanel"]')!.textContent).toBe(NO_HOLDING_MATCHES);
   });
 
   it("stops filtering once its kind falls under the search's threshold and the field goes", () => {

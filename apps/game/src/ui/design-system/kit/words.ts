@@ -611,6 +611,9 @@ export const TODAY_WORDS = {
   yesterdaysRecap: "Yesterday's recap",
 } as const;
 export const PRODUCTION = "Production";
+export const TRANSFER = "Transfer";
+export const NO_HOLDING_MATCHES = "No holding matches.";
+export const FIND_HOLDING = "Find a holding…";
 /** A store at its limit. */
 export const FULL = "Full";
 /**
@@ -3079,4 +3082,92 @@ export const BATTLE_LAB_WORDS = {
   slot: (slot: number) => `Slot ${slot}`,
   attackerShare: (name: string, tribe: string | undefined) => `${name} ${tribe ? `from ${tribe} tribe` : ""}`,
   defenderShare: (name: string, tribe: string | undefined) => `${name} ${tribe ? `from ${tribe}` : ""}`,
+} as const;
+
+export const RESOURCE_TABLE_WORDS = {
+  noStructure: "You own no structure yet.",
+  overview: "Resource overview",
+  total: "Total",
+  cellTitle: "Double-click to transfer • Drag to another structure",
+  timeLeftTitle: "Time until production runs out",
+  storageFull: "Storage full",
+  manageProduction: "Manage production",
+  manageProductionTip: "Manage Production",
+  transferResource: (name: string) => `Transfer ${name}`,
+  noEntity: "No Entity Selected",
+  hideEmpty: "Hide empty",
+  producing: "Producing",
+  singleRealmView: "Single Realm View",
+  allRealmsView: "All Realms View",
+  ready: (count: number) => `${count} ready`,
+  pending: (count: number) => `${count} pending`,
+  claiming: "Claiming",
+  max: "Max",
+  estimatedArrival: "Estimated Arrival",
+  donkeysBurnt: "Donkeys Burnt for Transfer",
+  noStructures: "No structures yet.",
+  yourStructures: "Your structures",
+  selectStructure: "Select a structure.",
+  pinSelected: "Pin Selected Realm",
+  productionOnly: "Production only",
+  militaryOnly: "Military only",
+} as const;
+
+export const TRANSFER_WINDOW_WORDS = {
+  views: "Transfer views",
+  arrivals: "Arrivals",
+  arrivalsTitle: (arrived: number, pending: number) => `${arrived} ready · ${pending} pending`,
+  balances: "Balances",
+  sendFrom: "Send from",
+  sendTo: "Send to",
+  swap: "Swap from and to",
+  swapClosed: "Choose one holding to send to, then swap",
+  findHoldingTo: (end: string) => `Find a holding to ${end}`,
+  landsUnderMinute: "lands in under a minute",
+  landsIn: (minutes: number) => `lands in ${minutes} min`,
+  donkeys: (count: string) => `${count} donkeys`,
+  donkeysAt: (count: string, source: string) => `${count} donkeys at ${source}`,
+  donkeysUsed: (lands: string, used: string, held: string) => `${lands} · ${used} of ${held} donkeys`,
+  repeat: "Repeat",
+  every: "every",
+  minutesBetweenRuns: "Minutes between runs",
+  minutesListed: "min (Automation lists it)",
+  chooseWhere: "Choose where to send",
+  chooseWhat: "Choose what to send",
+  needsDonkeys: (need: string, held: string) => `Needs ${need} donkeys, ${held} here`,
+  toHoldings: (count: number) => ` to ${count} holdings`,
+  everyMinutes: (minutes: number) => ` · every ${minutes} min`,
+  send: (goods: string, to: string, lands: string, repeat: string) => `Send ${goods}${to} · ${lands}${repeat}`,
+  nothingReached: (to: string) => `Nothing reached ${to}.`,
+  noAnswer: (to: string) => `No answer for ${to} yet: check Arrivals`,
+  stillSending: (to: string) => `Still sending to ${to}`,
+  shares: "Shares",
+  share: "Share",
+  resourceShares: (name: string) => `${name} shares`,
+  shareTo: (name: string, destination: string) => `${name} to ${destination}`,
+  splitEvenly: (name: string) => `Split ${name} evenly again`,
+  evenSplit: "Back to the even split",
+} as const;
+
+export const TRANSFER_SCHEDULE_WORDS = {
+  nothingToSend: "Nothing to send now.",
+  noDonkeys: "Insufficient donkeys at source.",
+  failed: "Execution failed.",
+  paused: (count: number) => `Paused ${count} transfers.`,
+  noneToPause: "No active transfers to pause.",
+  resumed: (count: number) => `Resumed ${count} transfers.`,
+  noneToResume: "No paused transfers to resume.",
+  noneToRun: "No active transfers to run.",
+  filter: "Filter by source or destination",
+  filterPlaceholder: "Filter by source/destination",
+  running: "Running…",
+  noneScheduled: "No scheduled transfers.",
+  runActive: "Run active transfers now",
+  resumeAll: "Resume all",
+  everyMinutes: (minutes: number) => ` • every ${minutes}m`,
+  pausedTag: " • paused",
+  runNow: "Run now",
+  pause: "Pause",
+  resume: "Resume",
+  delete: "Delete",
 } as const;
