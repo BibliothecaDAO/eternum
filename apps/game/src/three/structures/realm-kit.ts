@@ -20,8 +20,8 @@ import { PROCGEN_ASPECT_GLOW_STYLES, createProcgenGlowMaterial } from "./procgen
 import { createProcgenMasonryMaterial } from "./procgen-masonry-material";
 import {
   asProceduralGltf,
+  assembleRealmKit,
   beamBetween,
-  combineParts,
   cutStoneBlock,
   extrudedGable,
   type KitPart,
@@ -29,6 +29,7 @@ import {
   piece,
   REALM_KIT_LEVELS,
   type RealmKitBlueprint,
+  type RealmKitGeometry,
   type RealmKitParts,
   type RealmPerimeter,
   type WallSegment,
@@ -240,7 +241,14 @@ export function isProceduralRealmKitPath(path: string): boolean {
   );
 }
 
+let latestBlueprint: { readonly path: string; readonly blueprint: RealmKitBlueprint | null } | null = null;
+
 export function realmKitBlueprint(path: string): RealmKitBlueprint | null {
+  if (latestBlueprint?.path !== path) latestBlueprint = { path, blueprint: buildRealmKitBlueprint(path) };
+  return latestBlueprint.blueprint;
+}
+
+function buildRealmKitBlueprint(path: string): RealmKitBlueprint | null {
   const baseLevel = parseBaseRealmKitPath(path);
   if (baseLevel !== null) return baseRealmKitBlueprint(baseLevel);
   const devcon = parseDevconRealmKitPath(path);
@@ -267,7 +275,7 @@ export function realmKitBlueprint(path: string): RealmKitBlueprint | null {
 
 export function resolveProceduralRealmKit(path: string): GLTF | null {
   const blueprint = realmKitBlueprint(path);
-  return blueprint ? blueprint.assemble(blueprint.parts) : null;
+  return blueprint ? assembleRealmKit(blueprint) : null;
 }
 
 function aspectKitBlueprint(
@@ -280,21 +288,25 @@ function aspectKitBlueprint(
   const parts: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
   build(parts, palette);
   const name = `${family}-${aspectName(aspect).toLowerCase()}-${level}`;
-  return { parts, perimeter: ASPECT_REALM_PERIMETER, assemble: (kept) => assembleKitGltf(name, aspect, kept, palette) };
+  return {
+    parts,
+    perimeter: ASPECT_REALM_PERIMETER,
+    dress: (geometry) => dressAspectKit(name, aspect, geometry, palette),
+  };
 }
 
-function assembleKitGltf(name: string, aspect: AspectId, parts: KitParts, palette: AspectKitPalette): GLTF {
+function dressAspectKit(name: string, aspect: AspectId, geometry: RealmKitGeometry, palette: AspectKitPalette): GLTF {
   const scene = new Group();
   scene.name = name;
-  const masonryMesh = new Mesh(combineParts(parts.masonry), createMasonryMaterial());
+  const masonryMesh = new Mesh(geometry.masonry, createMasonryMaterial());
   masonryMesh.name = `${scene.name}:masonry`;
   scene.add(masonryMesh);
-  if (parts.glow.length > 0) {
-    const glowMesh = new Mesh(combineParts(parts.glow), createGlowMaterial(aspect, palette));
+  if (geometry.glow) {
+    const glowMesh = new Mesh(geometry.glow, createGlowMaterial(aspect, palette));
     glowMesh.name = `${scene.name}:glow`;
     scene.add(glowMesh);
   }
-  scene.userData.flagAnchors = parts.anchors;
+  scene.userData.flagAnchors = geometry.anchors;
   scene.userData.wonderAspect = aspect;
   return asProceduralGltf(scene);
 }

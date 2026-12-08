@@ -31,15 +31,17 @@ import {
 } from "three/tsl";
 import { mapAnimationTime } from "../effects/endgame/state";
 import {
-  assembleKitGltf,
+  assembleRealmKit,
   beamBetween,
   cutStoneBlock,
+  dressKitGltf,
   extrudedGable,
   type KitPart,
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
   type RealmKitBlueprint,
+  type RealmKitGeometry,
   type RealmKitParts,
   type RealmPerimeter,
   type WallSegment,
@@ -184,8 +186,7 @@ export function isBaseRealmKitPath(path: string): boolean {
 }
 
 export function createBaseRealmKit(level: RealmLevels): GLTF {
-  const blueprint = baseRealmKitBlueprint(level);
-  return blueprint.assemble(blueprint.parts);
+  return assembleRealmKit(baseRealmKitBlueprint(level));
 }
 
 export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
@@ -194,14 +195,14 @@ export function baseRealmKitBlueprint(level: RealmLevels): RealmKitBlueprint {
   return {
     parts,
     perimeter: BASE_REALM_PERIMETER,
-    assemble: (kept) => assembleBaseRealmKit(`base-realm-${BASE_REALM_META[level].id}`, kept),
+    dress: (geometry) => dressBaseRealmKit(`base-realm-${BASE_REALM_META[level].id}`, geometry),
   };
 }
 
-function assembleBaseRealmKit(name: string, parts: RealmKitParts): GLTF {
-  const gltf = assembleKitGltf(name, parts);
-  if (parts.smokeAnchors.length > 0) {
-    gltf.scene.userData.smokeAnchors = parts.smokeAnchors;
+function dressBaseRealmKit(name: string, geometry: RealmKitGeometry): GLTF {
+  const gltf = dressKitGltf(name, geometry);
+  if (geometry.smokeAnchors.length > 0) {
+    gltf.scene.userData.smokeAnchors = geometry.smokeAnchors;
   }
   const glowMesh = gltf.scene.children.find(
     (child): child is Mesh => child instanceof Mesh && child.name.endsWith(":glow"),
