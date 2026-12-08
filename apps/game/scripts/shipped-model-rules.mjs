@@ -12,16 +12,26 @@ export function textureSizeLimit(relativePath, gltf) {
   return HERO_MODELS.has(relativePath) ? HERO_TEXTURE_SIZE : TEXTURE_SIZE;
 }
 
-export function oversizedTextures(relativePath, glbBytes) {
-  const { json, binary } = readGlbChunks(glbBytes);
-  const limit = textureSizeLimit(relativePath, json);
-  return (json.images ?? []).flatMap((image, index) => {
-    if (image.mimeType !== "image/ktx2" || !Number.isInteger(image.bufferView)) return [];
-    const at = json.bufferViews[image.bufferView].byteOffset ?? 0;
-    const [width, height] = [binary.readUInt32LE(at + 20), binary.readUInt32LE(at + 24)];
+export function oversizedTextures(relativePath, glbBytes, readSharedTexture) {
+  const limit = textureSizeLimit(relativePath, readGlbChunks(glbBytes).json);
+  return textureImages(glbBytes, readSharedTexture).flatMap(({ index, content }) => {
+    const [width, height] = [content.readUInt32LE(20), content.readUInt32LE(24)];
     return width > limit || height > limit
       ? [`${relativePath}: KTX2 image ${index} is ${width}x${height}, over ${limit}px`]
       : [];
+  });
+}
+
+export function textureImages(glbBytes, readSharedTexture) {
+  const { json, binary } = readGlbChunks(glbBytes);
+  return (json.images ?? []).flatMap((image, index) => {
+    if (image.mimeType !== "image/ktx2") return [];
+    const stampedHash = image.extras?.eternumContentHash;
+    if (typeof image.uri === "string")
+      return [{ index, uri: image.uri, content: readSharedTexture(image.uri), stampedHash }];
+    const view = json.bufferViews[image.bufferView];
+    const at = view.byteOffset ?? 0;
+    return [{ index, content: binary.subarray(at, at + view.byteLength), stampedHash }];
   });
 }
 

@@ -4,6 +4,7 @@ import { beastMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { iconDefinition } from "@/ui/design-system/icon-meaning";
 import { describe, expect, it } from "vitest";
 import { basename } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   BEASTS,
   DEEP_BEASTS,
@@ -107,17 +108,13 @@ describe("Frontier guard identity", () => {
     const io = await createModelIO();
     for (const species of STATIC_FRONTIER_BEAST_SPECIES) {
       const entry = FRONTIER_BEASTS[species];
-      const root = (
-        await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
-      ).getRoot();
+      const root = (await io.read(fileURLToPath(new URL(`../../../public${entry.path}`, import.meta.url)))).getRoot();
       const meshNode = root.listNodes().find((node) => node.getMesh());
       expect(meshNode?.getExtras()?.assetKind, `${species} missing assetKind="beast"`).toBe("beast");
     }
     for (const species of RIGGED_FRONTIER_BEAST_SPECIES) {
       const entry = FRONTIER_BEASTS[species];
-      const root = (
-        await io.readBinary(readFileSync(new URL(`../../../public${entry.path}`, import.meta.url)))
-      ).getRoot();
+      const root = (await io.read(fileURLToPath(new URL(`../../../public${entry.path}`, import.meta.url)))).getRoot();
       expect(root.listSkins().length, `${species} missing skin`).toBeGreaterThan(0);
       expect(root.listAnimations().map((animation) => animation.getName())).toEqual(
         expect.arrayContaining(["idle", "attack", "death"]),

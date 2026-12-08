@@ -1,12 +1,18 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
 
 import { MODEL_TYPE_TO_FILE } from "../src/three/constants/army-constants";
 import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
-import { geometryCompressionOf, hasGeometryCompression, oversizedTextures } from "./shipped-model-rules.mjs";
+import {
+  geometryCompressionOf,
+  hasGeometryCompression,
+  oversizedTextures,
+  textureImages,
+} from "./shipped-model-rules.mjs";
 
 const MODELS_DIR = resolve(fileURLToPath(new URL("../public/models", import.meta.url)));
 
@@ -21,6 +27,12 @@ const gltfOf = (path) => {
   const glb = readFileSync(path);
   return JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8"));
 };
+
+const sharedTextureReader = (path) => (uri) => readFileSync(join(dirname(path), uri));
+
+const contentHashOf = (content) => createHash("sha256").update(content).digest("hex");
+
+const SHARED_TEXTURES = "shared-textures";
 
 const imageTypesOf = (path) => (gltfOf(path).images ?? []).map((image) => image.mimeType ?? image.uri);
 
@@ -59,10 +71,40 @@ it("ships every model's textures as KTX2, which the GPU keeps compressed, so non
 
 it("ships every model's textures within its size: 1,024 px for a creature, 768 for the hero castle, 480 for the rest", () => {
   const oversized = shippedModels(MODELS_DIR).flatMap((path) =>
-    oversizedTextures(relative(MODELS_DIR, path), readFileSync(path)),
+    oversizedTextures(relative(MODELS_DIR, path), readFileSync(path), sharedTextureReader(path)),
   );
 
   expect(oversized).toEqual([]);
+});
+
+it("ships a texture that models of one folder share once, as a file of the folder each names by its content", () => {
+  const models = shippedModels(MODELS_DIR);
+  const holders = new Map();
+  const misnamed = [];
+  const named = new Set();
+  for (const path of models) {
+    for (const { index, uri, content, stampedHash } of textureImages(readFileSync(path), sharedTextureReader(path))) {
+      const where = `${relative(MODELS_DIR, path)} image ${index}`;
+      const contentHash = contentHashOf(content);
+      if (uri) named.add(join(dirname(path), uri));
+      if (uri && stampedHash !== contentHash) misnamed.push(`${where} names ${uri} but is stamped ${stampedHash}`);
+      const key = `${dirname(path)}:${contentHash}`;
+      holders.set(key, new Set([...(holders.get(key) ?? []), uri ? join(dirname(path), uri) : where]));
+    }
+  }
+  const copies = [...holders.values()].filter((holder) => holder.size > 1).map((holder) => [...holder].join(", "));
+  const unnamed = [...new Set(models.map((path) => join(dirname(path), SHARED_TEXTURES)))]
+    .filter((folder) => existsSync(folder))
+    .flatMap((folder) => readdirSync(folder).map((file) => join(folder, file)))
+    .filter((file) => !named.has(file))
+    .map((file) => relative(MODELS_DIR, file));
+
+  expect({ copies, misnamed, unnamed }, "run pnpm --dir apps/game compress:models").toEqual({
+    copies: [],
+    misnamed: [],
+    unnamed: [],
+  });
+  expect(named.size).toBeGreaterThan(0);
 });
 
 it("names a texture over its model's size, and lets a creature keep 1,024 px", () => {
