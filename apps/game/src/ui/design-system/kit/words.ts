@@ -1719,7 +1719,10 @@ export const REFILLING = "Refilling…";
 export const REFILL_FAILED = "Could not use stamina refill.";
 
 const benefitDuration = (days: number | null): string =>
-  days === null ? "for the season" : formatCount(days, "day", "days");
+  days === null ? "all season" : formatCount(days, "day", "days");
+
+const SHOP_PACKS = "Packs";
+const SHOP_GIFTS = "Gifts";
 
 export const SHOP_WORDS = {
   title: "Shop",
@@ -1742,11 +1745,13 @@ export const SHOP_WORDS = {
   bestValue: "Best value",
   itemCount: (kind: ShopItemKind, count: number) => `${formatExact(count)} ${SHOP_ITEM_WORDS[kind].name}`,
   questBonus: (days: number | null) => `daily quest rewards · ${benefitDuration(days)}`,
-  questFragments: (days: number | null) => `${FRAGMENTS} per daily quest · ${benefitDuration(days)}`,
+  questFragments: (days: number | null) => `${FRAGMENTS}/quest · ${benefitDuration(days)}`,
   benefit: (figure: string, label: string) => `${figure} ${label}`,
   aspectSkins: "Aspect skins",
-  packsHeading: "Packs",
-  giftsHeading: "Gifts",
+  packsHeading: SHOP_PACKS,
+  giftsHeading: SHOP_GIFTS,
+  valuePacks: "Value packs",
+  tabs: { featured: "Featured", packs: SHOP_PACKS, gifts: SHOP_GIFTS },
   fragmentsHeading: FRAGMENTS,
   saveBadge: (percent: number) => `-${formatExact(percent)}%`,
   items: SHOP_ITEM_WORDS,

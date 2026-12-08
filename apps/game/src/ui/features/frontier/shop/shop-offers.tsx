@@ -17,6 +17,10 @@ import {
   type OfferItem,
 } from "../value/shop-items";
 
+export type ShopTab = keyof typeof SHOP_WORDS.tabs;
+
+export const SHOP_TABS = Object.keys(SHOP_WORDS.tabs) as ShopTab[];
+
 export const OfferNote = ({ line, tone }: { line: string; tone?: "good" | "bad" }) => (
   <span className="shop-offers__note" data-tone={tone}>
     {line}
@@ -152,7 +156,7 @@ export const OfferCard = ({
   buy,
   note,
 }: {
-  offer: "seal" | "Welcome";
+  offer: "seal" | ShopPackId;
   title: string;
   art: string;
   perks: readonly OfferItem[];
@@ -164,7 +168,13 @@ export const OfferCard = ({
   note?: ReactNode;
 }) => (
   <BuyCard className="shop-offers__card" buy={buy} data-shop-offer={offer} data-owned={owned ? "" : undefined}>
-    {owned ? <OwnedRibbon /> : <span className="shop-offers__ribbon">{SHOP_WORDS.oncePerSeason}</span>}
+    {owned ? (
+      <OwnedRibbon />
+    ) : (
+      <span className="shop-offers__ribbon">
+        {offer === BEST_VALUE_PACK ? SHOP_WORDS.bestValue : SHOP_WORDS.oncePerSeason}
+      </span>
+    )}
     <img className="shop-offers__card-art" src={art} alt="" />
     <span className="shop-offers__card-copy">
       <span className="shop-offers__card-title">{title}</span>

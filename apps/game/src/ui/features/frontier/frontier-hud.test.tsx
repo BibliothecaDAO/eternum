@@ -1984,7 +1984,9 @@ it("displays held Fragments on the HUD realm card, not in the closed shop's head
   expect(fragmentsButton?.textContent).toContain("15");
 
   await act(async () => fragmentsButton!.click());
-  expect(document.querySelector("[data-shop=closed]")).not.toBeNull();
+  expect(
+    host.querySelector('[data-frontier-rail][data-wide="true"] [data-wide-page] [data-shop=closed]'),
+  ).not.toBeNull();
   expect(document.querySelector(`[aria-label="${SHOP_WORDS.title}"] .ui-frame__head .ui-chip`)).toBeNull();
   expect(document.querySelector(`[data-shop-offer="seal"]`)).toBeNull();
   expect(document.querySelector("[data-offer-buy]")).toBeNull();

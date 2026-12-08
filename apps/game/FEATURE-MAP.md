@@ -558,9 +558,9 @@ realm card (its stores as round tokens and a troop strip, the next rank as a gol
 a quiet label; no building list, a building's card is its one place), **Armies** under it (every open slot and army in
 hairline rows, then one line naming the next locked slot), and on the World view the minimap at its foot
 (`section[aria-label="Minimap"]`). The right rail (`[data-frontier-rail]`, 384 px) starts its panels at 72 px: **Feed**
-opens in `[data-right-page]`, **Research** and **Season** (when `RaceRules` stands) take the wide stage from the left
-column to the right edge (`[data-wide-page]`), and every action sheet (**Build**, **Castle**, building card, **Deploy**,
-**Army**, **Shop**, **Settings**, map site cards) docks in `[data-rail-panel]`. **Chat** stands in its dock at the
+opens in `[data-right-page]`, **Research**, **Shop** and **Season** (when `RaceRules` stands) take the wide stage from
+the left column to the right edge (`[data-wide-page]`), and every action sheet (**Build**, **Castle**, building card,
+**Deploy**, **Army**, **Settings**, map site cards) docks in `[data-rail-panel]`. **Chat** stands in its dock at the
 bottom right (`.frontier-chat-dock`, the rail's width): a strip with the last message and the unread count
 (`button[aria-label="Chat strip"]`) that opens a 340 px pane above it; Escape or a click on the map closes it. The
 **Feed** (`frontier/hud/frontier-feed.tsx`) is the world's history live, one line a story (its act's icon, its time, who
@@ -1002,18 +1002,19 @@ non-active relic slot with Tier I relics from the relic slots strip; and a held 
 swaps one offered Oath in the Oath pick. Kit lab: `army-refill-ready`, `army-refill-short`, `move-refill`.
 
 **Shop**: the Fragments chip (the phone's Menu; the Fragments tile on the desktop's realm card) opens it once the "shop"
-moment is reached (an army runs out of stamina). Its header holds only its title and close (the balance stays on the top
-bar), above a `HudTabs` strip (**Featured**, **Supplies**, **Packs**, **Seal**). **Featured** shows the **Ancient Seal**
-hero card (daily drip + quest bonus from `QuestRules`; a home settled on its Realm reads what the Seal raises its bonus
-to, one settled on a Wonder that it already gives it; **Get Seal** for 1,000 Fragments or while short the smallest
-Fragment bundle covering the gap, direct cash checkout, **Gift**, gifted code list, and once the account's Seal row
-exists it says the Ancient Seal is held), the **Game supplies** 2×2 grid (**Stamina Refill**, **Oath Reroll**, **Fill
-Relics**, each with how many the player owns in words, "6 owned", under its name, never beside its price; a Fragments
-buy says "Oath Reroll bought" over the grid once the game applied it; plus **Expedition Pack** on web), **Value Packs**
-(once-only **Welcome Pack** + ×10 bundles), and the **Have a code?** field. **Supplies** shows **My Bag**, Fragment-only
-singles, and the Fragments row with **Get Fragments**; **Packs** shows the full **Welcome Pack** banner and repeatable
-cash-only packs; **Seal** shows the full **Ancient Seal** card with all 4 Season 1 Aspect skins and **Have a code?**.
-Kit lab: `shop`, `shop-ready`, `shop-held`.
+moment is reached (an army runs out of stamina). It is a page: on a phone it fills the band between the top bar and the
+nav; on a desktop it takes the wide stage from the left column to the right edge (`[data-wide-page]`). Its header holds
+only its title and close (the balance stays on the top bar), above a `HudTabs` strip (`[data-shop-tabs]`: **Featured**,
+**Packs**, **Gifts**; a tab with nothing in it is left out). **Featured** shows what the player can still get for
+themselves: the **Welcome Pack** and the **Ancient Seal** cards (daily drip + quest bonus from `QuestRules`; a home
+settled on its Realm reads what the Seal raises its bonus to, one settled on a Wonder that it already gives it) and, on
+web, the best-value pack's card. **Packs** shows the **Game supplies** (**Stamina Refill**, **Oath Reroll**, **Fill
+Relics**, Fragments only, each with how many the player owns in words, "6 owned", under its name, never beside its
+price; a Fragments buy says "Oath Reroll bought" over the shelf once the game applied it) and, on web, the **Value
+packs** and the **Fragments** amounts. **Gifts** shows each offer the player already owns as its gift (the Seal for
+Fragments or dollars, the Welcome Pack for dollars), the gift codes bought (copy, share link, Ready or Used) and the
+**Have a code?** field. Dev: `/lab/game?scenario=shop` (nothing owned), `/lab/game?scenario=bag` (Seal held, Welcome
+Pack claimed, two gift codes). Kit lab: `shop`, `shop-ready`, `shop-held`.
 
 **Get Fragments & Direct Checkout** (`/shop` and the shared in-game `CheckoutDrawer` opened from `ShopSheet`'s **Get
 Fragments**, Pack, and Seal buy actions via `InGameShopCheckoutHost` without leaving the game): the store's packs (100,

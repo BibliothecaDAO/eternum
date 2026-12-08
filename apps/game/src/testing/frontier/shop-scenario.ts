@@ -11,7 +11,8 @@ import { nativeCommandBits } from "../../../../../contracts/l3/world-native/sche
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
-import { wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
+import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
+import { LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
 import { type AbiItem, decodeCommandValue } from "./command-abi";
 import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
@@ -21,6 +22,7 @@ const STAMINA_LEFT = 20n;
 const INITIAL_REFILLS = 2;
 const FRAGMENTS_KEY = "0xf7a1";
 const SEAL_KEY = "0x5ea1";
+const WELCOME_KEY = "0x9ac1";
 const ITEM_KEY_BASE = 0x17e0;
 
 const ITEM_INDEX: Record<ShopItemKind, number> = {
@@ -82,9 +84,30 @@ export const bagScenario = (): LabScenario => {
     accountItemHeld(shop.player, "OathReroll", 3),
     accountItemHeld(shop.player, "FillRelics", 1),
     { model: "Seal", key: SEAL_KEY, value: wire({ game_id: 1, account: player, granted_at: BigInt(shop.startsAt) }) },
+    {
+      model: "PackClaimed",
+      key: WELCOME_KEY,
+      value: wire({ game_id: 1, account: player, pack_id: "Welcome", claimed: true }),
+    },
   ] as never);
-  return shop;
+  return { ...shop, gifted: BAG_GIFTS };
 };
+
+const giftCode = (purchaseId: string, code: string, redeemedAt: number | null): GiftedSealCode => ({
+  eventId: fragmentGiftEventId(LAB_GAME.chainId, LAB_GAME.gameId, purchaseId),
+  chainId: LAB_GAME.chainId,
+  gameId: LAB_GAME.gameId,
+  purchaseId,
+  kind: "seal",
+  redeemed: redeemedAt !== null,
+  redeemedAt,
+  code,
+});
+
+const BAG_GIFTS: readonly GiftedSealCode[] = [
+  giftCode("0x91f1", "K7QM2XWP", null),
+  giftCode("0x91f2", "R4TN8BZD", 1_765_000_000),
+];
 
 const itemKindSent = (command: LabCommand): ShopItemKind =>
   (

@@ -1,4 +1,4 @@
-import type { HeldRealm, JoinedShare } from "@realms-world/identity";
+import type { GiftedSealCode, HeldRealm, JoinedShare } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import type { HeraldFrontierLeaderboardEntry, HeraldHistoryEvent } from "@bibliothecadao/eternum/game-sync";
 import type { WorldChatMessage } from "@bibliothecadao/types";
@@ -47,6 +47,7 @@ export interface LabScenario {
   held?: HeldRealm[];
   entersFromHome?: boolean;
   joined?: JoinedShare;
+  gifted?: readonly GiftedSealCode[];
   scoped?: boolean;
   chat?: (zoneId: string) => readonly WorldChatMessage[];
 }

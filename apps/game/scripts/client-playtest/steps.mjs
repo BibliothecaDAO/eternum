@@ -1111,12 +1111,12 @@ async function getThePass({ browser }) {
   return {
     shop: shop.name,
     watching: true,
-    region: browser.read(sheetRegion('[data-kit-sheet] [data-shop-offer="seal"]')),
+    region: browser.read(sheetRegion('[data-shop-vault] [data-shop-offer="seal"]')),
   };
 }
 
 const SEAL_CARD = `JSON.stringify((() => {
-  const card = document.querySelector('[data-kit-sheet] [data-offer-buy="seal"]');
+  const card = document.querySelector('[data-shop-vault] [data-offer-buy="seal"]');
   if (!card) return null;
   card.scrollIntoView({ block: "nearest" });
   const rect = card.getBoundingClientRect();
@@ -1129,7 +1129,7 @@ const SEAL_CARD = `JSON.stringify((() => {
 const passHeld = `(() => {
   const answer = (window.__labChain?.sent ?? []).filter(({ command }) => command.kind === "BuySeal").at(-1);
   return answer?.answered.some(({ model }) => model === "Seal") === true &&
-    document.querySelector('[data-kit-sheet] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
+    document.querySelector('[data-shop-vault] [data-shop-offer="seal"]')?.hasAttribute("data-owned") === true;
 })()`;
 
 function deleteOathArmyStep() {
