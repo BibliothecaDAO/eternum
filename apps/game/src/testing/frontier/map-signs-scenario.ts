@@ -52,14 +52,33 @@ export const mapSignsDeepScenario = (): LabScenario => {
   const at = store.entityOccupancy(1, SPIRE_ARMY)!;
   const [first, second] = hexesAround(at, 2).filter((hex) => !isTaken(store, hex));
   const rivals = [402, 403];
+  const ownSlot = [...store.rows("ArmySlot")].find((slot) => slot.explorer_id === own.explorer_id)!;
   store.applyFacts([
     { model: "Structure", key: "0x5170", value: wire({ ...home, entity_id: RIVAL_HOME, owner: "0x444" }) },
     { model: "HomeAspect", key: "0x5171", value: { game_id: 1, home: String(RIVAL_HOME), aspect: BANED_ASPECT } },
     ...rivals.flatMap((id, index) => [
-      { model: "ExplorerTroops", key: `0x5172${index}`, value: wire({ ...own, explorer_id: id, owner: RIVAL_HOME }) },
+      {
+        model: "ExplorerTroops",
+        key: `0x5172${index}`,
+        value: wire({
+          ...own,
+          explorer_id: id,
+          owner: RIVAL_HOME,
+          troops: { ...own.troops, stamina: { Slot: index } },
+        }),
+      },
+      {
+        model: "ArmySlot",
+        key: `0x5176${index}`,
+        value: wire({ ...ownSlot, structure_id: RIVAL_HOME, epoch: BigInt(day), slot: index, explorer_id: id }),
+      },
       { model: "ArmyDay", key: `0x5173${index}`, value: { game_id: 1, explorer_id: String(id), day: String(day) } },
       armyProgress(store, id),
-      { model: "TileOccupancy", key: `0x5174${index}`, value: wire({ ...at, entity_id: id, ...[first, second][index]! }) },
+      {
+        model: "TileOccupancy",
+        key: `0x5174${index}`,
+        value: wire({ ...at, entity_id: id, ...[first, second][index]! }),
+      },
     ]),
     ...runningRelics(SPIRE_ARMY, RELIC_KINDS, startsAt),
     ...runningRelics(399, RUNNING_RELICS[2]!, startsAt),
@@ -88,7 +107,7 @@ const armyInTheField = (store: NativeFactStore, id: number, hex: Hex, slot: numb
   const occupancy = store.entityOccupancy(1, SPIRE_ARMY)!;
   const slotKey = { game_id: 1, structure_id: template.owner, epoch: 0n, slot: 0 };
   const armySlot = store.require("ArmySlot", slotKey);
-  const kept = (model: "ExplorerTroops" | "ArmyDay" | "TileOccupancy", keys: object, fresh: string) =>
+  const kept = (model: "ExplorerTroops" | "ArmyDay", keys: object, fresh: string) =>
     (id === SPIRE_ARMY && store.wireKeyOf(model as never, keys as never)) || fresh;
   return [
     {
@@ -112,12 +131,10 @@ const armyInTheField = (store: NativeFactStore, id: number, hex: Hex, slot: numb
         stamina: { amount: 40n, settled_at: now, remainder: 0 },
       }),
     },
-    ...(id === SPIRE_ARMY ? [] : [armyProgress(store, id)]),
-    {
-      model: "TileOccupancy",
-      key: id === SPIRE_ARMY ? store.wireKeyOf("TileOccupancy", occupancy)! : `0x5143${slot}`,
-      value: wire({ ...occupancy, entity_id: id, ...hex }),
-    },
+    ...(id === SPIRE_ARMY
+      ? [{ model: "TileOccupancy", key: store.wireKeyOf("TileOccupancy", occupancy)!, value: null }]
+      : [armyProgress(store, id)]),
+    { model: "TileOccupancy", key: `0x5143${slot}`, value: wire({ ...occupancy, entity_id: id, ...hex }) },
   ];
 };
 
@@ -141,6 +158,10 @@ const teamBane = (aspect: number, day: number, keys: string): LabFact[] => [
 ];
 
 const everyResourceRich = (store: NativeFactStore): LabFact[] =>
-  [...store.entries("ResourceBalance")]
-    .filter(([, row]) => row.entity_id === 7n)
-    .map(([key, row]) => ({ model: "ResourceBalance", key, value: wire({ ...row, balance: RICH }) }));
+  [...store.rows("ResourceBalance")]
+    .filter((row) => row.entity_id === 7n)
+    .map((row) => ({
+      model: "ResourceBalance",
+      key: store.wireKeyOf("ResourceBalance", row)!,
+      value: wire({ ...row, balance: RICH }),
+    }));
