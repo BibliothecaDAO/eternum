@@ -1797,6 +1797,12 @@ export const FRAGMENTS_PAGE_WORDS = {
     `Not enough ${symbol} in this wallet: ${needed} needed, ${held} held.`,
   evmFeeShort: (needed: string, held: string) =>
     `Not enough ETH for the network fee: up to ${needed} ETH needed, ${held} held.`,
+  checkoutFailed: {
+    price: "Could not get a price.",
+    form: "The card form did not load.",
+    wallet: "Your wallet did not send the payment.",
+    check: "Could not check the payment.",
+  },
   solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet" : "Solana"),
   chooseToken: "Pay with",
   payingFrom: (wallet: string, address: string) => `Paying from ${wallet} · ${address}`,
