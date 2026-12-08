@@ -65,7 +65,13 @@ export interface Secrets {
   vapidPrivate: string;
   guardian?: string;
   apple?: SignedAppleSecret;
+  layerswap?: Partial<Record<keyof typeof LAYERSWAP_RECORDS, string>>;
 }
+
+const LAYERSWAP_RECORDS = {
+  LAYERSWAP_API_KEY: "layerswap-api-key",
+  LAYERSWAP_WEBHOOK_SECRET: "layerswap-webhook-secret",
+} as const;
 export function generateSecrets(guardianExists: boolean): Secrets {
   const vapid = createECDH("prime256v1");
   vapid.generateKeys();
@@ -147,6 +153,7 @@ export const identityInputSecrets = (target: Target, inputs: Inputs, secrets: Se
   ...apnsSecrets(inputs),
   ...(inputs.avnuPaymasterApiKey ? { AVNU_PAYMASTER_API_KEY: inputs.avnuPaymasterApiKey } : {}),
   ...paymentRailSecrets(target, inputs),
+  ...secrets.layerswap,
 });
 
 const signInClientSecrets = (inputs: Inputs, secrets: Secrets): Record<string, string> => ({
@@ -170,6 +177,19 @@ const appleClientSecrets = (inputs: Inputs, secrets: Secrets): Record<string, st
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 export function currentSecrets(store: PrivateStore, inputs: Inputs): Secrets | undefined {
+  const secrets = renewedSecrets(store, inputs);
+  return secrets && { ...secrets, layerswap: layerswapSecretsOf(store) };
+}
+
+const layerswapSecretsOf = (store: PrivateStore): Secrets["layerswap"] =>
+  Object.fromEntries(
+    Object.entries(LAYERSWAP_RECORDS).flatMap(([name, record]) => {
+      const value = store.readText(record)?.trim();
+      return value ? [[name, value]] : [];
+    }),
+  );
+
+function renewedSecrets(store: PrivateStore, inputs: Inputs): Secrets | undefined {
   const secrets = store.read<Secrets>("secrets.json");
   const key = appleSignInKeyOf(inputs);
   if (!secrets || !key || !needsNewAppleSecret(key, secrets.apple, nowSeconds())) return secrets;

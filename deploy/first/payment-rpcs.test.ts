@@ -1,5 +1,5 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateInputs } from "./dates";
@@ -122,7 +122,7 @@ test("deploy:cloudflare syncs EVM_RPC_URL and SOLANA_RPC_URL to identity via std
   expect(uploaded).toHaveLength(1);
 });
 
-test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster key the owner added, without setup", async () => {
+test("deploy:cloudflare installs a sign-in pair, the APNs key, the paymaster key and the Layerswap key and webhook secret the owner added, without setup", async () => {
   const added = {
     ...baseInputs,
     googleClientId: "fake-google-id",
@@ -133,6 +133,8 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster 
     avnuPaymasterApiKey: "fake-avnu-key",
   };
   const value = makePlatform("dev", added);
+  writeFileSync(join(value.store.directory, "layerswap-api-key"), "fake-layerswap-key\n", { mode: 0o600 });
+  writeFileSync(join(value.store.directory, "layerswap-webhook-secret"), "fake-layerswap-hook\n", { mode: 0o600 });
   const uploaded: Record<string, string> = {};
   value.secretNames = async () => Object.keys(uploaded);
   value.deployedVersion = async (worker) => ({ id: worker.id, revision });
@@ -155,7 +157,10 @@ test("deploy:cloudflare installs a sign-in pair, the APNs key and the paymaster 
     APNS_KEY_ID: "KEY1234567",
     APNS_PRIVATE_KEY: "fake-apns-key",
     AVNU_PAYMASTER_API_KEY: "fake-avnu-key",
+    LAYERSWAP_API_KEY: "fake-layerswap-key",
+    LAYERSWAP_WEBHOOK_SECRET: "fake-layerswap-hook",
   });
+  expect(value.store.read<Secrets>("secrets.json")).toEqual(secrets);
 });
 
 test("inputs.json overrides take precedence over environment defaults and non-HTTPS or empty values are refused without leaking them", () => {
