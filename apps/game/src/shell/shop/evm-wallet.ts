@@ -118,8 +118,8 @@ const maxFeePerGasOf = async (provider: Eip1193Provider): Promise<bigint> => {
     baseFeePerGas?: unknown;
   } | null;
   const baseFee = quantityOf(block?.baseFeePerGas, "eth_getBlockByNumber baseFeePerGas");
-  const tip = await readHexQuantity(provider, "eth_maxPriorityFeePerGas", []);
-  return 2n * baseFee + tip;
+  const gasPrice = await readHexQuantity(provider, "eth_gasPrice", []);
+  return baseFee + gasPrice;
 };
 
 const tokenBalanceOf = (provider: Eip1193Provider, token: string, account: string) =>
