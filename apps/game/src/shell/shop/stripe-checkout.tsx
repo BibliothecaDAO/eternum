@@ -32,7 +32,9 @@ const StripeCheckout = ({ game, fragments, target, publishableKey, onPaid, onCan
   const [attempt, setAttempt] = useState(0);
 
   const { chainId, gameId } = game;
-  const targetKey = target ? (target.kind === "pack" ? `pack:${target.packId}` : "seal") : `fragments:${fragments}`;
+  const targetKey = target
+    ? `${target.kind === "pack" ? `pack:${target.packId}` : "seal"}${target.gift ? ":gift" : ""}`
+    : `fragments:${fragments}`;
   const summary = purchaseSummary(fragments, target);
   const refusal = shopRefusalOf(loadFailure?.error);
 

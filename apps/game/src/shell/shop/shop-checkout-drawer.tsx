@@ -6,7 +6,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
 import { STORE_PRODUCTS } from "@bibliothecadao/types";
-import { isCardPayable } from "@bibliothecadao/eternum/game-client";
 
 import { playSound } from "@/audio/sound-cues";
 import { identityClient } from "@/hooks/context/identity-session";
@@ -526,7 +525,7 @@ const useShopRailPay = ({
   const [waitingWallet, setWaitingWallet] = useState(false);
   const [chosenRail, setChosenRail] = useState<PaymentRailKey | null>(null);
   const target = typeof purchase === "number" ? undefined : purchase;
-  const rails = availableRails(methods).filter((rail) => rail !== "stripe" || isCardPayable(target));
+  const rails = availableRails(methods);
   const activeRail: PaymentRailKey = chosenRail && rails.includes(chosenRail) ? chosenRail : (rails[0] ?? "starknet");
   const fragments = typeof purchase === "number" ? purchase : 0;
   const price = useMutation({

@@ -1146,8 +1146,9 @@ it("marks the Welcome Pack and the Ancient Seal owned from the player's director
   expect(drawer?.querySelector('[data-direct-checkout="seal"]')).not.toBeNull();
   expect(drawer?.textContent).toContain(SHOP_WORDS.giftOf(FRAGMENTS_PAGE_WORDS.sealCardTitle));
   expect(drawer?.textContent).toContain(SHOP_WORDS.giftNote);
-  expect(drawer?.querySelector('[data-rail="stripe"]')).toBeNull();
+  expect(drawer?.querySelector('[data-rail="stripe"]')).not.toBeNull();
 
+  await act(async () => drawer!.querySelector<HTMLButtonElement>('[data-rail="starknet"]')!.click());
   await press(page, FRAGMENTS_PAGE_WORDS.pay(SEAL_PRICE_CENTS));
   await payInChosenToken(page);
   await settled(() => expect(wallet.transactions()).toHaveLength(1));
