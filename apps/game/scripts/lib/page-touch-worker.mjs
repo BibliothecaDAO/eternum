@@ -1,9 +1,8 @@
 import { parentPort, workerData } from "node:worker_threads";
 
-import { openPageDevTools, touchAtPhoneWidth } from "../client-playtest/browser-session.mjs";
+import { openPageDevTools, touchAtPhoneWidth, touchPoint } from "../client-playtest/browser-session.mjs";
 import { runAgentBrowser } from "./agent-browser.mjs";
 
-/** page-touch.mjs's connection: opened once, then one touch change per width posted, each answered on `replies`. */
 const { session, signal, replies } = workerData;
 const answer = (reply) => {
   replies.postMessage(reply);
@@ -18,8 +17,9 @@ try {
 } catch (error) {
   answer({ error: String(error.message ?? error) });
 }
-parentPort.on("message", (width) =>
-  touchAtPhoneWidth(devTools, width).then(
+const PHONE_TAP_MS = 60;
+parentPort.on("message", ({ width, tap }) =>
+  (tap ? touchPoint(devTools, tap, PHONE_TAP_MS) : touchAtPhoneWidth(devTools, width)).then(
     () => answer({}),
     (error) => answer({ error: String(error.message ?? error) }),
   ),

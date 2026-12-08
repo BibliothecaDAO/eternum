@@ -18,7 +18,9 @@ const standIn = (readyMs) =>
         Atomics.notify(signal, 0);
       };
       setTimeout(() => answer({}), ${readyMs});
-      parentPort.on("message", (width) => answer(width === 390 ? {} : { error: "refused " + width }));
+      parentPort.on("message", ({ width, tap }) =>
+        answer(tap ? { error: "tapped " + tap } : width === 390 ? {} : { error: "refused " + width }),
+      );
     `)}`,
   );
 
@@ -37,6 +39,12 @@ it("reaches the first width when the worker is connected before this thread wait
   touch = holdPageTouch("worker-first", standIn(0));
   expect(() => touch.at(390)).not.toThrow();
   expect(() => touch.at(1440)).toThrow("refused 1440");
+});
+
+it("hands a tap to the worker as the point it is given, answered before the next command", () => {
+  touch = holdPageTouch("tap", standIn(0));
+  expect(() => touch.tap([180, 320])).toThrow("tapped 180,320");
+  expect(() => touch.at(390)).not.toThrow();
 });
 
 it("reaches the first width when this thread waits before the worker is connected", () => {
