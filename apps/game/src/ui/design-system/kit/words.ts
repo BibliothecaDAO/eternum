@@ -1381,6 +1381,8 @@ export const noTroopsUntil = (wait: string) => `${NO_TROOPS_AT_HOME} · ${inTime
 export const NO_OPEN_TILE = "No open tile beside the realm";
 /** The wheat that caps a deploy below the troops at home: "Wheat for only 2,991 of 6,200 troops". */
 export const wheatForOnly = (troops: string, of: string) => `${WHEAT} for only ${troops} of ${of} troops`;
+export const maxKeepsWheat = (wheat: string, explores: number) =>
+  `Max keeps ${wheat} ${WHEAT.toLowerCase()} for ${formatCount(explores, "explore", "explores")}`;
 /** Where wheat short for a deploy is made: the realm, where Farms are built. */
 export const GET_WHEAT = `Get ${WHEAT}`;
 export const DEPLOYING = "Deploying…";

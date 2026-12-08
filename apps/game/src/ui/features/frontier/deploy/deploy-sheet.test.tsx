@@ -10,7 +10,7 @@ import {
   NO_TROOPS_AT_HOME,
   TROOP_TRAIT_WORDS,
   UNIT_DETAILS_WORDS,
-  wheatForOnly,
+  maxKeepsWheat,
 } from "@/ui/design-system/kit/words";
 
 // The home ring as the map knows it: explored and empty (one tile maybe taken), or not yet synced.
@@ -470,7 +470,7 @@ describe("the Deploy sheet", () => {
     ] as never);
     const { host, root } = render(store, row);
     click(host.querySelector('button[aria-label="Army 2"]')!);
-    expect(wheatLine(host)).toEqual({ line: "Wheat for only 50 of 420 troops" });
+    expect(wheatLine(host)).toEqual({ line: maxKeepsWheat("7", 7) });
     expect([slider(host).max, count(host)]).toEqual(["54", "50"]);
     typeCount(host, 30);
     expect([wheatLine(host), foot(host)]).toEqual([null, "60Deploy 30"]);
@@ -482,7 +482,7 @@ describe("the Deploy sheet", () => {
     typeCount(host, 49);
     expect(wheatLine(host)).toBeNull();
     press(host, "Max");
-    expect([count(host), wheatLine(host)?.line]).toEqual(["50", wheatForOnly("50", "420")]);
+    expect([count(host), wheatLine(host)?.line]).toEqual(["50", maxKeepsWheat("7", 7)]);
     act(() => root.unmount());
     host.remove();
   });
@@ -540,12 +540,12 @@ describe("the Deploy sheet", () => {
     const { host, root, draw } = render(store, row, onClose);
     click(host.querySelector('button[aria-label="Army 2"]')!);
     expect([count(host), slider(host).max, foot(host)]).toEqual(["8", "9", "16Deploy 8"]);
-    expect(wheatLine(host)).toEqual({ line: "Wheat for only 8 of 420 troops" });
+    expect(wheatLine(host)).toEqual({ line: maxKeepsWheat("2", 7) });
 
     setClock(13);
     draw();
     expect([count(host), slider(host).max, foot(host)]).toEqual(["9", "10", "18Deploy 9"]);
-    expect(wheatLine(host)?.line).toBe(wheatForOnly("9", "420"));
+    expect(wheatLine(host)?.line).toBe(maxKeepsWheat("2", 7));
 
     typeCount(host, 5);
     setClock(23);
@@ -554,7 +554,52 @@ describe("the Deploy sheet", () => {
 
     expect([...host.querySelectorAll("button")].some((button) => button.textContent === "Build")).toBe(false);
     press(host, "Max");
-    expect([count(host), wheatLine(host)]).toEqual(["10", { line: "Wheat for only 10 of 420 troops" }]);
+    expect([count(host), wheatLine(host)]).toEqual(["10", { line: maxKeepsWheat("2", 7) }]);
+    act(() => root.unmount());
+    host.remove();
+  });
+
+  it("keeps the count the player typed, dragged or took with Max as the farms fill, even one equal to Max", () => {
+    const { store, row } = frontierDay();
+    store.applyFacts([
+      {
+        model: "ResourceBalance",
+        key: "0xc",
+        value: { game_id: 1, entity_id: 7, resource_type: 35, balance: String(18n * RESOURCE_PRECISION_BIGINT) },
+      },
+      {
+        model: "ResourceProduction",
+        key: "0x835",
+        value: {
+          remainder: 0,
+          game_id: 1,
+          entity_id: 7,
+          resource_type: 35,
+          building_count: 1,
+          production_rate: String((720n * RESOURCE_PRECISION_BIGINT) / 3_600n),
+          output_amount_left: String((1n << 128n) - 1n),
+          last_settled_at: 3,
+        },
+      },
+    ] as never);
+    const { host, root, draw } = render(store, row);
+    click(host.querySelector('button[aria-label="Army 2"]')!);
+    typeCount(host, 7);
+    typeCount(host, 8);
+    setClock(13);
+    draw();
+    expect([count(host), slider(host).max]).toEqual(["8", "10"]);
+
+    dragCount(host, 6);
+    dragCount(host, 9);
+    setClock(23);
+    draw();
+    expect([count(host), slider(host).max]).toEqual(["9", "11"]);
+
+    press(host, "Max");
+    setClock(33);
+    draw();
+    expect([count(host), slider(host).max]).toEqual(["10", "12"]);
     act(() => root.unmount());
     host.remove();
   });
