@@ -7,7 +7,7 @@ import {
   HudMenu,
   menuOptionId,
 } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { CHAT_WORDS, SENDING } from "@/ui/design-system/kit/words";
 import type { AspectId } from "@bibliothecadao/types";
 import type { MentionablePlayer } from "../../hooks/use-chat-mentions";
 import { insertMention, mentionChoices, typedMention } from "../../model/mentions";
@@ -178,7 +178,7 @@ export function MessageComposer({
         <HudField
           ref={inputRef}
           type="text"
-          aria-label="Message"
+          aria-label={CHAT_WORDS.message}
           placeholder={placeholder}
           value={draft}
           disabled={disabled || isSending}
@@ -198,15 +198,15 @@ export function MessageComposer({
           aria-controls={choices.length > 0 ? listId : undefined}
           aria-activedescendant={choices.length > 0 ? menuOptionId(listId, chosen) : undefined}
         />
-        <HudButton kind="primary" type="submit" disabled={disabled} busy={isSending ? "Sending…" : undefined}>
-          Send
+        <HudButton kind="primary" type="submit" disabled={disabled} busy={isSending ? SENDING : undefined}>
+          {CHAT_WORDS.send}
         </HudButton>
         {choices.length > 0 && (
           // A press on a name keeps the keyboard in the field, so a phone's keyboard stays up.
           <div className="absolute bottom-full left-0 mb-1" onMouseDown={(event) => event.preventDefault()}>
             <HudMenu
               suggests={{ id: listId, active: chosen }}
-              aria-label="Mention a player"
+              aria-label={CHAT_WORDS.mention}
               items={choices.map((name) => ({
                 label: <HudAspectName aspect={byName.get(name)?.aspect ?? null}>{name}</HudAspectName>,
                 lead: <MentionPortrait src={byName.get(name)!.portrait} />,

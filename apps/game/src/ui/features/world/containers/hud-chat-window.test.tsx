@@ -147,11 +147,11 @@ const stripLine = () => host.querySelector('[aria-label="Chat strip"] .truncate'
 it("says chat is loading until the room's history answers, never an empty room it has not read", () => {
   fixture.zone = { messages: [], isFetchingHistory: true };
   draw(false);
-  expect(stripLine()).toBe("Loading chat…");
+  expect(stripLine()).toBe(CHAT_WORDS.loadingChat);
   fixture.connection = "connecting";
   fixture.zone = { messages: [] };
   draw(false);
-  expect(stripLine()).toBe("Loading chat…");
+  expect(stripLine()).toBe(CHAT_WORDS.loadingChat);
 });
 
 it("says the room is empty only once its history answered with no message", () => {
@@ -163,11 +163,11 @@ it("says the room is empty only once its history answered with no message", () =
 it("says chat is unavailable when the history read or the connection failed, never that the room is empty", () => {
   fixture.zone = { messages: [], isFetchingHistory: false, historyError: "Chat history is unavailable. Try again." };
   draw(false);
-  expect(stripLine()).toBe("Chat unavailable");
+  expect(stripLine()).toBe(CHAT_WORDS.unavailable);
   fixture.connection = "error";
   fixture.zone = { messages: [] };
   draw(false);
-  expect(stripLine()).toBe("Chat unavailable");
+  expect(stripLine()).toBe(CHAT_WORDS.unavailable);
 });
 
 it("shows a message that arrived live even while the history read is still out", () => {

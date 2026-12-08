@@ -613,6 +613,7 @@ export const unreadFeedEvents = (count: number) => `Unread feed events: ${count}
 
 /** The Menu's rows and its two buttons. */
 export const TODAY = "Today";
+export const YESTERDAY = "Yesterday";
 export const TODAY_WORDS = {
   ends: (endsAt: number | undefined) => `Ends ${formatClockTime(endsAt)}`,
   yesterdaysRecap: "Yesterday's recap",
@@ -2125,6 +2126,16 @@ export const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
 };
 
 /** A Blitz lobby's chat: its panel, its field and the lines that stand where a message cannot go. */
+export const PLAYERS_WORDS = {
+  title: "Players",
+  details: "Player details",
+  unknown: "Unknown player",
+  structures: "Structures",
+  none: "None.",
+  structuresOwned: "Structures owned",
+  noneFound: "No players found",
+  avatar: (name: string) => `${name} avatar`,
+} as const;
 export const CHAT_WORDS = {
   historyUnavailable: "Chat history is unavailable. Try again.",
   chat: "Chat",
@@ -2174,6 +2185,15 @@ export const CHAT_WORDS = {
   online: "online",
   /** Where chat stands for a player not signed in: the chat strip's line, the app's Chat page and pane. */
   signInToChat: "Sign in to chat",
+  unavailable: "Chat unavailable",
+  unavailableLine: "Chat unavailable.",
+  loadingChat: "Loading chat…",
+  loadingOlder: "Loading older messages...",
+  typing: (count: number) => (count === 1 ? "Someone is typing" : `${count} people are typing`),
+  send: "Send",
+  mention: "Mention a player",
+  globalRoom: "Global",
+  gameRoom: "Game",
   /** The app's pane over a page: what closes it. */
   closeChat: "Close chat",
 } as const;

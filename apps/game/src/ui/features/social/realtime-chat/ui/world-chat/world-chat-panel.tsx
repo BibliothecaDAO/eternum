@@ -1,6 +1,6 @@
 import { formatClockTime } from "@bibliothecadao/types";
 import { HudNotice } from "@/ui/design-system/kit/hud-elements";
-import { CHAT_WORDS } from "@/ui/design-system/kit/words";
+import { CHAT_WORDS, OFFLINE_BANNER } from "@/ui/design-system/kit/words";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
@@ -113,7 +113,9 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
     <section ref={section} className={`relative flex h-full min-h-0 flex-1 flex-col ${className ?? ""}`}>
       <div className="flex-1 min-h-0 px-3 pb-2">
         {!hasChannelAccess && (
-          <p className="text-hud-body text-hud-cue">{reconnecting ? "Reconnecting…" : "Chat unavailable."}</p>
+          <p className="text-hud-body text-hud-cue">
+            {reconnecting ? OFFLINE_BANNER.reconnecting : CHAT_WORDS.unavailableLine}
+          </p>
         )}
         {hasChannelAccess && zone && muted === null && (
           <p className="text-hud-body text-hud-cue">{CHAT_WORDS.loading}</p>
@@ -132,7 +134,7 @@ export function WorldChatPanel({ zoneId, name, className }: WorldChatPanelProps)
               )}
               {zone.isFetchingHistory && (
                 <div className="flex justify-center py-2">
-                  <span className="text-hud-label text-hud-cue">Loading older messages...</span>
+                  <span className="text-hud-label text-hud-cue">{CHAT_WORDS.loadingOlder}</span>
                 </div>
               )}
 
