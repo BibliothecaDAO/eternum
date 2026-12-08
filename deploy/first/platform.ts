@@ -42,7 +42,7 @@ const wranglerEnvironment = (worker: Worker, target: Target): WranglerEnvironmen
   if (!environment) throw new Error(`${worker.directory}/${worker.config} has no ${target.worker} environment`);
   return environment;
 };
-const workerById = (id: Worker["id"]) => workers.find((worker) => worker.id === id)!;
+export const workerById = (id: Worker["id"]) => workers.find((worker) => worker.id === id)!;
 export const workerName = (worker: Worker, target: Target) => wranglerEnvironment(worker, target).name;
 const bucketOf = (id: Worker["id"], binding: string, target: Target) => {
   const bucket = wranglerEnvironment(workerById(id), target).r2_buckets?.find((entry) => entry.binding === binding);
@@ -107,6 +107,7 @@ export function workerSecrets(
         WEB_PUSH_VAPID_PUBLIC_KEY: secrets.vapidPublic,
         WEB_PUSH_VAPID_PRIVATE_KEY: secrets.vapidPrivate,
         ...identityInputSecrets(target, inputs, secrets),
+        ...shopReceiverSecrets(keys),
       };
     case "launch":
       return { LAUNCH_DEPLOYER_PRIVATE_KEY: keys.launcher, OPERATOR_TOKEN: secrets.operator };
@@ -138,6 +139,9 @@ export function workerSecrets(
       return adminSecrets(secrets, access);
   }
 }
+export const shopReceiverSecrets = (keys: Keys): Record<string, string> =>
+  keys.shopReceiver ? { SHOP_RECEIVER_KEY: keys.shopReceiver } : {};
+
 export const identityInputSecrets = (target: Target, inputs: Inputs, secrets: Secrets): Record<string, string> => ({
   ...signInClientSecrets(inputs, secrets),
   ...apnsSecrets(inputs),
