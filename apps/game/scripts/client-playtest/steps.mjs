@@ -6530,6 +6530,35 @@ const perfSessionSteps = (moves, labScenario = null) => [
   { name: "session", play: playSession(moves, GAME_SESSION_MS), watchMs: 0, verify: sessionPlayed(inScene("map")) },
 ];
 
+const MEMORY_CHECKPOINT_MINUTES = [0, 10, 30];
+
+async function saveHeapSnapshot({ base, devTools }) {
+  const chunks = [];
+  const stopListening = devTools.onEvent(({ method, params }) => {
+    if (method === "HeapProfiler.addHeapSnapshotChunk") chunks.push(params.chunk);
+  });
+  try {
+    await devTools.send("HeapProfiler.takeHeapSnapshot", { reportProgress: false });
+  } finally {
+    stopListening();
+  }
+  const snapshot = chunks.join("");
+  writeFileSync(`${base}.heapsnapshot`, snapshot);
+  return { heapSnapshot: `${base}.heapsnapshot`, bytes: snapshot.length };
+}
+
+const heapSnapshotSaved = ({ played }) =>
+  played.bytes > 0 ? completed({ heapSnapshot: played.heapSnapshot }) : failed("no heap snapshot was written");
+
+const memorySessionSteps = (moves) =>
+  MEMORY_CHECKPOINT_MINUTES.flatMap((minute, index) => {
+    const heap = { name: `heap-${minute}`, play: saveHeapSnapshot, watchMs: 0, verify: heapSnapshotSaved };
+    if (index === 0) return [heap];
+    const playedMs = (minute - MEMORY_CHECKPOINT_MINUTES[index - 1]) * 60_000;
+    const session = { name: `play-to-${minute}`, play: playSession(moves, playedMs), watchMs: 0 };
+    return [{ ...session, verify: sessionPlayed(inScene("map")) }, heap];
+  });
+
 const LAB_PAGE_PERF_STEPS = [
   { name: "page-still", play: withLabPageReady(holdStill), watchMs: 0, verify: labPageDrawn },
   { name: "reload-page", play: reloadTheLabPage, watchMs: 0, opensPage: true, verify: labPageDrawn },
@@ -8197,6 +8226,11 @@ export const STEP_SETS = {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
     steps: [...firstEntrySteps(), ...perfSessionSteps(PLAYER_SESSION_MOVES)],
+  },
+  "player-memory-session": {
+    game: { ...FRONTIER, entersFromHome: true },
+    answersStandingPrompts: true,
+    steps: [...firstEntrySteps(), ...memorySessionSteps(PLAYER_SESSION_MOVES)],
   },
   "cosmetics-equip": {
     game: { ...FRONTIER, entersFromHome: true },
