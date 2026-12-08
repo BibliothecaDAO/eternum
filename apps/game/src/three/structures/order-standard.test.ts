@@ -2,8 +2,12 @@ import { iconUrl, orderMeaning } from "@/ui/design-system/icon-meaning";
 import { aspects, catalogOrder, orders } from "@bibliothecadao/types";
 import type { InstancedMesh, Matrix4 } from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import * as three from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { compileWebGLShaders } from "../test-utils/compile-webgl-shader";
 import { trianglesOf } from "../test-utils/triangles";
+import { ORDER_STANDARD_NAME, OrderStandard } from "./order-standard";
+import { SettlementModel } from "./settlement-model";
 
 vi.mock("../utils/contact-shadow", async () => {
   const { PlaneGeometry, MeshStandardMaterial } = await import("three");
@@ -17,20 +21,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-async function freshPage() {
-  vi.resetModules();
-  const [three, { ORDER_STANDARD_NAME, OrderStandard }, { SettlementModel }, { compileWebGLShaders }] =
-    await Promise.all([
-      import("three"),
-      import("./order-standard"),
-      import("./settlement-model"),
-      import("../test-utils/compile-webgl-shader"),
-    ]);
-  const compileWebGLVertexShader = (mesh: InstancedMesh) => compileWebGLShaders(mesh).vertexShader;
-  return { three, ORDER_STANDARD_NAME, OrderStandard, SettlementModel, compileWebGLVertexShader };
-}
-
-beforeAll(freshPage);
+const compileWebGLVertexShader = (mesh: InstancedMesh) => compileWebGLShaders(mesh).vertexShader;
 
 function stubCanvas() {
   const ops: string[] = [];
@@ -52,14 +43,14 @@ function stubCanvas() {
       return ops.at(-1) ?? "source-over";
     },
   };
-  vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => context }) });
-  return { context, ops };
+  const createElement = vi.fn(() => ({ width: 0, height: 0, getContext: () => context }));
+  vi.stubGlobal("document", { createElement });
+  return { context, ops, createElement };
 }
 
 describe("order stone signum", () => {
-  it("stays under the 600-triangle budget and paints Order cloth, Aspect finial and full-colour Facet cells", async () => {
-    const { three, OrderStandard } = await freshPage();
-    const { context, ops } = stubCanvas();
+  it("stays under the 600-triangle budget and paints Order cloth, Aspect finial and full-colour Facet cells on one atlas every signum shares until the last disposes", async () => {
+    const { context, ops, createElement } = stubCanvas();
     const load = vi
       .spyOn(three.ImageLoader.prototype, "loadAsync")
       .mockResolvedValue({ width: 512, height: 512 } as HTMLImageElement);
@@ -75,7 +66,9 @@ describe("order stone signum", () => {
     const presentFinials = new Set(Array.from({ length: finialAspect.count }, (_, index) => finialAspect.getX(index)));
     for (const entry of aspects) expect(presentFinials.has(entry.id)).toBe(true);
 
-    await signum.prepare();
+    const second = OrderStandard.standalone(2);
+    expect(createElement).toHaveBeenCalledTimes(1);
+    await Promise.all([signum.prepare(), second.prepare()]);
     expect(load).toHaveBeenCalledTimes(orders.length);
     for (const order of orders) {
       expect(load).toHaveBeenCalledWith(iconUrl(orderMeaning(order.orderId), 256));
@@ -109,10 +102,16 @@ describe("order stone signum", () => {
     signum.dispose();
     signum.dispose();
     expect(disposeBody).toHaveBeenCalledOnce();
+    const third = OrderStandard.standalone(2);
+    expect(createElement).toHaveBeenCalledTimes(1);
+    second.dispose();
+    third.dispose();
+    const fresh = OrderStandard.standalone(2);
+    expect(createElement).toHaveBeenCalledTimes(2);
+    fresh.dispose();
   });
 
-  it("stays absent on both Realms and Villages in SettlementModel", async () => {
-    const { three, ORDER_STANDARD_NAME, SettlementModel } = await freshPage();
+  it("stays absent on both Realms and Villages in SettlementModel", () => {
     stubCanvas();
     const build = (kind: "realm" | "village") => {
       const scene = new three.Group();
@@ -127,8 +126,7 @@ describe("order stone signum", () => {
     village.dispose();
   });
 
-  it("supports standalone instanced placement for Deep sites and gates", async () => {
-    const { three, OrderStandard } = await freshPage();
+  it("supports standalone instanced placement for Deep sites and gates", () => {
     stubCanvas();
     const standards = OrderStandard.standalone(4);
     expect(standards.body.count).toBe(0);
@@ -146,37 +144,7 @@ describe("order stone signum", () => {
     standards.dispose();
   });
 
-  it("shares one painted Facet atlas across every OrderStandard and disposes it when the last owner disposes", async () => {
-    const { three, OrderStandard } = await freshPage();
-    const createCanvas = vi.fn(() => {
-      const context = { fillRect: vi.fn(), drawImage: vi.fn(), fillStyle: "" };
-      return { width: 0, height: 0, getContext: () => context };
-    });
-    vi.stubGlobal("document", { createElement: createCanvas });
-    vi.spyOn(three.ImageLoader.prototype, "loadAsync").mockResolvedValue({
-      width: 256,
-      height: 256,
-    } as HTMLImageElement);
-    const first = OrderStandard.standalone(2);
-    const second = OrderStandard.standalone(2);
-    expect(createCanvas).toHaveBeenCalledTimes(1);
-    await Promise.all([first.prepare(), second.prepare()]);
-    const firstContext = createCanvas.mock.results[0]!.value.getContext();
-    expect(firstContext.drawImage).toHaveBeenCalledTimes(orders.length);
-
-    first.dispose();
-    const third = OrderStandard.standalone(2);
-    expect(createCanvas).toHaveBeenCalledTimes(1);
-    second.dispose();
-    third.dispose();
-
-    const fresh = OrderStandard.standalone(2);
-    expect(createCanvas).toHaveBeenCalledTimes(2);
-    fresh.dispose();
-  });
-
-  it("draws placed body, cloth and emblem at the same instance matrix, collapses hidden slots and finials, and shares chunk bounds with the realm", async () => {
-    const { three, OrderStandard, compileWebGLVertexShader } = await freshPage();
+  it("draws placed body, cloth and emblem at the same instance matrix, collapses hidden slots and finials, and shares chunk bounds with the realm", () => {
     stubCanvas();
     const standalone = OrderStandard.standalone(3);
     expect(standalone.body.frustumCulled).toBe(false);
