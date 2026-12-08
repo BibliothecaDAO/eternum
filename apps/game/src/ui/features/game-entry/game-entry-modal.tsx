@@ -34,9 +34,8 @@ import { fetchSettlementSnapshot, type SettlementSnapshot } from "@/runtime/worl
 import { isGameOver } from "@/runtime/world/directory";
 import { markGameEntryMilestone } from "@/ui/layouts/game-entry-timeline";
 import { resultsHref } from "@/shell/season-tab/results-link";
-import { questBonusOf, seasonPlayerHome } from "@/shell/season";
-import { seasonRealm } from "@/shell/season-pick";
-import { doorwayHeldRealm, doorwayHome, toPaddedFeltAddress } from "./doorway/doorway-realm";
+import { questBonusOf } from "@/shell/season";
+import { doorwayFoundedHome, doorwayHeldRealm, toPaddedFeltAddress } from "./doorway/doorway-realm";
 import { DoorwayScreen, RealmRising } from "./doorway/doorway-screen";
 import { doorwayView } from "./doorway/doorway-view";
 import { useEntryStalled } from "./doorway/entry-stall";
@@ -175,7 +174,6 @@ export const GameEntryModal = ({
   const [canPlay, setCanPlay] = useState(false);
   const [takenRealmIds, setTakenRealmIds] = useState<number[]>([]);
   const choosesAspect = isFrontierMode && worldMeta?.aspect_members != null;
-  const foundedRealm = worldMeta ? seasonRealm(worldMeta)?.realm_id : undefined;
   const chosenRealm = useChosenRealm(heldRealmNumber, takenRealmIds);
   const chosenRealmNumber = sideAnswer === "free" || !isFrontierMode ? "" : chosenRealm;
   const validHeldRealm = chosenRealmNumber === "" || isRealmNumber(chosenRealmNumber);
@@ -645,13 +643,7 @@ export const GameEntryModal = ({
   });
 
   const doorwayRealm =
-    foundedRealm !== undefined
-      ? doorwayHome(seasonPlayerHome(worldMeta))
-      : homeRealm !== null
-        ? doorwayHeldRealm(homeRealm)
-        : null;
-  const doorwayNamesHome =
-    foundedRealm !== undefined || registeredRealmId !== null || choosingHome || settleStage !== "idle";
+    doorwayFoundedHome(worldMeta) ?? (choosingHome && homeRealm !== null ? doorwayHeldRealm(homeRealm) : null);
 
   const foundButton =
     choosingHome && !warnsOfSide ? (
@@ -672,7 +664,7 @@ export const GameEntryModal = ({
   return (
     <DoorwayScreen
       view={view}
-      realm={showsEntryModeSwitch || !doorwayNamesHome ? null : doorwayRealm}
+      realm={showsEntryModeSwitch ? null : doorwayRealm}
       game={worldMeta ?? undefined}
       onRetry={
         accountError || stalled
