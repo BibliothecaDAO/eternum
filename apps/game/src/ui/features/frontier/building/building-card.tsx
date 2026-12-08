@@ -8,9 +8,9 @@ import { realmShortfall } from "@/ui/design-system/kit/reasons";
 import type { Fix, Refusal } from "@/ui/design-system/kit/refusal";
 import {
   BUILDING_FIGURES,
-  RESEARCHING,
   type Rank,
   type RankedWords,
+  RESEARCHING,
   type TroopFigures,
 } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -110,7 +110,7 @@ const useDemolish = (realm: NativeRows["Structure"], building: TappedBuilding) =
       });
       playSound("building.destroy.wooden");
     } catch (error) {
-      toast.failed(error, "Could not delete the building.");
+      toast.failed(error, BUILDING_FIGURES.deleteFailed);
     } finally {
       setBusy(false);
     }

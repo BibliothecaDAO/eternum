@@ -184,7 +184,7 @@ export const TransferAutomationAdvancedModal = () => {
             {TRANSFER_SCHEDULE_WORDS.runActive}
           </HudButton>
           <HudButton kind="secondary" size="sm" onClick={pauseAll}>
-            Pause all
+            {TRANSFER_SCHEDULE_WORDS.pauseAll}
           </HudButton>
           <HudButton kind="secondary" size="sm" onClick={resumeAll}>
             {TRANSFER_SCHEDULE_WORDS.resumeAll}

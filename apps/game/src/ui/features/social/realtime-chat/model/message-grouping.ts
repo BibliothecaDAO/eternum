@@ -1,4 +1,5 @@
 import { formatClockTime, formatDate } from "@bibliothecadao/types";
+import { TODAY, YESTERDAY } from "@/ui/design-system/kit/words";
 
 function toDate(value: string | Date): Date {
   return value instanceof Date ? value : new Date(value);
@@ -13,8 +14,8 @@ function dayOf(value: string | Date): number {
 /** A UTC day's name: Today, Yesterday, or its date. */
 function dayName(dayUTC: number): string {
   const todayUTC = dayOf(new Date());
-  if (dayUTC === todayUTC) return "Today";
-  if (dayUTC === todayUTC - 86400000) return "Yesterday";
+  if (dayUTC === todayUTC) return TODAY;
+  if (dayUTC === todayUTC - 86400000) return YESTERDAY;
   // The chat's day is its UTC day; that day's noon reads as it in every zone within twelve hours of UTC.
   return formatDate((dayUTC + 43_200_000) / 1000);
 }

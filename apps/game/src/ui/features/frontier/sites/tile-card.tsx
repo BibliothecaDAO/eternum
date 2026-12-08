@@ -12,7 +12,7 @@ import { toast } from "@/ui/features/event-feed/notify";
 
 import { extractReadableErrorMessage } from "@/utils/error-message";
 import { ATTACK_FORECAST_MODELS, configManager, DEEP_PAYOUT_MODELS, getStructureName } from "@bibliothecadao/eternum";
-import { ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
+import { ATTACK_NOT_SENT, ATTACK_REFUSAL_WORDS } from "@/ui/design-system/kit/words";
 import {
   safeInteger,
   type GameClientSetup,
@@ -271,8 +271,6 @@ const sitePay = (plan: SiteCardPlan) => {
     ? { icon: resourceMeaning(plan.payout.resourceId), amount: plan.payout.amount, fits: plan.payout.fits }
     : null;
 };
-
-const ATTACK_NOT_SENT = "The attack could not be sent.";
 
 export const attackerSummaryOf = (store: NativeFactStore, army: NativeRows["ExplorerTroops"]) => ({
   art: armyArt(army.troops),

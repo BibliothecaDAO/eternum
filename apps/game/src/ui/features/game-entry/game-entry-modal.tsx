@@ -141,7 +141,7 @@ export const GameEntryModal = ({
   const isCheckingWorldAvailability = gameEntry.data === undefined && gameEntry.error == null;
   const worldMeta = gameEntry.data ?? null;
   const hasWorldMeta = worldMeta !== null;
-  const worldName = worldMeta?.name ?? `Game ${game.gameId}`;
+  const worldName = worldMeta?.name ?? HOME_STEP_WORDS.gameName(game.gameId);
   const worldMode = worldMeta?.mode ?? "unknown";
   const isEternumMode = worldMode === "eternum";
   const isFrontierMode = worldMode === "frontier";
@@ -753,7 +753,7 @@ export const GameEntryModal = ({
           }}
           className="frontier-chip justify-center px-4 py-2"
         >
-          Settle another realm
+          {HOME_STEP_WORDS.settleAnother}
         </button>
       )}
     </DoorwayScreen>

@@ -7,7 +7,7 @@ import {
   StructureType,
 } from "@bibliothecadao/types";
 import type { IconMeaning } from "@/ui/design-system/icon";
-import { DEEP_CAPTURE_WORDS } from "@/ui/design-system/kit/words";
+import { DEEP_CAPTURE_WORDS, HEADLINE_WORDS } from "@/ui/design-system/kit/words";
 import type { Headline, HeadlinePart } from "./headline-types";
 
 /** A realm or hyperstructure that changed hands, as the native Structure row's transition shows it. */
@@ -31,9 +31,10 @@ interface Capture {
 export function buildCaptureHeadline(capture: Capture): Headline {
   const type = capture.isHyperstructure ? "hyper-capture" : "realm-fall";
   const playerLost = isViewerOwner(capture.previousOwner, capture.viewer);
-  const structure = capture.structureName ?? (capture.isHyperstructure ? "a hyperstructure" : "a structure");
-  const holder = playerLost ? "you" : owner(capture.previousOwner);
-  const taken: HeadlinePart[] = [owner(capture.newOwner), ` took ${structure} from `, holder];
+  const structure =
+    capture.structureName ?? (capture.isHyperstructure ? HEADLINE_WORDS.aHyperstructure : HEADLINE_WORDS.aStructure);
+  const holder = playerLost ? HEADLINE_WORDS.you : owner(capture.previousOwner);
+  const taken: HeadlinePart[] = [owner(capture.newOwner), HEADLINE_WORDS.took(structure), holder];
   return {
     id: `capture:${capture.structureId}:${capture.previousOwner}:${capture.newOwner}:${capture.at}`,
     type,
@@ -49,10 +50,10 @@ export function buildCaptureHeadline(capture: Capture): Headline {
 const owner = (account: bigint): HeadlinePart => (account === 0n ? NEUTRAL_OWNER_NAME : { player: account });
 
 const captureTitle = (isHyperstructure: boolean, playerTook: boolean, playerLost: boolean) => {
-  if (isHyperstructure) return "Hyperstructure seized";
-  if (playerTook) return "Realm captured";
-  if (playerLost) return "Realm lost";
-  return "Realm falls";
+  if (isHyperstructure) return HEADLINE_WORDS.hyperstructureSeized;
+  if (playerTook) return HEADLINE_WORDS.realmCaptured;
+  if (playerLost) return HEADLINE_WORDS.realmLost;
+  return HEADLINE_WORDS.realmFalls;
 };
 
 /** Realms and hyperstructures; rifts and camps change hands too often to be news. */

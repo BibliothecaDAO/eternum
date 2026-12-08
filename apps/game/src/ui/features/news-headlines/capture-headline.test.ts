@@ -1,8 +1,18 @@
 import { expect, it } from "vitest";
-import { aspectName, catalogAspectId, DEEP_BEASTS, DEEP_CAPTURE_LINES, deepSites } from "@bibliothecadao/types";
-import { DEEP_CAPTURE_WORDS } from "@/ui/design-system/kit/words";
+import { CAPTURE_AFTERMATH } from "@bibliothecadao/eternum";
+import {
+  aspectName,
+  catalogAspectId,
+  DEEP_BEASTS,
+  DEEP_CAPTURE_LINES,
+  deepSites,
+  NEUTRAL_OWNER_NAME,
+} from "@bibliothecadao/types";
+import { DEEP_CAPTURE_WORDS, HEADLINE_WORDS } from "@/ui/design-system/kit/words";
 import { buildCaptureHeadline, buildDeepCaptureHeadline } from "./capture-headline";
 
+const TOOK = HEADLINE_WORDS.took("Stolsli");
+const AFTERMATH = `. ${CAPTURE_AFTERMATH}.`;
 const CAPTOR = 0xc1n;
 const HOLDER = 0xa1n;
 const capture = (previousOwner: bigint, viewer: bigint | null) =>
@@ -20,27 +30,22 @@ const capture = (previousOwner: bigint, viewer: bigint | null) =>
 it("tells the captor what they took from whom, and that its armies and deliveries came with it", () => {
   expect(capture(HOLDER, CAPTOR)).toMatchObject({
     type: "realm-fall",
-    title: "Realm captured",
-    description: [
-      { player: CAPTOR },
-      " took Stolsli from ",
-      { player: HOLDER },
-      ". Its armies and deliveries went with it.",
-    ],
+    title: HEADLINE_WORDS.realmCaptured,
+    description: [{ player: CAPTOR }, TOOK, { player: HOLDER }, AFTERMATH],
     location: { x: 3, y: 4, entityId: 5 },
   });
 });
 
 it("tells the player who lost it that it was taken from them, and what went with it", () => {
   expect(capture(HOLDER, HOLDER)).toMatchObject({
-    title: "Realm lost",
-    description: [{ player: CAPTOR }, " took Stolsli from ", "you", ". Its armies and deliveries went with it."],
+    title: HEADLINE_WORDS.realmLost,
+    description: [{ player: CAPTOR }, TOOK, HEADLINE_WORDS.you, AFTERMATH],
   });
 });
 
 it("tells a bystander the fall, and nothing went with a structure no player held", () => {
-  expect(capture(HOLDER, null).title).toBe("Realm falls");
-  expect(capture(0n, CAPTOR).description).toEqual([{ player: CAPTOR }, " took Stolsli from ", "The Vanguard"]);
+  expect(capture(HOLDER, null).title).toBe(HEADLINE_WORDS.realmFalls);
+  expect(capture(0n, CAPTOR).description).toEqual([{ player: CAPTOR }, TOOK, NEUTRAL_OWNER_NAME]);
 });
 
 const SITE = deepSites.find(({ key }) => key === "altar")!.name;

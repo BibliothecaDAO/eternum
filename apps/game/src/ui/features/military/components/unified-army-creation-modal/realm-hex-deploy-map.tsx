@@ -165,7 +165,7 @@ export const RealmHexDeployMap = ({
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-hud-bad" />
               occupied
             </span>
-            <span>? unexplored</span>
+            <span>{ARMY_CREATION_WORDS.unexplored}</span>
           </div>
         </>
       )}

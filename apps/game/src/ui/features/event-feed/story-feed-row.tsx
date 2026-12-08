@@ -14,6 +14,7 @@ import { formatClockTime } from "@bibliothecadao/types";
 import { HudEventRow, HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { storyPayloadId } from "@/utils/native-id";
+import { EVENTS_WORDS } from "@/ui/design-system/kit/words";
 
 function resolveStoryEventPosition(event: ProcessedStoryEvent, store: NativeFactStore): Position | null {
   const coord = event.storyPayload.end_coord ?? event.storyPayload.coord;
@@ -51,7 +52,7 @@ export const StoryFeedRow = ({ event }: { event: ProcessedStoryEvent }) => {
     <HudEventRow
       time={formatClockTime(event.timestampMs / 1000)}
       icon={storyMeaning(event.story)}
-      tip={open ? description : "This event’s location is no longer available"}
+      tip={open ? description : EVENTS_WORDS.locationGone}
       onOpen={open ?? undefined}
     >
       {event.story === "BattleEvent" ? (
@@ -80,10 +81,10 @@ function BattleDetails({ description }: { description?: string }) {
   return (
     <span className="flex flex-col">
       <span className="truncate">
-        {attacker} <span className="text-hud-muted">vs</span> {defender}
+        {attacker} <span className="text-hud-muted">{EVENTS_WORDS.vs}</span> {defender}
       </span>
       <span className="text-hud-label text-hud-muted">
-        {forces("Attacker")} vs {forces("Defender")}
+        {forces("Attacker")} {EVENTS_WORDS.vs} {forces("Defender")}
       </span>
       {outcome && <span className="text-hud-label text-hud-good">{outcome}</span>}
     </span>

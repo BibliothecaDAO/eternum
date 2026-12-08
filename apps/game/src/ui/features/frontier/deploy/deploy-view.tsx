@@ -15,6 +15,7 @@ import {
 import { shortfallLine, type Wait } from "@/ui/design-system/kit/reasons";
 import {
   ARMY,
+  ARMY_SLOTS,
   BUILD,
   DEPLOY,
   DEPLOY_WORDS,
@@ -23,8 +24,8 @@ import {
   NO_OPEN_TILE,
   NO_TROOPS_AT_HOME,
   noTroopsUntil,
-  TROOPS,
   type TroopFigures,
+  TROOPS,
 } from "@/ui/design-system/kit/words";
 
 import { SizeRow } from "../size-row";
@@ -198,7 +199,7 @@ const DeploySlots = ({
   picked: number | undefined;
   onPick: (slot: number) => void;
 }) => (
-  <div role="group" aria-label="Army slots" className="deploy-slots__pips">
+  <div role="group" aria-label={ARMY_SLOTS} className="deploy-slots__pips">
     {openSlotsByStamina(open).map((slot) => (
       <button
         key={slot.slot}

@@ -182,7 +182,7 @@ describe("unknown-before-known transient state contract", () => {
 
     const joining = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(joining.host.textContent).toBe("Loading chat…");
+      expect(joining.host.textContent).toBe(CHAT_WORDS.loadingChat);
     } finally {
       await joining.unmount();
     }
@@ -190,7 +190,7 @@ describe("unknown-before-known transient state contract", () => {
     useRealtimeChatStore.setState({ grantedRooms: [] });
     const ungranted = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(ungranted.host.textContent).toBe("Chat unavailable");
+      expect(ungranted.host.textContent).toBe(CHAT_WORDS.unavailable);
     } finally {
       await ungranted.unmount();
     }
@@ -201,7 +201,7 @@ describe("unknown-before-known transient state contract", () => {
     });
     const leftRoom = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(leftRoom.host.textContent).toBe("Chat unavailable");
+      expect(leftRoom.host.textContent).toBe(CHAT_WORDS.unavailable);
     } finally {
       await leftRoom.unmount();
     }
@@ -209,7 +209,7 @@ describe("unknown-before-known transient state contract", () => {
     useRealtimeChatStore.setState({ leftZoneIds: [], connectionStatus: "error" });
     const failed = await mount(<Strip identityStatus="signed-in" />);
     try {
-      expect(failed.host.textContent).toBe("Chat unavailable");
+      expect(failed.host.textContent).toBe(CHAT_WORDS.unavailable);
     } finally {
       await failed.unmount();
     }

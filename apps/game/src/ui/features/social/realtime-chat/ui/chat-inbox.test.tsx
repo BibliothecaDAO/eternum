@@ -516,7 +516,7 @@ describe("zone history auto-loads on join while chat is closed", () => {
     });
 
     expect(worldRequests(fetchSpy)).toHaveLength(1);
-    expect(stripText()).toBe("Chat unavailable");
+    expect(stripText()).toBe(CHAT_WORDS.unavailable);
 
     await act(async () => stripButton().click());
     expect(worldRequests(fetchSpy)).toHaveLength(1);

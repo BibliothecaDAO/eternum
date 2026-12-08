@@ -81,7 +81,7 @@ export const ArmyRelicSlots = ({ explorerId, readOnly = false }: { explorerId: n
       }),
     )
       .then(playOnApplied("relic.chest"))
-      .catch((error: unknown) => toast.failed(error, "Could not use the relic."));
+      .catch((error: unknown) => toast.failed(error, RELIC_WORDS.useFailed));
   };
 
   return (

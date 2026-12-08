@@ -139,7 +139,7 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
               )}
               {thread.isFetchingHistory && (
                 <div className="flex justify-center py-2">
-                  <span className="text-hud-label text-hud-cue">Loading older messages...</span>
+                  <span className="text-hud-label text-hud-cue">{CHAT_WORDS.loadingOlder}</span>
                 </div>
               )}
 
@@ -208,7 +208,7 @@ export function DirectMessagesPanel({ threadId: resolvedThreadId, className }: D
             {hasNewer && <JumpToLatest onJump={jumpToLatest} />}
             {typing.length > 0 && (
               <div className="px-4 py-1 text-hud-label text-hud-cue italic">
-                {typing.length === 1 ? "Someone is" : `${typing.length} people are`} typing
+                {CHAT_WORDS.typing(typing.length)}
                 <span className="animate-pulse">...</span>
               </div>
             )}

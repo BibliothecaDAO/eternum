@@ -24,8 +24,6 @@ const historyState = (
       ? "answered"
       : "loading";
 
-const CHAT_UNAVAILABLE = "Chat unavailable";
-
 const chatStripLine = ({
   identityStatus,
   connection,
@@ -43,8 +41,8 @@ const chatStripLine = ({
     return <span data-state="unknown" aria-busy="true" className="ui-skeleton block w-28" />;
   if (identityStatus === "anonymous") return CHAT_WORDS.signInToChat;
   if (last) return last;
-  if (connection === "error" || history === "failed" || roomUnavailable) return CHAT_UNAVAILABLE;
-  return history === "answered" ? CHAT_WORDS.noMessages : "Loading chat…";
+  if (connection === "error" || history === "failed" || roomUnavailable) return CHAT_WORDS.unavailable;
+  return history === "answered" ? CHAT_WORDS.noMessages : CHAT_WORDS.loadingChat;
 };
 
 export const useChatStrip = ({
