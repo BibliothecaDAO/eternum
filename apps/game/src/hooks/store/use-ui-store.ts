@@ -107,6 +107,8 @@ interface UIStore {
   setCycleProgress: (progress: number) => void;
   debugCycleProgressOverride: DebugCycleProgressOverride;
   setDebugCycleProgressOverride: (progress: DebugCycleProgressOverride) => void;
+  dayBaned: boolean;
+  setDayBaned: (baned: boolean) => void;
 }
 
 export type AppStore = UIStore & ThreeStore & BuildModeStore & RealmStore & WorldStore;
@@ -258,5 +260,7 @@ export const useUIStore = create(
       const override = progress === null ? null : clampCycleProgress(progress);
       set((state) => ({ debugCycleProgressOverride: override, cycleProgress: override ?? state.dayCycleProgress }));
     },
+    dayBaned: false,
+    setDayBaned: (dayBaned: boolean) => set({ dayBaned }),
   })),
 );

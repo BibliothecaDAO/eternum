@@ -6,6 +6,7 @@ import { realmModelIndex } from "../structures/realm-design";
 import { ruinVariantForHex } from "../structures/ruin-kit";
 import { MineKinds, structureName, troopTierIndex, type AspectId } from "@bibliothecadao/types";
 import {
+  BANE_MODELS,
   configManager,
   expeditionDepth,
   readExpeditionRules,
@@ -14,8 +15,10 @@ import {
   realmWornSkinFamily,
   siteDisplayName,
   siteKindOf,
+  underTeamBane,
   type SiteKind,
 } from "@bibliothecadao/eternum";
+import { BaneRing, REALM_BANE_DIAMETER } from "./bane-ring";
 import {
   FALLEN_REALM_VARIANT_MODEL_INDICES,
   FRONTIER_BEASTS,
@@ -229,8 +232,14 @@ function isWithinBounds(hexCoords: { col: number; row: number }, bounds: WorldSp
 const isClearedSite = ({ clearedSite, occupierType }: StructureSpatialRenderable): boolean =>
   clearedSite === true && occupierType !== TileOccupier.SupplyPost;
 
+const REALM_BANE_CAPACITY = 64;
+const NO_REALM_BANE: ID = -1;
+
 export class StructureManager {
   private scene: Scene;
+  private readonly realmBanes = new BaneRing("realm-bane-ring", REALM_BANE_CAPACITY);
+  private readonly realmBaneSlots: ID[] = [];
+  private readonly scratchBanePosition = new Vector3();
   private structureModels: Map<StructureType, Map<number, StructureModel>> = new Map();
   private structureModelPromises: Map<string, Promise<StructureModel>> = new Map();
   private structureModelPaths: Record<string, string[]>;
@@ -314,6 +323,8 @@ export class StructureManager {
     private readonly compilePipelines?: PipelineCompiler,
   ) {
     this.scene = scene;
+    scene.add(this.realmBanes.mesh);
+    void compilePipelines?.(this.realmBanes.mesh, scene);
     this.worldSpatialProjection = worldSpatialProjection;
     this.runVisibleStructuresUpdate = createCoalescedAsyncUpdateRunner(() =>
       this.flushPendingVisibleStructureRefresh(),
@@ -455,6 +466,7 @@ export class StructureManager {
             if (row?.game_id === configManager.getActiveGameId()) touched.add(safeInteger(row.home));
           }
         }
+        if (changes.some((change) => BANE_MODELS.some((model) => model === change.model))) this.refreshRealmBanes();
         if (refreshAll) {
           this.structureInfoCache.clear();
           this.requestVisibleStructuresRefresh({ refreshExisting: true });
@@ -851,6 +863,7 @@ export class StructureManager {
       this.timedLabelInterval = null;
     }
 
+    this.realmBanes.dispose();
     this.riggedBeasts?.dispose();
     this.staticBeasts.clear();
     this.staticBeastCombatYaw.clear();
@@ -1884,6 +1897,7 @@ export class StructureManager {
       return;
     }
 
+    this.placeRealmBane(structure, this.isUnderTeamBane(structure));
     this.plates.setLabel({
       entityId: structure.entityId,
       position,
@@ -1910,16 +1924,68 @@ export class StructureManager {
       if (structure && (holdsGrowingReward(structure) || (structure.guardArmies?.length ?? 0) > 0))
         this.refreshStructurePlate(structure);
     }
+    this.refreshRealmBanes();
   }
 
   private removeStructureCompactLabel(entityId: ID): void {
     this.plates.removeLabel(entityId);
     this.compactLabelIds.delete(entityId);
+    this.clearRealmBane(entityId);
   }
 
   private clearStructureCompactLabels(): void {
     this.plates.clear();
     this.compactLabelIds.clear();
+    for (const entityId of [...this.realmBaneSlots]) this.clearRealmBane(entityId);
+  }
+
+  private refreshRealmBanes(): void {
+    for (const entityId of this.compactLabelIds) {
+      const structure = this.resolveStructureInfoByEntityId(entityId);
+      if (structure) this.placeRealmBane(structure, this.isUnderTeamBane(structure));
+    }
+  }
+
+  private isUnderTeamBane(structure: StructureInfo): boolean {
+    if (!this.store || structure.structureType !== StructureType.Realm) return false;
+    return underTeamBane(
+      this.store,
+      configManager.getActiveGameId(),
+      safeInteger(structure.entityId),
+      useChainTimeStore.getState().getNowSeconds(),
+    );
+  }
+
+  private placeRealmBane(structure: StructureInfo, baned: boolean): void {
+    if (!baned) {
+      this.clearRealmBane(structure.entityId);
+      return;
+    }
+    const held = this.realmBaneSlots.indexOf(structure.entityId);
+    const slot = held >= 0 ? held : this.freeRealmBaneSlot(structure.entityId);
+    if (slot === null) return;
+    const position = this.scratchBanePosition;
+    getWorldPositionForHexCoordsInto(structure.hexCoords.col, structure.hexCoords.row, position);
+    placePositionOnTerrain(position, this.resolveTerrainSurface());
+    this.realmBanes.place(slot, position, REALM_BANE_DIAMETER);
+  }
+
+  private freeRealmBaneSlot(entityId: ID): number | null {
+    const free = this.realmBaneSlots.indexOf(NO_REALM_BANE);
+    const slot = free >= 0 ? free : this.realmBaneSlots.length;
+    if (slot >= REALM_BANE_CAPACITY) {
+      console.error(`[StructureManager] More than ${REALM_BANE_CAPACITY} baned realms in view: ${entityId} unmarked`);
+      return null;
+    }
+    this.realmBaneSlots[slot] = entityId;
+    return slot;
+  }
+
+  private clearRealmBane(entityId: ID): void {
+    const slot = this.realmBaneSlots.indexOf(entityId);
+    if (slot < 0) return;
+    this.realmBaneSlots[slot] = NO_REALM_BANE;
+    this.realmBanes.clear(slot);
   }
 
   private resolveVisibleStructuresForChunk(chunkKey: string): StructureInfo[] {

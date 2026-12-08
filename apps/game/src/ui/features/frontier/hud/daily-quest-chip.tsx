@@ -5,11 +5,11 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { Icon } from "@/ui/design-system/icon";
 import { DAY_BANNER_WORDS } from "@/ui/design-system/kit/words";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
-import { DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
+import { baneBroken, DAILY_QUEST_MODELS, readDailyQuest, UNROLLED_WORLD_DAY } from "@bibliothecadao/eternum";
 import { questLine, UNKNOWN } from "@bibliothecadao/types";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
-import { baneBroken, baneFace, useBaneToday } from "../day/bane-face";
+import { baneFace, useBaneToday } from "../day/bane-face";
 import { dayQuestFace } from "../day/day-quest-face";
 import { toggleQuestDock, useQuestDockOpen } from "../day/quest-dock";
 import { QUEST_STANDINGS, questStanding, standingStyle, type QuestStanding } from "../day/quest-standing";

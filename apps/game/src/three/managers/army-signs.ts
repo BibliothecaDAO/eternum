@@ -34,6 +34,7 @@ import type Node from "three/src/nodes/core/Node.js";
 import { RELIC_HEX } from "@/tokens";
 import { RELIC_KINDS, type RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import { mapAnimationTime } from "../effects/endgame/state";
+import { ARMY_BANE_DIAMETER, BaneRing } from "./bane-ring";
 import { createInstancedMesh } from "../utils/create-instanced-mesh";
 import {
   createSlotDirtyRange,
@@ -51,28 +52,34 @@ const MOTE_SIZE = 0.1;
 const HALO = new Color("#0d0914");
 const HALO_OPACITY = 0.78;
 
-export class ArmyRelicGlow {
+export class ArmySigns {
   readonly meshes;
+  private readonly glows;
   private readonly relics: InstancedBufferAttribute;
+  private readonly bane: BaneRing;
   private readonly dirty: SlotDirtyRange = createSlotDirtyRange();
   private readonly matrix = new Matrix4();
   private readonly hidden = new Matrix4().makeScale(0, 0, 0);
 
   constructor(capacity: number) {
     this.relics = new InstancedBufferAttribute(new Float32Array(capacity), 1);
-    this.meshes = [
+    this.bane = new BaneRing("army-bane-ring", capacity);
+    this.glows = [
       glowMesh("army-relic-sigil", sigilGeometry(), sigilMaterial(), this.relics, capacity),
       glowMesh("army-relic-motes", moteGeometry(), moteMaterial(), this.relics, capacity),
     ] as const;
+    this.meshes = [...this.glows, this.bane.mesh] as const;
   }
 
-  place(slot: number, position: Vector3, running: readonly RelicKind[]): void {
+  place(slot: number, position: Vector3, running: readonly RelicKind[], baned: boolean): void {
+    if (baned) this.bane.place(slot, position, ARMY_BANE_DIAMETER);
+    else this.bane.clear(slot);
     if (running.length === 0) {
-      this.clear(slot);
+      this.clearRelics(slot);
       return;
     }
     this.matrix.makeTranslation(position.x, position.y, position.z);
-    for (const mesh of this.meshes) {
+    for (const mesh of this.glows) {
       mesh.setMatrixAt(slot, this.matrix);
       if (mesh.count <= slot) mesh.count = slot + 1;
     }
@@ -81,25 +88,33 @@ export class ArmyRelicGlow {
   }
 
   clear(slot: number): void {
-    for (const mesh of this.meshes) mesh.setMatrixAt(slot, this.hidden);
+    this.bane.clear(slot);
+    this.clearRelics(slot);
+  }
+
+  private clearRelics(slot: number): void {
+    for (const mesh of this.glows) mesh.setMatrixAt(slot, this.hidden);
     this.relics.array[slot] = 0;
     markSlotDirty(this.dirty, slot);
   }
 
   setDrawCount(count: number): void {
-    for (const mesh of this.meshes) mesh.count = count;
+    for (const mesh of this.glows) mesh.count = count;
+    this.bane.setDrawCount(count);
   }
 
   setVisible(visible: boolean): void {
-    for (const mesh of this.meshes) mesh.visible = visible;
+    for (const mesh of this.glows) mesh.visible = visible;
+    this.bane.setVisible(visible);
   }
 
   flush(): void {
-    flushSlotDirtyRange(this.dirty, [...this.meshes.map((mesh) => mesh.instanceMatrix), this.relics]);
+    flushSlotDirtyRange(this.dirty, [...this.glows.map((mesh) => mesh.instanceMatrix), this.relics]);
   }
 
   dispose(): void {
-    for (const mesh of this.meshes) {
+    this.bane.dispose();
+    for (const mesh of this.glows) {
       mesh.removeFromParent();
       mesh.geometry.dispose();
       (mesh.material as MeshBasicNodeMaterial).dispose();

@@ -9,13 +9,18 @@ const day = vi.hoisted(() => ({
   blockNow: 300,
   tickDuration: 100,
   clock: vi.fn(),
+  realm: null as { game_id: number; entity_id: bigint } | null,
+  baned: vi.fn(() => false),
 }));
 
 vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
   useCurrentBlockTimestamp: () => day.blockNow,
   useCoarseNowSeconds: () => day.now,
 }));
-vi.mock("@/ui/features/frontier/frontier-home", () => ({ useExpeditionRules: () => day.rules }));
+vi.mock("@/ui/features/frontier/frontier-home", () => ({
+  useExpeditionRules: () => day.rules,
+  useFrontierRealm: () => day.realm,
+}));
 vi.mock("@/ui/features/frontier/hud/day-clock", () => ({
   dayClock: (rules: unknown, now: number) => {
     day.clock(rules, now);
@@ -27,6 +32,7 @@ vi.mock("@bibliothecadao/eternum", async (original) => ({
   configManager: { getTick: () => day.tickDuration, getActiveGameId: () => 1 },
   cameraLayer: (_rules: unknown, _store: unknown, _gameId: number, hex: { row: number; alt: boolean } | null) =>
     hex && !hex.alt && hex.row >= 100 ? 1 : 0,
+  underTeamBane: day.baned,
 }));
 
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -61,6 +67,9 @@ afterEach(() => {
   day.rules = null;
   day.shareLeft = 1;
   day.clock.mockClear();
+  day.realm = null;
+  day.baned.mockReset();
+  day.baned.mockReturnValue(false);
   act(() => {
     useUIStore.getState().setDebugCycleProgressOverride(null);
     useUIStore.setState({ cameraTargetHex: null, mapLayer: false });
@@ -105,5 +114,24 @@ describe("the moment the map is lit at", () => {
     expect(progress()).toBe(10);
     act(() => useUIStore.getState().setDebugCycleProgressOverride(null));
     expect(progress()).toBeCloseTo(DAY_PHASE_PROGRESS.dawn, 6);
+  });
+});
+
+describe("the day a Team Bane falls on the viewer's team", () => {
+  it("is baned while the viewer's realm is under a Team Bane at the day's time", () => {
+    frontierDay(1);
+    day.realm = { game_id: 1, entity_id: 7n };
+    day.baned.mockReturnValue(true);
+    render();
+    expect(day.baned).toHaveBeenCalledWith(EMPTY_GAME, 1, 7n, day.now);
+    expect(useUIStore.getState().dayBaned).toBe(true);
+  });
+
+  it("is not baned for a viewer with no realm, whatever the bane facts", () => {
+    frontierDay(1);
+    day.baned.mockReturnValue(true);
+    render();
+    expect(day.baned).not.toHaveBeenCalled();
+    expect(useUIStore.getState().dayBaned).toBe(false);
   });
 });

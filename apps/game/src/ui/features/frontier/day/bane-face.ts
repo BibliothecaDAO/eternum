@@ -3,7 +3,13 @@ import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useCallback } from "react";
 import { aspectMeaning, type IconMeaning } from "@/ui/design-system/icon-meaning";
 import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
-import { type BaneDay, DAILY_QUEST_MODELS, readDailyQuest, readExpeditionRules } from "@bibliothecadao/eternum";
+import {
+  baneBroken,
+  type BaneDay,
+  DAILY_QUEST_MODELS,
+  readDailyQuest,
+  readExpeditionRules,
+} from "@bibliothecadao/eternum";
 import {
   nativeBaneConstants as bane,
   safeInteger,
@@ -118,8 +124,6 @@ export function baneFace(day: BaneDay, store: NativeFactStore, gameId: number): 
   const rules = store.require("BaneRules", { game_id: gameId });
   return worldBaneFace(day.kind, rules);
 }
-
-export const baneBroken = (day: BaneDay, now: number): boolean => day.endedAt !== 0 && day.endedAt <= now;
 
 type BaneToday = BaneFace & { line: string };
 

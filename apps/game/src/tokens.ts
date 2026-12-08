@@ -999,6 +999,8 @@ export const RELIC_HEX = {
   Antidote: "#9aff1a",
 } as const satisfies Record<NativeRows["ArmyRelicEffect"]["kind"], string>;
 
+export const BANE_HEX = "#ff2e5c";
+
 export const ASPECT_HEX = {
   1: KIT.aspects.prowess.gem.toLowerCase(),
   2: KIT.aspects.luminary.gem.toLowerCase(),

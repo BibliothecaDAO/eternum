@@ -249,12 +249,14 @@ export abstract class HexagonScene {
         structureEntityId: state.structureEntityId,
         cycleProgress: state.cycleProgress,
         debugCycleProgressOverride: state.debugCycleProgressOverride,
+        dayBaned: state.dayBaned,
       }),
-      ({ leftNavigationView, structureEntityId, cycleProgress, debugCycleProgressOverride }) => {
+      ({ leftNavigationView, structureEntityId, cycleProgress, debugCycleProgressOverride, dayBaned }) => {
         this.state.leftNavigationView = leftNavigationView;
         this.state.structureEntityId = structureEntityId;
         this.state.cycleProgress = cycleProgress;
         this.state.debugCycleProgressOverride = debugCycleProgressOverride;
+        this.state.dayBaned = dayBaned;
       },
     );
   }
@@ -1140,6 +1142,7 @@ export abstract class HexagonScene {
     this.worldAtmosphereController.update(cycleProgress, cameraTarget, {
       snap: override !== null || override !== this.lastCycleOverride,
       environment: this.atmosphereEnvironment(),
+      baned: this.state.dayBaned,
     });
     this.lastCycleOverride = override;
 

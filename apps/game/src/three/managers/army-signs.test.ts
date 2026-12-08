@@ -3,9 +3,10 @@ import { Euler, type InstancedMesh, Matrix4, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import { RELIC_KINDS } from "@/ui/design-system/domain-icon-meaning";
-import { HUD_SHEET, RELIC_HEX } from "@/tokens";
+import { BANE_HEX, HUD_SHEET, RELIC_HEX } from "@/tokens";
 import { nonEmpty } from "@/testing/non-empty";
 import { ArmyModel } from "./army-model";
+import { ARMY_BANE_DIAMETER } from "./bane-ring";
 
 vi.mock("@/ui/config", async (importOriginal) => ({ ...(await importOriginal<object>()), FELT_CENTER: () => 0 }));
 
@@ -16,8 +17,9 @@ const armyOnTheMap = () => {
   const scene = new Scene();
   const model = new ArmyModel(scene, () => BiomeType.Grassland);
   const glows = ["army-relic-sigil", "army-relic-motes"].map((name) => scene.getObjectByName(name) as InstancedMesh);
+  const bane = scene.getObjectByName("army-bane-ring") as InstancedMesh;
   model.updateInstance(ARMY, SLOT, new Vector3(4, 0.5, -2), new Vector3(1, 1, 1), new Euler());
-  return { model, glows };
+  return { model, glows, bane };
 };
 
 const placeOf = (mesh: InstancedMesh, slot: number) => {
@@ -81,6 +83,34 @@ describe("an army's running relics", () => {
   });
 });
 
+describe("a baned army's ring", () => {
+  it("rings a baned army under its relics, wider than them, and goes when the bane breaks", () => {
+    const { model, glows, bane } = armyOnTheMap();
+    expect(placeOf(bane, SLOT).scale).toBe(0);
+
+    model.setEntityRelics(ARMY, ["Ward"]);
+    model.setEntityBaned(ARMY, true);
+
+    expect(placeOf(bane, SLOT).at.toArray()).toEqual([4, 0.5, -2]);
+    expect(placeOf(bane, SLOT).scale).toBeCloseTo(ARMY_BANE_DIAMETER);
+    for (const glow of nonEmpty(glows)) expect(shownKinds(glow, SLOT)).toEqual(["Ward"]);
+
+    model.setEntityBaned(ARMY, false);
+
+    expect(placeOf(bane, SLOT).scale).toBe(0);
+    for (const glow of nonEmpty(glows)) expect(placeOf(glow, SLOT).scale).toBe(1);
+  });
+
+  it("follows a baned army with no relic as it moves", () => {
+    const { model, bane } = armyOnTheMap();
+    model.setEntityBaned(ARMY, true);
+
+    model.updateInstance(ARMY, SLOT, new Vector3(6, 0.5, 1), new Vector3(1, 1, 1), new Euler());
+
+    expect(placeOf(bane, SLOT).at.toArray()).toEqual([6, 0.5, 1]);
+  });
+});
+
 const oklab = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((at) => {
     const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
@@ -102,7 +132,7 @@ const apart = (one: string, other: string) => Math.hypot(...oklab(one).map((valu
 
 describe("a relic's colour", () => {
   const relics = Object.values(RELIC_HEX);
-  const marks = [HUD_SHEET.own, HUD_SHEET.ally, HUD_SHEET.enemy, HUD_SHEET.neutral, HUD_SHEET.bane];
+  const marks = [HUD_SHEET.own, HUD_SHEET.ally, HUD_SHEET.enemy, HUD_SHEET.neutral, BANE_HEX];
 
   it("stands clear of every other kind", () => {
     for (const one of nonEmpty(relics))

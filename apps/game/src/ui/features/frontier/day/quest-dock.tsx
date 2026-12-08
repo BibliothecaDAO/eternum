@@ -11,6 +11,7 @@ import {
   readDailyQuest,
   realmAspect,
   UNROLLED_WORLD_DAY,
+  baneBroken,
 } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { type AspectId, catalogAspectId, RESOURCE_PRECISION } from "@bibliothecadao/types";
@@ -19,7 +20,7 @@ import { create } from "zustand";
 
 import { dayClock } from "../hud/day-clock";
 import { teacherAspectOf } from "../opening/opening";
-import { baneBroken, type BaneFace, baneFace } from "./bane-face";
+import { type BaneFace, baneFace } from "./bane-face";
 import { dayQuestFace } from "./day-quest-face";
 import { type BaneStanding, QuestDockView } from "./quest-dock-view";
 import { questStanding } from "./quest-standing";

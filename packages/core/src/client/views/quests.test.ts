@@ -1,6 +1,6 @@
 import { gameRegistryRow } from "../../test-support/game-registry";
 import { readFileSync } from "node:fs";
-import { readBaneDay, readBaneEffects } from "./banes";
+import { readBaneDay, readBaneEffects, underTeamBane } from "./banes";
 import { describe, expect, it } from "vitest";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import {
@@ -599,6 +599,39 @@ it("keeps today's world bane when the first team bane is issued, then reads tomo
   expect(readBaneEffects(store, 1, 7, nextDay.start, nextDay.end)).toEqual({
     known: { productionPercent: 50, staminaPercent: 50, beastPercent: 150, windows: [] },
   });
+});
+
+it("holds a home under a team bane while it holds, and not on a world bane's day, once it breaks, or without banes", () => {
+  const store = baneFixture();
+  store.applyFacts([
+    { model: "FirstTeamBane", key: "1", value: { game_id: 1, issued_day: BANE_DAY } },
+    {
+      model: "TeamBane",
+      key: "1:1:2",
+      value: {
+        game_id: 1,
+        aspect: 1,
+        day: BANE_DAY + 1,
+        source: 2,
+        issued_day: BANE_DAY,
+        quest: nativeQuestConstants.STAND,
+      },
+    },
+    { model: "AspectActivity", key: "1:1:1", value: { game_id: 1, aspect: 1, day: BANE_DAY, active: 5 } },
+  ]);
+  expect(underTeamBane(store, 1, 7, baneDay.start + 10)).toBe(false);
+  expect(underTeamBane(store, 1, 7, nextDay.start + 10)).toBe(true);
+  store.applyFacts([
+    {
+      model: "BaneProgress",
+      key: "1:1:2",
+      value: { game_id: 1, aspect: 1, day: BANE_DAY + 1, completed: 2, ended_at: nextDay.start + 60 },
+    },
+  ]);
+  expect(underTeamBane(store, 1, 7, nextDay.start + 59)).toBe(true);
+  expect(underTeamBane(store, 1, 7, nextDay.start + 60)).toBe(false);
+  const { store: calm } = fixture();
+  expect(underTeamBane(calm, 1, 7, nextDay.start + 10)).toBe(false);
 });
 
 it("waits for optional-rule absence before showing ordinary quests or production", () => {
