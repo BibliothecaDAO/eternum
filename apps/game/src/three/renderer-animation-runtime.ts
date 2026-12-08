@@ -10,7 +10,7 @@ interface RunRendererAnimationTickInput {
   onFrameSuccess?: () => void;
   renderFrame: (input: { currentTime: number; cycleProgress: number; deltaTime: number }) => boolean;
   requestNextFrame: () => void;
-  targetFPS: number | null;
+  targetFPS: number;
   updateControls?: () => void;
   updateStatsPanel?: () => void;
 }
@@ -147,10 +147,10 @@ function resolveRendererAnimationFrameState(
   const baselineTime = input.lastTime === 0 ? currentTime : input.lastTime;
   const previousFrameTime = input.lastFrameTime === 0 ? currentTime : input.lastFrameTime;
 
-  const frameTime = input.targetFPS ? 1000 / input.targetFPS : 0;
+  const frameTime = 1000 / input.targetFPS;
   // Absorb floating-point rounding at exact refresh boundaries (for example 60 FPS on 60 Hz).
-  const completedIntervals = frameTime > 0 ? Math.floor((currentTime - baselineTime + 0.000001) / frameTime) : 0;
-  if (frameTime > 0 && completedIntervals === 0) {
+  const completedIntervals = Math.floor((currentTime - baselineTime + 0.000001) / frameTime);
+  if (completedIntervals === 0) {
     return {
       currentTime,
       deltaTime: 0,
@@ -168,7 +168,7 @@ function resolveRendererAnimationFrameState(
     // Carry the sub-frame remainder: snapping lastTime to currentTime makes
     // the cap beat against the display refresh and quantises 60 down to
     // 30/40/41 fps on 60/120/165 Hz monitors.
-    lastTime: frameTime > 0 ? baselineTime + completedIntervals * frameTime : currentTime,
+    lastTime: baselineTime + completedIntervals * frameTime,
     shouldSkipFrame: false,
   };
 }
