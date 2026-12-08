@@ -6,7 +6,7 @@ import { configManager } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { useEffect, useRef } from "react";
 
-import { useDockArmies } from "../hud/dock-armies";
+import { useDockArmyIds } from "../hud/dock-armies";
 
 /**
  * How the army's panel opens (owner, 20 October: the bottom bar goes and the army's details open on selecting it, as
@@ -32,12 +32,12 @@ export const useArmyPanelOpens = (
   opensOnSelect: boolean,
 ): { pick: (explorerId: number) => void; returnTo: (explorerId: number) => boolean } => {
   const { setup } = useGame();
-  const armies = useDockArmies(realm);
+  const armyIds = useDockArmyIds(realm);
   const selectedId = useUIStore((state) => state.entityActions.selectedEntityId);
   const selectArmy = useSelectArmyOnMap();
   const seen = useRef(selectedId);
   const open = (explorerId: number | null) => {
-    if (canIssueOrders() && armies.some((army) => army.explorerId === explorerId)) openPanel();
+    if (canIssueOrders() && explorerId !== null && armyIds.includes(explorerId)) openPanel();
   };
   useEffect(() => {
     if (selectedId === seen.current) return;

@@ -34,6 +34,7 @@ import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store"
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import {
   expeditionDayEndsAt,
+  expeditionSpireAt,
   expeditionSpires,
   armyRealmSpire,
   setBlockTimestampSource,
@@ -284,11 +285,16 @@ describe("discovered expedition Spires", () => {
 
   it("does not invent a portal before discovery or carry it into tomorrow", () => {
     const { store, rules } = discoveredSpireDay();
+    const [lit] = expeditionSpires(store, 1, NOW);
     expect(expeditionSpires(store, 1, NOW)).toHaveLength(1);
+    expect(expeditionSpireAt(store, 1, lit!, NOW)).toEqual(lit);
+    expect(expeditionSpireAt(store, 1, { col: lit!.col + 1, row: lit!.row }, NOW)).toBeUndefined();
     expect(expeditionSpires(store, 1, expeditionDayEndsAt(rules, NOW))).toEqual([]);
+    expect(expeditionSpireAt(store, 1, lit!, expeditionDayEndsAt(rules, NOW))).toBeUndefined();
     const discovered = [...store.rows("ExpeditionSpire")][0]!;
     store.applyFacts([{ model: "ExpeditionSpire", key: store.wireKeyOf("ExpeditionSpire", discovered)!, value: null }]);
     expect(expeditionSpires(store, 1, NOW)).toEqual([]);
+    expect(expeditionSpireAt(store, 1, lit!, NOW)).toBeUndefined();
     expect(armyRealmSpire(store, 1, ARMY, NOW)).toBeNull();
   });
 });

@@ -166,6 +166,7 @@ import { LOCAL_HEX_SPACE, type HexSpace } from "../utils/utils";
 import { localHexPosition } from "./hexception-layout";
 import { HexHoverLabel } from "../utils/labels/hex-hover-label";
 import { getPlayerDisplayName } from "@/services/identity/player-profiles";
+import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 
 const loader = gltfLoader;
 const BUILDING_RENDER_SIGNATURE = "eternumBuildingRenderSignature";
@@ -677,7 +678,7 @@ export default class HexceptionScene extends HexagonScene {
       this.buildingPreview = new BuildingPreview(
         this.scene,
         (group, building) => {
-          const groupPaths = this.mode.assets.buildingModelPaths[group] as Record<string, string>;
+          const groupPaths = MODE_MODEL_PATHS[this.mode.id].buildingModelPaths[group] as Record<string, string>;
           const tier =
             this.mode.id === "frontier" && group === BUILDINGS_GROUPS.BUILDINGS
               ? buildingTypeTier(
@@ -1736,7 +1737,8 @@ export default class HexceptionScene extends HexagonScene {
   /** The model file a selection draws: its tier's own, else its group's; a hyperstructure builds its own. */
   private modelPath(selection: BuildingModelSelection): string | undefined {
     if (selection.group === BUILDINGS_GROUPS.HYPERSTRUCTURE) return undefined;
-    const groupPaths: Readonly<Record<string, string>> = this.mode.assets.buildingModelPaths[selection.group];
+    const groupPaths: Readonly<Record<string, string>> =
+      MODE_MODEL_PATHS[this.mode.id].buildingModelPaths[selection.group];
     const source = selection.tierPath ?? groupPaths[selection.type];
     return source && selection.group === BUILDINGS_GROUPS.REALMS ? realmCastleKitPath(source) : source;
   }

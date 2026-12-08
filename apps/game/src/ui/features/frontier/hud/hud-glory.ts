@@ -1,6 +1,5 @@
-import { useGame } from "@/hooks/context/game-context";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import { HUD_GLORY_WORDS } from "@/ui/design-system/kit/words";
 import { configManager, DEEP_PAYOUT_MODELS } from "@bibliothecadao/eternum";
 import {
@@ -25,12 +24,14 @@ export type HudGloryState = {
 const DEEP_GLORY_MODELS = [...DEEP_PAYOUT_MODELS, "DeepDay", "TileOccupancy", "RaceRules", "BaneRules"] as const;
 
 export function useHudGlory(): HudGloryState | null {
-  const { setup } = useGame();
-  const home = useFrontierRealm();
-  const now = useCurrentDefaultTick();
-  const race = useAspectBoard();
-  useNativeRevision(DEEP_GLORY_MODELS);
-  return readHudGlory(race.known?.race, setup.store, configManager.getActiveGameId(), home?.entity_id ?? null, now);
+  const homeId = useFrontierRealm()?.entity_id ?? null;
+  const board = useAspectBoard().known?.race;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      readHudGlory(board, store, configManager.getActiveGameId(), homeId, defaultTick),
+    [board, homeId],
+  );
+  return useTickSelection(DEEP_GLORY_MODELS, select);
 }
 
 export function readHudGlory(

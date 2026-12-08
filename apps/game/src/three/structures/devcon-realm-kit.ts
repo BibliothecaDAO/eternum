@@ -16,12 +16,13 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { COSMETICS_WORDS } from "@/ui/design-system/kit/words";
 import { createProcgenGiltMaterial } from "./procgen-masonry-material";
 import {
-  assembleKitGltf,
   cutStoneBlock,
+  dressKitGltf,
   type KitParts,
   piece,
   REALM_KIT_LEVELS,
   type RealmKitBlueprint,
+  type RealmKitGeometry,
   type RealmKitParts,
   type RealmPerimeter,
   type WallSegment,
@@ -149,12 +150,12 @@ export function devconRealmKitBlueprint(variant: DevconRealmVariant, level: Real
   return {
     parts,
     perimeter: FORT_PERIMETER,
-    assemble: (kept): GLTF => assembleDevconKit(`devcon-realm-${variant}-${level}`, kept, variant),
+    dress: (geometry): GLTF => dressDevconKit(`devcon-realm-${variant}-${level}`, geometry, variant),
   };
 }
 
-function assembleDevconKit(name: string, parts: RealmKitParts, variant: DevconRealmVariant): GLTF {
-  const gltf = assembleKitGltf(name, parts);
+function dressDevconKit(name: string, geometry: RealmKitGeometry, variant: DevconRealmVariant): GLTF {
+  const gltf = dressKitGltf(name, geometry);
   if (variant !== "golden") return gltf;
   const masonry = gltf.scene.children.find(
     (child): child is Mesh => child instanceof Mesh && child.name.endsWith(":masonry"),

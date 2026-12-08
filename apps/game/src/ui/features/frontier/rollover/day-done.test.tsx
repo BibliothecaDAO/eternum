@@ -63,6 +63,7 @@ const facts = vi.hoisted(() => ({
         ? { known: { charge: 0 } }
         : { known: {} },
   inGame: () => [],
+  sitesAt: () => [],
   structuresOwnedBy: () => [{ entity_id: 7 }],
 }));
 
@@ -144,6 +145,7 @@ vi.mock("@/hooks/helpers/use-block-timestamp", () => ({
 vi.mock("@/hooks/helpers/use-native-facts", () => ({
   useNativeRevision: () => 0,
   useNativeFacts: () => ({ store: facts }),
+  useNativeSelection: (_models: unknown, select: (store: unknown) => unknown) => select(facts),
 }));
 // The armies are not what this card is about: none ended with the day.
 vi.mock("../frontier-home", () => ({ endedHomeArmies: () => [], homecomingAtNextDeploy: () => null }));

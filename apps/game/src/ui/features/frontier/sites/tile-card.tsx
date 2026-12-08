@@ -2,7 +2,7 @@ import { resourceMeaning } from "@/ui/design-system/icon-meaning";
 import { playUnitCommandSound } from "@/audio/unit-command-audio";
 import { useGame } from "@/hooks/context/game-context";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeFacts, useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeFacts, useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -21,7 +21,7 @@ import {
 } from "@bibliothecadao/eternum/game-client";
 import type { TileSpatialRenderable } from "@bibliothecadao/eternum/game-sync";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { reachMoments } from "../opening/opening-store";
 
 import { useFrontierRealm, useGoToFrontierPlace } from "../frontier-home";
@@ -60,14 +60,13 @@ type AttackTarget = {
 };
 
 export const useSelectedTarget = (): AttackTarget | null => {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const selectedHex = useUIStore((state) => state.selectedHex);
   const hexes = useMemo(() => (selectedHex ? [selectedHex] : []), [selectedHex]);
   const [tile] = useWorldSpatialTiles(hexes);
-  useNativeRevision(SITE_MODELS);
-  if (!isMapView || !tile || !tile.occupierIsStructure) return null;
-  return standingSite(setup.store, tile);
+  const shown = isMapView && tile?.occupierIsStructure ? tile : null;
+  const select = useCallback((store: NativeFactStore) => (shown ? standingSite(store, shown) : null), [shown]);
+  return useNativeSelection(SITE_MODELS, select);
 };
 
 const standingSite = (store: NativeFactStore, tile: TileSpatialRenderable): AttackTarget | null => {

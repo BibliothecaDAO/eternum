@@ -5,6 +5,7 @@ import { DEVCON_REALM_VARIANTS, devconRealmKitPath, parseDevconRealmKitPath } fr
 import { REALM_KIT_LEVELS } from "./realm-kit-primitives";
 import { resolveProceduralRealmKit } from "./realm-kit";
 import { REALM_KIT_HEIGHT_BAND } from "../test-utils/realm-kit-heights";
+import { trianglesOf } from "../test-utils/triangles";
 
 const TRIANGLE_BUDGET = {
   [RealmLevels.Settlement]: 8000,
@@ -14,15 +15,6 @@ const TRIANGLE_BUDGET = {
 } as const satisfies Record<RealmLevels, number>;
 
 const COURTYARD = [new Vector3(0.58, 1, 0), new Vector3(-0.58, 1, 0), new Vector3(0, 1, -0.53)];
-
-function trianglesOf(scene: Object3D): number {
-  let triangles = 0;
-  scene.traverse((node) => {
-    if (node instanceof Mesh)
-      triangles += (node.geometry.index?.count ?? node.geometry.getAttribute("position").count) / 3;
-  });
-  return triangles;
-}
 
 function lowestHitBelow(scene: Object3D, from: Vector3): number | null {
   scene.updateMatrixWorld(true);

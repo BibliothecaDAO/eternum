@@ -1046,9 +1046,10 @@ function discoveredSite(
 ): { id: number; kind: string } | undefined {
   if (!store || !payload.coord || typeof payload.coord !== "object") return undefined;
   const coord = payload.coord as Record<string, unknown>;
-  const site = [...store.inGame("ExpeditionSite", configManager.getActiveGameId())].find(
-    (site) => site.col === toNumber(coord.x) && site.row === toNumber(coord.y) && site.alt === coord.alt,
-  );
+  const col = toNumber(coord.x);
+  const row = toNumber(coord.y);
+  if (col === null || row === null) return undefined;
+  const [site] = store.sitesAt(configManager.getActiveGameId(), col, row, coord.alt === true);
   if (!site) return undefined;
   return { id: Number(site.entity_id), kind: guardedSiteKind(site.category, fightBeast(site.entity_id, store)) };
 }

@@ -1,4 +1,5 @@
-import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import {
   configManager,
   oathAttackStamina,
@@ -6,7 +7,7 @@ import {
   oathDeepLossPerTick,
   oathRegenBonusPerHour,
 } from "@bibliothecadao/eternum";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { armyStaminaMax, exploreStaminaCost } from "@bibliothecadao/eternum/troop-stamina";
 import { RESOURCE_PRECISION, TroopType } from "@bibliothecadao/types";
 
@@ -19,13 +20,22 @@ type ArmyBasis = { category: TroopType; logistics: number; oaths: number };
 
 const RULES_ARMY: ArmyBasis = { category: TroopType.Knight, logistics: 0, oaths: 0 };
 
+type PickRules = { slice: NativeRows["SliceRules"] | undefined; deep: NativeRows["DeepRules"] | undefined };
+
+const readPickRules = (store: Pick<NativeFactStore, "get">, gameId: number): PickRules => ({
+  slice: store.get("SliceRules", { game_id: gameId }),
+  deep: store.get("DeepRules", { game_id: gameId }),
+});
+
 export function readPickEffectBase(
   store: Pick<NativeFactStore, "get">,
   gameId: number,
   army: ArmyBasis = RULES_ARMY,
 ): PickEffectBase {
-  const slice = store.get("SliceRules", { game_id: gameId });
-  const deep = store.get("DeepRules", { game_id: gameId });
+  return pickEffectBaseOf(readPickRules(store, gameId), army);
+}
+
+function pickEffectBaseOf({ slice, deep }: PickRules, army: ArmyBasis = RULES_ARMY): PickEffectBase {
   const tickSeconds = slice ? Math.max(1, Number(slice.tick_config.armies_tick_in_seconds)) : undefined;
   return {
     combatIcon: combatMarkOf(army.category).icon,
@@ -52,13 +62,15 @@ function readArmyBasis(store: Pick<NativeFactStore, "get">, gameId: number, expl
 }
 
 export function usePickEffectBase(explorerId: number | null): (without?: number) => PickEffectBase {
-  const { store } = useNativeFacts(PICK_EFFECT_MODELS);
   const gameId = configManager.getActiveGameId();
-  const army = explorerId === null ? undefined : readArmyBasis(store, gameId, explorerId);
+  const select = useCallback(
+    (store: NativeFactStore) => ({
+      army: explorerId === null ? undefined : readArmyBasis(store, gameId, explorerId),
+      rules: readPickRules(store, gameId),
+    }),
+    [explorerId, gameId],
+  );
+  const { army, rules } = useNativeSelection(PICK_EFFECT_MODELS, select);
   return (without) =>
-    readPickEffectBase(
-      store,
-      gameId,
-      army && without !== undefined ? { ...army, oaths: army.oaths & ~oathBit(without) } : army,
-    );
+    pickEffectBaseOf(rules, army && without !== undefined ? { ...army, oaths: army.oaths & ~oathBit(without) } : army);
 }

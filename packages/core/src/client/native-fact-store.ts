@@ -60,6 +60,15 @@ type PendingChanges = Map<NativeModelName, Map<string, PendingFact>>;
 export class NativeFactStore implements GameSyncStore {
   private snapshot?: GameSyncSnapshotState;
   private scopeCache?: { revision: number; result: NativeFactResult<GameSyncScope> };
+  private readonly groupIndexes = new Map<
+    string,
+    {
+      model: NativeModelName;
+      gameId: number;
+      groupsOf: (row: Fact) => readonly string[];
+      index: Map<string, Set<string>>;
+    }
+  >();
 
   /** Empty change lists notify readers that snapshot/clock gates changed, without inventing a fact. */
   setSnapshot(state: GameSyncSnapshotState): void {
@@ -145,18 +154,42 @@ export class NativeFactStore implements GameSyncStore {
           snapshot.actor ?? undefined,
           snapshot.timestamp ?? 0,
           rules,
-          (model, spacing, keys) => {
-            const selected = new Set(keys);
-            return [...this.inGame(model, snapshot.gameId)]
-              .filter((row) => scopeInputKeys(model, row, spacing).some((key) => selected.has(key)))
-              .map((row) => ({ value: row }));
-          },
+          (model, spacing, keys) => this.scopeRows(model, snapshot.gameId, spacing, keys),
           snapshot.visit,
         ),
       };
     } catch (error) {
       return { unknown: `INCOMPLETE_SCOPE: ${error instanceof Error ? error.message : String(error)}` };
     }
+  }
+
+  private scopeRows(
+    model: NativeModelName,
+    gameId: number,
+    spacing: number | undefined,
+    keys: readonly string[],
+  ): { value: Record<string, unknown> }[] {
+    const index = this.groupIndex(`scope:${model}:${gameId}:${spacing}`, model, gameId, (row) =>
+      scopeInputKeys(model, row as Record<string, unknown>, spacing),
+    );
+    const rows = this.models.get(model);
+    const found = new Set(keys.flatMap((key) => [...(index.get(key) ?? [])]));
+    return [...found].map((key) => ({ value: rows!.get(key)!.row as Record<string, unknown> }));
+  }
+
+  private groupIndex(
+    name: string,
+    model: NativeModelName,
+    gameId: number,
+    groupsOf: (row: Fact) => readonly string[],
+  ): Map<string, Set<string>> {
+    let index = this.groupIndexes.get(name)?.index;
+    if (index) return index;
+    index = new Map();
+    for (const key of this.gameKeys.get(`${model}:${gameId}`) ?? [])
+      for (const group of groupsOf(this.models.get(model)!.get(key)!.row)) updateIndex(index, group, key, true);
+    this.groupIndexes.set(name, { model, gameId, groupsOf, index });
+    return index;
   }
 
   /** A missing row is absent only when its fields belong to the completed snapshot scope. */
@@ -229,6 +262,41 @@ export class NativeFactStore implements GameSyncStore {
   *armiesAtHome(gameId: number, home: number | bigint): IterableIterator<NativeRows["ExplorerTroops"]> {
     for (const key of this.armyHomeKeys.get(`${gameId}:${home}`) ?? [])
       yield this.models.get("ExplorerTroops")!.get(key)!.row as NativeRows["ExplorerTroops"];
+  }
+
+  revealedInRegion(
+    gameId: number,
+    spacing: number,
+    region: { col: number; row: number },
+  ): IterableIterator<NativeRows["TileOpt"]> {
+    return this.rowsInGroup("TileOpt", gameId, `region:${spacing}`, `${region.col}:${region.row}`, (tile) => [
+      `${Math.floor(tile.col / spacing)}:${Math.floor(tile.row / spacing)}`,
+    ]);
+  }
+
+  spiresAt(gameId: number, col: number, row: number): IterableIterator<NativeRows["ExpeditionSpire"]> {
+    return this.rowsInGroup("ExpeditionSpire", gameId, "tile", `${col}:${row}`, (spire) =>
+      spire.location ? [`${spire.location.x}:${spire.location.y}`] : [],
+    );
+  }
+
+  sitesAt(gameId: number, col: number, row: number, alt: boolean): IterableIterator<NativeRows["ExpeditionSite"]> {
+    return this.rowsInGroup("ExpeditionSite", gameId, "tile", `${col}:${row}:${alt}`, (site) => [
+      `${site.col}:${site.row}:${site.alt}`,
+    ]);
+  }
+
+  private *rowsInGroup<M extends NativeModelName>(
+    model: M,
+    gameId: number,
+    grouping: string,
+    group: string,
+    groupsOf: (row: NativeRows[M]) => readonly string[],
+  ): IterableIterator<NativeRows[M]> {
+    const index = this.groupIndex(`${grouping}:${model}:${gameId}`, model, gameId, (row) =>
+      groupsOf(row as NativeRows[M]),
+    );
+    for (const key of index.get(group) ?? []) yield this.models.get(model)!.get(key)!.row as NativeRows[M];
   }
 
   entityOccupancy(gameId: number, entityId: number | bigint): NativeRows["TileOccupancy"] | undefined {
@@ -337,6 +405,13 @@ export class NativeFactStore implements GameSyncStore {
   }
 
   private index(model: NativeModelName, key: string, previous: Fact | undefined, current: Fact | undefined): void {
+    for (const grouped of this.groupIndexes.values()) {
+      if (grouped.model !== model) continue;
+      const before = previous && gameIdOf(previous) === grouped.gameId ? previous : undefined;
+      const after = current && gameIdOf(current) === grouped.gameId ? current : undefined;
+      for (const group of before ? grouped.groupsOf(before) : []) updateIndex(grouped.index, group, key, false);
+      for (const group of after ? grouped.groupsOf(after) : []) updateIndex(grouped.index, group, key, true);
+    }
     if (definitions[model].scope === "game")
       updateMembership(
         this.gameKeys,

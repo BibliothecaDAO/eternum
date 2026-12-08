@@ -39,6 +39,28 @@ it("rounds fractional offsets once for tap, hover, right-click and both double-c
   ]);
 });
 
+it("drives a browser already running through its DevTools address in a tab of its own, closing only that tab and its connection", () => {
+  spawnSync.mockClear();
+  const browser = createBrowserSession("remote-proof", { cdpUrl: "http://127.0.0.1:9400", initScript: "/probe.js" });
+  browser.openOwnTab();
+  browser.run(["get", "url"]);
+  browser.close();
+
+  expect(spawnSync.mock.calls.map(([, args]) => args.slice(2))).toEqual([
+    ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "tab", "new"],
+    ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "get", "url"],
+    ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "tab", "close"],
+    ["--session", "remote-proof", "--cdp", "http://127.0.0.1:9400", "--init-script", "/probe.js", "close"],
+  ]);
+});
+
+it("opens no tab of its own in a browser it launched", () => {
+  spawnSync.mockClear();
+  createBrowserSession("local-proof", { profile: "/tmp/local-proof" }).openOwnTab();
+
+  expect(spawnSync).not.toHaveBeenCalled();
+});
+
 const made = [];
 afterEach(() => made.splice(0).forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 

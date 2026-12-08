@@ -109,7 +109,7 @@ function fixture() {
 }
 
 describe("daily quest facts", () => {
-  it("reads the calendar's quest, scoped zero, exact target and free-home reward", () => {
+  it("reads the calendar's quest, scoped zero, exact target and free-home reward, and none outside the season or its rules", () => {
     const { store, read } = fixture();
     expect(read()).toMatchObject({
       day: 0,
@@ -126,6 +126,10 @@ describe("daily quest facts", () => {
       },
     });
     expect([...store.rows("QuestProgress")]).toEqual([]);
+    expect(readDailyQuest(store, 1, 7, 99)).toBeUndefined();
+    expect(readDailyQuest(store, 1, 7, 10_000)).toBeUndefined();
+    store.applyFacts([{ model: "QuestRules", key: "1", value: null }]);
+    expect(readDailyQuest(store, 1, 7, 100)).toBeUndefined();
   });
 
   it("keeps the level recorded at completion after the Realm upgrades, then reads the collection receipt", () => {
@@ -250,14 +254,6 @@ describe("daily quest facts", () => {
     const { store, read } = fixture();
     store.setSnapshot({ gameId: 1, complete: true, actor: "0x222", timestamp: 100 });
     expect(read()?.reading.unknown).toContain("OUTSIDE_SNAPSHOT_SCOPE: QuestProgress");
-  });
-
-  it("has no quest before the season, after it, or for a preset without quest rules", () => {
-    const { store } = fixture();
-    expect(readDailyQuest(store, 1, 7, 99)).toBeUndefined();
-    expect(readDailyQuest(store, 1, 7, 10_000)).toBeUndefined();
-    store.applyFacts([{ model: "QuestRules", key: "1", value: null }]);
-    expect(readDailyQuest(store, 1, 7, 100)).toBeUndefined();
   });
 });
 

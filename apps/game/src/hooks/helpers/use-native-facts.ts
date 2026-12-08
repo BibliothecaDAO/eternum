@@ -1,6 +1,8 @@
 import type { NativeFactStore, NativeModelName, NativeRows, ReadKeys } from "@bibliothecadao/eternum/game-client";
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
+import { sameValue } from "@/hooks/use-kept";
 import { useGame, useOptionalGame } from "@/hooks/context/game-context";
+import { useBlockTimestampStore } from "@/hooks/store/use-block-timestamp-store";
 
 const NOOP_SUBSCRIBE = () => () => {};
 
@@ -26,6 +28,69 @@ export const useNativeRevision = (models: readonly NativeModelName[]): number =>
   return useSyncExternalStore(subscribe, store.getRevision, store.getRevision);
 };
 
+export type ChainTick = { readonly defaultTick: number; readonly blockTimestamp: number };
+
+type KeptSelection<T> = { value: T; revision: number; tick: ChainTick | null; read: (tick: ChainTick) => T };
+
+const NO_TICK: ChainTick = { defaultTick: 0, blockTimestamp: 0 };
+
+const currentTick = (): ChainTick => {
+  const { currentDefaultTick, currentBlockTimestamp } = useBlockTimestampStore.getState();
+  return { defaultTick: currentDefaultTick, blockTimestamp: currentBlockTimestamp };
+};
+
+const sameTick = (a: ChainTick | null, b: ChainTick | null) =>
+  a === b || (a !== null && b !== null && a.defaultTick === b.defaultTick && a.blockTimestamp === b.blockTimestamp);
+
+const useKeptSelection = <T>(
+  store: NativeFactStore | null,
+  models: readonly NativeModelName[],
+  read: (tick: ChainTick) => T,
+  ticking = false,
+): T => {
+  const kept = useRef<KeptSelection<T> | null>(null);
+  const subscribe = useCallback(
+    (changed: () => void) => {
+      const stopFacts = subscribeNativeModels(store, models, changed);
+      const stopTick = ticking ? useBlockTimestampStore.subscribe(changed) : undefined;
+      return () => {
+        stopFacts();
+        stopTick?.();
+      };
+    },
+    [store, models, ticking],
+  );
+  const snapshot = () => {
+    const revision = store?.getRevision() ?? 0;
+    const tick = ticking ? currentTick() : null;
+    const last = kept.current;
+    if (last && last.revision === revision && sameTick(last.tick, tick) && last.read === read) return last.value;
+    const next = read(tick ?? NO_TICK);
+    kept.current = { value: last && sameValue(last.value, next) ? last.value : next, revision, tick, read };
+    return kept.current.value;
+  };
+  return useSyncExternalStore(subscribe, snapshot, snapshot);
+};
+
+export const useNativeSelection = <T>(models: readonly NativeModelName[], select: (store: NativeFactStore) => T): T => {
+  const {
+    setup: { store },
+  } = useGame();
+  const read = useCallback(() => select(store), [select, store]);
+  return useKeptSelection(store, models, read);
+};
+
+export const useTickSelection = <T>(
+  models: readonly NativeModelName[],
+  select: (store: NativeFactStore, tick: ChainTick) => T,
+): T => {
+  const {
+    setup: { store },
+  } = useGame();
+  const read = useCallback((tick: ChainTick) => select(store, tick), [select, store]);
+  return useKeptSelection(store, models, read, true);
+};
+
 export const useOptionalNativeSelection = <T>(
   models: readonly NativeModelName[],
   select: (store: NativeFactStore) => T,
@@ -34,12 +99,8 @@ export const useOptionalNativeSelection = <T>(
 ): T => {
   const game = useOptionalGame();
   const store = enabled ? (game?.store ?? null) : null;
-  const subscribe = useCallback(
-    (changed: () => void) => subscribeNativeModels(store, models, changed),
-    [store, models],
-  );
-  const read = () => (store ? select(store) : fallback);
-  return useSyncExternalStore(subscribe, read, read);
+  const read = useCallback(() => (store ? select(store) : fallback), [select, store, fallback]);
+  return useKeptSelection(store, models, read);
 };
 
 /**

@@ -3,7 +3,7 @@
 // @vitest-environment jsdom
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,6 +45,8 @@ vi.mock("@/ui/features/world/containers/hud-chat-window", async (original) => ({
 vi.mock("../hooks/use-chat-mentions", () => ({ useChatMentions: () => ({ me: null, choices: [], names: [] }) }));
 
 const { GLOBAL_CHAT_CHANNEL_ID, StructureType, TileOccupier } = await import("@bibliothecadao/types");
+const { default: rowFixture } =
+  await import("../../../../../../../../contracts/l3/world-native/schema/fixtures/row-set.json");
 const { getBlockTimestamp, getEntityName } = await import("@bibliothecadao/eternum");
 const { layOutChatLists } = await import("@/hooks/use-stick-to-latest.test-support");
 const { LabGame } = await import("@/testing/frontier/lab-game");
@@ -54,6 +56,7 @@ const { useGameChat } = await import("@/ui/features/world/containers/hud-chat-wi
 const { GLOBAL_ROOM } = await import("../model/chat-rooms");
 const { useRealtimeChatStore } = await import("../model/store");
 const { GameChatMap } = await import("./shared/chat-map");
+const { usePlaceReader } = await import("./shared/use-chat-map");
 const { RealtimeChatShell } = await import("./realtime-chat-shell");
 
 type Store = import("@bibliothecadao/eternum/game-client").NativeFactStore;
@@ -66,6 +69,8 @@ const FAR_REALM = 4242;
 const FELLOW_REALM = 4343;
 const FELLOW_OWNER = { player: "0xfe110", realm: FELLOW_REALM };
 const FAR_ARMY = 5150;
+const FELLOW_ARMY = 5252;
+const FELLOW_ARMY_TILE = { col: 40, row: 12, alt: false };
 const FAR_REALM_TILE = { col: 65, row: 4, alt: false };
 /** Whose realm they are: the player a visit streams. */
 const FAR_OWNER = { player: "0xf0", realm: FAR_REALM };
@@ -161,6 +166,18 @@ const installRoom = (realmName: string, realmIcon: string, today: number) => {
   });
 };
 
+const fellowArmyStands = (tile: { col: number; row: number; alt: boolean }) => ({
+  model: "TileOccupancy",
+  key: `0x147c:${tile.col}:${tile.row}`,
+  value: {
+    game_id: 1,
+    ...tile,
+    entity_id: FELLOW_ARMY,
+    category: TileOccupier.ExplorerKnightT1,
+    is_structure: false,
+  },
+});
+
 /** The chat strip's line, as the game's chat hook makes it. */
 const Strip = () => <p data-strip>{useGameChat(false).stripLine}</p>;
 
@@ -169,7 +186,14 @@ let root: Root;
 let undoLayout: () => void;
 let game: { realmName: string; realmIcon: string; store: Store };
 
-const mount = async (mode: "frontier" | "blitz") => {
+const chatPlaces = () => (
+  <GameChatMap>
+    <RealtimeChatShell rooms={[GLOBAL_ROOM]} />
+    <Strip />
+  </GameChatMap>
+);
+
+const mount = async (mode: "frontier" | "blitz", body: () => ReactNode = chatPlaces) => {
   await act(async () =>
     root.render(
       <MemoryRouter>
@@ -201,6 +225,17 @@ const mount = async (mode: "frontier" | "blitz") => {
                     metadata: { ...realm.metadata, realm_id: 9 },
                   }),
                 },
+                {
+                  model: "ExplorerTroops",
+                  key: "0x147c",
+                  value: {
+                    game_id: 1,
+                    explorer_id: FELLOW_ARMY,
+                    owner: FELLOW_REALM,
+                    troops: rowFixture.expected.value.troops,
+                  },
+                },
+                fellowArmyStands(FELLOW_ARMY_TILE),
                 ...(mode === "blitz"
                   ? [
                       { model: "SliceRules", key: "0x100", value: json({ ...rules, day_unit_seconds: 0 }) },
@@ -230,12 +265,7 @@ const mount = async (mode: "frontier" | "blitz") => {
                 realmIcon: readStructureMeaning(store, realm),
                 store,
               };
-              return (
-                <GameChatMap>
-                  <RealtimeChatShell rooms={[GLOBAL_ROOM]} />
-                  <Strip />
-                </GameChatMap>
-              );
+              return body();
             }}
           </LabGame>
         </QueryClientProvider>
@@ -454,6 +484,60 @@ describe("places in chat, in a Frontier game", () => {
   it("offers no place for a bare tile", () => {
     act(() => useUIStore.getState().selectOnMap({ kind: "hex", hex: { col: 1, row: 1 } }));
     expect(placeButton().disabled).toBe(true);
+  });
+});
+
+describe("another player's army shared in chat, in a Frontier game", () => {
+  const read = { open: null as (() => void) | null, draws: 0 };
+  const shared = { place: null as unknown };
+  const FellowArmyChip = () => {
+    shared.place ??= {
+      kind: "army",
+      entityId: FELLOW_ARMY,
+      game: LAB,
+      name: "Hope's Wardens",
+      icon: "knight-t1",
+      at: getBlockTimestamp().currentBlockTimestamp,
+    };
+    read.open = usePlaceReader(shared.place as never).open;
+    read.draws += 1;
+    return null;
+  };
+  const opensOnArmy = (tile: { col: number; row: number; alt: boolean }) => ({
+    player: FELLOW_OWNER.player,
+    structureId: FELLOW_REALM,
+    opensOn: { tile, select: { kind: "army", entityId: FELLOW_ARMY, tile: "own" } },
+  });
+
+  const chip = <FellowArmyChip />;
+
+  beforeEach(() => mount("frontier", () => chip));
+
+  it("opens by visiting its owner where the army stands now, after each move, and draws not again for a far tile", () => {
+    act(() => read.open!());
+    expect(moved.visit).toHaveBeenLastCalledWith(opensOnArmy(FELLOW_ARMY_TILE));
+
+    let stands = FELLOW_ARMY_TILE;
+    for (const marched of [
+      { col: 41, row: 12, alt: false },
+      { col: 42, row: 12, alt: false },
+    ]) {
+      const from = stands;
+      act(() =>
+        game.store.applyFacts([{ ...fellowArmyStands(from), value: null }, fellowArmyStands(marched)] as never),
+      );
+      stands = marched;
+      act(() => read.open!());
+      expect(moved.visit).toHaveBeenLastCalledWith(opensOnArmy(marched));
+    }
+
+    const drawn = read.draws;
+    act(() =>
+      game.store.applyFacts([
+        { model: "TileOccupancy", key: "0x147d", value: { ...fellowArmyStands(stands).value, col: 90, entity_id: 9 } },
+      ] as never),
+    );
+    expect(read.draws).toBe(drawn);
   });
 });
 

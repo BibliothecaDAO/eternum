@@ -12,7 +12,14 @@ import { type ReactNode, useMemo } from "react";
 
 import { placeKey, placeOnMap, type SharedPlace, sharedPlaceOf } from "../../model/place";
 import { readSealHolder } from "@/hooks/use-seal-holder";
-import { type ChatMap, ChatMapContext, useChatMap, useGamePlayerAspect, usePlaceReader } from "./use-chat-map";
+import {
+  type ChatMap,
+  ChatMapContext,
+  type PlaceReading,
+  useChatMap,
+  useGamePlayerAspect,
+  usePlaceReader,
+} from "./use-chat-map";
 
 /**
  * The game's map for the chat inside it: what the player selected (or, on a phone, what Chat set aside as it opened
@@ -22,7 +29,6 @@ export const GameChatMap = ({ children }: { children: ReactNode }) => {
   const {
     setup: { store },
   } = useGame();
-  const read = usePlaceReader();
   const accountOf = useRealmsAccountOf();
   const aspectOf = useGamePlayerAspect();
   const playerAspects = usePlayerAspects();
@@ -49,7 +55,6 @@ export const GameChatMap = ({ children }: { children: ReactNode }) => {
   const now = getBlockTimestamp().currentBlockTimestamp;
   const map: ChatMap = {
     selected: game ? sharedPlaceOf(store, game, selection, layer, now) : null,
-    read,
     players,
     realmOf: (playerId) => {
       const account = game && accountOf(playerId);
@@ -70,15 +75,23 @@ export const GameChatMap = ({ children }: { children: ReactNode }) => {
  * no action is inert; only a place known gone says "gone". Other-game and lobby chips name their game. An unloaded
  * place without a visit target keeps its name without claiming it is gone.
  */
-export const PlaceChip = ({ place }: { place: SharedPlace }) => {
-  const map = useChatMap();
-  const { name, icon, open, gone, elsewhere } = map?.read(place) ?? {
-    name: place.name,
-    icon: place.icon,
-    open: null,
-    gone: false,
-    elsewhere: true,
-  };
+export const PlaceChip = ({ place }: { place: SharedPlace }) =>
+  useChatMap() ? <MapPlaceChip place={place} /> : <PlaceChipView place={place} reading={asSent(place)} />;
+
+const MapPlaceChip = ({ place }: { place: SharedPlace }) => (
+  <PlaceChipView place={place} reading={usePlaceReader(place)} />
+);
+
+const asSent = (place: SharedPlace): PlaceReading => ({
+  name: place.name,
+  icon: place.icon,
+  open: null,
+  gone: false,
+  elsewhere: true,
+});
+
+const PlaceChipView = ({ place, reading }: { place: SharedPlace; reading: PlaceReading }) => {
+  const { name, icon, open, gone, elsewhere } = reading;
   const inert = open === null;
   const why = elsewhere ? `${CHAT_WORDS.inGame} ${place.game.name}` : gone ? CHAT_WORDS.placeGone : null;
   return (

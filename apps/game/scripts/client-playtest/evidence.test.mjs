@@ -134,6 +134,31 @@ const probeOf = (overrides) => ({
 describe("summarizeStep", () => {
   const startedOn = { name: "pan", t: 1000, heapBytes: 100 * MB, timeOrigin: 1_000_000 };
 
+  it("ranks long-frame scripts by the client source line the build locates, by chunk where it cannot", () => {
+    const loaf = (start, scripts) => ({ start, durationMs: 300, blockingMs: 250, scripts });
+    const summary = summarizeStep(
+      probeOf({
+        loafs: [
+          loaf(1010, [{ invoker: "import.then", source: "/assets/scene.js", at: 40, durationMs: 200 }]),
+          loaf(1050, [{ invoker: "import.then", source: "/assets/scene.js", at: 40, durationMs: 220 }]),
+          loaf(1090, [{ invoker: "TimerHandler:setInterval", source: "/assets/lab.js", at: 7, durationMs: 50 }]),
+        ],
+        steps: [startedOn, { name: "pan:end", t: 1120, heapBytes: 100 * MB }],
+        now: 1130,
+      }),
+      {
+        name: "pan",
+        startedOn,
+        locate: (source, at) => (source === "/assets/scene.js" && at === 40 ? "src/three/model.ts:12" : null),
+      },
+    );
+
+    expect(summary.longFrames.topScripts).toEqual([
+      { script: "import.then src/three/model.ts:12", count: 2, totalMs: 420 },
+      { script: "TimerHandler:setInterval /assets/lab.js", count: 1, totalMs: 50 },
+    ]);
+  });
+
   it("measures the step's frames, long frames, inputs, heap, label elements and Herald messages to their frame", () => {
     const summary = summarizeStep(
       probeOf({
@@ -195,13 +220,14 @@ describe("summarizeStep", () => {
         count: 1,
         totalMs: 84,
         blockingMs: 34,
+        worstMs: 84,
         topScripts: [{ script: "FrameRequestCallback /assets/app.js#render", count: 1, totalMs: 70 }],
       },
       inputLatency: [
         { name: "click", target: "Map", durationMs: 40, inputDelayMs: 2, processingMs: 8, presentationMs: 30 },
       ],
       presses: [{ type: "keydown", key: "Enter", atMs: 12, trusted: true }],
-      heap: { startMb: 100, endMb: 104, retainedDeltaMb: 4, peakMb: 130 },
+      heap: { startMb: 100, endMb: 104, retainedDeltaMb: 4, peakMb: 130, falls: { count: 0, freedMb: 0 } },
       labelNodes: { n: 2, p50: 240, p95: 260, p99: 260, max: 260 },
       herald: {
         count: 1,
@@ -224,6 +250,26 @@ describe("summarizeStep", () => {
       scenesDrawn: [],
       marks: [],
     });
+  });
+
+  it("counts each fall of the heap by a megabyte or more as a collection, with what it freed", () => {
+    const summary = summarizeStep(
+      probeOf({
+        frames: [1000, 1016],
+        heap: [
+          [1000, 120 * MB],
+          [1050, 100 * MB],
+          [1060, 99.5 * MB],
+          [1070, 110 * MB],
+          [1080, 104 * MB],
+        ],
+        steps: [startedOn, { name: "pan:end", t: 1100, heapBytes: 104 * MB }],
+        now: 1110,
+      }),
+      { name: "pan", startedOn },
+    );
+
+    expect(summary.heap.falls).toEqual({ count: 2, freedMb: 26 });
   });
 
   it("counts the step's downloads by kind, the GPU work its frames asked for, the scene drawn and its marks", () => {
@@ -302,7 +348,13 @@ describe("summarizeStep", () => {
 
     expect(summary.reload).toEqual({ navigationAfterStepStartMs: 500, toPlayableMs: 5000 });
     expect(summary.durationMs).toBe(6000);
-    expect(summary.heap).toEqual({ startMb: null, endMb: 90, retainedDeltaMb: null, peakMb: null });
+    expect(summary.heap).toEqual({
+      startMb: null,
+      endMb: 90,
+      retainedDeltaMb: null,
+      peakMb: null,
+      falls: { count: 0, freedMb: 0 },
+    });
   });
 });
 

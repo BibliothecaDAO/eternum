@@ -91,34 +91,18 @@ describe("useAutoSettleStore", () => {
     });
   });
 
-  it("stores arming policy for entries that should wait for a future unlock edge", () => {
+  it("arms an entry with its unlock-edge policy: waiting for a future unlock, or manual-ready without it", () => {
     const key = createAutoSettleEntryKey(baseEntry);
 
-    useAutoSettleStore.getState().armEntry(key, {
-      ...baseEntry,
-      opensOnUnlockEdge: true,
-    });
+    for (const opensOnUnlockEdge of [true, false]) {
+      useAutoSettleStore.getState().armEntry(key, { ...baseEntry, opensOnUnlockEdge });
 
-    expect(useAutoSettleStore.getState().getEntry(key)).toMatchObject({
-      status: "armed",
-      enabled: true,
-      opensOnUnlockEdge: true,
-    });
-  });
-
-  it("stores manual-ready entries without future auto-open eligibility", () => {
-    const key = createAutoSettleEntryKey(baseEntry);
-
-    useAutoSettleStore.getState().armEntry(key, {
-      ...baseEntry,
-      opensOnUnlockEdge: false,
-    });
-
-    expect(useAutoSettleStore.getState().getEntry(key)).toMatchObject({
-      status: "armed",
-      enabled: true,
-      opensOnUnlockEdge: false,
-    });
+      expect(useAutoSettleStore.getState().getEntry(key)).toMatchObject({
+        status: "armed",
+        enabled: true,
+        opensOnUnlockEdge,
+      });
+    }
   });
 
   it("migrates persisted entries by backfilling unlock-edge policy from unlock timing", async () => {

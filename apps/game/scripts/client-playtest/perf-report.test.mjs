@@ -1,6 +1,13 @@
 import { expect, it } from "vitest";
 
-import { formatPassTable, measureIteration, summarizePass } from "./perf-report.mjs";
+import {
+  formatCensus,
+  formatPassTable,
+  formatStepBudget,
+  measureIteration,
+  summarizePass,
+  summarizeStepBudget,
+} from "./perf-report.mjs";
 
 const MB = 1024 * 1024;
 
@@ -172,4 +179,94 @@ it("times each phase of an Equip from its completed step, and tables it with the
       summary: summarizePass(iterations),
     }),
   ).toContain("app-equip-cold gameClientMs: 9000 [9000-11000] n=2");
+});
+
+it("tabulates each step's frame budget over the runs: the frame, its script and GPU time, draws, triangles, long frames, programs and GC", () => {
+  const stepOf = (name, frameP95, status = "completed") => ({
+    name,
+    verdict: { status },
+    frames: { ms: { n: 300, p50: 16.7, p95: frameP95, p99: frameP95, max: 40 } },
+    frameCallbackMs: { n: 300, p50: 3, p95: 6, p99: 7, max: 9 },
+    gpuDoneMs: { n: 300, p50: 5, p95: 8, p99: 9, max: 12 },
+    drawCalls: { n: 300, p50: 120, p95: 130, p99: 131, max: 140 },
+    vertices: { n: 300, p50: 300_000, p95: 330_000, p99: 340_000, max: 360_000 },
+    longFrames: { count: 2, totalMs: 130, blockingMs: 30, worstMs: 70, topScripts: [] },
+    gpu: { pipelines: 4, shaders: 4, uploadMb: 3 },
+    heap: { falls: { count: 1, freedMb: 12 } },
+  });
+  const iterations = [
+    { iteration: 1, steps: [stepOf("explore", 20), stepOf("pan", 17)] },
+    { iteration: 2, steps: [stepOf("explore", 30, "failed"), stepOf("pan", 17)] },
+  ].map(measureIteration);
+
+  const [explore, pan] = summarizeStepBudget(iterations);
+
+  expect(explore).toMatchObject({ name: "explore", completed: 1, runs: 2 });
+  expect(explore.columns).toEqual({
+    "frame p50": { n: 2, median: 16.7, min: 16.7, max: 16.7 },
+    "frame p95": { n: 2, median: 20, min: 20, max: 30 },
+    "frame max": { n: 2, median: 40, min: 40, max: 40 },
+    "script p50": { n: 2, median: 3, min: 3, max: 3 },
+    "script p95": { n: 2, median: 6, min: 6, max: 6 },
+    "GPU p50": { n: 2, median: 5, min: 5, max: 5 },
+    "GPU p95": { n: 2, median: 8, min: 8, max: 8 },
+    "draws p50": { n: 2, median: 120, min: 120, max: 120 },
+    "draws max": { n: 2, median: 140, min: 140, max: 140 },
+    "ktris p50": { n: 2, median: 100, min: 100, max: 100 },
+    "ktris max": { n: 2, median: 120, min: 120, max: 120 },
+    "long n": { n: 2, median: 2, min: 2, max: 2 },
+    "long worst": { n: 2, median: 70, min: 70, max: 70 },
+    programs: { n: 2, median: 4, min: 4, max: 4 },
+    "upload MB": { n: 2, median: 3, min: 3, max: 3 },
+    "GC falls": { n: 2, median: 1, min: 1, max: 1 },
+  });
+  expect(pan).toMatchObject({ name: "pan", completed: 2, runs: 2 });
+  expect(formatStepBudget([explore, pan])).toEqual([
+    "  per step, ms and counts per frame, median [min-max] over runs:",
+    "  step     done  frame p50  frame p95   frame max  script p50  script p95  GPU p50  GPU p95  draws p50  draws max  ktris p50  ktris max  long n  long worst  programs  upload MB  GC falls",
+    "  explore  1/2   16.7       20 [20-30]  40         3           6           5        8        120        140        100        120        2       70          4         3          1",
+    "  pan      2/2   16.7       17          40         3           6           5        8        120        140        100        120        2       70          4         3          1",
+  ]);
+});
+
+it("lists each census run's whole scene and its parts with the frame on and off, its CPU share and what each saves", () => {
+  const census = {
+    name: "map-census",
+    verdict: { status: "completed" },
+    played: {
+      whole: { frameMs: 5.6, cpuMs: 1.2, draws: 40 },
+      parts: [
+        {
+          label: "4:Mesh:fog",
+          triangles: 2,
+          meshes: 1,
+          on: { frameMs: 5.6, cpuMs: 1.2 },
+          off: { frameMs: 1.8, cpuMs: 1.1 },
+          savedMs: 3.8,
+        },
+        {
+          label: "pixel ratio x0.8",
+          on: { frameMs: 5.6, cpuMs: 1.2 },
+          off: { frameMs: 3.7, cpuMs: 1.2 },
+          savedMs: 1.9,
+        },
+      ],
+      unweighed: [
+        {
+          label: "tone map and sRGB output pass",
+          ownDraws: 1,
+          on: { frameMs: 5.6, cpuMs: 1.2, draws: 40 },
+          off: { frameMs: 1.1, cpuMs: 1.1, draws: 30 },
+          savedMs: 4.5,
+        },
+      ],
+    },
+  };
+
+  expect(formatCensus([measureIteration({ iteration: 1, steps: [census] })])).toEqual([
+    "  map-census, run 1: the scene rendered until the GPU finished, ms per frame, 5.6 (CPU 1.2, 40 draws); each part on, then off, and what it saves:",
+    "    4:Mesh:fog: 5.6 -> 1.8, saves 3.8, CPU 1.2 -> 1.1 (2 triangles, 1 meshes)",
+    "    pixel ratio x0.8: 5.6 -> 3.7, saves 1.9, CPU 1.2 -> 1.2",
+    "    not weighed, tone map and sRGB output pass: drew 40 then 30 draws, 1 of them its own, so the rest of the scene changed with it",
+  ]);
 });

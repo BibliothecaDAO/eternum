@@ -40,7 +40,6 @@ jobs:
             apps/game/public/images/landscapes
             apps/game/public/images/logos
             apps/game/public/models/biome-creatures
-            apps/game/public/models/characters/quaternius
             apps/game/public/models/ethereal
             apps/game/public/models/frontier
             apps/game/public/models/new-buildings-opt

@@ -1,4 +1,4 @@
-import { useGame } from "@/hooks/context/game-context";
+import { useNativeFacts } from "@/hooks/helpers/use-native-facts";
 import { openArmyDeployment } from "@/ui/features/military/utils/open-army-deployment";
 import {
   type ExpeditionRules,
@@ -12,7 +12,7 @@ import { safeInteger, type NativeRows } from "@bibliothecadao/eternum/game-clien
 import { type Rank } from "@/ui/design-system/kit/words";
 
 import { useGoToFrontierPlace } from "../frontier-home";
-import { useRealmStores } from "../realm-stores";
+import { REALM_STORE_MODELS, useRealmStores } from "../realm-stores";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { storeMakerLines } from "./store-makers";
 import { FRONTIER_STORES, isMadeStore, type MadeStore } from "../stores";
@@ -32,7 +32,7 @@ export const FrontierStoreCard = ({
   store: CardStore;
   onDone: () => void;
 }) => {
-  const { setup } = useGame();
+  const facts = useNativeFacts(REALM_STORE_MODELS);
   const reading = useRealmStores(realm, rules)?.[store];
   const tick = useCurrentDefaultTick();
   const goToPlace = useGoToFrontierPlace(realm);
@@ -41,8 +41,8 @@ export const FrontierStoreCard = ({
     made: { category },
   } = FRONTIER_STORES[store];
   const row = researchRowOf(category);
-  const learned = realmLearned(setup.store, realm.game_id, realm.entity_id);
-  const manager = new ResourceManager(setup.store, safeInteger(realm.entity_id));
+  const learned = realmLearned(facts.store, realm.game_id, realm.entity_id);
+  const manager = new ResourceManager(facts.store, safeInteger(realm.entity_id));
   const line: StoreLine = {
     kind: store,
     perHour: reading?.perHour,
@@ -52,7 +52,7 @@ export const FrontierStoreCard = ({
     tone: reading?.tone ?? "calm",
     fullIn: reading?.fullIn,
     noBuilding: manager.current(resource)?.production?.building_count === 0,
-    makers: storeMakerLines(setup.store, realm, resource, tick),
+    makers: storeMakerLines(facts.store, realm, resource, tick),
   };
   return (
     <StoreCard

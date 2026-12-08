@@ -44,7 +44,7 @@ const shade = (ground: Color, toward: number, amount: number): Color => {
 };
 
 export function plotLookOn(biome: BiomeType): PlotLook {
-  const ground = requireBiomeColor(biome);
+  const ground = new Color(requireBiomeColor(biome));
   const { r, g, b } = ground.getRGB({ r: 0, g: 0, b: 0 }, SRGBColorSpace);
   const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6;
   const toward = light ? 0 : 1;

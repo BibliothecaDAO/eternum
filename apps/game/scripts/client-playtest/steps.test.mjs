@@ -1542,3 +1542,78 @@ it("cuts an Equip into its phases from the page's marks, and times it from the p
     failed: true,
   });
 });
+
+describe("a place pressed under a standing popup", () => {
+  const openRealm = STEP_SETS["frame-census"].steps.find((step) => step.name === "open-realm");
+
+  it("declines the popup, then presses the place, as the popup hides the place from the page's buttons", async () => {
+    const dom = new JSDOM(
+      `<main><button>${wordAt("REALM")}</button></main><section role="dialog" data-standing-popup="invite-popup"><button>Not now</button></section>`,
+      { runScripts: "outside-only" },
+    );
+    const popup = () => dom.window.document.querySelector("[data-standing-popup]");
+    let seen = { ...onTheMap, playable: true, timeOrigin: 1 };
+    const presses = [];
+    const browser = {
+      read: (expression) => JSON.parse(dom.window.eval(expression)),
+      observe: () => seen,
+      press: (key) => {
+        presses.push(key);
+        popup()?.remove();
+      },
+      click: (name) => {
+        if (popup()) throw new Error(`none match name "${name}"`);
+        presses.push(name);
+        seen = { ...seen, scene: "hex", rendered: "hex", place: wordAt("REALM") };
+      },
+    };
+    vi.useFakeTimers();
+    try {
+      const playing = openRealm.play({ browser });
+      await vi.runAllTimersAsync();
+      expect(await playing).toEqual({ presses: 1, reloaded: false });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(presses).toEqual(["Escape", wordAt("REALM")]);
+  });
+});
+
+describe("the frame census", () => {
+  const census = STEP_SETS["frame-census"].steps.find(({ name }) => name === "map-census");
+  const PARTS = [
+    { id: "child:16", label: "16:Group:terrain" },
+    { id: "output", label: "tone map and sRGB output pass", ownDraws: 1 },
+    { id: "pixel", label: "pixel ratio x0.8", ownDraws: 0 },
+  ];
+  const playWithOutputOffDrawing = async (draws) => {
+    const frames = [
+      { frameMs: 120, draws: 100 },
+      { frameMs: 10, draws: 40 },
+      { frameMs: 120, draws: 100 },
+      { frameMs: 16, draws },
+      { frameMs: 120, draws: 100 },
+      { frameMs: 84, draws: 100 },
+      { frameMs: 120, draws: 100 },
+    ];
+    const browser = { read: (expression) => (expression.includes(".parts()") ? PARTS : true) };
+    const devTools = { send: async () => ({ result: { value: { cpuMs: 5, ...frames.shift() } } }) };
+    return census.play({ browser, devTools });
+  };
+
+  it("ranks a switch that drew only its own draws less, and leaves out one whose frame lost other parts", async () => {
+    const own = await playWithOutputOffDrawing(99);
+    expect(own.parts.map((part) => [part.label, part.savedMs])).toEqual([
+      ["16:Group:terrain", 110],
+      ["tone map and sRGB output pass", 104],
+      ["pixel ratio x0.8", 36],
+    ]);
+    expect(own.unweighed).toEqual([]);
+
+    const lost = await playWithOutputOffDrawing(2);
+    expect(lost.parts.map((part) => part.label)).toEqual(["16:Group:terrain", "pixel ratio x0.8"]);
+    expect(lost.unweighed).toMatchObject([
+      { label: "tone map and sRGB output pass", on: { draws: 100 }, off: { draws: 2 } },
+    ]);
+  });
+});

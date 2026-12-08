@@ -7,6 +7,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { expect, it } from "vitest";
 import { BUILDINGS_CENTER, BuildingType, getProducedResource } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
+import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import { BUILDINGS_GROUPS } from "../constants/scene-constants";
 import { FRONTIER_PAINTED_BUILDINGS } from "../structures/frontier-painted-buildings";
@@ -26,7 +27,7 @@ it("grounds every buildable kind and tier in each mode, including keeps", async 
   );
   for (const family of [GAME_FAMILIES.blitz, GAME_FAMILIES.frontier]) {
     const mode = getGameModeConfig(family);
-    for (const [group, models] of Object.entries(mode.assets.buildingModelPaths)) {
+    for (const [group, models] of Object.entries(MODE_MODEL_PATHS[mode.id].buildingModelPaths)) {
       if (group !== BUILDINGS_GROUPS.HYPERSTRUCTURE) Object.values(models).forEach((path) => paths.add(path));
     }
     const buildable = kinds.filter((kind) => mode.rules.isBuildingTypeAllowed(BuildingType[kind]));
@@ -43,7 +44,7 @@ it("grounds every buildable kind and tier in each mode, including keeps", async 
           },
           { stage: 0, wonder: false, frontier: mode.id === "frontier" },
         );
-        const models: Readonly<Record<string, string>> = mode.assets.buildingModelPaths[selected.group];
+        const models: Readonly<Record<string, string>> = MODE_MODEL_PATHS[mode.id].buildingModelPaths[selected.group];
         const path = selected.tierPath ?? models[selected.type];
         expect(path, `${mode.id}: ${BuildingType[category]} tier ${tier}`).toBeTruthy();
         paths.add(path!);

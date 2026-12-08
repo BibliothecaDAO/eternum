@@ -278,7 +278,7 @@ async function createRuntime(input: MountProceduralTerrainDebugRendererInput): P
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   await renderer.init();
-  configureGltfTextureSupport(renderer as Parameters<typeof configureGltfTextureSupport>[0]);
+  configureGltfTextureSupport(renderer);
 
   const scene = new Scene();
   scene.background = background;

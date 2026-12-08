@@ -161,18 +161,17 @@ describe("resolveJourneyProgressUpdate", () => {
 });
 
 describe("resolveAnticipationScale", () => {
-  it("returns squashed scale at timer=0", () => {
-    const scale = resolveAnticipationScale(0, 0.15);
-    expect(scale.x).toBeCloseTo(1.1);
-    expect(scale.y).toBeCloseTo(0.85);
-    expect(scale.z).toBeCloseTo(1.1);
-  });
-
-  it("returns normal scale at timer=duration", () => {
-    const scale = resolveAnticipationScale(0.15, 0.15);
-    expect(scale.x).toBeCloseTo(1);
-    expect(scale.y).toBeCloseTo(1);
-    expect(scale.z).toBeCloseTo(1);
+  it("squashes at the start and is back to normal at its end", () => {
+    for (const [timer, x, y] of [
+      [0, 1.1, 0.85],
+      [0.15, 1, 1],
+    ]) {
+      const scale = resolveAnticipationScale(timer, 0.15);
+      expect(
+        [scale.x, scale.y, scale.z].map((part) => part.toFixed(6)),
+        `${timer}`,
+      ).toEqual([x, y, x].map((part) => part.toFixed(6)));
+    }
   });
 
   it("interpolates smoothly between squash and normal", () => {
@@ -185,14 +184,9 @@ describe("resolveAnticipationScale", () => {
 });
 
 describe("resolveSettlementOffset", () => {
-  it("returns 0 offset at timer=0", () => {
-    const offset = resolveSettlementOffset(0, 0.25, 0.05);
-    expect(offset).toBeCloseTo(0);
-  });
-
-  it("returns 0 offset at timer=duration (settled)", () => {
-    const offset = resolveSettlementOffset(0.25, 0.25, 0.05);
-    expect(offset).toBeCloseTo(0);
+  it("sits at 0 at its start and once settled", () => {
+    expect(resolveSettlementOffset(0, 0.25, 0.05)).toBeCloseTo(0);
+    expect(resolveSettlementOffset(0.25, 0.25, 0.05)).toBeCloseTo(0);
   });
 
   it("peaks somewhere in the middle", () => {
@@ -244,30 +238,22 @@ describe("resolvePathBankAngle", () => {
 });
 
 describe("resolveTerrainSpeedMultiplier", () => {
-  it("returns 1.2x for grassland", () => {
-    expect(resolveTerrainSpeedMultiplier("Grassland")).toBeCloseTo(1.2);
-  });
-
-  it("returns 0.75x for mountain biomes", () => {
-    expect(resolveTerrainSpeedMultiplier("Bare")).toBeCloseTo(0.75);
-    expect(resolveTerrainSpeedMultiplier("Snow")).toBeCloseTo(0.75);
-    expect(resolveTerrainSpeedMultiplier("Tundra")).toBeCloseTo(0.75);
-    expect(resolveTerrainSpeedMultiplier("Scorched")).toBeCloseTo(0.75);
-  });
-
-  it("returns 0.75x for desert biomes", () => {
-    expect(resolveTerrainSpeedMultiplier("SubtropicalDesert")).toBeCloseTo(0.75);
-    expect(resolveTerrainSpeedMultiplier("TemperateDesert")).toBeCloseTo(0.75);
-  });
-
-  it("returns 1.0x for ocean (boat)", () => {
-    expect(resolveTerrainSpeedMultiplier("Ocean")).toBeCloseTo(1.0);
-    expect(resolveTerrainSpeedMultiplier("DeepOcean")).toBeCloseTo(1.0);
-  });
-
-  it("returns 1.0x for generic biomes", () => {
-    expect(resolveTerrainSpeedMultiplier("TemperateDeciduousForest")).toBeCloseTo(1.0);
-    expect(resolveTerrainSpeedMultiplier("Beach")).toBeCloseTo(1.0);
+  it("walks grassland at 1.2x, mountains and deserts at 0.75x, the ocean and every other biome at 1x", () => {
+    for (const [biome, speed] of [
+      ["Grassland", 1.2],
+      ["Bare", 0.75],
+      ["Snow", 0.75],
+      ["Tundra", 0.75],
+      ["Scorched", 0.75],
+      ["SubtropicalDesert", 0.75],
+      ["TemperateDesert", 0.75],
+      ["Ocean", 1],
+      ["DeepOcean", 1],
+      ["TemperateDeciduousForest", 1],
+      ["Beach", 1],
+    ] as const) {
+      expect(resolveTerrainSpeedMultiplier(biome).toFixed(6), biome).toBe(speed.toFixed(6));
+    }
   });
 });
 
@@ -301,18 +287,14 @@ describe("resolveRhythmicLean", () => {
 });
 
 describe("resolveArrivalSlamScale", () => {
-  it("at timer=0, scale is approximately 1.0", () => {
-    const scale = resolveArrivalSlamScale(0, 0.3);
-    expect(scale.x).toBeCloseTo(1.0, 1);
-    expect(scale.y).toBeCloseTo(1.0, 1);
-    expect(scale.z).toBeCloseTo(1.0, 1);
-  });
-
-  it("at timer=duration, scale is approximately 1.0", () => {
-    const scale = resolveArrivalSlamScale(0.3, 0.3);
-    expect(scale.x).toBeCloseTo(1.0, 1);
-    expect(scale.y).toBeCloseTo(1.0, 1);
-    expect(scale.z).toBeCloseTo(1.0, 1);
+  it("is about 1.0 at its start and at its end", () => {
+    for (const timer of [0, 0.3]) {
+      const scale = resolveArrivalSlamScale(timer, 0.3);
+      expect(
+        [scale.x, scale.y, scale.z].map((part) => part.toFixed(1)),
+        `${timer}`,
+      ).toEqual(["1.0", "1.0", "1.0"]);
+    }
   });
 
   it("peak scale exceeds 1.05 somewhere in the middle", () => {

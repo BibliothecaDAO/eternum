@@ -6,25 +6,21 @@ import {
   StructureType,
   BUILDINGS_CENTER,
 } from "@bibliothecadao/types";
-import { getGameModeConfig } from "./index";
-import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
-import { buildingModelPaths, BUILDINGS_GROUPS, getStructureModelPaths } from "@/three/constants/scene-constants";
-import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
-import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
-import {
-  FALLEN_REALM_RUIN_PATH,
-  FRONTIER_CAMP_MODEL_PATH,
-  SUPPLY_POST_MODEL_PATH,
-} from "@/three/structures/frontier-beast";
-import { aspectWonderKitPath } from "@/three/structures/realm-kit";
-import { PROCEDURAL_RIFT_TILE_PATH } from "@/three/structures/reward-tile-kit";
-import { REALM_SUPPORT_PATHS } from "@/three/structures/realm-support-kit";
+import { MODE_MODEL_PATHS } from "./mode-model-paths";
+import { nonEmpty } from "@/testing/non-empty";
+import { buildingModelPaths, BUILDINGS_GROUPS, getStructureModelPaths } from "./scene-constants";
+import { resolveBuildingModelSelection } from "../scenes/hexception-building-model";
+import { frontierPaintedBuildingPath } from "../structures/frontier-painted-buildings";
+import { FALLEN_REALM_RUIN_PATH, FRONTIER_CAMP_MODEL_PATH, SUPPLY_POST_MODEL_PATH } from "../structures/frontier-beast";
+import { aspectWonderKitPath } from "../structures/realm-kit";
+import { PROCEDURAL_RIFT_TILE_PATH } from "../structures/reward-tile-kit";
+import { REALM_SUPPORT_PATHS } from "../structures/realm-support-kit";
 
 it("gives every Frontier building its own distinct model without changing other modes", () => {
-  const frontier = getGameModeConfig(GAME_FAMILIES.frontier).assets;
+  const frontier = MODE_MODEL_PATHS.frontier;
   const seen = new Map<string, BuildingType>();
 
-  for (const type of FRONTIER_BUILDING_TYPES) {
+  for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
     const resolved = frontierPaintedBuildingPath(type);
     expect(resolved, BuildingType[type]).toBeTruthy();
     expect(frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(resolved);
@@ -46,13 +42,9 @@ it("gives every Frontier building its own distinct model without changing other 
   );
 
   const baseBuildings: Partial<Record<BuildingType, string>> = buildingModelPaths()[BUILDINGS_GROUPS.BUILDINGS];
-  for (const family of [GAME_FAMILIES.blitz]) {
-    expect(getGameModeConfig(family).assets.structureModelPaths).toEqual(getStructureModelPaths());
-    for (const type of FRONTIER_BUILDING_TYPES) {
-      expect(getGameModeConfig(family).assets.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(
-        baseBuildings[type],
-      );
-    }
+  expect(MODE_MODEL_PATHS.blitz.structureModelPaths).toEqual(getStructureModelPaths());
+  for (const type of nonEmpty(FRONTIER_BUILDING_TYPES)) {
+    expect(MODE_MODEL_PATHS.blitz.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(baseBuildings[type]);
   }
   expect(frontier.structureModelPaths[StructureType.Camp]).toEqual([
     FRONTIER_CAMP_MODEL_PATH,
@@ -78,10 +70,9 @@ it("selects all five painted tiers while keeping Storeroom on its own model and 
         { category: type, col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1], tier },
         { stage: 0, wonder: false, frontier: true },
       );
-      expect(
-        selected.tierPath ??
-          getGameModeConfig(GAME_FAMILIES.frontier).assets.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type],
-      ).toBe(frontierPaintedBuildingPath(type, tier));
+      expect(selected.tierPath ?? MODE_MODEL_PATHS.frontier.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS][type]).toBe(
+        frontierPaintedBuildingPath(type, tier),
+      );
     }
   }
   const keep = resolveBuildingModelSelection(
@@ -102,7 +93,7 @@ it("selects all five painted tiers while keeping Storeroom on its own model and 
       { stage: 0, wonder: false, frontier: false },
     ).tierPath,
   ).toBe(REALM_SUPPORT_PATHS["storehouse-3"]);
-  expect(getGameModeConfig(GAME_FAMILIES.frontier).assets.buildingModelPaths[BUILDINGS_GROUPS.REALMS].Kingdom).toBe(
+  expect(MODE_MODEL_PATHS.frontier.buildingModelPaths[BUILDINGS_GROUPS.REALMS].Kingdom).toBe(
     buildingModelPaths()[BUILDINGS_GROUPS.REALMS].Kingdom,
   );
   const frontierWonder = resolveBuildingModelSelection(

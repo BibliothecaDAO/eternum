@@ -6,6 +6,7 @@ import {
   getAutomationOverallocation,
   inferRealmPreset,
 } from "@bibliothecadao/eternum/automation";
+import { nonEmpty } from "@/testing/non-empty";
 
 describe("calculatePresetAllocations", () => {
   it("returns an empty map when no resources are provided", () => {
@@ -39,22 +40,26 @@ describe("getAutomationOverallocation", () => {
   });
 });
 
-describe("inferRealmPreset", () => {
-  it("defaults to smart when no automation config is present", () => {
-    expect(inferRealmPreset(undefined)).toBe("smart");
-  });
-
-  it("returns the stored presetId when set", () => {
-    expect(
-      inferRealmPreset({
-        realmId: "1",
-        entityType: "realm",
-        presetId: "idle",
-        autoBalance: false,
-        customPercentages: {},
-        createdAt: 1,
-        updatedAt: 1,
-      }),
-    ).toBe("idle");
-  });
+it("inferRealmPreset holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof inferRealmPreset>, unknown][] = [
+    ["defaults to smart when no automation config is present", [undefined], "smart"],
+    [
+      "returns the stored presetId when set",
+      [
+        {
+          realmId: "1",
+          entityType: "realm",
+          presetId: "idle",
+          autoBalance: false,
+          customPercentages: {},
+          createdAt: 1,
+          updatedAt: 1,
+        },
+      ],
+      "idle",
+    ],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(inferRealmPreset(...input), rule).toEqual(expected);
+  }
 });

@@ -59,24 +59,15 @@ test("a site serving this build's assets and every page as built passes", async 
   );
 });
 
-test("a site still serving another build's asset bytes fails on that asset", async () => {
-  const routes = { ...THIS_BUILD, "/assets/index-abc123.js": script("console.log('an older build')") };
-  assert.deepEqual(await failedAgainst(routes), [["/assets/index-abc123.js", 200]]);
-});
-
-test("a fallback page answering 200 at an asset's address fails on that asset", async () => {
-  const routes = { ...THIS_BUILD, "/assets/index-abc123.js": page("<html>home</html>") };
-  assert.deepEqual(await failedAgainst(routes), [["/assets/index-abc123.js", 200]]);
-});
-
-test("a not-found page answering 200 at a page's address fails on that page, though every asset is this build's", async () => {
-  const routes = { ...THIS_BUILD, "/blitz/key-concepts/": page("<html>Page Not Found</html>") };
-  assert.deepEqual(await failedAgainst(routes), [["/blitz/key-concepts/", 200]]);
-});
-
-test("an older build's page answering 200 fails on that page, though every asset is this build's", async () => {
-  const routes = { ...THIS_BUILD, "/": page("<html>home, as the last build wrote it</html>") };
-  assert.deepEqual(await failedAgainst(routes), [["/", 200]]);
+test("a 200 that is not this build's file fails on its address: another build's asset, a fallback, a not-found or an older page", async () => {
+  for (const [address, served] of [
+    ["/assets/index-abc123.js", script("console.log('an older build')")],
+    ["/assets/index-abc123.js", page("<html>home</html>")],
+    ["/blitz/key-concepts/", page("<html>Page Not Found</html>")],
+    ["/", page("<html>home, as the last build wrote it</html>")],
+  ]) {
+    assert.deepEqual(await failedAgainst({ ...THIS_BUILD, [address]: served }), [[address, 200]], address);
+  }
 });
 
 test("a page the build wrote but the site does not serve fails on that page", async () => {

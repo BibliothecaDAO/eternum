@@ -159,7 +159,7 @@ export default class GameRenderer {
     }
     this.backend = backend;
     this.renderer = renderer;
-    configureGltfTextureSupport(renderer as Parameters<typeof configureGltfTextureSupport>[0]);
+    configureGltfTextureSupport(renderer);
   }
 
   private handleRendererDeviceLost(event: RendererDeviceLostEvent): void {

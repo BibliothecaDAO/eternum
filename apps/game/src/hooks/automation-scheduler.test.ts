@@ -7,6 +7,7 @@ import {
   computeScheduleDelayMs,
   shouldAdvanceSchedulerBookkeeping,
 } from "./automation-scheduler";
+import { nonEmpty } from "@/testing/non-empty";
 
 describe("computeNextEligibleMs", () => {
   it("picks the later of (lastRun + interval) and automationEnabledAt", () => {
@@ -27,20 +28,15 @@ describe("computeNextEligibleMs", () => {
   });
 });
 
-describe("computeScheduleDelayMs", () => {
-  it("aligns to the next whole-second boundary", () => {
-    // 1700000000.250 → next boundary 1700000001.000 → 750ms
-    expect(computeScheduleDelayMs(1_700_000_000_250)).toBe(750);
-  });
-
-  it("applies a 250ms minimum floor when already near the boundary", () => {
-    // 1700000000.999 → next boundary 1700000001.000 → 1ms, floored to 250
-    expect(computeScheduleDelayMs(1_700_000_000_999)).toBe(250);
-  });
-
-  it("returns 1000 at an exact whole second", () => {
-    expect(computeScheduleDelayMs(1_700_000_000_000)).toBe(1000);
-  });
+it("computeScheduleDelayMs holds to each of its rules", () => {
+  const cases: [string, Parameters<typeof computeScheduleDelayMs>, unknown][] = [
+    ["aligns to the next whole-second boundary", [1_700_000_000_250], 750],
+    ["applies a 250ms minimum floor when already near the boundary", [1_700_000_000_999], 250],
+    ["returns 1000 at an exact whole second", [1_700_000_000_000], 1000],
+  ];
+  for (const [rule, input, expected] of nonEmpty(cases)) {
+    expect(computeScheduleDelayMs(...input), rule).toEqual(expected);
+  }
 });
 
 describe("shouldAdvanceSchedulerBookkeeping", () => {

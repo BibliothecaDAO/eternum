@@ -1,4 +1,4 @@
-import { sendEmail } from "@bibliothecadao/notifications";
+import { sendEmail } from "@bibliothecadao/notifications/email";
 import type { Incident, StatusDocument } from "./model";
 
 /**

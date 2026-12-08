@@ -28,15 +28,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it("has no chain time before a confirmed head, and never guesses one from the local clock", () => {
+it("has no chain time before a confirmed head, never one from the local clock, then the newest head's for countdowns and balances alike", () => {
   bindChainTime();
   expect(useChainTimeStore.getState().nowMs).toBeNull();
   expect(() => getBlockTimestamp()).toThrow("Chain time is not known yet");
   expect(readDefaultTick()).toBeUndefined();
-});
-
-it("reads one chain time for countdowns and balances alike: the newest head, pre-confirmed included", () => {
-  bindChainTime();
   const observer = createGameSyncObserver({ reportProgress: () => undefined, onSetupCompleted: () => undefined });
   const confirmedAt = HEAD_SECONDS + 52;
   const preconfirmedAt = confirmedAt + 2;

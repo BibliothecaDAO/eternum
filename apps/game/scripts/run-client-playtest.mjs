@@ -23,6 +23,7 @@ import {
 } from "./client-playtest/channel.mjs";
 import { clickToResultTable } from "./client-playtest/click-latency.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
+import { sourceLocator } from "./client-playtest/source-locator.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
   assertInTargetGame,
@@ -94,7 +95,7 @@ function prepareIntegratedGpu(runDir) {
 }
 
 /** The command's options, refused when they cannot describe a run. Paths are taken from where the command was run. */
-export function readPlaytestOptions(argv, callerDir = process.cwd()) {
+export function readPlaytestOptions(argv, callerDir = process.cwd(), env = process.env) {
   const option = (name, fallback) => {
     const index = argv.indexOf(name);
     return index === -1 ? fallback : argv[index + 1];
@@ -153,6 +154,10 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   const gpu = option("--gpu", "default");
   if (!GPUS.includes(gpu)) throw new Error(`--gpu takes ${GPUS.join(" or ")}, not "${gpu}"`);
+  const cdpUrl = option("--cdp", env.PLAYTEST_CDP ?? null);
+  if (cdpUrl && (gpu !== "default" || argv.includes("--headed")))
+    throw new Error("--cdp drives a browser already running: its GPU and window are set where it started");
+  if (cdpUrl && ally) throw new Error("--cdp drives one browser: run it without --ally");
   const network = option("--network", null);
   const link = network === null ? null : /^(\d+(?:\.\d+)?),(\d+)$/.exec(network);
   if (network !== null && !link) throw new Error(`--network takes <down Mbit/s>,<round trip ms>, not "${network}"`);
@@ -170,6 +175,7 @@ export function readPlaytestOptions(argv, callerDir = process.cwd()) {
 
   return {
     baseUrl: option("--base-url", null),
+    cdpUrl,
     channel,
     clientAtOrigin,
     chainId: option("--chain-id", ""),
@@ -288,6 +294,7 @@ async function main(argv) {
           integratedGpu,
           baseUrl: client.baseUrl,
           clientDistDir: client.distDir ?? null,
+          locateSource: client.distDir ? sourceLocator(client.distDir) : () => null,
           iteration,
           owner,
           rendererMode,
@@ -441,6 +448,7 @@ async function playRun(context) {
           step,
           base,
           profiled: context.profileSteps.includes(step.name),
+          locate: context.locateSource,
           sessionMs: context.sessionMs,
         });
         record.steps.push(result);
@@ -491,7 +499,11 @@ async function playRun(context) {
     // The boot as a step: from the page's start to now, its downloads, long frames, GPU work and scene marks.
     record.bootProbe = readSafely(() => JSON.parse(browser.eval("window.__playtest.read(0)")));
     record.bootWindow = readSafely(() =>
-      summarizeStep(record.bootProbe, { name: "boot", startedOn: { t: 0, timeOrigin: record.bootProbe.timeOrigin } }),
+      summarizeStep(record.bootProbe, {
+        name: "boot",
+        startedOn: { t: 0, timeOrigin: record.bootProbe.timeOrigin },
+        locate: context.locateSource,
+      }),
     );
     browser.screenshot(join(runDir, `${label}-00-boot.png`));
     if (context.channel === "app-store") assertAppStorePage(browser);
@@ -535,6 +547,7 @@ async function playRun(context) {
 
 function openBrowser(context, { label, profile }) {
   const browser = createBrowserSession(`playtest-${label}-${process.pid}-${Date.now().toString(36)}`, {
+    cdpUrl: context.cdpUrl,
     chromeArgs: MEMORY_ARGS,
     executablePath: context.integratedGpu?.launcher,
     headed: context.headed,
@@ -553,15 +566,22 @@ function openBrowser(context, { label, profile }) {
   };
 }
 
+async function playAsPhone(page) {
+  await page.devTools.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor: 0, mobile: true });
+  page.browser.tapWithTouch();
+}
+
 const emulateDeviceScale = (devTools, deviceScaleFactor) =>
   devTools.send("Emulation.setDeviceMetricsOverride", { ...VIEWPORT, deviceScaleFactor, mobile: false });
 
 async function preparePage(context, page, storageState) {
   const { browser, label, releases } = page;
   const { owner } = context;
-  browser.run(["open", "about:blank"]);
+  browser.openOwnTab();
+  browser.run(["open", `about:blank#${label}-${process.pid}`]);
+  const phone = Boolean(context.cdpUrl) && browser.read("navigator.maxTouchPoints") > 0;
   if (storageState) browser.run(["state", "load", storageState]);
-  browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
+  if (!phone) browser.run(["set", "viewport", String(VIEWPORT.width), String(VIEWPORT.height)]);
   page.devTools = await openPageDevTools(browser);
   releases.push(owner.adopt(`DevTools ${label}`, () => page.devTools.close()));
   await page.devTools.send("ServiceWorker.enable");
@@ -575,7 +595,8 @@ async function preparePage(context, page, storageState) {
     });
     releases.push(owner.adopt(`client at origin ${label}`, () => page.clientAtOrigin.stop()));
   }
-  await touchAtPhoneWidth(page.devTools, VIEWPORT.width);
+  if (phone) await playAsPhone(page);
+  else await touchAtPhoneWidth(page.devTools, VIEWPORT.width);
   if (context.deviceScale !== 1) await emulateDeviceScale(page.devTools, context.deviceScale);
   return page;
 }
@@ -584,7 +605,7 @@ async function preparePage(context, page, storageState) {
  * Marks the step, plays it, lets it settle, and judges it by what the page then shows and what the probe saw. Any
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
-async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, send, sessionMs }) {
+async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, locate, send, sessionMs }) {
   const screenshot = `${base}.png`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
@@ -610,7 +631,7 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     return {
       probe,
       summary: {
-        ...summarizeStep(probe, { name: step.name, startedOn }),
+        ...summarizeStep(probe, { name: step.name, startedOn, locate }),
         ...(step.opensPage && { reload: null }),
         seen,
         played: attempt.played,
@@ -619,7 +640,8 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     };
   } catch (error) {
     probe ??= readSafely(() => JSON.parse(browser.eval(`window.__playtest.read(${startedOn?.t ?? 0})`)));
-    const summary = probe && startedOn ? summarizeStep(probe, { name: step.name, startedOn }) : { name: step.name };
+    const summary =
+      probe && startedOn ? summarizeStep(probe, { name: step.name, startedOn, locate }) : { name: step.name };
     const verdict = failed(`${error instanceof Cancelled ? "cut short" : "the step threw"}: ${error.message}`);
     return {
       probe,

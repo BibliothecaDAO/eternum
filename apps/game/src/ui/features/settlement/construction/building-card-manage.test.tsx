@@ -46,14 +46,13 @@ const controlsOf = (count: number, lane: "portrait" | null) => {
   return names;
 };
 
-it("offers pausing and destroying a building type only once one is built, on the desktop card", () => {
-  expect(controlsOf(0, null)).not.toEqual(expect.arrayContaining(["Pause all"]));
-  expect(controlsOf(0, null)).not.toEqual(expect.arrayContaining(["Destroy building"]));
-  expect(controlsOf(1, null)).toEqual(expect.arrayContaining(["Pause all", "Destroy building"]));
-});
-
-it("offers pausing and destroying a building type only once one is built, on the phone's card", () => {
-  expect(controlsOf(0, "portrait")).not.toEqual(expect.arrayContaining(["Pause all"]));
-  expect(controlsOf(0, "portrait")).not.toEqual(expect.arrayContaining(["Destroy one"]));
-  expect(controlsOf(1, "portrait")).toEqual(expect.arrayContaining(["Pause all", "Destroy one"]));
+it("offers pausing and destroying a building type only once one is built, on the desktop card and the phone's", () => {
+  for (const [layout, destroy] of [
+    [null, "Destroy building"],
+    ["portrait", "Destroy one"],
+  ] as const) {
+    expect(controlsOf(0, layout), destroy).not.toEqual(expect.arrayContaining(["Pause all"]));
+    expect(controlsOf(0, layout), destroy).not.toEqual(expect.arrayContaining([destroy]));
+    expect(controlsOf(1, layout), destroy).toEqual(expect.arrayContaining(["Pause all", destroy]));
+  }
 });

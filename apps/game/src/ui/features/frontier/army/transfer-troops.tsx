@@ -1,4 +1,4 @@
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeRevision, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useGame } from "@/hooks/context/game-context";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { sendOnce, useInFlight } from "@/hooks/store/use-actions-in-flight";
@@ -22,14 +22,14 @@ import {
   multiplyByPrecision,
   troopTransferOutcome,
 } from "@bibliothecadao/eternum";
-import { currentArmy, type NativeRows } from "@bibliothecadao/eternum/game-client";
+import { currentArmy, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   formatAmount,
   getDirectionBetweenAdjacentHexes,
   RESOURCE_PRECISION,
   type TroopTier,
 } from "@bibliothecadao/types";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Account } from "starknet";
 
 import { AmountRange } from "../amount-range";
@@ -62,34 +62,52 @@ type TransferPair = {
  * (the picked army's Help order there). Null for anything else, and for a viewer, who orders no army.
  */
 export const useSelectedTransfer = (realm: NativeRows["Structure"] | null): TransferPair | null => {
-  const { setup } = useGame();
   const armies = useDockArmies(realm);
   const selection = useUIStore((state) => state.mapSelection);
   const ordersAllowed = useUIStore(canIssueOrders);
-  const last = useRef<{ selection: typeof selection; pair: TransferPair } | null>(null);
-  if (!ordersAllowed || selection?.kind !== "army" || !selection.tile || selection.tile === "own") {
+  const target =
+    ordersAllowed && selection?.kind === "army" && selection.tile && selection.tile !== "own" ? selection : null;
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      target?.tile && target.tile !== "own" ? readTransferPair(store, armies, target.entityId, target.tile) : null,
+    [armies, target],
+  );
+  const pair = useTickSelection(TRANSFER_PAIR_MODELS, select);
+  const last = useRef<{ selection: typeof target; pair: TransferPair } | null>(null);
+  if (!target) {
     last.current = null;
     return null;
   }
-  const previous = last.current?.selection === selection ? (last.current?.pair ?? null) : null;
-  const tile = selection.tile;
+  if (pair) {
+    last.current = { selection: target, pair };
+    return pair;
+  }
+  return last.current?.selection === target ? last.current.pair : null;
+};
+
+const TRANSFER_PAIR_MODELS = ["TileOccupancy", "ExplorerTroops"] as const;
+
+const readTransferPair = (
+  store: NativeFactStore,
+  armies: DockArmy[],
+  pickedId: number,
+  tile: { col: number; row: number },
+): TransferPair | null => {
   const gameId = configManager.getActiveGameId();
   const at = (army: DockArmy) => {
-    const tile = setup.store.entityOccupancy(gameId, army.explorerId);
-    return tile ? { col: tile.col, row: tile.row } : null;
+    const stands = store.entityOccupancy(gameId, army.explorerId);
+    return stands ? { col: stands.col, row: stands.row } : null;
   };
-  const picked = armies.find((army) => army.explorerId === selection.entityId);
+  const picked = armies.find((army) => army.explorerId === pickedId);
   const tapped = armies.find((army) => {
-    const stands = army.explorerId === selection.entityId ? null : at(army);
+    const stands = army.explorerId === pickedId ? null : at(army);
     return stands?.col === tile.col && stands.row === tile.row;
   });
   const pickedAt = picked && at(picked);
   const tappedAt = tapped && at(tapped);
-  if (!picked || !tapped || !pickedAt || !tappedAt) return previous;
-  if (getDirectionBetweenAdjacentHexes(pickedAt, tappedAt) === null) return previous;
-  const pair = { picked, tapped, pickedAt, tappedAt };
-  last.current = { selection, pair };
-  return pair;
+  if (!picked || !tapped || !pickedAt || !tappedAt) return null;
+  if (getDirectionBetweenAdjacentHexes(pickedAt, tappedAt) === null) return null;
+  return { picked, tapped, pickedAt, tappedAt };
 };
 
 /**

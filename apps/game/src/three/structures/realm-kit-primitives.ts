@@ -45,10 +45,21 @@ export interface RealmPerimeter {
   readonly gateZ: number;
 }
 
+export interface KitGeometry {
+  readonly masonry: BufferGeometry;
+  readonly glow: BufferGeometry | null;
+  readonly anchors?: FlagAnchor[];
+}
+
+export interface RealmKitGeometry extends KitGeometry {
+  readonly anchors: FlagAnchor[];
+  readonly smokeAnchors: Array<readonly [number, number, number]>;
+}
+
 export interface RealmKitBlueprint {
   readonly parts: RealmKitParts;
   readonly perimeter: RealmPerimeter;
-  assemble(parts: RealmKitParts): GLTF;
+  dress(geometry: RealmKitGeometry): GLTF;
 }
 
 export const REALM_KIT_LEVELS: readonly RealmLevels[] = Object.values(RealmLevels).filter(
@@ -128,12 +139,25 @@ export function combineParts(parts: KitPart[]): BufferGeometry {
     return flat;
   });
   const merged = mergeGeometries(geometries)!;
-  for (const geometry of new Set([...geometries, ...parts.map((part) => part.geometry)])) geometry.dispose();
+  for (const geometry of geometries) geometry.dispose();
   const indexed = weldVertices(merged, 1e-6);
   merged.dispose();
   indexed.computeBoundingBox();
   indexed.computeBoundingSphere();
   return indexed;
+}
+
+function combineRealmKit(parts: RealmKitParts): RealmKitGeometry {
+  return {
+    masonry: combineParts(parts.masonry),
+    glow: parts.glow.length > 0 ? combineParts(parts.glow) : null,
+    anchors: parts.anchors,
+    smokeAnchors: parts.smokeAnchors,
+  };
+}
+
+export function assembleRealmKit(blueprint: RealmKitBlueprint, parts: RealmKitParts = blueprint.parts): GLTF {
+  return blueprint.dress(combineRealmKit(parts));
 }
 
 const KIT_GLOW_KEY = "eternum-kit-glow-v1";
@@ -161,21 +185,24 @@ export function assembleKitGltf(
   parts: { readonly masonry: KitPart[]; readonly glow: KitPart[]; readonly anchors?: FlagAnchor[] },
   rotateY = 0,
 ): GLTF {
+  const glow = parts.glow.length > 0 ? combineParts(parts.glow) : null;
+  return dressKitGltf(name, { masonry: combineParts(parts.masonry), glow, anchors: parts.anchors }, rotateY);
+}
+
+export function dressKitGltf(name: string, geometry: KitGeometry, rotateY = 0): GLTF {
   const scene = new Group();
   scene.name = name;
-  const masonryGeometry = combineParts(parts.masonry);
-  if (rotateY !== 0) masonryGeometry.rotateY(rotateY);
-  const masonryMesh = new Mesh(masonryGeometry, createProcgenMasonryMaterial());
+  if (rotateY !== 0) geometry.masonry.rotateY(rotateY);
+  const masonryMesh = new Mesh(geometry.masonry, createProcgenMasonryMaterial());
   masonryMesh.name = `${name}:masonry`;
   scene.add(masonryMesh);
-  if (parts.glow.length > 0) {
-    const glowGeometry = combineParts(parts.glow);
-    if (rotateY !== 0) glowGeometry.rotateY(rotateY);
-    const glowMesh = new Mesh(glowGeometry, new KitGlowNodeMaterial());
+  if (geometry.glow) {
+    if (rotateY !== 0) geometry.glow.rotateY(rotateY);
+    const glowMesh = new Mesh(geometry.glow, new KitGlowNodeMaterial());
     glowMesh.name = `${name}:glow`;
     scene.add(glowMesh);
   }
-  if (parts.anchors) scene.userData.flagAnchors = parts.anchors;
+  if (geometry.anchors) scene.userData.flagAnchors = geometry.anchors;
   return asProceduralGltf(scene);
 }
 

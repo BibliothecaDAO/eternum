@@ -3,6 +3,7 @@ import MeshStandardNodeMaterial from "three/src/materials/nodes/MeshStandardNode
 import { describe, expect, it } from "vitest";
 import { isProcgenMasonryMaterial } from "./procgen-masonry-material";
 import { realmSupportLabEntries, REALM_SUPPORT_PATHS, resolveProceduralRealmSupportKit } from "./realm-support-kit";
+import { trianglesOf } from "../test-utils/triangles";
 
 const HEX_APOTHEM = Math.sqrt(3) / 2;
 
@@ -56,8 +57,7 @@ describe("realm-support-kit", () => {
             true,
           );
         }
-        const index = obj.geometry.index;
-        triangles += index ? index.count / 3 : pos.count / 3;
+        triangles += trianglesOf(obj.geometry);
         const material = obj.material as Record<string, unknown>;
         for (const key of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "bumpMap", "aoMap"]) {
           expect(material[key], `${id}:${obj.name} ${key}`).toBeFalsy();

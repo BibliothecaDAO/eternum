@@ -8,10 +8,20 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "require": "./dist/index.cjs"
+    },
+    "./email": {
+      "types": "./dist/email.d.ts",
+      "import": "./dist/email.js",
+      "require": "./dist/email.cjs"
+    },
+    "./player-emails": {
+      "types": "./dist/player-emails.d.ts",
+      "import": "./dist/player-emails.js",
+      "require": "./dist/player-emails.cjs"
     }
   },
   "scripts": {
-    "build": "tsup src/index.ts --target es2022 --format esm,cjs --dts",
+    "build": "tsup src/index.ts src/email.ts src/player-emails.ts --target es2022 --format esm,cjs --dts",
     "build:email-art": "node scripts/build-email-art.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

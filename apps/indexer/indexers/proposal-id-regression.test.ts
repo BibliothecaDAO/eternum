@@ -7,20 +7,18 @@ import {
 } from "../../web/src/lib/snapshot/proposal-id";
 
 describe("normalizeProposalId", () => {
-  it("parses plain numeric ids", () => {
-    expect(normalizeProposalId("123")).toBe(123);
-    expect(normalizeProposalId(456)).toBe(456);
-  });
-
-  it("parses snapshot proposal references", () => {
-    expect(normalizeProposalId("sn:space/987")).toBe(987);
-    expect(normalizeProposalId("  sn:space/42  ")).toBe(42);
-  });
-
-  it("returns null for invalid ids", () => {
-    expect(normalizeProposalId("")).toBeNull();
-    expect(normalizeProposalId("sn:space/not-a-number")).toBeNull();
-    expect(normalizeProposalId(undefined)).toBeNull();
+  it("parses plain numeric ids and snapshot proposal references, and is null for anything else", () => {
+    for (const [raw, id] of [
+      ["123", 123],
+      [456, 456],
+      ["sn:space/987", 987],
+      ["  sn:space/42  ", 42],
+      ["", null],
+      ["sn:space/not-a-number", null],
+      [undefined, null],
+    ] as const) {
+      expect(normalizeProposalId(raw), String(raw)).toBe(id);
+    }
   });
 });
 

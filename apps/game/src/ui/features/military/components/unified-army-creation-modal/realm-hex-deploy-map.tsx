@@ -42,7 +42,7 @@ const hexCorners = (cx: number, cy: number) => {
 /** A tile's biome colour, as the map paints it; none for an unexplored tile, which takes the sheet's well. */
 const getBiomeFill = (biomeId?: number) => {
   const biomeType = resolveBiomeTypeFromId(biomeId);
-  return biomeType ? requireBiomeColor(biomeType).getStyle() : undefined;
+  return biomeType ? requireBiomeColor(biomeType) : undefined;
 };
 
 /**

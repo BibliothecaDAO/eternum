@@ -52,6 +52,53 @@ const structure = (owner: string, game = 1) => ({
 });
 
 describe("native fact store", () => {
+  it("reads a region's revealed tiles alone, as tiles are revealed, moved out and removed", () => {
+    const store = new NativeFactStore();
+    const tile = (col: number, row: number, game = 1) => ({ game_id: game, alt: false, col, row, data: "0" });
+    const inRegion = (col: number, row: number) =>
+      [...store.revealedInRegion(1, 10, { col, row })].map((found) => [found.col, found.row]);
+    store.applyFacts([set("0xa1", "TileOpt", tile(3, 4)), set("0xa2", "TileOpt", tile(13, 4))]);
+    expect(inRegion(0, 0)).toEqual([[3, 4]]);
+    store.applyFacts([
+      set("0xa3", "TileOpt", tile(9, 9)),
+      set("0xa4", "TileOpt", tile(5, 5, 2)),
+      remove("0xa1", "TileOpt"),
+    ]);
+    expect(inRegion(0, 0)).toEqual([[9, 9]]);
+    expect(inRegion(1, 0)).toEqual([[13, 4]]);
+    expect(inRegion(5, 5)).toEqual([]);
+  });
+
+  it("reads a tile's sites alone, on its layer, as sites are placed, moved and removed", () => {
+    const store = new NativeFactStore();
+    const site = (entity: number, col: number, row: number, alt = false, game = 1) => ({
+      game_id: game,
+      entity_id: entity,
+      category: 1,
+      initial_guard_count: "1",
+      alt,
+      col,
+      row,
+      clear: null,
+    });
+    const at = (col: number, row: number, alt = false) =>
+      [...store.sitesAt(1, col, row, alt)].map((found) => Number(found.entity_id));
+    store.applyFacts([
+      set("0xb1", "ExpeditionSite", site(41, 3, 4)),
+      set("0xb2", "ExpeditionSite", site(42, 3, 4, true)),
+    ]);
+    expect(at(3, 4)).toEqual([41]);
+    expect(at(3, 4, true)).toEqual([42]);
+    store.applyFacts([
+      set("0xb1", "ExpeditionSite", site(41, 5, 4)),
+      set("0xb3", "ExpeditionSite", site(43, 3, 4, false, 2)),
+      remove("0xb2", "ExpeditionSite"),
+    ]);
+    expect(at(3, 4)).toEqual([]);
+    expect(at(5, 4)).toEqual([41]);
+    expect(at(3, 4, true)).toEqual([]);
+  });
+
   it("normalizes tuple wire keys through writes, retention and deletion", () => {
     const store = new NativeFactStore();
     store.applyFacts([

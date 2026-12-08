@@ -75,16 +75,18 @@ describe("aggregateConsumptionPerSecond", () => {
     expect(copperPerCycle).toBeCloseTo(2, 10);
   });
 
-  it("honours a custom maxAllocationPercent", () => {
-    const recipes = makeRecipes();
-    const result = aggregateConsumptionPerSecond(
-      [ResourcesIds.Knight],
-      { [ResourcesIds.Knight]: { resourceToResource: 50 } },
-      { recipes, maxAllocationPercent: 100, cycleSeconds: 60 },
-    );
-
-    // ratio = 50/100 = 0.5. coal = 0.5 * 10 / 60.
-    expect(result.get(ResourcesIds.Coal)).toBeCloseTo(5 / 60, 10);
+  it("shares a recipe's coal by the percent of a custom maxAllocationPercent, a percent above it clamped to the whole", () => {
+    for (const [rule, percent, maxAllocationPercent, coalPerCycle] of [
+      ["50 of 100 is half of 10 coal a cycle", 50, 100, 5],
+      ["180 of 90 is clamped to all 10 coal a cycle", 180, 90, 10],
+    ] as const) {
+      const result = aggregateConsumptionPerSecond(
+        [ResourcesIds.Knight],
+        { [ResourcesIds.Knight]: { resourceToResource: percent } },
+        { recipes: makeRecipes(), maxAllocationPercent, cycleSeconds: 60 },
+      );
+      expect(result.get(ResourcesIds.Coal), rule).toBeCloseTo(coalPerCycle / 60, 10);
+    }
   });
 
   it("returns an empty map when maxAllocationPercent is not positive", () => {
@@ -95,17 +97,5 @@ describe("aggregateConsumptionPerSecond", () => {
       { recipes, maxAllocationPercent: 0 },
     );
     expect(result.size).toBe(0);
-  });
-
-  it("clamps ratios greater than 1", () => {
-    const recipes = makeRecipes();
-    // A percent value above max should be clamped to ratio 1.
-    const result = aggregateConsumptionPerSecond(
-      [ResourcesIds.Knight],
-      { [ResourcesIds.Knight]: { resourceToResource: 180 } },
-      { recipes, maxAllocationPercent: 90, cycleSeconds: 60 },
-    );
-    // Clamped to ratio=1, coal per cycle = 10 -> per-second = 10/60.
-    expect(result.get(ResourcesIds.Coal)).toBeCloseTo(10 / 60, 10);
   });
 });

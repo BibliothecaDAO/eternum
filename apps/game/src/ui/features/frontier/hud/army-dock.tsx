@@ -14,7 +14,7 @@ import type { Rank } from "@/ui/design-system/kit/words";
 
 import { bestOpenSlot, type SlotStart } from "../deploy/deploy-plan";
 import { slotStart } from "../deploy/slot-start";
-import { useDeployPlan } from "../deploy/use-deploy-plan";
+import { useOpenSlots } from "../deploy/use-deploy-plan";
 import { useWellRefill } from "../sites/well-refill";
 import { useOathWaiting } from "../army/oath-pick";
 import { ArmyCard, ArmySlotsCard, LockedSlotLine, OpenSlotCard } from "./army-row";
@@ -39,8 +39,7 @@ export const ArmyDock = ({
   const actor = useAccountStore((state) => state.account?.address ?? null);
   // Only the actor's own armies are pan targets: a visited realm's army regions are not streamed.
   const own = actor !== null && BigInt(realm.owner) === BigInt(actor);
-  const plan = useDeployPlan(realm);
-  const openSlots = plan?.open;
+  const openSlots = useOpenSlots(realm);
   const limits = useNativeFacts(SLOT_RULE_MODELS).store.get("SliceRules", {
     game_id: realm.game_id,
   })?.troop_limit_config;

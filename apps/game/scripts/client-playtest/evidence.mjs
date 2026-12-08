@@ -130,7 +130,7 @@ export function hasEntryFinished(snapshot) {
  * heap, the map labels' element count, and Herald messages to the frame after them. A step whose page reloaded is measured on the new page, with what
  * the reload cost. Frame intervals and long animation frames are different records: a missed frame need not be long.
  */
-export function summarizeStep(probe, { name, startedOn }) {
+export function summarizeStep(probe, { name, startedOn, locate = () => null }) {
   const reloaded = probe.timeOrigin !== startedOn.timeOrigin;
   const end = probe.steps.find((step) => step.name === `${name}:end`);
   const from = reloaded ? 0 : startedOn.t;
@@ -166,7 +166,8 @@ export function summarizeStep(probe, { name, startedOn }) {
       count: loafs.length,
       totalMs: round(sum(loafs.map((loaf) => loaf.durationMs))),
       blockingMs: round(sum(loafs.map((loaf) => loaf.blockingMs))),
-      topScripts: rankScripts(loafs),
+      worstMs: round(Math.max(0, ...loafs.map((loaf) => loaf.durationMs))),
+      topScripts: rankScripts(loafs, locate),
     },
     inputLatency: probe.events
       .filter((event) => event.start >= from && event.start < to && TIMED_INPUTS.has(event.name))
@@ -186,6 +187,7 @@ export function summarizeStep(probe, { name, startedOn }) {
       endMb: toMb(end?.heapBytes),
       retainedDeltaMb: !reloaded && end ? toMb(end.heapBytes - startedOn.heapBytes) : null,
       peakMb: toMb(Math.max(...probe.heap.filter(([t]) => t >= from && t < to).map(([, bytes]) => bytes))),
+      falls: heapFalls(probe.heap.filter(([t]) => t >= from && t < to)),
     },
     labelNodes: distribution((probe.labelNodes ?? []).filter(([t]) => t >= from && t < to).map(([, count]) => count)),
     loads: summarizeLoads(
@@ -212,6 +214,16 @@ export function summarizeStep(probe, { name, startedOn }) {
       frameMsAfterMessage: distribution(frameMsAfterMessage),
     },
   };
+}
+
+const HEAP_FALL_BYTES = 1024 * 1024;
+
+function heapFalls(samples) {
+  const falls = samples
+    .slice(1)
+    .map(([, bytes], index) => samples[index][1] - bytes)
+    .filter((freed) => freed >= HEAP_FALL_BYTES);
+  return { count: falls.length, freedMb: toMb(sum(falls)) };
 }
 
 /**
@@ -836,10 +848,10 @@ function frameAfter(frames, time) {
   return { index, timestamp: index === -1 ? Number.NaN : frames[index] };
 }
 
-function rankScripts(loafs) {
+function rankScripts(loafs, locate) {
   const bySource = {};
   for (const script of loafs.flatMap((loaf) => loaf.scripts)) {
-    const key = `${script.invoker} ${script.source}${script.fn ? `#${script.fn}` : ""}`;
+    const key = `${script.invoker} ${locate(script.source, script.at) ?? script.source}${script.fn ? `#${script.fn}` : ""}`;
     bySource[key] ??= { count: 0, totalMs: 0 };
     bySource[key].count += 1;
     bySource[key].totalMs += script.durationMs;

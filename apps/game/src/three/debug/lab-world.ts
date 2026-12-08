@@ -166,7 +166,7 @@ export async function mountLabWorld(container: HTMLElement, sceneName: string): 
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   configureRendererColorOutput(renderer);
-  configureGltfTextureSupport(runtime.renderer as Parameters<typeof configureGltfTextureSupport>[0]);
+  configureGltfTextureSupport(runtime.renderer);
   const scene = new Scene();
   scene.background = new Color();
   const camera = new PerspectiveCamera(34, 1, 0.1, 400);

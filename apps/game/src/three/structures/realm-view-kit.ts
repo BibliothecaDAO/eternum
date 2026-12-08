@@ -1,4 +1,5 @@
-import { Box3, Matrix4, Vector3 } from "three";
+import { Box3, type BufferGeometry, Matrix4, Vector3 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { BUILDINGS_CENTER } from "@bibliothecadao/types";
 import { HEX_SIZE } from "../constants/scene-constants";
@@ -7,7 +8,14 @@ import { getLocalHexDisk } from "../scenes/hexception-terrain";
 import { HEX_HORIZONTAL_SPACING } from "../utils/hex-lattice";
 import { realmKitBlueprint } from "./realm-kit";
 import type { FlagAnchor } from "./flag-anchors";
-import type { KitPart, RealmKitBlueprint, RealmKitParts } from "./realm-kit-primitives";
+import {
+  assembleRealmKit,
+  combineParts,
+  type KitPart,
+  type RealmKitBlueprint,
+  type RealmKitGeometry,
+  type RealmKitParts,
+} from "./realm-kit-primitives";
 
 const REALM_CASTLE_PREFIX = "procedural:realm-castle:";
 const REALM_WALL_PREFIX = "procedural:realm-wall:";
@@ -37,6 +45,17 @@ interface WallModules {
   readonly corner: RealmKitParts;
   readonly gate: RealmKitParts;
   readonly gateWidth: number;
+}
+
+interface ModuleGeometry {
+  readonly masonry: BufferGeometry | null;
+  readonly glow: BufferGeometry | null;
+  readonly anchors: readonly FlagAnchor[];
+}
+
+interface Placement {
+  readonly module: ModuleGeometry;
+  readonly frame: Frame;
 }
 
 interface GateJoint {
@@ -72,14 +91,14 @@ export function isRealmViewKitPath(path: string): boolean {
 export function resolveRealmViewKit(path: string): GLTF | null {
   if (path.startsWith(REALM_CASTLE_PREFIX)) {
     const blueprint = realmKitBlueprint(path.slice(REALM_CASTLE_PREFIX.length));
-    return blueprint ? blueprint.assemble(keepOf(blueprint.parts)) : null;
+    return blueprint ? assembleRealmKit(blueprint, keepOf(blueprint.parts)) : null;
   }
   if (!path.startsWith(REALM_WALL_PREFIX)) return null;
   const [radiusText, ...rest] = path.slice(REALM_WALL_PREFIX.length).split(":");
   const radius = Number(radiusText);
   const blueprint = realmKitBlueprint(rest.join(":"));
   if (!blueprint || !Number.isInteger(radius) || radius < 1) return null;
-  return blueprint.assemble(fortificationOf(blueprint, radius));
+  return blueprint.dress(fortificationOf(blueprint, radius));
 }
 
 function keepOf(parts: RealmKitParts): RealmKitParts {
@@ -92,9 +111,11 @@ function keepOf(parts: RealmKitParts): RealmKitParts {
   };
 }
 
-function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKitParts {
+function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKitGeometry {
   const modules = wallModulesOf(blueprint);
-  const fort: RealmKitParts = { masonry: [], glow: [], anchors: [], smokeAnchors: [] };
+  const side = moduleGeometryOf(modules.side);
+  const corner = moduleGeometryOf(modules.corner);
+  const placements: Placement[] = [];
   const edges = boardOutline(radius);
   const gate = gateVertexOf(edges);
   const corners = convexVertices(edges, radius);
@@ -114,19 +135,51 @@ function fortificationOf(blueprint: RealmKitBlueprint, radius: number): RealmKit
     for (let step = 0; step < count; step += 1) {
       const t = (step + 0.5) / count;
       const origin = { x: from.x + (to.x - from.x) * t, z: from.z + (to.z - from.z) * t };
-      place(fort, modules.side, { origin, outward: edge.outward, stretch: length / count / modules.sideLength });
+      placements.push({
+        module: side,
+        frame: { origin, outward: edge.outward, stretch: length / count / modules.sideLength },
+      });
     }
   }
   for (const vertex of corners) {
     if (!sameVertex(vertex.at, gate))
-      place(fort, modules.corner, { origin: vertex.at, outward: vertex.outward, stretch: 1 });
+      placements.push({ module: corner, frame: { origin: vertex.at, outward: vertex.outward, stretch: 1 } });
   }
-  place(fort, modules.gate, {
-    origin: gateJointOf(edges, modules.gateWidth).house,
-    outward: { x: 0, z: 1 },
-    stretch: 1,
+  placements.push({
+    module: moduleGeometryOf(modules.gate),
+    frame: { origin: gateJointOf(edges, modules.gateWidth).house, outward: { x: 0, z: 1 }, stretch: 1 },
   });
-  return fort;
+  return placedGeometryOf(placements);
+}
+
+function moduleGeometryOf(module: RealmKitParts): ModuleGeometry {
+  return {
+    masonry: module.masonry.length > 0 ? combineParts(module.masonry) : null,
+    glow: module.glow.length > 0 ? combineParts(module.glow) : null,
+    anchors: module.anchors,
+  };
+}
+
+function placedGeometryOf(placements: readonly Placement[]): RealmKitGeometry {
+  const placed = (geometry: BufferGeometry | null, frame: Frame) =>
+    geometry ? [geometry.clone().applyMatrix4(frameMatrix(frame))] : [];
+  return {
+    masonry: mergedOf(placements.flatMap(({ module, frame }) => placed(module.masonry, frame)))!,
+    glow: mergedOf(placements.flatMap(({ module, frame }) => placed(module.glow, frame))),
+    anchors: placements.flatMap(({ module, frame }) =>
+      module.anchors.map((anchor) => anchorIn(anchor, frameMatrix(frame), headingOf(frame))),
+    ),
+    smokeAnchors: [],
+  };
+}
+
+function mergedOf(geometries: BufferGeometry[]): BufferGeometry | null {
+  if (geometries.length === 0) return null;
+  const merged = mergeGeometries(geometries)!;
+  for (const geometry of geometries) geometry.dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
 }
 
 export function realmGateJoint(path: string, radius: number): GateJoint | null {
@@ -247,13 +300,6 @@ function convexVertices(edges: readonly BoardEdge[], radius: number): Array<{ at
       at,
       outward: unit({ x: normals.reduce((sum, n) => sum + n.x, 0), z: normals.reduce((sum, n) => sum + n.z, 0) }),
     }));
-}
-
-function place(target: RealmKitParts, module: RealmKitParts, frame: Frame): void {
-  const matrix = frameMatrix(frame);
-  for (const part of module.masonry) target.masonry.push(transformed(part, matrix));
-  for (const part of module.glow) target.glow.push(transformed(part, matrix));
-  for (const anchor of module.anchors) target.anchors.push(anchorIn(anchor, matrix, headingOf(frame)));
 }
 
 function anchorIn(anchor: FlagAnchor, matrix: Matrix4, turn: number): FlagAnchor {

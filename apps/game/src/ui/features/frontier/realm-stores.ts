@@ -1,6 +1,5 @@
-import { useGame } from "@/hooks/context/game-context";
-import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import type { Tone } from "@/ui/design-system/kit/tone";
 import { knownAmount } from "@/ui/utils/utils";
 import { DEEP_PAYOUT_MODELS, type ExpeditionRules, getBalance, ResourceManager } from "@bibliothecadao/eternum";
@@ -93,7 +92,7 @@ const storeTone = (amount: number | undefined, limit: number | undefined, fullIn
     : "calm";
 };
 
-const STORE_MODELS = [
+export const REALM_STORE_MODELS = [
   ...DEEP_PAYOUT_MODELS,
   "ResourceBalance",
   "ResourceProduction",
@@ -111,11 +110,21 @@ export const useRealmStores = (
   realm: NativeRows["Structure"] | null,
   rules: ExpeditionRules,
 ): Record<StoreKind, RealmStore> | null => {
-  const { setup } = useGame();
-  const now = useCurrentDefaultTick();
-  useNativeRevision(STORE_MODELS);
-  if (!realm) return null;
-  return Object.fromEntries(
-    STORE_KINDS.map((kind) => [kind, readRealmStore(setup.store, realm, rules, kind, { now })]),
-  ) as Record<StoreKind, RealmStore>;
+  const select = useCallback(
+    (store: NativeFactStore, { defaultTick }: ChainTick) =>
+      realm ? readRealmStores(store, realm, rules, defaultTick) : null,
+    [realm, rules],
+  );
+  return useTickSelection(REALM_STORE_MODELS, select);
 };
+
+export const readRealmStores = (
+  store: NativeFactStore,
+  realm: NativeRows["Structure"],
+  rules: ExpeditionRules,
+  now: number,
+): Record<StoreKind, RealmStore> =>
+  Object.fromEntries(STORE_KINDS.map((kind) => [kind, readRealmStore(store, realm, rules, kind, { now })])) as Record<
+    StoreKind,
+    RealmStore
+  >;

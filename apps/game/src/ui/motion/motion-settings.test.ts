@@ -42,19 +42,13 @@ afterEach(() => {
 });
 
 describe("a confirmed action's haptic", () => {
-  it("is one light impact in the iOS app", () => {
+  it("is one light impact in the iOS app, none with Haptics off in Settings", () => {
     app.channel = "app-store";
     const calls = installAppBridge();
     playActionConfirmedHaptic();
-    expect(calls).toEqual([{ plugin: "Haptics", method: "impact", options: { style: "LIGHT" } }]);
-  });
-
-  it("is none in the iOS app with Haptics off in Settings", () => {
-    app.channel = "app-store";
-    const calls = installAppBridge();
     useWorldAppearanceStore.setState({ haptics: false });
     playActionConfirmedHaptic();
-    expect(calls).toEqual([]);
+    expect(calls).toEqual([{ plugin: "Haptics", method: "impact", options: { style: "LIGHT" } }]);
   });
 
   it("stays silent in an app build without the plugin, which refuses the call", async () => {
@@ -70,14 +64,19 @@ describe("a confirmed action's haptic", () => {
     expect(refused).not.toHaveBeenCalled();
   });
 
-  it.each<Channel>(["web", "play"])("is none on the %s channel: no plugin call and no vibration", (channel) => {
-    app.channel = channel;
-    const calls = installAppBridge();
-    const vibrate = phoneBrowser({ vibrates: true });
-    playActionConfirmedHaptic();
-    expect(calls).toEqual([]);
-    expect(vibrate).not.toHaveBeenCalled();
-  });
+  it.each<Channel>(["web", "play"])(
+    "is none on the %s channel, no plugin call and no vibration, where a moment's haptic vibrates",
+    (channel) => {
+      app.channel = channel;
+      const calls = installAppBridge();
+      const vibrate = phoneBrowser({ vibrates: true });
+      playActionConfirmedHaptic();
+      expect(calls).toEqual([]);
+      expect(vibrate).not.toHaveBeenCalled();
+      playHaptic(1);
+      expect(vibrate).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("Settings' Haptics row", () => {

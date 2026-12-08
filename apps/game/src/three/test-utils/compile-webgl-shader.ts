@@ -178,6 +178,26 @@ export function findRepeatedHeavyCalls(glsl: string): string[] {
   return [...calls].filter(([, count]) => count > 1).map(([call, count]) => `${count}x ${call}`);
 }
 
+export function findUnbranchedHeavyCalls(glsl: string): string[] {
+  const start = glsl.indexOf("void main()");
+  if (start < 0) return [];
+  const open = glsl.indexOf("{", start);
+  const main = glsl.slice(open, closingBrace(glsl, open) + 1);
+  const heavy = heavyFunctionNames(functionBodies(glsl));
+  const calls: string[] = [];
+  let depth = 0;
+  for (let at = 0; at < main.length; at += 1) {
+    if (main[at] === "{") depth += 1;
+    else if (main[at] === "}") depth -= 1;
+    else if (depth === 1 && /\w/.test(main[at]!) && (at === 0 || !/\w/.test(main[at - 1]!))) {
+      const name = /^\w+/.exec(main.slice(at))![0];
+      if (heavy.has(name) && main[at + name.length] === "(") calls.push(name);
+      at += name.length - 1;
+    }
+  }
+  return calls;
+}
+
 export function compileWebGLFragmentShader(material: Material): string {
   const mesh = new Mesh(new PlaneGeometry(), material);
   try {

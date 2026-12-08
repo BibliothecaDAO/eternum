@@ -1,4 +1,4 @@
-import { payoutWalletEmail, walletRecoveryEmail } from "@bibliothecadao/notifications";
+import { payoutWalletEmail, walletRecoveryEmail } from "@bibliothecadao/notifications/player-emails";
 import { sendIdentityEmail } from "./sign-in-codes";
 import type { SendWalletNotice } from "./wallet-changes";
 

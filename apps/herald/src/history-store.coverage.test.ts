@@ -39,17 +39,16 @@ const read = (store: HistoryStore) =>
   store.queryEvents({ gameId: "1", model: "BattleEvent", owner: "0xabc", limit: 100, offset: 0 });
 
 describe("a history page's completeness marker", () => {
-  it("never certifies a story committed after its rows were read", async () => {
-    const page = await read(storeWithWriter(true));
+  it("never certifies a story committed after its rows were read, writer interleaving or not", async () => {
     // The rows hold the hostile hit at 30 only; the own sortie at 35 landed after them, so the page may not claim 35.
-    expect(page.items.map((row) => row.block_number)).toEqual([30]);
-    expect(page.complete_through_block).toBe(30);
-  });
-
-  it("certifies what it read when no writer interleaves", async () => {
-    const page = await read(storeWithWriter(false));
-    expect(page.items.map((row) => row.block_number)).toEqual([30]);
-    expect(page.complete_through_block).toBe(30);
+    for (const interleaves of [true, false]) {
+      const page = await read(storeWithWriter(interleaves));
+      expect(
+        page.items.map((row) => row.block_number),
+        `${interleaves}`,
+      ).toEqual([30]);
+      expect(page.complete_through_block, `${interleaves}`).toBe(30);
+    }
   });
 
   it("normalizes archived ranged troop categories in history queries, review snapshots, and restored checkpoints", async () => {
