@@ -8,7 +8,7 @@ import {
   decodeWithdrawalPayment,
 } from "@realms-world/value-ledger/codecs";
 
-import { formatTokenBalance, formatTokenShort } from "@bibliothecadao/types";
+import { formatTokenBalance, formatTokenShort, tokenBalanceFractionDigits } from "@bibliothecadao/types";
 
 import { L2_LEDGER, L2_RACE_REWARDS, l2Provider } from "@/runtime/l2-rpc";
 
@@ -26,6 +26,13 @@ export const lordsShortTextOf = (wei: bigint): string => formatTokenShort(tokenT
 
 export const tokenBalanceTextOf = (units: bigint, decimals: number): string =>
   formatTokenBalance(tokenTextOf(units, decimals));
+
+export const tokenNeededTextOf = (units: bigint, decimals: number): string => {
+  const unit = 10n ** BigInt(decimals);
+  const shownDigits = Math.min(decimals, tokenBalanceFractionDigits(units / unit));
+  const step = 10n ** BigInt(decimals - shownDigits);
+  return tokenBalanceTextOf(((units + step - 1n) / step) * step, decimals);
+};
 
 export const tokenUnitsOf = (typed: string, decimals: number): bigint | null => {
   const match = new RegExp(`^(\\d+)(?:\\.(\\d{1,${decimals}}))?$`).exec(typed.trim());
