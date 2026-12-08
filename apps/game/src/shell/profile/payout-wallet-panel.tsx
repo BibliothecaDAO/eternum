@@ -34,6 +34,7 @@ import { invalidateWalletBalances } from "../value/use-lords-balance";
 import { WalletUnread } from "@/shell/value/wallet-unread";
 import { RealmsWalletFunds } from "./realms-wallet-funds";
 import { AddressHoldings } from "./wallet-holdings";
+import { STARKNET_WALLET_NAMES } from "@/ui/modules/identity/starknet-wallets";
 import { RealmsWalletRecovery, RecoverStart } from "./realms-wallet-recovery";
 import type { SeasonRewardState } from "../value/season-reward-context";
 import { PayoutWalletRewardBanner } from "../value/season-reward-surfaces";
@@ -174,7 +175,7 @@ const Choose = ({ onStep, onChanged }: { onStep: (step: Step) => void; onChanged
       <AppChoice
         icon="backpack"
         title={WALLET_WORDS.haveOne}
-        detail={WALLET_WORDS.haveOneLine}
+        detail={STARKNET_WALLET_NAMES}
         onClick={() => onStep({ kind: "pick" })}
       />
     )}

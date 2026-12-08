@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { STARKNET_WALLET_NAMES } from "@/ui/modules/identity/starknet-wallets";
+
 vi.hoisted(() => vi.stubGlobal("fetch", async () => new Response(null, { status: 401 })));
 
 /** The wallet chunk's picker, standing in for a connected wallet that gives its SIWS proof. */
@@ -131,7 +133,7 @@ it("shows a linked wallet, the co-signer's hold on a replacement, and a player w
   const none = await mount(null);
   expect(none.textContent).toContain(WALLET_WORDS.createWallet);
   expect(none.textContent).toContain(WALLET_WORDS.haveOne);
-  expect(none.textContent).toContain(WALLET_WORDS.haveOneLine);
+  expect(none.textContent).toContain(STARKNET_WALLET_NAMES);
   expect(none.textContent).not.toContain("I need one");
 });
 

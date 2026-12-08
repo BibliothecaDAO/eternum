@@ -1,5 +1,5 @@
 import { ControllerConnector } from "@cartridge/connector";
-import { StarknetConfig, braavos, jsonRpcProvider, ready, voyager } from "@starknet-react/core";
+import { StarknetConfig, braavos, injected, jsonRpcProvider, ready, voyager } from "@starknet-react/core";
 import { WebWalletConnector } from "starknetkit/webwallet";
 import { QueryClient } from "@tanstack/react-query";
 import type React from "react";
@@ -26,6 +26,7 @@ const createIdentityConnectors = () => [
   // Ready's email wallet: Ready's own page holds the keys, shown over ours; a phone browser has no wallet extension.
   new WebWalletConnector({ url: "https://web.ready.co" }),
   braavos(),
+  injected({ id: "bramble" }),
 ];
 // Where no wallet can open (the iOS app), there is none to list or to prompt.
 const identityConnectors = opensThirdPartySignIn() ? createIdentityConnectors() : [];

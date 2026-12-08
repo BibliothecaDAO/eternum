@@ -329,8 +329,9 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   opens from a page that needs one (Fragments' **Link a wallet to pay**, the You card's realms panel) or from You →
   **Wallet**. **Create my wallet** makes a passkey (face, fingerprint or screen lock) that owns the account's Realms
   wallet, a Ready 0.5 account with the Realms guardian, and writes it as the payout wallet; a sign-in older than ten
-  minutes is asked for the emailed code first. **I have a wallet** links one as before
-  (`shell/profile/payout-wallet-panel.tsx`).
+  minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
+  (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
+  listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
 - **Realms wallet** (You → **Wallet**): its holdings and **Send** (token, address and amount, **Max** the whole balance;
   the wallet's own address is refused in words; **Review**, one line saying Realms pays the network fee, then **Confirm
   with your passkey**). A Send (one token transfer) and a Convert are sponsored, a few a day per account, as a recovery
