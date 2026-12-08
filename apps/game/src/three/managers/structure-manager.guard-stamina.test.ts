@@ -79,6 +79,7 @@ const managerOver = (store: ReturnType<typeof realmWithGuard>, tier: number) => 
   const plates: StructurePlate[] = [];
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     store,
+    realmBaneSlots: [],
     isDestroyed: false,
     currentCameraView: CameraView.Medium,
     compactLabelIds: new Set([REALM]),
@@ -155,6 +156,7 @@ it("presents a cleared camp's supply post, its clearing player's, from its occup
   });
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     store,
+    realmBaneSlots: [],
     worldSpatialProjection: projection,
     structureInfoCache: new Map(),
     unpresentableStructures: new Set(),
@@ -688,6 +690,7 @@ it("draws nothing on a cleared site: no model and no plate, and takes away the p
   const plates = { setLabel: vi.fn(), removeLabel: vi.fn() };
   const manager = Object.assign(Object.create(StructureManager.prototype), {
     store,
+    realmBaneSlots: [],
     worldSpatialProjection: projection,
     structureInfoCache: new Map(),
     unpresentableStructures: new Set(),
@@ -730,6 +733,7 @@ describe("a Frontier site's guards on its map plate", () => {
     const plates: StructurePlate[] = [];
     const manager = Object.assign(Object.create(StructureManager.prototype), {
       store,
+      realmBaneSlots: [],
       isDestroyed: false,
       currentCameraView: CameraView.Medium,
       compactLabelIds: new Set([SITE]),

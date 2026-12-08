@@ -415,10 +415,62 @@ async function enterTheVeilFromItsCard({ browser }) {
 }
 
 const mapSignsSteps = (place) => [
-  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", place) },
+  {
+    name: "enter-on-map",
+    play: place === "Map" ? undefined : diveToOwnArmy(place),
+    watchMs: 3_000,
+    verify: inScene("map", place),
+  },
   { name: "zoom-in", play: zoomAllTheWayIn, watchMs: 2_000, verify: zoomedAllTheWayIn(inScene("map", place)) },
   { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
 ];
+
+function diveToOwnArmy(place) {
+  return async (context) => {
+    const dive = await chooseLayer(place)(context);
+    const [army] = context.browser.armies();
+    await pickArmy(context.browser, army.label);
+    await closePickedArmy(context.browser);
+    return dive;
+  };
+}
+
+const BANE_LIFT_WAIT_MS = 90_000;
+const BANE_LIFT_FRAMES = [
+  ["burst", 0],
+  ["clearing", 700],
+  ["lifted", 1_500],
+  ["clear", 3_000],
+];
+const SCENE_LIGHT = `(() => {
+  const manager = window.__gameRenderer.sceneManager;
+  const scene = manager.getSceneByName(manager.getCurrentScene()).getScene();
+  let sun = 0;
+  scene.traverse((node) => { if (node.isDirectionalLight) sun = Math.max(sun, node.intensity); });
+  const sky = scene.background;
+  return JSON.stringify({ sun, red: sky.r, blue: sky.b });
+})()`;
+
+async function filmTheBaneLift({ browser, extraScreenshot }) {
+  extraScreenshot("baned");
+  const light = () => browser.read(SCENE_LIGHT);
+  const baned = light();
+  const burst = await readUntil(light, (now) => now.sun > baned.sun + 1, BANE_LIFT_WAIT_MS, { everyMs: 100 });
+  let filmedAt = 0;
+  for (const [name, at] of BANE_LIFT_FRAMES) {
+    await watchFor(at - filmedAt);
+    filmedAt = at;
+    extraScreenshot(name);
+  }
+  return { baned, burst, clear: light() };
+}
+
+const baneLifted = ({ played }) =>
+  played.burst.sun > played.baned.sun + 1 &&
+  played.baned.red > played.baned.blue &&
+  played.clear.red < played.clear.blue
+    ? completed(played)
+    : failed("the red day did not lift with a burst of light", played);
 
 const RELIC_FORECAST_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
@@ -2473,12 +2525,7 @@ const PICKED_IN_TRAY = `JSON.stringify(document.querySelector("[data-picked-army
 async function pickArmy(browser, army) {
   const inTray = browser.read(PICKED_IN_TRAY);
   if (inTray === army) return;
-  if (inTray !== null) {
-    browser.read(
-      `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
-    );
-    await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
-  }
+  if (inTray !== null) await closePickedArmy(browser);
   browser.click(army);
   await readUntil(
     () => browser.read(SELECTED_ARMY),
@@ -2486,6 +2533,13 @@ async function pickArmy(browser, army) {
     SHEET_WAIT_MS,
   );
   await cameraAtRest(browser);
+}
+
+async function closePickedArmy(browser) {
+  browser.read(
+    `(() => { document.querySelector('[data-picked-army] button[aria-label="${HUD_WORDS.close}"]')?.click(); return true; })()`,
+  );
+  await waitFor(browser, () => browser.read(PICKED_IN_TRAY) === null, SHEET_WAIT_MS);
 }
 
 const SELECTED_ARMY = `JSON.stringify(window.__eternumMapSelection?.army ?? null)`;
@@ -7697,6 +7751,16 @@ export const STEP_SETS = {
   "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
   "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
   "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },
+  "lab-map-signs-new": { game: LAB_SPIRE, steps: mapSignsSteps("Map") },
+  "lab-map-signs-lifting": {
+    game: labSpireGame("map-signs-lifting"),
+    steps: [
+      { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+      { name: "bane-lifts", play: filmTheBaneLift, watchMs: 0, verify: baneLifted },
+    ],
+    devOverlays: true,
+  },
+  "lab-map-signs-deep-new": { game: labSpireGame("deep"), steps: mapSignsSteps("Deep") },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps(null) },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),

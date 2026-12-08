@@ -71,7 +71,7 @@ import type {
   WorldSpatialProjection,
 } from "@bibliothecadao/eternum/game-sync";
 import { AspectId, BiomeType, ID, TROOP_TIERS, TROOP_TYPES, TroopTier, TroopType } from "@bibliothecadao/types";
-import { getEntityName } from "@bibliothecadao/eternum";
+import { BANE_MODELS, getEntityName, underTeamBane } from "@bibliothecadao/eternum";
 import { Color, Euler, Scene, Vector3 } from "three";
 import { resolveArmyCosmetic } from "../cosmetics";
 import { ArmyData, RenderChunkSize } from "../types";
@@ -129,6 +129,8 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import type { PipelineCompiler } from "../pipeline-compiler";
 import { armyHomeStructureId } from "@/utils/native-id";
 import { afterWorldInteractive } from "@/game-entry/world-interactive";
+
+const ARMY_SIGN_MODELS = [...ARMY_RELIC_MODELS, ...BANE_MODELS];
 
 interface MovingArmySourceState {
   col: number;
@@ -216,7 +218,7 @@ export class ArmyManager {
   private unsubscribePlayers?: () => void;
   private readonly unsubscribeArmyProjection: () => void;
   private unsubscribeExplorerTroopsPresentation?: () => void;
-  private unsubscribeArmyRelics?: () => void;
+  private unsubscribeArmySigns?: () => void;
   private unsubscribeStructureOwnership?: () => void;
   private unsubscribeSides?: () => void;
   private unsubscribeTriumphVfx?: () => void;
@@ -283,7 +285,7 @@ export class ArmyManager {
       this.handleArmyProjectionChanges(projectionChangesForLayer(changes, activeMapLayer()));
     });
     this.subscribeToExplorerTroopsPresentation();
-    this.subscribeToArmyRelics();
+    this.subscribeToArmySigns();
     this.subscribeToStructureOwnership();
     // Whose an army is may read otherwise (the seats arrive, the viewer starts watching): every plate says it again.
     this.unsubscribeSides = onSidesChanged(() =>
@@ -314,21 +316,32 @@ export class ArmyManager {
     this.unsubscribeChainTime = useChainTimeStore.subscribe(() => this.handleChainTimeAdvanceSafely());
   }
 
-  private subscribeToArmyRelics(): void {
-    this.unsubscribeArmyRelics = this.store?.subscribe((changes) => {
-      if (changes.some((change) => ARMY_RELIC_MODELS.some((model) => model === change.model))) this.refreshArmyRelics();
+  private subscribeToArmySigns(): void {
+    this.unsubscribeArmySigns = this.store?.subscribe((changes) => {
+      if (changes.some((change) => ARMY_SIGN_MODELS.some((model) => model === change.model))) this.refreshArmySigns();
     });
   }
 
-  private refreshArmyRelics(): void {
+  private refreshArmySigns(): void {
     const store = this.store;
     if (!store) return;
     const gameId = configManager.getActiveGameId();
     const now = useBlockTimestampStore.getState().currentBlockTimestamp;
-    this.armyPresentations.forEach((_army, entityId) => {
+    this.armyPresentations.forEach((army, entityId) => {
       const running = readArmyRelics(store, gameId, entityId, now)?.running.map(({ kind }) => kind) ?? [];
       this.armyModel.setEntityRelics(Number(entityId), running);
+      this.armyModel.setEntityBaned(Number(entityId), this.isUnderTeamBane(army));
     });
+  }
+
+  private isUnderTeamBane(army: ArmyData): boolean {
+    if (!this.store || army.owningStructureId === null || army.owningStructureId === undefined) return false;
+    return underTeamBane(
+      this.store,
+      configManager.getActiveGameId(),
+      safeInteger(army.owningStructureId),
+      useBlockTimestampStore.getState().currentBlockTimestamp,
+    );
   }
 
   private subscribeToExplorerTroopsPresentation(): void {
@@ -547,7 +560,7 @@ export class ArmyManager {
   private handleChainTimeAdvance(): void {
     this.recomputeStaminaForAllArmies(getBlockTimestamp().currentDefaultTick);
     this.recomputeBattleTimersForAllArmies();
-    this.refreshArmyRelics();
+    this.refreshArmySigns();
   }
 
   // Debug army spawner state
@@ -2907,8 +2920,8 @@ ${
     this.unsubscribeArmyProjection();
     this.unsubscribeExplorerTroopsPresentation?.();
     this.unsubscribeExplorerTroopsPresentation = undefined;
-    this.unsubscribeArmyRelics?.();
-    this.unsubscribeArmyRelics = undefined;
+    this.unsubscribeArmySigns?.();
+    this.unsubscribeArmySigns = undefined;
     this.unsubscribeSides?.();
     this.unsubscribeSides = undefined;
     this.unsubscribeTriumphVfx?.();

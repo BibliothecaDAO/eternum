@@ -1078,6 +1078,15 @@ Relic forecast acceptance: `pnpm playtest --steps lab-relic-forecasts` starts `/
 ruin card, switches on Blade and Ward from the army panel, then checks the changed exact forecast. The shared readers
 also cover Ward, Plunder, expiry and incomplete snapshots in the site-card regressions.
 
+Map signs: an army's running relics ring it in each kind's colour (all five at once), and a Team Bane puts a crimson
+barbed ring under each of its armies and around its realm. While the viewer's own team is under a Team Bane the light
+and the mist turn red; when the bane lifts, a burst of light clears it. `pnpm playtest --steps lab-map-signs`
+(`/lab/game?scenario=map-signs`: six armies with relics around a baned realm at midday, every resource at 150,000;
+`-snow` on snow, `-deep` in the Deep beside a baned rival) enters the map, zooms all the way in, then all the way out,
+with a screenshot each; `lab-map-signs-new` and `lab-map-signs-deep-new` play the same steps for a new player, with no
+relic and no bane. `lab-map-signs-lifting` (`/lab/game?scenario=map-signs-lifting`, the bane ending 45 s after the game
+opens) films the red day, the burst as it lifts and the day after it.
+
 ## Season 1 Aspect founding
 
 A Season 1 free home chooses one of four Aspects on the game entry screen, one preselected with its Orders shown: the

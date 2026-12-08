@@ -1,8 +1,6 @@
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
-import type { BaneDay } from "@bibliothecadao/eternum";
+import { baneBroken, type BaneDay } from "@bibliothecadao/eternum";
 import type { CSSProperties } from "react";
-
-import { baneBroken } from "./bane-face";
 
 type QuestState = "running" | "done" | "collected" | "again";
 

@@ -66,6 +66,7 @@ import { wonderSkinScenario } from "./wonder-skin-scenario";
 import { devconSkinScenario, goldenDevconSkinScenario } from "./devcon-skin-scenario";
 
 const SEASON_PLAYERS = 512;
+const BANE_LIFTS_AFTER_SECONDS = 45;
 
 const WHEAT_LEFT = 10n * RESOURCE_PRECISION_BIGINT;
 const WHEAT_PER_SECOND = RESOURCE_PRECISION_BIGINT / 500n;
@@ -125,6 +126,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   relics: relicsScenario,
   "map-signs": () => mapSignsScenario(BiomeType.Grassland),
   "map-signs-snow": () => mapSignsScenario(BiomeType.Snow),
+  "map-signs-lifting": () => mapSignsScenario(BiomeType.Grassland, BANE_LIFTS_AFTER_SECONDS),
   "map-signs-deep": mapSignsDeepScenario,
   "ethereal-depths": etherealDepthsScenario,
   "layer-sites": () => layerSitesScenario(0.05),

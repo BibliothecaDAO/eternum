@@ -99,6 +99,17 @@ export function readAspectBaneDay(
   };
 }
 
+export const baneBroken = (day: Pick<BaneDay, "endedAt">, now: number): boolean =>
+  day.endedAt !== 0 && day.endedAt <= now;
+
+export function underTeamBane(store: NativeFactStore, gameId: number, home: number | bigint, now: number): boolean {
+  if (!store.get("BaneRules", { game_id: gameId })) return false;
+  const today = dayOf(baneCalendar(store, gameId), now);
+  if (!today) return false;
+  const bane = readBaneDay(store, gameId, home, today).known?.bane;
+  return bane?.type === "team" && !baneBroken(bane, now);
+}
+
 function readBaneIdentity(
   store: NativeFactStore,
   gameId: number,

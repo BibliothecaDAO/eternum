@@ -20,7 +20,7 @@ import { getArmyGroundOffset, groundModelMatrix } from "../utils/model-grounding
 import { MaterialPool } from "../utils/material-pool";
 import { createPooledInstancedMaterial, releasePooledInstancedMaterial } from "./army-model-materials";
 import { ArmyContactShadows } from "./army-contact-shadow";
-import { ArmyRelicGlow } from "./army-relic-glow";
+import { ArmySigns } from "./army-signs";
 import type { RelicKind } from "@/ui/design-system/domain-icon-meaning";
 import type { ResolvedCosmeticSkin } from "../cosmetics/types";
 import { resolvePrimarySkinGltf } from "../cosmetics/skin-asset-source";
@@ -107,6 +107,7 @@ export class ArmyModel {
   private readonly movingInstances: Map<number, MovementData> = new Map();
   private readonly instanceData: Map<number, ArmyInstanceData> = new Map();
   private readonly entityRelics: Map<number, readonly RelicKind[]> = new Map();
+  private readonly banedEntities: Set<number> = new Set();
   private readonly matrixIndexOwners: Map<number, number> = new Map();
   private movementCompleteCallbacks: Map<number, () => void> = new Map();
 
@@ -155,7 +156,7 @@ export class ArmyModel {
 
   private hasWarnedInstanceCapacityOverflow = false;
   private readonly shadows: ArmyContactShadows;
-  private readonly relicGlow: ArmyRelicGlow;
+  private readonly signs: ArmySigns;
 
   // Memory monitoring
 
@@ -179,8 +180,8 @@ export class ArmyModel {
     this.scene = scene;
     this.shadows = new ArmyContactShadows(this.ARMY_INSTANCE_CAPACITY);
     scene.add(this.shadows.mesh);
-    this.relicGlow = new ArmyRelicGlow(this.ARMY_INSTANCE_CAPACITY);
-    for (const mesh of this.relicGlow.meshes) {
+    this.signs = new ArmySigns(this.ARMY_INSTANCE_CAPACITY);
+    for (const mesh of this.signs.meshes) {
       scene.add(mesh);
       void compilePipelines?.(mesh, scene);
     }
@@ -417,7 +418,7 @@ export class ArmyModel {
     }
 
     this.shadows.clear(matrixIndex);
-    this.relicGlow.clear(matrixIndex);
+    this.signs.clear(matrixIndex);
   }
 
   private clearKnownOwnerSlot(entityId: number, matrixIndex: number): void {
@@ -768,11 +769,16 @@ export class ArmyModel {
   private placeShadow(slot: number, state: ArmyInstanceData): void {
     if (state.scale.x === 0 && state.scale.z === 0) {
       this.shadows.clear(slot);
-      this.relicGlow.clear(slot);
+      this.signs.clear(slot);
       return;
     }
     this.shadows.place(slot, state.position);
-    this.relicGlow.place(slot, state.position, this.entityRelics.get(state.entityId) ?? NO_RELICS);
+    this.signs.place(
+      slot,
+      state.position,
+      this.entityRelics.get(state.entityId) ?? NO_RELICS,
+      this.banedEntities.has(state.entityId),
+    );
   }
 
   public setEntityRelics(entityId: number, running: readonly RelicKind[]): void {
@@ -780,6 +786,14 @@ export class ArmyModel {
     if (shown.length === running.length && shown.every((kind, index) => kind === running[index])) return;
     if (running.length === 0) this.entityRelics.delete(entityId);
     else this.entityRelics.set(entityId, running);
+    const state = this.instanceData.get(entityId);
+    if (state?.matrixIndex !== undefined) this.placeShadow(state.matrixIndex, state);
+  }
+
+  public setEntityBaned(entityId: number, baned: boolean): void {
+    if (this.banedEntities.has(entityId) === baned) return;
+    if (baned) this.banedEntities.add(entityId);
+    else this.banedEntities.delete(entityId);
     const state = this.instanceData.get(entityId);
     if (state?.matrixIndex !== undefined) this.placeShadow(state.matrixIndex, state);
   }
@@ -837,6 +851,7 @@ export class ArmyModel {
     this.entityModelMap.delete(entityId);
     this.entityCosmeticMap.delete(entityId);
     this.entityRelics.delete(entityId);
+    this.banedEntities.delete(entityId);
     this.activeBaseModelByEntity.delete(entityId);
     this.activeCosmeticByEntity.delete(entityId);
     this.hiddenEntityRepresentations.delete(entityId);
@@ -848,7 +863,7 @@ export class ArmyModel {
     this.clearMovementStateForSlot(slot);
     this.clearSlotFromEveryRenderable(slot);
     this.shadows.clear(slot);
-    this.relicGlow.clear(slot);
+    this.signs.clear(slot);
     this.matrixIndexOwners.delete(slot);
     if (!this.freeSlotSet.has(slot)) {
       this.freeSlotSet.add(slot);
@@ -1559,7 +1574,7 @@ export class ArmyModel {
     this.models.forEach((modelData) => (modelData.group.visible = visible));
     this.cosmeticModels.forEach((modelData) => (modelData.group.visible = visible));
     this.shadows.mesh.visible = visible;
-    this.relicGlow.setVisible(visible);
+    this.signs.setVisible(visible);
   }
 
   public hasMovingInstances(): boolean {
@@ -1757,7 +1772,7 @@ export class ArmyModel {
     this.models.forEach(flushArmyModelSlotUploads);
     this.cosmeticModels.forEach(flushArmyModelSlotUploads);
     this.shadows.flush();
-    this.relicGlow.flush();
+    this.signs.flush();
   }
 
   public setVisibleSlots(slots: Iterable<number>): void {
@@ -1775,7 +1790,7 @@ export class ArmyModel {
     this.currentVisibleCount = activeCount;
     this.guardInstanceCapacity(maxIndex >= 0 ? maxIndex + 1 : 0);
     this.shadows.setDrawCount(maxIndex + 1);
-    this.relicGlow.setDrawCount(maxIndex + 1);
+    this.signs.setDrawCount(maxIndex + 1);
 
     // Set per-model draw counts based on their active instances
     // Models with no active instances get mesh.count = 0 (skip rendering/raycasting/animation)
@@ -1888,7 +1903,7 @@ export class ArmyModel {
     });
 
     this.shadows.dispose();
-    this.relicGlow.dispose();
+    this.signs.dispose();
 
     // Clear all data structures
     this.models.clear();

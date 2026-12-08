@@ -69,7 +69,7 @@
   "apps/game/src/three/managers/army-contact-shadow.test.ts": 1,
   "apps/game/src/three/managers/army-manager.ownership.test.ts": 3,
   "apps/game/src/three/managers/army-model.march.test.ts": 1,
-  "apps/game/src/three/managers/army-relic-glow.test.ts": 1,
+  "apps/game/src/three/managers/army-signs.test.ts": 1,
   "apps/game/src/three/managers/building-preview.test.ts": 1,
   "apps/game/src/three/managers/deep-arena-manager.test.ts": 2,
   "apps/game/src/three/managers/highlight-hex-manager.test.ts": 1,

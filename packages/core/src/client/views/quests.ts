@@ -20,7 +20,7 @@ import { dayAtIndex, dayOf, type SeasonCalendar } from "../../utils/days";
 import { isCommandEnabled, spendsFragments } from "../../utils/mode-rules";
 import { dailyQuest } from "../../utils/daily-quest";
 import { canonicalRealm } from "../../utils/canonical-realm";
-import { BANE_MODELS, readBaneDay, type BaneDay } from "./banes";
+import { BANE_MODELS, baneBroken, readBaneDay, type BaneDay } from "./banes";
 
 export const DAILY_QUEST_MODELS = [
   ...SCOPE_INPUT_MODELS,
@@ -128,7 +128,7 @@ function readQuestOnDay(store: NativeFactStore, at: QuestAt): NativeFactResult<Q
       ? null
       : { source: bonus, percent: questBonusFrom(questBonusPercents(questBonusPercent(at.rules)), bonus) };
   const level = progress.completed_level || at.structure.base.level + 1;
-  const won = bane?.type === "world" && bane.endedAt !== 0 && bane.endedAt <= at.timestamp;
+  const won = bane?.type === "world" && baneBroken(bane, at.timestamp);
   const grants = (receipts.ordinary ? 0 : 1) + (won && !receipts.bonus ? 1 : 0);
   const state =
     progress.completed_level === 0 ? "running" : !receipts.ordinary ? "done" : grants > 0 ? "again" : "collected";

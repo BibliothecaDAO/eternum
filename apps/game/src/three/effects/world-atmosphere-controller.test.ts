@@ -1,5 +1,5 @@
 import { LAYER_PLACES } from "@bibliothecadao/types";
-import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, Scene, Vector3 } from "three";
+import { AmbientLight, Color, DirectionalLight, Fog, HemisphereLight, MathUtils, Scene, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { MIST_LOOKS, mistColourOf } from "../terrain/terrain-mist-node";
 import { WorldAtmosphereController } from "./world-atmosphere-controller";
@@ -114,6 +114,28 @@ describe("WorldAtmosphereController", () => {
     };
     expect(moonAt("world")).toBeCloseTo(0.95);
     expect(moonAt("deep")).toBeCloseTo(0.95 * 0.35);
+  });
+
+  it("turns the day red while the viewer's team is baned, and lifts it with a burst of light", () => {
+    const now = vi.spyOn(performance, "now");
+    const fixture = createFixture();
+    const plain = createFixture();
+    plain.manager.update(50);
+    const baned = WORLD_ATMOSPHERE_PRESETS.baned;
+    now.mockReturnValue(0);
+    fixture.manager.update(50, undefined, { baned: true });
+    expect((fixture.scene.background as Color).getHex()).toBe(
+      new Color(0xb8d8f2).lerp(new Color(baned.skyColor), 0.65).getHex(),
+    );
+    now.mockReturnValue(1_000);
+    fixture.manager.update(50, undefined, { baned: false });
+    expect(fixture.directionalLight.intensity).toBeCloseTo(MathUtils.lerp(3, baned.sunIntensity, 0.65 * 0.6) + 2);
+    now.mockReturnValue(4_000);
+    fixture.manager.update(50, undefined, { baned: false });
+    expect(readLighting(fixture)).toEqual(readLighting(plain));
+    now.mockRestore();
+    fixture.manager.dispose();
+    plain.manager.dispose();
   });
 
   it("applies visibility floors to low lighting inputs", () => {

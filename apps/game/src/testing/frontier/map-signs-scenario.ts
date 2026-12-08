@@ -18,11 +18,12 @@ const RICH = 150_000n * RESOURCE_PRECISION_BIGINT;
 
 type Hex = { col: number; row: number };
 
-export const mapSignsScenario = (biome: BiomeType): LabScenario => {
+export const mapSignsScenario = (biome: BiomeType, liftsAfter: number | null = null): LabScenario => {
   const spire = spireScenario(() => biome);
   const { store } = spire;
   const calendar = readExpeditionRules(store, 1)!;
-  const startsAt = dayAtIndex(calendar, BANE_DAY).start + 60;
+  const baneDay = dayAtIndex(calendar, BANE_DAY);
+  const startsAt = Math.floor((baneDay.start + baneDay.end) / 2);
   const realm = store.require("Structure", { game_id: 1, entity_id: 7 });
   const opensOn = expeditionRealmSite(calendar, entityHomeNamespace(realm.entity_id), startsAt)!;
   const camp = hexesAround(opensOn, 2).filter(
@@ -36,7 +37,7 @@ export const mapSignsScenario = (biome: BiomeType): LabScenario => {
       ),
     ),
     { model: "HomeAspect", key: "0x5160", value: { game_id: 1, home: 7, aspect: BANED_ASPECT } },
-    ...teamBane(BANED_ASPECT, BANE_DAY, "0x5161"),
+    ...teamBane(BANED_ASPECT, BANE_DAY, "0x5161", liftsAfter === null ? 0 : startsAt + liftsAfter),
     ...everyResourceRich(store),
   ] as never);
   store.setSnapshot({ gameId: 1, complete: true, actor: spire.player, timestamp: startsAt });
@@ -145,7 +146,7 @@ const runningRelics = (army: number, running: readonly RelicKind[], now: number)
     value: wire({ game_id: 1, explorer_id: army, kind, rank: 3, expires_at: now + 3_600 }),
   }));
 
-const teamBane = (aspect: number, day: number, keys: string): LabFact[] => [
+const teamBane = (aspect: number, day: number, keys: string, endedAt = 0): LabFact[] => [
   { model: "BaneRules", key: `${keys}0`, value: BANE_RULES },
   { model: "FirstTeamBane", key: `${keys}1`, value: { game_id: 1, issued_day: 0 } },
   {
@@ -153,7 +154,7 @@ const teamBane = (aspect: number, day: number, keys: string): LabFact[] => [
     key: `${keys}2`,
     value: { game_id: 1, aspect, day, source: CASTING_ASPECT, issued_day: 0, quest: nativeQuestConstants.STAND },
   },
-  { model: "BaneProgress", key: `${keys}3`, value: { game_id: 1, aspect, day, completed: 1, ended_at: 0 } },
+  { model: "BaneProgress", key: `${keys}3`, value: { game_id: 1, aspect, day, completed: 1, ended_at: endedAt } },
   { model: "AspectActivity", key: `${keys}4`, value: { game_id: 1, aspect, day: day - 1, active: 5 } },
 ];
 
