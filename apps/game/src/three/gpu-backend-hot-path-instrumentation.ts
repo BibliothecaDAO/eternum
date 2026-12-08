@@ -88,7 +88,62 @@ const activeFrame: ActiveGpuBackendFrame = {
 let hasActiveFrame = false;
 let isPageVisibilityListenerInstalled = false;
 let gpuBackendAttributionEnabled = false;
-const spikeDigest = { count: 0, maxDurationMs: 0, windowStartedAt: 0, worstReport: "" };
+const spikeDigest = { count: 0, maxDurationMs: 0, windowStartedAt: 0, worstEndedAt: 0, worstReport: "" };
+
+interface LongFrameScript {
+  duration: number;
+  invoker: string;
+  sourceCharPosition: number;
+  sourceFunctionName: string;
+  sourceURL: string;
+}
+
+interface LongFrame {
+  duration: number;
+  scripts: readonly LongFrameScript[];
+  startTime: number;
+}
+
+const LONG_FRAME_TYPE = "long-animation-frame";
+const LONG_FRAME_MIN_MS = 50;
+const LONG_FRAME_LIMIT = 256;
+const longFrames: LongFrame[] = [];
+let isLongFrameObserverInstalled = false;
+
+function installLongFrameObserver(): void {
+  if (isLongFrameObserverInstalled || typeof PerformanceObserver === "undefined") return;
+  if (!PerformanceObserver.supportedEntryTypes?.includes(LONG_FRAME_TYPE)) return;
+  isLongFrameObserverInstalled = true;
+  new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) longFrames.push(entry as unknown as LongFrame);
+    longFrames.splice(0, Math.max(0, longFrames.length - LONG_FRAME_LIMIT));
+  }).observe({ type: LONG_FRAME_TYPE });
+}
+
+function describeLongFrame(startedAt: number, endedAt: number): string {
+  if (!isLongFrameObserverInstalled || endedAt - startedAt < LONG_FRAME_MIN_MS) return "";
+  const frame = findLongFrameOverlapping(startedAt, endedAt);
+  if (!frame) return " loaf=none";
+  return ` loaf_ms=${Math.round(frame.duration)} loaf_script=${describeLongestScript(frame.scripts)}`;
+}
+
+function findLongFrameOverlapping(startedAt: number, endedAt: number): LongFrame | null {
+  const overlapOf = (frame: LongFrame) =>
+    Math.min(endedAt, frame.startTime + frame.duration) - Math.max(startedAt, frame.startTime);
+  let found: LongFrame | null = null;
+  for (const frame of longFrames) if (overlapOf(frame) > (found ? overlapOf(found) : 0)) found = frame;
+  return found;
+}
+
+function describeLongestScript(scripts: readonly LongFrameScript[]): string {
+  const script = scripts.reduce<LongFrameScript | null>(
+    (longest, each) => (!longest || each.duration > longest.duration ? each : longest),
+    null,
+  );
+  if (!script) return "none";
+  const source = `${script.sourceFunctionName || "anonymous"}:${script.sourceURL.split("/").pop()}:${script.sourceCharPosition}`;
+  return `${script.invoker}=${Math.round(script.duration)}ms@${source}`;
+}
 
 function digestSpikeFrame(durationMs: number, report: string, now: number): void {
   if (durationMs >= SPIKE_PASSTHROUGH_MS) console.warn(report);
@@ -96,12 +151,14 @@ function digestSpikeFrame(durationMs: number, report: string, now: number): void
   spikeDigest.count += 1;
   if (durationMs > spikeDigest.maxDurationMs) {
     spikeDigest.maxDurationMs = durationMs;
+    spikeDigest.worstEndedAt = now;
     spikeDigest.worstReport = report;
   }
   if (now - spikeDigest.windowStartedAt < SPIKE_DIGEST_WINDOW_MS) return;
   const windowSeconds = ((now - spikeDigest.windowStartedAt) / 1000).toFixed(1);
+  const longFrame = describeLongFrame(spikeDigest.worstEndedAt - spikeDigest.maxDurationMs, spikeDigest.worstEndedAt);
   console.warn(
-    `[FramePerf] ${spikeDigest.count} spike frames in ${windowSeconds}s, worst ${Math.round(spikeDigest.maxDurationMs)}ms: ${spikeDigest.worstReport}`,
+    `[FramePerf] ${spikeDigest.count} spike frames in ${windowSeconds}s, worst ${Math.round(spikeDigest.maxDurationMs)}ms: ${spikeDigest.worstReport}${longFrame}`,
   );
   spikeDigest.count = 0;
   spikeDigest.maxDurationMs = 0;
@@ -110,6 +167,7 @@ function digestSpikeFrame(durationMs: number, report: string, now: number): void
 
 export function startGpuBackendFrame(options?: StartGpuBackendFrameOptions): void {
   installPageVisibilityListener();
+  installLongFrameObserver();
   const pageVisible = options?.pageVisible ?? getPageVisibility();
   if (!pageVisible) {
     discardGpuBackendFrame();
@@ -329,12 +387,9 @@ function buildGpuBackendSpikeReport(
 ): string {
   // owner_ms is the dominant owner's total across the frame's calls and owner_max_ms its longest single call: a
   // frame that stalled for one long task reads differently from one that ran many short slices.
-  const ownerSummary = owner
-    ? ` owner_ms=${Math.round(owner.durationMs)} owner_max_ms=${Math.round(owner.maxCallMs)}`
-    : "";
   const frameSummary = `[FramePerf] spike renderer_mode=${rendererMode} duration_ms=${Math.round(
     durationMs,
-  )} frame_owner=${owner?.owner ?? "unattributed"}${ownerSummary}`;
+  )} ${describeFrameOwner(durationMs, owner)}`;
   if (!gpuAttributionEnabled) {
     return `${frameSummary} gpu_attribution=disabled`;
   }
@@ -369,6 +424,16 @@ function buildGpuBackendSpikeReport(
   }
 
   return `${frameSummary} ${gpuSummary}`;
+}
+
+function describeFrameOwner(durationMs: number, owner: DominantFrameWorkOwner | null): string {
+  if (!owner) return "frame_owner=unattributed";
+  const unattributedMs = Math.max(0, durationMs - owner.attributedMs);
+  const ownerMs = Math.round(owner.durationMs);
+  if (owner.durationMs >= unattributedMs) {
+    return `frame_owner=${owner.owner} owner_ms=${ownerMs} owner_max_ms=${Math.round(owner.maxCallMs)}`;
+  }
+  return `frame_owner=unattributed owner_ms=${Math.round(unattributedMs)} top_owner=${owner.owner} top_owner_ms=${ownerMs}`;
 }
 
 function buildCompileMeasurementReport(windowMs: number, stats: ReadonlyMap<string, HotPathStat>): string {

@@ -144,12 +144,12 @@ export class FactIngestQueue {
       while (this.steps.length > 0) {
         const write = this.takeNextWrite();
         if (write.type === "event") {
-          await this.store.applyEvent(write.event);
+          await this.scheduler.runWrite(() => this.store.applyEvent(write.event));
           eventCount += 1;
         } else if (write.type === "snapshot") {
-          this.store.setSnapshot?.(write.state);
+          this.scheduler.runWrite(() => this.store.setSnapshot?.(write.state));
         } else {
-          await this.store.applyFacts(write.facts, write.retain);
+          await this.scheduler.runWrite(() => this.store.applyFacts(write.facts, write.retain));
           operationCount += write.facts.length;
         }
         this.appliedOperationId = write.operationId;
