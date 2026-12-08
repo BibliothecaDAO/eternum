@@ -6,6 +6,7 @@ import sys
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[3]
+ADDRESS_BOOKS = 'contracts/common/addresses'
 
 
 class RevisionRefused(ValueError):
@@ -20,6 +21,9 @@ def deployment_revision(environment):
     if environment not in ('dev', 'production'):
         raise RevisionRefused('Unknown deployment environment')
     revision = read('git', 'rev-parse', 'HEAD')
+    if read('git', 'status', '--porcelain', '--untracked-files=all', '--', ADDRESS_BOOKS):
+        raise RevisionRefused(f'{ADDRESS_BOOKS} has uncommitted changes, which the deploy would not build: '
+                              'commit and push them first.')
     read('git', 'fetch', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*')
     refs = read('git', 'for-each-ref', '--format=%(refname)', '--contains', revision, 'refs/remotes/origin/')
     if not refs:

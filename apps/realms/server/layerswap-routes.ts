@@ -37,14 +37,14 @@ export const handleLayerswapRoutes = async (world: RouteCheckWorld): Promise<Res
   Response.json(await routeCheckAnswerOf(world));
 
 export async function routeCheckAnswerOf(world: RouteCheckWorld) {
-  if (!world.rail) return { success: true, checkedAt: null, routes: [], failure: null };
+  if (!world.rail) return { rail: false, success: false, checkedAt: null, routes: [], failure: "no_rail" };
   const last = await readRouteCheck(world.db);
-  if (!last) return { success: false, checkedAt: null, routes: [], failure: "unchecked" };
+  if (!last) return { rail: true, success: false, checkedAt: null, routes: [], failure: "unchecked" };
   const routes: RouteCheck[] = last.routes ? JSON.parse(last.routes) : [];
   const stale = world.now() - last.checked_at > ROUTE_CHECK_STALE_SECONDS;
   const failure = last.failure ?? (stale ? "stale" : null);
   const success = failure === null && routes.every((route) => route.refusal === null);
-  return { success, checkedAt: last.checked_at, routes, failure };
+  return { rail: true, success, checkedAt: last.checked_at, routes, failure };
 }
 
 const readRouteCheck = (db: D1Database) =>

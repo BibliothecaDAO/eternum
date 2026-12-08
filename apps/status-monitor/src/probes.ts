@@ -37,10 +37,7 @@ export async function probeServices(network: typeof fetch, now: number, known: T
       measure("monitor", "Value monitor", network, (read) =>
         probeValueWorker(read, value.playUrl + "/api/operator/monitor/health", now, "value-monitor"),
       ),
-      measure("layerswap", "Layerswap checkout routes", network, async (read) => {
-        requireReady(await body(read, value.playUrl + "/api/health/layerswap"));
-        return "up";
-      }),
+      probeLayerswap(network, value.playUrl),
       probeLedger(network, value, now),
     ]);
   const worlds = await Promise.all(targets.map((target) => probeWorld(target, network, now)));
@@ -63,7 +60,7 @@ export async function probeServices(network: typeof fetch, now: number, known: T
       guardian,
       relay,
       monitor,
-      layerswap,
+      ...(layerswap ? [layerswap] : []),
       ledger,
       ...worlds,
       ...nodes,
@@ -213,6 +210,17 @@ const NODE_SAMPLE_STALE_SECONDS = 60;
  * publishes no `node` field at all reports no node memory, so its world has no node row rather than a degraded one;
  * `node: null` is a collector Herald cannot read, and is degraded.
  */
+async function probeLayerswap(network: typeof fetch, playUrl: string): Promise<Probe | null> {
+  let rail = true;
+  const probe = await measure("layerswap", "Layerswap checkout routes", network, async (read) => {
+    const health = await body(read, playUrl + "/api/health/layerswap");
+    rail = health.rail !== false;
+    requireReady(health);
+    return "up";
+  });
+  return rail ? probe : null;
+}
+
 async function probeNodeMemory(target: Target, network: typeof fetch, now: number): Promise<Probe | null> {
   let published = true;
   const probe = await measure(

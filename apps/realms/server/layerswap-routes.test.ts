@@ -46,7 +46,7 @@ const routeCheck = async (layerswap: { down: boolean; refused: (typeof LAYERSWAP
 it("checks every source's route at most every ten minutes from the cron and answers the health check from the last check alone, down while a source is refused", async () => {
   const [refused] = LAYERSWAP_SOURCES;
   const { world, clock, asked, health } = await routeCheck({ down: false, refused });
-  expect(await health()).toEqual({ success: false, checkedAt: null, routes: [], failure: "unchecked" });
+  expect(await health()).toEqual({ rail: true, success: false, checkedAt: null, routes: [], failure: "unchecked" });
 
   await checkLayerswapRoutesWhenDue(world);
   expect(asked).toHaveLength(1 + LAYERSWAP_SOURCES.length);
@@ -55,7 +55,7 @@ it("checks every source's route at most every ten minutes from the cron and answ
     token: source.token,
     refusal: source === refused ? "ROUTE_NOT_FOUND_ERROR" : null,
   }));
-  expect(await health()).toEqual({ success: false, checkedAt: NOW, routes, failure: null });
+  expect(await health()).toEqual({ rail: true, success: false, checkedAt: NOW, routes, failure: null });
   expect(asked).toHaveLength(1 + LAYERSWAP_SOURCES.length);
 
   clock.now = NOW + 599;
@@ -64,7 +64,7 @@ it("checks every source's route at most every ten minutes from the cron and answ
   clock.now = NOW + 600;
   await checkLayerswapRoutesWhenDue(world);
   expect(asked).toHaveLength(2 * (1 + LAYERSWAP_SOURCES.length));
-  expect(await health()).toEqual({ success: false, checkedAt: NOW + 600, routes, failure: null });
+  expect(await health()).toEqual({ rail: true, success: false, checkedAt: NOW + 600, routes, failure: null });
 });
 
 it("reads up once every route passes, and down again on a check Layerswap could not answer or an answer older than half an hour", async () => {
@@ -76,13 +76,25 @@ it("reads up once every route passes, and down again on a check Layerswap could 
 
   const down = await routeCheck({ down: true, refused: null });
   await expect(checkLayerswapRoutesWhenDue(down.world)).rejects.toThrow("layerswap_http_503");
-  expect(await down.health()).toEqual({ success: false, checkedAt: NOW, routes: [], failure: "layerswap_http_503" });
+  expect(await down.health()).toEqual({
+    rail: true,
+    success: false,
+    checkedAt: NOW,
+    routes: [],
+    failure: "layerswap_http_503",
+  });
 });
 
-it("asks Layerswap nothing and reads up where the shop has no Layerswap rail", async () => {
+it("asks Layerswap nothing where the shop has no Layerswap rail, and says so rather than reading up", async () => {
   const { world, asked, health } = await routeCheck({ down: false, refused: null });
   const railless = { ...world, rail: null };
   await checkLayerswapRoutesWhenDue(railless);
   expect(asked).toEqual([]);
-  expect(await health(railless)).toEqual({ success: true, checkedAt: null, routes: [], failure: null });
+  expect(await health(railless)).toEqual({
+    rail: false,
+    success: false,
+    checkedAt: null,
+    routes: [],
+    failure: "no_rail",
+  });
 });
