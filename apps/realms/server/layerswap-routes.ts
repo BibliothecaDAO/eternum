@@ -1,3 +1,4 @@
+import { layerswapRailOf, type IdentityEnv } from "./env";
 import { checkLayerswapRoutes, type LayerswapRail, type RouteCheck } from "./layerswap";
 
 const ROUTE_CHECK_EVERY_SECONDS = 600;
@@ -8,6 +9,10 @@ export interface RouteCheckWorld {
   rail: (Pick<LayerswapRail, "apiKey"> & { fetch?: typeof fetch }) | null;
   now: () => number;
 }
+
+export const routeCheckWorldOf = (
+  env: Pick<IdentityEnv, "DB" | "ENVIRONMENT" | "LAYERSWAP_API_KEY" | "LAYERSWAP_WEBHOOK_SECRET">,
+): RouteCheckWorld => ({ db: env.DB, rail: layerswapRailOf(env), now: () => Math.floor(Date.now() / 1000) });
 
 interface StoredRouteCheck {
   checked_at: number;
@@ -28,15 +33,18 @@ export async function checkLayerswapRoutesWhenDue(world: RouteCheckWorld): Promi
   }
 }
 
-export async function handleLayerswapRoutes(world: RouteCheckWorld): Promise<Response> {
-  if (!world.rail) return Response.json({ success: true, checkedAt: null, routes: [], failure: null });
+export const handleLayerswapRoutes = async (world: RouteCheckWorld): Promise<Response> =>
+  Response.json(await routeCheckAnswerOf(world));
+
+export async function routeCheckAnswerOf(world: RouteCheckWorld) {
+  if (!world.rail) return { success: true, checkedAt: null, routes: [], failure: null };
   const last = await readRouteCheck(world.db);
-  if (!last) return Response.json({ success: false, checkedAt: null, routes: [], failure: "unchecked" });
+  if (!last) return { success: false, checkedAt: null, routes: [], failure: "unchecked" };
   const routes: RouteCheck[] = last.routes ? JSON.parse(last.routes) : [];
   const stale = world.now() - last.checked_at > ROUTE_CHECK_STALE_SECONDS;
   const failure = last.failure ?? (stale ? "stale" : null);
   const success = failure === null && routes.every((route) => route.refusal === null);
-  return Response.json({ success, checkedAt: last.checked_at, routes, failure });
+  return { success, checkedAt: last.checked_at, routes, failure };
 }
 
 const readRouteCheck = (db: D1Database) =>

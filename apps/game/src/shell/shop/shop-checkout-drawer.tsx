@@ -28,6 +28,7 @@ import { usePayer } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
 import {
   availableRails,
+  isWalletRailOffered,
   directTargetCents,
   purchaseSummary,
   shopRefusalOf,
@@ -414,8 +415,7 @@ const canRenderActiveRail = (
   if (paying.rail === "starknet") return payer !== null;
   if (!game) return false;
   if (paying.rail === "stripe") return Boolean(methods?.stripe);
-  if (paying.rail === "evm") return Boolean(methods?.evm);
-  return Boolean(methods?.solana);
+  return methods !== undefined && isWalletRailOffered(methods, paying.rail);
 };
 
 const ActiveRailStep = ({
@@ -463,6 +463,7 @@ const ActiveRailStep = ({
           game={game}
           privyAppId={methods.layerswap.privyAppId}
           family={family}
+          directEvm={family === "evm" ? (methods.evm ?? undefined) : undefined}
           fragments={paying.fragments}
           target={paying.target}
           onPaid={onPaid}

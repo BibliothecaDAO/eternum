@@ -4,9 +4,9 @@ import { finishAccountDeletions } from "./account-deletion";
 import { walletChainServicesOf } from "./auth";
 import { superviseNotifiers } from "./directory";
 import { fragmentPaymentWorldOf, settleFragmentPayments } from "./fragment-payments";
-import { layerswapRailOf, type IdentityEnv } from "./env";
+import type { IdentityEnv } from "./env";
 import { identityL2Configuration } from "./l2";
-import { checkLayerswapRoutesWhenDue } from "./layerswap-routes";
+import { checkLayerswapRoutesWhenDue, routeCheckWorldOf } from "./layerswap-routes";
 import { deliverLeaderGifts, settleLeaderFriends } from "./referral-leaders";
 import {
   deliverQueuedWelcomePacks,
@@ -39,8 +39,7 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "settle leader friends": () => settleLeaderFriends(leaderWorldOf(env)),
   "deliver leader gifts": () => deliverLeaderGifts(leaderWorldOf(env)),
   "convert shop payments": () => convertShopPaymentsOf(env),
-  "check Layerswap routes": () =>
-    checkLayerswapRoutesWhenDue({ db: env.DB, rail: layerswapRailOf(env), now: nowSeconds }),
+  "check Layerswap routes": () => checkLayerswapRoutesWhenDue(routeCheckWorldOf(env)),
 });
 
 const convertShopPaymentsOf = async (env: IdentityEnv) => {

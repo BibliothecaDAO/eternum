@@ -15,7 +15,7 @@ import {
   handleRegisterShard,
   handleRemoveShard,
 } from "./directory";
-import { ACCOUNT_CLASS_HASH, layerswapRailOf, socialProvidersOf, type IdentityEnv } from "./env";
+import { ACCOUNT_CLASS_HASH, socialProvidersOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 import { handleOperatorCredit } from "./fragment-credit";
 import { handleOperatorAward } from "./operator-credits";
@@ -58,7 +58,7 @@ import { NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-link";
 import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
 import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
-import { handleLayerswapRoutes } from "./layerswap-routes";
+import { handleLayerswapRoutes, routeCheckWorldOf } from "./layerswap-routes";
 import { handleRatingTop } from "./rating-top";
 import { handleAccountsHealth, handleChatHealth } from "./health";
 import { handlePushSubscriptions } from "./push-notifications";
@@ -170,7 +170,7 @@ export const routeIdentityRequest = async (
   }
   if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
   if (pathname === "/api/health/layerswap" && request.method === "GET")
-    return handleLayerswapRoutes({ db: env.DB, rail: layerswapRailOf(env), now: nowSeconds });
+    return handleLayerswapRoutes(routeCheckWorldOf(env));
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
   if (pathname === "/api/operator/chat-retention" && request.method === "POST") {
     return handleChatRetention(request, env);
@@ -217,7 +217,7 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/operator/seal-codes") {
     return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
   }
-  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env);
+  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env, routeCheckWorldOf(env));
   if (pathname === "/api/shop/external/quote")
     return handleExternalQuote(
       request,

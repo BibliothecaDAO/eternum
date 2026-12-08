@@ -230,6 +230,17 @@ describe("available payment rails", () => {
       layerswap: null,
     };
     expect(availableRails(wrongChain)).toEqual(["starknet"]);
+
+    const layerswapUp: ShopPaymentMethods = {
+      starknet: true,
+      evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: "privy-test-app" },
+      solana: null,
+      stripe: null,
+      layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
+    };
+    expect(availableRails(layerswapUp)).toEqual(["starknet", "evm", "solana"]);
+    const solanaOnly = { families: ["solana" as const], privyAppId: "privy-test-app" };
+    expect(availableRails({ ...layerswapUp, evm: null, layerswap: solanaOnly })).toEqual(["starknet", "solana"]);
   });
 });
 
@@ -1133,6 +1144,65 @@ const layerswapPayment = (rail: "evm" | "solana") => ({
 });
 
 describe("Layerswap checkout", () => {
+  it("offers the direct Ethereum rail's own tokens under Layerswap's Pay, each quoted on the direct rail, and none where the direct rail is not given", async () => {
+    privy.connecting = null;
+    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(evmQuote(EVM_QUOTE_ID));
+    const lords = { key: "lords", symbol: "LORDS", decimals: 18 } as const;
+    const checkout = (directEvm?: { chainId: 1; tokens: readonly (typeof lords)[] }) =>
+      render(
+        <LayerswapCheckout
+          game={GAME}
+          privyAppId="privy-test-app"
+          family="evm"
+          directEvm={directEvm}
+          fragments={1_000}
+          onPaid={() => {}}
+          onCancel={() => {}}
+        />,
+      );
+
+    const layerswapAlone = await checkout();
+    expect(layerswapAlone.querySelector("[data-external-pay]")).toBeNull();
+
+    const host = await checkout({ chainId: 1, tokens: [lords] });
+    expect(host.querySelector("[data-layerswap-checkout] button")).not.toBeNull();
+    expect(host.querySelector("[data-layerswap-checkout] [data-evm-checkout]")).not.toBeNull();
+    expect(
+      [...host.querySelectorAll("[data-external-pay]")].map((node) => node.getAttribute("data-external-pay")),
+    ).toEqual(["lords"]);
+    await act(async () => (host.querySelector('[data-external-pay="lords"]') as HTMLButtonElement).click());
+    expect(quoteSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ rail: "evm", token: "lords", networkChainId: 1, fragments: 1_000 }),
+    );
+  });
+
+  it("holds the direct Ethereum rail's Pay while Layerswap's payment is in flight, with one wallet line for both, so one purchase never pays twice", async () => {
+    privy.connecting = privyEthereumWallet(switchingProvider({}).provider);
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockReturnValue(new Promise(() => {}));
+    const directQuote = vi.spyOn(identityClient, "quoteExternalPayment").mockRejectedValue(new Error("quote down"));
+    const host = await render(
+      <LayerswapCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        family="evm"
+        directEvm={{ chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }] }}
+        fragments={1_000}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    const lords = host.querySelector<HTMLButtonElement>('[data-external-pay="lords"]')!;
+    await act(async () => lords.click());
+    await vi.waitFor(() => expect(directQuote).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(lords.disabled).toBe(false));
+
+    await act(async () => (host.querySelector("[data-layerswap-checkout] button") as HTMLButtonElement).click());
+    await vi.waitFor(() => expect(lords.disabled).toBe(true));
+    expect(host.querySelectorAll("[data-paying-from]")).toHaveLength(1);
+    await act(async () => lords.click());
+    expect(directQuote).toHaveBeenCalledOnce();
+  });
+
   it("signs Layerswap's gasless USDC deposit on the swap's own chain and hands the signature to the shop, then waits for the swap", async () => {
     const quoteSpy = vi
       .spyOn(identityClient, "quoteLayerswapPayment")
