@@ -30,7 +30,6 @@ import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { returnPathOf } from "../return-path";
 import { invalidateWalletBalances } from "../value/use-lords-balance";
-import { heldText, symbolOf, useHoldings, type Holding } from "../profile/wallet-holdings";
 import { usePayer, type PayerKey, type PayerSource } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
 import {
@@ -807,35 +806,21 @@ const PayerChoice = ({ wallet }: { wallet: CheckoutWalletState }) => (
   </div>
 );
 
-const PayerRow = ({ source, chosen, onChoose }: { source: PayerSource; chosen: boolean; onChoose: () => void }) => {
-  const held = heldLineOf(useHoldings(source.address)?.holdings ?? []);
-  return (
-    <button
-      type="button"
-      className="app-choice shop-rail"
-      data-payer={source.key}
-      aria-pressed={chosen}
-      onClick={onChoose}
-    >
-      <Icon name="backpack" size={32} />
-      <span className="shop-rail__words">
-        <span className="shop-rail__name">{PAYER_NAMES[source.key]}</span>
-        <span className="shop-rail__note">{shortAddress(source.address)}</span>
-        {held && (
-          <span className="shop-rail__note" data-payer-held>
-            {held}
-          </span>
-        )}
-      </span>
-    </button>
-  );
-};
-
-const heldLineOf = (holdings: readonly Holding[]) =>
-  holdings
-    .filter(({ balance }) => balance > 0n)
-    .map((holding) => `${heldText(holding)} ${symbolOf(holding)}`)
-    .join(" · ");
+const PayerRow = ({ source, chosen, onChoose }: { source: PayerSource; chosen: boolean; onChoose: () => void }) => (
+  <button
+    type="button"
+    className="app-choice shop-rail"
+    data-payer={source.key}
+    aria-pressed={chosen}
+    onClick={onChoose}
+  >
+    <Icon name="backpack" size={32} />
+    <span className="shop-rail__words">
+      <span className="shop-rail__name">{PAYER_NAMES[source.key]}</span>
+      <span className="shop-rail__note">{shortAddress(source.address)}</span>
+    </span>
+  </button>
+);
 
 const Pay = ({
   payer,
