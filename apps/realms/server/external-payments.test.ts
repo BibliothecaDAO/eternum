@@ -1223,7 +1223,7 @@ const heldBy = (network: RecordedNetwork, contract: string | null, balances: Rec
 };
 
 const GAS_PRICE_WEI = 1_000_000_000n;
-const ETH_DEPOSIT_FEE_WEI = 2n * GAS_PRICE_WEI * 50_000n;
+const ETH_DEPOSIT_FEE_WEI = 2n * GAS_PRICE_WEI * 100_000n;
 
 const rpcAnswer = (
   network: RecordedNetwork,
@@ -1424,18 +1424,32 @@ it("counts a deposit's network fee: ETH or SOL that covers only the price, or So
   expect([...evm.swapCalls(), ...solOnly.swapCalls(), ...usdcWithoutSol.swapCalls()]).toEqual([]);
 });
 
-it("takes an EVM token only where Layerswap's deposit for it is gasless, as the checkout sends no token transfer", async () => {
+it("takes a token Layerswap cannot deposit gaslessly only when the wallet also holds the chain's coin for the transfer's network fee", async () => {
   const networks = structuredClone(recordedNetworks) as typeof recordedNetworks;
-  const polygon = networks.data.find((network) => network.name === "POLYGON_MAINNET")!;
-  polygon.tokens[0]!.supports_gasless_deposit = false;
-  const layerswap = layerswapAnswering({
-    swap: recordedSwaps.baseUsdcGasless,
-    networks,
-    balances: { "POLYGON_MAINNET:USDC": 5_000_000n },
+  const ethereum = networks.data.find((network) => network.name === "ETHEREUM_MAINNET")!;
+  ethereum.tokens.find((token) => token.symbol === "USDC")!.supports_gasless_deposit = false;
+  const quoteWith = async (eth: bigint) => {
+    const layerswap = layerswapAnswering({
+      swap: recordedSwaps.baseUsdcGasless,
+      networks,
+      balances: { "ETHEREUM_MAINNET:USDC": 5_000_000n, "ETHEREUM_MAINNET:ETH": eth },
+    });
+    const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+    return { answer: await quote(EVM_QUOTE), swaps: layerswap.swapCalls() };
+  };
+
+  const short = await quoteWith(ETH_DEPOSIT_FEE_WEI - 1n);
+  expect(short.answer).toEqual([409, { error: "wallet_short" }]);
+  expect(short.swaps).toEqual([]);
+
+  const paid = await quoteWith(ETH_DEPOSIT_FEE_WEI);
+  expect(paid.answer[0]).toBe(200);
+  expect(swapBodyOf(paid.swaps[0]!)).toMatchObject({
+    source_network: "ETHEREUM_MAINNET",
+    source_token: "USDC",
+    amount: 1,
+    use_gasless: false,
   });
-  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  expect(await quote(EVM_QUOTE)).toEqual([409, { error: "wallet_short" }]);
-  expect(layerswap.swapCalls()).toEqual([]);
 });
 
 it("answers unavailable, not short, when no source covers the price and a balance could not be read", async () => {

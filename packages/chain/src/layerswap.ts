@@ -12,10 +12,15 @@ export const LAYERSWAP_SOURCES = [
   { network: "OPTIMISM_MAINNET", token: "USDC", family: "evm" },
   { network: "POLYGON_MAINNET", token: "USDC", family: "evm" },
   { network: "ETHEREUM_MAINNET", token: "USDC", family: "evm" },
+  { network: "BSC_MAINNET", token: "USDC", family: "evm" },
+  { network: "BASE_MAINNET", token: "USDT", family: "evm" },
+  { network: "BSC_MAINNET", token: "USDT", family: "evm" },
+  { network: "ETHEREUM_MAINNET", token: "USDT", family: "evm" },
   { network: "BASE_MAINNET", token: "ETH", family: "evm" },
   { network: "ARBITRUM_MAINNET", token: "ETH", family: "evm" },
   { network: "ETHEREUM_MAINNET", token: "ETH", family: "evm" },
   { network: "SOLANA_MAINNET", token: "USDC", family: "solana" },
+  { network: "SOLANA_MAINNET", token: "USDT", family: "solana" },
   { network: "SOLANA_MAINNET", token: "SOL", family: "solana" },
 ] as const satisfies readonly LayerswapSource[];
 

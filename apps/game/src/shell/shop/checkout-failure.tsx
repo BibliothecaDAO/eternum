@@ -32,5 +32,5 @@ export const evmShortfallLine = ({ short, symbol, decimals, needed, held }: EvmF
   const heldText = tokenBalanceTextOf(held, decimals);
   return short === "payment"
     ? FRAGMENTS_PAGE_WORDS.evmPaymentShort(symbol, neededText, heldText)
-    : FRAGMENTS_PAGE_WORDS.evmFeeShort(neededText, heldText);
+    : FRAGMENTS_PAGE_WORDS.evmFeeShort(symbol, neededText, heldText);
 };

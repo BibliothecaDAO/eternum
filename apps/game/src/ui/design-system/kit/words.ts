@@ -1795,8 +1795,8 @@ export const FRAGMENTS_PAGE_WORDS = {
       : "Switch your wallet to Ethereum mainnet to continue.",
   evmPaymentShort: (symbol: string, needed: string, held: string) =>
     `Not enough ${symbol} in this wallet: ${needed} needed, ${held} held.`,
-  evmFeeShort: (needed: string, held: string) =>
-    `Not enough ETH for the network fee: up to ${needed} ETH needed, ${held} held.`,
+  evmFeeShort: (symbol: string, needed: string, held: string) =>
+    `Not enough ${symbol} for the network fee: up to ${needed} ${symbol} needed, ${held} held.`,
   checkoutFailed: {
     price: "Could not get a price.",
     form: "The card form did not load.",

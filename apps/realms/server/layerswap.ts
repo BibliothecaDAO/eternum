@@ -113,7 +113,7 @@ async function coveringChoice(
 ): Promise<SourceChoice | null | "unread"> {
   const network = networks.find((listed) => listed.name === source.network);
   const token = network?.tokens.find((listed) => listed.symbol === source.token);
-  if (!network || !token || !isSendableDeposit(source.family, token)) return null;
+  if (!network || !token) return null;
   const amount = sourceAmountOf(token, wallet.cents);
   const choice = { source, amount, gasless: token.supports_gasless_deposit };
   try {
@@ -126,11 +126,8 @@ async function coveringChoice(
   }
 }
 
-const NATIVE_DEPOSIT_GAS = 50_000n;
+const DEPOSIT_GAS = 100_000n;
 const SOLANA_FEE_RESERVE_LAMPORTS = 1_000_000n;
-
-const isSendableDeposit = (family: LayerswapWalletFamily, token: NetworkToken) =>
-  family === "solana" || token.contract === null || token.supports_gasless_deposit;
 
 async function paysWithFee(
   family: LayerswapWalletFamily,
@@ -156,7 +153,7 @@ const depositFeeOf = async (
 ): Promise<bigint> => {
   if (family === "solana") return SOLANA_FEE_RESERVE_LAMPORTS;
   const gasPrice = await quantityOf(jsonRpc(nodeUrl, "eth_gasPrice", [], fetchImpl));
-  return 2n * gasPrice * NATIVE_DEPOSIT_GAS;
+  return 2n * gasPrice * DEPOSIT_GAS;
 };
 
 const sourceAmountOf = (token: NetworkToken, cents: number): number => {

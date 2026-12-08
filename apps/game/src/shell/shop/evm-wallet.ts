@@ -53,6 +53,13 @@ const normalizeEvmChainId = (value: unknown): string => {
   return "";
 };
 
+const ERC20_TRANSFER_DATA = new RegExp(`^${ERC20_TRANSFER_SELECTOR}[0-9a-fA-F]{64}([0-9a-fA-F]{64})`);
+
+export const erc20TransferUnitsOf = (data: string | null): bigint | null => {
+  const amount = data ? ERC20_TRANSFER_DATA.exec(data)?.[1] : undefined;
+  return amount ? BigInt(`0x${amount}`) : null;
+};
+
 export const encodeErc20Transfer = (recipient: string, amount: bigint, quoteMemo: string): string => {
   if (!EVM_ADDRESS_PATTERN.test(recipient)) throw new Error(`Invalid EVM recipient: ${recipient}`);
   if (amount <= 0n || amount > MAX_UINT256) throw new Error(`Invalid ERC-20 transfer amount: ${amount}`);
@@ -130,6 +137,7 @@ interface EvmSpend {
   readonly symbol: string;
   readonly decimals: number;
   readonly units: bigint;
+  readonly feeSymbol: string;
 }
 
 interface EvmTransaction {
@@ -156,7 +164,7 @@ const shortfallOf = async (
   const fee = gas * (await maxFeePerGasOf(provider));
   const ethLeftForFee = ethHeld - (native ? units : 0n);
   if (ethLeftForFee < fee)
-    return { short: "fee", symbol: "ETH", decimals: ETH_DECIMALS, needed: fee, held: ethLeftForFee };
+    return { short: "fee", symbol: spend.feeSymbol, decimals: ETH_DECIMALS, needed: fee, held: ethLeftForFee };
   return null;
 };
 
@@ -205,6 +213,7 @@ export const sendEvmPayment = async (provider: Eip1193Provider, payment: EvmPaym
     symbol: payment.symbol,
     decimals: payment.decimals,
     units: BigInt(payment.units),
+    feeSymbol: "ETH",
   };
   return sendFundedEvmTransaction(provider, spend, evmPaymentTransaction(from, payment));
 };

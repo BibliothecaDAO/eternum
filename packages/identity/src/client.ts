@@ -495,7 +495,8 @@ const layerswapDepositSchema = Schema.Union([
     to_address: Schema.String,
     amount_in_base_units: Schema.String,
     call_data: Schema.NullOr(Schema.String),
-    token: Schema.Struct({ contract: Schema.NullOr(Schema.String) }),
+    token: Schema.Struct({ contract: Schema.NullOr(Schema.String), symbol: Schema.String, decimals: Schema.Number }),
+    fee_token: Schema.Struct({ symbol: Schema.String }),
   }),
 ]);
 export type LayerswapDeposit = typeof layerswapDepositSchema.Type;
