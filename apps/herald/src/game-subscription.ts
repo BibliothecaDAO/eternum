@@ -74,7 +74,6 @@ export class GameSubscription {
 
   public project(body: PublishedBody): PublishedBody[] {
     this.forgetMovedScope(body);
-    if (body.type === "overlay_reset") return [body];
     if (body.type === "tx") return [body];
     const scope = this.scope();
     if (this.publishedScope?.key !== scopeIdentity(scope)) return this.replaceScope(body, scope);
