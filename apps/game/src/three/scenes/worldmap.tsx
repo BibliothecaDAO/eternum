@@ -284,6 +284,7 @@ import {
   readDeployOnMap,
 } from "./worldmap-deploy-request";
 import { cameraHexOf, type CameraNavigation } from "./worldmap-camera-target";
+import { onKeyboardOpened } from "@/hooks/use-keyboard-inset";
 import { offerSelectedArmyOrdersAtOutcome, sendSelectedArmyTravel } from "./worldmap-army-order-selection";
 import { dropNextOrder, queueNextOrder, takeNextOrder } from "./worldmap-next-order";
 import { whenEntryDestinationSettled } from "@/game-entry/entry-destination";
@@ -836,6 +837,7 @@ export default class WorldmapScene extends WarpTravel {
     const tile = readOrderRequest(event);
     if (tile) this.actAtHex(tile);
   };
+  private keyboardOpenedOff: (() => void) | null = null;
   private deployOnMapHandler = (event: Event) => {
     if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap || !this.isFrontierHud()) return;
     this.showDeployOrder(readDeployOnMap(event));
@@ -1663,6 +1665,7 @@ export default class WorldmapScene extends WarpTravel {
     window.addEventListener(LAYER_VIEW_REQUEST_EVENT, this.layerViewRequestHandler);
     window.addEventListener(ORDER_REQUEST_EVENT, this.orderRequestHandler);
     window.addEventListener(DEPLOY_ON_MAP_EVENT, this.deployOnMapHandler);
+    this.keyboardOpenedOff = onKeyboardOpened(() => this.frameDeployOverKeyboard());
     this.controls.addEventListener("change", this.handleWorldmapControlsChange);
     window.addEventListener("resize", this.handleTerrainViewportResize);
     publishCameraView(this.controls.target, this.getCurrentCameraDistance());
@@ -3403,6 +3406,16 @@ export default class WorldmapScene extends WarpTravel {
    * click to deploy an army stop centering the camera on the realm"). Closed, a selection the map made for the sheet
    * goes with it.
    */
+  private frameDeployOverKeyboard(): void {
+    if (this.sceneManager.getCurrentScene() !== SceneName.WorldMap) return;
+    const order = this.deployShown?.order;
+    const tile = order ? this.deployTileOf(order.structureId) : null;
+    if (!tile) return;
+    requestAnimationFrame(() =>
+      this.frameOnOpenMap([Position.fromNormalized({ x: tile.col, y: tile.row })], "keyboard"),
+    );
+  }
+
   private showDeployOrder(order: DeployOnMap): void {
     const shown = this.deployShown;
     if (!order) {
@@ -7507,6 +7520,8 @@ export default class WorldmapScene extends WarpTravel {
     window.removeEventListener(LAYER_VIEW_REQUEST_EVENT, this.layerViewRequestHandler);
     window.removeEventListener(ORDER_REQUEST_EVENT, this.orderRequestHandler);
     window.removeEventListener(DEPLOY_ON_MAP_EVENT, this.deployOnMapHandler);
+    this.keyboardOpenedOff?.();
+    this.keyboardOpenedOff = null;
     this.clearCache();
 
     this.hoverLabelManager.dispose();

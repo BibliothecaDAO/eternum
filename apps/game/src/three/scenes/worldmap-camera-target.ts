@@ -34,4 +34,5 @@ export type CameraNavigation =
    * 2026: "spire entering lmao we should just switch view like realm/world/ethereal no ?"), or on a double-click on the
    * spire, into its Ethereal layer ("double clicking the spire should make me enter the ethereal layer").
    */
-  | "spire";
+  | "spire"
+  | "keyboard";

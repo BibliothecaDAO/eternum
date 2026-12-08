@@ -121,7 +121,7 @@ it("stands an amount sheet on the keyboard while it is open, and on the place ba
   await relayout();
   // The bar steps aside; the sheet stands on the keyboard, whole in the 508 px left.
   expect(document.documentElement.dataset.keyboard).toBe("open");
-  expect(sheetBottom()).toBe(508 - 6);
+  expect(sheetBottom()).toBe(508);
 
   await act(async () => {
     visual.height = SCREEN;
@@ -147,7 +147,7 @@ it("keeps the sheet on the keyboard when the visible part of the page only scrol
     visual.dispatchEvent(new Event("resize"));
   });
   await relayout();
-  expect(sheetBottom()).toBe(SCREEN - 236 - 6);
+  expect(sheetBottom()).toBe(SCREEN - 236);
 
   // The view pans back, the keyboard as it was: only a scroll, no resize, no box changing size.
   await act(async () => {
@@ -155,7 +155,7 @@ it("keeps the sheet on the keyboard when the visible part of the page only scrol
     visual.dispatchEvent(new Event("scroll"));
   });
   expect(document.documentElement.style.getPropertyValue("--keyboard")).toBe("336px");
-  expect(sheetBottom()).toBe(508 - 6);
+  expect(sheetBottom()).toBe(508);
 });
 
 /** The app's own rule for what steps aside while the keyboard is up, as index.css states it, applied to the page. */

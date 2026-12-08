@@ -45,6 +45,12 @@ const follow = (change: () => void) => {
   return () => followers.delete(change);
 };
 
+const openers = new Set<() => void>();
+export const onKeyboardOpened = (opened: () => void): (() => void) => {
+  openers.add(opened);
+  return () => openers.delete(opened);
+};
+
 /**
  * The on-screen keyboard's height now (0 closed), as useKeyboardInset last read it: for code that measures what the
  * keyboard moves (a sheet's anchor), so it measures again on every change of it, whatever caused the change.
@@ -75,7 +81,9 @@ export const useKeyboardInset = () =>
       if (inset > 0) root.dataset.keyboard = "open";
       else delete root.dataset.keyboard;
       hold(inset);
-      if (opened) keepTypedFormInSight(document.activeElement);
+      if (!opened) return;
+      keepTypedFormInSight(document.activeElement);
+      for (const open of openers) open();
     };
     let focusMoved: ReturnType<typeof setTimeout> | undefined;
     const afterFocusMoves = () => {

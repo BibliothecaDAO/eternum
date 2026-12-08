@@ -9,7 +9,7 @@ import { SheetDock } from "@/ui/design-system/kit/hud-elements";
 const SAFE_AREA: CSSProperties = {
   paddingTop: "max(env(safe-area-inset-top), 0.5rem)",
   paddingRight: "max(env(safe-area-inset-right), 0.5rem)",
-  paddingBottom: "max(calc(env(safe-area-inset-bottom) - var(--keyboard, 0px)), 0.5rem)",
+  paddingBottom: "max(calc(env(safe-area-inset-bottom) - var(--keyboard, 0px)), calc(0.5rem - var(--keyboard, 0px)))",
   paddingLeft: "max(env(safe-area-inset-left), 0.5rem)",
 };
 
@@ -40,7 +40,8 @@ const PHONE_FILLS_GROW = "[&:has([data-page-fills])]:flex-1";
 
 const UprightBands = ({ strip, page, notices, action, dock, nav, children }: Bands) => {
   const bar = useRef<HTMLDivElement>(null);
-  const foot = useEdge(bar, (rect) => window.innerHeight - rect.top + BAND_GAP);
+  const keyboard = useKeyboardHeight();
+  const foot = useEdge(bar, (rect) => window.innerHeight - rect.top + (keyboard > 0 ? 0 : BAND_GAP));
   const topBand = useRef<HTMLDivElement>(null);
   const top = useEdge(topBand, (rect) => rect.bottom + BAND_GAP);
   const [sheetBand, setSheetBand] = useState<HTMLDivElement | null>(null);
@@ -66,7 +67,7 @@ const UprightBands = ({ strip, page, notices, action, dock, nav, children }: Ban
         ) : (
           <UnderSheet action={action} dock={dock} />
         )}
-        <div ref={bar}>
+        <div ref={bar} className="[html[data-keyboard]_&]:-mt-1.5">
           <div data-keyboard-hides>{nav}</div>
         </div>
       </div>

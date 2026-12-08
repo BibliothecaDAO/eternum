@@ -284,6 +284,8 @@ const heldBetween = (typed: number | null, min: number, max: number): number | n
  * least, `min`: it says so at once and stays blank while it has focus, so its caller never still holds the amount it
  * showed before. A `display` one is the amount a sheet is about, typed where it is shown large.
  */
+const AMOUNT_LEAST_CHARS = 3;
+
 export const AmountInput = ({
   label,
   value,
@@ -306,8 +308,9 @@ export const AmountInput = ({
   onChange: (amount: number) => void;
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
+  const chars = { "--amount-chars": Math.max(AMOUNT_LEAST_CHARS, formatTypedNumber(max).length) } as CSSProperties;
   return (
-    <label className="ui-field" data-size={display ? "display" : undefined}>
+    <label className="ui-field" data-amount="" data-size={display ? "display" : undefined} style={chars}>
       <span className="sr-only">{label}</span>
       <input
         aria-label={label}

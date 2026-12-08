@@ -4,9 +4,12 @@ import { ResourcesIds, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { withWorldBane } from "@/testing/frontier/bane-scenario";
+import { spireScenario } from "@/testing/frontier/spire-scenario";
 import { staminaScenario } from "@/testing/frontier/stamina-scenario";
 import { asEmpire } from "./reinforce-scenario";
 
+const DEPLOY_STOCK = 999_999n;
+const DEPLOY_CAP_SCALE = 1_000;
 const CROWDED_ARMIES = [202, 203, 204, 205, 206];
 const CROWDED_TROOPS = [9_850n, 6_120n, 8_400n, 5_300n, 4_910n];
 const CROWDED_STOCKS = [
@@ -14,6 +17,29 @@ const CROWDED_STOCKS = [
   [ResourcesIds.Labor, 142_800n],
   [ResourcesIds.Wheat, 128_500n],
 ] as const;
+
+export const hudDeployScenario = (): LabScenario => {
+  const scenario = spireScenario();
+  const { store } = scenario;
+  store.applyFacts([
+    withoutDeployCap(store),
+    stock(store, ResourcesIds.Knight, DEPLOY_STOCK),
+    stock(store, ResourcesIds.Wheat, DEPLOY_STOCK * 100n),
+  ] as never);
+  return scenario;
+};
+
+const withoutDeployCap = (store: NativeFactStore): LabFact => {
+  const rules = store.require("SliceRules", { game_id: 1 });
+  const caps = { ...rules.troop_limit_config };
+  for (const level of ["settlement", "city", "kingdom", "empire"] as const)
+    caps[`${level}_deployment_cap`] = caps[`${level}_deployment_cap`] * DEPLOY_CAP_SCALE;
+  return {
+    model: "SliceRules",
+    key: store.wireKeyOf("SliceRules", { game_id: 1 })!,
+    value: wire({ ...rules, troop_limit_config: caps }),
+  };
+};
 
 export const hudCrowdedScenario = (): LabScenario => {
   const scenario = asEmpire(staminaScenario(true));

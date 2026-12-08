@@ -44,16 +44,17 @@ it from here.
    on +Z: check it on a capture of the model.
 3. **The player owns the camera and the input.** The camera moves only for a reason `CameraNavigation` names
    (`src/three/scenes/worldmap-camera-target.ts:20`): the map's first view, an address or a link, the minimap, a
-   shortcut key, a HUD control that shows an army, a spire's view switch. A tap or a selection on the map and every
-   order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
-   `src/three/scenes/worldmap-camera-stays.test.tsx:205` holds it for Frontier's and Blitz's orders. One panel stands at
-   a time: among Frontier's HUD surfaces, the map's selection card and the deploy order, opening one puts the others
-   away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and the playtest's `hud-layout` step fails a
-   HUD part drawn over another. A notice over the map stands long enough to read, then goes by itself. An army's loss is
-   one: its notice closes after 3 s, sooner by its × or a new pick on the map
-   (`src/ui/features/frontier/army/army-lost.tsx:12`, `:20`). Pages outside a match, such as Results, are left by their
-   own buttons (`src/shell/season-tab/results-page.tsx:140`). Not yet: Frontier's day turn. A summary that is shown
-   covers the map and takes every press until Continue (`src/ui/features/frontier/rollover/day-end-screen.tsx:36`,
+   shortcut key, a HUD control that shows an army, a spire's view switch, and the on-screen keyboard opening for an
+   order: Deploy's amount typed on a phone frames the order's tile in the map left above the sheet. A tap or a selection
+   on the map and every order (explore, move, attack, build, deploy, claim) leave the camera where the player put it;
+   `src/three/scenes/worldmap-camera-stays.test.tsx` holds it for Frontier's and Blitz's orders and allows the
+   keyboard's framing alone. One panel stands at a time: among Frontier's HUD surfaces, the map's selection card and the
+   deploy order, opening one puts the others away (`useOnePanel`, `src/ui/features/frontier/hud/one-panel.ts:37`), and
+   the playtest's `hud-layout` step fails a HUD part drawn over another. A notice over the map stands long enough to
+   read, then goes by itself. An army's loss is one: its notice closes after 3 s, sooner by its × or a new pick on the
+   map (`src/ui/features/frontier/army/army-lost.tsx:12`, `:20`). Pages outside a match, such as Results, are left by
+   their own buttons (`src/shell/season-tab/results-page.tsx:140`). Not yet: Frontier's day turn. A summary that is
+   shown covers the map and takes every press until Continue (`src/ui/features/frontier/rollover/day-end-screen.tsx:36`,
    `src/hooks/store/use-day-end-store.ts:115`), and the day's turn then brings the camera onto the realm's new site,
    with or without a summary (`src/ui/features/world/components/expeditions/expedition-rollover.tsx:75`). The playtest's
    `lab-day-*` and `lab-season-opens` steps below require both, so a change to it changes the summary's input, its
@@ -722,8 +723,11 @@ pay, read from the same band rule the contract uses to open a pick on its clear.
 
 The map HUD's stills: `pnpm --dir apps/game prove:hud <base-url> <out-dir> [scenario,...]` (against a running dev
 server) opens `/lab/game?scenario=spire` (a new player's realm) and `scenario=hud-crowded` (six armies, every store past
-100,000, on the first bane day with a World Bane and a Triumph), each on a Galaxy S22+ at its pixel ratio (384×832 and
-384×740) and a 1440×900 desktop, writes a still of each, judges each as the playtest's `hud-layout` step does and fails
-when a phone's top-bar store runs into the day clock, when the shop has no entry (a phone's Fragments in the top bar, a
-desktop's Shop place) or a phone has a Shop tab, or when hud-crowded lacks its bane or Triumph medallion; on hud-crowded
-it then shoots Today opened and closed, the Shop and the Menu (a desktop's Settings).
+100,000, on the first bane day with a World Bane and a Triumph) and `scenario=hud-deploy` (999,999 Knights to deploy),
+each on a Galaxy S22+ at its pixel ratio (384×832 and 384×740), a 360×740 phone and a 1440×900 desktop, writes a still
+of each, judges each as the playtest's `hud-layout` step does and fails when a phone's top-bar store runs into the day
+clock, when the shop has no entry (a phone's Fragments in the top bar, a desktop's Shop place) or a phone has a Shop
+tab, or when hud-crowded lacks its bane or Triumph medallion; on hud-crowded it then shoots Today opened and closed, the
+Shop and the Menu (a desktop's Settings); on a phone's `hud-deploy` it opens Deploy and a 336 px keyboard over its
+amount, and fails when the sheet does not sit on the keyboard, leaves the map less than `keyboard-min-map` above it, or
+cuts the amount short.

@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { HUD_LAYOUT_EXPRESSION, judgeHudLayout } from "./client-playtest/hud-layout.mjs";
@@ -7,10 +7,12 @@ import { PAGE_AT_REST, settle, waitFor, WORLD_INTERACTIVE } from "./proof-wait.m
 import { runProof } from "./prove-run.mjs";
 import { wordAt } from "./words-table.mjs";
 
-const SCENARIOS = ["spire", "hud-crowded"];
+const SCENARIOS = ["spire", "hud-crowded", "hud-deploy"];
+const KEYBOARD_SCENARIO = "hud-deploy";
 const SIZES = [
   { name: "s22", width: 384, height: 832, scale: 2.8125, phone: true },
   { name: "s22-chrome", width: 384, height: 740, scale: 2.8125, phone: true },
+  { name: "narrow", width: 360, height: 740, scale: 3, phone: true },
   { name: "desktop", width: 1440, height: 900, scale: 1, phone: false },
 ];
 const FLOW_SIZES = SIZES.filter((size) => size.name !== "s22-chrome");
@@ -21,6 +23,12 @@ const NOTICE_MS = 15_000;
 const PASSING_NOTICES_GONE = `document.querySelector("[data-triumph-banner]") === null`;
 const SKIP_PRESSES = 2;
 const SKIP_TUTORIAL = wordAt("opening.skipTutorial");
+const DEPLOY_BUTTON = `button[aria-label=${JSON.stringify(wordAt("deployWord"))}]`;
+const AMOUNT_FIELD = "[data-kit-sheet] .size-row input:not([type=range])";
+const KEYBOARD_PX = 336;
+const KEYBOARD_MIN_MAP = Number(
+  readFileSync(new URL("../src/tokens.ts", import.meta.url), "utf8").match(/"keyboard-min-map": "(\d+)px"/)[1],
+);
 
 const pressSkipTutorial = `(() => {
   const skip = [...document.querySelectorAll("[data-tutorial-dock] button")]
@@ -229,6 +237,51 @@ const playFlow = async (b, devTools, out, record) => {
   }
 };
 
+const keyboardUp = (height) => `(() => {
+  document.querySelector(${JSON.stringify(AMOUNT_FIELD)})?.focus();
+  Object.defineProperty(visualViewport, "height", { configurable: true, get: () => ${height} });
+  visualViewport.dispatchEvent(new Event("resize"));
+  return document.documentElement.dataset.keyboard ?? null;
+})()`;
+
+const KEYBOARD_DOWN = `(() => {
+  document.activeElement?.blur();
+  delete visualViewport.height;
+  visualViewport.dispatchEvent(new Event("resize"));
+  return document.documentElement.dataset.keyboard ?? null;
+})()`;
+
+const DEPLOY_SHEET = `(() => {
+  const sheet = document.querySelector("[data-kit-sheet]")?.getBoundingClientRect();
+  const field = document.querySelector(${JSON.stringify(AMOUNT_FIELD)});
+  const row = field?.closest(".size-row");
+  return {
+    top: sheet ? Math.round(sheet.top) : null,
+    bottom: sheet ? Math.round(sheet.bottom) : null,
+    amount: field?.value ?? null,
+    amountWhole: field ? field.scrollWidth <= field.clientWidth : false,
+    rowWhole: row ? row.scrollWidth <= row.clientWidth : false,
+  };
+})()`;
+
+const keyboardChecks = (sheet, keyboardTop) => [
+  { check: "the deploy sheet sits on the keyboard", ok: Math.abs(sheet.bottom - keyboardTop) <= 1, sheet, keyboardTop },
+  { check: "the map keeps its least band over the sheet", ok: sheet.top >= KEYBOARD_MIN_MAP, sheet },
+  { check: "the amount stands whole", ok: sheet.amountWhole && sheet.rowWhole, sheet },
+];
+
+const proveDeployOnKeyboard = async (b, devTools, out, record, size) => {
+  const name = `${record.scenario}-${record.size}`;
+  b.evaluate(press(DEPLOY_BUTTON));
+  await settle(b, PAGE_AT_REST, 10_000);
+  const opened = b.evaluate(keyboardUp(size.height - KEYBOARD_PX)) === "open";
+  await settle(b, PAGE_AT_REST, 10_000);
+  const still = await shoot(devTools, out, `${name}-keyboard`);
+  record.checks.push({ check: "the keyboard opens on the amount", ok: opened, still });
+  record.checks.push(...keyboardChecks(b.evaluate(DEPLOY_SHEET), size.height - KEYBOARD_PX));
+  b.evaluate(KEYBOARD_DOWN);
+};
+
 const holdSize = (devTools, size) =>
   Promise.all([
     devTools.send("Emulation.setDeviceMetricsOverride", {
@@ -263,6 +316,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));
   if (scenario === "hud-crowded") record.checks.push(signsCheck(b.evaluate(MEDALLIONS)));
   if (FLOWS[scenario]) await playFlow(b, devTools, out, record);
+  if (size.phone && scenario === KEYBOARD_SCENARIO) await proveDeployOnKeyboard(b, devTools, out, record, size);
   return record;
 };
 

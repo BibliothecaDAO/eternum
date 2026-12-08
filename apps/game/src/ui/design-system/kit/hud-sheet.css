@@ -284,6 +284,9 @@ a.ui-button {
   font-variant-numeric: tabular-nums;
   outline: none;
 }
+.ui-field[data-amount] input {
+  width: calc(var(--amount-chars) * 1ch);
+}
 .ui-field:has(input:disabled) {
   opacity: 0.45;
 }
@@ -1202,6 +1205,12 @@ span.ui-row__choose {
   visibility: visible;
 }
 
+@media (orientation: portrait) and (max-width: 1439px) {
+  html[data-keyboard] .ui-sheet {
+    max-height: calc(100dvh - theme(spacing.hud-keyboard) - theme(spacing.hud-keyboard-min-map));
+  }
+}
+
 /* ── Frame: the one frame every surface wears, a page as much as a sheet (HudPage, HudSheet): its head, one row with its
    name, cue and way out; its body, which scrolls; its foot under a rule. A page fills the place its host gives it. ── */
 .ui-frame {
@@ -1245,6 +1254,9 @@ span.ui-row__choose {
 }
 .ui-frame__body[data-more-below] {
   mask-image: linear-gradient(to bottom, #000 calc(100% - theme(spacing.8)), transparent);
+}
+.ui-frame__body :is(input, textarea) {
+  scroll-margin-block: theme(spacing.8);
 }
 /* A screen held sideways: the sheet stands in the HUD's right column, under its strip (HudBands). */
 @media (max-width: 1023px) and (orientation: landscape) {
@@ -1564,12 +1576,8 @@ button.ui-relic:focus-visible {
   align-items: center;
   gap: theme(spacing.2);
 }
-.ui-amount__line > .ui-field {
-  min-width: 3.5rem;
-  flex: 0 1 6rem;
-}
-.ui-amount__line > .ui-field input {
-  width: 100%;
+.ui-amount__line > * {
+  flex: none;
 }
 /* Deploying an army: a column per troop, its tiers under its name, then the amount. */
 .ui-deploy {
