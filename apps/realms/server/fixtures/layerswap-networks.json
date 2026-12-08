@@ -1,0 +1,121 @@
+{
+  "error": null,
+  "data": [
+    {
+      "name": "BASE_MAINNET",
+      "node_url": "https://mainnet.base.org",
+      "tokens": [
+        {
+          "symbol": "ETH",
+          "contract": null,
+          "decimals": 18,
+          "price_in_usd": 1417.86233911908,
+          "precision": 8,
+          "supports_gasless_deposit": false
+        },
+        {
+          "symbol": "USDC",
+          "contract": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "decimals": 6,
+          "price_in_usd": 0.999839163949196,
+          "precision": 6,
+          "supports_gasless_deposit": true
+        }
+      ]
+    },
+    {
+      "name": "ARBITRUM_MAINNET",
+      "node_url": "https://arb-one.api.pocket.network",
+      "tokens": [
+        {
+          "symbol": "ETH",
+          "contract": null,
+          "decimals": 18,
+          "price_in_usd": 1417.86233911908,
+          "precision": 8,
+          "supports_gasless_deposit": false
+        },
+        {
+          "symbol": "USDC",
+          "contract": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "decimals": 6,
+          "price_in_usd": 0.999839163949196,
+          "precision": 6,
+          "supports_gasless_deposit": true
+        }
+      ]
+    },
+    {
+      "name": "OPTIMISM_MAINNET",
+      "node_url": "https://optimism-rpc.publicnode.com",
+      "tokens": [
+        {
+          "symbol": "USDC",
+          "contract": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+          "decimals": 6,
+          "price_in_usd": 0.999839163949196,
+          "precision": 6,
+          "supports_gasless_deposit": true
+        }
+      ]
+    },
+    {
+      "name": "POLYGON_MAINNET",
+      "node_url": "https://polygon-bor-rpc.publicnode.com",
+      "tokens": [
+        {
+          "symbol": "USDC",
+          "contract": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+          "decimals": 6,
+          "price_in_usd": 0.999839163949196,
+          "precision": 6,
+          "supports_gasless_deposit": true
+        }
+      ]
+    },
+    {
+      "name": "ETHEREUM_MAINNET",
+      "node_url": "https://ethereum-rpc.publicnode.com",
+      "tokens": [
+        {
+          "symbol": "ETH",
+          "contract": null,
+          "decimals": 18,
+          "price_in_usd": 1417.86233911908,
+          "precision": 8,
+          "supports_gasless_deposit": false
+        },
+        {
+          "symbol": "USDC",
+          "contract": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "decimals": 6,
+          "price_in_usd": 0.999839163949196,
+          "precision": 6,
+          "supports_gasless_deposit": true
+        }
+      ]
+    },
+    {
+      "name": "SOLANA_MAINNET",
+      "node_url": "https://odella-kzfk20-fast-mainnet.helius-rpc.com/",
+      "tokens": [
+        {
+          "symbol": "USDC",
+          "contract": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "decimals": 6,
+          "price_in_usd": 0.999839163949196,
+          "precision": 6,
+          "supports_gasless_deposit": false
+        },
+        {
+          "symbol": "SOL",
+          "contract": null,
+          "decimals": 9,
+          "price_in_usd": 58.9497782463673,
+          "precision": 9,
+          "supports_gasless_deposit": false
+        }
+      ]
+    }
+  ]
+}

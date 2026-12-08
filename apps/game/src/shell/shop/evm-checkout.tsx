@@ -7,8 +7,7 @@ import { identityClient } from "@/hooks/context/identity-session";
 import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
-import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
-import { tokenBalanceTextOf, tokenNeededTextOf } from "../value/ledger";
+import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
 import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
@@ -129,7 +128,7 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
           onChoose={setToken}
         />
         {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(isTestnet)} />}
-        {shortfall && <AppNotice tone="warn" line={shortfallLine(shortfall)} />}
+        {shortfall && <AppNotice tone="warn" line={evmShortfallLine(shortfall)} />}
         {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
         {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
         <div className="flex flex-wrap gap-2">
@@ -151,14 +150,6 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
       </div>
     </AppPanel>
   );
-};
-
-const shortfallLine = ({ short, symbol, decimals, needed, held }: EvmFundsShortError["shortfall"]) => {
-  const neededText = tokenNeededTextOf(needed, decimals);
-  const heldText = tokenBalanceTextOf(held, decimals);
-  return short === "payment"
-    ? FRAGMENTS_PAGE_WORDS.evmPaymentShort(symbol, neededText, heldText)
-    : FRAGMENTS_PAGE_WORDS.evmFeeShort(neededText, heldText);
 };
 
 export default EvmCheckout;

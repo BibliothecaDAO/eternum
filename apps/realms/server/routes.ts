@@ -37,7 +37,7 @@ import {
   handleExternalQuoteStatus,
   handleExternalQuote,
 } from "./external-payments";
-import { handleLayerswapWebhook } from "./layerswap-payments";
+import { handleLayerswapAuthorize, handleLayerswapWebhook } from "./layerswap-payments";
 import { handlePaymentMethods } from "./payment-methods";
 import { handleStripeIntent, handleStripePayment, handleStripeWebhook, stripePaymentWorldOf } from "./stripe-payments";
 import { shopAccessOf, shopEntitlementsOf } from "./shop-game";
@@ -234,6 +234,8 @@ export const routeIdentityRequest = async (
     return handleStripePayment(request, auth, stripePaymentWorldOf(env));
   if (pathname === "/api/shop/stripe/webhook") return handleStripeWebhook(request, stripePaymentWorldOf(env));
   if (pathname === "/api/shop/layerswap/webhook") return handleLayerswapWebhook(request, externalPaymentWorldOf(env));
+  if (pathname === "/api/shop/layerswap/authorize")
+    return handleLayerswapAuthorize(request, auth, externalPaymentWorldOf(env));
   if (pathname === "/api/shop/fragments")
     return handleFragmentPrice(request, auth, {
       db: env.DB,

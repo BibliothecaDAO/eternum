@@ -1,13 +1,14 @@
 import {
   isRevertedPayment,
   isSettledPayment,
-  layerswapSourceOf,
+  isLayerswapWalletFamily,
   MAINNET_TOKENS,
   tokenPaidBy,
-  type LayerswapSource,
+  type LayerswapWalletFamily,
   type PaymentReceipt,
 } from "@realms-world/chain";
 
+import type { IdentityAuth } from "./auth";
 import { recordExternalPurchase } from "./external-purchases";
 import type { FragmentCredit } from "./fragment-credit";
 import {
@@ -19,15 +20,19 @@ import {
 } from "./fragment-payments";
 import { json, readBody } from "./http";
 import {
+  authorizeLayerswapDeposit,
   createLayerswapSwap,
   LayerswapRefusal,
+  pickLayerswapSource,
   readLayerswapSwap,
   type LayerswapRail,
   type LayerswapSwap,
+  type SourceChoice,
 } from "./layerswap";
 import { keepRefusedPayment } from "./refused-payments";
+import { signedInRealmsId } from "./session";
 import type { NamedGame, ReadShopEntitlements } from "./shop-game";
-import { EXTERNAL_REFUND_TOKEN, QUOTE_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { EXTERNAL_REFUND_TOKEN, QUOTE_SECONDS, SOLANA_BLOCKHASH_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import {
   deliverDirectShopFulfillments,
   targetOfRow,
@@ -38,6 +43,7 @@ import { isSvixSigned, svixHeadersOf } from "./webhook-signatures";
 
 const SWAP_LIFETIME_SECONDS = 6 * 3_600;
 const WEBHOOK_BODY_BYTES = 65_536;
+const AUTHORIZATION_BODY_BYTES = 1_024;
 
 type ConfiguredRail = LayerswapRail & { fetch?: typeof fetch };
 
@@ -67,6 +73,7 @@ interface SwapQuote {
   units: string;
   createdAt: number;
   swapId: string;
+  sourceAddress: string | null;
   txHash: string | null;
   receipt: string | null;
   refused: number;
@@ -77,7 +84,7 @@ interface SwapQuote {
 
 const SWAP_COLUMNS = `q."id", q."owner", q."chain_id" AS "chainId", q."game_id" AS "gameId", q."fragments",
   q."target_kind" AS "targetKind", q."pack_id" AS "packId", q."gift", q."token", q."treasury", q."units",
-  q."created_at" AS "createdAt", q."swap_id" AS "swapId", q."tx_hash" AS "txHash", q."receipt", q."refused",
+  q."created_at" AS "createdAt", q."swap_id" AS "swapId", q."source_address" AS "sourceAddress", q."tx_hash" AS "txHash", q."receipt", q."refused",
   q."payer", q."paid_units" AS "paidUnits", ${EXTERNAL_REFUND_TOKEN} AS "refundToken"`;
 
 export interface LayerswapBuyer {
@@ -87,17 +94,21 @@ export interface LayerswapBuyer {
 }
 
 interface LayerswapQuoteRequest extends LayerswapBuyer {
-  source: LayerswapSource;
+  family: LayerswapWalletFamily;
   sourceAddress: string;
 }
+
+type ChosenSwap = LayerswapQuoteRequest & SourceChoice;
 
 const SOURCE_ADDRESS_PATTERNS = {
   evm: /^0x[0-9a-fA-F]{40}$/,
   solana: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
-} as const satisfies Record<LayerswapSource["family"], RegExp>;
+} as const satisfies Record<LayerswapWalletFamily, RegExp>;
 
-const isSourceAddress = (source: LayerswapSource, address: unknown): address is string =>
-  typeof address === "string" && SOURCE_ADDRESS_PATTERNS[source.family].test(address);
+const QUOTE_SECONDS_OF = {
+  evm: QUOTE_SECONDS,
+  solana: SOLANA_BLOCKHASH_SECONDS,
+} as const satisfies Record<LayerswapWalletFamily, number>;
 
 export async function handleLayerswapQuote(
   world: LayerswapWorld,
@@ -105,10 +116,12 @@ export async function handleLayerswapQuote(
   body: Record<string, unknown>,
 ): Promise<Response> {
   if (!world.layerswap) return json({ error: "rail_disabled" }, 503);
-  const source = layerswapSourceOf(body.sourceNetwork, body.sourceToken);
-  if (!source) return json({ error: "unsupported_token" }, 400);
-  if (!isSourceAddress(source, body.sourceAddress)) return json({ error: "invalid_source_address" }, 400);
-  return quoteLayerswapPurchase(world, world.layerswap, { ...buyer, source, sourceAddress: body.sourceAddress });
+  const family = body.family;
+  if (!isLayerswapWalletFamily(family)) return json({ error: "unsupported_token" }, 400);
+  const sourceAddress = body.sourceAddress;
+  if (typeof sourceAddress !== "string" || !SOURCE_ADDRESS_PATTERNS[family].test(sourceAddress))
+    return json({ error: "invalid_source_address" }, 400);
+  return quoteLayerswapPurchase(world, world.layerswap, { ...buyer, family, sourceAddress });
 }
 
 async function quoteLayerswapPurchase(
@@ -116,9 +129,11 @@ async function quoteLayerswapPurchase(
   rail: ConfiguredRail,
   asked: LayerswapQuoteRequest,
 ): Promise<Response> {
-  const swap = await openSwap(rail, asked);
+  const chosen = await chooseSource(rail, asked);
+  if (chosen instanceof Response) return chosen;
+  const swap = await openSwap(rail, chosen);
   if (swap instanceof Response) return swap;
-  const quote = await recordLayerswapQuote(world, rail.receiver, asked, swap);
+  const quote = await recordLayerswapQuote(world, rail.receiver, chosen, swap);
   return json({
     fragments: asked.purchase.responseFragments,
     cents: asked.purchase.cents,
@@ -127,6 +142,7 @@ async function quoteLayerswapPurchase(
       id: quote.id,
       rail: "layerswap",
       swapId: swap.id,
+      source: { network: chosen.source.network, token: chosen.source.token },
       receiveUnits: swap.minReceiveUnits.toString(),
       depositActions: swap.depositActions,
       expiresAt: quote.expiresAt,
@@ -134,33 +150,39 @@ async function quoteLayerswapPurchase(
   });
 }
 
-async function openSwap(rail: ConfiguredRail, asked: LayerswapQuoteRequest): Promise<LayerswapSwap | Response> {
+async function chooseSource(rail: ConfiguredRail, asked: LayerswapQuoteRequest): Promise<ChosenSwap | Response> {
+  const wallet = { family: asked.family, address: asked.sourceAddress, cents: asked.purchase.cents };
+  const pick = await pickLayerswapSource(rail, wallet, rail.fetch).catch((error: unknown) => {
+    console.error("[shop] layerswap networks could not be read", error);
+    return { unread: true } as const;
+  });
+  if ("picked" in pick) return { ...asked, ...pick.picked };
+  if ("short" in pick) return json({ error: "wallet_short" }, 409);
+  return json({ error: "layerswap_unavailable" }, 503);
+}
+
+async function openSwap(rail: ConfiguredRail, chosen: ChosenSwap): Promise<LayerswapSwap | Response> {
   try {
     return await createLayerswapSwap(
       rail,
-      { source: asked.source, cents: asked.purchase.cents, sourceAddress: asked.sourceAddress },
+      { source: chosen.source, amount: chosen.amount, gasless: chosen.gasless, sourceAddress: chosen.sourceAddress },
       rail.fetch,
     );
   } catch (error) {
     if (error instanceof LayerswapRefusal) return json({ error: "route_refused", code: error.code }, 422);
-    console.error("[shop] layerswap could not open a swap", asked.source.network, asked.source.token, error);
+    console.error("[shop] layerswap could not open a swap", chosen.source.network, chosen.source.token, error);
     return json({ error: "layerswap_unavailable" }, 503);
   }
 }
 
-async function recordLayerswapQuote(
-  world: LayerswapWorld,
-  receiver: string,
-  asked: LayerswapQuoteRequest,
-  swap: LayerswapSwap,
-) {
+async function recordLayerswapQuote(world: LayerswapWorld, receiver: string, asked: ChosenSwap, swap: LayerswapSwap) {
   const now = world.now();
-  const quote = { id: crypto.randomUUID(), expiresAt: now + QUOTE_SECONDS };
+  const quote = { id: crypto.randomUUID(), expiresAt: now + QUOTE_SECONDS_OF[asked.family] };
   await world.db
     .prepare(
       `INSERT INTO "external_payment_quotes" ("id", "owner", "chain_id", "game_id", "fragments", "target_kind", "pack_id",
        "gift", "cents", "rail", "token", "treasury", "units", "expires_at", "created_at", "swap_id", "source_network",
-       "source_token") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'layerswap', ?, ?, ?, ?, ?, ?, ?, ?)`,
+       "source_token", "source_address") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'layerswap', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       quote.id,
@@ -180,6 +202,7 @@ async function recordLayerswapQuote(
       swap.id,
       asked.source.network,
       asked.source.token,
+      asked.sourceAddress,
     )
     .run();
   return quote;
@@ -194,6 +217,54 @@ export async function handleLayerswapQuoteStatus(
   if (!quote) return null;
   if (quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
   return answerForSwap(world.db, world.layerswap ? await settledOrAsRecorded(world, world.layerswap, quote) : quote);
+}
+
+export async function handleLayerswapAuthorize(
+  request: Request,
+  auth: IdentityAuth,
+  world: LayerswapWorld,
+): Promise<Response> {
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  if (!world.layerswap) return json({ error: "rail_disabled" }, 503);
+  const owner = await signedInRealmsId(request, auth);
+  if (typeof owner !== "string") return owner;
+  const body = await readAuthorization(request);
+  if (!body) return json({ error: "invalid_authorization" }, 400);
+  const quote = await swapQuoteWhere(world.db, `q."id" = ?`, body.quoteId);
+  if (!quote || quote.owner !== owner || !quote.sourceAddress) return json({ error: "unknown_quote" }, 404);
+  if (quote.txHash || quote.refused) return json({ error: "quote_paid" }, 409);
+  return forwardAuthorization(world.layerswap, quote.swapId, {
+    signature: body.signature,
+    signer: quote.sourceAddress,
+  });
+}
+
+async function forwardAuthorization(
+  rail: ConfiguredRail,
+  swapId: string,
+  authorization: { signature: string; signer: string },
+): Promise<Response> {
+  try {
+    await authorizeLayerswapDeposit(rail, swapId, authorization, rail.fetch);
+    return json({ state: "awaiting" });
+  } catch (error) {
+    if (error instanceof LayerswapRefusal) return json({ error: "payment_refused", code: error.code }, 422);
+    console.error("[shop] layerswap did not take a deposit authorization", swapId, error);
+    return json({ error: "layerswap_unavailable" }, 503);
+  }
+}
+
+const EVM_SIGNATURE_PATTERN = /^0x(?:[0-9a-fA-F]{2}){65,}$/;
+
+async function readAuthorization(request: Request): Promise<{ quoteId: string; signature: string } | null> {
+  const body = await readBody(request, AUTHORIZATION_BODY_BYTES)
+    .then((text) => JSON.parse(text) as unknown)
+    .catch(() => null);
+  if (typeof body !== "object" || body === null) return null;
+  const { quoteId, signature } = body as Record<string, unknown>;
+  if (typeof quoteId !== "string" || typeof signature !== "string" || !EVM_SIGNATURE_PATTERN.test(signature))
+    return null;
+  return { quoteId, signature };
 }
 
 export async function handleLayerswapWebhook(request: Request, world: LayerswapWorld): Promise<Response> {

@@ -98,7 +98,12 @@ export const availableRails = (methods: ShopPaymentMethods | undefined): Payment
   const rails: PaymentRailKey[] = [];
   if (methods.stripe?.publishableKey) rails.push("stripe");
   if (methods.starknet) rails.push("starknet");
-  if (methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) rails.push("evm");
-  if (methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) rails.push("solana");
+  if ((methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) || methods.layerswap?.families.includes("evm"))
+    rails.push("evm");
+  if (
+    (methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) ||
+    methods.layerswap?.families.includes("solana")
+  )
+    rails.push("solana");
   return rails;
 };

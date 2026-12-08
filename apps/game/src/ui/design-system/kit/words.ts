@@ -1841,6 +1841,7 @@ export const FRAGMENTS_PAGE_WORDS = {
     quote_paid: "This price was already paid.",
     transaction_used: `That payment already bought ${FRAGMENTS}.`,
     unknown_quote: "This price expired. Choose again.",
+    swap_returned: "This payment did not go through. Anything sent goes back to your wallet.",
     ...SHOP_WORDS.refused,
   },
 } as const;

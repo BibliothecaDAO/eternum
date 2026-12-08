@@ -127,7 +127,7 @@
         "source_token": "ETH"
       },
       "quote": {
-        "receive_amount": 0.954540,
+        "receive_amount": 0.95454,
         "min_receive_amount": 0.930676,
         "source_token": {
           "symbol": "ETH",
@@ -177,7 +177,7 @@
         "source_token": "SOL"
       },
       "quote": {
-        "receive_amount": 1.041440,
+        "receive_amount": 1.04144,
         "min_receive_amount": 1.015404,
         "source_token": {
           "symbol": "SOL",
@@ -223,21 +223,6 @@
       "message": "Route not found",
       "metadata": {
         "StatusCode": "NotFound"
-      }
-    }
-  },
-  "arbitrumEthPrice": {
-    "error": null,
-    "data": {
-      "quote": {
-        "receive_amount": 0.948006,
-        "min_receive_amount": 0.948006,
-        "source_token": {
-          "symbol": "ETH",
-          "decimals": 18,
-          "precision": 8,
-          "price_in_usd": 1446.60840030384
-        }
       }
     }
   }

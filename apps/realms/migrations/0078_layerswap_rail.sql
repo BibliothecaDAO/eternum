@@ -24,7 +24,8 @@ create table "external_payment_quotes_next" (
   "reported_tx_hash" text,
   "swap_id" text unique,
   "source_network" text,
-  "source_token" text
+  "source_token" text,
+  "source_address" text
 );
 insert into "external_payment_quotes_next" ("id", "owner", "chain_id", "game_id", "fragments", "cents", "rail",
   "network_chain_id", "token", "treasury", "units", "expires_at", "created_at", "tx_hash", "receipt", "refused", "payer",

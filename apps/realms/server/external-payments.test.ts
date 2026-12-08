@@ -19,7 +19,7 @@ import {
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
-import { handleLayerswapWebhook } from "./layerswap-payments";
+import { handleLayerswapAuthorize, handleLayerswapWebhook } from "./layerswap-payments";
 import { isSvixSigned } from "./webhook-signatures";
 import {
   EVM_MIN_CONFIRMATIONS,
@@ -30,6 +30,7 @@ import {
 } from "./evm-payments";
 import { handleShopRefunded, handleShopRefunds } from "./fragment-payments";
 import type { SolanaTransferVerification } from "./solana-payments";
+import recordedNetworks from "./fixtures/layerswap-networks.json";
 import recordedSwaps from "./fixtures/layerswap-swaps.json";
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
@@ -1206,20 +1207,69 @@ it("credits nothing for a LORDS payment short of its quote, and owes it back", a
   expect(credits).toEqual([]);
 });
 
-const layerswapAnswering = (answers: { quote?: unknown; swap: unknown; read?: unknown }) => {
+interface RecordedNetwork {
+  name: string;
+  node_url: string;
+  tokens: { symbol: string; contract: string | null }[];
+}
+
+const NETWORK_AT_NODE = new Map<string, RecordedNetwork>(
+  recordedNetworks.data.map((network) => [network.node_url, network]),
+);
+
+const heldBy = (network: RecordedNetwork, contract: string | null, balances: Record<string, bigint>) => {
+  const token = network.tokens.find((listed) => listed.contract === contract);
+  return balances[`${network.name}:${token?.symbol}`] ?? 0n;
+};
+
+const GAS_PRICE_WEI = 1_000_000_000n;
+const ETH_DEPOSIT_FEE_WEI = 2n * GAS_PRICE_WEI * 50_000n;
+
+const rpcAnswer = (
+  network: RecordedNetwork,
+  request: { method: string; params: unknown[] },
+  balances: Record<string, bigint>,
+) => {
+  const params = request.params as [{ to?: string } | string, { mint?: string }?];
+  if (request.method === "eth_gasPrice") return `0x${GAS_PRICE_WEI.toString(16)}`;
+  if (request.method === "eth_getBalance") return `0x${heldBy(network, null, balances).toString(16)}`;
+  if (request.method === "eth_call")
+    return `0x${heldBy(network, (params[0] as { to: string }).to, balances).toString(16)}`;
+  if (request.method === "getBalance") return { value: Number(heldBy(network, null, balances)) };
+  const amount = heldBy(network, params[1]!.mint!, balances).toString();
+  return { value: [{ account: { data: { parsed: { info: { tokenAmount: { amount } } } } } }] };
+};
+
+const layerswapAnswering = (answers: {
+  swap: unknown;
+  read?: unknown;
+  authorize?: unknown;
+  balances?: Record<string, bigint>;
+  downNetworks?: readonly string[];
+  networks?: unknown;
+}) => {
   const calls: { url: URL; init: RequestInit }[] = [];
   const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+    const network = NETWORK_AT_NODE.get(String(input));
+    if (network) {
+      if (answers.downNetworks?.includes(network.name)) return new Response("down", { status: 502 });
+      const request = JSON.parse(String(init!.body)) as { method: string; params: unknown[] };
+      return Response.json({ jsonrpc: "2.0", id: 1, result: rpcAnswer(network, request, answers.balances ?? {}) });
+    }
     const url = new URL(String(input));
     calls.push({ url, init: init! });
-    const answer = url.pathname.endsWith("/quote")
-      ? answers.quote
-      : init?.method === "GET"
-        ? answers.read
-        : answers.swap;
+    const answer = url.pathname.endsWith("/networks")
+      ? (answers.networks ?? recordedNetworks)
+      : url.pathname.endsWith("/authorize")
+        ? (answers.authorize ?? { error: null, data: null })
+        : init?.method === "GET"
+          ? answers.read
+          : answers.swap;
     const refused = (answer as { error: unknown }).error !== null;
-    return Response.json(answer, { status: refused ? 404 : 200 });
+    return Response.json(answer, { status: refused ? 400 : 200 });
   }) as typeof fetch;
-  return { fetchImpl, calls, answers };
+  const swapCalls = () => calls.filter((call) => call.url.pathname.endsWith("/swaps"));
+  return { fetchImpl, calls, swapCalls, answers };
 };
 
 const swapBodyOf = (call: { init: RequestInit }) => JSON.parse(String(call.init.body)) as Record<string, unknown>;
@@ -1228,23 +1278,29 @@ const swapRowOf = (world: ExternalPaymentWorld, id: string) =>
   world.db
     .prepare(
       `SELECT "rail", "token", "treasury", "units", "swap_id" AS "swapId", "source_network" AS "sourceNetwork",
-       "source_token" AS "sourceToken", "cents", "fragments" FROM "external_payment_quotes" WHERE "id" = ?`,
+       "source_token" AS "sourceToken", "source_address" AS "sourceAddress", "cents", "fragments"
+       FROM "external_payment_quotes" WHERE "id" = ?`,
     )
     .bind(id)
     .first();
 
-it("opens a Layerswap swap of the exact price from Base USDC, gasless, to the receiving account and keeps it on the quote", async () => {
-  const layerswap = layerswapAnswering({ swap: recordedSwaps.baseUsdcGasless });
-  const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const [status, body] = await quote({
-    chain: "0x1",
-    game: 7,
-    fragments: 100,
-    rail: "layerswap",
-    sourceNetwork: "BASE_MAINNET",
-    sourceToken: "USDC",
-    sourceAddress: EVM_WALLET,
+const EVM_QUOTE = {
+  chain: "0x1",
+  game: 7,
+  fragments: 100,
+  rail: "layerswap",
+  family: "evm",
+  sourceAddress: EVM_WALLET,
+};
+const SOL_QUOTE = { ...EVM_QUOTE, family: "solana", sourceAddress: SOL_WALLET };
+
+it("opens a Layerswap swap of the exact price from the first USDC network the EVM wallet holds enough on, gasless where Layerswap offers it, and keeps it on the quote", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    balances: { "BASE_MAINNET:USDC": 999_999n, "ARBITRUM_MAINNET:USDC": 1_000_000n, "BASE_MAINNET:ETH": 10n ** 18n },
   });
+  const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
+  const [status, body] = await quote(EVM_QUOTE);
 
   expect(status).toBe(200);
   const recorded = recordedSwaps.baseUsdcGasless.data;
@@ -1253,17 +1309,18 @@ it("opens a Layerswap swap of the exact price from Base USDC, gasless, to the re
     id: expect.any(String),
     rail: "layerswap",
     swapId: recorded.swap.id,
+    source: { network: "ARBITRUM_MAINNET", token: "USDC" },
     receiveUnits: "946851",
     depositActions: recorded.deposit_actions,
     expiresAt: NOW + 180,
   });
-  expect(layerswap.calls).toHaveLength(1);
-  const [call] = layerswap.calls;
+  const [call] = layerswap.swapCalls();
+  expect(layerswap.swapCalls()).toHaveLength(1);
   expect(call!.url.href).toBe("https://api.layerswap.io/api/v2/swaps");
   expect(call!.init).toMatchObject({ method: "POST", redirect: "manual" });
   expect((call!.init.headers as Record<string, string>)["X-LS-APIKEY"]).toBe(LAYERSWAP_KEY);
   expect(swapBodyOf(call!)).toEqual({
-    source_network: "BASE_MAINNET",
+    source_network: "ARBITRUM_MAINNET",
     source_token: "USDC",
     destination_network: "STARKNET_MAINNET",
     destination_token: "USDC",
@@ -1279,102 +1336,176 @@ it("opens a Layerswap swap of the exact price from Base USDC, gasless, to the re
     treasury: SHOP_RECEIVER,
     units: "946851",
     swapId: recorded.swap.id,
-    sourceNetwork: "BASE_MAINNET",
+    sourceNetwork: "ARBITRUM_MAINNET",
     sourceToken: "USDC",
+    sourceAddress: EVM_WALLET,
     cents: 100,
     fragments: 100,
   });
 });
 
-it("prices a Layerswap swap from ETH at Layerswap's own rate, rounded up to the token's precision", async () => {
-  const layerswap = layerswapAnswering({ quote: recordedSwaps.arbitrumEthPrice, swap: recordedSwaps.arbitrumEth });
-  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const [status, body] = await quote({
-    chain: "0x1",
-    game: 7,
-    fragments: 100,
-    rail: "layerswap",
-    sourceNetwork: "ARBITRUM_MAINNET",
-    sourceToken: "ETH",
-    sourceAddress: EVM_WALLET,
+it("pays from ETH at Layerswap's listed price, rounded up to the token's precision, when the wallet holds too little USDC", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.arbitrumEth,
+    balances: { "ARBITRUM_MAINNET:USDC": 400_000n, "ARBITRUM_MAINNET:ETH": 705_290_000_000_000n + ETH_DEPOSIT_FEE_WEI },
   });
+  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+  const [status, body] = await quote(EVM_QUOTE);
 
   expect(status).toBe(200);
-  expect((body.quote as Record<string, unknown>).receiveUnits).toBe("930676");
-  const [priced, opened] = layerswap.calls;
-  expect(Object.fromEntries(priced!.url.searchParams)).toEqual({
+  expect(body.quote).toMatchObject({ source: { network: "ARBITRUM_MAINNET", token: "ETH" }, receiveUnits: "930676" });
+  expect(swapBodyOf(layerswap.swapCalls()[0]!)).toMatchObject({
     source_network: "ARBITRUM_MAINNET",
     source_token: "ETH",
-    destination_network: "STARKNET_MAINNET",
-    destination_token: "USDC",
-    amount: "1",
+    amount: 0.00070529,
+    use_gasless: false,
   });
-  expect(swapBodyOf(opened!)).toMatchObject({ amount: 0.00069128, use_gasless: false });
 });
 
-it("prices a Layerswap swap from SOL at Layerswap's own rate for a Solana wallet", async () => {
+it("pays from SOL for a Solana wallet holding no USDC, its price lasting as long as a Solana blockhash", async () => {
   const recorded = recordedSwaps.solanaSol;
-  const layerswap = layerswapAnswering({
-    quote: { error: null, data: { quote: recorded.data.quote } },
-    swap: recorded,
-  });
+  const layerswap = layerswapAnswering({ swap: recorded, balances: { "SOLANA_MAINNET:SOL": 20_000_000n } });
   const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const [status, body] = await quote({
-    chain: "0x1",
-    game: 7,
-    fragments: 100,
-    rail: "layerswap",
-    sourceNetwork: "SOLANA_MAINNET",
-    sourceToken: "SOL",
-    sourceAddress: SOL_WALLET,
-  });
+  const [status, body] = await quote(SOL_QUOTE);
 
   expect(status).toBe(200);
-  expect(body.quote).toMatchObject({ receiveUnits: "1015404", depositActions: recorded.data.deposit_actions });
-  expect(swapBodyOf(layerswap.calls[1]!)).toMatchObject({
+  expect(body.quote).toMatchObject({
+    source: { network: "SOLANA_MAINNET", token: "SOL" },
+    receiveUnits: "1015404",
+    depositActions: recorded.data.deposit_actions,
+    expiresAt: NOW + 60,
+  });
+  expect(swapBodyOf(layerswap.swapCalls()[0]!)).toMatchObject({
     source_network: "SOLANA_MAINNET",
     source_token: "SOL",
-    amount: 0.016714386,
+    amount: 0.016963593,
     source_address: SOL_WALLET,
     refund_address: SOL_WALLET,
     use_gasless: false,
   });
 });
 
-it("names a route Layerswap refuses and keeps no quote", async () => {
-  const layerswap = layerswapAnswering({ swap: recordedSwaps.refusedRoute });
+it("tells a wallet holding too little of every token so, opening no swap and keeping no quote", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    balances: { "BASE_MAINNET:USDC": 999_999n, "ETHEREUM_MAINNET:ETH": 705_289_999_999_999n },
+  });
   const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
-  expect(
-    await quote({
-      chain: "0x1",
-      game: 7,
-      fragments: 100,
-      rail: "layerswap",
-      sourceNetwork: "SOLANA_MAINNET",
-      sourceToken: "USDC",
-      sourceAddress: SOL_WALLET,
-    }),
-  ).toEqual([422, { error: "route_refused", code: "ROUTE_NOT_FOUND_ERROR" }]);
+  expect(await quote(EVM_QUOTE)).toEqual([409, { error: "wallet_short" }]);
+  expect(layerswap.swapCalls()).toEqual([]);
   expect(await world.db.prepare(`SELECT count(*) AS "n" FROM "external_payment_quotes"`).first("n")).toBe(0);
 });
 
-it("asks Layerswap nothing for a source we do not offer, a wallet address of the wrong family, or a rail with no key", async () => {
+it("counts a deposit's network fee: ETH or SOL that covers only the price, or Solana USDC with no SOL to send it, is not a source", async () => {
+  const evm = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    balances: { "ARBITRUM_MAINNET:ETH": 705_290_000_000_000n + ETH_DEPOSIT_FEE_WEI - 1n },
+  });
+  expect(await (await harness({ layerswap: evm.fetchImpl })).quote(EVM_QUOTE)).toEqual([
+    409,
+    { error: "wallet_short" },
+  ]);
+  const solOnly = layerswapAnswering({
+    swap: recordedSwaps.solanaSol,
+    balances: { "SOLANA_MAINNET:SOL": 16_963_593n + 999_999n },
+  });
+  expect(await (await harness({ layerswap: solOnly.fetchImpl })).quote(SOL_QUOTE)).toEqual([
+    409,
+    { error: "wallet_short" },
+  ]);
+  const usdcWithoutSol = layerswapAnswering({
+    swap: recordedSwaps.solanaSol,
+    balances: { "SOLANA_MAINNET:USDC": 5_000_000n, "SOLANA_MAINNET:SOL": 999_999n },
+  });
+  expect(await (await harness({ layerswap: usdcWithoutSol.fetchImpl })).quote(SOL_QUOTE)).toEqual([
+    409,
+    { error: "wallet_short" },
+  ]);
+  expect([...evm.swapCalls(), ...solOnly.swapCalls(), ...usdcWithoutSol.swapCalls()]).toEqual([]);
+});
+
+it("takes an EVM token only where Layerswap's deposit for it is gasless, as the checkout sends no token transfer", async () => {
+  const networks = structuredClone(recordedNetworks) as typeof recordedNetworks;
+  const polygon = networks.data.find((network) => network.name === "POLYGON_MAINNET")!;
+  polygon.tokens[0]!.supports_gasless_deposit = false;
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    networks,
+    balances: { "POLYGON_MAINNET:USDC": 5_000_000n },
+  });
+  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+  expect(await quote(EVM_QUOTE)).toEqual([409, { error: "wallet_short" }]);
+  expect(layerswap.swapCalls()).toEqual([]);
+});
+
+it("answers unavailable, not short, when no source covers the price and a balance could not be read", async () => {
+  for (const downNetworks of [recordedNetworks.data.map(({ name }) => name), ["BASE_MAINNET"]]) {
+    const layerswap = layerswapAnswering({
+      swap: recordedSwaps.baseUsdcGasless,
+      downNetworks,
+      balances: { "BASE_MAINNET:USDC": 5_000_000n },
+    });
+    const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+    expect(await quote(EVM_QUOTE)).toEqual([503, { error: "layerswap_unavailable" }]);
+    expect(layerswap.swapCalls()).toEqual([]);
+  }
+});
+
+it("names a route Layerswap refuses and keeps no quote", async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.refusedRoute,
+    balances: { "SOLANA_MAINNET:USDC": 1_000_000n, "SOLANA_MAINNET:SOL": 1_000_000n },
+  });
+  const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
+  expect(await quote(SOL_QUOTE)).toEqual([422, { error: "route_refused", code: "ROUTE_NOT_FOUND_ERROR" }]);
+  expect(await world.db.prepare(`SELECT count(*) AS "n" FROM "external_payment_quotes"`).first("n")).toBe(0);
+});
+
+it("asks Layerswap nothing for a wallet family we do not offer, an address of another family, or a rail with no key", async () => {
   const layerswap = layerswapAnswering({ swap: recordedSwaps.baseUsdcGasless });
   const { quote } = await harness({ layerswap: layerswap.fetchImpl });
-  const asked = { chain: "0x1", game: 7, fragments: 100, rail: "layerswap", sourceAddress: EVM_WALLET };
-  expect(await quote({ ...asked, sourceNetwork: "BASE_MAINNET", sourceToken: "LORDS" })).toEqual([
-    400,
-    { error: "unsupported_token" },
-  ]);
-  expect(await quote({ ...asked, sourceNetwork: "SOLANA_MAINNET", sourceToken: "SOL" })).toEqual([
-    400,
-    { error: "invalid_source_address" },
-  ]);
+  expect(await quote({ ...EVM_QUOTE, family: "bitcoin" })).toEqual([400, { error: "unsupported_token" }]);
+  expect(await quote({ ...EVM_QUOTE, family: "solana" })).toEqual([400, { error: "invalid_source_address" }]);
   expect(layerswap.calls).toEqual([]);
   const keyless = await harness();
-  expect(await keyless.quote({ ...asked, sourceNetwork: "BASE_MAINNET", sourceToken: "USDC" })).toEqual([
-    503,
-    { error: "rail_disabled" },
+  expect(await keyless.quote(EVM_QUOTE)).toEqual([503, { error: "rail_disabled" }]);
+});
+
+const DEPOSIT_SIGNATURE = `0x${"5c".repeat(65)}`;
+
+const authorize = async (world: ExternalPaymentWorld, body: unknown, realmsId = OWNER) => {
+  const response = await handleLayerswapAuthorize(
+    new Request("https://realms.test/api/shop/layerswap/authorize", { method: "POST", body: JSON.stringify(body) }),
+    signedIn(realmsId),
+    world,
+  );
+  return [response.status, await response.json()] as [number, Record<string, unknown>];
+};
+
+it("hands Layerswap the player's gasless deposit signature as signed by the wallet the swap was opened for", async () => {
+  const { world, layerswap, openQuote } = await swapHarness();
+  const quoteId = await openQuote();
+  expect(await authorize(world, { quoteId, signature: DEPOSIT_SIGNATURE })).toEqual([200, { state: "awaiting" }]);
+  const [call] = layerswap.calls.filter((listed) => listed.url.pathname.endsWith("/authorize"));
+  expect(call!.url.href).toBe(
+    `https://api.layerswap.io/api/v2/swaps/${recordedSwaps.baseUsdcGasless.data.swap.id}/authorize`,
+  );
+  expect(swapBodyOf(call!)).toEqual({ signature: DEPOSIT_SIGNATURE, signer_address: EVM_WALLET });
+});
+
+it("refuses a deposit signature for another player's quote or of the wrong shape, and names Layerswap's refusal", async () => {
+  const { world, layerswap, openQuote } = await swapHarness();
+  const quoteId = await openQuote();
+  expect(await authorize(world, { quoteId, signature: DEPOSIT_SIGNATURE }, "someone-else")).toEqual([
+    404,
+    { error: "unknown_quote" },
+  ]);
+  expect(await authorize(world, { quoteId, signature: "0x1234" })).toEqual([400, { error: "invalid_authorization" }]);
+  expect(layerswap.calls.filter((listed) => listed.url.pathname.endsWith("/authorize"))).toEqual([]);
+  layerswap.answers.authorize = { error: { code: "INVALID_SIGNATURE" }, data: null };
+  expect(await authorize(world, { quoteId, signature: DEPOSIT_SIGNATURE })).toEqual([
+    422,
+    { error: "payment_refused", code: "INVALID_SIGNATURE" },
   ]);
 });
 
@@ -1438,6 +1569,7 @@ const swapHarness = async () => {
   const layerswap = layerswapAnswering({
     swap: recordedSwaps.baseUsdcGasless,
     read: swapRead("user_transfer_pending"),
+    balances: { "BASE_MAINNET:USDC": 100_000_000n },
   });
   const shop = await harness({ layerswap: layerswap.fetchImpl });
   const openQuote = async () => {
@@ -1446,8 +1578,7 @@ const swapHarness = async () => {
       game: 7,
       fragments: 100,
       rail: "layerswap",
-      sourceNetwork: "BASE_MAINNET",
-      sourceToken: "USDC",
+      family: "evm",
       sourceAddress: EVM_WALLET,
     });
     return (body.quote as { id: string }).id;
@@ -1571,8 +1702,7 @@ it("lists a Layerswap payment that owes a refund on its source network, and reco
     game: 7,
     target: { kind: "seal" },
     rail: "layerswap",
-    sourceNetwork: "BASE_MAINNET",
-    sourceToken: "USDC",
+    family: "evm",
     sourceAddress: EVM_WALLET,
   });
   const quoteId = (body.quote as { id: string }).id;

@@ -1,12 +1,13 @@
 import {
   evmPaymentRail,
+  LAYERSWAP_WALLET_FAMILIES,
   solanaPaymentRail,
   type EvmPaymentRail,
   type ExternalPayToken,
   type SolanaPaymentRail,
 } from "@realms-world/chain";
 
-import { evmRpcUrlOf, solanaRpcUrlOf, stripeCredentialsOf, type IdentityEnv } from "./env";
+import { evmRpcUrlOf, layerswapRailOf, solanaRpcUrlOf, stripeCredentialsOf, type IdentityEnv } from "./env";
 import { json } from "./http";
 
 type PaymentMethodsEnv = Pick<
@@ -18,6 +19,8 @@ type PaymentMethodsEnv = Pick<
   | "STRIPE_WEBHOOK_SECRET"
   | "STRIPE_PUBLISHABLE_KEY"
   | "PRIVY_APP_ID"
+  | "LAYERSWAP_API_KEY"
+  | "LAYERSWAP_WEBHOOK_SECRET"
 >;
 
 function paymentMethodsOf(env: PaymentMethodsEnv) {
@@ -28,6 +31,7 @@ function paymentMethodsOf(env: PaymentMethodsEnv) {
     evm: privyAppId && evmRpcUrlOf(env) ? evmMethodOf(evmPaymentRail(env.ENVIRONMENT), privyAppId) : null,
     solana: privyAppId && solanaRpcUrlOf(env) ? solanaMethodOf(solanaPaymentRail(env.ENVIRONMENT), privyAppId) : null,
     stripe: stripe ? { publishableKey: stripe.publishableKey } : null,
+    layerswap: privyAppId && layerswapRailOf(env) ? { families: LAYERSWAP_WALLET_FAMILIES, privyAppId } : null,
   };
 }
 

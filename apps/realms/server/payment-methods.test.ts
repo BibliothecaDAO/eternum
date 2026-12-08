@@ -12,6 +12,8 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     STRIPE_WEBHOOK_SECRET: undefined,
     STRIPE_PUBLISHABLE_KEY: undefined,
     PRIVY_APP_ID: undefined,
+    LAYERSWAP_API_KEY: undefined,
+    LAYERSWAP_WEBHOOK_SECRET: undefined,
   });
   expect(disabled.status).toBe(200);
   expect(await disabled.json()).toEqual({
@@ -19,6 +21,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     evm: null,
     solana: null,
     stripe: null,
+    layerswap: null,
   });
 
   const enabled = handlePaymentMethods(new Request("https://realms.test/api/shop/payment-methods"), {
@@ -29,6 +32,8 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     STRIPE_WEBHOOK_SECRET: "whsec_never_expose",
     STRIPE_PUBLISHABLE_KEY: "pk_live_public",
     PRIVY_APP_ID: "privy-production-app",
+    LAYERSWAP_API_KEY: undefined,
+    LAYERSWAP_WEBHOOK_SECRET: undefined,
   });
   const text = await enabled.text();
   expect(text).not.toContain("eth-secret-rpc");
@@ -55,6 +60,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
       privyAppId: "privy-production-app",
     },
     stripe: { publishableKey: "pk_live_public" },
+    layerswap: null,
   });
 
   const staging = handlePaymentMethods(new Request("https://realms.test/api/shop/payment-methods"), {
@@ -65,6 +71,8 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
     STRIPE_WEBHOOK_SECRET: undefined,
     STRIPE_PUBLISHABLE_KEY: undefined,
     PRIVY_APP_ID: "privy-dev-app",
+    LAYERSWAP_API_KEY: undefined,
+    LAYERSWAP_WEBHOOK_SECRET: undefined,
   });
   expect(staging.status).toBe(200);
   expect(await staging.json()).toEqual({
@@ -86,6 +94,7 @@ it("returns only enabled rail capabilities and never leaks secrets or RPC URLs",
       privyAppId: "privy-dev-app",
     },
     stripe: null,
+    layerswap: null,
   });
 });
 
@@ -98,6 +107,25 @@ it("offers no Ethereum or Solana rail without the Privy app that connects their 
     STRIPE_WEBHOOK_SECRET: undefined,
     STRIPE_PUBLISHABLE_KEY: undefined,
     PRIVY_APP_ID: undefined,
+    LAYERSWAP_API_KEY: undefined,
+    LAYERSWAP_WEBHOOK_SECRET: undefined,
   });
-  expect(await response.json()).toEqual({ starknet: true, evm: null, solana: null, stripe: null });
+  expect(await response.json()).toEqual({ starknet: true, evm: null, solana: null, stripe: null, layerswap: null });
+});
+
+it("keeps the Layerswap rail off while the address book names no shop receiving account, whatever keys are set", async () => {
+  const methods = handlePaymentMethods(new Request("https://realms.test/api/shop/payment-methods"), {
+    ENVIRONMENT: "production",
+    EVM_RPC_URL: undefined,
+    SOLANA_RPC_URL: undefined,
+    STRIPE_SECRET_KEY: undefined,
+    STRIPE_WEBHOOK_SECRET: undefined,
+    STRIPE_PUBLISHABLE_KEY: undefined,
+    PRIVY_APP_ID: "privy-production-app",
+    LAYERSWAP_API_KEY: "ls-live-never-expose",
+    LAYERSWAP_WEBHOOK_SECRET: "whsec_never_expose",
+  });
+  const text = await methods.text();
+  expect(text).not.toContain("ls-live-never-expose");
+  expect(JSON.parse(text)).toMatchObject({ layerswap: null });
 });

@@ -7,13 +7,19 @@ import {
   isTestnetSolanaPaymentCluster,
   SOLANA_NATIVE_TOKEN,
 } from "@realms-world/chain";
-import { IdentityRequestError, SHOP_RELAY_REFUSALS, type ShopPaymentMethods } from "@realms-world/identity";
+import {
+  IdentityRequestError,
+  SHOP_RELAY_REFUSALS,
+  type LayerswapQuote,
+  type ShopPaymentMethods,
+} from "@realms-world/identity";
 
 import { identityClient } from "@/hooks/context/identity-session";
 import { SEAL_PRICE_CENTS, SHOP_PACK_PRICE_CENTS } from "@bibliothecadao/eternum/game-client";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN } from "@/ui/design-system/kit/words";
 
+import recordedSwaps from "../../../../realms/server/fixtures/layerswap-swaps.json";
 import EvmCheckout from "./evm-checkout";
 import {
   encodeErc20Transfer,
@@ -23,6 +29,7 @@ import {
   type Eip1193Provider,
 } from "./evm-wallet";
 import { availableRails, shopRefusalOf } from "./fragment-payment";
+import LayerswapCheckout from "./layerswap-checkout";
 import { paymentStatusOf, reportPayment } from "./payment-in-flight";
 import SolanaCheckout from "./solana-checkout";
 import {
@@ -201,6 +208,7 @@ describe("available payment rails", () => {
       evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
       stripe: { publishableKey: "pk_test_123" },
+      layerswap: null,
     };
     expect(availableRails(prodEnabled)).toEqual(["stripe", "starknet", "evm", "solana"]);
     expect(availableRails(undefined)).toEqual(["starknet"]);
@@ -210,6 +218,7 @@ describe("available payment rails", () => {
       evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
       stripe: null,
+      layerswap: null,
     };
     expect(availableRails(devEnabled)).toEqual(["starknet", "evm", "solana"]);
 
@@ -218,6 +227,7 @@ describe("available payment rails", () => {
       evm: { chainId: 8453 as 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       solana: { cluster: "testnet" as "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
       stripe: null,
+      layerswap: null,
     };
     expect(availableRails(wrongChain)).toEqual(["starknet"]);
   });
@@ -1036,5 +1046,158 @@ describe("rail-aware payment delivery polling", () => {
       expect(stripeHost.textContent).not.toContain(code);
       expect(stripeHost.textContent).not.toContain(TRY_AGAIN);
     }
+  });
+});
+
+const LAYERSWAP_QUOTE_ID = "323e4567-e89b-12d3-a456-426614174000";
+const DEPOSIT_SIGNATURE = `0x${"5c".repeat(65)}`;
+
+const layerswapQuote = (recorded: { data: { swap: { id: string }; deposit_actions: unknown[] } }): LayerswapQuote => ({
+  fragments: 1_000,
+  cents: 1_000,
+  quote: {
+    id: LAYERSWAP_QUOTE_ID,
+    rail: "layerswap",
+    swapId: recorded.data.swap.id,
+    source: { network: "BASE_MAINNET", token: "USDC" },
+    receiveUnits: "9468510",
+    depositActions: recorded.data.deposit_actions as LayerswapQuote["quote"]["depositActions"],
+    expiresAt: 9999999999,
+  },
+});
+
+const switchingProvider = (answers: Record<string, unknown>) => {
+  const asked: { method: string; params?: unknown[] }[] = [];
+  let chain = "0x1";
+  const provider: Eip1193Provider = {
+    request: async ({ method, params }) => {
+      asked.push({ method, params });
+      if (method === "eth_requestAccounts") return [EVM_PAYER];
+      if (method === "eth_chainId") return chain;
+      if (method === "wallet_switchEthereumChain") {
+        chain = (params![0] as { chainId: string }).chainId;
+        return null;
+      }
+      if (method in answers) return answers[method];
+      throw new Error(`unexpected ${method}`);
+    },
+  };
+  return { provider, asked };
+};
+
+const payThroughLayerswap = async (wallet: unknown, family: "evm" | "solana") => {
+  privy.connecting = wallet;
+  const onPaid = vi.fn();
+  const host = await render(
+    <LayerswapCheckout
+      game={GAME}
+      privyAppId="privy-test-app"
+      family={family}
+      fragments={1_000}
+      onPaid={onPaid}
+      onCancel={() => {}}
+    />,
+  );
+  await act(async () => (host.querySelector("[data-layerswap-checkout] button") as HTMLButtonElement).click());
+  return { host, onPaid };
+};
+
+const layerswapPayment = (rail: "evm" | "solana") => ({
+  quoteId: LAYERSWAP_QUOTE_ID,
+  rail,
+  fragments: 1_000,
+  owner: null,
+  nonce: null,
+  hash: null,
+  expiresAt: 9999999999,
+  at: expect.any(Number),
+});
+
+describe("Layerswap checkout", () => {
+  it("signs Layerswap's gasless USDC deposit on the swap's own chain and hands the signature to the shop, then waits for the swap", async () => {
+    const quoteSpy = vi
+      .spyOn(identityClient, "quoteLayerswapPayment")
+      .mockResolvedValue(layerswapQuote(recordedSwaps.baseUsdcGasless));
+    const authorizeSpy = vi.spyOn(identityClient, "authorizeLayerswapDeposit").mockResolvedValue({ state: "awaiting" });
+    const wallet = switchingProvider({ eth_signTypedData_v4: DEPOSIT_SIGNATURE });
+    const { onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
+
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    expect(quoteSpy).toHaveBeenCalledWith({
+      chainId: GAME.chainId,
+      gameId: GAME.gameId,
+      fragments: 1_000,
+      family: "evm",
+      sourceAddress: EVM_PAYER,
+    });
+    const action = recordedSwaps.baseUsdcGasless.data.deposit_actions[0]!;
+    expect(wallet.asked).toContainEqual({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x2105" }] });
+    expect(wallet.asked).toContainEqual({
+      method: "eth_signTypedData_v4",
+      params: [EVM_PAYER, JSON.stringify(action.typed_data)],
+    });
+    expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
+    expect(authorizeSpy).toHaveBeenCalledWith(LAYERSWAP_QUOTE_ID, DEPOSIT_SIGNATURE);
+    expect(onPaid).toHaveBeenCalledWith(layerswapPayment("evm"));
+  });
+
+  it("sends Layerswap's ETH deposit as one transaction to its deposit address, carrying its call data", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockResolvedValue(layerswapQuote(recordedSwaps.arbitrumEth));
+    const authorizeSpy = vi.spyOn(identityClient, "authorizeLayerswapDeposit");
+    const wallet = switchingProvider({ ...EVM_FUNDED_READS, eth_sendTransaction: EVM_TX_HASH });
+    const { onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
+
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    const action = recordedSwaps.arbitrumEth.data.deposit_actions[0]!;
+    expect(wallet.asked).toContainEqual({ method: "wallet_switchEthereumChain", params: [{ chainId: "0xa4b1" }] });
+    expect(wallet.asked).toContainEqual({
+      method: "eth_sendTransaction",
+      params: [{ from: EVM_PAYER, to: action.to_address, value: "0x27ca57357c000", data: action.call_data }],
+    });
+    expect(authorizeSpy).not.toHaveBeenCalled();
+    expect(onPaid).toHaveBeenCalledWith(layerswapPayment("evm"));
+  });
+
+  it("names the network fee an ETH deposit would leave unpaid and opens no wallet prompt", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockResolvedValue(layerswapQuote(recordedSwaps.arbitrumEth));
+    const deposit = BigInt(recordedSwaps.arbitrumEth.data.deposit_actions[0]!.amount_in_base_units);
+    const wallet = switchingProvider({
+      ...EVM_FUNDED_READS,
+      eth_getBalance: `0x${(deposit + 10n ** 15n).toString(16)}`,
+      eth_sendTransaction: EVM_TX_HASH,
+    });
+    const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
+
+    await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001")));
+    expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
+    expect(onPaid).not.toHaveBeenCalled();
+  });
+
+  it("has the Solana wallet sign and send Layerswap's own transaction, its one signature slot set ahead of the message", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockResolvedValue(layerswapQuote(recordedSwaps.solanaSol));
+    const signAndSend = vi.fn(async () => ({ signature: SOL_SIGNATURE }));
+    const { onPaid } = await payThroughLayerswap(privySolanaWallet(signAndSend), "solana");
+
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    const recorded = Uint8Array.from(atob(recordedSwaps.solanaSol.data.deposit_actions[0]!.call_data), (char) =>
+      char.charCodeAt(0),
+    );
+    const message = recorded.subarray(1);
+    expect(recorded[0]).toBe(0);
+    expect(signAndSend).toHaveBeenCalledWith({
+      transaction: Uint8Array.from([1, ...new Uint8Array(64), ...message]),
+      chain: SOLANA_WALLET_CHAINS["mainnet-beta"],
+    });
+    expect(onPaid).toHaveBeenCalledWith(layerswapPayment("solana"));
+  });
+
+  it("tells the player their wallet holds too little and opens no wallet prompt", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockRejectedValue(new IdentityRequestError(409, "wallet_short"));
+    const wallet = switchingProvider({});
+    const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
+
+    await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.tooLittle(1_000, ["USDC", "ETH"])));
+    expect(wallet.asked).toEqual([]);
+    expect(onPaid).not.toHaveBeenCalled();
   });
 });

@@ -62,6 +62,7 @@ import { GiftReveal, RewardReveal } from "@/ui/features/frontier/shop/reward-rev
 const StripeCheckout = lazy(() => import("./stripe-checkout"));
 const EvmCheckout = lazy(() => import("./evm-checkout"));
 const SolanaCheckout = lazy(() => import("./solana-checkout"));
+const LayerswapCheckout = lazy(() => import("./layerswap-checkout"));
 
 const PACKS = Object.values(STORE_PRODUCTS);
 const POLL_MS = 3_000;
@@ -448,6 +449,22 @@ const ActiveRailStep = ({
           fragments={paying.fragments}
           target={paying.target}
           publishableKey={methods.stripe.publishableKey}
+          onPaid={onPaid}
+          onCancel={onCancel}
+        />
+      </Suspense>
+    );
+  }
+  const family = paying.rail === "evm" || paying.rail === "solana" ? paying.rail : null;
+  if (game && family && methods?.layerswap?.families.includes(family)) {
+    return (
+      <Suspense fallback={<Loading />}>
+        <LayerswapCheckout
+          game={game}
+          privyAppId={methods.layerswap.privyAppId}
+          family={family}
+          fragments={paying.fragments}
+          target={paying.target}
           onPaid={onPaid}
           onCancel={onCancel}
         />
