@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 
 import { CheckpointStore } from "./checkpoint-store";
 import { createHeraldRequestHandler } from "./http";
+import { LOOP_SAMPLE_MS, LoopStallWatch } from "./loop-stall";
 import { MadaraRpc } from "./madara-rpc";
 import { MadaraSubscriptions } from "./madara-subscriptions";
 import {
@@ -113,10 +114,14 @@ const main = async (): Promise<void> => {
     });
   }, CHAIN_CLOCK_INTERVAL_MS);
 
+  const loopStalls = new LoopStallWatch();
+  const loopWatch = setInterval(() => loopStalls.tick(), LOOP_SAMPLE_MS);
+
   const shutdown = async (exitCode: number): Promise<void> => {
     if (shuttingDown) return;
     shuttingDown = true;
     clearInterval(chainClock);
+    clearInterval(loopWatch);
     subscriptions.stop();
     rpc.close();
     server?.stop();

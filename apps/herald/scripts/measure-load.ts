@@ -169,6 +169,7 @@ const frontierArmy = (game: number, player: number, army: number, x: number) => 
       "troops.stamina": ["1", String(army)],
     }),
     row("ArmyProgress", [game, entity], { logistics: "1", oath_slots: "1", oaths: "0", oath_pick: "0" }),
+    row("ArmyDay", [game, entity], { day: String(seasonDay(expedition(), Math.floor(now / 1000))!) }),
     row("ArmySlot", [game, realm(game, player), seasonDay(expedition(), Math.floor(now / 1000))!, army], {
       explorer_id: String(entity),
       "stamina.amount": String(preset.definition.rules.troop_stamina_config.stamina_initial),
@@ -275,6 +276,7 @@ function reviews() {
 }
 
 const blocks = new Map<number, RpcBlockWithReceipts>();
+blocks.set(block, { block_number: block, timestamp: Math.floor(now / 1000), transactions: [] });
 const pendingBlock = (): RpcBlockWithReceipts => ({
   block_number: block + 1,
   timestamp: Math.floor(now / 1000),

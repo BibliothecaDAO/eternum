@@ -47,7 +47,6 @@ type HeraldMessage =
       set: HeraldSet[];
       del: HeraldDelete[];
     })
-  | (HeraldMessageBase & { type: "overlay_reset"; confirmed_block: number })
   | (HeraldMessageBase & {
       type: "tx";
       hash: string;

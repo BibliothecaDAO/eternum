@@ -50,6 +50,7 @@ export function acceptGameStream(
 export function createStreamSocketHandlers(live: StreamWorld) {
   return {
     perMessageDeflate: true,
+    closeOnBackpressureLimit: true,
     open: (socket: HeraldSocket) =>
       guardStream(socket, "open", () => {
         socket.data.session = live.attach(socket.data.gameId, socket, socket.data.actor, socket.data.visit);

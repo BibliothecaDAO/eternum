@@ -43,6 +43,8 @@ const asJsonRecord = (value: DecodedRecord): DecodedRecord => {
   return jsonValue as DecodedRecord;
 };
 
+export const CHECKPOINT_SLICE_ROWS = 5_000;
+
 const compareRowKeys = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 
 const belongsToGame = (row: StoredModelRow, gameId: bigint): boolean => {
@@ -289,19 +291,49 @@ export class WorldFold {
     return row ? { key: entityId, model, value: asJsonRecord({ ...row.key, ...row.value }) } : undefined;
   }
 
+  public get worldAddress(): ModelRegistry["worldAddress"] {
+    return this.registry.worldAddress;
+  }
+
   public checkpoint(): FoldCheckpoint {
     return {
-      models: persistentModelNames(this.registry).map((model) => ({
+      ...this.checkpointHeader(),
+      models: this.checkpointEntries().map(({ model, entries }) => ({
         model,
-        rows: [...this.materializedRows(model).entries()]
-          .map(checkpointRow)
-          .sort((left, right) => compareRowKeys(left.entity_id, right.entity_id)),
+        rows: entries.map(checkpointRow).sort((left, right) => compareRowKeys(left.entity_id, right.entity_id)),
       })),
+    };
+  }
+
+  public async checkpointJson(pause: () => Promise<void>): Promise<string> {
+    const models: string[] = [];
+    for (const { model, entries } of this.checkpointEntries()) {
+      const slices: string[] = [];
+      for (let start = 0; start < entries.length; start += CHECKPOINT_SLICE_ROWS) {
+        await pause();
+        slices.push(
+          JSON.stringify(entries.slice(start, start + CHECKPOINT_SLICE_ROWS).map(checkpointRow)).slice(1, -1),
+        );
+      }
+      models.push(`{"model":${JSON.stringify(model)},"rows":[${slices.join(",")}]}`);
+    }
+    return `${JSON.stringify(this.checkpointHeader()).slice(0, -1)},"models":[${models.join(",")}]}`;
+  }
+
+  private checkpointHeader(): Omit<FoldCheckpoint, "models"> {
+    return {
       version: 2,
       native_schema_identity: this.registry.nativeSchemaIdentity,
       finalized_models: [...FINALIZED_GAME_MODELS].sort(),
       world_address: this.registry.worldAddress,
     };
+  }
+
+  private checkpointEntries(): { model: string; entries: [string, StoredModelRow][] }[] {
+    return persistentModelNames(this.registry).map((model) => ({
+      model,
+      entries: [...this.materializedRows(model).entries()],
+    }));
   }
 
   public overlay(): WorldFold {
