@@ -17,20 +17,21 @@ import type { TroopStack } from "@/ui/features/military/components/unified-army-
 
 import { memo, useCallback, useEffect, useState } from "react";
 import { safeInteger } from "@bibliothecadao/eternum/game-client";
+import { ARMY_CREATION_WORDS, DEPLOY, STRUCTURE_PANEL_WORDS, TILE_PANEL_WORDS } from "@/ui/design-system/kit/words";
 
 interface MilitaryModalProps {
   structureEntityId: ID;
 }
 
 const MILITARY_TABS = [
-  { key: "deploy", label: "Deploy" },
-  { key: "armies", label: "Existing armies" },
+  { key: "deploy", label: DEPLOY },
+  { key: "armies", label: ARMY_CREATION_WORDS.existingArmies },
 ] as const;
 
 /** The structure the form deploys from: its name and level. */
 const MilitaryDeployHeader = ({ focusedRealmId }: { focusedRealmId: ID }) => {
   const detail = useStructureEntityDetail({ structureEntityId: focusedRealmId });
-  if (!detail.structure) return <HudLoading line="Loading structure..." />;
+  if (!detail.structure) return <HudLoading line={TILE_PANEL_WORDS.loadingStructure} />;
   return (
     <h3 className="flex items-center gap-2 border-b border-hud-divider pb-2 text-hud-title">
       {detail.structureName ?? "Structure"}
@@ -112,14 +113,14 @@ export const MilitaryModal = memo(({ structureEntityId }: MilitaryModalProps) =>
             selectedEntityId={focusedRealmId}
             onSelectStructure={handleSelectStructure}
             attention={attention}
-            title="Your structures"
+            title={STRUCTURE_PANEL_WORDS.yourStructures}
             statsVariant="military"
             enableCategoryFilter
           />
         }
       >
         {compact ? (
-          <div className="shrink-0" aria-label="Military view">
+          <div className="shrink-0" aria-label={STRUCTURE_PANEL_WORDS.militaryView}>
             <HudTabs tabs={MILITARY_TABS} value={mobileTab} onChange={setMobileTab} />
           </div>
         ) : (

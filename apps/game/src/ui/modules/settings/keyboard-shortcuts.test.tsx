@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { useShortcutStore } from "@/hooks/store/use-shortcut-store";
 
 import { KeyboardShortcuts, KeyboardShortcutsSetting } from "./keyboard-shortcuts";
-import { SETTINGS_WORDS } from "@/ui/design-system/kit/words";
+import { HUD_WORDS, SETTINGS_WORDS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -51,7 +51,7 @@ it("lists no key in Settings, only the row that opens them, one press away, and 
   expect(host.querySelector("h2")!.textContent).toBe(SETTINGS_WORDS.shortcuts);
   expect(keysListed()).toEqual([
     ["B", "Open Build"],
-    ["Enter", "Open chat"],
+    ["Enter", HUD_WORDS.openChat],
   ]);
 
   expect([...host.querySelectorAll("button")].map((button) => button.getAttribute("aria-label"))).not.toContain("Back");

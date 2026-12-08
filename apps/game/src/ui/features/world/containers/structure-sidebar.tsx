@@ -14,6 +14,7 @@ import { sortStructures } from "@/ui/features/world/containers/structure-list-ut
 import { type ID, StructureType } from "@bibliothecadao/types";
 import { memo, useMemo } from "react";
 import type { StructureWithMetadata } from "./top-header/structure-picker/chip";
+import { STRUCTURE_PANEL_WORDS } from "@/ui/design-system/kit/words";
 
 interface StructureSidebarProps {
   selectedEntityId: ID;
@@ -107,7 +108,7 @@ export const StructureSidebar = memo(
       return (
         <div className="flex h-full flex-col gap-2 px-3 py-3">
           <span className="text-hud-label text-hud-muted">{title}</span>
-          <p className="text-hud-body text-hud-muted">No matching structures.</p>
+          <p className="text-hud-body text-hud-muted">{STRUCTURE_PANEL_WORDS.noMatching}</p>
         </div>
       );
     }

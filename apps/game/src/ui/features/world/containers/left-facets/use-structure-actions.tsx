@@ -1,4 +1,4 @@
-import { PRODUCTION, TRANSFER } from "@/ui/design-system/kit/words";
+import { BUILD, PRODUCTION, TRANSFER } from "@/ui/design-system/kit/words";
 import { openTransfer } from "@/ui/features/economy/transfers/transfer-window";
 import { canIssueOrders, useActNowRefusal } from "@/utils/can-issue-orders";
 import { useFactView } from "@/hooks/use-fact-view";
@@ -83,7 +83,7 @@ export function useStructureActions(): StructureAction[] | null {
   const actions: StructureAction[] = [
     {
       id: "build",
-      label: "Build",
+      label: BUILD,
       active: view === LeftView.ConstructionView,
       onClick: toggleView(LeftView.ConstructionView),
       refusal,

@@ -2,6 +2,7 @@ import { usePopoverStore } from "@/hooks/store/use-popover-store";
 import { HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { Popover } from "@/ui/design-system/molecules/popover";
 import { SETTINGS_POPOVER_ID, SettingsPanel } from "@/ui/modules/settings/settings";
+import { SETTINGS } from "@/ui/design-system/kit/words";
 
 export const SecondaryMenuItems = () => {
   const openPopoverId = usePopoverStore((state) => state.openId);
@@ -17,7 +18,7 @@ export const SecondaryMenuItems = () => {
         trigger={
           <HudIconButton
             icon="settings"
-            label="Settings"
+            label={SETTINGS}
             aria-expanded={openPopoverId === SETTINGS_POPOVER_ID}
             onClick={() => togglePopover(SETTINGS_POPOVER_ID)}
           />
