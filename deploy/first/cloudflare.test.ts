@@ -6,7 +6,7 @@ import { ADMIN_ACCESS } from "./admin-access";
 import { requireCloudflareResources, setUpDirectory } from "./cloudflare";
 import { PublicError } from "./errors";
 import { preparationSteps, type Deployment } from "./main";
-import { Platform, bucketsOf, workerName, workers } from "./platform";
+import { Platform, bucketsOf, modelCompressionRule, workerName, workers } from "./platform";
 import { PrivateStore } from "./private-store";
 import { runSteps } from "./run";
 import { environments, root, type Inputs, type Target } from "./settings";
@@ -53,6 +53,8 @@ test.each([
   ["/zones?name=private.example", "zone", 403, 10000],
   ["/zones/private-zone/dns_records?name=private.example", "DNS", 403, 10000],
   ["/zones/private-zone/rulesets", "Cache Rules", 403, 10000],
+  ["/zones/private-zone/rulesets/phases/http_response_compression/entrypoint", "Response Compression", 403, 10000],
+  ["/zones/private-zone/rulesets/private-ruleset/rules/private-rule", "Response Compression", 403, 10000],
 ] as const)("refusal for %s exposes only family, status and numeric codes", async (path, family, status, code) => {
   globalThis.fetch = (async (_url, _init) => refused(status, code)) as typeof fetch;
   const failure = await platform()
@@ -251,6 +253,7 @@ function crowdedAccount() {
       { type: "CNAME", content: `${target.docs.pages}.pages.dev` },
     ],
     [`/accounts/${account}/workers/scripts`]: [],
+    ["/zones/test-zone/rulesets"]: [{ id: "compression", kind: "zone", phase: "http_response_compression" }],
   };
   const buckets = [...others("bucket"), ...bucketsOf(target).map((name) => ({ name }))];
   globalThis.fetch = (async (url, init) => {
@@ -274,6 +277,8 @@ function crowdedAccount() {
     }
     const project = /\/pages\/projects\/([^/]+)$/.exec(path)?.[1];
     if (project) return Response.json({ success: true, result: { name: project, subdomain: `${project}.pages.dev` } });
+    if (path.endsWith("/entrypoint"))
+      return Response.json({ success: true, result: { rules: [{ id: "ours", ...modelCompressionRule(target) }] } });
     const items = lists[path];
     if (!items) return refused(404, 7003);
     const page = Number(parsed.searchParams.get("page") ?? 1);
@@ -370,6 +375,90 @@ test("setup creates each site's project, hostname and a record to the project's 
     { name: "realms-status" },
     { name: "realms-share-cards" },
   ]);
+});
+
+type ZoneRule = ReturnType<typeof modelCompressionRule>;
+
+function compressionZone(rules: ZoneRule[] | null) {
+  let entrypoint = rules && { id: "compression", rules: [...rules] };
+  const writes: { method: string; path: string; body: unknown }[] = [];
+  globalThis.fetch = (async (url, init) => {
+    const method = init?.method ?? "GET";
+    const path = bare(url).split("/client/v4")[1]!;
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    const answer = (result: unknown) => Response.json({ success: true, result });
+    if (!path.startsWith("/zones/test-zone/rulesets")) return answer(method === "GET" ? listed(url) : {});
+    if (method !== "GET") writes.push({ method, path, body });
+    if (path === "/zones/test-zone/rulesets")
+      return answer(entrypoint ? [{ id: entrypoint.id, kind: "zone", phase: "http_response_compression" }] : []);
+    if (method === "PUT") entrypoint = { id: "compression", rules: [{ id: "created", ...body.rules[0] }] };
+    if (method === "POST") entrypoint!.rules.push({ id: "added", ...body });
+    const rule = /\/rules\/([^/]+)$/.exec(path)?.[1];
+    if (method === "PATCH")
+      entrypoint!.rules = entrypoint!.rules.map((each) => (each.id === rule ? { id: rule, ...body } : each));
+    return answer(entrypoint);
+  }) as typeof fetch;
+  return { writes: () => writes, rules: () => entrypoint?.rules };
+}
+
+const theirs: ZoneRule = {
+  id: "theirs",
+  description: "Another team's rule",
+  expression: "true",
+  action: "compress_response",
+};
+
+test("the models' rule compresses the client's own models, brotli first, then gzip", () => {
+  expect(modelCompressionRule(environments.dev)).toEqual({
+    description: "Realms client models, brotli or gzip",
+    expression: '(http.host eq "play.dev-realms.party" and starts_with(http.request.uri.path, "/models/"))',
+    action: "compress_response",
+    action_parameters: { algorithms: [{ name: "brotli" }, { name: "gzip" }] },
+    enabled: true,
+  });
+});
+
+test("setup gives a zone with no compression rules the models' rule, and a second run writes nothing", async () => {
+  const zone = compressionZone(null);
+  await platform(true).prepareResources();
+  await platform(true).prepareResources();
+  expect(zone.writes()).toEqual([
+    {
+      method: "PUT",
+      path: "/zones/test-zone/rulesets/phases/http_response_compression/entrypoint",
+      body: { rules: [modelCompressionRule(environments.dev)] },
+    },
+  ]);
+  expect(zone.rules()).toEqual([{ id: "created", ...modelCompressionRule(environments.dev) }]);
+});
+
+test("setup adds the models' rule beside the zone's other compression rules, once", async () => {
+  const zone = compressionZone([theirs]);
+  await platform(true).prepareResources();
+  await platform(true).prepareResources();
+  expect(zone.writes()).toEqual([
+    {
+      method: "POST",
+      path: "/zones/test-zone/rulesets/compression/rules",
+      body: modelCompressionRule(environments.dev),
+    },
+  ]);
+  expect(zone.rules()).toEqual([theirs, { id: "added", ...modelCompressionRule(environments.dev) }]);
+});
+
+test("setup brings its own rule, found by its description, up to date and leaves the others as they are", async () => {
+  const stale = { ...modelCompressionRule(environments.dev), id: "ours", expression: '(http.host eq "old.example")' };
+  const zone = compressionZone([theirs, stale]);
+  await platform(true).prepareResources();
+  await platform(true).prepareResources();
+  expect(zone.writes()).toEqual([
+    {
+      method: "PATCH",
+      path: "/zones/test-zone/rulesets/compression/rules/ours",
+      body: modelCompressionRule(environments.dev),
+    },
+  ]);
+  expect(zone.rules()).toEqual([theirs, { id: "ours", ...modelCompressionRule(environments.dev) }]);
 });
 
 test("publishing refuses an environment whose docs site setup has not created yet", async () => {
