@@ -432,6 +432,20 @@ it("keeps a refused order in sight on a desktop, over the feed and over a panel 
   }
 });
 
+it("tells a phone's player a refused order in words, as the desktop does", async () => {
+  const { toast } = await import("@/ui/features/event-feed/notify");
+  const { useEventFeedStore } = await import("@/ui/features/event-feed/event-feed-store");
+  viewport.set(390);
+  await renderHud();
+  try {
+    expect(host.textContent).not.toContain(ATTACK_REFUSAL_WORDS["insufficient-stamina"]);
+    await act(async () => toast.error(ATTACK_REFUSAL_WORDS["insufficient-stamina"]));
+    expect(host.textContent).toContain(ATTACK_REFUSAL_WORDS["insufficient-stamina"]);
+  } finally {
+    useEventFeedStore.getState().dismiss();
+  }
+});
+
 it("draws Season ranks and depths outside streamed scope", async () => {
   const entry = (rank: number, level: number, depth: number) => ({
     has_wonder: rank === 4,

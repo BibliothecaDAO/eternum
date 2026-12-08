@@ -680,6 +680,14 @@ describe("refusalErrors", () => {
     expect(collectBrowserErrors("", window.join("\n"), provoked)).toEqual(["[error] Unrelated renderer failure"]);
   });
 
+  it("exempts the lines of the one transaction that got no answer, and nothing else", () => {
+    const unanswered = [
+      '[error] The order was not sent. {transactionHash: "0x3f2", name: "TransactionNoAnswerError", stack: "…"}',
+      "[error] Unrelated renderer failure",
+    ];
+    expect(refusalErrors(unanswered)).toEqual([unanswered[0]]);
+  });
+
   it("exempts nothing when two transactions were refused, or none was", () => {
     expect(refusalErrors([...refusal, "[error] Transaction failed: Transaction 0x5ee not sent (refused)"])).toEqual([]);
     expect(refusalErrors(["[error] Unrelated renderer failure"])).toEqual([]);
