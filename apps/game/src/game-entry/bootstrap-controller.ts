@@ -17,19 +17,19 @@ type BootstrapStatus = "idle" | "pending-world" | "loading" | "ready" | "error";
 
 export type BootstrapTask = {
   id: string;
-  label: string;
+  debugName: string;
   status: "pending" | "running" | "complete" | "error";
 };
 
 const BOOTSTRAP_TASKS: BootstrapTask[] = [
-  { id: "world", label: "Selecting world", status: "pending" },
-  { id: "manifest", label: "Loading game config", status: "pending" },
-  { id: "game", label: "Connecting to world", status: "pending" },
-  { id: "sync", label: "Syncing game state", status: "pending" },
-  { id: "renderer", label: "Preparing graphics", status: "pending" },
+  { id: "world", debugName: "Selecting world", status: "pending" },
+  { id: "manifest", debugName: "Loading game config", status: "pending" },
+  { id: "game", debugName: "Connecting to world", status: "pending" },
+  { id: "sync", debugName: "Syncing game state", status: "pending" },
+  { id: "renderer", debugName: "Preparing graphics", status: "pending" },
 ];
 
-const createBootstrapTasks = (): BootstrapTask[] => BOOTSTRAP_TASKS.map((task) => ({ ...task }));
+export const createBootstrapTasks = (): BootstrapTask[] => BOOTSTRAP_TASKS.map((task) => ({ ...task }));
 
 const createCompletedBootstrapTasks = (): BootstrapTask[] =>
   BOOTSTRAP_TASKS.map((task) => ({

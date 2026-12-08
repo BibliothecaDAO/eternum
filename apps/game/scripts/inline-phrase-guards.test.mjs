@@ -4,7 +4,7 @@ import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 
-import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
+import { DOCUMENTS, INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const guard = new ESLint({
@@ -80,6 +80,33 @@ describe("the inline phrase guard", () => {
       [INLINE_PHRASE_RULE, 'toast.info("The fleet sailed");'],
       [INLINE_PHRASE_RULE, 'toast.failed(error, "The fleet could not sail");'],
       [INLINE_PHRASE_RULE, 'toast.warning(WORDS.storm, { id: "storm-notice", description: "Wind rises" });'],
+    ]);
+  });
+
+  it("counts a single lowercase word shown to the player, typed or JSX text", async () => {
+    const source = [
+      "export const Probe = ({ kind }: { kind: string }) => (",
+      '  <HudRow label={kind === "dock" ? "harbour" : "Open sea"}>',
+      "    <span>of</span>",
+      "  </HudRow>",
+      ");",
+    ].join("\n");
+
+    expect(await flagged(SCREEN, source)).toEqual([
+      [INLINE_PHRASE_RULE, '<HudRow label={kind === "dock" ? "harbour" : "Open sea"}>'],
+      [INLINE_PHRASE_RULE, '<HudRow label={kind === "dock" ? "harbour" : "Open sea"}>'],
+      [INLINE_PHRASE_RULE, "<span>of</span>"],
+    ]);
+  });
+
+  it("leaves out the legal page alone, as the one document kept in English", async () => {
+    const source = 'export const Probe = () => <p title="Ships wait">Ships wait</p>;';
+
+    expect(DOCUMENTS).toEqual(["apps/game/src/shell/legal.tsx"]);
+    expect(await flagged("apps/game/src/shell/legal.tsx", source)).toEqual([]);
+    expect(await flagged("apps/game/src/shell/zz-inline-probe.tsx", source)).toEqual([
+      [INLINE_PHRASE_RULE, source],
+      [INLINE_PHRASE_RULE, source],
     ]);
   });
 

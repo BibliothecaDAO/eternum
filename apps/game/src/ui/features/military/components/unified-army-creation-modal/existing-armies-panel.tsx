@@ -1,4 +1,4 @@
-import { ARMY_MANAGEMENT, staminaLabel } from "@/ui/design-system/kit/words";
+import { ARMY_CREATION_WORDS, ARMY_MANAGEMENT, staminaLabel } from "@/ui/design-system/kit/words";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 import { LeftView } from "@/types";
 import { cn } from "@/ui/design-system/atoms/lib/utils";
@@ -38,12 +38,12 @@ export const ExistingArmiesPanel = memo(({ structureId, className }: ExistingArm
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5 text-hud-label text-hud-muted">
           <SemanticIcon name="target" className="h-3 w-3 text-hud-muted" />
-          Existing armies
+          {ARMY_CREATION_WORDS.existingArmies}
         </span>
         <span className="text-hud-label text-hud-cue">{ownedArmies.length}</span>
       </div>
       {ownedArmies.length === 0 ? (
-        <p className="text-hud-label text-hud-cue">None deployed yet.</p>
+        <p className="text-hud-label text-hud-cue">{ARMY_CREATION_WORDS.noneDeployed}</p>
       ) : (
         <ul className="grid gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-2 lg:max-h-56">
           {ownedArmies.map((army) => (
@@ -126,7 +126,7 @@ const ExistingArmyRow = ({ army, structureId }: { army: ArmyInfo; structureId: I
           className="flex min-w-0 flex-1 items-center gap-1.5"
           title={staminaLabel(Number(stamina.amount), maxStamina)}
         >
-          <span className="shrink-0 text-hud-label text-hud-muted">Stamina</span>
+          <span className="shrink-0 text-hud-label text-hud-muted">{ARMY_CREATION_WORDS.stamina}</span>
           <span className="min-w-0 flex-1">
             <HudStamina
               stamina={{
@@ -145,7 +145,7 @@ const ExistingArmyRow = ({ army, structureId }: { army: ArmyInfo; structureId: I
         </div>
       )}
       <div className="flex shrink-0 items-center gap-0.5">
-        <HudIconButton icon="map" label="Navigate to army" kind="quiet" onClick={handleJump} />
+        <HudIconButton icon="map" label={ARMY_CREATION_WORDS.navigateToArmy} kind="quiet" onClick={handleJump} />
         <HudIconButton
           icon="trash"
           label={ARMY_MANAGEMENT.deleteArmy}
@@ -163,7 +163,7 @@ const ExistingArmyRow = ({ army, structureId }: { army: ArmyInfo; structureId: I
             onConfirm={handleConfirmDelete}
             onCancel={close}
           >
-            <span className="text-hud-body text-hud-muted">Its troops are lost.</span>
+            <span className="text-hud-body text-hud-muted">{ARMY_CREATION_WORDS.troopsLost}</span>
           </HudConfirm>
         </div>
       )}

@@ -14,7 +14,7 @@ vi.mock("@realms-world/identity", async (original) => ({
   ...(await original<typeof import("@realms-world/identity")>()),
   fetchIdentityProfiles: (_origin: string, accounts: string[]) => {
     if (accounts.every((a) => BigInt(a) === BigInt(held.account.address)))
-      return Promise.resolve(Object.fromEntries(accounts.map((a) => [a, { name: "Attacker", portrait: null }])));
+      return Promise.resolve(Object.fromEntries(accounts.map((a) => [a, { name: "Raider", portrait: null }])));
     return new Promise((resolve, reject) => {
       held.answer = (name, fail) =>
         fail
@@ -69,7 +69,7 @@ it.each([
   "updates a live battle's shared text when only defender identity answers %s",
   async (owner, name, failed, expected) => {
     getPlayerDisplayName(held.account.address);
-    await vi.waitFor(() => expect(getPlayerDisplayName(held.account.address)).toBe("Attacker"));
+    await vi.waitFor(() => expect(getPlayerDisplayName(held.account.address)).toBe("Raider"));
     const army = { stamina: 100, troopCount: 100, troopType: 1, tier: 1, battle_cooldown_end: 0, oaths: 0 };
     held.live = {
       snapshot: {

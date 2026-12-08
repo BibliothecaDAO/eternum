@@ -71,7 +71,7 @@ const resolveCurrentTaskLabel = ({
   const activeTask = currentTask
     ? tasks.find((task) => task.id === currentTask)
     : tasks.find((task) => task.status === "running");
-  return activeTask?.label ?? currentTask ?? phase;
+  return activeTask?.debugName ?? currentTask ?? phase;
 };
 
 const GameRoute = () => {

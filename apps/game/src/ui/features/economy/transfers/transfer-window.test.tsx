@@ -170,7 +170,7 @@ vi.mock("./use-transfer-sides", () => ({
 }));
 
 import { openTransfer } from "./transfer-window";
-import { TRANSFER_REFUSED, WEIGHT_UNKNOWN } from "@/ui/design-system/kit/words";
+import { TRANSFER, TRANSFER_REFUSED, TRANSFER_WINDOW_WORDS, WEIGHT_UNKNOWN } from "@/ui/design-system/kit/words";
 
 const DONKEYS = resourceName(ResourcesIds.Donkey, false);
 
@@ -304,16 +304,16 @@ describe("the transfer window's amounts", () => {
     expect(sendButton().disabled).toBe(false);
     await type(`${DONKEYS}: total to send`, "9");
     expect(sendButton().disabled).toBe(true);
-    expect(sendButton().textContent).toBe("Needs 11 donkeys, 10 here");
+    expect(sendButton().textContent).toBe(TRANSFER_WINDOW_WORDS.needsDonkeys("11", "10"));
     expect(redText()).toEqual([]);
   });
 
   it("opens without an error: the closed Send says what to choose", async () => {
     await open([]);
     expect(redText()).toEqual([]);
-    expect(sendButton().textContent).toBe("Choose where to send");
+    expect(sendButton().textContent).toBe(TRANSFER_WINDOW_WORDS.chooseWhere);
     await toggle(A);
-    expect(sendButton().textContent).toBe("Choose what to send");
+    expect(sendButton().textContent).toBe(TRANSFER_WINDOW_WORDS.chooseWhat);
     expect(sendButton().disabled).toBe(true);
   });
 });
@@ -372,7 +372,7 @@ describe("the transfer window's send", () => {
     await type("Wheat: total to send", "10");
     await send();
     expect(world.notices.warning).toHaveBeenCalledWith(expect.stringContaining("No answer for Beta"));
-    expect(sendButton().textContent).toBe("Choose where to send");
+    expect(sendButton().textContent).toBe(TRANSFER_WINDOW_WORDS.chooseWhere);
   });
 
   it("files only the shipments that landed under Automation when Repeat is on", async () => {
@@ -461,8 +461,10 @@ describe("when the window says goods land", () => {
     expect(NOW % 180).toBe(100);
     await open([A]);
     await type("Wheat: total to send", "1");
-    expect(sendButton().textContent).toBe("Send 1 good · lands in 2 min");
-    expect(note(A)).toBe("lands in 2 min");
+    expect(sendButton().textContent).toBe(
+      TRANSFER_WINDOW_WORDS.send("1 good", "", TRANSFER_WINDOW_WORDS.landsIn(2), ""),
+    );
+    expect(note(A)).toBe(TRANSFER_WINDOW_WORDS.landsIn(2));
   });
 
   it("times a destination with troops aboard by the troops' road, beside it and on Send alike", async () => {
@@ -470,10 +472,12 @@ describe("when the window says goods land", () => {
     await open([A]);
     await type(`${KNIGHTS}: total to send`, "1");
     // 135 s from 01:37:40 ends at 01:39:55, in the 01:39-01:42 tick: they land at 01:42, in 260 s.
-    expect(sendButton().textContent).toBe("Send 1 good · lands in 5 min");
-    expect(note(A)).toBe("lands in 5 min");
+    expect(sendButton().textContent).toBe(
+      TRANSFER_WINDOW_WORDS.send("1 good", "", TRANSFER_WINDOW_WORDS.landsIn(5), ""),
+    );
+    expect(note(A)).toBe(TRANSFER_WINDOW_WORDS.landsIn(5));
     // A holding not chosen says when goods sent there now would land.
-    expect(note(B)).toBe("lands in 2 min");
+    expect(note(B)).toBe(TRANSFER_WINDOW_WORDS.landsIn(2));
   });
 
   it("keeps a destination and Send on the same delivery tick when the road ends on a tick's last second", async () => {
@@ -481,8 +485,10 @@ describe("when the window says goods land", () => {
     world.now = NOW + 35;
     await open([A]);
     await type("Wheat: total to send", "1");
-    expect(sendButton().textContent).toBe("Send 1 good · lands in 4 min");
-    expect(note(A)).toBe("lands in 4 min");
+    expect(sendButton().textContent).toBe(
+      TRANSFER_WINDOW_WORDS.send("1 good", "", TRANSFER_WINDOW_WORDS.landsIn(4), ""),
+    );
+    expect(note(A)).toBe(TRANSFER_WINDOW_WORDS.landsIn(4));
   });
 });
 
@@ -491,10 +497,10 @@ describe("the swap between the two ends", () => {
     const swap = () => host.querySelector<HTMLButtonElement>('button[aria-label="Swap from and to"]')!;
     await open([]);
     expect(swap().disabled).toBe(true);
-    expect(swap().title).toBe("Choose one holding to send to, then swap");
+    expect(swap().title).toBe(TRANSFER_WINDOW_WORDS.swapClosed);
     await toggle(A);
     expect(swap().disabled).toBe(false);
-    expect(swap().title).toBe("Swap from and to");
+    expect(swap().title).toBe(TRANSFER_WINDOW_WORDS.swap);
   });
 });
 
@@ -503,7 +509,12 @@ describe("the window's views", () => {
     await open([A]);
     const tabs = () => [...host.querySelectorAll<HTMLButtonElement>('[aria-label="Transfer views"] [role="tab"]')];
     const transferPanel = () => host.querySelector('[data-pick="Send to:22"]')!.closest('[role="tabpanel"]')!;
-    expect(tabs().map((tab) => tab.textContent)).toEqual(["Transfer", "Arrivals", "Automation", "Balances"]);
+    expect(tabs().map((tab) => tab.textContent)).toEqual([
+      TRANSFER,
+      TRANSFER_WINDOW_WORDS.arrivals,
+      "Automation",
+      TRANSFER_WINDOW_WORDS.balances,
+    ]);
     expect(tabs()[0].getAttribute("aria-selected")).toBe("true");
     await type("Wheat: total to send", "7");
 

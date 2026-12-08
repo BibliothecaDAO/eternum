@@ -25,6 +25,7 @@ import {
 } from "./hud-elements";
 import { costLine } from "./price-faces";
 import { CANCEL, FREE } from "./words";
+import { TRANSFER_WINDOW_WORDS } from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -326,7 +327,12 @@ describe("a row pressed to choose it", () => {
     act(() =>
       root.render(
         <>
-          <HudRow title="Hetokamohuti" detail="lands in 2 min" selected onClick={() => pick("Hetokamohuti")} />
+          <HudRow
+            title="Hetokamohuti"
+            detail={TRANSFER_WINDOW_WORDS.landsIn(2)}
+            selected
+            onClick={() => pick("Hetokamohuti")}
+          />
           <HudRow title="Stolsli" disabled onClick={() => pick("Stolsli")} />
         </>,
       ),

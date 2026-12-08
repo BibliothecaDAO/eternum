@@ -611,6 +611,9 @@ export const TODAY_WORDS = {
   yesterdaysRecap: "Yesterday's recap",
 } as const;
 export const PRODUCTION = "Production";
+export const TRANSFER = "Transfer";
+export const NO_HOLDING_MATCHES = "No holding matches.";
+export const FIND_HOLDING = "Find a holding…";
 /** A store at its limit. */
 export const FULL = "Full";
 /**
@@ -887,6 +890,14 @@ export const FIGHT_WORDS = {
   armyHolds: "Their army survives",
   defeated: "Defeated",
   withRefill: "With a Stamina Refill",
+  attackFailed: "The attack failed.",
+  staminaCost: (spent: bigint) => `${spent} stamina`,
+  oneAttackThenCooldown: (cost: string) => `One attack, then cooldown · ${cost}`,
+  outOfStaminaAfter: (exchanges: number) => `Out of stamina after ${formatCount(exchanges, "exchange")}`,
+  exchangesFor: (exchanges: number, cost: string) => `${formatCount(exchanges, "exchange")} · ${cost}`,
+  yourArmy: "Your army",
+  versus: (you: string, target: string) => `${you} vs ${target}`,
+  cooldown: (wait: string) => `Battle Cooldown: ${wait}`,
 } as const;
 export const FIGHT_RESULT = {
   victory: "Victory",
@@ -1874,6 +1885,7 @@ export const ALERTS_POPUP = {
   install: "On an iPhone, alerts need Realms on your Home Screen first.",
   turnOn: "Turn on alerts",
 } as const;
+export const NOTIFICATION_SAVE_FAILED = "Could not save notification preferences.";
 export const INVITE_POPUP_TITLE = `Earn ${FRAGMENTS} with friends`;
 export const REALM_NUMBER = "Realm number";
 export const YOUR_REALMS = "Your Realms";
@@ -2786,6 +2798,10 @@ export const GUARD_WORDS = {
   confirmRemove: (slot: number) => `Remove guard in slot ${slot}?`,
   removeFailed: "Could not remove guard",
   rebuilding: "This slot was defeated and is still rebuilding",
+  lostForGood: "All its troops are permanently lost.",
+  slotTitle: (slot: number) => `Defense Slot ${slot}`,
+  slotRebuilding: (slot: number) => `Defense Slot ${slot} is rebuilding`,
+  slotEmpty: (slot: number) => `Defense Slot ${slot} is empty`,
 } as const;
 
 export const QUICK_ATTACK_WORDS = {
@@ -2794,6 +2810,15 @@ export const QUICK_ATTACK_WORDS = {
   guardSurvivors: "Guard with survivors",
   take: "Take",
   attack: "Attack",
+  close: "Close attack preview",
+  noTarget: "No target detected.",
+  yourForces: "Your forces",
+  activeGuard: "Active guard",
+  defenders: "Defenders",
+  postFight: "Post Fight",
+  active: "Active",
+  certainLoss: "Certain loss at any roll",
+  details: "Details",
 } as const;
 
 export const BATTLE_OUTCOME_WORDS = {
@@ -2808,6 +2833,23 @@ export const ARRIVAL_AUTOMATION_WORDS = {
   paused: (reason: string) => `Automatic arrivals paused: ${reason}`,
   failed: "Automatic arrival failed",
   unavailable: "Automatic arrivals are unavailable.",
+} as const;
+
+export const PRODUCTION_AUTOMATION_WORDS = {
+  paused: (reason: string) => `Automation paused: ${reason}`,
+  failed: (realm: string, reason: string) => `Automation failed for ${realm}: ${reason}`,
+  transactionFailed: "Automation transaction failed",
+  unavailable: "Production automation is unavailable.",
+} as const;
+
+export const TRANSFER_AUTOMATION_WORDS = {
+  sourceLost: "Transfer skipped: source no longer yours.",
+  destinationLost: "Transfer skipped: destination no longer yours.",
+  onlyBetweenStructures: "Transfer skipped: only between your structures.",
+  troopsRealmToRealm: "Transfer skipped: troops move only Realm ↔ Realm.",
+  noDonkeys: "Scheduled transfer blocked: insufficient donkeys at source.",
+  failed: "Scheduled transfer failed.",
+  unavailable: "Transfer automation is unavailable.",
 } as const;
 
 const ARMY_RELIC_SLOTS = Object.keys(ARMY_RELIC_KIND_NAMES).length;
@@ -2945,4 +2987,188 @@ export const ASPECT_STEP_WORDS = {
   invitedBy: (sender: string | null) => (sender === null ? INVITED : `${sender} invited you`),
   /** The step when the link the account came by could not be read: the Aspects stay open, and it can ask again. */
   inviteUnread: "Could not load your friend's invite. Choose an Aspect, or try again.",
+} as const;
+
+export const TROOP_TRANSFER_WORDS = {
+  title: "Transfer Troops & Relics",
+  troops: "Transfer Troops",
+  relics: "Transfer Relics",
+  failed: "The transfer failed.",
+  processing: "Processing...",
+  direction: "Transfer direction",
+  swap: "Swap",
+  explorerToStructure: "Explorer → Structure",
+  structureToExplorer: "Structure → Explorer",
+  explorerToExplorer: "Explorer → Explorer",
+  needs: (wanted: string, held: string) => `Needs ${wanted}, has ${held}`,
+  explorerNotOwned: "Explorer is not owned by this structure",
+  troopsDiffer: (incoming: string, holder: string) => `Troops differ: ${incoming} ≠ ${holder}`,
+  chooseGuardSlot: "Choose a guard slot",
+  chooseAmount: "Choose an amount",
+  slotRebuilding: (wait: string) => `This slot is rebuilding (${wait} remaining).`,
+  noChange: "No change",
+  gain: "gain",
+  sent: "sent",
+  remaining: "remaining",
+  arriving: "arriving",
+  structureBalance: "Structure balance",
+  explorer: "Explorer",
+  fromExplorer: "From explorer",
+  toExplorer: "To explorer",
+  troopCount: "Troop count",
+  noTroops: "No troops",
+  balance: "Balance",
+  notOwnedHere: "Explorer not owned by this structure",
+  remove: "Remove",
+  select: "Select",
+  available: (amount: string) => `${amount} available`,
+  unknown: "Unknown",
+  selectAll: "Select All Available",
+  unselectAll: "Unselect All",
+  noRelics: "No relics available to transfer.",
+} as const;
+
+export const ARMY_CREATION_WORDS = {
+  limitUnknown: "This structure's army limit is unknown.",
+  fieldSlotsInUse: (max: number) => `Your ${formatCount(max, "field army slot is", "field army slots are")} in use`,
+  defenseSlotsHold: (max: number) => `Your ${formatCount(max, "defense slot holds", "defense slots hold")} troops`,
+  noDefenseSlots: "This structure has no defense slots.",
+  attackTab: (count: number, max: number | string) => `Attack ${count}/${max}`,
+  attackTitle: (count: number, max: number | string) => `Field armies: ${count} of ${max}`,
+  defenseTab: (count: number | string, max: number) => `Defense ${count}/${max}`,
+  defenseTitle: (count: number | string, max: number) => `Guard slots filled: ${count} of ${max}`,
+  upgradeToUnlock: "Upgrade to unlock slots",
+  existingArmies: "Existing armies",
+  noneDeployed: "None deployed yet.",
+  stamina: STAMINA_TITLE,
+  navigateToArmy: "Navigate to army",
+  troopsLost: "Its troops are lost.",
+  deployTile: "Deploy tile",
+  tileName: (place: string, state: string) => `${place}, ${state}`,
+  upper: (side: string) => `Upper ${side}`,
+  lower: (side: string) => `Lower ${side}`,
+  sideLeft: "left",
+  sideRight: "right",
+  left: "Left",
+  right: "Right",
+  free: "free",
+  slotHolds: (slot: number, troops: string) => `Slot ${slot} holds ${troops}`,
+  slotRebuildsIn: (slot: number, wait: string) => `Slot ${slot} rebuilds in ${wait}`,
+  allSlotsOccupied: "All defense slots are occupied.",
+  reinforcing: (troops: string) => `Reinforcing ${troops}`,
+  raiseFailed: "The army could not be raised.",
+  trainedAt: (name: string, from: string) => `${name} are trained by a ${name} barracks on the realm board${from}.`,
+  fromEach: (inputs: readonly string[]) => `, from ${inputs.join(" and ")} each`,
+  noneYet: (name: string, wait: string) => `No ${name} yet: full army in ${wait}`,
+} as const;
+
+export const BATTLE_LAB_WORDS = {
+  title: "Combat",
+  defenderEthereal: "Defender in ethereal layer",
+  attacker: "Attacker",
+  defender: "Defender",
+  versus: "VS",
+  stamina: STAMINA_TITLE,
+  type: "Type",
+  tier: "Tier",
+  resetToLive: "Reset to live",
+  environment: "Battle Environment",
+  terrain: (ethereal: boolean) => (ethereal ? "Ethereal · neutral terrain" : "Neutral terrain"),
+  biome: "Biome",
+  parameters: "Combat Parameters",
+  resetToDefaults: "Reset to defaults",
+  losses: "Losses",
+  after: "After",
+  troopsAfter: "Troops after the fight",
+  slot: (slot: number) => `Slot ${slot}`,
+  attackerShare: (name: string, tribe: string | undefined) => `${name} ${tribe ? `from ${tribe} tribe` : ""}`,
+  defenderShare: (name: string, tribe: string | undefined) => `${name} ${tribe ? `from ${tribe}` : ""}`,
+} as const;
+
+export const RESOURCE_TABLE_WORDS = {
+  noStructure: "You own no structure yet.",
+  overview: "Resource overview",
+  total: "Total",
+  cellTitle: "Double-click to transfer • Drag to another structure",
+  timeLeftTitle: "Time until production runs out",
+  storageFull: "Storage full",
+  manageProduction: "Manage production",
+  manageProductionTip: "Manage Production",
+  transferResource: (name: string) => `Transfer ${name}`,
+  noEntity: "No Entity Selected",
+  hideEmpty: "Hide empty",
+  producing: "Producing",
+  singleRealmView: "Single Realm View",
+  allRealmsView: "All Realms View",
+  ready: (count: number) => `${count} ready`,
+  pending: (count: number) => `${count} pending`,
+  claiming: "Claiming",
+  max: "Max",
+  estimatedArrival: "Estimated Arrival",
+  donkeysBurnt: "Donkeys Burnt for Transfer",
+  noStructures: "No structures yet.",
+  yourStructures: "Your structures",
+  selectStructure: "Select a structure.",
+  pinSelected: "Pin Selected Realm",
+  productionOnly: "Production only",
+  militaryOnly: "Military only",
+} as const;
+
+export const TRANSFER_WINDOW_WORDS = {
+  views: "Transfer views",
+  arrivals: "Arrivals",
+  arrivalsTitle: (arrived: number, pending: number) => `${arrived} ready · ${pending} pending`,
+  balances: "Balances",
+  sendFrom: "Send from",
+  sendTo: "Send to",
+  swap: "Swap from and to",
+  swapClosed: "Choose one holding to send to, then swap",
+  findHoldingTo: (end: string) => `Find a holding to ${end}`,
+  landsUnderMinute: "lands in under a minute",
+  landsIn: (minutes: number) => `lands in ${minutes} min`,
+  donkeys: (count: string) => `${count} donkeys`,
+  donkeysAt: (count: string, source: string) => `${count} donkeys at ${source}`,
+  donkeysUsed: (lands: string, used: string, held: string) => `${lands} · ${used} of ${held} donkeys`,
+  repeat: "Repeat",
+  every: "every",
+  minutesBetweenRuns: "Minutes between runs",
+  minutesListed: "min (Automation lists it)",
+  chooseWhere: "Choose where to send",
+  chooseWhat: "Choose what to send",
+  needsDonkeys: (need: string, held: string) => `Needs ${need} donkeys, ${held} here`,
+  toHoldings: (count: number) => ` to ${count} holdings`,
+  everyMinutes: (minutes: number) => ` · every ${minutes} min`,
+  send: (goods: string, to: string, lands: string, repeat: string) => `Send ${goods}${to} · ${lands}${repeat}`,
+  nothingReached: (to: string) => `Nothing reached ${to}.`,
+  noAnswer: (to: string) => `No answer for ${to} yet: check Arrivals`,
+  stillSending: (to: string) => `Still sending to ${to}`,
+  shares: "Shares",
+  share: "Share",
+  resourceShares: (name: string) => `${name} shares`,
+  shareTo: (name: string, destination: string) => `${name} to ${destination}`,
+  splitEvenly: (name: string) => `Split ${name} evenly again`,
+  evenSplit: "Back to the even split",
+} as const;
+
+export const TRANSFER_SCHEDULE_WORDS = {
+  nothingToSend: "Nothing to send now.",
+  noDonkeys: "Insufficient donkeys at source.",
+  failed: "Execution failed.",
+  paused: (count: number) => `Paused ${count} transfers.`,
+  noneToPause: "No active transfers to pause.",
+  resumed: (count: number) => `Resumed ${count} transfers.`,
+  noneToResume: "No paused transfers to resume.",
+  noneToRun: "No active transfers to run.",
+  filter: "Filter by source or destination",
+  filterPlaceholder: "Filter by source/destination",
+  running: "Running…",
+  noneScheduled: "No scheduled transfers.",
+  runActive: "Run active transfers now",
+  resumeAll: "Resume all",
+  everyMinutes: (minutes: number) => ` • every ${minutes}m`,
+  pausedTag: " • paused",
+  runNow: "Run now",
+  pause: "Pause",
+  resume: "Resume",
+  delete: "Delete",
 } as const;

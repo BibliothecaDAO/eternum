@@ -13,7 +13,7 @@ import { knownAmount } from "@/ui/utils/utils";
 import { getGuardSlotCooldownRemaining, getGuardsByStructure, getTroopResourceId } from "@bibliothecadao/eternum";
 import { DISPLAYED_SLOT_NUMBER_MAP, GuardSlot, TroopTier, TroopType, formatAmount } from "@bibliothecadao/types";
 import { useState } from "react";
-import { SLOT_ADD, SLOT_EMPTY } from "@/ui/design-system/kit/words";
+import { GUARD_WORDS, SLOT_ADD, SLOT_EMPTY } from "@/ui/design-system/kit/words";
 
 import { getGuardStaminaSnapshot } from "../utils/guard-stamina";
 import { GuardStaminaBar } from "./guard-stamina-bar";
@@ -100,10 +100,10 @@ const GuardSlotTile = ({ slot, guard, canOpenPicker, chosen, onOpen }: GuardSlot
   );
   const title =
     cooldownSeconds > 0
-      ? `Defense Slot ${slotNumber} is rebuilding`
+      ? GUARD_WORDS.slotRebuilding(slotNumber)
       : isEmpty
-        ? `Defense Slot ${slotNumber} is empty`
-        : `Defense Slot ${slotNumber}`;
+        ? GUARD_WORDS.slotEmpty(slotNumber)
+        : GUARD_WORDS.slotTitle(slotNumber);
   const content =
     cooldownSeconds > 0 ? (
       <GuardCooldownBadge seconds={cooldownSeconds} />

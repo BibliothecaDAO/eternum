@@ -2,6 +2,7 @@ import { displayPlayerName, type FightForecast } from "@bibliothecadao/eternum";
 import { describe, expect, it } from "vitest";
 import { combatTitle, describeFightCost, wholeTroops } from "./fight-forecast";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import { FIGHT_WORDS } from "@/ui/design-system/kit/words";
 
 const troops = (whole: number) => ({ count: BigInt(whole) * RESOURCE_PRECISION_BIGINT }) as never;
 
@@ -41,11 +42,11 @@ describe("describeFightCost", () => {
 
   it("says when the fight stops before it is decided, by stamina or by cooldown", () => {
     expect(describeFightCost(fight({ outcome: "stalls", exchanges: 5, defender: troops(300) }))).toBe(
-      "Out of stamina after 5 exchanges",
+      FIGHT_WORDS.outOfStaminaAfter(5),
     );
     expect(
       describeFightCost(fight({ outcome: "stalls", exchanges: 1, stoppedBy: "cooldown", staminaSpent: 30n })),
-    ).toBe("One attack, then cooldown · 30 stamina");
+    ).toBe(FIGHT_WORDS.oneAttackThenCooldown(FIGHT_WORDS.staminaCost(30n)));
   });
 
   it("has nothing to say when the first attack cannot be made", () => {
