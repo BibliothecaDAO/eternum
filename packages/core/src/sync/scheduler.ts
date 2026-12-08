@@ -1,8 +1,12 @@
 export interface GameSyncScheduler {
   schedule(task: () => void): () => void;
+  runWrite<T>(write: () => T): T;
 }
 
+const runDirectly = <T>(write: () => T): T => write();
+
 export const createMicrotaskGameSyncScheduler = (): GameSyncScheduler => ({
+  runWrite: runDirectly,
   schedule(task) {
     let cancelled = false;
     queueMicrotask(() => {
@@ -23,6 +27,7 @@ export const createManualGameSyncScheduler = (): ManualGameSyncScheduler => {
   const tasks: Array<{ cancelled: boolean; run: () => void }> = [];
 
   return {
+    runWrite: runDirectly,
     schedule(task) {
       const scheduled = { cancelled: false, run: task };
       tasks.push(scheduled);

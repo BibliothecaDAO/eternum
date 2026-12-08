@@ -10,6 +10,7 @@ interface FrameWorkOwnerStat {
  * single call, so a frame full of small slices reads differently from one long task.
  */
 export interface DominantFrameWorkOwner {
+  attributedMs: number;
   durationMs: number;
   maxCallMs: number;
   owner: string;
@@ -49,11 +50,13 @@ export function runWithFrameWorkOwner<T>(owner: string, work: () => T, now: () =
 export function consumeDominantFrameWorkOwner(): DominantFrameWorkOwner | null {
   let dominantOwner: string | null = null;
   let dominantStat: FrameWorkOwnerStat | null = null;
+  let attributedMs = 0;
 
   frameOwnerStats.forEach((stat, owner) => {
     if (stat.frameGeneration !== frameGeneration) {
       return;
     }
+    attributedMs += stat.durationMs;
 
     if (
       dominantStat === null ||
@@ -67,7 +70,7 @@ export function consumeDominantFrameWorkOwner(): DominantFrameWorkOwner | null {
   frameGeneration += 1;
   if (dominantOwner === null || dominantStat === null) return null;
   const stat = dominantStat as FrameWorkOwnerStat;
-  return { durationMs: stat.durationMs, maxCallMs: stat.maxCallMs, owner: dominantOwner };
+  return { attributedMs, durationMs: stat.durationMs, maxCallMs: stat.maxCallMs, owner: dominantOwner };
 }
 
 function recordFrameWorkOwner(owner: string, durationMs: number): void {

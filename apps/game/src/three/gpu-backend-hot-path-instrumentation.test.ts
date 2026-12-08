@@ -7,6 +7,21 @@ import {
 } from "./gpu-backend-hot-path-instrumentation";
 import { runWithFrameWorkOwner } from "./frame-work-owner";
 
+type LongFrameListener = (list: { getEntries: () => unknown[] }) => void;
+const longFrameListeners: LongFrameListener[] = [];
+vi.stubGlobal(
+  "PerformanceObserver",
+  class {
+    static supportedEntryTypes = ["long-animation-frame"];
+    constructor(listener: LongFrameListener) {
+      longFrameListeners.push(listener);
+    }
+    observe() {}
+  },
+);
+const reportLongFrames = (entries: unknown[]) =>
+  longFrameListeners.forEach((listener) => listener({ getEntries: () => entries }));
+
 const startFrame = (
   startedAt: number,
   warn: (message: string) => void,
@@ -89,17 +104,35 @@ describe("GPU backend hot-path instrumentation", () => {
 
   it("names the dominant ambient owner on a spike frame", () => {
     const warn = vi.fn();
+    const timestamps = [0, 40];
 
     startFrame(0, warn);
     runWithFrameWorkOwner(
       "catchup:army",
       () => undefined,
-      () => 1,
+      () => timestamps.shift() ?? 40,
     );
     startFrame(62, warn);
 
     expect(warn).toHaveBeenCalledWith(
-      "[FramePerf] spike renderer_mode=webgpu duration_ms=62 frame_owner=catchup:army owner_ms=0 owner_max_ms=0 gpu_attribution=enabled gpu_backend_ms=0 attribution=cpu-bound",
+      "[FramePerf] spike renderer_mode=webgpu duration_ms=62 frame_owner=catchup:army owner_ms=40 owner_max_ms=40 gpu_attribution=enabled gpu_backend_ms=0 attribution=cpu-bound",
+    );
+  });
+
+  it("names the frame unattributed when no owner claimed most of it, keeping the top owner's share", () => {
+    const warn = vi.fn();
+    const timestamps = [0, 8];
+
+    startFrame(0, warn, false);
+    runWithFrameWorkOwner(
+      "sync:ingest",
+      () => undefined,
+      () => timestamps.shift() ?? 8,
+    );
+    startFrame(60, warn, false);
+
+    expect(warn).toHaveBeenCalledWith(
+      "[FramePerf] spike renderer_mode=webgpu duration_ms=60 frame_owner=unattributed owner_ms=52 top_owner=sync:ingest top_owner_ms=8 gpu_attribution=disabled",
     );
   });
 
@@ -198,12 +231,46 @@ describe("GPU backend hot-path instrumentation", () => {
     frame(10_050);
     expect(consoleWarn).toHaveBeenCalledOnce();
     expect(consoleWarn.mock.calls[0][0]).toBe(
-      "[FramePerf] 3 spike frames in 10.0s, worst 60ms: [FramePerf] spike renderer_mode=webgpu duration_ms=60 frame_owner=unattributed gpu_attribution=disabled",
+      "[FramePerf] 3 spike frames in 10.0s, worst 60ms: [FramePerf] spike renderer_mode=webgpu duration_ms=60 frame_owner=unattributed gpu_attribution=disabled loaf=none",
     );
 
     frame(12_000);
     expect(consoleWarn).toHaveBeenCalledTimes(2);
     expect(consoleWarn.mock.calls[1][0]).toContain("duration_ms=1950");
+    consoleWarn.mockRestore();
+    discardGpuBackendFrame();
+  });
+
+  it("names the longest script of the long animation frame behind a window's worst spike", () => {
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const frame = (startedAt: number) =>
+      startGpuBackendFrame({ gpuAttributionEnabled: false, pageVisible: true, rendererMode: "webgpu", startedAt });
+    const script = (invoker: string, duration: number, sourceCharPosition: number) => ({
+      duration,
+      invoker,
+      sourceCharPosition,
+      sourceFunctionName: "",
+      sourceURL: "https://play.realms.party/assets/main-abc.js",
+    });
+
+    discardGpuBackendFrame();
+    frame(50_000);
+    frame(50_140);
+    reportLongFrames([
+      { duration: 70, scripts: [script("FrameRequestCallback", 60, 1)], startTime: 49_000 },
+      {
+        duration: 130,
+        scripts: [script("FrameRequestCallback", 20, 2), script("WebSocket.onmessage", 95, 417_729)],
+        startTime: 50_005,
+      },
+    ]);
+    discardGpuBackendFrame();
+    frame(60_100);
+    frame(60_150);
+
+    expect(consoleWarn).toHaveBeenCalledWith(
+      "[FramePerf] 2 spike frames in 10.0s, worst 140ms: [FramePerf] spike renderer_mode=webgpu duration_ms=140 frame_owner=unattributed gpu_attribution=disabled loaf_ms=130 loaf_script=WebSocket.onmessage=95ms@anonymous:main-abc.js:417729",
+    );
     consoleWarn.mockRestore();
     discardGpuBackendFrame();
   });

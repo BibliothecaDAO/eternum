@@ -543,6 +543,7 @@ describe("GameSyncRuntime lifecycle", () => {
     const harness = createSessionHarness({ store: memory.store, transactionStatusChannel: true });
     let flush: (() => void) | undefined;
     harness.session.scheduler = {
+      runWrite: (write) => write(),
       schedule: (task) => {
         flush = task;
         return () => {};
