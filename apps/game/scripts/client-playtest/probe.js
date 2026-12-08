@@ -571,6 +571,7 @@
       styleLayoutMs: entry.styleAndLayoutStart ? entry.startTime + entry.duration - entry.styleAndLayoutStart : 0,
       scripts: entry.scripts
         .map((script) => ({
+          at: script.sourceCharPosition,
           durationMs: script.duration,
           fn: script.sourceFunctionName,
           invoker: script.invoker,

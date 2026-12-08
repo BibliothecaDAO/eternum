@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 
 import { AGENT_BROWSER } from "../lib/agent-browser.mjs";
+import { holdPageTouch } from "../lib/page-touch.mjs";
 import { DESKTOP_MIN_WIDTH, HUD_LAYOUT_EXPRESSION, MAP_SHARE_EXPRESSION } from "./hud-layout.mjs";
 import { backOffSync, watchFor } from "./wait.mjs";
 
@@ -90,6 +91,7 @@ export function createBrowserSession(
         ...(executablePath ? ["--executable-path", executablePath] : []),
         ...(headed ? ["--headed"] : []),
       ];
+  let finger = null;
   const invoke = (commandArgs) =>
     spawnSync("npx", ["-y", AGENT_BROWSER, ...sessionArgs, ...commandArgs], {
       cwd: process.env.RUNNER_TEMP || process.env.TMPDIR || tmpdir(),
@@ -131,7 +133,7 @@ export function createBrowserSession(
     click: (name) => run(["find", "role", "button", "click", "--name", name, "--exact"]),
     clickTab: (name) => run(["find", "role", "tab", "click", "--name", name, "--exact"]),
     press: (key) => run(["press", key]),
-    tap: (offset) => run(["batch", ...tapCommands(offset)]),
+    tap: (offset) => (finger ? finger.tap(screenPoint(offset)) : run(["batch", ...tapCommands(offset)])),
     tapPlace: (word) => {
       const at = read(placeSlotExpression(word));
       if (at) {
@@ -158,7 +160,11 @@ export function createBrowserSession(
     hudLayout: () => read(HUD_LAYOUT_EXPRESSION),
     mapShare: () => read(MAP_SHARE_EXPRESSION),
     openOwnTab: () => (cdpUrl ? run(["tab", "new"]) : ""),
+    tapWithTouch: () => {
+      finger ??= holdPageTouch(session);
+    },
     close: () => {
+      finger?.close();
       if (cdpUrl) run(["tab", "close"], { allowFailure: true });
       return run(["close"], { allowFailure: true });
     },
@@ -335,8 +341,9 @@ const touchEmulation = (width) => ({ enabled: width < DESKTOP_MIN_WIDTH, maxTouc
  * the touch pointer events a phone sends, which the map's gesture recognizer reads (a short press a tap, one past its
  * 500 ms a hold).
  */
-export async function touchAt(devTools, offset, ms) {
-  const [x, y] = screenPoint(offset);
+export const touchAt = (devTools, offset, ms) => touchPoint(devTools, screenPoint(offset), ms);
+
+export async function touchPoint(devTools, [x, y], ms) {
   await devTools.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
   await watchFor(ms);
   await devTools.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });

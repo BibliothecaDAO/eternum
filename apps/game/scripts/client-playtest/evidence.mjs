@@ -130,7 +130,7 @@ export function hasEntryFinished(snapshot) {
  * heap, the map labels' element count, and Herald messages to the frame after them. A step whose page reloaded is measured on the new page, with what
  * the reload cost. Frame intervals and long animation frames are different records: a missed frame need not be long.
  */
-export function summarizeStep(probe, { name, startedOn }) {
+export function summarizeStep(probe, { name, startedOn, locate = () => null }) {
   const reloaded = probe.timeOrigin !== startedOn.timeOrigin;
   const end = probe.steps.find((step) => step.name === `${name}:end`);
   const from = reloaded ? 0 : startedOn.t;
@@ -167,7 +167,7 @@ export function summarizeStep(probe, { name, startedOn }) {
       totalMs: round(sum(loafs.map((loaf) => loaf.durationMs))),
       blockingMs: round(sum(loafs.map((loaf) => loaf.blockingMs))),
       worstMs: round(Math.max(0, ...loafs.map((loaf) => loaf.durationMs))),
-      topScripts: rankScripts(loafs),
+      topScripts: rankScripts(loafs, locate),
     },
     inputLatency: probe.events
       .filter((event) => event.start >= from && event.start < to && TIMED_INPUTS.has(event.name))
@@ -848,10 +848,10 @@ function frameAfter(frames, time) {
   return { index, timestamp: index === -1 ? Number.NaN : frames[index] };
 }
 
-function rankScripts(loafs) {
+function rankScripts(loafs, locate) {
   const bySource = {};
   for (const script of loafs.flatMap((loaf) => loaf.scripts)) {
-    const key = `${script.invoker} ${script.source}${script.fn ? `#${script.fn}` : ""}`;
+    const key = `${script.invoker} ${locate(script.source, script.at) ?? script.source}${script.fn ? `#${script.fn}` : ""}`;
     bySource[key] ??= { count: 0, totalMs: 0 };
     bySource[key].count += 1;
     bySource[key].totalMs += script.durationMs;

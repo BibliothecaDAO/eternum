@@ -29,16 +29,18 @@ export const holdPageTouch = (session, script = TOUCH_WORKER) => {
     const reply = receiveMessageOnPort(replies)?.message;
     if (reply?.error) throw new Error(reply.error);
   };
-  return {
-    at: (width) => {
-      if (!worker) {
-        worker = new Worker(script, { workerData: { session, signal, replies: port2 }, transferList: [port2] });
-        worker.unref();
-        awaitAnswer();
-      }
-      worker.postMessage(width);
+  const ask = (request) => {
+    if (!worker) {
+      worker = new Worker(script, { workerData: { session, signal, replies: port2 }, transferList: [port2] });
+      worker.unref();
       awaitAnswer();
-    },
+    }
+    worker.postMessage(request);
+    awaitAnswer();
+  };
+  return {
+    at: (width) => ask({ width }),
+    tap: (point) => ask({ tap: point }),
     close: () => {
       worker?.terminate();
       worker = null;

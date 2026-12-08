@@ -267,7 +267,9 @@ renderer's pixel ratio cap applies, or below one, as a page zoomed out), `--gpu 
 integrated GPU, a phone's class of GPU: the one device `vulkaninfo --summary` calls integrated, refused when there is
 none or more than one; the browser is launched seeing only that GPU through Mesa's Vulkan device selection, and a run
 that drew on another fails), `--cdp <DevTools address>` (a browser already running, its GPU and window set where it
-started, played in a tab of its own that the run closes, the browser left running;
+started, played in a tab of its own that the run closes, the browser left running; a phone's Chrome, forwarded by
+`adb forward tcp:9337 localabstract:chrome_devtools_remote`, is known by its page's touch points and played at the run's
+viewport at the phone's own pixel ratio, tapped with DevTools touch;
 `scripts/remote-browser.sh <ssh host> <port> --gpu <vendor:device> -- <command>` starts one headless on another
 machine's GPU, tunnels its DevTools here and the client's port there, and hands the address to the command in
 `PLAYTEST_CDP`, which the playtest and `playtest:perf` take as their `--cdp`), `--steps frame-budget` (the lab's actions
