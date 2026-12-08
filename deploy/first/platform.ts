@@ -186,6 +186,8 @@ function cloudflareFamily(path: string) {
   if (/^\/accounts\/[^/]+\/pages(?:\/|$)/.test(path)) return "Pages";
   if (/^\/accounts\/[^/]+\/access(?:\/|$)/.test(path)) return "Access";
   if (/^\/zones\/[^/]+\/dns_records(?:[/?]|$)/.test(path)) return "DNS";
+  if (/^\/zones\/[^/]+\/rulesets\/(?:phases\/http_response_compression\/|[^/?]+\/rules)/.test(path))
+    return "Response Compression";
   if (/^\/zones\/[^/]+\/rulesets(?:[/?]|$)/.test(path)) return "Cache Rules";
   if (/^\/zones(?:[/?]|$)/.test(path)) return "zone";
   return "accounts";
@@ -234,6 +236,27 @@ async function cloudflareEnvelope<T>(response: Response, path: string): Promise<
 async function cloudflareResult<T>(response: Response, path: string): Promise<T> {
   return (await cloudflareEnvelope<T>(response, path)).result;
 }
+const COMPRESSION_PHASE = "http_response_compression";
+type CompressionRule = {
+  id?: string;
+  description: string;
+  expression: string;
+  action: string;
+  action_parameters?: unknown;
+  enabled?: boolean;
+};
+export const modelCompressionRule = (target: Target): CompressionRule => ({
+  description: "Realms client models, brotli or gzip",
+  expression: `(http.host eq "${new URL(target.origin).hostname}" and starts_with(http.request.uri.path, "/models/"))`,
+  action: "compress_response",
+  action_parameters: { algorithms: [{ name: "brotli" }, { name: "gzip" }] },
+  enabled: true,
+});
+const sameRule = (rule: CompressionRule, desired: CompressionRule) =>
+  rule.expression === desired.expression &&
+  rule.action === desired.action &&
+  JSON.stringify(rule.action_parameters) === JSON.stringify(desired.action_parameters) &&
+  rule.enabled !== false;
 export class Platform {
   constructor(
     readonly target: Target,
@@ -453,7 +476,7 @@ export class RelayDiagnostics extends WorkerEntrypoint {}`;
     if (!baseReady) return false;
     if (zones.length !== 1) throw new PublicError("Cloudflare zone unavailable");
     for (const site of pagesSites(this.target)) if (!(await this.sitePresent(id, zones[0]!.id, site))) return false;
-    return true;
+    return (await this.compressionState(zones[0]!.id)).current;
   }
   async prepareResources() {
     if (!this.apply) throw new PublicError("Dry run cannot create deployment resources");
@@ -469,6 +492,28 @@ export class RelayDiagnostics extends WorkerEntrypoint {}`;
     const zones = await this.cfList<{ id: string }>(`/zones?name=${this.target.zone}`);
     if (zones.length !== 1) throw new PublicError("Cloudflare zone is not available to this token");
     for (const site of pagesSites(this.target)) await this.prepareSite(id, zones[0]!.id, site);
+    await this.prepareModelCompression(zones[0]!.id);
+  }
+  private async compressionState(zone: string) {
+    const desired = modelCompressionRule(this.target);
+    const rulesets = await this.cfList<{ id: string; kind: string; phase: string }>(`/zones/${zone}/rulesets`);
+    const ruleset = rulesets.find((entry) => entry.kind === "zone" && entry.phase === COMPRESSION_PHASE);
+    const rules = ruleset
+      ? ((
+          await this.cf<{ rules?: CompressionRule[] }>(`/zones/${zone}/rulesets/phases/${COMPRESSION_PHASE}/entrypoint`)
+        ).rules ?? [])
+      : [];
+    const existing = rules.find((rule) => rule.description === desired.description);
+    return { desired, ruleset, existing, current: existing !== undefined && sameRule(existing, desired) };
+  }
+  private async prepareModelCompression(zone: string) {
+    const { desired, ruleset, existing, current } = await this.compressionState(zone);
+    if (current) return;
+    if (!ruleset)
+      await this.cf(`/zones/${zone}/rulesets/phases/${COMPRESSION_PHASE}/entrypoint`, "PUT", { rules: [desired] });
+    else if (existing?.id)
+      await this.cf(`/zones/${zone}/rulesets/${ruleset.id}/rules/${existing.id}`, "PATCH", desired);
+    else await this.cf(`/zones/${zone}/rulesets/${ruleset.id}/rules`, "POST", desired);
   }
   /** A site is served once its project carries its hostname and the zone points that hostname at the project. */
   private async sitePresent(account: string, zone: string, site: PagesSite) {
