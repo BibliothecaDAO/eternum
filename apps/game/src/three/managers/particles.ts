@@ -6,10 +6,7 @@ const PARTICLE_BASE_SPEED = 0.75; // units per second
 const PARTICLE_RESET_Y = 2.5;
 const PARTICLE_START_Y = -0.5;
 const PARTICLE_RADIUS = 0.7; // radius of the circle
-const LIGHT_COLOR = new THREE.Color(2, 2, 1);
 const PARICLE_COLOR = new THREE.Color(8, 8, 4);
-
-const LIGHT_INTENSITY = 10;
 
 const MAX_DELTA = 1 / 30; // Cap at 30 FPS equivalent to prevent large jumps
 
@@ -18,7 +15,6 @@ export class Particles {
   private particleVelocities: Float32Array;
   private particleAngles: Float32Array; // Store fixed angles for each particle
   private points?: THREE.Points;
-  private light?: THREE.PointLight;
   private scene: THREE.Scene;
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -61,23 +57,17 @@ export class Particles {
     this.points = new THREE.Points(geometry, material);
     this.points.position.set(0, -1000, 0);
 
-    this.light = new THREE.PointLight(LIGHT_COLOR, LIGHT_INTENSITY);
-    this.light.position.set(0, -1000, 0);
-
     this.scene.add(this.points);
-    this.scene.add(this.light);
   }
 
   setPosition(x: number, y: number, z: number) {
-    if (!this.points || !this.light) return;
+    if (!this.points) return;
     this.points.position.set(x, y, z);
-    this.light.position.set(x, y + 1.5, z);
   }
 
   resetPosition() {
-    if (!this.points || !this.light) return;
+    if (!this.points) return;
     this.points.position.set(0, -1000, 0);
-    this.light.position.set(0, -1000, 0);
   }
 
   setParticleSize(size: number) {
@@ -85,11 +75,6 @@ export class Particles {
     const material = this.points.material as THREE.PointsMaterial;
     material.size = size;
     material.needsUpdate = true;
-  }
-
-  setLightIntensity(intensity: number) {
-    if (!this.light) return;
-    this.light.intensity = intensity;
   }
 
   update(delta: number) {
@@ -125,9 +110,6 @@ export class Particles {
     // Remove from scene
     if (this.points?.parent) {
       this.points.parent.remove(this.points);
-    }
-    if (this.light?.parent) {
-      this.light.parent.remove(this.light);
     }
 
     // Dispose geometry and material

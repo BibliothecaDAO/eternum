@@ -1626,7 +1626,7 @@ export default class WorldmapScene extends WarpTravel {
   }
 
   private initializeWorldmapInteractionRuntime(): void {
-    this.selectedHexManager = new SelectedHexManager(this.scene, this.getTerrainSurface());
+    this.selectedHexManager = new SelectedHexManager(this.scene, this.getTerrainSurface(), this.getGroundLights());
     this.orderTargetRing = new HoverHexManager(this.scene, this.getTerrainSurface());
     this.ownershipRings = new OwnershipRingLayer(this.scene, this.getTerrainSurface());
     this.interactionAdapter = createWorldmapInteractionAdapter({
