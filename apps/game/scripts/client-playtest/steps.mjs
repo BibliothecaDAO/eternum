@@ -414,6 +414,12 @@ async function enterTheVeilFromItsCard({ browser }) {
   return { armyId, locate };
 }
 
+const mapSignsSteps = (place) => [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", place) },
+  { name: "zoom-in", play: zoomAllTheWayIn, watchMs: 2_000, verify: zoomedAllTheWayIn(inScene("map", place)) },
+  { name: "map-zoom", play: zoomAllTheWayOut, watchMs: 2_000, verify: zoomedAllTheWayOut(inScene("map", place)) },
+];
+
 const RELIC_FORECAST_STEPS = [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
   {
@@ -7689,6 +7695,9 @@ export const STEP_SETS = {
   ),
   "lab-far-place": { game: labSpireGame("far-place"), steps: FAR_PLACE_STEPS, devOverlays: true },
   "lab-relic-forecasts": { game: labSpireGame("relics"), steps: RELIC_FORECAST_STEPS },
+  "lab-map-signs": { game: labSpireGame("map-signs"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-snow": { game: labSpireGame("map-signs-snow"), steps: mapSignsSteps("Map") },
+  "lab-map-signs-deep": { game: labSpireGame("map-signs-deep"), steps: mapSignsSteps("Deep") },
   "lab-race": { game: labSpireGame("race"), steps: raceBoardSteps(null) },
   "lab-realm-world": {
     game: labSpireGame("realm-world"),

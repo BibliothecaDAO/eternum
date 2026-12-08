@@ -27,6 +27,7 @@ import { actionsScenario } from "../../testing/frontier/actions-scenario";
 import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
 import { relicsScenario } from "../../testing/frontier/relics-scenario";
+import { mapSignsDeepScenario, mapSignsScenario } from "../../testing/frontier/map-signs-scenario";
 import { etherealDepthsScenario } from "./ethereal-depths-scenario";
 import { layerSitesScenario } from "./layer-sites-scenario";
 import { dayEndScenario } from "../../testing/frontier/day-end-scenario";
@@ -121,6 +122,9 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   economy: economyScenario,
   panels: panelsScenario,
   relics: relicsScenario,
+  "map-signs": () => mapSignsScenario(BiomeType.Grassland),
+  "map-signs-snow": () => mapSignsScenario(BiomeType.Snow),
+  "map-signs-deep": mapSignsDeepScenario,
   "ethereal-depths": etherealDepthsScenario,
   "layer-sites": () => layerSitesScenario(0.05),
   "layer-sites-midday": () => layerSitesScenario(0.5),
