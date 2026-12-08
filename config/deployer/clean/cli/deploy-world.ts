@@ -82,7 +82,7 @@ async function runCatchUpCastles(args: CliArgs) {
     catchUpCalls(manifest.world.address, gameId, realms),
     (hash) => console.error(JSON.stringify({ event: "catch_up_castles_transaction", hash })),
   );
-  console.log(JSON.stringify({ event: "catch_up_castles", gameId, realms: realms.length }));
+  console.log(JSON.stringify({ event: "catch_up_castles", gameId, realms: realms.map(String) }));
 }
 
 async function readStructures(heraldUrl: string, gameId: number): Promise<HeraldGameSnapshot> {

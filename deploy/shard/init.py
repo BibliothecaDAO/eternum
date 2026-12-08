@@ -4,9 +4,11 @@ import ipaddress
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import struct
+import subprocess
 import sys
 import time
 
@@ -177,6 +179,23 @@ def register_next_release(config, env):
         shard.register_world_release(config, DATA, env, logs=f"release-{shard_release + 1}")
 
 
+def catch_up_castles(config, game_id):
+    env = environment(config)
+    subprocess.run(catch_up_castles_command(env, game_id), cwd=ROOT, env=env, check=True)
+
+
+def catch_up_castles_command(env, game_id):
+    return ["bun", "config/deployer/clean/cli/deploy-world.ts", "--catch-up-castles", env["HERALD_URL"],
+            "--manifest", env["NATIVE_WORLD_MANIFEST"], "--rpc-url", env["RPC_URL"], "--game-id", str(game_id),
+            "--identity", env["GAMEPLAY_CONTRACTS_PATH"]]
+
+
+def game_id_of(arguments):
+    if len(arguments) != 1 or not re.fullmatch(r"[1-9][0-9]*", arguments[0]):
+        raise ValueError("catch-up-castles takes one game id")
+    return int(arguments[0])
+
+
 def check_release_line():
     if (DATA / "initialized.json").exists():
         shard.run(["bun", "config/deployer/clean/cli/deploy-world.ts", "--preflight",
@@ -233,5 +252,7 @@ if __name__ == "__main__":
         deploy(config)
     elif action == "preflight":
         check_release_line()
+    elif action == "catch-up-castles":
+        catch_up_castles(config, game_id_of(sys.argv[2:]))
     else:
-        raise ValueError("Expected prepare, preflight or deploy")
+        raise ValueError("Expected prepare, preflight, deploy or catch-up-castles")
