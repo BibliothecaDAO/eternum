@@ -314,6 +314,8 @@ export async function openPageDevTools(browser) {
   const page = targetInfos.find((target) => target.type === "page" && target.url === drivenUrl);
   if (!page) throw new Error(`No DevTools target for the driven page ${drivenUrl}`);
   const { sessionId } = await send("Target.attachToTarget", { targetId: page.targetId, flatten: true });
+  await send("Target.activateTarget", { targetId: page.targetId });
+  await send("Page.bringToFront", {}, sessionId);
   return {
     send: (method, params) => send(method, params, sessionId),
     /** A command to the browser itself (its tabs), not the driven page. */

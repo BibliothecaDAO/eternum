@@ -666,6 +666,9 @@ export function summarizePlaytestResults(results) {
   return { byMode, excluded, results };
 }
 
+const PAGE_GOT_NO_FRAMES =
+  "the page was given no frames during its boot, as a tab not in front: the client was not tested";
+
 function entryFailures(result, entryReadyTimeoutMs) {
   if (result.game?.home) return [];
   if (result.game?.page) {
@@ -675,6 +678,7 @@ function entryFailures(result, entryReadyTimeoutMs) {
   }
   const failures = [];
   if (!result.diagnostics) failures.push(describeRun(result, "missing renderer diagnostics"));
+  if (result.bootWindow?.frames?.count === 0) failures.push(describeRun(result, PAGE_GOT_NO_FRAMES));
   if (!isFiniteNumber(result.metrics?.entryReadyMs) || result.metrics.entryReadyMs > entryReadyTimeoutMs) {
     failures.push(describeRun(result, `entry-ready exceeded ${entryReadyTimeoutMs}ms`));
   }
