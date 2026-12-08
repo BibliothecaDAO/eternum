@@ -61,36 +61,47 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --strict-peer-dependencies
 
-      - name: Check forbidden dependencies and browser endpoints
-        run: pnpm check:forbidden-hosts
+      - name: Check the patch notes are rendered from their releases
+        working-directory: apps/game
+        run: node scripts/generate-patch-notes.mjs && git diff --exit-code src/shell/generated/patch-notes.ts
 
-      - name: Build packages
-        run: pnpm run build:packages
-
-      - name: Validate painted icons
-        run: pnpm icons:check
-
-      - name: Check the shell names its sizes, colours and radii through the tokens
-        run: pnpm shell:check
-
-      - name: Check the HUD adds no look of its own beside the sheet
-        run: pnpm hud:check
-
-      - name: Check every word, number, time and name goes through the words module
-        run: pnpm words:check
+      - name: Test the client deploy's checks
+        run: >-
+          node --test apps/game/scripts/ensure-pwa-cache-rule.test.mjs
+          apps/game/scripts/verify-client-deployment.test.mjs apps/game/scripts/verify-pwa-build.test.mjs
 
       - name: Check site previews come from the Cairo payout rules
         run: node --test contracts/l3/world-native/scripts/site-previews.test.mjs
 
-      - name: Typecheck game client
-        run: pnpm --dir ./apps/game typecheck
+      - name: Check the shell names its sizes, colours and radii through the tokens
+        run: pnpm shell:check
+
+      - name: Check forbidden dependencies and browser endpoints
+        run: pnpm check:forbidden-hosts
+
+      - name: Check the HUD adds no look of its own beside the sheet
+        run: pnpm hud:check
+
+      - name: Build packages
+        run: pnpm run build:packages
+
+      - name: Test shared coordinates, chain guards and market calculations
+        run: |
+          pnpm --dir packages/types exec vitest run
+          pnpm --dir packages/chain test
+          pnpm --dir packages/ammv2-sdk test
+
+      - name: Check every word, number, time and name goes through the words module
+        run: pnpm words:check
+
+      - name: Test native store, commands and sync recovery
+        run: pnpm --dir packages/core exec vitest run
 
       - name: Hold the client and its packages to the lint guards
         run: pnpm --dir ./apps/game lint:guards
 
-      - name: Check the patch notes are rendered from their releases
-        working-directory: apps/game
-        run: node scripts/generate-patch-notes.mjs && git diff --exit-code src/shell/generated/patch-notes.ts
+      - name: Typecheck game client
+        run: pnpm --dir ./apps/game typecheck
 
       - name: Run game client tests
         run: pnpm --dir ./apps/game test
@@ -98,16 +109,5 @@ jobs:
       - name: Verify shipped assets and verification scripts
         run: pnpm --dir ./apps/game verify:assets
 
-      - name: Test the client deploy's checks
-        run: >-
-          node --test apps/game/scripts/ensure-pwa-cache-rule.test.mjs
-          apps/game/scripts/verify-client-deployment.test.mjs apps/game/scripts/verify-pwa-build.test.mjs
-
-      - name: Test native store, commands and sync recovery
-        run: pnpm --dir packages/core exec vitest run
-
-      - name: Test shared coordinates, chain guards and market calculations
-        run: |
-          pnpm --dir packages/types exec vitest run
-          pnpm --dir packages/chain test
-          pnpm --dir packages/ammv2-sdk test
+      - name: Validate painted icons
+        run: pnpm icons:check
