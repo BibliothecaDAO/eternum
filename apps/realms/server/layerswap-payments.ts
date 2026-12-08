@@ -27,7 +27,7 @@ import {
 } from "./layerswap";
 import { keepRefusedPayment } from "./refused-payments";
 import type { NamedGame, ReadShopEntitlements } from "./shop-game";
-import { QUOTE_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { EXTERNAL_REFUND_TOKEN, QUOTE_SECONDS, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import {
   deliverDirectShopFulfillments,
   targetOfRow,
@@ -72,12 +72,13 @@ interface SwapQuote {
   refused: number;
   payer: string | null;
   paidUnits: string | null;
+  refundToken: string;
 }
 
 const SWAP_COLUMNS = `q."id", q."owner", q."chain_id" AS "chainId", q."game_id" AS "gameId", q."fragments",
   q."target_kind" AS "targetKind", q."pack_id" AS "packId", q."gift", q."token", q."treasury", q."units",
   q."created_at" AS "createdAt", q."swap_id" AS "swapId", q."tx_hash" AS "txHash", q."receipt", q."refused",
-  q."payer", q."paid_units" AS "paidUnits"`;
+  q."payer", q."paid_units" AS "paidUnits", ${EXTERNAL_REFUND_TOKEN} AS "refundToken"`;
 
 export interface LayerswapBuyer {
   owner: string;
@@ -318,7 +319,7 @@ const answerForSwap = (db: D1Database, quote: SwapQuote) => {
     refused: Boolean(quote.refused),
     fragments: quote.fragments,
     target: quote.targetKind !== "fragments" ? targetOfRow(quote) : undefined,
-    refund: { token: quote.token, wei: quote.paidUnits },
+    refund: { token: quote.refundToken, wei: quote.paidUnits },
   });
 };
 

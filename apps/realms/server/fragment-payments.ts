@@ -2,7 +2,6 @@ import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import {
   isRevertedPayment,
   isSettledPayment,
-  LAYERSWAP_DESTINATION,
   lordsSplitPaidBy,
   transferOf,
   valuePlaneAddress,
@@ -31,7 +30,7 @@ import { readLinkedWallet } from "./linked-wallet";
 import { ekuboQuote, type LordsQuoteReader } from "./lords-price";
 import { boughtGiftEventId, giftCodeMinterOf, type BoughtGift } from "./seal-codes";
 import { shopEntitlementsOf, type ReadShopEntitlements } from "./shop-game";
-import { isInPaymentWindow, isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
+import { EXTERNAL_REFUND_TOKEN, isInPaymentWindow, isPaidInQuoteTime, UNSEEN_PAYMENT_SECONDS } from "./shop-quote";
 import { claimUnreported, openQuotesOf, type UnreportedPayment, type UnreportedRail } from "./unreported-payments";
 import {
   deliverDirectShopFulfillments,
@@ -314,9 +313,6 @@ const isSamePurchase = (a: Quote, b: Quote) =>
   a.packId === b.packId &&
   a.gift === b.gift;
 
-const EXTERNAL_REFUND_TOKEN = `CASE WHEN q."rail" = 'layerswap' THEN q."source_network" || ':${LAYERSWAP_DESTINATION.token}'
-  ELSE q."token" END AS "token"`;
-
 const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
 
 export async function handleShopRefunds(db: D1Database) {
@@ -327,7 +323,7 @@ export async function handleShopRefunds(db: D1Database) {
        FROM "store_receipts" r JOIN "fragment_quotes" q ON r."receipt" = 'lords:' || q."transaction_hash"
        WHERE ${QUOTE_OWES_REFUND} AND q."refund_transaction" IS NULL
        UNION ALL
-       SELECT q."rail" AS "rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", ${EXTERNAL_REFUND_TOKEN},
+       SELECT q."rail" AS "rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", ${EXTERNAL_REFUND_TOKEN} AS "token",
        q."paid_units" AS "wei", q."owner", r."received_at" AS "receivedAt"
         FROM "store_receipts" r JOIN "external_payment_quotes" q ON r."receipt" = q."receipt"
         WHERE ${QUOTE_OWES_REFUND} AND r."outcome" <> 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL

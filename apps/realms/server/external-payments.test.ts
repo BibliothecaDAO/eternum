@@ -1583,7 +1583,7 @@ it("lists a Layerswap payment that owes a refund on its source network, and reco
 
   expect(await quoteStatusOf(world, quoteId)).toEqual([
     409,
-    { error: "refund_due", refund: { token: MAINNET_TOKENS.usdc.address, wei: "946851" } },
+    { error: "refund_due", refund: { token: "BASE_MAINNET:USDC", wei: "946851" } },
   ]);
   const listed = (await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] };
   expect(listed.refunds).toEqual([
