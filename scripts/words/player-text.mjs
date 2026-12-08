@@ -1,5 +1,8 @@
 import ts from "typescript";
 
+export const NOT_PLAYER_FILES =
+  /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$|\/(debug|lab|__fixtures__|gym|benchmark|perf)\/|diagnostics|instrumentation|monitoring|flight-trace|stats-recorder|fixture|-regression\.ts$|\/three\/characters\//;
+
 export const VISIBLE_ATTRIBUTES =
   /^(title|aria-label|aria-description|label|placeholder|alt|tooltip|tip|data-tip|description|heading|subtitle|caption|message|hint|detail)$/;
 
@@ -85,6 +88,83 @@ export const inDiagnostic = (node) => {
   return false;
 };
 
+const TEXT_NAME = /(?:Label|Name|Text|Title|Line|Words?|Copy|Message)$/;
+
+const NOTICE_CALL = /^toast(\.\w+)?$/;
+
+const passesThrough = (up, child) =>
+  (ts.isBinaryExpression(up) && /^(\+|\?\?|\|\|)$/.test(up.operatorToken.getText())) ||
+  (ts.isConditionalExpression(up) && up.condition !== child) ||
+  ts.isParenthesizedExpression(up) ||
+  ts.isAsExpression(up) ||
+  ts.isNonNullExpression(up);
+
+const readingSite = (node) => {
+  let child = node;
+  let up = node.parent;
+  while (up && !ts.isSourceFile(up) && passesThrough(up, child)) {
+    child = up;
+    up = up.parent;
+  }
+  return up && !ts.isSourceFile(up) ? { up, child } : undefined;
+};
+
+export const namedFunction = (node) =>
+  (ts.isFunctionDeclaration(node) && node.name?.text) ||
+  (ts.isVariableDeclaration(node) &&
+    ts.isIdentifier(node.name) &&
+    node.initializer &&
+    (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)) &&
+    node.name.text) ||
+  undefined;
+
+const enclosingFunctionName = (node) => {
+  for (let up = node.parent; up && !ts.isSourceFile(up); up = up.parent) {
+    if (ts.isFunctionDeclaration(up) || ts.isArrowFunction(up) || ts.isFunctionExpression(up))
+      return ts.isFunctionDeclaration(up) ? up.name?.text : namedFunction(up.parent);
+  }
+  return undefined;
+};
+
+export const readsAsText = (node) => {
+  const site = readingSite(node);
+  if (!site) return false;
+  const { up, child } = site;
+  if (ts.isJsxExpression(up))
+    return ts.isJsxAttribute(up.parent) ? VISIBLE_ATTRIBUTES.test(up.parent.name.getText()) : true;
+  if (ts.isJsxAttribute(up)) return VISIBLE_ATTRIBUTES.test(up.name.getText());
+  if (ts.isTemplateSpan(up)) return !isCodeTemplate(up.parent) && !isCodeString(up.parent);
+  if (ts.isPropertyAssignment(up)) return up.initializer === child && VISIBLE_KEYS.test(up.name.getText());
+  if (ts.isVariableDeclaration(up)) return up.initializer === child && TEXT_NAME.test(up.name.getText());
+  if (ts.isReturnStatement(up) || (ts.isArrowFunction(up) && up.body === child)) {
+    const fn = ts.isReturnStatement(up) ? enclosingFunctionName(up) : namedFunction(up.parent);
+    return TEXT_NAME.test(fn ?? "");
+  }
+  return false;
+};
+
+const isNoticeArgument = (node) => {
+  const site = readingSite(node);
+  return (
+    site !== undefined &&
+    ts.isCallExpression(site.up) &&
+    NOTICE_CALL.test(calleeName(site.up)) &&
+    site.up.arguments.includes(site.child)
+  );
+};
+
+const isShownSite = (node) => ts.isJsxText(node) || readsAsText(node) || isNoticeArgument(node);
+
+const initializedName = (node) => {
+  const site = readingSite(node);
+  return site &&
+    ts.isVariableDeclaration(site.up) &&
+    site.up.initializer === site.child &&
+    ts.isIdentifier(site.up.name)
+    ? site.up.name.text
+    : undefined;
+};
+
 export const playerTextOf = (node, { checkCodeTokens = false } = {}) => {
   if (ts.isJsxText(node)) {
     const text = node.text.trim();
@@ -101,23 +181,43 @@ export const playerTextOf = (node, { checkCodeTokens = false } = {}) => {
   return null;
 };
 
-export const scanPlayerText = (source, fileName, rules, { checkCodeTokens = false } = {}) => {
-  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? 4 : 3);
-  const matches = [];
+const parse = (source, fileName) =>
+  ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, fileName.endsWith("x") ? 4 : 3);
+
+const playerTexts = (file, options) => {
+  const texts = [];
   const visit = (node) => {
-    const text = playerTextOf(node, { checkCodeTokens });
-    if (text !== null) {
-      for (const rule of rules) {
-        const pattern = rule.pattern ?? rule.forbidden;
-        if (pattern?.test(text)) {
-          const pos = file.getLineAndCharacterOfPosition(node.getStart(file));
-          matches.push({ rule, line: pos.line + 1, column: pos.character, text: text.slice(0, 120) });
-          break;
-        }
-      }
-    }
+    const text = playerTextOf(node, options);
+    if (text !== null) texts.push({ node, text });
     ts.forEachChild(node, visit);
   };
   visit(file);
-  return matches;
+  return texts;
+};
+
+const positionOf = (file, node) => {
+  const pos = file.getLineAndCharacterOfPosition(node.getStart(file));
+  return { line: pos.line + 1, column: pos.character };
+};
+
+export const scanPlayerText = (source, fileName, rules, { checkCodeTokens = false } = {}) => {
+  const file = parse(source, fileName);
+  return playerTexts(file, { checkCodeTokens }).flatMap(({ node, text }) => {
+    const rule = rules.find((each) => (each.pattern ?? each.forbidden)?.test(text));
+    return rule ? [{ rule, ...positionOf(file, node), text: text.slice(0, 120) }] : [];
+  });
+};
+
+export const findShownText = (source, fileName) => {
+  const file = parse(source, fileName);
+  const texts = playerTexts(file);
+  const shownNames = new Set();
+  const collectShownNames = (node) => {
+    if (ts.isIdentifier(node) && isShownSite(node)) shownNames.add(node.text);
+    ts.forEachChild(node, collectShownNames);
+  };
+  collectShownNames(file);
+  return texts
+    .filter(({ node }) => isShownSite(node) || shownNames.has(initializedName(node)))
+    .map(({ node, text }) => ({ text, ...positionOf(file, node) }));
 };
