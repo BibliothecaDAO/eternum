@@ -374,6 +374,7 @@ import {
   formatOrdinal,
   UNKNOWN,
   validUnixSeconds,
+  DATE_LOCALE,
 } from "@bibliothecadao/types";
 
 /** A step on that scale, common (1) to legendary (5). */
@@ -443,14 +444,14 @@ export const countdownParts = (remainingSeconds: number): CountdownParts => {
   return { days: pad(days), hours: pad(hours), minutes: pad(minutes), seconds: pad(seconds) };
 };
 
-const UTC_LONG_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-const UTC_LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", {
+const UTC_LONG_DAY_MONTH = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "long", timeZone: "UTC" });
+const UTC_LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat(DATE_LOCALE, {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
-const UTC_CLOCK = new Intl.DateTimeFormat("en-GB", {
+const UTC_CLOCK = new Intl.DateTimeFormat(DATE_LOCALE, {
   hour: "2-digit",
   minute: "2-digit",
   hourCycle: "h23",

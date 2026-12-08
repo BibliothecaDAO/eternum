@@ -1,9 +1,7 @@
-/**
- * The words module's one plural rule. A file of its own, importing nothing, so the game's tables (relics.ts) can count
- * with it without importing the nouns that read those tables.
- */
-const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
-const CARDINAL = new Intl.PluralRules("en-US");
+import { NUMBER_LOCALE } from "./language";
+
+const exact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
+const CARDINAL = new Intl.PluralRules(NUMBER_LOCALE);
 
 /**
  * A count with its noun, exact, the noun in its right number: "1 slot", "0 slots", "3 armies". The plural is the

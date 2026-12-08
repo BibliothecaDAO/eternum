@@ -6,12 +6,13 @@
 import { RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } from "../constants/utils";
 import { formatCount } from "./count";
 import { POINT, POINTS, UNKNOWN } from "./nouns";
+import { NUMBER_LOCALE } from "./language";
 
-const exact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const exact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
 // Nine places: the resource precision every balance and charge settles to, which a typed amount keeps.
-const typed = new Intl.NumberFormat("en-US", { maximumFractionDigits: 9 });
-const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const typed = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 9 });
+const compact = new Intl.NumberFormat(NUMBER_LOCALE, { notation: "compact", maximumFractionDigits: 1 });
+const dollars = new Intl.NumberFormat(NUMBER_LOCALE, { style: "currency", currency: "USD" });
 
 /**
  * A known amount, exact while a player still counts it against a price ("1,250 labor") and compact past ten
@@ -51,8 +52,8 @@ export const formatGain = (value: number | undefined): string => {
   return Math.abs(value) < 10_000 ? signedExact.format(value) : signedCompact.format(value);
 };
 const UNDER_ONE = "under 1";
-const signedExact = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0, signDisplay: "always" });
-const signedCompact = new Intl.NumberFormat("en-US", {
+const signedExact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0, signDisplay: "always" });
+const signedCompact = new Intl.NumberFormat(NUMBER_LOCALE, {
   notation: "compact",
   maximumFractionDigits: 1,
   signDisplay: "always",
@@ -69,8 +70,8 @@ const THREE_FIGURES = {
   maximumSignificantDigits: 3,
   roundingPriority: "lessPrecision",
 } as const;
-const shortCompact = new Intl.NumberFormat("en-US", THREE_FIGURES);
-const signedShortCompact = new Intl.NumberFormat("en-US", { ...THREE_FIGURES, signDisplay: "always" });
+const shortCompact = new Intl.NumberFormat(NUMBER_LOCALE, THREE_FIGURES);
+const signedShortCompact = new Intl.NumberFormat(NUMBER_LOCALE, { ...THREE_FIGURES, signDisplay: "always" });
 
 export const formatShort = (value: number | undefined, { signed = false } = {}): string => {
   if (value === undefined) return UNKNOWN;
@@ -78,7 +79,7 @@ export const formatShort = (value: number | undefined, { signed = false } = {}):
   return signed ? formatGain(value) : formatAmount(value);
 };
 
-const groupedWhole = new Intl.NumberFormat("en-US");
+const groupedWhole = new Intl.NumberFormat(NUMBER_LOCALE);
 const TOKEN_DUST = "<0.0001";
 
 export const tokenBalanceFractionDigits = (whole: bigint): number => (whole === 0n ? 4 : 2);
@@ -128,7 +129,7 @@ export const scaledToUnits = (scaled: bigint): number =>
 // From whole units to the resource's last unit: the precisions a short pair steps through until its two sides differ.
 const PAIR_PRECISIONS = Array.from(
   { length: 10 },
-  (_, places) => new Intl.NumberFormat("en-US", { maximumFractionDigits: places }),
+  (_, places) => new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: places }),
 );
 
 /**
@@ -173,7 +174,7 @@ export const readTypedNumber = (text: string, { whole = false } = {}): number | 
 };
 
 const SIGN = (digits: Intl.NumberFormatOptions) =>
-  new Intl.NumberFormat("en-US", { ...digits, signDisplay: "exceptZero" });
+  new Intl.NumberFormat(NUMBER_LOCALE, { ...digits, signDisplay: "exceptZero" });
 const WHOLE = { maximumFractionDigits: 0 };
 const ONE_PLACE = { maximumFractionDigits: 1 };
 const TWO_FIGURES = { maximumSignificantDigits: 2 };
@@ -187,7 +188,7 @@ const figures = (magnitude: number) => (magnitude >= 10 ? WHOLE : magnitude >= 1
 export const formatFigure = (value: number | undefined, { signed = false } = {}): string => {
   if (value === undefined) return UNKNOWN;
   const digits = figures(Math.abs(value));
-  return signed ? SIGN(digits).format(value) : new Intl.NumberFormat("en-US", digits).format(value);
+  return signed ? SIGN(digits).format(value) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(value);
 };
 
 /**
@@ -198,14 +199,14 @@ export const formatPercent = (fraction: number | undefined, { signed = false } =
   if (fraction === undefined) return UNKNOWN;
   const percent = fraction * 100;
   const digits = Math.abs(percent) >= 10 ? WHOLE : ONE_PLACE;
-  const text = signed ? SIGN(digits).format(percent) : new Intl.NumberFormat("en-US", digits).format(percent);
+  const text = signed ? SIGN(digits).format(percent) : new Intl.NumberFormat(NUMBER_LOCALE, digits).format(percent);
   return `${text}%`;
 };
 
 export const formatRate = (perSecond: number | undefined): string =>
   perSecond === undefined ? UNKNOWN : `${formatFigure(perSecond * 60, { signed: true })}/min`;
 
-const ORDINAL = new Intl.PluralRules("en-US", { type: "ordinal" });
+const ORDINAL = new Intl.PluralRules(NUMBER_LOCALE, { type: "ordinal" });
 const ORDINAL_ENDINGS: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
 
 /** A place in a ranking: "1st", "2nd", "23rd", "11th". */

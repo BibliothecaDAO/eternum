@@ -1,5 +1,6 @@
 export * from "./amount";
 export * from "./count";
+export * from "./language";
 export * from "./modes";
 export * from "./names";
 export * from "./nouns";

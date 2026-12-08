@@ -4,6 +4,7 @@
  */
 
 import { UNKNOWN } from "./nouns";
+import { DATE_LOCALE } from "./language";
 /** A moment just gone, and how long ago one was: "just now", "5m ago" (formatAgo). */
 const JUST_NOW = "just now";
 const AGO = "ago";
@@ -61,7 +62,7 @@ export const formatWait = (seconds: number): string => {
 export const validUnixSeconds = (unixSeconds: number | null | undefined): number | null =>
   typeof unixSeconds === "number" && Number.isFinite(unixSeconds) && unixSeconds > 0 ? unixSeconds : null;
 
-const CLOCK = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const CLOCK = new Intl.DateTimeFormat(DATE_LOCALE, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 /** A moment (unix seconds) as the device's local clock time, "21:40". */
 export const formatClockTime = (unixSeconds: number | null | undefined): string => {
@@ -69,15 +70,15 @@ export const formatClockTime = (unixSeconds: number | null | undefined): string 
   return valid === null ? UNKNOWN : CLOCK.format(new Date(valid * 1000));
 };
 
-const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-const DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const DAY_MONTH = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "short" });
+const DAY_MONTH_YEAR = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "short", year: "numeric" });
 
 /** A day (unix seconds) as the device's local "7 Oct", with the year only when it is not this year's. */
 export const formatDate = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string =>
   formatDay(DAY_MONTH, DAY_MONTH_YEAR, unixSeconds, nowSeconds);
 
-const LONG_DAY_MONTH = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
-const LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const LONG_DAY_MONTH = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "long" });
+const LONG_DAY_MONTH_YEAR = new Intl.DateTimeFormat(DATE_LOCALE, { day: "numeric", month: "long", year: "numeric" });
 
 export const formatLongDate = (unixSeconds: number | null | undefined, nowSeconds = Date.now() / 1000): string =>
   formatDay(LONG_DAY_MONTH, LONG_DAY_MONTH_YEAR, unixSeconds, nowSeconds);
