@@ -12,10 +12,12 @@ import gzip
 import importlib.util
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SYNC_SCOPES = os.path.join(HERE, "..", "..", "..", "..", "contracts", "l3", "world-native", "schema", "client.gen.ts")
 GAMES = "0x56ea85ca3b4fc1a5b12c97fc2f683be170b09ed11b32c39bf294cfc0823b78"
 
 
@@ -108,6 +110,18 @@ class PullEvents(unittest.TestCase):
             self.assertEqual(json.load(f)["contracts"]["games"], GAMES)
         with open(os.path.join(self.pull, "schema.json")) as f:
             self.assertEqual(json.load(f)["identity"], "abc")
+
+
+class SharedModels(unittest.TestCase):
+    def test_the_rules_pull_asks_for_the_shared_models_the_schema_names_and_no_player_model(self):
+        with tempfile.TemporaryDirectory() as cwd:
+            models = load_live_data(cwd).shared_models()
+        evaluated = subprocess.run(
+            ["bun", "-e", f"const {{ nativeSyncScopes: s }} = await import({json.dumps(SYNC_SCOPES)}); "
+             "console.log(JSON.stringify(Object.keys(s).filter((m) => s[m] === 'shared').sort()))"],
+            check=True, capture_output=True, text=True,
+        )
+        self.assertEqual(models, json.loads(evaluated.stdout))
 
 
 class CurrentSnapshot(unittest.TestCase):
