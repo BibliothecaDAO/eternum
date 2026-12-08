@@ -2,6 +2,7 @@ import "./hud-header-layout.css";
 
 import type { CompactLane } from "@/hooks/helpers/use-compact-hud";
 import type { ReactNode } from "react";
+import { HUD_WORDS } from "@/ui/design-system/kit/words";
 
 interface HudHeaderLayoutProps {
   lane: CompactLane | null;
@@ -17,7 +18,7 @@ export function HudHeaderLayout({ lane, identity, clock, viewControls, attention
   if (lane === null) {
     return (
       <header
-        aria-label="Game controls"
+        aria-label={HUD_WORDS.gameControls}
         className="hud-topbar pointer-events-auto fixed inset-x-0 top-0 z-20 h-hud-header px-3"
       >
         <div className="hud-topbar__bay hud-topbar__bay--left">{identity}</div>
@@ -36,7 +37,7 @@ export function HudHeaderLayout({ lane, identity, clock, viewControls, attention
   if (lane === "portrait") {
     return (
       <header
-        aria-label="Game controls"
+        aria-label={HUD_WORDS.gameControls}
         className="pointer-events-none fixed inset-x-0 z-20 flex flex-col gap-1.5"
         style={{
           top: "max(0.5rem, env(safe-area-inset-top))",
@@ -45,14 +46,14 @@ export function HudHeaderLayout({ lane, identity, clock, viewControls, attention
         }}
       >
         <div
-          aria-label="Game status"
+          aria-label={HUD_WORDS.gameStatus}
           className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-1.5"
         >
           <div className="min-w-0 overflow-hidden [&>span]:max-w-full">{identity}</div>
           <div className="shrink-0">{clock}</div>
           <div className="shrink-0">{settings}</div>
         </div>
-        <div aria-label="Map navigation" className="flex w-full min-w-0 items-center justify-between gap-1.5">
+        <div aria-label={HUD_WORDS.mapNavigation} className="flex w-full min-w-0 items-center justify-between gap-1.5">
           <div className="min-w-0">{viewControls}</div>
           <div className="shrink-0">{attention}</div>
         </div>
@@ -62,7 +63,7 @@ export function HudHeaderLayout({ lane, identity, clock, viewControls, attention
 
   return (
     <header
-      aria-label="Game controls"
+      aria-label={HUD_WORDS.gameControls}
       className="pointer-events-none fixed inset-x-0 z-20 flex items-start gap-1.5"
       style={{
         top: "max(0.5rem, env(safe-area-inset-top))",

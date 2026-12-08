@@ -612,6 +612,7 @@ export const TODAY_WORDS = {
   yesterdaysRecap: "Yesterday's recap",
 } as const;
 export const PRODUCTION = "Production";
+export const MILITARY = "Military";
 export const TRANSFER = "Transfer";
 export const NO_HOLDING_MATCHES = "No holding matches.";
 export const FIND_HOLDING = "Find a holding…";
@@ -3396,4 +3397,86 @@ export const STRUCTURE_ROW_WORDS = {
   tilesTip: "Used / total building tiles",
   fieldArmiesTip: "Field armies / max",
   guardSlotsTip: "Guard slots occupied / max",
+} as const;
+
+export const HUD_WORDS = {
+  openChat: "Open chat",
+  map: "Map",
+  log: "Log",
+  details: "Details",
+  compactHud: "Compact HUD",
+  closePanel: "Close panel",
+  hudTabs: "HUD tabs",
+  structureActions: "Structure actions",
+  noTileSelected: "No tile selected",
+  gameControls: "Game controls",
+  gameStatus: "Game status",
+  mapNavigation: "Map navigation",
+  guidedRail: "Guided rail",
+  tileDetails: "Tile details",
+  holdings: "Holdings",
+  events: "Events",
+  openOrder: (order: string) => `Open ${order}`,
+  nextIdleArmy: "Select the next idle army",
+} as const;
+
+export const STRUCTURE_PANEL_WORDS = {
+  cannotBuild: "Cannot build",
+  noResourcesYet: "No resources yet.",
+  noFilterMatch: "No structures match this filter.",
+  noMatching: "No matching structures.",
+  suggestedActions: "Suggested actions",
+  noSuggestions: "No suggested actions right now.",
+  militaryView: "Military view",
+  editStructure: "Edit structure",
+  eventLog: "Event log",
+} as const;
+
+export const TOP_BAR_WORDS = {
+  attentionNext: (items: number) => `Attention: ${items}. Go to next item`,
+  attentionTitle: (locations: number, suggestions: number) =>
+    `${formatCount(locations, "location needs", "locations need")} attention · ${formatCount(suggestions, "suggested action")}`,
+  followingArmy: "Following Army",
+  clockUnavailable: "Clock unavailable",
+  noTimeLimit: "No time limit",
+  timeLeft: (time: string) => `${time} left`,
+  gameClock: "Game clock",
+  gameSpent: "Game spent",
+  gameEnded: "This game has ended",
+  seeResults: "See the results",
+  selectStructureFirst: "Select a structure first",
+  account: "Account",
+  asName: (name: string) => `as ${name}`,
+  chooseName: "Choose a name",
+  notSignedIn: "Not signed in",
+  viewOnly: "View only",
+  connecting: "Connecting",
+  viewOnlyLine: "View only.",
+  signingIn: "Signing in",
+  preparing: "Preparing your gameplay account…",
+  spectatingLine: "Spectating.",
+  spectatingGame: "Spectating this game.",
+  play: "Play",
+  noRealmHere: "You hold no realm here.",
+  castleMaxed: "Castle fully upgraded.",
+  toLevel: (level: string) => `to ${level}`,
+  nothingToPay: "Nothing to pay for this level.",
+  inTransit: (amount: string, eta: string) => `+${amount} in transit, ${eta}`,
+  levelGives: (level: string | null | undefined, gives: string) => `${level ?? "It"} gives ${gives}.`,
+  viewUpgradeRequirements: "View upgrade requirements",
+} as const;
+
+export const OUT_OF_GAME = "You hold no realm.";
+
+export const HOLDINGS_WORDS = {
+  findHolding: "Find a holding",
+  holdNothing: "You hold nothing.",
+  kindCount: (plural: string, count: number) => `${plural} · ${count}`,
+  unpin: "Unpin from the top",
+  pin: "Pin to the top",
+  outOfGame: "Out of the game",
+  selectedHolding: "Selected holding",
+  holding: "Holding",
+  rename: "Rename",
+  buildingSlots: (occupied: number | null, total: number | null) => `Building slots ${occupied} of ${total}`,
 } as const;

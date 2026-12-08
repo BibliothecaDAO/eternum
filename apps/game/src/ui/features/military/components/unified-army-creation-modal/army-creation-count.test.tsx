@@ -13,7 +13,7 @@ import { setBlockTimestampSource } from "@bibliothecadao/eternum";
 import type { GameClientSetup } from "@bibliothecadao/eternum/game-client";
 import { TroopTier, TroopType } from "@bibliothecadao/types";
 import { UnifiedArmyCreationBody } from "./unified-army-creation-modal";
-import { NEW_ARMY, startsOn } from "@/ui/design-system/kit/words";
+import { MILITARY, NEW_ARMY, startsOn } from "@/ui/design-system/kit/words";
 
 beforeEach(() => onChainClock(350));
 
@@ -61,7 +61,7 @@ it("says in the Military window's foot the stamina a field army starts on, from 
   act(() =>
     root.render(
       <GameProvider value={{ store } as unknown as GameClientSetup} account={{ address: "0x111" } as never}>
-        <HudWindow title="Military" onClose={() => undefined}>
+        <HudWindow title={MILITARY} onClose={() => undefined}>
           <UnifiedArmyCreationBody structureId={7} />
         </HudWindow>
       </GameProvider>,

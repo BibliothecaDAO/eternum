@@ -20,7 +20,8 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { readFactView } from "@/sync/fact-views";
 import { LeftColumn } from "./desktop-hud";
-import { OUT_OF_GAME, outOfGameView } from "./out-of-game";
+import { outOfGameView } from "./out-of-game";
+import { OUT_OF_GAME } from "@/ui/design-system/kit/words";
 
 const PLAYER = ContractAddress("0x111");
 const RIVAL = "0x222";

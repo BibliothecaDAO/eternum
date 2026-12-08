@@ -3,9 +3,7 @@ import { StructureType } from "@bibliothecadao/types";
 import { useFactView } from "@/hooks/use-fact-view";
 import { type FactView, playerScopeApplied } from "@/sync/fact-views";
 import { HudPanel } from "@/ui/design-system/kit/hud-elements";
-
-/** What the HUD tells a player whose last realm has fallen. */
-export const OUT_OF_GAME = "You hold no realm.";
+import { HOLDINGS_WORDS, OUT_OF_GAME } from "@/ui/design-system/kit/words";
 
 /**
  * Whether the signed-in player is out of this game: they entered it, and hold no realm now, whatever else they still
@@ -26,7 +24,7 @@ export const outOfGameView: FactView<boolean> = {
 /** The HUD's line for a player out of the game, over their holdings and over the standings they then watch. */
 export const OutOfGameLine = () =>
   useFactView(outOfGameView) ? (
-    <HudPanel label="Out of the game" collapsible={false}>
+    <HudPanel label={HOLDINGS_WORDS.outOfGame} collapsible={false}>
       <p>{OUT_OF_GAME}</p>
     </HudPanel>
   ) : null;

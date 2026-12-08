@@ -1,5 +1,5 @@
 import { useQuery } from "@/hooks/helpers/use-query";
-import { EMPIRE } from "@/ui/design-system/kit/words";
+import { CHAT, EMPIRE, HUD_WORDS } from "@/ui/design-system/kit/words";
 import type { IconMeaning } from "@/ui/design-system/icon";
 import { Icon as SemanticIcon } from "@/ui/design-system/icon";
 
@@ -118,10 +118,10 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
 
   const tabs: TabSpec[] = [
     ...(ordersAllowed ? [{ id: "empire" as const, label: EMPIRE, image: COMPACT_TAB_IMAGES.empire }] : []),
-    ...(isMapView ? [{ id: "map" as const, label: "Map", image: COMPACT_TAB_IMAGES.map }] : []),
-    { id: "log", label: "Log", image: COMPACT_TAB_IMAGES.log, badge: unread, ref: logTab },
-    { id: "chat", label: "Chat", image: COMPACT_TAB_IMAGES.chat, badge: unreadChat },
-    { id: "details", label: "Details", image: COMPACT_TAB_IMAGES.details },
+    ...(isMapView ? [{ id: "map" as const, label: HUD_WORDS.map, image: COMPACT_TAB_IMAGES.map }] : []),
+    { id: "log", label: HUD_WORDS.log, image: COMPACT_TAB_IMAGES.log, badge: unread, ref: logTab },
+    { id: "chat", label: CHAT, image: COMPACT_TAB_IMAGES.chat, badge: unreadChat },
+    { id: "details", label: HUD_WORDS.details, image: COMPACT_TAB_IMAGES.details },
   ];
   const layout = LANE_LAYOUT[lane];
 
@@ -129,7 +129,7 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
     <>
       {lane === "landscape" && <StructureActionStrip lane={lane} />}
       <div
-        aria-label="Compact HUD"
+        aria-label={HUD_WORDS.compactHud}
         className={cn("pointer-events-none fixed flex", layout.shell, open === "chat" ? "z-[130]" : "z-30")}
       >
         <div className={cn("flex min-h-0 flex-col justify-end", layout.panels)}>
@@ -153,7 +153,7 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
                 </h2>
                 <button
                   type="button"
-                  aria-label="Close panel"
+                  aria-label={HUD_WORDS.closePanel}
                   onClick={closeAndFocusTab}
                   className="flex h-11 w-11 items-center justify-center rounded-lg text-gold/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold active:bg-gold/15"
                 >
@@ -176,7 +176,7 @@ export const CompactHud = memo(({ lane }: { lane: CompactLane }) => {
         <nav
           ref={navigation}
           data-keyboard-hides
-          aria-label="HUD tabs"
+          aria-label={HUD_WORDS.hudTabs}
           className={cn(
             "pointer-events-auto flex h-auto items-stretch gap-1 border-gold/20 bg-[var(--hud-surface-to)]",
             layout.tabBar,
@@ -213,7 +213,7 @@ const StructureActionStrip = ({ lane }: { lane: CompactLane }) => {
       )}
       <nav
         data-keyboard-hides
-        aria-label="Structure actions"
+        aria-label={HUD_WORDS.structureActions}
         className={cn(
           "pointer-events-auto flex items-stretch gap-1 border-gold/20 bg-[var(--hud-surface-to)]",
           layout.actions,
@@ -275,7 +275,7 @@ const SheetContent = ({ tab, tileDetails }: { tab: CompactTab; tileDetails: Reac
     return (
       <div className="flex flex-col items-center gap-2 px-4 py-6 text-center font-sans text-sm text-gold/80">
         <SemanticIcon name={COMPACT_TAB_IMAGES.details} size={28} />
-        <p>No tile selected</p>
+        <p>{HUD_WORDS.noTileSelected}</p>
       </div>
     );
   if (tab === "details") return tileDetails;

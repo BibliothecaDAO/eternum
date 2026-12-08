@@ -50,7 +50,7 @@ import {
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/ui/features/event-feed/notify";
-import { BUILD, CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { BUILD, CONSTRUCTION_WORDS, MILITARY } from "@/ui/design-system/kit/words";
 
 type ArmyTypeLabel = (typeof MILITARY_BUILDING_GROUP_ORDER)[number];
 type ArmyGroup = {
@@ -822,7 +822,7 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
     },
     {
       key: "military",
-      label: "Military",
+      label: MILITARY,
       component: () => {
         if (armyGroups.length === 0) {
           return <p className="text-hud-label text-hud-muted">{CONSTRUCTION_WORDS.noMilitary}</p>;

@@ -1,4 +1,10 @@
-import { automationRefusal, presetLine } from "@/ui/design-system/kit/words";
+import {
+  automationRefusal,
+  HOLDINGS_WORDS,
+  PRODUCTION_WORDS,
+  presetLine,
+  STRUCTURE_PANEL_WORDS,
+} from "@/ui/design-system/kit/words";
 import { useGameModeConfig } from "@/config/game-modes/use-game-mode-config";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useAutomationStore } from "@/hooks/store/use-automation-store";
@@ -42,8 +48,8 @@ export const RealmCard = ({ holding }: { holding: StructureWithMetadata | null }
   const isVillage = isVillageLikeStructureCategory(detail.structure.base.category);
   return (
     <HudPanel
-      label="Selected holding"
-      title={detail.structureName ?? detail.typeLabel ?? "Holding"}
+      label={HOLDINGS_WORDS.selectedHolding}
+      title={detail.structureName ?? detail.typeLabel ?? HOLDINGS_WORDS.holding}
       cue={<RenameButton entityId={entityId} />}
       className="flex min-h-0 flex-col"
       bodyClassName="min-h-0 overflow-y-auto scrollbar-thin"
@@ -64,7 +70,13 @@ export const RealmCard = ({ holding }: { holding: StructureWithMetadata | null }
 const RenameButton = ({ entityId }: { entityId: ID }) => {
   const rename = useUIStore((state) => state.setPendingRenameStructureEntityId);
   return (
-    <HudIconButton icon="edit" label="Rename" kind="quiet" size="sm" onClick={() => rename(safeInteger(entityId))} />
+    <HudIconButton
+      icon="edit"
+      label={HOLDINGS_WORDS.rename}
+      kind="quiet"
+      size="sm"
+      onClick={() => rename(safeInteger(entityId))}
+    />
   );
 };
 
@@ -110,7 +122,7 @@ const HoldingStats = ({ holding }: { holding: StructureWithMetadata }) => {
       {tiles && (
         <span
           className="flex items-center gap-1.5"
-          data-tip={`Building slots ${holding.buildingTilesOccupied} of ${holding.buildingTilesTotal}`}
+          data-tip={HOLDINGS_WORDS.buildingSlots(holding.buildingTilesOccupied, holding.buildingTilesTotal)}
         >
           <Icon name="hexagon" size={16} />
           {tiles}
@@ -136,7 +148,7 @@ const AutomationSelect = ({ entityId, entityType }: { entityId: ID; entityType: 
   };
   return (
     <HudSelect
-      label="Production automation"
+      label={PRODUCTION_WORDS.automation}
       value={current}
       options={REALM_PRESETS.map((preset) => ({ value: preset.id, label: preset.label }))}
       onChange={choose}
@@ -190,7 +202,8 @@ const ResourceRings = ({
 }) => {
   const readings = useResourceReadings(resources, summary);
   const frontier = useGameModeConfig().id === "frontier";
-  if (readings.length === 0) return <p className="text-hud-body text-hud-muted">No resources yet.</p>;
+  if (readings.length === 0)
+    return <p className="text-hud-body text-hud-muted">{STRUCTURE_PANEL_WORDS.noResourcesYet}</p>;
   return (
     <ul aria-label="Resources" className="grid grid-cols-5 justify-items-center gap-y-5 pb-2 pt-2">
       {readings.map((reading) => (

@@ -1,7 +1,6 @@
 import { useFactView } from "@/hooks/use-fact-view";
 import { playerStructuresView } from "@/sync/fact-views";
 import { structureMapPosition } from "@bibliothecadao/eternum";
-import { formatCount } from "@bibliothecadao/types";
 import { memo, useRef } from "react";
 import { useGame } from "@/hooks/context/game-context";
 import { Position } from "@bibliothecadao/eternum";
@@ -14,6 +13,7 @@ import { useEmpireSuggestions } from "../left-facets/use-empire-suggestions";
 import { HudButton, HudChip } from "@/ui/design-system/kit/hud-elements";
 import { nextAttentionItem } from "./attention-policy";
 import { useStructureAttention } from "./use-structure-attention";
+import { TOP_BAR_WORDS } from "@/ui/design-system/kit/words";
 
 export const AttentionPill = memo(() => {
   const ordersAllowed = useUIStore(canIssueOrders);
@@ -71,8 +71,8 @@ function AttentionCycle() {
         icon="notifications"
         onClick={goToNext}
         disabled={items.length === 0}
-        aria-label={`Attention: ${items.length}. Go to next item`}
-        title={`${formatCount(targets.length, "location needs", "locations need")} attention · ${formatCount(suggestions.length, "suggested action")}`}
+        aria-label={TOP_BAR_WORDS.attentionNext(items.length)}
+        title={TOP_BAR_WORDS.attentionTitle(targets.length, suggestions.length)}
       >
         <span className="max-lg:hidden">Attention</span>
         {items.length > 0 && <HudChip tone="bad">{items.length}</HudChip>}

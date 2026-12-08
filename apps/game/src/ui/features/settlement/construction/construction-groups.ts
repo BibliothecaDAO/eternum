@@ -15,7 +15,7 @@ import {
   MILITARY_BUILDING_GROUP_ORDER,
   type MilitaryBuildingGroup,
 } from "./realm-building-summary";
-import { CONSTRUCTION_WORDS } from "@/ui/design-system/kit/words";
+import { CONSTRUCTION_WORDS, MILITARY } from "@/ui/design-system/kit/words";
 
 /** The catalogue and plot picker share allowed buildings and their group order. */
 export function resolveBuildingRequirements(
@@ -72,7 +72,7 @@ export function getConstructionBuildingGroups(
             (b === BuildingType.ResourceWheat ? -2 : b === BuildingType.ResourceFish ? -1 : 0),
         ),
     },
-    { label: "Military", buildings: military, grid: militaryGrid(military) },
+    { label: MILITARY, buildings: military, grid: militaryGrid(military) },
   ];
   return groups.filter((group) => group.buildings.length > 0);
 }

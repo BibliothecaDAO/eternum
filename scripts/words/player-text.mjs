@@ -4,10 +4,10 @@ export const NOT_PLAYER_FILES =
   /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$|\/(debug|lab|__fixtures__|gym|benchmark|perf)\/|diagnostics|instrumentation|monitoring|flight-trace|stats-recorder|fixture|-regression\.ts$|\/three\/characters\//;
 
 export const VISIBLE_ATTRIBUTES =
-  /^(title|aria-label|aria-description|label|placeholder|alt|tooltip|tip|data-tip|description|heading|subtitle|caption|message|hint|detail)$/;
+  /^(title|aria-label|ariaLabel|aria-description|label|placeholder|alt|tooltip|tip|data-tip|description|heading|subtitle|caption|message|hint|detail)$/;
 
 export const VISIBLE_KEYS =
-  /^(label|title|text|description|message|tooltip|heading|subtitle|caption|hint|summary|detail|line|reason)$/;
+  /^(label|ariaLabel|title|text|description|message|tooltip|heading|subtitle|caption|hint|summary|detail|line|reason)$/;
 
 const CODE_ATTRIBUTES =
   /^(className|class|style|key|id|type|href|src|to|role|name|data-(?!tip$)[\w-]+|htmlFor|target|rel)$/;
