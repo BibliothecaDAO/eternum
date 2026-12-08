@@ -1858,5 +1858,30 @@
     "art": "shop",
     "label": "Shop",
     "family": "Shell"
+  },
+  "bane-stand": {
+    "art": "bane-stand",
+    "label": "The Stand",
+    "family": "Banes"
+  },
+  "bane-lights": {
+    "art": "bane-lights",
+    "label": "The Lights",
+    "family": "Banes"
+  },
+  "bane-cull": {
+    "art": "bane-cull",
+    "label": "The Cull",
+    "family": "Banes"
+  },
+  "quest-pathfinders": {
+    "art": "quest-pathfinders",
+    "label": "Pathfinders",
+    "family": "Quests"
+  },
+  "quest-cartographers": {
+    "art": "quest-cartographers",
+    "label": "Cartographers",
+    "family": "Quests"
   }
 }
