@@ -25,13 +25,12 @@ import {
   noTroopsUntil,
   TROOPS,
   type TroopFigures,
-  wheatForOnly,
 } from "@/ui/design-system/kit/words";
 
 import { SizeRow } from "../size-row";
 import { CombatMarkBadge } from "../sites/combat-mark";
 import { UnitDetailsTrigger } from "../troops/unit-details-popover";
-import { openSlotsByStamina, type SlotStart } from "./deploy-plan";
+import { openSlotsByStamina, type SlotStart, wheatStopLine, type wheatStopsAt } from "./deploy-plan";
 
 export interface DeployTroopChoiceView {
   category: TroopType;
@@ -78,7 +77,9 @@ export const DeployView = ({
   canDeploy: boolean;
   sending: boolean;
   onDeploy: () => void;
-  wheatLimit: { troops: number; of: number; held: number; perTroop: number; wait: Wait | undefined } | undefined;
+  wheatLimit:
+    | (NonNullable<ReturnType<typeof wheatStopsAt>> & { held: number; perTroop: number; wait: Wait | undefined })
+    | undefined;
   onGoToRealm: () => void;
   onClose: () => void;
 }) => {
@@ -96,9 +97,7 @@ export const DeployView = ({
             max={amount.max}
             onChange={onCount}
           />
-          {wheatLimit && wheatLimit.troops > 0 && (
-            <HudLine icon="wheat" line={wheatForOnly(formatExact(wheatLimit.troops), formatExact(wheatLimit.of))} />
-          )}
+          {wheatLimit && wheatLimit.troops > 0 && <HudLine icon="wheat" line={wheatStopLine(wheatLimit)} />}
         </div>
       )}
       {slots.open && slots.open.length > 0 && (

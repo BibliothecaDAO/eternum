@@ -30,6 +30,7 @@ import {
 } from "./deploy-plan";
 import { DeployView, type DeployTroopChoiceView } from "./deploy-view";
 import { troopFigures } from "./troop-figures";
+import { useTroopCount } from "./troop-count";
 import { useDeployPlan } from "./use-deploy-plan";
 import { playOnApplied } from "@/audio/sound-cues";
 
@@ -52,7 +53,6 @@ export const DeploySheet = ({
   const defaultTick = useCurrentDefaultTick();
   const [troopType, setTroopType] = useState<TroopType>();
   const plan = useDeployPlan(realm, troopType);
-  const [count, setCount] = useState<number | "max">("max");
   const { center, ring } = useDeployRing(realm);
   const ordered = useUIStore((state) => state.pendingMilitaryAction?.direction ?? null);
   const direction = deployDirection(ring, ordered);
@@ -61,7 +61,7 @@ export const DeploySheet = ({
     pickedSlot === undefined ? bestOpenSlot(plan?.open ?? []) : plan?.open.find((slot) => slot.slot === pickedSlot);
   const march = start?.start && marchOn(start.start, 0);
   const range = plan ? deployRange(plan, march) : { troopsMax: 0, wheatMax: 0, max: 0 };
-  const shown = count === "max" ? range.max : Math.min(count, range.wheatMax);
+  const { count: shown, choose, backToMax } = useTroopCount(range);
   const preview = plan ? previewDeploy(plan, march, shown) : null;
   const wheatStop = wheatStopsAt(range, shown);
   const pickSlot = (slot: number) =>
@@ -124,7 +124,7 @@ export const DeploySheet = ({
         selected: plan?.troops?.type,
         onPick: (type) => {
           setTroopType(type);
-          setCount("max");
+          backToMax();
         },
         figures: troopFigures(setup.store, realm.game_id),
       }}
@@ -132,7 +132,7 @@ export const DeploySheet = ({
       troopsAtHome={plan ? (plan.troops?.atHome ?? 0) : undefined}
       count={preview?.count}
       amount={{ most: range.wheatMax, max: range.max }}
-      onCount={(next) => setCount(range.max > 0 && next === range.max ? "max" : next)}
+      onCount={choose}
       start={start}
       slots={{ open: plan?.open, onPick: pickSlot }}
       troopsWait={nextTroopIn}

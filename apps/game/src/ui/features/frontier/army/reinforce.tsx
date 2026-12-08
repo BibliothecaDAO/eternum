@@ -23,7 +23,6 @@ import {
   SUPPLY_POST,
   TRANSFER_TROOPS,
   TROOPS,
-  wheatForOnly,
 } from "@/ui/design-system/kit/words";
 import { toast } from "@/ui/features/event-feed/notify";
 import { canIssueOrders } from "@/utils/can-issue-orders";
@@ -36,9 +35,10 @@ import {
 } from "@bibliothecadao/eternum";
 import { type NativeFactStore, type NativeRows, safeInteger } from "@bibliothecadao/eternum/game-client";
 import { formatExact, formatShort, frontierTroopName } from "@bibliothecadao/types";
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 
-import { type March, marchOn, wheatStopsAt } from "../deploy/deploy-plan";
+import { type March, marchOn, wheatStopLine, wheatStopsAt } from "../deploy/deploy-plan";
+import { useTroopCount } from "../deploy/troop-count";
 import { realmWheat } from "../hud/army-order";
 import { type DockArmy, useDockArmies } from "../hud/dock-armies";
 import { TARGET_MARKS } from "../sites/site-marks";
@@ -126,8 +126,7 @@ export const ReinforceSheet = ({
   const { setup, account } = useGame();
   const defaultTick = useCurrentDefaultTick();
   const { plan, march, range } = useReinforceRange(realm, army);
-  const [count, setCount] = useState<number | "max">("max");
-  const shown = count === "max" ? range.max : Math.min(count, range.wheatMax);
+  const { count: shown, choose } = useTroopCount(range);
   const wheatStop = wheatStopsAt(range, shown);
   const wheatPerHour = realmWheat(setup.store, safeInteger(realm.entity_id), defaultTick).perHour;
   const sending = useInFlight("army", army.explorerId) !== undefined;
@@ -171,7 +170,7 @@ export const ReinforceSheet = ({
               most={range.wheatMax}
               max={range.max}
               disabled={range.wheatMax === 0 || sending}
-              onChange={(next) => setCount(range.max > 0 && next === range.max ? "max" : next)}
+              onChange={choose}
             />
           </div>
         </>
@@ -240,8 +239,7 @@ const ReinforceLimit = ({
   if (plan.current >= plan.cap) return <HudNotice tone="warn" line={TRANSFER_TROOPS.cap(plan.cap)} />;
   if (plan.stock === 0) return <HudNotice tone="bad" line={NO_TROOPS_AT_HOME} />;
   if (!wheatStop) return null;
-  if (wheatStop.troops > 0)
-    return <HudLine icon="wheat" line={wheatForOnly(formatExact(wheatStop.troops), formatExact(wheatStop.of))} />;
+  if (wheatStop.troops > 0) return <HudLine icon="wheat" line={wheatStopLine(wheatStop)} />;
   const line = shortfallLine(realmShortfall("wheat", plan.raise.wheat, plan.raise.wheatToGo(1, march), wheatPerHour));
   return <HudNotice tone="bad" icon="wheat" line={line} />;
 };
