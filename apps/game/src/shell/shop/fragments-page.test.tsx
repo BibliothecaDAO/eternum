@@ -51,7 +51,7 @@ vi.mock("@/hooks/context/identity-session", async (original) => ({
   }),
 }));
 const defaultWallet = vi.hoisted(() => ({
-  read: { wallet: null as null | undefined, failed: false, retry: () => {} },
+  read: { wallet: null as DefaultWallet | null | undefined, failed: false, retry: () => {} },
 }));
 const directoryGames = vi.hoisted(() => ({
   games: [] as {
@@ -147,7 +147,7 @@ vi.mock("../profile/profile-pages", () => ({
 }));
 
 import { splitLordsPayment } from "@realms-world/chain";
-import { createIdentityClient, IdentityRequestError } from "@realms-world/identity";
+import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
 import { ANCIENT_SEAL, aspects, formatCharge } from "@bibliothecadao/types";
 import {
   nativeFragmentConstants,
@@ -184,6 +184,13 @@ import {
 } from "@/ui/design-system/kit/words";
 
 const WALLET = "0x4a1";
+const REALMS_WALLET: DefaultWallet = {
+  address: "0xd3f",
+  credentialId: "credential-1",
+  publicKeyX: "0x7",
+  origin: "https://realms.test",
+  rpId: "realms.test",
+};
 const DIRECT_CARDS = '[data-offer-buy]:not([data-offer-buy^="fragments:"])';
 const WEI = 10n ** 18n;
 const GAME = { chainId: "0x52", gameId: 7 };
@@ -407,6 +414,35 @@ it("offers the store's Fragment bundles in dollars without steering Seal buyers 
   expect(reveal?.textContent).toContain("+500");
   await press(document.body, SHOP_WORDS.collect);
   expect(page.querySelector("[data-shop-checkout-drawer]")).toBeNull();
+});
+
+it("pays from the Realms wallet first, offers the linked wallet beside it, and never lists one wallet twice", async () => {
+  installWallet("argentX", { account: WALLET, approves: false });
+  vi.spyOn(identityClient, "priceFragments").mockResolvedValue({ fragments: 500, cents: 500, quote: QUOTE });
+  defaultWallet.read = { wallet: REALMS_WALLET, failed: false, retry: () => {} };
+  const page = await mountOpenDrawer();
+  const payers = (root: Element) =>
+    [...root.querySelectorAll("[data-payer]")].map((row) => [
+      row.getAttribute("data-payer"),
+      row.getAttribute("aria-pressed"),
+    ]);
+  expect(payers(page)).toEqual([
+    ["realms", "true"],
+    ["payout", "false"],
+  ]);
+
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-payer="payout"]')!.click());
+  expect(payers(page)).toEqual([
+    ["realms", "false"],
+    ["payout", "true"],
+  ]);
+  await press(page, "Pay $5.00");
+  await settled(() => expect(page.querySelector("[data-pay-tokens]")).not.toBeNull());
+  expect(page.textContent).toContain(FRAGMENTS_PAGE_WORDS.payFrom(WALLET));
+  await unmounts.pop()!();
+
+  sessionWallet.address = REALMS_WALLET.address;
+  expect(payers(await mountOpenDrawer())).toEqual([["realms", "true"]]);
 });
 
 it("names the wallet whose balances it lists", async () => {

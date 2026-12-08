@@ -327,9 +327,3 @@
   line-height: var(--app-leading-label);
   color: var(--app-muted);
 }
-
-.shop-wallet-connected {
-  margin: 0;
-  font-size: var(--app-text-label);
-  color: var(--app-good);
-}

@@ -14,7 +14,14 @@ import { Icon, type IconMeaning } from "@/ui/design-system/icon";
 import { shortAddress } from "@/ui/design-system/kit/address";
 import { AppButton, AppFigure, AppIconButton, AppNotice, AppPanel } from "@/ui/design-system/kit/app-elements";
 import { useSheetCloses } from "@/ui/design-system/kit/sheet-closes";
-import { CLOSE, FRAGMENTS_PAGE_WORDS, SHOP_WORDS, TRY_AGAIN, VALUE_WORDS } from "@/ui/design-system/kit/words";
+import {
+  CLOSE,
+  FRAGMENTS_PAGE_WORDS,
+  SHOP_WORDS,
+  TRY_AGAIN,
+  VALUE_WORDS,
+  WALLET_WORDS,
+} from "@/ui/design-system/kit/words";
 
 import { useLayout } from "../frame/layout";
 import { useAwaitDirectoryBlock, useDirectory } from "../herald";
@@ -23,7 +30,8 @@ import { SignedInOnly } from "../profile/profile-pages";
 import { linkWalletHref } from "../profile/settings-route";
 import { returnPathOf } from "../return-path";
 import { invalidateWalletBalances } from "../value/use-lords-balance";
-import { usePayer } from "../value/use-payer";
+import { heldText, symbolOf, useHoldings, type Holding } from "../profile/wallet-holdings";
+import { usePayer, type PayerKey, type PayerSource } from "../value/use-payer";
 import { WalletUnread } from "../value/wallet-unread";
 import {
   availableRails,
@@ -92,10 +100,18 @@ type Paying =
 
 export interface CheckoutWalletState {
   readonly payer: string | null | undefined;
+  readonly sources: readonly PayerSource[];
+  readonly chosen: PayerKey | null;
+  readonly choose: (key: PayerKey) => void;
   readonly failed: boolean;
   readonly retry: () => void;
   readonly linkWalletTo: string;
 }
+
+export const useCheckoutWallet = (linkWalletTo: string): { wallet: CheckoutWalletState; passkey: boolean } => {
+  const { passkey, ...payer } = usePayer();
+  return { wallet: { ...payer, linkWalletTo }, passkey };
+};
 
 export interface ShopCheckoutController {
   readonly selection: CheckoutSelection | null;
@@ -348,13 +364,8 @@ const SignedInGameShopCheckout = ({
   onClose: () => void;
 }) => {
   const location = useLocation();
-  const { payer, passkey, failed, retry } = usePayer();
-  const wallet: CheckoutWalletState = {
-    payer,
-    failed,
-    retry,
-    linkWalletTo: linkWalletHref(`${returnPathOf(location)}${SHOP_RETURN}`),
-  };
+  const { wallet, passkey } = useCheckoutWallet(linkWalletHref(`${returnPathOf(location)}${SHOP_RETURN}`));
+  const payer = wallet.payer;
   const checkout = useShopCheckout({
     account,
     game: request.game,
@@ -759,9 +770,7 @@ const CheckoutFoot = ({
   const starknet = activeRail === "starknet";
   return (
     <div className="shop-checkout">
-      {starknet && wallet.payer && (
-        <p className="shop-wallet-connected">{FRAGMENTS_PAGE_WORDS.payFrom(shortAddress(wallet.payer))}</p>
-      )}
+      {starknet && wallet.sources.length > 0 && <PayerChoice wallet={wallet} />}
       {starknet && wallet.payer === undefined && wallet.failed ? (
         <WalletUnread onRetry={wallet.retry} />
       ) : (
@@ -779,6 +788,54 @@ const CheckoutFoot = ({
     </div>
   );
 };
+
+const PAYER_NAMES = {
+  realms: WALLET_WORDS.realmsWallet,
+  payout: WALLET_WORDS.payoutWallet,
+} as const satisfies Record<PayerKey, string>;
+
+const PayerChoice = ({ wallet }: { wallet: CheckoutWalletState }) => (
+  <div className="shop-rails__grid" role="group" aria-label={WALLET_WORDS.yourWallet} data-payers>
+    {wallet.sources.map((source) => (
+      <PayerRow
+        key={source.key}
+        source={source}
+        chosen={wallet.chosen === source.key}
+        onChoose={() => wallet.choose(source.key)}
+      />
+    ))}
+  </div>
+);
+
+const PayerRow = ({ source, chosen, onChoose }: { source: PayerSource; chosen: boolean; onChoose: () => void }) => {
+  const held = heldLineOf(useHoldings(source.address)?.holdings ?? []);
+  return (
+    <button
+      type="button"
+      className="app-choice shop-rail"
+      data-payer={source.key}
+      aria-pressed={chosen}
+      onClick={onChoose}
+    >
+      <Icon name="backpack" size={32} />
+      <span className="shop-rail__words">
+        <span className="shop-rail__name">{PAYER_NAMES[source.key]}</span>
+        <span className="shop-rail__note">{shortAddress(source.address)}</span>
+        {held && (
+          <span className="shop-rail__note" data-payer-held>
+            {held}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+};
+
+const heldLineOf = (holdings: readonly Holding[]) =>
+  holdings
+    .filter(({ balance }) => balance > 0n)
+    .map((holding) => `${heldText(holding)} ${symbolOf(holding)}`)
+    .join(" · ");
 
 const Pay = ({
   payer,

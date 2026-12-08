@@ -67,4 +67,4 @@ export const WalletHoldings = ({ reading }: { reading: HoldingsReading }) => (
 
 export const decimalsOf = ({ key }: Holding) => MAINNET_TOKENS[key].decimals;
 export const symbolOf = ({ key }: Holding) => MAINNET_TOKENS[key].symbol;
-const heldText = (holding: Holding) => tokenBalanceTextOf(holding.balance, decimalsOf(holding));
+export const heldText = (holding: Holding) => tokenBalanceTextOf(holding.balance, decimalsOf(holding));
