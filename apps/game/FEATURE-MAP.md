@@ -671,8 +671,10 @@ an eligible player. The lab proof does not establish those live actions.
 ## World atmosphere
 
 On the world map, unexplored ground uses moving edge mist through the existing directional reveal path. Frontier adds
-darker mist and Ember lighting; Blitz retains the shipped day/night lighting. Ground biomes, relief, textures and props
-are unchanged. The realm scene retains its shipped lighting.
+darker mist and Ember lighting; Blitz retains the shipped day/night lighting. In Frontier the light runs through each
+game day on the day's own length: dawn at its start, midday at its middle, dusk then night in its last 15%; the Veil,
+the Hollow and the Deep keep their own light with 35% of the day's let through. A lab game shows any moment with
+`&day=<0-100>`. Ground biomes, relief, textures and props are unchanged. The realm scene retains its shipped lighting.
 
 For an auth-free view, open Art → Biomes (`/lab/biomes`): every layer and biome on the production terrain and
 atmosphere, at noon, dusk or night, with the storm. Live game selection comes only from the game's synced mode.
