@@ -134,6 +134,31 @@ const probeOf = (overrides) => ({
 describe("summarizeStep", () => {
   const startedOn = { name: "pan", t: 1000, heapBytes: 100 * MB, timeOrigin: 1_000_000 };
 
+  it("ranks long-frame scripts by the client source line the build locates, by chunk where it cannot", () => {
+    const loaf = (start, scripts) => ({ start, durationMs: 300, blockingMs: 250, scripts });
+    const summary = summarizeStep(
+      probeOf({
+        loafs: [
+          loaf(1010, [{ invoker: "import.then", source: "/assets/scene.js", at: 40, durationMs: 200 }]),
+          loaf(1050, [{ invoker: "import.then", source: "/assets/scene.js", at: 40, durationMs: 220 }]),
+          loaf(1090, [{ invoker: "TimerHandler:setInterval", source: "/assets/lab.js", at: 7, durationMs: 50 }]),
+        ],
+        steps: [startedOn, { name: "pan:end", t: 1120, heapBytes: 100 * MB }],
+        now: 1130,
+      }),
+      {
+        name: "pan",
+        startedOn,
+        locate: (source, at) => (source === "/assets/scene.js" && at === 40 ? "src/three/model.ts:12" : null),
+      },
+    );
+
+    expect(summary.longFrames.topScripts).toEqual([
+      { script: "import.then src/three/model.ts:12", count: 2, totalMs: 420 },
+      { script: "TimerHandler:setInterval /assets/lab.js", count: 1, totalMs: 50 },
+    ]);
+  });
+
   it("measures the step's frames, long frames, inputs, heap, label elements and Herald messages to their frame", () => {
     const summary = summarizeStep(
       probeOf({

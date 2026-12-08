@@ -23,6 +23,7 @@ import {
 } from "./client-playtest/channel.mjs";
 import { clickToResultTable } from "./client-playtest/click-latency.mjs";
 import { serveClientAtOrigin } from "./client-playtest/client-at-origin.mjs";
+import { sourceLocator } from "./client-playtest/source-locator.mjs";
 import { buildClient, startClient } from "./client-playtest/client-server.mjs";
 import {
   assertInTargetGame,
@@ -293,6 +294,7 @@ async function main(argv) {
           integratedGpu,
           baseUrl: client.baseUrl,
           clientDistDir: client.distDir ?? null,
+          locateSource: client.distDir ? sourceLocator(client.distDir) : () => null,
           iteration,
           owner,
           rendererMode,
@@ -446,6 +448,7 @@ async function playRun(context) {
           step,
           base,
           profiled: context.profileSteps.includes(step.name),
+          locate: context.locateSource,
           sessionMs: context.sessionMs,
         });
         record.steps.push(result);
@@ -496,7 +499,11 @@ async function playRun(context) {
     // The boot as a step: from the page's start to now, its downloads, long frames, GPU work and scene marks.
     record.bootProbe = readSafely(() => JSON.parse(browser.eval("window.__playtest.read(0)")));
     record.bootWindow = readSafely(() =>
-      summarizeStep(record.bootProbe, { name: "boot", startedOn: { t: 0, timeOrigin: record.bootProbe.timeOrigin } }),
+      summarizeStep(record.bootProbe, {
+        name: "boot",
+        startedOn: { t: 0, timeOrigin: record.bootProbe.timeOrigin },
+        locate: context.locateSource,
+      }),
     );
     browser.screenshot(join(runDir, `${label}-00-boot.png`));
     if (context.channel === "app-store") assertAppStorePage(browser);
@@ -591,7 +598,7 @@ async function preparePage(context, page, storageState) {
  * Marks the step, plays it, lets it settle, and judges it by what the page then shows and what the probe saw. Any
  * failure, capture included, is kept as the step's verdict with what it attempted and whatever could still be read.
  */
-async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, send, sessionMs }) {
+async function playStep({ browser, captureResults, devTools, owner, step, base, profiled, locate, send, sessionMs }) {
   const screenshot = `${base}.png`;
   const attempt = { name: step.name, played: {} };
   let startedOn = null;
@@ -617,7 +624,7 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     return {
       probe,
       summary: {
-        ...summarizeStep(probe, { name: step.name, startedOn }),
+        ...summarizeStep(probe, { name: step.name, startedOn, locate }),
         ...(step.opensPage && { reload: null }),
         seen,
         played: attempt.played,
@@ -626,7 +633,8 @@ async function playStep({ browser, captureResults, devTools, owner, step, base, 
     };
   } catch (error) {
     probe ??= readSafely(() => JSON.parse(browser.eval(`window.__playtest.read(${startedOn?.t ?? 0})`)));
-    const summary = probe && startedOn ? summarizeStep(probe, { name: step.name, startedOn }) : { name: step.name };
+    const summary =
+      probe && startedOn ? summarizeStep(probe, { name: step.name, startedOn, locate }) : { name: step.name };
     const verdict = failed(`${error instanceof Cancelled ? "cut short" : "the step threw"}: ${error.message}`);
     return {
       probe,
