@@ -3,6 +3,7 @@ import type { ContextMenuAction } from "@/types/context-menu";
 import { HudMenu } from "@/ui/design-system/kit/hud-elements";
 
 import { useEffect, useRef, useState } from "react";
+import { TILE_PANEL_WORDS } from "@/ui/design-system/kit/words";
 
 const MENU_WIDTH_PX = 240;
 const MENU_GAP_PX = 4;
@@ -76,7 +77,7 @@ export const ContextMenu = () => {
           style={{ ...spots[depth], width: MENU_WIDTH_PX }}
         >
           <HudMenu
-            aria-label={level.title ?? "Actions"}
+            aria-label={level.title ?? TILE_PANEL_WORDS.actions}
             head={level.title ? { title: level.title, place: level.subtitle } : undefined}
             items={level.actions.map((action, row) => ({
               label: action.label,

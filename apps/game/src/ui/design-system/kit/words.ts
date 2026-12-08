@@ -3275,3 +3275,102 @@ export const PRODUCTION_WORDS = {
   timeLeft: (resource: string, time: string) => `${resource} · ${time} of production left`,
   producingNow: (resource: string) => `${resource} · producing`,
 } as const;
+
+export const BUILDING_PANEL_WORDS = {
+  noTileSelected: "No Tile Selected",
+  toggleFailed: "Production could not be paused or resumed.",
+  destroyFailed: "The building could not be destroyed.",
+  noBuildingSelected: "No building selected",
+  openPlot: "Open building plot",
+  populationCost: (gain: string) => `Cost ${gain}`,
+  capacity: (amount: string) => `Capacity +${amount}`,
+  notYours: "Not your structure",
+  noEmptyPlots: "No empty plots",
+  cannotAfford: "Not enough resources to build another",
+  cancelBuild: "Cancel build",
+  buildAnother: "Build another",
+  cancelBuildTip: "Cancel build: click again to place a new building",
+  buildAnotherTip: "Build another: pick an empty tile to place it",
+  resume: "Resume",
+  stop: "Stop",
+  paused: "Production paused",
+  produces: "Produces",
+  consumedBy: "Consumed by",
+  notConsumed: "Not consumed by other buildings.",
+  showConsumers: "Show consumers",
+  burnsACycle: "Burns a cycle",
+  population: "Population",
+  confirmDelete: "Confirm delete",
+  delete: "Delete",
+} as const;
+
+export const TILE_PANEL_WORDS = {
+  loadingStructure: "Loading structure...",
+  lookAt: (map: string) => `Look at the ${map}`,
+  simulateTip: "Simulate a battle in this biome",
+  simulate: "Simulate battle",
+  battle: "Battle",
+  biome: "Biome",
+  armyBonuses: "Army bonuses",
+  yourArmy: "Your army",
+  actions: "Actions",
+} as const;
+
+export const ARMY_WARNING_WORDS = {
+  travelReady: "Travel ready",
+  exploreReady: "Explore ready",
+  travelNeeds: (missing: string[]) => `Travel needs ${missing.join(" and ")}`,
+  exploreNeeds: (missing: string[]) => `Explore needs ${missing.join(" and ")}`,
+  staminaAtLeast: (stamina: number) => `${stamina}+ stamina`,
+  missing: (food: string) => `Missing ${food}`,
+  foodReady: (food: string) => `${food} ready`,
+  statusMissing: (status: string, food: string) => `${status}. Missing ${food}.`,
+  statusReady: (status: string, food: string) => `${status}. Enough ${food} and stamina.`,
+} as const;
+
+export const ENTITY_DETAIL_WORDS = {
+  fieldDeployment: "Field deployment",
+  avatar: (name: string | undefined) => `${name} avatar`,
+  unknown: "Unknown",
+  other: "Other",
+  deleting: "Deleting",
+  deleteArmy: "Delete Army",
+  restedIn: (time: string) => `Rested in ${time}`,
+  incomingCaravans: "Incoming caravans",
+  incoming: (caravans: number, next: string) => `Incoming · ${formatCount(caravans, "caravan")} · next in ${next}`,
+  ready: "Ready",
+  owner: "Owner",
+  militia: "Militia",
+  militiaTimer: "Militia unlock timer",
+  guards: "Guards",
+  loadingGuards: "Loading guards…",
+  noDefenders: "No defenders stationed.",
+  transferFrom: "Transfer resources from this structure",
+  noResources: "No resources stored.",
+  showing: (visible: number, total: number) => `Showing ${visible} of ${total}`,
+} as const;
+
+export const STRUCTURE_EDIT_WORDS = {
+  title: "Edit Structure",
+  save: "Save Changes",
+  nameLabel: "Structure Name",
+  nameField: "Structure name",
+  namePlaceholder: "Enter new name",
+  restore: "Restore",
+  originalName: (name: string) => `Original name: ${name}`,
+  onlyYou: "Only you see this change.",
+} as const;
+
+export const STRUCTURE_ROW_WORDS = {
+  guards: (count: string) => `Guards: ${count}`,
+  operating: "Operating normally.",
+  unfavorite: "Remove from favorites",
+  favorite: "Favorite structure",
+  rename: "Rename structure",
+  attention: "Needs attention",
+  realmLevel: "Realm level",
+  populationTip: "Population used / capacity",
+  tilesTip: "Used / total building tiles",
+  fieldArmiesTip: "Field armies / max",
+  guardSlotsTip: "Guard slots occupied / max",
+} as const;

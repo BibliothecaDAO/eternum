@@ -12,6 +12,7 @@ import { formatUsedBuildingTilesLabel } from "@/ui/features/world/containers/str
 import { resolveStructureUiCapabilities } from "@/ui/lib/structure-capabilities";
 import { formatPopulation, type ID, StructureType, UNKNOWN } from "@bibliothecadao/types";
 import { memo, useCallback } from "react";
+import { ENTITY_DETAIL_WORDS, STRUCTURE_ROW_WORDS } from "@/ui/design-system/kit/words";
 
 const CategoryIcon = ({
   category,
@@ -38,16 +39,16 @@ const resolveStatusTone = (
   if (!capabilities.hasPopulationDetails) return null;
 
   const occupied = structure.guardCount;
-  if (occupied === undefined) return { tone: "amber", title: `Guards: ${UNKNOWN}` };
+  if (occupied === undefined) return { tone: "amber", title: STRUCTURE_ROW_WORDS.guards(UNKNOWN) };
   const max = structure.structure.base.troop_max_guard_count;
 
   if (max > 0 && occupied === 0) {
-    return { tone: "red", title: "No defenders stationed." };
+    return { tone: "red", title: ENTITY_DETAIL_WORDS.noDefenders };
   }
   if (max > 0 && occupied < max) {
-    return { tone: "amber", title: `Guards: ${occupied}/${max}` };
+    return { tone: "amber", title: STRUCTURE_ROW_WORDS.guards(`${occupied}/${max}`) };
   }
-  return { tone: "green", title: "Operating normally." };
+  return { tone: "green", title: STRUCTURE_ROW_WORDS.operating };
 };
 
 const STATUS_TONE_TEXT: Record<"green" | "amber" | "red", string> = {
@@ -153,7 +154,7 @@ export const StructureStatusRow = memo(
     );
 
     const starTone = statusTone ? STATUS_TONE_TEXT[statusTone.tone] : "text-hud-muted";
-    const starTitle = statusTone?.title ?? (isFavorite ? "Remove from favorites" : "Favorite structure");
+    const starTitle = statusTone?.title ?? (isFavorite ? STRUCTURE_ROW_WORDS.unfavorite : STRUCTURE_ROW_WORDS.favorite);
 
     return (
       <div
@@ -200,8 +201,8 @@ export const StructureStatusRow = memo(
                 onRequestRename(structure.entityId);
               }}
               className="flex-shrink-0 rounded border border-hud-line p-0.5 text-hud-muted hover:text-hud-ink"
-              title="Rename structure"
-              aria-label="Rename structure"
+              title={STRUCTURE_ROW_WORDS.rename}
+              aria-label={STRUCTURE_ROW_WORDS.rename}
             >
               <SemanticIcon name="edit" className="h-3 w-3" />
             </button>
@@ -212,7 +213,7 @@ export const StructureStatusRow = memo(
             <span
               className="h-2 w-2 flex-shrink-0 rounded-full bg-hud-gold"
               aria-hidden="true"
-              title="Needs attention"
+              title={STRUCTURE_ROW_WORDS.attention}
             />
           )}
           {isFull && isRealm && (
@@ -228,22 +229,22 @@ export const StructureStatusRow = memo(
             {levelBadge && (
               <span
                 className="flex-shrink-0 rounded-sm border border-hud-line bg-hud-well px-1.5 text-hud-label tabular-nums text-hud-ink"
-                title="Realm level"
+                title={STRUCTURE_ROW_WORDS.realmLevel}
               >
                 {levelBadge}
               </span>
             )}
             {populationLabel && (
-              <InlineStat icon={"people" as const} label={populationLabel} title="Population used / capacity" />
+              <InlineStat icon={"people" as const} label={populationLabel} title={STRUCTURE_ROW_WORDS.populationTip} />
             )}
             {buildingTilesLabel && (
-              <InlineStat icon={"hexagon" as const} label={buildingTilesLabel} title="Used / total building tiles" />
+              <InlineStat icon={"hexagon" as const} label={buildingTilesLabel} title={STRUCTURE_ROW_WORDS.tilesTip} />
             )}
             {explorersLabel && (
-              <InlineStat icon={"target" as const} label={explorersLabel} title="Field armies / max" />
+              <InlineStat icon={"target" as const} label={explorersLabel} title={STRUCTURE_ROW_WORDS.fieldArmiesTip} />
             )}
             {guardsLabel && (
-              <InlineStat icon={"defend" as const} label={guardsLabel} title="Guard slots occupied / max" />
+              <InlineStat icon={"defend" as const} label={guardsLabel} title={STRUCTURE_ROW_WORDS.guardSlotsTip} />
             )}
           </div>
         )}
