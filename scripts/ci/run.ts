@@ -124,9 +124,18 @@ async function startPostgres(job: ValidationJob, env: Environment): Promise<() =
 }
 
 function runStep(step: Step, job: ValidationJob, env: Environment) {
-  const context = { matrix: job.matrix };
   if (!selectedStep(step, job.matrix)) return;
-  console.log(JSON.stringify({ job: job.id, step: step.name ?? step.run ?? step.uses }));
+  const name = step.name ?? step.run ?? step.uses;
+  console.log(JSON.stringify({ job: job.id, step: name }));
+  const startedAt = performance.now();
+  performStep(step, job, env);
+  console.log(
+    JSON.stringify({ job: job.id, step: name, seconds: Math.round((performance.now() - startedAt) / 100) / 10 }),
+  );
+}
+
+function performStep(step: Step, job: ValidationJob, env: Environment) {
+  const context = { matrix: job.matrix };
   const runtime = runtimePin(step);
   if (runtime) {
     installRuntime(runtime, env);

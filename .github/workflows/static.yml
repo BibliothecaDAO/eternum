@@ -27,9 +27,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check for unused files, exports and types
-        run: pnpm run knip
-
       - name: Check a pull request is measured from where it branched
         run: bash .github/scripts/diff-base.test.sh
 
@@ -84,3 +81,6 @@ jobs:
 
       - name: Check formatting
         run: pnpm run format:check
+
+      - name: Check for unused files, exports and types
+        run: pnpm run knip
