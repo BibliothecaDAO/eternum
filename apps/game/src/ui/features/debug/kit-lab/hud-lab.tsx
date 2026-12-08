@@ -9,6 +9,7 @@ import {
   BuildingType,
   castleLaborScale,
   catchUpLevel,
+  formatRate,
   FRONTIER_TROOP_NAMES,
   rankName,
   RealmLevels,
@@ -1100,7 +1101,7 @@ export const HudLab = () => {
         {(lab.realmView === "castle" || lab.realmView === "castle-short") && (
           <CastleView
             now={CASTLE_SIDE(1)}
-            laborRate="+1.7/min"
+            laborRate={formatRate(CITY_CASTLE_LABOR_PER_HOUR / HOUR)}
             research={<LabCastleResearch />}
             upgrade={{
               next: CASTLE_SIDE(2),
