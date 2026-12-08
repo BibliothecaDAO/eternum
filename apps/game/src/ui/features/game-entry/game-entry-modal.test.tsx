@@ -18,9 +18,11 @@ const settlement = vi.hoisted(() => ({
   calls: [] as unknown[],
   order: [] as string[],
   failSettle: null as Error | null,
+  settleHeld: null as Promise<void> | null,
 }));
 
 const GAME = { chainId: "0x5245414c4d53", gameId: 8 };
+const FOUNDED_HOME = "orh Kulh";
 const HELD_REALMS = "/api/value/held-realms";
 
 vi.mock("@/hooks/context/identity-session", async (original) => {
@@ -37,7 +39,11 @@ vi.mock("@/hooks/use-game-entry", () => ({
       dev_mode_on: false,
       quest_bonus_percent: 50,
       aspect_members: settlement.aspects ? { 1: 0, 2: 0, 3: 0, 4: 0 } : null,
-      player_state: { structures: settlement.settled ? [{ entity_id: 7, category: 1, realm_id: 3098, level: 2 }] : [] },
+      player_state: {
+        structures: settlement.settled
+          ? [{ entity_id: 7, category: 1, realm_id: 3098, level: 2, name: FOUNDED_HOME }]
+          : [],
+      },
       clock: {
         start_settling_at: now - 60,
         start_main_at: now - 60,
@@ -67,6 +73,7 @@ vi.mock("@/services/game-command", () => ({
             settlement.order.push("settle");
             settlement.calls.push(props);
             if (settlement.failSettle) throw settlement.failSettle;
+            await settlement.settleHeld;
             settlement.settled = true;
             return { transaction_hash: "0xabc" };
           },
@@ -123,6 +130,7 @@ afterEach(() => {
   settlement.calls = [];
   settlement.order = [];
   settlement.failSettle = null;
+  settlement.settleHeld = null;
   useAccountStore.setState({ account: null });
   useIdentitySessionStore.setState({ status: "loading", session: null });
 });
@@ -517,6 +525,34 @@ it("keeps the Realm already registered for this game, shown alone and locked, wh
     expect(registered).toEqual([]);
     expect(settlement.order).toEqual(["settle"]);
   } finally {
+    await entry.close();
+  }
+});
+
+it("names no realm while the home is founded, and then the founded home by its own name, never the Realm it was founded with", async () => {
+  settlement.heldRealmId = 711;
+  signIn("0x456");
+  relay(() => held(3));
+  const entry = await openEntry();
+  const headings = new Set<string>();
+  const observer = new MutationObserver(() => {
+    for (const heading of entry.host.querySelectorAll("h1")) headings.add(heading.textContent ?? "");
+  });
+  observer.observe(entry.host, { subtree: true, childList: true, characterData: true });
+  try {
+    await vi.waitFor(() => expect(entry.featured()).toBe(name(711)));
+    let found = () => {};
+    settlement.settleHeld = new Promise((resolve) => (found = resolve));
+    await entry.press(COUNTDOWN_WORDS.create);
+    await vi.waitFor(() => expect(settlement.calls).toHaveLength(1));
+    await act(async () => {});
+    await act(async () => found());
+    await vi.waitFor(() =>
+      expect(entry.host.querySelector("h1")?.textContent).toBe(DOORWAY_WORDS.enteringRealm(FOUNDED_HOME)),
+    );
+    expect([...headings]).toEqual([DOORWAY_WORDS.enteringRealm(FOUNDED_HOME)]);
+  } finally {
+    observer.disconnect();
     await entry.close();
   }
 });

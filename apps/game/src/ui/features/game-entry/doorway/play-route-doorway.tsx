@@ -6,20 +6,19 @@ import { useLocation } from "react-router-dom";
 
 import type { PlayRouteBootPhase } from "@/game-entry/play-route-boot";
 import { getCurrentPlayRouteBootToken, usePlayRouteReadinessStore } from "@/game-entry/play-route-readiness-store";
-import { useAccountStore } from "@/hooks/store/use-account-store";
+import { useAccountAddress, useAccountStore } from "@/hooks/store/use-account-store";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { useGameEntry } from "@/hooks/use-game-entry";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import { isGameNotStarted } from "@/runtime/world/directory";
 import type { DirectoryGame } from "@/shell/herald";
-import { seasonPlayerHome } from "@/shell/season";
 import { resultsHref } from "@/shell/season-tab/results-link";
 import { useRequestSignIn } from "@/shell/sign-in/connect";
 import { modelPreparationShare, subscribeModelPreparation } from "@/three/model-preparation";
 import { BootDebugPanel } from "@/ui/debug/boot-debug-panel";
 
-import { doorwayHome, doorwayRealmOf, toPaddedFeltAddress } from "./doorway-realm";
-import { DoorwayScreen, type DoorwayRealm } from "./doorway-screen";
+import { doorwayFoundedHome, doorwayRealmOf, toPaddedFeltAddress } from "./doorway-realm";
+import { DoorwayScreen } from "./doorway-screen";
 import { type DoorwayAudience, doorwayView, type GameRefusal } from "./doorway-view";
 import { useEntryStalled } from "./entry-stall";
 
@@ -90,23 +89,18 @@ const useRouteGame = (route: ReturnType<typeof parsePlayRoute>) => {
   );
 };
 
-const directoryRealmOf = (entry: Pick<DirectoryGame, "player_state"> | null): DoorwayRealm | null =>
-  doorwayHome(seasonPlayerHome(entry));
-
 const useOwnRealm = (
   setup: GameClientSetup | null,
   audience: DoorwayAudience,
   entry: Pick<DirectoryGame, "player_state"> | null,
 ) => {
   const structureEntityId = useUIStore((state) => state.structureEntityId);
-  const isSpectating = useUIStore((state) => state.isSpectating);
-  if (audience === "spectator" || isSpectating) return null;
-  if (setup && structureEntityId) {
-    const structure = setup.store.get("Structure", {
-      game_id: configManager.getActiveGameId(),
-      entity_id: structureEntityId,
-    });
-    if (structure) return doorwayRealmOf(structure, setup.store);
-  }
-  return directoryRealmOf(entry);
+  const viewer = useAccountAddress();
+  if (audience === "spectator" || viewer === null) return null;
+  const selected =
+    setup && structureEntityId
+      ? setup.store.get("Structure", { game_id: configManager.getActiveGameId(), entity_id: structureEntityId })
+      : undefined;
+  if (setup && selected?.owner === viewer) return doorwayRealmOf(selected, setup.store);
+  return doorwayFoundedHome(entry);
 };

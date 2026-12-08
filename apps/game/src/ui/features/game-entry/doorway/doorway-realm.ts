@@ -3,6 +3,10 @@ import { isRealmCategory } from "@bibliothecadao/eternum/expeditions";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { orderAspect } from "@bibliothecadao/types";
 
+import type { DirectoryGame } from "@/shell/herald";
+import { seasonPlayerHome } from "@/shell/season";
+import { seasonRealm } from "@/shell/season-pick";
+
 import { orderEmblem } from "@/ui/design-system/kit/order-emblem";
 
 import type { DoorwayRealm } from "./doorway-screen";
@@ -26,13 +30,7 @@ export const toPaddedFeltAddress = (address: string | null | undefined): string 
   }
 };
 
-export const doorwayHome = ({
-  realmId,
-  name,
-}: {
-  realmId: number | null;
-  name: string | null;
-}): DoorwayRealm | null => {
+const doorwayHome = ({ realmId, name }: { realmId: number | null; name: string | null }): DoorwayRealm | null => {
   if (realmId === null || name === null) return null;
   const realm = canonicalRealm(realmId);
   if (!realm) return null;
@@ -42,6 +40,9 @@ export const doorwayHome = ({
     aspect: realm.order === 0 ? null : orderAspect(realm.order),
   };
 };
+
+export const doorwayFoundedHome = (entry: Pick<DirectoryGame, "player_state"> | null): DoorwayRealm | null =>
+  entry !== null && seasonRealm(entry) !== null ? doorwayHome(seasonPlayerHome(entry)) : null;
 
 export const doorwayHeldRealm = (realmId: number): DoorwayRealm | null =>
   doorwayHome({ realmId, name: getRealmNameById(realmId) });
