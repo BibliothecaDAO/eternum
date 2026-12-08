@@ -13,6 +13,7 @@ import { type AspectId, formatAmount, type QuestLine, questLine, ResourcesIds } 
 
 import { EmissaryCard, EmissaryOk } from "../tutorial/aspect-emissary-dock";
 import type { BaneFace } from "./bane-face";
+import { type QuestStanding, standingStyle } from "./quest-standing";
 
 export interface DayQuestFace extends QuestLine {
   icon: IconMeaning;
@@ -39,8 +40,9 @@ const QUEST_BOOST_ICON = {
 
 export interface BaneStanding extends BaneFace {
   standing: string;
+  spoken: string;
   broken: boolean;
-  aspect: AspectId;
+  sender: AspectId | null;
 }
 
 export interface QuestDockProps {
@@ -48,6 +50,7 @@ export interface QuestDockProps {
   speaker: AspectId;
   quest: DayQuestFace | null;
   reading: DayQuestReading | null;
+  standing: QuestStanding;
   bane: BaneStanding | null;
   undrawn?: boolean;
   collecting: boolean;
@@ -60,6 +63,7 @@ export const QuestDockView = ({
   speaker,
   quest,
   reading,
+  standing,
   bane,
   undrawn = false,
   collecting,
@@ -69,9 +73,8 @@ export const QuestDockView = ({
   const baneLabel = bane ? (bane.kind === "world" ? bane.name : bane.title) : null;
   const label = baneLabel ?? (quest ? questTitle(quest, layout) : undrawn ? WORDS.undrawnTitle : WORDS.quest);
   const title = bane && layout === "phone" ? bane.title : label;
-  const personalDone = reading !== null && reading.state !== "running";
   const baneLifted = bane !== null && bane.broken;
-  const meterTone = personalDone ? "good" : bane ? "bad" : undefined;
+  const meterTone = standing === "running" ? undefined : standing === "bane" ? "bad" : "good";
   const collectable = reading !== null && (reading.state === "done" || reading.state === "again");
   const overflow = collectable && reading.overflow && hasStorageOverflow(reading.overflow) ? reading.overflow : null;
   const [confirming, setConfirming] = useState(false);
@@ -104,9 +107,9 @@ export const QuestDockView = ({
         "data-daily-quest": "",
         "data-quest-layout": layout,
         "data-hud-part": "",
-        "data-quest-done": personalDone ? "" : undefined,
-        "data-bane-lifted": baneLifted ? "" : undefined,
+        "data-standing": standing,
       }}
+      style={standingStyle(standing)}
       controls={<EmissaryOk onClose={onClose} />}
     >
       {bane && <BaneLine bane={bane} />}
@@ -157,6 +160,7 @@ const BaneLine = ({ bane }: { bane: BaneStanding }) => (
   <span className="quest-dock__bane" data-bane-row>
     <span
       className="quest-dock__effect"
+      data-bane-effect
       data-lifted={bane.broken || undefined}
       data-tip={bane.effect}
       aria-label={bane.effect}
@@ -167,12 +171,24 @@ const BaneLine = ({ bane }: { bane: BaneStanding }) => (
       {bane.chip}
     </span>
     {bane.doubles && (
-      <span className="quest-dock__twice" data-unlocked={bane.broken || undefined}>
+      <span className="quest-dock__twice" data-bane-twice data-unlocked={bane.broken || undefined}>
         {bane.broken ? WORDS.twiceUnlocked : WORDS.twiceIfBroken}
       </span>
     )}
-    <span className="quest-dock__break" data-lifted={bane.broken || undefined}>
-      {bane.broken ? <Icon name="check" size={12} /> : <AspectMark aspect={bane.aspect} size={14} decorative />}
+    <span
+      className="quest-dock__break"
+      data-bane-break
+      data-lifted={bane.broken || undefined}
+      role="img"
+      aria-label={bane.spoken}
+    >
+      {bane.broken ? (
+        <Icon name="check" size={12} />
+      ) : bane.sender === null ? (
+        <Icon name="people" size={14} />
+      ) : (
+        <AspectMark aspect={bane.sender} size={14} decorative />
+      )}
       {bane.standing}
     </span>
   </span>

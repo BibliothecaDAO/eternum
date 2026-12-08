@@ -1,5 +1,6 @@
 import { troopTypeMeaning } from "@/ui/design-system/domain-icon-meaning";
 import { type IconMeaning, resourceMeaning } from "@/ui/design-system/icon-meaning";
+import { PRICE_FACES, type PriceKind } from "@/ui/design-system/kit/price-faces";
 import { ESSENCE, LABOR, WHEAT } from "@/ui/design-system/kit/words";
 import { nativeResearchConstants as research } from "@bibliothecadao/eternum/game-client";
 import { FRONTIER_TROOP_NAMES, TroopType, BuildingType, ResourcesIds } from "@bibliothecadao/types";
@@ -65,6 +66,14 @@ export const FRONTIER_STORES = {
 
 export type StoreKind = keyof typeof FRONTIER_STORES;
 export const STORE_KINDS = Object.keys(FRONTIER_STORES) as StoreKind[];
+
+const isPriceKind = (kind: string): kind is PriceKind => kind in PRICE_FACES;
+
+export const storePriceKind = (resource: number): PriceKind => {
+  const kind = STORE_KINDS.find((store) => FRONTIER_STORES[store].resource === resource);
+  if (!kind || !isPriceKind(kind)) throw new Error(`A realm price in resource ${resource} has no store`);
+  return kind;
+};
 
 /** A store a building makes. */
 export type MadeStore = {

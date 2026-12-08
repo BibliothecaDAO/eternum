@@ -29,23 +29,16 @@
 .emissary-dock[data-tone="bane"] .emissary-dock__portrait-frame {
   border-color: color-mix(in srgb, var(--hud-bane) 72%, transparent);
 }
-.quest-dock[data-quest-done] {
-  border-color: color-mix(in srgb, var(--hud-good) 70%, transparent);
-  border-top-color: var(--hud-good);
+.quest-dock:not([data-standing="running"]) {
+  border-color: color-mix(in srgb, var(--standing) 70%, transparent);
+  border-top-color: var(--standing);
 }
-.quest-dock[data-quest-done] .emissary-dock__portrait-frame {
-  border-color: var(--hud-good);
+.quest-dock:not([data-standing="running"]) .emissary-dock__portrait-frame {
+  border-color: var(--standing);
 }
-.quest-dock[data-quest-done] .emissary-dock__crest {
-  background: linear-gradient(90deg, var(--hud-good) 0%, transparent 100%);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--hud-good) 70%, transparent);
-}
-.quest-dock[data-bane-lifted] {
-  border-color: rgb(var(--hud-gold) / 0.78);
-}
-.quest-dock[data-quest-done][data-bane-lifted] .emissary-dock__crest {
-  background: linear-gradient(90deg, var(--hud-good) 0%, rgb(var(--hud-gold)) 100%);
-  box-shadow: 0 0 12px rgb(var(--hud-gold) / 0.6);
+.quest-dock:not([data-standing="running"]) .emissary-dock__crest {
+  background: linear-gradient(90deg, var(--standing) 0%, transparent 100%);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--standing) 70%, transparent);
 }
 .quest-dock__bane {
   display: flex;
@@ -87,10 +80,10 @@
   color: rgb(var(--hud-ink));
   white-space: nowrap;
 }
-.quest-dock__break[data-lifted] {
-  border-color: rgb(var(--hud-gold) / 0.8);
-  background: rgb(var(--hud-gold) / 0.16);
-  color: rgb(var(--hud-gold));
+.quest-dock:not([data-standing="running"]) .quest-dock__break {
+  border-color: color-mix(in srgb, var(--standing) 80%, transparent);
+  background: color-mix(in srgb, var(--standing) 16%, transparent);
+  color: var(--standing);
 }
 .quest-dock__objective {
   display: flex;
@@ -198,13 +191,13 @@
   color: rgb(var(--hud-dark));
   flex: none;
 }
-.quest-dock__stamp[data-quest-check="lifted"] {
-  border-color: rgb(var(--hud-gold) / 0.85);
-  background: rgb(var(--hud-gold) / 0.18);
-  color: rgb(var(--hud-gold));
+.quest-dock:not([data-standing="running"]) .quest-dock__stamp {
+  border-color: color-mix(in srgb, var(--standing) 85%, transparent);
+  background: color-mix(in srgb, var(--standing) 18%, transparent);
+  color: var(--standing);
 }
-.quest-dock__stamp[data-quest-check="lifted"] .quest-dock__stamp-dot {
-  background: rgb(var(--hud-gold));
+.quest-dock:not([data-standing="running"]) .quest-dock__stamp-dot {
+  background: var(--standing);
   color: rgb(var(--hud-dark));
 }
 .emissary-dock--phone .quest-dock__foot {

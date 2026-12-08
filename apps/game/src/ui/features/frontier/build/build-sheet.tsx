@@ -9,7 +9,7 @@ import { useQuery } from "@/hooks/helpers/use-query";
 import { useAllInFlight, useInFlight } from "@/hooks/store/use-actions-in-flight";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 
-import { PRICE_FACES, type Price, type PriceKind } from "@/ui/design-system/kit/price-faces";
+import type { Price } from "@/ui/design-system/kit/price-faces";
 import type { Refusal } from "@/ui/design-system/kit/refusal";
 import {
   makes,
@@ -48,7 +48,7 @@ import { useEffect, useMemo, useState } from "react";
 import { realmShortfall, realmWait } from "@/ui/design-system/kit/reasons";
 import { realmPerHour } from "../hud/army-order";
 
-import { FRONTIER_STORES, madeStore, STORE_KINDS } from "../stores";
+import { FRONTIER_STORES, madeStore, storePriceKind } from "../stores";
 import { BaneFigure } from "../day/bane-mark";
 import { usePartShown } from "../opening/opening-context";
 import { type BuildOption, readBuildOptions } from "./build-options";
@@ -191,7 +191,7 @@ export const BuildSheet = ({
     if (shortCost) {
       const perHour = realmPerHour(setup.store, realmId, shortCost.resource, tick);
       return {
-        reason: realmShortfall(priceKind(shortCost.resource), held(shortCost.resource), shortCost.amount, perHour),
+        reason: realmShortfall(storePriceKind(shortCost.resource), held(shortCost.resource), shortCost.amount, perHour),
       };
     }
     const verdict = resolveConstructionBuildability({
@@ -225,17 +225,8 @@ export const BuildSheet = ({
   );
 };
 
-/** A price's resource as the kit draws it, the realm store that holds it; a building priced in anything else is loud. */
-const priceKind = (resource: number): PriceKind => {
-  const kind = STORE_KINDS.find((store) => FRONTIER_STORES[store].resource === resource);
-  if (!kind || !isPriceKind(kind)) throw new Error(`A Frontier building is priced in resource ${resource}`);
-  return kind;
-};
-
-const isPriceKind = (kind: string): kind is PriceKind => kind in PRICE_FACES;
-
 const optionPrices = (option: BuildOption): Price[] =>
-  option.cost.map(({ resource, amount }) => ({ of: priceKind(resource), amount }));
+  option.cost.map(({ resource, amount }) => ({ of: storePriceKind(resource), amount }));
 
 type Holdings = {
   held: (resource: number) => number | undefined;
@@ -259,14 +250,14 @@ const standingOf = (option: BuildOption, { held, perHour }: Holdings): BuildTile
   const missing = option.cost.find(({ resource, amount }) => (held(resource) ?? 0) < amount);
   const short: Extract<BuildTile["standing"], { kind: "price" }>["short"] = missing
     ? {
-        of: priceKind(missing.resource),
+        of: storePriceKind(missing.resource),
         wait: realmWait(held(missing.resource), missing.amount, perHour(missing.resource)),
       }
     : undefined;
   return {
     kind: "price",
     prices: option.cost.map(({ resource, amount }) => ({
-      of: priceKind(resource),
+      of: storePriceKind(resource),
       amount,
       short: (held(resource) ?? 0) < amount,
     })),

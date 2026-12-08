@@ -477,6 +477,9 @@ export const HUD_SHEET = {
   good: "#66ddab",
   bad: "#ff7b6b",
   bane: "#ff7b6b",
+  "standing-collected": HUD_COLORS.gold,
+  "standing-bane-held": "#4c7dff",
+  "standing-bane-broken": "#38c8f0",
   poison: "#9be64c",
   warn: "#f0b35a",
   /** Each kind of relic, what it works on: its chip's words, line and ground take this colour. */

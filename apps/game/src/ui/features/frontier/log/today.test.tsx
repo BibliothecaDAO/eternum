@@ -9,6 +9,7 @@ import { questCatalog } from "@bibliothecadao/types";
 
 import { dayBounds, seasonDay } from "../hud/day-clock";
 import { dayQuestFace } from "../day/day-quest-face";
+import { QUEST_STANDINGS } from "../day/quest-standing";
 import { TodaySheet } from "./today-sheet";
 import { DAY_BANNER_WORDS, SITES_CLEARED, TODAY_WORDS } from "@/ui/design-system/kit/words";
 
@@ -28,7 +29,7 @@ const WEEK = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
   day,
   quest: quest(day),
   when: day < 5 ? ("past" as const) : day === 5 ? ("today" as const) : ("ahead" as const),
-  collected: day < 4,
+  standing: day < 4 ? ("collected" as const) : day === 5 ? ("completed" as const) : ("running" as const),
 }));
 
 const render = (props: Partial<Parameters<typeof TodaySheet>[0]>) => {
@@ -112,7 +113,7 @@ describe("Today", () => {
     lastHour.unmount();
   });
 
-  it("marks the week's collected quests and today's, and offers yesterday's recap only when there is one", () => {
+  it("colours each day of the week by where its quest stands, and offers yesterday's recap only when there is one", () => {
     const onRecap = vi.fn();
     const { host, unmount } = render({ week: WEEK, onRecap });
     const days = [...host.querySelectorAll("[data-week-day]")];
@@ -125,7 +126,16 @@ describe("Today", () => {
       "ahead",
       "ahead",
     ]);
-    expect(days.filter((day) => day.hasAttribute("data-collected"))).toHaveLength(3);
+    expect(days.map((day) => day.getAttribute("data-standing"))).toEqual([
+      "collected",
+      "collected",
+      "collected",
+      "running",
+      "completed",
+      "running",
+      "running",
+    ]);
+    expect((days[4] as HTMLElement).style.getPropertyValue("--standing")).toBe(QUEST_STANDINGS.completed.colour);
     act(() =>
       [...host.querySelectorAll("button")]
         .find((button) => button.textContent === TODAY_WORDS.yesterdaysRecap)!

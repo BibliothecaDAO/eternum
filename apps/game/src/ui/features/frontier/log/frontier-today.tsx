@@ -1,19 +1,30 @@
 import { useGame } from "@/hooks/context/game-context";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
-import { DAILY_QUEST_MODELS, readDailyQuestFragmentDrip, type readExpeditionRules } from "@bibliothecadao/eternum";
-import type { NativeRows } from "@bibliothecadao/eternum/game-client";
+import {
+  DAILY_QUEST_MODELS,
+  readDailyQuest,
+  readDailyQuestFragmentDrip,
+  type readExpeditionRules,
+} from "@bibliothecadao/eternum";
+import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 
 import { dayBounds, dayClock, seasonDay } from "../hud/day-clock";
 
 import { useDayShare } from "../rollover/day-share-sheet";
 import { usePartShown } from "../opening/opening-context";
+import { questStanding, type QuestStanding } from "../day/quest-standing";
 import { readQuestWeek } from "./quest-week";
 import { useGloryHeld } from "./day-gains";
 import { usePlayerDay } from "./player-day";
 import { TodaySheet } from "./today-sheet";
 
 type ExpeditionRules = NonNullable<ReturnType<typeof readExpeditionRules>>;
+
+const todayStanding = (store: NativeFactStore, realm: NativeRows["Structure"], now: number): QuestStanding => {
+  const reading = readDailyQuest(store, realm.game_id, safeInteger(realm.entity_id), now)?.reading.known;
+  return reading ? questStanding(reading, now) : "running";
+};
 
 export const FrontierToday = ({
   rules,
@@ -49,7 +60,13 @@ export const FrontierToday = ({
         clock={clock}
         week={
           own && realm && today !== undefined && weekShown
-            ? readQuestWeek(setup.store, realm.game_id, realm.entity_id, today - 1)
+            ? readQuestWeek(
+                setup.store,
+                realm.game_id,
+                realm.entity_id,
+                today - 1,
+                todayStanding(setup.store, realm, now),
+              )
             : undefined
         }
         questFragments={questFragments}

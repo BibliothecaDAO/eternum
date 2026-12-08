@@ -1,5 +1,6 @@
 import { DAY_BANNER_WORDS as WORDS } from "@/ui/design-system/kit/words";
 import { aspectName, questRewardPercent } from "@bibliothecadao/types";
+import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
 import { dayQuestFace } from "./day-quest-face";
@@ -7,7 +8,15 @@ import { dayQuestFace } from "./day-quest-face";
 import type { BaneStanding, QuestDockProps } from "./quest-dock-view";
 
 const noop = () => {};
-const base = { layout: "desktop", speaker: 1, collecting: false, onCollect: noop, onClose: noop, bane: null } as const;
+const base = {
+  layout: "desktop",
+  speaker: 1,
+  collecting: false,
+  onCollect: noop,
+  onClose: noop,
+  bane: null,
+  standing: "running",
+} as const;
 const camps = dayQuestFace(quest.CAMPS);
 const cull = dayQuestFace(quest.CULL);
 const QUESTS = release.definition.economy.quests.Some;
@@ -30,23 +39,49 @@ const ashFall: BaneStanding = {
   mark: "▾",
   icon: "bane-world",
   painting: "bane-ash-fall",
-  aspect: 2,
+  sender: null,
   broken: false,
-  standing: WORDS.baneAspectProgress(aspectName(2), 4, 12, "5h"),
+  standing: WORDS.baneProgress(4, 12, "5h"),
+  spoken: WORDS.baneProgressSpoken(4, 12, "5h"),
 };
 
 const ashFallLifted: BaneStanding = {
   ...ashFall,
-  aspect: 3,
   broken: true,
   standing: WORDS.baneLifted,
+  spoken: WORDS.baneLifted,
+};
+
+const altarCurse: BaneStanding = {
+  kind: "team",
+  kicker: WORDS.teamBaneKicker,
+  name: aspectName(3),
+  title: WORDS.teamBaneTitle(aspectName(3)),
+  chip: WORDS.heightChip,
+  effect: WORDS.heightBane,
+  doubles: false,
+  figure: "height",
+  percent: undefined,
+  mark: "▾",
+  icon: aspectMeaning(3),
+  painting: "bane-altar-curse",
+  sender: 3,
+  broken: false,
+  standing: WORDS.baneProgress(4, 12, "5h"),
+  spoken: WORDS.baneProgressSpoken(4, 12, "5h"),
 };
 
 export const QUEST_DOCK_CASES = {
   "Quest running": { ...base, quest: camps, reading: { progress: 1, target: 2, reward, state: "running" } },
-  "Quest done, Collect waits": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "done" } },
+  "Quest done, Collect waits": {
+    ...base,
+    standing: "completed",
+    quest: camps,
+    reading: { progress: 2, target: 2, reward, state: "done" },
+  },
   "Quest done, Seal bonus": {
     ...base,
+    standing: "completed",
     quest: camps,
     reading: {
       progress: 2,
@@ -58,6 +93,7 @@ export const QUEST_DOCK_CASES = {
   },
   "Quest done, storage full": {
     ...base,
+    standing: "completed",
     quest: camps,
     reading: {
       progress: 2,
@@ -67,11 +103,22 @@ export const QUEST_DOCK_CASES = {
       state: "done",
     },
   },
-  "Quest collected": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "collected" } },
-  "Second reward waits": { ...base, quest: camps, reading: { progress: 2, target: 2, reward, state: "again" } },
+  "Quest collected": {
+    ...base,
+    standing: "collected",
+    quest: camps,
+    reading: { progress: 2, target: 2, reward, state: "collected" },
+  },
+  "Second reward waits": {
+    ...base,
+    standing: "completed",
+    quest: camps,
+    reading: { progress: 2, target: 2, reward, state: "again" },
+  },
   "Facts not settled": { ...base, quest: camps, reading: null },
   "World bane": {
     ...base,
+    standing: "bane",
     speaker: 2,
     quest: cull,
     reading: { progress: 3_000, target: 6_000, reward, state: "running" },
@@ -79,13 +126,23 @@ export const QUEST_DOCK_CASES = {
   },
   "World bane, part done": {
     ...base,
+    standing: "bane-held",
     speaker: 3,
     quest: cull,
     reading: { progress: 6_000, target: 6_000, reward, state: "collected" },
-    bane: { ...ashFall, aspect: 3, standing: WORDS.baneAspectProgress(aspectName(3), 1, 2, "11h") },
+    bane: { ...ashFall, standing: WORDS.baneProgress(1, 2, "11h"), spoken: WORDS.baneProgressSpoken(1, 2, "11h") },
+  },
+  "World bane broken, reward waits": {
+    ...base,
+    standing: "bane-broken",
+    speaker: 3,
+    quest: cull,
+    reading: { progress: 6_000, target: 6_000, reward, state: "again" },
+    bane: ashFallLifted,
   },
   "World bane lifted": {
     ...base,
+    standing: "bane-collected",
     speaker: 3,
     quest: cull,
     reading: {
@@ -98,10 +155,19 @@ export const QUEST_DOCK_CASES = {
   },
   "World bane on a phone": {
     ...base,
+    standing: "bane",
     layout: "phone",
     speaker: 2,
     quest: cull,
     reading: { progress: 3_000, target: 6_000, reward, state: "running" },
     bane: ashFall,
+  },
+  "Team bane": {
+    ...base,
+    standing: "bane",
+    speaker: 2,
+    quest: cull,
+    reading: { progress: 3_000, target: 6_000, reward, state: "running" },
+    bane: altarCurse,
   },
 } as const satisfies Record<string, QuestDockProps>;

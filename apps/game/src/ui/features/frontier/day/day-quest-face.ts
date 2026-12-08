@@ -8,12 +8,12 @@ const QUEST_ICONS = {
   [quest.CAMPS]: "beast-troll",
   [quest.RIFTS]: "rift",
   [quest.RELICS]: "ruin",
-  [quest.VETERANS]: "order-skill",
-  [quest.FINDS]: "eye",
-  [quest.REVEALS]: "explore",
-  [quest.STAND]: "defend",
-  [quest.LIGHTS]: "sun",
-  [quest.CULL]: "skull",
+  [quest.VETERANS]: "shrine",
+  [quest.FINDS]: "quest-pathfinders",
+  [quest.REVEALS]: "quest-cartographers",
+  [quest.STAND]: "bane-stand",
+  [quest.LIGHTS]: "bane-lights",
+  [quest.CULL]: "bane-cull",
 } satisfies Record<QuestId, IconMeaning>;
 
 export function dayQuestFace(id: QuestId): DayQuestFace {

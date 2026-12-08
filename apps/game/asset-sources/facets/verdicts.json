@@ -681,7 +681,7 @@
   },
   "faceted/rift": {
     "verdict": "beats shipped",
-    "reason": "Stone basin and violet pool from the rift model."
+    "reason": "Owner asked for the rift painted from the game's procedural rift tile; replaces the model render in place."
   },
   "faceted/spire": {
     "verdict": "beats shipped",
@@ -952,7 +952,7 @@
   },
   "faceted/beast-dark-fey": {
     "verdict": "beats shipped",
-    "reason": "Distinct painted portrait matches the selected creature silhouette and fills its HUD frame."
+    "reason": "Owner asked for the fairy painted from the new rigged fairy model in the game; replaces the old dark fey painting in place."
   },
   "faceted/devcon-realm-0": {
     "verdict": "equal",
@@ -1325,5 +1325,25 @@
   "faceted/shop": {
     "verdict": "beats shipped",
     "reason": "Owner-requested Ivory relief shopfront for Shop navigation tiles; matches utility nav glyphs and stays separate from Trade and Fragments currency."
+  },
+  "faceted/bane-stand": {
+    "verdict": "beats shipped",
+    "reason": "The Stand bane's own painting, in the Bane family's style, replacing the generic Defend relief on its quest."
+  },
+  "faceted/bane-lights": {
+    "verdict": "beats shipped",
+    "reason": "The Lights bane's own painting, in the Bane family's style, replacing the generic Sun relief on its quest."
+  },
+  "faceted/bane-cull": {
+    "verdict": "beats shipped",
+    "reason": "The Cull bane's own painting, in the Bane family's style, replacing the generic Skull relief on its quest."
+  },
+  "faceted/quest-pathfinders": {
+    "verdict": "beats shipped",
+    "reason": "Pathfinders' own painting, a scout's spyglass, replacing the generic Eye relief on its quest."
+  },
+  "faceted/quest-cartographers": {
+    "verdict": "beats shipped",
+    "reason": "Cartographers' own painting, replacing the generic Explore relief on its quest."
   }
 }

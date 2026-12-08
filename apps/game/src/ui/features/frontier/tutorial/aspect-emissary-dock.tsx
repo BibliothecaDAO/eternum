@@ -1,6 +1,6 @@
 import "./aspect-emissary-dock.css";
 
-import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 
 import type { AspectId } from "@bibliothecadao/types";
 
@@ -189,6 +189,7 @@ export const EmissaryCard = ({
   picture,
   className,
   attributes,
+  style,
   dockRef,
   children,
 }: {
@@ -202,6 +203,7 @@ export const EmissaryCard = ({
   tone?: "bane";
   className?: string;
   attributes?: Record<string, string | number | undefined>;
+  style?: CSSProperties;
   dockRef?: Ref<HTMLElement>;
   children: ReactNode;
 }) => {
@@ -232,7 +234,7 @@ export const EmissaryCard = ({
       data-tone={tone}
       aria-label={ariaLabel}
       className={`emissary-dock emissary-dock--card pointer-events-auto${phone ? " emissary-dock--phone" : ""}${className ? ` ${className}` : ""}`}
-      style={emissary?.style}
+      style={{ ...emissary?.style, ...style }}
     >
       {phone ? (
         <>

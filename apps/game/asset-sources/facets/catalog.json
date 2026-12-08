@@ -2570,17 +2570,8 @@
       "family": "Structures",
       "prompt": "prompts/rift.txt",
       "source": {
-        "model": "procedural:reward-tile:rift-tile",
-        "inputs": {
-          "apps/game/src/three/structures/reward-tile-kit.ts": "dbaf19a08379c5e64af4d70a4548c58402e239069c092a9cd372da8d3d78504a",
-          "apps/game/src/three/structures/procgen-masonry-material.ts": "f17a43a9062cb6f1d160d3f2b814635ffd67b0b2680407331e7671dedeccce93",
-          "apps/game/src/three/structures/rift-kit.ts": "0ab3d07780416a84e097deadfbb399225e96eeb466c07b26d2c7be6d44115a85",
-          "apps/game/src/three/terrain/terrain-rift.ts": "071f486dbbfeadd7110fe6e2d7e9aad60602d2ed827d418ade754efda27a0db1",
-          "apps/game/src/three/terrain/terrain-rift-node.ts": "fa63f76368cfa57899df04d2f0e7f015cb1c16bfcf59089aadbfff44ae2526ae",
-          "apps/game/src/three/terrain/terrain-rift-shell.ts": "f6c696ea6e744de8623599a5cccb3c19cc22f21063f5f9b7e2a5c103b22b2b7f",
-          "apps/game/src/ui/features/debug/kit-lab/render-model.ts": "b843ae285f40ce72f274427c318d14fcb95e71adbbec4874df0761ca0998db77"
-        },
-        "sha256": "575f7b4b104080a24473073defaacff760b2b6c03f35bc7d18e0115e50aea66b"
+        "kind": "painted",
+        "sha256": "9f85226d76fbe58dbb8ee399cb0b7a84fbdf3240800358b2bd8b27c5908c1bb1"
       }
     },
     {
@@ -3078,7 +3069,7 @@
       "prompt": "prompts/beast-dark-fey.txt",
       "source": {
         "kind": "painted",
-        "sha256": "fb42992e25b5433cef42aa42b63724029db28d34473e55a6b3938556f77e66c5"
+        "sha256": "f5f1754fd64077d290d68e39e9fc6efbedf67aea8291d719ccece4ab8cdd4491"
       }
     },
     {
@@ -3968,6 +3959,56 @@
       "source": {
         "kind": "ivory-relief",
         "sha256": "2ebd80c5708e78456ed23626743c54dbe325e93d32c44d9fb4964c9b4ed0dc5e"
+      }
+    },
+    {
+      "id": "bane-stand",
+      "label": "The Stand",
+      "family": "Banes",
+      "prompt": "prompts/bane-stand.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "2b67ebf1c9c6ca60f84d4c897684c0f3b6af7af900452faaf159b6465a4fd672"
+      }
+    },
+    {
+      "id": "bane-lights",
+      "label": "The Lights",
+      "family": "Banes",
+      "prompt": "prompts/bane-lights.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "967fefdab18d998b871477a269988211644e4c7b994b5dac01d8e9dfe60e03b3"
+      }
+    },
+    {
+      "id": "bane-cull",
+      "label": "The Cull",
+      "family": "Banes",
+      "prompt": "prompts/bane-cull.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "bfe3a50c6db2337751de10a4f1cb9e2ed9d20aea487bb40801222371e7bb00d8"
+      }
+    },
+    {
+      "id": "quest-pathfinders",
+      "label": "Pathfinders",
+      "family": "Quests",
+      "prompt": "prompts/quest-pathfinders.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "2a55842a000b7b2a6aec3a8aab8a7dfb5a41619ad1b3c6a06ed1101f7022c1bd"
+      }
+    },
+    {
+      "id": "quest-cartographers",
+      "label": "Cartographers",
+      "family": "Quests",
+      "prompt": "prompts/quest-cartographers.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "1ded63a52dc953759e4da289403da8156d51fcdcbdba78b309bd8e8731a41ad9"
       }
     }
   ]
