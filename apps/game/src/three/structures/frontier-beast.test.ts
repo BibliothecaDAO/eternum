@@ -27,9 +27,9 @@ import {
   beastBand,
   frontierBeast,
   frontierBeastModelIndex,
-  readStandingFrontierBeast,
   frontierSiteComposition,
 } from "./frontier-beast";
+import { readStandingFrontierBeast } from "@bibliothecadao/eternum";
 
 const DEPTH_BOUNDS = [
   { beast_weak_lower: 300, beast_weak_upper: 350, beast_strong_lower: 450, beast_strong_upper: 550 },

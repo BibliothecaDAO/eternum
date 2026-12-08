@@ -1,4 +1,3 @@
-import { readStandingFrontierBeast, type FrontierBeast } from "@/three/structures/frontier-beast";
 import {
   armyOaths,
   armyRelicReward,
@@ -16,7 +15,9 @@ import {
   siteHoldsOath,
   siteKindOf,
   type AttackForecast,
+  readStandingFrontierBeast,
   type AttackRefusal,
+  type FrontierBeast,
   type SiteKind,
 } from "@bibliothecadao/eternum";
 import {
