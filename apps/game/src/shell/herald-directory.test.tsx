@@ -83,7 +83,7 @@ afterEach(() => {
 });
 
 /** Lets the read settle on real time, a few seconds at most, however loaded the machine running the test is. */
-const settled = () => vi.waitFor(() => expect(seen.pending.at(-1)).toBe(false), { timeout: 5_000 });
+const settled = () => vi.waitFor(() => expect(seen.pending.at(-1)).toBe(false));
 
 const mount = async () => {
   const root = createRoot(document.createElement("div"));
@@ -166,7 +166,7 @@ const mountLeaderboard = async (game: GameRef | DirectoryGame | null) => {
       </QueryClientProvider>,
     ),
   );
-  const wait = () => vi.waitFor(() => expect(latest?.fetchStatus).not.toBe("fetching"), { timeout: 5_000 });
+  const wait = () => vi.waitFor(() => expect(latest?.fetchStatus).not.toBe("fetching"));
   return { read: () => latest!, wait, unmount: () => act(async () => root.unmount()) };
 };
 
@@ -247,7 +247,7 @@ it("requests Frontier history in a single query with mode=frontier", async () =>
     ),
   );
   try {
-    await vi.waitFor(() => expect(latest?.isPending).toBe(false), { timeout: 5_000 });
+    await vi.waitFor(() => expect(latest?.isPending).toBe(false));
     expect(latest?.data?.games.map((game) => game.game_id)).toEqual([7]);
     expect(requests.filter((url) => url.startsWith("/api/directory/history?"))).toEqual([
       `/api/directory/history?limit=8&player=${PLAYER}&mode=frontier`,
