@@ -72,10 +72,12 @@ export const formatShort = (value: number | undefined, { signed = false } = {}):
 const groupedWhole = new Intl.NumberFormat("en-US");
 const TOKEN_DUST = "<0.0001";
 
+export const tokenBalanceFractionDigits = (whole: bigint): number => (whole === 0n ? 4 : 2);
+
 export const formatTokenBalance = (exact: string): string => {
   const [whole = "0", fraction = ""] = exact.split(".");
   const units = BigInt(whole);
-  const kept = fraction.slice(0, units === 0n ? 4 : 2).replace(/0+$/, "");
+  const kept = fraction.slice(0, tokenBalanceFractionDigits(units)).replace(/0+$/, "");
   if (kept) return `${groupedWhole.format(units)}.${kept}`;
   return units === 0n && /[1-9]/.test(fraction) ? TOKEN_DUST : groupedWhole.format(units);
 };
