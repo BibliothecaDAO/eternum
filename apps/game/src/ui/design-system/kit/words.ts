@@ -381,6 +381,7 @@ export type Tier = 1 | 2 | 3 | 4 | 5;
 export type Rank = 0 | Tier;
 /** A tier by its numeral, Common I to Legendary V; untrained is 0. */
 export const tierNumeral = (tier: Rank): string => (tier === 0 ? "0" : rankNumeral(tier));
+export const UNTRAINED = "Untrained";
 
 export { type RankedWords, rankedText } from "@bibliothecadao/types";
 
@@ -520,6 +521,8 @@ export const OFFLINE_BANNER = {
 export const TRY_AGAIN = "Try again";
 export const LATER = "Later";
 export const CLOSE = "Close";
+export const closeNamed = (name: string) => `Close ${name}`;
+export const MAX = "Max";
 export const NOT_NOW = "Not now";
 export const OK = "OK";
 /** The safe choice on a confirm: the primary. */
@@ -1393,6 +1396,11 @@ export const DEPLOY_WORDS = {
   slot: "Slot",
   howMany: (troop: string) => `${troop} to deploy`,
   deployCount: (count: number) => `${DEPLOY} ${formatExact(count)}`,
+  ofMost: (most: number, fit: boolean) => (fit ? `of ${formatExact(most)} that fit` : `of ${formatExact(most)}`),
+  stack: (troop: string, tier: number, held: string) => `${troop} T${tier}, ${held} held`,
+  noneHeld: "none",
+  createAttackArmy: "Create Attack Army",
+  createDefenseArmy: "Create Defense Army",
 } as const;
 export const COMBAT_MARK_WORDS = COMBAT_CLASS_WORDS satisfies Record<CombatMark, string>;
 const lessPercent = (cut: number) => formatPercent(cut / 100);
@@ -1486,7 +1494,16 @@ export const UNIT_DETAILS_WORDS = {
   },
   inspectLabel: (name: string) => `${name}: unit details`,
 } as const;
-export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: "Max" } as const;
+export const SIZE_ROW = { fewer: "One fewer", more: "One more", max: MAX } as const;
+export const STEPPER_WORDS = {
+  fewer: (label: string) => `Fewer: ${label}`,
+  more: (label: string) => `More: ${label}`,
+} as const;
+export const TRANSFER_ROW_WORDS = {
+  held: (amount: string) => `${amount} held`,
+  share: (name: string) => `${name}: share to send`,
+  total: (name: string) => `${name}: total to send`,
+} as const;
 export const BUILD = "Build";
 export const BUILT = "Built";
 export const UNLOCKED = "Unlocked";
@@ -2318,7 +2335,7 @@ export const WALLET_WORDS = {
   notAnAddress: "Not a Starknet address",
   ownAddress: "This is your Realms wallet's own address. Send to another wallet.",
   notAnAmount: "Enter an amount up to what your wallet holds",
-  sendMax: "Max",
+  sendMax: MAX,
   /** A default wallet's network fee, paid in LORDS: about what it takes, and the most it may (the rest comes back). */
   networkFee: (about: string, most: string) => `Network fee about ${about} LORDS, at most ${most}`,
   feeSponsored: "No network fee: Realms pays it",
@@ -2491,6 +2508,8 @@ export const NEWS_WORDS = {
 
 /** The app's own states: install, update, offline, a page that does not exist. */
 export const APP_STATE_WORDS = {
+  tabs: "Tabs",
+  somethingOfYours: "Something of yours",
   install: "Install",
   updateReady: "Update ready",
   update: "Update",
@@ -2819,6 +2838,8 @@ export const ARMY_MANAGEMENT = {
 } as const;
 
 export const ORDER_BUSY = "Previous order still pending";
+export const ORDER_NOT_SENT = "The order was not sent.";
+export const ORDER_OUT_OF_REACH = "This order is out of reach now";
 
 export const GUARD_WORDS = {
   remove: "Remove guard",
@@ -3131,7 +3152,7 @@ export const RESOURCE_TABLE_WORDS = {
   ready: (count: number) => `${count} ready`,
   pending: (count: number) => `${count} pending`,
   claiming: "Claiming",
-  max: "Max",
+  max: MAX,
   estimatedArrival: "Estimated Arrival",
   donkeysBurnt: "Donkeys Burnt for Transfer",
   noStructures: "No structures yet.",
@@ -3209,6 +3230,17 @@ export const CONSTRUCTION_WORDS = {
   chosen: "Chosen",
   built: (count: number, status?: string) => `${count} built${status ? ` · ${status}` : ""}`,
   buildName: (name: string) => `Build ${name}`,
+  construction: "Construction",
+  selectCategory: "Select Building Category",
+  resourceBuildings: "Resource Buildings",
+  economicBuildings: "Economic Buildings",
+  militaryBuildings: "Military Buildings",
+  selectTier: "Select Tier",
+  tierOne: "Tier I",
+  tierTwo: "Tier II",
+  tierThree: "Tier III",
+  tierUnits: (tier: string) => `${tier} Units`,
+  laborModeOnly: "Unavailable in labor cost mode",
   detailsAndManagement: "Details & management",
   placeOnMap: "Place on map",
   updating: "Updating…",
@@ -3291,7 +3323,7 @@ export const PRODUCTION_WORDS = {
   startResource: (resource: string) => `Start production · ${resource}`,
   resourcesRequired: "Resources required",
   timeRequired: (time: string) => `Time required ${time}`,
-  max: "Max",
+  max: MAX,
   forThisRun: (resource: string) => `${resource} for this run`,
   toSpend: (resource: string) => `${resource} to spend`,
   notProducing: (resource: string) => `${resource} · not producing`,
@@ -3418,6 +3450,12 @@ export const HUD_WORDS = {
   events: "Events",
   openOrder: (order: string) => `Open ${order}`,
   nextIdleArmy: "Select the next idle army",
+  cycleArmies: "Cycle through armies",
+  cycleStructures: "Cycle through structures",
+  toggleView: "Toggle between world and local view",
+  leaveLocalView: "Return to world view from local view",
+  backOut: "Back out one step",
+  minimap: "Minimap",
 } as const;
 
 export const STRUCTURE_PANEL_WORDS = {
@@ -3430,6 +3468,7 @@ export const STRUCTURE_PANEL_WORDS = {
   militaryView: "Military view",
   editStructure: "Edit structure",
   eventLog: "Event log",
+  selectStructure: "Select a structure",
 } as const;
 
 export const TOP_BAR_WORDS = {

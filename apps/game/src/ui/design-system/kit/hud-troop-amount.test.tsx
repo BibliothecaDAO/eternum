@@ -70,7 +70,7 @@ describe("the troop amount", () => {
   it("says the count is out of what fits when fewer fit than are held, so Max reads against that", () => {
     // A guard of 1,000 into an army with room for 500: half the guard is not what Max measures.
     const amount = mount(500, 1_000);
-    expect(amount.text()).toContain("of 500 that fit");
+    expect(amount.text()).toContain(DEPLOY_WORDS.ofMost(500, true));
     amount.press("Max");
     expect(amount.count()).toBe("500");
     expect(mount(1_000, 1_000).text()).not.toContain("that fit");

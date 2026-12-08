@@ -1,6 +1,6 @@
 import { etherealSurfaceAt } from "../terrain/ethereal-depths";
 import type { EtherealSurface } from "../terrain/ethereal-depths";
-import { ORDER_BUSY, rankedText } from "@/ui/design-system/kit/words";
+import { HUD_WORDS, ORDER_BUSY, ORDER_NOT_SENT, ORDER_OUT_OF_REACH, rankedText } from "@/ui/design-system/kit/words";
 import { veilIsNear, type endgameFrame } from "../effects/endgame/sequence";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
 import { resolveExplorerTroops } from "@bibliothecadao/eternum/troop-stamina";
@@ -512,8 +512,6 @@ const ENTRY_MODELS_WAIT_MS = 10_000;
 const EXPLORE_PREWARM_STEP_GAP_MS = 200;
 /** A tile the selected army's routes never reached: out of reach, as the planner says of a target beyond its step. */
 const BEYOND_REACH: OrderRefusal = { reason: "too-far" };
-/** What a refused order says when its error names no reason. */
-const ORDER_NOT_SENT = "The order was not sent.";
 const SHORTCUT_NAVIGATION_DURATION_SECONDS = 0;
 const WORLDMAP_CHUNK_PHASE_TIMEOUT_MS = 12_000;
 // Give an exact preparation that is already finishing one render opportunity
@@ -1685,7 +1683,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "cycle-armies",
       key: "Tab",
-      description: "Cycle through armies",
+      description: HUD_WORDS.cycleArmies,
       sceneRestriction: SceneName.WorldMap,
       condition: () => {
         if (shouldCycleStructuresForTab()) {
@@ -1706,7 +1704,7 @@ export default class WorldmapScene extends WarpTravel {
       id: "cycle-structures",
       key: "Tab",
       modifiers: { shift: true },
-      description: "Cycle through structures",
+      description: HUD_WORDS.cycleStructures,
       sceneRestriction: SceneName.WorldMap,
       condition: () => this.playerStructures.length > 0,
       action: () => this.selectNextStructure(),
@@ -1715,7 +1713,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "toggle-view",
       key: "v",
-      description: "Toggle between world and local view",
+      description: HUD_WORDS.toggleView,
       sceneRestriction: SceneName.WorldMap,
       action: () => toggleMapHexView(),
     });
@@ -1723,7 +1721,7 @@ export default class WorldmapScene extends WarpTravel {
     this.shortcutManager.registerShortcut({
       id: "escape-handler",
       key: "Escape",
-      description: "Back out one step",
+      description: HUD_WORDS.backOut,
       sceneRestriction: SceneName.WorldMap,
       action: () => this.backOutOneStep(),
     });
@@ -3011,7 +3009,7 @@ export default class WorldmapScene extends WarpTravel {
     }
     if (!actionPaths.has(ActionPaths.posKey(nextOrder.hex, true))) {
       dropNextOrder("out-of-reach", entityId);
-      toast.info("This order is out of reach now");
+      toast.info(ORDER_OUT_OF_REACH);
       return;
     }
     const hex = takeNextOrder(entityId);

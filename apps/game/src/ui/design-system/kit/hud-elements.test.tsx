@@ -25,7 +25,13 @@ import {
 } from "./hud-elements";
 import { costLine } from "./price-faces";
 import { CANCEL, FREE } from "./words";
-import { MILITARY, STRUCTURE_PANEL_WORDS, TRANSFER_WINDOW_WORDS } from "@/ui/design-system/kit/words";
+import {
+  DEPLOY_WORDS,
+  MILITARY,
+  STRUCTURE_PANEL_WORDS,
+  TRANSFER_ROW_WORDS,
+  TRANSFER_WINDOW_WORDS,
+} from "@/ui/design-system/kit/words";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -408,10 +414,10 @@ describe("a transfer row", () => {
         />,
       ),
     );
-    const total = host.querySelector<HTMLInputElement>('input[aria-label="Wheat: total to send"]')!;
+    const total = host.querySelector<HTMLInputElement>(`input[aria-label="${TRANSFER_ROW_WORDS.total("Wheat")}"]`)!;
     expect(total.value).toBe("1,200");
-    expect(host.querySelector('input[aria-label="Wheat: share to send"]')).not.toBeNull();
-    expect(document.activeElement?.getAttribute("aria-label")).toBe("Wood: total to send");
+    expect(host.querySelector(`input[aria-label="${TRANSFER_ROW_WORDS.share("Wheat")}"]`)).not.toBeNull();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe(TRANSFER_ROW_WORDS.total("Wood"));
   });
 
   it("offers two quick shares, half and Max, and sends what each takes of what is held", () => {
@@ -738,7 +744,7 @@ describe("deploying an army", () => {
       ),
     );
     expect(host.querySelector("input")?.getAttribute("aria-label")).toBe("Knights T1");
-    expect(host.querySelector(".ui-amount__of")?.textContent).toBe("of 1,800 that fit");
+    expect(host.querySelector(".ui-amount__of")?.textContent).toBe(DEPLOY_WORDS.ofMost(1_800, true));
     const max = [...host.querySelectorAll<HTMLButtonElement>(".ui-amount .ui-button")].find(
       (button) => button.textContent === "Max",
     )!;
