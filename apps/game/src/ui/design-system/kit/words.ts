@@ -1793,10 +1793,11 @@ export const FRAGMENTS_PAGE_WORDS = {
     testnet
       ? "Switch your wallet to Ethereum Sepolia to continue."
       : "Switch your wallet to Ethereum mainnet to continue.",
-  evmSending: "Confirm the transfer in your wallet…",
-  evmContractWalletEth: "This wallet is a smart contract and cannot pay in ETH here. Pay in USDC instead.",
+  evmPaymentShort: (symbol: string, needed: string, held: string) =>
+    `Not enough ${symbol} in this wallet: ${needed} needed, ${held} held.`,
+  evmFeeShort: (needed: string, held: string) =>
+    `Not enough ETH for the network fee: up to ${needed} ETH needed, ${held} held.`,
   solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet" : "Solana"),
-  solanaSending: "Confirm the transfer in your wallet…",
   chooseToken: "Pay with",
   payingFrom: (wallet: string, address: string) => `Paying from ${wallet} · ${address}`,
   changeWallet: "Change wallet",
@@ -2287,7 +2288,7 @@ export const WALLET_WORDS = {
   codeSentTo: "Code sent to",
   sending: "Sending…",
   newCode: "New code",
-  confirmInWallet: "Confirm in your wallet",
+  checkWallet: "Check your wallet",
   canReceive: "Ready",
   copyAddress: "Copy address",
   copyAddressFailed: "Could not copy address",
