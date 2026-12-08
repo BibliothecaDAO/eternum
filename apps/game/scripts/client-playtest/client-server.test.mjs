@@ -46,6 +46,17 @@ const runRunner = (args, { env: extraEnv = {}, signalWhen } = {}) =>
       resolveRun({ code, output });
     });
   });
+const isPortFree = (port) =>
+  assertPortFree(port)
+    .then(() => true)
+    .catch(() => false);
+const portNoConnectionTakes = async () => {
+  const ephemeralFrom = Number(readFileSync("/proc/sys/net/ipv4/ip_local_port_range", "utf8").split(/\s+/)[0]);
+  for (;;) {
+    const port = 10_000 + Math.floor(Math.random() * (ephemeralFrom - 10_000));
+    if (await isPortFree(port)) return port;
+  }
+};
 const onlyRunOf = (root) => {
   const [run] = readdirSync(root);
   return { dir: join(root, run), summary: JSON.parse(readFileSync(join(root, run, "summary.json"), "utf8")) };
@@ -91,9 +102,7 @@ describe("the playtest command", () => {
   }, 30_000);
 
   it("unwinds a SIGTERM during the build: summary written, its build process stopped, nothing left held", async () => {
-    const free = await listenOn();
-    const { port } = free.address();
-    free.close();
+    const port = await portNoConnectionTakes();
     const root = mkdtempSync(join(tmpdir(), "playtest-cancelled-"));
     // A build that never ends on its own: only the run's unwind can stop it.
     const tools = mkdtempSync(join(tmpdir(), "playtest-stub-build-"));

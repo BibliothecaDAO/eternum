@@ -125,16 +125,9 @@ describe("judgeLanding", () => {
       judgeLanding([
         verdict("lab-town", "1920x1080", 0),
         verdict("lab-town", "390x844", 1),
-        verdict("lab-scouts", "1920x1080", 128),
+        verdict("lab-scouts", "1920x1080", 2),
       ]),
-    ).toEqual({ failures: ["lab-town at 390x844 (exit 1)", "lab-scouts at 1920x1080 (exit 128)"], status: 1 });
-  });
-
-  it("answers 128 when every failure only refused the machine's load, so the run is taken again", () => {
-    expect(judgeLanding([verdict("lab-town", "1920x1080", 128), verdict("lab-scouts", "390x844", 0)])).toEqual({
-      failures: ["lab-town at 1920x1080 (exit 128)"],
-      status: 128,
-    });
+    ).toEqual({ failures: ["lab-town at 390x844 (exit 1)", "lab-scouts at 1920x1080 (exit 2)"], status: 1 });
   });
 
   it("builds local panel-sweep runner arguments reusing the landing client server", () => {

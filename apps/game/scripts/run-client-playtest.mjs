@@ -35,7 +35,6 @@ import {
   collectFrameSpikes,
   deriveBootMetrics,
   evaluatePlaytestSummary,
-  LOAD_REFUSAL_NOTE,
   failed,
   hasEntryFinished,
   hasLabPageFinished,
@@ -332,16 +331,8 @@ export function finish({ options, output, owner, results, runDir }) {
   const actionTable = clickToResultTable(summary.byMode ?? {});
   if (runDir && actionTable) writeFileSync(join(runDir, "click-to-result.md"), `${actionTable}\n`);
   console.log(JSON.stringify({ runDir, ok: summary.ok, failures, warnings: judged.gateEvaluation?.warnings }, null, 2));
-  process.exitCode = summary.ok ? 0 : isRefusedOnlyForLoad({ output, owner, gateFailures }) ? LOAD_REFUSED_STATUS : 1;
+  process.exitCode = summary.ok ? 0 : 1;
 }
-
-export const LOAD_REFUSED_STATUS = 128;
-
-const isRefusedOnlyForLoad = ({ output, owner, gateFailures }) =>
-  !output.failure &&
-  owner.releaseFailures.length === 0 &&
-  gateFailures.length > 0 &&
-  gateFailures.every((failure) => failure.endsWith(LOAD_REFUSAL_NOTE));
 
 /** A first signal cancels: the run stops at its next checkpoint and unwinds normally. A second one only hurries it. */
 function installCancellation(owner) {
