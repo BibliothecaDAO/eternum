@@ -3,6 +3,7 @@ const HERO_TEXTURE_SIZE = 768;
 const TEXTURE_SIZE = 480;
 const HERO_MODELS = new Set(["new-buildings-opt/castle1.glb"]);
 const CREATURE_FOLDER = "frontier/";
+const GEOMETRY_COMPRESSION = ["KHR_draco_mesh_compression", "EXT_meshopt_compression"];
 const JSON_CHUNK = 0x4e4f534a;
 const BINARY_CHUNK = 0x004e4942;
 
@@ -23,6 +24,11 @@ export function oversizedTextures(relativePath, glbBytes) {
       : [];
   });
 }
+
+export const hasGeometryCompression = (gltf) =>
+  (gltf.extensionsUsed ?? []).some((extension) => GEOMETRY_COMPRESSION.includes(extension));
+
+export const geometryCompressionOf = (gltf) => ((gltf.skins ?? []).length > 0 ? "meshopt" : "draco");
 
 const isCreature = (relativePath, gltf) => (gltf.skins ?? []).length > 0 || relativePath.startsWith(CREATURE_FOLDER);
 

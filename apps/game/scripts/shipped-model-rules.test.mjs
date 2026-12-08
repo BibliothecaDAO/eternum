@@ -4,7 +4,9 @@ import { fileURLToPath } from "node:url";
 
 import { expect, it } from "vitest";
 
-import { oversizedTextures } from "./model-texture-sizes.mjs";
+import { MODEL_TYPE_TO_FILE } from "../src/three/constants/army-constants";
+import { isProceduralShipPath } from "../src/three/characters/ships/ship-kit";
+import { geometryCompressionOf, hasGeometryCompression, oversizedTextures } from "./shipped-model-rules.mjs";
 
 const MODELS_DIR = resolve(fileURLToPath(new URL("../public/models", import.meta.url)));
 
@@ -15,11 +17,12 @@ const shippedModels = (directory) =>
     return entry.name.endsWith(".glb") ? [path] : [];
   });
 
-const imageTypesOf = (path) => {
+const gltfOf = (path) => {
   const glb = readFileSync(path);
-  const json = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8"));
-  return (json.images ?? []).map((image) => image.mimeType ?? image.uri);
+  return JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString("utf8"));
 };
+
+const imageTypesOf = (path) => (gltfOf(path).images ?? []).map((image) => image.mimeType ?? image.uri);
 
 const chunk = (type, data) => {
   const header = Buffer.alloc(8);
@@ -73,4 +76,34 @@ it("names a texture over its model's size, and lets a creature keep 1,024 px", (
   expect(oversizedTextures("frontier/beast-hydra.glb", glbWithKtx2Image({}, 2_048, 2_048))).toEqual([
     "frontier/beast-hydra.glb: KTX2 image 0 is 2048x2048, over 1024px",
   ]);
+});
+
+it("ships every model's geometry compressed, Draco or meshopt, so no model downloads its vertices raw", () => {
+  const raw = shippedModels(MODELS_DIR)
+    .filter((path) => !hasGeometryCompression(gltfOf(path)))
+    .map((path) => relative(MODELS_DIR, path));
+
+  expect(raw).toEqual([]);
+});
+
+it("counts Draco and meshopt as geometry compression, and a texture extension alone as none", () => {
+  expect(hasGeometryCompression({ extensionsUsed: ["KHR_draco_mesh_compression"] })).toBe(true);
+  expect(hasGeometryCompression({ extensionsUsed: ["KHR_texture_basisu", "EXT_meshopt_compression"] })).toBe(true);
+  expect(hasGeometryCompression({ extensionsUsed: ["KHR_texture_basisu"] })).toBe(false);
+  expect(hasGeometryCompression({})).toBe(false);
+});
+
+it("keeps every army model's vertices where its file puts them, since the army model draws a mesh's geometry without its node", () => {
+  const quantized = Object.values(MODEL_TYPE_TO_FILE)
+    .filter((path) => !isProceduralShipPath(path))
+    .filter((path) => (gltfOf(join(MODELS_DIR, path)).extensionsUsed ?? []).includes("KHR_mesh_quantization"));
+
+  expect(Object.values(MODEL_TYPE_TO_FILE).some((path) => path.startsWith("units/"))).toBe(true);
+  expect(quantized).toEqual([]);
+});
+
+it("gives meshopt to a skinned model, drawn as its whole scene, and Draco to a static one, drawn from its geometry alone", () => {
+  expect(geometryCompressionOf({ skins: [{ joints: [0] }] })).toBe("meshopt");
+  expect(geometryCompressionOf({ skins: [] })).toBe("draco");
+  expect(geometryCompressionOf({})).toBe("draco");
 });

@@ -17,9 +17,9 @@ it("settles a first visit at High where the chosen renderer is WebGPU, and at Ba
   );
 });
 
-it("draws High as today's picture with no frame cap, Balanced as the old Balanced (ratio 1, 512 shadows), and Low as Balanced at 30 fps", () => {
+it("draws High as today's picture at 60 fps, Balanced as the old Balanced (ratio 1, 512 shadows), and Low as Balanced at 30 fps", () => {
   expect(createRenderProfile("high", true)).toMatchObject({
-    maxFps: null,
+    maxFps: 60,
     visuals: { pixelRatio: 1.25, shadowMapSize: 1024, shadows: true },
   });
   expect(createRenderProfile("balanced", true)).toMatchObject({
@@ -46,7 +46,7 @@ it("asks no more of the device at a lower level", () => {
   expect(low.shadowMapSize).toBeLessThanOrEqual(balanced.shadowMapSize);
 });
 
-const framesDrawnInOneSecond = (displayHz: number, targetFPS: number | null): number => {
+const framesDrawnInOneSecond = (displayHz: number, targetFPS: number): number => {
   let drawn = 0;
   let timing = { lastTime: 0, lastFrameTime: 0 };
   for (let refresh = 0; refresh <= displayHz; refresh += 1) {
@@ -65,15 +65,12 @@ const framesDrawnInOneSecond = (displayHz: number, targetFPS: number | null): nu
   return drawn;
 };
 
-it.each([60, 120, 165, 240])(
-  "draws High on every refresh of a %i Hz display, Balanced at 60 and Low at 30",
-  (displayHz) => {
-    const drawn = Object.fromEntries(
-      GRAPHICS_QUALITIES.map((quality) => [
-        quality,
-        framesDrawnInOneSecond(displayHz, createRenderProfile(quality, true).maxFps),
-      ]),
-    );
-    expect(drawn).toEqual({ low: 30, balanced: 60, high: displayHz + 1 });
-  },
-);
+it.each([60, 120, 165, 240])("draws High and Balanced at 60 on a %i Hz display, and Low at 30", (displayHz) => {
+  const drawn = Object.fromEntries(
+    GRAPHICS_QUALITIES.map((quality) => [
+      quality,
+      framesDrawnInOneSecond(displayHz, createRenderProfile(quality, true).maxFps),
+    ]),
+  );
+  expect(drawn).toEqual({ low: 30, balanced: 60, high: 60 });
+});

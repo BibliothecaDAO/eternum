@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 export const SOURCE_SCAN_RULE = "source-rule/no-source-scan-test";
 export const UNSWEPT_NOISE_RULE = "source-rule/noise-in-the-heavy-call-sweep";
+export const POINT_LIGHT_RULE = "source-rule/no-point-light";
 
 const THREE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../src/three");
 const SWEEP = resolve(THREE_DIR, "heavy-shader-calls.test.ts");
@@ -120,6 +121,10 @@ const RULES = {
       };
     },
   },
+  "no-point-light": selectorRule(
+    "NewExpression:matches([callee.name=/^(PointLight|SpotLight)$/], [callee.property.name=/^(PointLight|SpotLight)$/])",
+    "Every lit pixel pays for a point or spot light, idle or not, about 5 ms a frame each on the A20e: light the ground through GroundLights (src/three/terrain/ground-lights.ts) or draw an unlit glow.",
+  ),
   "one-season-reader": selectorRule(
     ":matches(Identifier[name='season_number'], Literal[value='season_number'])",
     "seasonTitle (shell/season.ts) is the one reader of the directory's season number: name a season through it.",
@@ -170,5 +175,11 @@ export const sourceRuleGuardConfigs = [
     files: ["apps/game/src/**/*.test.{ts,tsx}", "packages/*/src/**/*.test.{ts,tsx}"],
     plugins,
     rules: { [SOURCE_SCAN_RULE]: "error" },
+  },
+  {
+    files: ["apps/game/src/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    plugins,
+    rules: { [POINT_LIGHT_RULE]: "error" },
   },
 ];

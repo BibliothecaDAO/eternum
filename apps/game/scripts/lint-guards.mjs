@@ -14,7 +14,12 @@ import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
-import { SOURCE_SCAN_RULE, sourceRuleGuardConfigs, UNSWEPT_NOISE_RULE } from "./source-rule-guards.mjs";
+import {
+  POINT_LIGHT_RULE,
+  SOURCE_SCAN_RULE,
+  sourceRuleGuardConfigs,
+  UNSWEPT_NOISE_RULE,
+} from "./source-rule-guards.mjs";
 import { findUnownedKitSheetClasses } from "./kit-sheet-guards.mjs";
 import { modelUrlGuardConfigs } from "./model-url-guards.mjs";
 import { nameGuardConfigs } from "./name-guards.mjs";
@@ -412,6 +417,7 @@ const BASELINES = [
   { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
   { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },
   { rule: UNSWEPT_NOISE_RULE, file: "unswept-noise-baseline.json", flag: "--write-unswept-noise-baseline" },
+  { rule: POINT_LIGHT_RULE, file: "point-lights-baseline.json", flag: "--write-point-lights-baseline" },
   { rule: TEST_DOUBLE_RULE, file: "test-doubles-baseline.json", flag: "--write-test-doubles-baseline" },
 ];
 const isBaselined = ({ message }) => BASELINES.some(({ rule }) => rule === message.ruleId);
@@ -519,6 +525,23 @@ const findCpuSlowdowns = () =>
         ),
     );
 
+const MODEL_IO = "apps/game/scripts/lib/model-io.mjs";
+
+const findModelReadersOfTheirOwn = () =>
+  globSync(["apps/game/src/**/*.{ts,tsx}", "apps/game/scripts/**/*.{mjs,js,ts}"], { cwd: REPO })
+    .filter((file) => file !== MODEL_IO && file !== LINT_GUARDS)
+    .flatMap((file) =>
+      readFileSync(resolve(REPO, file), "utf8")
+        .split("\n")
+        .flatMap((text, index) =>
+          /["'](draco3d|meshopt)\.decoder["']/.test(text)
+            ? [
+                `${file}:${index + 1} a model is read through createModelIO (${MODEL_IO}), which decodes every compression a shipped model uses; a reader of its own breaks when a model changes compression.`,
+              ]
+            : [],
+        ),
+    );
+
 const CONTRACT_REASONS = contractRefusals();
 
 const isPieceOfAContractReason = (text) =>
@@ -555,6 +578,7 @@ const hits = [
   ...findMaterialsOutsideTheOutput(),
   ...findBuffersSentEveryFrame(),
   ...findCpuSlowdowns(),
+  ...findModelReadersOfTheirOwn(),
   ...findContractReasonsReadFromMessages(),
   ...findPythonFixedWaits(REPO),
   ...findAppTextUnderTheFloor(REPO),
