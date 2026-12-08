@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLatest } from "@/hooks/use-latest";
 
 import { staminaShortfall, staminaWaitSeconds } from "@/ui/design-system/kit/reasons";
-import { ATTACK_REFUSAL_WORDS, FIGHT_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
+import { ATTACK_REFUSAL_WORDS, BATTLE_LAB_WORDS, FIGHT_WORDS, QUICK_ATTACK_WORDS } from "@/ui/design-system/kit/words";
 import { attackerSide, defenderSide, type SideOutcome } from "../battle-outcome";
 import { wholeTroops } from "../fight-forecast";
 import { TargetType } from "../types";
@@ -217,7 +217,7 @@ export const BattleLab = ({
       }
       closeSurface();
     } catch (error) {
-      toast.failed(error, "The attack failed.");
+      toast.failed(error, FIGHT_WORDS.attackFailed);
     } finally {
       setLoading(false);
     }
@@ -233,10 +233,10 @@ export const BattleLab = ({
       ? getGuildFromPlayerAddress(ContractAddress(defender.addressOwner), store)?.name
       : undefined;
     return formatSocialText(twitterTemplates.combat, {
-      attackerNameText: `${names.text(account.address)} ${attackerGuild ? `from ${attackerGuild} tribe` : ""}`,
+      attackerNameText: BATTLE_LAB_WORDS.attackerShare(names.text(account.address), attackerGuild),
       attackerTroopsText: `${Math.floor(state.attacker.troopCount)} ${state.attacker.tier} ${state.attacker.troopType}`,
       defenderTroopsText: `${Math.floor(state.defender.troopCount)} ${state.defender.tier} ${state.defender.troopType}`,
-      defenderNameText: `${names.text(defender.addressOwner ?? 0n)} ${defenderGuild ? `from ${defenderGuild}` : ""}`,
+      defenderNameText: BATTLE_LAB_WORDS.defenderShare(names.text(defender.addressOwner ?? 0n), defenderGuild),
       url: SOCIAL_SHARE_LINK,
     });
   };
@@ -244,7 +244,7 @@ export const BattleLab = ({
     mode === "live" && sides !== undefined && state.hasDefender && target ? () => shareLine(target) : undefined;
 
   return (
-    <HudWindow title="Combat" icon="military" size="workspace" onClose={closeSurface}>
+    <HudWindow title={BATTLE_LAB_WORDS.title} icon="military" size="workspace" onClose={closeSurface}>
       <div className="relative overflow-x-hidden">
         <CombatParametersPanel parameters={parameters} onParametersChange={setParameters} show={showParameters} />
 
@@ -255,10 +255,10 @@ export const BattleLab = ({
             <label className="flex items-center gap-2 text-hud-body text-hud-muted">
               <HudCheck
                 checked={state.defenderAlt}
-                label="Defender in ethereal layer"
+                label={BATTLE_LAB_WORDS.defenderEthereal}
                 onChange={(alt) => dispatch({ type: "SET_DEFENDER_LAYER", alt })}
               />
-              Defender in ethereal layer
+              {BATTLE_LAB_WORDS.defenderEthereal}
             </label>
             <BiomeEnvironmentBar
               biome={state.defenderAlt ? BiomeType.Underground : state.biome}
@@ -269,7 +269,7 @@ export const BattleLab = ({
             <div className="relative grid grid-cols-1 gap-4 lg:grid-cols-2">
               <ArmyColumn
                 key={`attacker-${seed}`}
-                label="Attacker"
+                label={BATTLE_LAB_WORDS.attacker}
                 side="attacker"
                 army={state.attacker}
                 onChange={(patch) => dispatch({ type: "PATCH_ATTACKER", patch })}
@@ -290,7 +290,7 @@ export const BattleLab = ({
 
               <ArmyColumn
                 key={`defender-${seed}`}
-                label="Defender"
+                label={BATTLE_LAB_WORDS.defender}
                 side="defender"
                 army={state.defender}
                 onChange={(patch) => dispatch({ type: "PATCH_DEFENDER", patch })}
@@ -308,7 +308,7 @@ export const BattleLab = ({
 
               <div className="pointer-events-none absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 lg:flex">
                 <span className="rounded-full border border-hud-line bg-hud-well px-3 py-2 text-hud-strong text-hud-accent">
-                  VS
+                  {BATTLE_LAB_WORDS.versus}
                 </span>
               </div>
             </div>

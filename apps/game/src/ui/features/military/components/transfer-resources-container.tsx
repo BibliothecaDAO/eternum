@@ -12,6 +12,7 @@ import { ActorType, ID, RelicRecipientType, RELICS, resources, formatExact, reso
 import { useEffect, useMemo, useState } from "react";
 import { getActorTypes, TransferDirection } from "./transfer-troops/transfer-direction";
 import { toast } from "@/ui/features/event-feed/notify";
+import { ARMY, TROOP_TRANSFER_WORDS } from "@/ui/design-system/kit/words";
 
 const STRUCTURE_RELIC_IDS = new Set<number>(
   RELICS.filter(({ recipientType }) => recipientType === RelicRecipientType.Structure).map(({ id }) => id),
@@ -250,7 +251,7 @@ export const TransferResourcesContainer = ({
       }
       onTransferComplete();
     } catch (error) {
-      toast.failed(error, "The transfer failed.");
+      toast.failed(error, TROOP_TRANSFER_WORDS.failed);
     } finally {
       setLoading(false);
     }
@@ -272,12 +273,12 @@ export const TransferResourcesContainer = ({
             <span className="ml-2">{resourceName(resource.resourceId, false)}</span>
           </div>
           <HudButton kind="secondary" size="sm" onClick={() => toggleResourceSelection(resource)}>
-            {isSelected ? "Remove" : "Select"}
+            {isSelected ? TROOP_TRANSFER_WORDS.remove : TROOP_TRANSFER_WORDS.select}
           </HudButton>
         </div>
 
         <div className="flex items-center text-hud-body text-hud-accent mb-2 gap-2">
-          <span>{formatExact(displayAmount)} available</span>
+          <span>{TROOP_TRANSFER_WORDS.available(formatExact(displayAmount))}</span>
         </div>
 
         {isSelected && (
@@ -300,9 +301,9 @@ export const TransferResourcesContainer = ({
   };
 
   const formatActorLabel = (actorType?: ActorType, entityId?: ID, entityName?: string | null) => {
-    if (actorType === undefined || !entityId) return "Unknown";
+    if (actorType === undefined || !entityId) return TROOP_TRANSFER_WORDS.unknown;
     if (actorType === ActorType.Structure) return entityName || "Structure";
-    return actorType === ActorType.Explorer ? "Army" : "Unknown";
+    return actorType === ActorType.Explorer ? ARMY : TROOP_TRANSFER_WORDS.unknown;
   };
 
   const selectedStructureName = useMemo(() => {
@@ -331,7 +332,7 @@ export const TransferResourcesContainer = ({
             onClick={handleSelectAllResources}
             disabled={availableResources.length === 0}
           >
-            Select All Available
+            {TROOP_TRANSFER_WORDS.selectAll}
           </HudButton>
           <HudButton
             kind="quiet"
@@ -339,7 +340,7 @@ export const TransferResourcesContainer = ({
             onClick={handleUnselectAllResources}
             disabled={selectedResources.length === 0}
           >
-            Unselect All
+            {TROOP_TRANSFER_WORDS.unselectAll}
           </HudButton>
         </div>
         <div className="text-hud-label text-hud-muted whitespace-nowrap">
@@ -348,7 +349,7 @@ export const TransferResourcesContainer = ({
       </div>
 
       {availableResources.length === 0 ? (
-        <p className="text-hud-muted">No relics available to transfer.</p>
+        <p className="text-hud-muted">{TROOP_TRANSFER_WORDS.noRelics}</p>
       ) : (
         <div className="overflow-y-auto">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
@@ -362,12 +363,12 @@ export const TransferResourcesContainer = ({
         <HudButton
           kind="primary"
           onClick={handleTransfer}
-          busy={loading ? "Processing..." : undefined}
+          busy={loading ? TROOP_TRANSFER_WORDS.processing : undefined}
           disabled={
             selectedResources.length === 0 || selectedResources.every((r) => (resourceAmounts[r.resourceId] || 0) === 0)
           }
         >
-          Transfer Relics
+          {TROOP_TRANSFER_WORDS.relics}
         </HudButton>
       </HudWindowFoot>
     </div>

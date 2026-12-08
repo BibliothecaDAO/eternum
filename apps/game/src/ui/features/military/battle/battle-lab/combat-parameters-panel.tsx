@@ -1,5 +1,6 @@
 import { HudButton, HudField, HudPanel } from "@/ui/design-system/kit/hud-elements";
 import { CombatParameters, configManager } from "@bibliothecadao/eternum";
+import { BATTLE_LAB_WORDS } from "@/ui/design-system/kit/words";
 
 interface CombatParametersPanelProps {
   parameters: CombatParameters;
@@ -23,7 +24,7 @@ export const CombatParametersPanel = ({ parameters, onParametersChange, show }: 
       className="modal-no-drag absolute right-3 top-3 z-50 max-h-full w-80 overflow-y-auto"
       onMouseDown={(event) => event.stopPropagation()}
     >
-      <HudPanel title="Combat Parameters" collapsible={false}>
+      <HudPanel title={BATTLE_LAB_WORDS.parameters} collapsible={false}>
         <div className="space-y-2">
           {Object.entries(parameters).map(([key, value]) => (
             <label key={key} className="flex flex-col gap-1">
@@ -44,7 +45,7 @@ export const CombatParametersPanel = ({ parameters, onParametersChange, show }: 
           ))}
           <div className="grid pt-2">
             <HudButton kind="secondary" onClick={() => onParametersChange(configManager.getCombatConfig())}>
-              Reset to defaults
+              {BATTLE_LAB_WORDS.resetToDefaults}
             </HudButton>
           </div>
         </div>

@@ -26,6 +26,7 @@ import { ResourcesIds, TroopTier, TroopType } from "@bibliothecadao/types";
 import { MilitaryModal } from "./military-modal";
 import { GAME_FAMILIES } from "../../../../../../../config/source/common/native-preset-modes";
 import { HUD_QUERIES } from "@/tokens";
+import { ARMY_CREATION_WORDS } from "@/ui/design-system/kit/words";
 
 /** The viewport's width class as the HUD reads it: compact (a phone) or the desktop, and a way to cross `lg`. */
 const viewport = (compact: boolean) => {
@@ -88,7 +89,7 @@ it("on a phone shows Deploy only with its form, and keeps the draft across Exist
   expect(window.deploy()).not.toBeNull();
   expect(window.armies()).toBe(false);
 
-  window.press("Existing armies");
+  window.press(ARMY_CREATION_WORDS.existingArmies);
   expect(window.armies()).toBe(true);
   expect(window.count()).toBeNull();
   expect(window.deploy()).toBeNull();
@@ -103,11 +104,11 @@ it("on the desktop shows the form, its Deploy and the armies together, also afte
   const screen = viewport(true);
   const window = open();
   typeInto(window.count()!, "250");
-  window.press("Existing armies");
+  window.press(ARMY_CREATION_WORDS.existingArmies);
   expect(window.deploy()).toBeNull();
 
   screen.resize(false);
-  expect(window.tab("Existing armies")).toBeUndefined();
+  expect(window.tab(ARMY_CREATION_WORDS.existingArmies)).toBeUndefined();
   expect(window.armies()).toBe(true);
   expect(window.count()?.value).toBe("250");
   expect(window.deploy()).not.toBeNull();

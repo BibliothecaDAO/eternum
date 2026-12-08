@@ -2,7 +2,7 @@ import { TROOP_RAISE_SHORT_REASON, type TroopRaiseCost } from "@bibliothecadao/e
 import { RESOURCE_PRECISION, type ResourcesIds, formatWait, formatFigure, resourceName } from "@bibliothecadao/types";
 
 import type { ResourcePrice } from "@/ui/design-system/kit/hud-elements";
-import { ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
+import { ARMY_CREATION_WORDS, ARMY_MANAGEMENT } from "@/ui/design-system/kit/words";
 import type { SelectedTroopCombo, TroopSelectionOption } from "./types";
 
 /** Whole troops that fit both the stockpile and the selected army's remaining cap. */
@@ -76,15 +76,19 @@ export function troopRaisePrices(costs: TroopRaiseCost[] | undefined): ResourceP
  */
 export function describeTroopSource(name: string, inputs: readonly { resource: ResourcesIds; perTroop: number }[]) {
   const from = inputs.length
-    ? `, from ${inputs.map(({ resource, perTroop }) => `${formatFigure(perTroop)} ${resourceName(resource, false).toLowerCase()}`).join(" and ")} each`
+    ? ARMY_CREATION_WORDS.fromEach(
+        inputs.map(
+          ({ resource, perTroop }) => `${formatFigure(perTroop)} ${resourceName(resource, false).toLowerCase()}`,
+        ),
+      )
     : "";
-  return `${name} are trained by a ${name} barracks on the realm board${from}.`;
+  return ARMY_CREATION_WORDS.trainedAt(name, from);
 }
 
 /** None on hand: "No Knight T1 on hand.", or while a barracks trains them, when a full army is ready. */
 function describeEmptyTroop(supply: TroopSupply): string {
   if (supply.perHour !== undefined && supply.perHour > 0 && supply.secondsToFullArmy !== null) {
-    return `No ${supply.name} yet: full army in ${formatWait(Math.ceil(supply.secondsToFullArmy))}`;
+    return ARMY_CREATION_WORDS.noneYet(supply.name, formatWait(Math.ceil(supply.secondsToFullArmy)));
   }
   return ARMY_MANAGEMENT.noTroopsAvailable(supply.name);
 }

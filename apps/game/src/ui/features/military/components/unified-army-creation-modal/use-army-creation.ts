@@ -1,6 +1,6 @@
 import { GUARD_MODELS } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRODUCTION_MODELS } from "@bibliothecadao/eternum";
-import { NEW_ARMY, staminaReading, startsOn } from "@/ui/design-system/kit/words";
+import { ARMY_CREATION_WORDS, NEW_ARMY, staminaReading, startsOn } from "@/ui/design-system/kit/words";
 import { musterStamina } from "@bibliothecadao/eternum/troop-stamina";
 import { useCurrentBlockTimestamp, useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -378,16 +378,24 @@ export const useArmyCreation = ({
 
   const defenseSlotErrorMessage = !armyType
     ? !isDefenseSlotCompatible && selectedGuardLabel
-      ? `Slot ${DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} holds ${selectedGuardLabel}`
+      ? ARMY_CREATION_WORDS.slotHolds(
+          DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP],
+          selectedGuardLabel,
+        )
       : selectedSlotCooldown > 0
-        ? `Slot ${DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP]} rebuilds in ${formatWait(selectedSlotCooldown)}`
+        ? ARMY_CREATION_WORDS.slotRebuildsIn(
+            DISPLAYED_SLOT_NUMBER_MAP[guardSlot as keyof typeof DISPLAYED_SLOT_NUMBER_MAP],
+            formatWait(selectedSlotCooldown),
+          )
         : isDefenseSlotCreationBlocked
-          ? "All defense slots are occupied."
+          ? ARMY_CREATION_WORDS.allSlotsOccupied
           : null
     : null;
 
   const defenseSlotInfoMessage =
-    !armyType && isDefenseTroopLocked && selectedGuardLabel ? `Reinforcing ${selectedGuardLabel}` : null;
+    !armyType && isDefenseTroopLocked && selectedGuardLabel
+      ? ARMY_CREATION_WORDS.reinforcing(selectedGuardLabel)
+      : null;
 
   const isDefenseActionDisabled =
     !armyType &&
@@ -424,7 +432,7 @@ export const useArmyCreation = ({
     try {
       await submitArmyCreation(activeStructureId, selectedTroopCombo, troopCount, target);
     } catch (error) {
-      toast.failed(error, "The army could not be raised.");
+      toast.failed(error, ARMY_CREATION_WORDS.raiseFailed);
     } finally {
       submittingRef.current = false;
       setIsLoading(false);

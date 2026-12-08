@@ -68,7 +68,7 @@ export const GuardDismissal = ({
             }}
             onCancel={close}
           >
-            <span className="text-hud-body text-hud-muted">All its troops are permanently lost.</span>
+            <span className="text-hud-body text-hud-muted">{GUARD_WORDS.lostForGood}</span>
           </HudConfirm>
         </>
       ) : (

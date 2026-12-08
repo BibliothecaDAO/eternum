@@ -5,6 +5,7 @@ import { ActorType, ID } from "@bibliothecadao/types";
 
 import { Suspense } from "react";
 import { HelpContainer } from "./help-container";
+import { TROOP_TRANSFER_WORDS } from "@/ui/design-system/kit/words";
 
 export const HelpModal = ({
   selected,
@@ -26,7 +27,7 @@ export const HelpModal = ({
   const closeSurface = usePopoverStore((state) => state.closeSurface);
 
   return (
-    <HudWindow title="Transfer Troops & Relics" icon="swap" size="page" onClose={closeSurface}>
+    <HudWindow title={TROOP_TRANSFER_WORDS.title} icon="swap" size="page" onClose={closeSurface}>
       <Suspense fallback={<LoadingAnimation />}>
         <HelpContainer selected={selected} target={target} allowBothDirections={allowBothDirections} />
       </Suspense>

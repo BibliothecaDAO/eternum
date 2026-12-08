@@ -1,5 +1,6 @@
 import { HudNotice, HudTabs } from "@/ui/design-system/kit/hud-elements";
-import { formatCount, UNKNOWN } from "@bibliothecadao/types";
+import { UNKNOWN } from "@bibliothecadao/types";
+import { ARMY_CREATION_WORDS } from "@/ui/design-system/kit/words";
 
 interface ArmyTypeToggleProps {
   armyType: boolean;
@@ -30,11 +31,11 @@ export const ArmyTypeToggle = ({
   // A full cap is where the realm stands, not a mistake: said plainly, with what lifts it.
   const limitMessage = armyType
     ? maxExplorers === undefined
-      ? "This structure's army limit is unknown."
-      : `Your ${formatCount(maxExplorers, "field army slot is", "field army slots are")} in use`
+      ? ARMY_CREATION_WORDS.limitUnknown
+      : ARMY_CREATION_WORDS.fieldSlotsInUse(maxExplorers)
     : hasDefenseArmies
-      ? `Your ${formatCount(maxGuards, "defense slot holds", "defense slots hold")} troops`
-      : `This structure has no defense slots.`;
+      ? ARMY_CREATION_WORDS.defenseSlotsHold(maxGuards)
+      : ARMY_CREATION_WORDS.noDefenseSlots;
 
   const shouldShowLimitWarning = (armyType && !canCreateAttackArmy) || (!armyType && !canCreateDefenseArmy);
 
@@ -44,13 +45,13 @@ export const ArmyTypeToggle = ({
         tabs={[
           {
             key: "attack",
-            label: `Attack ${currentExplorersCount}/${maxExplorers ?? UNKNOWN}`,
-            title: `Field armies: ${currentExplorersCount} of ${maxExplorers ?? UNKNOWN}`,
+            label: ARMY_CREATION_WORDS.attackTab(currentExplorersCount, maxExplorers ?? UNKNOWN),
+            title: ARMY_CREATION_WORDS.attackTitle(currentExplorersCount, maxExplorers ?? UNKNOWN),
           },
           {
             key: "defense",
-            label: `Defense ${currentGuardsCount ?? UNKNOWN}/${maxGuards}`,
-            title: `Guard slots filled: ${currentGuardsCount ?? UNKNOWN} of ${maxGuards}`,
+            label: ARMY_CREATION_WORDS.defenseTab(currentGuardsCount ?? UNKNOWN, maxGuards),
+            title: ARMY_CREATION_WORDS.defenseTitle(currentGuardsCount ?? UNKNOWN, maxGuards),
             disabled: !canInteractWithDefense,
           },
         ]}
