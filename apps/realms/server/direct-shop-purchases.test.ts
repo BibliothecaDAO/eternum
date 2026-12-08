@@ -181,6 +181,7 @@ const setup = async (entitlements = { sealHeld: false, welcomePackClaimed: false
     evm: EVM_RAIL,
     solana: SOL_RAIL,
     layerswap: null,
+    readReceipt: async () => null,
     verifyEvm: async () => ({
       status: "confirmed",
       payer: "0x1111111111111111111111111111111111111111",

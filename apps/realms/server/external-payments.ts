@@ -35,7 +35,6 @@ import {
   type PackCredit,
 } from "./fragment-credit";
 import {
-  atomicFragmentReceiptStatements,
   deliverFragmentCredits,
   PAYMENT_BODY_BYTES,
   paymentStatusResponse,
@@ -60,7 +59,6 @@ import { authorizeShop, namedGame, shopEntitlementsOf, type ReadShopEntitlements
 import {
   deliverDirectShopFulfillments,
   parseDirectTargetBody,
-  queueDirectFulfillmentStatement,
   targetOfRow,
   type DirectShopTargetKind,
   type ResolvedDirectPurchase,
@@ -78,7 +76,14 @@ import {
 } from "./solana-payments";
 import { signedInRealmsId } from "./session";
 import { purchaseRefusal } from "./shop-admission";
-import { handleLayerswapQuote, type LayerswapWorld } from "./layerswap-payments";
+import { recordExternalPurchase } from "./external-purchases";
+import {
+  handleLayerswapQuote,
+  handleLayerswapQuoteStatus,
+  settleLayerswapPayments,
+  type LayerswapWorld,
+} from "./layerswap-payments";
+import { readPaymentReceipt } from "./l2";
 
 const USDC_UNITS_PER_CENT = 10_000n;
 
@@ -179,7 +184,9 @@ export const externalPaymentWorldOf = (
     | "VALUE_RELAY"
     | "OPERATOR_TOKEN"
     | "BETTER_AUTH_SECRET"
+    | "L2_RPC_URL"
     | "LAYERSWAP_API_KEY"
+    | "LAYERSWAP_WEBHOOK_SECRET"
   >,
   access?: ShopAccess,
 ): ExternalPaymentWorld => {
@@ -193,6 +200,7 @@ export const externalPaymentWorldOf = (
     evm: evmRpcUrl ? { ...evmPaymentRail(env.ENVIRONMENT), rpcUrl: evmRpcUrl } : null,
     solana: solanaRpcUrl ? { ...solanaPaymentRail(env.ENVIRONMENT), rpcUrl: solanaRpcUrl } : null,
     layerswap: layerswapRailOf(env),
+    readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
     readRecentTreasuryPayments: (rail, after) => readTreasuryPaymentsOf(env, rail, after, now()),
     readQuoteNamer: (rail, txHash) => readQuoteNamerOf(env, rail, txHash),
     readLordsQuote: ekuboQuote,
@@ -396,7 +404,10 @@ export async function handleExternalQuoteStatus(
   if (request.method !== "GET") return json({ error: "method_not_allowed" }, 405);
   const owner = await signedInRealmsId(request, auth);
   if (typeof owner !== "string") return owner;
-  const quote = await quoteById(world.db, decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? ""));
+  const quoteId = decodeURIComponent(new URL(request.url).pathname.split("/").pop() ?? "");
+  const swapAnswer = await handleLayerswapQuoteStatus(world, owner, quoteId);
+  if (swapAnswer) return swapAnswer;
+  const quote = await quoteById(world.db, quoteId);
   if (!quote || quote.owner !== owner) return json({ error: "unknown_quote" }, 404);
   if (quote.txHash || quote.refused) return answerFor(world, await confirmedOrAsRecorded(world, quote));
   return isOverdue(world, quote) ? json({ error: "quote_expired" }, 410) : json({ state: "awaiting" }, 202);
@@ -419,6 +430,7 @@ export async function settleExternalPayments(world: ExternalPaymentWorld) {
       console.warn("[shop] an external payment waits for the next minute", quote.rail, quote.txHash, error);
     }
   }
+  await settleLayerswapPayments(world);
   await deliverFragmentCredits(world);
   await deliverDirectShopFulfillments(world);
 }
@@ -630,54 +642,6 @@ async function externalPurchaseOutcome(
     readEntitlements: world.readEntitlements,
   });
 }
-
-const recordExternalPurchase = (
-  db: D1Database,
-  product: ExternalProduct,
-  quote: ExternalQuoteRow,
-  paid: { payer: string; paidUnits: bigint },
-  outcome: PaymentOutcome,
-  receipt: string,
-  now: number,
-) =>
-  db.batch([
-    db
-      .prepare(`UPDATE "external_payment_quotes" SET "payer" = ?, "paid_units" = ? WHERE "id" = ?`)
-      .bind(paid.payer, paid.paidUnits.toString(), quote.id),
-    ...(outcome === "fragments" && quote.owner
-      ? atomicFragmentReceiptStatements(db, {
-          receipt,
-          product,
-          owner: quote.owner,
-          fragments: quote.fragments,
-          chainId: quote.chainId,
-          gameId: quote.gameId,
-          createdAt: quote.createdAt,
-          now,
-        })
-      : [
-          db
-            .prepare(
-              `INSERT INTO "store_receipts" ("receipt", "product", "received_at", "owner", "outcome") VALUES (?, ?, ?, ?, ?)
-               ON CONFLICT ("receipt") DO NOTHING`,
-            )
-            .bind(receipt, product, now, quote.owner, outcome),
-          ...((outcome === "pack" || outcome === "seal") && quote.owner
-            ? [
-                queueDirectFulfillmentStatement(db, {
-                  receipt,
-                  owner: quote.owner,
-                  chainId: quote.chainId,
-                  gameId: quote.gameId,
-                  targetKind: outcome,
-                  packId: quote.packId,
-                  gift: quote.gift === 1,
-                  now,
-                }),
-              ]
-            : []),
-        ]),
-  ]);
 
 const answerFor = (world: ExternalPaymentWorld, quote: ConfirmedQuote) =>
   paymentStatusResponse(world.db, {

@@ -2,6 +2,7 @@ import { FRAGMENTS_A_DAY } from "@bibliothecadao/types";
 import {
   isRevertedPayment,
   isSettledPayment,
+  LAYERSWAP_DESTINATION,
   lordsSplitPaidBy,
   transferOf,
   valuePlaneAddress,
@@ -21,7 +22,7 @@ import {
   type FragmentCredit,
   type PackCredit,
 } from "./fragment-credit";
-import { evmRpcUrlOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
+import { evmRpcUrlOf, layerswapRailOf, solanaRpcUrlOf, type IdentityEnv } from "./env";
 import { normalizeEvmTxHash } from "./evm-payments";
 import { externalPaymentWorldOf, settleExternalPayments } from "./external-payments";
 import { json, readBody } from "./http";
@@ -62,7 +63,7 @@ export type ExternalProduct = {
   [Rail in keyof RailPayTokens]: `${Rail}_${RailPayTokens[Rail][number]}`;
 }[keyof RailPayTokens];
 
-export type StoreProduct = "lords" | "stripe" | ExternalProduct;
+export type StoreProduct = "lords" | "stripe" | "layerswap" | ExternalProduct;
 
 export interface LordsPayee {
   token: string;
@@ -113,6 +114,7 @@ export const fragmentPaymentWorldOf = (
     | "EVM_RPC_URL"
     | "SOLANA_RPC_URL"
     | "LAYERSWAP_API_KEY"
+    | "LAYERSWAP_WEBHOOK_SECRET"
   >,
 ): FragmentPaymentWorld => {
   const now = () => Math.floor(Date.now() / 1000);
@@ -132,7 +134,9 @@ export const fragmentPaymentWorldOf = (
     mintGiftCode: giftCodeMinterOf(env),
     readEntitlements: shopEntitlementsOf(env, now),
     settleExternal:
-      evmRpcUrlOf(env) || solanaRpcUrlOf(env) ? () => settleExternalPayments(externalPaymentWorldOf(env)) : undefined,
+      evmRpcUrlOf(env) || solanaRpcUrlOf(env) || layerswapRailOf(env)
+        ? () => settleExternalPayments(externalPaymentWorldOf(env))
+        : undefined,
     readLordsQuote: ekuboQuote,
     now,
   };
@@ -310,6 +314,9 @@ const isSamePurchase = (a: Quote, b: Quote) =>
   a.packId === b.packId &&
   a.gift === b.gift;
 
+const EXTERNAL_REFUND_TOKEN = `CASE WHEN q."rail" = 'layerswap' THEN q."source_network" || ':${LAYERSWAP_DESTINATION.token}'
+  ELSE q."token" END AS "token"`;
+
 const QUOTE_OWES_REFUND = `r."outcome" LIKE 'unfulfilled%' AND r."outcome" <> '${CLOSED_PAYMENT_OUTCOME}'`;
 
 export async function handleShopRefunds(db: D1Database) {
@@ -320,7 +327,7 @@ export async function handleShopRefunds(db: D1Database) {
        FROM "store_receipts" r JOIN "fragment_quotes" q ON r."receipt" = 'lords:' || q."transaction_hash"
        WHERE ${QUOTE_OWES_REFUND} AND q."refund_transaction" IS NULL
        UNION ALL
-       SELECT q."rail" AS "rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", q."token",
+       SELECT q."rail" AS "rail", q."tx_hash" AS "transactionHash", r."outcome" AS "reason", q."payer", ${EXTERNAL_REFUND_TOKEN},
        q."paid_units" AS "wei", q."owner", r."received_at" AS "receivedAt"
         FROM "store_receipts" r JOIN "external_payment_quotes" q ON r."receipt" = q."receipt"
         WHERE ${QUOTE_OWES_REFUND} AND r."outcome" <> 'unfulfilled_unquoted' AND q."refund_transaction" IS NULL
@@ -401,9 +408,19 @@ async function recordLordsRefund(db: D1Database, refund: { transactionHash: stri
 }
 
 async function recordExternalRefund(db: D1Database, refund: { transactionHash: string; refundTransaction: string }) {
-  const txHash = externalReferenceSpelling(refund.transactionHash);
   const refundTx = externalReferenceSpelling(refund.refundTransaction);
-  if (!txHash || !refundTx) return null;
+  if (!refundTx) return null;
+  for (const txHash of new Set([
+    externalReferenceSpelling(refund.transactionHash),
+    transactionSpelling(refund.transactionHash),
+  ])) {
+    const answer = txHash ? await recordExternalRefundOf(db, txHash, refundTx) : null;
+    if (answer) return answer;
+  }
+  return null;
+}
+
+async function recordExternalRefundOf(db: D1Database, txHash: string, refundTx: string) {
   const owed = await db
     .prepare(
       `SELECT q."refund_transaction" AS "refundTransaction" FROM "external_payment_quotes" q
@@ -934,7 +951,7 @@ const readRefund = async (request: Request) => {
   }
 };
 
-const transactionSpelling = (value: unknown) =>
+export const transactionSpelling = (value: unknown) =>
   typeof value === "string" && /^0x[0-9a-fA-F]{1,64}$/.test(value) ? `0x${BigInt(value).toString(16)}` : null;
 
 const externalReferenceSpelling = (value: unknown) => normalizeEvmTxHash(value) ?? normalizeSolanaSignature(value);

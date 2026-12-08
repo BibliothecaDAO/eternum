@@ -6,6 +6,7 @@ const USDC_DECIMALS = 6;
 export interface LayerswapRail {
   apiKey: string;
   receiver: string;
+  webhookSecret: string | null;
 }
 
 export interface LayerswapSwap {
@@ -61,6 +62,46 @@ export async function createLayerswapSwap(
     id: data.swap.id,
     minReceiveUnits: usdcUnitsOf(data.quote.min_receive_amount),
     depositActions: data.deposit_actions,
+  };
+}
+
+export interface SwapProgress {
+  state: "open" | "delivered" | "returned";
+  outputHash: string | null;
+  payer: string | null;
+}
+
+interface SwapTransaction {
+  type: string;
+  status: string;
+  transaction_hash: string | null;
+  from: string | null;
+}
+
+interface SwapReadData {
+  swap: { status: string; transactions: readonly SwapTransaction[] };
+}
+
+const RETURNED_STATUSES = new Set(["failed", "expired", "refunded"]);
+
+export async function readLayerswapSwap(
+  rail: LayerswapRail,
+  swapId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<SwapProgress> {
+  const { swap } = await layerswapCall<SwapReadData>(
+    rail,
+    `/swaps/${encodeURIComponent(swapId)}?exclude_deposit_actions=true`,
+    fetchImpl,
+    { method: "GET" },
+  );
+  const transactionOf = (type: string) =>
+    swap.transactions.find((transaction) => transaction.type === type && transaction.transaction_hash) ?? null;
+  const output = swap.status === "completed" ? transactionOf("output") : null;
+  return {
+    state: output ? "delivered" : RETURNED_STATUSES.has(swap.status) ? "returned" : "open",
+    outputHash: output?.transaction_hash ?? null,
+    payer: transactionOf("input")?.from ?? null,
   };
 }
 

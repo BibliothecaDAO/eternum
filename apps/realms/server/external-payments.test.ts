@@ -5,7 +5,10 @@ import {
   MAINNET_TOKENS,
   SOLANA_NATIVE_TOKEN,
   solanaPaymentRail,
+  TRANSFER_SELECTOR,
+  type PaymentReceipt,
 } from "@realms-world/chain";
+import { createHmac } from "node:crypto";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
@@ -16,6 +19,8 @@ import {
   settleExternalPayments,
   type ExternalPaymentWorld,
 } from "./external-payments";
+import { handleLayerswapWebhook } from "./layerswap-payments";
+import { isSvixSigned } from "./webhook-signatures";
 import {
   EVM_MIN_CONFIRMATIONS,
   evmQuoteCalldataSuffix,
@@ -49,6 +54,8 @@ const SOL_BLOCKHASH = "4vJ9JU1bJJE96FWSJKvHsmmFADCg4gpZQff4P3bkLKi";
 const LAYERSWAP_KEY = "ls-key";
 const SHOP_RECEIVER = "0x5e1";
 const EVM_WALLET = "0x000000000000000000000000000000000000dEaD";
+const SOL_WALLET = "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM";
+const SVIX_SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 
 const signedIn = (realmsId: string) =>
   ({ api: { getSession: async () => ({ user: { realmsId } }) } }) as unknown as IdentityAuth;
@@ -83,6 +90,7 @@ const harness = async (
   const evmAnswers = new Map<string, EvmTransferVerification>();
   const solAnswers = new Map<string, SolanaTransferVerification>();
   const credits: FragmentCredit[] = [];
+  const starknetReceipts = new Map<string, { receipt: PaymentReceipt; timestamp: number }>();
   const recentPaid = { evm: [] as string[], solana: [] as string[] };
   const namedBy = new Map<string, string>();
   let relayUp = true;
@@ -92,7 +100,10 @@ const harness = async (
     readEntitlements: async () => ({ sealHeld: false, claimedPacks: new Set() }),
     evm: options.evmEnabled === false ? null : evmRail,
     solana: options.solanaEnabled === false ? null : solRail,
-    layerswap: options.layerswap ? { apiKey: LAYERSWAP_KEY, receiver: SHOP_RECEIVER, fetch: options.layerswap } : null,
+    layerswap: options.layerswap
+      ? { apiKey: LAYERSWAP_KEY, receiver: SHOP_RECEIVER, webhookSecret: SVIX_SECRET, fetch: options.layerswap }
+      : null,
+    readReceipt: async (transactionHash) => starknetReceipts.get(transactionHash) ?? null,
     verifyEvm: async ({ txHash }) => evmAnswers.get(txHash) ?? { status: "pending" },
     verifySolana: async ({ signature }) => solAnswers.get(signature) ?? { status: "pending" },
     readSolanaBlockhash: async () => SOL_BLOCKHASH,
@@ -146,6 +157,7 @@ const harness = async (
   };
   return {
     world,
+    starknetReceipts,
     prices,
     credits,
     evmAnswers,
@@ -1194,16 +1206,20 @@ it("credits nothing for a LORDS payment short of its quote, and owes it back", a
   expect(credits).toEqual([]);
 });
 
-const layerswapAnswering = (answers: { quote?: unknown; swap: unknown }) => {
+const layerswapAnswering = (answers: { quote?: unknown; swap: unknown; read?: unknown }) => {
   const calls: { url: URL; init: RequestInit }[] = [];
   const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
     calls.push({ url, init: init! });
-    const answer = url.pathname.endsWith("/quote") ? answers.quote : answers.swap;
+    const answer = url.pathname.endsWith("/quote")
+      ? answers.quote
+      : init?.method === "GET"
+        ? answers.read
+        : answers.swap;
     const refused = (answer as { error: unknown }).error !== null;
     return Response.json(answer, { status: refused ? 404 : 200 });
   }) as typeof fetch;
-  return { fetchImpl, calls };
+  return { fetchImpl, calls, answers };
 };
 
 const swapBodyOf = (call: { init: RequestInit }) => JSON.parse(String(call.init.body)) as Record<string, unknown>;
@@ -1296,6 +1312,35 @@ it("prices a Layerswap swap from ETH at Layerswap's own rate, rounded up to the 
   expect(swapBodyOf(opened!)).toMatchObject({ amount: 0.00069128, use_gasless: false });
 });
 
+it("prices a Layerswap swap from SOL at Layerswap's own rate for a Solana wallet", async () => {
+  const recorded = recordedSwaps.solanaSol;
+  const layerswap = layerswapAnswering({
+    quote: { error: null, data: { quote: recorded.data.quote } },
+    swap: recorded,
+  });
+  const { quote } = await harness({ layerswap: layerswap.fetchImpl });
+  const [status, body] = await quote({
+    chain: "0x1",
+    game: 7,
+    fragments: 100,
+    rail: "layerswap",
+    sourceNetwork: "SOLANA_MAINNET",
+    sourceToken: "SOL",
+    sourceAddress: SOL_WALLET,
+  });
+
+  expect(status).toBe(200);
+  expect(body.quote).toMatchObject({ receiveUnits: "1015404", depositActions: recorded.data.deposit_actions });
+  expect(swapBodyOf(layerswap.calls[1]!)).toMatchObject({
+    source_network: "SOLANA_MAINNET",
+    source_token: "SOL",
+    amount: 0.016714386,
+    source_address: SOL_WALLET,
+    refund_address: SOL_WALLET,
+    use_gasless: false,
+  });
+});
+
 it("names a route Layerswap refuses and keeps no quote", async () => {
   const layerswap = layerswapAnswering({ swap: recordedSwaps.refusedRoute });
   const { world, quote } = await harness({ layerswap: layerswap.fetchImpl });
@@ -1307,7 +1352,7 @@ it("names a route Layerswap refuses and keeps no quote", async () => {
       rail: "layerswap",
       sourceNetwork: "SOLANA_MAINNET",
       sourceToken: "USDC",
-      sourceAddress: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM",
+      sourceAddress: SOL_WALLET,
     }),
   ).toEqual([422, { error: "route_refused", code: "ROUTE_NOT_FOUND_ERROR" }]);
   expect(await world.db.prepare(`SELECT count(*) AS "n" FROM "external_payment_quotes"`).first("n")).toBe(0);
@@ -1331,4 +1376,233 @@ it("asks Layerswap nothing for a source we do not offer, a wallet address of the
     503,
     { error: "rail_disabled" },
   ]);
+});
+
+const OUTPUT_HASH = `0x${"5a".repeat(31)}`;
+const SOLVER = "0x50f";
+
+const swapRead = (status: string, outputHash: string | null = null) => ({
+  error: null,
+  data: {
+    swap: {
+      id: recordedSwaps.baseUsdcGasless.data.swap.id,
+      status,
+      transactions: [
+        { type: "input", status: "completed", transaction_hash: `0x${"ba".repeat(32)}`, from: EVM_WALLET },
+        ...(outputHash ? [{ type: "output", status: "completed", transaction_hash: outputHash, from: SOLVER }] : []),
+      ],
+    },
+  },
+});
+
+const usdcDelivery = (units: bigint): { receipt: PaymentReceipt; timestamp: number } => ({
+  receipt: {
+    execution_status: "SUCCEEDED",
+    finality_status: "ACCEPTED_ON_L2",
+    events: [
+      {
+        from_address: MAINNET_TOKENS.usdc.address,
+        keys: [TRANSFER_SELECTOR, SOLVER, SHOP_RECEIVER],
+        data: [`0x${units.toString(16)}`, "0x0"],
+      },
+    ],
+  },
+  timestamp: NOW,
+});
+
+const svixSigned = (body: string, timestamp = NOW) => {
+  const id = "msg_swap";
+  const key = Buffer.from(SVIX_SECRET.slice("whsec_".length), "base64");
+  const signature = createHmac("sha256", key).update(`${id}.${timestamp}.${body}`).digest("base64");
+  return { "svix-id": id, "svix-timestamp": String(timestamp), "svix-signature": `v1,${signature}` };
+};
+
+const notify = async (world: ExternalPaymentWorld, body: string, headers = svixSigned(body)) => {
+  const response = await handleLayerswapWebhook(
+    new Request("https://realms.test/api/shop/layerswap/webhook", { method: "POST", body, headers }),
+    world,
+  );
+  return [response.status, await response.json()] as [number, Record<string, unknown>];
+};
+
+const quoteStatusOf = async (world: ExternalPaymentWorld, quoteId: string) => {
+  const response = await handleExternalQuoteStatus(
+    new Request(`https://realms.test/api/shop/external/quote/${quoteId}`),
+    signedIn(OWNER),
+    world,
+  );
+  return [response.status, await response.json()] as [number, Record<string, unknown>];
+};
+
+const swapHarness = async () => {
+  const layerswap = layerswapAnswering({
+    swap: recordedSwaps.baseUsdcGasless,
+    read: swapRead("user_transfer_pending"),
+  });
+  const shop = await harness({ layerswap: layerswap.fetchImpl });
+  const openQuote = async () => {
+    const [, body] = await shop.quote({
+      chain: "0x1",
+      game: 7,
+      fragments: 100,
+      rail: "layerswap",
+      sourceNetwork: "BASE_MAINNET",
+      sourceToken: "USDC",
+      sourceAddress: EVM_WALLET,
+    });
+    return (body.quote as { id: string }).id;
+  };
+  const swapNotice = JSON.stringify({ id: recordedSwaps.baseUsdcGasless.data.swap.id, status: "Completed" });
+  return { ...shop, layerswap, openQuote, swapNotice };
+};
+
+it("accepts Svix's published signature vector and refuses it altered, unsigned or stale", async () => {
+  const headers = {
+    id: "msg_p5jXN8AQM9LWM0D4loKWxJek",
+    timestamp: "1614265330",
+    signature: "v1,g0hM9SsE+OTPJTGt/tmIKtSyZlE3uFJELVlNIOLJ1OE=",
+  };
+  const body = '{"test": 2432232314}';
+  expect(await isSvixSigned(SVIX_SECRET, headers, body, 1614265330)).toBe(true);
+  expect(await isSvixSigned(SVIX_SECRET, headers, '{"test": 2432232315}', 1614265330)).toBe(false);
+  expect(await isSvixSigned(SVIX_SECRET, { ...headers, signature: null }, body, 1614265330)).toBe(false);
+  expect(await isSvixSigned(SVIX_SECRET, headers, body, 1614265330 + 301)).toBe(false);
+});
+
+it("credits a Layerswap swap once, when Layerswap says it completed and its Starknet output pays the receiver, whether the webhook or the poll comes first", async () => {
+  const { world, layerswap, openQuote, swapNotice, starknetReceipts, credits } = await swapHarness();
+  const quoteId = await openQuote();
+  expect(await quoteStatusOf(world, quoteId)).toEqual([202, { state: "awaiting" }]);
+
+  layerswap.answers.read = swapRead("completed", OUTPUT_HASH);
+  expect(await notify(world, swapNotice)).toEqual([200, { ok: true }]);
+  expect(credits).toEqual([]);
+
+  starknetReceipts.set(OUTPUT_HASH, usdcDelivery(946_851n));
+  await notify(world, swapNotice);
+  await settleExternalPayments(world);
+  await notify(world, swapNotice);
+
+  expect(credits).toEqual([
+    { id: `layerswap:${OUTPUT_HASH}`, realmsId: OWNER, amount: 100, chainId: "0x1", gameId: 7 },
+  ]);
+  expect(await quoteStatusOf(world, quoteId)).toEqual([200, deliveredFragments(100)]);
+  expect(
+    await world.db
+      .prepare(
+        `SELECT "tx_hash" AS "txHash", "payer", "paid_units" AS "paidUnits" FROM "external_payment_quotes" WHERE "id" = ?`,
+      )
+      .bind(quoteId)
+      .first(),
+  ).toEqual({ txHash: OUTPUT_HASH, payer: EVM_WALLET, paidUnits: "946851" });
+});
+
+it("refuses a Layerswap delivery below the swap's minimum and keeps it for the operator", async () => {
+  const { world, layerswap, openQuote, swapNotice, starknetReceipts, credits } = await swapHarness();
+  const quoteId = await openQuote();
+  layerswap.answers.read = swapRead("completed", OUTPUT_HASH);
+  starknetReceipts.set(OUTPUT_HASH, usdcDelivery(946_850n));
+  await notify(world, swapNotice);
+
+  expect(credits).toEqual([]);
+  expect(await quoteStatusOf(world, quoteId)).toEqual([409, { error: "payment_refused" }]);
+  expect(
+    await world.db.prepare(`SELECT "rail", "tx_hash" AS "txHash", "owner" FROM "refused_payments"`).first(),
+  ).toEqual({ rail: "layerswap", txHash: OUTPUT_HASH, owner: OWNER });
+});
+
+it("refuses a Layerswap output whose Starknet transaction reverted and keeps it for the operator", async () => {
+  const { world, layerswap, openQuote, swapNotice, starknetReceipts, credits } = await swapHarness();
+  const quoteId = await openQuote();
+  layerswap.answers.read = swapRead("completed", OUTPUT_HASH);
+  const delivery = usdcDelivery(946_851n);
+  starknetReceipts.set(OUTPUT_HASH, { ...delivery, receipt: { ...delivery.receipt, execution_status: "REVERTED" } });
+  await notify(world, swapNotice);
+
+  expect(credits).toEqual([]);
+  expect(await quoteStatusOf(world, quoteId)).toEqual([409, { error: "payment_refused" }]);
+  expect(await world.db.prepare(`SELECT "tx_hash" AS "txHash" FROM "refused_payments"`).first()).toEqual({
+    txHash: OUTPUT_HASH,
+  });
+});
+
+it("closes a quote whose swap Layerswap refunded, with nothing credited", async () => {
+  const { world, layerswap, openQuote, credits } = await swapHarness();
+  const quoteId = await openQuote();
+  layerswap.answers.read = swapRead("refunded");
+  await settleExternalPayments(world);
+
+  expect(credits).toEqual([]);
+  expect(await quoteStatusOf(world, quoteId)).toEqual([409, { error: "swap_returned" }]);
+});
+
+it("refuses a Layerswap webhook whose signature does not match, and reads nothing from Layerswap for it", async () => {
+  const { world, layerswap, openQuote, swapNotice } = await swapHarness();
+  await openQuote();
+  const before = layerswap.calls.length;
+  const forged = { ...svixSigned(swapNotice), "svix-signature": "v1,AAAA" };
+  expect(await notify(world, swapNotice, forged)).toEqual([401, { error: "invalid_signature" }]);
+  expect(layerswap.calls).toHaveLength(before);
+});
+
+it("lets one Starknet output credit one quote: a second quote naming the same output is closed", async () => {
+  const { world, layerswap, openQuote, starknetReceipts, credits } = await swapHarness();
+  const first = await openQuote();
+  const recorded = recordedSwaps.baseUsdcGasless;
+  layerswap.answers.swap = {
+    ...recorded,
+    data: { ...recorded.data, swap: { ...recorded.data.swap, id: "another-swap" } },
+  };
+  const second = await openQuote();
+  layerswap.answers.read = swapRead("completed", OUTPUT_HASH);
+  starknetReceipts.set(OUTPUT_HASH, usdcDelivery(946_851n));
+  await quoteStatusOf(world, first);
+  await quoteStatusOf(world, second);
+
+  expect(credits).toHaveLength(1);
+  expect(await quoteStatusOf(world, first)).toEqual([200, deliveredFragments(100)]);
+  expect(await quoteStatusOf(world, second)).toEqual([409, { error: "swap_returned" }]);
+});
+
+it("lists a Layerswap payment that owes a refund on its source network, and records the refund under the hash an explorer shows", async () => {
+  const { world, layerswap, quote, starknetReceipts } = await swapHarness();
+  const [, body] = await quote({
+    chain: "0x1",
+    game: 7,
+    target: { kind: "seal" },
+    rail: "layerswap",
+    sourceNetwork: "BASE_MAINNET",
+    sourceToken: "USDC",
+    sourceAddress: EVM_WALLET,
+  });
+  const quoteId = (body.quote as { id: string }).id;
+  world.readEntitlements = async () => ({ sealHeld: true, claimedPacks: new Set() });
+  const paddedOutput = `0x00${"5a".repeat(31)}`;
+  layerswap.answers.read = swapRead("completed", paddedOutput);
+  starknetReceipts.set(OUTPUT_HASH, usdcDelivery(946_851n));
+
+  expect(await quoteStatusOf(world, quoteId)).toEqual([
+    409,
+    { error: "refund_due", refund: { token: MAINNET_TOKENS.usdc.address, wei: "946851" } },
+  ]);
+  const listed = (await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] };
+  expect(listed.refunds).toEqual([
+    expect.objectContaining({
+      rail: "layerswap",
+      transactionHash: OUTPUT_HASH,
+      reason: "unfulfilled_already_held",
+      payer: EVM_WALLET,
+      token: "BASE_MAINNET:USDC",
+      wei: "946851",
+    }),
+  ]);
+  const recorded = await handleShopRefunded(
+    new Request("https://realms.test/api/operator/shop/refunds", {
+      method: "POST",
+      body: JSON.stringify({ transactionHash: paddedOutput, refundTransaction: EVM_HASH }),
+    }),
+    world.db,
+  );
+  expect(recorded.status).toBe(200);
+  expect(((await (await handleShopRefunds(world.db)).json()) as { refunds: unknown[] }).refunds).toEqual([]);
 });
