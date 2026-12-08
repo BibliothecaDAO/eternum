@@ -230,6 +230,17 @@ describe("available payment rails", () => {
       layerswap: null,
     };
     expect(availableRails(wrongChain)).toEqual(["starknet"]);
+
+    const layerswapUp: ShopPaymentMethods = {
+      starknet: true,
+      evm: { chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }], privyAppId: "privy-test-app" },
+      solana: null,
+      stripe: null,
+      layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
+    };
+    expect(availableRails(layerswapUp)).toEqual(["starknet", "evm", "solana"]);
+    const solanaOnly = { families: ["solana" as const], privyAppId: "privy-test-app" };
+    expect(availableRails({ ...layerswapUp, evm: null, layerswap: solanaOnly })).toEqual(["starknet", "solana"]);
   });
 });
 
@@ -881,13 +892,13 @@ describe("native coin checkouts", () => {
       shortOf: "ETH for the network fee of a USDC payment",
       token: "usdc" as const,
       reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001"),
+      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("ETH", "0.0021", "0.001"),
     },
     {
       shortOf: "ETH for the network fee beside an ETH payment",
       token: "eth" as const,
       reads: { ...EVM_FUNDED_READS, eth_getBalance: `0x${(ETH_QUOTE_UNITS + 10n ** 15n).toString(16)}` },
-      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001"),
+      line: FRAGMENTS_PAGE_WORDS.evmFeeShort("ETH", "0.0021", "0.001"),
     },
   ])(
     "names what the wallet lacks and opens no wallet prompt when it is short of $shortOf, asking only methods MetaMask serves",
@@ -1052,6 +1063,25 @@ describe("rail-aware payment delivery polling", () => {
 const LAYERSWAP_QUOTE_ID = "323e4567-e89b-12d3-a456-426614174000";
 const DEPOSIT_SIGNATURE = `0x${"5c".repeat(65)}`;
 
+const BSC_USDT = "0x55d398326f99059ff775485246999027b3197955";
+const LAYERSWAP_DEPOSIT_ADDRESS = "2c1d2a9e8f4b6b3e1c2d3f4a5b6c7d8e9f0a1b2c";
+const BSC_USDT_SWAP = {
+  data: {
+    swap: { id: "swap-bsc-usdt" },
+    deposit_actions: [
+      {
+        type: "transfer",
+        network: { name: "BSC_MAINNET", chain_id: "56" },
+        to_address: BSC_USDT,
+        amount_in_base_units: "0",
+        call_data: `0xa9059cbb${LAYERSWAP_DEPOSIT_ADDRESS.padStart(64, "0")}${(10n ** 18n).toString(16).padStart(64, "0")}`,
+        token: { symbol: "USDT", contract: BSC_USDT, decimals: 18 },
+        fee_token: { symbol: "BNB", contract: null, decimals: 18 },
+      },
+    ],
+  },
+};
+
 const layerswapQuote = (recorded: { data: { swap: { id: string }; deposit_actions: unknown[] } }): LayerswapQuote => ({
   fragments: 1_000,
   cents: 1_000,
@@ -1114,6 +1144,65 @@ const layerswapPayment = (rail: "evm" | "solana") => ({
 });
 
 describe("Layerswap checkout", () => {
+  it("offers the direct Ethereum rail's own tokens under Layerswap's Pay, each quoted on the direct rail, and none where the direct rail is not given", async () => {
+    privy.connecting = null;
+    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(evmQuote(EVM_QUOTE_ID));
+    const lords = { key: "lords", symbol: "LORDS", decimals: 18 } as const;
+    const checkout = (directEvm?: { chainId: 1; tokens: readonly (typeof lords)[] }) =>
+      render(
+        <LayerswapCheckout
+          game={GAME}
+          privyAppId="privy-test-app"
+          family="evm"
+          directEvm={directEvm}
+          fragments={1_000}
+          onPaid={() => {}}
+          onCancel={() => {}}
+        />,
+      );
+
+    const layerswapAlone = await checkout();
+    expect(layerswapAlone.querySelector("[data-external-pay]")).toBeNull();
+
+    const host = await checkout({ chainId: 1, tokens: [lords] });
+    expect(host.querySelector("[data-layerswap-checkout] button")).not.toBeNull();
+    expect(host.querySelector("[data-layerswap-checkout] [data-evm-checkout]")).not.toBeNull();
+    expect(
+      [...host.querySelectorAll("[data-external-pay]")].map((node) => node.getAttribute("data-external-pay")),
+    ).toEqual(["lords"]);
+    await act(async () => (host.querySelector('[data-external-pay="lords"]') as HTMLButtonElement).click());
+    expect(quoteSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ rail: "evm", token: "lords", networkChainId: 1, fragments: 1_000 }),
+    );
+  });
+
+  it("holds the direct Ethereum rail's Pay while Layerswap's payment is in flight, with one wallet line for both, so one purchase never pays twice", async () => {
+    privy.connecting = privyEthereumWallet(switchingProvider({}).provider);
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockReturnValue(new Promise(() => {}));
+    const directQuote = vi.spyOn(identityClient, "quoteExternalPayment").mockRejectedValue(new Error("quote down"));
+    const host = await render(
+      <LayerswapCheckout
+        game={GAME}
+        privyAppId="privy-test-app"
+        family="evm"
+        directEvm={{ chainId: 1, tokens: [{ key: "lords", symbol: "LORDS", decimals: 18 }] }}
+        fragments={1_000}
+        onPaid={() => {}}
+        onCancel={() => {}}
+      />,
+    );
+    const lords = host.querySelector<HTMLButtonElement>('[data-external-pay="lords"]')!;
+    await act(async () => lords.click());
+    await vi.waitFor(() => expect(directQuote).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(lords.disabled).toBe(false));
+
+    await act(async () => (host.querySelector("[data-layerswap-checkout] button") as HTMLButtonElement).click());
+    await vi.waitFor(() => expect(lords.disabled).toBe(true));
+    expect(host.querySelectorAll("[data-paying-from]")).toHaveLength(1);
+    await act(async () => lords.click());
+    expect(directQuote).toHaveBeenCalledOnce();
+  });
+
   it("signs Layerswap's gasless USDC deposit on the swap's own chain and hands the signature to the shop, then waits for the swap", async () => {
     const quoteSpy = vi
       .spyOn(identityClient, "quoteLayerswapPayment")
@@ -1168,7 +1257,49 @@ describe("Layerswap checkout", () => {
     });
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
 
-    await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001")));
+    await vi.waitFor(() =>
+      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmFeeShort("ETH", "0.0021", "0.001")),
+    );
+    expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
+    expect(onPaid).not.toHaveBeenCalled();
+  });
+
+  it("sends Layerswap's token deposit as the token transfer its call data carries, to the token's contract with no value, the chain's own coin paying the network fee", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockResolvedValue(layerswapQuote(BSC_USDT_SWAP));
+    const wallet = switchingProvider({
+      ...EVM_FUNDED_READS,
+      eth_call: `0x${(2n * 10n ** 18n).toString(16).padStart(64, "0")}`,
+      eth_sendTransaction: EVM_TX_HASH,
+    });
+    const { onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
+
+    await vi.waitFor(() => expect(onPaid).toHaveBeenCalledOnce());
+    const action = BSC_USDT_SWAP.data.deposit_actions[0]!;
+    expect(wallet.asked).toContainEqual({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x38" }] });
+    expect(wallet.asked).toContainEqual({
+      method: "eth_call",
+      params: [{ to: BSC_USDT, data: `0x70a08231${EVM_PAYER.slice(2).toLowerCase().padStart(64, "0")}` }, "latest"],
+    });
+    expect(wallet.asked).toContainEqual({
+      method: "eth_sendTransaction",
+      params: [{ from: EVM_PAYER, to: BSC_USDT, value: "0x0", data: action.call_data }],
+    });
+    expect(onPaid).toHaveBeenCalledWith(layerswapPayment("evm"));
+  });
+
+  it("names a token deposit's network fee in the chain's own coin when the wallet holds too little of it, and opens no wallet prompt", async () => {
+    vi.spyOn(identityClient, "quoteLayerswapPayment").mockResolvedValue(layerswapQuote(BSC_USDT_SWAP));
+    const wallet = switchingProvider({
+      ...EVM_FUNDED_READS,
+      eth_call: `0x${(2n * 10n ** 18n).toString(16).padStart(64, "0")}`,
+      eth_getBalance: `0x${(10n ** 15n).toString(16)}`,
+      eth_sendTransaction: EVM_TX_HASH,
+    });
+    const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
+
+    await vi.waitFor(() =>
+      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.evmFeeShort("BNB", "0.0021", "0.001")),
+    );
     expect(wallet.asked.map(({ method }) => method)).not.toContain("eth_sendTransaction");
     expect(onPaid).not.toHaveBeenCalled();
   });
@@ -1196,7 +1327,9 @@ describe("Layerswap checkout", () => {
     const wallet = switchingProvider({});
     const { host, onPaid } = await payThroughLayerswap(privyEthereumWallet(wallet.provider), "evm");
 
-    await vi.waitFor(() => expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.tooLittle(1_000, ["USDC", "ETH"])));
+    await vi.waitFor(() =>
+      expect(host.textContent).toContain(FRAGMENTS_PAGE_WORDS.tooLittle(1_000, ["USDC", "USDT", "ETH"])),
+    );
     expect(wallet.asked).toEqual([]);
     expect(onPaid).not.toHaveBeenCalled();
   });

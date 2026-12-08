@@ -457,7 +457,8 @@ describe("decoded identity boundary", () => {
       to_address: "0x08b00ceee2fb66029b53d76110b19eeaabfd1e65",
       amount_in_base_units: "700000000000000",
       call_data: "0xc8d430a1",
-      token: { contract: null },
+      token: { contract: null, symbol: "ETH", decimals: 18 },
+      fee_token: { symbol: "ETH" },
     };
     const quote = {
       fragments: 0,

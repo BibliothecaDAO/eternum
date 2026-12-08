@@ -11,11 +11,11 @@ import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout
 import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-wallet";
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
-import type { PaymentInFlight } from "./payment-in-flight";
+import { useCheckoutStage, type CheckoutStage, type PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { PrivyWallets, usePrivyCheckout } from "./privy-wallet";
 
-interface EvmCheckoutProps {
+export interface EvmCheckoutProps {
   readonly game: ShopGameRef;
   readonly privyAppId: string;
   readonly chainId: AllowedEvmPaymentChainId;
@@ -26,14 +26,94 @@ interface EvmCheckoutProps {
   readonly onCancel: () => void;
 }
 
-const EvmCheckout = (props: EvmCheckoutProps) => (
-  <PrivyWallets appId={props.privyAppId} chain="ethereum">
-    <EvmPayment {...props} />
-  </PrivyWallets>
+const EvmCheckout = (props: EvmCheckoutProps) => {
+  const checkout = useCheckoutStage();
+  return (
+    <PrivyWallets appId={props.privyAppId} chain="ethereum">
+      <EvmPayment {...props} checkout={checkout} />
+    </PrivyWallets>
+  );
+};
+
+type EvmPaymentProps = EvmCheckoutProps & { readonly checkout: CheckoutStage };
+
+export const EvmPayment = (props: EvmPaymentProps) => {
+  const payment = useEvmPayment(props);
+  return (
+    <AppPanel icon="brand-eth" title={FRAGMENTS_PAGE_WORDS.evmHeading(payment.isTestnet)}>
+      <div className="flex flex-col gap-3" data-evm-checkout>
+        <AppFigure
+          tone="gold"
+          value={FRAGMENTS_PAGE_WORDS.price(payment.summary.cents)}
+          label={payment.summary.label}
+        />
+        {payment.wallet && (
+          <PayingFrom
+            wallet={payment.wallet.meta.name}
+            address={payment.wallet.address}
+            disabled={payment.stage !== "idle"}
+            onChange={payment.changeWallet}
+          />
+        )}
+        <EvmTokenChoice payment={payment} kind="primary" />
+        <AppButton kind="quiet" onClick={props.onCancel}>
+          {cancelCheckoutLabel(props.target)}
+        </AppButton>
+      </div>
+    </AppPanel>
+  );
+};
+
+export const EvmTokenPay = (props: EvmPaymentProps) => (
+  <div className="flex flex-col gap-3" data-evm-checkout>
+    <EvmTokenChoice payment={useEvmPayment(props)} kind="secondary" />
+  </div>
 );
 
-const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel }: EvmCheckoutProps) => {
-  const [stage, setStage] = useState<"idle" | "sending">("idle");
+const EvmTokenChoice = ({
+  payment,
+  kind,
+}: {
+  payment: ReturnType<typeof useEvmPayment>;
+  kind: "primary" | "secondary";
+}) => (
+  <>
+    <PayTokenPicker
+      tokens={payment.tokens}
+      chosenKey={payment.token.key}
+      disabled={payment.stage !== "idle"}
+      iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
+      onChoose={payment.setToken}
+    />
+    {payment.chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(payment.isTestnet)} />}
+    {payment.shortfall && <AppNotice tone="warn" line={evmShortfallLine(payment.shortfall)} />}
+    {payment.refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[payment.refusal]} />}
+    {payment.failure && !payment.refusal && (
+      <CheckoutFailure step={payment.failure.step} error={payment.failure.error} retry={payment.press} />
+    )}
+    <AppButton
+      kind={kind}
+      size="lg"
+      icon={EXTERNAL_PAY_TOKEN_ICONS[payment.token.key]}
+      data-external-pay={payment.token.key}
+      disabled={payment.stage !== "idle"}
+      busy={payment.stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
+      onClick={payment.press}
+    >
+      {FRAGMENTS_PAGE_WORDS.payIn(payment.summary.cents, payment.token.symbol)}
+    </AppButton>
+  </>
+);
+
+const useEvmPayment = ({
+  game,
+  chainId,
+  tokens,
+  fragments,
+  target,
+  onPaid,
+  checkout: { stage, setStage },
+}: EvmPaymentProps) => {
   const [chainRefused, setChainRefused] = useState(false);
   const [shortfall, setShortfall] = useState<EvmFundsShortError["shortfall"] | null>(null);
   const [failure, setFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
@@ -107,49 +187,21 @@ const EvmPayment = ({ game, chainId, tokens, fragments, target, onPaid, onCancel
     (connected, quoting) => void pay(connected, quoting),
   );
   const isTestnet = isTestnetEvmPaymentChain(chainId);
-
-  return (
-    <AppPanel icon="brand-eth" title={FRAGMENTS_PAGE_WORDS.evmHeading(isTestnet)}>
-      <div className="flex flex-col gap-3" data-evm-checkout>
-        <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
-        {wallet && (
-          <PayingFrom
-            wallet={wallet.meta.name}
-            address={wallet.address}
-            disabled={stage !== "idle"}
-            onChange={changeWallet}
-          />
-        )}
-        <PayTokenPicker
-          tokens={tokens}
-          chosenKey={token.key}
-          disabled={stage !== "idle"}
-          iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
-          onChoose={setToken}
-        />
-        {chainRefused && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.evmWrongChain(isTestnet)} />}
-        {shortfall && <AppNotice tone="warn" line={evmShortfallLine(shortfall)} />}
-        {refusal && <AppNotice tone="warn" line={FRAGMENTS_PAGE_WORDS.refused[refusal]} />}
-        {failure && !refusal && <CheckoutFailure step={failure.step} error={failure.error} retry={press} />}
-        <div className="flex flex-wrap gap-2">
-          <AppButton
-            kind="primary"
-            size="lg"
-            icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
-            data-external-pay={token.key}
-            disabled={stage !== "idle"}
-            busy={stage === "sending" ? WALLET_WORDS.checkWallet : undefined}
-            onClick={press}
-          >
-            {FRAGMENTS_PAGE_WORDS.payIn(summary.cents, token.symbol)}
-          </AppButton>
-          <AppButton kind="quiet" onClick={onCancel}>
-            {cancelCheckoutLabel(target)}
-          </AppButton>
-        </div>
-      </div>
-    </AppPanel>
-  );
+  return {
+    tokens,
+    token,
+    setToken,
+    stage,
+    summary,
+    refusal,
+    chainRefused,
+    shortfall,
+    failure,
+    wallet,
+    press,
+    changeWallet,
+    isTestnet,
+  };
 };
 
 export default EvmCheckout;

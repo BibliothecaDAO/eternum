@@ -17,27 +17,32 @@ const IS_PAUSED = "0x238d7ea31550fece8f0a8a601e3ae1a7c59cb3b6cc976ceb721e31ebd9c
 export async function probeServices(network: typeof fetch, now: number, known: Target[], value: PublicValueTargets) {
   let targets = known;
   let directoryReadable = false;
-  const [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, ledger] = await Promise.all([
-    measure("play", "Play", network, (read) => probePlay(read, value.playUrl)),
-    measure("accounts", "Sign in and accounts", network, (read) => probeAccounts(read, value.playUrl)),
-    measure("directory", "Games list", network, async (read) => {
-      const listing = await readDirectory(read, value.playUrl);
-      targets = listing.targets;
-      directoryReadable = true;
-      return listing.available ? "up" : "down";
-    }),
-    measure("blitz", "Blitz lobbies", network, (read) => probeSlots(read, value.playUrl)),
-    measure("launch", "Game launches and seating", network, (read) => probeLaunch(read, value.playUrl)),
-    measure("chat", "Chat", network, (read) => probeChat(read, value.playUrl)),
-    measure("guardian", "Device guardian", network, (read) => probeGuardian(read, value.playUrl + "/api/guardian")),
-    measure("relay", "Value relay", network, (read) =>
-      probeValueWorker(read, value.playUrl + "/api/value/health", now, "value-relay"),
-    ),
-    measure("monitor", "Value monitor", network, (read) =>
-      probeValueWorker(read, value.playUrl + "/api/operator/monitor/health", now, "value-monitor"),
-    ),
-    probeLedger(network, value, now),
-  ]);
+  const [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, layerswap, ledger] =
+    await Promise.all([
+      measure("play", "Play", network, (read) => probePlay(read, value.playUrl)),
+      measure("accounts", "Sign in and accounts", network, (read) => probeAccounts(read, value.playUrl)),
+      measure("directory", "Games list", network, async (read) => {
+        const listing = await readDirectory(read, value.playUrl);
+        targets = listing.targets;
+        directoryReadable = true;
+        return listing.available ? "up" : "down";
+      }),
+      measure("blitz", "Blitz lobbies", network, (read) => probeSlots(read, value.playUrl)),
+      measure("launch", "Game launches and seating", network, (read) => probeLaunch(read, value.playUrl)),
+      measure("chat", "Chat", network, (read) => probeChat(read, value.playUrl)),
+      measure("guardian", "Device guardian", network, (read) => probeGuardian(read, value.playUrl + "/api/guardian")),
+      measure("relay", "Value relay", network, (read) =>
+        probeValueWorker(read, value.playUrl + "/api/value/health", now, "value-relay"),
+      ),
+      measure("monitor", "Value monitor", network, (read) =>
+        probeValueWorker(read, value.playUrl + "/api/operator/monitor/health", now, "value-monitor"),
+      ),
+      measure("layerswap", "Layerswap checkout routes", network, async (read) => {
+        requireReady(await body(read, value.playUrl + "/api/health/layerswap"));
+        return "up";
+      }),
+      probeLedger(network, value, now),
+    ]);
   const worlds = await Promise.all(targets.map((target) => probeWorld(target, network, now)));
   const nodes = (await Promise.all(targets.map((target) => probeNodeMemory(target, network, now)))).filter(
     (probe) => probe !== null,
@@ -48,7 +53,21 @@ export async function probeServices(network: typeof fetch, now: number, known: T
   } else if (directoryReadable && worlds.some((world) => world.status === "degraded")) directory.status = "degraded";
   return {
     targets,
-    probes: [play, accounts, directory, blitz, launch, chat, guardian, relay, monitor, ledger, ...worlds, ...nodes],
+    probes: [
+      play,
+      accounts,
+      directory,
+      blitz,
+      launch,
+      chat,
+      guardian,
+      relay,
+      monitor,
+      layerswap,
+      ledger,
+      ...worlds,
+      ...nodes,
+    ],
   };
 }
 

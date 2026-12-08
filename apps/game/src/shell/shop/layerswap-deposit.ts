@@ -4,7 +4,13 @@ import { identityClient } from "@/hooks/context/identity-session";
 
 import { EVM_NATIVE_TOKEN } from "@realms-world/chain";
 
-import { ensureEvmChain, evmAccountOf, sendFundedEvmTransaction, type Eip1193Provider } from "./evm-wallet";
+import {
+  ensureEvmChain,
+  erc20TransferUnitsOf,
+  evmAccountOf,
+  sendFundedEvmTransaction,
+  type Eip1193Provider,
+} from "./evm-wallet";
 import { sendSolanaTransaction, signableSolanaTransaction, type SolanaPayer } from "./solana-wallet";
 
 type EvmTransfer = Extract<LayerswapDeposit, { type: "transfer" }>;
@@ -13,7 +19,7 @@ export const sendLayerswapEvmDeposit = async (provider: Eip1193Provider, quote: 
   for (const action of quote.depositActions) {
     await ensureEvmChain(provider, Number(action.network.chain_id));
     if (action.type === "sign") await authorizeGaslessDeposit(provider, quote.id, action.typed_data);
-    else await sendNativeTransfer(provider, action);
+    else await sendDepositTransfer(provider, action);
   }
 };
 
@@ -27,21 +33,22 @@ const authorizeGaslessDeposit = async (provider: Eip1193Provider, quoteId: strin
   await identityClient.authorizeLayerswapDeposit(quoteId, signature);
 };
 
-const sendNativeTransfer = async (provider: Eip1193Provider, action: EvmTransfer) => {
-  if (action.token.contract !== null) throw new Error(`Layerswap asked for a token transfer on ${action.network.name}`);
+const sendDepositTransfer = async (provider: Eip1193Provider, action: EvmTransfer) => {
   const from = await evmAccountOf(provider);
-  const units = BigInt(action.amount_in_base_units);
   const transaction = {
     from,
     to: action.to_address,
-    value: `0x${units.toString(16)}`,
+    value: `0x${BigInt(action.amount_in_base_units).toString(16)}`,
     ...(action.call_data ? { data: action.call_data } : {}),
   };
-  await sendFundedEvmTransaction(
-    provider,
-    { token: EVM_NATIVE_TOKEN, symbol: "ETH", decimals: 18, units },
-    transaction,
-  );
+  await sendFundedEvmTransaction(provider, depositSpendOf(action), transaction);
+};
+
+const depositSpendOf = (action: EvmTransfer) => {
+  const { contract, symbol, decimals } = action.token;
+  const units = contract === null ? BigInt(action.amount_in_base_units) : erc20TransferUnitsOf(action.call_data);
+  if (units === null) throw new Error(`Layerswap asked for a ${symbol} deposit that is no token transfer`);
+  return { token: contract ?? EVM_NATIVE_TOKEN, symbol, decimals, units, feeSymbol: action.fee_token.symbol };
 };
 
 export const sendLayerswapSolanaDeposit = async (payer: SolanaPayer, quote: LayerswapQuote["quote"]) => {

@@ -2,7 +2,8 @@ import type { FragmentPrice } from "@realms-world/identity";
 import {
   ekuboLordsCost,
   ekuboLordsPurchase,
-  isVeLordsBurner,
+  isMainnetLords,
+  lordsSplitCalls,
   MAINNET_TOKENS,
   withSlippage,
   type MainnetToken,
@@ -11,8 +12,6 @@ import type { Call } from "starknet";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { defaultWalletFeeOf } from "@/ui/modules/identity/wallet-send";
-
-import { transferCall } from "../value/ledger";
 
 export const PAY_TOKEN_ICONS = {
   lords: "lords",
@@ -68,19 +67,8 @@ export const quoteSplitOf = (quote: FragmentQuote): QuoteSplit => {
   return { treasuryWei, veLords: quote.veLords, veLordsWei };
 };
 
-const transferCallsFor = (quote: FragmentQuote): Call[] => {
-  const split = quoteSplitOf(quote);
-  return [
-    ...(split.treasuryWei > 0n ? [transferCall(quote.token, quote.treasury, split.treasuryWei)] : []),
-    ...(split.veLordsWei > 0n ? veLordsCallsFor(quote.token, split) : []),
-  ];
-};
-
-const veLordsCallsFor = (token: string, split: QuoteSplit): Call[] => {
-  const transfer = transferCall(token, split.veLords, split.veLordsWei);
-  if (!isVeLordsBurner(split.veLords)) return [transfer];
-  return [transfer, { contractAddress: split.veLords, entrypoint: "burn_lords", calldata: [] }];
-};
+const transferCallsFor = (quote: FragmentQuote): Call[] =>
+  lordsSplitCalls({ token: quote.token, treasury: quote.treasury, ...quoteSplitOf(quote) });
 
 export const paymentIn = async (token: PayToken, quote: FragmentQuote, passkey: boolean): Promise<TokenPayment> => {
   const lordsWei = BigInt(quote.lordsWei);
@@ -103,5 +91,3 @@ export const paymentIn = async (token: PayToken, quote: FragmentQuote, passkey: 
 
 export const readPayTokenCost = async (token: PayToken, quote: FragmentQuote) =>
   withSlippage(await ekuboLordsCost(token.address, BigInt(quote.lordsWei)), SLIPPAGE_BPS);
-
-const isMainnetLords = (address: string) => BigInt(address) === BigInt(MAINNET_TOKENS.lords.address);

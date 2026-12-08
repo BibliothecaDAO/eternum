@@ -98,12 +98,13 @@ export const availableRails = (methods: ShopPaymentMethods | undefined): Payment
   const rails: PaymentRailKey[] = [];
   if (methods.stripe?.publishableKey) rails.push("stripe");
   if (methods.starknet) rails.push("starknet");
-  if ((methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId)) || methods.layerswap?.families.includes("evm"))
-    rails.push("evm");
-  if (
-    (methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster)) ||
-    methods.layerswap?.families.includes("solana")
-  )
-    rails.push("solana");
+  if (isWalletRailOffered(methods, "evm")) rails.push("evm");
+  if (isWalletRailOffered(methods, "solana")) rails.push("solana");
   return rails;
+};
+
+export const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
+  if (methods.layerswap?.families.includes(family)) return true;
+  if (family === "evm") return Boolean(methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId));
+  return Boolean(methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster));
 };

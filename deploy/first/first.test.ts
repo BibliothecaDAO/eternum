@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { Account, hash, num, type RpcProvider } from "starknet";
 import { PrivateStore } from "./private-store";
 import { runSteps, type Step } from "./run";
-import { addressBook, environments, ACCOUNT_CLASS, WEI, root, type Inputs, type Target } from "./settings";
+import { KEY_ACCOUNT_CLASS_HASH } from "../../packages/identity/src/account";
+import { addressBook, environments, WEI, root, type Inputs, type Target } from "./settings";
 import { accountIdentity, classAt, prepareAccounts, send, type Keys } from "./chain";
 import {
   assetPlans,
@@ -664,7 +665,7 @@ test.each(["none", "relay", "monitor"])(
       getBlockNumber: async () => observedBlock ?? nonce,
       getClassByHash: async () => ({}),
       getClassHashAt: async (address: string) => {
-        if (deployed.has(address)) return ACCOUNT_CLASS;
+        if (deployed.has(address)) return KEY_ACCOUNT_CLASS_HASH;
         throw { code: 20 };
       },
       callContract: async (
@@ -772,7 +773,7 @@ globalThis.fetch = async (url, init={}) => {
  if (target.startsWith('https://starknet-mainnet.g.alchemy.com/')) {
   const request = JSON.parse(init.body);
   if (!['starknet_chainId','starknet_getClassHashAt','starknet_getClass'].includes(request.method)) return deny();
-  const result = request.method === 'starknet_chainId' ? '0x534e5f4d41494e' : request.method === 'starknet_getClassHashAt' ? ${JSON.stringify(ACCOUNT_CLASS)} : {sierra_program:[],contract_class_version:'0.1.0',entry_points_by_type:{EXTERNAL:[],CONSTRUCTOR:[],L1_HANDLER:[]},abi:'[]'};
+  const result = request.method === 'starknet_chainId' ? '0x534e5f4d41494e' : request.method === 'starknet_getClassHashAt' ? ${JSON.stringify(KEY_ACCOUNT_CLASS_HASH)} : {sierra_program:[],contract_class_version:'0.1.0',entry_points_by_type:{EXTERNAL:[],CONSTRUCTOR:[],L1_HANDLER:[]},abi:'[]'};
   return Response.json({jsonrpc:'2.0',id:request.id,result});
  }
  if (target.startsWith('https://api.cloudflare.com/client/v4/')) {

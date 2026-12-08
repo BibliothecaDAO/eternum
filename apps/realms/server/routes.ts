@@ -58,6 +58,7 @@ import { NEWS_EMAIL_OPT_OUT_PATH } from "./news-email-link";
 import { handleNewsEmailOptOut } from "./news-email-opt-out";
 import { handleProfile, handleProfiles } from "./profiles";
 import { handleAccountCount, handleRevenue, readableByDocs } from "./public-stats";
+import { handleLayerswapRoutes, routeCheckWorldOf } from "./layerswap-routes";
 import { handleRatingTop } from "./rating-top";
 import { handleAccountsHealth, handleChatHealth } from "./health";
 import { handlePushSubscriptions } from "./push-notifications";
@@ -168,6 +169,8 @@ export const routeIdentityRequest = async (
     return readableByDocs(await handleRevenue(request, env.DB, platform.cache), env.ENVIRONMENT);
   }
   if (pathname === "/api/health/accounts" && request.method === "GET") return handleAccountsHealth(env.DB);
+  if (pathname === "/api/health/layerswap" && request.method === "GET")
+    return handleLayerswapRoutes(routeCheckWorldOf(env));
   if (pathname === "/api/chat/health" && request.method === "GET") return handleChatHealth(env);
   if (pathname === "/api/operator/chat-retention" && request.method === "POST") {
     return handleChatRetention(request, env);
@@ -214,7 +217,7 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/operator/seal-codes") {
     return handleOperatorSealCodes(request, env.DB, sealCodeKeysOf(env), nowSeconds);
   }
-  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env);
+  if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env, routeCheckWorldOf(env));
   if (pathname === "/api/shop/external/quote")
     return handleExternalQuote(
       request,

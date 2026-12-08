@@ -46,6 +46,19 @@ export const counterfactualAddress = (salt: string, classHash: string, calldata:
  * player's Realms id is Poseidon over a serialized ByteArray, which is never fewer than three felts, so no bot id is
  * computed from the same input as any player's, and the operator's approvals can never reach a player's account.
  */
+export const KEY_ACCOUNT_CLASS_HASH = "0x540d7f5ec7ecf317e68d48564934cb99259781b1ee3cedbbc37ec5337f8e688";
+
+export const keyAccountDeployment = (publicKey: string) => {
+  const salt = toHex(publicKey);
+  return {
+    address: counterfactualAddress(salt, KEY_ACCOUNT_CLASS_HASH, [salt]),
+    class_hash: KEY_ACCOUNT_CLASS_HASH,
+    salt,
+    calldata: [salt],
+    version: 1 as const,
+  };
+};
+
 export const botRealmsId = (label: string): string => toHex(poseidonHashMany([REALMS_BOT, BigInt(label)]));
 
 /** `device_change_hash` in contracts/l3/player-account/src/realms_account.cairo: what a guardian signs. */

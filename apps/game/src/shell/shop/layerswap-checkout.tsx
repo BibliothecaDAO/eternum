@@ -9,6 +9,7 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { FRAGMENTS_PAGE_WORDS, WALLET_WORDS } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, evmShortfallLine, type CheckoutStep } from "./checkout-failure";
+import { EvmTokenPay, type EvmCheckoutProps } from "./evm-checkout";
 import { EvmFundsShortError } from "./evm-wallet";
 import { PayingFrom } from "./external-pay-tokens";
 import {
@@ -20,13 +21,14 @@ import {
 } from "./fragment-payment";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
-import type { PaymentInFlight } from "./payment-in-flight";
+import { useCheckoutStage, type CheckoutStage, type PaymentInFlight } from "./payment-in-flight";
 import { PrivyWallets, usePrivyWallet } from "./privy-wallet";
 
 interface LayerswapCheckoutProps {
   readonly game: ShopGameRef;
   readonly privyAppId: string;
   readonly family: LayerswapWalletFamily;
+  readonly directEvm?: Pick<EvmCheckoutProps, "chainId" | "tokens">;
   readonly fragments: number;
   readonly target?: DirectPurchaseTarget;
   readonly onPaid: (payment: PaymentInFlight) => void;
@@ -41,15 +43,28 @@ const FAMILY_FACES = {
   { chain: "ethereum" | "solana"; icon: IconMeaning; rail: PaymentRailKey; heading: string }
 >;
 
-const LayerswapCheckout = (props: LayerswapCheckoutProps) => (
-  <PrivyWallets appId={props.privyAppId} chain={FAMILY_FACES[props.family].chain}>
-    <LayerswapPayment {...props} />
-  </PrivyWallets>
-);
+const LayerswapCheckout = (props: LayerswapCheckoutProps) => {
+  const checkout = useCheckoutStage();
+  return (
+    <PrivyWallets appId={props.privyAppId} chain={FAMILY_FACES[props.family].chain}>
+      <LayerswapPayment {...props} checkout={checkout} />
+    </PrivyWallets>
+  );
+};
 
-const LayerswapPayment = ({ game, family, fragments, target, onPaid, onCancel }: LayerswapCheckoutProps) => {
+const LayerswapPayment = ({
+  game,
+  family,
+  fragments,
+  target,
+  onPaid,
+  onCancel,
+  privyAppId,
+  directEvm,
+  checkout,
+}: LayerswapCheckoutProps & { readonly checkout: CheckoutStage }) => {
+  const { stage, setStage } = checkout;
   const face = FAMILY_FACES[family];
-  const [stage, setStage] = useState<"idle" | "sending">("idle");
   const [short, setShort] = useState(false);
   const [shortfall, setShortfall] = useState<EvmFundsShortError["shortfall"] | null>(null);
   const [failure, setFailure] = useState<{ step: CheckoutStep; error: unknown } | null>(null);
@@ -122,6 +137,13 @@ const LayerswapPayment = ({ game, family, fragments, target, onPaid, onCancel }:
             {cancelCheckoutLabel(target)}
           </AppButton>
         </div>
+        {directEvm && (
+          <EvmTokenPay
+            {...{ game, fragments, target, onPaid, onCancel, privyAppId, checkout }}
+            chainId={directEvm.chainId}
+            tokens={directEvm.tokens}
+          />
+        )}
       </div>
     </AppPanel>
   );
