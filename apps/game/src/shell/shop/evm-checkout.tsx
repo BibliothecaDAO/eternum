@@ -12,6 +12,7 @@ import { EvmChainRefusedError, EvmFundsShortError, sendEvmPayment } from "./evm-
 import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
+import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
 import type { DirectPurchaseTarget } from "./fragments-route";
 
 interface EvmPaymentProps {
@@ -32,7 +33,7 @@ export type DirectEvmRail = Pick<EvmPaymentProps, "chainId" | "tokens">;
 export const EvmPayment = (props: EvmPaymentProps) => {
   const payment = useEvmPayment(props);
   return (
-    <AppPanel icon="brand-eth" title={FRAGMENTS_PAGE_WORDS.evmHeading(payment.isTestnet)}>
+    <AppPanel icon={WALLET_FAMILY_MARKS.evm} title={FRAGMENTS_PAGE_WORDS.evmHeading(payment.isTestnet)}>
       <div className="flex flex-col gap-3" data-evm-checkout>
         <AppFigure
           tone="gold"
@@ -188,4 +189,3 @@ const useEvmPayment = ({
     isTestnet,
   };
 };
-

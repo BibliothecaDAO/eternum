@@ -22,6 +22,7 @@ import {
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { sendLayerswapEvmDeposit, sendLayerswapSolanaDeposit } from "./layerswap-deposit";
 import type { CheckoutStage, PaymentInFlight } from "./payment-in-flight";
+import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
 
 type LayerswapWallet = BaseConnectedEthereumWallet | BaseConnectedSolanaWallet;
 
@@ -38,8 +39,8 @@ interface LayerswapPaymentProps {
 }
 
 const FAMILY_FACES = {
-  evm: { icon: "brand-eth", rail: "evm", heading: FRAGMENTS_PAGE_WORDS.evmHeading(false) },
-  solana: { icon: "brand-sol", rail: "solana", heading: FRAGMENTS_PAGE_WORDS.solanaHeading(false) },
+  evm: { icon: WALLET_FAMILY_MARKS.evm, rail: "evm", heading: FRAGMENTS_PAGE_WORDS.evmHeading(false) },
+  solana: { icon: WALLET_FAMILY_MARKS.solana, rail: "solana", heading: FRAGMENTS_PAGE_WORDS.solanaHeading(false) },
 } as const satisfies Record<LayerswapWalletFamily, { icon: IconMeaning; rail: PaymentRailKey; heading: string }>;
 
 export const layerswapFamilyOf = (wallet: LayerswapWallet): LayerswapWalletFamily =>

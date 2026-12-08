@@ -42,7 +42,13 @@ const OtherWalletPayment = ({
   const checkout = useCheckoutStage();
   if (wallet && methods.layerswap?.families.includes(layerswapFamilyOf(wallet))) {
     return (
-      <LayerswapPayment {...order} wallet={wallet} onChangeWallet={connect} checkout={checkout} directEvm={methods.evm ?? undefined} />
+      <LayerswapPayment
+        {...order}
+        wallet={wallet}
+        onChangeWallet={connect}
+        checkout={checkout}
+        directEvm={methods.evm ?? undefined}
+      />
     );
   }
   if (wallet?.type === "ethereum" && methods.evm && chains.ethereum) {

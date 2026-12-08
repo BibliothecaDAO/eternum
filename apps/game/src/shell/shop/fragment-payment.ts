@@ -109,7 +109,7 @@ export const otherWalletChainsOf = (methods: ShopPaymentMethods | undefined) => 
   solana: methods !== undefined && isWalletRailOffered(methods, "solana"),
 });
 
-export const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
+const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
   if (methods.layerswap?.families.includes(family)) return true;
   if (family === "evm") return Boolean(methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId));
   return Boolean(methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster));

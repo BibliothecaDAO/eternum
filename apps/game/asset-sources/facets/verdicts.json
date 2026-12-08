@@ -912,6 +912,16 @@
     "reason": "The checkout's card method showed a painted card the owner did not ask for; the common payment-card glyph (body, stripe, chip), flat as the Apple and Google marks it stands beside (the owner's ruling of 2026-12-08: a typical card icon).",
     "officialSource": "the generic payment-card glyph, drawn flat in an SVG frame"
   },
+  "official/brand-apple-pay": {
+    "verdict": "beats shipped",
+    "reason": "The checkout's card method named Apple Pay in words only; the owner asked for its mark beside the card glyph (the owner's ruling of 2026-12-08: the three marks, official as published, unmodified).",
+    "officialSource": "Apple's Apple Pay Mark kit, developer.apple.com/apple-pay/marketing/Apple-Pay-Mark.zip, SVG/Apple_Pay_Mark_RGB_041619.svg, unmodified"
+  },
+  "official/brand-google-pay": {
+    "verdict": "beats shipped",
+    "reason": "The checkout's card method named Google Pay in words only; the owner asked for its mark beside the card glyph (the owner's ruling of 2026-12-08: the three marks, official as published, unmodified).",
+    "officialSource": "Google's Google Pay acceptance kit, developers.google.com/static/pay/api/download-assets/Google-Pay-Acceptance.zip, Google Pay Mark/google-pay-mark_800.svg, unmodified"
+  },
   "official/brand-ready": {
     "verdict": "beats shipped",
     "reason": "Nothing shipped for Ready before; the wallet picker showed the backpack for every wallet. Ready's mark as its extension ships it in get-starknet's wallet list, unmodified (the lead's ruling of 2026-12-08: each wallet's official mark, as its owner ships it).",

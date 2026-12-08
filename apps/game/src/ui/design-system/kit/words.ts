@@ -330,6 +330,7 @@ import {
   type ShopRelayRefusal,
   type SocialProvider,
 } from "@realms-world/identity";
+import { LAYERSWAP_WALLET_FAMILIES, type LayerswapWalletFamily } from "@realms-world/chain";
 import type { NotificationKind, NotificationLevel } from "@bibliothecadao/notifications";
 import type { AttackRefusal, CombatMark } from "@bibliothecadao/eternum";
 import {
@@ -1795,11 +1796,13 @@ export const SHOP_WORDS = {
 } as const;
 
 const PAY_RAIL_NAMES = {
-  stripe: "Card · Apple Pay · Google Pay",
+  stripe: "Card",
   starknet: "Starknet wallet",
   evm: "Ethereum",
   solana: "Solana",
 } as const;
+
+const WALLET_FAMILY_NAMES = { evm: "EVM", solana: "Solana" } as const satisfies Record<LayerswapWalletFamily, string>;
 
 export const FRAGMENTS_PAGE_WORDS = {
   title: `Get ${FRAGMENTS}`,
@@ -1816,7 +1819,7 @@ export const FRAGMENTS_PAGE_WORDS = {
   methodNotes: {
     stripe: "Visa, Mastercard",
     starknet: "Pay straight from Starknet",
-    wallet: "Ethereum or Solana",
+    wallet: LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_NAMES[family]).join(" & "),
   },
   connectWalletHeading: "Connect a wallet",
   chooseWallet: "Choose wallet",

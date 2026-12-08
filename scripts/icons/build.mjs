@@ -1,6 +1,6 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { normalizeMaster, assertIconFill, deliverIcon } from "./normalize.mjs";
+import { normalizeMaster, assertMarkFill, deliverIcon } from "./normalize.mjs";
 import { validateIconFiles } from "./files.mjs";
 import { buildRewardChests } from "./reward-chests.mjs";
 import { validateIcons } from "./validate.mjs";
@@ -15,7 +15,7 @@ const [{ icons }, meanings, resources, verdicts] = await Promise.all([
 ]);
 validateIcons({ icons, meanings, resources, verdicts });
 for (const { token, label } of Object.values(meanings).filter((entry) => entry.token))
-  await assertIconFill(`${repo}/apps/game/public/tokens/${token}.svg`, `official ${label}`);
+  await assertMarkFill(`${repo}/apps/game/public/tokens/${token}.svg`, `official ${label}`);
 const rewardIds = [
   ...new Set(Object.values(meanings).flatMap((entry) => (entry.rewardChest ? [entry.rewardChest] : []))),
 ];

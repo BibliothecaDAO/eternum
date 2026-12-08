@@ -1445,6 +1445,16 @@
     "label": "Card",
     "family": "Brands"
   },
+  "brand-apple-pay": {
+    "token": "brand-apple-pay",
+    "label": "Apple Pay",
+    "family": "Brands"
+  },
+  "brand-google-pay": {
+    "token": "brand-google-pay",
+    "label": "Google Pay",
+    "family": "Brands"
+  },
   "brand-ready": {
     "token": "brand-ready",
     "label": "Ready",

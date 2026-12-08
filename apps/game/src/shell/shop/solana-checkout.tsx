@@ -13,6 +13,7 @@ import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel }
 import type { PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
 import { sendSolanaPayment } from "./solana-wallet";
+import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
 
 interface SolanaPaymentProps {
   readonly wallet: BaseConnectedSolanaWallet;
@@ -89,7 +90,10 @@ export const SolanaPayment = ({
   const press = () => void pay(wallet, askQuote());
 
   return (
-    <AppPanel icon="brand-sol" title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}>
+    <AppPanel
+      icon={WALLET_FAMILY_MARKS.solana}
+      title={FRAGMENTS_PAGE_WORDS.solanaHeading(isTestnetSolanaPaymentCluster(cluster))}
+    >
       <div className="flex flex-col gap-3" data-solana-checkout>
         <AppFigure tone="gold" value={FRAGMENTS_PAGE_WORDS.price(summary.cents)} label={summary.label} />
         <PayingFrom
