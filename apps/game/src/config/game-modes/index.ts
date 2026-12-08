@@ -9,9 +9,6 @@ import {
   structureName,
   structurePlural,
 } from "@bibliothecadao/types";
-import { BUILDINGS_GROUPS, buildingModelPaths, getStructureModelPaths } from "@/three/constants/scene-constants";
-import { frontierPaintedBuildingPath } from "@/three/structures/frontier-painted-buildings";
-import { FRONTIER_CAMP_MODEL_PATH } from "@/three/structures/frontier-beast";
 
 export type GameModeId = ReturnType<typeof nativeGameModeOfFamily>;
 
@@ -44,10 +41,6 @@ export interface GameModeConfig {
       store: NativeFactStore,
     ) => ReturnType<typeof getEntityInfo>;
   };
-  assets: {
-    structureModelPaths: ReturnType<typeof getStructureModelPaths>;
-    buildingModelPaths: ReturnType<typeof resolveBuildingModelPaths>;
-  };
 }
 
 const BASE_BUILDING_EXCLUSIONS = new Set<string>([
@@ -66,14 +59,7 @@ const BASE_BUILDING_EXCLUSIONS = new Set<string>([
   "Storehouse",
 ]);
 
-const BLITZ_BUILDING_EXCLUSIONS = new Set<keyof typeof BuildingType>(["ResourceFish", "ResourceResearch"]);
-
-function resolveBuildingModelPaths() {
-  const paths = buildingModelPaths();
-  const buildings: Partial<Record<BuildingType, string>> = { ...paths[BUILDINGS_GROUPS.BUILDINGS] };
-  for (const building of BLITZ_BUILDING_EXCLUSIONS) delete buildings[BuildingType[building]];
-  return { ...paths, [BUILDINGS_GROUPS.BUILDINGS]: buildings };
-}
+export const BLITZ_BUILDING_EXCLUSIONS = new Set<keyof typeof BuildingType>(["ResourceFish", "ResourceResearch"]);
 
 const buildStructureHelpers = () => ({
   // A mode names the active game's structures, from the active game's facts.
@@ -107,20 +93,12 @@ const blitzConfig: GameModeConfig = {
     isBuildingTypeAllowed: buildBuildingRule(BLITZ_BUILDING_EXCLUSIONS),
   },
   structure: buildStructureHelpers(),
-  assets: {
-    structureModelPaths: getStructureModelPaths(),
-    buildingModelPaths: resolveBuildingModelPaths(),
-  },
 };
 
 const frontierConfig: GameModeConfig = {
   ...blitzConfig,
   id: "frontier",
   displayName: "Frontier",
-  assets: {
-    buildingModelPaths: frontierBuildingModels(),
-    structureModelPaths: frontierStructureModels(),
-  },
   structure: buildStructureHelpers(),
   labels: {
     ...blitzConfig.labels,
@@ -141,21 +119,6 @@ const frontierConfig: GameModeConfig = {
   },
 };
 
-function frontierBuildingModels() {
-  const paths = resolveBuildingModelPaths();
-  for (const key of Object.keys(paths[BUILDINGS_GROUPS.BUILDINGS])) {
-    const type = Number(key) as BuildingType;
-    const painted = frontierPaintedBuildingPath(type);
-    if (painted) paths[BUILDINGS_GROUPS.BUILDINGS][type] = painted;
-  }
-  return paths;
-}
-
-function frontierStructureModels() {
-  const paths = getStructureModelPaths();
-  paths[StructureType.Camp] = [FRONTIER_CAMP_MODEL_PATH, ...paths[StructureType.Camp].slice(1)];
-  return paths;
-}
 const GAME_MODE_CONFIGS: Record<GameModeId, GameModeConfig> = {
   frontier: frontierConfig,
   blitz: blitzConfig,

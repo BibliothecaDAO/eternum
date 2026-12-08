@@ -6,6 +6,7 @@ import {
   getProducedResource,
 } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
+import { MODE_MODEL_PATHS } from "@/three/constants/mode-model-paths";
 import { resolveBuildingModelSelection } from "@/three/scenes/hexception-building-model";
 import { LAB_GAME, type LabFact, wire } from "@/testing/frontier/facts";
 import { spireScenario } from "../../testing/frontier/spire-scenario";
@@ -50,6 +51,7 @@ function hasRealmModel(category: BuildingType): boolean {
     { category, col: BUILDINGS_CENTER[0] + 1, row: BUILDINGS_CENTER[1], resource: getProducedResource(category) },
     { stage: 0, wonder: false, frontier: true },
   );
-  const paths: Readonly<Record<string, string>> = getGameModeConfig(LAB_GAME.family).assets.buildingModelPaths[group];
+  const paths: Readonly<Record<string, string>> =
+    MODE_MODEL_PATHS[getGameModeConfig(LAB_GAME.family).id].buildingModelPaths[group];
   return Boolean(paths[type]);
 }

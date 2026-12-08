@@ -16,8 +16,7 @@ import {
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { getStructureModelPaths } from "../constants/scene-constants";
-import { getGameModeConfig } from "@/config/game-modes";
-import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
+import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { Mesh, Vector3 } from "three";
 import { resolveProceduralModel } from "./procedural-model-resolver";
 import { resolveStructureRotationY } from "./structure-orientation";
@@ -65,7 +64,7 @@ const without = (store: ReturnType<typeof facts>, missing: string) => {
 
 describe("Frontier guard identity", () => {
   it("keeps the procedural rift inside all six terrain edges at its live composition", () => {
-    const paths = getGameModeConfig(GAME_FAMILIES.frontier).assets.structureModelPaths[StructureType.Rift];
+    const paths = MODE_MODEL_PATHS.frontier.structureModelPaths[StructureType.Rift];
     const kit = resolveProceduralModel(paths[0]);
     expect(kit).not.toBeNull();
     const composition = frontierSiteComposition(StructureType.Rift);

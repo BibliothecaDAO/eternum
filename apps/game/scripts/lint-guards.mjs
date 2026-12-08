@@ -32,7 +32,7 @@ import {
   vacuousCheckGuardConfigs,
   WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
-import { benchBoundaryGuardConfigs } from "./bench-boundary-guards.mjs";
+import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
 
@@ -384,7 +384,7 @@ const eslint = new ESLint({
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...vacuousCheckGuardConfigs,
-    ...benchBoundaryGuardConfigs,
+    ...importBoundaryGuardConfigs,
     ...testDoubleGuardConfigs,
     {
       files: ["apps/game/src/**/*.{ts,tsx}"],

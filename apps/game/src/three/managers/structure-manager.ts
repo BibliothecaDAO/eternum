@@ -137,6 +137,7 @@ import {
 import { setCampWind } from "../structures/camp-materials";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import { warnIfModelLoadStalls } from "../utils/model-load-watch";
+import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 
 // Fixed buffer capacity per structure model — buffers never grow (StructureModel
 // refuses overflow loudly), so this is sized to the worst-case count of one
@@ -330,7 +331,7 @@ export class StructureManager {
     this.store = gameContext?.store as NativeFactStore | undefined;
     this.visibilityManager = visibilityManager;
     this.mode = getGameModeConfig();
-    this.structureModelPaths = this.mode.assets.structureModelPaths;
+    this.structureModelPaths = MODE_MODEL_PATHS[this.mode.id].structureModelPaths;
     // Keep chunk stride aligned with the world chunk size so visibility/fetch math matches.
     this.chunkStride = Math.max(1, chunkStride ?? Math.floor(this.renderChunkSize.width / 2));
     this.unsubscribeProjection = worldSpatialProjection.subscribeStructures((changes) => {

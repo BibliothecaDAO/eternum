@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import rowFixture from "../../../../../contracts/l3/world-native/schema/fixtures/row-set.json";
 import release from "../../../../../contracts/l3/world-native/schema/release-definition.json";
 import { getGameModeConfig } from "@/config/game-modes";
+import { MODE_MODEL_PATHS } from "../constants/mode-model-paths";
 import { GAME_FAMILIES } from "../../../../../config/source/common/native-preset-modes";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { useChainTimeStore } from "@/hooks/store/use-chain-time-store";
@@ -205,7 +206,7 @@ describe("Frontier camp and supply post models", () => {
     const dummy = new Object3D();
     const manager = Object.assign(Object.create(StructureManager.prototype), {
       mode,
-      structureModelPaths: mode.assets.structureModelPaths,
+      structureModelPaths: MODE_MODEL_PATHS[mode.id].structureModelPaths,
       structureModels: modelsByType,
       structureInstanceBindings: new Map(),
       structureInstanceSlots: new Map(),
@@ -309,7 +310,7 @@ describe("Frontier camp and supply post models", () => {
     const prewarmAll = vi.fn(async () => {});
     const manager = Object.assign(Object.create(StructureManager.prototype), {
       isDestroyed: false,
-      structureModelPaths: mode.assets.structureModelPaths,
+      structureModelPaths: MODE_MODEL_PATHS[mode.id].structureModelPaths,
       structureModels: new Map(),
       ensureStructureModel: vi.fn(async (type: StructureType, index: number) => {
         ensured.push([type, index]);

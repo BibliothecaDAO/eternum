@@ -1,5 +1,6 @@
 import { BuildingType } from "@bibliothecadao/types";
 import { getGameModeConfig } from "@/config/game-modes";
+import { MODE_MODEL_PATHS } from "@/three/constants/mode-model-paths";
 import { LAB_GAME } from "@/testing/frontier/facts";
 import { BUILDINGS_GROUPS } from "@/three/constants/scene-constants";
 import { expect, it } from "vitest";
@@ -18,7 +19,9 @@ it("places every catalogued building kind on its own plot, plus the central keep
       BuildingType[category],
     ).toBe(true);
   }
-  for (const category of Object.keys(mode.assets.buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS]).map(Number)) {
+  for (const category of Object.keys(MODE_MODEL_PATHS[mode.id].buildingModelPaths[BUILDINGS_GROUPS.BUILDINGS]).map(
+    Number,
+  )) {
     if (category !== BuildingType.None) {
       expect(
         buildings.some((building) => building.category === category),
