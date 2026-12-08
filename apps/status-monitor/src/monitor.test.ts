@@ -52,7 +52,11 @@ const network =
     if (url.endsWith("/api/guardian")) return response({ publicKey: "0x1", accountClassHash: "0x2" });
     if (url.endsWith("/api/health/accounts") || url.endsWith("/api/chat/health")) return response({ success: true });
     if (url.endsWith("/api/health/layerswap"))
-      return response({ success: true, routes: [{ network: "BASE_MAINNET", token: "USDC", refusal: null }] });
+      return response({
+        rail: true,
+        success: true,
+        routes: [{ network: "BASE_MAINNET", token: "USDC", refusal: null }],
+      });
     if (url.endsWith("/manifest"))
       return response({
         chainId: "0xa",
@@ -915,6 +919,7 @@ it("shows no node row for a Herald that publishes no node memory, while its worl
 
 it("shows the Layerswap checkout down while any source Layerswap is asked for has no route to the receiver", async () => {
   const refused = response({
+    rail: true,
     success: false,
     routes: [{ network: "BSC_MAINNET", token: "USDT", refusal: "ROUTE_NOT_FOUND_ERROR" }],
   });
@@ -925,4 +930,16 @@ it("shows the Layerswap checkout down while any source Layerswap is asked for ha
     valueTargets,
   );
   expect(result.probes.find((p) => p.id === "layerswap")!.status).toBe("down");
+});
+
+it("lists no Layerswap checkout where the shop has no Layerswap rail, rather than showing it up or down", async () => {
+  const noRail = response({ rail: false, success: false, checkedAt: null, routes: [], failure: "no_rail" });
+  const result = await probeServices(
+    network({ [`${valueTargets.playUrl}/api/health/layerswap`]: noRail }),
+    now,
+    [],
+    valueTargets,
+  );
+  expect(result.probes.some((p) => p.id === "layerswap")).toBe(false);
+  expect(result.probes.some((p) => p.id === "ledger")).toBe(true);
 });
