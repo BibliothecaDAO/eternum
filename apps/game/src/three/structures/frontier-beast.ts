@@ -1,7 +1,6 @@
-import { isGuardedSite, readFrontierBeast, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
-import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { isGuardedSite, siteKindOf, type SiteKind } from "@bibliothecadao/eternum";
 import { StructureType } from "@bibliothecadao/types";
-import type { FrontierSpecies, FrontierBeast } from "@bibliothecadao/eternum";
+import type { FrontierSpecies } from "@bibliothecadao/eternum";
 import { CAMP_KIT_PATHS } from "./camp-kit";
 import { RUIN_KIT_PATHS, RUIN_VARIANTS, ruinKitPath, type RuinVariant } from "./ruin-kit";
 import { modelPath } from "../utils/model-url";
@@ -63,16 +62,6 @@ export const frontierBeastModelIndex = (beast: FrontierSpecies): number => 1 + B
 export const ruinVariantModelIndex = (variant: RuinVariant): number =>
   variant === 0 ? SITE_LANDMARK_MODEL_INDEX : 1 + FRONTIER_BEAST_PATHS.length + (variant - 1);
 export const FALLEN_REALM_VARIANT_MODEL_INDICES: readonly number[] = RUIN_VARIANTS.map(ruinVariantModelIndex);
-
-/** Standing models disappear after a clear; history can still name the same encounter. */
-export function readStandingFrontierBeast(
-  store: Pick<NativeFactStore, "get">,
-  gameId: number,
-  entityId: number,
-): FrontierBeast | undefined {
-  if (store.get("ExpeditionSite", { game_id: gameId, entity_id: entityId })?.clear) return undefined;
-  return readFrontierBeast(store, gameId, entityId);
-}
 
 export interface FrontierSiteComposition {
   readonly baseScale: number;

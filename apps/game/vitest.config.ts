@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 import { resolveRendererViteAliases } from "./build/renderer-vite-config";
 import { ASSET_CHECK_FILES } from "./vitest.assets.files";
 import { FileTimeBudget } from "./scripts/vitest-file-budget.mjs";
+import { SceneReachBudget } from "./scripts/vitest-scene-budget.mjs";
 
 /** Every client test file's setup, whatever pool runs it. */
 export const CLIENT_TEST_SETUP = "./src/setupTests.ts";
@@ -36,7 +37,7 @@ export default defineConfig({
     // loading vitest and building jsdom for each of ~940 files was most of the suite's time. A vm context keeps
     // what it loaded until the worker ends, so a worker past the limit is replaced (4 workers peaked at 10.6 GB
     // summed RSS without it, 6.8 GB with it).
-    reporters: ["default", new FileTimeBudget()],
+    reporters: ["default", new FileTimeBudget(), new SceneReachBudget()],
     sequence: { shuffle: { files: false, tests: true }, seed: 1 },
     pool: "vmThreads",
     server: { deps: { inline: [/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?three\//] } },

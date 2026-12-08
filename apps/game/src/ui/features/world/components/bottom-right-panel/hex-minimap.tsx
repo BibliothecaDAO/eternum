@@ -190,7 +190,7 @@ const hexCorners = (center: { x: number; y: number }) => {
 
 const getBiomeColor = (biomeId?: number) => {
   const biome = resolveBiomeTypeFromId(biomeId);
-  return biome ? requireBiomeColor(biome).getStyle() : "#4b5563";
+  return biome ? requireBiomeColor(biome) : "#4b5563";
 };
 
 const getOccupierColor = (tile: MinimapTile) => {

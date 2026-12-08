@@ -2,26 +2,9 @@ import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { named, reachOf, ROOT } from "./vitest-module-graph.mjs";
 
 const HEAVIEST = 30;
-const ROOT = process.cwd();
-
-const named = (id) => relative(ROOT, id.split("?")[0]);
-
-const importsOf = (mod) => [...(mod.ssrImportedModules ?? []), ...(mod.importedModules ?? [])];
-
-const reachOf = (start) => {
-  const seen = new Set();
-  const stack = [start];
-  while (stack.length > 0) {
-    const mod = stack.pop();
-    if (!mod?.id || seen.has(mod)) continue;
-    seen.add(mod);
-    stack.push(...importsOf(mod));
-  }
-  return seen;
-};
-
 const bytesOf = (mod) => (mod.ssrTransformResult ?? mod.transformResult)?.code.length ?? 0;
 
 const fileCost = (file, graph) => {

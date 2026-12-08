@@ -25,7 +25,6 @@ import {
   frontierBeastModelIndex,
   frontierSiteComposition,
   isRiggedBeastSpecies,
-  readStandingFrontierBeast,
   ruinVariantModelIndex,
   type RiggedBeastSpecies,
 } from "../structures/frontier-beast";
@@ -85,7 +84,7 @@ import { getWorldPositionForHex, getWorldPositionForHexCoordsInto, hashCoordinat
 import { CentralizedVisibilityManager } from "../utils/centralized-visibility-manager";
 import { getRenderBounds, parseChunkKey, readChunkKey } from "../utils/chunk-geometry";
 import { getBattleTimerLeft } from "../utils/combat-directions";
-import { presentedMineKind } from "@bibliothecadao/eternum";
+import { presentedMineKind, readStandingFrontierBeast } from "@bibliothecadao/eternum";
 import { presentOrSkip } from "@/utils/presentation-miss";
 import { FXManager } from "./fx-manager";
 import type { HoverLabelShowResult } from "./hover-label-show-result";

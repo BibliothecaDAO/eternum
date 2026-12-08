@@ -148,7 +148,7 @@ function WorldComparison() {
                       y={52}
                       width={14}
                       height={14}
-                      fill={requireBiomeColor(biome).getStyle()}
+                      fill={requireBiomeColor(biome)}
                       fillOpacity={0.5}
                       stroke="#1f130a"
                       strokeWidth={0.6}

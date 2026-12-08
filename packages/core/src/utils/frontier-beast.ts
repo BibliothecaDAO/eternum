@@ -51,6 +51,15 @@ export function readFrontierBeast(
   return site && siteFrontierBeast(store, gameId, entityId, site);
 }
 
+export function readStandingFrontierBeast(
+  store: Pick<NativeFactStore, "get">,
+  gameId: number,
+  entityId: number,
+): FrontierBeast | undefined {
+  if (store.get("ExpeditionSite", { game_id: gameId, entity_id: entityId })?.clear) return undefined;
+  return readFrontierBeast(store, gameId, entityId);
+}
+
 /** The site's guard from its own row (its kind, its depth, its initial strength) and the game's shared rules. */
 export function siteFrontierBeast(
   store: Pick<NativeFactStore, "get">,

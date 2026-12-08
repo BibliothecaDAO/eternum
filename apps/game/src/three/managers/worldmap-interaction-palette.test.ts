@@ -26,7 +26,7 @@ describe("worldmap interaction palette", () => {
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
     const groundOf = (biome: BiomeType) => {
-      const { r, g, b } = requireBiomeColor(biome);
+      const { r, g, b } = new Color(requireBiomeColor(biome));
       return lightness([r, g, b]);
     };
     for (const biome of [
