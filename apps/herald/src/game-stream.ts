@@ -59,7 +59,7 @@ export interface SnapshotOverlayDiff {
   transaction_hash?: string;
 }
 
-type PublishedMessage = Extract<HeraldStreamMessage, { type: "diff" | "overlay_reset" | "tx" | "head" }>;
+type PublishedMessage = Extract<HeraldStreamMessage, { type: "diff" | "tx" | "head" }>;
 type PublishBody<Message> = Message extends unknown ? Omit<Message, "epoch" | "seq"> : never;
 export type PublishedBody = PublishBody<PublishedMessage>;
 
@@ -261,10 +261,6 @@ export class GameStreamHub {
     }
     const named = rowKeys ? this.named(game, [...input.set, ...previousRows], rowKeys) : undefined;
     this.publish(gameId, { ...input, type: "diff" }, named);
-  }
-
-  public publishOverlayReset(gameId: string, confirmedBlock: number): void {
-    this.publish(gameId, { confirmed_block: confirmedBlock, type: "overlay_reset" });
   }
 
   public publishTransaction(

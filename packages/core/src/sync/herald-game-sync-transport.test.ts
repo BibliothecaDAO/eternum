@@ -808,7 +808,7 @@ describe("HeraldGameSyncTransport", () => {
     expect(harness.sockets[1]!.closed).toBe(true);
   });
 
-  it("streams the snapshot model by model and forwards every diff through an overlay reset", async () => {
+  it("streams the snapshot model by model and forwards every diff", async () => {
     const harness = streamHarness();
     const { socket } = await attached(harness);
     expect(socket.sent).toEqual([{ epoch: "", seq: 0, type: "resume" }]);
@@ -837,11 +837,9 @@ describe("HeraldGameSyncTransport", () => {
     expect(harness.snapshotProgress[0]?.bytesReceived).toBeGreaterThan(0);
 
     socket.receive(diff("epoch-a", 1, "0x1", 2, true));
-    socket.receive({ confirmed_block: 12, epoch: "epoch-a", seq: 2, type: "overlay_reset" });
-    socket.receive(diff("epoch-a", 3, "0x1", 2, false));
-    socket.receive(diff("epoch-a", 4, "0x1", 1, true));
+    socket.receive(diff("epoch-a", 2, "0x1", 2, false));
+    socket.receive(diff("epoch-a", 3, "0x1", 1, true));
 
-    // The reset carries no rows; the native store drops the confirmed repeat of the pending value.
     expect(harness.factBatches().map((batch) => batch.facts)).toEqual([
       [troops("0x1", 2)],
       [troops("0x1", 2)],
@@ -855,9 +853,13 @@ describe("HeraldGameSyncTransport", () => {
     snapshot("epoch-a", 0, "0x1", 1).forEach((message) => socket.receive(message));
     socket.receive(diff("epoch-a", 0, "0x1", 2, true));
     socket.receive(diff("epoch-a", 0, "0x2", 3, true));
-    socket.receive({ confirmed_block: 12, epoch: "epoch-a", seq: 1, type: "overlay_reset" });
+    socket.receive(diff("epoch-a", 1, "0x2", 4, true));
 
-    expect(harness.factBatches().map((batch) => batch.facts)).toEqual([[troops("0x1", 2)], [troops("0x2", 3)]]);
+    expect(harness.factBatches().map((batch) => batch.facts)).toEqual([
+      [troops("0x1", 2)],
+      [troops("0x2", 3)],
+      [troops("0x2", 4)],
+    ]);
     expect(socket.closed).toBe(false);
   });
 

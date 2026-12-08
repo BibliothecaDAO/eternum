@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { connect, type Socket } from "node:net";
+import { randomBytes } from "node:crypto";
 import { inflateRawSync } from "node:zlib";
 import { GameStreamHub } from "./game-stream";
 import { createStreamSocketHandlers, type HeraldSocketData } from "./request-guards";
@@ -57,7 +58,67 @@ test("a game stream's snapshot leaves compressed, so a slow link hears it in a f
   }
 });
 
+test("a subscriber that stops reading is closed once its backlog passes the socket's limit, never kept open with frames dropped", async () => {
+  const hub = new GameStreamHub("slow-reader", { info: () => {} });
+  let detached = false;
+  const server = Bun.serve<HeraldSocketData>({
+    port: 0,
+    fetch: (request, bunServer) =>
+      bunServer.upgrade(request, { data: { gameId: "1" } }) ? undefined : new Response(null, { status: 400 }),
+    websocket: createStreamSocketHandlers({
+      attach: (gameId, socket) =>
+        hub.attach({
+          gameId,
+          socket,
+          confirmedBlock: 12,
+          preconfirmedBlock: null,
+          snapshot: () => SNAPSHOT,
+          overlay: () => [],
+        }),
+      detach: (session) => {
+        detached = true;
+        hub.detach(session);
+      },
+      resume: (session, request) => hub.resume(session, request),
+      selectActor: () => {},
+    }),
+  });
+  try {
+    const reader = await stoppedAfterSnapshot(server.url);
+    for (let block = 13; block < 213 && !detached; block++) {
+      const blob = randomBytes(200_000).toString("base64");
+      hub.publishDiff("1", {
+        block,
+        del: [],
+        preconfirmed: false,
+        set: [{ key: "0x1", model: "Structure", value: { blob } }],
+      });
+      await Bun.sleep(1);
+    }
+    for (let wait = 0; wait < 100 && !detached; wait++) await Bun.sleep(10);
+
+    expect(detached).toBe(true);
+    reader.destroy();
+  } finally {
+    server.stop(true);
+  }
+});
+
+async function stoppedAfterSnapshot(server: URL): Promise<Socket> {
+  const socket = upgradedSocket(server);
+  await readUntilSnapshotEnd(socket, JSON.stringify({ type: "resume", epoch: "", seq: 0 }));
+  socket.pause();
+  return socket;
+}
+
 async function resumeOnTheWire(server: URL, resume: string): Promise<WireFrame[]> {
+  const socket = upgradedSocket(server);
+  const received = await readUntilSnapshotEnd(socket, resume);
+  socket.destroy();
+  return received;
+}
+
+function upgradedSocket(server: URL): Socket {
   const socket = connect(Number(server.port), server.hostname);
   socket.write(
     [
@@ -72,9 +133,7 @@ async function resumeOnTheWire(server: URL, resume: string): Promise<WireFrame[]
       "",
     ].join("\r\n"),
   );
-  const received = await readUntilSnapshotEnd(socket, resume);
-  socket.destroy();
-  return received;
+  return socket;
 }
 
 function readUntilSnapshotEnd(socket: Socket, resume: string): Promise<WireFrame[]> {
