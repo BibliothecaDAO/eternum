@@ -99,7 +99,7 @@ const EVM_FUNDED_READS: Readonly<Record<string, unknown>> = {
   eth_call: `0x${(10n ** 12n).toString(16).padStart(64, "0")}`,
   eth_estimateGas: `0x${(21_000).toString(16)}`,
   eth_getBlockByNumber: { baseFeePerGas: `0x${(49n * 10n ** 9n).toString(16)}` },
-  eth_maxPriorityFeePerGas: `0x${(2n * 10n ** 9n).toString(16)}`,
+  eth_gasPrice: `0x${(51n * 10n ** 9n).toString(16)}`,
 };
 
 const privyEthereumWallet = (provider: Eip1193Provider) => ({
@@ -782,6 +782,8 @@ describe("native coin checkouts", () => {
 
   const ETH_QUOTE_UNITS = 5_000_001_123_456_789n;
 
+  const refusedMethod = () => Promise.reject(Object.assign(new Error("Method not supported"), { code: -32601 }));
+
   const payInEvm = async (
     token: "usdc" | "eth",
     reads: Readonly<Record<string, unknown>>,
@@ -797,7 +799,7 @@ describe("native coin checkouts", () => {
         if (typeof answer === "function") return answer();
         if (args.method in reads) return answer;
         if (args.method === "eth_sendTransaction") return EVM_TX_HASH;
-        return null;
+        return refusedMethod();
       },
     };
     privy.connecting = privyEthereumWallet(provider);
@@ -878,7 +880,7 @@ describe("native coin checkouts", () => {
       line: FRAGMENTS_PAGE_WORDS.evmFeeShort("0.0021", "0.001"),
     },
   ])(
-    "names what the wallet lacks and opens no wallet prompt when it is short of $shortOf",
+    "names what the wallet lacks and opens no wallet prompt when it is short of $shortOf, asking only methods MetaMask serves",
     async ({ token, reads, line }) => {
       const { host, onPaid, requests } = await payInEvm(token, reads);
       await vi.waitFor(() => expect(host.textContent).toContain(line));
@@ -887,12 +889,10 @@ describe("native coin checkouts", () => {
     },
   );
 
-  const failingRead = () => Promise.reject(Object.assign(new Error("Method not supported"), { code: -32601 }));
-
   it.each([
-    { read: "the gas estimate", reads: { ...EVM_FUNDED_READS, eth_estimateGas: failingRead } },
-    { read: "the priority fee", reads: { ...EVM_FUNDED_READS, eth_maxPriorityFeePerGas: failingRead } },
-    { read: "the token balance", reads: { ...EVM_FUNDED_READS, eth_call: failingRead } },
+    { read: "the gas estimate", reads: { ...EVM_FUNDED_READS, eth_estimateGas: refusedMethod } },
+    { read: "the gas price", reads: { ...EVM_FUNDED_READS, eth_gasPrice: refusedMethod } },
+    { read: "the token balance", reads: { ...EVM_FUNDED_READS, eth_call: refusedMethod } },
     { read: "the ETH balance as a number", reads: { ...EVM_FUNDED_READS, eth_getBalance: 10 ** 18 } },
   ])("opens the wallet when the wallet's provider cannot answer $read", async ({ reads }) => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
