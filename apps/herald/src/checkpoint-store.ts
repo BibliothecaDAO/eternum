@@ -9,6 +9,7 @@ import { checkpointModelMismatch, WorldFold } from "./world-fold";
 
 const compress = promisify(gzip);
 const decompress = promisify(gunzip);
+const nextTurn = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 interface CheckpointRow {
   confirmed_block: string;
@@ -70,8 +71,7 @@ export class CheckpointStore {
   }
 
   public async save(chain: string, confirmedBlock: number, fold: WorldFold): Promise<void> {
-    const checkpoint = fold.checkpoint();
-    const payload = await compress(Buffer.from(JSON.stringify(checkpoint)));
+    const payload = await compress(Buffer.from(await fold.checkpointJson(nextTurn)));
     await this.pool.query(
       `INSERT INTO herald_fold_checkpoints (chain, world_address, confirmed_block, payload, updated_at)
        VALUES ($1, $2, $3, $4, now())
@@ -79,7 +79,7 @@ export class CheckpointStore {
        SET confirmed_block = EXCLUDED.confirmed_block,
            payload = EXCLUDED.payload,
            updated_at = EXCLUDED.updated_at`,
-      [chain, checkpoint.world_address, confirmedBlock, payload],
+      [chain, fold.worldAddress, confirmedBlock, payload],
     );
   }
 

@@ -390,7 +390,6 @@ export class LiveWorld {
     this.overlayReceipts.clear();
     this.overlayTransactions.length = 0;
     this.overlayLedger.reset();
-    for (const gameId of this.hub.streamedGames()) this.hub.publishOverlayReset(gameId, this.confirmedBlockValue);
   }
 
   private publishOverlayReverts(): void {

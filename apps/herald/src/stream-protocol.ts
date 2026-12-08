@@ -26,7 +26,6 @@ export type HeraldStreamMessage =
       set: FoldSet[];
       del: FoldDelete[];
     })
-  | (StreamMessageBase & { type: "overlay_reset"; confirmed_block: number })
   | (StreamMessageBase & {
       type: "tx";
       hash: string;
