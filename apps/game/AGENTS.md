@@ -254,9 +254,9 @@ Every landing plays the lab scenarios listed in `LANDING_SCENARIOS` (`scripts/ru
 flow kind, `build.sh playtest-landing`: `pnpm --dir apps/game playtest:landing` builds and serves the client once, then
 plays each scenario at 1920x1080 and 390x844, each in its own fresh browser by the playtest above, `--width` runs at
 once (default one for every four cores), its evidence and `run.log` in `<run>/<scenario>/<viewport>/` and every verdict
-in `<run>/verdicts.json`. It fails naming each scenario and viewport that failed (128 when every failure only refused
-the machine's load). Scenario names play those alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind
-runs on every landing, so a proof every landing needs only joins `LANDING_SCENARIOS`.
+in `<run>/verdicts.json`. It fails (exit 1) naming each scenario and viewport that failed. Scenario names play those
+alone: `pnpm --dir apps/game playtest:landing lab-oath-slots`. The kind runs on every landing, so a proof every landing
+needs only joins `LANDING_SCENARIOS`.
 
 Options: `--channel web|play|app-store` (default web: the app the client is played in, launched as that app launches the
 site, `src/runtime/distribution-channel.ts`: `play` opens the run's page with `?channel=play`, `app-store` appends
@@ -459,9 +459,9 @@ Each invocation writes to a new directory, `<root>/<time>-<role>`, and never int
 
 The gate fails (exit 1) on no run played, a failed start or a cancel, a run that did not boot cleanly or threw, a step
 not played or failed, entry or world-interactive over 30 s, browser errors (only the lines naming the one transaction a
-step had refused are kept apart, as `provokedErrors`), a WebGPU fallback without a reason, or a maximum sampled load
-average over 12 (the machine is shared: such a run is not evidence). A blocked step and a page reload during a step are
-warnings, the reload with its cost.
+step had refused are kept apart, as `provokedErrors`), or a WebGPU fallback without a reason. The machine's load does
+not fail a run: it only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload
+during a step are warnings, the reload with its cost.
 
 The shared Deep is reached through the spire's Deep entry or the map layer menu. Select a field army, then a Deep site:
 its card offers Attack against a beast or a rival Aspect's garrison, or Take for an empty site; to a player of the

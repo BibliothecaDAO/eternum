@@ -7,7 +7,6 @@ const DEFAULT_TIMEOUT_MS = 30_000;
 const RENDERER_STALL_THRESHOLD_MS = 7_000;
 // Above this one-minute load average the machine, not the client, sets the numbers: such a run is not evidence.
 const MAX_LOAD_AVERAGE = 12;
-export const LOAD_REFUSAL_NOTE = "its timings are not evidence";
 const JANK_FRAME_MS = 1000 / 30;
 // A revealed tile turns from fog to terrain; the same patch of screen, unchanged, differs by a few levels at most.
 const REVEALED_TILE_CHANGE_MIN = 12;
@@ -700,9 +699,6 @@ export function evaluatePlaytestSummary(summary, options = {}) {
       );
     }
     failures.push(...entryFailures(result, entryReadyTimeoutMs));
-    if (result.machine?.loadAverageMax > MAX_LOAD_AVERAGE) {
-      failures.push(describeRun(result, `load average reached ${result.machine.loadAverageMax}: ${LOAD_REFUSAL_NOTE}`));
-    }
     if (result.errors?.length) {
       failures.push(describeRun(result, `${result.errors.length} browser errors`));
     }

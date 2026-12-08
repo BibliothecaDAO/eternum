@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { startClient } from "./client-playtest/client-server.mjs";
 import { createRunOwner } from "./client-playtest/run-owner.mjs";
 import { STEP_SETS } from "./client-playtest/steps.mjs";
-import { allocateRunDirectory, LOAD_REFUSED_STATUS } from "./run-client-playtest.mjs";
+import { allocateRunDirectory } from "./run-client-playtest.mjs";
 
 export const LANDING_SCENARIOS = [
   "lab-oath-vitriol",
@@ -106,8 +106,7 @@ export async function playEach(runs, width, play, shouldStop = () => false) {
 export function judgeLanding(verdicts) {
   const failed = verdicts.filter(({ status }) => status !== 0);
   const failures = failed.map(({ scenario, viewport, status }) => `${scenario} at ${viewport} (exit ${status})`);
-  if (failed.length === 0) return { failures, status: 0 };
-  return { failures, status: failed.every(({ status }) => status === LOAD_REFUSED_STATUS) ? LOAD_REFUSED_STATUS : 1 };
+  return { failures, status: failed.length === 0 ? 0 : 1 };
 }
 
 export function buildPanelSweepArgs(baseUrl, out) {
