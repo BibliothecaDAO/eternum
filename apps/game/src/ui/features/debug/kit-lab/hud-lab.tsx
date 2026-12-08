@@ -4,7 +4,19 @@ import { buildingOpensAtLevel, buildStoryEventPresentation } from "@bibliothecad
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import { Tooltip } from "@/ui/design-system/molecules/tooltip";
 
-import { BEASTS, BuildingType, FRONTIER_TROOP_NAMES, rankName, TroopType, type AspectId } from "@bibliothecadao/types";
+import {
+  BEASTS,
+  BuildingType,
+  castleLaborScale,
+  FRONTIER_TROOP_NAMES,
+  rankName,
+  RealmLevels,
+  RESOURCE_PRECISION,
+  ResourcesIds,
+  TroopType,
+  type AspectId,
+} from "@bibliothecadao/types";
+import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
 import type { AlertsPopupAsk } from "@/shell/profile/alerts-ask";
 import { GameProvider } from "@/hooks/context/game-context";
 import { useUIStore } from "@/hooks/store/use-ui-store";
@@ -25,6 +37,7 @@ import { FrontierDesktop, FrontierPlaces } from "@/ui/features/frontier/hud/fron
 import { PhoneTabBar, usePhoneMenuProps, type HudSurface } from "@/ui/features/frontier/hud/frontier-nav";
 import { TopBarView } from "@/ui/features/frontier/hud/phone-top-bar";
 import { RealmCard } from "@/ui/features/frontier/hud/realm-card";
+import { WhatsNewPopupCard } from "@/ui/features/frontier/whats-new-popup";
 import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { PLAYER } from "../../../../testing/frontier/fixture-game";
 import { LabGame, useLabPlayer } from "../../../../testing/frontier/lab-game";
@@ -143,10 +156,18 @@ const store = (
   flyTarget: `lab-${kind}`,
 });
 
+const CITY_CASTLE_LABOR_PER_HOUR =
+  (Number(
+    release.definition.resources.resources.find((each) => each.resource_type === ResourcesIds.Labor)!.realm_rate,
+  ) *
+    3_600 *
+    castleLaborScale(RealmLevels.City)) /
+  RESOURCE_PRECISION;
+
 /** A city: 18,000 a store; Essence has no limit. */
 const STORES = [
   store("essence", 18_250),
-  store("labor", 9_640, 18_000, "calm", 720),
+  store("labor", 9_640, 18_000, "calm", CITY_CASTLE_LABOR_PER_HOUR),
   store("wheat", 4_410, 18_000, "calm", 1_200),
   store("troops", 1_200, 18_000, "calm", 180),
 ];
@@ -543,6 +564,7 @@ const STATES = {
   // The alerts popup over the map on entering (owner's pick A of reports/push-popup-1.md), and on an iPhone's browser.
   "alerts-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "remind" },
   "alerts-popup-install": { clock: CLOCK, stores: STORES, armies: ARMIES, alertsPopup: "install" },
+  "whats-new": { clock: CLOCK, stores: STORES, armies: ARMIES, whatsNew: true },
   "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
   "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
   "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
@@ -821,6 +843,7 @@ type LabState = {
   dayShare?: SharedDay;
   /** The alerts popup as this device or an iPhone's browser sees it. */
   alertsPopup?: AlertsPopupAsk["kind"];
+  whatsNew?: boolean;
   invitePopup?: boolean;
   lastHour?: boolean;
   order?: LabOrder;
@@ -1003,6 +1026,7 @@ export const HudLab = () => {
         {lab.dayDone && <LabDaySummary card={lab.dayDone} />}
         {lab.dayShare && <DayShareSheet shared={lab.dayShare} onClose={noop} />}
         {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
+        {lab.whatsNew && <WhatsNewPopupCard ask={{ thanks: null, close: noop }} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (

@@ -1,10 +1,12 @@
 import { getBalance, readExpeditionRules, setBlockTimestampSource } from "@bibliothecadao/eternum";
-import { nativeRuleConstants } from "@bibliothecadao/eternum/game-client";
+import { nativeRuleConstants, nativeStructureConstants } from "@bibliothecadao/eternum/game-client";
 import { RESOURCE_PRECISION, ResourcesIds, TileOccupier, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { frontierDay } from "./deploy/deploy-fixture";
 import { readRealmStore } from "./realm-stores";
+
+const SETTLEMENT_LABOR_STORE = nativeStructureConstants.LABOR_STORES[0];
 
 afterEach(() => setBlockTimestampSource(null));
 
@@ -100,7 +102,7 @@ describe("the realm's stores", () => {
           game_id: 1,
           entity_id: 7,
           resource_type: ResourcesIds.Labor,
-          balance: String(4800n * RESOURCE_PRECISION_BIGINT),
+          balance: String(BigInt(SETTLEMENT_LABOR_STORE - 200) * RESOURCE_PRECISION_BIGINT),
         },
       },
       {
@@ -142,7 +144,7 @@ describe("the realm's stores", () => {
     ] as never);
 
     expect(readRealmStore(store, row, rules, "essence", { now: 360 }).amount).toBe(100);
-    expect(readRealmStore(store, row, rules, "labor", { now: 360 }).amount).toBe(4800);
+    expect(readRealmStore(store, row, rules, "labor", { now: 360 }).amount).toBe(SETTLEMENT_LABOR_STORE - 200);
 
     store.applyFacts([
       { model: "GarrisonSlot", key: "0xdee6", value: { game_id: 1, structure_id: 800, slot: 0, home: 7 } },
@@ -159,7 +161,12 @@ describe("the realm's stores", () => {
     );
 
     const laborAtTick2 = readRealmStore(store, row, rules, "labor", { now: 240 });
-    expect(laborAtTick2).toMatchObject({ amount: 5000, limit: 5000, fullIn: 0, tone: "ember" });
+    expect(laborAtTick2).toMatchObject({
+      amount: SETTLEMENT_LABOR_STORE,
+      limit: SETTLEMENT_LABOR_STORE,
+      fullIn: 0,
+      tone: "ember",
+    });
 
     store.applyFacts([
       { model: "DeepTick", key: "0xdee1", value: { game_id: 1, paid_tick: 2 } },

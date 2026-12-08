@@ -6,7 +6,7 @@ const structure = (entity_id: string, category: number, level: number) => ({
 });
 
 describe("castle catch-up", () => {
-  it("re-rates every Settlement and City realm and no Kingdom, Empire or other structure", () => {
+  it("re-rates every Settlement, City and Kingdom realm and no Empire or other structure", () => {
     const snapshot = {
       models: [
         {
@@ -21,7 +21,7 @@ describe("castle catch-up", () => {
         },
       ],
     };
-    expect(catchUpRealms(snapshot as never)).toEqual([16n, 17n]);
+    expect(catchUpRealms(snapshot as never)).toEqual([16n, 17n, 18n]);
   });
 
   it("sends the realms through the construction slot's authority call, 50 to a transaction", () => {

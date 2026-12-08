@@ -13,6 +13,7 @@ import {
   orderAspect,
   questCatalog,
   questLine,
+  RealmLevels,
   ResourcesIds,
   worldBanes,
   RESOURCE_PRECISION_BIGINT,
@@ -74,9 +75,17 @@ function fixture() {
 
 const collect = () => [...host.querySelectorAll("button")].find((button) => button.textContent === "Collect");
 
+function raiseToKingdom(store: ReturnType<typeof fixture>["store"]) {
+  const [key, structure] = [...store.entries("Structure")].find(([, row]) => row.entity_id === 7n)!;
+  store.applyFacts([
+    { model: "Structure", key, value: { ...structure, base: { ...structure.base, level: RealmLevels.Kingdom } } },
+  ] as never);
+}
+
 describe("the quest dock", () => {
   it("submits once, keeps Collect busy, and renders only the received grant as collected", async () => {
     const game = fixture();
+    raiseToKingdom(game.store);
     game.draw();
     expect(collect()?.disabled).toBe(false);
     await act(async () => {
@@ -179,6 +188,7 @@ const reward = (name: string) => host.querySelector(`[data-reward="${name}"]`)?.
 describe("bane collection", () => {
   it("collects the second world reward once after quorum and renders the actual clipped receipt", async () => {
     const game = worldDay();
+    raiseToKingdom(game.store);
     game.store.applyFacts([game.grant("LaborGrant")]);
     game.draw();
     expect(collectAgain()).toBeUndefined();
@@ -202,11 +212,12 @@ describe("bane collection", () => {
 
   it("offers both rewards for a first collection after quorum and waits for both receipts", async () => {
     const game = worldDay();
+    raiseToKingdom(game.store);
     game.win();
     game.draw();
     expect(collect()?.disabled).toBe(false);
-    expect(reward("Labor")).toBe("16,000 Labor");
-    expect(reward("Essence")).toBe("16,000 Essence");
+    expect(reward("Labor")).toBe(DAY_BANNER_WORDS.rewardAmount(16_000, ResourcesIds.Labor));
+    expect(reward("Essence")).toBe(DAY_BANNER_WORDS.rewardAmount(16_000, ResourcesIds.Essence));
     await act(async () => collect()!.click());
     expect(game.submit).toHaveBeenCalledTimes(1);
     expect(host.querySelector('[aria-label="Collected"]')).toBeNull();
@@ -539,10 +550,7 @@ describe("bane collection", () => {
     const laborEntry = [...game.store.entries("ResourceBalance")].find(
       ([, row]) => row.entity_id === 7n && row.resource_type === ResourcesIds.Labor,
     )!;
-    const [structureKey, structure] = [...game.store.entries("Structure")].find(([, row]) => row.entity_id === 7n)!;
-    game.store.applyFacts([
-      { model: "Structure", key: structureKey, value: { ...structure, base: { ...structure.base, level: 2 } } },
-    ] as never);
+    raiseToKingdom(game.store);
     const full = new ResourceManager(game.store, 7).storeLimit(ResourcesIds.Labor)!;
     game.store.applyFacts([
       { model: "Seal", key: "0xe101", value: { game_id: 1, account: game.scenario.player, granted_at: 100 } },

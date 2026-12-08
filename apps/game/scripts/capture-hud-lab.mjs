@@ -220,7 +220,9 @@ export const SURFACES = [
   { name: "frontier-selected", path: "/lab/kit/hud/selected", mark: "frontier" },
   { name: "frontier-menu", path: "/lab/kit/hud/menu", mark: "frontier" },
   { name: "frontier-explore", path: "/lab/kit/hud/explore", mark: "frontier" },
-  { name: "frontier-stores", path: "/lab/kit/hud/stores", mark: "frontier" },
+  { name: "frontier-stores", path: "/lab/kit/hud/stores", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
+  { name: "frontier-quest-sealed", path: "/lab/kit/hud/quest-sealed", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
+  { name: "frontier-whats-new", path: "/lab/kit/hud/whats-new", mark: "frontier", sizes: [VIEWPORT, [390, 844]] },
   { name: "frontier-site-camp", path: "/lab/kit/hud/site-camp", mark: "frontier" },
   ...[
     "army-refill-ready",

@@ -9,6 +9,7 @@ import {
   nativeFragmentConstants,
   nativeQuestConstants,
   nativeResearchConstants,
+  nativeStructureConstants,
 } from "../../../../../contracts/l3/world-native/schema/balance.gen";
 import { nativeReleaseConstants } from "../../../../../contracts/l3/world-native/schema/client.gen";
 import { nativeCommandBits } from "../../../../../contracts/l3/world-native/schema/commands.gen";
@@ -34,6 +35,7 @@ const BONUS_SOURCES = {
 const WONDER_HELD = { model: "SettledRealm", key: "1:538", value: { game_id: 1, realm_id: 538, home: 7 } } as const;
 
 const BANE_DAY = frontierSeasonOnePreset.banes.quietDays;
+const SETTLEMENT_LABOR = BigInt(nativeStructureConstants.LABOR_STORES[0]) * RESOURCE_PRECISION_BIGINT;
 
 function chainBonusSources(): string[] {
   const source = readFileSync(
@@ -925,11 +927,13 @@ describe("quest reward storage overflow", () => {
   }
 
   it("reports exact lost labor at cap, partial overflow, and zero when room or storerooms fit the reward", () => {
-    expect(questRewardOverflow(cappedFixture(5000n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(SETTLEMENT_LABOR), 1, 7, reward(1500), 100)).toEqual({
       labor: 1500,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(4200n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100)).toEqual({
+    expect(
+      questRewardOverflow(cappedFixture(SETTLEMENT_LABOR - 800n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(1500), 100),
+    ).toEqual({
       labor: 700,
       essence: 0,
     });
@@ -937,7 +941,7 @@ describe("quest reward storage overflow", () => {
       labor: 0,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(5000n * RESOURCE_PRECISION_BIGINT, 1), 1, 7, reward(1500), 100)).toEqual({
+    expect(questRewardOverflow(cappedFixture(SETTLEMENT_LABOR, 1), 1, 7, reward(1500), 100)).toEqual({
       labor: 0,
       essence: 0,
     });
@@ -945,12 +949,20 @@ describe("quest reward storage overflow", () => {
 
   it("ignores sub-unit dust and handles double Bane rewards or missing board rules safely", () => {
     expect(
-      questRewardOverflow(cappedFixture(3500n * RESOURCE_PRECISION_BIGINT + 400_000_000n), 1, 7, reward(1500), 100),
+      questRewardOverflow(
+        cappedFixture(SETTLEMENT_LABOR - 1500n * RESOURCE_PRECISION_BIGINT + 400_000_000n),
+        1,
+        7,
+        reward(1500),
+        100,
+      ),
     ).toEqual({
       labor: 0,
       essence: 0,
     });
-    expect(questRewardOverflow(cappedFixture(3000n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(3000), 100)).toEqual({
+    expect(
+      questRewardOverflow(cappedFixture(SETTLEMENT_LABOR - 2000n * RESOURCE_PRECISION_BIGINT), 1, 7, reward(3000), 100),
+    ).toEqual({
       labor: 1000,
       essence: 0,
     });
