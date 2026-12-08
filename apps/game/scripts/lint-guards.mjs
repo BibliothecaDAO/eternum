@@ -38,6 +38,7 @@ import {
   WEAK_ONLY_RULE,
 } from "./vacuous-check-guards.mjs";
 import { importBoundaryGuardConfigs } from "./import-boundary-guards.mjs";
+import { INLINE_PHRASE_RULE, inlinePhraseGuardConfigs } from "./inline-phrase-guards.mjs";
 import { SHORT_WORD_COPY_RULE, wordCopyGuardConfigs } from "./word-copy-guards.mjs";
 import { TEST_DOUBLE_FILES, TEST_DOUBLE_RULE, testDoubleGuardConfigs } from "./test-double-guards.mjs";
 
@@ -384,6 +385,7 @@ const eslint = new ESLint({
     ...catalogGuardConfigs,
     ...plainWordsGuardConfigs,
     ...wordCopyGuardConfigs,
+    ...inlinePhraseGuardConfigs,
     ...fixedWaitGuardConfigs,
     ...actWaitGuardConfigs,
     ...sourceRuleGuardConfigs,
@@ -413,6 +415,7 @@ const BASELINES = [
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
+  { rule: INLINE_PHRASE_RULE, file: "inline-phrases-baseline.json", flag: "--write-inline-phrases-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
   { rule: UNNAMED_THROW_RULE, file: "unnamed-throws-baseline.json", flag: "--write-unnamed-throws-baseline" },
   { rule: WEAK_ONLY_RULE, file: "weak-only-tests-baseline.json", flag: "--write-weak-only-tests-baseline" },

@@ -17,7 +17,10 @@ import {
   inDiagnostic,
   isCodeString,
   isCodeTemplate,
+  namedFunction,
+  NOT_PLAYER_FILES,
   playerTextOf,
+  readsAsText,
   templateText,
   VISIBLE_ATTRIBUTES,
   VISIBLE_KEYS,
@@ -28,8 +31,6 @@ const GAME = join(REPO, "apps/game");
 const ROOTS = { client: join(GAME, "src"), core: join(REPO, "packages/core/src") };
 const WORDS_MODULE = ["src/ui/design-system/kit/words.ts"];
 const RULES = join(REPO, "packages/types/src/words");
-const LEFT_OUT =
-  /\.(test|spec)\.[cm]?[jt]sx?$|\.d\.ts$|\/(debug|lab|__fixtures__|gym|benchmark|perf)\/|diagnostics|instrumentation|monitoring|flight-trace|stats-recorder|fixture|-regression\.ts$|\/three\/characters\//;
 
 const CATEGORIES = {
   "number.locale": "toLocaleString (a number, or a date, in the device's language)",
@@ -587,44 +588,6 @@ const roundsForArithmetic = (call) => {
   return ts.isCallExpression(parent) && /^(Number|parseFloat|Number\.parseFloat)$/.test(calleeName(parent));
 };
 
-const TEXT_NAME = /(?:Label|Name|Text|Title|Line|Words?|Copy|Message)$/;
-const readsAsText = (node) => {
-  for (let child = node, up = node.parent; up && !ts.isSourceFile(up); child = up, up = up.parent) {
-    if (ts.isJsxExpression(up)) {
-      if (ts.isJsxAttribute(up.parent)) return VISIBLE_ATTRIBUTES.test(up.parent.name.getText());
-      return true;
-    }
-    if (ts.isJsxAttribute(up)) return VISIBLE_ATTRIBUTES.test(up.name.getText());
-    if (ts.isTemplateSpan(up)) return !isCodeTemplate(up.parent) && !isCodeString(up.parent);
-    if (ts.isPropertyAssignment(up)) return up.initializer === child && VISIBLE_KEYS.test(up.name.getText());
-    // const limitMessage = …: a value named for the words it holds, as a function named for them returns them.
-    if (ts.isVariableDeclaration(up)) return up.initializer === child && TEXT_NAME.test(up.name.getText());
-    if (ts.isReturnStatement(up) || (ts.isArrowFunction(up) && up.body === child)) {
-      const fn = ts.isReturnStatement(up) ? enclosingFunctionName(up) : namedFunction(up.parent);
-      return TEXT_NAME.test(fn ?? "");
-    }
-    if (ts.isBinaryExpression(up) && up.operatorToken.kind === ts.SyntaxKind.PlusToken) continue;
-    if (ts.isConditionalExpression(up) && up.condition !== child) continue;
-    if (
-      ts.isParenthesizedExpression(up) ||
-      ts.isAsExpression(up) ||
-      ts.isNonNullExpression(up) ||
-      (ts.isBinaryExpression(up) && /^(\?\?|\|\|)$/.test(up.operatorToken.getText()))
-    )
-      continue;
-    return false;
-  }
-  return false;
-};
-
-const enclosingFunctionName = (node) => {
-  for (let up = node.parent; up && !ts.isSourceFile(up); up = up.parent) {
-    if (ts.isFunctionDeclaration(up) || ts.isArrowFunction(up) || ts.isFunctionExpression(up))
-      return ts.isFunctionDeclaration(up) ? up.name?.text : namedFunction(up.parent);
-  }
-  return undefined;
-};
-
 // A realm's population reads one way, Blitz's and Frontier's alike: what its buildings take of all it can hold, "5/6",
 // written by the words module's formatPopulation (formatPopulationInWords in a line). A count of it set against another by hand ("1 / 6", "2 free of 6",
 // "Population 5 of 6") is a second way, whichever side it counts.
@@ -786,14 +749,6 @@ export function scanSource(source, fileName, { nouns, voiceRules }) {
 
 /** A function with a name that is not a component (a component's name is capitalised): a helper that writes text. */
 const isNamedFunction = (node) => !/^[A-Z]/.test(namedFunction(node) ?? "A");
-const namedFunction = (node) =>
-  (ts.isFunctionDeclaration(node) && node.name?.text) ||
-  (ts.isVariableDeclaration(node) &&
-    ts.isIdentifier(node.name) &&
-    node.initializer &&
-    (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)) &&
-    node.name.text) ||
-  undefined;
 
 async function inventory() {
   const context = { nouns: gameNouns(), voiceRules: voiceRulesOf() };
@@ -801,7 +756,7 @@ async function inventory() {
   for (const [root, dir] of Object.entries(ROOTS)) {
     for (const path of sourceFiles(dir)) {
       const file = relative(root === "client" ? GAME : join(REPO, "packages/core"), path);
-      if (LEFT_OUT.test(`/${file}`)) continue;
+      if (NOT_PLAYER_FILES.test(`/${file}`)) continue;
       const own = WORDS_MODULE.includes(file);
       const found = scanSource(readFileSync(path, "utf8"), path, context);
       const kept = (each) => !own || each.category.startsWith("voice");
@@ -809,7 +764,7 @@ async function inventory() {
     }
   }
   for (const path of sourceFiles(RULES)) {
-    if (LEFT_OUT.test(path) || path.endsWith("/voice.ts")) continue;
+    if (NOT_PLAYER_FILES.test(path) || path.endsWith("/voice.ts")) continue;
     const file = relative(join(REPO, "packages/types"), path);
     for (const each of scanSource(readFileSync(path, "utf8"), path, context))
       if (each.category.startsWith("voice")) hits.push({ root: "types", file, ...each });
