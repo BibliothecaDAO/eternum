@@ -3,6 +3,7 @@ import type { Abi, AccountInterface } from "starknet";
 import { expect, it } from "vitest";
 import bindings from "../../../contracts/l3/world-native/schema/bindings.json";
 import { contractRefusals } from "../scripts/contract-refusals.mjs";
+import unwordedRefusals from "../scripts/unworded-refusals.json";
 import { EternumProvider } from "./index";
 import type { TransactionFailedPayload } from "./types";
 
@@ -45,4 +46,16 @@ it("gives each line of the table but the general one to a refusal the contract r
 it("tells a player whose army used its refill today why the next was refused, and that the item is kept", async () => {
   expect(contractRefusals()).toContain("no refill left today");
   expect(await noticeFor("REJECTED", "no refill left today")).toBe(REVERT_WORDS.refillsSpent);
+});
+
+it("words every refusal the contract makes but the ones still unworded when this check came, a list that only shrinks", async () => {
+  const unworded: string[] = [];
+  for (const reason of contractRefusals())
+    if ((await noticeFor("REJECTED", reason)) === REVERT_WORDS.refused) unworded.push(reason);
+  expect(unworded.sort()).toEqual([...unwordedRefusals].sort());
+});
+
+it("tells a player who sends an army past the edge of its map why the game refused it", async () => {
+  expect(contractRefusals()).toContain("outside expedition region");
+  expect(await noticeFor("REJECTED", "outside expedition region")).toBe(REVERT_WORDS.mapEdge);
 });
