@@ -281,8 +281,8 @@ function FrontierHudBodyView({
         pane={chatPane}
         onClose={close}
       />
-    ) : surface === "shop" && own ? (
-      <ShopSheet realm={own} onClose={close} />
+    ) : surface === "shop" && own && !desktop ? (
+      <ShopSheet realm={own} place="page" onClose={close} />
     ) : surface === "menu" ? (
       <HudMenu onOpen={setSurface} onClose={close} events={feedUnread} shop={Boolean(own)} />
     ) : undefined;
@@ -308,7 +308,6 @@ function FrontierHudBodyView({
   );
   const widePage =
     surface === "research" ||
-    surface === "shop" ||
     (surface === "season" &&
       headerFacts.store.get("RaceRules", { game_id: configManager.getActiveGameId() }) !== undefined);
   const showOpening = !(desktop && widePage);
@@ -411,6 +410,8 @@ function FrontierHudBodyView({
       <FrontierArmy realm={realm} onClose={close} />
     ) : surface === "army-lost" ? (
       <ArmyLostSheet onClose={close} />
+    ) : surface === "shop" && own && desktop ? (
+      <ShopSheet realm={own} place="rail" onClose={close} />
     ) : surface === "settings" ? (
       <HudSheet label={SETTINGS} onClose={close}>
         <SettingsPanel />

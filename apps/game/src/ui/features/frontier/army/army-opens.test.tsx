@@ -188,9 +188,12 @@ describe("the army's panel on a phone (owner, 22 October 2026: mobile direction 
     await act(async () =>
       host.querySelector<HTMLButtonElement>("[data-held-item=StaminaRefill][data-held-item-press=shop]")!.click(),
     );
-    expect(document.querySelector("[data-shop-vault]")?.closest("[data-kit-frame]")?.getAttribute("aria-label")).toBe(
-      SHOP_WORDS.title,
-    );
+    expect(
+      document
+        .querySelector("[data-shop-vault]")
+        ?.closest("[data-kit-sheet], [data-kit-frame]")
+        ?.getAttribute("aria-label"),
+    ).toBe(SHOP_WORDS.title);
   });
 
   it("picks the army from the dock without opening its panel", async () => {

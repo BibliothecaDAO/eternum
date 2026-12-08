@@ -42,6 +42,7 @@ import {
   HudNotice,
   HudPage,
   HudRow,
+  HudSheet,
   HudTabs,
 } from "@/ui/design-system/kit/hud-elements";
 import { failureLine } from "@/ui/design-system/kit/failure-lines";
@@ -125,6 +126,7 @@ const HUD_GIFT_SURFACE: GiftedSealCodesSurface = {
 export type PassState = { held: true } | { held: false; onBuy: (() => unknown) | null };
 
 export interface ShopViewProps {
+  place: ShopPlace;
   fragments: number;
   pass: PassState | null;
   questBonus: number | null;
@@ -143,7 +145,28 @@ export interface ShopViewProps {
   onClose: () => void;
 }
 
-export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; onClose: () => void }) => {
+export type ShopPlace = "page" | "rail";
+
+const ShopFrame = ({ place, onClose, children }: { place: ShopPlace; onClose: () => void; children: ReactNode }) =>
+  place === "rail" ? (
+    <HudSheet label={SHOP_WORDS.title} onClose={onClose} openSound="shop.open">
+      {children}
+    </HudSheet>
+  ) : (
+    <HudPage label={SHOP_WORDS.title} icon="shop" fills onClose={onClose} openSound="shop.open">
+      {children}
+    </HudPage>
+  );
+
+export const ShopSheet = ({
+  realm,
+  place,
+  onClose,
+}: {
+  realm: NativeRows["Structure"];
+  place: ShopPlace;
+  onClose: () => void;
+}) => {
   const sold = useFragmentsSold();
   const reading = useShopReading(realm);
   const openShopCheckout = useOpenShopCheckout(reading?.questBonus ?? null);
@@ -157,7 +180,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   if (!sold) {
     return (
       <>
-        <ShopClosedView code={code} onClose={onClose} />
+        <ShopClosedView place={place} code={code} onClose={onClose} />
         {reveal}
       </>
     );
@@ -167,6 +190,7 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
       <>
         <ShopView
           {...reading}
+          place={place}
           code={code}
           onGetFragments={(fragments) => openShopCheckout({ kind: "fragments", fragments })}
           onDirectCheckout={(target) => openShopCheckout({ kind: "direct", target })}
@@ -178,8 +202,8 @@ export const ShopSheet = ({ realm, onClose }: { realm: NativeRows["Structure"]; 
   );
 };
 
-const ShopClosedView = ({ code, onClose }: { code: ReactNode; onClose: () => void }) => (
-  <HudPage label={SHOP_WORDS.title} icon="shop" fills onClose={onClose} openSound="shop.open">
+const ShopClosedView = ({ place, code, onClose }: { place: ShopPlace; code: ReactNode; onClose: () => void }) => (
+  <ShopFrame place={place} onClose={onClose}>
     <section data-shop="closed" className="flex flex-col gap-2">
       <HudRow
         lead={<Icon name="fragment" size={32} />}
@@ -188,10 +212,11 @@ const ShopClosedView = ({ code, onClose }: { code: ReactNode; onClose: () => voi
       />
       {code}
     </section>
-  </HudPage>
+  </ShopFrame>
 );
 
 export const ShopView = ({
+  place,
   fragments,
   pass,
   questBonus,
@@ -308,7 +333,7 @@ export const ShopView = ({
 
   return (
     <>
-      <HudPage label={SHOP_WORDS.title} icon="shop" fills onClose={onClose} openSound="shop.open">
+      <ShopFrame place={place} onClose={onClose}>
         <div className="shop-vault" data-shop-vault="" data-shop-tab={shown}>
           <span data-shop-tabs="">
             <HudTabs tabs={tabs.map((key) => ({ key, label: SHOP_WORDS.tabs[key] }))} value={shown} onChange={setTab} />
@@ -319,7 +344,7 @@ export const ShopView = ({
             </div>
           ))}
         </div>
-      </HudPage>
+      </ShopFrame>
       {asking?.kind === "seal" && (
         <SealConfirm
           {...payer}
@@ -576,7 +601,7 @@ const bonusNoteOf = (
 
 function useShopReading(
   realm: NativeRows["Structure"],
-): Omit<ShopViewProps, "code" | "onGetFragments" | "onDirectCheckout" | "onClose"> | null {
+): Omit<ShopViewProps, "place" | "code" | "onGetFragments" | "onDirectCheckout" | "onClose"> | null {
   const { setup, account } = useGame();
   const queryClient = useQueryClient();
   const identity = useIdentitySession();

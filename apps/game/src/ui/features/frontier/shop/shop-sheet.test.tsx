@@ -149,6 +149,7 @@ const view = (over: Partial<ShopViewProps>) => {
   act(() =>
     root.render(
       <ShopView
+        place="page"
         fragments={340}
         pass={{ held: false, onBuy }}
         questBonus={50}
@@ -1120,7 +1121,11 @@ describe("the shop", () => {
                   element={
                     <>
                       <BagProbe />
-                      <ShopSheet realm={store.require("Structure", { game_id: 1, entity_id: 7 })} onClose={() => {}} />
+                      <ShopSheet
+                        realm={store.require("Structure", { game_id: 1, entity_id: 7 })}
+                        place="page"
+                        onClose={() => {}}
+                      />
                     </>
                   }
                 />
@@ -1195,7 +1200,11 @@ const renderShop = (
               <Route
                 path="/g/:chain/:game/:scene"
                 element={
-                  <ShopSheet realm={store.require("Structure", { game_id: 1, entity_id: 7 })} onClose={() => {}} />
+                  <ShopSheet
+                    realm={store.require("Structure", { game_id: 1, entity_id: 7 })}
+                    place="page"
+                    onClose={() => {}}
+                  />
                 }
               />
               <Route path="/shop" element={<Opened />} />
