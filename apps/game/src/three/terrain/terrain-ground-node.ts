@@ -201,7 +201,9 @@ export function groundSurface(input: GroundSurfaceInput) {
 
     const wet = smoothstep(TERRAIN_WATER_LEVEL + 0.05, TERRAIN_WATER_LEVEL, input.world.y);
     albedo.mulAssign(mix(1, 0.74, wet));
-    albedo.assign(villageGround(input.villageMap, at, albedo));
+    If(input.villageMap.paving.greaterThanEqual(0), () => {
+      albedo.assign(villageGround(input.villageMap, at, albedo));
+    });
     return GroundSurface(albedo, slope.mul(input.top), gloss, glow.mul(input.top));
   })();
 }
@@ -227,15 +229,22 @@ function stones(at: Node<"vec2">, scale: number, dark: Node<"vec3">, light: Node
 }
 
 function paving(at: Node<"vec2">, tier: Node<"float">): Node<"vec3"> {
-  const earth = mix(VILLAGE.earth[0], VILLAGE.earth[1], mx_noise_float(at.mul(6)).mul(0.5).add(0.5));
-  const gravel = mix(VILLAGE.gravel[0], VILLAGE.gravel[1], step(0.1, mx_noise_float(at.mul(48))));
-  const cobble = stones(at, 14, VILLAGE.cobble[0], VILLAGE.cobble[1]);
-  const flagstone = stones(at, 7, VILLAGE.flagstone[0], VILLAGE.flagstone[1]);
-  return select(
-    tier.lessThan(0.5),
-    earth,
-    select(tier.lessThan(1.5), gravel, select(tier.lessThan(2.5), cobble, flagstone)),
-  );
+  return Fn(() => {
+    const surface = vec3(0).toVar();
+    If(tier.lessThan(0.5), () => {
+      surface.assign(mix(VILLAGE.earth[0], VILLAGE.earth[1], mx_noise_float(at.mul(6)).mul(0.5).add(0.5)));
+    })
+      .ElseIf(tier.lessThan(1.5), () => {
+        surface.assign(mix(VILLAGE.gravel[0], VILLAGE.gravel[1], step(0.1, mx_noise_float(at.mul(48)))));
+      })
+      .ElseIf(tier.lessThan(2.5), () => {
+        surface.assign(stones(at, 14, VILLAGE.cobble[0], VILLAGE.cobble[1]));
+      })
+      .Else(() => {
+        surface.assign(stones(at, 7, VILLAGE.flagstone[0], VILLAGE.flagstone[1]));
+      });
+    return surface;
+  })();
 }
 
 function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Node<"vec3">): Node<"vec3"> {
@@ -267,8 +276,7 @@ function villageGround(village: TerrainVillageMap, at: Node<"vec2">, albedo: Nod
   );
   const road = roadSurface(surface, tier, fromRoad, sway.add(VILLAGE_GATE_ROAD.halfWidth));
   const withFloor = mix(albedo, surface, villageFlag(texel, VILLAGE_PAVED));
-  const laid = mix(mix(withFloor, lane.colour, lane.cover), road.colour, road.cover);
-  return select(tier.lessThan(0), albedo, laid);
+  return mix(mix(withFloor, lane.colour, lane.cover), road.colour, road.cover);
 }
 
 function roadSurface(
