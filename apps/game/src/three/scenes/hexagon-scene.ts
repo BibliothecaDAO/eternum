@@ -48,7 +48,6 @@ import {
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  PointLight,
   type Ray,
   Raycaster,
   Scene,
@@ -110,7 +109,6 @@ export abstract class HexagonScene {
   protected mainDirectionalLight!: DirectionalLight;
   protected hemisphereLight!: HemisphereLight;
   protected lightHelper?: DirectionalLightHelper;
-  protected stormLight!: PointLight;
   protected ambientPurpleLight!: AmbientLight;
   protected lightningSystem!: LightningEffectSystem;
 
@@ -310,7 +308,6 @@ export abstract class HexagonScene {
       thunderBoltManager: this.thunderBoltManager,
     });
     this.lightningSystem.setup();
-    this.stormLight = this.lightningSystem.getStormLight();
     this.ambientPurpleLight = this.lightningSystem.getAmbientPurpleLight();
   }
 
@@ -447,7 +444,6 @@ export abstract class HexagonScene {
     this.setupHemisphereLightGUI();
     this.setupDirectionalLightGUI();
     this.setupAmbientLightGUI();
-    this.setupStormLightGUI();
     this.setupShadowGUI();
     this.setupFogGUI();
     this.setupPerformanceGUI();
@@ -527,17 +523,6 @@ export abstract class HexagonScene {
     ambientLightFolder.addColor(this.ambientPurpleLight, "color");
     ambientLightFolder.add(this.ambientPurpleLight, "intensity", 0, 1, 0.01);
     ambientLightFolder.close();
-  }
-
-  private setupStormLightGUI(): void {
-    const stormLightFolder = this.GUIFolder.addFolder("Storm Light");
-    stormLightFolder.addColor(this.stormLight, "color");
-    stormLightFolder.add(this.stormLight, "intensity", 0, 5, 0.1);
-    stormLightFolder.add(this.stormLight, "distance", 0, 200, 1);
-    stormLightFolder.add(this.stormLight.position, "x", -50, 50, 1);
-    stormLightFolder.add(this.stormLight.position, "y", 0, 50, 1);
-    stormLightFolder.add(this.stormLight.position, "z", -50, 50, 1);
-    stormLightFolder.close();
   }
 
   private setupFogGUI(): void {
@@ -1147,9 +1132,6 @@ export abstract class HexagonScene {
   }
 
   private updateStormEffects(): void {
-    const currentTime = performance.now();
-    const elapsedTime = currentTime / 1000;
-
     const cycleProgress = this.state.cycleProgress || 0;
 
     // Update world atmosphere with camera target for proper light positioning
@@ -1176,15 +1158,7 @@ export abstract class HexagonScene {
       );
     }
 
-    // Delegate lightning checks, storm light positioning, and intensity to the lightning system
-    this.lightningSystem.update({
-      stormIntensity: weatherState?.stormIntensity ?? 0,
-      cameraTargetX: cameraTarget.x,
-      cameraTargetY: cameraTarget.y,
-      cameraTargetZ: cameraTarget.z,
-      elapsedTime,
-      stormDepth,
-    });
+    this.lightningSystem.update(weatherState?.stormIntensity ?? 0);
   }
 
   protected shouldEnableStormEffects(): boolean {
@@ -1266,10 +1240,6 @@ export abstract class HexagonScene {
       if (this.mainDirectionalLight.shadow?.map) {
         this.mainDirectionalLight.shadow.map.dispose();
       }
-    }
-    if (this.stormLight) {
-      this.scene.remove(this.stormLight);
-      this.stormLight.dispose();
     }
     if (this.ambientPurpleLight) {
       this.scene.remove(this.ambientPurpleLight);

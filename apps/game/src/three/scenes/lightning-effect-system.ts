@@ -1,4 +1,4 @@
-import { AmbientLight, DirectionalLight, PointLight, Scene } from "three";
+import { AmbientLight, DirectionalLight, Scene } from "three";
 import type { ThunderBoltManager } from "@/three/managers/thunderbolt-manager";
 
 export interface LightningEffectDeps {
@@ -8,14 +8,12 @@ export interface LightningEffectDeps {
 }
 
 export class LightningEffectSystem {
-  private stormLight!: PointLight;
   private ambientPurpleLight!: AmbientLight;
 
   // Lightning state
   private lightningEndTime = 0;
   private originalLightningIntensity = 0;
   private originalLightningColor = 0;
-  private originalStormLightningIntensity = 0;
   private nextStormStrikeAt = 0;
   private lightningSequenceTimeout: NodeJS.Timeout | null = null;
   private currentStrikeIndex = 0;
@@ -31,50 +29,18 @@ export class LightningEffectSystem {
   setup(): void {
     this.ambientPurpleLight = new AmbientLight(0x3a1a3a, 0.1);
     this.deps.scene.add(this.ambientPurpleLight);
-
-    this.stormLight = new PointLight(0xaa77ff, 1.5, 80);
-    this.stormLight.position.set(0, 20, 0);
-    this.deps.scene.add(this.stormLight);
-  }
-
-  getStormLight(): PointLight {
-    return this.stormLight;
   }
 
   getAmbientPurpleLight(): AmbientLight {
     return this.ambientPurpleLight;
   }
 
-  /**
-   * Check if lightning should end, trigger new lightning based on cycle progress,
-   * and update storm light position/intensity.
-   */
-  update(params: {
-    stormIntensity: number;
-    cameraTargetX: number;
-    cameraTargetY: number;
-    cameraTargetZ: number;
-    elapsedTime: number;
-    stormDepth: number;
-  }): void {
+  update(stormIntensity: number): void {
     const currentTime = performance.now();
-
-    // Check if lightning should end
     if (this.lightningEndTime > 0 && currentTime >= this.lightningEndTime) {
       this.endLightning();
     }
-
-    this.updateStormStrikes(params.stormIntensity, currentTime);
-
-    // Position storm light to follow camera
-    this.stormLight.position.set(params.cameraTargetX, params.cameraTargetY + 25, params.cameraTargetZ + 5);
-
-    // Update storm light intensity when lightning is not active
-    if (this.lightningEndTime === 0) {
-      const baseStormIntensity = params.stormDepth > 0.05 ? 0.6 : 0.2;
-      const stormIntensity = baseStormIntensity + Math.sin(params.elapsedTime * 0.3) * 0.15;
-      this.stormLight.intensity = stormIntensity;
-    }
+    this.updateStormStrikes(stormIntensity, currentTime);
   }
 
   private startLightningSequence(): void {
@@ -108,13 +74,11 @@ export class LightningEffectSystem {
     if (this.lightningEndTime === 0) {
       this.originalLightningIntensity = mainDirectionalLight.intensity;
       this.originalLightningColor = mainDirectionalLight.color.getHex();
-      this.originalStormLightningIntensity = this.stormLight.intensity;
     }
 
     // Apply lightning effect
     mainDirectionalLight.intensity = 3.5;
     mainDirectionalLight.color.setHex(0xe6ccff);
-    this.stormLight.intensity = 4;
 
     // Spawn thunder bolts
     this.deps.thunderBoltManager.spawnThunderBolts();
@@ -128,7 +92,6 @@ export class LightningEffectSystem {
 
     mainDirectionalLight.intensity = this.originalLightningIntensity;
     mainDirectionalLight.color.setHex(this.originalLightningColor);
-    this.stormLight.intensity = this.originalStormLightningIntensity;
 
     this.lightningEndTime = 0;
   }
@@ -157,9 +120,6 @@ export class LightningEffectSystem {
 
   dispose(): void {
     this.cleanup();
-    if (this.stormLight) {
-      this.deps.scene.remove(this.stormLight);
-    }
     if (this.ambientPurpleLight) {
       this.deps.scene.remove(this.ambientPurpleLight);
     }
