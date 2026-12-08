@@ -1218,3 +1218,49 @@ it("sells a held Seal again as a gift by card: the paid intent writes one Seal c
     },
   ]);
 });
+
+it("a Seal bought as a gift by card leaves the buyer free to buy their own Seal", async () => {
+  const { db, stripeWorld } = await setup({ sealHeld: false, welcomePackClaimed: false });
+  stripeWorld.mintGiftCode = giftCodeMinterOf({
+    DB: db,
+    OPERATOR_TOKEN: "operator-secret",
+    BETTER_AUTH_SECRET: "hash-secret",
+  });
+  const intentFor = (target: object) =>
+    handleStripeIntent(
+      new Request("https://realms.test/api/shop/stripe/intent", {
+        method: "POST",
+        body: JSON.stringify({ chain: "0x1", game: 7, target }),
+      }),
+      signedIn(OWNER),
+      stripeWorld,
+    );
+
+  const gift = await intentFor({ kind: "seal", gift: true });
+  expect(gift.status).toBe(200);
+  const payload = JSON.stringify({
+    type: "payment_intent.succeeded",
+    data: { object: { id: "pi_direct_1", amount_received: SEAL_PRICE_CENTS, currency: "usd" } },
+  });
+  const webhook = await handleStripeWebhook(
+    new Request("https://realms.test/api/shop/stripe/webhook", {
+      method: "POST",
+      headers: { "stripe-signature": await signWebhook(payload, CREDS.webhookSecret, NOW) },
+      body: payload,
+    }),
+    stripeWorld,
+  );
+  expect(webhook.status).toBe(200);
+
+  const own = await intentFor({ kind: "seal" });
+  expect([own.status, await own.json()]).toEqual([
+    200,
+    {
+      intentId: "pi_direct_2",
+      clientSecret: "pi_direct_2_secret",
+      fragments: 0,
+      cents: SEAL_PRICE_CENTS,
+      target: { kind: "seal" },
+    },
+  ]);
+});

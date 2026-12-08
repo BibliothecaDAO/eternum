@@ -170,47 +170,35 @@ export async function directTargetConflict(
 
   if (!input.includeInFlight) return null;
 
-  const [inFlightLords, inFlightExternal, inFlightStripe] = await Promise.all([
-    db
-      .prepare(
-        `SELECT 1 AS "hit" FROM "fragment_quotes" q
-         WHERE q."owner" = ?1 AND q."chain_id" = ?2 AND q."game_id" = ?3 AND q."target_kind" = ?4
-         AND ((q."pack_id" IS NULL AND ?5 IS NULL) OR q."pack_id" = ?5)
-         AND q."transaction_hash" IS NOT NULL AND q."refused" = 0 AND q."gift" = 0
-         AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
-           WHERE r."receipt" = 'lords:' || q."transaction_hash" AND r."outcome" NOT IN ('pack', 'seal'))
-         LIMIT 1`,
-      )
-      .bind(input.owner, input.game.chainId, input.game.gameId, input.targetKind, input.packId)
-      .first<number>("hit"),
-    db
-      .prepare(
-        `SELECT 1 AS "hit" FROM "external_payment_quotes" q
-         WHERE q."owner" = ?1 AND q."chain_id" = ?2 AND q."game_id" = ?3 AND q."target_kind" = ?4
-         AND ((q."pack_id" IS NULL AND ?5 IS NULL) OR q."pack_id" = ?5)
-         AND q."receipt" IS NOT NULL AND q."refused" = 0 AND q."gift" = 0
-         AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
-           WHERE r."receipt" = q."receipt" AND r."outcome" NOT IN ('pack', 'seal'))
-         LIMIT 1`,
-      )
-      .bind(input.owner, input.game.chainId, input.game.gameId, input.targetKind, input.packId)
-      .first<number>("hit"),
-    db
-      .prepare(
-        `SELECT 1 AS "hit" FROM "stripe_payment_intents" s
-         WHERE s."owner" = ?1 AND s."chain_id" = ?2 AND s."game_id" = ?3 AND s."target_kind" = ?4
-         AND ((s."pack_id" IS NULL AND ?5 IS NULL) OR s."pack_id" = ?5)
-         AND s."status" = 'succeeded'
-         AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
-           WHERE r."receipt" = 'stripe:' || s."intent_id" AND r."outcome" NOT IN ('pack', 'seal'))
-         LIMIT 1`,
-      )
-      .bind(input.owner, input.game.chainId, input.game.gameId, input.targetKind, input.packId)
-      .first<number>("hit"),
-  ]);
-
-  return inFlightLords || inFlightExternal || inFlightStripe ? code : null;
+  const paid = await Promise.all(
+    IN_FLIGHT_PAYMENTS.map((payment) =>
+      db
+        .prepare(ownPaymentInFlightQuery(payment))
+        .bind(input.owner, input.game.chainId, input.game.gameId, input.targetKind, input.packId)
+        .first<number>("hit"),
+    ),
+  );
+  return paid.some(Boolean) ? code : null;
 }
+
+const IN_FLIGHT_PAYMENTS = [
+  {
+    table: "fragment_quotes",
+    receipt: `'lords:' || q."transaction_hash"`,
+    paid: `q."transaction_hash" IS NOT NULL AND q."refused" = 0`,
+  },
+  { table: "external_payment_quotes", receipt: `q."receipt"`, paid: `q."receipt" IS NOT NULL AND q."refused" = 0` },
+  { table: "stripe_payment_intents", receipt: `'stripe:' || q."intent_id"`, paid: `q."status" = 'succeeded'` },
+] as const;
+
+const ownPaymentInFlightQuery = ({ table, receipt, paid }: (typeof IN_FLIGHT_PAYMENTS)[number]) =>
+  `SELECT 1 AS "hit" FROM "${table}" q
+   WHERE q."owner" = ?1 AND q."chain_id" = ?2 AND q."game_id" = ?3 AND q."target_kind" = ?4
+   AND ((q."pack_id" IS NULL AND ?5 IS NULL) OR q."pack_id" = ?5)
+   AND ${paid} AND q."gift" = 0
+   AND NOT EXISTS (SELECT 1 FROM "store_receipts" r
+     WHERE r."receipt" = ${receipt} AND r."outcome" NOT IN ('pack', 'seal'))
+   LIMIT 1`;
 
 interface DirectFulfillmentWorld {
   db: D1Database;
