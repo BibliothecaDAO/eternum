@@ -13,11 +13,13 @@ import {
   isAllowedSolanaPaymentCluster,
   isTestnetEvmPaymentChain,
   isTestnetSolanaPaymentCluster,
+  isVeLordsBurner,
   ledgerDeploymentBlock,
   raceRewardsBeside,
   SOLANA_NATIVE_TOKEN,
   solanaPaymentRail,
   valuePlaneAddress,
+  veLordsBurnerOf,
 } from "./value-plane";
 
 describe("environment address books", () => {
@@ -96,16 +98,21 @@ describe("race rewards", () => {
   });
 });
 
-describe("multi-rail payment addresses", () => {
-  it("reads mainnet rails in production and testnet rails in staging from the address books", () => {
+describe("the veLORDS share's address", () => {
+  it("names the Lords Burner in production, none in staging whose LORDS the burner cannot forward, and knows the burner from the reward pool", () => {
+    const burner =
+      StakingAddresses[StakingContracts.VELORDS_BURNER][ChainId.SN_MAIN]!;
     const rewardPool =
       StakingAddresses[StakingContracts.REWARD_POOL][ChainId.SN_MAIN]!;
-    for (const environment of ["staging", "production"] as const) {
-      expect(BigInt(valuePlaneAddress("veLords", environment))).toBe(
-        BigInt(rewardPool),
-      );
-    }
+    expect(BigInt(veLordsBurnerOf("production")!)).toBe(BigInt(burner));
+    expect(veLordsBurnerOf("staging")).toBeNull();
+    expect(isVeLordsBurner(burner)).toBe(true);
+    expect(isVeLordsBurner(rewardPool)).toBe(false);
+  });
+});
 
+describe("multi-rail payment addresses", () => {
+  it("reads mainnet rails in production and testnet rails in staging from the address books", () => {
     expect(valuePlaneAddress("treasury", "production")).toBe(
       "0x038190434b4afa188bdfa0b671c079d7772f84b90318b89e6d2a97f30374e231",
     );
