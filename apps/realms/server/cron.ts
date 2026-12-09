@@ -16,7 +16,6 @@ import {
   sealCodeWorldOf,
 } from "./seal-codes";
 import { settleShareInvites, shareWorldOf } from "./shares";
-import { grantStarknetWallets, starknetWalletGrantWorldOf } from "./starknet-wallet-grants";
 import { convertShopPayments, shopConversionWorldOf } from "./shop-conversion";
 import { raceEndedAt } from "./player-accounts";
 import type { NamedGame } from "./shop-game";
@@ -36,7 +35,6 @@ export const identityCronSteps = (env: IdentityEnv): CronSteps => ({
   "mint bought gift Seals": () => mintBoughtGiftSeals(giftSealWorldOf(env, fetch)),
   "deliver redeemed Seals": () => deliverSeals(sealCodeWorldOf(env, fetch)),
   "deliver queued Welcome Packs": () => deliverQueuedWelcomePacks(sealCodeWorldOf(env, fetch)),
-  "grant Starknet wallets": () => grantStarknetWallets(starknetWalletGrantWorldOf(env, fetch)),
   "settle share invites": () => settleShareInvites(shareWorldOf(env, fetch)),
   "settle leader friends": () => settleLeaderFriends(leaderWorldOf(env)),
   "deliver leader gifts": () => deliverLeaderGifts(leaderWorldOf(env)),
