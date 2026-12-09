@@ -13,6 +13,7 @@ import { isWonderModelPath } from "../structures/realm-design";
 import { RealmLivingAura } from "../structures/realm-living-aura";
 import { realmCastleKitPath, realmViewSource, realmWallKitPath } from "../structures/realm-view-kit";
 import { HexceptionModels, buildingTurnY, disposeBuildingModel, prepareBuildingModel } from "./hexception-models";
+import { enterRealmView } from "./realm-entry-readiness";
 import { SettlementAnimation } from "../structures/settlement-animation";
 import { HyperstructureModel } from "../structures/hyperstructure-model";
 import {
@@ -725,7 +726,7 @@ export default class HexceptionScene extends HexagonScene {
     const contractPosition = routeTarget.hexRealmPosition;
 
     if (routeWorldPosition == null || contractPosition == null) {
-      return;
+      throw new Error("The realm view's address names no realm");
     }
 
     this.startLocalAssets();
@@ -806,8 +807,14 @@ export default class HexceptionScene extends HexagonScene {
     this.isInitialized = true;
     this.lastRealmKey = realmKey;
     if (realmChanged) this.prepareLocalPresentation();
-    await this.localPresentation;
-    if (this.isEntered && !this.destroyed) this.reconcileAllBuildingInstances(this.tileManager.structureType());
+    await enterRealmView({
+      presentation: this.localPresentation,
+      isEntered: () => this.isEntered && !this.destroyed,
+      markRealmReady: () => {
+        this.reconcileAllBuildingInstances(this.tileManager.structureType());
+        usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken());
+      },
+    });
   }
 
   onSwitchOff(_nextSceneName?: SceneName) {
@@ -1496,13 +1503,6 @@ export default class HexceptionScene extends HexagonScene {
     this.reconcileAllBuildingInstances(mainStructureType);
     this.interactiveHexManager.renderAllHexes();
     if (!this.buildingPreview?.getPreviewBuilding()) this.renderRestingOrNewRing();
-
-    if (typeof window !== "undefined" && this.isEntered) {
-      usePlayRouteReadinessStore.getState().markHexReady(getCurrentPlayRouteBootToken(), {
-        col: this.centerColRow[0],
-        row: this.centerColRow[1],
-      });
-    }
   }
 
   private reconcileAllBuildingInstances(mainStructureType: StructureType | undefined): void {

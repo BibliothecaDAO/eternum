@@ -559,6 +559,20 @@ describe("evaluatePlaytestSummary", () => {
     expect(evaluatePlaytestSummary({ results: [bootedRun] }).ok).toBe(true);
   });
 
+  it("names a boot the page was given no frames for as untested, apart from the entry it never finished", () => {
+    const background = {
+      ...bootedRun,
+      metrics: { entryReadyMs: 3500, worldInteractiveMs: null },
+      bootWindow: { frames: { count: 0 } },
+    };
+    expect(evaluatePlaytestSummary({ results: [background] }).failures).toEqual([
+      "webgpu-auto #1: the page was given no frames during its boot, as a tab not in front: the client was not tested",
+      "webgpu-auto #1: world-interactive exceeded 30000ms",
+    ]);
+    const drawn = { ...bootedRun, bootWindow: { frames: { count: 366 } } };
+    expect(evaluatePlaytestSummary({ results: [drawn] }).ok).toBe(true);
+  });
+
   it("fails when nothing was played", () => {
     expect(evaluatePlaytestSummary({ results: [] }).failures).toEqual(["no run was played"]);
   });
