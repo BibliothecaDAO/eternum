@@ -1,4 +1,5 @@
 import {
+  jsonRpcCall,
   LAYERSWAP_DESTINATION,
   LAYERSWAP_SOURCES,
   type LayerswapRoute,
@@ -168,7 +169,7 @@ const depositFeeOf = async (
   fetchImpl: typeof fetch,
 ): Promise<bigint> => {
   if (family === "solana") return SOLANA_FEE_RESERVE_LAMPORTS;
-  const gasPrice = await quantityOf(jsonRpc(nodeUrl, "eth_gasPrice", [], fetchImpl));
+  const gasPrice = await quantityOf(jsonRpcCall(nodeUrl, "eth_gasPrice", [], fetchImpl));
   return 2n * gasPrice * DEPOSIT_GAS;
 };
 
@@ -194,9 +195,9 @@ const balanceOf = (
   fetchImpl: typeof fetch,
 ): Promise<bigint> => {
   if (family === "solana") return solanaBalanceOf(nodeUrl, contract, address, fetchImpl);
-  if (contract === null) return quantityOf(jsonRpc(nodeUrl, "eth_getBalance", [address, "latest"], fetchImpl));
+  if (contract === null) return quantityOf(jsonRpcCall(nodeUrl, "eth_getBalance", [address, "latest"], fetchImpl));
   const data = `${ERC20_BALANCE_OF}${address.slice(2).toLowerCase().padStart(64, "0")}`;
-  return quantityOf(jsonRpc(nodeUrl, "eth_call", [{ to: contract, data }, "latest"], fetchImpl));
+  return quantityOf(jsonRpcCall(nodeUrl, "eth_call", [{ to: contract, data }, "latest"], fetchImpl));
 };
 
 const quantityOf = async (answer: Promise<unknown>): Promise<bigint> => {
@@ -216,29 +217,16 @@ async function solanaBalanceOf(
   fetchImpl: typeof fetch,
 ): Promise<bigint> {
   if (mint === null) {
-    const { value } = (await jsonRpc(nodeUrl, "getBalance", [owner], fetchImpl)) as { value: number };
+    const { value } = (await jsonRpcCall(nodeUrl, "getBalance", [owner], fetchImpl)) as { value: number };
     return BigInt(value);
   }
-  const { value } = (await jsonRpc(
+  const { value } = (await jsonRpcCall(
     nodeUrl,
     "getTokenAccountsByOwner",
     [owner, { mint }, { encoding: "jsonParsed" }],
     fetchImpl,
   )) as { value: readonly SolanaTokenAccount[] };
   return value.reduce((sum, { account }) => sum + BigInt(account.data.parsed.info.tokenAmount.amount), 0n);
-}
-
-async function jsonRpc(nodeUrl: string, method: string, params: unknown[], fetchImpl: typeof fetch) {
-  const response = await fetchImpl(nodeUrl, {
-    method: "POST",
-    redirect: "manual",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  if (!response.ok) throw new Error(`rpc_http_${response.status}`);
-  const answer = (await response.json()) as { result?: unknown; error?: unknown };
-  if (answer.error !== undefined || answer.result === undefined) throw new Error(`rpc_error_${method}`);
-  return answer.result;
 }
 
 export async function authorizeLayerswapDeposit(

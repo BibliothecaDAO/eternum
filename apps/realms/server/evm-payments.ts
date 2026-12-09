@@ -1,4 +1,4 @@
-import { assertAllowedEvmPaymentChain, type AllowedEvmPaymentChainId } from "@realms-world/chain";
+import { assertAllowedEvmPaymentChain, jsonRpcCall, type AllowedEvmPaymentChainId } from "@realms-world/chain";
 
 const ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 export const EVM_MIN_CONFIRMATIONS = 2;
@@ -90,7 +90,7 @@ export async function readEvmTransfer(options: {
 }): Promise<EvmTransferVerification> {
   assertAllowedEvmPaymentChain(options.chainId, options.expectedChainId);
   const call = <T>(method: string, params: readonly unknown[]) =>
-    evmRpcCall<T>(options.rpcUrl, method, params, options.fetchImpl);
+    jsonRpcCall<T>(options.rpcUrl, method, params, options.fetchImpl);
   const rpcChainHex = await call<string>("eth_chainId", []);
   if (parseHexNumber(rpcChainHex) !== options.expectedChainId) {
     throw new Error(`evm_rpc_chain_mismatch: expected ${options.expectedChainId}`);
@@ -120,7 +120,7 @@ export async function isEvmTransactionClaimable(options: {
   txHash: string;
   fetchImpl?: typeof fetch;
 }): Promise<boolean> {
-  const tx = await evmRpcCall<(EvmTransaction & { blockNumber?: string | null }) | null>(
+  const tx = await jsonRpcCall<(EvmTransaction & { blockNumber?: string | null }) | null>(
     options.rpcUrl,
     "eth_getTransactionByHash",
     [options.txHash],
@@ -134,7 +134,7 @@ export async function readEvmQuoteNamer(options: {
   txHash: string;
   fetchImpl?: typeof fetch;
 }): Promise<(quoteId: string) => boolean> {
-  const tx = await evmRpcCall<EvmTransaction | null>(
+  const tx = await jsonRpcCall<EvmTransaction | null>(
     options.rpcUrl,
     "eth_getTransactionByHash",
     [options.txHash],
@@ -174,7 +174,7 @@ export async function readEvmTreasuryPayments(options: {
 }
 
 const finalizedBlockOf = async (options: { rpcUrl: string; fetchImpl?: typeof fetch }): Promise<number> => {
-  const block = await evmRpcCall<{ number?: string } | null>(
+  const block = await jsonRpcCall<{ number?: string } | null>(
     options.rpcUrl,
     "eth_getBlockByNumber",
     ["finalized", false],
@@ -193,7 +193,7 @@ const readTreasuryLogs = async (
   const range = { fromBlock: `0x${from.toString(16)}`, toBlock: `0x${to.toString(16)}` };
   const topicOf = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
   const tokens = options.tokens.map(({ address }) => address);
-  return evmRpcCall<EvmLog[]>(
+  return jsonRpcCall<EvmLog[]>(
     options.rpcUrl,
     "eth_getLogs",
     [{ ...range, address: tokens, topics: [ERC20_TRANSFER_TOPIC, null, topicOf(options.treasury)] }],
@@ -206,26 +206,6 @@ const namesTreasury = (tx: EvmTransaction | null, receipt: EvmReceipt, treasury:
   const named = [tx?.to, tx?.input, ...(receipt.logs ?? []).flatMap(({ topics, data }) => [...topics, data])];
   return named.some((value) => value?.toLowerCase().includes(address));
 };
-
-async function evmRpcCall<T>(
-  rpcUrl: string,
-  method: string,
-  params: readonly unknown[],
-  fetchImpl: typeof fetch = fetch,
-): Promise<T> {
-  const response = await fetchImpl(rpcUrl, {
-    method: "POST",
-    redirect: "manual",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
-  if (response.status >= 300 && response.status < 400) throw new Error("evm_rpc_redirect_refused");
-  if (!response.ok) throw new Error(`evm_rpc_http_${response.status}`);
-  const body = (await response.json()) as { result?: T; error?: { code?: number; message?: string } };
-  if (body.error) throw new Error(`evm_rpc_error_${body.error.code ?? "unknown"}`);
-  if (body.result === undefined) throw new Error("evm_rpc_empty_result");
-  return body.result;
-}
 
 const decodeTopicAddress = (topic: string): string | null =>
   /^0x[0-9a-fA-F]{64}$/.test(topic) ? `0x${topic.slice(26).toLowerCase()}` : null;

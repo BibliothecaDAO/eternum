@@ -165,7 +165,7 @@ describe("Ethereum LORDS verification", () => {
         txHash: TX_HASH,
         fetchImpl: redirectRpc,
       }),
-    ).rejects.toThrow("evm_rpc_redirect_refused");
+    ).rejects.toThrow("rpc_redirect_refused");
 
     const failingRpc: typeof fetch = async () => new Response("error", { status: 502 });
     await expect(
@@ -180,7 +180,7 @@ describe("Ethereum LORDS verification", () => {
         txHash: TX_HASH,
         fetchImpl: failingRpc,
       }),
-    ).rejects.toThrow("evm_rpc_http_502");
+    ).rejects.toThrow("rpc_http_502");
   });
 
   it("binds every Ethereum LORDS transfer to the quote calldata suffix and verifies confirmed transfers on production mainnet (1) and staging Sepolia (11155111), crediting a transfer at its second confirmation", async () => {
