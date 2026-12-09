@@ -166,6 +166,15 @@ describe("herald HTTP", () => {
     expect((await handler(new Request("http://herald/games?player=not-an-address"))).status).toBe(400);
   });
 
+  it("refuses a history offset past ten thousand and names the cursor route", async () => {
+    expect((await handler(new Request("http://herald/games/7/history?limit=500&offset=10000"))).status).toBe(200);
+    const deep = await handler(new Request("http://herald/games/7/history?limit=500&offset=10001"));
+    expect(deep.status).toBe(400);
+    expect((await deep.json()).error).toBe(
+      "Herald history offset must be an integer from 0 to 10000; read further back through /history/story-events?after=",
+    );
+  });
+
   it("serves paginated history", async () => {
     const history = await (
       await handler(new Request("http://herald/games/7/history?model=StoryEvent&limit=25&offset=5"))
