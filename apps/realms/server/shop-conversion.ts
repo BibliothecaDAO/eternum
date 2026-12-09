@@ -45,7 +45,7 @@ export async function convertShopPayments(world: ShopConversionWorld): Promise<v
   if (!(await isConversionDue(world, usdc))) return;
   const swapTransaction = usdc > 0n ? await sellUsdcForLords(world, usdc) : null;
   const lords = await world.readBalance(world.payee.token);
-  const split = splitLordsPayment(lords);
+  const split = splitLordsPayment(world.payee, lords);
   const splitTransaction = lords > 0n ? await world.send(splitCallsOf(world.payee, split)) : null;
   await writeConversion(world, {
     usdcSold: usdc,

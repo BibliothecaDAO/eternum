@@ -177,6 +177,7 @@ describe("a LORDS payment read from mainnet receipts", () => {
 describe("Starknet 5% veLords / 95% treasury split", () => {
   const VELORDS =
     "0x91b13b83e5c34112aa066a844d4cbe6af99b3d134293829ca1730ea4869a71";
+  const PAYEES = { treasury: TREASURY, veLords: VELORDS };
 
   it("splits any LORDS wei amount with exact 5% veLords and exact sum equal to lordsWei", () => {
     for (const total of [
@@ -189,15 +190,30 @@ describe("Starknet 5% veLords / 95% treasury split", () => {
       2_750n * 10n ** 18n,
       999_999_999_999_999_999n,
     ]) {
-      const split = splitLordsPayment(total);
+      const split = splitLordsPayment(PAYEES, total);
       expect(split.treasuryWei + split.veLordsWei).toBe(total);
       expect(split.veLordsWei).toBe((total * 500n) / 10_000n);
     }
-    expect(() => splitLordsPayment(-1n)).toThrow("non-negative");
+    expect(() => splitLordsPayment(PAYEES, -1n)).toThrow("non-negative");
+  });
+
+  it("pays the treasury everything where veLords is the treasury, and reads no veLords share there", () => {
+    const payees = { treasury: TREASURY, veLords: TREASURY };
+    expect(splitLordsPayment(payees, WEI)).toEqual({
+      treasuryWei: WEI,
+      veLordsWei: 0n,
+    });
+    expect(
+      lordsSplitPaidBy(receipt([keyedTransfer(PAYER, TREASURY, WEI)]), {
+        token: TOKEN,
+        ...payees,
+        payers: [PAYER],
+      }),
+    ).toEqual({ treasuryWei: WEI, veLordsWei: 0n, totalWei: WEI });
   });
 
   it("reads both treasury and veLords transfers from the same receipt independently", () => {
-    const split = splitLordsPayment(WEI);
+    const split = splitLordsPayment(PAYEES, WEI);
     const full = lordsSplitPaidBy(
       receipt([
         keyedTransfer(PAYER, TREASURY, split.treasuryWei),

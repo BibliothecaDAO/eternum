@@ -177,7 +177,7 @@ const REALMS_WALLET: DefaultWallet = {
 const DIRECT_CARDS = '[data-offer-buy]:not([data-offer-buy^="fragments:"])';
 const WEI = 10n ** 18n;
 const GAME = { chainId: "0x52", gameId: 7 };
-const QUOTE_SPLIT = splitLordsPayment(2_750n * WEI);
+const QUOTE_SPLIT = splitLordsPayment({ treasury: "0x7a", veLords: "0x91b" }, 2_750n * WEI);
 const QUOTE = {
   id: "quote-1",
   lordsWei: String(2_750n * WEI),

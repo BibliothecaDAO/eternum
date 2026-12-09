@@ -63,7 +63,7 @@ async function signWebhook(payload: string, secret: string, timestamp: number): 
 }
 
 const payingLords = (wei: bigint): SettledReceipt => {
-  const split = splitLordsPayment(wei);
+  const split = splitLordsPayment({ treasury: TREASURY, veLords: VELORDS }, wei);
   return {
     timestamp: NOW + 5,
     receipt: {
