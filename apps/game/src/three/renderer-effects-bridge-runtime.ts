@@ -6,7 +6,6 @@ interface CreateRendererEffectsBridgeRuntimeInput {
 }
 
 export interface RendererEffectsBridgeRuntime {
-  reportEnvironmentSupport(): void;
   applyRenderVisualProfile(features: RenderVisualProfile): void;
   dispose(): void;
 }
@@ -21,10 +20,6 @@ class GameRendererEffectsBridgeRuntime implements RendererEffectsBridgeRuntime {
   private effectsRuntime?: RendererEffectsRuntime;
 
   constructor(private readonly input: CreateRendererEffectsBridgeRuntimeInput) {}
-
-  public reportEnvironmentSupport(): void {
-    this.getOrCreateEffectsRuntime().reportEnvironmentSupport();
-  }
 
   public applyRenderVisualProfile(features: RenderVisualProfile): void {
     this.getOrCreateEffectsRuntime().applyRenderVisualProfile(features);

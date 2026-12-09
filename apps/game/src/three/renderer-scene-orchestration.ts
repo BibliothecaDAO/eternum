@@ -20,7 +20,7 @@ interface PrepareGameRendererScenesInput {
   applySceneRegistry: (registry: GameRendererSceneRegistry) => void;
   controls: MapControls;
   game: SetupResult;
-  effectsBridgeRuntime: Pick<RendererEffectsBridgeRuntime, "reportEnvironmentSupport" | "applyRenderVisualProfile">;
+  effectsBridgeRuntime: Pick<RendererEffectsBridgeRuntime, "applyRenderVisualProfile">;
   inputSurface: HTMLElement;
   compilePipelines?: PipelineCompiler;
   markLabelsDirty?: () => void;

@@ -1,9 +1,5 @@
 import { verboseLog } from "@/utils/dev-mode";
-import {
-  setRendererDiagnosticCapabilities,
-  setRendererDiagnosticDegradations,
-  syncRendererBackendDiagnostics,
-} from "./renderer-diagnostics";
+import { syncRendererBackendDiagnostics } from "./renderer-diagnostics";
 import type { RendererSurfaceLike } from "./renderer-backend";
 import type { GraphicsDevice } from "./graphics-preferences";
 import type { RendererBackend, RendererDeviceLostEvent, RendererInitDiagnostics } from "./renderer-backend";
@@ -62,12 +58,9 @@ function completeRendererBackendInitialization(
   }
 
   syncRendererBackendDiagnostics(diagnostics);
-  setRendererDiagnosticCapabilities(backend.capabilities);
-  setRendererDiagnosticDegradations([]);
   verboseLog("[RendererDebug]", {
     activeMode: diagnostics.activeMode,
     adapterInfo: diagnostics.adapterInfo ?? null,
-    capabilities: backend.capabilities,
     event: "renderer-init-completed",
     fallbackReason: diagnostics.fallbackReason,
     initTimeMs: Math.round(diagnostics.initTimeMs),

@@ -15,7 +15,6 @@ import {
   type RendererAdapterInfo,
   type RendererActiveMode,
   type RendererBackend,
-  type RendererBackendCapabilities,
   type RendererDeviceLostEvent,
   type RendererFramePipeline,
   type RendererFallbackReason,
@@ -145,8 +144,6 @@ const WEBGPU_BACKEND_STARTUP_TIMEOUT_MS = 3_200;
 const WEBGL2_BACKEND_STARTUP_TIMEOUT_MS = 15_000;
 let webGpuFrameRecoveryWarned = false;
 let webGpuRendererModulesPromise: Promise<WebGpuRendererModules> | null = null;
-
-const WEBGPU_RENDERER_BACKEND_CAPABILITIES: RendererBackendCapabilities = { supportsEnvironmentIbl: false };
 
 async function importWebGpuRendererModules(): Promise<WebGpuRendererModules> {
   // Let the real renderer request its adapter once; do not import the capability addon
@@ -529,7 +526,6 @@ export function createWebGPURendererBackend(
   };
 
   return {
-    capabilities: WEBGPU_RENDERER_BACKEND_CAPABILITIES,
     get renderer() {
       return renderer;
     },

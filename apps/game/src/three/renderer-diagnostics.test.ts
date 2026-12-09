@@ -17,32 +17,12 @@ describe("renderer-diagnostics", () => {
       initTimeMs: 42,
       requestedMode: "webgpu-auto",
     });
-    diagnostics.setRendererDiagnosticCapabilities({
-      supportsEnvironmentIbl: false,
-    });
-    diagnostics.setRendererDiagnosticDegradations([
-      {
-        detail: "webgpu backend does not own PMREM-based environment yet",
-        feature: "environmentIbl",
-        reason: "unsupported-backend",
-      },
-    ]);
     diagnostics.setRendererDiagnosticSceneName("worldmap");
 
     expect(diagnostics.snapshotRendererDiagnostics()).toEqual({
       activeMode: "webgl2-fallback",
       adapterInfo: null,
       buildMode: "webgpu-auto",
-      capabilities: {
-        supportsEnvironmentIbl: false,
-      },
-      degradations: [
-        {
-          detail: "webgpu backend does not own PMREM-based environment yet",
-          feature: "environmentIbl",
-          reason: "unsupported-backend",
-        },
-      ],
       fallbackReason: "webgpu-device-lost",
       gpuTelemetry: {
         activeMode: "webgl2-fallback",
@@ -67,18 +47,10 @@ describe("renderer-diagnostics", () => {
       initTimeMs: 12,
       requestedMode: "webgpu-force-webgl",
     });
-    diagnostics.setRendererDiagnosticCapabilities({
-      supportsEnvironmentIbl: true,
-    });
-
     expect((window as { __rendererDiagnostics?: unknown }).__rendererDiagnostics).toEqual({
       activeMode: "webgl2-fallback",
       adapterInfo: null,
       buildMode: "webgpu-force-webgl",
-      capabilities: {
-        supportsEnvironmentIbl: true,
-      },
-      degradations: [],
       fallbackReason: "webgpu-device-lost",
       gpuTelemetry: {
         activeMode: "webgl2-fallback",

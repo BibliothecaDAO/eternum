@@ -71,21 +71,6 @@ function createRendererSurface(activeMode: "webgpu" | "webgl2-fallback" = "webgp
 }
 
 describe("createWebGPURendererBackend", () => {
-  it("advertises only the renderer capabilities it actually implements", () => {
-    const backend = createWebGPURendererBackend(
-      { settleGraphics: () => {}, isMobileDevice: false, pixelRatio: 1.5, requestedMode: "webgpu-auto" },
-      {
-        createFinish: drawsThrough,
-        createRenderer: vi.fn(),
-        now: vi.fn(() => 100),
-      },
-    );
-
-    expect(backend.capabilities).toEqual({
-      supportsEnvironmentIbl: false,
-    });
-  });
-
   it("falls back once and disposes the failed WebGPU renderer when initialization rejects", async () => {
     const webGpuRenderer = Object.assign(createRendererSurface(), {
       init: vi.fn(async () => {
