@@ -8,7 +8,14 @@ const KIT_WORDS = resolve(dirname(fileURLToPath(import.meta.url)), "../src/ui/de
 const bare = (node) =>
   node?.type === "TSAsExpression" || node?.type === "TSSatisfiesExpression" ? bare(node.expression) : node;
 
-const constantsOf = (source) =>
+const parsedSources = new Map();
+
+const constantsOf = (source) => {
+  if (!parsedSources.has(source)) parsedSources.set(source, parseConstants(source));
+  return parsedSources.get(source);
+};
+
+const parseConstants = (source) =>
   new Map(
     tseslint.parser
       .parseForESLint(source)
