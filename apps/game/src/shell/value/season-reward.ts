@@ -1,4 +1,3 @@
-import { fetchHeraldAspectRoster, type GameRef } from "@bibliothecadao/eternum/shard";
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import { aspectName, aspects, raceRewards, type AspectId } from "@bibliothecadao/types";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -9,9 +8,15 @@ import { useLocation } from "react-router-dom";
 import { useIdentitySession } from "@/hooks/context/identity-session";
 import { payoutAddressOf } from "@/hooks/context/payout-wallet";
 import { L2_CHAIN, L2_LEDGER_DEPLOYMENT_BLOCK } from "@/runtime/l2-rpc";
-import { requireOpenShard } from "@/runtime/world/shards";
 
-import { type AspectSeasonGame, gameRefOf, isAspectSeason, useDirectory, useSettledGames } from "../herald";
+import {
+  type AspectSeasonGame,
+  fetchWholeAspectRoster,
+  gameRefOf,
+  isAspectSeason,
+  useDirectory,
+  useSettledGames,
+} from "../herald";
 import { gameKey } from "../play/play-board";
 import { isWalletTabLocation } from "../profile/settings-route";
 import { endedSeasons, realmHomeOf, seasonTitle } from "../season";
@@ -22,7 +27,6 @@ import { useWallClockSeconds } from "../use-now";
 
 export const URGENT_REWARD_WINDOW_SECONDS = 24 * 3600;
 
-const ROSTER_PAGE_LIMIT = 100;
 const CLOSED_STORAGE_PREFIX = "realms.reward-popup-closed.";
 
 let warnedMissingRaceRewards = false;
@@ -155,21 +159,6 @@ export const isTerminalLedgerRead = (data: SeasonRewardLedgerRead | null | undef
   return false;
 };
 
-const fetchFullAspectRoster = async (ref: GameRef, aspect: AspectId): Promise<HeraldAspectRosterMember[]> => {
-  const shard = await requireOpenShard(ref.chainId);
-  const members: HeraldAspectRosterMember[] = [];
-  let offset = 0;
-  let total = Infinity;
-  while (offset < total) {
-    const page = await fetchHeraldAspectRoster(shard, ref.gameId, aspect, { offset, limit: ROSTER_PAGE_LIMIT });
-    members.push(...page.members);
-    total = page.total;
-    if (page.members.length < ROSTER_PAGE_LIMIT) break;
-    offset += page.members.length;
-  }
-  return members;
-};
-
 const readRaceLedger = async (
   chainId: string,
   seasonId: number,
@@ -226,7 +215,7 @@ export const useSeasonReward = (): SeasonRewardState | null => {
       ref && aspect !== null
         ? seasonRewardRosterKey(ref.chainId, ref.gameId, aspect)
         : ["shell", "season-reward-roster", "none"],
-    queryFn: () => fetchFullAspectRoster(ref!, aspect!),
+    queryFn: async () => (await fetchWholeAspectRoster(ref!, aspect!)).members,
     enabled: ref !== null && aspect !== null,
     staleTime: 60_000,
   });

@@ -8,7 +8,7 @@ import { ServiceFailure } from "@/ui/design-system/kit/service-failure";
 import { words } from "@/ui/design-system/kit/words";
 
 import { usePlayerLink } from "../profile/player-route";
-import { type DirectoryGame, gameRefOf, ROSTER_TOP, useAllAspectRosters, useAspectRoster } from "../herald";
+import { type DirectoryGame, gameRefOf, useAllAspectRosters, useAspectRoster } from "../herald";
 import { Loading } from "../loading";
 import { type GloryRow, gloryRowOf, mergeAspectRosters } from "./glory-rows";
 
@@ -65,19 +65,17 @@ export const GlobalGloryRoster = ({
   return (
     <section className="flex flex-col" data-global-roster>
       <div className="season-board__subhead">
-        <span className="text-app-label text-app-muted">{words.season.globalTopPlayers(merged.total)}</span>
+        <span className="text-app-label text-app-muted">{words.season.globalRoster(merged.total)}</span>
       </div>
       <AppBoard
         rows={rows}
-        entries={merged.rows
-          .slice(0, ROSTER_TOP)
-          .map((entry) =>
-            gloryBoardEntry(
-              gloryRowOf(entry.rank, entry.member, entry.member.realm_id === ownRealmId, entry.aspect),
-              entry.aspect,
-              playerLink(entry.member.owner),
-            ),
-          )}
+        entries={merged.rows.map((entry) =>
+          gloryBoardEntry(
+            gloryRowOf(entry.rank, entry.member, entry.member.realm_id === ownRealmId, entry.aspect),
+            entry.aspect,
+            playerLink(entry.member.owner),
+          ),
+        )}
       />
     </section>
   );
@@ -121,7 +119,7 @@ export const AspectRoster = ({
   }
   const heading = ownAspect
     ? words.season.aspectRoster(roster.data.total)
-    : words.season.aspectTopPlayers(aspectName(aspect), roster.data.total);
+    : words.season.aspectPlayers(aspectName(aspect), roster.data.total);
   return (
     <section className="flex flex-col" data-aspect-roster={aspect}>
       <div className="season-board__subhead">

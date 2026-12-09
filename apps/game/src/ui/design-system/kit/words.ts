@@ -1948,8 +1948,8 @@ const DOORWAY_WORDS = {
 
 const SEASON_WORDS = {
   views: "Season views",
-  aspectRoster: (members: number) => `Your Aspect's top players · ${formatExact(members)} members`,
-  aspectTopPlayers: (aspect: string, members: number) => `${aspect}'s top players · ${formatExact(members)} members`,
+  aspectRoster: (members: number) => `Your Aspect · ${formatCount(members, COUNT_WORDS.player)}`,
+  aspectPlayers: (aspect: string, members: number) => `${aspect} · ${formatCount(members, COUNT_WORDS.player)}`,
   aspectRosterEmpty: (aspect: string) => `No Realms in ${aspect} yet.`,
   sitesCleared: "sites cleared",
   share: "Share",
@@ -1962,7 +1962,7 @@ const SEASON_WORDS = {
   playtest: "Playtest",
   allPlayers: "All",
   gloryLeaderboard: "Glory leaderboard",
-  globalTopPlayers: (members: number) => `Top players · ${formatExact(members)} members`,
+  globalRoster: (members: number) => `All Aspects · ${formatCount(members, COUNT_WORDS.player)}`,
   yourStanding: "Your standing",
   noRealmYet: "Create a Realm on Play to join an Aspect.",
   stageLine: (triumphs: string, height: number) => `Stage Triumphs: ${triumphs} (${formatExact(height)}/stage)`,

@@ -3,13 +3,7 @@ import "./season-leaderboard.css";
 import { sharedWords, aspectName, formatShort, type AspectId } from "@bibliothecadao/types";
 import type { CSSProperties } from "react";
 
-import {
-  boardRows,
-  type GloryRoster,
-  type GloryRow,
-  type OwnGloryRow,
-  unnamedMembers,
-} from "@/shell/season-tab/glory-rows";
+import { boardRows, type GloryRoster, type GloryRow, unnamedMembers } from "@/shell/season-tab/glory-rows";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
 import { aspectVariables } from "@/tokens";
 import { AspectMark } from "@/ui/design-system/aspect-mark";
@@ -47,7 +41,7 @@ export interface SeasonLeaderboardProps {
   stages: number;
   result: { winner: string | null } | null;
   rosters: readonly { aspect: AspectId; roster: GloryRoster }[];
-  own: OwnGloryRow | null;
+  ownHome: string | null;
   estimates: ReadonlyMap<string, number>;
   names: GloryNames;
   goToDeep?: { go: () => void } | { refused: Refusal };
@@ -73,7 +67,7 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
         {phone ? <RaceTowers {...props} /> : <RaceLanes {...props} />}
         <GloryTable
           rosters={props.rosters}
-          own={props.own}
+          ownHome={props.ownHome}
           estimates={props.estimates}
           names={props.names}
           onVisit={props.onVisit}
@@ -208,11 +202,11 @@ const TABLE_COLS = "2rem 1.25rem minmax(0, 1fr) 4.5rem 4.5rem";
 
 const GloryTable = ({
   rosters,
-  own,
+  ownHome,
   estimates,
   names,
   onVisit,
-}: Pick<SeasonLeaderboardProps, "rosters" | "own" | "estimates" | "names" | "onVisit">) => {
+}: Pick<SeasonLeaderboardProps, "rosters" | "ownHome" | "estimates" | "names" | "onVisit">) => {
   const unnamed = unnamedMembers(rosters);
   return (
     <section className="season-board__rows" role="table" aria-label={words.season.gloryLeaderboard}>
@@ -228,7 +222,7 @@ const GloryTable = ({
           {sharedWords.lords}
         </span>
       </HudTableHead>
-      {boardRows(rosters, own).map((row) => (
+      {boardRows(rosters, ownHome).map((row) => (
         <GloryTableRow
           key={row.key}
           row={row}

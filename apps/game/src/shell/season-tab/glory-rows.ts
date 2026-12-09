@@ -2,7 +2,6 @@ import { compareAspectMembers, gloryAmount, type RaceMemberRow } from "@biblioth
 import type { HeraldAspectRosterMember } from "@bibliothecadao/eternum/game-sync";
 import { formatAmount, type AspectId } from "@bibliothecadao/types";
 
-import { ROSTER_TOP } from "../herald";
 import { realmHomeOf } from "../season";
 
 type RosterMember = Omit<HeraldAspectRosterMember, "owner" | "realm_id"> & {
@@ -27,12 +26,6 @@ export interface GloryRow {
   glory: string;
 }
 
-export interface OwnGloryRow {
-  aspect: AspectId;
-  member: HeraldAspectRosterMember;
-  place: number;
-}
-
 export interface GloryIdentity {
   owner: string;
   realm_id: number;
@@ -53,7 +46,7 @@ export const nativeAspectRoster = (
   places: ReadonlyMap<bigint, number>,
 ): GloryRoster => ({
   total: members.length,
-  members: members.slice(0, ROSTER_TOP).map((member, index) => ({
+  members: members.map((member, index) => ({
     rank: index + 1,
     place: places.get(member.home),
     entity_id: member.home.toString(),
@@ -67,15 +60,6 @@ const isNamed = (member: RosterMember): member is HeraldAspectRosterMember =>
 
 export const unnamedMembers = (rosters: readonly { roster: GloryRoster }[]): number =>
   rosters.reduce((sum, { roster }) => sum + roster.members.filter((member) => !isNamed(member)).length, 0);
-
-export const nativeMember = (
-  rank: number,
-  member: RaceMemberRow,
-  identityOf: (home: bigint) => GloryIdentity | null,
-): HeraldAspectRosterMember | null => {
-  const identity = identityOf(member.home);
-  return identity && { rank, entity_id: member.home.toString(), ...identity, glory: member.glory.toString() };
-};
 
 export const mergeAspectRosters = <M extends RosterMember>(
   rosters: readonly { aspect: AspectId; roster: { total: number; members: readonly M[] } }[],
@@ -113,12 +97,8 @@ export const gloryRowOf = (
 
 export const boardRows = (
   rosters: readonly { aspect: AspectId; roster: GloryRoster }[],
-  own: OwnGloryRow | null,
-): GloryRow[] => {
-  const ranked = mergeAspectRosters(rosters).rows;
-  const rows = ranked.flatMap(({ aspect, rank, member }) =>
-    isNamed(member) ? [gloryRowOf(rank, member, member.entity_id === own?.member.entity_id, aspect)] : [],
+  ownHome: string | null,
+): GloryRow[] =>
+  mergeAspectRosters(rosters).rows.flatMap(({ aspect, rank, member }) =>
+    isNamed(member) ? [gloryRowOf(rank, member, member.entity_id === ownHome, aspect)] : [],
   );
-  if (!own || ranked.some(({ member }) => member.entity_id === own.member.entity_id)) return rows;
-  return [...rows, gloryRowOf(own.place, own.member, true, own.aspect)];
-};

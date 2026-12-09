@@ -67,8 +67,8 @@ Share on Results, a legal page's places, a Season row's chips, Settings' Name, Y
 `boards`). The pages: Play (`/`) leads with Frontier (the player's active Realm, day countdown, Enter Realm and Season
 Race) beside the 4-Aspect Hyperstructures grid, Today's quest, the Invite friends strip, and any unseen ended-season
 results (Blitz and retired Eternum games are not offered on Play); Season (`/season`) shows the Season 1
-4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (with the top 10 of the player's
-Aspect by Glory, from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that
+4-Hyperstructure Aspect race stage, Aspect standings, Triumph milestones, Your Standing (every member of the player's
+Aspect by Glory, paged from Herald's `/games/:id/aspects/:aspect/members`), and **Past seasons** (each row opening that
 season's Results), or the archived Playtest board (`src/shell/season-tab/archive/`) while no season runs
 (`/lab/app/no-season/season`); Shop (`/shop`) pairs Spend Fragments (Ancient Seal, seal code redemption, in-game
 Fragment uses) with Buy Fragments (packs, custom amount, linked wallet tokens); You (`/profile`, `/profile/settings`) is

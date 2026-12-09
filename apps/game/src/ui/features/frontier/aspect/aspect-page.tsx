@@ -8,14 +8,7 @@ import { readSealHolder } from "@/hooks/use-seal-holder";
 import { openPlace } from "@/play/navigation/open-place";
 import { useAllAspectRosters } from "@/shell/herald";
 import { startRealmVisit } from "@/sync/active-game-client";
-import {
-  globalPlaces,
-  type GloryIdentity,
-  type GloryRow,
-  nativeAspectRoster,
-  nativeMember,
-  type OwnGloryRow,
-} from "@/shell/season-tab/glory-rows";
+import { globalPlaces, type GloryIdentity, type GloryRow, nativeAspectRoster } from "@/shell/season-tab/glory-rows";
 import { requireActiveGame } from "@/runtime/world";
 import { requestLayerView } from "@/three/scenes/worldmap-layer-request";
 import { HudNotice, HudPage, HudSkeleton } from "@/ui/design-system/kit/hud-elements";
@@ -177,7 +170,7 @@ export function seasonBoard(
       aspect: catalogAspectId(aspect),
       roster: nativeAspectRoster(members, identityOf, places),
     })),
-    own: board.own && ownRowOf(board.own, identityOf, places),
+    ownHome: board.own?.members.find((member) => member.mine)?.home.toString() ?? null,
     estimates: estimatedLords(board, pools),
   };
 }
@@ -196,18 +189,6 @@ function estimatedLords(board: RaceBoard, pools: ReadonlyMap<number, number>): M
       );
   }
   return estimates;
-}
-
-function ownRowOf(
-  own: NonNullable<RaceBoard["own"]>,
-  identityOf: (home: bigint) => GloryIdentity | null,
-  places: ReadonlyMap<bigint, number>,
-): OwnGloryRow | null {
-  const aspectPlace = own.members.findIndex((member) => member.mine);
-  const mine = own.members[aspectPlace];
-  const place = mine && places.get(mine.home);
-  const member = mine && nativeMember(aspectPlace + 1, mine, identityOf);
-  return member && place ? { aspect: catalogAspectId(own.aspect), member, place } : null;
 }
 
 function aspectName(id: number): string {
