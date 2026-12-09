@@ -1530,10 +1530,10 @@ const notify = async (world: ExternalPaymentWorld, body: string, headers = svixS
   return [response.status, await response.json()] as [number, Record<string, unknown>];
 };
 
-const quoteStatusOf = async (world: ExternalPaymentWorld, quoteId: string) => {
+const quoteStatusOf = async (world: ExternalPaymentWorld, quoteId: string, realmsId = OWNER) => {
   const response = await handleExternalQuoteStatus(
     new Request(`https://realms.test/api/shop/external/quote/${quoteId}`),
-    signedIn(OWNER),
+    signedIn(realmsId),
     world,
   );
   return [response.status, await response.json()] as [number, Record<string, unknown>];
@@ -1579,6 +1579,7 @@ it("credits a Layerswap swap once, when Layerswap says it completed and its Star
   const { world, layerswap, openQuote, swapNotice, starknetReceipts, credits } = await swapHarness();
   const quoteId = await openQuote();
   expect(await quoteStatusOf(world, quoteId)).toEqual([202, { state: "awaiting" }]);
+  expect(await quoteStatusOf(world, quoteId, OTHER)).toEqual([404, { error: "unknown_quote" }]);
 
   layerswap.answers.read = swapRead("completed", OUTPUT_HASH);
   expect(await notify(world, swapNotice)).toEqual([200, { ok: true }]);

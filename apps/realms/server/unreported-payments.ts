@@ -32,17 +32,21 @@ export async function claimUnreported<Quote>(rail: UnreportedRail<Quote>): Promi
   if (unread === 0) await rail.markRead?.();
 }
 
+export const openQuoteCondition = (paidBy: string, now: number) => ({
+  condition: `"${paidBy}" IS NULL AND "owner" IS NOT NULL AND "expires_at" >= ?`,
+  since: now - UNSEEN_PAYMENT_SECONDS,
+});
+
 export const openQuotesOf = async <Quote>(
   db: D1Database,
   quotes: { table: string; columns: string; paidBy: string },
   now: number,
-): Promise<Quote[]> =>
-  (
+): Promise<Quote[]> => {
+  const open = openQuoteCondition(quotes.paidBy, now);
+  return (
     await db
-      .prepare(
-        `SELECT ${quotes.columns} FROM "${quotes.table}" WHERE "${quotes.paidBy}" IS NULL AND "owner" IS NOT NULL
-         AND "expires_at" >= ?`,
-      )
-      .bind(now - UNSEEN_PAYMENT_SECONDS)
+      .prepare(`SELECT ${quotes.columns} FROM "${quotes.table}" WHERE ${open.condition}`)
+      .bind(open.since)
       .all<Quote>()
   ).results;
+};
