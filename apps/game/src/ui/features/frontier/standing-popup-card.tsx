@@ -16,7 +16,7 @@ export const StandingPopupCard = ({
   medal,
   lines,
   action,
-  notNow,
+  close,
 }: {
   prompt: StandingPrompt | "whats-new";
   title: string;
@@ -24,10 +24,10 @@ export const StandingPopupCard = ({
   focus: string;
   medal: IconMeaning;
   lines: ReactNode;
-  action: ReactNode;
-  notNow: () => void;
+  action?: ReactNode;
+  close: () => void;
 }) => (
-  <HudModalLayer onClose={notNow}>
+  <HudModalLayer onClose={close}>
     <section
       className="ui-confirm standing-popup"
       role="dialog"
@@ -50,10 +50,18 @@ export const StandingPopupCard = ({
         </div>
       </div>
       <footer className="ui-window__foot ui-actions">
-        <HudButton kind="secondary" onClick={notNow}>
-          {words.notNow}
-        </HudButton>
-        {action}
+        {action ? (
+          <>
+            <HudButton kind="secondary" onClick={close}>
+              {words.notNow}
+            </HudButton>
+            {action}
+          </>
+        ) : (
+          <HudButton kind="primary" onClick={close}>
+            {words.ok}
+          </HudButton>
+        )}
       </footer>
     </section>
   </HudModalLayer>

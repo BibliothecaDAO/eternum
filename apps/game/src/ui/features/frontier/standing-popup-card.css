@@ -99,3 +99,42 @@
   object-fit: cover;
   border-radius: 0.5rem;
 }
+
+.whats-new-button {
+  position: relative;
+  display: inline-flex;
+  margin-inline: 0.5rem;
+}
+
+.whats-new-note {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-self: stretch;
+  gap: 0.5rem;
+}
+
+.whats-new-note__browse {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.whats-new-note__browse > [data-note-title] {
+  min-width: 0;
+  flex: 1;
+  text-align: center;
+}
+
+.whats-new-button[data-unread]::after {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid rgb(var(--hud-dark));
+  border-radius: 999px;
+  background: var(--hud-bad);
+  content: "";
+  pointer-events: none;
+}

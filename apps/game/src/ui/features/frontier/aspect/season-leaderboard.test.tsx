@@ -14,7 +14,16 @@ import {
 } from "@/shell/season-tab/glory-rows";
 import { words } from "@/ui/design-system/kit/words";
 import type { RaceMemberRow } from "@bibliothecadao/eternum/game-client";
-import { aspectName, formatShort, type AspectId, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
+import {
+  aspectName,
+  formatContentDay,
+  formatShort,
+  sharedWords,
+  type AspectId,
+  RESOURCE_PRECISION_BIGINT,
+} from "@bibliothecadao/types";
+import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
+import { TRIUMPH_ICONS } from "./aspect-status-model";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 vi.mock("@/hooks/use-player-profile", () => ({
@@ -122,11 +131,55 @@ it("ranks the player's drawn row at the same global place as their own place whe
 });
 
 const FINISH = 10_000;
+const BANE_NAME = Object.values(sharedWords.baneNames)[0]!;
+const altarLabel = ({ charge, threshold }: { charge: number; threshold: number }) =>
+  `${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(charge, threshold)}`;
+const effectsOf = (holder: Element) =>
+  [...holder.querySelectorAll("[data-effect]")].map((chip) => [
+    chip.getAttribute("data-effect"),
+    chip.getAttribute("aria-label"),
+  ]);
+const ringsOf = (holder: Element) =>
+  [...holder.querySelectorAll<HTMLElement>("[data-altar-charge]")].map((ring) => [
+    ring.getAttribute("aria-label"),
+    ring.style.getPropertyValue("--charge"),
+  ]);
+const ringOf = (aspect: SeasonAspect) =>
+  aspect.altar
+    ? [[altarLabel(aspect.altar), `${Math.round((aspect.altar.charge / aspect.altar.threshold) * 100)}%`]]
+    : [];
 const RACE: SeasonAspect[] = [
-  { aspectId: 2, rank: 1, height: 6_400, pool: 64_000, own: false, altar: { charge: 0, threshold: 1_000 } },
-  { aspectId: 1, rank: 2, height: 5_200, pool: 52_000, own: true, altar: { charge: 300, threshold: 1_000 } },
-  { aspectId: 3, rank: 3, height: 2_800, pool: 28_000, own: false, altar: { charge: 0, threshold: 1_000 } },
-  { aspectId: 4, rank: 4, height: 900, pool: 9_000, own: false, altar: null },
+  {
+    aspectId: 2,
+    rank: 1,
+    height: 6_400,
+    pool: 64_000,
+    own: false,
+    altar: { charge: 0, threshold: 1_000 },
+    effects: [],
+  },
+  {
+    aspectId: 1,
+    rank: 2,
+    height: 5_200,
+    pool: 52_000,
+    own: true,
+    altar: { charge: 300, threshold: 1_000 },
+    effects: [
+      { kind: "triumph", icon: TRIUMPH_ICONS[2], name: words.aspectPage.triumph[2] },
+      { kind: "bane", icon: "bane-stand", name: BANE_NAME },
+    ],
+  },
+  {
+    aspectId: 3,
+    rank: 3,
+    height: 2_800,
+    pool: 28_000,
+    own: false,
+    altar: { charge: 0, threshold: 1_000 },
+    effects: [],
+  },
+  { aspectId: 4, rank: 4, height: 900, pool: 9_000, own: false, altar: null, effects: [] },
 ];
 const ESTIMATES = new Map([
   ["9", 39_000],
@@ -211,7 +264,7 @@ it("offers a retry when the names cannot be read", () => {
   unmount();
 });
 
-it("draws the race on a phone as four towers lit to their height, each with its place, LORDS and Deep Altar charge, in the panel's one scroll", () => {
+it("draws the race on a phone as four towers lit to their height, each with its place, LORDS, altar ring and today's Triumphs and Bane, in the panel's one scroll", () => {
   const { host, unmount } = renderBoard();
   const board = host.querySelector('[data-season-board="towers"]')!;
   const towers = [...board.querySelectorAll<HTMLElement>("[data-aspect-id]")];
@@ -223,11 +276,9 @@ it("draws the race on a phone as four towers lit to their height, each with its 
     expect(rise.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
     expect(rise.textContent).toContain(formatShort(aspect.height));
     expect(tower.querySelector('[aria-label="' + words.seasonBoard.pool(aspect.pool) + '"]')).not.toBeNull();
+    expect(ringsOf(tower)).toEqual(ringOf(aspect));
+    expect(effectsOf(tower)).toEqual(aspect.effects.map(({ kind, name }) => [kind, name]));
   });
-  const altars = [...board.querySelectorAll<HTMLElement>("[data-altar-charge]")];
-  expect(altars.map((altar) => altar.textContent)).toEqual(
-    RACE.flatMap(({ altar }) => (altar ? [`${formatShort(altar.charge)}/${formatShort(altar.threshold)}`] : [])),
-  );
   const body = board.parentElement!;
   expect(body.parentElement!.hasAttribute("data-kit-frame")).toBe(true);
   expect(body.contains(board.querySelector(`[aria-label="${words.aspectPage.race}"]`))).toBe(true);
@@ -236,7 +287,7 @@ it("draws the race on a phone as four towers lit to their height, each with its 
   unmount();
 });
 
-it("draws the race on a desktop as four lanes, each Aspect's altar charge on its own lane beside its height bar", () => {
+it("draws the race on a desktop as four lanes, each Aspect's altar ring, Triumphs and Bane on its own lane beside its height bar", () => {
   const { host, unmount } = renderBoard({}, "desktop");
   const lanes = [...host.querySelectorAll<HTMLElement>('[data-season-board="lanes"] [data-aspect-id]')];
   expect(lanes.map((lane) => Number(lane.dataset.aspectId))).toEqual(RACE.map((aspect) => aspect.aspectId));
@@ -244,14 +295,9 @@ it("draws the race on a desktop as four lanes, each Aspect's altar charge on its
     const aspect = RACE[index]!;
     const bar = lane.querySelector<HTMLElement>(`[aria-label="${words.aspectPage.height(aspect.height, FINISH)}"]`)!;
     expect(bar.style.getPropertyValue("--rise")).toBe(risen(aspect.height));
-    const altar = lane.querySelector(":scope > [data-altar-charge]");
-    expect(altar?.textContent ?? null).toBe(
-      aspect.altar ? `${formatShort(aspect.altar.charge)}/${formatShort(aspect.altar.threshold)}` : null,
-    );
+    expect(ringsOf(lane)).toEqual(ringOf(aspect));
+    expect(effectsOf(lane)).toEqual(aspect.effects.map(({ kind, name }) => [kind, name]));
   });
-  expect(host.querySelectorAll("[data-altar-charge]")).toHaveLength(
-    lanes.filter((lane) => lane.querySelector(":scope > [data-altar-charge]")).length,
-  );
   unmount();
 });
 
@@ -283,5 +329,74 @@ it("pins Go to Deep in the panel's foot, once, and a locked Deep's reason and fi
 it("says which Aspect won once the race has ended", () => {
   const { host, unmount } = renderBoard({ result: { winner: aspectName(2) } });
   expect(host.querySelector("[data-race-ended]")?.textContent).toBe(words.aspectPage.won(aspectName(2)));
+  unmount();
+});
+
+const noteHead = (note: (typeof frontierNotes)[number]) => words.news.newest(note.title, formatContentDay(note.date));
+const browse = (holder: Element) => {
+  const press = (label: string) =>
+    act(() => holder.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click());
+  return {
+    shown: () => [
+      holder.querySelector("[data-note-title]")?.textContent,
+      [...holder.querySelectorAll(".standing-popup__changes > li")].length,
+    ],
+    older: () => press(words.news.olderUpdate),
+    newer: () => press(words.news.newerUpdate),
+    latest: () => press(words.news.latestUpdate),
+    can: (label: string) => holder.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)?.disabled === false,
+  };
+};
+const noteShown = (index: number) => {
+  const note = frontierNotes[index]!;
+  return [noteHead(note), frontierChanges(note).length];
+};
+
+it("shows a desktop the newest update under the race, browsed older and newer, and back to the latest", () => {
+  const { host, unmount } = renderBoard({}, "desktop");
+  expect(host.querySelector(".whats-new-button")).toBeNull();
+  const note = browse(host.querySelector(".season-news")!);
+  expect([note.shown(), note.can(words.news.newerUpdate), note.can(words.news.latestUpdate)]).toEqual([
+    noteShown(0),
+    false,
+    false,
+  ]);
+  note.older();
+  note.older();
+  expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(2), true]);
+  note.newer();
+  expect(note.shown()).toEqual(noteShown(1));
+  note.latest();
+  expect([note.shown(), note.can(words.news.latestUpdate)]).toEqual([noteShown(0), false]);
+  unmount();
+});
+
+it("stops the older arrow at the first update", () => {
+  const { host, unmount } = renderBoard({}, "desktop");
+  const note = browse(host.querySelector(".season-news")!);
+  frontierNotes.slice(1).forEach(() => note.older());
+  expect([note.shown(), note.can(words.news.olderUpdate)]).toEqual([noteShown(frontierNotes.length - 1), false]);
+  unmount();
+});
+
+it("opens What's new on a phone from the book in the panel's head, browsed the same, closed by its one OK, its dot lit until then", () => {
+  localStorage.clear();
+  const { host, unmount } = renderBoard();
+  expect(host.querySelector(".season-news")).toBeNull();
+  const book = host.querySelector(".whats-new-button")!;
+  expect(book.hasAttribute("data-unread")).toBe(true);
+  act(() => book.querySelector("button")!.click());
+  const card = host.querySelector('[data-standing-popup="whats-new"]')!;
+  const note = browse(card);
+  expect(note.shown()).toEqual(noteShown(0));
+  note.older();
+  expect(note.shown()).toEqual(noteShown(1));
+  note.latest();
+  expect(note.shown()).toEqual(noteShown(0));
+  const foot = [...card.querySelectorAll<HTMLButtonElement>("footer button")];
+  expect(foot.map((button) => button.textContent)).toEqual([words.ok]);
+  act(() => foot[0]!.click());
+  expect(host.querySelector('[data-standing-popup="whats-new"]')).toBeNull();
+  expect(book.hasAttribute("data-unread")).toBe(false);
   unmount();
 });

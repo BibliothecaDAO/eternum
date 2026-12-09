@@ -26,7 +26,7 @@ export const AlertsPopupCard = ({ ask }: { ask: AlertsPopupAsk }) => {
       painting="frontier-mist"
       focus="center 62%"
       medal="notifications"
-      notNow={ask.notNow}
+      close={ask.notNow}
       lines={
         <>
           <span>{words.alertsPopup.brings(kindsAtLevel(ASKED_LEVEL))}</span>

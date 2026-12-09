@@ -1,6 +1,6 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter } from "react-router-dom";
 import { notifyManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,10 +13,8 @@ import { formatContentDay } from "@bibliothecadao/types";
 import { endedDay } from "../hud/day-clock";
 
 import { RECORDED_DAY } from "./recorded-day-history";
-import { WHATS_NEW_PATH } from "@/shell/news/news-route";
-import { markNewestNoteRead } from "@/shell/news/newest-note";
+import { frontierNotes, markNewestNoteRead } from "@/shell/news/newest-note";
 import { PATCH_KINDS } from "@/shell/news/patch-note";
-import { patchNotes } from "@/shell/generated/patch-notes";
 import { seasonThanksRows } from "@/testing/frontier/season-thanks-scenario";
 import { SEASON_THANKS } from "@realms-world/identity";
 import { NativeFactStore } from "@bibliothecadao/eternum/game-client";
@@ -223,16 +221,10 @@ const SUMMARY_SHOWN = "section[aria-label$=' complete']";
 
 let client: QueryClient;
 /** Draws the HUD's day end at the clock as it stands. */
-let path = "";
-const Where = () => {
-  path = useLocation().pathname;
-  return null;
-};
 const draw = (visiting = false) =>
   root.render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={["/play"]}>
-        <Where />
         <DayDone rules={{ ...RULES, endAt: Number(herald.game.end_at) }} realm={REALM_7} visiting={visiting} />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -490,7 +482,7 @@ describe("the alerts popup, which waits for the day's end", () => {
 });
 
 describe("the newest patch note, shown once on this device", () => {
-  const newest = patchNotes[0]!;
+  const newest = frontierNotes[0]!;
   const card = () => document.body.querySelector(`[role='dialog'][aria-label="${words.app.whatsNew}"]`);
   const button = (word: string) => [...(card()?.querySelectorAll("button") ?? [])].find((b) => b.textContent === word)!;
   const day2Seen = () => window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
@@ -505,32 +497,24 @@ describe("the newest patch note, shown once on this device", () => {
     await enter();
   };
 
-  it("opens over the player's own map with the note's day and its leading changes, highlights first", async () => {
+  it("opens over the player's own map with the note's day and all its Frontier changes, highlights first", async () => {
     day2Seen();
     await enter();
     const shown = card()!;
     expect(shown.textContent).toContain(words.news.newest(newest.title, formatContentDay(newest.date)));
     const changes = [...newest.modes.all, ...newest.modes.frontier];
-    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind)).slice(0, 3);
+    const byWeight = PATCH_KINDS.flatMap((kind) => changes.filter((change) => change.kind === kind));
     expect([...shown.querySelectorAll("li")].map((row) => row.querySelector("b")?.textContent)).toEqual(
       byWeight.map((change) => change.title),
     );
   });
 
-  it("closes with Not now in one tap and stays closed when the game is entered again", async () => {
+  it("closes with its one OK in one tap and stays closed when the game is entered again", async () => {
     day2Seen();
     await enter();
-    await act(async () => button(words.notNow).click());
+    expect([...card()!.querySelectorAll("footer button")].map((each) => each.textContent)).toEqual([words.ok]);
+    await act(async () => button(words.ok).click());
     expect(card()).toBeNull();
-    await reload();
-    expect(card()).toBeNull();
-  });
-
-  it("opens the full note from its button, and counts it read", async () => {
-    day2Seen();
-    await enter();
-    await act(async () => button(words.news.readAll).click());
-    expect(path).toBe(WHATS_NEW_PATH);
     await reload();
     expect(card()).toBeNull();
   });
@@ -547,11 +531,9 @@ describe("the newest patch note, shown once on this device", () => {
       thanked?.querySelectorAll("li").length,
     ]).toEqual([
       words.news.thanks(SEASON_THANKS.fragments, words.shop.packs[SEASON_THANKS.packId]),
-      Math.min(3, newest.modes.all.length + newest.modes.frontier.length),
+      newest.modes.all.length + newest.modes.frontier.length,
     ]);
-    await act(async () =>
-      [...thanked!.querySelectorAll("button")].find((b) => b.textContent === words.notNow)!.click(),
-    );
+    await act(async () => [...thanked!.querySelectorAll("button")].find((b) => b.textContent === words.ok)!.click());
     await reload();
     expect(document.body.querySelector("[role='dialog'][data-standing-popup='whats-new']")).toBeNull();
   });
@@ -566,7 +548,7 @@ describe("the newest patch note, shown once on this device", () => {
     ] as never);
     day2Seen();
     await enter();
-    await act(async () => button(words.notNow).click());
+    await act(async () => button(words.ok).click());
     SIGNED_IN.session.user.realmsId = second;
     try {
       await reload();

@@ -1375,5 +1375,21 @@
   "faceted/quest-cartographers": {
     "verdict": "beats shipped",
     "reason": "Cartographers' own painting, replacing the generic Explore relief on its quest."
+  },
+  "faceted/triumph-clear-mist": {
+    "verdict": "beats shipped",
+    "reason": "Clear Mist Triumph painting: the eye that parts the mist. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "faceted/triumph-second-wind": {
+    "verdict": "beats shipped",
+    "reason": "Second Wind Triumph painting: the bolt in a golden wind. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "faceted/triumph-pale-moon": {
+    "verdict": "beats shipped",
+    "reason": "Pale Moon Triumph painting: the crescent over a cracked guard helm. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "faceted/triumph-spoils": {
+    "verdict": "beats shipped",
+    "reason": "Spoils Triumph painting: the overflowing treasure chest. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
   }
 }

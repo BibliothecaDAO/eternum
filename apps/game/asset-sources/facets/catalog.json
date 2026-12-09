@@ -4010,6 +4010,46 @@
         "kind": "painted",
         "sha256": "1ded63a52dc953759e4da289403da8156d51fcdcbdba78b309bd8e8731a41ad9"
       }
+    },
+    {
+      "id": "triumph-clear-mist",
+      "label": "Clear Mist",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-clear-mist.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "6a4a2e14b7bf1cb42063b1925cfb85fead1cd7be4d31b0c90a475b2409696a0d"
+      }
+    },
+    {
+      "id": "triumph-second-wind",
+      "label": "Second Wind",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-second-wind.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "842e6da792b4b82e69a5e8daf501ab2ed4cc0ede7bf967f7567c35c9747cff7f"
+      }
+    },
+    {
+      "id": "triumph-pale-moon",
+      "label": "Pale Moon",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-pale-moon.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "decd9e62a2e20536571e1c5ec928f1cc80fcf13142fc5ada0be82dcc07e6b48e"
+      }
+    },
+    {
+      "id": "triumph-spoils",
+      "label": "Spoils",
+      "family": "Triumphs",
+      "prompt": "prompts/triumph-spoils.txt",
+      "source": {
+        "kind": "painted",
+        "sha256": "5914b29dd324aeb49b3a2743f4dae53e195adafbb5be27c18fb319f5d5196857"
+      }
     }
   ]
 }

@@ -24,6 +24,7 @@ import { aspectSettleInvitedScenario, aspectSettleScenario } from "./aspect-sett
 import { deepScenario, deepSpireScenario } from "../../testing/frontier/deep-scenario";
 import { expiredRaceScenario, raceScenario } from "../../testing/frontier/race-scenario";
 import { mapSitesScenario } from "./map-sites-scenario";
+import { raceCrowdedScenario } from "./race-crowded-scenario";
 import { actionsScenario } from "../../testing/frontier/actions-scenario";
 import { economyScenario } from "./economy-scenario";
 import { panelsScenario } from "./panels-scenario";
@@ -121,6 +122,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-battle-target": () => battleTargetScenario(true),
   race: raceScenario,
   "race-finished": () => raceScenario(true),
+  "race-crowded": raceCrowdedScenario,
   "race-expired": expiredRaceScenario,
   economy: economyScenario,
   panels: panelsScenario,

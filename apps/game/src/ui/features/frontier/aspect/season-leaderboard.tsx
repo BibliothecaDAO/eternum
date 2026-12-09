@@ -1,7 +1,7 @@
 import "./season-leaderboard.css";
 
 import { sharedWords, aspectName, formatShort, type AspectId } from "@bibliothecadao/types";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { boardRows, type GloryRoster, type GloryRow, unnamedMembers } from "@/shell/season-tab/glory-rows";
 import { useHudLayout } from "@/hooks/helpers/use-compact-hud";
@@ -23,6 +23,8 @@ import type { Refusal } from "@/ui/design-system/kit/refusal";
 import { words } from "@/ui/design-system/kit/words";
 import { LordName } from "../board/realm-marks";
 import { RefusedVerb } from "../refused-verb";
+import { WhatsNewButton, WhatsNewNote } from "../whats-new-popup";
+import type { AspectEffect } from "./aspect-effects";
 
 export interface SeasonAspect {
   aspectId: AspectId;
@@ -31,6 +33,7 @@ export interface SeasonAspect {
   pool: number;
   own: boolean;
   altar: { charge: number; threshold: number } | null;
+  effects: readonly AspectEffect[];
 }
 
 type GloryNames = "ready" | "loading" | { retry: () => void };
@@ -56,6 +59,7 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
       label={phone ? words.seasonBoard.phoneTitle : words.seasonBoard.title}
       icon="crown"
       fills
+      cue={phone ? <WhatsNewButton /> : undefined}
       onClose={props.onClose}
     >
       <div data-season-board={phone ? "towers" : "lanes"} className="season-board">
@@ -64,7 +68,14 @@ export const SeasonLeaderboard = (props: SeasonLeaderboardProps) => {
             {props.result.winner === null ? words.aspectPage.noFinisher : words.aspectPage.won(props.result.winner)}
           </span>
         )}
-        {phone ? <RaceTowers {...props} /> : <RaceLanes {...props} />}
+        {phone ? (
+          <RaceTowers {...props} />
+        ) : (
+          <div className="season-board__side">
+            <RaceLanes {...props} />
+            <SeasonNews />
+          </div>
+        )}
         <GloryTable
           rosters={props.rosters}
           ownHome={props.ownHome}
@@ -110,18 +121,16 @@ const RaceTowers = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
             </span>
           </span>
           <b className="season-towers__name season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
+          <span className="season-towers__altar">
+            <AltarRing aspect={aspect}>
+              <AspectMark aspect={aspect.aspectId} size={18} decorative />
+            </AltarRing>
+            <AspectEffectChips effects={aspect.effects} />
+          </span>
           <AspectPool pool={aspect.pool} />
         </li>
       ))}
     </ol>
-    <div className="season-altars">
-      <span className="season-altars__label">{words.seasonBoard.altar}</span>
-      <span className="season-altars__bars">
-        {race.map((aspect) => (
-          <AltarCharge key={aspect.aspectId} aspect={aspect} />
-        ))}
-      </span>
-    </div>
   </div>
 );
 
@@ -137,25 +146,39 @@ const RaceLanes = ({ race, finishHeight, stages }: SeasonLeaderboardProps) => (
         style={aspectVariables(aspect.aspectId) as CSSProperties}
       >
         <HudPlaceMedal place={aspect.rank} size={30} below={words.seasonBoard.place(aspect.rank)} />
-        <span className="season-lanes__who">
+        <AltarRing aspect={aspect}>
           <img src={aspectCardUrl(aspect.aspectId)} alt="" className="season-lanes__art" />
-          <b className="season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
+        </AltarRing>
+        <span className="season-lanes__track">
+          <span className="season-lanes__head">
+            <b className="season-board__aspect-name">{aspectName(aspect.aspectId)}</b>
+            <AspectEffectChips effects={aspect.effects} />
+            <AspectPool pool={aspect.pool} />
+          </span>
+          <span
+            className="season-lanes__bar"
+            style={{ "--rise": share(aspect.height, finishHeight) } as CSSProperties}
+            aria-label={words.aspectPage.height(aspect.height, finishHeight)}
+          >
+            <i className="season-lanes__fill" />
+            <StageNotches stages={stages} axis="left" />
+            <span className="season-lanes__height">{formatShort(aspect.height)}</span>
+            <Icon name="hyperstructure" size={22} className="season-lanes__finish" />
+          </span>
         </span>
-        <span
-          className="season-lanes__bar"
-          style={{ "--rise": share(aspect.height, finishHeight) } as CSSProperties}
-          aria-label={words.aspectPage.height(aspect.height, finishHeight)}
-        >
-          <i className="season-lanes__fill" />
-          <StageNotches stages={stages} axis="left" />
-          <span className="season-lanes__height">{formatShort(aspect.height)}</span>
-          <Icon name="hyperstructure" size={22} className="season-lanes__finish" />
-        </span>
-        <AltarCharge aspect={aspect} />
-        <AspectPool pool={aspect.pool} />
       </li>
     ))}
   </ol>
+);
+
+const SeasonNews = () => (
+  <section className="season-news" aria-label={words.app.whatsNew}>
+    <span className="season-news__head">
+      <Icon name="book" size={18} />
+      {words.app.whatsNew}
+    </span>
+    <WhatsNewNote />
+  </section>
 );
 
 const StageNotches = ({ stages, axis }: { stages: number; axis: "bottom" | "left" }) => (
@@ -173,29 +196,38 @@ const AspectPool = ({ pool }: { pool: number }) => (
   </span>
 );
 
-const AltarCharge = ({ aspect }: { aspect: SeasonAspect }) =>
+const AltarRing = ({ aspect, children }: { aspect: SeasonAspect; children: ReactNode }) =>
   aspect.altar ? (
     <span
-      className="season-altar"
+      className="season-altar-ring"
       data-altar-charge={aspect.altar.charge}
-      style={
-        {
-          ...aspectVariables(aspect.aspectId),
-          "--charge": share(aspect.altar.charge, aspect.altar.threshold),
-        } as CSSProperties
-      }
+      style={{ "--charge": share(aspect.altar.charge, aspect.altar.threshold) } as CSSProperties}
+      role="img"
       aria-label={`${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
-      title={words.seasonBoard.altar}
+      data-tip={`${words.seasonBoard.altar} ${words.seasonBoard.altarCharge(aspect.altar.charge, aspect.altar.threshold)}`}
     >
-      <i className="season-altar__track">
-        <i />
-      </i>
-      <span className="season-altar__value">
-        {formatShort(aspect.altar.charge)}/{formatShort(aspect.altar.threshold)}
-      </span>
+      {children}
     </span>
   ) : (
-    <span />
+    children
+  );
+
+const AspectEffectChips = ({ effects }: { effects: readonly AspectEffect[] }) =>
+  effects.length > 0 && (
+    <span className="season-board__effects">
+      {effects.map((effect) => (
+        <span
+          key={effect.name}
+          className="season-board__effect"
+          data-effect={effect.kind}
+          role="img"
+          aria-label={effect.name}
+          data-tip={effect.name}
+        >
+          <Icon name={effect.icon} size={16} />
+        </span>
+      ))}
+    </span>
   );
 
 const TABLE_COLS = "2rem 1.25rem minmax(0, 1fr) 4.5rem 4.5rem";
