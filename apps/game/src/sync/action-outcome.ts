@@ -1,5 +1,5 @@
 import type { GameClient } from "@bibliothecadao/eternum";
-import { type ActionOutcome, waitForConfirmedActionReceipt } from "@bibliothecadao/eternum/game-client";
+import { type ActionOutcome, waitForSettledActionReceipt } from "@bibliothecadao/eternum/game-client";
 import { revertLine, TransactionNotSentError } from "@bibliothecadao/provider";
 
 import { requireActiveGameClient } from "./active-game-client";
@@ -35,23 +35,15 @@ export const untilSettled = async (sent: Promise<SentCommand>): Promise<string> 
   return transactionHash;
 };
 
-const RECEIPT_RETRY_MS = 3_000;
-
 export const settledOutcome = async (client: GameClient, transactionHash: string): Promise<ActionOutcome> => {
   const answered = await client.waitForAction(transactionHash).catch((error: unknown) => {
     if (isDefinitelyNotApplied(error)) throw error;
     return null;
   });
-  if (answered) return answered;
-  for (;;) {
-    const receipt = await waitForConfirmedActionReceipt(
-      client.setup.network.provider.provider,
-      client.shard.worldAddress,
-      transactionHash,
-    ).catch(() => null);
-    if (receipt) return receipt;
-    await new Promise((resolve) => setTimeout(resolve, RECEIPT_RETRY_MS));
-  }
+  return (
+    answered ??
+    waitForSettledActionReceipt(client.setup.network.provider.provider, client.shard.worldAddress, transactionHash)
+  );
 };
 
 export const appliedOrRefused = (outcome: ActionOutcome): ActionOutcome => {

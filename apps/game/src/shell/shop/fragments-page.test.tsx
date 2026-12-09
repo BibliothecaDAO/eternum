@@ -122,7 +122,7 @@ vi.mock("@/init/bootstrap", () => ({
 }));
 vi.mock("@bibliothecadao/eternum/game-client", async (original) => ({
   ...(await original<typeof import("@bibliothecadao/eternum/game-client")>()),
-  waitForConfirmedActionReceipt: gameCommands.askReceipt,
+  waitForSettledActionReceipt: gameCommands.askReceipt,
 }));
 vi.mock("../herald", async (original) => ({
   ...(await original<typeof import("../herald")>()),

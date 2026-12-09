@@ -207,10 +207,10 @@ it.each([
     expect(sends).toBe(2);
     expect(timeline.join("\n")).not.toMatch(/not sent \(dropped|not sent \(replaced/);
     if (firstSend === "never-arrives") {
-      expect(timeline.some((line) => line.includes("transactionFailed") && line.includes(PLAY_REFUSALS.dropped))).toBe(
+      expect(timeline.some((line) => line.startsWith("14.00s  transactionFailed") && line.includes("No answer"))).toBe(
         true,
       );
-      expect(timeline.some((line) => line.includes("No answer"))).toBe(false);
+      expect(timeline.some((line) => line.includes(PLAY_REFUSALS.dropped))).toBe(false);
       expect(timeline.some((line) => line.startsWith("12.00s  send #2"))).toBe(true);
       expect(timeline.some((line) => line.startsWith("12.30s  transactionComplete"))).toBe(true);
     } else if (herald === 300 && !name.includes("same address again")) {

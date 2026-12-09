@@ -89,7 +89,6 @@ const accountSubmissions = new Map<string, AccountSubmission>();
 const submissionKey = (chainId: string, address: string) => `${BigInt(chainId)}:${BigInt(address)}`;
 const STATUS_POLL_MS = 250;
 const ACCOUNT_NONCE = BlockTag.PRE_CONFIRMED;
-const DROP_CHECK_MS = 12_000;
 const SENT_PLAYS_KEPT = 256;
 const NODE_HASH_NOT_FOUND = 29;
 const IN_BLOCK = new Set<string>([
@@ -307,18 +306,9 @@ function rememberSentPlay(account: GameplaySubmitAccount, transactionHash: strin
   if (sentPlays.size > SENT_PLAYS_KEPT) sentPlays.delete(sentPlays.keys().next().value!);
 }
 
-export async function untilPlayDropped(transactionHash: string, until: AbortSignal): Promise<never> {
+export async function isPlayDropped(transactionHash: string): Promise<boolean> {
   const play = sentPlays.get(BigInt(transactionHash));
-  if (!play) return new Promise<never>(() => {});
-  for (let spentWithoutItBefore = false; ; ) {
-    await pause(DROP_CHECK_MS, until);
-    const spentWithoutIt = await isNonceSpentWithoutIt(play, transactionHash);
-    if (spentWithoutIt && spentWithoutItBefore) {
-      sentPlays.delete(BigInt(transactionHash));
-      throw new TransactionNotSentError(transactionHash, { reason: "dropped" });
-    }
-    spentWithoutItBefore = spentWithoutIt;
-  }
+  return play !== undefined && (await isNonceSpentWithoutIt(play, transactionHash));
 }
 
 async function isNonceSpentWithoutIt(
