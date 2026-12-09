@@ -16,12 +16,17 @@ const identity = (row: FoldDelete) => `${row.model}:${row.key}`;
 const scopeIdentity = (scope: GameSyncScope) =>
   JSON.stringify(scope, (_key, value) => (value instanceof Set ? [...value].sort() : value));
 
+interface HeldScope {
+  scope: GameSyncScope;
+  key: string;
+}
+
 /** Replaces game-wide delivery; retains membership keys, never a second copy of current facts. */
 export class GameSubscription {
   /** The persistent rows the subscriber holds; each is in the published scope, with its current value. */
   private visible = new Map<string, FoldDelete>();
-  private publishedScope?: { scope: GameSyncScope; key: string };
-  private knownScope?: { scope: GameSyncScope; inputs: ReadonlySet<string>; validUntil: number };
+  private publishedScope?: HeldScope;
+  private knownScope?: HeldScope & { inputs: ReadonlySet<string>; validUntil: number };
   private interestOf?: { scope: GameSyncScope; keys: ReadonlySet<string> };
   private readonly persistentModels: ReadonlySet<string>;
   /** The client models whose rows depend on the scope: every one but the shared configuration. */
@@ -49,9 +54,9 @@ export class GameSubscription {
 
   public snapshot(): GameSnapshot {
     // Bootstrap from confirmed rows; subsequent rebases use the view held by the overlay ledger.
-    const scope = this.scope();
-    const snapshot = this.scopeSnapshot(false, scope);
-    this.remember(snapshot, scope);
+    const held = this.heldScope();
+    const snapshot = this.scopeSnapshot(false, held.scope);
+    this.remember(snapshot, held);
     return snapshot;
   }
 
@@ -75,8 +80,9 @@ export class GameSubscription {
   public project(body: PublishedBody): PublishedBody[] {
     this.forgetMovedScope(body);
     if (body.type === "tx") return [body];
-    const scope = this.scope();
-    if (this.publishedScope?.key !== scopeIdentity(scope)) return this.replaceScope(body, scope);
+    const held = this.heldScope();
+    if (this.publishedScope?.key !== held.key) return this.replaceScope(body, held);
+    const { scope } = held;
     if (body.type === "head") return [body];
     const set: FoldSet[] = [];
     const del = body.del.filter((row) => this.visible.has(identity(row)));
@@ -90,17 +96,20 @@ export class GameSubscription {
   }
 
   private scope(): GameSyncScope {
+    return this.heldScope().scope;
+  }
+
+  private heldScope(): HeldScope {
     const timestamp = this.timestamp();
     const known = this.knownScope;
-    if (known && timestamp < known.validUntil) return known.scope;
+    if (known && timestamp < known.validUntil) return known;
     const fold = this.fold(true);
     const scope = fold.subscriptionScope(this.gameId, this.actor, timestamp, this.visit);
-    this.knownScope = {
-      scope,
-      inputs: scopeInputInterest(scope),
-      validUntil: fold.scopeValidUntil(this.gameId, timestamp),
-    };
-    return scope;
+    const key = scopeIdentity(scope);
+    const validUntil = fold.scopeValidUntil(this.gameId, timestamp);
+    this.knownScope =
+      known?.key === key ? { ...known, validUntil } : { scope, key, inputs: scopeInputInterest(scope), validUntil };
+    return this.knownScope;
   }
 
   /**
@@ -113,18 +122,19 @@ export class GameSubscription {
     const moved =
       body.set.some((row) => movesSubscriptionScope(inputs, row, scope.expedition?.spacing)) ||
       body.del.some((row) => SCOPE_INPUT_MODELS.has(row.model) && this.visible.has(identity(row)));
-    if (moved) this.knownScope = undefined;
+    if (moved) this.knownScope = { ...this.knownScope, validUntil: Number.NEGATIVE_INFINITY };
   }
 
   /**
    * A scope change sends what it changes. Between two expedition scopes on one grid, the keys decide it (scopeChange);
    * any other change re-sends the scope's rows (wholeScope).
    */
-  private replaceScope(body: Extract<PublishedBody, { type: "diff" | "head" }>, scope: GameSyncScope): PublishedBody[] {
+  private replaceScope(body: Extract<PublishedBody, { type: "diff" | "head" }>, held: HeldScope): PublishedBody[] {
+    const { scope, key } = held;
     const from = this.publishedScope?.scope;
     const { set, del } =
       from && changesByKeys(from, scope) ? this.scopeChange(from, scope, body) : this.wholeScope(scope, body);
-    this.publishedScope = { scope, key: scopeIdentity(scope) };
+    this.publishedScope = { scope, key };
     this.track(set, del);
     const diff: PublishedBody = {
       type: "diff",
@@ -197,11 +207,11 @@ export class GameSubscription {
     return { set, del };
   }
 
-  private remember(snapshot: GameSnapshot, scope: GameSyncScope): void {
+  private remember(snapshot: GameSnapshot, { scope, key }: HeldScope): void {
     this.visible.clear();
     for (const { model, rows } of snapshot.models)
       for (const row of rows) this.visible.set(identity({ model, key: row.key }), { model, key: row.key });
-    this.publishedScope = { scope, key: scopeIdentity(scope) };
+    this.publishedScope = { scope, key };
   }
 
   private track(set: FoldSet[], del: FoldDelete[]): void {

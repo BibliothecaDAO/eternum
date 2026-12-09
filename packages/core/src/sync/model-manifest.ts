@@ -165,4 +165,4 @@ export const SCOPE_INPUT_MODELS = [
   "ExpeditionSite",
 ] as const;
 
-export { deriveGameSyncScope, everyAspectsHomes, scopeInputKeys, scopeLookup } from "./subscription-scope";
+export { deriveGameSyncScope, scopeInputKeys, scopeLookup, sharedScopeLookups } from "./subscription-scope";
