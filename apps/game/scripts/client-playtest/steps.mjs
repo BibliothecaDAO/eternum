@@ -45,7 +45,7 @@ import {
 import { watchReleaseMove } from "./stale-release.mjs";
 import { MAP_CAMERA, sameCameraHex } from "../proof-wait.mjs";
 import { readUntil, readUntilStill, watchFor } from "./wait.mjs";
-import { holdingsStep, labPayPickerStep, payProofStep, purchasesStep } from "./pay-proof.mjs";
+import { holdingsStep, labPayPickerStep, purchasesStep } from "./pay-proof.mjs";
 import {
   aspectPreselectedStep,
   cosmeticsLoadStep,
@@ -7809,31 +7809,6 @@ export const STEP_SETS = {
     answersStandingPrompts: true,
     steps: s1TestnetSteps(),
   },
-  "s1-pay-evm": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH" })),
-  },
-  "s1-pay-sol": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "solana", symbol: "SOL" })),
-  },
-  "s1-pay-welcome": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "welcome" })),
-  },
-  "s1-pay-seal": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal" })),
-  },
-  "s1-pay-season-seal": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "seal", inSeason: true })),
-  },
   "s1-purchases": {
     game: { ...FRONTIER, entersFromHome: true },
     answersStandingPrompts: true,
@@ -7852,11 +7827,6 @@ export const STEP_SETS = {
   "s1-realm-card": { game: FRONTIER, steps: [realmCardStep] },
   "s1-invite-popup": { game: FRONTIER, steps: [invitePopupStep] },
   "s1-aspect-step": { game: { home: true }, steps: [aspectPreselectedStep] },
-  "s1-pay-gift": {
-    game: { ...FRONTIER, entersFromHome: true },
-    answersStandingPrompts: true,
-    steps: seatThen(payProofStep({ rail: "evm", symbol: "ETH", buys: "sealGift" })),
-  },
   spectator: { game: FRONTIER, steps: SPECTATOR_STEPS },
   "map-frames": { game: FRONTIER, steps: MAP_FRAME_STEPS },
   player: { game: FRONTIER, steps: PLAYER_STEPS },

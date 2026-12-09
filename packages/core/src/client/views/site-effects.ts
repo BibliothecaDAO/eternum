@@ -6,7 +6,7 @@ import type { NativeRows } from "../../../../../contracts/l3/world-native/schema
 import { entityHomeNamespace } from "../../utils/entity-home";
 import { expeditionDepth, siteReward, readExpeditionRules } from "../../utils/expeditions";
 import { BANE_MODELS, readBaneEffects } from "./banes";
-import { TRIUMPH_MODELS, readTriumphPeriod } from "./triumphs";
+import { TRIUMPH_MODELS, readTriumphPeriod, triumphActsAt } from "./triumphs";
 import { readOptionalSeasonRow } from "./season-rows";
 
 export const SITE_EFFECT_MODELS = [
@@ -56,10 +56,8 @@ export function readSiteEffects(
     if (!pale.known) return pale;
     const spoils = readTriumphPeriod(store, gameId, home, nativeRaceConstants.SPOILS_STAGE, calendar);
     if (!spoils.known) return spoils;
-    if (pale.known.period && at >= pale.known.period.start && at < pale.known.period.end)
-      moon = race.known.row.pale_moon_percent;
-    if (spoils.known.period && at >= spoils.known.period.start && at < spoils.known.period.end)
-      spoilsPercent = race.known.row.spoils_percent;
+    if (triumphActsAt(pale.known.period, at)) moon = race.known.row.pale_moon_percent;
+    if (triumphActsAt(spoils.known.period, at)) spoilsPercent = race.known.row.spoils_percent;
   }
   const blood = bane.known.windows.some((window) => window.kinds.includes(nativeBaneConstants.BLOOD_MOON));
   return { known: { beastBps: moon * (blood ? bane.known.beastPercent : 100), spoilsPercent } };

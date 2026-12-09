@@ -1,4 +1,4 @@
-import { EXTERNAL_PAY_TOKENS, type ExternalPayTokenKey, type WalletPayToken } from "@realms-world/chain";
+import type { WalletPayToken } from "@realms-world/chain";
 
 import type { IconMeaning } from "@/ui/design-system/icon-meaning";
 import { shortAddress } from "@/ui/design-system/kit/address";
@@ -12,9 +12,6 @@ export const PAY_TOKEN_MARKS = {
   SOL: "brand-sol",
   LORDS: "lords",
 } as const satisfies Record<WalletPayToken, IconMeaning>;
-
-export const externalPayTokenIcon = (key: ExternalPayTokenKey): IconMeaning =>
-  PAY_TOKEN_MARKS[EXTERNAL_PAY_TOKENS[key].symbol];
 
 export const PayTokenPicker = <T extends { readonly key: string; readonly symbol: string }>({
   tokens,

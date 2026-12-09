@@ -11,21 +11,14 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => appChannel.current,
   allowsWebCheckout: () => appChannel.current === "web",
 }));
-const { EVM_TOKENS, SOL_TOKENS } = vi.hoisted(() => ({
-  EVM_TOKENS: [
-    { key: "usdc", symbol: "USDC", decimals: 6 },
-    { key: "eth", symbol: "ETH", decimals: 18 },
-  ] as const,
-  SOL_TOKENS: [
-    { key: "usdc", symbol: "USDC", decimals: 6 },
-    { key: "sol", symbol: "SOL", decimals: 9 },
-  ] as const,
+const { EVM_TOKENS } = vi.hoisted(() => ({
+  EVM_TOKENS: [{ key: "lords", symbol: "LORDS", decimals: 18 }] as const,
 }));
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
     evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
-    solana: null as { cluster: "mainnet-beta" | "devnet"; tokens: typeof SOL_TOKENS; privyAppId: string } | null,
+    solana: null,
     stripe: null as { publishableKey: string } | null,
     layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
   },
@@ -146,7 +139,7 @@ vi.mock("../profile/profile-pages", () => ({
   }) => (sessionSignedIn.current ? children("realms-1", "realms-1") : fallback(<div data-sign-in-card />)),
 }));
 
-import { LAYERSWAP_WALLET_FAMILIES, splitLordsPayment } from "@realms-world/chain";
+import { splitLordsPayment } from "@realms-world/chain";
 import { createIdentityClient, IdentityRequestError, type DefaultWallet } from "@realms-world/identity";
 import { sharedWords, aspects, formatCharge } from "@bibliothecadao/types";
 import {
@@ -172,7 +165,6 @@ import { FragmentsPage } from "./fragments-page";
 import { FRAGMENTS_PATH } from "./fragments-route";
 import { DEFAULT_FRAGMENT_BUNDLE, useInGameShopCheckoutStore } from "./in-game-checkout-store";
 import { InGameShopCheckoutHost } from "./shop-checkout-drawer";
-import { WALLET_FAMILY_MARKS } from "./payment-method-marks";
 import { words } from "@/ui/design-system/kit/words";
 
 const WALLET = "0x4a1";
@@ -656,14 +648,14 @@ it.each([1440, 390])(
   },
 );
 
-it("defaults FragmentsPage open on dev even before Stripe keys are configured and exposes testnet rails", async () => {
+it("defaults FragmentsPage open on dev even before Stripe keys are configured and offers the wallet rail through Layerswap", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
     stripe: null,
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   const page = await mountOpenDrawer('[data-offer-buy="fragments:500"]', "default");
@@ -676,9 +668,10 @@ it("defaults FragmentsPage open on dev even before Stripe keys are configured an
     "wallet",
   ]);
   const walletRow = page.querySelector('[data-rail="wallet"]')!;
-  expect([...walletRow.querySelectorAll("[data-icon]")].map((mark) => mark.getAttribute("data-icon"))).toEqual(
-    LAYERSWAP_WALLET_FAMILIES.map((family) => WALLET_FAMILY_MARKS[family]),
-  );
+  expect([...walletRow.querySelectorAll("[data-icon]")].map((mark) => mark.getAttribute("data-icon"))).toEqual([
+    "brand-eth",
+    "brand-sol",
+  ]);
 });
 
 it("lets a player without a linked wallet browse packs and apply a Seal code, prompting wallet link only at Pay", async () => {
@@ -1190,9 +1183,9 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
     stripe: { publishableKey: "pk_test_1" },
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
 
@@ -1405,10 +1398,10 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
     stripe: { publishableKey: "pk_test_1" },
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   directoryGames.games = [
     {
@@ -1516,10 +1509,10 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
     solana: null,
     stripe: null,
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   directoryGames.games = [
     {
@@ -1869,10 +1862,10 @@ it.each([
   const cardWordsShown = async (stripe: typeof paymentMethods.read.stripe) => {
     paymentMethods.read = {
       starknet: true,
-      evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+      evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       solana: null,
       stripe,
-      layerswap: null,
+      layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
     };
     const container = await openCheckout();
     await vi.waitFor(() => expect(container.querySelector('[data-rail="wallet"]')).not.toBeNull());
