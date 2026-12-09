@@ -3816,6 +3816,12 @@ const LAYER_LOOK_STEPS = [
   ]),
 ];
 
+const REGION_EDGE_STEPS = [
+  { name: "enter-on-map", watchMs: 3_000, verify: inScene("map") },
+  { name: "select-army", play: selectTheReadiestArmy, watchMs: 1_500, verify: armySelected },
+  { name: "edge-wide", play: zoomCloser(-1), watchMs: 2_000, verify: inScene("map") },
+];
+
 const DEEP_LOOK_STEPS = [
   {
     name: "deep-play",
@@ -7894,6 +7900,7 @@ export const STEP_SETS = {
   "lab-layers": { game: LAB_SPIRE, steps: LAB_LAYERS_STEPS },
   "lab-layer-looks": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAYER_LOOK_STEPS },
   "lab-deep-looks": { game: labSpireGame("deep-grown"), steps: DEEP_LOOK_STEPS },
+  "lab-region-edge": { game: labSpireGame("region-edge"), steps: REGION_EDGE_STEPS },
   "lab-ethereal-1": { game: { ...LAB_SPIRE, lab: "ethereal-depths" }, steps: LAB_VEIL_STEPS },
   "lab-spire-on-water": { game: labSpireGame("spire-on-water"), steps: VEIL_WATER_STEPS },
   "lab-merge-loses-training": {
