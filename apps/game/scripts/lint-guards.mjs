@@ -15,6 +15,7 @@ import { findAppTextUnderTheFloor } from "./app-text-floor-guards.mjs";
 import { actWaitGuardConfigs } from "./act-wait-guards.mjs";
 import { CLASS_SELECTOR_RULE, classSelectorGuardConfigs } from "./class-selector-guards.mjs";
 import { RAW_BUTTON_RULE, rawButtonGuardConfigs } from "./raw-button-guards.mjs";
+import { NATIVE_REVISION_RULE, nativeRevisionGuardConfigs } from "./native-revision-guards.mjs";
 import { findPythonFixedWaits, fixedWaitGuardConfigs, WATCH_WINDOW_RULE } from "./fixed-wait-guards.mjs";
 import {
   POINT_LIGHT_RULE,
@@ -412,6 +413,7 @@ const eslint = new ESLint({
     ...sourceRuleGuardConfigs,
     ...classSelectorGuardConfigs,
     ...rawButtonGuardConfigs,
+    ...nativeRevisionGuardConfigs,
     ...vacuousCheckGuardConfigs,
     ...importBoundaryGuardConfigs,
     ...testDoubleGuardConfigs,
@@ -437,6 +439,7 @@ const BASELINES = [
   { rule: SOURCE_SCAN_RULE, file: "source-scans-baseline.json", flag: "--write-source-scans-baseline" },
   { rule: CLASS_SELECTOR_RULE, file: "class-selectors-baseline.json", flag: "--write-class-selectors-baseline" },
   { rule: RAW_BUTTON_RULE, file: "raw-buttons-baseline.json", flag: "--write-raw-buttons-baseline" },
+  { rule: NATIVE_REVISION_RULE, file: "native-revisions-baseline.json", flag: "--write-native-revisions-baseline" },
   { rule: SHORT_WORD_COPY_RULE, file: "short-word-copies-baseline.json", flag: "--write-short-word-copies-baseline" },
   { rule: INLINE_PHRASE_RULE, file: "inline-phrases-baseline.json", flag: "--write-inline-phrases-baseline" },
   { rule: VACUOUS_CHECK_RULE, file: "vacuous-checks-baseline.json", flag: "--write-vacuous-checks-baseline" },
