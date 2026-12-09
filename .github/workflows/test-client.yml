@@ -6,6 +6,10 @@ on:
 jobs:
   test-client:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, checks, assets]
     permissions:
       contents: read
     # Live deployment checks run in deploy/first: a PR gate must
@@ -63,30 +67,37 @@ jobs:
         run: pnpm install --frozen-lockfile --strict-peer-dependencies
 
       - name: Check the patch notes are rendered from their releases
+        if: matrix.part == 'checks'
         working-directory: apps/game
         run: node scripts/generate-patch-notes.mjs && git diff --exit-code src/shell/generated/patch-notes.ts
 
       - name: Test the client deploy's checks
+        if: matrix.part == 'checks'
         run: >-
           node --test apps/game/scripts/ensure-pwa-cache-rule.test.mjs
           apps/game/scripts/verify-client-deployment.test.mjs apps/game/scripts/verify-pwa-build.test.mjs
 
       - name: Check site previews come from the Cairo payout rules
+        if: matrix.part == 'checks'
         run: node --test contracts/l3/world-native/scripts/site-previews.test.mjs
 
       - name: Check the shell names its sizes, colours and radii through the tokens
+        if: matrix.part == 'checks'
         run: pnpm shell:check
 
       - name: Check forbidden dependencies and browser endpoints
+        if: matrix.part == 'checks'
         run: pnpm check:forbidden-hosts
 
       - name: Check the HUD adds no look of its own beside the sheet
+        if: matrix.part == 'checks'
         run: pnpm hud:check
 
       - name: Build packages
         run: pnpm run build:packages
 
       - name: Run the game client tests the head's own changes reach
+        if: matrix.part == 'tests'
         working-directory: apps/game
         run: |
           landing=$(git rev-list --first-parent --merges -n1 HEAD^)
@@ -99,31 +110,39 @@ jobs:
           fi
 
       - name: Test shared coordinates, chain guards and market calculations
+        if: matrix.part == 'checks'
         run: |
           pnpm --dir packages/types exec vitest run
           pnpm --dir packages/chain test
           pnpm --dir packages/ammv2-sdk test
 
       - name: Check every word, number, time and name goes through the words module
+        if: matrix.part == 'checks'
         run: pnpm words:check
 
       - name: Test native store, commands and sync recovery
+        if: matrix.part == 'checks'
         run: pnpm --dir packages/core exec vitest run
 
       - name: Typecheck game client
+        if: matrix.part == 'checks'
         run: pnpm --dir ./apps/game typecheck
 
       - name: Hold the client and its packages to the lint guards
+        if: matrix.part == 'checks'
         run: pnpm --dir ./apps/game lint:guards
 
       - name: Run the rest of the game client tests
+        if: matrix.part == 'tests'
         working-directory: apps/game
         run: |
           rest=$(comm -13 "$RUNNER_TEMP/reached-tests" "$RUNNER_TEMP/client-tests")
           if [ -s "$RUNNER_TEMP/reached-tests" ]; then pnpm test $rest; else pnpm test; fi
 
       - name: Verify shipped assets and verification scripts
+        if: matrix.part == 'assets'
         run: pnpm --dir ./apps/game verify:assets
 
       - name: Validate painted icons
+        if: matrix.part == 'assets'
         run: pnpm icons:check
