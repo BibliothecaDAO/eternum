@@ -343,6 +343,11 @@ each closed by its cross, a tap outside, a swipe down or `Escape`. A right-click
   minutes is asked for the emailed code first. **I have a wallet** links one of the Starknet wallets of one table
   (Ready, Ready by email, Braavos, Bramble, Controller; `ui/modules/identity/starknet-wallets.ts`), each extension
   listed only where the browser has it (`shell/profile/payout-wallet-panel.tsx`).
+- **Free Starknet Bunker skin** (a popup over the map, after the gift reveal): a signed-in account with no payout wallet
+  that does not hold the Starknet Bunker meets it once, on any device (`shell/cosmetics/starknet-bunker-ask.tsx`,
+  through `shell/standing-prompts.ts`); **Connect wallet** opens You → **Wallet**. Lab:
+  `/lab/kit/hud/starknet-bunker-ask`, and in a lab game `/lab/game?scenario=bunker-ask` (every other lab game starts
+  with it seen).
 - **Realms wallet** (You → **Wallet**): its holdings and **Send** (token, address and amount, **Max** the whole balance;
   the wallet's own address is refused in words; **Review**, one line saying Realms pays the network fee, then **Confirm
   with your passkey**). A Send (one token transfer) and a Convert are sponsored, a few a day per account, as a recovery

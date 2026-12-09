@@ -59,6 +59,7 @@ import { SiteCardView } from "@/ui/features/frontier/sites/site-card-view";
 import { SpireCard } from "@/ui/features/frontier/sites/tile-object-cards";
 import { AlertsPopupCard } from "@/ui/features/frontier/alerts-popup";
 import { InvitePopupCard } from "@/ui/features/frontier/invite-popup";
+import { StarknetBunkerAskCard } from "@/shell/cosmetics/starknet-bunker-ask";
 import { DayDoneCard } from "@/ui/features/frontier/rollover/day-done-card";
 import type { SharedDay } from "@/shell/share/day-card";
 import { DayShareSheet } from "@/ui/features/frontier/rollover/day-share-sheet";
@@ -607,6 +608,7 @@ const STATES = {
   "gift-giveaway": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "giveaway" },
   "gift-bunker": { clock: CLOCK, stores: STORES, armies: ARMIES, gifts: "bunker" },
   "invite-popup": { clock: CLOCK, stores: STORES, armies: ARMIES, invitePopup: true },
+  "starknet-bunker-ask": { clock: CLOCK, stores: STORES, armies: ARMIES, bunkerAsk: true },
   "armies-open": { clock: CLOCK, stores: STORES, armies: ARMIES.slice(0, 2) },
   "armies-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES },
   "selected-ethereal": { clock: CLOCK, stores: STORES, armies: ETHEREAL_ARMIES, selected: 1, army: { ethereal: 2 } },
@@ -887,6 +889,7 @@ type LabState = {
   alertsPopup?: AlertsPopupAsk["kind"];
   whatsNew?: boolean;
   invitePopup?: boolean;
+  bunkerAsk?: boolean;
   lastHour?: boolean;
   order?: LabOrder;
   site?: LabSite;
@@ -1097,6 +1100,7 @@ export const HudLab = () => {
         {lab.alertsPopup && <AlertsPopupCard ask={{ kind: lab.alertsPopup, act: noop, notNow: noop }} />}
         {lab.whatsNew && <WhatsNewPopupCard close={noop} />}
         {lab.invitePopup && <InvitePopupCard ask={{ close: noop }} />}
+        {lab.bunkerAsk && <StarknetBunkerAskCard ask={{ close: noop }} />}
         {lab.army && <LabArmy army={lab.army} />}
         {lab.shop && (
           <ShopView

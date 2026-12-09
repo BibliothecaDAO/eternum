@@ -137,6 +137,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "devcon-skin": devconSkinScenario,
   "devcon-golden-skin": goldenDevconSkinScenario,
   "starknet-skin": starknetSkinScenario,
+  "bunker-ask": () => ({ ...withBarracks(spireScenario()), bunkerAsk: true }),
   actions: actionsScenario,
   scouts: scoutsScenario,
   town: townScenario,

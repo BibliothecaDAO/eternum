@@ -43,6 +43,7 @@ export interface LabScenario {
   startDevice?: () => void;
   wallet?: string;
   noteUnread?: boolean;
+  bunkerAsk?: boolean;
   players?: number;
   held?: HeldRealm[];
   entersFromHome?: boolean;

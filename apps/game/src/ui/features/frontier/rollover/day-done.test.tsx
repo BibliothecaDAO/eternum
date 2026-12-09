@@ -556,6 +556,7 @@ describe("the gift reveal, once for each credit into the account", () => {
     window.localStorage.setItem(`frontier.day-done.1.${RECORDED_DAY.player}`, "2");
     answers.seen.add(NEWEST_NOTE_LINE);
     answers.seen.add("alerts-popup");
+    answers.seen.add("starknet-bunker-ask");
     useInGameShopCheckoutStore.getState().close();
   });
   const reveal = () => document.body.querySelector("[role='dialog'][data-fragments-delivered]") ?? giftDialog();

@@ -2,6 +2,7 @@
 import { expect, it, vi } from "vitest";
 
 import { identityClient } from "@/hooks/context/identity-session";
+import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
 import { LAB_GAME } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { LAB_SCENARIOS } from "./lab-games";
@@ -26,4 +27,21 @@ it("lets no route open the game before the tab answers the lab's directory, howe
     code: `lab-aspect-${LAB_GAME.gameId}`,
     aspect: 1,
   });
+  expect((await identityClient.addOpeningProgress({}, null)).seen).toContain("starknet-bunker-ask");
+});
+
+it("leaves the Starknet Bunker ask unseen only in the lab game whose scenario asks for it", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify({ shard: { chainId: "0x1" } }), { status: 200 })),
+  );
+  sessionStorage.clear();
+  vi.resetModules();
+  const lab = await import("./lab-chain");
+  const games = await import("./lab-games");
+  const identity = await import("@/hooks/context/identity-session");
+  await lab.installLabChain(games.LAB_SCENARIOS["bunker-ask"]!, Date.now());
+  const { seen } = await identity.identityClient.addOpeningProgress({}, null);
+  expect(seen).toContain(NEWEST_NOTE_LINE);
+  expect(seen).not.toContain("starknet-bunker-ask");
 });
