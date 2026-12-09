@@ -7,7 +7,7 @@ import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-c
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AlertsPopup } from "../alerts-popup";
-import { StarknetBunkerReveal } from "@/shell/cosmetics/starknet-bunker-reveal";
+import { GiftReveal } from "../gifts/gift-reveal";
 import { InvitePopup } from "../invite-popup";
 import { WhatsNewPopup } from "../whats-new-popup";
 import { endedHomeArmies } from "../frontier-home";
@@ -110,7 +110,7 @@ export const DayDone = ({
       <WhatsNewPopup player={player} clear={clear} />
       <AlertsPopup clear={clear} />
       <InvitePopup clear={clear} />
-      <StarknetBunkerReveal clear={clear} />
+      <GiftReveal player={player} clear={clear} />
     </>
   );
 };

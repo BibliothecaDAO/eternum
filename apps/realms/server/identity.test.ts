@@ -8,9 +8,7 @@ import {
   FIRST_TOUCH_HEADER,
   normalizeStarknetAddress,
   payoutWalletStatement,
-  SEASON_THANKED,
-  SEASON_THANKS,
-  seasonThanksCreditId,
+  giftLine,
   whatsNewLine,
   type IdentityChainId,
 } from "@realms-world/identity";
@@ -1453,10 +1451,11 @@ describe("identity Worker", () => {
     });
 
     const newestNote = whatsNewLine("2026-12-08");
-    await inSeason(SEASON_ONE, { seen: [newestNote, SEASON_THANKED] });
+    const gift = giftLine(1, 0xabcn);
+    await inSeason(SEASON_ONE, { seen: [newestNote, gift] });
     expect(await (await browser.request("/api/opening")).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup", SEASON_THANKED, newestNote],
+      seen: ["alerts-popup", gift, newestNote],
     });
 
     const unseasoned = await browser.request("/api/opening", { body: { seen: ["barracks"] } });
@@ -1464,32 +1463,8 @@ describe("identity Worker", () => {
     expect((await inSeason("season-one")).status).toBe(400);
     expect(await (await inSeason(SEASON_TWO)).json()).toEqual({
       reached: [firstOpen, secondOpen],
-      seen: ["alerts-popup", SEASON_THANKED, newestNote],
+      seen: ["alerts-popup", gift, newestNote],
     });
-  });
-
-  it("counts the season's thanks seen for every account credited before the deploy, and for no other, however often the migration runs", async () => {
-    const thanked = createBrowser();
-    await signInWithCode(thanked, "thanked@realms.test");
-    const unthanked = createBrowser();
-    await signInWithCode(unthanked, "unthanked@realms.test");
-    const thankedId = (await thanked.session())!.user.realmsId;
-    const unthankedId = (await unthanked.session())!.user.realmsId;
-    const credit = (id: string, realmsId: string, status: string) =>
-      env.DB.prepare(
-        `INSERT INTO "operator_credits" ("id", "realms_id", "chain_id", "game_id", "kind", "label", "status", "created_at")
-         VALUES (?1, ?2, '0x1', 1, 'fragments', ?3, ?4, 0)`,
-      ).bind(id, realmsId, SEASON_THANKS.label, status);
-    await env.DB.batch([
-      credit(seasonThanksCreditId("fragments", thankedId), thankedId.toUpperCase(), "done"),
-      credit(seasonThanksCreditId("fragments", unthankedId), unthankedId, "pending"),
-      credit(`welcome:${unthankedId}`, unthankedId, "done"),
-    ]);
-    const seed = migrationStatementsOf("0084_season_thanks_seen.sql");
-    for (let run = 0; run < 2; run += 1) await env.DB.batch(seed.map((sql) => env.DB.prepare(sql)));
-
-    expect(await (await thanked.request("/api/opening")).json()).toEqual({ reached: [], seen: [SEASON_THANKED] });
-    expect(await (await unthanked.request("/api/opening")).json()).toEqual({ reached: [], seen: [] });
   });
 
   it("keeps each account's Order once the season has started, changed only to another Order of its Aspect, and counts every Order's members", async () => {

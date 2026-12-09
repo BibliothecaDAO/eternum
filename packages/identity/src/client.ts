@@ -153,12 +153,21 @@ export const OPENING_MOMENT_KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 const OPENING_MOMENTS_PER_POST = 64;
 export const OPENING_KINDS = ["reached", "seen"] as const;
 export const GAME_OPENS = ["game-opened-1", "game-opened-2", "game-opened-3"] as const;
-export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "starknet-bunker", "whats-new"] as const;
-export const SEASON_THANKED = "season-thanked";
-export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, SEASON_THANKED, ...GAME_OPENS] as const;
+export const STANDING_PROMPTS = ["alerts-popup", "invite-popup", "gift-reveal", "whats-new"] as const;
+export const ACCOUNT_OPENING_MOMENTS = [...STANDING_PROMPTS, ...GAME_OPENS] as const;
 export const whatsNewLine = (noteDate: string) => `whats-new-${noteDate}`;
+const GIFT_LINE = "gift-";
+const CREDIT_KEY_DIGITS = 24;
+export const SEAL_CREDIT = "seal";
+export const creditKeyOf = (creditId: bigint): string =>
+  creditId.toString(16).slice(-CREDIT_KEY_DIGITS).padStart(CREDIT_KEY_DIGITS, "0");
+export const giftLine = (gameId: number, creditId: bigint): string => `${GIFT_LINE}${gameId}-${creditKeyOf(creditId)}`;
+export const sealGiftLine = (gameId: number): string => `${GIFT_LINE}${gameId}-${SEAL_CREDIT}`;
+const isGiftLine = (moment: string): boolean => moment.startsWith(GIFT_LINE);
 export const isAccountOpeningMoment = (moment: string): boolean =>
-  (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) || moment.startsWith(whatsNewLine(""));
+  (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment) ||
+  moment.startsWith(whatsNewLine("")) ||
+  isGiftLine(moment);
 export const OPENING_SEASON_PATTERN = /^0x[0-9a-fA-F]{1,64}:[0-9]{1,10}$/;
 
 /** The moments an account's interface has opened to and the lines it has been told, as sets of the game's own names. */
@@ -207,6 +216,7 @@ const sealCodeSchema = Schema.Struct({
   held: Schema.Boolean,
   season: Schema.optional(codeSeasonSchema),
   granted: Schema.optional(Schema.Literals(REDEEM_CODE_KINDS)),
+  giftLine: Schema.optional(Schema.String),
   invite: Schema.optional(Schema.Struct({ name: Schema.NullOr(Schema.String) })),
   redeemed: Schema.optional(
     Schema.Struct({
@@ -253,9 +263,22 @@ const accountCreditSchema = Schema.Struct({
   createdAt: Schema.Number,
 });
 export type AccountCredit = typeof accountCreditSchema.Type;
+const giftReasonSchema = Schema.Union([
+  Schema.Struct({ kind: Schema.Literal("label"), label: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("friend"), friend: Schema.NullOr(Schema.String) }),
+]);
+const sentGiftSchema = Schema.Struct({
+  credit: Schema.String,
+  chainId: Schema.NullOr(Schema.String),
+  gameId: Schema.NullOr(Schema.Number),
+  past: Schema.Boolean,
+  reason: Schema.NullOr(giftReasonSchema),
+});
+export type SentGift = typeof sentGiftSchema.Type;
 const accountHistorySchema = Schema.Struct({
   purchases: Schema.Array(accountPurchaseSchema),
   credits: Schema.Array(accountCreditSchema),
+  gifts: Schema.Array(sentGiftSchema),
   redeemed: Schema.Array(Schema.Struct({ kind: Schema.Literals(REDEEM_CODE_KINDS), redeemedAt: Schema.Number })),
 });
 export type AccountHistory = typeof accountHistorySchema.Type;
@@ -421,6 +444,7 @@ const fragmentPaymentSchema = Schema.Struct({
   fragments: Schema.optional(Schema.Number),
   target: Schema.optional(directShopTargetSchema),
   giftEventId: Schema.optional(Schema.String),
+  giftLine: Schema.optional(Schema.String),
   progress: Schema.optional(Schema.Struct({ confirmations: Schema.Number, needed: Schema.Number })),
 });
 export type FragmentPayment = typeof fragmentPaymentSchema.Type;

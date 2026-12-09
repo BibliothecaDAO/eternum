@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { CairoCustomEnum, CallData, hash } from "starknet";
+import { creditIdOf } from "@realms-world/identity/account";
+import { CairoCustomEnum, CallData } from "starknet";
 import { gamesAbi } from "../../../packages/value-ledger/test-support/abi";
 import { creditFriendFragments, creditFriendPack, grantDirectSeal } from "./fragment-credit";
 
@@ -35,7 +36,7 @@ it("credits the sharer's account under the payout's own id as a friend's Fragmen
   const sent = {
     game_id: 7,
     credit: {
-      id: hash.starknetKeccak(credit.id).toString(),
+      id: creditIdOf(credit.id).toString(),
       account: "0x123",
       amount: 100,
     },
@@ -89,7 +90,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
       {
         game_id: 7,
         credit: {
-          id: hash.starknetKeccak(packCredit.id).toString(),
+          id: creditIdOf(packCredit.id).toString(),
           account: "0x123",
           pack_id: new CairoCustomEnum({ FillRelics10: {} }),
         },
@@ -100,7 +101,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
       {
         game_id: 7,
         credit: {
-          id: hash.starknetKeccak(packCredit.id).toString(),
+          id: creditIdOf(packCredit.id).toString(),
           account: "0x123",
           pack_id: new CairoCustomEnum({ Welcome: {} }),
         },
@@ -138,7 +139,7 @@ it("credits a direct shop pack idempotently and maps already-claimed reverts to 
 it("credits a direct Seal idempotently via credit_seal, maps seal_already_held, already_credited, and game_ended from error.cause to 409, and rejects unknown accounts or mismatched chains", async () => {
   admin.mockReset();
   admin.mockImplementation(async (method: string, args: never) => void new CallData(gamesAbi).compile(method, args));
-  const expectedId = hash.starknetKeccak(directSeal.id).toString();
+  const expectedId = creditIdOf(directSeal.id).toString();
   expect(await grantDirectSeal(target("0x123"), directSeal)).toEqual({
     id: expectedId,
     granted: true,

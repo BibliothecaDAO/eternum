@@ -229,7 +229,7 @@ export const OfferTile = ({
   </BuyCard>
 );
 
-export const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
+const PackContentChips = ({ packId }: { packId: ShopPackId }) => (
   <span className="shop-offers__chips">
     {packContents(packId).map(({ kind, count }) => (
       <span key={kind} className="shop-offers__chip" aria-label={words.shop.itemCount(kind, count)}>

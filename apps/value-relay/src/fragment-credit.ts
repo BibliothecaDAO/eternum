@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { ShardOperator, type ShardTarget } from "@realms-world/value-ledger/shard";
-import { CairoCustomEnum, hash } from "starknet";
+import { creditIdOf } from "@realms-world/identity/account";
+import { CairoCustomEnum } from "starknet";
 import { nativeFactModels, type NativeRows } from "../../../contracts/l3/world-native/schema/client.gen";
 import { sameFelt, type ShardConnection } from "./shard-rpc";
 import { mapOperatorChainError } from "./chain-refusal";
@@ -58,7 +59,7 @@ async function resolveOperator(target: FragmentCreditTarget, chainId: string, re
 export async function creditFriendFragments(target: FragmentCreditTarget, credit: FriendCredit) {
   const { account, operator } = await resolveOperator(target, credit.chainId, credit.realmsId);
   const onChain = {
-    id: hash.starknetKeccak(credit.id).toString(),
+    id: creditIdOf(credit.id).toString(),
     account,
     amount: credit.amount,
   };
@@ -76,7 +77,7 @@ export async function creditFriendFragments(target: FragmentCreditTarget, credit
 export async function creditFriendPack(target: FragmentCreditTarget, credit: PackCredit) {
   const { account, operator } = await resolveOperator(target, credit.chainId, credit.realmsId);
   const onChain = {
-    id: hash.starknetKeccak(credit.id).toString(),
+    id: creditIdOf(credit.id).toString(),
     account,
     pack_id: new CairoCustomEnum({ [credit.packId]: {} }),
   };
@@ -94,7 +95,7 @@ export async function creditFriendPack(target: FragmentCreditTarget, credit: Pac
 export async function grantDirectSeal(target: FragmentCreditTarget, grant: DirectSealGrant) {
   const { account, operator } = await resolveOperator(target, grant.chainId, grant.realmsId);
   const onChain = {
-    id: hash.starknetKeccak(grant.id).toString(),
+    id: creditIdOf(grant.id).toString(),
     account,
   };
   try {

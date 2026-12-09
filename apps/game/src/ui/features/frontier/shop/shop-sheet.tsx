@@ -558,7 +558,7 @@ export const useReturnToShop = (openShop: () => void) => {
   }, [hash, navigate, openShop, pathname, search]);
 };
 
-const useQuestBonusPercents = (): QuestBonusPercents | null => {
+export const useQuestBonusPercents = (): QuestBonusPercents | null => {
   const { setup } = useGame();
   useNativeRevision(SHOP_MODELS);
   const quest = setup.store.get("QuestRules", { game_id: configManager.getActiveGameId() });

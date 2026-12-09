@@ -46,26 +46,36 @@ const RevealStage = ({
     document.body,
   );
 
+export type RevealReward = OfferItem & { readonly reason?: string };
+
 export const RewardReveal = ({
   title,
   art,
   rewards,
+  reason,
   delivered,
   onCollect,
 }: {
   title: string;
   art: string;
-  rewards: readonly OfferItem[];
+  rewards: readonly RevealReward[];
+  reason?: string;
   delivered?: string;
   onCollect: () => void;
 }) => (
   <RevealStage title={title} art={art} delivered={delivered} cards={rewards.length}>
+    {reason && <p className="reward-reveal__reason">{reason}</p>}
     <ul className="reward-reveal__loot">
       {rewards.map((reward, index) => (
-        <li key={reward.label} className="reward-reveal__card" style={{ "--reveal-card": index } as CSSProperties}>
+        <li
+          key={`${reward.label}-${index}`}
+          className="reward-reveal__card"
+          style={{ "--reveal-card": index } as CSSProperties}
+        >
           <Icon name={reward.icon} size={64} />
           <b>{reward.figure}</b>
           <small>{reward.label}</small>
+          {reward.reason && <em className="reward-reveal__card-reason">{reward.reason}</em>}
         </li>
       ))}
     </ul>

@@ -251,7 +251,7 @@ const COSMETICS_WORDS = {
   devcon: "Devcon",
   goldenDevcon: "Golden Devcon",
   starknetBunker: STARKNET_BUNKER,
-  bunkerReveal: { title: `${STARKNET_BUNKER} is yours`, figure: formatExact(1), label: "Realm skin" },
+  bunkerSkin: { figure: formatExact(1), label: "Realm skin" },
   courtyardKeep: "Courtyard Keep",
   realms: "Realms",
   armies: "Armies",
@@ -1878,6 +1878,14 @@ const DESKTOP_APP_PLACE_WORDS: Record<DesktopAppPlace, string> = {
   shop: WORDS.shop,
 };
 
+const GIFT_WORDS = {
+  one: "A gift for you",
+  several: "Gifts for you",
+  friendReached: (friend: string | null) =>
+    `${friend ?? REFERRALS_WORDS.unnamed} reached ${REFERRALS_WORDS.glory(FRIEND_GLORY)}`,
+  starknetWallet: "For connecting a Starknet wallet",
+} as const;
+
 /** A Blitz lobby's chat: its panel, its field and the lines that stand where a message cannot go. */
 const PLAYERS_WORDS = {
   title: "Players",
@@ -2307,9 +2315,6 @@ const NEWS_WORDS = {
   olderUpdate: "Older update",
   latest: "Latest",
   latestUpdate: "Latest update",
-  seasonPlayers: (players: number, season: string) => `${formatCount(players, COUNT_WORDS.player)} in ${season}`,
-  thanks: (fragments: number, pack: string) =>
-    `Thank you: ${formatCount(fragments, sharedWords.fragments)} and ${formatCount(1, { other: pack })} are yours`,
   newest: (title: string, day: string) => `${title} · ${day}`,
 } as const;
 
@@ -3550,6 +3555,7 @@ const en = {
   share: SHARE_WORDS,
   dayShare: DAY_SHARE_WORDS,
   referrals: REFERRALS_WORDS,
+  gifts: GIFT_WORDS,
   sharedLink: SHARED_LINK_WORDS,
   seasonEndings: SEASON_ENDINGS,
   seasonError: SEASON_ERROR,

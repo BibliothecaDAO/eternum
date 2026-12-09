@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { creditIdOf } from "@realms-world/identity/account";
 
 import type { IdentityAuth } from "./auth";
 import type { FragmentCredit } from "./fragment-credit";
@@ -14,14 +15,17 @@ import {
 import { createTestD1, seedSettledFragments } from "./test-d1";
 import { migrationStatements } from "./workerd-harness";
 import { signWebhook } from "./fixtures/stripe-signature";
+import { giftLine } from "@realms-world/identity";
 
 const OWNER = "0xa1";
 const NOW = 1_700_000_000;
-const deliveredFragments = (fragments: number) => ({
+const deliveredFragments = (fragments: number, line: unknown = expect.stringMatching(/^gift-\d+-[0-9a-f]{24}$/)) => ({
   state: "delivered",
   fragments,
+  giftLine: line,
   stages: { confirmedAt: expect.any(Number), creditedAt: expect.any(Number) },
 });
+const paidLine = (receipt: string) => giftLine(7, creditIdOf(receipt));
 const CREDS = {
   secretKey: "sk_test_secret",
   webhookSecret: "whsec_test_secret",
@@ -428,7 +432,10 @@ it("polls Stripe credit delivery status across unauthorized, unknown, delivering
     world,
   );
   const delivered = await poll("pi_test_1");
-  expect([delivered.status, await delivered.json()]).toEqual([200, deliveredFragments(500)]);
+  expect([delivered.status, await delivered.json()]).toEqual([
+    200,
+    deliveredFragments(500, paidLine("stripe:pi_test_1")),
+  ]);
 
   await world.db
     .prepare(

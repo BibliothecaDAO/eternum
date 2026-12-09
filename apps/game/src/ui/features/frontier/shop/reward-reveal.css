@@ -99,6 +99,24 @@
   font-weight: 700;
 }
 
+.reward-reveal__reason {
+  position: relative;
+  margin-top: calc(-1 * theme(spacing.2));
+  color: var(--app-ink);
+  font-size: var(--app-text-body);
+  font-weight: 700;
+  text-align: center;
+  animation: reward-reveal-in 300ms ease-out var(--reveal-open) both;
+}
+
+.reward-reveal__card-reason {
+  margin-top: theme(spacing.1);
+  color: var(--app-muted);
+  font-size: var(--app-text-label);
+  font-style: normal;
+  line-height: 1.2;
+}
+
 .reward-reveal__code {
   position: relative;
   display: flex;

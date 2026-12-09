@@ -92,7 +92,6 @@ import { AppChatConnection } from "../chat/app-chat";
 import { ChatPage } from "../chat/chat-page";
 import { seasonRealm } from "../season-pick";
 import { seasonRewardLedgerKey, seasonRewardRosterKey, type SeasonRewardLedgerRead } from "../value/season-reward";
-import { StarknetBunkerReveal } from "../cosmetics/starknet-bunker-reveal";
 import { SeasonRewardProvider } from "../value/season-reward-popup";
 import { useRaceSceneHeld } from "@/ui/features/frontier/aspect/race-scene";
 import { RACE_CLAIM_WINDOW_SECONDS } from "@realms-world/value-ledger/codecs";
@@ -124,7 +123,6 @@ const LabScreenView = ({ screen }: { screen: LabScreen }) => {
       <LabPages screen={screen} />
       {/* The app shell's one chat connection, for a signed-in screen, over the lab's answered sockets. */}
       {LAB_SCREENS[screen].signedIn && <AppChatConnection />}
-      {LAB_SCREENS[screen].signedIn && <StarknetBunkerReveal clear />}
     </QueryClientProvider>
   );
 };
@@ -477,11 +475,7 @@ const answerIdentity = (screen: LabScreen): (() => void) => {
 
 const labSeen = new Map<LabScreen, Set<string>>();
 const labOpening = (screen: LabScreen, seen: readonly string[]) => {
-  const held =
-    labSeen.get(screen) ??
-    new Set<string>(
-      ACCOUNT_OPENING_MOMENTS.filter((moment) => screen !== "dome-unlocked" || moment !== "starknet-bunker"),
-    );
+  const held = labSeen.get(screen) ?? new Set<string>(ACCOUNT_OPENING_MOMENTS);
   for (const moment of seen) held.add(moment);
   labSeen.set(screen, held);
   return { reached: [], seen: [...held] };

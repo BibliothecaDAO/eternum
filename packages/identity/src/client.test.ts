@@ -546,6 +546,10 @@ describe("decoded identity boundary", () => {
         refunded: false,
       })),
       credits: [],
+      gifts: [
+        { credit: "seal", chainId: "0x1", gameId: 7, past: false, reason: { kind: "friend", friend: null } },
+        { credit: "00ab", chainId: null, gameId: null, past: true, reason: { kind: "label", label: "Giveaway" } },
+      ],
       redeemed: [],
     };
     const fetch = vi

@@ -1,10 +1,10 @@
 import { seasonThanksCredits, type SeasonThanksCreditOf } from "@realms-world/identity";
-import { hash } from "starknet";
+import { creditIdOf } from "@realms-world/identity/account";
 
 import { LAB_GAME, wire, wireKey, type LabFact } from "@/testing/frontier/facts";
 
 const chainRowOf = ({ kind, body }: SeasonThanksCreditOf, account: bigint): LabFact => {
-  const id = BigInt(hash.starknetKeccak(body.id));
+  const id = creditIdOf(body.id);
   const model = kind === "fragments" ? "FragmentCredit" : "PackCredit";
   const row =
     "amount" in body
