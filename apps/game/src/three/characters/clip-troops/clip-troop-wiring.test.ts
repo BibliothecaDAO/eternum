@@ -3,6 +3,8 @@ import { sharedWords, TroopType } from "@bibliothecadao/types";
 import { AnimationClip, PropertyBinding, QuaternionKeyframeTrack } from "three";
 import { describe, expect, it } from "vitest";
 
+import { binaryChunkOf, parseGlb } from "../../../../scripts/lib/model-io.mjs";
+
 import { FRONTIER_TROOP_TIER } from "@/ui/features/frontier/deploy/frontier-troops";
 import { strikeHitTime } from "@/three/utils/clip-moments";
 import { clipVariantsOf } from "../clip-variants";
@@ -23,15 +25,14 @@ interface GlbAnimations {
 }
 
 const glbOf = (file: string) => {
-  const glb = readFileSync(new URL(`../../../../public/models/${file}`, import.meta.url));
-  const jsonLength = glb.readUInt32LE(12);
-  const json = JSON.parse(glb.subarray(20, 20 + jsonLength).toString()) as GlbAnimations;
-  const binary = 20 + jsonLength + 8;
+  const glb = parseGlb(readFileSync(new URL(`../../../../public/models/${file}`, import.meta.url)));
+  const json = glb.json as GlbAnimations;
+  const binary: Buffer = binaryChunkOf(glb)!.data;
   const floats = (index: number): Float32Array => {
     const accessor = json.accessors[index]!;
-    const start = binary + (json.bufferViews[accessor.bufferView]!.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+    const start = (json.bufferViews[accessor.bufferView]!.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
     const length = accessor.count * (accessor.type === "VEC4" ? 4 : 1);
-    return new Float32Array(glb.buffer.slice(glb.byteOffset + start, glb.byteOffset + start + length * 4));
+    return new Float32Array(binary.buffer.slice(binary.byteOffset + start, binary.byteOffset + start + length * 4));
   };
   return { json, floats };
 };

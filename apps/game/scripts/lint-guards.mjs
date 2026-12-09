@@ -561,11 +561,15 @@ const findModelReadersOfTheirOwn = () =>
             ? [
                 `${file}:${index + 1} a model is read through createModelIO (${MODEL_IO}), which decodes every compression a shipped model uses; a reader of its own breaks when a model changes compression.`,
               ]
-            : /\.readBinary\(/.test(text)
+            : /0x(46546c67|4e4f534a|004e4942)\b|readUInt32LE\(12\)/i.test(text)
               ? [
-                  `${file}:${index + 1} reads a model from its bytes alone; read it by its path with io.read(path), which also loads the shared-textures files the models of a folder name (compress-models.mjs).`,
+                  `${file}:${index + 1} parses a GLB's header or chunks itself; read and write it with parseGlb and encodeGlb (${MODEL_IO}).`,
                 ]
-              : [],
+              : /\.readBinary\(/.test(text)
+                ? [
+                    `${file}:${index + 1} reads a model from its bytes alone; read it by its path with io.read(path), which also loads the shared-textures files the models of a folder name (compress-models.mjs).`,
+                  ]
+                : [],
         ),
     );
 
