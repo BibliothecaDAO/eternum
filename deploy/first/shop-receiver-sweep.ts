@@ -25,20 +25,26 @@ export async function main(
   args = process.argv.slice(2),
   output: (line: string) => void = console.log,
   chainOf: SweepChainOf = mainnetSweepChain,
+  production: { shopReceiver?: string } = addressBook(environments.production),
 ) {
   const [directory, flag, ...extra] = args;
   if (!directory || extra.length || (flag && flag !== "--apply")) throw new PublicError(USAGE);
   const { inputs, key } = readDevReceiver(new PrivateStore(directory, root, false));
   const receiver = accountIdentity(key).address;
-  const treasury = addressBook(environments.production).treasury;
-  if (!treasury) throw new PublicError("contracts/common/addresses/production.json names no treasury");
+  const destination = production.shopReceiver;
+  if (!destination)
+    throw new PublicError(
+      "contracts/common/addresses/production.json names no shopReceiver; run shop-receiver for production first",
+    );
   const chain = chainOf(inputs, key, receiver);
   const usdc = await chain.readUsdc(receiver);
   if (usdc === 0n) return output(`The dev shop receiver ${receiver} holds no USDC: nothing to sweep.`);
-  output(`The dev shop receiver ${receiver} holds ${usdcText(usdc)} USDC for the production treasury ${treasury}.`);
+  output(
+    `The dev shop receiver ${receiver} holds ${usdcText(usdc)} USDC for the production shop receiver ${destination}, which converts it to LORDS.`,
+  );
   if (flag !== "--apply") return output("Run again with --apply to send it, the fee sponsored by AVNU.");
-  const hash = await chain.send([usdcTransfer(treasury, usdc)]);
-  output(`Sent ${usdcText(usdc)} USDC to the production treasury in ${hash}.`);
+  const hash = await chain.send([usdcTransfer(destination, usdc)]);
+  output(`Sent ${usdcText(usdc)} USDC to the production shop receiver in ${hash}.`);
 }
 
 const readDevReceiver = (store: PrivateStore) => {
