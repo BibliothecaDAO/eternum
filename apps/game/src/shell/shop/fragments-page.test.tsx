@@ -11,21 +11,14 @@ vi.mock("@/runtime/distribution-channel", async (importOriginal) => ({
   distributionChannel: () => appChannel.current,
   allowsWebCheckout: () => appChannel.current === "web",
 }));
-const { EVM_TOKENS, SOL_TOKENS } = vi.hoisted(() => ({
-  EVM_TOKENS: [
-    { key: "usdc", symbol: "USDC", decimals: 6 },
-    { key: "eth", symbol: "ETH", decimals: 18 },
-  ] as const,
-  SOL_TOKENS: [
-    { key: "usdc", symbol: "USDC", decimals: 6 },
-    { key: "sol", symbol: "SOL", decimals: 9 },
-  ] as const,
+const { EVM_TOKENS } = vi.hoisted(() => ({
+  EVM_TOKENS: [{ key: "lords", symbol: "LORDS", decimals: 18 }] as const,
 }));
 const paymentMethods = vi.hoisted(() => ({
   read: {
     starknet: true,
     evm: null as { chainId: 1 | 11155111; tokens: typeof EVM_TOKENS; privyAppId: string } | null,
-    solana: null as { cluster: "mainnet-beta" | "devnet"; tokens: typeof SOL_TOKENS; privyAppId: string } | null,
+    solana: null,
     stripe: null as { publishableKey: string } | null,
     layerswap: null as { families: readonly ("evm" | "solana")[]; privyAppId: string } | null,
   },
@@ -656,14 +649,14 @@ it.each([1440, 390])(
   },
 );
 
-it("defaults FragmentsPage open on dev even before Stripe keys are configured and exposes testnet rails", async () => {
+it("defaults FragmentsPage open on dev even before Stripe keys are configured and offers the wallet rail through Layerswap", async () => {
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
     stripe: null,
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
   const page = await mountOpenDrawer('[data-offer-buy="fragments:500"]', "default");
@@ -1190,9 +1183,9 @@ it("shows the Ancient Seal and hides all web checkout rails inside Google Play a
   paymentMethods.read = {
     starknet: true,
     evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "mainnet-beta", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
     stripe: { publishableKey: "pk_test_1" },
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   vi.spyOn(identityClient, "getSealCode").mockResolvedValue({ held: false });
 
@@ -1405,10 +1398,10 @@ it("renders Desktop Option B Editorial Gallery and opens/closes the Checkout Dra
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
-    solana: { cluster: "devnet", tokens: SOL_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    solana: null,
     stripe: { publishableKey: "pk_test_1" },
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   directoryGames.games = [
     {
@@ -1516,10 +1509,10 @@ it("closes the drawer from its header on every step, and once the wallet is aske
   setViewportWidth(1440);
   paymentMethods.read = {
     starknet: true,
-    evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+    evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
     solana: null,
     stripe: null,
-    layerswap: null,
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
   };
   directoryGames.games = [
     {
@@ -1869,10 +1862,10 @@ it.each([
   const cardWordsShown = async (stripe: typeof paymentMethods.read.stripe) => {
     paymentMethods.read = {
       starknet: true,
-      evm: { chainId: 11155111, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
+      evm: { chainId: 1, tokens: EVM_TOKENS, privyAppId: "privy-test-app" },
       solana: null,
       stripe,
-      layerswap: null,
+      layerswap: { families: ["evm", "solana"], privyAppId: "privy-test-app" },
     };
     const container = await openCheckout();
     await vi.waitFor(() => expect(container.querySelector('[data-rail="wallet"]')).not.toBeNull());

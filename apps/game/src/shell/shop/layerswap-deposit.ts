@@ -56,6 +56,6 @@ export const sendLayerswapSolanaDeposit = async (payer: SolanaPayer, quote: Laye
     if (action.type !== "transfer" || !action.call_data)
       throw new Error(`Layerswap asked a Solana wallet for a ${action.type} with no transaction`);
     const serialized = Uint8Array.from(atob(action.call_data), (char) => char.charCodeAt(0));
-    await sendSolanaTransaction(payer, "mainnet-beta", signableSolanaTransaction(serialized));
+    await sendSolanaTransaction(payer, signableSolanaTransaction(serialized));
   }
 };

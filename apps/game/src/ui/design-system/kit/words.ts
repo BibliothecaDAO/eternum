@@ -1625,12 +1625,6 @@ const FRAGMENTS_PAGE_WORDS = {
   stripeLoading: "Loading card checkout…",
   stripeUnavailable: "Card checkout could not load right now.",
   stripeProcessing: "Processing payment…",
-  evmHeading: (testnet: boolean) =>
-    testnet ? WALLET_PAY_CHAIN_NAMES.ETHEREUM_SEPOLIA : WALLET_PAY_CHAIN_NAMES.ETHEREUM_MAINNET,
-  evmWrongChain: (testnet: boolean) =>
-    testnet
-      ? "Switch your wallet to Ethereum Sepolia to continue."
-      : "Switch your wallet to Ethereum mainnet to continue.",
   evmPaymentShort: (symbol: string, needed: string, held: string) =>
     `Not enough ${symbol} in this wallet: ${needed} needed, ${held} held.`,
   evmFeeShort: (symbol: string, needed: string, held: string) =>
@@ -1641,7 +1635,6 @@ const FRAGMENTS_PAGE_WORDS = {
     wallet: "Your wallet did not send the payment.",
     check: "Could not check the payment.",
   },
-  solanaHeading: (testnet: boolean) => (testnet ? "Solana Devnet" : "Solana"),
   chooseToken: "Pay with",
   payIn: (cents: number, symbol: string) => `Pay ${formatDollars(cents)} in ${symbol}`,
   confirmingBlocks: (confirmations: number, needed: number) =>

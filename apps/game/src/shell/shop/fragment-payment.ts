@@ -1,5 +1,4 @@
 import { IdentityRequestError, type ShopPaymentMethods } from "@realms-world/identity";
-import { isAllowedEvmPaymentChain, isAllowedSolanaPaymentCluster } from "@realms-world/chain";
 import { FRAGMENT_CENTS } from "@bibliothecadao/types";
 import { directShopTargetCents, nativeFragmentConstants } from "@bibliothecadao/eternum/game-client";
 
@@ -105,12 +104,6 @@ export const availableMethods = (methods: ShopPaymentMethods | undefined): Payme
 };
 
 export const otherWalletChainsOf = (methods: ShopPaymentMethods | undefined) => ({
-  ethereum: methods !== undefined && isWalletRailOffered(methods, "evm"),
-  solana: methods !== undefined && isWalletRailOffered(methods, "solana"),
+  ethereum: methods?.layerswap?.families.includes("evm") === true,
+  solana: methods?.layerswap?.families.includes("solana") === true,
 });
-
-const isWalletRailOffered = (methods: ShopPaymentMethods, family: "evm" | "solana"): boolean => {
-  if (methods.layerswap?.families.includes(family)) return true;
-  if (family === "evm") return Boolean(methods.evm && isAllowedEvmPaymentChain(methods.evm.chainId));
-  return Boolean(methods.solana && isAllowedSolanaPaymentCluster(methods.solana.cluster));
-};
