@@ -808,7 +808,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
       const entry = await openEntry();
       try {
         await vi.waitFor(() => expect(entry.featured()).toBe(name(538)));
-        await vi.waitFor(() => expect(entry.host.textContent).toContain(ASPECT_INVITE_UNREAD), { timeout: 4_000 });
+        await vi.waitFor(() => expect(entry.host.textContent).toContain(ASPECT_INVITE_UNREAD));
         expect(entry.found().disabled).toBe(true);
         joined.mockResolvedValue(invite(GAME));
         await entry.press("Try again");
@@ -1001,9 +1001,7 @@ describe("a friend's Aspect invite at a Season 1 home's founding", () => {
     const entry = await openEntry();
     try {
       // The read is tried once more after a second before it is called unreadable.
-      await vi.waitFor(() => expect(entry.host.textContent).toContain("Could not load your friend's invite"), {
-        timeout: 4_000,
-      });
+      await vi.waitFor(() => expect(entry.host.textContent).toContain("Could not load your friend's invite"));
       expect(cards(entry.host)).toEqual(plainOrder);
       await act(async () =>
         [...entry.host.querySelectorAll("button")].find((button) => button.textContent === "Try again")!.click(),

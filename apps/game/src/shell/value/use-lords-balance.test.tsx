@@ -40,7 +40,7 @@ const read = async (owner: string | null) => {
       </QueryClientProvider>,
     ),
   );
-  await vi.waitFor(() => expect(seen.at(-1)).not.toBe("reading"), { timeout: 3_000 });
+  await vi.waitFor(() => expect(seen.at(-1)).not.toBe("reading"));
   act(() => root.unmount());
   return seen.at(-1);
 };
