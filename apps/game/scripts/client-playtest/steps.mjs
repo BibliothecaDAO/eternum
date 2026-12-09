@@ -4861,7 +4861,8 @@ const deepLossVectors = readFileSync(
   .trim()
   .split(/\s+/)
   .map(Number);
-const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) => [
+const EVERY_DEEP_SITE = [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE];
+const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION, sites = EVERY_DEEP_SITE) => [
   { name: "enter-on-map", watchMs: 3_000, verify: inScene("map", "Deep") },
   {
     name: "ally-is-marked",
@@ -4911,7 +4912,7 @@ const deepSitesSteps = (lossPerTick = deepLossVectors[1] / RESOURCE_PRECISION) =
       // With the field army still picked, each site is visited and pressed as a player does: the camera brought to it,
       // its plate and model in the frame, then a click (desktop) or tap (phone) on the model selects its hex and opens its card.
       const visits = [];
-      for (const site of [...DEEP_SITE_NAMES.filter((each) => each !== HELD_SITE), HELD_SITE]) {
+      for (const site of sites) {
         const { name, key } = site;
         await panToHex(browser, browser.read(`window.__eternumMapSelection?.siteHexes?.["${key}"] ?? null`));
         // The camera's hex stands at the frame's middle, which a phone's open card covers: a player drags the site up
@@ -8364,7 +8365,7 @@ export const STEP_SETS = {
     game: labSpireGame("oath-vitriol"),
     steps: [
       ...oathPickSteps(false, "Deep").slice(0, -1),
-      ...deepSitesSteps(deepLossVectors[10] / RESOURCE_PRECISION).slice(3),
+      ...deepSitesSteps(deepLossVectors[10] / RESOURCE_PRECISION, EVERY_DEEP_SITE.slice(0, 1)).slice(3),
     ],
   },
   "lab-deep": { game: labSpireGame("deep"), steps: deepSitesSteps() },

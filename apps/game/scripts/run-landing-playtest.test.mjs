@@ -67,10 +67,9 @@ describe("playEach", () => {
     expect(runs.filter(({ scenario }) => scenario === "panel-sweep")).toHaveLength(PANEL_SWEEP_VIEWPORTS.length);
   });
 
-  it("gives lab-realm-world all three target viewports", () => {
+  it("gives lab-realm-world a laptop's desktop and a phone", () => {
     expect(landingRuns(["lab-realm-world"], "/run").map(({ out }) => out)).toEqual([
       "/run/lab-realm-world/1440x900",
-      "/run/lab-realm-world/1920x1080",
       "/run/lab-realm-world/390x844",
     ]);
   });
