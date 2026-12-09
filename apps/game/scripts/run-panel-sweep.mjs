@@ -26,7 +26,7 @@ import { SETTLE_RESET, settledPage } from "./proof-wait.mjs";
 const SCRIPTS_DIR = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = resolve(SCRIPTS_DIR, "../../../.context/panel-sweep");
 const DEFAULT_PORT = 4192;
-const DEFAULT_VIEWPORTS = ["desktop", "phone"];
+export const PANEL_SWEEP_VIEWPORTS = ["desktop", "phone"];
 const RENDERER_MODE = "webgpu-force-webgl";
 const ROUTE_WAIT_MS = 20_000;
 const PLAYABLE_WAIT_MS = 35_000;
@@ -59,7 +59,7 @@ export function readPanelSweepOptions(argv, callerDir = process.cwd()) {
   let port = DEFAULT_PORT;
   let outDir = DEFAULT_OUT;
   let only = null;
-  let viewports = DEFAULT_VIEWPORTS;
+  let viewports = PANEL_SWEEP_VIEWPORTS;
   let allowFailures = false;
   let label = null;
 
@@ -784,7 +784,7 @@ export async function runPanelSweep(options) {
       baseUrl = client.baseUrl;
     }
 
-    const sessionName = `panel-sweep-${Date.now().toString(36)}`;
+    const sessionName = `panel-sweep-${process.pid}-${Date.now().toString(36)}`;
     browser = createBrowserSession(sessionName, { profile: profileDir, headed: false });
     browser.run(["open", "about:blank"]);
     devTools = await openPageDevTools(browser);
