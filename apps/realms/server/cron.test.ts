@@ -22,18 +22,18 @@ vi.mock("./seal-codes", () => ({
   mintBoughtGiftSeals: step("gifts"),
   sealCodeWorldOf: () => ({}),
 }));
-vi.mock("./starknet-wallet-grants", () => ({
-  grantStarknetWallets: step("starknet"),
-  starknetWalletGrantWorldOf: () => ({}),
-}));
 vi.mock("./shares", () => ({ settleShareInvites: step("shares"), shareWorldOf: () => ({}) }));
 vi.mock("./referral-leaders", () => ({
   settleLeaderFriends: step("leader friends"),
   deliverLeaderGifts: step("leader gifts"),
 }));
 import { identityCronSteps, runCronSteps } from "./cron";
+import { createTestD1 } from "./test-d1";
+import { migrationStatements } from "./workerd-harness";
 
-const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production" } as IdentityEnv));
+const DB = createTestD1();
+await DB.batch(migrationStatements().map((sql) => DB.prepare(sql)));
+const cron = () => runCronSteps(identityCronSteps({ ENVIRONMENT: "production", DB } as unknown as IdentityEnv));
 const everyStep = [
   "settle",
   "notices",
@@ -42,7 +42,6 @@ const everyStep = [
   "gifts",
   "seals",
   "packs",
-  "starknet",
   "shares",
   "leader friends",
   "leader gifts",

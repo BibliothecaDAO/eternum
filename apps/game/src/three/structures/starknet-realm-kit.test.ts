@@ -1,6 +1,7 @@
 import { RealmLevels } from "@bibliothecadao/types";
 import { Box3, Mesh, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
+import { nonEmpty } from "@/testing/non-empty";
 import { baseRealmKitPath } from "./base-realm-kit";
 import { requireFlagAnchors } from "./flag-anchors";
 import { resolveProceduralModel } from "./procedural-model-resolver";
@@ -29,7 +30,7 @@ function trianglesOf(scene: Object3D): number {
 
 describe("Starknet Proof Dome realm kits", () => {
   it("builds each rank grounded, filling the realm's tile, within its triangle budget, as tall as today's Realm of that rank", () => {
-    for (const level of REALM_KIT_LEVELS) {
+    for (const level of nonEmpty(REALM_KIT_LEVELS)) {
       const path = STARKNET_REALM_KIT_PATHS[level]!;
       expect(parseStarknetRealmKitPath(path)).toBe(level);
       const scene = resolveProceduralModel(path)!.scene;
@@ -61,7 +62,7 @@ describe("Starknet Proof Dome realm kits", () => {
   });
 
   it("flies two order banners on the gate casemate, one each side of its blast gate", () => {
-    for (const path of STARKNET_REALM_KIT_PATHS) {
+    for (const path of nonEmpty(STARKNET_REALM_KIT_PATHS)) {
       const anchors = requireFlagAnchors(resolveProceduralModel(path)!.scene.userData.flagAnchors, path);
       expect(anchors.map((anchor) => Math.sign(anchor.top[0]))).toEqual([-1, 1]);
     }
