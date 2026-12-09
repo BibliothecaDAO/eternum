@@ -169,7 +169,10 @@ const SCREEN = { innerWidth: 1440, innerHeight: 900 };
  * A browser on a live map whose page is `page()`, markup read again at each evaluation and queried as the runner's
  * selectors query it, and whose clicks and keys run `onPress`: what a task's presses change is up to each test.
  */
-const liveMapBrowser = ({ page, onPress = () => {}, consoleErrors = [] }) => ({
+const documentIn = (documents, markup) =>
+  documents.get(markup) ?? documents.set(markup, documentOf(markup)).get(markup);
+
+const liveMapBrowser = ({ page, onPress = () => {}, consoleErrors = [], documents = new Map() }) => ({
   run: (command, ...args) => {
     if ((command === "mouse" && args[0] === "up") || ["press", "find", "click", "dblclick"].includes(command))
       onPress(command, ...args);
@@ -184,7 +187,7 @@ const liveMapBrowser = ({ page, onPress = () => {}, consoleErrors = [] }) => ({
     if (js.includes("dataset.bootState")) return true;
     // A control the task names is on the page: the runner marks it, then clicks it.
     if (js.includes("data-proof-press")) return "[data-proof-press]";
-    const document = documentOf(page());
+    const document = documentIn(documents, page());
     return Function(
       "document",
       "window",
