@@ -35,7 +35,7 @@ describe("a lab reads the labels the game shows from the words table", () => {
   });
 
   it("leaves the game's own components to the inline-phrase guard", async () => {
-    expect(await rulesHit(shown(wordAt("dayBanner.worldBaneKicker")), "apps/game/src/ui/zz-guard-fixture.tsx")).toEqual(
+    expect(await rulesHit(shown(wordAt("dayBanner.worldBaneKicker")), "apps/game/src/ui/zz-guard-card.tsx")).toEqual(
       [],
     );
   });
