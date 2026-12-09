@@ -427,6 +427,42 @@ it("keeps a Solana or ETH payment reported before those rails closed for the ope
   expect(await reviews()).toEqual([["evm", EVM_HASH, OWNER]]);
 });
 
+it("finds a USDC payment on a quote opened before USDC closed by reading the token the quote names, and keeps it for the operator to refund", async () => {
+  const { world, quote, evmAnswers, recentPaid, namedBy, credits } = await harness();
+  const offer = (await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" }))[1].quote as {
+    id: string;
+    units: string;
+  };
+  await world.db
+    .prepare(`UPDATE "external_payment_quotes" SET "token" = ? WHERE "id" = ?`)
+    .bind(ETHEREUM_USDC, offer.id)
+    .run();
+  const scanned: (readonly string[])[] = [];
+  world.readRecentTreasuryPayments = async (_after, tokens) => {
+    scanned.push(tokens);
+    return { payments: recentPaid, through: null };
+  };
+  recentPaid.push(EVM_HASH);
+  namedBy.set(EVM_HASH, offer.id);
+  evmAnswers.set(EVM_HASH, {
+    status: "confirmed",
+    payer: "0x1111111111111111111111111111111111111111",
+    paidUnits: BigInt(offer.units),
+    timestamp: NOW + 10,
+  });
+
+  await settleExternalPayments(world);
+  await settleExternalPayments(world);
+
+  expect(scanned[0]).toEqual([ETHEREUM_USDC]);
+  expect(credits).toEqual([]);
+  const reviews = ((await (await handleShopRefunds(world.db)).json()) as { reviews: Record<string, unknown>[] })
+    .reviews;
+  expect(reviews.map(({ rail, transactionHash, owner }) => [rail, transactionHash, owner])).toEqual([
+    ["evm", EVM_HASH, OWNER],
+  ]);
+});
+
 it("refuses an unquoted transfer made outside its quote's window, keeps it for review, and takes the right one", async () => {
   const { world, quote, pay, evmAnswers, credits } = await harness();
   const [, qBody] = await quote({ chain: "0x1", game: 7, fragments: 500, rail: "evm" });

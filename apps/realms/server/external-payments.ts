@@ -96,7 +96,7 @@ export interface ExternalPaymentWorld extends LayerswapWorld {
     quotedUnits: bigint;
     txHash: string;
   }) => Promise<EvmTransferVerification>;
-  readRecentTreasuryPayments: (after: number | null) => Promise<TreasuryScan>;
+  readRecentTreasuryPayments: (after: number | null, tokens: readonly string[]) => Promise<TreasuryScan>;
   readQuoteNamer: (txHash: string) => Promise<QuoteNamer>;
   isEvmClaimable?: (options: { rpcUrl: string; quoteId: string; txHash: string }) => Promise<boolean>;
   readLordsQuote: LordsQuoteReader;
@@ -140,7 +140,7 @@ export const externalPaymentWorldOf = (
     evm: evm && evmRpcUrl ? { ...evm, rpcUrl: evmRpcUrl } : null,
     layerswap: layerswapRailOf(env),
     readReceipt: (transactionHash) => readPaymentReceipt(env, transactionHash),
-    readRecentTreasuryPayments: (after) => readTreasuryPaymentsOf(env, after),
+    readRecentTreasuryPayments: (after, tokens) => readTreasuryPaymentsOf(env, after, tokens),
     readQuoteNamer: (txHash) => readQuoteNamerOf(env, txHash),
     readLordsQuote: ekuboQuote,
     creditFragments: creditFragmentsOf(env),
@@ -154,10 +154,12 @@ export const externalPaymentWorldOf = (
 const payTokenOf = (config: EvmPaymentRail, key: unknown): ExternalPayToken | null =>
   config.tokens.find((token) => token.key === key) ?? null;
 
+const offeredTokenOf = (world: ExternalPaymentWorld, quote: Pick<EvmQuote, "token">) =>
+  world.evm?.tokens.find(({ address }) => address.toLowerCase() === quote.token.toLowerCase()) ?? null;
+
 const payTokenKeyOf = (world: ExternalPaymentWorld, quote: Pick<EvmQuote, "rail" | "token">) => {
-  const config = world.evm;
-  if (!config) throw new Error("evm_rail_disabled");
-  const token = config.tokens.find(({ address }) => address.toLowerCase() === quote.token.toLowerCase());
+  if (!world.evm) throw new Error("evm_rail_disabled");
+  const token = offeredTokenOf(world, quote);
   if (!token) throw new Error(`${quote.rail}_quote_token_not_offered: ${quote.token}`);
   return token.key;
 };
@@ -536,7 +538,8 @@ async function confirmExternalPayment(world: ExternalPaymentWorld, quote: EvmQuo
     return { ...quote, refused: 1 };
   }
   const { txHash, receipt } = quote;
-  if (verification.status === "unmatched") return refuseAndKeep(world, quote, { txHash, receipt });
+  if (verification.status === "unmatched" || !offeredTokenOf(world, quote))
+    return refuseAndKeep(world, quote, { txHash, receipt });
   if (verification.status === "unquoted") {
     if (!isInPaymentWindow(verification.timestamp, quote)) return refuseAndKeep(world, quote, { txHash, receipt });
     await recordExternalPurchase(
@@ -634,11 +637,18 @@ const quoteByHash = (db: D1Database, txHash: string) => railQuote(db, "evm", `q.
 const readTreasuryPaymentsOf = async (
   env: Pick<IdentityEnv, "ENVIRONMENT" | "EVM_RPC_URL">,
   after: number | null,
+  tokens: readonly string[],
 ): Promise<TreasuryScan> => {
   const rpcUrl = evmRpcUrlOf(env);
   const rail = evmPaymentRail(env.ENVIRONMENT);
   if (!rpcUrl || !rail) return { payments: [], through: after };
-  return readEvmTreasuryPayments({ rpcUrl, ...rail, seconds: UNSEEN_PAYMENT_SECONDS, after });
+  return readEvmTreasuryPayments({
+    rpcUrl,
+    treasury: rail.treasury,
+    tokens: tokens.map((address) => ({ address })),
+    seconds: UNSEEN_PAYMENT_SECONDS,
+    after,
+  });
 };
 
 type QuoteNamer = (quote: EvmQuote) => boolean;
@@ -659,7 +669,8 @@ const evmRail = (world: ExternalPaymentWorld, rail: EvmPaymentRail): UnreportedR
       return railQuotes(world.db, "evm", open.condition, open.since);
     },
     recentPayments: async (waiting) => {
-      const scan = await world.readRecentTreasuryPayments(await scannedThrough(world.db, scanned.chainId));
+      const tokens = [...new Set(waiting.map(({ token }) => token))];
+      const scan = await world.readRecentTreasuryPayments(await scannedThrough(world.db, scanned.chainId), tokens);
       scanned.through = scan.through;
       return [...reportedPayments(world, waiting), ...treasuryPayments(world, scan.payments)];
     },
