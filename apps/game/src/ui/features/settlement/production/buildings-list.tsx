@@ -74,7 +74,7 @@ export const BuildingsList = ({
             key={production.resource}
             lead={<ResourceIcon resource={production.resource} size="md" />}
             title={resourceName(production.resource, false)}
-            detail={formatCount(production.buildings.length, "building")}
+            detail={formatCount(production.buildings.length, words.count.building)}
             onClick={() => onSelectProduction(production.resource)}
             controls={
               <span className="w-80 max-w-full">

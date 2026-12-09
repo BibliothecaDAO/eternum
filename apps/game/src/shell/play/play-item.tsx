@@ -177,7 +177,7 @@ const FrontierHeroCard = ({ item, now, signedIn, className }: ItemProps & { clas
               </AppChip>
             )}
             {item.game.status === "Live" && (
-              <AppChip icon="people">{formatCount(item.game.player_count, words.play.player)}</AppChip>
+              <AppChip icon="people">{formatCount(item.game.player_count, words.count.player)}</AppChip>
             )}
           </div>
           <h2 className="play-hero__title">
@@ -232,10 +232,10 @@ const rehearsalStatusLine = (item: PlayItem, now: number): string => {
     const day = directoryDay(game, now);
     const dayText = seasonDayLabel(day.day, seasonDaysOf(game));
     if (dayText !== null) parts.push(dayText);
-    parts.push(formatCount(game.player_count, words.play.player));
+    parts.push(formatCount(game.player_count, words.count.player));
   } else {
     parts.push(clockLine("starts", game.clock.start_main_at, now));
-    if (game.player_count > 0) parts.push(formatCount(game.player_count, words.play.player));
+    if (game.player_count > 0) parts.push(formatCount(game.player_count, words.count.player));
   }
   return parts.join(" · ");
 };

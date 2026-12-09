@@ -841,7 +841,7 @@ const SCOUT_DEPLOY_STEPS = [
   clickToResultStep(
     "deploy-scouts",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Paladin].many),
+    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Paladin].other),
     scoutsDeployed,
   ),
 ];
@@ -851,7 +851,7 @@ const TOWN_DEPLOY_STEPS = [
   clickToResultStep(
     "deploy-archers",
     "CreateExplorer",
-    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Archer].many),
+    (context) => deployFromTheDock(context, 400, FRONTIER_TROOP_NAMES[TroopType.Archer].other),
     archersDeployed,
   ),
 ];

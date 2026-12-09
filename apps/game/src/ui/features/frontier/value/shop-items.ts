@@ -81,7 +81,7 @@ const sealItems = (questBonusPercent: number | null): readonly OfferItem[] => [
 export const fragmentsItem = (fragments: number): OfferItem => ({
   icon: "fragment",
   figure: `+${formatExact(fragments)}`,
-  label: FRAGMENTS,
+  label: FRAGMENTS.other,
   line: words.fragmentsPage.pack(fragments),
 });
 

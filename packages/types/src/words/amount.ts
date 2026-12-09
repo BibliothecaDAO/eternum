@@ -5,7 +5,7 @@
  */
 import { RESOURCE_PRECISION, RESOURCE_PRECISION_BIGINT } from "../constants/utils";
 import { formatCount } from "./count";
-import { POINT, POINTS, UNKNOWN } from "./nouns";
+import { POINTS, UNKNOWN } from "./nouns";
 import { NUMBER_LOCALE } from "./language";
 
 const exact = new Intl.NumberFormat(NUMBER_LOCALE, { maximumFractionDigits: 0 });
@@ -215,7 +215,7 @@ export const formatOrdinal = (place: number | undefined): string =>
 
 /** Points, always exact: a player counts them to the unit against the one above. "1 point", "1,250 points". */
 export const formatPoints = (points: number | undefined): string =>
-  points === undefined ? `${UNKNOWN} ${POINTS}` : formatCount(points, POINT, POINTS);
+  points === undefined ? `${UNKNOWN} ${POINTS.other}` : formatCount(points, POINTS);
 
 /** A count read off the chain or a holding's metadata, written whole: unknown or below zero is none. */
 const wholeCount = (value: number) => exact.format(Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0);

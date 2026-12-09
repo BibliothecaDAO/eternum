@@ -29,7 +29,7 @@ export const troopForBuilding = (category: BuildingType): TroopType | undefined 
 export const TroopTraitCard = ({ category, figures }: { category: TroopType; figures: TroopFigures }) => {
   const traits = troopTraits(category);
   const mark = combatMarkOf(category);
-  const name = FRONTIER_TROOP_NAMES[category].many;
+  const name = FRONTIER_TROOP_NAMES[category].other;
   const lines = words.troopTrait.lines(traits, figures);
   return (
     <div data-troop-trait-card={category} className="troop-trait-card">

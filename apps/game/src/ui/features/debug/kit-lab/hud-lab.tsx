@@ -1165,7 +1165,7 @@ const LabDeploySheet = ({
             ? [
                 {
                   category: TroopType.Knight,
-                  name: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
+                  name: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
                   art: "knight-t1",
                   atHome: troopsAtHome,
                 },

@@ -22,13 +22,12 @@ import { StructureType } from "../constants/structure-type";
 import { deepSites } from "../constants/deep-sites";
 import { TROOP_TYPES, TroopType } from "../types/common";
 import type { QuestLine } from "../constants/quests";
-import { formatCount, nounFor } from "./count";
+import { formatCount, nounFor, type PluralForms } from "./count";
 
 export const UNKNOWN = "—";
 
 export const LORDS = "LORDS";
-export const FRAGMENT = "Fragment";
-export const FRAGMENTS = "Fragments";
+export const FRAGMENTS = { one: "Fragment", other: "Fragments" } as const satisfies PluralForms;
 export const ANCIENT_SEAL = "Ancient Seal";
 /** A chest's rarity, common to legendary. */
 export const TIER_WORDS = ["Common", "Uncommon", "Rare", "Epic", "Legendary"] as const;
@@ -55,8 +54,7 @@ export const SHRINE_USED_LINE = "Shrine used: Oath offered";
 export const SHRINE_USED = "Shrine used";
 export const wellUsedLine = (amount: string) => `Well used: +${amount} stamina`;
 /** What scores: "250 points", "1 point" (formatPoints). Never VP or pts. */
-export const POINTS = "points";
-export const POINT = "point";
+export const POINTS = { one: "point", other: "points" } as const satisfies PluralForms;
 
 /** A realm's ranks, by level. */
 export const REALM_LEVELS = [
@@ -71,17 +69,17 @@ export const rankName = (level: number | undefined): string =>
   (level === undefined ? undefined : REALM_LEVELS[level]) ?? UNKNOWN;
 
 export const TROOP_WORDS = {
-  [TroopType.Knight]: { one: "Knight", many: "Knights" },
-  [TroopType.Archer]: { one: "Archer", many: "Archers" },
-  [TroopType.Paladin]: { one: "Paladin", many: "Paladins" },
-} as const satisfies Record<TroopType, { one: string; many: string }>;
+  [TroopType.Knight]: { one: "Knight", other: "Knights" },
+  [TroopType.Archer]: { one: "Archer", other: "Archers" },
+  [TroopType.Paladin]: { one: "Paladin", other: "Paladins" },
+} as const satisfies Record<TroopType, PluralForms>;
 
 /** Frontier's troop names; its Scout uses the Paladin category. */
 export const FRONTIER_TROOP_NAMES = {
   [TroopType.Knight]: TROOP_WORDS[TroopType.Knight],
-  [TroopType.Paladin]: { one: "Scout", many: "Scouts" },
+  [TroopType.Paladin]: { one: "Scout", other: "Scouts" },
   [TroopType.Archer]: TROOP_WORDS[TroopType.Archer],
-} as const satisfies Record<TroopType, { one: string; many: string }>;
+} as const satisfies Record<TroopType, PluralForms>;
 
 export const COMBAT_CLASS_WORDS = {
   blade: "Melee",
@@ -89,15 +87,15 @@ export const COMBAT_CLASS_WORDS = {
 } as const;
 
 export const frontierTroopName = (troop: TroopType | string, count?: number): string | undefined => {
-  const words = (FRONTIER_TROOP_NAMES as Record<string, { one: string; many: string }>)[troop];
-  return words && (count === undefined ? words.many : nounFor(count, words.one, words.many));
+  const words = (FRONTIER_TROOP_NAMES as Record<string, PluralForms>)[troop];
+  return words && (count === undefined ? words.other : nounFor(count, words));
 };
 
 export const troopPlural = (troop: TroopType | string): string | undefined =>
-  (TROOP_WORDS as Record<string, { many: string }>)[troop]?.many;
+  (TROOP_WORDS as Record<string, PluralForms>)[troop]?.other;
 
 export const troopName = (troop: TroopType, tier: string, frontier: boolean): string =>
-  frontier ? FRONTIER_TROOP_NAMES[troop].many : `${troop} ${tier}`;
+  frontier ? FRONTIER_TROOP_NAMES[troop].other : `${troop} ${tier}`;
 
 const TROOP_RESOURCE = new RegExp(`^(${TROOP_TYPES.join("|")})(T[23])?$`);
 
@@ -275,10 +273,10 @@ export const VICTORY = "Victory";
 export const ARMY_LOST = "Army lost";
 export const GUARD_HOLDS = "Guard holds";
 
-export const questObjective = (quest: QuestLine): string => `${quest.verb} ${quest.unit.many}`;
+export const questObjective = (quest: QuestLine): string => `${quest.verb} ${quest.unit.other}`;
 
 export const questLine = (quest: QuestLine, target: number): string =>
-  `${quest.verb} ${formatCount(target, quest.unit.one, quest.unit.many)}`;
+  `${quest.verb} ${formatCount(target, quest.unit)}`;
 
 export const ARMY_RELIC_KIND_NAMES = {
   Blade: "Blade",

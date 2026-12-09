@@ -269,10 +269,10 @@ const copyCostsTable = [...copyCostGroups.entries()]
 
 const buildingMeta: Partial<Record<BuildingType, { makes: string; level: number; order: number }>> = {
   [research.FARM]: { makes: "Wheat", level: 0, order: 0 },
-  [research.BARRACKS]: { makes: FRONTIER_TROOP_NAMES[TroopType.Knight].many, level: 0, order: 1 },
-  [research.RANGE]: { makes: FRONTIER_TROOP_NAMES[TroopType.Archer].many, level: research.RANGE_LEVEL, order: 2 },
+  [research.BARRACKS]: { makes: FRONTIER_TROOP_NAMES[TroopType.Knight].other, level: 0, order: 1 },
+  [research.RANGE]: { makes: FRONTIER_TROOP_NAMES[TroopType.Archer].other, level: research.RANGE_LEVEL, order: 2 },
   [research.SCOUTS_LODGE]: {
-    makes: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
+    makes: FRONTIER_TROOP_NAMES[TroopType.Paladin].other,
     level: research.SCOUTS_LODGE_LEVEL,
     order: 3,
   },
@@ -557,8 +557,8 @@ const bowDeepBeasts = deepSites
 const guardMark = (bow: boolean) => ({
   weapon: bow ? COMBAT_CLASS_WORDS.bow : COMBAT_CLASS_WORDS.blade,
   bring: bow
-    ? `${FRONTIER_TROOP_NAMES[TroopType.Archer].many} or ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`
-    : FRONTIER_TROOP_NAMES[TroopType.Archer].many,
+    ? `${FRONTIER_TROOP_NAMES[TroopType.Archer].other} or ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`
+    : FRONTIER_TROOP_NAMES[TroopType.Archer].other,
 });
 
 const uniformDepthBps = <K extends "campLaborBps" | "riftEssenceBps">(
@@ -774,9 +774,9 @@ export const FRONTIER = {
     troopsPerFragment: n(fragments.CACHE_TROOPS_PER_FRAGMENT),
   },
   troops: {
-    knight: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
-    archer: FRONTIER_TROOP_NAMES[TroopType.Archer].many,
-    scout: FRONTIER_TROOP_NAMES[TroopType.Paladin].many,
+    knight: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
+    archer: FRONTIER_TROOP_NAMES[TroopType.Archer].other,
+    scout: FRONTIER_TROOP_NAMES[TroopType.Paladin].other,
   },
   buildingsCount: n(FRONTIER_BUILDING_TYPES.length),
   buildGroupsList,
@@ -969,24 +969,24 @@ export const FRONTIER = {
     rows: oathRows,
     pairs: [
       {
-        job: `Clear ${n(breakTarget)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} guarding a Deep site (attacking ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
-        none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
+        job: `Clear ${n(breakTarget)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} guarding a Deep site (attacking ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}; ${oathName(oaths.TWINS)} uses a ${n(twinsAllyCount)}-troop adjacent own army that takes 0 losses)`,
+        none: `${n(minKnightsToClear(breakTarget, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        first: `${oathName(oaths.POWER)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: powerMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        second: `${oathName(oaths.TWINS)}: ${n(minKnightsToClear(breakTarget, { defenderGuard: true, attackerOaths: twinsMask, twinCount: twinsAllyCount }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
         both: `${n(
           minKnightsToClear(breakTarget, {
             defenderGuard: true,
             attackerOaths: powerMask | twinsMask,
             twinCount: twinsAllyCount,
           }),
-        )} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
+        )} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
       },
       {
-        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} (rival ${FRONTIER_TROOP_NAMES[TroopType.Knight].many} needed to clear)`,
-        none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
-        both: `${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].many}`,
+        job: `Hold a Deep site for ${holdTicks} ticks starting with ${n(holdStart)} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} (rival ${FRONTIER_TROOP_NAMES[TroopType.Knight].other} needed to clear)`,
+        none: `${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        first: `${oathName(oaths.PROTECTION)}: ${n(minKnightsToClear(holdBaseRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        second: `${oathName(oaths.VITRIOL)}: ${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
+        both: `${n(minKnightsToClear(holdVitriolRemaining, { defenderGuard: true, defenderOaths: protectionMask }))} ${FRONTIER_TROOP_NAMES[TroopType.Knight].other}`,
       },
       {
         job: `Stamina spent across ${attackChainCount} won attacks`,

@@ -107,7 +107,7 @@ export const SiteCardView = ({
   const armylessEnemyDetails: UnitDetailsSubject | undefined = enemyCategory
     ? {
         role: beast ? "beast" : "enemyArmy",
-        name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].many,
+        name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].other,
         art: guardIcon,
         category: enemyCategory,
         strength: typeof guard === "number" ? guard : undefined,
@@ -290,7 +290,7 @@ const FightPanel = ({
             details: army.category
               ? {
                   role: "player",
-                  name: FRONTIER_TROOP_NAMES[army.category].many,
+                  name: FRONTIER_TROOP_NAMES[army.category].other,
                   art: army.art,
                   category: army.category,
                   strength: army.troops,
@@ -314,7 +314,7 @@ const FightPanel = ({
             details: enemyCategory
               ? {
                   role: beast ? "beast" : "enemyArmy",
-                  name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].many,
+                  name: beast?.name ?? FRONTIER_TROOP_NAMES[enemyCategory].other,
                   art: guardIcon,
                   category: enemyCategory,
                   strength: typeof guard === "number" ? guard : undefined,

@@ -433,12 +433,13 @@ const WRITTEN_TAIL = new Map([
   ["formatPercent", /^\s*percent\b/],
 ]);
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** The noun formatCount writes, from its literal arguments: formatCount(n, "slot") writes "slot" or "slots". */
 const countTail = (call) => {
-  const [, singular, plural] = call.arguments;
-  if (!singular || !ts.isStringLiteralLike(singular)) return null;
-  const nouns = [singular.text, plural && ts.isStringLiteralLike(plural) ? plural.text : `${singular.text}s`];
-  return new RegExp(`^\\s*(?:${nouns.map(escape).join("|")})\\b`);
+  const forms = call.arguments[1];
+  if (!forms || !ts.isObjectLiteralExpression(forms)) return null;
+  const nouns = forms.properties.flatMap((form) =>
+    ts.isPropertyAssignment(form) && ts.isStringLiteralLike(form.initializer) ? [form.initializer.text] : [],
+  );
+  return nouns.length ? new RegExp(`^\\s*(?:${nouns.map(escape).join("|")})\\b`) : null;
 };
 /** The text written right after a call: the template's next literal, a + "…" after it, or JSX text beside it. */
 const textAfter = (node) => {

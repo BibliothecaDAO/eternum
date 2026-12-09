@@ -221,9 +221,9 @@ const Numbers = () => (
       rows={[0, 1, 3, 12_500].map((count) => ({
         input: String(count),
         cells: [
-          formatCount(count, "field army slot"),
-          formatCount(count, "army", "armies"),
-          `Your ${formatCount(count, "slot is", "slots are")} in use`,
+          formatCount(count, { one: "field army slot", other: "field army slots" }),
+          formatCount(count, words.count.army),
+          `Your ${formatCount(count, { one: "slot is", other: "slots are" })} in use`,
         ],
       }))}
     />

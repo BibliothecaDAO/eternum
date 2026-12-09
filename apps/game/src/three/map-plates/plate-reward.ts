@@ -8,7 +8,6 @@ import {
 import { readSiteReward, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import {
   formatCount,
-  FRAGMENT,
   FRAGMENTS,
   resourceName,
   ResourcesIds,
@@ -77,7 +76,7 @@ const readRuinReward = (
   site: Pick<NativeRows["ExpeditionSite"], "game_id" | "entity_id" | "category">,
 ): PlateReward | undefined => {
   const ruin = ruinRelicState(store, site, null, 0);
-  if (ruin.kind === "cache") return { label: formatCount(ruin.fragments, FRAGMENT, FRAGMENTS) };
+  if (ruin.kind === "cache") return { label: formatCount(ruin.fragments, FRAGMENTS) };
   if (ruin.kind === "unknown" && ruin.relic) return { label: relicRankedName(ruin.relic) };
   return undefined;
 };

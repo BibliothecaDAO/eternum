@@ -139,7 +139,7 @@ export const RealmCard = ({
             value={fragments === null ? UNKNOWN : formatShort(fragments)}
             caption={words.shop.title}
             tone="gold"
-            label={fragments === null ? FRAGMENTS : words.shop.fragments(fragments)}
+            label={fragments === null ? FRAGMENTS.other : words.shop.fragments(fragments)}
             onPress={onShop}
           />
         </li>

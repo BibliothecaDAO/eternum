@@ -53,7 +53,7 @@ test("finds each kind of number, time and naming work a player reads, and the fu
     '<span key="points">{formatPoints(standing.points)} points</span>,',
     "const since = <p>{formatAgo(at)} ago</p>;", // 33
     "const wait = formatWait(left) + ' seconds';", // 34
-    'const held = `${formatCount(n, "relic")} relics`;', // 35
+    'const held = `${formatCount(n, { one: "relic", other: "relics" })} relics`;',
     "const done = <p>{formatGameClock(s)}{' '}min</p>;", // 36
     'const slots = `${n} ${n === 1 ? "slot" : "slots"}`;', // 37: a plural picked by hand
     'const line = `${n} building${n !== 1 ? "s" : ""}`;', // 38
@@ -208,7 +208,7 @@ test("leaves code alone: arithmetic, coordinates, logs, CSS, keys and components
     "const pair = <p>{heldAgainstNeed(held, cost)}</p>;",
     "const left = `${formatDuration(s)} left`;",
     "const more = <p>{formatWait(s)} more</p>;",
-    'const held = `${formatCount(n, "relic")} held`;',
+    'const held = `${formatCount(n, { one: "relic", other: "relics" })} held`;',
     'const mode = count === 1 ? "single" : "split";',
     'const pick = n === 1 ? "solo" : "solos" + suffix;',
     "throw new Error(`${slots} slots × ${pool.count} pool instances`);",

@@ -353,19 +353,19 @@ export const SelectPreviewBuildingMenu = ({ entityId }: { entityId: number }) =>
       {
         armyType: "Archery",
         troopType: TroopType.Archer,
-        troopLabel: TROOP_WORDS[TroopType.Archer].many,
+        troopLabel: TROOP_WORDS[TroopType.Archer].other,
         resourceName: TROOP_WORDS[TroopType.Archer].one,
       },
       {
         armyType: "Stable",
         troopType: TroopType.Paladin,
-        troopLabel: TROOP_WORDS[TroopType.Paladin].many,
+        troopLabel: TROOP_WORDS[TroopType.Paladin].other,
         resourceName: TROOP_WORDS[TroopType.Paladin].one,
       },
       {
         armyType: "Barracks",
         troopType: TroopType.Knight,
-        troopLabel: TROOP_WORDS[TroopType.Knight].many,
+        troopLabel: TROOP_WORDS[TroopType.Knight].other,
         resourceName: TROOP_WORDS[TroopType.Knight].one,
       },
     ];

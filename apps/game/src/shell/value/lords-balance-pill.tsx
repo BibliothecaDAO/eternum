@@ -39,7 +39,7 @@ const TopBarHoldings = () => {
         <span
           className="app-bar__balance app-bar__well"
           data-fragments-balance
-          aria-label={`${formatShort(fragments)} ${FRAGMENTS}`}
+          aria-label={`${formatShort(fragments)} ${FRAGMENTS.other}`}
         >
           <Icon name="fragment" size={18} />
           <span>{formatShort(fragments)}</span>

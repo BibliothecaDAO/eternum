@@ -137,7 +137,7 @@ const AspectSeasonView = ({
                 {[seasonTitle(season), dayText].filter(Boolean).join(" · ")}
               </AppChip>
             )}
-            <AppChip icon="people">{formatCount(season.player_count, words.play.player)}</AppChip>
+            <AppChip icon="people">{formatCount(season.player_count, words.count.player)}</AppChip>
           </span>
         }
       >

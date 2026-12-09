@@ -234,15 +234,15 @@ it("tells a Frontier army raised or reinforced by its Frontier troop name, one o
     ).description;
   const scouts = FRONTIER_TROOP_NAMES[TroopType.Paladin];
   const archers = FRONTIER_TROOP_NAMES[TroopType.Archer];
-  expect(told("ExplorerCreateStory", "Paladin", "4535000000000")).toBe(`4,535 ${scouts.many}`);
+  expect(told("ExplorerCreateStory", "Paladin", "4535000000000")).toBe(`4,535 ${scouts.other}`);
   expect(told("ExplorerCreateStory", "Paladin", "1000000000")).toBe(`1 ${scouts.one}`);
-  expect(told("ExplorerAddStory", "Archer", "4535000000000")).toBe(`+4,535 ${archers.many}`);
+  expect(told("ExplorerAddStory", "Archer", "4535000000000")).toBe(`+4,535 ${archers.other}`);
   expect(
     buildStoryEventPresentation(
       story("ProductionStory", { received_resource_type: ResourcesIds.Paladin, received_amount: "1", cost: [] }),
       frontierStore,
     ).title,
-  ).toContain(scouts.many);
+  ).toContain(scouts.other);
   expect(
     buildStoryEventPresentation(
       story("ExplorerCreateStory", { category: "Paladin", tier: "T1", amount: "4535000000000" }),

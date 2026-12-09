@@ -44,7 +44,7 @@ const popover = () => document.querySelector<HTMLElement>("[data-unit-details-po
 
 const knightSubject: UnitDetailsSubject = {
   role: "player",
-  name: FRONTIER_TROOP_NAMES[TroopType.Knight].many,
+  name: FRONTIER_TROOP_NAMES[TroopType.Knight].other,
   art: "knight-t1",
   category: TroopType.Knight,
   strength: 1_500,
@@ -168,7 +168,7 @@ describe("UnitDetailsTrigger", () => {
     for (const category of [TroopType.Knight, TroopType.Archer, TroopType.Paladin]) {
       const subject: UnitDetailsSubject = {
         role: "player",
-        name: FRONTIER_TROOP_NAMES[category].many,
+        name: FRONTIER_TROOP_NAMES[category].other,
         art: "knight-t1",
         category,
         strength: 2_000,

@@ -30,7 +30,6 @@ import {
   formatAmount,
   formatCount,
   formatShort,
-  FRAGMENT,
   FRAGMENTS,
   FRONTIER_TROOP_NAMES,
   orderAspect,
@@ -46,7 +45,7 @@ import { OathHeroFigure } from "./oath-hero-figure";
 import { playOnApplied, playSound } from "@/audio/sound-cues";
 
 const REDRAW_COST = nativeFragmentConstants.ITEM_PRICE_OATH_REROLL;
-const REDRAW_PRICE = formatCount(REDRAW_COST, FRAGMENT, FRAGMENTS);
+const REDRAW_PRICE = formatCount(REDRAW_COST, FRAGMENTS);
 
 const useWaitingPick = (explorerId: number) => {
   const { store } = useNativeFacts(["ArmyProgress"]);
@@ -237,7 +236,7 @@ function ArmyOathPick({
   const anyRerollable = cards.some((id) => oathRerollIndex(progress.oath_pick, progress.oaths, id) !== null);
   const canSwap = rerollsHeld > 0 || fragments !== null;
   const busy = !allowed || sending;
-  const troopLabel = FRONTIER_TROOP_NAMES[army.troopsFact.category as TroopType].many;
+  const troopLabel = FRONTIER_TROOP_NAMES[army.troopsFact.category as TroopType].other;
   const spread = useHudLayout() === "desktop";
   useEffect(() => {
     playSound("oath.deal");

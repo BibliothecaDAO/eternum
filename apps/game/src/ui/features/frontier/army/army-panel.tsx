@@ -66,7 +66,7 @@ export const ArmyDetail = ({
           <UnitDetailsTrigger
             subject={{
               role: side === "enemy" ? "enemyArmy" : "player",
-              name: FRONTIER_TROOP_NAMES[army.category].many,
+              name: FRONTIER_TROOP_NAMES[army.category].other,
               art: army.art,
               category: army.category,
               strength: army.troops,

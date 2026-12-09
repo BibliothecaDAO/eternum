@@ -104,7 +104,7 @@ export function topGloryByAspect(rows: readonly TopGloryRow[]): TopGloryRow[][] 
 
 const RAIL_LABELS: Record<PurchaseRail, string> = words.fragmentsPage.rails;
 const ITEM_LABELS: Record<RevenueItem, string> = {
-  fragments: FRAGMENTS,
+  fragments: FRAGMENTS.other,
   pack: words.shop.packsHeading,
   seal: ANCIENT_SEAL,
   gift: words.shop.giftsHeading,
