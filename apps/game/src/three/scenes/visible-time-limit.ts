@@ -1,6 +1,8 @@
-export async function settledWithinVisibleTime(work: Promise<void>, atMostMs: number, what: string): Promise<void> {
+const SCENE_ENTRY_LIMIT_MS = 120_000;
+
+export async function settledWithinVisibleTime(work: Promise<void>, what: string): Promise<void> {
   const page = globalThis.document;
-  let left = atMostMs;
+  let left = SCENE_ENTRY_LIMIT_MS;
   let countingSince = 0;
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let fail: (error: Error) => void = () => {};
@@ -10,7 +12,7 @@ export async function settledWithinVisibleTime(work: Promise<void>, atMostMs: nu
   const count = () => {
     if (timeout !== undefined) return;
     countingSince = Date.now();
-    timeout = setTimeout(() => fail(new Error(`${what} did not end in ${atMostMs}ms`)), left);
+    timeout = setTimeout(() => fail(new Error(`${what} did not end in ${SCENE_ENTRY_LIMIT_MS}ms`)), left);
   };
   const pause = () => {
     if (timeout === undefined) return;
