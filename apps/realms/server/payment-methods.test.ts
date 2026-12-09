@@ -118,10 +118,16 @@ it("offers no Ethereum or Solana rail without the Privy app that connects their 
   expect(JSON.parse(methods.text)).toEqual({ starknet: true, evm: null, solana: null, stripe: null, layerswap: null });
 });
 
-it("keeps the Layerswap rail off while the address book names no shop receiving account, whatever keys are set", async () => {
+it("pays through Layerswap on production once its key is set, the address book naming its shop receiving account, and never shows the key", async () => {
+  const keyless = await methodsOf(PRODUCTION_RAILS, { routed: true, secondsAgo: 0 });
+  expect(JSON.parse(keyless.text)).toMatchObject({ layerswap: null, evm: { tokens: EVM_TOKENS } });
+
   const methods = await methodsOf(withLayerswap(PRODUCTION_RAILS), { routed: true, secondsAgo: 0 });
   expect(methods.text).not.toContain("ls-live-never-expose");
-  expect(JSON.parse(methods.text)).toMatchObject({ layerswap: null, evm: { tokens: EVM_TOKENS } });
+  expect(JSON.parse(methods.text)).toMatchObject({
+    layerswap: { families: ["evm", "solana"], privyAppId: "privy-production-app" },
+    evm: { tokens: EVM_TOKENS.filter((token) => token.key === "lords") },
+  });
 });
 
 it("pays through Layerswap while the last route check passes, the direct rail keeping only the tokens Layerswap does not route, and through the direct rail alone otherwise", async () => {
