@@ -185,6 +185,7 @@ export interface HeraldFrontierLeaderboardEntry {
   has_wonder?: boolean;
   realm_skin?: number;
   ancient_seal?: boolean;
+  starknet_skin?: boolean;
   address: string;
   structure_id: string;
   /** Immutable founding identity from the complete game; null explicitly identifies an ordinary home. */
