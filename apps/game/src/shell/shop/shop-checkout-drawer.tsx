@@ -369,7 +369,15 @@ const SignedInGameShopCheckout = ({
   );
 };
 
-const CheckoutDrawer = ({ phone, onClose, children }: { phone: boolean; onClose: () => void; children: ReactNode }) => {
+export const CheckoutDrawer = ({
+  phone,
+  onClose,
+  children,
+}: {
+  phone: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) => {
   useSheetCloses(onClose);
   return (
     <div

@@ -1,3 +1,4 @@
+import type { WalletPayNetwork } from "./layerswap";
 import type { ExternalPayTokenKey } from "./tokens";
 import devAddresses from "../../../contracts/common/addresses/dev.json";
 import productionAddresses from "../../../contracts/common/addresses/production.json";
@@ -27,6 +28,11 @@ const EVM_PAYMENT_CHAINS = {
 
 export type AllowedEvmPaymentChainId =
   (typeof EVM_PAYMENT_CHAINS)[ValueEnvironment];
+
+export const EVM_PAYMENT_NETWORKS = {
+  1: "ETHEREUM_MAINNET",
+  11155111: "ETHEREUM_SEPOLIA",
+} as const satisfies Record<AllowedEvmPaymentChainId, WalletPayNetwork>;
 
 export const ALLOWED_EVM_PAYMENT_CHAINS: readonly AllowedEvmPaymentChainId[] =
   Object.values(EVM_PAYMENT_CHAINS);

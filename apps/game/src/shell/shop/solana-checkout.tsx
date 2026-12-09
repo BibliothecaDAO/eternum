@@ -8,7 +8,7 @@ import { AppButton, AppFigure, AppNotice, AppPanel } from "@/ui/design-system/ki
 import { words } from "@/ui/design-system/kit/words";
 
 import { CheckoutFailure, type CheckoutStep } from "./checkout-failure";
-import { EXTERNAL_PAY_TOKEN_ICONS, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
+import { externalPayTokenIcon, PayTokenPicker, PayingFrom } from "./external-pay-tokens";
 import { purchaseSummary, shopRefusalOf, type ShopGameRef, cancelCheckoutLabel } from "./fragment-payment";
 import type { PaymentInFlight } from "./payment-in-flight";
 import type { DirectPurchaseTarget } from "./fragments-route";
@@ -106,7 +106,7 @@ export const SolanaPayment = ({
           tokens={tokens}
           chosenKey={token.key}
           disabled={stage !== "idle"}
-          iconOf={({ key }) => EXTERNAL_PAY_TOKEN_ICONS[key]}
+          iconOf={({ key }) => externalPayTokenIcon(key)}
           onChoose={setToken}
         />
         {refusal && <AppNotice tone="warn" line={words.fragmentsPage.refused[refusal]} />}
@@ -115,7 +115,7 @@ export const SolanaPayment = ({
           <AppButton
             kind="primary"
             size="lg"
-            icon={EXTERNAL_PAY_TOKEN_ICONS[token.key]}
+            icon={externalPayTokenIcon(token.key)}
             data-external-pay={token.key}
             disabled={stage !== "idle"}
             busy={stage === "sending" ? words.wallet.checkWallet : undefined}

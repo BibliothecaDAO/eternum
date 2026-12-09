@@ -8,8 +8,12 @@ import {
   EXTERNAL_PAY_TOKEN_KEYS,
   LAYERSWAP_WALLET_FAMILIES,
   resolveEndpoint,
+  WALLET_PAY_NETWORKS,
+  WALLET_PAY_TOKENS,
   type ExternalPayTokenKey,
   type LayerswapWalletFamily,
+  type WalletPayNetwork,
+  type WalletPayToken,
 } from "@realms-world/chain";
 import {
   parseNotificationPreferences,
@@ -384,6 +388,13 @@ const directShopTargetSchema = Schema.Union([
 ]);
 export type DirectShopTarget = typeof directShopTargetSchema.Type;
 type DirectItemTarget = Exclude<DirectShopTarget, { kind: "fragments" }>;
+
+export type WalletPurchase = {
+  chainId: string;
+  gameId: number;
+  family: LayerswapWalletFamily;
+  sourceAddress: string;
+} & ({ fragments: number; target?: undefined } | { target: DirectItemTarget; fragments?: undefined });
 const fragmentPriceSchema = Schema.Struct({
   fragments: Schema.Number,
   cents: Schema.Number,
@@ -516,6 +527,28 @@ const layerswapQuoteSchema = Schema.Struct({
   }),
 });
 export type LayerswapQuote = typeof layerswapQuoteSchema.Type;
+
+const walletSourceFields = {
+  network: Schema.Literals(WALLET_PAY_NETWORKS),
+  token: Schema.Literals(WALLET_PAY_TOKENS),
+  held: Schema.String,
+  decimals: Schema.Number,
+  gasless: Schema.Boolean,
+};
+
+const walletSourcesSchema = Schema.Struct({
+  sources: Schema.Array(
+    Schema.Union([
+      Schema.Struct({ rail: Schema.Literal("layerswap"), ...walletSourceFields }),
+      Schema.Struct({
+        rail: Schema.Literal("evm"),
+        key: Schema.Literals(EXTERNAL_PAY_TOKEN_KEYS),
+        ...walletSourceFields,
+      }),
+    ]),
+  ),
+});
+export type WalletSource = (typeof walletSourcesSchema.Type)["sources"][number];
 
 const stripePaymentIntentSchema = Schema.Struct({
   intentId: Schema.String,
@@ -962,23 +995,33 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
       decode(externalPaymentQuoteSchema),
     );
 
+  const walletPurchaseFields = (input: WalletPurchase) => ({
+    chain: input.chainId,
+    game: input.gameId,
+    ...(input.target ? { target: input.target } : { fragments: input.fragments }),
+    rail: "layerswap",
+    family: input.family,
+    sourceAddress: input.sourceAddress,
+  });
+
+  const walletSources = async (input: WalletPurchase): Promise<readonly WalletSource[]> =>
+    (
+      await readJson(
+        await request("/shop/external/sources", {
+          method: "POST",
+          body: JSON.stringify(walletPurchaseFields(input)),
+        }),
+        decode(walletSourcesSchema),
+      )
+    ).sources;
+
   const quoteLayerswapPayment = async (
-    input: { chainId: string; gameId: number; family: LayerswapWalletFamily; sourceAddress: string } & (
-      | { fragments: number; target?: undefined }
-      | { target: DirectItemTarget; fragments?: undefined }
-    ),
+    input: WalletPurchase & { source: { network: WalletPayNetwork; token: WalletPayToken } },
   ): Promise<LayerswapQuote> =>
     readJson(
       await request("/shop/external/quote", {
         method: "POST",
-        body: JSON.stringify({
-          chain: input.chainId,
-          game: input.gameId,
-          ...(input.target ? { target: input.target } : { fragments: input.fragments }),
-          rail: "layerswap",
-          family: input.family,
-          sourceAddress: input.sourceAddress,
-        }),
+        body: JSON.stringify({ ...walletPurchaseFields(input), source: input.source }),
       }),
       decode(layerswapQuoteSchema),
     );
@@ -1109,6 +1152,7 @@ export const createIdentityClient = ({ apiUrl, fetch = globalThis.fetch, firstTo
     shopPaymentMethods,
     quoteExternalPayment,
     quoteLayerswapPayment,
+    walletSources,
     authorizeLayerswapDeposit,
     payExternalPayment,
     externalQuoteStatus,

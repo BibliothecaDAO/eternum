@@ -1391,5 +1391,35 @@
   "faceted/triumph-spoils": {
     "verdict": "beats shipped",
     "reason": "Spoils Triumph painting: the overflowing treasure chest. One of four Triumph paintings in the bane paintings' style, gold where the banes are crimson; replaces the generic relief the Triumph chips borrowed."
+  },
+  "official/brand-usdt": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for USDT before; the wallet checkout's token rows name the chain and token a payment leaves from. Tether's USDT coin as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://cdn.layerswap.io/layerswap/currencies/usdt.png"
+  },
+  "official/brand-base": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Base before; the wallet checkout's token rows name the chain and token a payment leaves from. Base's network mark as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://cdn.layerswap.io/layerswap/networks/base_mainnet.png"
+  },
+  "official/brand-arbitrum": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Arbitrum before; the wallet checkout's token rows name the chain and token a payment leaves from. Arbitrum's network mark as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://cdn.layerswap.io/layerswap/networks/arbitrum_mainnet.png"
+  },
+  "official/brand-optimism": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Optimism before; the wallet checkout's token rows name the chain and token a payment leaves from. Optimism's network mark as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://cdn.layerswap.io/layerswap/networks/optimism_mainnet.png"
+  },
+  "official/brand-polygon": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for Polygon before; the wallet checkout's token rows name the chain and token a payment leaves from. Polygon's network mark as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://cdn.layerswap.io/layerswap/networks/polygon_mainnet.png"
+  },
+  "official/brand-bnb": {
+    "verdict": "beats shipped",
+    "reason": "Nothing shipped for BNB Chain before; the wallet checkout's token rows name the chain and token a payment leaves from. BNB Chain's network mark as Layerswap serves it for that source, unchanged, set in an SVG frame (the lead's ruling of 2026-11-20: each token's official mark, as-is).",
+    "officialSource": "https://cdn.layerswap.io/layerswap/networks/bsc_mainnet.png"
   }
 }

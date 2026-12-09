@@ -36,6 +36,7 @@ import {
   handleExternalPay,
   handleExternalQuoteStatus,
   handleExternalQuote,
+  handleWalletSources,
 } from "./external-payments";
 import { handleLayerswapAuthorize, handleLayerswapWebhook } from "./layerswap-payments";
 import { handlePaymentMethods } from "./payment-methods";
@@ -220,6 +221,12 @@ export const routeIdentityRequest = async (
   if (pathname === "/api/shop/payment-methods") return handlePaymentMethods(request, env, routeCheckWorldOf(env));
   if (pathname === "/api/shop/external/quote")
     return handleExternalQuote(
+      request,
+      auth,
+      externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),
+    );
+  if (pathname === "/api/shop/external/sources")
+    return handleWalletSources(
       request,
       auth,
       externalPaymentWorldOf(env, shopAccessOf(env, platform.fetchShard, nowSeconds)),

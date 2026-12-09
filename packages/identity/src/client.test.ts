@@ -487,6 +487,7 @@ describe("decoded identity boundary", () => {
         target: { kind: "pack", packId: "expedition" },
         family: "evm",
         sourceAddress: "0x2222222222222222222222222222222222222222",
+        source: { network: "BASE_MAINNET", token: "USDC" },
       }),
     ).toEqual(quote);
     expect(await client.authorizeLayerswapDeposit("q-ls", "0x5c")).toEqual({ state: "awaiting" });
@@ -499,9 +500,50 @@ describe("decoded identity boundary", () => {
       rail: "layerswap",
       family: "evm",
       sourceAddress: "0x2222222222222222222222222222222222222222",
+      source: { network: "BASE_MAINNET", token: "USDC" },
     });
     expect(authorizeUrl).toBe("https://realms.test/api/shop/layerswap/authorize");
     expect(JSON.parse(String(authorizeInit.body))).toEqual({ quoteId: "q-ls", signature: "0x5c" });
+  });
+
+  it("lists the tokens a wallet can pay with, by wallet family and address, and refuses a token the shop does not name", async () => {
+    const sources = [
+      { rail: "layerswap", network: "BASE_MAINNET", token: "USDC", held: "12400000", decimals: 6, gasless: true },
+      {
+        rail: "evm",
+        key: "lords",
+        network: "ETHEREUM_MAINNET",
+        token: "LORDS",
+        held: "1",
+        decimals: 18,
+        gasless: false,
+      },
+    ];
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(Response.json({ sources }))
+      .mockResolvedValueOnce(Response.json({ sources: [{ ...sources[0], token: "DOGE" }] }));
+    const client = createIdentityClient({ apiUrl: "https://realms.test/api", fetch });
+    const purchase = {
+      chainId: "0x1",
+      gameId: 7,
+      fragments: 100,
+      family: "evm",
+      sourceAddress: "0x2222222222222222222222222222222222222222",
+    } as const;
+
+    expect(await client.walletSources(purchase)).toEqual(sources);
+    const [[url, init]] = fetch.mock.calls as [string, RequestInit][];
+    expect(url).toBe("https://realms.test/api/shop/external/sources");
+    expect(JSON.parse(String(init.body))).toEqual({
+      chain: "0x1",
+      game: 7,
+      fragments: 100,
+      rail: "layerswap",
+      family: "evm",
+      sourceAddress: "0x2222222222222222222222222222222222222222",
+    });
+    await expect(client.walletSources(purchase)).rejects.toBeInstanceOf(IdentityInvalidResponse);
   });
 
   it("offers the pay tokens it knows, drops one a newer server lists, and offers no rail left without a token", async () => {
