@@ -1,7 +1,8 @@
 import { SupplyPostSheet } from "./supply-post-sheet";
 import { useCurrentDefaultTick } from "@/hooks/helpers/use-block-timestamp";
 import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import { useQuery } from "@/hooks/helpers/use-query";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { Icon } from "@/ui/design-system/icon";
@@ -34,12 +35,16 @@ export function readClearedSite(
 }
 
 export function useSelectedClearedSite(): ClearedSite | null {
-  const { setup } = useGame();
   const { isMapView } = useQuery();
   const hex = useUIStore((state) => state.selectedHex);
   const alt = useUIStore((state) => state.mapLayer);
-  useNativeRevision(RECEIPT_MODELS);
-  return isMapView && hex ? readClearedSite(setup.store, configManager.getActiveGameId(), { ...hex, alt }) : null;
+  const tile = isMapView ? hex : null;
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      tile ? readClearedSite(store, configManager.getActiveGameId(), { ...tile, alt }) : null,
+    [tile, alt],
+  );
+  return useNativeSelection(RECEIPT_MODELS, select);
 }
 
 /** A cleared site's name, from its receipt's id alone: the rule every reader of a site shares, its rename included. */

@@ -8,8 +8,8 @@ import { linkFrom, openOnMap } from "@/play/navigation/open-place";
 import type { ProcessedStoryEvent } from "@/hooks/store/use-story-events-store";
 import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
 import { Position, configManager, structureMapPosition, entityMapPosition } from "@bibliothecadao/eternum";
-import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import { formatClockTime } from "@bibliothecadao/types";
 import { HudEventRow, HudRanked } from "@/ui/design-system/kit/hud-elements";
 import { storyMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -34,12 +34,11 @@ function resolveStoryEventPosition(event: ProcessedStoryEvent, store: NativeFact
   return null;
 }
 
+const STORY_PLACE_MODELS = ["Structure", "ExplorerTroops", "TileOccupancy"] as const;
+
 export function useStoryOpener(event: ProcessedStoryEvent): (() => void) | null {
-  const {
-    setup: { store },
-  } = useGame();
-  useNativeRevision(["Structure", "ExplorerTroops", "TileOccupancy"]);
-  const position = resolveStoryEventPosition(event, store);
+  const select = useCallback((store: NativeFactStore) => resolveStoryEventPosition(event, store), [event]);
+  const position = useNativeSelection(STORY_PLACE_MODELS, select);
   return position ? linkFrom(event.timestampMs / 1000, () => openOnMap(position, "tile")) : null;
 }
 

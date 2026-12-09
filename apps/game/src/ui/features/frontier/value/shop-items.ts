@@ -10,7 +10,8 @@ import {
 import { sharedWords, formatExact, RealmLevels } from "@bibliothecadao/types";
 
 import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
+import { useCallback } from "react";
 import { readSealHolder } from "@/hooks/use-seal-holder";
 import { REALM_SKINS, realmSkinIcon } from "@/three/cosmetics/realm-skins";
 import { shopItemMeaning } from "@/ui/design-system/domain-icon-meaning";
@@ -137,9 +138,11 @@ export const readGiftSealPurchaseCount = (
 };
 
 export const useAccountItemCount = (kind: ShopItemKind): number | undefined => {
-  const { setup, account } = useGame();
-  useNativeRevision(ACCOUNT_ITEM_MODELS);
-  const address = account?.account?.address;
-  if (!setup?.store || !address) return undefined;
-  return readAccountItemCount(setup.store, configManager.getActiveGameId(), BigInt(address), kind);
+  const address = useGame().account?.account?.address;
+  const select = useCallback(
+    (store: NativeFactStore) =>
+      address ? readAccountItemCount(store, configManager.getActiveGameId(), BigInt(address), kind) : undefined,
+    [address, kind],
+  );
+  return useNativeSelection(ACCOUNT_ITEM_MODELS, select);
 };

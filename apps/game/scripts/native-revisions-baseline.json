@@ -1,7 +1,6 @@
 {
   "apps/game/src/game-entry/play-scene-handoff.tsx": 1,
   "apps/game/src/ui/action-runners.tsx": 1,
-  "apps/game/src/ui/features/event-feed/story-feed-row.tsx": 1,
   "apps/game/src/ui/features/frontier/army/reinforce.tsx": 1,
   "apps/game/src/ui/features/frontier/army/transfer-troops.tsx": 1,
   "apps/game/src/ui/features/frontier/aspect/triumph-announcements.tsx": 1,
@@ -15,13 +14,10 @@
   "apps/game/src/ui/features/frontier/relics/ruin-relic-choice.ts": 1,
   "apps/game/src/ui/features/frontier/shop/shop-sheet.tsx": 2,
   "apps/game/src/ui/features/frontier/sites/map-site-card.tsx": 1,
-  "apps/game/src/ui/features/frontier/sites/site-receipt.tsx": 1,
   "apps/game/src/ui/features/frontier/sites/supply-post-sheet.tsx": 1,
   "apps/game/src/ui/features/frontier/spire-card.tsx": 1,
-  "apps/game/src/ui/features/frontier/value/shop-items.ts": 1,
   "apps/game/src/ui/features/settlement/construction/select-preview-building.tsx": 1,
   "apps/game/src/ui/features/settlement/construction/use-plot-construction.ts": 1,
   "apps/game/src/ui/features/settlement/production/inline-production.tsx": 1,
-  "apps/game/src/ui/features/world/components/bottom-right-panel/bottom-right-panel.tsx": 1,
-  "apps/game/src/ui/modules/entity-details/realm/realm-details.tsx": 1
+  "apps/game/src/ui/features/world/components/bottom-right-panel/bottom-right-panel.tsx": 1
 }
