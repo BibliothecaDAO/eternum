@@ -99,7 +99,14 @@ const PANELS = [
     or: [pressNamed(".frontier-place", SHOP)],
   },
   { name: "menu", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
-];
+  { name: "menu-closed", act: press("[data-hud-menu]"), or: [pressNamed(".frontier-place", SETTINGS)] },
+  { name: "quest-card", act: press("[data-daily-quest-chip]") },
+  {
+    name: "army",
+    act: press('nav[aria-label="Armies"] button'),
+    or: [press('.frontier-slot[data-slot-state="army"]')],
+  },
+].map((step) => ({ ...step, laidOut: true }));
 
 const SHOP_ENTRY = `(() => {
   const fragments = document.querySelector('.frontier-bar button[data-store="fragments"]') !== null;
@@ -206,6 +213,10 @@ const shoot = async (devTools, out, name) => {
 };
 
 const DAY_END_MS = 30_000;
+const layoutCheck = (b, check) => {
+  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
+  return { check, ok: status === "completed", reason };
+};
 
 const playFlow = async (b, devTools, out, record) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
@@ -230,6 +241,7 @@ const playFlow = async (b, devTools, out, record) => {
         words,
       });
     }
+    if (step.laidOut) record.checks.push(layoutCheck(b, `the HUD's layout holds after ${step.name}`));
     if (step.standing) {
       const standing = b.evaluate(STANDING);
       record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
@@ -309,8 +321,7 @@ const proveStill = async (b, devTools, baseUrl, out, scenario, size) => {
   await waitFor(b, PASSING_NOTICES_GONE, NOTICE_MS);
   await settle(b, PAGE_AT_REST, 15_000);
   record.still = await shoot(devTools, out, `${scenario}-${size.name}`);
-  const { status, reason } = judgeHudLayout(JSON.parse(b.evaluate(HUD_LAYOUT_EXPRESSION)));
-  record.checks.push({ check: "the HUD's layout holds", ok: status === "completed", reason });
+  record.checks.push(layoutCheck(b, "the HUD's layout holds"));
   record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
   if (size.phone) record.checks.push(...topBarChecks(b.evaluate(TOP_BAR)));
   record.checks.push(shopEntryCheck(b.evaluate(SHOP_ENTRY), size.phone));

@@ -125,7 +125,7 @@ export function baneFace(day: BaneDay, store: NativeFactStore, gameId: number): 
   return worldBaneFace(day.kind, rules);
 }
 
-type BaneToday = BaneFace & { line: string; timeLeft: string; shareLeft: number | undefined };
+type BaneToday = BaneFace & { line: string; breakers: string; shareBroken: number };
 
 export const useBaneToday = (realm: NativeRows["Structure"] | null): BaneToday | null => {
   const now = useNowSeconds();
@@ -147,7 +147,7 @@ const readBaneToday = (store: NativeFactStore, realm: NativeRows["Structure"], n
   return {
     ...face,
     line: words.dayBanner.baneFigureLine(face.name, words.dayBanner.baneFigures[face.figure], face.percent, end),
-    timeLeft: words.dayLeftCompact(clock.secondsLeft),
-    shareLeft: clock.shareLeft,
+    breakers: words.dayBanner.fraction(day.completed, day.required),
+    shareBroken: day.required > 0 ? day.completed / day.required : 0,
   };
 };

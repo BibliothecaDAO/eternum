@@ -192,15 +192,15 @@ describe("the status strip", () => {
       ),
     );
     const bar = host.querySelector(".frontier-bar")!;
-    expect([...bar.children].map((part) => part.getAttribute("aria-label") || part.textContent)).toEqual([
-      "Duskbite",
-      wordTable.shop.fragments(1_250),
-      wordTable.dayLeftCompact(day.secondsLeft),
-      "Menu",
-    ]);
+    expect(
+      [...bar.children].map(
+        (part) => part.getAttribute("aria-label") || part.querySelector("[aria-label]")?.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Duskbite", wordTable.shop.fragments(1_250), wordTable.todayWord, "Menu"]);
     const sun = bar.querySelector<HTMLElement>("[data-medallion]")!;
+    expect(sun.textContent).toBe(wordTable.dayLeftCompact(day.secondsLeft));
     expect(sun.querySelector("[data-fill-share]")?.getAttribute("data-fill-share")).toBe(
-      String(Math.round(day.shareLeft! * 100)),
+      String(Math.round((1 - day.shareLeft!) * 100)),
     );
     const fragments = bar.querySelector<HTMLButtonElement>('button[data-store="fragments"]')!;
     expect(fragments.textContent).toBe(formatShort(1_250));

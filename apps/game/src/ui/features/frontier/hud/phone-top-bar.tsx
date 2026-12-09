@@ -140,9 +140,7 @@ const FragmentsChip = ({ held, open, onShop }: Fragments) => {
     >
       <Icon name="fragment" size={20} />
       <span className="frontier-stock-chip__value">{held === null ? sharedWords.unknown : formatShort(held)}</span>
-      <span className="frontier-fragments-chip__plus" aria-hidden="true">
-        <Icon name="plus" size={10} />
-      </span>
+      <span className="frontier-fragments-chip__plus" aria-hidden="true" />
     </button>
   );
 };
