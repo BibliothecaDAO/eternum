@@ -8,10 +8,10 @@ import { words } from "@/ui/design-system/kit/words";
 import { heraldBaneFace, type BaneFace } from "../day/bane-face";
 
 export const TRIUMPH_ICONS = {
-  1: "eye",
-  2: "stamina",
-  3: "moon",
-  4: "reward",
+  1: "triumph-clear-mist",
+  2: "triumph-second-wind",
+  3: "triumph-pale-moon",
+  4: "triumph-spoils",
 } as const satisfies Record<TriumphStage, IconMeaning>;
 
 export interface StageTriumphSpec {

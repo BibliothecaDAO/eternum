@@ -1,12 +1,11 @@
 import { formatContentDay, formatExact } from "@bibliothecadao/types";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
-import { WHATS_NEW_PATH } from "@/shell/news/news-route";
-import { hasReadNewestNote, leadingFrontierChanges, markNewestNoteRead, newestNote } from "@/shell/news/newest-note";
+import { frontierChanges, frontierNotes, hasReadNewestNote, markNewestNoteRead } from "@/shell/news/newest-note";
+import type { PatchChange } from "@/shell/news/patch-note";
 import { shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { Icon } from "@/ui/design-system/icon";
-import { HudButton } from "@/ui/design-system/kit/hud-elements";
+import { HudButton, HudIconButton } from "@/ui/design-system/kit/hud-elements";
 import { words } from "@/ui/design-system/kit/words";
 
 import { PackContentChips } from "./shop/shop-offers";
@@ -15,13 +14,11 @@ import { hasSeenSeasonThanks, markSeasonThanksSeen, type SeasonThanks, useSeason
 
 type WhatsNewAsk = { thanks: SeasonThanks | null; close: () => void };
 
-const changes = leadingFrontierChanges(newestNote);
-
 export const useWhatsNewPopup = (player: string | null, due: boolean): WhatsNewAsk | null => {
   const thanks = useSeasonThanks(player);
   const [read, setRead] = useState(hasReadNewestNote);
   const [thankedNow, setThankedNow] = useState<string | null>(null);
-  const noteDue = !read && changes.length > 0;
+  const noteDue = !read;
   const thanksDue = thanks !== null && thanks.realmsId !== thankedNow && !hasSeenSeasonThanks(thanks.realmsId);
   if (!due || player === null || !(noteDue || thanksDue)) return null;
   return {
@@ -37,7 +34,6 @@ export const useWhatsNewPopup = (player: string | null, due: boolean): WhatsNewA
 };
 
 export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
-  const navigate = useNavigate();
   const { thanks } = ask;
   return (
     <StandingPopupCard
@@ -46,29 +42,32 @@ export const WhatsNewPopupCard = ({ ask }: { ask: WhatsNewAsk }) => {
       painting="brooding-plains"
       focus="center 40%"
       medal={thanks ? "reward" : "book"}
-      notNow={ask.close}
+      close={ask.close}
       lines={
         <>
           {thanks && <SeasonThanksGift thanks={thanks} />}
-          <span className="standing-popup__note">
-            {words.news.newest(newestNote.title, formatContentDay(newestNote.date))}
-          </span>
-          <NoteChanges />
+          <WhatsNewNote />
         </>
       }
-      action={
-        <HudButton
-          kind="primary"
-          icon="book"
-          onClick={() => {
-            ask.close();
-            navigate(WHATS_NEW_PATH);
-          }}
-        >
-          {words.news.readAll}
-        </HudButton>
-      }
     />
+  );
+};
+
+export const WhatsNewButton = () => {
+  const [open, setOpen] = useState(false);
+  const [read, setRead] = useState(hasReadNewestNote);
+  const close = () => {
+    markNewestNoteRead();
+    setRead(true);
+    setOpen(false);
+  };
+  return (
+    <>
+      <span className="whats-new-button" data-unread={read ? undefined : ""}>
+        <HudIconButton icon="book" label={words.app.whatsNew} onClick={() => setOpen(true)} />
+      </span>
+      {open && <WhatsNewPopupCard ask={{ thanks: null, close }} />}
+    </>
   );
 };
 
@@ -89,10 +88,44 @@ const SeasonThanksGift = ({ thanks }: { thanks: SeasonThanks }) => (
   </section>
 );
 
-const NoteChanges = () => (
+export const WhatsNewNote = () => {
+  const [shown, setShown] = useState(0);
+  const note = frontierNotes[shown]!;
+  return (
+    <div className="whats-new-note" data-note={note.date}>
+      <span className="whats-new-note__browse">
+        <HudIconButton
+          icon="arrow-left"
+          label={words.news.olderUpdate}
+          size="sm"
+          disabled={shown === frontierNotes.length - 1}
+          onClick={() => setShown(shown + 1)}
+        />
+        <b className="standing-popup__note" data-note-title>
+          {words.news.newest(note.title, formatContentDay(note.date))}
+        </b>
+        <HudIconButton
+          icon="arrow-right"
+          label={words.news.newerUpdate}
+          size="sm"
+          disabled={shown === 0}
+          onClick={() => setShown(shown - 1)}
+        />
+        {shown > 0 && (
+          <HudButton kind="quiet" size="sm" aria-label={words.news.latestUpdate} onClick={() => setShown(0)}>
+            {words.news.latest}
+          </HudButton>
+        )}
+      </span>
+      <NoteChanges changes={frontierChanges(note)} />
+    </div>
+  );
+};
+
+const NoteChanges = ({ changes }: { changes: readonly PatchChange[] }) => (
   <ul className="standing-popup__changes">
-    {changes.map((change) => (
-      <li key={change.title}>
+    {changes.map((change, index) => (
+      <li key={`${index}-${change.title}`}>
         <Icon name={change.icon} size={36} />
         <span>
           <b className="standing-popup__note">{change.title}</b> {change.line}{" "}

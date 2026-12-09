@@ -21,7 +21,7 @@ export const InvitePopupCard = ({ ask }: { ask: InvitePopupAsk }) => {
       painting="season-citadel"
       focus="center 30%"
       medal="fragment"
-      notNow={ask.close}
+      close={ask.close}
       lines={<span>{words.referrals.reward}</span>}
       action={
         <HudButton

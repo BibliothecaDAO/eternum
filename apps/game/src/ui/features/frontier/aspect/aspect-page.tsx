@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useGame } from "@/hooks/context/game-context";
+import { useNowSeconds } from "@/hooks/helpers/use-block-timestamp";
 import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
 import { useFactView } from "@/hooks/use-fact-view";
 import type { FactView } from "@/sync/fact-views";
@@ -34,6 +35,7 @@ import {
 } from "@bibliothecadao/types";
 import { readFrontierRealm, useFrontierRealm } from "../frontier-home";
 import { deepLockLine, realmLayers } from "../hud/map-layers";
+import { ASPECT_EFFECT_MODELS, type AspectEffects, readAspectEffects } from "./aspect-effects";
 import { SeasonLeaderboard, type SeasonLeaderboardProps } from "./season-leaderboard";
 
 const raceBoardView: FactView<ReturnType<typeof readRaceBoard>> = {
@@ -76,7 +78,8 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
   const { isMapView } = useQuery();
   const home = useFrontierRealm();
   const served = useAllAspectRosters(game);
-  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal"]);
+  const now = useNowSeconds();
+  useNativeRevision(["DeepRules", "RealmKnowledge", "SettlementRules", "Seal", ...ASPECT_EFFECT_MODELS]);
   const named = new Map(served.flatMap(({ data }) => data?.members ?? []).map((member) => [member.entity_id, member]));
   const identityOf = (realm: bigint) => {
     const held = setup.store.get("Structure", { game_id: game.gameId, entity_id: realm });
@@ -91,7 +94,7 @@ function SeasonBoardPage({ board, game, onClose }: { board: RaceBoard; game: Gam
   const canEnterDeep = home !== null && realmLayers(setup.store, home).includes("deep");
   return (
     <SeasonLeaderboard
-      {...seasonBoard(board, identityOf)}
+      {...seasonBoard(board, identityOf, readAspectEffects(setup.store, game.gameId, now))}
       names={namesOf(served)}
       goToDeep={goToDeepOf(setup.store, board, home, canEnterDeep, isMapView, onClose)}
       onVisit={(row) => visitPlayer(row, onClose)}
@@ -142,6 +145,7 @@ function goToDeepOf(
 export function seasonBoard(
   board: RaceBoard,
   identityOf: (home: bigint) => GloryIdentity | null,
+  effects: AspectEffects,
 ): Omit<SeasonLeaderboardProps, "onClose" | "goToDeep" | "names" | "onVisit"> {
   const finishers = raceFinishers(board.standings, board.result?.winner ?? null);
   const pools = new Map(
@@ -161,6 +165,7 @@ export function seasonBoard(
         pool: pools.get(row.aspect)!,
         own: row.aspect === board.own?.aspect,
         altar: board.altars?.[aspectId] ?? null,
+        effects: effects.get(aspectId) ?? [],
       };
     }),
     finishHeight: board.rules.stage_height * nativeRaceConstants.STAGE_COUNT,

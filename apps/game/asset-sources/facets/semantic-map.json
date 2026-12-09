@@ -1913,5 +1913,25 @@
     "art": "quest-cartographers",
     "label": "Cartographers",
     "family": "Quests"
+  },
+  "triumph-clear-mist": {
+    "art": "triumph-clear-mist",
+    "label": "Clear Mist",
+    "family": "Triumphs"
+  },
+  "triumph-second-wind": {
+    "art": "triumph-second-wind",
+    "label": "Second Wind",
+    "family": "Triumphs"
+  },
+  "triumph-pale-moon": {
+    "art": "triumph-pale-moon",
+    "label": "Pale Moon",
+    "family": "Triumphs"
+  },
+  "triumph-spoils": {
+    "art": "triumph-spoils",
+    "label": "Spoils",
+    "family": "Triumphs"
   }
 }

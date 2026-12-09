@@ -94,6 +94,31 @@ const CONFIRM_OATH = {
   act: press('[data-oath-pick] [role="alertdialog"] footer button:last-child'),
 };
 
+const pressPlace = (word) => `(() => {
+  const slot = [...document.querySelectorAll('nav[aria-label="Places"] button')].find(
+    (button) => button.getAttribute("aria-label") === ${JSON.stringify(word)} || button.lastElementChild?.textContent.trim() === ${JSON.stringify(word)},
+  );
+  slot?.click();
+  return Boolean(slot);
+})()`;
+
+const SEASON_BOARD_WORDS = `(() => {
+  const board = document.querySelector("[data-season-board]")?.closest(".ui-panel");
+  return board ? board.innerText.split(/\\s+/).filter((word) => /[\\p{L}\\p{N}]/u.test(word)).length : null;
+})()`;
+const DAY_END_PASSED = `(() => {
+  document.querySelector("[data-day-continue]")?.click();
+  return document.querySelector("[data-day-end]") === null;
+})()`;
+const OPEN_SEASON = { name: "season", act: pressPlace(wordAt("seasonWord")), read: SEASON_BOARD_WORDS };
+
+const NEWS = {
+  name: "news",
+  act: press(".whats-new-button button"),
+  or: [`Boolean(document.querySelector(".season-news [data-note-title]"))`],
+};
+const OLDER_UPDATE = { name: "older-update", act: press(`[aria-label="${wordAt("news.olderUpdate")}"]`) };
+
 const FLOWS = {
   "oath-pick": [OPEN_OATH, { name: "reroll", act: press('[data-reroll-oath="0"]') }, CONFIRM_OATH],
   "oath-replace-rerolls": [
@@ -104,6 +129,8 @@ const FLOWS = {
     { name: "replace", act: press("[data-replace-oath]") },
     CONFIRM_OATH,
   ],
+  race: [OPEN_SEASON, NEWS, OLDER_UPDATE, OLDER_UPDATE],
+  "race-crowded": [{ name: "day-end-passed", until: DAY_END_PASSED }, OPEN_SEASON],
   "bane-blood-moon": [{ ...QUEST_CARD, standing: "bane" }],
   quest: [{ ...QUEST_CARD, standing: "completed" }, collect("claim", "collected")],
   "bane-world": [{ ...QUEST_CARD, standing: "bane-held" }],
@@ -135,9 +162,11 @@ const shoot = async (devTools, out, name) => {
   return shot;
 };
 
+const DAY_END_MS = 30_000;
+
 const playFlow = async (b, devTools, out, record) => {
   for (const [index, step] of FLOWS[record.scenario].entries()) {
-    let pressed = b.evaluate(step.act);
+    let pressed = step.until ? await waitFor(b, step.until, DAY_END_MS) : b.evaluate(step.act);
     for (const fallback of pressed ? [] : (step.or ?? [])) {
       pressed = b.evaluate(fallback);
       await settle(b, PAGE_AT_REST, 10_000);
@@ -150,6 +179,14 @@ const playFlow = async (b, devTools, out, record) => {
       still: await shoot(devTools, out, name),
     });
     record.checks.push(imagesCheck(b.evaluate(BROKEN_IMAGES)));
+    if (step.read) {
+      const words = b.evaluate(step.read);
+      record.checks.push({
+        check: `the ${step.name} step's surface is drawn, its words counted`,
+        ok: words !== null,
+        words,
+      });
+    }
     if (step.standing) {
       const standing = b.evaluate(STANDING);
       record.checks.push({ check: `the quest stands ${step.standing}`, ok: standing === step.standing, standing });
