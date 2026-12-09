@@ -54,4 +54,4 @@ const renderModels = (baseUrl) =>
   );
 
 mkdirSync(parent, { recursive: true });
-if (models.length) await withDevClient({ base: base || null, port: 4219, out: parent }, renderModels);
+if (models.length) await withDevClient({ base: base || null, out: parent }, renderModels);

@@ -1,28 +1,14 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import net from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { assertPortFree, buildDirectoryFor } from "./client-server.mjs";
+import { announcedUrl, buildDirectoryFor } from "./client-server.mjs";
 
 const RUNNER = resolve(dirname(fileURLToPath(import.meta.url)), "../run-client-playtest.mjs");
 
-const listenOn = () =>
-  new Promise((resolveServer) => {
-    const server = net.createServer((socket) => socket.end("still mine\n"));
-    server.listen(0, "127.0.0.1", () => resolveServer(server));
-  });
-const ask = (port) =>
-  new Promise((resolveAnswer, reject) => {
-    const socket = net.connect(port, "127.0.0.1");
-    let answer = "";
-    socket.on("data", (chunk) => (answer += chunk));
-    socket.on("end", () => resolveAnswer(answer));
-    socket.on("error", reject);
-  });
 const runRunner = (args, { env: extraEnv = {}, signalWhen } = {}) =>
   new Promise((resolveRun) => {
     // Vitest injects VITE_* values of its own; the command runs with the caller's environment, as from a shell.
@@ -46,29 +32,44 @@ const runRunner = (args, { env: extraEnv = {}, signalWhen } = {}) =>
       resolveRun({ code, output });
     });
   });
-const isPortFree = (port) =>
-  assertPortFree(port)
-    .then(() => true)
-    .catch(() => false);
-const portNoConnectionTakes = async () => {
-  const ephemeralFrom = Number(readFileSync("/proc/sys/net/ipv4/ip_local_port_range", "utf8").split(/\s+/)[0]);
-  for (;;) {
-    const port = 10_000 + Math.floor(Math.random() * (ephemeralFrom - 10_000));
-    if (await isPortFree(port)) return port;
-  }
-};
 const onlyRunOf = (root) => {
   const [run] = readdirSync(root);
   return { dir: join(root, run), summary: JSON.parse(readFileSync(join(root, run, "summary.json"), "utf8")) };
 };
 
-describe("assertPortFree", () => {
-  it("refuses a port someone else listens on, and leaves that server serving", async () => {
-    const server = await listenOn();
-    const { port } = server.address();
-    await expect(assertPortFree(port)).rejects.toThrow(`port ${port} is already in use`);
-    expect(await ask(port)).toBe("still mine\n");
-    server.close();
+const GAME_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const REPO_DIR = resolve(GAME_DIR, "../..");
+const filesUnder = (directory) =>
+  readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? filesUnder(join(directory, entry.name)) : [join(directory, entry.name)],
+  );
+const FIXED_PORT = [/--port\b(?![\s"',]+0\b)/, /\.listen\(\s*[1-9]/, /\bport:\s+[1-9]/];
+const isCommentLine = (line) => /^\s*(\*|\/\/|\/\*|#)/.test(line);
+const fixedPortsIn = (path) =>
+  readFileSync(path, "utf8")
+    .split("\n")
+    .flatMap((line, index) =>
+      !isCommentLine(line) && FIXED_PORT.some((pattern) => pattern.test(line))
+        ? [`${relative(REPO_DIR, path)}:${index + 1}`]
+        : [],
+    );
+
+describe("the client's port", () => {
+  it("is the one Vite announced, read through its colouring", () => {
+    expect(
+      announcedUrl(
+        "\u001b[32m  ➜\u001b[39m  \u001b[1mLocal\u001b[22m:   \u001b[36mhttps://127.0.0.1:\u001b[1m41873\u001b[22m/\u001b[39m\n",
+      ),
+    ).toBe("https://127.0.0.1:41873");
+    expect(announcedUrl("vite v5.4.21 building for production...\n")).toBeNull();
+  });
+
+  it("is picked by the system for every server a browser runner or a flow kind starts, so two jobs never share one", () => {
+    const runners = [join(GAME_DIR, "scripts"), join(REPO_DIR, "scripts")]
+      .flatMap(filesUnder)
+      .filter((path) => /(?<!\.test)\.(mjs|js|ts|sh)$/.test(path));
+    const commands = [join(GAME_DIR, "package.json"), join(REPO_DIR, "package.json"), join(REPO_DIR, "flow.toml")];
+    expect([...runners, ...commands].flatMap(fixedPortsIn)).toEqual([]);
   });
 });
 
@@ -81,28 +82,7 @@ describe("buildDirectoryFor", () => {
 });
 
 describe("the playtest command", () => {
-  it("fails on an occupied port with a structured summary, never driving or stopping the other server", async () => {
-    const server = await listenOn();
-    const { port } = server.address();
-    const root = mkdtempSync(join(tmpdir(), "playtest-occupied-"));
-
-    const { code } = await runRunner(["--port", String(port), "--out", root, "--iterations", "1"]);
-
-    expect(code).toBe(1);
-    const { summary } = onlyRunOf(root);
-    expect(summary.failure).toEqual({
-      stage: "starting the client",
-      error: `port ${port} is already in use: pass another --port, or --base-url to use that server`,
-      cancelled: null,
-    });
-    expect(summary.released).toEqual({ failures: [], stillHeld: [] });
-    expect(await ask(port)).toBe("still mine\n");
-    server.close();
-    rmSync(root, { recursive: true });
-  }, 30_000);
-
   it("unwinds a SIGTERM during the build: summary written, its build process stopped, nothing left held", async () => {
-    const port = await portNoConnectionTakes();
     const root = mkdtempSync(join(tmpdir(), "playtest-cancelled-"));
     // A build that never ends on its own: only the run's unwind can stop it.
     const tools = mkdtempSync(join(tmpdir(), "playtest-stub-build-"));
@@ -114,7 +94,7 @@ describe("the playtest command", () => {
       return log && existsSync(log) ? readFileSync(log, "utf8") : "";
     };
 
-    const { code } = await runRunner(["--port", String(port), "--out", root, "--iterations", "1"], {
+    const { code } = await runRunner(["--out", root, "--iterations", "1"], {
       env: { PLAYTEST_VITE_BIN: stubBuild },
       signalWhen: () => buildLog().includes("stub build pid"),
     });

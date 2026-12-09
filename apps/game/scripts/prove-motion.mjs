@@ -11,7 +11,6 @@ const arg = (name, fallback) => {
   return index < 0 ? fallback : process.argv[index + 1];
 };
 const base = arg("--base-url", null);
-const port = arg("--port", "4431");
 const out = resolve(arg("--out", `.context/motion-proof-${Date.now()}`));
 const SCREENS = { desktop: [1600, 900], phone: [390, 844] };
 const STILL_AT = { death: 0.9, default: 0.45 };
@@ -145,7 +144,7 @@ function proveFights(browser, urlBase) {
 }
 
 try {
-  await withDevClient({ base, port, out }, async (urlBase) => {
+  await withDevClient({ base, out }, async (urlBase) => {
     const profile = mkdtempSync(join(tmpdir(), "motion-proof-"));
     const browser = createBrowserSession(`motion-${Date.now().toString(36)}`, { profile, headed: false });
     try {

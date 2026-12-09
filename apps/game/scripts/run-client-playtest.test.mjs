@@ -90,7 +90,6 @@ describe("readPlaytestOptions", () => {
       iterations: 2,
       outRoot: "/work/runs",
       player: null,
-      port: 4173,
       rendererModes: ["webgpu-auto", "webgpu-force-webgl"],
     });
   });

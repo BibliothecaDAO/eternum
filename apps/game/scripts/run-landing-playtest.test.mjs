@@ -24,7 +24,7 @@ describe("readLandingOptions", () => {
       "no playtest step list is named lab-nowhere",
     );
     expect(() => readLandingOptions(["--viewport", "390x844"])).toThrow(
-      "playtest:landing takes scenario names, --port, --out and --width, not --viewport",
+      "playtest:landing takes scenario names, --out and --width, not --viewport",
     );
     expect(() => readLandingOptions(["--width", "0"])).toThrow("--width must be a whole number of runs, at least 1");
   });
@@ -34,12 +34,11 @@ describe("readLandingOptions", () => {
     expect([defaultWidth(24), defaultWidth(16), defaultWidth(2), defaultWidth(1)]).toEqual([12, 8, 1, 1]);
   });
 
-  it("serves the client on the port asked for and writes where the command was run", () => {
-    expect(readLandingOptions(["--port", "4201", "--out", "runs"], "/work")).toMatchObject({
-      port: 4201,
-      outRoot: "/work/runs",
-    });
-    expect(readLandingOptions([]).port).toBe(4188);
+  it("writes where the command was run, and refuses a port: the system picks the client's", () => {
+    expect(readLandingOptions(["--out", "runs"], "/work").outRoot).toBe("/work/runs");
+    expect(() => readLandingOptions(["--port", "4188"])).toThrow(
+      "playtest:landing takes scenario names, --out and --width, not --port",
+    );
   });
 });
 

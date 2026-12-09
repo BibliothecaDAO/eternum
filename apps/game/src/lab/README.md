@@ -1,8 +1,8 @@
 # Lab tools
 
-A lab proof that starts its own client does it through `scripts/lib/dev-client.mjs`: `pnpm dev` on the proof's `--port`,
-stopped whatever happens, or the server `--base-url` names. Proofs of pages that need no dev server take a base URL and
-use `scripts/prove-run.mjs`.
+A lab proof that starts its own client does it through `scripts/lib/dev-client.mjs`: `pnpm dev` on a port the system
+picks, stopped whatever happens, or the server `--base-url` names. Proofs of pages that need no dev server take a base
+URL and use `scripts/prove-run.mjs`.
 
 App painting comparison: `/lab/kit/app-art` shows Season and Blitz Results beside their existing reference art. Follow
 each page link to see the painting on its real component with local app fixtures.
@@ -75,7 +75,7 @@ rollover did to the map and in which phase, Space's skip, Continue, a drag on th
 console error (a refused GPU frame is only a console line):
 
 ```sh
-pnpm --dir apps/game prove:day-end --port 4199 --out <fresh-dir>
+pnpm --dir apps/game prove:day-end --out <fresh-dir>
 ```
 
 The HUD's style sheet has its own capture: every `/lab/kit` element (or those named, by the name in its header) as its
@@ -115,7 +115,7 @@ The [inventory](sheet-map/inventory.md) records colours, widths, alpha and motio
 Start the client, drive the section and five tabs and retain both backend captures with one command (free port):
 
 ```sh
-pnpm --dir apps/game prove:map-context --port 4199 --out <fresh-evidence-directory>
+pnpm --dir apps/game prove:map-context --out <fresh-evidence-directory>
 ```
 
 The runner stops its own server and browser, and never removes evidence. For a server already owned by you, pass

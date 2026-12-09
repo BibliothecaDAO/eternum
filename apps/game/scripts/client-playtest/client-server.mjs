@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
 import { closeSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import https from "node:https";
-import net from "node:net";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,26 +18,19 @@ const STOP_GRACE_MS = 5_000;
 /** Each invocation builds into its own directory, so two runs from one checkout never serve each other's assets. */
 export const buildDirectoryFor = (runDir) => join(BUILDS_DIR, basename(runDir));
 
-/**
- * Builds the client as players get it and serves it on `port`, owned by `owner`: the build directory and the preview
- * are released (the preview awaited to exit) when the owner unwinds, and a preview that dies early cancels the run.
- * A port already in use fails before anything starts; the server holding it is never driven or stopped.
- */
-export async function startClient({ owner, port, runDir }) {
-  await assertPortFree(port);
+export async function startClient({ owner, runDir }) {
   const logPath = join(runDir, "client.log");
   const distDir = await buildClient({ owner, runDir });
 
   const preview = spawnLogged(
-    [VITE_BIN, "preview", "--outDir", distDir, "--host", "127.0.0.1", "--port", String(port), "--strictPort"],
+    [VITE_BIN, "preview", "--outDir", distDir, "--host", "127.0.0.1", "--port", "0", "--strictPort"],
     logPath,
   );
   owner.adopt(`preview pid ${preview.child.pid}`, () => stopProcess(preview));
   preview.child.once("exit", (code, signal) => {
     if (!preview.stopping) owner.cancel(`the preview server exited (${signal ?? code})`);
   });
-  const baseUrl = `https://127.0.0.1:${port}`;
-  await waitUntilServed({ baseUrl, owner, port, preview, logPath });
+  const baseUrl = await waitUntilServed({ owner, preview, logPath });
   return { baseUrl, distDir, previewPid: preview.child.pid };
 }
 
@@ -59,30 +51,16 @@ export async function buildClient({ owner, runDir }) {
   return distDir;
 }
 
-/** A port is ours to use only if nothing listens on it now: binding it proves that. */
-export function assertPortFree(port) {
-  return new Promise((resolvePort, reject) => {
-    const probe = net.createServer();
-    probe.once("error", (error) =>
-      reject(
-        error.code === "EADDRINUSE"
-          ? new Error(`port ${port} is already in use: pass another --port, or --base-url to use that server`)
-          : error,
-      ),
-    );
-    probe.listen(port, "127.0.0.1", () => probe.close(() => resolvePort()));
-  });
-}
-
-/** Ready means our preview announced this port and still runs, and the port answers: never someone else's server. */
-async function waitUntilServed({ baseUrl, owner, port, preview, logPath }) {
-  const isServed = async () => {
+async function waitUntilServed({ owner, preview, logPath }) {
+  const servedUrl = async () => {
     owner.throwIfCancelled();
     if (preview.child.exitCode !== null) throw new Error(`The preview server exited:\n${tail(logPath)}`);
-    return preview.announced(port) && (await answers(baseUrl));
+    const baseUrl = preview.announcedUrl();
+    return baseUrl && (await answers(baseUrl)) ? baseUrl : null;
   };
-  const served = await readUntil(isServed, Boolean, READY_TIMEOUT_MS, { everyMs: READY_POLL_MS, pause: owner.sleep });
-  if (!served) throw new Error(`The preview server did not answer on ${baseUrl}`);
+  const baseUrl = await readUntil(servedUrl, Boolean, READY_TIMEOUT_MS, { everyMs: READY_POLL_MS, pause: owner.sleep });
+  if (!baseUrl) throw new Error(`The preview server did not answer:\n${tail(logPath)}`);
+  return baseUrl;
 }
 
 /** Runs a process the owner holds; a cancel stops it at once instead of waiting for it to finish. */
@@ -119,9 +97,12 @@ function spawnLogged(args, logPath, env = {}) {
   return {
     child,
     stopping: false,
-    // Vite prints its local URL only once it listens; ANSI colouring is stripped before matching.
-    announced: (port) => output.replace(/\u001b\[[0-9;]*m/g, "").includes(`127.0.0.1:${port}/`),
+    announcedUrl: () => announcedUrl(output),
   };
+}
+
+export function announcedUrl(output) {
+  return /Local:\s+(https?:\/\/127\.0\.0\.1:\d+)\//.exec(output.replace(/\u001b\[[0-9;]*m/g, ""))?.[1] ?? null;
 }
 
 /** SIGTERM, then SIGKILL after a grace period; resolves once the process has exited. */
