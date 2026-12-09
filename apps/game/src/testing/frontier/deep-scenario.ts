@@ -246,7 +246,7 @@ export const deepSpireScenario = (variant: "grown" | "settling" | "unopened" = "
   };
 };
 
-const siteId = (key: (typeof deepSites)[number]["key"]): bigint =>
+export const siteId = (key: (typeof deepSites)[number]["key"]): bigint =>
   BigInt(800 + deepSites.find((site) => site.key === key)!.id);
 
 const scaled = (amount: number): bigint => BigInt(amount) * RESOURCE_PRECISION_BIGINT;

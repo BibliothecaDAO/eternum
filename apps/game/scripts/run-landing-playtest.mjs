@@ -37,6 +37,7 @@ export const LANDING_SCENARIOS = [
 const VIEWPORTS = ["1920x1080", "390x844"];
 const SCENARIO_VIEWPORTS = {
   "lab-cosmetics": ["1440x900", "390x844"],
+  "lab-deep-take": ["1440x900", "384x832"],
   "lab-realm-world": ["1440x900", "1920x1080", "390x844"],
   "lab-hud-sheets": ["360x800", "390x844", "768x1024"],
   "lab-share-cards": ["1920x1080"],

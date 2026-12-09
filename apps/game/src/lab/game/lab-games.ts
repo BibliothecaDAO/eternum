@@ -9,6 +9,7 @@ import {
   deepArmyBattleScenario,
   deepBattleTargetScenario,
 } from "../../testing/frontier/battle-target-scenario";
+import { deepTakeScenario } from "../../testing/frontier/deep-take-scenario";
 import { townScenario } from "./town-scenario";
 import { scoutsScenario } from "../../testing/frontier/scouts-scenario";
 import { siteEffectsScenario } from "../../testing/frontier/site-effects-scenario";
@@ -118,6 +119,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "deep-unopened": () => deepScenario("unopened"),
   "deep-crowded": () => deepScenario("crowded"),
   "deep-battle-target": deepBattleTargetScenario,
+  "deep-take": deepTakeScenario,
   "deep-army-battle": deepArmyBattleScenario,
   "oath-battle-target": () => battleTargetScenario(true),
   race: raceScenario,

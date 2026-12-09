@@ -1,9 +1,24 @@
-import type { FightForecast } from "@bibliothecadao/eternum";
+import { projectedFightOf, type AttackForecast, type FightForecast } from "@bibliothecadao/eternum";
 import { RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { words } from "@/ui/design-system/kit/words";
 
 /** Whole troops from a scaled count, as the contract counts them. */
 export const wholeTroops = (scaled: bigint): number => Number(scaled / RESOURCE_PRECISION_BIGINT);
+
+const GUARDED_SHARE_OF_SURVIVORS = 0.99;
+
+export const survivorsToGuard = (forecast: AttackForecast | undefined, slotCap: number): number => {
+  const survivors = survivorsOfCapture(forecast);
+  return Math.max(0, Math.min(Math.floor(survivors * GUARDED_SHARE_OF_SURVIVORS), slotCap));
+};
+
+const survivorsOfCapture = (forecast: AttackForecast | undefined): number => {
+  if (forecast?.outcome === "claims") return wholeTroops(forecast.sides.attacker.troops.count);
+  const projected = projectedFightOf(forecast);
+  if (!projected || forecast?.outcome !== "fights") return 0;
+  const lastGuardFalls = projected.exchange.defender.count === 0n && forecast.sides.queued.length === 0;
+  return lastGuardFalls ? wholeTroops(projected.exchange.attacker.count) : 0;
+};
 
 /**
  * What the whole fight takes, the one part of it the casualty lines do not show: "2 exchanges · 60 stamina", "Out of

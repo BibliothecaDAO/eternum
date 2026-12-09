@@ -15,12 +15,14 @@ import { requestOrderAt } from "@/three/scenes/worldmap-order-request";
 import { words } from "@/ui/design-system/kit/words";
 import { staminaShortfall } from "@/ui/design-system/kit/reasons";
 import { toast } from "@/ui/features/event-feed/notify";
+import { survivorsToGuard } from "@/ui/features/military/battle/fight-forecast";
 import {
   armyOaths,
   getBlockTimestamp,
   antidoteRankAtTick,
   configManager,
   deepLossForArmy,
+  forecastAttack,
   isViewerOwner,
   multiplyByPrecision,
   oathAttackStamina,
@@ -159,6 +161,25 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         structure_id: safeInteger(site.id),
       }),
     );
+  const guardsAfterTake =
+    selected && adjacent && !block && !dayBlock && !guards
+      ? survivorsGuardingTheTake(setup.store, game_id, site, selected, now)
+      : 0;
+  const takeAndGuard = () =>
+    send("attack", () =>
+      setup.systemCalls.attack_explorer_vs_guard_and_garrison({
+        signer: account.account!,
+        explorer_id: userId!,
+        structure_id: safeInteger(site.id),
+        structure_direction: getDirectionBetweenAdjacentHexes(selected!.armyTile, {
+          col: site.position.x,
+          row: site.position.y,
+        })!,
+        to_guard_slot: freeGuardSlot([])!,
+        count: multiplyByPrecision(guardsAfterTake),
+      }),
+    );
+  const act = (guarding: boolean) => (guarding && guardsAfterTake > 0 ? takeAndGuard() : attack());
   const move: DeepOrder | undefined = approach
     ? {
         kind: "move",
@@ -176,7 +197,7 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
         verb: defended(site) ? "attack" : "take",
         stamina: need || undefined,
         busy,
-        onAct: attack,
+        onAct: act,
       };
     return (
       block ??
@@ -186,8 +207,9 @@ export function DeepSiteCard({ site, onClose }: { site: Site; onClose: () => voi
               kind: "attack",
               verb: defended(site) ? "attack" : "take",
               stamina: need || undefined,
+              guardSurvivors: guardsAfterTake > 0 ? guardsAfterTake : undefined,
               busy,
-              onAct: attack,
+              onAct: act,
             }
           : { kind: "short", line: staminaShortfall(stamina?.held, need, stamina?.wait) }
         : (move ?? "pickArmy"))
@@ -356,12 +378,7 @@ function transferPlan(
   if (own && (own.home !== home || own.troops.category !== troops.category || own.troops.tier !== troops.tier)) {
     return { kind: "alreadyGuarding" };
   }
-  const taken = new Set(site.garrisons.map((each) => each.slot));
-  const free = Array.from(
-    { length: nativeRuleConstants.DEEP_GUARD_SLOTS },
-    (_, index) => nativeRuleConstants.DEEP_GUARD_SLOTS - 1 - index,
-  ).find((slot) => !taken.has(slot));
-  const slot = own?.slot ?? free;
+  const slot = own?.slot ?? freeGuardSlot(site.garrisons);
   if (slot === undefined) return { kind: "slotsFull" };
   const held = own ? Number(own.troops.count) / RESOURCE_PRECISION : 0;
   return {
@@ -371,6 +388,30 @@ function transferPlan(
     guard: Math.min(army, Math.max(0, cap - held)),
     withdraw: Math.min(held, Math.max(0, cap - army)),
   };
+}
+
+function freeGuardSlot(garrisons: Site["garrisons"]): number | undefined {
+  const taken = new Set(garrisons.map((each) => each.slot));
+  return Array.from(
+    { length: nativeRuleConstants.DEEP_GUARD_SLOTS },
+    (_, index) => nativeRuleConstants.DEEP_GUARD_SLOTS - 1 - index,
+  ).find((slot) => !taken.has(slot));
+}
+
+function survivorsGuardingTheTake(
+  store: NativeFactStore,
+  game_id: number,
+  site: Site,
+  selected: NonNullable<Selected>,
+  now: number,
+): number {
+  const forecast = forecastAttack(
+    store,
+    { game_id, entity_id: selected.army.explorer_id },
+    { game_id, entity_id: site.id },
+    now,
+  );
+  return survivorsToGuard(forecast, slotCap(store, game_id, selected.army.owner, selected.army.troops.tier));
 }
 
 function siteRates(store: NativeFactStore, game_id: number, site: Site, selected: Selected): DeepRates | null {
