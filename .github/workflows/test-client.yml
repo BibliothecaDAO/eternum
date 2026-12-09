@@ -90,9 +90,13 @@ jobs:
         working-directory: apps/game
         run: |
           landing=$(git rev-list --first-parent --merges -n1 HEAD^)
-          reached=$(pnpm exec vitest list --filesOnly --changed "$landing" | sort)
-          suite=$(pnpm exec vitest list --filesOnly | sort)
-          if [ -n "$reached" ] && [ "$reached" != "$suite" ]; then pnpm test $reached; fi
+          pnpm exec vitest list --filesOnly --changed "$landing" | sort > "$RUNNER_TEMP/reached-tests"
+          pnpm exec vitest list --filesOnly | sort > "$RUNNER_TEMP/client-tests"
+          if [ -s "$RUNNER_TEMP/reached-tests" ] && ! cmp -s "$RUNNER_TEMP/reached-tests" "$RUNNER_TEMP/client-tests"; then
+            pnpm test $(cat "$RUNNER_TEMP/reached-tests")
+          else
+            : > "$RUNNER_TEMP/reached-tests"
+          fi
 
       - name: Test shared coordinates, chain guards and market calculations
         run: |
@@ -112,8 +116,11 @@ jobs:
       - name: Hold the client and its packages to the lint guards
         run: pnpm --dir ./apps/game lint:guards
 
-      - name: Run game client tests
-        run: pnpm --dir ./apps/game test
+      - name: Run the rest of the game client tests
+        working-directory: apps/game
+        run: |
+          rest=$(comm -13 "$RUNNER_TEMP/reached-tests" "$RUNNER_TEMP/client-tests")
+          if [ -s "$RUNNER_TEMP/reached-tests" ]; then pnpm test $rest; else pnpm test; fi
 
       - name: Verify shipped assets and verification scripts
         run: pnpm --dir ./apps/game verify:assets
