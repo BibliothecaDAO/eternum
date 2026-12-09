@@ -472,6 +472,11 @@ step had refused are kept apart, as `provokedErrors`), or a WebGPU fallback with
 not fail a run: it only keeps a loaded run's timings out of the summary's medians. A blocked step and a page reload
 during a step are warnings, the reload with its cost.
 
+Outside the Deep each region's map ends at its inner square, the same rule that refuses an order past it
+(`expeditionRegionSquare`): past that square the mist goes dark. `/lab/game?scenario=region-edge` puts the spire's army
+on the first tile of its region's west edge, and `pnpm --dir apps/game playtest:landing lab-region-edge` shoots it
+selected and zoomed out at 1440x900 and 384x832.
+
 The shared Deep is reached through the spire's Deep entry or the map layer menu. Select a field army, then a Deep site:
 its card offers Attack against a beast or a rival Aspect's garrison, or Take for an empty site; to a player of the
 holder's Aspect beside it, Guard and Withdraw move troops between the army and a slot. A site's garrison slots are

@@ -44,6 +44,7 @@ import { campScenario } from "./camp-scenario";
 import { clearedCampScenario } from "./cleared-camp-scenario";
 import { dayTurnScenario } from "../../testing/frontier/day-turn-scenario";
 import { exploreScenario } from "../../testing/frontier/explore-scenario";
+import { regionEdgeScenario } from "../../testing/frontier/region-edge-scenario";
 import { discoveryScenario } from "./discovery-scenario";
 import { busyChatScenario } from "./busy-chat-scenario";
 import { farPlaceScenario } from "./far-place-scenario";
@@ -161,6 +162,7 @@ export const LAB_SCENARIOS: Partial<Record<string, () => LabScenario>> = {
   "oath-replace-rerolls": () => oathPickScenario(true, spireScenario(), oaths.POWER, undefined, OATH_REROLLS_HELD),
   "battle-target": battleTargetScenario,
   "high-ground": () => exploreScenario(HIGH_GROUND),
+  "region-edge": regionEdgeScenario,
   "day-end": dayEndScenario,
   realm: realmScenario,
   "realm-world": realmWorldScenario,

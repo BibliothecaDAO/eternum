@@ -36,6 +36,7 @@ import {
 import type { LayerPlace } from "@bibliothecadao/types";
 import { terrainCellKey } from "./terrain-coordinates";
 import { deepBeyondEdge, DEEP_FLOOR, type DeepFloorUniforms } from "./deep-floor-material";
+import { REGION_END_DARKEN, regionBeyondEdge, regionEdgeUniforms, type RegionEdgeUniforms } from "./region-edge";
 import { mistColour, setMistMotion, showMistOf } from "./terrain-mist-node";
 import { terrainHexEdgeDistance } from "./terrain-hex-node";
 import {
@@ -115,8 +116,8 @@ export class TerrainFogField {
   private mask: TerrainFogMask | null = null;
   private frontierInstances = 0;
 
-  constructor(deepFloor: DeepFloorUniforms = DEEP_FLOOR) {
-    this.materials = createFogMaterial(this.maskTexture, deepFloor);
+  constructor(deepFloor: DeepFloorUniforms = DEEP_FLOOR, regionEdge: RegionEdgeUniforms = regionEdgeUniforms()) {
+    this.materials = createFogMaterial(this.maskTexture, deepFloor, regionEdge);
     this.fogMesh = createFogMesh(this.materials.material);
     this.object3d.name = "terrain-exploration-fog-field";
     this.object3d.add(this.fogMesh);
@@ -365,7 +366,11 @@ function createFogBounds() {
   return uniform(new Vector4(0, 0, 1, 1));
 }
 
-function createFogMaterial(maskTexture: DataTexture, deepFloor: DeepFloorUniforms): FogMaterialSet {
+function createFogMaterial(
+  maskTexture: DataTexture,
+  deepFloor: DeepFloorUniforms,
+  regionEdge: RegionEdgeUniforms,
+): FogMaterialSet {
   const bounds = createFogBounds();
   const streaming = uniform(0, "float");
   const clarity = uniform(1, "float");
@@ -421,24 +426,28 @@ function createFogMaterial(maskTexture: DataTexture, deepFloor: DeepFloorUniform
   const slabDistance = terrainHexEdgeDistance(fogGround.xz.div(BASALT_BLOCK_RADIUS)).mul(BASALT_BLOCK_RADIUS);
   const slab = smoothstep(0.025, 0.12, slabDistance).mul(0.003).mul(mistNoise.mul(0.6).add(0.4));
   const basaltFog = color("#111318").add(slab).add(mistLight.mul(0.065));
-  const beyondTheDeep = Fn(() => {
-    const edge = float(0).toVar();
+  const mapEnd = Fn(() => {
+    const end = vec2(0).toVar();
     If(beyond.greaterThan(0), () => {
-      edge.assign(deepBeyondEdge(positionWorld.xz, deepFloor));
+      end.x.assign(deepBeyondEdge(positionWorld.xz, deepFloor));
+    }).ElseIf(regionEdge.on.greaterThan(0), () => {
+      const past = regionBeyondEdge(positionWorld.xz, regionEdge);
+      end.assign(vec2(past, past));
     });
-    return edge;
+    return end;
   })();
+  const beyondTheMap = mapEnd.x;
   material.colorNode = Fn(() => {
-    const covered = mask.max(beyondTheDeep).toVar();
+    const covered = mask.max(beyondTheMap).toVar();
     const shade = vec3(0).toVar();
     If(ethereal.greaterThan(0.5), () => {
       shade.assign(shadeFogHexBoundary(basaltFog, fogGround.xz));
     }).Else(() => {
       shade.assign(mistColour(covered));
     });
-    return shade;
+    return shade.mul(mapEnd.y.mul(REGION_END_DARKEN).oneMinus());
   })();
-  material.opacityNode = mix(surfaceOpacity.max(beyondTheDeep), float(1), streaming);
+  material.opacityNode = mix(surfaceOpacity.max(beyondTheMap), float(1), streaming);
   return {
     bounds,
     streaming,

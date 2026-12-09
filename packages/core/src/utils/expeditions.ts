@@ -387,14 +387,19 @@ export const regionSpire = (rules: ExpeditionRules, at: { col: number; row: numb
   return { col: spire.col, row: spire.row + expeditionDepth(rules, { y: at.row }) * rules.spacing };
 };
 
+export const expeditionRegionSquare = (spacing: number): { first: number; last: number } => {
+  const margin = Math.floor(spacing / 4);
+  return { first: margin, last: spacing - margin - 1 };
+};
+
 export const insideExpeditionRegion = (
   rules: Pick<ExpeditionRules, "spacing">,
   origin: { col: number; row: number },
   destination: { col: number; row: number; alt: boolean },
 ): boolean => {
   const { spacing } = rules;
-  const margin = Math.floor(spacing / 4);
-  const insideSquare = (value: number) => value % spacing >= margin && value % spacing < spacing - margin;
+  const { first, last } = expeditionRegionSquare(spacing);
+  const insideSquare = (value: number) => value % spacing >= first && value % spacing <= last;
   const sameRegion =
     Math.floor(origin.col / spacing) === Math.floor(destination.col / spacing) &&
     Math.floor(origin.row / spacing) === Math.floor(destination.row / spacing);
