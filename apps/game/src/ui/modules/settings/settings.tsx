@@ -24,11 +24,11 @@ import {
 } from "@/ui/design-system/kit/hud-elements";
 import { isExplicitSpectateSession } from "@/utils/spectator-session";
 import { getGuildFromPlayerAddress } from "@bibliothecadao/eternum";
-import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import type { NativeFactStore } from "@bibliothecadao/eternum/game-client";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { ContractAddress } from "@bibliothecadao/types";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { LeaveGameRows, useHowToPlay } from "../leave-game-links";
 import { AppSettings } from "./app-settings";
 import { SettingsSection } from "./settings-section";
@@ -66,18 +66,20 @@ export const SettingsPanel = () => {
   );
 };
 
+const GUILD_MODELS = ["Guild", "GuildMember"] as const;
+
 function ProfileHeader() {
   const identity = useIdentitySession();
   const address = useAccountStore((state) => state.account?.address ?? null);
   const profile = usePlayerProfile(address);
-  const {
-    setup: { store },
-  } = useGame();
-  useNativeRevision(["Guild", "GuildMember"]);
   const [editing, setEditing] = useState(false);
-  const owner = address ? ContractAddress(address) : null;
+  const selectGuild = useCallback(
+    (store: NativeFactStore) =>
+      address ? (getGuildFromPlayerAddress(ContractAddress(address), store)?.name ?? null) : null,
+    [address],
+  );
+  const guild = useNativeSelection(GUILD_MODELS, selectGuild);
   const name = profile.name;
-  const guild = owner === null ? null : (getGuildFromPlayerAddress(owner, store)?.name ?? null);
   const spectating = isExplicitSpectateSession();
   const canRename = identity.status === "signed-in" && !spectating;
   const facts = [guild, spectating && name && words.topBar.asName(name)].filter(Boolean);

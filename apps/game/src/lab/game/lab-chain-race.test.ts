@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 import { LAB_GAME } from "@/testing/frontier/facts";
-import { raceScenario } from "@/testing/frontier/race-scenario";
+import { raceScenario } from "./race-scenario";
 import { installLabChain } from "./lab-chain";
 
 it("serializes /games and /api/directory cleanly when RaceRules and QuestRules are present", async () => {

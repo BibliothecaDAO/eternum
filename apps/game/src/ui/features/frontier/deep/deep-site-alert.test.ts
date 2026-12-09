@@ -1,7 +1,7 @@
 import { deepSitesInLab } from "@/testing/frontier/deep-test-read";
 import { siteGuardTroops } from "../../../../../../realms/server/fixtures/shard-world";
 import { expect, it } from "vitest";
-import { deepScenario, HELD_SITE } from "@/testing/frontier/deep-scenario";
+import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
 import { planDeepSiteWatches } from "../../../../../../realms/server/deep-site-watch";
 import { deepSites, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 import { nativeRuleConstants, type NativeModelName, type NativeRows } from "@bibliothecadao/eternum/game-client";

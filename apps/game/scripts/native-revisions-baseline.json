@@ -1,0 +1,23 @@
+{
+  "apps/game/src/game-entry/play-scene-handoff.tsx": 1,
+  "apps/game/src/ui/action-runners.tsx": 1,
+  "apps/game/src/ui/features/frontier/army/reinforce.tsx": 1,
+  "apps/game/src/ui/features/frontier/army/transfer-troops.tsx": 1,
+  "apps/game/src/ui/features/frontier/aspect/triumph-announcements.tsx": 1,
+  "apps/game/src/ui/features/frontier/building/building-card.tsx": 1,
+  "apps/game/src/ui/features/frontier/day/quest-dock.tsx": 1,
+  "apps/game/src/ui/features/frontier/deep/deep-site-card.tsx": 1,
+  "apps/game/src/ui/features/frontier/frontier-hud.tsx": 1,
+  "apps/game/src/ui/features/frontier/log/frontier-today.tsx": 1,
+  "apps/game/src/ui/features/frontier/relics/army-fill-relics.tsx": 1,
+  "apps/game/src/ui/features/frontier/relics/army-relic-slots.tsx": 1,
+  "apps/game/src/ui/features/frontier/relics/ruin-relic-choice.ts": 1,
+  "apps/game/src/ui/features/frontier/shop/shop-sheet.tsx": 2,
+  "apps/game/src/ui/features/frontier/sites/map-site-card.tsx": 1,
+  "apps/game/src/ui/features/frontier/sites/supply-post-sheet.tsx": 1,
+  "apps/game/src/ui/features/frontier/spire-card.tsx": 1,
+  "apps/game/src/ui/features/settlement/construction/select-preview-building.tsx": 1,
+  "apps/game/src/ui/features/settlement/construction/use-plot-construction.ts": 1,
+  "apps/game/src/ui/features/settlement/production/inline-production.tsx": 1,
+  "apps/game/src/ui/features/world/components/bottom-right-panel/bottom-right-panel.tsx": 1
+}

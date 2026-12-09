@@ -4,7 +4,7 @@ import { BUILDINGS_CENTER, BuildingType, getHexesWithinRadius } from "@bibliothe
 
 import type { LabFact, LabScenario } from "@/testing/frontier/facts";
 import { paintedBuildingsScenario } from "./painted-buildings-scenario";
-import { castlePriced } from "../../testing/frontier/realm-scenario";
+import { castlePriced } from "./realm-scenario";
 
 /** The neighbour whose realm the player visits, and the realm. */
 export const NEIGHBOUR = "0x222";

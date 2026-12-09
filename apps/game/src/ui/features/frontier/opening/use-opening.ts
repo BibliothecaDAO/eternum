@@ -1,4 +1,3 @@
-import { notificationOwnerOf, useIdentitySession } from "@/hooks/context/identity-session";
 import { type ChainTick, useTickSelection } from "@/hooks/helpers/use-native-facts";
 import { useAccountStore } from "@/hooks/store/use-account-store";
 import { isSeasonZeroPlayer } from "@/shell/season-tab/archive/archive";
@@ -28,6 +27,7 @@ import { catalogAspectId, getNeighborHexes, RealmLevels, ResourcesIds } from "@b
 import { useCallback, useEffect } from "react";
 import { sameValue, useKept } from "@/hooks/use-kept";
 
+import { useOpeningOwner } from "@/shell/standing-prompts";
 import type { OpeningRules } from "@/ui/design-system/kit/words";
 import { FIRST_BUILD } from "../build/first-build";
 import { baneFace } from "../day/bane-face";
@@ -60,7 +60,6 @@ import {
   clearConfirmedTutorial,
   commitTutorialStep,
   flush,
-  loadOpening,
   reachMoments,
   seeLine,
   skipTutorial,
@@ -99,12 +98,7 @@ export function useOpening(
   skipAll: () => void;
   offerDue: boolean;
 } {
-  const identity = useIdentitySession();
-  const owner = identity.status === "signed-in" ? notificationOwnerOf(identity.session) || null : null;
-  useEffect(() => {
-    if (identity.status === "loading") return;
-    void loadOpening(owner);
-  }, [identity.status, owner]);
+  const owner = useOpeningOwner();
   useEffect(() => {
     const retry = () => void flush();
     const timer = setInterval(retry, RETRY_MS);

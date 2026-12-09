@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameProvider } from "@/hooks/context/game-context";
 import { chainOf } from "@/testing/frontier/facts";
-import { questScenario } from "@/testing/frontier/quest-scenario";
+import { questScenario } from "@/lab/game/quest-scenario";
 import { dayAtIndex, readDailyQuest, ResourceManager } from "@bibliothecadao/eternum";
 import { frontierSeasonOnePreset } from "../../../../../../../config/source/frontier/season-one";
 import {

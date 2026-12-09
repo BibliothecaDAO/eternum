@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 
 import { LAB_GAME } from "@/testing/frontier/facts";
-import { dayTurnScenario } from "@/testing/frontier/day-turn-scenario";
+import { dayTurnScenario } from "./day-turn-scenario";
 import { installLabChain } from "./lab-chain";
 
 it("pages the lab's history newest first by its cursor, as Herald does, and refuses an offset", async () => {

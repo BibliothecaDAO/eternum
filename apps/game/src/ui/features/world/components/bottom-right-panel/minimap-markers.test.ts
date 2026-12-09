@@ -20,7 +20,7 @@ import { setActiveGame } from "@/runtime/world";
 import { setOpenGameSeats } from "@/utils/entity-ownership";
 import { overrideSpectateIntent } from "@/utils/spectator-session";
 import { minimapMarkersView, type MinimapMarker } from "./minimap-markers";
-import { deepScenario, HELD_SITE } from "@/testing/frontier/deep-scenario";
+import { deepScenario, HELD_SITE } from "@/lab/game/deep-scenario";
 import { wire } from "@/testing/frontier/facts";
 import { DEEP_SITE_MEANINGS } from "@/ui/design-system/domain-icon-meaning";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";

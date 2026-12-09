@@ -1,8 +1,8 @@
 import { words } from "@/ui/design-system/kit/words";
-import { aspectName, questRewardPercent } from "@bibliothecadao/types";
+import { aspectName, questRewardPercent, sharedWords } from "@bibliothecadao/types";
 import { aspectMeaning } from "@/ui/design-system/icon-meaning";
 import release from "../../../../../../../contracts/l3/world-native/schema/release-definition.json";
-import { nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
+import { nativeBaneConstants, nativeQuestConstants as quest } from "@bibliothecadao/eternum/game-client";
 import { dayQuestFace } from "./day-quest-face";
 
 import type { BaneStanding, QuestDockProps } from "./quest-dock-view";
@@ -26,11 +26,12 @@ const paidAt = (bonusPercent: number) => ({
 });
 const reward = paidAt(0);
 const sealed = paidAt(QUESTS.bonus_percent - 100);
+const ASH_FALL = sharedWords.baneNames[nativeBaneConstants.ASH_FALL];
 const ashFall: BaneStanding = {
   kind: "world",
   kicker: words.dayBanner.worldBaneKicker,
-  name: "Ash Fall",
-  title: words.dayBanner.worldBaneTitle("Ash Fall"),
+  name: ASH_FALL,
+  title: words.dayBanner.worldBaneTitle(ASH_FALL),
   chip: words.dayBanner.productionChip(50),
   effect: words.dayBanner.productionBane(50),
   doubles: true,

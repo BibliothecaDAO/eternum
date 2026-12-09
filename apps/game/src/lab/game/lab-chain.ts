@@ -63,8 +63,8 @@ import {
 } from "@/testing/frontier/facts";
 
 import { type AbiItem, readCommandSpan } from "@/testing/frontier/command-abi";
-import { markNewestNoteRead } from "@/shell/news/newest-note";
-import { fragmentsHeldBy } from "@/testing/frontier/shop-scenario";
+import { NEWEST_NOTE_LINE } from "@/shell/news/newest-note";
+import { fragmentsHeldBy } from "@/lab/game/shop-scenario";
 import { releaseLine } from "../../../../../packages/core/src/test-support/releases";
 import {
   nativeFactModels,
@@ -189,7 +189,7 @@ const installOnce = async (makeScenario: () => LabScenario, startedAt: number): 
   answerLedgerReads(now);
   answerLabChat({ gameRooms: [gameChatZoneId(LAB_GAME.chainId, LAB_GAME.gameId)], history: scenario.chat });
   signInLabPlayer(scenario.wallet, scenario.joined ?? null, scenario.gifted ?? []);
-  if (!scenario.noteUnread) markNewestNoteRead();
+  if (!scenario.noteUnread) void labOpeningProgress({ reached: [], seen: [NEWEST_NOTE_LINE] }, null);
   seatPlayer(labAccount(scenario, chain, nativeBindings, record, herald, now, events));
   return scenario;
 };

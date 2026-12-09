@@ -23,6 +23,7 @@ import {
   RESOURCE_PRECISION_BIGINT,
 } from "@bibliothecadao/types";
 import { frontierChanges, frontierNotes } from "@/shell/news/newest-note";
+import { useOpeningStore } from "@/ui/features/frontier/opening/opening-store";
 import { TRIUMPH_ICONS } from "./aspect-status-model";
 import { SeasonLeaderboard, type SeasonAspect, type SeasonLeaderboardProps } from "./season-leaderboard";
 
@@ -374,7 +375,7 @@ it("stops the older arrow at the first update", () => {
 });
 
 it("opens What's new on a phone from the book in the panel's head, browsed the same, closed by its one OK, its dot lit until then", () => {
-  localStorage.clear();
+  useOpeningStore.setState(useOpeningStore.getInitialState(), true);
   const { host, unmount } = renderBoard();
   expect(host.querySelector(".season-news")).toBeNull();
   const book = host.querySelector(".whats-new-button")!;

@@ -81,6 +81,8 @@ import type { GameClientSetup, NativeFactStore } from "@bibliothecadao/eternum/g
 import {
   sharedWords,
   aspectName,
+  buildingName,
+  BuildingType,
   catalogAspectId,
   DEEP_BEASTS,
   deepSites,
@@ -671,7 +673,7 @@ const MeterSection = () => (
         <div className="flex gap-3">
           <HudMedallion
             icon="sun"
-            label="Today"
+            label={words.dayBanner.today}
             share={0.3}
             tone="calm"
             badge={words.dayLeftCompact(3 * 3600)}
@@ -679,7 +681,7 @@ const MeterSection = () => (
           />
           <HudMedallion
             icon="sun"
-            label="Today"
+            label={words.dayBanner.today}
             share={0.92}
             tone="ember"
             badge={words.dayLeftCompact(20 * 60)}
@@ -687,7 +689,7 @@ const MeterSection = () => (
           />
           <HudMedallion
             icon="stamina"
-            label="Second Wind"
+            label={words.aspectPage.triumph[2]}
             share={0.6}
             tone="good"
             badge={words.dayLeftCompact(3 * 3600)}
@@ -1155,7 +1157,7 @@ const LabPickRows = () => {
 const LabCard = ({ selected, refusal }: { selected?: boolean; refusal?: string }) => (
   <div className="w-60">
     <HudCard
-      title="Farm"
+      title={buildingName(BuildingType.ResourceWheat, true)}
       picture={<Icon name="farm" size={128} />}
       detail={
         <>
@@ -1191,16 +1193,21 @@ const CardSection = () => (
         <div className="grid w-96 grid-cols-3 gap-1.5">
           <HudCard
             size="sm"
-            title="Farm"
+            title={buildingName(BuildingType.ResourceWheat, true)}
             picture={<Icon name="farm" size={26} />}
             detail={<span>10 Labor</span>}
             selected
             onClick={() => undefined}
           />
-          <HudCard size="sm" title="Storeroom" picture={<Icon name="storehouse" size={26} />} done />
           <HudCard
             size="sm"
-            title="Workshop"
+            title={buildingName(BuildingType.Storehouse, true)}
+            picture={<Icon name="storehouse" size={26} />}
+            done
+          />
+          <HudCard
+            size="sm"
+            title={buildingName(BuildingType.ResourceLabor, true)}
             picture={<Icon name="labor" size={26} />}
             detail={<Icon name="lock" size={16} />}
             onClick={() => undefined}
@@ -1227,7 +1234,7 @@ const RowsSection = () => (
         <HudRow title="Noykkuynoyk" detail="City · Undefended" state="hover" />
         <HudRow title="'oak Leukue" detail="Kingdom · 1,455 guarding" />
         <HudRow
-          title="Farm"
+          title={buildingName(BuildingType.ResourceWheat, true)}
           detail="Uncommon · 4,000 Essence, 3,000 labor"
           tip="Farm: Fields wheat 1,500 → 1,800/h · Granary limit 18K → 27K"
           onClick={() => undefined}

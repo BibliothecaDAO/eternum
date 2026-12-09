@@ -25,7 +25,14 @@ vi.mock("@/hooks/context/game-context", () => ({
     },
   }),
 }));
-vi.mock("@/hooks/helpers/use-native-facts", () => ({ useNativeRevision: () => 0, useNativeRow: () => undefined }));
+vi.mock("@/hooks/helpers/use-native-facts", async () => {
+  const { useGame } = await import("@/hooks/context/game-context");
+  return {
+    useNativeRevision: () => 0,
+    useNativeRow: () => undefined,
+    useNativeSelection: (_models: unknown, select: (store: unknown) => unknown) => select(useGame().setup.store),
+  };
+});
 vi.mock("@/play/navigation/open-place", async (original) => ({
   ...(await original<typeof import("@/play/navigation/open-place")>()),
   openOnMap: game.navigate,

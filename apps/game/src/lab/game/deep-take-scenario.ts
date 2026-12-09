@@ -4,7 +4,7 @@ import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 import { deepBattleTargetScenario } from "./battle-target-scenario";
 import { HELD_SITE, siteId } from "./deep-scenario";
-import { type LabCommand, type LabFact, type LabScenario, wire } from "./facts";
+import { type LabCommand, type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 
 const SITE = siteId(HELD_SITE);
 const GUARD_SLOT = nativeRuleConstants.DEEP_GUARD_SLOTS - 1;

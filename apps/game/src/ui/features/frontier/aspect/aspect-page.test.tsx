@@ -2,7 +2,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vitest";
 import { InGame } from "@/testing/in-game";
-import { expiredRaceScenario, raceScenario } from "@/testing/frontier/race-scenario";
+import { expiredRaceScenario, raceScenario } from "@/lab/game/race-scenario";
 import { rowsOf, wire } from "@/testing/frontier/facts";
 import {
   NativeFactStore,

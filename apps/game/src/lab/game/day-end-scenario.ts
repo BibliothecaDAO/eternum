@@ -18,7 +18,7 @@ import type { MadeResource } from "@/ui/features/frontier/stores";
 
 import { type LabFact, type LabScenario, wire } from "@/testing/frontier/facts";
 import { armyProgress, spireScenario } from "./spire-scenario";
-import { UNLIMITED_OUTPUT } from "./starting-home-facts";
+import { UNLIMITED_OUTPUT } from "@/testing/frontier/starting-home-facts";
 
 /** The rows changed here, under the keys their fixtures write them by (deploy, kit lab and site fixtures). */
 const FIXTURE_KEYS = {

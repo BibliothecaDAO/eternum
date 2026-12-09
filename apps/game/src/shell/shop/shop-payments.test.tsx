@@ -23,7 +23,7 @@ import {
 } from "./evm-wallet";
 import recordedSwaps from "../../../../realms/server/fixtures/layerswap-swaps.json";
 import { availableMethods, otherWalletChainsOf, shopRefusalOf } from "./fragment-payment";
-import type { DirectPurchaseTarget } from "./fragments-route";
+import { paidOrderOf, type DirectPurchaseTarget, type ShopOrder } from "./fragments-route";
 import OtherWalletCheckout from "./other-wallet-checkout";
 import { paymentStatusOf, reportPayment } from "./payment-in-flight";
 import StripeCheckout from "./stripe-checkout";
@@ -107,10 +107,9 @@ const LORDS_METHODS: ShopPaymentMethods = {
 
 const LORDS_UNITS = 5n * 10n ** 18n;
 
-const lordsQuote = (order: { fragments: number; target?: DirectPurchaseTarget } = { fragments: 1_000 }) => ({
-  fragments: order.fragments,
+const lordsQuote = (order: ShopOrder = 1_000) => ({
+  ...paidOrderOf(order),
   cents: 1_000,
-  ...(order.target ? { target: order.target } : {}),
   quote: {
     id: EVM_QUOTE_ID,
     rail: "evm" as const,
@@ -196,13 +195,7 @@ describe("Ethereum wallet calls", () => {
     const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(lordsQuote());
     const listed = vi.spyOn(identityClient, "walletSources");
     const host = await render(
-      <OtherWalletCheckout
-        game={GAME}
-        methods={LORDS_METHODS}
-        fragments={1_000}
-        onPaid={() => {}}
-        onCancel={() => {}}
-      />,
+      <OtherWalletCheckout game={GAME} methods={LORDS_METHODS} order={1_000} onPaid={() => {}} onCancel={() => {}} />,
     );
     expect(privy.opened).toBe(1);
     expect(host.querySelector("[data-other-wallet-connect]")).not.toBeNull();
@@ -232,7 +225,7 @@ describe("Stripe Payment Element checkout", () => {
     const host = await render(
       <StripeCheckout
         game={GAME}
-        fragments={1_000}
+        order={1_000}
         publishableKey="pk_live_from_server"
         onPaid={onPaid}
         onCancel={() => {}}
@@ -269,8 +262,7 @@ describe("Stripe Payment Element checkout", () => {
     const stripeHost = await render(
       <StripeCheckout
         game={GAME}
-        fragments={0}
-        target={{ kind: "pack", packId: "Welcome" }}
+        order={{ kind: "pack", packId: "Welcome" }}
         publishableKey="pk_live_from_server"
         onPaid={() => {}}
         onCancel={() => {}}
@@ -344,7 +336,7 @@ describe("rail-aware payment delivery polling", () => {
       const stripeHost = await render(
         <StripeCheckout
           game={GAME}
-          fragments={500}
+          order={500}
           publishableKey="pk_live_from_server"
           onPaid={() => {}}
           onCancel={() => {}}
@@ -441,13 +433,13 @@ const openWalletPay = async (
   wallet: unknown,
   sources: readonly WalletSource[],
   methods: ShopPaymentMethods = LAYERSWAP_METHODS,
-  order: { fragments: number; target?: DirectPurchaseTarget } = { fragments: 1_000 },
+  order: ShopOrder = 1_000,
 ) => {
   privy.connecting = wallet;
   const listed = vi.spyOn(identityClient, "walletSources").mockResolvedValue(sources);
   const onPaid = vi.fn();
   const host = await render(
-    <OtherWalletCheckout game={GAME} methods={methods} {...order} onPaid={onPaid} onCancel={() => {}} />,
+    <OtherWalletCheckout game={GAME} methods={methods} order={order} onPaid={onPaid} onCancel={() => {}} />,
   );
   await vi.waitFor(() => expect(host.querySelector('[data-wallet-pay="reading"]')).toBeNull());
   return { host, onPaid, listed };
@@ -544,7 +536,7 @@ describe("Pay from your wallet", () => {
       <OtherWalletCheckout
         game={GAME}
         methods={LAYERSWAP_METHODS}
-        fragments={1_000}
+        order={1_000}
         onPaid={() => {}}
         onCancel={() => {}}
       />,
@@ -743,15 +735,13 @@ describe("Pay from your wallet", () => {
 
   it("pays a Pack in LORDS on the direct rail: the quote's LORDS sent to the treasury with its memo, and the payment handed on with its Pack", async () => {
     const target: DirectPurchaseTarget = { kind: "pack", packId: "FillRelics10" };
-    const quoteSpy = vi
-      .spyOn(identityClient, "quoteExternalPayment")
-      .mockResolvedValue(lordsQuote({ fragments: 0, target }));
+    const quoteSpy = vi.spyOn(identityClient, "quoteExternalPayment").mockResolvedValue(lordsQuote(target));
     const wallet = switchingProvider({ ...EVM_FUNDED_READS, eth_sendTransaction: EVM_TX_HASH });
     const { host, onPaid, listed } = await openWalletPay(
       privyEthereumWallet(wallet.provider),
       [ETHEREUM_LORDS],
       LORDS_METHODS,
-      { fragments: 0, target },
+      target,
     );
     await act(async () => walletPay(host)!.click());
 

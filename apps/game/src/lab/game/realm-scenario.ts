@@ -13,7 +13,7 @@ import type { LabFact, LabScenario } from "@/testing/frontier/facts";
 import { wire } from "@/testing/frontier/facts";
 import { frontierSeasonOnePreset } from "../../../../../config/source/frontier/season-one";
 import { raceScenario } from "./race-scenario";
-import { seasonOneResearchPrices } from "./season-one-research";
+import { seasonOneResearchPrices } from "@/testing/frontier/season-one-research";
 import { balancesPaid, spireScenario } from "./spire-scenario";
 
 /**

@@ -59,7 +59,7 @@ import { paySealOnce } from "@/hooks/store/use-seal-payment";
 import { SEAL_ART_URL, shopPackArt } from "@/ui/design-system/domain-icon-meaning";
 import { toast } from "@/ui/features/event-feed/notify";
 import { wire } from "@/testing/frontier/facts";
-import { labQuestRulesFact } from "@/testing/frontier/quest-scenario";
+import { labQuestRulesFact } from "@/lab/game/quest-scenario";
 import { transferArmies } from "../army/transfer-fixture";
 import { useAccountItemCount, purchaseItems } from "../value/shop-items";
 import { useInGameShopCheckoutStore, DEFAULT_FRAGMENT_BUNDLE } from "@/shell/shop/in-game-checkout-store";
@@ -502,7 +502,7 @@ describe("the shop", () => {
     expect(host.querySelector("[data-opened]")).toBeNull();
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
       game: { chainId: "0x1", gameId: 1 },
-      selection: { kind: "fragments", fragments: DEFAULT_FRAGMENT_BUNDLE },
+      selection: DEFAULT_FRAGMENT_BUNDLE,
     });
 
     useInGameShopCheckoutStore.getState().close();
@@ -510,7 +510,7 @@ describe("the shop", () => {
     act(() => buyCard("fragments:1000")!.click());
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
       game: { chainId: "0x1", gameId: 1 },
-      selection: { kind: "fragments", fragments: 1_000 },
+      selection: 1_000,
     });
 
     useInGameShopCheckoutStore.getState().close();
@@ -520,7 +520,7 @@ describe("the shop", () => {
     expect(host.querySelector("[data-opened]")).toBeNull();
     expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
       game: { chainId: "0x1", gameId: 1 },
-      selection: { kind: "direct", target: { kind: "seal" } },
+      selection: { kind: "seal" },
     });
 
     for (const packId of SHOP_PACK_IDS) {
@@ -530,7 +530,7 @@ describe("the shop", () => {
       expect(host.querySelector("[data-opened]")).toBeNull();
       expect(useInGameShopCheckoutStore.getState().request).toMatchObject({
         game: { chainId: "0x1", gameId: 1 },
-        selection: { kind: "direct", target: { kind: "pack", packId } },
+        selection: { kind: "pack", packId },
       });
     }
     useInGameShopCheckoutStore.getState().close();

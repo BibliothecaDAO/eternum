@@ -135,7 +135,7 @@ export const RedeemedReveal = ({
   questBonusPercent: number | null;
   onCollect: () => void;
 }) => {
-  const showcase = purchaseShowcase(0, CODE_PURCHASES[granted], questBonusPercent);
+  const showcase = purchaseShowcase(CODE_PURCHASES[granted], questBonusPercent);
   return (
     <RewardReveal title={showcase.revealTitle} art={showcase.art} rewards={showcase.rewards} onCollect={onCollect} />
   );

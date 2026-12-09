@@ -53,7 +53,8 @@ import { failureLine } from "@/ui/design-system/kit/failure-lines";
 import { words } from "@/ui/design-system/kit/words";
 import { parsePlayRoute } from "@/play/navigation/play-route";
 import type { DirectPurchaseTarget } from "@/shell/shop/fragments-route";
-import { SHOP_RETURN, useInGameShopCheckoutStore, type CheckoutSelection } from "@/shell/shop/in-game-checkout-store";
+import type { ShopOrder } from "@/shell/shop/fragments-route";
+import { SHOP_RETURN, useInGameShopCheckoutStore } from "@/shell/shop/in-game-checkout-store";
 import { paymentInFlightOf } from "@/shell/shop/payment-in-flight";
 import { useRealmsPlayer } from "@/shell/herald";
 import { toast } from "@/ui/features/event-feed/notify";
@@ -187,8 +188,8 @@ export const ShopSheet = ({
           {...reading}
           place={place}
           code={code}
-          onGetFragments={(fragments) => openShopCheckout({ kind: "fragments", fragments })}
-          onDirectCheckout={(target) => openShopCheckout({ kind: "direct", target })}
+          onGetFragments={openShopCheckout}
+          onDirectCheckout={openShopCheckout}
           onClose={onClose}
         />
         {reveal}
@@ -566,7 +567,7 @@ const useQuestBonusPercents = (): QuestBonusPercents | null => {
 
 const useOpenShopCheckout = (questBonusPercent: number | null) => {
   const location = useLocation();
-  return (selection: CheckoutSelection | null) => {
+  return (selection: ShopOrder | null) => {
     if (!allowsWebCheckout()) return;
     const game = parsePlayRoute(location);
     if (!game) return;

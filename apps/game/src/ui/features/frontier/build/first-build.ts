@@ -1,10 +1,9 @@
-import { useGame } from "@/hooks/context/game-context";
-import { useNativeRevision } from "@/hooks/helpers/use-native-facts";
+import { useNativeSelection } from "@/hooks/helpers/use-native-facts";
 import { useUIStore } from "@/hooks/store/use-ui-store";
 import { configManager, getBuildingQuantity } from "@bibliothecadao/eternum";
 import { safeInteger, type NativeFactStore, type NativeRows } from "@bibliothecadao/eternum/game-client";
 import { BuildingType } from "@bibliothecadao/types";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 
 /** The building a realm raises first: the Barracks. */
 export const FIRST_BUILD = BuildingType.ResourceKnightT1;
@@ -21,10 +20,12 @@ export const lacksFirstBuild = (store: NativeFactStore, realmId: number): boolea
  * realm has none. The realm's board lights a plot for it and the build sheet opens on it; none once it stands.
  */
 export const useFirstBuild = (realm: NativeRows["Structure"] | null): BuildingType | null => {
-  const { setup } = useGame();
-  useNativeRevision(FIRST_BUILD_MODELS);
-  if (!realm) return null;
-  return lacksFirstBuild(setup.store, safeInteger(realm.entity_id)) ? FIRST_BUILD : null;
+  const realmId = realm ? safeInteger(realm.entity_id) : null;
+  const select = useCallback(
+    (store: NativeFactStore) => (realmId !== null && lacksFirstBuild(store, realmId) ? FIRST_BUILD : null),
+    [realmId],
+  );
+  return useNativeSelection(FIRST_BUILD_MODELS, select);
 };
 
 /** Names the first build to the realm's board and the build sheet; none once the HUD leaves. */

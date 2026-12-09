@@ -2,8 +2,8 @@ import { dayOf, readExpeditionRules } from "@bibliothecadao/eternum";
 import { nativeBaneConstants, nativeRaceConstants } from "@bibliothecadao/eternum/game-client";
 
 import { type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { withWorldBane } from "@/testing/frontier/bane-scenario";
-import { raceScenario } from "@/testing/frontier/race-scenario";
+import { withWorldBane } from "@/lab/game/bane-scenario";
+import { raceScenario } from "@/lab/game/race-scenario";
 
 const ALTAR_CHARGES = [
   [2, 940],

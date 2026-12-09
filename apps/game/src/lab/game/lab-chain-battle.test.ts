@@ -6,11 +6,7 @@ import { useAccountStore } from "@/hooks/store/use-account-store";
 import { nativeBindings } from "@/runtime/world/native-bindings";
 import { SITE } from "@/ui/features/frontier/sites/site-fixture";
 import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
-import {
-  battleTargetScenario,
-  deepArmyBattleScenario,
-  RIVAL_DEEP_ARMY,
-} from "@/testing/frontier/battle-target-scenario";
+import { battleTargetScenario, deepArmyBattleScenario, RIVAL_DEEP_ARMY } from "@/lab/game/battle-target-scenario";
 import { LAB_GAME } from "@/testing/frontier/facts";
 import { installLabChain } from "./lab-chain";
 import { ruinFightScenario } from "./ruin-fight-scenario";

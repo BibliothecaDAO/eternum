@@ -3,7 +3,7 @@ import { BiomeType, TroopTier, TroopType } from "@bibliothecadao/types";
 import { Scene } from "three";
 import { expect, it } from "vitest";
 
-import { revealedTile, spireScenario } from "@/testing/frontier/spire-scenario";
+import { revealedTile, spireScenario } from "@/lab/game/spire-scenario";
 import { isShipModel } from "../constants/army-constants";
 import { ArmyManager } from "./army-manager";
 import { ArmyModel } from "./army-model";

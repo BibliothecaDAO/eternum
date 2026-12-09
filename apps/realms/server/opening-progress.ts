@@ -1,5 +1,5 @@
 import {
-  ACCOUNT_OPENING_MOMENTS,
+  isAccountOpeningMoment,
   OPENING_KINDS,
   OPENING_SEASON_PATTERN,
   readOpeningAdditions,
@@ -42,7 +42,10 @@ function serveOpeningProgress(request: Request, auth: IdentityAuth, db: D1Databa
       catch: () => new OpeningRequestError({ code: "invalid_opening_progress", status: 400 }),
     });
     if (!additions) return json({ error: "invalid_opening_progress" }, 400);
-    if (season === null && OPENING_KINDS.some((kind) => additions[kind].some((moment) => !isAccountMoment(moment))))
+    if (
+      season === null &&
+      OPENING_KINDS.some((kind) => additions[kind].some((moment) => !isAccountOpeningMoment(moment)))
+    )
       return json({ error: "season_required" }, 400);
     yield* addMoments(db, owner, season, additions);
     return json(yield* readProgress(db, owner, season));
@@ -51,21 +54,20 @@ function serveOpeningProgress(request: Request, auth: IdentityAuth, db: D1Databa
 
 const ACCOUNT_SEASON = "";
 
-const isAccountMoment = (moment: string): boolean => (ACCOUNT_OPENING_MOMENTS as readonly string[]).includes(moment);
-
 const readProgress = (db: D1Database, owner: string, season: string | null) =>
   Effect.tryPromise({
     try: async (): Promise<OpeningProgress> => {
       const { results } = await db
         .prepare(
-          `SELECT "moment", "kind" FROM "opening_progress"
-           WHERE "owner" = ?1 AND ("season" = ?2 OR ("season" = ?3 AND "moment" IN (SELECT "value" FROM json_each(?4))))
+          `SELECT "moment", "kind", "season" FROM "opening_progress"
+           WHERE "owner" = ?1 AND ("season" = ?2 OR "season" = ?3)
            ORDER BY "moment"`,
         )
-        .bind(owner, season, ACCOUNT_SEASON, JSON.stringify(ACCOUNT_OPENING_MOMENTS))
-        .all<{ moment: string; kind: (typeof OPENING_KINDS)[number] }>();
+        .bind(owner, season, ACCOUNT_SEASON)
+        .all<{ moment: string; kind: (typeof OPENING_KINDS)[number]; season: string }>();
       const progress: OpeningProgress = { reached: [], seen: [] };
-      for (const { moment, kind } of results) progress[kind].push(moment);
+      for (const row of results)
+        if (row.season === season || isAccountOpeningMoment(row.moment)) progress[row.kind].push(row.moment);
       return progress;
     },
     catch: () => new OpeningRequestError({ code: "opening_progress_unavailable", status: 503 }),
@@ -79,7 +81,7 @@ const addMoments = (db: D1Database, owner: string, season: string | null, additi
       );
       const rows = OPENING_KINDS.flatMap((kind) =>
         additions[kind].map((moment) =>
-          insert.bind(owner, isAccountMoment(moment) ? ACCOUNT_SEASON : season, moment, kind),
+          insert.bind(owner, isAccountOpeningMoment(moment) ? ACCOUNT_SEASON : season, moment, kind),
         ),
       );
       if (rows.length > 0) await db.batch(rows);

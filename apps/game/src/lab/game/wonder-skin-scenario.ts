@@ -1,8 +1,8 @@
 import { devconHoldingOf, devCosmeticsUnlocked, holdsRealmSkin, holdsWonder } from "@bibliothecadao/eternum";
 
 import { type LabScenario, wire } from "@/testing/frontier/facts";
-import { withBarracks } from "../../testing/frontier/realm-scenario";
-import { spireScenario } from "../../testing/frontier/spire-scenario";
+import { withBarracks } from "./realm-scenario";
+import { spireScenario } from "./spire-scenario";
 
 const HOME = { game_id: 1, entity_id: 7 };
 

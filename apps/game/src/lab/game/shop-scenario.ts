@@ -13,7 +13,7 @@ import { SPIRE_ARMY } from "@/ui/features/frontier/spire-fixture";
 
 import { fragmentGiftEventId, type GiftedSealCode } from "@realms-world/identity";
 import { LAB_GAME, wire, type LabCommand, type LabFact, type LabScenario } from "@/testing/frontier/facts";
-import { type AbiItem, decodeCommandValue } from "./command-abi";
+import { type AbiItem, decodeCommandValue } from "@/testing/frontier/command-abi";
 import { seedArmyRelics } from "./relics-scenario";
 import { armySpent, spireScenario } from "./spire-scenario";
 

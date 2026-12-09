@@ -5,7 +5,7 @@ import { collectArmyRelic } from "@bibliothecadao/eternum";
 import type { NativeFactStore, NativeRows } from "@bibliothecadao/eternum/game-client";
 import { getNeighborHexes, StructureType, TroopType, RESOURCE_PRECISION_BIGINT } from "@bibliothecadao/types";
 
-import { siteAt } from "../../testing/frontier/after-battle-scenario";
+import { siteAt } from "./after-battle-scenario";
 import {
   LAB_LINKED_WALLET,
   labBattleEvent,
@@ -14,7 +14,7 @@ import {
   type LabScenario,
   wire,
 } from "@/testing/frontier/facts";
-import { besideOnOpenLand, spireScenario } from "../../testing/frontier/spire-scenario";
+import { besideOnOpenLand, spireScenario } from "./spire-scenario";
 import { nativeOathConstants as oaths } from "@bibliothecadao/eternum/game-client";
 import { offeredPick } from "./oath-pick-scenario";
 
