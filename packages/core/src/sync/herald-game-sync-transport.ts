@@ -92,8 +92,6 @@ export interface HeraldGameSyncTransportOptions {
 // every client of a game loses it in the same second, so the retries also spread out.
 const RECONNECT_FIRST_MS = 200;
 const RECONNECT_MAX_MS = 5_000;
-// A stalled browser WebSocket handshake took 31 seconds before retrying during entry profiling.
-const HELLO_TIMEOUT_MS = 10_000;
 // Herald heads a live stream at least twice a second (prod, 2026-10-25: 90 heads in 60 s, none over 0.6 s apart). A live
 // stream silent this long is gone though its socket never closed, as a phone's is once its tab has slept.
 const SILENT_STREAM_MS = 10_000;
@@ -197,7 +195,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
   private reconnectTimer?: ReturnType<typeof setTimeout>;
   /** Attempts since Herald last greeted the stream: each one waits twice as long, up to the cap. */
   private failedReconnects = 0;
-  private helloTimer?: ReturnType<typeof setTimeout>;
   private silenceTimer?: ReturnType<typeof setInterval>;
   private stopWaking?: () => void;
   /** Wall time of the socket's last message: it runs on while a phone sleeps, where the page's own clock may not. */
@@ -350,11 +347,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     this.snapshotSelection = selectionOf(this.options.url);
     const socket = this.socketFactory(this.options.url);
     this.socket = socket;
-    this.helloTimer = setTimeout(() => {
-      if (this.socket !== socket) return;
-      console.warn(`[Herald] No hello within ${HELLO_TIMEOUT_MS}ms; reconnecting`);
-      this.reconnectSocket(socket);
-    }, HELLO_TIMEOUT_MS);
     this.lastHeardAt = Date.now();
     this.silenceTimer = setInterval(() => this.reconnectIfSilent(socket), SILENCE_CHECK_MS);
     socket.onmessage = ({ data }) => {
@@ -486,7 +478,7 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
 
   /** A live stream that has gone silent is dropped and resumed, as a closed one is. */
   private reconnectIfSilent(socket: HeraldSocket): void {
-    if (this.socket !== socket || !this.resumed || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
+    if (this.socket !== socket || Date.now() - this.lastHeardAt < SILENT_STREAM_MS) return;
     console.warn(`[Herald] Nothing heard for ${SILENT_STREAM_MS}ms; reconnecting`);
     this.reconnectSocket(socket);
   }
@@ -528,14 +520,8 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
     return this.resumed && this.firstSnapshotEnded && !this.snapshotStreaming && !this.forceFreshSnapshot;
   }
 
-  private clearHelloTimer(): void {
-    if (this.helloTimer !== undefined) clearTimeout(this.helloTimer);
-    this.helloTimer = undefined;
-  }
-
   private closeSocket(): void {
     this.resumed = false;
-    this.clearHelloTimer();
     clearInterval(this.silenceTimer);
     this.silenceTimer = undefined;
     const socket = this.socket;
@@ -574,7 +560,6 @@ export class HeraldGameSyncTransport implements GameSyncTransport {
         timestamp: message.confirmed_timestamp,
       });
     }
-    this.clearHelloTimer();
     this.failedReconnects = 0;
     this.options.onConnection?.(true);
     this.socket?.send(
